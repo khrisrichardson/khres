@@ -12,13 +12,20 @@
 # in place of the reconcile's whole Go build cache, a fifth or less of it for
 # the longest jobs. A miss only rebuilds: Go names an entry by what it holds.
 #
-#   cache-volumes.sh save <dir> <out> [<restored> <grown> [<keep>]]
+#   cache-volumes.sh save <dir> <out> <own> [<restored> <grown> [<keep>]]
 #     writes, of the --cache-volumes-dir dir, <out>/<slug>.tar.zst for each
 #     namespace, keeping each file's owner and time, the slugs to <out>/slugs,
 #     and, in Markdown, what each holds and how much of it is kept. A volume is
 #     kept whole, but of a Go module cache, one that holds cache/download, only
 #     its meta.json and the modules it downloaded: Go extracts the rest from
-#     them, offline, and the extracted sources are most of its size. With
+#     them, offline, and the extracted sources are most of its size. It
+#     writes no cache a tenth or less of which changed since the job's own
+#     last one, whose MB own lists by slug, as the dagger action restored it:
+#     what was written since, and what is gone. The runs on main change most
+#     caches by a few percent, and a new copy of each would take GitHub past
+#     what it keeps for a repository before prune deletes the old ones, so it
+#     would evict caches the next jobs need. What it leaves out is built
+#     again, and counts toward the next save. With
 #     restored, what sizes printed when the job started, it writes only the
 #     namespaces that grew by at least grown MB beyond that, and with keep, a
 #     JSON array of namespaces, only those of keep. With TRIM=true, for a run
@@ -83,13 +90,18 @@ slug() {
 mb() { du -s --block-size=1M "$@" | awk '{ n += $1 } END { print n + 0 }'; }
 
 # kept prints the MB, as du measures them, of what the list whole names under
-# parent: each path and all it holds.
+# parent, each path and all it holds, then the MB of it written since the job
+# unpacked what it restored, tab separated. A file's birth tells that, since
+# Go and the dagger action set its other times; stat gives it, 0 when it is
+# not known, which counts as written since, and find does not.
 kept() {
-	local parent=$1 whole=$2
+	local parent=$1 whole=$2 since=$3
 	(
 		cd "$parent"
-		tr '\n' '\0' <"$whole" | find -files0-from - -printf '%b\n'
-	) | awk '{ n += $1 } END { printf "%d\n", n * 512 / 1048576 }'
+		tr '\n' '\0' <"$whole" | find -files0-from - -print0 | xargs -0 stat -c '%W %b'
+	) | awk -v since="$since" '
+		{ n += $2; if ($1 == 0 || $1 >= since) new += $2 }
+		END { m = 512 / 1048576; printf "%d\t%d\n", n * m, new * m }'
 }
 
 # gocache reports whether the volume vol holds a Go build cache, by the README
@@ -155,7 +167,11 @@ sizes() {
 
 save() {
 	local dir=${1:?names the cache volumes directory} out=${2:?names the output directory}
-	local restored=${3:-} grown=${4:-0} keep=${5:-}
+	local last=${3:?names the file that lists the caches of its own the job restored}
+	local restored=${4:-} grown=${5:-0} keep=${6:-}
+	# When the job had unpacked what it restored: the file's own time.
+	local unpacked
+	unpacked=$(stat -c %Y "$last")
 	# With TRIM, or for a check job, when the job started, which the dagger
 	# action records: the entries a build used since are this job's.
 	local started='' checking=''
@@ -218,15 +234,26 @@ save() {
 			fi
 			echo "$rel" >>"$whole"
 		done <"$list"
-		local size=dagger-cache-sizes/${SAVER:-$reconcile}/$s mbs
-		mbs=$(kept "$parent" "$whole")
+		local size=dagger-cache-sizes/${SAVER:-$reconcile}/$s mbs new had changed
+		IFS=$'\t' read -r mbs new < <(kept "$parent" "$whole" "$unpacked")
+		had=$(awk -v s="$s" '$1 == s { print $2 }' "$last")
+		if [ -n "$had" ]; then
+			# What was written, and what of the last one is gone.
+			changed=$((had - (mbs - new)))
+			changed=$((new + (changed < 0 ? -changed : changed)))
+			if [ $((changed * 10)) -le "$had" ]; then
+				printf '%s\t%s\t%s\tno, %s MB of %s changed\n' "$s" "$was" "$now" "$changed" "$had" >>"$namespaces"
+				continue
+			fi
+		fi
 		mkdir -p "$(dirname "$parent/$size")"
 		echo "$mbs" >"$parent/$size"
 		echo "$size" >>"$whole"
 		# One stream, compressed on every core: each path of whole with all it
-		# holds.
+		# holds. A window of 128 MB, the most zstd unpacks without a flag,
+		# finds what Go build cache entries share, which takes a fifth off.
 		tar -C "$parent" --numeric-owner -cpf - -T "$whole" |
-			zstd -q -T0 -f -o "$out/$s.tar.zst"
+			zstd -q -9 --long=27 -T0 -f -o "$out/$s.tar.zst"
 		total=$((total + mbs))
 		echo "$s" >>"$out/slugs"
 		printf '%s\t%s\t%s\tyes\n' "$s" "$was" "$now" >>"$namespaces"
@@ -245,6 +272,8 @@ save() {
 		echo "Of every Go build cache, the job keeps its working set, the entries its builds used."
 		echo
 	fi
+	echo "A cache is kept when more than a tenth of the job's own last one changed."
+	echo
 	echo "| Cache | Restored, MB | Now, MB | Kept |"
 	echo "| :--- | ---: | ---: | :--- |"
 	sort -t "$(printf '\t')" -k3,3nr "$namespaces" | while IFS="$(printf '\t')" read -r s was now kept; do
@@ -353,6 +382,6 @@ prune)
 	prune
 	;;
 *)
-	echo "usage: $0 save <dir> <out> [<restored> <grown>] | sizes <dir> | keys <skip> <savers> <slots> [<own>] | prune" >&2; exit 2
+	echo "usage: $0 save <dir> <out> <own> [<restored> <grown> [<keep>]] | sizes <dir> | keys <skip> <savers> <slots> [<own>] | prune" >&2; exit 2
 	;;
 esac

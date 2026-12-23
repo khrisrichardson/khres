@@ -10,17 +10,19 @@
 # downloaded, from which Go extracts the rest. A job then restores only the
 # namespaces of the modules it uses. Each save is a new cache, newest first
 # for the next restore: GitHub never replaces one, and a fuller cache must
-# reach the jobs after it. With trim, for a run that builds all of main, it
-# keeps of a Go build cache only the entries the job used: the cache for main
-# as it stands, where Go keeps five days of builds, older mains' among them,
-# so a job downloads and unpacks less. A run that builds only what a change
-# reaches adds to it. A check job keeps of every Go build cache its working
-# set, whatever grown and keep say: the entries .github/actions/dagger left
-# marked used, which its later runs restore in place of the reconcile's. The
-# summary lists what each Go build cache kept, and every volume's size, so
+# reach the jobs after it. So it saves only a cache more than a tenth of which
+# changed since the job's own last one, or GitHub, holding old and new, would
+# evict what the next jobs need. With trim, for a run that builds all of main,
+# it keeps of a Go build cache only the entries the job used: the cache for
+# main as it stands, where Go keeps five days of builds, older mains' among
+# them, so a job downloads and unpacks less. A run that builds only what a
+# change reaches adds to it. A check job keeps of every Go build cache its
+# working set, whatever grown and keep say: the entries .github/actions/dagger
+# left marked used, which its later runs restore in place of the reconcile's.
+# The summary lists what each Go build cache kept, and every volume's size, so
 # what grows shows. A pull request only reads main's caches, so none of its
-# own reaches main. A composite action cannot repeat a step, so each
-# namespace saves in a slot of its own, and the step before them fails when there are
+# own reaches main. A composite action cannot repeat a step, so each namespace
+# saves in a slot of its own, and the step before them fails when there are
 # more namespaces than slots.
 name: dagger/save
 description: Stop the Dagger engine and keep its cache volumes for the jobs after it
@@ -57,7 +59,7 @@ runs:
       if [ -n "$GROWN" ]; then
         restored=("$RUNNER_TEMP/dagger-cache-restored" "$GROWN" "$KEEP")
       fi
-      sudo STARTED_FILE="$STARTED_FILE" TRIM="$TRIM" SAVER="$SAVER" bash "$GITHUB_ACTION_PATH/../../../cache-volumes.sh" save "$VOLUMES" "$OUT" "${restored[@]}" >>"$GITHUB_STEP_SUMMARY"
+      sudo STARTED_FILE="$STARTED_FILE" TRIM="$TRIM" SAVER="$SAVER" bash "$GITHUB_ACTION_PATH/../../../cache-volumes.sh" save "$VOLUMES" "$OUT" "$RUNNER_TEMP/dagger-cache-own" "${restored[@]}" >>"$GITHUB_STEP_SUMMARY"
       if [ "$(wc -l <"$OUT/slugs")" -gt "$SLOTS" ]; then
         echo "::error::$(wc -l <"$OUT/slugs") namespaces of cache volumes, but $SLOTS slots: add slots to dagger/save and dagger"
         exit 1

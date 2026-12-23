@@ -285,6 +285,11 @@ runs:
         else
           sudo bash "$GITHUB_ACTION_PATH/../../cache-volumes.sh" sizes "$volumes" >"$RUNNER_TEMP/dagger-cache-restored"
         fi
+        # Those of the job's own caches, from which dagger/save tells how much
+        # each changed. The file's time is when they were unpacked.
+        while read -r saver; do
+          [ ! -d "$sizes/$saver" ] || find "$sizes/$saver" -type f -printf '%f ' -exec cat {} \;
+        done < <(jq -r '.[]' <<<"$RESTORE") >"$RUNNER_TEMP/dagger-cache-own"
         sudo rm -rf "$sizes"
         if [ "$restored" -gt 0 ]; then
           # What a cache keeps is all a restore unpacks, so the sizes sum to it.
