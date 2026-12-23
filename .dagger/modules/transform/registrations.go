@@ -66,8 +66,12 @@ var readerFunctions = []any{declarations.Generators, declarations.Checks}
 // lookupRegistries are the functions a package registers through how it looks up
 // a pin at its source, and lookupReaders those that ask what is registered.
 var (
-	lookupRegistries = []any{pinsapply.RegisterReleaseFiles, pinsapply.RegisterVersions}
-	lookupReaders    = []any{pinsapply.ReleaseFiles, pinsapply.RegisteredVersions}
+	lookupRegistries = []any{
+		pinsapply.RegisterReleaseFiles, pinsapply.RegisterArchives, pinsapply.RegisterVersions,
+	}
+	lookupReaders = []any{
+		pinsapply.ReleaseFiles, pinsapply.RegisteredArchives, pinsapply.RegisteredVersions,
+	}
 )
 
 // Registrations writes the one list of packages that register with the engine.

@@ -47,6 +47,14 @@ type Entrypoint implements ModuleEntrypoint {
     [
       typeDef.withObject("CosignValidate", description: "CosignValidate checks signatures with cosign's verification code.", sourceMap: sourceMap("main.go", 27, 6))
         .withFunction(
+          function("ArchiveRejection", typeDef.withKind(TypeDefKind.STRING_KIND))
+            .withDescription("ArchiveRejection returns why the first rule of source that governs an archive\nreleased outside GitHub rejects it, or nothing when that rule accepts it, as\nSignatures verifies it: only a rule that skips it does, since its host publishes\nno Sigstore bundle beside it.\n\nIt says what ImageRejection says of an image: an archive no rule governs is\nrejected.")
+            .withCachePolicy(FunctionCachePolicy.PER_SESSION)
+            .withSourceMap(sourceMap("hold.go", 162, 1))
+            .withArg("source", typeDef.withObject("Directory"), description: "The workspace's policy files, and .gitattributes.", sourceMap: sourceMap("hold.go", 165, 2))
+            .withArg("address", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The archive's address in the newest release, as a pin's setter names it.", sourceMap: sourceMap("hold.go", 167, 2))
+        )
+        .withFunction(
           function("ImageRejection", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("ImageRejection returns why the first rule of source that governs image\nrejects it, or nothing when that rule accepts it, as Signatures verifies it.\n\nAn image no rule governs is rejected, as Signatures rejects it. It fails when\nthe image cannot be verified, such as when its registry cannot be reached,\nsince what was not read is neither accepted nor rejected. A lookup that moves\na pin to a new image asks before it does.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)

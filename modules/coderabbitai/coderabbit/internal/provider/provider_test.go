@@ -4,6 +4,8 @@
 package provider
 
 import (
+	"crypto/sha256"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -72,14 +74,66 @@ func TestList(t *testing.T) {
 // release host that names no version.
 func TestList_Fails(t *testing.T) {
 	for name, files := range map[string]map[string]string{
-		"no digest":   layout(sum + "  ./coderabbit-linux-arm64.zip\n"),
-		"bad digest":  layout("abc  ./" + archive + "\n"),
-		"no VERSION":  {},
-		"bad VERSION": {"/latest/VERSION": "0.9.9 extra\n"},
+		"no digest":  layout(sum + "  ./coderabbit-linux-arm64.zip\n"),
+		"bad digest": layout("abc  ./" + archive + "\n"),
+		"no VERSION": {},
+		"bad VERSION": {
+			"/latest/VERSION":         "0.9.9 extra\n",
+			"/0.9.9 extra/SHA256SUMS": sum + "  ./" + archive + "\n",
+			"/0.9.9 extra/" + archive: "zip",
+		},
 	} {
 		h := &HTTP{Releases: releases(t, files)}
 		if got, err := h.List(t.Context(), &v1alpha1.Release{Archive: archive}); err == nil {
 			t.Errorf("%s: List = %+v, want an error", name, got)
 		}
+	}
+}
+
+// Sum hashes the archive of the release asked for, whether or not SHA256SUMS
+// records the same digest, and says so when there is no such archive.
+func TestSum(t *testing.T) {
+	zipped := fmt.Sprintf("sha256:%x", sha256.Sum256([]byte("zip")))
+	h := &HTTP{Releases: releases(t, layout(sum+"  ./"+archive+"\n"))}
+
+	digest, recorded, ok, err := h.Sum(t.Context(), version, archive)
+	if err != nil || !ok || digest != zipped || recorded != "sha256:"+sum {
+		t.Errorf("Sum = %s, %s, %v, %v; want %s and %s", digest, recorded, ok, err, zipped, sum)
+	}
+
+	if _, _, ok, err := h.Sum(t.Context(), "0.9.8", archive); ok || err != nil {
+		t.Errorf("Sum of no release = %v, %v; want not found", ok, err)
+	}
+}
+
+// Sum fails when what the release records of its archive can't be read, when the
+// host refuses the archive, and for a name that leaves the release's directory.
+func TestSum_Fails(t *testing.T) {
+	unrecorded := layout("")
+	delete(unrecorded, "/"+version+"/SHA256SUMS")
+
+	for name, tt := range map[string]struct {
+		files            map[string]string
+		version, archive string
+	}{
+		"no digest":       {layout(sum + "  ./other.zip\n"), version, archive},
+		"no SHA256SUMS":   {unrecorded, version, archive},
+		"another path":    {layout(""), "../" + version, archive},
+		"no archive name": {layout(sum + "  ./SHA256SUMS\n"), version, "SHA256SUMS"},
+	} {
+		h := &HTTP{Releases: releases(t, tt.files)}
+		if _, _, ok, err := h.Sum(t.Context(), tt.version, tt.archive); err == nil || ok {
+			t.Errorf("%s: Sum = %v, %v, want an error", name, ok, err)
+		}
+	}
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusForbidden)
+	}))
+	t.Cleanup(srv.Close)
+
+	h := &HTTP{Releases: srv.URL}
+	if _, _, ok, err := h.Sum(t.Context(), version, archive); err == nil || ok {
+		t.Errorf("a refused archive: Sum = %v, %v, want an error", ok, err)
 	}
 }

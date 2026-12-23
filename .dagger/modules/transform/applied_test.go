@@ -152,3 +152,20 @@ func TestReleaseFilesRegistered(t *testing.T) {
 		t.Errorf("ReleaseFiles = %v, want the reader's own answer", err)
 	}
 }
+
+// The registrations this module imports name what reads CodeRabbit's archives, as
+// TestReleaseFilesRegistered says of a release's files.
+func TestArchivesRegistered(t *testing.T) {
+	ctx, stop := context.WithCancel(t.Context())
+	stop()
+
+	read := pinsapply.RegisteredArchives()["cli.coderabbit.ai"]
+	if read == nil {
+		t.Fatal("nothing reads the archives of cli.coderabbit.ai")
+	}
+
+	_, _, err := read(ctx, "https://cli.coderabbit.ai/releases/latest/x.zip", "1.0.0")
+	if !errors.Is(err, context.Canceled) {
+		t.Errorf("the reader = %v, want its own answer", err)
+	}
+}

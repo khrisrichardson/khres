@@ -5,6 +5,7 @@ package apply
 
 import (
 	"context"
+	"strings"
 	"testing"
 )
 
@@ -35,5 +36,37 @@ func TestReleaseFiles(t *testing.T) {
 
 	if _, _, err := look(t.Context(), file); err == nil {
 		t.Error("with two registered, the lookup answered")
+	}
+}
+
+func TestRegisteredArchives(t *testing.T) {
+	registered := archiveReaders
+
+	t.Cleanup(func() { archiveReaders = registered })
+
+	archiveReaders = nil
+
+	const one, two = "one.example.com", "two.example.com"
+
+	read := func(_ context.Context, address, version string) (Sums, bool, error) {
+		return Sums{Digest: address + " " + version}, true, nil
+	}
+
+	RegisterArchives(one, read)
+	RegisterArchives(two, read)
+	RegisterArchives(two, read)
+
+	got := RegisteredArchives()
+	if len(got) != 2 {
+		t.Fatalf("%d hosts are registered, want 2", len(got))
+	}
+
+	if s, ok, err := got[one](t.Context(), "a", "1"); err != nil || !ok || s.Digest != "a 1" {
+		t.Errorf("a host's reader = %+v, %v, %v, want what the registered one says", s, ok, err)
+	}
+
+	_, _, err := got[two](t.Context(), "a", "1")
+	if err == nil || !strings.Contains(err.Error(), two) {
+		t.Errorf("a host two packages register = %v, want an error naming it", err)
 	}
 }

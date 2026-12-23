@@ -416,3 +416,23 @@ func TestReleaseFile(t *testing.T) {
 		}
 	}
 }
+
+func TestArchive(t *testing.T) {
+	const address = "https://example.com/latest/cli.zip"
+
+	for _, tt := range []struct{ value, purl, address string }{
+		{"1.2@sha256:" + sha256Hex, "pkg:generic/cli.zip?download_url=" + address, address},
+		{"1.2", "pkg:generic/cli.zip?download_url=" + address, ""},
+		{"1.2@sha256:" + sha256Hex, "pkg:generic/cli.zip", ""},
+		{"1.2@sha256:" + sha256Hex, "pkg:oci/cli?download_url=" + address, ""},
+	} {
+		pins, err := Read(yamlFile, "a: "+tt.value+" # pin: "+tt.purl+"\n")
+		if err != nil || len(pins) != 1 {
+			t.Fatalf("Read of %s = %+v, %v; want a pin", tt.value, pins, err)
+		}
+
+		if got, ok := pins[0].Archive(); got != tt.address || ok != (tt.address != "") {
+			t.Errorf("Archive of %s beside %s = %q, %v; want %q", tt.value, tt.purl, got, ok, tt.address)
+		}
+	}
+}

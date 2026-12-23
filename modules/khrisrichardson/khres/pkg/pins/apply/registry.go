@@ -41,6 +41,51 @@ func ReleaseFiles(
 	}
 }
 
+// ReadArchive reads the archive at address, which names the newest release's, as it
+// is at version, and returns its digests, and false when there is no such version
+// of it.
+type ReadArchive func(
+	ctx context.Context, address, version string,
+) (sums Sums, ok bool, err error)
+
+// archiveReader is what reads the archives that host serves.
+type archiveReader struct {
+	host string
+	read ReadArchive
+}
+
+// archiveReaders are what RegisterArchives registers.
+var archiveReaders []archiveReader
+
+// RegisterArchives registers what reads the archives that host, as
+// cli.example.com, serves over HTTPS. The package that knows how the host lays out
+// its releases calls it in its init.
+func RegisterArchives(host string, read ReadArchive) {
+	archiveReaders = append(archiveReaders, archiveReader{host: host, read: read})
+}
+
+// RegisteredArchives returns what reads archives, by the host that serves them, for
+// Lookups.Archives. One that two packages register cannot say, since their answers
+// could differ.
+func RegisteredArchives() map[string]ReadArchive {
+	out := map[string]ReadArchive{}
+
+	for _, r := range archiveReaders {
+		if _, ok := out[r.host]; ok {
+			out[r.host] = func(context.Context, string, string) (Sums, bool, error) {
+				return Sums{}, false, fmt.Errorf("two packages register what reads the archives of %s",
+					r.host)
+			}
+
+			continue
+		}
+
+		out[r.host] = r.read
+	}
+
+	return out
+}
+
 // Standing is how a version of a package stands at its source. Both fields are
 // empty for one that is published and in good standing.
 type Standing struct {
