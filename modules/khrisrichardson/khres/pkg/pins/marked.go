@@ -5,6 +5,7 @@ package pins
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -14,7 +15,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 )
 
-// MarkedPatterns are what Mismarked reads: the YAML and Go files, any of which
+// MarkedPatterns are what Mismarked and Marked read: the YAML and Go files, any of which
 // may hold a marked pin, and the .krmignore.
 var MarkedPatterns = slices.Concat(Patterns, []string{"**/*.go"})
 
@@ -31,37 +32,94 @@ type Mismark struct {
 func Mismarked(
 	ctx context.Context, source tree.Tree,
 ) (examined []string, found []Mismark, err error) {
-	ignore, err := krmIgnore(ctx, source)
+	err = eachMarked(ctx, source, func(file, contents string) error {
+		examined = append(examined, file)
+
+		for _, message := range wrongMarks(file, contents) {
+			found = append(found, Mismark{File: file, Message: message})
+		}
+
+		return nil
+	})
 	if err != nil {
 		return nil, nil, err
+	}
+
+	return examined, found, nil
+}
+
+// Marked returns the marked pins of the files Mismarked reads, by file and in
+// the order each holds them. It fails where Mismarked finds something wrong, so
+// it never returns the pins without one that has no marker.
+func Marked(ctx context.Context, source tree.Tree) ([]marker.Pin, error) {
+	var (
+		marked []marker.Pin
+		wrong  []error
+	)
+
+	err := eachMarked(ctx, source, func(file, contents string) error {
+		if messages := wrongMarks(file, contents); len(messages) > 0 {
+			for _, message := range messages {
+				wrong = append(wrong, errors.New(message))
+			}
+
+			return nil
+		}
+
+		of, err := marker.Read(file, contents)
+		marked = append(marked, of...)
+
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	if len(wrong) > 0 {
+		return nil, errors.Join(wrong...)
+	}
+
+	return marked, nil
+}
+
+// eachMarked calls visit with each file of source that holds a pin's marker or
+// setter and its text, sorted by name, but those .krmignore lists and Go's
+// tests.
+func eachMarked(
+	ctx context.Context, source tree.Tree, visit func(file, contents string) error,
+) error {
+	ignore, err := krmIgnore(ctx, source)
+	if err != nil {
+		return err
 	}
 
 	either := marker.Key.Search() + "|" + setters.Default.Search()
 
 	matches, err := source.Search(ctx, either, MarkedPatterns)
 	if err != nil {
-		return nil, nil, fmt.Errorf("find pins: %w", err)
+		return fmt.Errorf("find pins: %w", err)
 	}
 
+	last := ""
+
 	for _, m := range matches {
-		if slices.Contains(examined, m.File) || ignore.Ignored(m.File) ||
-			strings.HasSuffix(m.File, "_test.go") {
+		if m.File == last || ignore.Ignored(m.File) || strings.HasSuffix(m.File, "_test.go") {
 			continue
 		}
 
+		last = m.File
+
 		contents, err := source.Contents(ctx, m.File)
 		if err != nil {
-			return nil, nil, fmt.Errorf("read %s: %w", m.File, err)
+			return fmt.Errorf("read %s: %w", m.File, err)
 		}
 
-		examined = append(examined, m.File)
-
-		for _, message := range wrongMarks(m.File, contents) {
-			found = append(found, Mismark{File: m.File, Message: message})
+		if err := visit(m.File, contents); err != nil {
+			return err
 		}
 	}
 
-	return examined, found, nil
+	return nil
 }
 
 // wrongMarks returns what is wrong with the pins of file, whose text is

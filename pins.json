@@ -1,0 +1,1316 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "bom-ref": "github.com/khrisrichardson/khres",
+      "type": "application",
+      "name": "github.com/khrisrichardson/khres",
+      "description": "The packages this workspace pins by a marked value, and the modules dagger.toml installs from elsewhere. It leaves out the packages that a go.mod or a lockfile records."
+    }
+  },
+  "components": [
+    {
+      "bom-ref": "pkg:apk/wolfi/actionlint@1.7.12-r14",
+      "type": "application",
+      "group": "wolfi",
+      "name": "actionlint",
+      "version": "1.7.12-r14",
+      "purl": "pkg:apk/wolfi/actionlint@1.7.12-r14",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/rhysd/actionlint/cmd/actionlint/env.yaml",
+            "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_ACTIONLINT"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/bash@5.3-r15",
+      "type": "application",
+      "group": "wolfi",
+      "name": "bash",
+      "version": "5.3-r15",
+      "purl": "pkg:apk/wolfi/bash@5.3-r15",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".devcontainer/install.yaml",
+            "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_BASH"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/buf@1.76.0-r2",
+      "type": "application",
+      "group": "wolfi",
+      "name": "buf",
+      "version": "1.76.0-r2",
+      "purl": "pkg:apk/wolfi/buf@1.76.0-r2",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/bufbuild/buf/cmd/buf/env.yaml",
+            "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_BUF"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/build-base@1-r11",
+      "type": "application",
+      "group": "wolfi",
+      "name": "build-base",
+      "version": "1-r11",
+      "purl": "pkg:apk/wolfi/build-base@1-r11",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/wolfi-dev/os/cmd/wolfi/env.yaml",
+            "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_BUILD_BASE"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/controller-gen@0.23.0-r3",
+      "type": "application",
+      "group": "wolfi",
+      "name": "controller-gen",
+      "version": "0.23.0-r3",
+      "purl": "pkg:apk/wolfi/controller-gen@0.23.0-r3",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/kubernetes-sigs/controller-tools/cmd/controller-gen/env.yaml",
+            "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_CONTROLLER_GEN"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/cosign-3@3.1.7-r0",
+      "type": "application",
+      "group": "wolfi",
+      "name": "cosign-3",
+      "version": "3.1.7-r0",
+      "purl": "pkg:apk/wolfi/cosign-3@3.1.7-r0",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/sigstore/cosign/cmd/cosign/env.yaml",
+            "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_COSIGN_3"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/curl@8.24.0-r0",
+      "type": "application",
+      "group": "wolfi",
+      "name": "curl",
+      "version": "8.24.0-r0",
+      "purl": "pkg:apk/wolfi/curl@8.24.0-r0",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".devcontainer/install.yaml",
+            "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_CURL"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/docker-cli@29.10.2-r0",
+      "type": "application",
+      "group": "wolfi",
+      "name": "docker-cli",
+      "version": "29.10.2-r0",
+      "purl": "pkg:apk/wolfi/docker-cli@29.10.2-r0",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".devcontainer/install.yaml",
+            "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_DOCKER_CLI"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/git@2.56.1-r4",
+      "type": "application",
+      "group": "wolfi",
+      "name": "git",
+      "version": "2.56.1-r4",
+      "purl": "pkg:apk/wolfi/git@2.56.1-r4",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".devcontainer/install.yaml",
+            "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_GIT"
+          },
+          {
+            "location": "modules/betterleaks/betterleaks/cmd/betterleaks/env.yaml",
+            "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_GIT"
+          },
+          {
+            "location": "modules/coderabbitai/coderabbit/cmd/coderabbit/env.yaml",
+            "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_GIT"
+          },
+          {
+            "location": "modules/conventional-commits/conventionalcommits.org/cmd/validate/env.yaml",
+            "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_GIT"
+          },
+          {
+            "location": "modules/golang/go/cmd/golang/env.yaml",
+            "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_GIT"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/go-1.27@1.27.5-r0",
+      "type": "application",
+      "group": "wolfi",
+      "name": "go-1.27",
+      "version": "1.27.5-r0",
+      "purl": "pkg:apk/wolfi/go-1.27@1.27.5-r0",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/golang/go/cmd/golang/env.yaml",
+            "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_GO_1_27"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/gofumpt@0.12.0-r5",
+      "type": "application",
+      "group": "wolfi",
+      "name": "gofumpt",
+      "version": "0.12.0-r5",
+      "purl": "pkg:apk/wolfi/gofumpt@0.12.0-r5",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/mvdan/gofumpt/cmd/gofumpt/env.yaml",
+            "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_GOFUMPT"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/golangci-lint@2.16.0-r0",
+      "type": "application",
+      "group": "wolfi",
+      "name": "golangci-lint",
+      "version": "2.16.0-r0",
+      "purl": "pkg:apk/wolfi/golangci-lint@2.16.0-r0",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/golangci/golangci-lint/cmd/golangci-lint/env.yaml",
+            "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_GOLANGCI_LINT"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/govulncheck@1.11.0-r0",
+      "type": "application",
+      "group": "wolfi",
+      "name": "govulncheck",
+      "version": "1.11.0-r0",
+      "purl": "pkg:apk/wolfi/govulncheck@1.11.0-r0",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/golang/vuln/cmd/govulncheck/env.yaml",
+            "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_GOVULNCHECK"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/grype@0.124.0-r0",
+      "type": "application",
+      "group": "wolfi",
+      "name": "grype",
+      "version": "0.124.0-r0",
+      "purl": "pkg:apk/wolfi/grype@0.124.0-r0",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/anchore/grype/cmd/grype/env.yaml",
+            "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_GRYPE"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/kustomize@5.8.3-r4",
+      "type": "application",
+      "group": "wolfi",
+      "name": "kustomize",
+      "version": "5.8.3-r4",
+      "purl": "pkg:apk/wolfi/kustomize@5.8.3-r4",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/kubernetes-sigs/kustomize/cmd/kustomize/env.yaml",
+            "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_KUSTOMIZE"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/libstdc%2B%2B@16.2.0-r5",
+      "type": "application",
+      "group": "wolfi",
+      "name": "libstdc++",
+      "version": "16.2.0-r5",
+      "purl": "pkg:apk/wolfi/libstdc%2B%2B@16.2.0-r5",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".devcontainer/install.yaml",
+            "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_LIBSTDC"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/nodejs-26@26.15.1-r0",
+      "type": "application",
+      "group": "wolfi",
+      "name": "nodejs-26",
+      "version": "26.15.1-r0",
+      "purl": "pkg:apk/wolfi/nodejs-26@26.15.1-r0",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/npm/cli/cmd/npm/env.yaml",
+            "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_NODEJS_26"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/npm-12@12.2.3-r5",
+      "type": "application",
+      "group": "wolfi",
+      "name": "npm-12",
+      "version": "12.2.3-r5",
+      "purl": "pkg:apk/wolfi/npm-12@12.2.3-r5",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/npm/cli/cmd/npm/env.yaml",
+            "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_NPM_12"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/rust-1.100@1.100.1-r1",
+      "type": "application",
+      "group": "wolfi",
+      "name": "rust-1.100",
+      "version": "1.100.1-r1",
+      "purl": "pkg:apk/wolfi/rust-1.100@1.100.1-r1",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/rust-lang/cargo/cmd/cargo/env.yaml",
+            "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_RUST_1_100"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/shfmt@3.15.0-r1",
+      "type": "application",
+      "group": "wolfi",
+      "name": "shfmt",
+      "version": "3.15.0-r1",
+      "purl": "pkg:apk/wolfi/shfmt@3.15.0-r1",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/mvdan/sh/cmd/shfmt/env.yaml",
+            "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_SHFMT"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/syft@1.58.0-r0",
+      "type": "application",
+      "group": "wolfi",
+      "name": "syft",
+      "version": "1.58.0-r0",
+      "purl": "pkg:apk/wolfi/syft@1.58.0-r0",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/anchore/syft/cmd/syft/env.yaml",
+            "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_SYFT"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:apk/wolfi/zstd@1.6.0-r0",
+      "type": "application",
+      "group": "wolfi",
+      "name": "zstd",
+      "version": "1.6.0-r0",
+      "purl": "pkg:apk/wolfi/zstd@1.6.0-r0",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/github/codeql-action/cmd/codeql/env.yaml",
+            "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_ZSTD"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:cargo/taplo-cli@0.10.0",
+      "type": "application",
+      "name": "taplo-cli",
+      "version": "0.10.0",
+      "purl": "pkg:cargo/taplo-cli@0.10.0",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/tamasfe/taplo/cmd/taplo/env.yaml",
+            "symbol": "CRATES_IO_CRATES_TAPLO_CLI"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:generic/coderabbit-linux-arm64.zip@0.9.9?download_url=https:%2F%2Fcli.coderabbit.ai%2Freleases%2Flatest%2Fcoderabbit-linux-arm64.zip",
+      "type": "file",
+      "name": "coderabbit-linux-arm64.zip",
+      "version": "0.9.9",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3e0118d8d73710e5f287ae81e6be38448d79e2dc7c3c5521a2f1d11f708cb03e"
+        }
+      ],
+      "purl": "pkg:generic/coderabbit-linux-arm64.zip@0.9.9?download_url=https:%2F%2Fcli.coderabbit.ai%2Freleases%2Flatest%2Fcoderabbit-linux-arm64.zip",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/coderabbitai/coderabbit/cmd/coderabbit/env.yaml",
+            "symbol": "CLI_CODERABBIT_AI_RELEASES_LATEST_CODERABBIT_LINUX_ARM64_ZIP"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:generic/coderabbit-linux-x64.zip@0.9.9?download_url=https:%2F%2Fcli.coderabbit.ai%2Freleases%2Flatest%2Fcoderabbit-linux-x64.zip",
+      "type": "file",
+      "name": "coderabbit-linux-x64.zip",
+      "version": "0.9.9",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c3ad77b04571e74ae76649bbd861fb5f74a0167f567365f39ff13f7df09c0e2d"
+        }
+      ],
+      "purl": "pkg:generic/coderabbit-linux-x64.zip@0.9.9?download_url=https:%2F%2Fcli.coderabbit.ai%2Freleases%2Flatest%2Fcoderabbit-linux-x64.zip",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/coderabbitai/coderabbit/cmd/coderabbit/env.yaml",
+            "symbol": "CLI_CODERABBIT_AI_RELEASES_LATEST_CODERABBIT_LINUX_X64_ZIP"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:github/actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6",
+      "type": "application",
+      "group": "actions",
+      "name": "attest",
+      "version": "1e69f48acb82d1966a394da916b4c1698aa569d6",
+      "purl": "pkg:github/actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".github/workflows/publish.yaml",
+            "symbol": "jobs.provenance.steps[2].uses"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:github/actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9",
+      "type": "application",
+      "group": "actions",
+      "name": "cache",
+      "version": "55cc8345863c7cc4c66a329aec7e433d2d1c52a9",
+      "purl": "pkg:github/actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".github/actions/dagger/action.yml",
+            "symbol": "runs.steps[10].uses"
+          },
+          {
+            "location": ".github/actions/dagger/action.yml",
+            "symbol": "runs.steps[11].uses"
+          },
+          {
+            "location": ".github/actions/dagger/action.yml",
+            "symbol": "runs.steps[12].uses"
+          },
+          {
+            "location": ".github/actions/dagger/action.yml",
+            "symbol": "runs.steps[13].uses"
+          },
+          {
+            "location": ".github/actions/dagger/action.yml",
+            "symbol": "runs.steps[14].uses"
+          },
+          {
+            "location": ".github/actions/dagger/action.yml",
+            "symbol": "runs.steps[15].uses"
+          },
+          {
+            "location": ".github/actions/dagger/action.yml",
+            "symbol": "runs.steps[16].uses"
+          },
+          {
+            "location": ".github/actions/dagger/action.yml",
+            "symbol": "runs.steps[17].uses"
+          },
+          {
+            "location": ".github/actions/dagger/action.yml",
+            "symbol": "runs.steps[18].uses"
+          },
+          {
+            "location": ".github/actions/dagger/action.yml",
+            "symbol": "runs.steps[19].uses"
+          },
+          {
+            "location": ".github/actions/dagger/action.yml",
+            "symbol": "runs.steps[1].uses"
+          },
+          {
+            "location": ".github/actions/dagger/action.yml",
+            "symbol": "runs.steps[20].uses"
+          },
+          {
+            "location": ".github/actions/dagger/action.yml",
+            "symbol": "runs.steps[21].uses"
+          },
+          {
+            "location": ".github/actions/dagger/action.yml",
+            "symbol": "runs.steps[22].uses"
+          },
+          {
+            "location": ".github/actions/dagger/action.yml",
+            "symbol": "runs.steps[23].uses"
+          },
+          {
+            "location": ".github/actions/dagger/action.yml",
+            "symbol": "runs.steps[24].uses"
+          },
+          {
+            "location": ".github/actions/dagger/action.yml",
+            "symbol": "runs.steps[2].uses"
+          },
+          {
+            "location": ".github/actions/dagger/action.yml",
+            "symbol": "runs.steps[3].uses"
+          },
+          {
+            "location": ".github/actions/dagger/action.yml",
+            "symbol": "runs.steps[4].uses"
+          },
+          {
+            "location": ".github/actions/dagger/action.yml",
+            "symbol": "runs.steps[5].uses"
+          },
+          {
+            "location": ".github/actions/dagger/action.yml",
+            "symbol": "runs.steps[6].uses"
+          },
+          {
+            "location": ".github/actions/dagger/action.yml",
+            "symbol": "runs.steps[7].uses"
+          },
+          {
+            "location": ".github/actions/dagger/action.yml",
+            "symbol": "runs.steps[8].uses"
+          },
+          {
+            "location": ".github/actions/dagger/action.yml",
+            "symbol": "runs.steps[9].uses"
+          },
+          {
+            "location": ".github/actions/dagger/save/action.yml",
+            "symbol": "runs.steps[10].uses"
+          },
+          {
+            "location": ".github/actions/dagger/save/action.yml",
+            "symbol": "runs.steps[11].uses"
+          },
+          {
+            "location": ".github/actions/dagger/save/action.yml",
+            "symbol": "runs.steps[12].uses"
+          },
+          {
+            "location": ".github/actions/dagger/save/action.yml",
+            "symbol": "runs.steps[13].uses"
+          },
+          {
+            "location": ".github/actions/dagger/save/action.yml",
+            "symbol": "runs.steps[14].uses"
+          },
+          {
+            "location": ".github/actions/dagger/save/action.yml",
+            "symbol": "runs.steps[15].uses"
+          },
+          {
+            "location": ".github/actions/dagger/save/action.yml",
+            "symbol": "runs.steps[16].uses"
+          },
+          {
+            "location": ".github/actions/dagger/save/action.yml",
+            "symbol": "runs.steps[1].uses"
+          },
+          {
+            "location": ".github/actions/dagger/save/action.yml",
+            "symbol": "runs.steps[2].uses"
+          },
+          {
+            "location": ".github/actions/dagger/save/action.yml",
+            "symbol": "runs.steps[3].uses"
+          },
+          {
+            "location": ".github/actions/dagger/save/action.yml",
+            "symbol": "runs.steps[4].uses"
+          },
+          {
+            "location": ".github/actions/dagger/save/action.yml",
+            "symbol": "runs.steps[5].uses"
+          },
+          {
+            "location": ".github/actions/dagger/save/action.yml",
+            "symbol": "runs.steps[6].uses"
+          },
+          {
+            "location": ".github/actions/dagger/save/action.yml",
+            "symbol": "runs.steps[7].uses"
+          },
+          {
+            "location": ".github/actions/dagger/save/action.yml",
+            "symbol": "runs.steps[8].uses"
+          },
+          {
+            "location": ".github/actions/dagger/save/action.yml",
+            "symbol": "runs.steps[9].uses"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:github/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "type": "application",
+      "group": "actions",
+      "name": "checkout",
+      "version": "3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "purl": "pkg:github/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".github/workflows/check.yaml",
+            "symbol": "jobs.base.steps[0].uses"
+          },
+          {
+            "location": ".github/workflows/check.yaml",
+            "symbol": "jobs.check.steps[0].uses"
+          },
+          {
+            "location": ".github/workflows/check.yaml",
+            "symbol": "jobs.gate.steps[0].uses"
+          },
+          {
+            "location": ".github/workflows/check.yaml",
+            "symbol": "jobs.plan.steps[0].uses"
+          },
+          {
+            "location": ".github/workflows/check.yaml",
+            "symbol": "jobs.prune.steps[0].uses"
+          },
+          {
+            "location": ".github/workflows/check.yaml",
+            "symbol": "jobs.reconcile.steps[0].uses"
+          },
+          {
+            "location": ".github/workflows/codeql.yaml",
+            "symbol": "jobs.analyze.steps[0].uses"
+          },
+          {
+            "location": ".github/workflows/publish.yaml",
+            "symbol": "jobs.images.steps[0].uses"
+          },
+          {
+            "location": ".github/workflows/release.yaml",
+            "symbol": "jobs.plan.steps[1].uses"
+          },
+          {
+            "location": ".github/workflows/upgrade.yaml",
+            "symbol": "jobs.upgrade.steps[0].uses"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:github/actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e",
+      "type": "application",
+      "group": "actions",
+      "name": "create-github-app-token",
+      "version": "acaece7d8da19e4b5d04e168913c70a76932682e",
+      "purl": "pkg:github/actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".github/workflows/upgrade.yaml",
+            "symbol": "jobs.upgrade.steps[4].uses"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:github/actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333",
+      "type": "application",
+      "group": "actions",
+      "name": "download-artifact",
+      "version": "9000827ccba6bdab643e8b6fd33ac0654aef8333",
+      "purl": "pkg:github/actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".github/workflows/check.yaml",
+            "symbol": "jobs.gate.steps[2].uses"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:github/actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+      "type": "application",
+      "group": "actions",
+      "name": "upload-artifact",
+      "version": "cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+      "purl": "pkg:github/actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".github/actions/dagger/traced/action.yml",
+            "symbol": "runs.steps[1].uses"
+          },
+          {
+            "location": ".github/workflows/check.yaml",
+            "symbol": "jobs.gate.steps[6].uses"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:github/betterleaks/betterleaks@v1.10.1?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fbetterleaks%2Fbetterleaks%4039d5bdcf34db54e944facac5cf6e8b03db5e2b99",
+      "type": "application",
+      "group": "betterleaks",
+      "name": "betterleaks",
+      "version": "v1.10.1",
+      "purl": "pkg:github/betterleaks/betterleaks@v1.10.1?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fbetterleaks%2Fbetterleaks%4039d5bdcf34db54e944facac5cf6e8b03db5e2b99",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/betterleaks/betterleaks/cmd/betterleaks/env.yaml",
+            "symbol": "GITHUB_COM_BETTERLEAKS_BETTERLEAKS_GIT"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:github/cbomkit/cbomkit-theia@v1.3.0?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fcbomkit%2Fcbomkit-theia%40387eaa419b7c810c34677c7e7ea2f0ae5623eb25",
+      "type": "application",
+      "group": "cbomkit",
+      "name": "cbomkit-theia",
+      "version": "v1.3.0",
+      "purl": "pkg:github/cbomkit/cbomkit-theia@v1.3.0?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fcbomkit%2Fcbomkit-theia%40387eaa419b7c810c34677c7e7ea2f0ae5623eb25",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/cbomkit/cbomkit-theia/cmd/cbomkit-theia/env.yaml",
+            "symbol": "GITHUB_COM_CBOMKIT_CBOMKIT_THEIA_GIT"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:github/dagger/dagger@v1.0.0?file_name=dagger_v1.0.0_linux_amd64.tar.gz",
+      "type": "file",
+      "group": "dagger",
+      "name": "dagger",
+      "version": "v1.0.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c904337c5b2bb118dfbb56531a36e927bc32310211a13550c2c23bcb2de7db9d"
+        }
+      ],
+      "purl": "pkg:github/dagger/dagger@v1.0.0?file_name=dagger_v1.0.0_linux_amd64.tar.gz",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".devcontainer/install.yaml",
+            "symbol": "DAGGER_TOML_LINUX_AMD64"
+          },
+          {
+            "location": ".github/workflows/check.yaml",
+            "symbol": "jobs.check.steps[1].with.cli"
+          },
+          {
+            "location": ".github/workflows/check.yaml",
+            "symbol": "jobs.plan.steps[1].with.cli"
+          },
+          {
+            "location": ".github/workflows/check.yaml",
+            "symbol": "jobs.reconcile.steps[1].with.cli"
+          },
+          {
+            "location": ".github/workflows/publish.yaml",
+            "symbol": "jobs.images.steps[1].with.cli"
+          },
+          {
+            "location": ".github/workflows/release.yaml",
+            "symbol": "jobs.plan.steps[2].with.cli"
+          },
+          {
+            "location": ".github/workflows/upgrade.yaml",
+            "symbol": "jobs.upgrade.steps[1].with.cli"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:github/dagger/dagger@v1.0.0?file_name=dagger_v1.0.0_linux_arm64.tar.gz",
+      "type": "file",
+      "group": "dagger",
+      "name": "dagger",
+      "version": "v1.0.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3bd21392876d756babee16db158187a142f774a9c30f74a6cd04f4c5994053b0"
+        }
+      ],
+      "purl": "pkg:github/dagger/dagger@v1.0.0?file_name=dagger_v1.0.0_linux_arm64.tar.gz",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".devcontainer/install.yaml",
+            "symbol": "DAGGER_TOML_LINUX_ARM64"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:github/github/codeql-action@536ab0cf61cdc964bbc218ac93b5274e7c297b2c",
+      "type": "application",
+      "group": "github",
+      "name": "codeql-action",
+      "version": "536ab0cf61cdc964bbc218ac93b5274e7c297b2c",
+      "purl": "pkg:github/github/codeql-action@536ab0cf61cdc964bbc218ac93b5274e7c297b2c",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".github/workflows/codeql.yaml",
+            "symbol": "jobs.analyze.steps[1].uses"
+          },
+          {
+            "location": ".github/workflows/codeql.yaml",
+            "symbol": "jobs.analyze.steps[2].uses"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:github/github/codeql-action@codeql-bundle-v2.27.7?file_name=codeql-bundle-actions-linux64.tar.zst",
+      "type": "file",
+      "group": "github",
+      "name": "codeql-action",
+      "version": "codeql-bundle-v2.27.7",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c6adcfa0f826514a1540ab4b04a0e0f9ce5a8a202f4de239469e89f1bc1a773e"
+        }
+      ],
+      "purl": "pkg:github/github/codeql-action@codeql-bundle-v2.27.7?file_name=codeql-bundle-actions-linux64.tar.zst",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/github/codeql-action/cmd/codeql/env.yaml",
+            "symbol": "GITHUB_COM_GITHUB_CODEQL_ACTION_RELEASES_LATEST_DOWNLOAD_CODEQL_BUNDLE_ACTIONS_LINUX64_TAR_ZST"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:github/github/codeql-action@codeql-bundle-v2.27.7?file_name=codeql-bundle-go-linux64.tar.zst",
+      "type": "file",
+      "group": "github",
+      "name": "codeql-action",
+      "version": "codeql-bundle-v2.27.7",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2061b1a25d8584518de74adc79b5e37c60a68da2c428428596fd8c2784bcb168"
+        }
+      ],
+      "purl": "pkg:github/github/codeql-action@codeql-bundle-v2.27.7?file_name=codeql-bundle-go-linux64.tar.zst",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/github/codeql-action/cmd/codeql/env.yaml",
+            "symbol": "GITHUB_COM_GITHUB_CODEQL_ACTION_RELEASES_LATEST_DOWNLOAD_CODEQL_BUNDLE_GO_LINUX64_TAR_ZST"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:github/golang/tools@v0.54.0?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fgolang%2Ftools%40840f0b128bba02bc898c33841327542134e2b421",
+      "type": "application",
+      "group": "golang",
+      "name": "tools",
+      "version": "v0.54.0",
+      "purl": "pkg:github/golang/tools@v0.54.0?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fgolang%2Ftools%40840f0b128bba02bc898c33841327542134e2b421",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/golang/tools/cmd/deadcode/env.yaml",
+            "symbol": "GITHUB_COM_GOLANG_TOOLS_GIT"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:github/khrisrichardson/go-sdk@20d090587f86cedff086726e96d1caf4686da09f",
+      "type": "application",
+      "group": "khrisrichardson",
+      "name": "go-sdk",
+      "version": "20d090587f86cedff086726e96d1caf4686da09f",
+      "purl": "pkg:github/khrisrichardson/go-sdk@20d090587f86cedff086726e96d1caf4686da09f",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "dagger.toml",
+            "symbol": "modules.go-sdk.source"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:github/koalaman/shellcheck@v0.12.0?file_name=shellcheck-v0.12.0.linux.aarch64.tar.gz",
+      "type": "file",
+      "group": "koalaman",
+      "name": "shellcheck",
+      "version": "v0.12.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "67c620344c90f87fe229844d537bc45499c9e6bb93efeb136d0ccf05b6f51aed"
+        }
+      ],
+      "purl": "pkg:github/koalaman/shellcheck@v0.12.0?file_name=shellcheck-v0.12.0.linux.aarch64.tar.gz",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/koalaman/shellcheck/cmd/shellcheck/env.yaml",
+            "symbol": "GITHUB_COM_KOALAMAN_SHELLCHECK_RELEASES_LATEST_DOWNLOAD_SHELLCHECK_LINUX_AARCH64_TAR_GZ"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:github/koalaman/shellcheck@v0.12.0?file_name=shellcheck-v0.12.0.linux.x86_64.tar.gz",
+      "type": "file",
+      "group": "koalaman",
+      "name": "shellcheck",
+      "version": "v0.12.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "11b3672390576d2dc9d7172d52d51a90f917100b07e0f840a1a96bcc6bc9294e"
+        }
+      ],
+      "purl": "pkg:github/koalaman/shellcheck@v0.12.0?file_name=shellcheck-v0.12.0.linux.x86_64.tar.gz",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/koalaman/shellcheck/cmd/shellcheck/env.yaml",
+            "symbol": "GITHUB_COM_KOALAMAN_SHELLCHECK_RELEASES_LATEST_DOWNLOAD_SHELLCHECK_LINUX_X86_64_TAR_GZ"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:github/project-zot/zot@v2.1.24?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fproject-zot%2Fzot%4003c9d02098a5a632d6a022bc4efb631bdf271bd4",
+      "type": "application",
+      "group": "project-zot",
+      "name": "zot",
+      "version": "v2.1.24",
+      "purl": "pkg:github/project-zot/zot@v2.1.24?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fproject-zot%2Fzot%4003c9d02098a5a632d6a022bc4efb631bdf271bd4",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/project-zot/zot/cmd/zot/env.yaml",
+            "symbol": "GITHUB_COM_PROJECT_ZOT_ZOT_GIT"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:github/siderolabs/importvet@v0.2.0?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fsiderolabs%2Fimportvet%40901eb124ac95761a4b6ad1999cbe2654c5ba53de",
+      "type": "application",
+      "group": "siderolabs",
+      "name": "importvet",
+      "version": "v0.2.0",
+      "purl": "pkg:github/siderolabs/importvet@v0.2.0?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fsiderolabs%2Fimportvet%40901eb124ac95761a4b6ad1999cbe2654c5ba53de",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/siderolabs/importvet/cmd/importvet/env.yaml",
+            "symbol": "GITHUB_COM_SIDEROLABS_IMPORTVET_GIT"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:github/siderolabs/omni@v1.15.1?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fsiderolabs%2Fomni%40c70797c53c3f95b091c8395a2908693ac79c6b4c",
+      "type": "application",
+      "group": "siderolabs",
+      "name": "omni",
+      "version": "v1.15.1",
+      "purl": "pkg:github/siderolabs/omni@v1.15.1?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fsiderolabs%2Fomni%40c70797c53c3f95b091c8395a2908693ac79c6b4c",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/siderolabs/omni/cmd/omnictl/env.yaml",
+            "symbol": "GITHUB_COM_SIDEROLABS_OMNI_GIT"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:github/siderolabs/talos@v1.14.8?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fsiderolabs%2Ftalos%40e3d06c54ff647f9d532478881b710e6d02f25853",
+      "type": "application",
+      "group": "siderolabs",
+      "name": "talos",
+      "version": "v1.14.8",
+      "purl": "pkg:github/siderolabs/talos@v1.14.8?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fsiderolabs%2Ftalos%40e3d06c54ff647f9d532478881b710e6d02f25853",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/siderolabs/talos/cmd/talosctl/env.yaml",
+            "symbol": "GITHUB_COM_SIDEROLABS_TALOS_GIT"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:github/siderolabs/talos@v1.15.0-rc.0",
+      "type": "application",
+      "group": "siderolabs",
+      "name": "talos",
+      "version": "v1.15.0-rc.0",
+      "purl": "pkg:github/siderolabs/talos@v1.15.0-rc.0",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/siderolabs/talos/cmd/validate/env.yaml",
+            "symbol": "GITHUB_COM_SIDEROLABS_TALOS_GIT_NEXT"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:github/yoheimuta/protolint@v0.60.0?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fyoheimuta%2Fprotolint%40337e451903e1ee13dc20858bb10422627dd452b3",
+      "type": "application",
+      "group": "yoheimuta",
+      "name": "protolint",
+      "version": "v0.60.0",
+      "purl": "pkg:github/yoheimuta/protolint@v0.60.0?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fyoheimuta%2Fprotolint%40337e451903e1ee13dc20858bb10422627dd452b3",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/yoheimuta/protolint/cmd/protolint/env.yaml",
+            "symbol": "GITHUB_COM_YOHEIMUTA_PROTOLINT_GIT"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:npm/%40commitlint/config-conventional@21.3.0",
+      "type": "application",
+      "group": "@commitlint",
+      "name": "config-conventional",
+      "version": "21.3.0",
+      "purl": "pkg:npm/%40commitlint/config-conventional@21.3.0",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/conventional-changelog/commitlint/cmd/commitlint/env.yaml",
+            "symbol": "WWW_NPMJS_COM_PACKAGE_COMMITLINT_CONFIG_CONVENTIONAL"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:npm/commitlint@21.3.0",
+      "type": "application",
+      "name": "commitlint",
+      "version": "21.3.0",
+      "purl": "pkg:npm/commitlint@21.3.0",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/conventional-changelog/commitlint/cmd/commitlint/env.yaml",
+            "symbol": "WWW_NPMJS_COM_PACKAGE_COMMITLINT"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:npm/markdownlint-cli2-formatter-sarif@0.0.5",
+      "type": "application",
+      "name": "markdownlint-cli2-formatter-sarif",
+      "version": "0.0.5",
+      "purl": "pkg:npm/markdownlint-cli2-formatter-sarif@0.0.5",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/davidanson/markdownlint-cli2/cmd/markdownlint/env.yaml",
+            "symbol": "WWW_NPMJS_COM_PACKAGE_MARKDOWNLINT_CLI2_FORMATTER_SARIF"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:npm/markdownlint-cli2@0.25.0",
+      "type": "application",
+      "name": "markdownlint-cli2",
+      "version": "0.25.0",
+      "purl": "pkg:npm/markdownlint-cli2@0.25.0",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/davidanson/markdownlint-cli2/cmd/markdownlint/env.yaml",
+            "symbol": "WWW_NPMJS_COM_PACKAGE_MARKDOWNLINT_CLI2"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:npm/markdownlint-rule-relative-links@5.1.4",
+      "type": "application",
+      "name": "markdownlint-rule-relative-links",
+      "version": "5.1.4",
+      "purl": "pkg:npm/markdownlint-rule-relative-links@5.1.4",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/davidanson/markdownlint-cli2/cmd/markdownlint/env.yaml",
+            "symbol": "WWW_NPMJS_COM_PACKAGE_MARKDOWNLINT_RULE_RELATIVE_LINKS"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:npm/prettier@3.10.3",
+      "type": "application",
+      "name": "prettier",
+      "version": "3.10.3",
+      "purl": "pkg:npm/prettier@3.10.3",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/prettier/prettier/cmd/prettier/env.yaml",
+            "symbol": "WWW_NPMJS_COM_PACKAGE_PRETTIER"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:oci/dex@sha256:65b72ca0f4b0bf6d4ada84ec21da8851782563404ac7b8f926923d27ceced9ab?repository_url=ghcr.io%2Fdexidp%2Fdex&tag=v2.46.1",
+      "type": "container",
+      "name": "dex",
+      "version": "v2.46.1",
+      "purl": "pkg:oci/dex@sha256:65b72ca0f4b0bf6d4ada84ec21da8851782563404ac7b8f926923d27ceced9ab?repository_url=ghcr.io%2Fdexidp%2Fdex&tag=v2.46.1",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/dexidp/dex/cmd/dex/env.yaml",
+            "symbol": "GHCR_IO_DEXIDP_DEX"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:oci/discovery-service@sha256:fea20481e880be858e2695bb913f102b34c099f2d1c66bcbcc1c62989201e36e?repository_url=ghcr.io%2Fsiderolabs%2Fdiscovery-service&tag=v1.1.4",
+      "type": "container",
+      "name": "discovery-service",
+      "version": "v1.1.4",
+      "purl": "pkg:oci/discovery-service@sha256:fea20481e880be858e2695bb913f102b34c099f2d1c66bcbcc1c62989201e36e?repository_url=ghcr.io%2Fsiderolabs%2Fdiscovery-service&tag=v1.1.4",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/siderolabs/discovery-service/cmd/discovery-service/env.yaml",
+            "symbol": "GHCR_IO_SIDEROLABS_DISCOVERY_SERVICE"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:oci/engine@sha256:9d95178c4495e08fa68a55cab610ff35a855cca13a19c3a77f3628c2ceb96da9?repository_url=registry.dagger.io%2Fengine&tag=v1.0.0",
+      "type": "container",
+      "name": "engine",
+      "version": "v1.0.0",
+      "purl": "pkg:oci/engine@sha256:9d95178c4495e08fa68a55cab610ff35a855cca13a19c3a77f3628c2ceb96da9?repository_url=registry.dagger.io%2Fengine&tag=v1.0.0",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".devcontainer/compose.yaml",
+            "symbol": "services.engine.image"
+          },
+          {
+            "location": ".github/workflows/check.yaml",
+            "symbol": "jobs.check.steps[1].with.engine"
+          },
+          {
+            "location": ".github/workflows/check.yaml",
+            "symbol": "jobs.plan.steps[1].with.engine"
+          },
+          {
+            "location": ".github/workflows/check.yaml",
+            "symbol": "jobs.reconcile.steps[1].with.engine"
+          },
+          {
+            "location": ".github/workflows/publish.yaml",
+            "symbol": "jobs.images.steps[1].with.engine"
+          },
+          {
+            "location": ".github/workflows/release.yaml",
+            "symbol": "jobs.plan.steps[2].with.engine"
+          },
+          {
+            "location": ".github/workflows/upgrade.yaml",
+            "symbol": "jobs.upgrade.steps[1].with.engine"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:oci/image-factory@sha256:763e3a73a1a700fc729238c7220c78d7d31143fce53800f7345211edf8cc89d7?repository_url=ghcr.io%2Fsiderolabs%2Fimage-factory&tag=v1.9.0",
+      "type": "container",
+      "name": "image-factory",
+      "version": "v1.9.0",
+      "purl": "pkg:oci/image-factory@sha256:763e3a73a1a700fc729238c7220c78d7d31143fce53800f7345211edf8cc89d7?repository_url=ghcr.io%2Fsiderolabs%2Fimage-factory&tag=v1.9.0",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/siderolabs/image-factory/cmd/image-factory/env.yaml",
+            "symbol": "GHCR_IO_SIDEROLABS_IMAGE_FACTORY"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:oci/omni@sha256:b2a2ce111a75663c37e64f2c2014f3885ce7bdcc7fce4935cb84aed03ebdf94d?repository_url=ghcr.io%2Fsiderolabs%2Fomni&tag=v1.15.1",
+      "type": "container",
+      "name": "omni",
+      "version": "v1.15.1",
+      "purl": "pkg:oci/omni@sha256:b2a2ce111a75663c37e64f2c2014f3885ce7bdcc7fce4935cb84aed03ebdf94d?repository_url=ghcr.io%2Fsiderolabs%2Fomni&tag=v1.15.1",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/siderolabs/omni/cmd/omni/env.yaml",
+            "symbol": "GHCR_IO_SIDEROLABS_OMNI"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:oci/opentelemetry-collector@sha256:5aa3a4501ec3748a48ec7bc1558ce8803d8250f3f859cd8fbc789f3f771dac83?repository_url=ghcr.io%2Fopen-telemetry%2Fopentelemetry-collector-releases%2Fopentelemetry-collector&tag=0.167.0",
+      "type": "container",
+      "name": "opentelemetry-collector",
+      "version": "0.167.0",
+      "purl": "pkg:oci/opentelemetry-collector@sha256:5aa3a4501ec3748a48ec7bc1558ce8803d8250f3f859cd8fbc789f3f771dac83?repository_url=ghcr.io%2Fopen-telemetry%2Fopentelemetry-collector-releases%2Fopentelemetry-collector&tag=0.167.0",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".github/actions/dagger/action.yml",
+            "symbol": "runs.steps[26].env.GHCR_IO_OPEN_TELEMETRY_OPENTELEMETRY_COLLECTOR_RELEASES_OPENTELEMETRY_COLLECTOR_NAME_TAG_DIGEST"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:oci/talos@sha256:3d5d3cc018e576651eeaa7e8175bce485baa96d522d17676510d3ec17b8d87b5?repository_url=ghcr.io%2Fsiderolabs%2Ftalos&tag=v1.14.8",
+      "type": "container",
+      "name": "talos",
+      "version": "v1.14.8",
+      "purl": "pkg:oci/talos@sha256:3d5d3cc018e576651eeaa7e8175bce485baa96d522d17676510d3ec17b8d87b5?repository_url=ghcr.io%2Fsiderolabs%2Ftalos&tag=v1.14.8",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/siderolabs/talos/cmd/talos/env.yaml",
+            "symbol": "GHCR_IO_SIDEROLABS_TALOS"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:oci/wolfi-base@sha256:2784fca8e78c1f0625487a63bc01b0c86c5fe66c1f3f67ed6bbed48aa6f16200?repository_url=cgr.dev%2Fchainguard%2Fwolfi-base&tag=latest",
+      "type": "container",
+      "name": "wolfi-base",
+      "version": "latest",
+      "purl": "pkg:oci/wolfi-base@sha256:2784fca8e78c1f0625487a63bc01b0c86c5fe66c1f3f67ed6bbed48aa6f16200?repository_url=cgr.dev%2Fchainguard%2Fwolfi-base&tag=latest",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".devcontainer/compose.yaml",
+            "symbol": "services.dev.image"
+          },
+          {
+            "location": "modules/wolfi-dev/os/cmd/wolfi/env.yaml",
+            "symbol": "CGR_DEV_CHAINGUARD_WOLFI_BASE"
+          }
+        ]
+      }
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "incomplete",
+      "assemblies": [
+        "github.com/khrisrichardson/khres"
+      ]
+    }
+  ]
+}

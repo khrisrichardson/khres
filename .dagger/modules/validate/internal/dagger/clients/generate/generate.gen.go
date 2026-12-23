@@ -148,6 +148,26 @@ func (r *Generate) Installs(ws *Workspace) *Generator { // generate (../../insta
 	return new(Generator).WithGraphQLQuery(q)
 }
 
+// Inventory writes pins.json, a CycloneDX bill of materials of every pin.
+//
+// Its components are the packages the workspace pins by a marked value,
+// # pin: <purl>, in a YAML or Go file, and the modules dagger.toml installs
+// from elsewhere, such as the Go SDK. Each is one package at one version, with
+// what fixes its content and the files and keys that pin it, so a scanner that
+// reads CycloneDX can match it to an advisory. It leaves out what a go.mod or a
+// lockfile records, and says so in the file. It fails on a pin whose setter
+// names a source and that has no marker, since the bill would leave it out, on
+// two digests of one version, and on a module dagger.toml installs that is not
+// at a full commit. Its stale check fails when a pin moved and pins.json did
+// not.
+func (r *Generate) Inventory(ws *Workspace) *Generator { // generate (../../inventory.go:50:1)
+	assertNotNil("ws", ws)
+	q := r.query.Select("inventory")
+	q = q.Arg("ws", ws)
+
+	return new(Generator).WithGraphQLQuery(q)
+}
+
 // Lock writes each module's sources.lock.yaml from its env.yaml.
 //
 // The lock holds the version of every source the module runs with, its own
