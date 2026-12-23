@@ -21,9 +21,18 @@ type finding struct {
 	message string
 }
 
-// keep returns the error of the receipt of check, which judges by this
-// module's own code: fill fills the run, and its error is why it could not run.
+// keep records the receipt of check, which receipt returns, and returns how it
+// ended as an error.
 func keep(ctx context.Context, check string, fill func(run *sarif.Run) error) error {
+	run := receipt(ctx, check, fill)
+	outcome.Record(ctx, run)
+
+	return outcome.Err(run)
+}
+
+// receipt returns the receipt of check, which judges by this module's own code:
+// fill fills the run, and its error is why it could not run.
+func receipt(ctx context.Context, check string, fill func(run *sarif.Run) error) *sarif.Run {
 	version, err := module.Version(ctx)
 	run := outcome.NewRun(check, version)
 
@@ -37,9 +46,7 @@ func keep(ctx context.Context, check string, fill func(run *sarif.Run) error) er
 		outcome.Failed(run, declaration.Explain(err))
 	}
 
-	outcome.Record(ctx, run)
-
-	return outcome.Err(run)
+	return run
 }
 
 // judge fills run with found, what a check found, a result of rule each, at its

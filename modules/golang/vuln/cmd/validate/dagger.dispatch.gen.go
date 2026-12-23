@@ -57,6 +57,7 @@ var functions = []functionSpec{
 	{Name: "module", Receiver: "GoModules", FnName: "Module", Args: map[string]argumentSpec{"path": {Required: true, Default: "", Encoding: "string"}}},
 	{Name: "goModule", Receiver: "GoModule", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "vulnerabilities", Receiver: "GoModule", FnName: "Vulnerabilities", Args: map[string]argumentSpec{}},
+	{Name: "vulnerabilitiesReport", Receiver: "GoModule", FnName: "VulnerabilitiesReport", Args: map[string]argumentSpec{}},
 }
 
 func main() {

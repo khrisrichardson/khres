@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"strings"
 
+	"dagger.io/dagger/core"
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
@@ -33,9 +34,36 @@ var replacesFiles = declaration.Files{Inputs: []string{module.GoMods, declaratio
 // no reason, at its line.
 // +check
 func (*GoValidate) Replaces(ctx context.Context, ws *dagger.Workspace) error {
-	src := replacesFiles.Source(ws)
+	run := replacesRun(ctx, ws, replacesFiles)
+	outcome.Record(ctx, run)
 
-	return keep(ctx, "go-validate replaces", func(run *sarif.Run) error {
+	return outcome.Err(run)
+}
+
+// ReplacesReport returns the SARIF 2.1.0 log of the run Replaces judges,
+// however it ended: clean, with findings, or could not run, which only its
+// invocation's executionSuccessful tells apart. A check that passes returns
+// nothing, so this is where a caller reads what a clean one examined: each
+// hand-written go.mod.
+func (*GoValidate) ReplacesReport(
+	ctx context.Context, ws *dagger.Workspace,
+) (*core.File, error) {
+	log, err := outcome.Log(replacesRun(ctx, ws, replacesFiles))
+	if err != nil {
+		return nil, err
+	}
+
+	return core.NewFile("replaces.sarif", log), nil
+}
+
+// replacesRun returns the receipt of Replaces, which reads what files declares,
+// however it ended.
+func replacesRun(
+	ctx context.Context, ws *dagger.Workspace, files declaration.Files,
+) *sarif.Run {
+	src := files.Source(ws)
+
+	return receipt(ctx, "go-validate replaces", func(run *sarif.Run) error {
 		files, err := attributesdirectory.Authored(ctx, src, module.GoMods)
 		if err != nil {
 			return err

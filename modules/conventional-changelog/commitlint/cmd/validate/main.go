@@ -53,16 +53,41 @@ var mergeSuffix = regexp.MustCompile(` \(#\d+\)$`)
 // carry what it printed and no count of them.
 // +check
 func (*CommitlintValidate) Commits(ctx context.Context, ws *dagger.Workspace) error {
-	run, err := examine(ctx, commitsFiles.Source(ws), commitsFiles.Git(ws).Head())
+	run := commitsRun(ctx, ws, commitsFiles)
+	outcome.Record(ctx, run)
+
+	return outcome.Err(run)
+}
+
+// CommitsReport returns the SARIF 2.1.0 log of the run Commits judges, however
+// it ended: clean, with findings, or could not run, which only its invocation's
+// executionSuccessful tells apart. A check that passes returns nothing, so this
+// is where a caller reads what a clean one examined: HEAD's commit, by its
+// hash, given, since commitlint does not say what it read.
+func (*CommitlintValidate) CommitsReport(
+	ctx context.Context, ws *dagger.Workspace,
+) (*core.File, error) {
+	log, err := outcome.Log(commitsRun(ctx, ws, commitsFiles))
+	if err != nil {
+		return nil, err
+	}
+
+	return core.NewFile("commits.sarif", log), nil
+}
+
+// commitsRun returns the receipt of a run of commitlint on HEAD's message,
+// which reads what files declares, however it ended.
+func commitsRun(
+	ctx context.Context, ws *dagger.Workspace, files declaration.Files,
+) *sarif.Run {
+	run, err := examine(ctx, files.Source(ws), files.Git(ws).Head())
 	if err != nil {
 		// A guard's error path is never a pass: what failed is why it could
 		// not run, and the receipt says so.
 		outcome.Failed(run, declaration.Explain(err))
 	}
 
-	outcome.Record(ctx, run)
-
-	return outcome.Err(run)
+	return run
 }
 
 // examine runs commitlint, with src's configuration, on head's message, and

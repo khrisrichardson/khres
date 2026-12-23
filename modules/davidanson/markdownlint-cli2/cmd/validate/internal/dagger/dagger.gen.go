@@ -16,6 +16,7 @@ import (
 )
 
 type Directory = core.Directory
+type File = core.File
 type ID = core.ID
 type Node = core.Node
 type Workspace = core.Workspace

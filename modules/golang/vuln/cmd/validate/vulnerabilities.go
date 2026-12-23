@@ -5,6 +5,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -96,6 +97,10 @@ func judge(run *sarif.Run, code int, report, stderr string, packages []string) e
 		return fmt.Errorf("govulncheck: %w", err)
 	}
 
+	if err := stateScan(run, report); err != nil {
+		return err
+	}
+
 	run.Results = []*sarif.Result{}
 
 	var unreached []string
@@ -120,6 +125,36 @@ func judge(run *sarif.Run, code int, report, stderr string, packages []string) e
 	}
 
 	invocation.WithExecutionSuccessful(true)
+
+	return nil
+}
+
+// stateScan gives run's driver the properties report, govulncheck's SARIF, gives
+// its own: how it scanned, with the vulnerability database it used and when that
+// was last modified, which decides what it can find.
+func stateScan(run *sarif.Run, report string) error {
+	var log struct {
+		Runs []struct {
+			Tool struct {
+				Driver struct {
+					Properties map[string]any `json:"properties"`
+				} `json:"driver"`
+			} `json:"tool"`
+		} `json:"runs"`
+	}
+	if err := json.Unmarshal([]byte(report), &log); err != nil {
+		return fmt.Errorf("read govulncheck's SARIF: %w", err)
+	}
+
+	properties := sarif.NewPropertyBag()
+
+	for _, r := range log.Runs {
+		for name, value := range r.Tool.Driver.Properties {
+			properties.Add(name, value)
+		}
+	}
+
+	run.Tool.Driver.Properties = properties
 
 	return nil
 }

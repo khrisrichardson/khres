@@ -47,9 +47,36 @@ const graphFormat = "{{if not .Main}}{{.Path}} {{.GoVersion}}{{end}}"
 // its kind does not call for, at its line, or at the go.mod that has none.
 // +check
 func (*GoValidate) Directives(ctx context.Context, ws *dagger.Workspace) error {
-	src := directivesFiles.Source(ws)
+	run := directivesRun(ctx, ws, directivesFiles)
+	outcome.Record(ctx, run)
 
-	return keep(ctx, "go-validate directives", func(run *sarif.Run) error {
+	return outcome.Err(run)
+}
+
+// DirectivesReport returns the SARIF 2.1.0 log of the run Directives judges,
+// however it ended: clean, with findings, or could not run, which only its
+// invocation's executionSuccessful tells apart. A check that passes returns
+// nothing, so this is where a caller reads what a clean one examined: each
+// hand-written go.mod.
+func (*GoValidate) DirectivesReport(
+	ctx context.Context, ws *dagger.Workspace,
+) (*core.File, error) {
+	log, err := outcome.Log(directivesRun(ctx, ws, directivesFiles))
+	if err != nil {
+		return nil, err
+	}
+
+	return core.NewFile("directives.sarif", log), nil
+}
+
+// directivesRun returns the receipt of Directives, which reads what files
+// declares, however it ended.
+func directivesRun(
+	ctx context.Context, ws *dagger.Workspace, files declaration.Files,
+) *sarif.Run {
+	src := files.Source(ws)
+
+	return receipt(ctx, "go-validate directives", func(run *sarif.Run) error {
 		return directives(ctx, src, run)
 	})
 }
