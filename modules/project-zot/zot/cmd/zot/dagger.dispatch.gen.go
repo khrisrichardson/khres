@@ -42,8 +42,32 @@ type functionSpec struct {
 }
 
 var functions = []functionSpec{
-	{Name: "zot", Receiver: "Zot", FnName: "", Args: map[string]argumentSpec{"host": {Required: false, Default: "\"zot\"", Encoding: "string"}}},
-	{Name: "service", Receiver: "Zot", FnName: "Service", Args: map[string]argumentSpec{}},
+	{Name: "zot", Receiver: "Zot", FnName: "", Args: map[string]argumentSpec{"source": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "binary", Receiver: "Zot", FnName: "Binary", Args: map[string]argumentSpec{}},
+	{Name: "bindings", Receiver: "Zot", FnName: "Bindings", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "healthcheck", Receiver: "Zot", FnName: "Healthcheck", Args: map[string]argumentSpec{"endpoint": {Required: false, Default: "\"readyz\"", Encoding: "string"}, "insecureSkipVerify": {Required: false, Default: "", Encoding: "string"}, "timeout": {Required: false, Default: "\"2s\"", Encoding: "string"}, "url": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "pinned", Receiver: "Zot", FnName: "Pinned", Args: map[string]argumentSpec{}},
+	{Name: "schema", Receiver: "Zot", FnName: "Schema", Args: map[string]argumentSpec{}},
+	{Name: "scrub", Receiver: "Zot", FnName: "Scrub", Args: map[string]argumentSpec{}},
+	{Name: "serve", Receiver: "Zot", FnName: "Serve", Args: map[string]argumentSpec{"forceReparse": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "terminal", Receiver: "Zot", FnName: "Terminal", Args: map[string]argumentSpec{}},
+	{Name: "verify", Receiver: "Zot", FnName: "Verify", Args: map[string]argumentSpec{}},
+	{Name: "verifyFeature", Receiver: "Zot", FnName: "VerifyFeature", Args: map[string]argumentSpec{}},
+	{Name: "withCtr", Receiver: "Zot", FnName: "WithCtr", Args: map[string]argumentSpec{"ctr": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "withExec", Receiver: "Zot", FnName: "WithExec", Args: map[string]argumentSpec{"args": {Required: true, Default: "", Encoding: "json"}}},
+	{Name: "zotCommand", Receiver: "ZotCommand", FnName: "", Args: map[string]argumentSpec{}},
+	{Name: "changes", Receiver: "ZotCommand", FnName: "Changes", Args: map[string]argumentSpec{}},
+	{Name: "container", Receiver: "ZotCommand", FnName: "Container", Args: map[string]argumentSpec{"expect": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "stdout", Receiver: "ZotCommand", FnName: "Stdout", Args: map[string]argumentSpec{}},
+	{Name: "sync", Receiver: "ZotCommand", FnName: "Sync", Args: map[string]argumentSpec{}},
+	{Name: "terminal", Receiver: "ZotCommand", FnName: "Terminal", Args: map[string]argumentSpec{}},
+	{Name: "withDirectory", Receiver: "ZotCommand", FnName: "WithDirectory", Args: map[string]argumentSpec{"flag": {Required: true, Default: "", Encoding: "string"}, "dir": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "withExec", Receiver: "ZotCommand", FnName: "WithExec", Args: map[string]argumentSpec{"args": {Required: true, Default: "", Encoding: "json"}}},
+	{Name: "withFile", Receiver: "ZotCommand", FnName: "WithFile", Args: map[string]argumentSpec{"flag": {Required: true, Default: "", Encoding: "string"}, "file": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "withSecretFile", Receiver: "ZotCommand", FnName: "WithSecretFile", Args: map[string]argumentSpec{"flag": {Required: true, Default: "", Encoding: "string"}, "secret": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "withSecretVariable", Receiver: "ZotCommand", FnName: "WithSecretVariable", Args: map[string]argumentSpec{"name": {Required: true, Default: "", Encoding: "string"}, "secret": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "verifyFeature", Receiver: "VerifyFeature", FnName: "", Args: map[string]argumentSpec{}},
+	{Name: "retention", Receiver: "VerifyFeature", FnName: "Retention", Args: map[string]argumentSpec{"gcInterval": {Required: false, Default: "", Encoding: "string"}, "logFile": {Required: false, Default: "", Encoding: "string"}, "timeout": {Required: false, Default: "", Encoding: "string"}}},
 }
 
 func main() {

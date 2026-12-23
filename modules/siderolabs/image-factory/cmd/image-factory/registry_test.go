@@ -8,8 +8,8 @@ import (
 	"testing"
 )
 
-func TestConfig(t *testing.T) {
-	cfg, err := config()
+func TestRegistryConfig(t *testing.T) {
+	cfg, err := registryConfig()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -35,12 +35,12 @@ func TestConfig(t *testing.T) {
 		t.Errorf("listens on %s:%s, want 0.0.0.0:5000", got.HTTP.Address, got.HTTP.Port)
 	}
 
-	if got.HTTP.TLS.Cert != certFile || got.HTTP.TLS.Key != keyFile {
+	if got.HTTP.TLS.Cert != registryCertFile || got.HTTP.TLS.Key != registryKeyFile {
 		t.Errorf("TLS from %s and %s, want %s and %s",
-			got.HTTP.TLS.Cert, got.HTTP.TLS.Key, certFile, keyFile)
+			got.HTTP.TLS.Cert, got.HTTP.TLS.Key, registryCertFile, registryKeyFile)
 	}
 
-	if got.Storage.RootDirectory != root {
-		t.Errorf("stores in %s, want %s", got.Storage.RootDirectory, root)
+	if got.Storage.RootDirectory != registryRoot {
+		t.Errorf("stores in %s, want %s", got.Storage.RootDirectory, registryRoot)
 	}
 }

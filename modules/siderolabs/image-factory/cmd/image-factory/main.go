@@ -19,7 +19,6 @@ import (
 	"crypto/x509"
 	"encoding/pem"
 	"fmt"
-	"net/url"
 
 	"go.yaml.in/yaml/v3"
 
@@ -28,7 +27,6 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/secret"
 
 	"dagger/image-factory/internal/dagger"
-	"dagger/image-factory/internal/dagger/clients/zot"
 )
 
 const (
@@ -41,8 +39,6 @@ const (
 	configFile = "/etc/image-factory/config.yaml"
 	// keyFile is where the cache signing key is mounted.
 	keyFile = "/etc/image-factory/cache-signing-key.key"
-	// registry is the name the factory's zot registry is bound under.
-	registry = "registry"
 	// registryTrust is where the factory finds the registry's certificate:
 	// the image keeps its CA bundle as a file in /etc/ssl/certs, and Go trusts
 	// every file there, so the factory trusts the registry and still trusts
@@ -100,30 +96,12 @@ func (m *ImageFactory) Service(ctx context.Context) (*dagger.Service, error) {
 		return nil, err
 	}
 
-	reg := zot.New(zot.ZotOpts{Host: registry})
-
-	regURL, err := reg.URL(ctx)
+	reg, cert, err := newRegistry(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	cert, err := reg.Cert(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	regAddr, err := url.Parse(regURL)
-	if err != nil {
-		return nil, fmt.Errorf("parse zot's URL: %w", err)
-	}
-
-	cfg, err := config(m.URL, regAddr.Host)
-	if err != nil {
-		return nil, err
-	}
-	// Resolve the call to zot now, while this call's session is open; zot
-	// builds itself inside that call.
-	zotService, err := reg.Service().Sync(ctx)
+	cfg, err := config(m.URL, fmt.Sprintf("%s:%d", registry, registryPort))
 	if err != nil {
 		return nil, err
 	}
@@ -133,7 +111,7 @@ func (m *ImageFactory) Service(ctx context.Context) (*dagger.Service, error) {
 		WithNewFile(configFile, cfg).
 		WithNewFile(registryTrust, cert).
 		WithMountedSecret(keyFile, m.SigningKey).
-		WithServiceBinding(registry, zotService).
+		WithServiceBinding(registry, reg).
 		WithExposedPort(port).
 		AsService(dagger.ContainerAsServiceOpts{
 			Args:          []string{"--config=" + configFile},

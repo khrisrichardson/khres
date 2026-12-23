@@ -1,0 +1,15 @@
+# How generate tool wrote this module, for generate/tools
+# to write it again whenever its templates change.
+cli:
+  repo: github.com/project-zot/zot
+  pkg: cmd/zot
+  about: an OCI registry
+framework:
+  cobra:
+    depth: 3
+install:
+  source:
+    module: .
+    main: ./cmd/zot
+    floors:
+      golang.org/x/net: v0.64.0

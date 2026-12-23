@@ -1,7 +1,7 @@
 {
   "version": 1,
   "files": {
-    "dagger.gen.go": "3dae10941e84af9763bac38b06a11c1f5116a5bcc414eb6db164bb34abf122bb",
-    "zot.gen.go": "4847e27bf9ceeef2d7308ff982c801af7e995b2a304f329f119d96fffaeac5cc"
+    "dagger.gen.go": "94adc961e13382a87ec457fe030006bd318ad3d46f5550ed8da8f988485fcff6",
+    "zot.gen.go": "ff32676407928d58747aef6d37d0fc97d89c3e316c9034104c957203db6050ae"
   }
 }

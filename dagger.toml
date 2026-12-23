@@ -550,7 +550,11 @@ source = "modules/project-zot/zot/cmd/zot"
 [sdks.go.scopes."modules/project-zot/zot/cmd/zot"]
 is-module = true
 name = "zot"
-clients = ["./modules/golang/go/cmd/golang"]
+clients = [
+  "./modules/golang/go/cmd/golang",
+  "./modules/spf13/cobra/cmd/generate",
+  "./modules/wolfi-dev/os/cmd/wolfi",
+]
 
 [modules.image-factory]
 source = "modules/siderolabs/image-factory/cmd/image-factory"
