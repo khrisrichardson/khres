@@ -62,6 +62,10 @@ type Prettier struct {
 	// The files and directories passed to prettier, mounted at /arguments.
 	// +private
 	Arguments *dagger.Directory
+
+	// The path of the file, among those, prettier reads as its standard input.
+	// +private
+	Stdin string
 }
 
 // New returns a Prettier that runs prettier with args, with source, when given,
@@ -221,6 +225,28 @@ func (m *Prettier) WithDirectory(
 	return m.passed(m.arguments().WithDirectory(entry, dir), flag, entry)
 }
 
+// WithStdin passes file to prettier as its standard input, in place of any
+// passed before: it mounts file under /arguments, by its name, and redirects
+// standard input from it.
+func (m *Prettier) WithStdin(
+	ctx context.Context,
+	// The file to pass.
+	file *dagger.File,
+) (*Prettier, error) {
+	name, err := file.Name(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	entry := pathpkg.Join(argument.Stdin, name)
+
+	with := *m
+	with.Arguments = m.arguments().WithoutDirectory(argument.Stdin).WithFile(entry, file)
+	with.Stdin = pathpkg.Join(argument.Root, entry)
+
+	return &with, nil
+}
+
 // arguments returns the files and directories passed to prettier so far.
 func (m *Prettier) arguments() *dagger.Directory {
 	if m.Arguments == nil {
@@ -254,7 +280,9 @@ func withArguments(ctr *dagger.Container, arguments *dagger.Directory) *dagger.C
 // fails when prettier exits non-zero.
 func (m *Prettier) Run(ctx context.Context) (string, error) {
 	return m.container().
-		WithExec(m.Args, dagger.ContainerWithExecOpts{UseEntrypoint: true}).
+		WithExec(m.Args, dagger.ContainerWithExecOpts{
+			UseEntrypoint: true, RedirectStdin: m.Stdin,
+		}).
 		Stdout(ctx)
 }
 
@@ -315,8 +343,9 @@ func (m *Prettier) examine(ctx context.Context) (*sarif.Run, error) {
 		return run, nil
 	}
 
-	ran := m.container().WithExec(m.Args,
-		dagger.ContainerWithExecOpts{UseEntrypoint: true, Expect: dagger.ReturnTypeAny})
+	ran := m.container().WithExec(m.Args, dagger.ContainerWithExecOpts{
+		UseEntrypoint: true, RedirectStdin: m.Stdin, Expect: dagger.ReturnTypeAny,
+	})
 
 	code, err := ran.ExitCode(ctx)
 	if err != nil {
@@ -505,7 +534,10 @@ func (m *Prettier) printed(ctx context.Context, args []string) (string, error) {
 func (m *Prettier) Changes() *dagger.Changeset {
 	ctr := m.container()
 
-	return ctr.WithExec(m.Args, dagger.ContainerWithExecOpts{UseEntrypoint: true}).
+	return ctr.
+		WithExec(m.Args, dagger.ContainerWithExecOpts{
+			UseEntrypoint: true, RedirectStdin: m.Stdin,
+		}).
 		Directory(mount).
 		Changes(ctr.Directory(mount))
 }

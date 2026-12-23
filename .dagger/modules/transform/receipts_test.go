@@ -65,11 +65,12 @@ func TestArgumentsFindings(t *testing.T) {
 	scan := "argument scan\n" + passedArguments()
 	formatted := "if true; then\n\techo a\nfi\n"
 
-	if found := argumentsFindings(flag, scan, formatted); len(found) != 0 {
+	if found := argumentsFindings(flag, scan, formatted, formatted); len(found) != 0 {
 		t.Errorf("argumentsFindings() of right output = %v, want none", found)
 	}
 
-	found := argumentsFindings("argument -l\n", "argument scan\n", "if true;then\n")
+	found := argumentsFindings(
+		"argument -l\n", "argument scan\n", "if true;then\n", "")
 
 	uris := make([]string, 0, len(found))
 	for _, f := range found {
@@ -80,7 +81,9 @@ func TestArgumentsFindings(t *testing.T) {
 		}
 	}
 
-	want := []string{"dag://#Shfmt.run", "dag://#Syft.scan", "dag://#Shfmt.run"}
+	want := []string{
+		"dag://#Shfmt.run", "dag://#Syft.scan", "dag://#Shfmt.run", "dag://#Shfmt.withStdin",
+	}
 	if !slices.Equal(uris, want) {
 		t.Errorf("argumentsFindings() at %v, want %v", uris, want)
 	}

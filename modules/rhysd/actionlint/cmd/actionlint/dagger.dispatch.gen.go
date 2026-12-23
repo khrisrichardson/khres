@@ -55,6 +55,7 @@ var functions = []functionSpec{
 	{Name: "withFile", Receiver: "Actionlint", FnName: "WithFile", Args: map[string]argumentSpec{"flag": {Required: true, Default: "", Encoding: "string"}, "file": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "withSecretFile", Receiver: "Actionlint", FnName: "WithSecretFile", Args: map[string]argumentSpec{"flag": {Required: true, Default: "", Encoding: "string"}, "secret": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "withSecretVariable", Receiver: "Actionlint", FnName: "WithSecretVariable", Args: map[string]argumentSpec{"name": {Required: true, Default: "", Encoding: "string"}, "secret": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "withStdin", Receiver: "Actionlint", FnName: "WithStdin", Args: map[string]argumentSpec{"file": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "wolfiLock", Receiver: "Actionlint", FnName: "WolfiLock", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 }
 

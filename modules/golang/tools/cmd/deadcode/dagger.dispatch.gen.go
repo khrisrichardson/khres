@@ -55,6 +55,7 @@ var functions = []functionSpec{
 	{Name: "withFile", Receiver: "Deadcode", FnName: "WithFile", Args: map[string]argumentSpec{"flag": {Required: true, Default: "", Encoding: "string"}, "file": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "withSecretFile", Receiver: "Deadcode", FnName: "WithSecretFile", Args: map[string]argumentSpec{"flag": {Required: true, Default: "", Encoding: "string"}, "secret": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "withSecretVariable", Receiver: "Deadcode", FnName: "WithSecretVariable", Args: map[string]argumentSpec{"name": {Required: true, Default: "", Encoding: "string"}, "secret": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "withStdin", Receiver: "Deadcode", FnName: "WithStdin", Args: map[string]argumentSpec{"file": {Required: false, Default: "", Encoding: "string"}}},
 }
 
 func main() {

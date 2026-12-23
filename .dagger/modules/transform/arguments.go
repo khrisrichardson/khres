@@ -68,7 +68,8 @@ const formattedContents = "echo b\n"
 // shfmt, from the flag template, and syft's scan, from the subcommand
 // template, each passed a file, a directory, a secret as a file and the same
 // secret in the environment. Then it runs shfmt itself on a file passed by its
-// path, which it prints formatted, so a real CLI reads what was mounted.
+// path and then as its standard input, which it prints formatted, so a real CLI
+// reads what was mounted.
 //
 // Its receipt examines each function the cases call, by its DAG link, and
 // finds each case whose CLI was given or printed the wrong thing, at the
@@ -111,7 +112,13 @@ func (*Transform) Arguments(ctx context.Context) error {
 			return fmt.Errorf("shfmt: %w", err)
 		}
 
-		judge(run, argumentsExamined, argumentsFindings(flagPrinted, scanPrinted, formatted))
+		piped, err := shfmt.New().WithStdin(unformatted).Run(ctx)
+		if err != nil {
+			return fmt.Errorf("shfmt, from its standard input: %w", err)
+		}
+
+		judge(run, argumentsExamined,
+			argumentsFindings(flagPrinted, scanPrinted, formatted, piped))
 
 		return nil
 	})
@@ -120,7 +127,7 @@ func (*Transform) Arguments(ctx context.Context) error {
 // argumentsExamined is each function Arguments' cases call, by its DAG link.
 var argumentsExamined = []string{
 	link("Shfmt", "withFile"), link("Shfmt", "withDirectory"), link("Shfmt", "withSecretFile"),
-	link("Shfmt", "withSecretVariable"), link("Shfmt", "run"),
+	link("Shfmt", "withSecretVariable"), link("Shfmt", "withStdin"), link("Shfmt", "run"),
 	link("Syft", "scan"), link("SyftCommand", "withFile"), link("SyftCommand", "withDirectory"),
 	link("SyftCommand", "withSecretFile"), link("SyftCommand", "withSecretVariable"),
 	link("SyftCommand", "stdout"),
@@ -131,8 +138,9 @@ const ruleArguments = "arguments-passed-wrongly"
 
 // argumentsFindings returns a finding for each case whose output differs from
 // what it should be: flag, what shfmt -l was given, scan, what syft scan was
-// given, and formatted, what shfmt printed of the unformatted script.
-func argumentsFindings(flag, scan, formatted string) []finding {
+// given, and formatted and piped, what shfmt printed of the unformatted script
+// passed by its path and as its standard input.
+func argumentsFindings(flag, scan, formatted, piped string) []finding {
 	var found []finding
 
 	if want := passedArguments("-l"); flag != want {
@@ -150,10 +158,19 @@ func argumentsFindings(flag, scan, formatted string) []finding {
 		})
 	}
 
-	if want := "if true; then\n\techo a\nfi\n"; formatted != want {
+	const want = "if true; then\n\techo a\nfi\n"
+
+	if formatted != want {
 		found = append(found, finding{
 			link("Shfmt", "run"), ruleArguments,
 			fmt.Sprintf("shfmt printed %q for %s; want %q", formatted, unformattedScript, want),
+		})
+	}
+
+	if piped != want {
+		found = append(found, finding{
+			link("Shfmt", "withStdin"), ruleArguments,
+			fmt.Sprintf("shfmt printed %q for its standard input; want %q", piped, want),
 		})
 	}
 

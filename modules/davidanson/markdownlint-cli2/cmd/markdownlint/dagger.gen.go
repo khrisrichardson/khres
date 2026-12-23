@@ -50,11 +50,13 @@ func (r Markdownlint) MarshalJSON() ([]byte, error) {
 		Path      string
 		Args      []string
 		Arguments *dagger.Directory
+		Stdin     string
 	}
 	concrete.Source = r.Source
 	concrete.Path = r.Path
 	concrete.Args = r.Args
 	concrete.Arguments = r.Arguments
+	concrete.Stdin = r.Stdin
 	return json.Marshal(&concrete)
 }
 
@@ -64,6 +66,7 @@ func (r *Markdownlint) UnmarshalJSON(bs []byte) error {
 		Path      string
 		Args      []string
 		Arguments *dagger.Directory
+		Stdin     string
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
@@ -73,6 +76,7 @@ func (r *Markdownlint) UnmarshalJSON(bs []byte) error {
 	r.Path = concrete.Path
 	r.Args = concrete.Args
 	r.Arguments = concrete.Arguments
+	r.Stdin = concrete.Stdin
 	return nil
 }
 
@@ -211,6 +215,20 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*Markdownlint).WithFile(&parent, ctx, flag, file)
+		case "WithStdin":
+			var parent Markdownlint
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var file *core.File
+			if inputArgs["file"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["file"]), &file)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg file", err))
+				}
+			}
+			return (*Markdownlint).WithStdin(&parent, ctx, file)
 		case "":
 			var parent Markdownlint
 			err = json.Unmarshal(parentJSON, &parent)

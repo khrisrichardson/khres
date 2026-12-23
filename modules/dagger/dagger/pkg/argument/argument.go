@@ -16,6 +16,10 @@ import (
 // Root is where a tool module mounts the files and directories it passes.
 const Root = "/arguments"
 
+// Stdin is the directory under Root of the file it passes as standard input,
+// which takes no position in the arguments.
+const Stdin = "stdin"
+
 // SecretRoot is where it mounts a secret it passes as a file: /run/secrets,
 // where Docker and Compose mount a container's secrets.
 const SecretRoot = "/run/secrets"
