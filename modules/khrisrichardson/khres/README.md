@@ -39,7 +39,7 @@ module of its own, so importing one brings in nothing the other packages need.
 | [`pkg/forge`](pkg/forge)                                                             | Orders issues by the blockers each one declares, on any forge                                                                                                                                                                                                                                                                     | yes      |
 | [`pkg/pins`](pkg/pins)                                                               | Reads a workspace's pins: the values of YAML files that a `# kpt-set` setter writes, as kpt's setters package reads one, in the files kpt's .krmignore does not leave out, and finds the KRM functions, among which are those that resolve them                                                                                   | no       |
 | [`pkg/pins/marker`](pkg/pins/marker)                                                 | Reads the pins of a file by their marker: a string value with a comment on its line that names the value's package by its Package URL (purl, ECMA-427), without a version                                                                                                                                                         | yes      |
-| [`pkg/reference`](pkg/reference)                                                     | Parses and writes cross-references: a citation in code, a comment or a document of a rule, a decision, an issue or other code, in one grammar a machine can read                                                                                                                                                                  | yes      |
+| [`pkg/reference`](pkg/reference)                                                     | Parses and writes cross-references: a citation in code, a comment or a document of a rule, a decision or other code, in one grammar a machine can read                                                                                                                                                                            | yes      |
 | [`pkg/sources`](pkg/sources)                                                         | Reads and writes a module's sources.yaml: the sources of what the module runs with, each named by its Package URL (purl, ECMA-427) and no version, and the upgrade policy it follows for a source where that is not the source's default                                                                                          | yes      |
 
 <details><summary>engine/collection</summary>
@@ -370,17 +370,17 @@ checked again.
 
 Package forge orders issues by the blockers each one declares, on any forge.
 
-An issue declares its blockers in one line of its body, in the reference grammar
-of package reference:
+An issue declares its blockers in one line of its body, each as ParseID reads
+it:
 
 ```text
-blocked-by: issue:#250, issue:github.com/owner/name#12, upstream:github.com/dagger/dagger#11072
+blocked-by: #250, owner/name#12, https://github.com/dagger/dagger/issues/11072
 ```
 
-A reference that leaves the repository out means the issue's own repository. The
-line travels with the issue's text, so it reads the same on every forge,
-whatever links the forge keeps or enforces. Order reports, across the issues it
-is given, which are ready, which wait and on what, and every cycle.
+One that names no repository is an issue of the same repository. The line
+travels with the issue's text, so it reads the same on every forge, whatever
+links the forge keeps or enforces. Order reports, across the issues it is given,
+which are ready, which wait and on what, and every cycle.
 
 </details>
 
@@ -433,12 +433,13 @@ do, is text.
 <details><summary>pkg/reference</summary>
 
 Package reference parses and writes cross-references: a citation in code, a
-comment or a document of a rule, a decision, an issue or other code, in one
-grammar a machine can read.
+comment or a document of a rule, a decision or other code, in one grammar a
+machine can read. An issue is cited as its tracker writes it, such as #250,
+which its forge links and package forge reads.
 
 ```text
 reference = kind ":" [ repository ] [ "//" path ] [ "#" anchor ] [ "@" stamp ]
-kind      = "code" | "decision" | "rule" | "issue" | "upstream"
+kind      = "code" | "decision" | "rule"
 stamp     = "sha256:" 64 hex | 14 digits "-" 12 to 64 hex
 ```
 
@@ -455,17 +456,12 @@ to them.
 
 An anchor is a stable name: a Go identifier such as Type.Method, a heading's
 explicit id, or a rule's key. A line number or a section number moves when the
-text around it does, so neither is an anchor. An issue has no path, and its
-anchor is its tracker's stable id: a forge's number, or the slug of a tracker
-kept in files, though never one cut short with a trailing dot. An upstream issue
-is always another repository's, so it names the repository:
+text around it does, so neither is an anchor:
 
 ```text
 code:github.com/owner/name//pkg/tree#Files.Glob
 decision://releases-are-cut-weekly-from-the-commits#decision
-issue:github.com/owner/name#250
-issue:#2026-12-14-cache-split
-upstream:github.com/dagger/dagger#11072
+rule://.golangci.yml#lll
 ```
 
 A stamp makes a reference live or evidence. A live reference ("this implements

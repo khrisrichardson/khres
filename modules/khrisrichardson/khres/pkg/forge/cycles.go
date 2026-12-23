@@ -4,50 +4,43 @@
 package forge
 
 import (
+	"maps"
 	"slices"
-
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/reference"
 )
 
-// cycles returns the sets of open issues in byKey that wait on each other: the
+// cycles returns the sets of open issues in byID that wait on each other: the
 // strongly connected components, by Tarjan's algorithm, of the graph from each
 // open issue to its open blockers, keeping a component of two or more issues,
 // or of one that blocks itself. Each cycle is in order, and the cycles are
 // ordered by their first issue.
-func cycles(byKey map[string]Issue) [][]reference.Reference {
-	t := tarjan{byKey: byKey, index: map[string]int{}, low: map[string]int{}, on: map[string]bool{}}
+func cycles(byID map[ID]Issue) [][]ID {
+	t := tarjan{byID: byID, index: map[ID]int{}, low: map[ID]int{}, on: map[ID]bool{}}
 
-	for _, k := range slices.Sorted(func(yield func(string) bool) {
-		for k := range byKey {
-			if !yield(k) {
-				return
-			}
-		}
-	}) {
-		if _, seen := t.index[k]; !seen && byKey[k].Open {
+	for _, k := range slices.SortedFunc(maps.Keys(byID), compare) {
+		if _, seen := t.index[k]; !seen && byID[k].Open {
 			t.visit(k)
 		}
 	}
 
-	slices.SortFunc(t.found, func(a, b []reference.Reference) int { return compare(&a[0], &b[0]) })
+	slices.SortFunc(t.found, func(a, b []ID) int { return compare(a[0], b[0]) })
 
 	return t.found
 }
 
 // tarjan is the state of one run of Tarjan's algorithm.
 type tarjan struct {
-	byKey map[string]Issue
-	index map[string]int
-	low   map[string]int
-	on    map[string]bool
-	stack []string
+	byID  map[ID]Issue
+	index map[ID]int
+	low   map[ID]int
+	on    map[ID]bool
+	stack []ID
 	next  int
-	found [][]reference.Reference
+	found [][]ID
 }
 
 // visit numbers k, follows its open blockers, and pops a component when k is
 // its root.
-func (t *tarjan) visit(k string) {
+func (t *tarjan) visit(k ID) {
 	t.index[k], t.low[k] = t.next, t.next
 	t.next++
 	t.stack = append(t.stack, k)
@@ -55,10 +48,8 @@ func (t *tarjan) visit(k string) {
 
 	self := false
 
-	for _, b := range t.byKey[k].Blockers {
-		w := key(&b)
-
-		blocker, known := t.byKey[w]
+	for _, w := range t.byID[k].Blockers {
+		blocker, known := t.byID[w]
 		if !known || !blocker.Open {
 			continue
 		}
@@ -77,13 +68,13 @@ func (t *tarjan) visit(k string) {
 		return
 	}
 
-	var component []reference.Reference
+	var component []ID
 
 	for {
 		w := t.stack[len(t.stack)-1]
 		t.stack = t.stack[:len(t.stack)-1]
 		t.on[w] = false
-		component = append(component, t.byKey[w].ID)
+		component = append(component, w)
 
 		if w == k {
 			break
@@ -91,7 +82,7 @@ func (t *tarjan) visit(k string) {
 	}
 
 	if len(component) > 1 || self {
-		sortReferences(component)
+		sortIDs(component)
 		t.found = append(t.found, component)
 	}
 }

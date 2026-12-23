@@ -16,16 +16,18 @@ that changes when, and only when, the cited thing does.
 Every cross-reference is written in one grammar, and tooling stamps it.
 
 - **One grammar.** `kind ":" [repository] ["//" path] ["#" anchor] ["@" stamp]`,
-  with a closed set of kinds: `code`, `decision`, `rule`, `issue` and
-  `upstream`. The `reference` package states it, parses it and writes it back in
-  one canonical spelling.
+  with a closed set of kinds: `code`, `decision` and `rule`. The `reference`
+  package states it, parses it and writes it back in one canonical spelling.
+- **An issue is cited as its tracker writes it**, such as `#250` or
+  `owner/name#12`, which its forge links and closes. It has no content of the
+  repository's to stamp, so this grammar has no kind for it.
 - **The repository may be left out** to mean the repository the reference is
   written in, so a reference within one repository survives the repository
   moving. Two slashes end the repository and start the path, since a
   repository's own path may have any number of segments.
-- **Anchors are stable names.** A Go identifier, a heading's explicit id, a
-  rule's key, or an issue tracker's id. Never a line number, a section number or
-  a truncated slug, each of which moves when the text around it does.
+- **Anchors are stable names.** A Go identifier, a heading's explicit id, or a
+  rule's key. Never a line number or a section number, each of which moves when
+  the text around it does.
 - **Two kinds of stamp.**
   - A live reference ("this implements X") carries the digest of the node it
     cites: a Go declaration as gofmt prints it, a Markdown section from its

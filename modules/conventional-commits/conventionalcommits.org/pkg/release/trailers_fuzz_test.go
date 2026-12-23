@@ -18,15 +18,13 @@ var trailerKey = regexp.MustCompile(`^[A-Za-z0-9-]+$`)
 var parsedSeeds = []string{
 	signed + "\n" + coAuthored + "\n",
 	botSignOff + "\n",
-	reason + "\n" + link + "\n" + signed + "\n",
 	refs + "\n" + signed + "\n",
 	"Closes: #7\n" + signed + "\n",
-	"Closes: issue:#7\n" + signed + "\n",
 	"signed-off-by: A Person <a.person@example.com>\n",
 	"Reviewed-by: A Person <a.person@example.com>\n" + signed + "\n",
 	"Signed-off-by: someone\n",
-	reason + "\n" + urlLink + "\n" + signed + "\n",
-	"Link: a\nLink: a b\n",
+	coAuthored + "\n" + urlRefs + "\n" + signed + "\n",
+	"Refs: a\nRefs: a b\n",
 	"",
 	"not a trailer\n",
 }

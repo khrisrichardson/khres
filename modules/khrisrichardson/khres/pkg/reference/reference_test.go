@@ -46,17 +46,6 @@ func TestParseWrites(t *testing.T) {
 		"decision://releases-are-cut-weekly#decision": {
 			Kind: Decision, Path: "releases-are-cut-weekly", Anchor: "decision",
 		},
-		"issue:#2026-12-14-cache-split": {Kind: Issue, Anchor: "2026-12-14-cache-split"},
-		"issue:github.com/owner/name#v1.2_beta": {
-			Kind: Issue, Repository: repository, Anchor: "v1.2_beta",
-		},
-		"issue:github.com/owner/name#250": {
-			Kind: Issue, Repository: repository, Anchor: "250",
-		},
-		"upstream:github.com/dagger/dagger#11072@20261214093000-48f7875b0c1d": {
-			Kind: Upstream, Repository: "github.com/dagger/dagger", Anchor: "11072",
-			Stamp: Stamp{Time: when, Commit: revision},
-		},
 	} {
 		got, err := Parse(text)
 		if err != nil {
@@ -116,6 +105,7 @@ func TestParseRefuses(t *testing.T) {
 		"",
 		"code",
 		"commit:github.com/owner/name//x",
+		"issue:#250",
 		"code:",
 		"code:github.com",
 		"code:github/owner//x",
@@ -142,21 +132,12 @@ func TestParseRefuses(t *testing.T) {
 		"code:github.com/owner/name//x@20261214093000-8f7875b0c1d",
 		"code:github.com/owner/name//x@20261214093000-" + checksum + "0",
 		"code:github.com/owner/name//x@a@b",
-		"issue:github.com/owner/name",
-		"issue:github.com/owner/name#",
-		"issue:github.com/owner/name#0250",
-		"issue:#2026-12-14-cache-sp…",
-		"issue:#2026-12-14-cache-sp...",
-		"issue:#-cache-split",
-		"upstream:#11072",
 		"code:#Files",
 		"code:///x",
 		"rule:",
 		"decision://docs/decisions/0014-releases.md",
 		"decision://0014-releases-are-cut-weekly",
 		"decision://Releases",
-		"issue:github.com/owner/name//x#250",
-		"issue:github.com/owner/name//#250",
 		"issue:github.com/owner/name#250@sha256:" + checksum,
 	} {
 		if r, err := Parse(text); err == nil {
@@ -167,15 +148,15 @@ func TestParseRefuses(t *testing.T) {
 
 func TestFind(t *testing.T) {
 	text := "Implements code:github.com/owner/name//pkg/tree#Files.\n" +
-		"See (issue:github.com/owner/name#250) and `upstream:github.com/dagger/dagger#11072`.\n" +
+		"See (rule:github.com/owner/name//.golangci.yml#lll) and `decision://a-title`, for #250.\n" +
 		"Typo: decision:github.com/owner/name/docs/0014.md, in https://example.com/code:x."
 
 	found, errs := Find(text)
 
 	want := []string{
 		"code:github.com/owner/name//pkg/tree#Files",
-		"issue:github.com/owner/name#250",
-		"upstream:github.com/dagger/dagger#11072",
+		"rule:github.com/owner/name//.golangci.yml#lll",
+		"decision://a-title",
 	}
 	if len(found) != len(want) {
 		t.Fatalf("found %v, want %v", found, want)
@@ -205,7 +186,6 @@ func FuzzParse(f *testing.F) {
 		"code:github.com/owner/name//pkg/tree#Files.Glob",
 		"rule:github.com/owner/name//.golangci.yml#lll@sha256:" + checksum,
 		"decision:github.com/owner/name//d@20261214093000-48f7875b0c1d",
-		"issue:#2026-12-14-cache-split",
 		"code:github.com/owner/name//x#L12",
 	} {
 		f.Add(seed)
