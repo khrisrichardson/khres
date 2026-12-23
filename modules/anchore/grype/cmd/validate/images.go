@@ -99,7 +99,7 @@ func scanImage(
 // grype states it, with SARIF's analysisTarget naming the image, since grype's
 // own locations are paths inside it.
 func judge(run *sarif.Run, scan imageScan) error {
-	run.AddDistinctArtifact(scan.image)
+	outcome.Given(run, outcome.KindContainerImage, scan.image)
 	invocation := run.Invocations[0].WithExitCode(scan.code)
 
 	if scan.code != 0 {

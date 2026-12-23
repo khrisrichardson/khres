@@ -180,9 +180,7 @@ func unreachable(ctx context.Context, src *core.Directory, run *sarif.Run) error
 func judge(run *sarif.Run, examined []string, found []finding) {
 	run.Results = []*sarif.Result{}
 
-	for _, m := range examined {
-		run.AddDistinctArtifact(m)
-	}
+	outcome.Given(run, outcome.KindDirectory, examined...)
 
 	for _, f := range found {
 		run.Results = append(run.Results, sarif.NewRuleResult("unreachable-func").
