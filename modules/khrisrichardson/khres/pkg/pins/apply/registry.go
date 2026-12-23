@@ -40,3 +40,55 @@ func ReleaseFiles(
 		return releaseFileReaders[0](ctx, file, token)
 	}
 }
+
+// Standing is how a version of a package stands at its source. Both fields are
+// empty for one that is published and in good standing.
+type Standing struct {
+	// Missing is why the source does not have the version.
+	Missing string
+	// Withdrawn is why its publisher tells people not to use it, though the source
+	// still has it.
+	Withdrawn string
+}
+
+// ReadVersion returns how version of the package name stands at its source. Its
+// error is why the source cannot say.
+type ReadVersion func(ctx context.Context, name, version string) (Standing, error)
+
+// versionReader is what reads the packages whose purls start with prefix.
+type versionReader struct {
+	prefix string
+	read   ReadVersion
+}
+
+// versionReaders are what RegisterVersions registers.
+var versionReaders []versionReader
+
+// RegisterVersions registers what reads the versions of the packages whose purls
+// start with prefix, as pkg:npm/, which read gets the rest of, unescaped. The
+// package that knows their source calls it in its init.
+func RegisterVersions(prefix string, read ReadVersion) {
+	versionReaders = append(versionReaders, versionReader{prefix: prefix, read: read})
+}
+
+// RegisteredVersions returns what reads the versions of packages, by the start of
+// their purls, for Lookups.Versions. One that two packages register cannot say,
+// since their answers could differ.
+func RegisteredVersions() map[string]ReadVersion {
+	out := map[string]ReadVersion{}
+
+	for _, r := range versionReaders {
+		if _, ok := out[r.prefix]; ok {
+			out[r.prefix] = func(context.Context, string, string) (Standing, error) {
+				return Standing{}, fmt.Errorf("two packages register what reads the versions of %s",
+					r.prefix)
+			}
+
+			continue
+		}
+
+		out[r.prefix] = r.read
+	}
+
+	return out
+}

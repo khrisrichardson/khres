@@ -148,17 +148,14 @@ func resolveLock(
 	for _, platform := range lockPlatforms {
 		arch := apkArchitecture(platform)
 
-		image := core.NewContainer(core.ContainerOpts{Platform: platform}).From(baseSetter + ":" + base)
-
-		world, repositories, keys, err := apkConfig(ctx, image)
+		world, repositories, keys, err := baseConfig(ctx, base, platform)
 		if err != nil {
-			return pkglock.Lock{}, fmt.Errorf("%s for %s: %w", baseSetter, platform, err)
+			return pkglock.Lock{}, err
 		}
 
-		indexes, err := apk.GetRepositoryIndexes(ctx, repositories, keys, arch,
-			apk.WithHTTPClient(fetch.RetryClient))
+		indexes, err := readIndexes(ctx, repositories, keys, arch)
 		if err != nil {
-			return pkglock.Lock{}, fmt.Errorf("read the indexes for %s: %w", arch, err)
+			return pkglock.Lock{}, err
 		}
 
 		packages, err := resolve(ctx, apk.BuildPkgResolver(ctx, indexes),
@@ -179,6 +176,34 @@ func resolveLock(
 	}
 
 	return lock, nil
+}
+
+// baseConfig returns what apk resolves from in the pinned wolfi-base, base, for
+// platform, as apkConfig does.
+func baseConfig(
+	ctx context.Context, base string, platform core.Platform,
+) (world, repositories []string, keys map[string][]byte, err error) {
+	image := core.NewContainer(core.ContainerOpts{Platform: platform}).From(baseSetter + ":" + base)
+
+	if world, repositories, keys, err = apkConfig(ctx, image); err != nil {
+		return nil, nil, nil, fmt.Errorf("%s for %s: %w", baseSetter, platform, err)
+	}
+
+	return world, repositories, keys, nil
+}
+
+// readIndexes returns the index of each of repositories for arch, once one of keys
+// verifies its signature.
+func readIndexes(
+	ctx context.Context, repositories []string, keys map[string][]byte, arch string,
+) ([]apk.NamedIndex, error) {
+	indexes, err := apk.GetRepositoryIndexes(ctx, repositories, keys, arch,
+		apk.WithHTTPClient(fetch.RetryClient))
+	if err != nil {
+		return nil, fmt.Errorf("read the indexes for %s: %w", arch, err)
+	}
+
+	return indexes, nil
 }
 
 // apkConfig returns what image's apk resolves from: the constraints of its

@@ -121,20 +121,31 @@ func TestRegistrationsRefusesALibraryReader(t *testing.T) {
 	}
 }
 
-// What looks up a pin reaches the module that asks, and not one that only reads
-// the declarations, whose list has the rest.
-func TestRegistrationsPairsLookups(t *testing.T) {
+// lookupsTree is registrationsTree with a registry of lookups, two packages that
+// register one, and a Dagger module, other, that asks them.
+func lookupsTree() tree.Files {
 	registry := reflect.TypeFor[pinsapply.ReleaseFile]().PkgPath()
 	files := registrationsTree()
 
 	files["modules/khrisrichardson/khres/pkg/go.mod"] = "module " +
 		strings.TrimSuffix(registry, "/pins/apply") + "\n"
 	files["modules/khrisrichardson/khres/pkg/pins/apply/apply.go"] = "package apply\n\n" +
-		"func RegisterReleaseFiles(any) {}\n\nfunc ReleaseFiles() {}\n"
+		"func RegisterReleaseFiles(any) {}\n\nfunc ReleaseFiles() {}\n\n" +
+		"func RegisterVersions(any) {}\n"
 	files["modules/example/tool/pkg/files/files.go"] = "package files\n\nimport \"" + registry +
 		"\"\n\nfunc init() { apply.RegisterReleaseFiles(nil) }\n"
+	files["modules/example/tool/pkg/versions/versions.go"] = "package versions\n\nimport \"" +
+		registry + "\"\n\nfunc init() { apply.RegisterVersions(nil) }\n"
 	files[".dagger/modules/other/main.go"] = mainPackage + "\nimport \"" + registry +
 		"\"\n\nfunc ask() { apply.ReleaseFiles() }\n"
+
+	return files
+}
+
+// What looks up a pin reaches the module that asks, and not one that only reads
+// the declarations, whose list has the rest.
+func TestRegistrationsPairsLookups(t *testing.T) {
+	files := lookupsTree()
 
 	got, err := registrations(t.Context(), files)
 	if err != nil {
@@ -149,12 +160,45 @@ func TestRegistrationsPairsLookups(t *testing.T) {
 
 	const thing, asked = `_ "example.com/tool/pkg/thing"`, `_ "example.com/tool/pkg/files"`
 
-	if file := got[lookups]; !strings.Contains(file, asked) || strings.Contains(file, thing) {
+	if file := got[lookups]; !strings.Contains(file, asked) ||
+		!strings.Contains(file, `_ "example.com/tool/pkg/versions"`) || strings.Contains(file, thing) {
 		t.Errorf("the lookups file does not import the lookups alone:\n%s", file)
 	}
 
 	if file := got[planRegistrations]; strings.Contains(file, asked) ||
 		!strings.Contains(file, thing) {
 		t.Errorf("the registrations file does not import the engine's alone:\n%s", file)
+	}
+}
+
+// A module that no longer reads a registry loses the file of it, and one that
+// still does keeps its own.
+func TestRegistrationsLeavesNoFileOver(t *testing.T) {
+	const plan, other = ".dagger/modules/plan/", ".dagger/modules/other/"
+
+	files := lookupsTree()
+
+	for _, dir := range []string{plan, other} {
+		for _, u := range uses {
+			files[dir+u.file] = mainPackage
+		}
+	}
+
+	written, err := registrations(t.Context(), files)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := leftOver(t.Context(), files, written)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := []string{
+		other + advisorySourcesFile, other + registrationsFile,
+		plan + advisorySourcesFile, plan + lookupsFile,
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("left over = %v, want %v", got, want)
 	}
 }

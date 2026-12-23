@@ -14,10 +14,16 @@
 // It moves the pins of a Git tag and its commit, version@sha1:commit, which a
 // tool built from source has, and those of an image or of a file of a GitHub
 // release, version@sha256:digest. A file is read and hashed here, and the value
-// that holds its name at that version moves with it. An update of any other kind
-// of pin could not run, and says so. A pin whose setter names a file of the
-// workspace is refused: it is written from that file, so it moves when the file
-// does.
+// that holds its name at that version moves with it.
+//
+// It moves a version alone too: a package's, once its source has the version and
+// its publisher has not withdrawn it, and a Git tag's that the repository has. Such
+// a pin holds nothing that fixes its content, whatever its source publishes, so
+// that it moved says that the version is published and nothing of what is in it.
+//
+// An update of any other kind of pin could not run, and says so. A pin whose
+// setter names a file of the workspace is refused: it is written from that file,
+// so it moves when the file does.
 package apply
 
 import (
@@ -43,6 +49,7 @@ const github = "pkg:github/"
 // The rules a pin is refused by.
 const (
 	RuleMissing   = "pin-version-missing"
+	RuleWithdrawn = "pin-version-withdrawn"
 	RuleMoved     = "pin-tag-moved"
 	RuleCommit    = "pin-commit-differs"
 	RuleDigest    = "pin-digest-differs"
@@ -247,6 +254,11 @@ func (r *Result) judge(
 		return false, nil
 	}
 
+	// A version alone has nowhere to hold what the report says fixes its content.
+	if e.offered != nil && of[0].Digest == "" {
+		e.offered.NewDigest = ""
+	}
+
 	if e.offered == nil || *e.offered == (update{NewValue: e.version, NewDigest: e.digest}) {
 		return false, nil
 	}
@@ -274,8 +286,12 @@ func (r *Result) judge(
 		return false, nil
 	}
 
-	_, isImage := of[0].Image()
-	if rule, message := misordered(e, isImage); rule != "" {
+	compare, err := orderOf(ctx, source, of)
+	if err != nil {
+		return false, err
+	}
+
+	if rule, message := misordered(e, &of[0], compare); rule != "" {
 		r.refuse(of, rule, message)
 
 		return false, nil
@@ -326,12 +342,42 @@ func (r *Result) refuse(of []marker.Pin, rule, message string) {
 	}
 }
 
-// misordered returns the rule and the reason by which what e offers does not
-// come after its version, and nothing when it does. An image's floating tag may
-// name another digest at each release, and has no order but that.
-func misordered(e *entry, isImage bool) (rule, message string) {
+// compareVersions orders two versions as cmp.Compare does. Its error is why they
+// have no order.
+type compareVersions func(a, b string) (int, error)
+
+// orderOf returns the order of the versions of these pins of one package: the one
+// registered for a setter of theirs, as a Wolfi package's is, and that of
+// semantic versions for any other. An apk version may read as a semantic one and
+// order differently, 1.0-r10 below 1.0-r9, so without a registered order it has
+// none.
+func orderOf(ctx context.Context, source tree.Tree, of []marker.Pin) (compareVersions, error) {
+	for i := range of {
+		contents, err := source.Contents(ctx, of[i].File)
+		if err != nil {
+			return nil, err
+		}
+
+		if compare, ok := pins.OrderOn(contents, of[i].Line); ok {
+			return compare, nil
+		}
+	}
+
+	if strings.HasPrefix(of[0].Purl, "pkg:apk/") {
+		return func(string, string) (int, error) {
+			return 0, errors.New("no order is registered for its setter")
+		}, nil
+	}
+
+	return semantic, nil
+}
+
+// misordered returns the rule and the reason by which what e offers p does not
+// come after its version by compare, and nothing when it does. An image's
+// floating tag may name another digest at each release, and has no order but that.
+func misordered(e *entry, p *marker.Pin, compare compareVersions) (rule, message string) {
 	if e.offered.NewValue == e.version {
-		if isImage && floating.MatchString(e.version) {
+		if _, isImage := p.Image(); isImage && floating.MatchString(e.version) {
 			return "", ""
 		}
 
@@ -341,21 +387,31 @@ func misordered(e *entry, isImage bool) (rule, message string) {
 			e.version, e.purl, e.digest, e.offered.NewDigest)
 	}
 
-	wasOf, was := versionOf(e.version)
-	nowOf, now := versionOf(e.offered.NewValue)
-
-	if was == "" || now == "" || wasOf != nowOf {
-		return RuleOrder, fmt.Sprintf("whether %s is newer than %s of %s is unknown, since they "+
-			"are not semantic versions of one name: move the pin by hand", e.offered.NewValue,
-			e.version, e.purl)
+	order, err := compare(e.version, e.offered.NewValue)
+	if err != nil {
+		return RuleOrder, fmt.Sprintf("whether %s is newer than %s of %s is unknown: %v: move the "+
+			"pin by hand", e.offered.NewValue, e.version, e.purl, err)
 	}
 
-	if semver.Compare(was, now) >= 0 {
+	if order >= 0 {
 		return RuleDowngrade, fmt.Sprintf("the report offers %s, which is not newer than %s of "+
 			"%s: to downgrade, edit the pin by hand", e.offered.NewValue, e.version, e.purl)
 	}
 
 	return "", ""
+}
+
+// semantic orders two tags of one name by their semantic versions, as cmp.Compare
+// does.
+func semantic(a, b string) (int, error) {
+	of, before := versionOf(a)
+	nowOf, after := versionOf(b)
+
+	if before == "" || after == "" || of != nowOf {
+		return 0, errors.New("they are not semantic versions of one name")
+	}
+
+	return semver.Compare(before, after), nil
 }
 
 // numbered matches a tag with a version in it, after the name of what it is a
@@ -389,6 +445,6 @@ func kind(p *marker.Pin) string {
 	case p.Algorithm == "sha1":
 		return "the pins of GitHub Actions"
 	default:
-		return "the pins of a GitHub version alone"
+		return "the pins of a GitHub release's file without its digest"
 	}
 }

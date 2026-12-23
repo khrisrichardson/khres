@@ -444,8 +444,8 @@ func TestRunNamesKinds(t *testing.T) {
 		"pkg:github/actions/cache": {
 			"actions/cache@" + zotOld, zotOld, zotOld, "GitHub Actions",
 		},
-		"pkg:github/o/r":   {"v1", "v1", "", "GitHub version alone"},
-		"pkg:npm/prettier": {"3.10.3", "3.10.3", "", "pkg:npm pins"},
+		"pkg:github/o/r?file_name=x": {"v1", "v1", "", "file without its digest"},
+		"pkg:pypi/x":                 {"3.10.3", "3.10.3", "", "pkg:pypi pins"},
 	} {
 		src := tree.Files{"a.yaml": "a: " + tt.value + " # pin: " + purl + "\n"}
 

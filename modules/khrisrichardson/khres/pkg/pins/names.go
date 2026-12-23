@@ -25,25 +25,30 @@ func SetterFile(setter string) (string, bool) {
 // false when no setter of that line names a file. Such a value is written from
 // that file, so it moves when the file does.
 func Followed(contents string, line int) (string, bool) {
+	set := settersOn(contents, line)
+	for i := range set {
+		if file, ok := SetterFile(set[i].Setter); ok {
+			return file, true
+		}
+	}
+
+	return "", false
+}
+
+// settersOn returns the setters of line, a line of contents from 1.
+func settersOn(contents string, line int) []Pin {
 	at := 0
 
 	for text := range strings.Lines(contents) {
 		at++
-		if at < line {
-			continue
-		}
+		if at == line {
+			set, _ := Parse(text)
 
-		set, _ := Parse(text)
-		for i := range set {
-			if file, ok := SetterFile(set[i].Setter); ok {
-				return file, true
-			}
+			return set
 		}
-
-		break
 	}
 
-	return "", false
+	return nil
 }
 
 // NamesSource reports whether setter names the source its value comes from: a

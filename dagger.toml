@@ -133,6 +133,7 @@ clients = [
   "./modules/prettier/prettier/cmd/prettier",
   "./modules/sigstore/cosign/cmd/validate",
   "./modules/tamasfe/taplo/cmd/taplo",
+  "./modules/wolfi-dev/os/cmd/wolfi",
 ]
 
 [modules.go-validate]

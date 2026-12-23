@@ -6,6 +6,7 @@ package apply
 import (
 	"context"
 	"fmt"
+	"net/url"
 	"strings"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
@@ -30,6 +31,9 @@ type Lookups struct {
 	// RejectsFile returns why the workspace's rule for who may sign file rejects
 	// it at digest, or nothing when it accepts it.
 	RejectsFile func(ctx context.Context, file ReleaseFile, digest string) (why string, err error)
+	// Versions read how a version of a package stands, for a pin that holds a version
+	// alone, by the start of the package's purl, such as pkg:npm/.
+	Versions map[string]ReadVersion
 }
 
 // ReleaseFile is a file of the GitHub release of a repository, owner/name, at a
@@ -71,27 +75,67 @@ func (ask *Lookups) of(p *marker.Pin) lookup {
 	}
 
 	repository, onGitHub := strings.CutPrefix(p.Purl, github)
-	if _, ok := p.TagCommit(); !ok || !onGitHub {
+	_, fixed := p.TagCommit()
+
+	switch {
+	case onGitHub && (fixed || p.Digest == "" && !strings.Contains(repository, "?")):
+		return func(ctx context.Context, e *entry) (rule, message string, err error) {
+			return ask.tag(ctx, e, "https://github.com/"+repository, fixed)
+		}
+	case p.Digest != "":
 		return nil
 	}
 
-	return func(ctx context.Context, e *entry) (rule, message string, err error) {
-		return ask.tag(ctx, e, "https://github.com/"+repository)
+	for prefix, read := range ask.Versions {
+		if escaped, ok := strings.CutPrefix(p.Purl, prefix); ok {
+			return func(ctx context.Context, e *entry) (rule, message string, err error) {
+				return version(ctx, e, escaped, read)
+			}
+		}
 	}
+
+	return nil
 }
 
-// tag looks up the tag e offers of the Git repository at url.
-func (ask *Lookups) tag(
-	ctx context.Context, e *entry, url string,
+// version looks up the version e offers of a package, the rest of whose purl is
+// escaped, with read.
+func version(
+	ctx context.Context, e *entry, escaped string, read ReadVersion,
 ) (rule, message string, err error) {
-	commit, ok, err := ask.Commit(ctx, url, e.offered.NewValue)
+	name, err := url.PathUnescape(escaped)
+	if err != nil {
+		return "", "", err
+	}
+
+	standing, err := read(ctx, name, e.offered.NewValue)
+
+	switch {
+	case err != nil:
+		return "", "", fmt.Errorf("look up version %s: %w", e.offered.NewValue, err)
+	case standing.Missing != "":
+		return RuleMissing, fmt.Sprintf("%s has no version %s, which the report offers: %s",
+			e.purl, e.offered.NewValue, standing.Missing), nil
+	case standing.Withdrawn != "":
+		return RuleWithdrawn, fmt.Sprintf("%s %s is withdrawn: %s", e.purl, e.offered.NewValue,
+			standing.Withdrawn), nil
+	}
+
+	return "", "", nil
+}
+
+// tag looks up the tag e offers of the Git repository at address, and holds its
+// commit to the report's when the pin has a commit, as fixed says.
+func (ask *Lookups) tag(
+	ctx context.Context, e *entry, address string, fixed bool,
+) (rule, message string, err error) {
+	commit, ok, err := ask.Commit(ctx, address, e.offered.NewValue)
 
 	switch {
 	case err != nil:
 		return "", "", fmt.Errorf("look up tag %s: %w", e.offered.NewValue, err)
 	case !ok:
 		return RuleMissing, noTag(e), nil
-	case commit != e.offered.NewDigest:
+	case fixed && commit != e.offered.NewDigest:
 		return RuleCommit, fmt.Sprintf("tag %s of %s names commit %s, and the report says %q",
 			e.offered.NewValue, e.purl, commit, e.offered.NewDigest), nil
 	}

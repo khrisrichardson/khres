@@ -428,9 +428,17 @@ are. A pin the report has no entry for could not be judged either.
 It moves the pins of a Git tag and its commit, version@sha1:commit, which a tool
 built from source has, and those of an image or of a file of a GitHub release,
 version@sha256:digest. A file is read and hashed here, and the value that holds
-its name at that version moves with it. An update of any other kind of pin could
-not run, and says so. A pin whose setter names a file of the workspace is
-refused: it is written from that file, so it moves when the file does.
+its name at that version moves with it.
+
+It moves a version alone too: a package's, once its source has the version and
+its publisher has not withdrawn it, and a Git tag's that the repository has.
+Such a pin holds nothing that fixes its content, whatever its source publishes,
+so that it moved says that the version is published and nothing of what is in
+it.
+
+An update of any other kind of pin could not run, and says so. A pin whose
+setter names a file of the workspace is refused: it is written from that file,
+so it moves when the file does.
 
 </details>
 
