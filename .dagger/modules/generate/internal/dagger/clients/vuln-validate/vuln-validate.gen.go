@@ -234,17 +234,18 @@ func (r *VulnValidate) Modules(ws *Workspace) *VulnValidateGoModules { // vuln-v
 //
 // An npm tool installs exactly what its package-lock.json locks, so Npm asks
 // osv.dev, in one query, which vulnerabilities affect each version locked from
-// the npm registry. One no version fixes yet does not fail. One a later version
-// fixes clears when the tool's module's overrides generator, which the weekly
-// upgrade runs, overrides the version with its fix, and its lock follows. A
-// nightly run that fails here starts that upgrade early. An accepted
-// vulnerability fails once the tool's lock no longer has it, so the statements
-// never outlive their findings.
+// a registry, a mirror's and a bundled package's too, by the package's own
+// name. One no version fixes yet does not fail. One a later version fixes
+// clears when the tool's module's overrides generator, which the weekly upgrade
+// runs, overrides the version with its fix, and its lock follows. A nightly run
+// that fails here starts that upgrade early. An accepted vulnerability fails
+// once the tool's lock no longer has it, so the statements never outlive their
+// findings.
 //
 // Its receipt examines each package-lock.json, and finds each package with
 // vulnerabilities no statement accepts, and each statement that accepts what
 // no lock has or gives no reason.
-func (r *VulnValidate) Npm(ws *Workspace) *Check { // vuln-validate (../../npm.go:63:1)
+func (r *VulnValidate) Npm(ws *Workspace) *Check { // vuln-validate (../../npm.go:66:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("npm")
 	q = q.Arg("ws", ws)
