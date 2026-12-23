@@ -48,7 +48,7 @@ they run:
 | [`talos-validate/boot`](cmd/validate/boot.go#L77)         | an Omni cluster template's cluster does not boot and pass the integration suite |
 | [`talos-validate/clusters`](cmd/validate/main.go#L88)     | an Omni cluster template's Talos configuration is invalid                       |
 | [`talos-validate/fleets`](cmd/validate/main.go#L326)      | a fleet's node has an invalid configuration, or a kustomization nothing builds  |
-| [`talos-validate/next`](cmd/validate/main.go#L592)        | a cluster would not survive the next Talos release                              |
+| [`talos-validate/next`](cmd/validate/main.go#L593)        | a cluster would not survive the next Talos release                              |
 | [`talos-validate/patches`](cmd/validate/main.go#L218)     | a Talos config patch is not a single typed document                             |
 | [`talos-validate/ports`](cmd/validate/ports.go#L46)       | Talos has changed a file a port copies since the release it was compared with   |
 | [`talos-validate/releases`](cmd/validate/releases.go#L48) | talosctl or the boot image is not the clusters' newest Talos                    |
@@ -79,12 +79,12 @@ deprecates, even with `--strict`. So every patch must be one typed document,
 with an `apiVersion` and a `kind`, which also keeps each one small.
 
 `next` builds `talosctl` at the newest Talos tag of any kind, betas included,
-pinned in [`cmd/validate/env.yaml`](cmd/validate/env.yaml), and validates every
-cluster the way `clusters` and `fleets` do, at that version, so a deprecation or
-a narrower Kubernetes range fails before the release ships. With v1.15.0-beta.1
-as the next release, a Kubernetes v1.32 cluster passes `clusters` but fails
-`next`: "version of Kubernetes 1.32.10 is too old to be used with Talos
-1.15.0-beta.1".
+pinned with its commit in [`cmd/validate/env.yaml`](cmd/validate/env.yaml), and
+validates every cluster the way `clusters` and `fleets` do, at that version, so
+a deprecation or a narrower Kubernetes range fails before the release ships.
+With v1.15.0-beta.1 as the next release, a Kubernetes v1.32 cluster passes
+`clusters` but fails `next`: "version of Kubernetes 1.32.10 is too old to be
+used with Talos 1.15.0-beta.1".
 
 ## Generators
 
@@ -322,7 +322,7 @@ with what those files hold at a newer release.
 | [`dagger check talos-validate/boot`](cmd/validate/boot.go#L77)                                     | fails when an Omni cluster template's cluster does not boot and pass the integration suite |
 | [`dagger check talos-validate/clusters`](cmd/validate/main.go#L88)                                 | fails when an Omni cluster template's Talos configuration is invalid                       |
 | [`dagger check talos-validate/fleets`](cmd/validate/main.go#L326)                                  | fails when a fleet's node has an invalid configuration, or a kustomization nothing builds  |
-| [`dagger check talos-validate/next`](cmd/validate/main.go#L592)                                    | fails when a cluster would not survive the next Talos release                              |
+| [`dagger check talos-validate/next`](cmd/validate/main.go#L593)                                    | fails when a cluster would not survive the next Talos release                              |
 | [`dagger check talos-validate/patches`](cmd/validate/main.go#L218)                                 | fails when a Talos config patch is not a single typed document                             |
 | [`dagger check talos-validate/ports`](cmd/validate/ports.go#L46)                                   | fails when Talos has changed a file a port copies since the release it was compared with   |
 | [`dagger check talos-validate/releases`](cmd/validate/releases.go#L48)                             | fails when talosctl or the boot image is not the clusters' newest Talos                    |
@@ -336,7 +336,7 @@ with what those files hold at a newer release.
 | Package                                                 | Pinned by                     | Verified by                                                                            | Value                                                                             |
 | :------------------------------------------------------ | :---------------------------- | :------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
 | `pkg:github/siderolabs/talos`                           | `git/git`, by commit          | the commit it names, which a build checks out                                          | `v1.14.8@sha1:e3d06c54ff647f9d532478881b710e6d02f25853`                           |
-| `pkg:github/siderolabs/talos`                           | `git/git`                     | the commit it names, which a build checks out                                          | `v1.15.0-rc.0`                                                                    |
+| `pkg:github/siderolabs/talos`                           | `git/git`, by commit          | the commit it names, which a build checks out                                          | `v1.15.0-rc.0@sha1:0589c17680e5eeec00006e2f441222b0f18c7ee9`                      |
 | `pkg:oci/talos?repository_url=ghcr.io/siderolabs/talos` | `google/go-containerregistry` | [keyless, by an `accounts.google.com` identity](../../sigstore/cosign/policy.yaml#L31) | `v1.14.8@sha256:3d5d3cc018e576651eeaa7e8175bce485baa96d522d17676510d3ec17b8d87b5` |
 
 <!-- END running -->

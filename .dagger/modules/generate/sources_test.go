@@ -17,8 +17,11 @@ import (
 const (
 	nextSetter = "https://github.com/siderolabs/talos.git?next"
 	nextPin    = "NEXT: v1.15.0-rc.0 # kpt-set: ${" + nextSetter + "}"
-	gitPurl    = "pkg:apk/wolfi/git"
-	talosPurl  = "pkg:github/siderolabs/talos"
+	// nextBuild pins the tag's commit too, as a build from source does.
+	nextBuild = "NEXT: v1.15.0-rc.0@sha1:0589c17680e5eeec00006e2f441222b0f18c7ee9 # kpt-set: ${" +
+		nextSetter + "}@sha1:${" + nextSetter + commitSuffix + "}"
+	gitPurl   = "pkg:apk/wolfi/git"
+	talosPurl = "pkg:github/siderolabs/talos"
 )
 
 // lines returns pins as the lines of an env.yaml.
@@ -39,6 +42,10 @@ func TestSourcesOf(t *testing.T) {
 		{name: "only its CLI", env: lines(sourcePin), cli: talosPurl, requires: []string{}},
 		{
 			name: "policy", env: lines(gitPin, nextPin), requires: []string{gitPurl, talosPurl},
+			policies: map[string]string{talosPurl: "next"},
+		},
+		{
+			name: "policy of a source build", env: lines(nextBuild), requires: []string{talosPurl},
 			policies: map[string]string{talosPurl: "next"},
 		},
 	} {
@@ -68,8 +75,10 @@ func TestSourcesOfRefuses(t *testing.T) {
 		}
 	}
 
-	if s, err := sourcesOf(lines(nextPin), "", map[string]bool{}); err == nil {
-		t.Errorf("a policy no Transformer defines: got %+v; want an error", s)
+	for _, pin := range []string{nextPin, nextBuild} {
+		if s, err := sourcesOf(lines(pin), "", map[string]bool{}); err == nil {
+			t.Errorf("%s: a policy no Transformer defines: got %+v; want an error", pin, s)
+		}
 	}
 }
 

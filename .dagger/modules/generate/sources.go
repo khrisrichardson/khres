@@ -157,10 +157,12 @@ func sourcesOf(env, cli string, defined map[string]bool) (*modulesources.Sources
 
 			policies[source.Purl] = source.Policy
 
-			if source.Policy != "" && !defined[pins[i].Setter] {
+			// A tag's commit follows the policy of its tag, whose setter names
+			// the Transformer.
+			name := strings.TrimSuffix(pins[i].Setter, commitSuffix)
+			if source.Policy != "" && !defined[name] {
 				problems = append(problems, fmt.Errorf("${%s} follows policy %q, "+
-					"which no Transformer named %s defines", pins[i].Setter, source.Policy,
-					pins[i].Setter))
+					"which no Transformer named %s defines", pins[i].Setter, source.Policy, name))
 			}
 		}
 	}

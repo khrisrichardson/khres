@@ -35,19 +35,25 @@ check covers, each with the reason and what stands in for it.
 
 <!-- BEGIN sources -->
 
-| Tool                                                                  | Why it is built from source                                                        |
-| :-------------------------------------------------------------------- | :--------------------------------------------------------------------------------- |
-| [`betterleaks`](../modules/betterleaks/betterleaks/cmd/betterleaks)   | it signs only a checksums file for its archives                                    |
-| [`cbomkit-theia`](../modules/cbomkit/cbomkit-theia/cmd/cbomkit-theia) | it publishes no binaries                                                           |
-| [`deadcode`](../modules/golang/tools/cmd/deadcode)                    | x/tools publishes no binaries, and Wolfi packages only goimports and gonew from it |
-| [`importvet`](../modules/siderolabs/importvet/cmd/importvet)          | it has tags but no releases                                                        |
-| [`omnictl`](../modules/siderolabs/omni/cmd/omnictl)                   | Omni's release binaries carry checksum files alone, unsigned                       |
-| [`protolint`](../modules/yoheimuta/protolint/cmd/protolint)           | its releases carry a checksums file alone, unsigned                                |
-| [`talosctl`](../modules/siderolabs/talos/cmd/talosctl)                | its v1.14.8 release reaches GO-2026-7051, which golang.org/x/net v0.64.0 fixes     |
-| [`zot`](../modules/project-zot/zot/cmd/zot)                           | it publishes no signed binary or image                                             |
+| Tool                                                                  | Why it is built from source                                                                             |
+| :-------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------ |
+| [`betterleaks`](../modules/betterleaks/betterleaks/cmd/betterleaks)   | it signs only a checksums file for its archives                                                         |
+| [`cbomkit-theia`](../modules/cbomkit/cbomkit-theia/cmd/cbomkit-theia) | it publishes no binaries                                                                                |
+| [`deadcode`](../modules/golang/tools/cmd/deadcode)                    | x/tools publishes no binaries, and Wolfi packages only goimports and gonew from it                      |
+| [`importvet`](../modules/siderolabs/importvet/cmd/importvet)          | it has tags but no releases                                                                             |
+| [`omnictl`](../modules/siderolabs/omni/cmd/omnictl)                   | Omni's release binaries carry checksum files alone, unsigned                                            |
+| [`protolint`](../modules/yoheimuta/protolint/cmd/protolint)           | its releases carry a checksums file alone, unsigned                                                     |
+| [`talosctl`](../modules/siderolabs/talos/cmd/talosctl)                | its v1.14.8 release reaches GO-2026-7051, which golang.org/x/net v0.64.0 fixes                          |
+| [`validate`](../modules/siderolabs/talos/cmd/validate)                | it is the next release's talosctl, which no pin holds as a binary, and only talos-validate/next runs it |
+| [`zot`](../modules/project-zot/zot/cmd/zot)                           | it publishes no signed binary or image                                                                  |
 
 <!-- END sources -->
 
+- No check scans the `talosctl` that `talos-validate/next` builds at the next
+  Talos release for vulnerabilities: `validate/source-builds` finds a build by
+  its module's `tool.yaml`, and this one has none. Only that check runs it, on
+  the workspace's own machine configs, and it is never installed or published.
+  This workspace has no cluster, so it skips the check.
 - A function's binary records its own module, and the workspace modules it
   builds with, as `(devel)`: Go reads a main module's version from version
   control, and the function is built from the workspace, which holds no `.git`.
