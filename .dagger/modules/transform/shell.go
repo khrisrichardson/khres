@@ -26,7 +26,8 @@ const shellBlocksDir = ".shell-blocks"
 
 // shellBlocksFormat formats the shell blocks of every hand-written Markdown
 // file with the pinned shfmt, as it formats a script, so their comments align
-// as a script's do. A block that does not parse fails, naming its file.
+// as a script's do. A block that does not parse fails, naming its file,
+// and so does a tree with none.
 func shellBlocksFormat(ctx context.Context, source *dagger.Directory) (*dagger.Changeset, error) {
 	files, err := attributesdirectory.Authored(ctx, source, "**/*.md")
 	if err != nil {
@@ -58,7 +59,7 @@ func shellBlocksFormat(ctx context.Context, source *dagger.Directory) (*dagger.C
 	}
 
 	if len(scripts) == 0 {
-		return source.Changes(source), nil
+		return nil, errNoFiles("shell block in a hand-written Markdown file")
 	}
 
 	formatted := staged.WithChanges(shfmt.New(shfmt.ShfmtOpts{

@@ -125,7 +125,7 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Format", typeDef.withObject("Changeset"))
-            .withDescription("Format runs every formatter: Go, TOML, shell, YAML and Markdown.\n\ngofumpt, the stricter gofmt kres enforces, then golangci-lint's formatters,\ngofmt's rewrite rules and goimports, on Go; taplo on TOML; shfmt on shell\nscripts; and on Markdown, shfmt on its shell blocks, kyaml on its YAML blocks\nand on every YAML file, then Prettier. Each formats files no other touches,\nso they run at once. Its stale check fails when a committed file is\nunformatted.")
+            .withDescription("Format runs every formatter: Go, TOML, shell, YAML and Markdown.\n\ngofumpt, the stricter gofmt kres enforces, then golangci-lint's formatters,\ngofmt's rewrite rules and goimports, on Go; taplo on TOML; shfmt on shell\nscripts; and on Markdown, shfmt on its shell blocks, kyaml on its YAML blocks\nand on every YAML file, then Prettier. Each formats files no other touches,\nso they run at once. One that finds none of its files fails, since its search\nis then broken. Its stale check fails when a committed file is unformatted.")
             .withSourceMap(sourceMap("main.go", 278, 1))
             .withGenerator
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 279, 23))
