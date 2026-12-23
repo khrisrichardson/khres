@@ -1,11 +1,11 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package module holds Go's concepts of a workspace: its Go files, go.mod and
-// go.sum files, by GoSources, GoMods, GoSums and GoModFiles; its Go modules,
-// each go.mod outside a vendor directory as go work use -r finds them, with
-// GoModules and GoModulesIn, and Each and EachChange to run a step in each at
-// once; and GoLayout, where its Go code lies.
+// Package module holds Go's concepts of a Dagger workspace: its Go files,
+// go.mod and go.sum files, by GoSources, GoMods, GoSums and GoModFiles; its Go
+// modules, each go.mod outside a vendor directory as go work use -r finds them,
+// with GoModules and GoModulesIn, and Each and EachChange to run a step in each
+// at once; and GoLayout, where its Go code lies.
 //
 // It states the workspace's Go modules as collections, each module an item a
 // check runs for on its own, and registers them with the engine's discovery:

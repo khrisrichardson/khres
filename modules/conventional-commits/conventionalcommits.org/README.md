@@ -53,15 +53,15 @@ cd modules/conventional-commits/conventionalcommits.org/pkg && go test ./...
 
 <!-- BEGIN library -->
 
-| Package                      | What it does                                                                                                                                                               | Plain Go |
-| :--------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
-| [`pkg/release`](pkg/release) | Holds the commit grammar: a Conventional Commits header, and trailers of the keys it knows, which conventionalcommits-org-validate holds every commit of this workspace to | yes      |
+| Package                      | What it does                                                                                                                                                                | Plain Go |
+| :--------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| [`pkg/release`](pkg/release) | Holds the commit grammar: a Conventional Commits header, and trailers of the keys it knows, which conventionalcommits-org-validate holds every commit of this repository to | yes      |
 
 <details><summary>pkg/release</summary>
 
 Package release holds the commit grammar: a Conventional Commits header, and
 trailers of the keys it knows, which conventionalcommits-org-validate holds
-every commit of this workspace to. It decides from the commits since the last
+every commit of this repository to. It decides from the commits since the last
 release whether another is due, its semantic version, and its notes. It reads no
 repository: its caller gives it the commits.
 
