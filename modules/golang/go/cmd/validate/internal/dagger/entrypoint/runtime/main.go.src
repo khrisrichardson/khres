@@ -89,6 +89,8 @@ type GoModule struct {
 // package with one also runs whole, without the race detector, beside the
 // short run.
 //
+// Each run is a fresh one: go test never answers from its own cache.
+//
 // Its receipt is read from go test -json's events: what it examined is the
 // packages go test reported on, and what it found is each failing test, each
 // package whose test binary did not build, and each package that failed with
@@ -143,6 +145,10 @@ func (m *GoModule) testRun(ctx context.Context) *sarif.Run {
 	return run
 }
 
+// fresh has go test run each test, rather than answer for a package from its
+// cache, which outlives a run here, and say so only in a line of output.
+const fresh = "-count=1"
+
 // tests runs the module's tests, the short run and the long one beside it,
 // into run: the packages they report on, what they find, and the highest
 // status either exits with. It returns why they could not run, if they could
@@ -153,9 +159,9 @@ func (m *GoModule) tests(ctx context.Context, g *gotool.Golang, run *sarif.Run) 
 		return err
 	}
 
-	runs := [][]string{{"-short", "./..."}}
+	runs := [][]string{{fresh, "-short", "./..."}}
 	if len(long) > 0 {
-		runs = append(runs, append([]string{"-race=false"}, long...))
+		runs = append(runs, append([]string{fresh, "-race=false"}, long...))
 	}
 
 	var (
