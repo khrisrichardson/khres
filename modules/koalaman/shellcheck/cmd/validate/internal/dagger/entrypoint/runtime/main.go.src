@@ -166,9 +166,17 @@ func (s *Script) examine(ctx context.Context) (*sarif.Run, error) {
 // file, as its manual's RETURN VALUES says.
 const findingsExitCode = 1
 
+// configCode is the code of ShellCheck's comment that it could not read a
+// .shellcheckrc, https://www.shellcheck.net/wiki/SC1134. It then checks the
+// script without that configuration, and exits as it does for a problem in the
+// script.
+const configCode = 1134
+
 // results reads ShellCheck's json1 output, stdout, as results: each comment's
 // code, message and place. Output that does not parse is an error, never no
-// results.
+// results, and so is a .shellcheckrc ShellCheck could not read: it did not hold
+// the script to the rules the workspace asked for. The error is ShellCheck's
+// message, which names the file and line.
 func results(stdout string) ([]*sarif.Result, error) {
 	var out struct {
 		Comments *[]struct {
@@ -189,6 +197,10 @@ func results(stdout string) ([]*sarif.Result, error) {
 
 	found := make([]*sarif.Result, 0, len(*out.Comments))
 	for _, c := range *out.Comments {
+		if c.Code == configCode {
+			return nil, fmt.Errorf("shellcheck rejected the configuration: %s", c.Message)
+		}
+
 		found = append(found, sarif.NewRuleResult("SC"+strconv.Itoa(c.Code)).
 			WithMessage(sarif.NewTextMessage(c.Message)).
 			AddLocation(sarif.NewLocationWithPhysicalLocation(sarif.NewPhysicalLocation().
