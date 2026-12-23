@@ -44,8 +44,15 @@ const (
 	controllerGenPath = "/usr/local/bin/controller-gen"
 )
 
+// errNoFiles returns why a formatter that found no what fails: this repository
+// has files of every kind Format formats, so finding none means that the search
+// is broken, and the stale check would pass on files nothing formatted.
+func errNoFiles(what string) error {
+	return fmt.Errorf("nothing to format, so its search is broken: found no %s", what)
+}
+
 // authored runs a formatter over the hand-written files matching glob, and returns
-// what it changed in source.
+// what it changed in source. It fails when there are none.
 func authored(
 	ctx context.Context, source *dagger.Directory, glob string,
 	format func(files []string) *dagger.Changeset,
@@ -56,7 +63,7 @@ func authored(
 	}
 
 	if len(files) == 0 {
-		return source.Changes(source), nil
+		return nil, errNoFiles("hand-written file that matches " + glob)
 	}
 
 	return format(files), nil
@@ -96,7 +103,7 @@ func shfmtFormat(ctx context.Context, source *dagger.Directory) (*dagger.Changes
 	files := shellscript.Listed(out)
 
 	if len(files) == 0 {
-		return source.Changes(source), nil
+		return nil, errNoFiles("hand-written shell script that shfmt lists")
 	}
 
 	return shfmt.New(shfmt.ShfmtOpts{Source: source, Args: append([]string{flagWrite}, files...)}).

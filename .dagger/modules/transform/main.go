@@ -272,8 +272,8 @@ func (*Transform) UpgradeNotes(
 // gofmt's rewrite rules and goimports, on Go; taplo on TOML; shfmt on shell
 // scripts; and on Markdown, shfmt on its shell blocks, kyaml on its YAML blocks
 // and on every YAML file, then Prettier. Each formats files no other touches,
-// so they run at once. Its stale check fails when a committed file is
-// unformatted.
+// so they run at once. One that finds none of its files fails, since its search
+// is then broken. Its stale check fails when a committed file is unformatted.
 // +generate
 func (*Transform) Format(
 	ctx context.Context, ws *dagger.Workspace,

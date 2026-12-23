@@ -22,9 +22,12 @@ import (
 // parent key's indentation. kyaml formats in process, keeping every comment
 // and every key's order. It writes a scalar on one line unless its value holds
 // a line break, so a long value that should read across lines is a literal
-// block, written with |.
+// block, written with |. It fails when it finds no YAML file, or no YAML block.
 func yamlFormat(ctx context.Context, source *dagger.Directory) (*dagger.Changeset, error) {
 	out := source
+	// yamls and blocks count what it formats: the YAML files, and the YAML blocks.
+	yamls, blocks := 0, 0
+
 	for _, glob := range []string{"**/*.yaml", "**/*.yml", "**/*.md"} {
 		files, err := attributesdirectory.Authored(ctx, source, glob)
 		if err != nil {
@@ -38,8 +41,12 @@ func yamlFormat(ctx context.Context, source *dagger.Directory) (*dagger.Changese
 			}
 
 			format := formatYAML
+
 			if strings.HasSuffix(file, ".md") {
 				format = formatYAMLBlocks
+				blocks += len(yamlBlock.FindAllStringIndex(in, -1))
+			} else {
+				yamls++
 			}
 
 			got, err := format(in)
@@ -51,6 +58,14 @@ func yamlFormat(ctx context.Context, source *dagger.Directory) (*dagger.Changese
 				out = out.WithNewFile(file, got)
 			}
 		}
+	}
+
+	if yamls == 0 {
+		return nil, errNoFiles("hand-written YAML file")
+	}
+
+	if blocks == 0 {
+		return nil, errNoFiles("YAML block in a hand-written Markdown file")
 	}
 
 	return out.Changes(source), nil
