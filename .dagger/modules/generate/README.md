@@ -120,11 +120,11 @@ pins package.
 A record's framework can go stale without a template change: a later release of
 the CLI may move to another one, and the version a module installs can move
 without `tool` writing it again. `validate/frameworks`, one of this repository's
-own checks in [`.dagger/modules/validate`](../validate), reads the CLI's imports
-again at the version `env.yaml` pins, as `tool` did, and fails on a record that
-names another framework. The record model and that rule live in
-[`pkg/cli`](../../../modules/khrisrichardson/khres/pkg/cli), which both modules
-import.
+own checks in [`.dagger/modules/validate`](../validate), asks this module's
+`framework` to read the CLI's imports again at the version `env.yaml` pins, as
+`tool` did, and fails on a record that names another framework. The record model
+and the rule that names a framework from imports live in
+[`pkg/cli`](../../../modules/khrisrichardson/khres/pkg/cli).
 
 The record nests as the domain does: the CLI, the framework it reads its
 commands with, and how the module installs it. A framework and an install form

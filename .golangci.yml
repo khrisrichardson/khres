@@ -526,12 +526,6 @@ linters:
       text: reach it through the engine's registries
       linters:
       - forbidigo
-    # pending: https://github.com/khrisrichardson/khres/issues/599, which reaches
-    # pins, wolfios and golist through the engine's registries
-    - path: (^|/)\.dagger/modules/validate/frameworks\.go$
-      text: reach it through the engine's registries
-      linters:
-      - forbidigo
     # The file that declares a Dagger module's main object opens with its
     # package doc, which Dagger shows as the module's description, and the
     # license header follows the package clause; daggerdoc holds it to that.
