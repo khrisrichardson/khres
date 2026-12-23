@@ -4,6 +4,8 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"io"
 	"log"
 	"net/http"
@@ -134,5 +136,19 @@ func TestImageDigest(t *testing.T) {
 
 	if got, ok, err := imageDigest(t.Context(), repository, "v1"); err == nil {
 		t.Errorf("imageDigest = %q, %v; want the registry's refusal", got, ok)
+	}
+}
+
+// The registrations this module imports name what reads a release's files: a
+// lookup that is stopped before it asks says so, not that nothing reads them.
+func TestReleaseFilesRegistered(t *testing.T) {
+	ctx, stop := context.WithCancel(t.Context())
+	stop()
+
+	_, _, err := pinsapply.ReleaseFiles("")(ctx, pinsapply.ReleaseFile{
+		Repository: "acme/tool", Tag: "v1", Name: "tool",
+	})
+	if !errors.Is(err, context.Canceled) {
+		t.Errorf("ReleaseFiles = %v, want the reader's own answer", err)
 	}
 }

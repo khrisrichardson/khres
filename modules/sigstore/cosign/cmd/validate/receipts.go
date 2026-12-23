@@ -6,6 +6,7 @@ package main
 import (
 	"context"
 	"errors"
+	"io"
 	"net"
 	"net/http"
 	"path"
@@ -97,11 +98,10 @@ func judge(run *sarif.Run, found []finding) {
 
 // unreachable reports whether err holds, among all it joins and wraps, a host
 // that could not be reached, a registry, a release's host or Sigstore's trusted
-// root; a release's host that failed to answer, with a server error; or a
-// registry that answered with any error but that it has no such thing. Each is a
-// verification that could not run, not one that failed: a registry that refuses
-// to say, by a rate limit or for want of a login, may hold the very signature
-// that was asked for. A release's host that refuses is a finding.
+// root, or that answered with any error but that it has no such thing, or whose
+// answer was cut short. Each is a verification that could not run, not one that
+// failed: a host that refuses to say, by a rate limit or for want of a login, may
+// hold the very signature that was asked for.
 func unreachable(err error) bool {
 	var (
 		unanswered net.Error
@@ -111,13 +111,12 @@ func unreachable(err error) bool {
 	)
 
 	switch {
-	case errors.Is(err, errTrustedRoot), errors.As(err, &unanswered):
+	case errors.Is(err, errTrustedRoot), errors.Is(err, io.ErrUnexpectedEOF),
+		errors.As(err, &unanswered), errors.As(err, &status):
 		return true
 	case errors.As(err, &joined):
 		// errors.As finds only the first of a kind, and it takes any one of these.
 		return slices.ContainsFunc(joined.Unwrap(), unreachable)
-	case errors.As(err, &status):
-		return status.ServerError()
 	case errors.As(err, &registry):
 		return registry.StatusCode != http.StatusNotFound
 	default:

@@ -12,8 +12,10 @@
 // others are. A pin the report has no entry for could not be judged either.
 //
 // It moves the pins of a Git tag and its commit, version@sha1:commit, which a
-// tool built from source has, and those of an image, version@sha256:digest. An
-// update of any other kind of pin could not run, and says so. A pin whose
+// tool built from source has, and those of an image or of a file of a GitHub
+// release, version@sha256:digest. A file is read and hashed here, and the value
+// that holds its name, when its version is in it, moves with it. An update of any
+// other kind of pin could not run, and says so. A pin whose
 // setter names a file of the workspace is refused: it is written from that
 // file, so it moves when the file does.
 package apply
@@ -32,6 +34,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
+	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 )
 
 // github starts the purl of a GitHub repository.
@@ -43,6 +46,7 @@ const (
 	RuleMoved     = "pin-tag-moved"
 	RuleCommit    = "pin-commit-differs"
 	RuleDigest    = "pin-digest-differs"
+	RuleChecksum  = "pin-checksum-differs"
 	RuleSignature = "pin-signature-rejected"
 	RuleFollows   = "pin-follows-file"
 	RuleDowngrade = "pin-downgrade"
@@ -53,21 +57,6 @@ const (
 // or one or two parts of a version, as 3 and v3.20. Any other is one release's,
 // or cannot be told from one, as a date can not.
 var floating = regexp.MustCompile(`^(?:[A-Za-z]+(?:-[A-Za-z]+)*|v?\d{1,3}(?:\.\d{1,3})?)$`)
-
-// Lookups ask the source of a pin what it holds now. The error of each is why
-// it cannot say.
-type Lookups struct {
-	// Commit returns the commit that tag names in the Git repository at url, and
-	// false when the repository has no such tag.
-	Commit func(ctx context.Context, url, tag string) (commit string, ok bool, err error)
-	// Digest returns the digest, sha256:<hex>, that tag names in an image
-	// repository, the index's for an image of several platforms, and false when
-	// the repository has no such tag.
-	Digest func(ctx context.Context, repository, tag string) (digest string, ok bool, err error)
-	// Rejects returns why the workspace's rule for who may sign image,
-	// repository:tag@digest, rejects it, or nothing when it accepts it.
-	Rejects func(ctx context.Context, image string) (why string, err error)
-}
 
 // A Refusal is a pin that must not move as the report says, by which rule, and
 // why.
@@ -144,7 +133,7 @@ func Run(ctx context.Context, source tree.Tree, text string, ask *Lookups) (*Res
 	}
 
 	r := &Result{Written: map[string]string{}}
-	moved := map[string][]marker.Pin{}
+	moved, names := map[string][]marker.Pin{}, map[string]string{}
 
 	for i := range entries {
 		of := byKey[entries[i].key]
@@ -158,8 +147,14 @@ func Run(ctx context.Context, source tree.Tree, text string, ask *Lookups) (*Res
 		}
 
 		if moves {
-			for _, p := range of {
+			for k := range of {
+				p := of[k]
 				p.Version, p.Digest = entries[i].offered.NewValue, entries[i].offered.NewDigest
+
+				if of[k].Named() != p.Named() {
+					_, names[p.Purl], _ = p.ReleaseFile()
+				}
+
 				moved[p.File] = append(moved[p.File], p)
 			}
 		}
@@ -170,7 +165,7 @@ func Run(ctx context.Context, source tree.Tree, text string, ask *Lookups) (*Res
 	slices.Sort(r.Examined)
 	r.Examined = slices.Compact(r.Examined)
 
-	if err := r.write(ctx, source, moved); err != nil {
+	if err := r.write(ctx, source, moved, names); err != nil {
 		return nil, err
 	}
 
@@ -197,14 +192,16 @@ func (r *Result) unlisted(marked []marker.Pin, entries []entry) {
 	}
 }
 
-// keyOf returns what p shares with the entry that is about it.
+// keyOf returns what p shares with the entry that is about it. Its purl is the
+// one pins.json has, with a file's real name.
 func keyOf(p *marker.Pin) key {
-	return key{purl: p.Purl, version: p.Version, digest: p.Digest}
+	return key{purl: p.Named(), version: p.Version, digest: p.Digest}
 }
 
-// write fills r with the files of moved, pins of source by file, as they move.
+// write fills r with the files of moved, pins of source by file, as they move,
+// and those that hold the name of a moved file, which names has by purl.
 func (r *Result) write(
-	ctx context.Context, source tree.Tree, moved map[string][]marker.Pin,
+	ctx context.Context, source tree.Tree, moved map[string][]marker.Pin, names map[string]string,
 ) error {
 	for _, file := range slices.Sorted(maps.Keys(moved)) {
 		contents, err := source.Contents(ctx, file)
@@ -214,6 +211,62 @@ func (r *Result) write(
 
 		if r.Written[file], err = marker.Write(file, contents, moved[file]); err != nil {
 			return err
+		}
+	}
+
+	if len(names) == 0 {
+		return nil
+	}
+
+	return r.rename(ctx, source, names)
+}
+
+// rename writes, in each value of source whose setter writes only the name of a
+// release's file, the name that names has for the purl of that file. Such a value
+// has no marker, since it is no pin, and left behind it would name a file the
+// new release does not have.
+func (r *Result) rename(ctx context.Context, source tree.Tree, names map[string]string) error {
+	set, err := pins.Read(ctx, source)
+	if err != nil {
+		return err
+	}
+
+	values := map[string]map[string]string{}
+
+	for i := range set {
+		of, ok := pins.NamesFile(set[i].Setter)
+		if !ok {
+			continue
+		}
+
+		var purl string
+		if purl, err = pins.Purl(of); err != nil {
+			return err
+		}
+
+		if purl, err = marker.Canonical(purl); err != nil {
+			return err
+		}
+
+		if name, ok := names[purl]; ok {
+			if values[set[i].File] == nil {
+				values[set[i].File] = map[string]string{}
+			}
+
+			values[set[i].File][set[i].Setter] = name
+		}
+	}
+
+	for _, file := range slices.Sorted(maps.Keys(values)) {
+		contents, written := r.Written[file]
+		if !written {
+			if contents, err = source.Contents(ctx, file); err != nil {
+				return err
+			}
+		}
+
+		if r.Written[file], _, err = setters.Default.Write(contents, values[file]); err != nil {
+			return fmt.Errorf("%s: %w", file, err)
 		}
 	}
 
@@ -244,33 +297,22 @@ func (r *Result) judge(
 		return false, nil
 	}
 
-	image, isImage := of[0].Image()
-	repository, onGitHub := strings.CutPrefix(e.purl, github)
-	_, isTag := of[0].TagCommit()
-
-	if !isImage && (!onGitHub || !isTag) {
+	look := ask.of(&of[0])
+	if look == nil {
 		r.unjudged(e.key, fmt.Sprintf("the report offers %s, and apply does not move %s yet",
 			e.offered.NewValue, kind(&of[0])))
 
 		return false, nil
 	}
 
+	_, isImage := of[0].Image()
 	if rule, message := misordered(e, isImage); rule != "" {
 		r.refuse(of, rule, message)
 
 		return false, nil
 	}
 
-	var (
-		rule, message string
-		err           error
-	)
-
-	if isImage {
-		rule, message, err = ask.image(ctx, e, image)
-	} else {
-		rule, message, err = ask.tag(ctx, e, "https://github.com/"+repository)
-	}
+	rule, message, err := look(ctx, e)
 
 	switch {
 	case err != nil:
@@ -299,61 +341,6 @@ func followed(ctx context.Context, source tree.Tree, of []marker.Pin) (string, e
 	}
 
 	return "", nil
-}
-
-// tag returns the rule and the reason by which the tag e offers of the Git
-// repository at url is not what e says, and nothing when it is.
-func (ask *Lookups) tag(
-	ctx context.Context, e *entry, url string,
-) (rule, message string, err error) {
-	commit, ok, err := ask.Commit(ctx, url, e.offered.NewValue)
-
-	switch {
-	case err != nil:
-		return "", "", fmt.Errorf("look up tag %s: %w", e.offered.NewValue, err)
-	case !ok:
-		return RuleMissing, noTag(e), nil
-	case commit != e.offered.NewDigest:
-		return RuleCommit, fmt.Sprintf("tag %s of %s names commit %s, and the report says %q",
-			e.offered.NewValue, e.purl, commit, e.offered.NewDigest), nil
-	}
-
-	return "", "", nil
-}
-
-// image returns the rule and the reason by which the image e offers of
-// repository is not what e says, or is signed by no one its rule accepts, and
-// nothing when neither is so.
-func (ask *Lookups) image(
-	ctx context.Context, e *entry, repository string,
-) (rule, message string, err error) {
-	digest, ok, err := ask.Digest(ctx, repository, e.offered.NewValue)
-
-	switch {
-	case err != nil:
-		return "", "", fmt.Errorf("look up tag %s: %w", e.offered.NewValue, err)
-	case !ok:
-		return RuleMissing, noTag(e), nil
-	case digest != "sha256:"+e.offered.NewDigest:
-		return RuleDigest, fmt.Sprintf("tag %s of %s names digest %s, and the report says %q",
-			e.offered.NewValue, e.purl, digest, e.offered.NewDigest), nil
-	}
-
-	why, err := ask.Rejects(ctx, repository+":"+e.offered.NewValue+"@"+digest)
-
-	switch {
-	case err != nil:
-		return "", "", fmt.Errorf("verify the signature of %s: %w", e.offered.NewValue, err)
-	case why != "":
-		return RuleSignature, why, nil
-	}
-
-	return "", "", nil
-}
-
-// noTag says that the source of e has no tag of the version it offers.
-func noTag(e *entry) string {
-	return fmt.Sprintf("%s has no tag %s, which the report offers", e.purl, e.offered.NewValue)
 }
 
 // unjudged records that the pins of k could not be judged, and why.
@@ -385,11 +372,13 @@ func misordered(e *entry, isImage bool) (rule, message string) {
 			e.version, e.purl, e.digest, e.offered.NewDigest)
 	}
 
-	was, now := semverOf(e.version), semverOf(e.offered.NewValue)
-	if was == "" || now == "" {
+	wasOf, was := versionOf(e.version)
+	nowOf, now := versionOf(e.offered.NewValue)
+
+	if was == "" || now == "" || wasOf != nowOf {
 		return RuleOrder, fmt.Sprintf("whether %s is newer than %s of %s is unknown, since they "+
-			"are not both semantic versions: move the pin by hand", e.offered.NewValue, e.version,
-			e.purl)
+			"are not semantic versions of one name: move the pin by hand", e.offered.NewValue,
+			e.version, e.purl)
 	}
 
 	if semver.Compare(was, now) >= 0 {
@@ -400,15 +389,25 @@ func misordered(e *entry, isImage bool) (rule, message string) {
 	return "", ""
 }
 
-// semverOf returns tag as Go's semver package reads it, with the v some
-// projects leave out, or empty when it is no semantic version.
-func semverOf(tag string) string {
-	v := "v" + strings.TrimPrefix(tag, "v")
-	if !semver.IsValid(v) {
-		return ""
+// numbered matches a tag with a version in it, after the name of what it is a
+// version of, if it has one, as codeql-bundle-v2.27.7 does.
+var numbered = regexp.MustCompile(`^(\D*?)v?(\d.*)$`)
+
+// versionOf returns the name before the version of tag, and that version as Go's
+// semver package reads it, with the v some projects leave out, or no version when
+// tag holds no semantic one.
+func versionOf(tag string) (name, version string) {
+	m := numbered.FindStringSubmatch(tag)
+	if len(m) == 0 {
+		return "", ""
 	}
 
-	return v
+	name, version = m[1], "v"+m[2]
+	if !semver.IsValid(version) {
+		return "", ""
+	}
+
+	return name, version
 }
 
 // kind names the kind of pin p is, for one apply does not move.
@@ -421,6 +420,6 @@ func kind(p *marker.Pin) string {
 	case p.Algorithm == "sha1":
 		return "the pins of GitHub Actions"
 	default:
-		return "the pins of GitHub release files"
+		return "the pins of a GitHub version alone"
 	}
 }

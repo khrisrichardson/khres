@@ -17,8 +17,9 @@ type CosignValidate struct { // cosign-validate (../../main.go:27:6)
 	// field again.
 	refetchID bool
 
-	id             *ID
-	imageRejection *string
+	id                   *ID
+	imageRejection       *string
+	releaseFileRejection *string
 }
 
 func (r *CosignValidate) WithGraphQLQuery(q *querybuilder.Selection) *CosignValidate {
@@ -100,6 +101,30 @@ func (r *CosignValidate) ImageRejection(ctx context.Context, source *Directory, 
 	q := r.query.Select("imageRejection")
 	q = q.Arg("source", source)
 	q = q.Arg("image", image)
+
+	var response string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
+}
+
+// ReleaseFileRejection returns why the first rule of source that governs a file
+// of a GitHub release rejects it, or nothing when that rule accepts it, as
+// Signatures verifies it.
+//
+// It says what ImageRejection says of an image, and fails when it does: a file no
+// rule governs is rejected, and one that could not be verified is neither.
+func (r *CosignValidate) ReleaseFileRejection(ctx context.Context, source *Directory, repository string, tag string, file string, digest string) (string, error) { // cosign-validate (../../hold.go:126:1)
+	assertNotNil("source", source)
+	if r.releaseFileRejection != nil {
+		return *r.releaseFileRejection, nil
+	}
+	q := r.query.Select("releaseFileRejection")
+	q = q.Arg("source", source)
+	q = q.Arg("repository", repository)
+	q = q.Arg("tag", tag)
+	q = q.Arg("file", file)
+	q = q.Arg("digest", digest)
 
 	var response string
 

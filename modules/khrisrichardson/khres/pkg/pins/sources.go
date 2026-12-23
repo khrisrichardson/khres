@@ -67,7 +67,7 @@ func SourceOf(setter string) (Source, error) {
 // escapes only where the purl would not read the same without them. It is
 // empty for an asset's ?asset, which is the file's name and not a pin.
 func Purl(setter string) (string, error) {
-	if strings.HasSuffix(setter, assetSuffix) {
+	if _, ok := NamesFile(setter); ok {
 		return "", nil
 	}
 
@@ -97,6 +97,12 @@ func Purl(setter string) (string, error) {
 	}
 
 	return readable, nil
+}
+
+// NamesFile returns the setter that pins a file of a release, given the one that
+// writes only that file's name, its ?asset, and false for any other setter.
+func NamesFile(setter string) (string, bool) {
+	return strings.CutSuffix(setter, assetSuffix)
 }
 
 // imageRepository returns the repository of the image ref names, which has no

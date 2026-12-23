@@ -18,7 +18,7 @@ under the project it wraps, in [`modules`](../../../modules).
 | [`transform/floors`](floors.go#L40)               | raises every pin past its known vulnerabilities                          |
 | [`transform/format`](main.go#L278)                | runs every formatter: Go, TOML, shell, YAML and Markdown                 |
 | [`transform/pins`](main.go#L104)                  | brings every pinned version in the workspace up to date                  |
-| [`transform/registrations`](registrations.go#L82) | writes the one list of packages that register with the engine            |
+| [`transform/registrations`](registrations.go#L85) | writes the one list of packages that register with the engine            |
 | [`transform/replaces`](replaces.go#L37)           | writes each go.mod's replaces of the workspace's own modules             |
 | [`transform/tidy`](main.go#L460)                  | runs go mod tidy in every Go module that is not a Dagger module          |
 | [`transform/update`](main.go#L367)                | moves every Go module and dagger.lock to their newest dependencies       |
@@ -86,21 +86,30 @@ by the floor, when the only newer releases are too new.
 Markdown table for each reason, which `upgrade.yaml` puts in its pull request.
 
 `transform`'s `apply` moves pins to the versions a lookup report offers,
-Renovate's `report.json` with each package named by its purl. It finds each pin
-by its marker, looks the new version up at its source, and writes the version
-and what fixes its content together, where they stand. A version that does not
-exist, whose tag names another commit or digest than the report says, or that is
-not newer is refused. So is an image that the workspace's rule for who may sign
-it rejects, and a pin written from a file of the workspace, as the engine's
-image is from `dagger.toml`: the refusal names the file to change. An image's
-tag that names no one release, such as `latest` or `3.20`, may keep its name and
-move its digest; one that does, such as `v1.2.3`, may not. Each pin is judged
-alone, so the others still move, and `apply` returns its outcome beside its
-changes: read it first, since the changes hold only the pins that moved. It
-moves the pins of a Git tag and its commit, the form of a tool built from
-source, and of an image and its digest; an update of another kind, a pin the
-report has no entry for, or a signature that could not be checked could not run,
-and the outcome says so. No generator or schedule runs it yet.
+Renovate's `report.json` with each package named by its purl, as `pins.json`
+writes it but for its version. It finds each pin by its marker, looks the new
+version up at its source, and writes the version and what fixes its content
+together, where they stand. A version that does not exist, whose tag names
+another commit or digest than the report says, or that is not newer is refused.
+So is an image or a release's file that the workspace's rule for who may sign it
+rejects, and a pin written from a file of the workspace, as the engine's image
+is from `dagger.toml`: the refusal names the file to change. An image's tag that
+names no one release, such as `latest` or `3.20`, may keep its name and move its
+digest; one that does, such as `v1.2.3`, may not.
+
+A file of a GitHub release is downloaded and hashed, so its digest never comes
+from the report alone. One whose bytes differ from what the report, GitHub or a
+checksum file of the release says is refused. Where its name holds the version,
+as `shellcheck-v0.12.0.linux.x86_64.tar.gz` does, the value that holds that name
+moves with the pin.
+
+Each pin is judged alone, so the others still move, and `apply` returns its
+outcome beside its changes: read it first, since the changes hold only the pins
+that moved. It moves the pins of a Git tag and its commit, the form of a tool
+built from source, of an image and its digest, and of a release's file and its
+digest; an update of another kind, a pin the report has no entry for, a download
+that failed or was cut short, or a signature that could not be checked could not
+run, and the outcome says so. No generator or schedule runs it yet.
 
 `transform/pins` reads `GITHUB_TOKEN` from the environment, as the module's
 settings in [`dagger.toml`](../../../dagger.toml) name it, for the transformers

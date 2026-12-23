@@ -4,10 +4,11 @@
 
 package main
 
-// The packages that register a stand-in, a kind of part, an SDK or the order
-// of a pin's values, each imported for its init, so this module reads every
-// declaration.
+// The packages that register a stand-in, a kind of part, an SDK, or how a
+// pin's values are ordered or looked up, each imported for its init, so this
+// module reads every declaration.
 import (
+	_ "github.com/khrisrichardson/khres/modules/cli/cli/pkg/pins"
 	_ "github.com/khrisrichardson/khres/modules/davidanson/markdownlint-cli2/pkg/markdown"
 	_ "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 	_ "github.com/khrisrichardson/khres/modules/golang/vuln/pkg/vex"
