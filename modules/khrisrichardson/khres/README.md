@@ -271,8 +271,9 @@ The receipt is SARIF's own run object, with one invocation: its tool's driver
 names the tool and its version, its invocation says whether it executed
 successfully, with what exit code and, when it did not, why, as a tool execution
 notification; its artifacts are the inputs it examined; and its results are what
-it found. A tool that cannot say what it read lists the inputs its check
-declared.
+it found. Given and Reported list an input, and say whether the tool was only
+handed it or named it in its own output, since a list of what a tool was handed
+does not show that it read any of it.
 
 A first-party check, one that runs no tool but its own module's code, names
 itself as the driver, its module and function, and gives as its version the

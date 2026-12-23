@@ -42,6 +42,30 @@ func TestGather(t *testing.T) {
 	}
 }
 
+// TestGatherListsWhatGoTestReported checks that a run lists the packages go
+// test's events name, each as reported, and no other.
+func TestGatherListsWhatGoTestReported(t *testing.T) {
+	t.Parallel()
+
+	r, err := read(`{"Action":"pass","Package":"` + examplePackage + `"}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	run := outcome.NewRun("go test", "1.27.5")
+	gather(run, []report{r})
+
+	if len(run.Artifacts) != 1 || *run.Artifacts[0].Location.URI != examplePackage {
+		t.Fatalf("artifacts = %v, want only %s", run.Artifacts, examplePackage)
+	}
+
+	got := run.Artifacts[0].Properties.Properties
+	if got[outcome.Examined] != outcome.ExaminedReported ||
+		got["kind"] != string(outcome.KindGoPackage) {
+		t.Errorf("properties = %v, want a reported Go package", got)
+	}
+}
+
 func TestReason(t *testing.T) {
 	t.Parallel()
 
