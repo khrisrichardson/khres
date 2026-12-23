@@ -11,6 +11,9 @@ const (
 	signOff = "Signed-off-by: A <a@example.com>"
 	// last is the newest release before the changes of a test.
 	last = "v0.3.1"
+	// flag and why are the description and the body of a change that adds a flag.
+	flag = "a flag"
+	why  = "Why."
 )
 
 // TestParse checks each part of a header, a breaking change marked either way,
@@ -37,7 +40,17 @@ func TestParse(t *testing.T) {
 		}, true},
 		{"feat: a flag\n\nWhy.\n\nBREAKING CHANGE: the old one is gone", Change{
 			Type:        feat,
-			Description: "a flag", Summary: "Why.", Breaking: true,
+			Description: flag, Summary: why, Breaking: true,
+			Upgrade: "the old one is gone",
+		}, true},
+		{"feat!: a flag\n\nBREAKING CHANGE: the old\none is gone.\n" + signOff, Change{
+			Type: feat, Description: flag, Breaking: true,
+			Upgrade: "the old one is gone.",
+		}, true},
+		{"feat: a flag\n\nWhy.\n\nBREAKING CHANGE: one is\ngone.\nBREAKING-CHANGE: so is\n" +
+			"another.\n\nPart of #1\n\n" + signOff, Change{
+			Type: feat, Description: flag, Summary: why, Breaking: true,
+			Upgrade: "one is gone. so is another.",
 		}, true},
 		{"Merge pull request #1 from a/b", Change{}, false},
 		{"Fix: capitalized", Change{}, false},
@@ -178,5 +191,27 @@ func TestEscape(t *testing.T) {
 		if got := escape(in); got != want {
 			t.Errorf("escape(%q) = %q, want %q", in, got, want)
 		}
+	}
+}
+
+// A breaking change's entry gives its summary and then what its footers say; a
+// change that breaks nothing is one line.
+func TestNotesUpgrade(t *testing.T) {
+	got := Notes([]Change{
+		{
+			Type: feat, Scope: "x", Description: "drop a flag", Breaking: true,
+			Summary: "Nobody used it.", Upgrade: "pass the @file instead.",
+		},
+		{Type: feat, Description: "drop another", Breaking: true, Upgrade: "do without."},
+		{Type: fix, Description: "a bug", Summary: why},
+	}, nil)
+
+	const want = "2 breaking changes and 1 fix.\n\n" +
+		"## Breaking changes\n\n" +
+		"- **x:** drop a flag\n\n  Nobody used it.\n\n  pass the `@file` instead.\n\n" +
+		"- drop another\n\n  do without.\n\n" +
+		"## Fixes\n\n- a bug\n"
+	if got != want {
+		t.Errorf("Notes() = %q, want %q", got, want)
 	}
 }

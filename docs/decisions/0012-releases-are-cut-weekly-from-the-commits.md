@@ -29,15 +29,16 @@ passed, and `release plan` reads the commits since the newest `v<semver>` tag:
   fix or a performance change the patch.
 - **Its notes.** A line of counts, then a section for each kind of change, laid
   out as Talos's release notes are. Breaking changes are listed whole, each with
-  the first paragraph of its body, the commit's own summary, under its scope.
-  The other sections group their commits by the Conventional Commits scope of
-  their headers, the scope the commit check already holds to lower case, the
-  larger groups first. Every group is collapsed under its scope and count, so
-  the notes open as an outline of what the release changed, and each entry gives
-  the commit's description and hash, which GitHub links; the commits with no
-  scope follow the groups, listed open. The contributors close the notes,
-  authors and co-authors by name, and a mention in a commit's prose is put in a
-  code span, so the notes credit and notify nobody they do not mean to.
+  the first paragraph of its body, the commit's own summary, and the text of its
+  `BREAKING CHANGE:` footers, which says what a user changes to upgrade, under
+  its scope. The other sections group their commits by the Conventional Commits
+  scope of their headers, the scope the commit check already holds to lower
+  case, the larger groups first. Every group is collapsed under its scope and
+  count, so the notes open as an outline of what the release changed, and each
+  entry gives the commit's description and hash, which GitHub links; the commits
+  with no scope follow the groups, listed open. The contributors close the
+  notes, authors and co-authors by name, and a mention in a commit's prose is
+  put in a code span, so the notes credit and notify nobody they do not mean to.
 - **Its images.** Only a release publishes: `publish.yaml` builds the commit's
   images, signs and attests them, and tags each with the version. A push to main
   checks, and publishes nothing.
