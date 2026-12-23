@@ -580,14 +580,15 @@ var nextFiles = declaration.Files{
 // Next fails when a cluster would not survive the next Talos release.
 //
 // The next release is the newest Talos tag of any kind, betas included, pinned
-// in env.yaml and kept current by the git transformer. talosctl is built at that
-// tag, and every Omni cluster template and Talos fleet is validated with it as
-// Clusters and Fleets validate them with the pinned release, at that version:
-// its Kubernetes support, and its machine configs, warnings treated as errors.
-// So a deprecation or a Kubernetes cap in a coming release fails here before
-// the release ships. Its receipt examines each template and each fleet node,
-// and finds at each what the next release says is wrong with it. A workspace
-// with neither examined nothing, which could not run.
+// in env.yaml with its commit and kept current by the git transformer. talosctl
+// is built at that commit, and every Omni cluster template and Talos fleet is
+// validated with it as Clusters and Fleets validate them with the pinned
+// release, at that version: its Kubernetes support, and its machine configs,
+// warnings treated as errors. So a deprecation or a Kubernetes cap in a coming
+// release fails here before the release ships. Its receipt examines each
+// template and each fleet node, and finds at each what the next release says is
+// wrong with it. A workspace with neither examined nothing, which could not
+// run.
 // +check
 func (*TalosValidate) Next(ctx context.Context, ws *dagger.Workspace) error {
 	return keep(ctx, "talos-validate next", func(run *sarif.Run) error {
@@ -604,12 +605,12 @@ func (*TalosValidate) Next(ctx context.Context, ws *dagger.Workspace) error {
 // next Talos release says is wrong with each, and returns why it could not
 // run, if it could not.
 func nextRelease(ctx context.Context, src *dagger.Directory, run *sarif.Run) error {
-	next, err := pinned(nextSetter)
+	next, commit, err := pinnedCommit(nextSetter)
 	if err != nil {
 		return err
 	}
 
-	ctl := nextTalosctl(next, src)
+	ctl := nextTalosctl(commit, src)
 
 	templates, err := clusterTemplates(ctx, src)
 	if err != nil {
@@ -671,12 +672,12 @@ func nextRelease(ctx context.Context, src *dagger.Directory, run *sarif.Run) err
 	return nil
 }
 
-// nextTalosctl builds talosctl at tag, as the talosctl module builds the pinned
-// one, with src mounted as its working directory.
-func nextTalosctl(tag string, src *dagger.Directory) *dagger.Container {
+// nextTalosctl builds talosctl at commit, the next release's, as the talosctl
+// module builds the pinned one, with src mounted as its working directory.
+func nextTalosctl(commit string, src *dagger.Directory) *dagger.Container {
 	const bin = "/usr/local/bin/talosctl"
 
-	file := gotool.New(gotool.GolangOpts{Source: core.Git(compat.Repo).Tag(tag).Tree()}).
+	file := gotool.New(gotool.GolangOpts{Source: core.Git(compat.Repo).Commit(commit).Tree()}).
 		Build().
 		WithExec([]string{"-o", "/out/talosctl", "./cmd/talosctl"}).
 		Container().

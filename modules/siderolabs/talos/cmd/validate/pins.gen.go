@@ -7,7 +7,8 @@ import "fmt"
 
 // pinnedValues is what each setter of env.yaml writes, by setter.
 var pinnedValues = map[string]string{
-	"https://github.com/siderolabs/talos.git?next": "v1.15.0-rc.0",
+	"https://github.com/siderolabs/talos.git?next":                 "v1.15.0-rc.0",
+	"https://github.com/siderolabs/talos.git?next?ref/hash/string": "0589c17680e5eeec00006e2f441222b0f18c7ee9",
 }
 
 // pinned returns what setter writes in env.yaml, and fails when env.yaml pins
@@ -19,6 +20,25 @@ func pinned(setter string) (string, error) {
 	}
 
 	return value, nil
+}
+
+// pinnedCommits is the tag and the commit of each Git setter of env.yaml, by
+// setter.
+var pinnedCommits = map[string]struct{ tag, commit string }{
+	"https://github.com/siderolabs/talos.git?next": {tag: "v1.15.0-rc.0", commit: "0589c17680e5eeec00006e2f441222b0f18c7ee9"},
+}
+
+// pinnedCommit returns the tag and the commit that setter, a Git setter, pins
+// in env.yaml: the tag a build is of, and the object ID of the commit it checks
+// out, without its algorithm, as git and Dagger take one. It fails when
+// env.yaml pins none by it.
+func pinnedCommit(setter string) (tag, commit string, err error) {
+	pin, ok := pinnedCommits[setter]
+	if !ok {
+		return "", "", fmt.Errorf("modules/siderolabs/talos/cmd/validate/env.yaml pins no tag and commit by ${%s}", setter)
+	}
+
+	return pin.tag, pin.commit, nil
 }
 
 // wolfiPackages are the Wolfi packages env.yaml pins, as apk add takes them,

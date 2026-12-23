@@ -35,7 +35,9 @@ const (
 	image    = "GHCR_IO_SIDEROLABS_TALOS: %s" + digest + " # kpt-set: ${ghcr.io/siderolabs/talos}"
 	ctlAsset = "TALOSCTL: %s" + digest + " # kpt-set: " +
 		"${https://github.com/siderolabs/talos/releases/latest/download/talosctl-linux-amd64}"
-	next = "NEXT: v1.15.0-beta.1 # kpt-set: ${https://github.com/siderolabs/talos.git?next}"
+	next = "NEXT: v1.15.0-beta.1@sha1:0589c17680e5eeec00006e2f441222b0f18c7ee9 # kpt-set: " +
+		"${https://github.com/siderolabs/talos.git?next}@sha1:" +
+		"${https://github.com/siderolabs/talos.git?next?ref/hash/string}"
 )
 
 func at(form, tag string) string { return strings.Replace(form, "%s", tag, 1) }
