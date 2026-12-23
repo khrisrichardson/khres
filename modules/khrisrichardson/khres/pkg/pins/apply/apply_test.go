@@ -1,0 +1,382 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package apply
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"maps"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+)
+
+const (
+	omni     = "pkg:github/siderolabs/omni"
+	omniURL  = "https://github.com/siderolabs/omni"
+	omniOld  = "2ffc7193a5bcd69c345f0247207e0d9c4296e329"
+	omniNew  = "c70797c53c3f95b091c8395a2908693ac79c6b4c"
+	was, now = "v1.14.2", "v1.15.1"
+
+	zot    = "pkg:github/project-zot/zot"
+	zotURL = "https://github.com/project-zot/zot"
+	zotOld = "39d5bdcf34db54e944facac5cf6e8b03db5e2b99"
+	zotNew = "03c9d02098a5a632d6a022bc4efb631bdf271bd4"
+
+	image    = "pkg:oci/x?repository_url=ghcr.io/o/x"
+	imageOld = "3d5d3cc018e576651eeaa7e8175bce485baa96d522d17676510d3ec17b8d87b5"
+
+	missing = "v9.9.9"
+
+	omniFile, zotFile, goFile = "omni/env.yaml", "zot/env.yaml", "a/pins.go"
+)
+
+// fakeReport is a report in the shape of Renovate's report.json. It is not a
+// captured file: its fields are those a trial run of Renovate logged for this
+// workspace's pins, under the names Renovate's source gives a report. Only the
+// package's name differs, which was not a purl there. Other fields a report
+// holds are left in a few places, to be ignored.
+const fakeReport = `{
+  "problems": [],
+  "repositories": {
+    "local": {
+      "problems": [],
+      "branches": [],
+      "packageFiles": {
+        "jsonata": [
+          {
+            "packageFile": "pins.json",
+            "deps": [DEPS]
+          }
+        ]
+      }
+    }
+  }
+}`
+
+// offer is one update of a fakeReport.
+type offer struct{ value, digest string }
+
+// dep returns one dependency of a fakeReport.
+func dep(t *testing.T, purl, version, digest string, offers ...offer) string {
+	t.Helper()
+
+	updates := make([]map[string]any, 0, len(offers))
+	for _, o := range offers {
+		updates = append(updates, map[string]any{
+			"bucket": "non-major", "newVersion": o.value, "newValue": o.value, "newDigest": o.digest,
+			"updateType": "minor", "isBreaking": false,
+		})
+	}
+
+	out, err := json.Marshal(map[string]any{
+		"depName": purl, "currentValue": version, "currentDigest": digest,
+		"datasource": "github-tags", "versioning": "semver-coerced", "updates": updates,
+		"warnings": []any{},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return string(out)
+}
+
+// reportOf returns a fakeReport of deps.
+func reportOf(deps ...string) string {
+	return strings.Replace(fakeReport, "DEPS", strings.Join(deps, ","), 1)
+}
+
+// workspace returns a tree with a pin of omni and one of zot, each in a file.
+func workspace() tree.Files {
+	return tree.Files{
+		omniFile: "# Built from source: unsigned.\nOMNI: " + was + "@sha1:" + omniOld + " # pin: " +
+			omni + "\nOTHER: " + was + "\n",
+		zotFile: "ZOT: v2.1.23@sha1:" + zotOld + " # pin: " + zot + "\n",
+	}
+}
+
+// zotMoves is the entry of a zot that moves, which each test's other pins must
+// not stop, and zotMoved its file then.
+func zotMoves(t *testing.T) string {
+	t.Helper()
+
+	return dep(t, zot, "v2.1.23", zotOld, offer{"v2.1.24", zotNew})
+}
+
+const zotMoved = "ZOT: v2.1.24@sha1:" + zotNew + " # pin: " + zot + "\n"
+
+// errDown is why a repository cannot be reached.
+var errDown = errors.New("connection refused")
+
+// tagsOf returns a Tags that knows commits, by repository and tag, and cannot
+// reach the repository at down.
+func tagsOf(down string) Tags {
+	commits := map[string]string{
+		omniURL + " " + now:       omniNew,
+		omniURL + " v1.14.1":      omniOld,
+		zotURL + " v2.1.24":       zotNew,
+		omniURL + " v1.15.0-rc.1": omniNew,
+	}
+
+	return func(_ context.Context, url, tag string) (string, bool, error) {
+		if url == down {
+			return "", false, errDown
+		}
+
+		commit, ok := commits[url+" "+tag]
+
+		return commit, ok, nil
+	}
+}
+
+// A pin moves in every file that holds it, in YAML and in Go, version and
+// commit together, and every other byte stays: the same package at another
+// version, and what is not a pin.
+func TestRunMoves(t *testing.T) {
+	src := workspace()
+	src[goFile] = "package a\n\n// The " + was + " release.\nconst omni = \"" + was + "@sha1:" +
+		omniOld + "\" // pin: " + omni + "\n"
+	src["c/env.yaml"] = "A: v1.13.0@sha1:" + zotOld + " # pin: " + omni + "\n"
+
+	got, err := Run(t.Context(), src, reportOf(
+		dep(t, omni, was, omniOld, offer{now, omniNew}),
+		dep(t, omni, "v1.13.0", zotOld),
+		zotMoves(t),
+	), tagsOf(""))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := map[string]string{
+		omniFile: "# Built from source: unsigned.\nOMNI: " + now + "@sha1:" + omniNew + " # pin: " +
+			omni + "\nOTHER: " + was + "\n",
+		goFile: "package a\n\n// The " + was + " release.\nconst omni = \"" + now + "@sha1:" +
+			omniNew + "\" // pin: " + omni + "\n",
+		zotFile: zotMoved,
+	}
+	if !maps.Equal(got.Written, want) || got.Err() != nil || len(got.Refused) > 0 {
+		t.Errorf("Run = %+v; want %+v", got, want)
+	}
+
+	if want := []string{goFile, "c/env.yaml", omniFile, zotFile}; !slices.Equal(got.Examined, want) {
+		t.Errorf("Examined = %v; want %v", got.Examined, want)
+	}
+}
+
+// A pin that must not move is refused by its rule and stays, and another of the
+// same report still moves.
+func TestRunRefuses(t *testing.T) {
+	for name, tt := range map[string]struct {
+		offered offer
+		rule    string
+		says    string
+	}{
+		"no such tag":     {offer{missing, omniNew}, RuleMissing, missing},
+		"another commit":  {offer{now, zotNew}, RuleCommit, omniNew},
+		"no commit":       {offer{now, ""}, RuleCommit, omniNew},
+		"a moved tag":     {offer{was, omniNew}, RuleMoved, omniNew},
+		"a downgrade":     {offer{"v1.14.1", omniOld}, RuleDowngrade, "edit the pin by hand"},
+		"no known order":  {offer{"main", omniNew}, RuleOrder, "by hand"},
+		"an equal one":    {offer{was + "+x", omniNew}, RuleDowngrade, "not newer"},
+		"a leading v off": {offer{"1.14.1", omniOld}, RuleDowngrade, "1.14.1"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			got, err := Run(t.Context(), workspace(), reportOf(
+				dep(t, omni, was, omniOld, tt.offered), zotMoves(t)), tagsOf(""))
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if len(got.Refused) != 1 || got.Refused[0].Rule != tt.rule ||
+				got.Refused[0].File != omniFile || !strings.Contains(got.Refused[0].Message, tt.says) {
+				t.Errorf("Refused = %+v; want %s, saying %q", got.Refused, tt.rule, tt.says)
+			}
+
+			if !maps.Equal(got.Written, map[string]string{zotFile: zotMoved}) || got.Err() != nil {
+				t.Errorf("Run = %+v; want zot alone to move", got)
+			}
+		})
+	}
+}
+
+// A pin that cannot be judged stays and the run says so, and another of the
+// same report still moves.
+func TestRunCannotJudge(t *testing.T) {
+	const imageFile = "x/env.yaml"
+
+	skipped := func(field string) string {
+		return strings.Replace(dep(t, omni, was, omniOld), `"warnings":[]`, field, 1)
+	}
+
+	for name, tt := range map[string]struct {
+		dep, down, says string
+		image           bool
+	}{
+		"unreachable": {
+			dep: dep(t, omni, was, omniOld, offer{now, omniNew}), down: omniURL, says: errDown.Error(),
+		},
+		"a kind not moved": {
+			dep:  dep(t, image, "v1", "sha256:"+imageOld, offer{"v2", "sha256:" + imageOld}),
+			says: "pkg:oci pins", image: true,
+		},
+		"a failed lookup": {
+			dep: skipped(`"warnings":[{"topic":"x","message":"no-result"}]`), says: "no-result",
+		},
+		"a skipped one": {
+			dep: skipped(`"skipReason":"invalid-version"`), says: "invalid-version",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			src := workspace()
+			deps := []string{tt.dep, zotMoves(t)}
+
+			if tt.image {
+				src[imageFile] = "X: v1@sha256:" + imageOld + " # pin: " + image + "\n"
+
+				deps = append(deps, dep(t, omni, was, omniOld))
+			}
+
+			got, err := Run(t.Context(), src, reportOf(deps...), tagsOf(tt.down))
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if len(got.Unjudged) != 1 || !strings.Contains(got.Err().Error(), tt.says) {
+				t.Errorf("Unjudged = %q; want one saying %q", got.Unjudged, tt.says)
+			}
+
+			if !maps.Equal(got.Written, map[string]string{zotFile: zotMoved}) || len(got.Refused) > 0 {
+				t.Errorf("Run = %+v; want zot alone to move", got)
+			}
+		})
+	}
+}
+
+// A run with a pin refused, one that could not be judged and one that moves
+// writes the last, and its error names the other two.
+func TestRunMixed(t *testing.T) {
+	const downFile, down = "d/env.yaml", "https://github.com/o/down"
+
+	src := workspace()
+	src[downFile] = "D: v1.0.0@sha1:" + zotOld + " # pin: pkg:github/o/down\n"
+
+	got, err := Run(t.Context(), src, reportOf(
+		dep(t, omni, was, omniOld, offer{missing, omniNew}),
+		dep(t, "pkg:github/o/down", "v1.0.0", zotOld, offer{"v1.1.0", zotNew}),
+		zotMoves(t),
+	), tagsOf(down))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !maps.Equal(got.Written, map[string]string{zotFile: zotMoved}) {
+		t.Errorf("Written = %v; want zot alone", got.Written)
+	}
+
+	err = got.Err()
+	if err == nil {
+		t.Fatal("Err = nil; want the pin that could not be judged")
+	}
+
+	for _, want := range []string{
+		"pkg:github/o/down at v1.0.0", errDown.Error(), RuleMissing, omniFile,
+	} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("Err = %v; want it to say %q", err, want)
+		}
+	}
+}
+
+// A pin the report has no entry for could not be judged, and is named once
+// however many files hold it; another that the report lists still moves.
+func TestRunUnlisted(t *testing.T) {
+	src := workspace()
+	src["b/env.yaml"] = "A: " + was + "@sha1:" + omniOld + " # pin: " + omni + "\n"
+
+	got, err := Run(t.Context(), src, reportOf(zotMoves(t)), tagsOf(""))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(got.Unjudged) != 1 || !strings.Contains(got.Unjudged[0], omni+" at "+was) ||
+		!strings.Contains(got.Unjudged[0], "no entry") {
+		t.Errorf("Unjudged = %q; want omni alone, with no entry", got.Unjudged)
+	}
+
+	if !maps.Equal(got.Written, map[string]string{zotFile: zotMoved}) || got.Err() == nil {
+		t.Errorf("Run = %+v; want zot to move and an error", got)
+	}
+}
+
+// Nothing to do is no refusal: a package with no update, one whose update is
+// what it is pinned at, and one the configuration holds.
+func TestRunStays(t *testing.T) {
+	for name, entry := range map[string]string{
+		"no update": dep(t, omni, was, omniOld),
+		"the same":  dep(t, omni, was, omniOld, offer{was, omniOld}),
+		"held": strings.Replace(dep(t, omni, was, omniOld), `"warnings":[]`,
+			`"skipReason":"disabled"`, 1),
+	} {
+		got, err := Run(t.Context(), workspace(), reportOf(entry, dep(t, zot, "v2.1.23", zotOld)),
+			tagsOf(omniURL))
+		if err != nil || len(got.Written)+len(got.Refused) > 0 || got.Err() != nil ||
+			!slices.Equal(got.Examined, []string{omniFile, zotFile}) {
+			t.Errorf("%s: Run = %+v, %v; want both examined and nothing moved", name, got, err)
+		}
+	}
+}
+
+// A report that cannot be trusted stops the run, whatever else it offers.
+func TestRunRefusesReport(t *testing.T) {
+	const noPackage = "no package"
+
+	moves := offer{now, omniNew}
+
+	for name, tt := range map[string]struct{ report, says string }{
+		"not JSON":       {"{", "read the report"},
+		"no package":     {reportOf(), noPackage},
+		"another file":   {`{"components": []}`, noPackage},
+		"no purl":        {reportOf(zotMoves(t), dep(t, "siderolabs/omni", was, omniOld)), "no purl"},
+		"no pin":         {reportOf(zotMoves(t), dep(t, omni, "v1.0.0", omniOld)), "another tree"},
+		"another commit": {reportOf(zotMoves(t), dep(t, omni, was, zotOld)), "another tree"},
+		"two versions": {
+			reportOf(zotMoves(t), dep(t, omni, was, omniOld, moves, offer{"v2.0.0", zotNew})),
+			now + ", v2.0.0",
+		},
+		"two entries": {
+			reportOf(zotMoves(t), dep(t, omni, was, omniOld, moves), dep(t, omni, was, omniOld)),
+			"two entries",
+		},
+	} {
+		got, err := Run(t.Context(), workspace(), tt.report, tagsOf(""))
+		if err == nil || got != nil || !strings.Contains(err.Error(), tt.says) {
+			t.Errorf("%s: Run = %+v, %v; want an error saying %q", name, got, err, tt.says)
+		}
+	}
+}
+
+// Each kind of pin apply does not move is named by what it is.
+func TestRunNamesKinds(t *testing.T) {
+	for purl, tt := range map[string]struct{ value, version, digest, says string }{
+		"pkg:github/actions/cache": {
+			"actions/cache@" + zotOld, zotOld, zotOld, "GitHub Actions",
+		},
+		"pkg:github/o/r?file_name=r-*.tar.gz": {
+			"v1@sha256:" + imageOld, "v1", imageOld, "GitHub release files",
+		},
+		"pkg:npm/prettier": {"3.10.3", "3.10.3", "", "pkg:npm pins"},
+	} {
+		src := tree.Files{"a.yaml": "a: " + tt.value + " # pin: " + purl + "\n"}
+
+		got, err := Run(t.Context(), src,
+			reportOf(dep(t, purl, tt.version, tt.digest, offer{"v2", omniNew})), tagsOf(""))
+		if err != nil || len(got.Written) > 0 || got.Err() == nil ||
+			!strings.Contains(got.Err().Error(), tt.says) {
+			t.Errorf("%s: Run = %+v, %v; want it unjudged, saying %q", purl, got, err, tt.says)
+		}
+	}
+}

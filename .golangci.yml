@@ -272,6 +272,7 @@ linters:
           - github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters
           - github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/document
           - github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/function
+          - github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg/inplace
         # A module reads its own pins from the pins.gen.go that
         # generate/pins writes from its env.yaml, so a module imports the
         # pins package only when its work is pins: a check, a pin transformer,

@@ -38,6 +38,7 @@ module of its own, so importing one brings in nothing the other packages need.
 | [`pkg/cli`](pkg/cli)                                                                 | Reads and writes the record a tool module is written from, its tool.yaml, and says which command-line framework a CLI reads its commands with                                                                                                                                                                                     | yes      |
 | [`pkg/forge`](pkg/forge)                                                             | Orders issues by the blockers each one declares, on any forge                                                                                                                                                                                                                                                                     | yes      |
 | [`pkg/pins`](pkg/pins)                                                               | Reads a workspace's pins: the values of YAML files that a `# kpt-set` setter writes, as kpt's setters package reads one, in the files kpt's .krmignore does not leave out, and finds the KRM functions, among which are those that resolve them                                                                                   | no       |
+| [`pkg/pins/apply`](pkg/pins/apply)                                                   | Moves a workspace's marked pins to the versions a lookup found, as Renovate's report.json says them                                                                                                                                                                                                                               | no       |
 | [`pkg/pins/inventory`](pkg/pins/inventory)                                           | Writes the pins of a workspace as a CycloneDX 1.6 bill of materials, from the values the marker package reads and the sources dagger.toml names                                                                                                                                                                                   | yes      |
 | [`pkg/pins/marker`](pkg/pins/marker)                                                 | Reads the pins of a file by their marker: a string value with a comment on its line that names the value's package by its Package URL (purl, ECMA-427), without a version                                                                                                                                                         | yes      |
 | [`pkg/reference`](pkg/reference)                                                     | Parses and writes cross-references: a citation in code, a comment or a document of a rule, a decision or other code, in one grammar a machine can read                                                                                                                                                                            | yes      |
@@ -412,6 +413,24 @@ functions. It reads a tree.Tree, with no Dagger in it.
 
 </details>
 
+<details><summary>pkg/pins/apply</summary>
+
+Package apply moves a workspace's marked pins to the versions a lookup found, as
+Renovate's report.json says them. It finds each pin by its marker, edits its
+version and what fixes its content together, where they stand, and leaves every
+other byte of the file.
+
+A pin is written only once what it names was looked up here: the report says
+which version is new, and never what a version is. Each pin is judged alone. One
+that is refused, or that could not be judged, is not written, and the others
+are. A pin the report has no entry for could not be judged either.
+
+It moves the pins of a Git tag and its commit, version@sha1:commit, which a tool
+built from source has. An update of any other kind of pin could not run, and
+says so.
+
+</details>
+
 <details><summary>pkg/pins/inventory</summary>
 
 Package inventory writes the pins of a workspace as a CycloneDX 1.6 bill of
@@ -458,7 +477,7 @@ owner/repository/path@commit for a GitHub Action, whose version is its commit. A
 marker that cannot be read, or that stands beside no value or several, is an
 error, never skipped, since a pin nobody reads goes stale unseen. A Go comment
 alone on its line that says something before the marker, as the examples above
-do, is text.
+do, is text. Write moves a pin where it stands.
 
 </details>
 

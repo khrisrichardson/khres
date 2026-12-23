@@ -44,6 +44,7 @@ type functionSpec struct {
 var functions = []functionSpec{
 	{Name: "transform", Receiver: "Transform", FnName: "", Args: map[string]argumentSpec{"sshPrivateKey": {Required: false, Default: "", Encoding: "string"}, "dockerConfig": {Required: false, Default: "", Encoding: "string"}, "npmToken": {Required: false, Default: "", Encoding: "string"}, "githubToken": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "advisories", Receiver: "Transform", FnName: "Advisories", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "apply", Receiver: "Transform", FnName: "Apply", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "report": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "arguments", Receiver: "Transform", FnName: "Arguments", Args: map[string]argumentSpec{}},
 	{Name: "attributes", Receiver: "Transform", FnName: "Attributes", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "caches", Receiver: "Transform", FnName: "Caches", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "plan": {Required: true, Default: "", Encoding: "string"}}},
@@ -62,6 +63,7 @@ var functions = []functionSpec{
 	{Name: "tidy", Receiver: "Transform", FnName: "Tidy", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "update", Receiver: "Transform", FnName: "Update", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "upgradeNotes", Receiver: "Transform", FnName: "UpgradeNotes", Args: map[string]argumentSpec{"log": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "applied", Receiver: "Applied", FnName: "", Args: map[string]argumentSpec{}},
 }
 
 func main() {

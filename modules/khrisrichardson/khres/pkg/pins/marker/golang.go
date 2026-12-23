@@ -11,6 +11,9 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"unicode/utf8"
+
+	"github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg/inplace"
 )
 
 // errBlock is why a marker in a /* */ comment is refused.
@@ -23,13 +26,15 @@ var another = regexp.MustCompile(`(\s)//`)
 // goValue is a string literal of a Go file, by where it stands and the name
 // it is given to.
 type goValue struct {
-	literal     *ast.BasicLit
+	literal *ast.BasicLit
+	// column is the byte the literal starts at on its line, from 1.
+	column      int
 	start, end  int
 	declaration string
 }
 
 // readGo returns the pins of contents, a Go file.
-func readGo(contents string) ([]Pin, error) {
+func readGo(contents string) ([]held, error) {
 	set := token.NewFileSet()
 
 	file, err := parser.ParseFile(set, "", contents, parser.ParseComments|parser.SkipObjectResolution)
@@ -38,8 +43,9 @@ func readGo(contents string) ([]Pin, error) {
 	}
 
 	values := goValues(set, file)
+	lines := strings.Split(contents, "\n")
 
-	var pins []Pin
+	var pins []held
 
 	for _, group := range file.Comments {
 		for _, comment := range group.List {
@@ -56,7 +62,7 @@ func readGo(contents string) ([]Pin, error) {
 				continue
 			}
 
-			pin, err := goPin(values, line, text)
+			pin, err := goPin(values, lines, line, text)
 			if err != nil {
 				return nil, err
 			}
@@ -80,8 +86,8 @@ func isProse(contents string, place token.Position) bool {
 }
 
 // goPin returns the pin comment, a marker in YAML's form, makes of the one of
-// values on its line.
-func goPin(values []goValue, line int, comment string) (Pin, error) {
+// values on its line, one of the file's lines.
+func goPin(values []goValue, lines []string, line int, comment string) (held, error) {
 	var beside []goValue
 
 	for _, v := range values {
@@ -91,22 +97,37 @@ func goPin(values []goValue, line int, comment string) (Pin, error) {
 	}
 
 	if len(beside) != 1 {
-		return Pin{}, at(line, errBeside)
+		return held{}, at(line, errBeside)
 	}
 
 	value, err := strconv.Unquote(beside[0].literal.Value)
 	if err != nil {
-		return Pin{}, at(line, err)
+		return held{}, at(line, err)
 	}
 
 	pin, _, err := pinOf(comment, value)
 	if err != nil {
-		return Pin{}, at(line, err)
+		return held{}, at(line, err)
 	}
 
 	pin.Line, pin.Symbol = line, beside[0].declaration
 
-	return pin, nil
+	before := lines[beside[0].start-1][:beside[0].column-1]
+
+	return held{
+		Pin: pin, value: value,
+		token: inplace.Replacement{
+			Line: beside[0].start, Column: utf8.RuneCountInString(before) + 1,
+			Old: beside[0].literal.Value,
+		},
+		written: func(value string) (string, bool) {
+			if strings.HasPrefix(beside[0].literal.Value, "`") {
+				return "`" + value + "`", true
+			}
+
+			return strconv.Quote(value), true
+		},
+	}, nil
 }
 
 // goValues returns the string literals of file that are values, in the order it
@@ -127,6 +148,7 @@ func goValues(set *token.FileSet, file *ast.File) []goValue {
 		if literal, ok := n.(*ast.BasicLit); ok && isValue(stack, literal) {
 			values = append(values, goValue{
 				literal:     literal,
+				column:      set.Position(literal.Pos()).Column,
 				start:       set.Position(literal.Pos()).Line,
 				end:         set.Position(literal.End()).Line,
 				declaration: goSymbol(stack, literal),

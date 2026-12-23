@@ -13,6 +13,8 @@ import (
 	"strings"
 
 	"go.yaml.in/yaml/v3"
+
+	"github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg/inplace"
 )
 
 // marks finds a marker in a text, whether or not a parser reads it as a comment.
@@ -21,22 +23,22 @@ import (
 var marks = regexp.MustCompile(`(?m)(?:^|\s)#[ \t]*` + regexp.QuoteMeta(Key.Search()))
 
 // readYAML returns the pins of contents, YAML of one document or several.
-func readYAML(contents string) ([]Pin, error) {
+func readYAML(contents string) ([]held, error) {
 	dec := yaml.NewDecoder(strings.NewReader(contents))
 
-	var pins []Pin
+	var pins []held
 
 	lines := strings.Split(contents, "\n")
 
-	// held counts the markers that are read, or are text of a value.
-	held := 0
+	// known counts the markers that are read, or are text of a value.
+	known := 0
 
 	for {
 		var doc yaml.Node
 
 		err := dec.Decode(&doc)
 		if errors.Is(err, io.EOF) {
-			return pins, unread(contents, lines, pins, held)
+			return pins, unread(contents, lines, pinsOf(pins), known)
 		}
 
 		if err != nil {
@@ -56,14 +58,14 @@ func readYAML(contents string) ([]Pin, error) {
 		}
 
 		pins = append(pins, r.pins...)
-		held += len(r.pins) + r.text
+		known += len(r.pins) + r.text
 	}
 }
 
 // unread returns an error when contents, whose lines are lines, holds more
-// markers than held, naming each line whose marker is none of pins'.
-func unread(contents string, lines []string, pins []Pin, held int) error {
-	if len(marks.FindAllString(contents, -1)) <= held {
+// markers than known, naming each line whose marker is none of pins'.
+func unread(contents string, lines []string, pins []Pin, known int) error {
+	if len(marks.FindAllString(contents, -1)) <= known {
 		return nil
 	}
 
@@ -81,7 +83,7 @@ func unread(contents string, lines []string, pins []Pin, held int) error {
 
 // yamlReader reads the pins of one document.
 type yamlReader struct {
-	pins []Pin
+	pins []held
 	// values counts the scalar values that start on each line.
 	values map[int]int
 	// text counts the markers that are text of a scalar, as in a block of
@@ -111,10 +113,33 @@ func (r *yamlReader) read(node *yaml.Node, symbol string, key bool) error {
 		return at(node.Line, err)
 	case ok:
 		pin.Line, pin.Symbol = node.Line, symbol
-		r.pins = append(r.pins, pin)
+		r.pins = append(r.pins, heldBy(node, &pin))
 	}
 
 	return r.under(node, symbol)
+}
+
+// heldBy returns pin with node, the scalar that holds it.
+func heldBy(node *yaml.Node, pin *Pin) held {
+	// A token that does not fit on one line is empty, which Write refuses.
+	old, _ := inplace.Scalar(node)
+
+	return held{
+		Pin: *pin, value: node.Value,
+		token: inplace.Replacement{Line: node.Line, Column: node.Column, Old: old},
+		written: func(value string) (string, bool) {
+			scalar := *node
+			scalar.Value = value
+
+			// The value takes the type its text reads as in the scalar's style,
+			// unless the file tags it, as it would if it were typed in.
+			if node.Style&yaml.TaggedStyle == 0 {
+				scalar.Tag = ""
+			}
+
+			return inplace.Scalar(&scalar)
+		},
+	}
 }
 
 // under reads the nodes under node, which symbol names.
