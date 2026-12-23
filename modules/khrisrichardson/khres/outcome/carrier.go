@@ -17,10 +17,10 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 )
 
-// Value is the name of the value a blocking outcome's error carries the run
-// in, and Attribute the attribute a span carries a receipt in.
+// Value is the name of the value a blocking outcome's error carries the run's
+// SARIF log in, and Attribute the attribute a span carries a receipt in.
 const (
-	Value     = "invocation"
+	Value     = "sarif"
 	Attribute = "invocation.receipt"
 )
 
@@ -61,6 +61,8 @@ func Small(run *sarif.Run) Receipt {
 		Tool:    toolName(run),
 		Version: toolVersion(run),
 		Outcome: Of(run).String(),
+		// Said of the run as stated says it, so it agrees with the outcome.
+		ExecutionSuccessful: Of(run) != CouldNotRun,
 	}
 
 	if run == nil {
@@ -68,8 +70,6 @@ func Small(run *sarif.Run) Receipt {
 	}
 
 	if invocation := only(run); invocation != nil {
-		r.ExecutionSuccessful = invocation.ExecutionSuccessful != nil &&
-			*invocation.ExecutionSuccessful
 		r.ExitCode = invocation.ExitCode
 
 		for _, n := range invocation.ToolExecutionNotifications {
@@ -161,8 +161,8 @@ func Record(ctx context.Context, run *sarif.Run) {
 // Error is the error of a run that did not end clean, as Err returns it. Its
 // text names the tool and the outcome, and it wraps the GraphQL error the
 // Dagger entrypoint reads a function error's values from, whose Value is the
-// whole run, so a caller that sees the check fail reads how it ended, and
-// what it examined and found, from the error itself.
+// SARIF log of the whole run, so a caller that sees the check fail reads how it
+// ended, and what it examined and found, from the error itself.
 type Error struct {
 	message string
 	carried *gqlerror.Error
@@ -170,13 +170,55 @@ type Error struct {
 
 func (e *Error) Error() string { return e.message }
 
-// Unwrap returns the GraphQL error that carries the run.
+// Unwrap returns the GraphQL error that carries the run's log.
 func (e *Error) Unwrap() error { return e.carried }
 
-// carrying returns an Error with message whose GraphQL error carries run as
-// its Value, as JSON values: objects, lists, strings and numbers, so the
-// entrypoint can shorten a long one, with the empty fields left out.
+// stated returns run with its outcome where a reader of SARIF looks for it: a
+// run that could not run has one invocation that did not execute successfully,
+// with why. One that is judged could not run for another reason, such as
+// examining nothing, may say it executed successfully, and a receipt may lack
+// its invocation or be missing. One that names no tool is no SARIF run, so a new
+// one says so in its place. It leaves run itself as it is.
+func stated(run *sarif.Run) *sarif.Run {
+	outcome, reason := judge(run)
+	if outcome != CouldNotRun {
+		return run
+	}
+
+	invocation := only(run)
+	if invocation != nil && invocation.ExecutionSuccessful != nil &&
+		!*invocation.ExecutionSuccessful && toolName(run) != "" {
+		return run
+	}
+
+	said := NewRun(unnamed, toolVersion(run))
+	if toolName(run) != "" {
+		copied := *run
+		said = &copied
+	}
+
+	failed := sarif.NewInvocation()
+
+	if invocation != nil {
+		copied := *invocation
+		failed = &copied
+		failed.ToolExecutionNotifications = slices.Clone(invocation.ToolExecutionNotifications)
+	}
+
+	said.Invocations = []*sarif.Invocation{failed.WithExecutionSuccessful(false).
+		AddToolExecutionNotification(sarif.NewNotification().WithLevel("error").
+			WithMessage(sarif.NewTextMessage(reason)))}
+
+	return said
+}
+
+// carrying returns an Error with message whose GraphQL error carries, as its
+// Value, a SARIF log of run as stated gives it, as JSON values: objects, lists,
+// strings and numbers, so the entrypoint can shorten a long one, with the empty
+// fields left out.
 func carrying(run *sarif.Run, message string) *Error {
+	run = stated(run)
+
 	var value any
 
 	encoded, err := json.Marshal(run)
@@ -194,7 +236,7 @@ func carrying(run *sarif.Run, message string) *Error {
 		fields, isMap := carried.(map[string]any)
 		decoded, wasMap := value.(map[string]any)
 
-		if isMap && wasMap && run != nil {
+		if isMap && wasMap {
 			var found any = []any{}
 			if run.Results == nil {
 				found = nil
@@ -205,7 +247,10 @@ func carrying(run *sarif.Run, message string) *Error {
 			fields["results"] = found
 		}
 
-		extensions[Value] = carried
+		log := sarif.NewReport()
+		extensions[Value] = map[string]any{
+			"$schema": log.Schema, "version": log.Version, "runs": []any{carried},
+		}
 	}
 
 	return &Error{

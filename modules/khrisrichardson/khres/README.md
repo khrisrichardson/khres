@@ -281,9 +281,17 @@ code that judges does. Its version is never waived, and never a build's
 "(devel)", which names nothing. Dagger tells a module pinned by a Git commit
 from a local load only by reading the whole checkout, so the digest serves both.
 
-A check returns Err, whose error carries the run for both blocking outcomes, and
-calls Record, which leaves its small form in the trace, and prints it as one
-line, for a clean one too. Two rules hold for every check that keeps a receipt:
+A check returns Err, whose error carries the receipt for both blocking outcomes,
+as a SARIF 2.1.0 log of the one run, and calls Record, which leaves its small
+form in the trace, and prints it as one line, for a clean one too.
+
+A program reads the log from Dagger's API, as the value named Value of the error
+of a check that did not pass, and tells the two blocking outcomes apart by its
+invocation's executionSuccessful alone: true is findings, and false could not
+run. A failed check whose error holds no such value could not run either, since
+something stopped it before it judged.
+
+Two rules hold for every check that keeps a receipt:
 
 - A guard's error path is never a pass. A check that cannot read what it judges,
   as when its tool fails to start or its output does not parse, ends could not
