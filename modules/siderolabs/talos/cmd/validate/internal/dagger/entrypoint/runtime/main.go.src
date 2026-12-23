@@ -454,12 +454,14 @@ type Fleet struct {
 // Config fails when a node's configuration is invalid, or nothing builds a kustomization.
 //
 // Each source document must be one typed document, as Patches requires of a
-// cluster template's patches; its kustomizations and Image Factory schematics
-// are not Talos documents. Each node's configuration, rendered by
-// talos-transform/render, must pin a Talos version that supports its
-// Kubernetes version, read from its installer and kubelet images. And talosctl
-// gen config, for the node's role with that configuration as the patch, must
-// give a machine config that talosctl validate --strict passes for bare metal.
+// cluster template's patches, or one that sets machine.type, a node's role,
+// and nothing else, since Talos has no typed document for it; its
+// kustomizations and Image Factory schematics are not Talos documents. Each
+// node's configuration, rendered by talos-transform/render, must pin a Talos
+// version that supports its Kubernetes version, read from its installer and
+// kubelet images. And talosctl gen config, for the node's role with that
+// configuration as the patch, must give a machine config that talosctl validate
+// --strict passes for bare metal.
 //
 // kustomize alone does not build a fleet: each of its nodes is built by
 // rendering it. A kustomization below the fleet's root that no other includes
@@ -587,7 +589,7 @@ func fleetDocuments(
 
 		examined = append(examined, file)
 
-		if terr := typedDocument(contents); terr != nil {
+		if terr := fleetDocument(contents); terr != nil {
 			found = append(found, finding{file, ruleDocumentNotTyped, terr.Error()})
 		}
 	}
@@ -705,6 +707,23 @@ func tag(ref string) string {
 	}
 
 	return t.TagStr()
+}
+
+// fleetDocument fails unless contents is one typed document, as typedDocument
+// requires, or one that sets a node's role and nothing else.
+func fleetDocument(contents string) error {
+	besides, ok := fleet.BesidesRole(contents)
+	if !ok {
+		return typedDocument(contents)
+	}
+
+	if len(besides) > 0 {
+		return fmt.Errorf("sets %s besides machine.type, a node's role, which alone has no typed "+
+			"document; use one, such as TimeSyncConfig or KubeletConfig, for each of the rest",
+			strings.Join(besides, " and "))
+	}
+
+	return nil
 }
 
 // typedDocument fails unless contents is exactly one Talos config document

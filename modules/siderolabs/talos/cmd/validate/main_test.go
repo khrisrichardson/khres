@@ -89,6 +89,28 @@ func TestTypedDocument(t *testing.T) {
 	}
 }
 
+// A fleet's document may set a node's role alone; one that sets more is named
+// with what else it sets, and a cluster template's patch may not set one.
+func TestFleetDocument(t *testing.T) {
+	const role = "version: v1alpha1\nmachine:\n  type: worker\n"
+
+	for contents, want := range map[string]string{
+		role:                                    "",
+		typedPatch:                              "",
+		legacyPatch:                             "legacy v1alpha1",
+		role + "  time:\n    disabled: false\n": "sets machine.time besides machine.type",
+	} {
+		err := fleetDocument(contents)
+		if (err == nil) != (want == "") || err != nil && !strings.Contains(err.Error(), want) {
+			t.Errorf("fleetDocument(%q) = %v, want %q", contents, err, want)
+		}
+	}
+
+	if typedDocument(role) == nil {
+		t.Error("typedDocument accepted a patch that sets a role")
+	}
+}
+
 // TestDiscoveryPatch writes the DiscoveryServiceConfig talosctl gen config
 // names, pointed at the run's own discovery service.
 func TestDiscoveryPatch(t *testing.T) {
