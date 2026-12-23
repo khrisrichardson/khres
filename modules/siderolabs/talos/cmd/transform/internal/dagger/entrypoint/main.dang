@@ -69,10 +69,10 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Render", typeDef.withObject("Changeset"))
-            .withDescription("Render writes each node's configuration for every Talos fleet in the workspace.\n\nOne machine configuration patch per node, for talosctl gen config\n--config-patch or talosctl apply-config. A node is a kustomization no other\nincludes whose resources and components reach Talos documents, wherever it\nis; its role, controlplane or worker, is the machine.type they set, and its\nname its directory's. Its configuration goes to rendered/<role>/<node>.yaml\nthree directories above it, and the nodes that render there are a fleet.\n\nTalos documents have no metadata.name, and kustomize needs one to load a\nresource. So each document gets one, from its kind and its own name field,\nonly for the build: the files keep Talos's shape, and the names are stripped\nfrom the output. Its stale check fails when a rendered file is out of date.")
-            .withSourceMap(sourceMap("main.go", 67, 1))
+            .withDescription("Render writes each node's configuration for every Talos fleet in the workspace.\n\nOne machine configuration patch per node, for talosctl gen config\n--config-patch or talosctl apply-config. A node is a kustomization no other\nincludes whose resources and components reach Talos documents, wherever it\nis; its role, controlplane or worker, is the machine.type they set, and its\nname its directory's. Its configuration goes to rendered/<role>/<node>.yaml\nthree directories above it, and the nodes that render there are a fleet.\n\nTalos documents have no metadata.name, and kustomize needs one to load a\nresource. So each document gets one, from its kind and its own name field,\nonly for the build: the files keep Talos's shape, and the names are stripped\nfrom the output. The v1alpha1 document that sets machine.type has no kind\neither, and gets one the same way. Its stale check fails when a rendered file is out of date.")
+            .withSourceMap(sourceMap("main.go", 68, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 68, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 69, 23))
         )
         .withFunction(
           function("Schematic", typeDef.withObject("Changeset"))

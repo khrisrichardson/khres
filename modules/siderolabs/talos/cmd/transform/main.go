@@ -62,7 +62,8 @@ var renderFiles = declaration.Files{
 // Talos documents have no metadata.name, and kustomize needs one to load a
 // resource. So each document gets one, from its kind and its own name field,
 // only for the build: the files keep Talos's shape, and the names are stripped
-// from the output. Its stale check fails when a rendered file is out of date.
+// from the output. The v1alpha1 document that sets machine.type has no kind
+// either, and gets one the same way. Its stale check fails when a rendered file is out of date.
 // +generate
 func (*TalosTransform) Render(
 	ctx context.Context, ws *dagger.Workspace,
@@ -206,7 +207,8 @@ func closure(ctx context.Context, src *dagger.Directory, root string) ([]string,
 
 // withNames returns root with a metadata.name in every Talos document, as
 // fleet.Document tells them from kustomizations and schematics, so
-// kustomize can load it: the document's kind, and its own name after a dot
+// kustomize can load it, and an apiVersion and a kind in the one that has none:
+// the document's kind, and its own name after a dot
 // when it has one, as LinkConfig and UserVolumeConfig do. That is the identity
 // Talos merges documents by, so a name kustomize finds twice is a document
 // Talos would also reject twice. The rendered directory is left out.
@@ -263,9 +265,27 @@ func below(dir string, files []string) []string {
 	return in
 }
 
-// addName gives doc a metadata.name from its kind and name.
+// legacy is the version of Talos's one document that has no kind, which it
+// states in its version field, and the apiVersion and kind the document has for
+// the build. No document that has a kind has this one.
+const legacy = "v1alpha1"
+
+// legacyVersion is the field in which that document states its version.
+const legacyVersion = "version"
+
+// addName gives doc a metadata.name from its kind and name. The document that
+// has no kind, which sets a node's role, gets an apiVersion and a kind too,
+// since kustomize loads none without.
 func addName(doc *kyaml.RNode) error {
 	kind := doc.GetKind()
+
+	if version := doc.Field(legacyVersion); kind == "" && version != nil &&
+		version.Value.YNode().Value == legacy {
+		kind = legacy
+		doc.SetApiVersion(legacy)
+		doc.SetKind(legacy)
+	}
+
 	if kind == "" {
 		return errors.New("a document has no kind")
 	}
@@ -283,21 +303,31 @@ func addName(doc *kyaml.RNode) error {
 	return doc.SetName(id)
 }
 
-// stripNames removes the metadata that withNames added from every document
-// kustomize built, and puts apiVersion, kind and name first again, as Talos
-// writes them; kustomize sorts every key.
+// stripNames removes what withNames added from every document kustomize built,
+// and puts apiVersion, kind and name first again, or the version of a document
+// that has no kind, as Talos writes them; kustomize sorts every key.
 func stripNames(built string) (string, error) {
 	return mapDocuments(built, func(rn *kyaml.RNode) error {
 		if rn.Field(kyaml.MetadataField) == nil {
 			return errors.New("a built document has no metadata")
 		}
 
-		if err := rn.PipeE(kyaml.Clear(kyaml.MetadataField)); err != nil {
-			return err
+		added := []string{kyaml.MetadataField}
+		first := []string{"name", "kind", "apiVersion"}
+
+		if rn.GetKind() == legacy {
+			added = append(added, kyaml.KindField, kyaml.APIVersionField)
+			first = []string{legacyVersion}
+		}
+
+		for _, field := range added {
+			if err := rn.PipeE(kyaml.Clear(field)); err != nil {
+				return err
+			}
 		}
 
 		doc := rn.YNode()
-		for _, key := range []string{"name", "kind", "apiVersion"} {
+		for _, key := range first {
 			j := slices.IndexFunc(doc.Content, func(n *yaml.Node) bool { return n.Value == key })
 			if j < 0 || j%2 != 0 {
 				continue

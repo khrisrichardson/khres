@@ -138,7 +138,8 @@ also get that, and cp-1 is 10.10.0.11". kustomize does, with bases, overlays and
 components, but it cannot load a document without a `metadata.name`, and Talos
 documents have none. `talos-transform/render` adds each document's Talos
 identity, its kind and its own name, as a `metadata.name` for the build, strips
-it from the output, and writes one rendered file per node.
+it from the output, and writes one rendered file per node. The document that
+sets a node's role has no kind either, and gets one for the build the same way.
 
 A node is a kustomization that no other includes and whose resources and
 components reach Talos documents, as Talos's `machinery/config` reads them,
@@ -333,7 +334,7 @@ with what those files hold at a newer release.
 | [`dagger generate --generator=talos-transform/built-elsewhere -y`](cmd/transform/elsewhere.go#L54) | writes the Talos fleets' directories into kustomize-validate's setting                   |
 | [`dagger generate --generator=talos-transform/kubernetes -y`](cmd/transform/kubernetes.go#L89)     | caps each Kubernetes Transformer, and the images following it, at what Talos supports    |
 | [`dagger generate --generator=talos-transform/port -y`](cmd/transform/port.go#L62)                 | holds each module that ports Talos code at the versions Talos builds with                |
-| [`dagger generate --generator=talos-transform/render -y`](cmd/transform/main.go#L67)               | writes each node's configuration for every Talos fleet in the workspace                  |
+| [`dagger generate --generator=talos-transform/render -y`](cmd/transform/main.go#L68)               | writes each node's configuration for every Talos fleet in the workspace                  |
 | [`dagger generate --generator=talos-transform/schematic -y`](cmd/transform/schematic.go#L73)       | writes each Image Factory schematic's ID into its images' setters                        |
 | [`dagger generate --generator=talosctl/bindings -y`](cmd/talosctl/bindings.go#L48)                 | regenerates commands.gen.go from the pinned talosctl                                     |
 
