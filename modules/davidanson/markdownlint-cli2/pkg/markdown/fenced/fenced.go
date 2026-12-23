@@ -1,7 +1,12 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package main
+// Package fenced finds the fenced code blocks of Markdown, by the language each
+// names, and writes other code in their place, so that a formatter of a
+// language can format what Markdown holds of it.
+//
+// It rests on nothing but Go's library.
+package fenced
 
 import (
 	"errors"
@@ -10,19 +15,19 @@ import (
 	"strings"
 )
 
-// fencedBlock returns the pattern of a fenced Markdown block whose info string
+// Block returns the pattern of a fenced Markdown block whose info string
 // starts with one of langs, without its fence's indent: its opening fence, its
 // body, and its closing fence.
-func fencedBlock(langs ...string) *regexp.Regexp {
+func Block(langs ...string) *regexp.Regexp {
 	return regexp.MustCompile("(?m)^(```(?:" + strings.Join(langs, "|") +
 		")[^\n]*\n)((?:[^`][^\n]*\n|\n)*?)(```)$")
 }
 
-// spliceBlocks returns in, a Markdown file, with the body of each block that
-// block, a fencedBlock, matches replaced by what body returns for it, given
+// Splice returns in, a Markdown file, with the body of each block that
+// block, of Block, matches replaced by what body returns for it, given
 // the block's index among them and its body. It fails naming the line of every
 // block body fails on.
-func spliceBlocks(
+func Splice(
 	in string, block *regexp.Regexp, body func(i int, body string) (string, error),
 ) (string, error) {
 	var (

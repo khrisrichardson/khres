@@ -34,9 +34,10 @@ dagger call markdownlint --source=. --args=:README.md run
 
 <!-- BEGIN library -->
 
-| Package                        | What it does                                                | Plain Go |
-| :----------------------------- | :---------------------------------------------------------- | :------- |
-| [`pkg/markdown`](pkg/markdown) | Registers hand-written Markdown with the engine's discovery | no       |
+| Package                                      | What it does                                                                                                                                                                       | Plain Go |
+| :------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| [`pkg/markdown`](pkg/markdown)               | Registers hand-written Markdown with the engine's discovery                                                                                                                        | no       |
+| [`pkg/markdown/fenced`](pkg/markdown/fenced) | Finds the fenced code blocks of Markdown, by the language each names, and writes other code in their place, so that a formatter of a language can format what Markdown holds of it | yes      |
 
 <details><summary>pkg/markdown</summary>
 
@@ -47,6 +48,16 @@ for on its own.
 
 It rests on the engine's discovery, git attributes and tree packages, and reads
 a tree.Tree, with no Dagger in it.
+
+</details>
+
+<details><summary>pkg/markdown/fenced</summary>
+
+Package fenced finds the fenced code blocks of Markdown, by the language each
+names, and writes other code in their place, so that a formatter of a language
+can format what Markdown holds of it.
+
+It rests on nothing but Go's library.
 
 </details>
 
