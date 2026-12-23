@@ -25,7 +25,6 @@ import (
 	golangcilint "dagger/transform/internal/dagger/clients/golangci-lint"
 	"dagger/transform/internal/dagger/clients/prettier"
 	"dagger/transform/internal/dagger/clients/shfmt"
-	"dagger/transform/internal/dagger/clients/taplo"
 )
 
 // updateScript updates every Go module, run in the pinned Go container at the
@@ -75,15 +74,6 @@ func gofumptFormat(ctx context.Context, source *dagger.Directory) (*dagger.Chang
 		args := append([]string{flagWrite}, files...)
 
 		return gofumpt.New(gofumpt.GofumptOpts{Source: source, Args: args}).Changes()
-	})
-}
-
-// taploFormat formats every hand-written TOML file.
-func taploFormat(ctx context.Context, source *dagger.Directory) (*dagger.Changeset, error) {
-	return authored(ctx, source, "**/*.toml", func(files []string) *dagger.Changeset {
-		args := append([]string{"--colors", "never", "fmt"}, files...)
-
-		return taplo.New(taplo.TaploOpts{Source: source, Args: args}).Changes()
 	})
 }
 
