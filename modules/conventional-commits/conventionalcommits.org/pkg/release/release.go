@@ -42,6 +42,9 @@ type Change struct {
 	Summary string
 	// Breaking is true for a header marked with ! or a BREAKING CHANGE footer.
 	Breaking bool
+	// Upgrade is what its BREAKING CHANGE footers say, each joined onto one
+	// line, or "" when it has none: what broke, and what a user does about it.
+	Upgrade string
 }
 
 // The types of change that move the version, besides a breaking change of any
@@ -79,15 +82,40 @@ func Parse(c Commit) (Change, bool) {
 		Description: m[4],
 		Summary:     summary(body),
 		Breaking:    m[3] == "!" || breakingFooter.MatchString(body),
+		Upgrade:     upgrade(body),
 	}, true
 }
 
+// upgrade returns the text of body's BREAKING CHANGE footers, in order, joined
+// onto one line, or "" when it has none. A footer runs over the lines after it
+// until a blank one, a trailer or another footer.
+func upgrade(body string) string {
+	var words []string
+
+	within := false
+
+	for line := range strings.SplitSeq(body, "\n") {
+		if footer := breakingFooter.FindString(line); footer != "" {
+			within = true
+			line = line[len(footer):]
+		} else if strings.TrimSpace(line) == "" || trailer.MatchString(line) {
+			within = false
+		}
+
+		if within {
+			words = append(words, strings.Fields(line)...)
+		}
+	}
+
+	return strings.Join(words, " ")
+}
+
 // summary returns the first paragraph of body joined onto one line, or "" when
-// that paragraph is trailers.
+// that paragraph is trailers or a BREAKING CHANGE footer.
 func summary(body string) string {
 	for para := range strings.SplitSeq(strings.TrimSpace(body), "\n\n") {
 		lines := strings.Split(strings.TrimSpace(para), "\n")
-		if trailer.MatchString(lines[0]) {
+		if trailer.MatchString(lines[0]) || breakingFooter.MatchString(lines[0]) {
 			return ""
 		}
 

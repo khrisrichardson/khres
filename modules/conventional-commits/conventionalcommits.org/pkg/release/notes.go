@@ -36,7 +36,8 @@ var sections = []section{
 //
 // A line of counts comes first, then a section for each kind of change that
 // moves the version. Breaking changes are listed whole, each named by its
-// scope and followed by its summary. Every other section is grouped by the
+// scope and followed by its summary and what its footers tell a user who
+// upgrades. Every other section is grouped by the
 // Conventional Commits scope of its changes, the scopes with more changes
 // first, each a collapsed <details> block under its scope and count; the
 // changes with no scope follow the blocks, listed open. An entry gives its
@@ -127,20 +128,21 @@ func byScope(changes []Change) string {
 	return strings.Join(blocks, "\n")
 }
 
-// entries returns one list entry per change. When summaries is true, as for
+// entries returns one list entry per change. When whole is true, as for
 // breaking changes, which are not grouped, each entry is named by its scope and
-// followed by its summary; otherwise its group names its scope.
-func entries(changes []Change, summaries bool) string {
+// followed by its summary and its upgrade advice; otherwise its group names its
+// scope.
+func entries(changes []Change, whole bool) string {
 	var b strings.Builder
 
 	for i, c := range changes {
-		if i > 0 && summaries {
+		if i > 0 && whole {
 			b.WriteString("\n")
 		}
 
 		b.WriteString("- ")
 
-		if summaries && c.Scope != "" {
+		if whole && c.Scope != "" {
 			b.WriteString("**" + c.Scope + ":** ")
 		}
 
@@ -152,8 +154,14 @@ func entries(changes []Change, summaries bool) string {
 
 		b.WriteString("\n")
 
-		if summaries && c.Summary != "" {
-			b.WriteString("\n  " + escape(c.Summary) + "\n")
+		if !whole {
+			continue
+		}
+
+		for _, text := range []string{c.Summary, c.Upgrade} {
+			if text != "" {
+				b.WriteString("\n  " + escape(text) + "\n")
+			}
 		}
 	}
 
