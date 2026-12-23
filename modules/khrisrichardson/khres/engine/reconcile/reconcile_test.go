@@ -115,6 +115,12 @@ func (f *fake) Written(
 	var out []ownership.Write
 
 	for _, o := range files.Outputs {
+		// As ownership.Written, it leaves out a claim that yields to every
+		// other, which orders nothing.
+		if o.Kind == model.Shared && o.Part.Normalizes() {
+			continue
+		}
+
 		for _, file := range slices.Sorted(maps.Keys(f.files)) {
 			if matchesAny(o.Paths, file) && among(file) {
 				out = append(out, ownership.Write{File: file, Whole: o.Kind == model.Exclusive})
@@ -770,5 +776,60 @@ func TestLogfConcurrent(t *testing.T) {
 
 	if n := strings.Count(b.String(), " ran\n"); n != 50 {
 		t.Errorf("got %d whole lines, want 50:\n%s", n, b.String())
+	}
+}
+
+// upperCases returns a generator that lays out file, which others lay out too:
+// it writes part, its own part of the contents, in upper case.
+func upperCases(file, part string) fakeGen {
+	return fakeGen{
+		Files: model.Files{
+			Inputs: []string{file},
+			Outputs: []model.Output{{
+				Kind: model.Shared, Paths: []string{file}, Part: model.Layout(),
+			}},
+		},
+		do: func(files map[string]string) delta {
+			return delta{file: strings.ReplaceAll(files[file], part, strings.ToUpper(part))}
+		},
+	}
+}
+
+// Formatters of different modules that each lay out a part of one file, as one
+// formats its shell blocks, one its YAML blocks and one its prose, run at once,
+// since a layout's claim orders nothing. Each has the whole file as it was, so
+// one's change is applied and the others run again on it: none is lost,
+// whichever comes first.
+func TestReconcileFormattersOfOneFile(t *testing.T) {
+	const doc = "doc.md"
+
+	for _, reverse := range []bool{false, true} {
+		t.Run(fmt.Sprintf("reverse=%t", reverse), func(t *testing.T) {
+			f := &fake{
+				files: map[string]string{doc: "shell yaml prose"},
+				gens: func(map[string]string) map[string]fakeGen {
+					return map[string]fakeGen{
+						"a/format": upperCases(doc, "shell"),
+						"b/format": upperCases(doc, "yaml"),
+						"c/format": upperCases(doc, "prose"),
+					}
+				},
+			}
+
+			opts := Options{All: true, Reverse: reverse}
+			if err := Settle[delta](t.Context(), f, nil, opts); err != nil {
+				t.Fatal(err)
+			}
+
+			if want := "SHELL YAML PROSE"; f.files[doc] != want {
+				t.Errorf("settled on %q, want %q", f.files[doc], want)
+			}
+			// All three run, and one's change is applied, so the others run
+			// again, and one's is; the third runs beside the first, and its
+			// change wakes the two done, which change nothing.
+			if want := 3 + 2 + 2 + 2; len(f.ran) != want {
+				t.Errorf("took %d runs, want %d: %v", len(f.ran), want, f.ran)
+			}
+		})
 	}
 }
