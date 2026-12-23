@@ -12,16 +12,16 @@ under the project it wraps, in [`modules`](../../../modules).
 | :------------------------------------------------- | :----------------------------------------------------------------------- |
 | [`transform/advisories`](advisories.go#L48)        | writes advisories.json, the workspace's known vulnerabilities            |
 | [`transform/attributes`](attributes.go#L65)        | marks in .gitattributes each file a generator writes whole               |
-| [`transform/crds`](main.go#L428)                   | regenerates every CustomResourceDefinition from its Go types             |
+| [`transform/crds`](main.go#L429)                   | regenerates every CustomResourceDefinition from its Go types             |
 | [`transform/docs`](docs.go#L78)                    | writes the READMEs' reference tables from the code and the accepted list |
-| [`transform/fix`](main.go#L509)                    | runs go fix in every Go module                                           |
+| [`transform/fix`](main.go#L510)                    | runs go fix in every Go module                                           |
 | [`transform/floors`](floors.go#L40)                | raises every pin past its known vulnerabilities                          |
-| [`transform/format`](main.go#L278)                 | runs every formatter: Go, TOML, shell, YAML and Markdown                 |
+| [`transform/format`](main.go#L279)                 | runs the formatters of Go, TOML, shell and Markdown                      |
 | [`transform/pins`](main.go#L104)                   | brings every pinned version in the workspace up to date                  |
 | [`transform/registrations`](registrations.go#L104) | writes the one list of packages that register with the engine            |
 | [`transform/replaces`](replaces.go#L37)            | writes each go.mod's replaces of the repository's own modules            |
-| [`transform/tidy`](main.go#L460)                   | runs go mod tidy in every Go module that is not a Dagger module          |
-| [`transform/update`](main.go#L367)                 | moves every Go module and dagger.lock to their newest dependencies       |
+| [`transform/tidy`](main.go#L461)                   | runs go mod tidy in every Go module that is not a Dagger module          |
+| [`transform/update`](main.go#L368)                 | moves every Go module and dagger.lock to their newest dependencies       |
 
 </details>
 
@@ -123,16 +123,17 @@ github.com remotes.
 
 `transform/format` runs gofumpt, then `golangci-lint fmt`, on every hand-written
 Go file, taplo on every hand-written TOML file, `shfmt -w` on every shell
-script, kyaml on every YAML file, and, on Markdown, shfmt on its shell blocks
-and kyaml on its YAML blocks, then Prettier, and its stale check fails when a
-committed file is not as the tool writes it. taplo also covers `dagger.toml`,
-which Dagger rewrites when it registers a module, so run the generator after one
-does. taplo uses its defaults in place of a `.taplo.toml` it cannot read, and
-ignores a misspelled formatting option without a word, so the generator first
-has taplo judge that file by taplo's own schema, and fails on a setting the
-schema does not name. Files that `.gitattributes` marks generated are left
-alone, including each module's `dagger-module.toml`, which the SDK generator
-writes in its own layout and whose stale check covers it.
+script, and, on Markdown, shfmt on its shell blocks, then Prettier, and its
+stale check fails when a committed file is not as the tool writes it.
+[`kustomize-transform`](../../../modules/kubernetes-sigs/kustomize) formats
+YAML. taplo also covers `dagger.toml`, which Dagger rewrites when it registers a
+module, so run the generator after one does. taplo uses its defaults in place of
+a `.taplo.toml` it cannot read, and ignores a misspelled formatting option
+without a word, so the generator first has taplo judge that file by taplo's own
+schema, and fails on a setting the schema does not name. Files that
+`.gitattributes` marks generated are left alone, including each module's
+`dagger-module.toml`, which the SDK generator writes in its own layout and whose
+stale check covers it.
 
 `transform/update` upgrades the Go modules as the decision
 [upgrades move only the edges chosen](../../../docs/decisions/0007-upgrades-move-only-the-edges-chosen.md)

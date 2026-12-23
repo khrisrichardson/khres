@@ -21,6 +21,37 @@ dagger call kustomize version stdout
 dagger generate --generator=kustomize-transform/format -y
 ```
 
+## Formatting YAML
+
+`kustomize-transform/yaml` lays out every hand-written YAML file as kyaml writes
+it, the style of kubectl and kustomize, and `kustomize-transform/markdown` the
+YAML blocks of every hand-written Markdown file. Both change the layout alone:
+they keep comments and the order of keys, and fail, naming the file, where kyaml
+would change the data, lose a comment, or never settle on a layout.
+`kustomize-transform/format` is the one that knows kustomize's own files, and
+orders a kustomization's fields.
+
+```bash
+dagger generate --generator=kustomize-transform/yaml -y
+dagger generate --generator=kustomize-transform/markdown -y
+```
+
+A generator that finds nothing to lay out could not run, and its stale check
+fails, since its search may be broken. In a workspace with no YAML, or none in
+its Markdown, leave that generator out. A change that removes the last such file
+leaves it out too:
+
+```toml
+[modules.kustomize-transform]
+generate.skip = ["markdown"]
+```
+
+Several formatters can lay out one Markdown file: this one its YAML, another its
+prose. [`reconcile`](../../../.dagger/modules/reconcile) runs each on what the
+last wrote. A plain `dagger generate` runs them at once, and when two of them
+change one file, it refuses with `conflict between changesets` and writes
+nothing. There, run them one at a time, each with its own `--generator`.
+
 ## Pin transformers
 
 The KRM functions are found, not listed. In
@@ -126,6 +157,7 @@ The pin transformers are built on the Go packages in [`pkg`](pkg):
 | [`pkg/transform/transformtest`](pkg/transform/transformtest) | Checks that a pin transformer holds to the contract every pin transformer shares, as httptest serves what an HTTP test needs: a transformer's own tests call API with its Transformer API and Kind with a source it serves, so the contract is written once and each transformer is held to all of it | yes      |
 | [`pkg/version`](pkg/version)                                 | Holds the filter and policy API every Transformer shares, with its defaults and validation, and the status of the version it selects                                                                                                                                                                  | yes      |
 | [`pkg/version/policy`](pkg/version/policy)                   | Selects one version from a list of candidates, in SemVer, numerical or alphabetical order                                                                                                                                                                                                             | yes      |
+| [`pkg/yaml/layout`](pkg/yaml/layout)                         | Formats YAML as kyaml writes it, and changes its layout alone                                                                                                                                                                                                                                         | yes      |
 
 <details><summary>pkg/krm/document</summary>
 
@@ -158,6 +190,18 @@ numerical or alphabetical order.
 The three orders and their names are Flux's image policies, as
 image-reflector-controller's internal/policy defines them; the code is this
 repository's own, generic over what a candidate carries.
+
+</details>
+
+<details><summary>pkg/yaml/layout</summary>
+
+Package layout formats YAML as kyaml writes it, and changes its layout alone.
+
+Format's style is the one kubectl and kustomize write: two spaces deep, with a
+sequence at its parent key's indentation. It keeps every comment and every key's
+order, and refuses a rewrite that would change the data or lose a comment.
+
+It rests on kyaml and go.yaml.in/yaml, with no Dagger in it.
 
 </details>
 
@@ -398,6 +442,8 @@ dagger call cosign verify with-exec --args="$args,$REF" stdout
 | [`dagger check kustomize-validate/functions/reproducible`](cmd/validate/main.go#L116)                  | fails when the function's image does not build reproducibly            |
 | [`dagger generate --generator=kustomize-transform/examples -y`](cmd/transform/.dagger/examples.go#L55) | pins each KRM function's example package to its built digest           |
 | [`dagger generate --generator=kustomize-transform/format -y`](cmd/transform/.dagger/main.go#L44)       | lays out kustomization.yaml and resources.yaml files as kustomize does |
+| [`dagger generate --generator=kustomize-transform/markdown -y`](cmd/transform/.dagger/yaml.go#L75)     | lays out the YAML blocks of every hand-written Markdown file           |
+| [`dagger generate --generator=kustomize-transform/yaml -y`](cmd/transform/.dagger/yaml.go#L41)         | lays out every hand-written YAML file as kyaml writes it               |
 | [`dagger generate --generator=kustomize/bindings -y`](cmd/kustomize/bindings.go#L32)                   | regenerates commands.gen.go from the pinned kustomize                  |
 | `dagger generate --generator=kustomize/wolfi-lock -y`                                                  | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,    |
 

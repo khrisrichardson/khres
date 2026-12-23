@@ -46,6 +46,8 @@ var functions = []functionSpec{
 	{Name: "changes", Receiver: "KustomizeTransform", FnName: "Changes", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "source": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "examples", Receiver: "KustomizeTransform", FnName: "Examples", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "format", Receiver: "KustomizeTransform", FnName: "Format", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "markdown", Receiver: "KustomizeTransform", FnName: "Markdown", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "yaml", Receiver: "KustomizeTransform", FnName: "Yaml", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 }
 
 func main() {

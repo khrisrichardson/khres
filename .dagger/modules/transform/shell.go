@@ -9,6 +9,7 @@ import (
 	"path"
 	"strconv"
 
+	"github.com/khrisrichardson/khres/modules/davidanson/markdownlint-cli2/pkg/markdown/fenced"
 	attributesdirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/attributes/directory"
 	shellscript "github.com/khrisrichardson/khres/modules/mvdan/sh/pkg/script"
 
@@ -18,7 +19,7 @@ import (
 
 // shellBlock is a fenced shell block in Markdown, without its fence's indent:
 // its opening fence, its script, and its closing fence.
-var shellBlock = fencedBlock(shellscript.ShellBlockLanguages...)
+var shellBlock = fenced.Block(shellscript.ShellBlockLanguages...)
 
 // shellBlocksDir is where the shell blocks of Markdown files are staged, one
 // file per block under each Markdown file's path, for shfmt to format.
@@ -73,7 +74,7 @@ func shellBlocksFormat(ctx context.Context, source *dagger.Directory) (*dagger.C
 			continue
 		}
 
-		got, err := spliceBlocks(in, shellBlock, func(i int, _ string) (string, error) {
+		got, err := fenced.Splice(in, shellBlock, func(i int, _ string) (string, error) {
 			return formatted.File(blockScript(file, i)).Contents(ctx)
 		})
 		if err != nil {

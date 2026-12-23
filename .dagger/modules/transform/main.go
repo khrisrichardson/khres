@@ -266,14 +266,15 @@ func (*Transform) UpgradeNotes(
 	return renderRecords(records), nil
 }
 
-// Format runs every formatter: Go, TOML, shell, YAML and Markdown.
+// Format runs the formatters of Go, TOML, shell and Markdown.
 //
 // gofumpt, the stricter gofmt kres enforces, then golangci-lint's formatters,
 // gofmt's rewrite rules and goimports, on Go; taplo on TOML; shfmt on shell
-// scripts; and on Markdown, shfmt on its shell blocks, kyaml on its YAML blocks
-// and on every YAML file, then Prettier. Each formats files no other touches,
-// so they run at once. One that finds none of its files fails, since its search
-// is then broken. Its stale check fails when a committed file is unformatted.
+// scripts; and on Markdown, shfmt on its shell blocks, then Prettier.
+// kustomize-transform formats YAML, in Markdown too. Each formats files no other
+// here touches, so they run at once. One that finds none of its files fails,
+// since its search is then broken. Its stale check fails when a committed file
+// is unformatted.
 // +generate
 func (*Transform) Format(
 	ctx context.Context, ws *dagger.Workspace,
@@ -300,7 +301,7 @@ var formatters = [][]formatStep{
 	{{"gofumpt", gofumptFormat}, {"golangci-lint fmt", golangciFormat}},
 	{{"taplo", taploFormat}},
 	{{"shfmt", shfmtFormat}},
-	{{"shfmt on Markdown", shellBlocksFormat}, {"kyaml", yamlFormat}, {"prettier", prettierFormat}},
+	{{"shfmt on Markdown", shellBlocksFormat}, {"prettier", prettierFormat}},
 }
 
 // formatStep is a formatter, named for its errors.
