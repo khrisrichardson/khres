@@ -8,6 +8,7 @@ package krm
 import (
 	"context"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -35,11 +36,15 @@ type StandardRunnerConfig struct {
 	PackagePath string
 	// ResultsDir is where results.yaml is written; empty disables it.
 	ResultsDir string
+	// Failed is where the results of a run that fails are written, as a KRM function
+	// writes them; nil disables it.
+	Failed io.Writer
 }
 
 // ExecuteStandardPipeline refuses a package at cfg.PackagePath that contains a symlink, then
 // reads the package, runs p over its resources and writes back what p changed (see
-// writeChanged), with results written to cfg.ResultsDir.
+// writeChanged), with results written to cfg.ResultsDir. When p fails, it writes nothing back,
+// and what p reported goes to cfg.Failed instead.
 func ExecuteStandardPipeline(
 	ctx context.Context, cfg StandardRunnerConfig, p TransformerProcessor,
 ) error {
@@ -63,6 +68,12 @@ func ExecuteStandardPipeline(
 
 	rl := &framework.ResourceList{Items: items}
 	if err := p.Process(ctx, rl); err != nil {
+		if cfg.Failed != nil {
+			if writeErr := writeFailed(cfg.Failed, rl.Results, err); writeErr != nil {
+				klog.ErrorS(writeErr, "failed to write the failed run's results")
+			}
+		}
+
 		return err
 	}
 

@@ -162,6 +162,20 @@ func (e *BaseEngine[T]) keeps(pinned map[*yaml.Node][2]string) bool {
 	return false
 }
 
+// pinnedIn reports whether one of targets has a pin of e's: a scalar with a setter
+// it writes.
+func (e *BaseEngine[T]) pinnedIn(targets []*yaml.RNode) bool {
+	for _, node := range targets {
+		for _, was := range pinnedScalars(node) {
+			if slices.ContainsFunc(setters.Names(was[0]), e.writes) {
+				return true
+			}
+		}
+	}
+
+	return false
+}
+
 // writes reports whether setter is one of e's: a name it writes, or one with a
 // suffix, such as :tag, ?name:tag@digest or ?semver/major.
 func (e *BaseEngine[T]) writes(setter string) bool {

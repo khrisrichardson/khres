@@ -202,5 +202,9 @@ func (e *BaseEngine[T]) Pass(name string, at time.Time) {
 			name, at.UTC().Format(time.DateOnly))}
 	}
 
+	if e.newest == "" {
+		e.newest, e.newestAt = name, at
+	}
+
 	e.Young[name] = at
 }

@@ -20,7 +20,8 @@ import (
 )
 
 // Main is the main function of a transformer. Run with a directory argument, it updates the
-// package in that directory in place. Run without one, it is a KRM function, as kustomize and
+// package in that directory in place, and when it fails writes what it found of each pin to
+// stdout, as FailedResults reads it. Run without one, it is a KRM function, as kustomize and
 // kpt run it, and writes nothing but its output. Run with --claims, it reads setters from
 // stdin, one a line, and writes those it pins.
 func Main(p TransformerProcessor) error {
@@ -47,7 +48,7 @@ func Main(p TransformerProcessor) error {
 	ctx := context.Background()
 	if dir := flags.Arg(0); dir != "" {
 		return ExecuteStandardPipeline(ctx,
-			StandardRunnerConfig{PackagePath: dir, ResultsDir: *resultsDir}, p)
+			StandardRunnerConfig{PackagePath: dir, ResultsDir: *resultsDir, Failed: os.Stdout}, p)
 	}
 
 	return ExecuteFunction(ctx, os.Stdin, os.Stdout, p)

@@ -236,6 +236,48 @@ func (f *KrmFunction) Outcome(
 	// +optional
 	releasedBefore string,
 ) (*Outcome, error) {
+	return f.runIn(ctx, f.credentialed(sshPrivateKey, dockerConfig, npmToken, githubToken,
+		releasedBefore), source)
+}
+
+// Attempt runs the function over source, as Outcome does, and returns what it
+// reported even when it failed, as when one source of its pins could not be read:
+// its Failure then says why, and it has no changes.
+//
+// A failed attempt is an answer like any other, so it is kept for one session
+// only: the next session asks the sources again.
+// +cache="session"
+func (f *KrmFunction) Attempt(
+	ctx context.Context,
+	// The files the function reads and updates.
+	source *dagger.Directory,
+	// SSH private key for private git remotes.
+	// +optional
+	sshPrivateKey *dagger.Secret,
+	// Docker config file for private registries.
+	// +optional
+	dockerConfig *dagger.File,
+	// npm token for private packages.
+	// +optional
+	npmToken *dagger.Secret,
+	// GitHub token, for a function that reads GitHub's API.
+	// +optional
+	githubToken *dagger.Secret,
+	// The release-age floor's cutoff, an RFC 3339 time: a pin moves only to a
+	// release published by then. Empty, every release qualifies.
+	// +optional
+	releasedBefore string,
+) (*Attempt, error) {
+	return f.tried(ctx, f.credentialed(sshPrivateKey, dockerConfig, npmToken, githubToken,
+		releasedBefore), source)
+}
+
+// credentialed returns the function's runtime with the credentials given and the
+// release-age floor's cutoff, each when it is set.
+func (f *KrmFunction) credentialed(
+	sshPrivateKey *dagger.Secret, dockerConfig *dagger.File, npmToken, githubToken *dagger.Secret,
+	releasedBefore string,
+) *dagger.Container {
 	runtime := f.runtimeOr(nil)
 	if releasedBefore != "" {
 		runtime = runtime.WithEnvVariable(transform.ReleasedBeforeEnv, releasedBefore)
@@ -258,7 +300,7 @@ func (f *KrmFunction) Outcome(
 		runtime = runtime.WithSecretVariable("GH_TOKEN", githubToken)
 	}
 
-	return f.runIn(ctx, runtime, source)
+	return runtime
 }
 
 // ImageName is the function's image repository name: prefix, then the

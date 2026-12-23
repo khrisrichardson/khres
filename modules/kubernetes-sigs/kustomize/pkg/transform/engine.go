@@ -84,6 +84,11 @@ type BaseEngine[T any] struct {
 	// the newest the policy picks; the result of each pin it moves carries it.
 	Why Reason
 
+	// newest is the newest version the release-age floor passed over, and
+	// newestAt when it was published; Pass records both.
+	newest   string
+	newestAt time.Time
+
 	// results are the framework results reported for the ResourceList.
 	results []*framework.Result
 }
@@ -112,23 +117,43 @@ const (
 	// was published after the release-age floor's cutoff.
 	ReasonHeldFloor = "held-floor"
 
+	// ReasonCurrent is pins that stay where they are, since they are at the
+	// version the policy and the release-age floor pick, or at a newer one the
+	// floor passed over.
+	ReasonCurrent = "current"
+	// ReasonUnreadable is pins of a source that could not be read or resolved, so
+	// nothing is known of them; the Detail is the error.
+	ReasonUnreadable = "unreadable"
+
 	// ReasonTag and DetailTag are the tags of a pin's result that hold its
-	// Reason, SourceTag the source its setters name, and VersionTag the version
-	// its pins move to.
+	// Reason, SourceTag the source the pins are read from, SetterTag the name
+	// their setters give, which is the source or the Transformer they name, and
+	// VersionTag the version the pins move to or are current at.
 	ReasonTag  = "reason"
 	DetailTag  = "detail"
 	SourceTag  = "source"
+	SetterTag  = "setter"
 	VersionTag = "version"
+	// YoungTag is the tag that holds the newest version the release-age floor
+	// passed over, and PublishedTag when it was published, as RFC 3339. A result
+	// has neither when the floor passed over none.
+	YoungTag     = "young"
+	PublishedTag = "published"
 )
 
-// tags returns the tags of a result for the pins of source moved to release, or
-// held, for why.
-func tags(source string, why Reason, release string) map[string]string {
+// tags returns the tags of a result for e's pins moved to release, current at
+// it, or held, for why.
+func (e *BaseEngine[T]) tags(why Reason, release string) map[string]string {
 	t := map[string]string{
-		ReasonTag: cmp.Or(why.Kind, ReasonNewest), SourceTag: source, VersionTag: release,
+		ReasonTag: cmp.Or(why.Kind, ReasonNewest), SourceTag: e.Name,
+		SetterTag: e.setterNames()[0], VersionTag: release,
 	}
 	if why.Detail != "" {
 		t[DetailTag] = why.Detail
+	}
+
+	if e.newest != "" {
+		t[YoungTag], t[PublishedTag] = e.newest, e.newestAt.UTC().Format(time.RFC3339)
 	}
 
 	return t
@@ -164,6 +189,10 @@ func (e *BaseEngine[T]) Process(items []*yaml.RNode, re *regexp.Regexp) error {
 	changed, err := e.ApplySetters(targets, items)
 	if err != nil {
 		return fmt.Errorf("%s: failed to apply setters: %w", e.Name, err)
+	}
+
+	if len(changed) == 0 && e.pinnedIn(targets) {
+		e.reportCurrent(winner.Value)
 	}
 
 	if err := e.ApplyPathOverrides(targets); err != nil {
@@ -267,10 +296,18 @@ func (e *BaseEngine[T]) reportHeld() {
 	published := e.Young[newest].UTC().Format(time.DateOnly)
 	e.RecordResult(fmt.Sprintf("[%s] held: %s, its newest version, was published %s, "+
 		"after the release-age floor's cutoff", e.Name, newest, published), framework.Warning, nil)
-	e.results[len(e.results)-1].Tags = tags(e.Name, Reason{
+	e.results[len(e.results)-1].Tags = e.tags(Reason{
 		Kind:   ReasonHeldFloor,
 		Detail: fmt.Sprintf("%s, the newest, was published %s", newest, published),
 	}, "")
+}
+
+// reportCurrent records that the pins stay, since none is older than winner. Its
+// detail is why winner is not the newest version, when it is not.
+func (e *BaseEngine[T]) reportCurrent(winner string) {
+	e.RecordResult(fmt.Sprintf("[%s] current at %s", e.Name, winner), framework.Info, nil)
+	e.results[len(e.results)-1].Tags = e.tags(
+		Reason{Kind: ReasonCurrent, Detail: e.Why.Detail}, winner)
 }
 
 // reportChange records that node was updated to winner, as a warning if a newer version exists.
@@ -291,7 +328,7 @@ func (e *BaseEngine[T]) reportChange(node *yaml.RNode, winner string) {
 	e.results = append(e.results, &framework.Result{
 		Message:  msg,
 		Severity: severity,
-		Tags:     tags(e.Name, e.Why, winner),
+		Tags:     e.tags(e.Why, winner),
 		File: &framework.File{
 			Path: path,
 		},
