@@ -166,14 +166,9 @@ func packagesVerdict(fixed map[osv.Package]map[string][]string) ([]result, error
 		}
 
 		if len(ids) > 0 {
-			noun := "vulnerabilities"
-			if len(ids) == 1 {
-				noun = "vulnerability"
-			}
-
 			out = append(out, result{wolfiPURL(p.Name, p.Version), rulePackageFixed, fmt.Sprintf(
-				"pinned Wolfi package %s %s has %d known %s that %s fixes (%s): move its pin",
-				p.Name, p.Version, len(ids), noun, fixText, strings.Join(ids, ", "))})
+				"pinned Wolfi package %s %s is affected by %s, which %s fixes: move its pin",
+				p.Name, p.Version, strings.Join(ids, ", "), fixText)})
 		}
 	}
 

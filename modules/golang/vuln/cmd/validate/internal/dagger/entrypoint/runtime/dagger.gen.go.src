@@ -59,6 +59,38 @@ func (r *VulnValidate) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
+func (r PrebuiltPackages) MarshalJSON() ([]byte, error) {
+	var concrete struct {
+		Purls                []string
+		Pins                 string
+		Statements           string
+		DaggerCollectionBase string "json:\"__daggerCollectionBase,omitempty\""
+	}
+	concrete.Purls = r.Purls
+	concrete.Pins = r.Pins
+	concrete.Statements = r.Statements
+	concrete.DaggerCollectionBase = r.daggerCollectionBase
+	return json.Marshal(&concrete)
+}
+
+func (r *PrebuiltPackages) UnmarshalJSON(bs []byte) error {
+	var concrete struct {
+		Purls                []string
+		Pins                 string
+		Statements           string
+		DaggerCollectionBase string "json:\"__daggerCollectionBase,omitempty\""
+	}
+	err := json.Unmarshal(bs, &concrete)
+	if err != nil {
+		return err
+	}
+	r.Purls = concrete.Purls
+	r.Pins = concrete.Pins
+	r.Statements = concrete.Statements
+	r.daggerCollectionBase = concrete.DaggerCollectionBase
+	return nil
+}
+
 func (r Fix) MarshalJSON() ([]byte, error) {
 	var concrete struct {
 		Vulnerability string
@@ -115,6 +147,34 @@ func (r *GoModules) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
+func (r PrebuiltPackage) MarshalJSON() ([]byte, error) {
+	var concrete struct {
+		Purl       string
+		Pinned     []string
+		Statements string
+	}
+	concrete.Purl = r.Purl
+	concrete.Pinned = r.Pinned
+	concrete.Statements = r.Statements
+	return json.Marshal(&concrete)
+}
+
+func (r *PrebuiltPackage) UnmarshalJSON(bs []byte) error {
+	var concrete struct {
+		Purl       string
+		Pinned     []string
+		Statements string
+	}
+	err := json.Unmarshal(bs, &concrete)
+	if err != nil {
+		return err
+	}
+	r.Purl = concrete.Purl
+	r.Pinned = concrete.Pinned
+	r.Statements = concrete.Statements
+	return nil
+}
+
 func (r GoModule) MarshalJSON() ([]byte, error) {
 	var concrete struct {
 		Path   string
@@ -152,6 +212,12 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			fnName = ""
 		case "GoModules", "goModules":
 			parentName = "GoModules"
+			fnName = ""
+		case "PrebuiltPackage", "prebuiltPackage":
+			parentName = "PrebuiltPackage"
+			fnName = ""
+		case "PrebuiltPackages", "prebuiltPackages":
+			parentName = "PrebuiltPackages"
 			fnName = ""
 		case "VulnValidate", "vulnValidate":
 			parentName = "VulnValidate"
@@ -217,6 +283,47 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}
+	case "PrebuiltPackage":
+		if fnName == "New" {
+			fnName = ""
+		}
+		switch fnName {
+		case "":
+			return &PrebuiltPackage{}, nil
+		case "Vulnerabilities":
+			var parent PrebuiltPackage
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return nil, (*PrebuiltPackage).Vulnerabilities(&parent, ctx)
+		default:
+			return nil, fmt.Errorf("unknown function %s", fnName)
+		}
+	case "PrebuiltPackages":
+		if fnName == "New" {
+			fnName = ""
+		}
+		switch fnName {
+		case "":
+			return &PrebuiltPackages{}, nil
+		case "PrebuiltPackage":
+			var parent PrebuiltPackages
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var purl string
+			if inputArgs["purl"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["purl"]), &purl)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg purl", err))
+				}
+			}
+			return (*PrebuiltPackages).PrebuiltPackage(&parent, purl)
+		default:
+			return nil, fmt.Errorf("unknown function %s", fnName)
+		}
 	case "VulnValidate":
 		if fnName == "New" {
 			fnName = ""
@@ -238,6 +345,20 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*VulnValidate).Accepted(&parent, ctx, source)
+		case "AcceptedBinaries":
+			var parent VulnValidate
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var ws *core.Workspace
+			if inputArgs["ws"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["ws"]), &ws)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
+				}
+			}
+			return nil, (*VulnValidate).AcceptedBinaries(&parent, ctx, ws)
 		case "Binaries":
 			var parent VulnValidate
 			err = json.Unmarshal(parentJSON, &parent)
@@ -251,7 +372,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
 				}
 			}
-			return nil, (*VulnValidate).Binaries(&parent, ctx, ws)
+			return (*VulnValidate).Binaries(&parent, ctx, ws)
 		case "Crates":
 			var parent VulnValidate
 			err = json.Unmarshal(parentJSON, &parent)

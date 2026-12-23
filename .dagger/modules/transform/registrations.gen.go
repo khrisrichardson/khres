@@ -10,6 +10,7 @@ package main
 import (
 	_ "github.com/khrisrichardson/khres/modules/davidanson/markdownlint-cli2/pkg/markdown"
 	_ "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
+	_ "github.com/khrisrichardson/khres/modules/golang/vuln/pkg/prebuilt"
 	_ "github.com/khrisrichardson/khres/modules/golang/vuln/pkg/vex"
 	_ "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/builds"
 	_ "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"

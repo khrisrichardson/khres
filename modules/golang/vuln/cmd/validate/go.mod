@@ -8,10 +8,10 @@ require (
 	github.com/Khan/genqlient v0.8.1
 	github.com/dagger/otel-go v1.47.1-0.20261124213443-e79f0e10530f
 	github.com/dagger/querybuilder v0.0.0-20260402040506-574a5e81cb59
-	github.com/khrisrichardson/khres/modules/cli/cli v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/dagger/dagger/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/golang/go/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/golang/vuln/pkg v0.0.0-00010101000000-000000000000
+	github.com/khrisrichardson/khres/modules/golang/vuln/pkg/prebuilt v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/google/osv.dev/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome v0.0.0-00010101000000-000000000000
@@ -27,6 +27,7 @@ require (
 	go.opentelemetry.io/otel/sdk v1.48.0
 	go.opentelemetry.io/otel/trace v1.48.0
 	golang.org/x/mod v0.44.0
+	golang.org/x/sync v0.25.0
 )
 
 require (
@@ -67,6 +68,7 @@ require (
 	github.com/hashicorp/golang-lru/v2 v2.0.7 // indirect
 	github.com/in-toto/attestation v1.2.0 // indirect
 	github.com/kelseyhightower/envconfig v1.4.0 // indirect
+	github.com/khrisrichardson/khres/modules/cli/cli v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg v0.0.0-00010101000000-000000000000 // indirect
@@ -103,7 +105,6 @@ require (
 	golang.org/x/crypto v0.62.0 // indirect
 	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/oauth2 v0.38.0 // indirect
-	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/term v0.49.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
@@ -135,6 +136,7 @@ replace (
 	github.com/khrisrichardson/khres/modules/git/git => ../../../../git/git
 	github.com/khrisrichardson/khres/modules/golang/go/pkg => ../../../go/pkg
 	github.com/khrisrichardson/khres/modules/golang/vuln/pkg => ../../pkg
+	github.com/khrisrichardson/khres/modules/golang/vuln/pkg/prebuilt => ../../pkg/prebuilt
 	github.com/khrisrichardson/khres/modules/google/osv.dev/pkg => ../../../../google/osv.dev/pkg
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine => ../../../../khrisrichardson/khres/engine
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome => ../../../../khrisrichardson/khres/outcome

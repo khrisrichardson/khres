@@ -66,27 +66,38 @@ func (r *VulnValidate) Accepted(ctx context.Context, source *Directory) (string,
 	return response, q.Execute(ctx)
 }
 
-// Binaries fails when a pinned prebuilt binary reaches a known, unaccepted vulnerability.
+// AcceptedBinaries fails when a statement accepts for a binary what no pinned one reaches.
 //
-// It finds the binaries from the pins themselves: every Go binary in every Wolfi package a
-// YAML file pins, and every GitHub release asset one pins. Each was built with whatever Go
-// and dependencies its packager chose, so govulncheck -mode binary reads each one: its
-// symbol table shows which vulnerable functions it can reach. A vulnerability with a fix
-// in a tagged release fails: the binary must be updated or built here instead. One that
-// only an untagged commit fixes can be accepted by an OpenVEX statement of the workspace
-// that the binary, as pkg:generic/<name>, is not_affected, with why. An accepted one
-// fails once a tagged release fixes it, or once no binary reaches it, until
-// vuln-transform/accepted drops it, so the statements never outlive their findings.
+// It fails too when a statement about a binary gives no reason, and when any
+// package could not be scanned, since what that one reaches is then unknown.
 //
-// Its receipt examines each Go binary it scanned, as pkg:generic/<name>, and
-// finds each vulnerability a binary reaches that fails, and each statement
-// that accepts what no binary reaches or gives no reason.
-func (r *VulnValidate) Binaries(ws *Workspace) *Check { // vuln-validate (../../binaries.go:63:1)
+// It reads the same scans the check of each package in binaries does, all of
+// them, since a statement names a binary and not the package it is from. So the
+// statements never outlive their findings: vuln-transform/accepted drops one
+// that has.
+//
+// Its receipt examines each Go binary scanned, as pkg:generic/<name>, and finds
+// each statement that accepts what no binary reaches or gives no reason.
+func (r *VulnValidate) AcceptedBinaries(ws *Workspace) *Check { // vuln-validate (../../binaries.go:197:1)
+	assertNotNil("ws", ws)
+	q := r.query.Select("acceptedBinaries")
+	q = q.Arg("ws", ws)
+
+	return new(Check).WithGraphQLQuery(q)
+}
+
+// Binaries returns the packages whose prebuilt binaries the workspace pins,
+// each checked by a check of its own: every Wolfi package a YAML file pins, and
+// every file of a GitHub release one pins.
+func (r *VulnValidate) Binaries(ws *Workspace) *VulnValidatePrebuiltPackages { // vuln-validate (../../binaries.go:51:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("binaries")
 	q = q.Arg("ws", ws)
 
-	return new(Check).WithGraphQLQuery(q)
+	return &VulnValidatePrebuiltPackages{
+		query:     q,
+		refetchID: r.refetchID,
+	}
 }
 
 // Crates fails when a pinned crate locks a dependency that a later version fixes.
@@ -282,7 +293,7 @@ func (r *VulnValidate) Packages(ws *Workspace) *Check { // vuln-validate (../../
 // dependencies no longer have the vulnerability, with the statement once it
 // names no product. A document it drops from takes its next version, as of
 // now, as the OpenVEX specification asks of a changed document. It reads the
-// same scans Binaries, Crates and Npm do, so they agree. It only drops: a
+// same scans the checks of Binaries, Crates and Npm do, so they agree. It only drops: a
 // statement is made by a person, with why. A document it drops nothing from
 // is left as it is.
 func (r *VulnValidate) Pruned(source *Directory) *Changeset { // vuln-validate (../../prune.go:30:1)
@@ -718,5 +729,306 @@ func (r *VulnValidateGoModules) Subset(keys []string) *VulnValidateGoModules {
 // AsNode returns this VulnValidateGoModules as a Node.
 // This is a local type conversion — no GraphQL call.
 func (r *VulnValidateGoModules) AsNode() Node {
+	return new(NodeClient).WithGraphQLQuery(r.query)
+}
+
+// PrebuiltPackage is one package whose prebuilt binaries the workspace pins.
+type VulnValidatePrebuiltPackage struct { // vuln-validate (../../binaries.go:118:6)
+	query *querybuilder.Selection
+	// refetchID is set when this object is built through a field marked
+	// @reevaluate: it fetches its ID on every use, so each use evaluates that
+	// field again.
+	refetchID bool
+
+	id         *ID
+	purl       *string
+	statements *string
+}
+
+func (r *VulnValidatePrebuiltPackage) WithGraphQLQuery(q *querybuilder.Selection) *VulnValidatePrebuiltPackage {
+	return &VulnValidatePrebuiltPackage{
+		query: q,
+		// The query's origin is unknown: it may go through a field that
+		// must be reevaluated.
+		refetchID: true,
+	}
+}
+
+// A unique identifier for this VulnValidatePrebuiltPackage.
+func (r *VulnValidatePrebuiltPackage) ID(ctx context.Context) (ID, error) {
+	if r.id != nil {
+		return *r.id, nil
+	}
+	q := r.query.Select("id")
+
+	var response ID
+
+	q = q.Bind(&response)
+	if r.refetchID {
+		return response, q.Execute(ctx)
+	}
+	return memoizedID(ctx, r.query, func() (ID, error) {
+		err := q.Execute(ctx)
+		return response, err
+	})
+}
+
+// XXX_GraphQLType is an internal function. It returns the native GraphQL type name
+func (r *VulnValidatePrebuiltPackage) XXX_GraphQLType() string {
+	return "VulnValidatePrebuiltPackage"
+}
+
+// XXX_GraphQLIDType is an internal function. It returns the native GraphQL type name for the ID of this object
+func (r *VulnValidatePrebuiltPackage) XXX_GraphQLIDType() string {
+	return "ID"
+}
+
+// XXX_GraphQLID is an internal function. It returns the underlying type ID
+func (r *VulnValidatePrebuiltPackage) XXX_GraphQLID(ctx context.Context) (string, error) {
+	id, err := r.ID(ctx)
+	if err != nil {
+		return "", err
+	}
+	return string(id), nil
+}
+
+func (r *VulnValidatePrebuiltPackage) MarshalJSON() ([]byte, error) {
+	id, err := r.ID(marshalCtx)
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(id)
+}
+func (r *VulnValidatePrebuiltPackage) UnmarshalJSON(bs []byte) error {
+	var id string
+	err := json.Unmarshal(bs, &id)
+	if err != nil {
+		return err
+	}
+	*r = VulnValidatePrebuiltPackage{query: selectNode(Connect().QueryBuilder(), id, "VulnValidatePrebuiltPackage")}
+	return nil
+}
+
+// Pinned is what the workspace pins of it: a Wolfi package as name=version,
+// and a release's file as its URL and digest, url@sha256:digest.
+func (r *VulnValidatePrebuiltPackage) Pinned(ctx context.Context) ([]string, error) { // vuln-validate (../../binaries.go:123:2)
+	q := r.query.Select("pinned")
+
+	var response []string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
+}
+
+// Purl is the package's Package URL, without a version.
+func (r *VulnValidatePrebuiltPackage) Purl(ctx context.Context) (string, error) { // vuln-validate (../../binaries.go:120:2)
+	if r.purl != nil {
+		return *r.purl, nil
+	}
+	q := r.query.Select("purl")
+
+	var response string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
+}
+
+// Statements holds what the workspace's OpenVEX documents accept of any
+// binary, as JSON.
+func (r *VulnValidatePrebuiltPackage) Statements(ctx context.Context) (string, error) { // vuln-validate (../../binaries.go:126:2)
+	if r.statements != nil {
+		return *r.statements, nil
+	}
+	q := r.query.Select("statements")
+
+	var response string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
+}
+
+// Vulnerabilities fails when a binary of the package reaches a known, unaccepted vulnerability.
+//
+// It fails too when the package could not be installed or scanned.
+//
+// Each Go binary in the package was built with whatever Go and dependencies its
+// packager chose, so govulncheck -mode binary reads each one: its symbol table
+// shows which vulnerable functions it can reach. A vulnerability with a fix in a
+// tagged release fails: the binary must be updated or built here instead. One
+// that only an untagged commit fixes can be accepted by an OpenVEX statement of
+// the workspace that the binary, as pkg:generic/<name>, is not_affected, with
+// why. An accepted one fails once a tagged release fixes it. A statement that no
+// binary needs any more is accepted-binaries' to find, since only every
+// package's result tells it.
+//
+// Its receipt examines the package at each version pinned, and each Go binary
+// in it, as pkg:generic/<name>, and finds each vulnerability a binary reaches
+// that fails. A package with no Go binary has none to find.
+func (r *VulnValidatePrebuiltPackage) Vulnerabilities() *Check { // vuln-validate (../../binaries.go:148:1)
+	q := r.query.Select("vulnerabilities")
+
+	return new(Check).WithGraphQLQuery(q)
+}
+
+// AsNode returns this VulnValidatePrebuiltPackage as a Node.
+// This is a local type conversion — no GraphQL call.
+func (r *VulnValidatePrebuiltPackage) AsNode() Node {
+	return new(NodeClient).WithGraphQLQuery(r.query)
+}
+
+// PrebuiltPackages are the packages whose prebuilt binaries the workspace
+// pins, keyed by Package URL, without a version.
+type VulnValidatePrebuiltPackages struct { // vuln-validate (../../binaries.go:87:6)
+	query *querybuilder.Selection
+	// refetchID is set when this object is built through a field marked
+	// @reevaluate: it fetches its ID on every use, so each use evaluates that
+	// field again.
+	refetchID bool
+
+	id *ID
+}
+type WithVulnValidatePrebuiltPackagesFunc func(r *VulnValidatePrebuiltPackages) *VulnValidatePrebuiltPackages
+
+// With calls the provided function with current VulnValidatePrebuiltPackages.
+//
+// This is useful for reusability and readability by not breaking the calling chain.
+func (r *VulnValidatePrebuiltPackages) With(f WithVulnValidatePrebuiltPackagesFunc) *VulnValidatePrebuiltPackages {
+	return f(r)
+}
+
+func (r *VulnValidatePrebuiltPackages) WithGraphQLQuery(q *querybuilder.Selection) *VulnValidatePrebuiltPackages {
+	return &VulnValidatePrebuiltPackages{
+		query: q,
+		// The query's origin is unknown: it may go through a field that
+		// must be reevaluated.
+		refetchID: true,
+	}
+}
+
+// PrebuiltPackage returns the package purl names. It holds values alone, not
+// the files they are read from, so its check depends on nothing but this
+// package's pins and the statements. Another pin moving leaves its scan cached.
+func (r *VulnValidatePrebuiltPackages) Get(key string) *VulnValidatePrebuiltPackage { // vuln-validate (../../binaries.go:103:1)
+	q := r.query.Select("get")
+	q = q.Arg("key", key)
+
+	return &VulnValidatePrebuiltPackage{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// A unique identifier for this VulnValidatePrebuiltPackages.
+func (r *VulnValidatePrebuiltPackages) ID(ctx context.Context) (ID, error) {
+	if r.id != nil {
+		return *r.id, nil
+	}
+	q := r.query.Select("id")
+
+	var response ID
+
+	q = q.Bind(&response)
+	if r.refetchID {
+		return response, q.Execute(ctx)
+	}
+	return memoizedID(ctx, r.query, func() (ID, error) {
+		err := q.Execute(ctx)
+		return response, err
+	})
+}
+
+// XXX_GraphQLType is an internal function. It returns the native GraphQL type name
+func (r *VulnValidatePrebuiltPackages) XXX_GraphQLType() string {
+	return "VulnValidatePrebuiltPackages"
+}
+
+// XXX_GraphQLIDType is an internal function. It returns the native GraphQL type name for the ID of this object
+func (r *VulnValidatePrebuiltPackages) XXX_GraphQLIDType() string {
+	return "ID"
+}
+
+// XXX_GraphQLID is an internal function. It returns the underlying type ID
+func (r *VulnValidatePrebuiltPackages) XXX_GraphQLID(ctx context.Context) (string, error) {
+	id, err := r.ID(ctx)
+	if err != nil {
+		return "", err
+	}
+	return string(id), nil
+}
+
+func (r *VulnValidatePrebuiltPackages) MarshalJSON() ([]byte, error) {
+	id, err := r.ID(marshalCtx)
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(id)
+}
+func (r *VulnValidatePrebuiltPackages) UnmarshalJSON(bs []byte) error {
+	var id string
+	err := json.Unmarshal(bs, &id)
+	if err != nil {
+		return err
+	}
+	*r = VulnValidatePrebuiltPackages{query: selectNode(Connect().QueryBuilder(), id, "VulnValidatePrebuiltPackages")}
+	return nil
+}
+
+// Current keys, in author order.
+func (r *VulnValidatePrebuiltPackages) Keys(ctx context.Context) ([]string, error) {
+	q := r.query.Select("keys")
+
+	var response []string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
+}
+
+// Items in the same order as keys.
+func (r *VulnValidatePrebuiltPackages) List(ctx context.Context) ([]VulnValidatePrebuiltPackage, error) {
+	q := r.query.Select("list")
+
+	q = q.Select("id")
+
+	type list struct {
+		Id ID
+	}
+
+	convert := func(fields []list) []VulnValidatePrebuiltPackage {
+		out := []VulnValidatePrebuiltPackage{}
+
+		for i := range fields {
+			val := VulnValidatePrebuiltPackage{id: &fields[i].Id}
+			val.query = selectNode(q.Root(), fields[i].Id, "VulnValidatePrebuiltPackage")
+			out = append(out, val)
+		}
+
+		return out
+	}
+	var response []list
+
+	q = q.Bind(&response)
+
+	err := q.Execute(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return convert(response), nil
+}
+
+// Select keys from this collection. Preserve author order.
+func (r *VulnValidatePrebuiltPackages) Subset(keys []string) *VulnValidatePrebuiltPackages {
+	q := r.query.Select("subset")
+	q = q.Arg("keys", keys)
+
+	return &VulnValidatePrebuiltPackages{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// AsNode returns this VulnValidatePrebuiltPackages as a Node.
+// This is a local type conversion — no GraphQL call.
+func (r *VulnValidatePrebuiltPackages) AsNode() Node {
 	return new(NodeClient).WithGraphQLQuery(r.query)
 }

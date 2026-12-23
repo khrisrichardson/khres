@@ -25,14 +25,26 @@ project's own [`go-vex`](https://github.com/openvex/go-vex) types.
 
 Most tools come prebuilt: from Wolfi packages, or from a signed GitHub release.
 Each was built with the Go and dependencies its packager chose, so
-`vuln-validate/binaries` runs `govulncheck -mode binary` on each binary, as its
-module installs it, and reads which vulnerable functions its symbol table
-reaches. A reachable vulnerability that a tagged release fixes fails: the binary
-is updated, or built here instead. One that only an untagged commit fixes fails
-unless an OpenVEX statement of the workspace says the binary, as
-`pkg:generic/<file name>`, is `not_affected`, and why. The check fails on such a
-statement once a tagged release fixes the vulnerability, and once no binary
-reaches it any more.
+`vuln-validate/binaries/vulnerabilities` runs `govulncheck -mode binary` on each
+binary, as its module installs it, and reads which vulnerable functions its
+symbol table reaches. A reachable vulnerability that a tagged release fixes
+fails: the binary is updated, or built here instead. One that only an untagged
+commit fixes fails unless an OpenVEX statement of the workspace says the binary,
+as `pkg:generic/<file name>`, is `not_affected`, and why. The check fails on
+such a statement once a tagged release fixes the vulnerability.
+
+Each pinned package is a check of its own, named by its Package URL without a
+version, so a package keeps its name when its pin moves:
+
+```bash
+dagger check vuln-validate/binaries/vulnerabilities \
+	--vuln-validate-prebuilt-package=pkg:apk/wolfi/git
+```
+
+A check reads its own package's pins and the statements, so moving one pin scans
+one package. Whether any binary still needs a statement takes every package's
+result: `vuln-validate/accepted-binaries` reads them all, and fails on a
+statement that accepts what no binary reaches, or that gives no reason.
 
 ## Wolfi packages
 
@@ -94,10 +106,24 @@ table, for any README that holds a `vulnerabilities` region.
 
 <!-- BEGIN library -->
 
-| Package                        | What it does                                                                                                                                                           | Plain Go |
-| :----------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
-| [`pkg/vex`](pkg/vex)           | Finds a workspace's OpenVEX documents by their JSON-LD context, wherever the workspace keeps them, and reads and writes them with the OpenVEX project's own Go library | no       |
-| [`pkg/vulnjson`](pkg/vulnjson) | Reads the output of govulncheck -format json: a stream of messages, one JSON object each, of which it reads the findings                                               | yes      |
+| Package                        | What it does                                                                                                                                                                                                                | Plain Go |
+| :----------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| [`pkg/prebuilt`](pkg/prebuilt) | Finds the packages whose prebuilt binaries a workspace pins, each Wolfi package and each file of a GitHub release, and registers them with the engine's discovery as a collection, each an item a check runs for on its own | no       |
+| [`pkg/vex`](pkg/vex)           | Finds a workspace's OpenVEX documents by their JSON-LD context, wherever the workspace keeps them, and reads and writes them with the OpenVEX project's own Go library                                                      | no       |
+| [`pkg/vulnjson`](pkg/vulnjson) | Reads the output of govulncheck -format json: a stream of messages, one JSON object each, of which it reads the findings                                                                                                    | yes      |
+
+<details><summary>pkg/prebuilt</summary>
+
+Package prebuilt finds the packages whose prebuilt binaries a workspace pins,
+each Wolfi package and each file of a GitHub release, and registers them with
+the engine's discovery as a collection, each an item a check runs for on its
+own.
+
+It rests on the engine's discovery and tree packages, on the pins package, which
+reads the workspace's pins, and on the packages that read a Wolfi package's
+setter and a release file's. It reads a tree.Tree, with no Dagger in it.
+
+</details>
 
 <details><summary>pkg/vex</summary>
 
@@ -117,19 +143,20 @@ in it, and Restates tells whether an attested document already states the same.
 
 <!-- BEGIN running -->
 
-| Command                                                                                   | What it does                                                                  |
-| :---------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------- |
-| [`dagger call govulncheck --help`](cmd/govulncheck)                                       | lists the functions of `govulncheck`                                          |
-| [`dagger call vuln-transform --help`](cmd/transform)                                      | lists the functions of `vuln-transform`                                       |
-| [`dagger call vuln-validate --help`](cmd/validate)                                        | lists the functions of `vuln-validate`                                        |
-| [`dagger check vuln-validate/binaries`](cmd/validate/binaries.go#L63)                     | fails when a pinned prebuilt binary reaches a known, unaccepted vulnerability |
-| [`dagger check vuln-validate/crates`](cmd/validate/crates.go#L72)                         | fails when a pinned crate locks a dependency that a later version fixes       |
-| [`dagger check vuln-validate/modules/vulnerabilities`](cmd/validate/main.go#L90)          | fails when the module's code reaches a known vulnerability                    |
-| [`dagger check vuln-validate/npm`](cmd/validate/npm.go#L66)                               | fails when an npm tool locks a package version that a later version fixes     |
-| [`dagger check vuln-validate/packages`](cmd/validate/packages.go#L50)                     | fails when a pinned Wolfi package has a vulnerability a later version fixes   |
-| [`dagger generate --generator=govulncheck/version -y`](cmd/govulncheck/main.go#L402)      | writes version.json: the first of --version, -version and version             |
-| `dagger generate --generator=govulncheck/wolfi-lock -y`                                   | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,           |
-| [`dagger generate --generator=vuln-transform/accepted -y`](cmd/transform/accepted.go#L47) | drops from the OpenVEX documents what no longer needs accepting               |
+| Command                                                                                   | What it does                                                                 |
+| :---------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------- |
+| [`dagger call govulncheck --help`](cmd/govulncheck)                                       | lists the functions of `govulncheck`                                         |
+| [`dagger call vuln-transform --help`](cmd/transform)                                      | lists the functions of `vuln-transform`                                      |
+| [`dagger call vuln-validate --help`](cmd/validate)                                        | lists the functions of `vuln-validate`                                       |
+| [`dagger check vuln-validate/accepted-binaries`](cmd/validate/binaries.go#L197)           | fails when a statement accepts for a binary what no pinned one reaches       |
+| `dagger check vuln-validate/binaries/vulnerabilities`                                     | fails when a binary of the package reaches a known, unaccepted vulnerability |
+| [`dagger check vuln-validate/crates`](cmd/validate/crates.go#L72)                         | fails when a pinned crate locks a dependency that a later version fixes      |
+| `dagger check vuln-validate/modules/vulnerabilities`                                      | fails when the module's code reaches a known vulnerability                   |
+| [`dagger check vuln-validate/npm`](cmd/validate/npm.go#L66)                               | fails when an npm tool locks a package version that a later version fixes    |
+| [`dagger check vuln-validate/packages`](cmd/validate/packages.go#L50)                     | fails when a pinned Wolfi package has a vulnerability a later version fixes  |
+| [`dagger generate --generator=govulncheck/version -y`](cmd/govulncheck/main.go#L402)      | writes version.json: the first of --version, -version and version            |
+| `dagger generate --generator=govulncheck/wolfi-lock -y`                                   | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,          |
+| [`dagger generate --generator=vuln-transform/accepted -y`](cmd/transform/accepted.go#L47) | drops from the OpenVEX documents what no longer needs accepting              |
 
 | Package                     | Pinned by               | Verified by                                    | Value       |
 | :-------------------------- | :---------------------- | :--------------------------------------------- | :---------- |

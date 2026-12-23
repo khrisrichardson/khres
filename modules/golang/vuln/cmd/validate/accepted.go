@@ -33,13 +33,13 @@ var (
 // Binary and ID, or those a crate's or npm tool's locked dependencies have, by
 // Crate or Npm and IDs. File is the OpenVEX document that accepts it.
 type accepted struct {
-	Binary string
-	ID     string
-	Crate  string
-	Npm    string
-	IDs    []string
-	Reason string
-	File   string
+	Binary string   `json:"binary,omitempty"`
+	ID     string   `json:"id,omitempty"`
+	Crate  string   `json:"crate,omitempty"`
+	Npm    string   `json:"npm,omitempty"`
+	IDs    []string `json:"ids,omitempty"`
+	Reason string   `json:"reason"`
+	File   string   `json:"file"`
 }
 
 // Accepted returns the vulnerabilities the workspace's OpenVEX documents accept

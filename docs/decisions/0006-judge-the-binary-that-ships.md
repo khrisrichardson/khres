@@ -31,9 +31,10 @@ that ships, read in process.
   fixes yet may be accepted by an OpenVEX statement that the binary is
   `not_affected`, with why, in any OpenVEX document of the workspace, such as
   this repository's [`accepted.openvex.json`](../../vex/accepted.openvex.json).
-  `vuln-validate/binaries` fails on such a statement once a tagged release fixes
-  the vulnerability, or once no binary reaches it, so the statements do not
-  outlive their findings.
+  The check of each pinned package, `vuln-validate/binaries/vulnerabilities`,
+  fails on such a statement once a tagged release fixes the vulnerability, and
+  `vuln-validate/accepted-binaries` once no binary reaches it, so the statements
+  do not outlive their findings.
 - **Statements to consumers** come from the same reading: an OpenVEX document of
   a binary, govulncheck's statement of whether each known vulnerability of an
   included module is reachable, and a CycloneDX CBOM of the algorithms and

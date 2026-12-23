@@ -1,11 +1,12 @@
 {
   "version": 1,
   "files": {
-    "dagger.dispatch.gen.go": "52f2bf405c5e94735f1665bd347e26c6bc8a2758b1e985010a240b5700db919a",
-    "dagger.gen.go": "86a84bc94ee2dc820bcc3aec94db9c9953a4b2b6ed56ae812de7801a3865b4db",
+    "dagger.dispatch.gen.go": "096700ff4159a76a870692c2ee4391b9f51ca2f9106ac35bd8ef3df176c9c129",
+    "dagger.gen.go": "607668c33f07b859bddee9bc0fda16443daaefd17ddcef30218875255efe84e2",
     "internal/dagger/dagger.gen.go": "0aa54f6075d771fe9b6e3b979c9470287da202c6d15acdfed813f0357b20540e",
-    "internal/dagger/entrypoint/main.dang": "7efca6e0d3b7aa6ef90f0960c57e72b287988e6a4ab5b9c7de7e5f6aec08a40f",
-    "internal/dagger/entrypoint/runtime/dagger.gen.go.src": "d7fd7f7af8f1196763dcf3cb868a6c44bd2798a3e35965462c9dba8a1f40c606",
+    "internal/dagger/entrypoint/main.dang": "ba30357e17f8efa166f1666a99c636e8d76d95a233c1a930158fad411edafc32",
+    "internal/dagger/entrypoint/runtime/binaries.go.src": "6862caa6895b030d1beac09e67d56fd77957db8b23dc5dd79a0692ef7c2568b8",
+    "internal/dagger/entrypoint/runtime/dagger.gen.go.src": "29c79878481768485d83159cbed6b085fd048fa601d6d83147a348fa0cfb5d8f",
     "internal/dagger/entrypoint/runtime/main.go.src": "f450dfc7f5cc2a39c1842c661d1adc9fb25253e0cd2b3666d6cca6a33abd42fc"
   }
 }

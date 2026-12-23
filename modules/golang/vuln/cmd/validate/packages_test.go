@@ -39,17 +39,17 @@ func TestPackagesVerdict(t *testing.T) {
 			fixed: map[string][]string{cga1: {nextNode}, cga2: nil},
 			want: []string{
 				"pkg:apk/wolfi/nodejs-26@" + pinnedNode + ": " + rulePackageFixed,
-				"1 known vulnerability that " + nextNode + " fixes (CGA-1)",
+				"is affected by CGA-1, which " + nextNode + " fixes",
 			},
 		},
 		// 26.9.0 is below the pin as a version, but above it as a string.
 		"version order, not string order": {
 			fixed: map[string][]string{cga1: {"26.9.0-r0", laterNode}},
-			want:  []string{laterNode + " fixes (CGA-1)"},
+			want:  []string{laterNode + " fixes: move its pin"},
 		},
 		"the fix that clears them all": {
 			fixed: map[string][]string{cga1: {nextNode}, cga2: {laterNode}},
-			want:  []string{"2 known vulnerabilities that " + laterNode + " fixes (CGA-1, CGA-2)"},
+			want:  []string{"is affected by CGA-1, CGA-2, which " + laterNode + " fixes"},
 		},
 		"unparsable version": {
 			fixed: map[string][]string{cga1: {"not a version"}},

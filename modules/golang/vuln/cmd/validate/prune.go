@@ -24,7 +24,7 @@ import (
 // dependencies no longer have the vulnerability, with the statement once it
 // names no product. A document it drops from takes its next version, as of
 // now, as the OpenVEX specification asks of a changed document. It reads the
-// same scans Binaries, Crates and Npm do, so they agree. It only drops: a
+// same scans the checks of Binaries, Crates and Npm do, so they agree. It only drops: a
 // statement is made by a person, with why. A document it drops nothing from
 // is left as it is.
 func (*VulnValidate) Pruned(
