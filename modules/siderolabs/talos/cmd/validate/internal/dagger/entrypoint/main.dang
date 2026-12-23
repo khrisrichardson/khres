@@ -60,9 +60,9 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Fleets", typeDef.withObject("Fleets"))
-            .withDescription("Fleets returns the workspace's Talos fleets, each checked by checks of its\nown that hold only what is below its root.")
-            .withSourceMap(sourceMap("main.go", 395, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 395, 51))
+            .withDescription("Fleets returns the workspace's Talos fleets, each checked by checks of its\nown that hold only what is below its root and what its nodes reach.")
+            .withSourceMap(sourceMap("main.go", 396, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 396, 51))
         )
         .withFunction(
           function("Patches", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
@@ -98,18 +98,18 @@ type Entrypoint implements ModuleEntrypoint {
         .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the templates' paths, relative to the workspace.", sourceMap: sourceMap("main.go", 84, 2))
         .withCollectionKeys("Paths")
         .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any template's checks may read.", sourceMap: sourceMap("main.go", 86, 2)),
-      typeDef.withObject("Fleets", description: "Fleets are the workspace's Talos fleets, keyed by root.", sourceMap: sourceMap("main.go", 406, 6))
+      typeDef.withObject("Fleets", description: "Fleets are the workspace's Talos fleets, keyed by root.", sourceMap: sourceMap("main.go", 407, 6))
         .withCollection
         .withFunction(
           function("Fleet", typeDef.withObject("Fleet"))
-            .withDescription("Fleet returns the Talos fleet at root.\n\nWhat builds a kustomization below the root may lie anywhere in the\nworkspace, so the fleet is given which of its kustomizations nothing builds,\nnot what tells it.")
-            .withSourceMap(sourceMap("main.go", 421, 1))
-            .withArg("root", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 421, 45))
+            .withDescription("Fleet returns the Talos fleet at root.\n\nWhat builds a kustomization below the root may lie anywhere in the\nworkspace, so the fleet is given which documents its nodes reach and which of\nits kustomizations nothing builds, not what tells them.")
+            .withSourceMap(sourceMap("main.go", 422, 1))
+            .withArg("root", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 422, 45))
         )
         .withCollectionGet("Fleet")
-        .withField("Roots", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Roots are the fleets' root directories, relative to the workspace.", sourceMap: sourceMap("main.go", 409, 2))
+        .withField("Roots", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Roots are the fleets' root directories, relative to the workspace.", sourceMap: sourceMap("main.go", 410, 2))
         .withCollectionKeys("Roots")
-        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any fleet's checks may read, and every kustomization of\nthe workspace.", sourceMap: sourceMap("main.go", 412, 2)),
+        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any fleet's checks may read, and every kustomization of\nthe workspace.", sourceMap: sourceMap("main.go", 413, 2)),
       typeDef.withObject("ClusterTemplate", description: "ClusterTemplate is one Omni cluster template.", sourceMap: sourceMap("main.go", 101, 6))
         .withFunction(
           function("Boot", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
@@ -131,22 +131,23 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the template's path, relative to the workspace.", sourceMap: sourceMap("main.go", 103, 2))
         .withField("Source", typeDef.withObject("Directory"), description: "Source holds the template, the patches it names and the integration\nsuite's module.", sourceMap: sourceMap("main.go", 106, 2)),
-      typeDef.withObject("Fleet", description: "Fleet is one Talos fleet.", sourceMap: sourceMap("main.go", 441, 6))
+      typeDef.withObject("Fleet", description: "Fleet is one Talos fleet.", sourceMap: sourceMap("main.go", 444, 6))
         .withFunction(
           function("Config", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Config fails when a node's configuration is invalid, or nothing builds a kustomization.\n\nEach source document must be one typed document, as Patches requires of a\ncluster template's patches, or one that sets machine.type, a node's role,\nand nothing else, since Talos has no typed document for it; its\nkustomizations and Image Factory schematics are not Talos documents. Each\nnode's configuration, rendered by talos-transform/render, must pin a Talos\nversion that supports its Kubernetes version, read from its installer and\nkubelet images. And talosctl gen config, for the node's role with that\nconfiguration as the patch, must give a machine config that talosctl validate\n--strict passes for bare metal.\n\nkustomize alone does not build a fleet: each of its nodes is built by\nrendering it. A kustomization below the fleet's root that no other includes\nand that is no node is then built by nothing, and what it says reaches no\nmachine, so it fails. Below a fleet at the workspace's root none is, since\nkustomize-validate builds every kustomization there but the fleet's nodes.\n\nIts receipt examines each source document, each node's configuration and\neach kustomization nothing builds, and finds at each what is wrong with it.")
-            .withSourceMap(sourceMap("main.go", 472, 1))
+            .withDescription("Config fails when a node's configuration is invalid, or nothing builds a kustomization.\n\nEach document a node's kustomization reaches, below the root or elsewhere,\nmust be one typed document, as Patches requires of a cluster template's\npatches, or one that sets machine.type, a node's role, and nothing else,\nsince Talos has no typed document for it. A YAML file no node reaches is no\ndocument of the fleet's. Each node's configuration, rendered by\ntalos-transform/render, must pin a Talos version that supports its\nKubernetes version, read from its installer and kubelet images. And talosctl\ngen config, for the node's role with that configuration as the patch, must\ngive a machine config that talosctl validate --strict passes for bare metal.\n\nkustomize alone does not build a fleet: each of its nodes is built by\nrendering it. A kustomization below the fleet's root that no other includes\nand that is no node is then built by nothing, and what it says reaches no\nmachine, so it fails. Below a fleet at the workspace's root none is, since\nkustomize-validate builds every kustomization there but the fleet's nodes.\n\nIts receipt examines each document, each node's configuration and\neach kustomization nothing builds, and finds at each what is wrong with it.")
+            .withSourceMap(sourceMap("main.go", 478, 1))
             .withCheck
         )
         .withFunction(
           function("Next", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Next fails when the fleet's nodes would not survive the next Talos release.\n\nThe next release is the one the clusters' Next validates each template with,\nand each node is validated with its talosctl as Config validates it with the\npinned release, at that version. Its receipt examines each node's\nconfiguration, and finds at each what the next release says is wrong with\nit.")
-            .withSourceMap(sourceMap("main.go", 509, 1))
+            .withSourceMap(sourceMap("main.go", 515, 1))
             .withCheck
         )
-        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the fleet's root directory, relative to the workspace.", sourceMap: sourceMap("main.go", 443, 2))
-        .withField("Source", typeDef.withObject("Directory"), description: "Source holds everything below the fleet's root.", sourceMap: sourceMap("main.go", 445, 2))
-        .withField("Unbuilt", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Unbuilt are the directories of the fleet's kustomizations that nothing\nbuilds.", sourceMap: sourceMap("main.go", 448, 2))
+        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the fleet's root directory, relative to the workspace.", sourceMap: sourceMap("main.go", 446, 2))
+        .withField("Source", typeDef.withObject("Directory"), description: "Source holds everything below the fleet's root, and Documents.", sourceMap: sourceMap("main.go", 448, 2))
+        .withField("Documents", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Documents are the files the fleet's nodes reach as Talos documents,\nrelative to the workspace.", sourceMap: sourceMap("main.go", 451, 2))
+        .withField("Unbuilt", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Unbuilt are the directories of the fleet's kustomizations that nothing\nbuilds.", sourceMap: sourceMap("main.go", 454, 2))
     ]
   }
 

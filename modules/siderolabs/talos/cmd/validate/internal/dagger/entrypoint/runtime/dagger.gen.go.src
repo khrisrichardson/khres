@@ -141,21 +141,24 @@ func (r *ClusterTemplate) UnmarshalJSON(bs []byte) error {
 
 func (r Fleet) MarshalJSON() ([]byte, error) {
 	var concrete struct {
-		Path    string
-		Source  *dagger.Directory
-		Unbuilt []string
+		Path      string
+		Source    *dagger.Directory
+		Documents []string
+		Unbuilt   []string
 	}
 	concrete.Path = r.Path
 	concrete.Source = r.Source
+	concrete.Documents = r.Documents
 	concrete.Unbuilt = r.Unbuilt
 	return json.Marshal(&concrete)
 }
 
 func (r *Fleet) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
-		Path    string
-		Source  *dagger.Directory
-		Unbuilt []string
+		Path      string
+		Source    *dagger.Directory
+		Documents []string
+		Unbuilt   []string
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
@@ -163,6 +166,7 @@ func (r *Fleet) UnmarshalJSON(bs []byte) error {
 	}
 	r.Path = concrete.Path
 	r.Source = concrete.Source
+	r.Documents = concrete.Documents
 	r.Unbuilt = concrete.Unbuilt
 	return nil
 }
