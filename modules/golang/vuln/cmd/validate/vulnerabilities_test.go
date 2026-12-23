@@ -46,6 +46,7 @@ func TestJudge(t *testing.T) {
 		{"a failure", 1, "", packages, outcome.CouldNotRun},
 		{"unreadable report", 0, "not sarif", packages, outcome.CouldNotRun},
 		{"no run in the report", 0, `{"version":"2.1.0","runs":[]}`, packages, outcome.CouldNotRun},
+		{"a run with no results", 0, `{"version":"2.1.0","runs":[{}]}`, packages, outcome.CouldNotRun},
 		{"nothing examined", 0, sarifOf(), nil, outcome.CouldNotRun},
 	} {
 		t.Run(c.name, func(t *testing.T) {

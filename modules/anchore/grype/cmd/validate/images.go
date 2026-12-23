@@ -12,6 +12,8 @@ import (
 
 	"dagger.io/dagger/core"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
+
 	"dagger/grype-validate/internal/dagger/clients/kustomize"
 )
 
@@ -91,13 +93,12 @@ func scanImage(
 
 // judge fills run from scan, grype's run over the image, and returns why it
 // could not run, if it could not. Without --fail-on grype exits 0 whatever it
-// finds, so any other status could not run, as does a report that does not
-// read as one SARIF run. What it examined is the image, named by the main
+// finds, so any other status could not run, as does a report that
+// outcome.Results does not read. What it examined is the image, named by the main
 // package it is built from; what it found is every result grype gives, as
 // grype states it, with SARIF's analysisTarget naming the image, since grype's
 // own locations are paths inside it.
 func judge(run *sarif.Run, scan imageScan) error {
-	run.Results = []*sarif.Result{}
 	run.AddDistinctArtifact(scan.image)
 	invocation := run.Invocations[0].WithExitCode(scan.code)
 
@@ -105,20 +106,16 @@ func judge(run *sarif.Run, scan imageScan) error {
 		return fmt.Errorf("%s: grype exited %d: %s", scan.image, scan.code, scan.stderr)
 	}
 
-	read, err := sarif.FromString(scan.report)
+	results, err := outcome.Results(scan.report)
 	if err != nil {
-		return fmt.Errorf("%s: read grype's SARIF: %w", scan.image, err)
+		return fmt.Errorf("%s: grype: %w", scan.image, err)
 	}
 
-	if len(read.Runs) != 1 {
-		return fmt.Errorf("%s: grype's SARIF holds %d runs, not one", scan.image,
-			len(read.Runs))
+	for _, r := range results {
+		r.WithAnalysisTarget(sarif.NewSimpleArtifactLocation(scan.image))
 	}
 
-	for _, r := range read.Runs[0].Results {
-		run.Results = append(run.Results,
-			r.WithAnalysisTarget(sarif.NewSimpleArtifactLocation(scan.image)))
-	}
+	run.Results = results
 
 	invocation.WithExecutionSuccessful(true)
 

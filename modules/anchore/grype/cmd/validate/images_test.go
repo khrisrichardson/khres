@@ -57,6 +57,11 @@ func TestJudge(t *testing.T) {
 			imageScan{report: `{"version":"2.1.0","runs":[]}`},
 			outcome.CouldNotRun,
 		},
+		{
+			"a run with no results",
+			imageScan{report: `{"version":"2.1.0","runs":[{}]}`},
+			outcome.CouldNotRun,
+		},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			c.scan.image = git

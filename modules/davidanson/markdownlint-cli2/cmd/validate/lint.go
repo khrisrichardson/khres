@@ -16,6 +16,7 @@ import (
 	"dagger.io/dagger/core"
 
 	attributesdirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/attributes/directory"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
 	"dagger/markdownlint-cli2-validate/internal/dagger/clients/markdownlint"
 )
@@ -105,18 +106,12 @@ func judge(run *sarif.Run, code int, report, stderr string, files []string) erro
 		return fmt.Errorf("markdownlint-cli2 exited %d: %s", code, strings.TrimSpace(stderr))
 	}
 
-	// Strict, it leaves a run's results null when the log has none, which says
-	// they are unknown, and not an empty list, which would say there are none.
-	log, err := sarif.FromString(report, sarif.WithStrictValidation())
+	results, err := outcome.Results(report)
 	if err != nil {
-		return fmt.Errorf("read markdownlint-cli2's SARIF: %w: %s", err, strings.TrimSpace(stderr))
+		return fmt.Errorf("markdownlint-cli2: %w: %s", err, strings.TrimSpace(stderr))
 	}
 
-	if len(log.Runs) != 1 || log.Runs[0] == nil || log.Runs[0].Results == nil {
-		return errors.New("markdownlint-cli2's SARIF is not one run with its results")
-	}
-
-	found := slices.DeleteFunc(log.Runs[0].Results, func(r *sarif.Result) bool {
+	found := slices.DeleteFunc(results, func(r *sarif.Result) bool {
 		return r.Level == warning
 	})
 
@@ -127,41 +122,9 @@ func judge(run *sarif.Run, code int, report, stderr string, files []string) erro
 		return fmt.Errorf("markdownlint-cli2 exited 0 with %d errors", len(found))
 	}
 
-	run.Results = make([]*sarif.Result, len(found))
-	for i, r := range found {
-		run.Results[i] = restated(r)
-	}
+	run.Results = found
 
 	invocation.WithExecutionSuccessful(true)
 
 	return nil
-}
-
-// restated returns r, a result read from markdownlint-cli2's log, as a new one
-// with its rule, level, message and places. go-sarif reads a number a log
-// leaves out as 0, such as a region's offset or a rule's index, which would
-// state what markdownlint-cli2 did not; its constructors leave it out.
-func restated(r *sarif.Result) *sarif.Result {
-	out := sarif.NewResult().WithLevel(r.Level).WithMessage(r.Message)
-	out.RuleID = r.RuleID
-
-	for _, l := range r.Locations {
-		if l == nil || l.PhysicalLocation == nil || l.PhysicalLocation.ArtifactLocation == nil {
-			continue
-		}
-
-		place := sarif.NewPhysicalLocation()
-		place.ArtifactLocation = sarif.NewArtifactLocation()
-		place.ArtifactLocation.URI = l.PhysicalLocation.ArtifactLocation.URI
-
-		if from := l.PhysicalLocation.Region; from != nil {
-			place.Region = sarif.NewRegion()
-			place.Region.StartLine, place.Region.EndLine = from.StartLine, from.EndLine
-			place.Region.StartColumn, place.Region.EndColumn = from.StartColumn, from.EndColumn
-		}
-
-		out.Locations = append(out.Locations, sarif.NewLocationWithPhysicalLocation(place))
-	}
-
-	return out
 }
