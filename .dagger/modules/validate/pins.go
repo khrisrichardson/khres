@@ -5,6 +5,7 @@ package main
 
 import (
 	"context"
+	"slices"
 
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
@@ -16,9 +17,12 @@ import (
 	"dagger/validate/internal/dagger"
 )
 
-// pinsFiles is what Pins reads: the YAML and Go files a pin may be in, and the
-// .krmignore, which says which hold stale pins on purpose.
-var pinsFiles = declaration.Files{Inputs: pins.MarkedPatterns}
+// pinsFiles is what Pins reads: the YAML and Go files a pin may be in, the
+// .krmignore, which says which hold stale pins on purpose, and .gitattributes,
+// which says which files are generated.
+var pinsFiles = declaration.Files{
+	Inputs: slices.Concat(pins.MarkedPatterns, []string{declaration.Attributes}),
+}
 
 // Pins fails when a pin's marker cannot be read or disagrees with its setter.
 //
@@ -33,8 +37,15 @@ var pinsFiles = declaration.Files{Inputs: pins.MarkedPatterns}
 // beside no value, is refused wherever it is, since a pin nobody can read
 // goes stale unseen.
 //
-// Its receipt examines each file that holds a marker or a setter, and finds
-// each line that breaks this.
+// A value with neither is a pin all the same when a digest or a full commit
+// fixes it: an image or a version at a sha256, a tag at a sha1, or a GitHub
+// Action at its commit. It must have a marker too, in every YAML and Go file but
+// Go's tests, those .krmignore lists and the generated ones. A version alone
+// looks like any other string, so one with no marker is not found, and neither
+// is a digest inside a longer text, such as a script.
+//
+// Its receipt examines each file that holds a marker, a setter or such a value,
+// and finds each line that breaks this.
 // +check
 func (*Validate) Pins(ctx context.Context, ws *dagger.Workspace) error {
 	src := pinsFiles.Source(ws)
