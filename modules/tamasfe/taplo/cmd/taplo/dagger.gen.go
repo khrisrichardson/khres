@@ -46,24 +46,32 @@ func convertSlice[I any, O any](in []I, f func(I) O) []O {
 
 func (r Taplo) MarshalJSON() ([]byte, error) {
 	var concrete struct {
-		Ctr  *dagger.Container
-		Args []string
+		Ctr    *dagger.Container
+		Source *dagger.Directory
+		Path   string
+		Args   []string
 	}
 	concrete.Ctr = r.Ctr
+	concrete.Source = r.Source
+	concrete.Path = r.Path
 	concrete.Args = r.Args
 	return json.Marshal(&concrete)
 }
 
 func (r *Taplo) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
-		Ctr  *dagger.Container
-		Args []string
+		Ctr    *dagger.Container
+		Source *dagger.Directory
+		Path   string
+		Args   []string
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
 		return err
 	}
 	r.Ctr = concrete.Ctr
+	r.Source = concrete.Source
+	r.Path = concrete.Path
 	r.Args = concrete.Args
 	return nil
 }

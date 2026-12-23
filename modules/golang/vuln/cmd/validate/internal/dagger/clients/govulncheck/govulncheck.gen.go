@@ -51,7 +51,7 @@ func (r *Govulncheck) Binary() *File { // govulncheck (../../main.go:102:1)
 // Changes runs govulncheck with the configured arguments and returns what it
 // changed in the source: the files it wrote, added or removed, and no other,
 // so applying them over a working tree leaves every other file as it was.
-func (r *Govulncheck) Changes() *Changeset { // govulncheck (../../main.go:492:1)
+func (r *Govulncheck) Changes() *Changeset { // govulncheck (../../main.go:494:1)
 	q := r.query.Select("changes")
 
 	return new(Changeset).WithGraphQLQuery(q)
@@ -61,13 +61,15 @@ func (r *Govulncheck) Changes() *Changeset { // govulncheck (../../main.go:492:1
 // receipt, a SARIF run, names the release of govulncheck env.yaml pins, the
 // files of the source it examined and its exit status, on the error when it
 // fails and in the trace either way. govulncheck reports in text, which no parser
-// reads, so findings carry what it printed and no count of them.
+// reads, so findings carry what it printed and no count of them: the arguments
+// decide its form, so a caller that needs each finding sets them and reads what
+// they print.
 //
 // govulncheck exits 3 when it found something, which is findings,
 // as https://github.com/golang/vuln/blob/master/internal/scan/errors.go documents.
 // Any other status but 0 means it could not run, as does a source with no
 // files, which examined nothing.
-func (r *Govulncheck) Check(ctx context.Context) error { // govulncheck (../../main.go:260:1)
+func (r *Govulncheck) Check(ctx context.Context) error { // govulncheck (../../main.go:262:1)
 	if r.check != nil {
 		return nil
 	}
@@ -167,7 +169,7 @@ func (r *Govulncheck) Run(ctx context.Context) (string, error) { // govulncheck 
 }
 
 // Terminal opens an interactive shell where govulncheck would run.
-func (r *Govulncheck) Terminal() *Container { // govulncheck (../../main.go:504:1)
+func (r *Govulncheck) Terminal() *Container { // govulncheck (../../main.go:506:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -181,7 +183,7 @@ func (r *Govulncheck) Terminal() *Container { // govulncheck (../../main.go:504:
 //
 // Its stale check fails when a pin moved and the release no longer prints its
 // version the same way.
-func (r *Govulncheck) Version(ws *Workspace) *Generator { // govulncheck (../../main.go:402:1)
+func (r *Govulncheck) Version(ws *Workspace) *Generator { // govulncheck (../../main.go:404:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("version")
 	q = q.Arg("ws", ws)

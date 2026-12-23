@@ -282,7 +282,9 @@ func (m *Deadcode) Run(ctx context.Context) (string, error) {
 // receipt, a SARIF run, names the release of deadcode env.yaml pins, the
 // files of the source it examined and its exit status, on the error when it
 // fails and in the trace either way. deadcode reports in text, which no parser
-// reads, so findings carry what it printed and no count of them.
+// reads, so findings carry what it printed and no count of them: the arguments
+// decide its form, so a caller that needs each finding sets them and reads what
+// they print.
 //
 // deadcode exits 0 even when it has findings, so printing anything is findings.
 // Any other status but 0 means it could not run, as does a source with no

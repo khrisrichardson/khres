@@ -54,12 +54,12 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Changes", typeDef.withObject("Changeset"))
             .withDescription("Changes runs importvet with the configured arguments and returns what it\nchanged in the source: the files it wrote, added or removed, and no other,\nso applying them over a working tree leaves every other file as it was.")
-            .withSourceMap(sourceMap("main.go", 531, 1))
+            .withSourceMap(sourceMap("main.go", 533, 1))
         )
         .withFunction(
           function("Check", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Check runs importvet on the source and fails unless it ran clean. Its\nreceipt, a SARIF run, names the release of importvet env.yaml pins, the\nfiles of the source it examined and its exit status, on the error when it\nfails and in the trace either way. importvet reports in text, which no parser\nreads, so findings carry what it printed and no count of them.\n\nimportvet exits 3 when it found something, which is findings,\nas https://github.com/golang/tools/blob/v0.26.0/go/analysis/internal/checker/checker.go documents.\nAny other status but 0 means it could not run, as does a source with no\nfiles, which examined nothing.")
-            .withSourceMap(sourceMap("main.go", 299, 1))
+            .withDescription("Check runs importvet on the source and fails unless it ran clean. Its\nreceipt, a SARIF run, names the release of importvet env.yaml pins, the\nfiles of the source it examined and its exit status, on the error when it\nfails and in the trace either way. importvet reports in text, which no parser\nreads, so findings carry what it printed and no count of them: the arguments\ndecide its form, so a caller that needs each finding sets them and reads what\nthey print.\n\nimportvet exits 3 when it found something, which is findings,\nas https://github.com/golang/tools/blob/v0.26.0/go/analysis/internal/checker/checker.go documents.\nAny other status but 0 means it could not run, as does a source with no\nfiles, which examined nothing.")
+            .withSourceMap(sourceMap("main.go", 301, 1))
         )
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
@@ -74,14 +74,14 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell where importvet would run.")
-            .withSourceMap(sourceMap("main.go", 543, 1))
+            .withSourceMap(sourceMap("main.go", 545, 1))
         )
         .withFunction(
           function("Version", typeDef.withObject("Changeset"))
             .withDescription("Version writes version.json: the first of --version, -version and version\nwhose output names the release of importvet env.yaml pins, which Check runs\nfirst, so a importvet that cannot start could not run before it examines\nanything. When none names it, it writes none, and Check notes that the\nversion went unprobed.\n\nIts stale check fails when a pin moved and the release no longer prints its\nversion the same way.")
-            .withSourceMap(sourceMap("main.go", 441, 1))
+            .withSourceMap(sourceMap("main.go", 443, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 442, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 444, 23))
         )
         .withFunction(
           function("WithCtr", typeDef.withObject("Importvet"))

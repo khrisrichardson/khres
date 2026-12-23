@@ -78,7 +78,7 @@ transitive chains included, so the module runs the command directly.
 | [`dagger call importvet-validate --help`](cmd/validate)                                  | lists the functions of `importvet-validate`                        |
 | [`dagger check importvet-validate/imports`](cmd/validate/main.go#L52)                    | fails when a package imports a path an .importvet.yaml rule denies |
 | [`dagger generate --generator=importvet-transform/rules -y`](cmd/transform/rules.go#L70) | writes the import rules of the KRM functions and their library     |
-| [`dagger generate --generator=importvet/version -y`](cmd/importvet/main.go#L441)         | writes version.json: the first of --version, -version and version  |
+| [`dagger generate --generator=importvet/version -y`](cmd/importvet/main.go#L443)         | writes version.json: the first of --version, -version and version  |
 
 | Package                           | Pinned by            | Verified by                                   | Value                                                  |
 | :-------------------------------- | :------------------- | :-------------------------------------------- | :----------------------------------------------------- |

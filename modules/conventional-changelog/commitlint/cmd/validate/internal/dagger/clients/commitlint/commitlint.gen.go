@@ -43,7 +43,7 @@ func (r *Commitlint) WithGraphQLQuery(q *querybuilder.Selection) *Commitlint {
 // Changes runs commitlint with the configured arguments and returns what it
 // changed in the source: the files it wrote, added or removed, and no other,
 // so applying them over a working tree leaves every other file as it was.
-func (r *Commitlint) Changes() *Changeset { // commitlint (../../main.go:541:1)
+func (r *Commitlint) Changes() *Changeset { // commitlint (../../main.go:543:1)
 	q := r.query.Select("changes")
 
 	return new(Changeset).WithGraphQLQuery(q)
@@ -53,13 +53,15 @@ func (r *Commitlint) Changes() *Changeset { // commitlint (../../main.go:541:1)
 // receipt, a SARIF run, names the release of commitlint env.yaml pins, the
 // files of the source it examined and its exit status, on the error when it
 // fails and in the trace either way. commitlint reports in text, which no parser
-// reads, so findings carry what it printed and no count of them.
+// reads, so findings carry what it printed and no count of them: the arguments
+// decide its form, so a caller that needs each finding sets them and reads what
+// they print.
 //
 // commitlint exits 2 or 3 when it found something, which is findings,
 // as https://commitlint.js.org/reference/cli.html documents.
 // Any other status but 0 means it could not run, as does a source with no
 // files, which examined nothing.
-func (r *Commitlint) Check(ctx context.Context) error { // commitlint (../../main.go:306:1)
+func (r *Commitlint) Check(ctx context.Context) error { // commitlint (../../main.go:308:1)
 	if r.check != nil {
 		return nil
 	}
@@ -193,7 +195,7 @@ func (r *Commitlint) Run(ctx context.Context) (string, error) { // commitlint (.
 }
 
 // Terminal opens an interactive shell where commitlint would run.
-func (r *Commitlint) Terminal() *Container { // commitlint (../../main.go:553:1)
+func (r *Commitlint) Terminal() *Container { // commitlint (../../main.go:555:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -207,7 +209,7 @@ func (r *Commitlint) Terminal() *Container { // commitlint (../../main.go:553:1)
 //
 // Its stale check fails when a pin moved and the release no longer prints its
 // version the same way.
-func (r *Commitlint) Version(ws *Workspace) *Generator { // commitlint (../../main.go:451:1)
+func (r *Commitlint) Version(ws *Workspace) *Generator { // commitlint (../../main.go:453:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("version")
 	q = q.Arg("ws", ws)

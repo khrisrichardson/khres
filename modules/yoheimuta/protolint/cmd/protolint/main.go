@@ -281,7 +281,9 @@ func (m *Protolint) Run(ctx context.Context) (string, error) {
 // receipt, a SARIF run, names the release of protolint env.yaml pins, the
 // files of the source it examined and its exit status, on the error when it
 // fails and in the trace either way. protolint reports in text, which no parser
-// reads, so findings carry what it printed and no count of them.
+// reads, so findings carry what it printed and no count of them: the arguments
+// decide its form, so a caller that needs each finding sets them and reads what
+// they print.
 //
 // protolint exits 1 when it found something, which is findings,
 // as https://github.com/yoheimuta/protolint#exit-codes documents.

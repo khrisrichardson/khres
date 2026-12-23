@@ -23,6 +23,8 @@ type File = core.File
 type ID = core.ID
 type Node = core.Node
 
+const ReturnTypeAny = core.ReturnTypeAny
+
 // Client borrows a shared connection. Its API contains only the bound module.
 type Client struct{ *Query }
 type Query struct {

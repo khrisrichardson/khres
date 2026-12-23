@@ -103,7 +103,7 @@ func (r *Shfmt) Binary() *File { // shfmt (../../main.go:98:1)
 // Changes runs shfmt with the configured arguments and returns what it
 // changed in the source: the files it wrote, added or removed, and no other,
 // so applying them over a working tree leaves every other file as it was.
-func (r *Shfmt) Changes() *Changeset { // shfmt (../../main.go:488:1)
+func (r *Shfmt) Changes() *Changeset { // shfmt (../../main.go:490:1)
 	q := r.query.Select("changes")
 
 	return new(Changeset).WithGraphQLQuery(q)
@@ -113,13 +113,15 @@ func (r *Shfmt) Changes() *Changeset { // shfmt (../../main.go:488:1)
 // receipt, a SARIF run, names the release of shfmt env.yaml pins, the
 // files of the source it examined and its exit status, on the error when it
 // fails and in the trace either way. shfmt reports in text, which no parser
-// reads, so findings carry what it printed and no count of them.
+// reads, so findings carry what it printed and no count of them: the arguments
+// decide its form, so a caller that needs each finding sets them and reads what
+// they print.
 //
 // shfmt exits 1 when it found something, which is findings,
 // as https://github.com/mvdan/sh/blob/master/cmd/shfmt/shfmt.1.scd documents.
 // Any other status but 0 means it could not run, as does a source with no
 // files, which examined nothing.
-func (r *Shfmt) Check(ctx context.Context) error { // shfmt (../../main.go:256:1)
+func (r *Shfmt) Check(ctx context.Context) error { // shfmt (../../main.go:258:1)
 	if r.check != nil {
 		return nil
 	}
@@ -219,7 +221,7 @@ func (r *Shfmt) Run(ctx context.Context) (string, error) { // shfmt (../../main.
 }
 
 // Terminal opens an interactive shell where shfmt would run.
-func (r *Shfmt) Terminal() *Container { // shfmt (../../main.go:500:1)
+func (r *Shfmt) Terminal() *Container { // shfmt (../../main.go:502:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -233,7 +235,7 @@ func (r *Shfmt) Terminal() *Container { // shfmt (../../main.go:500:1)
 //
 // Its stale check fails when a pin moved and the release no longer prints its
 // version the same way.
-func (r *Shfmt) Version(ws *Workspace) *Generator { // shfmt (../../main.go:398:1)
+func (r *Shfmt) Version(ws *Workspace) *Generator { // shfmt (../../main.go:400:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("version")
 	q = q.Arg("ws", ws)

@@ -51,7 +51,7 @@ func (r *Actionlint) Binary() *File { // actionlint (../../main.go:98:1)
 // Changes runs actionlint with the configured arguments and returns what it
 // changed in the source: the files it wrote, added or removed, and no other,
 // so applying them over a working tree leaves every other file as it was.
-func (r *Actionlint) Changes() *Changeset { // actionlint (../../main.go:488:1)
+func (r *Actionlint) Changes() *Changeset { // actionlint (../../main.go:490:1)
 	q := r.query.Select("changes")
 
 	return new(Changeset).WithGraphQLQuery(q)
@@ -61,13 +61,15 @@ func (r *Actionlint) Changes() *Changeset { // actionlint (../../main.go:488:1)
 // receipt, a SARIF run, names the release of actionlint env.yaml pins, the
 // files of the source it examined and its exit status, on the error when it
 // fails and in the trace either way. actionlint reports in text, which no parser
-// reads, so findings carry what it printed and no count of them.
+// reads, so findings carry what it printed and no count of them: the arguments
+// decide its form, so a caller that needs each finding sets them and reads what
+// they print.
 //
 // actionlint exits 1 when it found something, which is findings,
 // as https://github.com/rhysd/actionlint/blob/main/docs/usage.md#exit-status documents.
 // Any other status but 0 means it could not run, as does a source with no
 // files, which examined nothing.
-func (r *Actionlint) Check(ctx context.Context) error { // actionlint (../../main.go:256:1)
+func (r *Actionlint) Check(ctx context.Context) error { // actionlint (../../main.go:258:1)
 	if r.check != nil {
 		return nil
 	}
@@ -167,7 +169,7 @@ func (r *Actionlint) Run(ctx context.Context) (string, error) { // actionlint (.
 }
 
 // Terminal opens an interactive shell where actionlint would run.
-func (r *Actionlint) Terminal() *Container { // actionlint (../../main.go:500:1)
+func (r *Actionlint) Terminal() *Container { // actionlint (../../main.go:502:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -181,7 +183,7 @@ func (r *Actionlint) Terminal() *Container { // actionlint (../../main.go:500:1)
 //
 // Its stale check fails when a pin moved and the release no longer prints its
 // version the same way.
-func (r *Actionlint) Version(ws *Workspace) *Generator { // actionlint (../../main.go:398:1)
+func (r *Actionlint) Version(ws *Workspace) *Generator { // actionlint (../../main.go:400:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("version")
 	q = q.Arg("ws", ws)

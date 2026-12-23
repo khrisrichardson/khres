@@ -47,7 +47,7 @@ commitlint cannot read, could not be checked, and fails.
 | [`dagger check commitlint-validate/commits`](cmd/validate/main.go#L55)               | fails when HEAD's message breaks the workspace's commitlint rules |
 | [`dagger generate --generator=commitlint/lock -y`](cmd/commitlint/main.go#L143)      | writes the lockfile for the npm packages env.yaml pins            |
 | [`dagger generate --generator=commitlint/overrides -y`](cmd/commitlint/main.go#L191) | writes overrides.json, the fix of each vulnerable package version |
-| [`dagger generate --generator=commitlint/version -y`](cmd/commitlint/main.go#L451)   | writes version.json: the first of --version, -version and version |
+| [`dagger generate --generator=commitlint/version -y`](cmd/commitlint/main.go#L453)   | writes version.json: the first of --version, -version and version |
 
 | Package                                   | Pinned by | Verified by                                                     | Value    |
 | :---------------------------------------- | :-------- | :-------------------------------------------------------------- | :------- |

@@ -51,7 +51,7 @@ func (r *Importvet) Binary() *File { // importvet (../../main.go:136:1)
 // Changes runs importvet with the configured arguments and returns what it
 // changed in the source: the files it wrote, added or removed, and no other,
 // so applying them over a working tree leaves every other file as it was.
-func (r *Importvet) Changes() *Changeset { // importvet (../../main.go:531:1)
+func (r *Importvet) Changes() *Changeset { // importvet (../../main.go:533:1)
 	q := r.query.Select("changes")
 
 	return new(Changeset).WithGraphQLQuery(q)
@@ -61,13 +61,15 @@ func (r *Importvet) Changes() *Changeset { // importvet (../../main.go:531:1)
 // receipt, a SARIF run, names the release of importvet env.yaml pins, the
 // files of the source it examined and its exit status, on the error when it
 // fails and in the trace either way. importvet reports in text, which no parser
-// reads, so findings carry what it printed and no count of them.
+// reads, so findings carry what it printed and no count of them: the arguments
+// decide its form, so a caller that needs each finding sets them and reads what
+// they print.
 //
 // importvet exits 3 when it found something, which is findings,
 // as https://github.com/golang/tools/blob/v0.26.0/go/analysis/internal/checker/checker.go documents.
 // Any other status but 0 means it could not run, as does a source with no
 // files, which examined nothing.
-func (r *Importvet) Check(ctx context.Context) error { // importvet (../../main.go:299:1)
+func (r *Importvet) Check(ctx context.Context) error { // importvet (../../main.go:301:1)
 	if r.check != nil {
 		return nil
 	}
@@ -167,7 +169,7 @@ func (r *Importvet) Run(ctx context.Context) (string, error) { // importvet (../
 }
 
 // Terminal opens an interactive shell where importvet would run.
-func (r *Importvet) Terminal() *Container { // importvet (../../main.go:543:1)
+func (r *Importvet) Terminal() *Container { // importvet (../../main.go:545:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -181,7 +183,7 @@ func (r *Importvet) Terminal() *Container { // importvet (../../main.go:543:1)
 //
 // Its stale check fails when a pin moved and the release no longer prints its
 // version the same way.
-func (r *Importvet) Version(ws *Workspace) *Generator { // importvet (../../main.go:441:1)
+func (r *Importvet) Version(ws *Workspace) *Generator { // importvet (../../main.go:443:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("version")
 	q = q.Arg("ws", ws)
