@@ -8,6 +8,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration/model"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 )
@@ -50,6 +51,53 @@ func TestPackages(t *testing.T) {
 	want := map[string][]string{app: sorted(appPackages), lib: libPackages}
 	if !maps.EqualFunc(got, want, slices.Equal) {
 		t.Errorf("packages = %q, want %q", got, want)
+	}
+}
+
+// nested is a workspace with a Go module that holds a Dagger module of its own.
+var nested = tree.Files{
+	"dagger.toml":        "[modules.check]\nsource = \"app/check\"\n",
+	app + "/go.mod":      "module app\n",
+	app + "/main.go":     "package main\n",
+	"app/check/go.mod":   "module check\n",
+	"app/check/check.go": "package main\n",
+}
+
+// A check finds its item again in the files its collection holds alone, so it
+// finds there what the whole workspace gives: here, app's own files, and none
+// of the Dagger module inside it.
+func TestItemsFoundInWhatTheCollectionHolds(t *testing.T) {
+	for _, kind := range []string{Packages, Tests} {
+		d, err := discovery.Collection(kind)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		whole, _, err := discovery.Resolve(t.Context(), model.Files{Inputs: d.Within},
+			func(model.Files) tree.Tree { return nested })
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		files, err := nested.Matching(t.Context(), whole.Inputs)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		held := tree.Files{}
+		for _, f := range files {
+			held[f] = nested[f]
+		}
+
+		want, err := d.Items(t.Context(), nested)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		got, err := d.Items(t.Context(), held)
+		if err != nil || !maps.EqualFunc(got, want, slices.Equal) {
+			t.Errorf("%s in what it holds = %q, %v; want %q", kind, got, err, want)
+		}
 	}
 }
 
