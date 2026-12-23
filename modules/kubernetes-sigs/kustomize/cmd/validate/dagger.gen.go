@@ -64,6 +64,30 @@ func (r *KustomizeValidate) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
+func (r KrmFunctions) MarshalJSON() ([]byte, error) {
+	var concrete struct {
+		Modules []string
+		Root    *dagger.Directory
+	}
+	concrete.Modules = r.Modules
+	concrete.Root = r.Root
+	return json.Marshal(&concrete)
+}
+
+func (r *KrmFunctions) UnmarshalJSON(bs []byte) error {
+	var concrete struct {
+		Modules []string
+		Root    *dagger.Directory
+	}
+	err := json.Unmarshal(bs, &concrete)
+	if err != nil {
+		return err
+	}
+	r.Modules = concrete.Modules
+	r.Root = concrete.Root
+	return nil
+}
+
 func (r Roots) MarshalJSON() ([]byte, error) {
 	var concrete struct {
 		Paths   []string
@@ -89,6 +113,30 @@ func (r *Roots) UnmarshalJSON(bs []byte) error {
 	r.Paths = concrete.Paths
 	r.Root = concrete.Root
 	r.LeftOut = concrete.LeftOut
+	return nil
+}
+
+func (r KrmFunction) MarshalJSON() ([]byte, error) {
+	var concrete struct {
+		Module string
+		Source *dagger.Directory
+	}
+	concrete.Module = r.Module
+	concrete.Source = r.Source
+	return json.Marshal(&concrete)
+}
+
+func (r *KrmFunction) UnmarshalJSON(bs []byte) error {
+	var concrete struct {
+		Module string
+		Source *dagger.Directory
+	}
+	err := json.Unmarshal(bs, &concrete)
+	if err != nil {
+		return err
+	}
+	r.Module = concrete.Module
+	r.Source = concrete.Source
 	return nil
 }
 
@@ -125,6 +173,12 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 	_ = inputArgs
 	if parentName == "" {
 		switch fnName {
+		case "KrmFunction", "krmFunction":
+			parentName = "KrmFunction"
+			fnName = ""
+		case "KrmFunctions", "krmFunctions":
+			parentName = "KrmFunctions"
+			fnName = ""
 		case "Kustomization", "kustomization":
 			parentName = "Kustomization"
 			fnName = ""
@@ -137,6 +191,47 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 		}
 	}
 	switch parentName {
+	case "KrmFunction":
+		if fnName == "New" {
+			fnName = ""
+		}
+		switch fnName {
+		case "":
+			return &KrmFunction{}, nil
+		case "Reproducible":
+			var parent KrmFunction
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return nil, (*KrmFunction).Reproducible(&parent, ctx)
+		default:
+			return nil, fmt.Errorf("unknown function %s", fnName)
+		}
+	case "KrmFunctions":
+		if fnName == "New" {
+			fnName = ""
+		}
+		switch fnName {
+		case "":
+			return &KrmFunctions{}, nil
+		case "KrmFunction":
+			var parent KrmFunctions
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var path string
+			if inputArgs["path"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["path"]), &path)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg path", err))
+				}
+			}
+			return (*KrmFunctions).KrmFunction(&parent, ctx, path)
+		default:
+			return nil, fmt.Errorf("unknown function %s", fnName)
+		}
 	case "Kustomization":
 		if fnName == "New" {
 			fnName = ""
@@ -173,7 +268,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return nil, (*KustomizeValidate).BasePatches(&parent, ctx, ws)
-		case "Reproducible":
+		case "Functions":
 			var parent KustomizeValidate
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
@@ -186,7 +281,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
 				}
 			}
-			return nil, (*KustomizeValidate).Reproducible(&parent, ctx, ws)
+			return (*KustomizeValidate).Functions(&parent, ctx, ws)
 		case "Roots":
 			var parent KustomizeValidate
 			err = json.Unmarshal(parentJSON, &parent)

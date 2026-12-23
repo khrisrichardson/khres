@@ -175,8 +175,8 @@ holds yet is listed, with why, in [the gaps](docs/gaps.md).
 - **Immutable.** Every input is pinned to one exact artifact: images by tag and
   digest, Wolfi packages by exact version, release assets by digest, npm
   packages by integrity hash, Go modules by `go.sum`. `transform/pins` moves the
-  pins, and `kustomize-validate/reproducible` fails unless each KRM function
-  image builds identically twice, sharing no cache.
+  pins, and `kustomize-validate/functions/reproducible` fails unless each KRM
+  function image builds identically twice, sharing no cache.
 - **Declarative.** A pin's rule sits on the line it moves, as a `# kpt-set`
   comment naming its source. Each generator declares its inputs and outputs, and
   its staleness check fails when a committed copy differs from what it writes.

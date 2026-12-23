@@ -19,23 +19,22 @@ const (
 
 // A function is reproducible when its two builds give the same binary and
 // the same image; a pair that differs is findings; and a function not built
-// twice, or no function at all, could not run.
+// twice could not run.
 func TestJudge(t *testing.T) {
 	same := []string{sameDigest, sameDigest}
 	apart := []string{sameDigest, otherDigest}
 
 	for _, c := range []struct {
 		name  string
-		built []builds
+		built builds
 		want  outcome.Outcome
 		found int
 	}{
-		{"reproducible", []builds{{gitRoot, same, same}}, outcome.Clean, 0},
-		{"binary differs", []builds{{gitRoot, apart, same}}, outcome.Findings, 1},
-		{"image differs", []builds{{gitRoot, same, apart}}, outcome.Findings, 1},
-		{"both differ", []builds{{gitRoot, apart, apart}}, outcome.Findings, 2},
-		{"one build", []builds{{gitRoot, same[:1], same[:1]}}, outcome.CouldNotRun, 0},
-		{"no function", nil, outcome.CouldNotRun, 0},
+		{"reproducible", builds{gitRoot, same, same}, outcome.Clean, 0},
+		{"binary differs", builds{gitRoot, apart, same}, outcome.Findings, 1},
+		{"image differs", builds{gitRoot, same, apart}, outcome.Findings, 1},
+		{"both differ", builds{gitRoot, apart, apart}, outcome.Findings, 2},
+		{"one build", builds{gitRoot, same[:1], same[:1]}, outcome.CouldNotRun, 0},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			run := outcome.NewRun(reproducible, "xxh3:0000000000000000")
@@ -58,11 +57,11 @@ func TestJudge(t *testing.T) {
 func TestJudgeLocatesTheModule(t *testing.T) {
 	run := outcome.NewRun(reproducible, "xxh3:0000000000000000")
 
-	err := judge(run, []builds{{
+	err := judge(run, builds{
 		gitRoot,
 		[]string{sameDigest, sameDigest},
 		[]string{sameDigest, otherDigest},
-	}})
+	})
 	if err != nil {
 		t.Fatal(err)
 	}

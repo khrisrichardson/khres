@@ -44,10 +44,14 @@ type functionSpec struct {
 var functions = []functionSpec{
 	{Name: "kustomizeValidate", Receiver: "KustomizeValidate", FnName: "", Args: map[string]argumentSpec{"builtElsewhere": {Required: false, Default: "", Encoding: "json"}}},
 	{Name: "basePatches", Receiver: "KustomizeValidate", FnName: "BasePatches", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
-	{Name: "reproducible", Receiver: "KustomizeValidate", FnName: "Reproducible", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "functions", Receiver: "KustomizeValidate", FnName: "Functions", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "roots", Receiver: "KustomizeValidate", FnName: "Roots", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "krmFunctions", Receiver: "KrmFunctions", FnName: "", Args: map[string]argumentSpec{}},
+	{Name: "krmFunction", Receiver: "KrmFunctions", FnName: "KrmFunction", Args: map[string]argumentSpec{"path": {Required: true, Default: "", Encoding: "string"}}},
 	{Name: "roots", Receiver: "Roots", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "kustomization", Receiver: "Roots", FnName: "Kustomization", Args: map[string]argumentSpec{"path": {Required: true, Default: "", Encoding: "string"}}},
+	{Name: "krmFunction", Receiver: "KrmFunction", FnName: "", Args: map[string]argumentSpec{}},
+	{Name: "reproducible", Receiver: "KrmFunction", FnName: "Reproducible", Args: map[string]argumentSpec{}},
 	{Name: "kustomization", Receiver: "Kustomization", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "build", Receiver: "Kustomization", FnName: "Build", Args: map[string]argumentSpec{}},
 }

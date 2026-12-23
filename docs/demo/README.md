@@ -104,7 +104,7 @@ identically twice, has no fixable vulnerability, and is published signed, with
 its SBOM, CBOM, VEX and SLSA provenance:
 
 ```bash
-dagger check kustomize-validate/reproducible
+dagger check kustomize-validate/functions/reproducible
 dagger check grype-validate/images
 dagger call kustomize function \
 	--name=github.com/khrisrichardson/khres/modules/git/git \

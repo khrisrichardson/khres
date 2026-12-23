@@ -48,26 +48,77 @@ func New(
 	return &KustomizeValidate{BuiltElsewhere: builtElsewhere}
 }
 
-// reproducibleFiles is what Reproducible reads: every KRM function's sources.
-var reproducibleFiles = declaration.Files{Inputs: []string{pins.Transformers}}
+// functionsFiles is what the check of each KRM function reads: what its image
+// is built from.
+var functionsFiles = declaration.Files{Collection: pins.Transformers}
 
-// Reproducible fails when a KRM function image does not build reproducibly.
+// Functions returns the workspace's KRM functions, each image checked by a
+// check of its own that holds only what that function is built from.
+//
+// They are every KRM function the workspace has, a formatter as much as a pin
+// transformer.
+func (*KustomizeValidate) Functions(
+	ctx context.Context, ws *dagger.Workspace,
+) (*KrmFunctions, error) {
+	modules, root, err := collection.Root(ctx, ws, functionsFiles)
+	if err != nil {
+		return nil, err
+	}
+
+	return &KrmFunctions{Modules: modules, Root: root}, nil
+}
+
+// KrmFunctions are the workspace's KRM functions, keyed by the directory of
+// their Go module.
+// +collection
+type KrmFunctions struct {
+	// Modules are the directories of the functions' Go modules, relative to
+	// the workspace.
+	// +keys
+	Modules []string
+	// Root holds what any function's check may read.
+	Root                 *dagger.Directory
+	daggerCollectionBase string
+}
+
+// KrmFunction returns the KRM function whose Go module is in path.
+// +get
+func (f *KrmFunctions) KrmFunction(ctx context.Context, path string) (*KrmFunction, error) {
+	source, err := collection.Source(ctx, f.Root, functionsFiles, path)
+	if err != nil {
+		return nil, err
+	}
+
+	return &KrmFunction{Module: path, Source: source}, nil
+}
+
+// KrmFunction is one KRM function. (Not "Function": that name is taken by the
+// Dagger core API.)
+type KrmFunction struct {
+	// Module is the directory of the function's Go module, relative to the
+	// workspace.
+	Module string
+	// Source holds what the function is built from.
+	Source *dagger.Directory
+}
+
+// Reproducible fails when the function's image does not build reproducibly.
 //
 // It fails too when a build fails, which leaves nothing to compare.
 //
-// Every KRM function the workspace has, a formatter as much as a pin
-// transformer, is built twice: as it is ordinarily built, which may come from
+// The function is built twice: as it is ordinarily built, which may come from
 // Dagger's or Go's build cache, and from scratch, sharing no cached result with
 // either. The two binaries must be byte for byte the same, and the two images,
 // with the same runtime, must have the same digest. So anyone with the source
 // can rebuild a published image and check it is the one that was signed. Its
-// receipt examines each function's module and finds each binary or image
-// whose two builds differ.
+// receipt examines the function's module and finds its binary or its image
+// when the two builds of it differ.
 // +check
-func (*KustomizeValidate) Reproducible(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := directory.Resolved(ctx, ws, reproducibleFiles)
-
-	return checkReceipt(ctx, reproducible, src, err, reproducibility)
+func (f *KrmFunction) Reproducible(ctx context.Context) error {
+	return checkReceipt(ctx, reproducible, f.Source, nil,
+		func(ctx context.Context, src *core.Directory, run *sarif.Run) error {
+			return reproducibility(ctx, src, f.Module, run)
+		})
 }
 
 // rootsFiles is what the check of each root kustomization reads: what its
