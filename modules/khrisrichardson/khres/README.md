@@ -52,7 +52,8 @@ tests, and resolves the sources of the root and of each item. Each collection is
 a discovery.Discovery with Items, which the package that owns it registers; this
 package looks it up by its name.
 
-It rests on declaration, discovery, discovery/directory and tree/directory.
+It rests on declaration, discovery, discovery/directory, tree and
+tree/directory.
 
 </details>
 
@@ -403,8 +404,8 @@ kpt-set\` setter writes, as kpt's setters package reads one, in the files kpt's
 those that resolve them. It owns what the engine knows of them, and registers it
 from its init: the parts of a file a generator may own of its pins, with
 declaration.RegisterPart, and the stand-ins Files, for the files that hold pins,
-and Transformers, for what the KRM functions are built from, with
-discovery.Register.
+and Transformers and FunctionSources, for what the KRM functions are built from,
+with discovery.Register.
 
 It rests on the engine's declaration, discovery and tree packages, on the marker
 and sources packages, on Go's module package, for the files a KRM function's Go

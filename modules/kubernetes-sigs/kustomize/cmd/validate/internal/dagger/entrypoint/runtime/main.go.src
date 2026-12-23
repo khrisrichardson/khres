@@ -123,10 +123,10 @@ func (f *KrmFunction) Reproducible(ctx context.Context) error {
 
 // rootsFiles is what the check of each root kustomization reads: what its
 // build reaches, and the KRM functions' sources, from which a kustomization's
-// functions run.
+// functions run: a workspace may hold none.
 var rootsFiles = declaration.Files{
 	Collection: kustomization.Roots,
-	Inputs:     []string{pins.Transformers},
+	Inputs:     []string{pins.FunctionSources},
 }
 
 // Roots returns the workspace's root kustomizations, those no other builds on,
@@ -233,7 +233,7 @@ func (k *Kustomization) Build(ctx context.Context) error {
 // basePatchesFiles is what BasePatches reads: what every root kustomization's
 // build reaches, and the KRM functions' sources.
 var basePatchesFiles = declaration.Files{
-	Inputs: []string{pins.Transformers, kustomization.Roots},
+	Inputs: []string{pins.FunctionSources, kustomization.Roots},
 }
 
 // BasePatches fails when a base's patch changes no build that reaches it.

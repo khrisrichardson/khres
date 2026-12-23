@@ -7,7 +7,8 @@
 // collection is a discovery.Discovery with Items, which the package that owns
 // it registers; this package looks it up by its name.
 //
-// It rests on declaration, discovery, discovery/directory and tree/directory.
+// It rests on declaration, discovery, discovery/directory, tree and
+// tree/directory.
 package collection
 
 import (
@@ -21,6 +22,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery/directory"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 )
 
@@ -73,19 +75,54 @@ func Root(
 
 // Source returns the files the item key of the collection f declares
 // a check for each item of reads, from root, as Root returns it: f's
-// Inputs and the item's own.
+// Inputs, with what each Discovery among them finds in root in place of its
+// stand-in, and the item's own.
 func Source(
 	ctx context.Context, root *core.Directory, f declaration.Files, key string,
 ) (*core.Directory, error) {
-	found, err := Find(ctx, root, f.Collection)
+	include, err := reads(ctx, treedirectory.Tree{Directory: root}, f, key)
 	if err != nil {
 		return nil, err
 	}
 
-	patterns, ok := found[key]
+	return root.Filter(core.DirectoryFilterOpts{Include: include}), nil
+}
+
+// reads returns the patterns of the files in root that the item key of the
+// collection f declares a check for each item of reads. A stand-in is no
+// pattern of a file, so one left among them would match none.
+func reads(
+	ctx context.Context, root tree.Tree, f declaration.Files, key string,
+) ([]string, error) {
+	d, err := discovery.Collection(f.Collection)
+	if err != nil {
+		return nil, err
+	}
+
+	items, err := d.Items(ctx, root)
+	if err != nil {
+		return nil, err
+	}
+
+	own, ok := items[key]
 	if !ok {
 		return nil, fmt.Errorf("no item of %s is keyed %s", f.Collection, key)
 	}
 
-	return root.Filter(core.DirectoryFilterOpts{Include: slices.Concat(f.Inputs, patterns)}), nil
+	found, err := discovery.Discover(ctx, root, f.Inputs)
+	if err != nil {
+		return nil, err
+	}
+
+	out := slices.Clone(own)
+
+	for _, input := range f.Inputs {
+		if patterns, ok := found[input]; ok {
+			out = append(out, patterns...)
+		} else {
+			out = append(out, input)
+		}
+	}
+
+	return out, nil
 }
