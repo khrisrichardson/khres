@@ -276,6 +276,27 @@ func (r *Wolfi) PackageLock(packages []string, opts ...WolfiPackageLockOpts) *Fi
 	return new(File).WithGraphQLQuery(q)
 }
 
+// Versions returns the versions of these packages that Wolfi has now.
+//
+// Each is a name=version, as apk add takes it, in the order of the names. A
+// package Wolfi does not have gives none.
+//
+// It reads Wolfi's index for each architecture the lock covers, from the
+// repositories the pinned image's apk reads, and fails when one of the image's
+// keys does not verify an index's signature. A version counts only when the index
+// of every architecture has it, as a pin is installed on each. One Wolfi withdrew
+// is in no index. It says that a version is published, and checks no package's
+// content, which the lock's checksums do.
+func (r *Wolfi) Versions(ctx context.Context, names []string) ([]string, error) { // wolfi (../../versions.go:29:1)
+	q := r.query.Select("versions")
+	q = q.Arg("names", names)
+
+	var response []string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
+}
+
 // AsNode returns this Wolfi as a Node.
 // This is a local type conversion — no GraphQL call.
 func (r *Wolfi) AsNode() Node {

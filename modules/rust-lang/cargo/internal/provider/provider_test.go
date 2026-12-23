@@ -6,6 +6,7 @@ package provider
 import (
 	"cmp"
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"runtime/debug"
@@ -13,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
 	"github.com/khrisrichardson/khres/modules/rust-lang/cargo/api/v1alpha1"
 )
 
@@ -101,5 +103,25 @@ func TestListFailures(t *testing.T) {
 			&v1alpha1.Crate{Name: name}); err == nil {
 			t.Errorf("List(%s) succeeded", name)
 		}
+	}
+}
+
+func TestYanked(t *testing.T) {
+	srv, _ := index(t, map[string]string{"/ta/pl/taplo-cli": `{"vers":"0.10.0","yanked":false}
+{"vers":"0.10.1","yanked":true}
+`})
+	x := &Index{URL: srv.URL}
+
+	for version, want := range map[string]struct{ yanked, ok bool }{
+		"0.10.0": {false, true}, "0.10.1": {true, true}, "0.11.0": {false, false},
+	} {
+		yanked, ok, err := x.Yanked(t.Context(), "taplo-cli", version)
+		if err != nil || yanked != want.yanked || ok != want.ok {
+			t.Errorf("Yanked(%s) = %v, %v, %v; want %+v", version, yanked, ok, err, want)
+		}
+	}
+
+	if _, _, err := x.Yanked(t.Context(), "missing", "1.0.0"); !errors.Is(err, fetch.ErrNotFound) {
+		t.Errorf("a crate the index lacks = %v, want fetch.ErrNotFound", err)
 	}
 }

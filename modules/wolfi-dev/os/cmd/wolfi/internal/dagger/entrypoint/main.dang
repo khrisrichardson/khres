@@ -88,6 +88,13 @@ type Entrypoint implements ModuleEntrypoint {
             .withArg("basePins", typeDef.withObject("File").withOptional(true), description: "This module's env.yaml, which pins wolfi-base, as the caller's workspace\nholds it.", sourceMap: sourceMap("packages.go", 50, 2))
             .withArg("baseLock", typeDef.withObject("File").withOptional(true), description: "This module's apk.lock.json, the build base's lock, as the caller's\nworkspace holds it.", sourceMap: sourceMap("packages.go", 54, 2))
         )
+        .withFunction(
+          function("Versions", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)))
+            .withDescription("Versions returns the versions of these packages that Wolfi has now.\n\nEach is a name=version, as apk add takes it, in the order of the names. A\npackage Wolfi does not have gives none.\n\nIt reads Wolfi's index for each architecture the lock covers, from the\nrepositories the pinned image's apk reads, and fails when one of the image's\nkeys does not verify an index's signature. A version counts only when the index\nof every architecture has it, as a pin is installed on each. One Wolfi withdrew\nis in no index. It says that a version is published, and checks no package's\ncontent, which the lock's checksums do.")
+            .withCachePolicy(FunctionCachePolicy.PER_SESSION)
+            .withSourceMap(sourceMap("versions.go", 29, 1))
+            .withArg("names", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "The packages' names, such as cosign-3.", sourceMap: sourceMap("versions.go", 32, 2))
+        )
         .withConstructor(function("", typeDef.withObject("Wolfi"))),
       typeDef.withObject("Apk", description: "Apk is a Wolfi package as the pinned image installs it.", sourceMap: sourceMap("apk.go", 23, 6))
         .withFunction(

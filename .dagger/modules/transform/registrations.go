@@ -66,8 +66,8 @@ var readerFunctions = []any{declarations.Generators, declarations.Checks}
 // lookupRegistries are the functions a package registers through how it looks up
 // a pin at its source, and lookupReaders those that ask what is registered.
 var (
-	lookupRegistries = []any{pinsapply.RegisterReleaseFiles}
-	lookupReaders    = []any{pinsapply.ReleaseFiles}
+	lookupRegistries = []any{pinsapply.RegisterReleaseFiles, pinsapply.RegisterVersions}
+	lookupReaders    = []any{pinsapply.ReleaseFiles, pinsapply.RegisteredVersions}
 )
 
 // Registrations writes the one list of packages that register with the engine.
@@ -103,23 +103,19 @@ func (*Transform) Registrations(
 	defer hold.Changes(ctx, registrationsFiles, &cs, &err)
 
 	source := registrationsFiles.Source(ws)
+	files := directory.Tree{Directory: source}
 
-	written, err := registrations(ctx, directory.Tree{Directory: source})
+	written, err := registrations(ctx, files)
 	if err != nil {
 		return nil, err
 	}
 
-	out := source
-
-	for _, u := range uses {
-		old, err := source.Glob(ctx, "**/"+u.file)
-		if err != nil {
-			return nil, fmt.Errorf("find %s files: %w", u.file, err)
-		}
-
-		out = out.WithoutFiles(old)
+	old, err := leftOver(ctx, files, written)
+	if err != nil {
+		return nil, err
 	}
 
+	out := source.WithoutFiles(old)
 	for file, contents := range written {
 		out = out.WithNewFile(file, contents)
 	}
@@ -192,6 +188,31 @@ func registrations(ctx context.Context, source tree.Tree) (map[string]string, er
 				"names no workspace's registrants: read it from a module of the "+
 				"workspace instead", strings.Join(slices.Compact(refused), ", "))
 	}
+
+	return out, nil
+}
+
+// leftOver returns the files of source that Registrations wrote before and that
+// written lacks: those of a module that no longer reads their registry, sorted.
+func leftOver(
+	ctx context.Context, source tree.Tree, written map[string]string,
+) ([]string, error) {
+	var out []string
+
+	for _, u := range uses {
+		files, err := source.Glob(ctx, "**/"+u.file)
+		if err != nil {
+			return nil, fmt.Errorf("find %s files: %w", u.file, err)
+		}
+
+		for _, file := range files {
+			if _, ok := written[file]; !ok {
+				out = append(out, file)
+			}
+		}
+	}
+
+	slices.Sort(out)
 
 	return out, nil
 }

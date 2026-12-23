@@ -117,9 +117,10 @@ where it publishes one, or the install fails.
 
 <!-- BEGIN library -->
 
-| Package                        | What it does                                                 | Plain Go |
-| :----------------------------- | :----------------------------------------------------------- | :------- |
-| [`pkg/registry`](pkg/registry) | Reads an npm package's install metadata from an npm registry | yes      |
+| Package                        | What it does                                                                                                                                      | Plain Go |
+| :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------ | :------- |
+| [`pkg/pins`](pkg/pins)         | Registers how the version an npm package is pinned at is looked up, so a program that moves pins asks npm's registry when it imports this package | no       |
+| [`pkg/registry`](pkg/registry) | Reads an npm package's install metadata from an npm registry                                                                                      | yes      |
 
 <details><summary>pkg/registry</summary>
 

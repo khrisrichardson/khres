@@ -27,6 +27,7 @@ import (
 
 	"dagger/transform/internal/dagger"
 	cosignvalidate "dagger/transform/internal/dagger/clients/cosign-validate"
+	"dagger/transform/internal/dagger/clients/wolfi"
 )
 
 // applyFiles is what Apply reads: every file that may hold a marked pin or the
@@ -69,13 +70,22 @@ type Applied struct {
 // change. Each pin is judged alone, so the others still move, and Outcome says
 // whether every one did.
 //
-// It moves the pins of a Git tag and its commit, of an image and its digest, and
-// of a file of a GitHub release and its digest. Only an image's tag that names no
-// one release, such as latest or 3.20, may keep its name and move its digest. A
-// file is downloaded and hashed, and refused when its bytes are not what the
-// report, GitHub or a checksum file of the release says. An update of another kind
-// could not run, and says so. Apply fails, with nothing to use, when the report
-// does not parse, has an entry no pin matches, or offers a pin several versions.
+// It moves the pins of a Git tag and its commit, of an image and its digest, of a
+// file of a GitHub release and its digest, and of a version alone. Only an image's
+// tag that names no one release, such as latest or 3.20, may keep its name and
+// move its digest. A file is downloaded and hashed, and refused when its bytes are
+// not what the report, GitHub or a checksum file of the release says.
+//
+// A version alone is that of a Wolfi or npm package, a crate, or a Git tag. It
+// moves when its source has it: Wolfi's signed index for every architecture, npm's
+// registry, the crates.io index, or the repository. One its publisher withdrew, as
+// npm deprecates and crates.io yanks, is refused. Such a pin holds nothing that
+// fixes its content, though its source may publish a checksum, so clean says of it
+// that the version is published, and not that its content was checked.
+//
+// An update of another kind could not run, and says so. Apply fails, with nothing
+// to use, when the report does not parse, has an entry no pin matches, or offers a
+// pin several versions.
 // +cache="session"
 func (t *Transform) Apply(
 	ctx context.Context,
@@ -128,8 +138,17 @@ func (t *Transform) applyReport(
 		}
 	}
 
-	return pinsapply.Run(ctx, treedirectory.Tree{Directory: source}, text, &pinsapply.Lookups{
-		Commit: gitTag, Digest: imageDigest, File: pinsapply.ReleaseFiles(token),
+	tree := treedirectory.Tree{Directory: source}
+
+	versions := pinsapply.RegisteredVersions()
+	versions[wolfiPackages] = wolfiVersion(tree, func(
+		ctx context.Context, names []string,
+	) ([]string, error) {
+		return wolfi.New().Versions(ctx, names)
+	})
+
+	return pinsapply.Run(ctx, tree, text, &pinsapply.Lookups{
+		Versions: versions, Commit: gitTag, Digest: imageDigest, File: pinsapply.ReleaseFiles(token),
 		Rejects: func(ctx context.Context, image string) (string, error) {
 			return cosignvalidate.New().ImageRejection(ctx, source, image)
 		},

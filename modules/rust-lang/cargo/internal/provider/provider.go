@@ -72,10 +72,50 @@ type entry struct {
 
 // List returns every version of crate c the index has, except yanked ones.
 func (x *Index) List(ctx context.Context, c *v1alpha1.Crate) ([]*Metadata, error) {
+	entries, err := x.entries(ctx, c.Name)
+	if err != nil {
+		return nil, err
+	}
+
+	var out []*Metadata
+
+	for _, e := range entries {
+		if !e.Yanked {
+			out = append(out, &Metadata{Name: e.Name, Version: e.Version, Published: e.Pubtime})
+		}
+	}
+
+	if len(out) == 0 {
+		return nil, errors.New("crates.io index: " + c.Name + " has no versions that are not yanked")
+	}
+
+	return out, nil
+}
+
+// Yanked reports whether the owners of the crate name withdrew version, and in ok
+// whether the index has it. Its error is fetch.ErrNotFound when the index has no
+// such crate.
+func (x *Index) Yanked(ctx context.Context, name, version string) (yanked, ok bool, err error) {
+	entries, err := x.entries(ctx, name)
+	if err != nil {
+		return false, false, err
+	}
+
+	for _, e := range entries {
+		if e.Version == version {
+			return e.Yanked, true, nil
+		}
+	}
+
+	return false, false, nil
+}
+
+// entries returns the index's lines for the crate name.
+func (x *Index) entries(ctx context.Context, name string) ([]entry, error) {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	target := strings.TrimSuffix(cmp.Or(x.URL, DefaultIndex), "/") + "/" + v1alpha1.IndexPath(c.Name)
+	target := strings.TrimSuffix(cmp.Or(x.URL, DefaultIndex), "/") + "/" + v1alpha1.IndexPath(name)
 
 	header := http.Header{}
 	if agent := userAgent(); agent != "" {
@@ -84,14 +124,14 @@ func (x *Index) List(ctx context.Context, c *v1alpha1.Crate) ([]*Metadata, error
 
 	body, _, err := fetch.Get(ctx, x.Client, target, header, maxIndexFile)
 	if errors.Is(err, fetch.ErrNotFound) {
-		return nil, fmt.Errorf("crates.io index: no crate %s", c.Name)
+		return nil, fmt.Errorf("crates.io index: no crate %s: %w", name, err)
 	}
 
 	if err != nil {
 		return nil, fmt.Errorf("crates.io index: %w", err)
 	}
 
-	var out []*Metadata
+	var out []entry
 
 	scanner := bufio.NewScanner(bytes.NewReader(body))
 	scanner.Buffer(nil, maxIndexFile)
@@ -99,22 +139,14 @@ func (x *Index) List(ctx context.Context, c *v1alpha1.Crate) ([]*Metadata, error
 	for scanner.Scan() {
 		var e entry
 		if err := json.Unmarshal(scanner.Bytes(), &e); err != nil {
-			return nil, fmt.Errorf("crates.io index: %s: %w", c.Name, err)
+			return nil, fmt.Errorf("crates.io index: %s: %w", name, err)
 		}
 
-		if e.Yanked {
-			continue
-		}
-
-		out = append(out, &Metadata{Name: e.Name, Version: e.Version, Published: e.Pubtime})
+		out = append(out, e)
 	}
 
 	if err := scanner.Err(); err != nil {
-		return nil, fmt.Errorf("crates.io index: %s: %w", c.Name, err)
-	}
-
-	if len(out) == 0 {
-		return nil, errors.New("crates.io index: " + c.Name + " has no versions that are not yanked")
+		return nil, fmt.Errorf("crates.io index: %s: %w", name, err)
 	}
 
 	return out, nil

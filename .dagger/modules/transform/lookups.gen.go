@@ -8,4 +8,6 @@ package main
 // imported for its init, so this module can ask every source.
 import (
 	_ "github.com/khrisrichardson/khres/modules/cli/cli/pkg/pins"
+	_ "github.com/khrisrichardson/khres/modules/npm/cli/pkg/pins"
+	_ "github.com/khrisrichardson/khres/modules/rust-lang/cargo/pkg/pins"
 )

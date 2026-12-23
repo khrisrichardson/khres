@@ -97,6 +97,21 @@ func RegisterOrder(owns func(setter string) bool, compare func(a, b string) (int
 	orders = append(orders, order{owns: owns, compare: compare})
 }
 
+// OrderOn returns the order RegisterOrder registers for the value on line, a line
+// of contents from 1, by its setter, and false when none is.
+func OrderOn(contents string, line int) (compare func(a, b string) (int, error), ok bool) {
+	set := settersOn(contents, line)
+	for i := range set {
+		for _, o := range orders {
+			if o.owns(set[i].Setter) {
+				return o.compare, true
+			}
+		}
+	}
+
+	return nil, false
+}
+
 // orderValues orders two values of setter by the order registered for it. It
 // fails on a setter none is registered for, whose values have no order.
 func orderValues(setter, a, b string) (int, error) {

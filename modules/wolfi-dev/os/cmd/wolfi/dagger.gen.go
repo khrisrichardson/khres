@@ -254,6 +254,20 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*Wolfi).PackageLock(&parent, ctx, packages, previous, basePins, baseLock)
+		case "Versions":
+			var parent Wolfi
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var names []string
+			if inputArgs["names"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["names"]), &names)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg names", err))
+				}
+			}
+			return (*Wolfi).Versions(&parent, ctx, names)
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

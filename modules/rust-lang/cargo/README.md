@@ -105,6 +105,16 @@ dagger call cargo install --crate=taplo-cli --version=0.10.0 --bin=taplo export 
 The Rust pin names its minor line, `rust-1.100`, so a new line is a deliberate
 change.
 
+## Library
+
+<!-- BEGIN library -->
+
+| Package                | What it does                                                                                                                                    | Plain Go |
+| :--------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| [`pkg/pins`](pkg/pins) | Registers how the version a crate is pinned at is looked up, so a program that moves pins asks the crates.io index when it imports this package | no       |
+
+<!-- END library -->
+
 ## Running it
 
 <!-- BEGIN running -->

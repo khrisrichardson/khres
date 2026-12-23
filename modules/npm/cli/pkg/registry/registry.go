@@ -80,7 +80,8 @@ func (r *Registry) url() string {
 		Default)
 }
 
-// Document reads the document of package name from the registry.
+// Document reads the document of package name from the registry. Its error is
+// fetch.ErrNotFound when the registry has no such package.
 func (r *Registry) Document(ctx context.Context, name string) (*Document, error) {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
@@ -96,7 +97,7 @@ func (r *Registry) Document(ctx context.Context, name string) (*Document, error)
 
 	body, _, err := fetch.Get(ctx, r.Client, target, header, maxDocument)
 	if errors.Is(err, fetch.ErrNotFound) {
-		return nil, fmt.Errorf("npm registry: no package %s", name)
+		return nil, fmt.Errorf("npm registry: no package %s: %w", name, err)
 	}
 
 	if err != nil {
