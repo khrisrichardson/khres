@@ -157,7 +157,7 @@ func (n *Cfg) Tree(
 	command bool,
 	// --env: print env field
 	// +optional
-	env bool,
+	envFlag bool,
 	// --exclude-non-local: if true, exclude non-local-config in the output.
 	// +optional
 	excludeNonLocal bool,
@@ -196,7 +196,7 @@ func (n *Cfg) Tree(
 	if command {
 		cmd = cmd.WithExec([]string{"--command"})
 	}
-	if env {
+	if envFlag {
 		cmd = cmd.WithExec([]string{"--env"})
 	}
 	if excludeNonLocal {
@@ -799,7 +799,7 @@ func (n *Fn) Run(
 	enableExec bool,
 	// --env: a list of environment variables to be used by functions
 	// +optional
-	env []string,
+	envFlag []string,
 	// --exec-path: run an executable as a function. (Alpha)
 	// +optional
 	execPath string,
@@ -839,7 +839,7 @@ func (n *Fn) Run(
 	if enableExec {
 		cmd = cmd.WithExec([]string{"--enable-exec"})
 	}
-	for _, v := range env {
+	for _, v := range envFlag {
 		cmd = cmd.WithExec([]string{"--env=" + v})
 	}
 	if execPath != "" {
@@ -892,7 +892,7 @@ func (m *Kustomize) Build(
 	enableHelm bool,
 	// --env: a list of environment variables to be used by functions
 	// +optional
-	env []string,
+	envFlag []string,
 	// --helm-api-versions: Kubernetes api versions used by Helm for Capabilities.APIVersions
 	// +optional
 	helmApiVersions []string,
@@ -923,7 +923,7 @@ func (m *Kustomize) Build(
 	networkName string,
 	// --output: If specified, write output to this path.
 	// +optional
-	output string,
+	outputFlag string,
 ) *KustomizeCommand {
 	cmd := NewKustomizeCommand(m, "build")
 	if asCurrentUser {
@@ -938,7 +938,7 @@ func (m *Kustomize) Build(
 	if enableHelm {
 		cmd = cmd.WithExec([]string{"--enable-helm"})
 	}
-	for _, v := range env {
+	for _, v := range envFlag {
 		cmd = cmd.WithExec([]string{"--env=" + v})
 	}
 	for _, v := range helmApiVersions {
@@ -965,8 +965,8 @@ func (m *Kustomize) Build(
 	if networkName != "bridge" {
 		cmd = cmd.WithExec([]string{"--network-name=" + networkName})
 	}
-	if output != "" {
-		cmd = cmd.WithExec([]string{"--output=" + output})
+	if outputFlag != "" {
+		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
 	}
 
 	return cmd
@@ -1055,11 +1055,11 @@ func (m *Kustomize) Localize(
 func (m *Kustomize) Version(
 	// --output: One of 'yaml' or 'json'.
 	// +optional
-	output string,
+	outputFlag string,
 ) *KustomizeCommand {
 	cmd := NewKustomizeCommand(m, "version")
-	if output != "" {
-		cmd = cmd.WithExec([]string{"--output=" + output})
+	if outputFlag != "" {
+		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
 	}
 
 	return cmd

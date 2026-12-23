@@ -39,13 +39,16 @@ Global Flags:
       --context string       the context to use
 `
 
+// flagOutput is a flag Dagger's CLI has too.
+const flagOutput = "output"
+
 func TestParseHelp(t *testing.T) {
 	got := parseHelp(help)
 
 	want := []flag{
 		{Name: kindFile, Usage: "path to the cluster template file.", Kind: kindString},
 		{Name: "labels", Usage: "labels to match", Kind: kindStrings, Many: true},
-		{Name: "output", Usage: "output format", Kind: kindString, Default: `"yaml"`},
+		{Name: flagOutput, Usage: "output format", Kind: kindString, Default: `"yaml"`},
 		{Name: "parallel", Usage: "how many at once", Kind: kindInt, Default: "4"},
 		{Name: "strict", Usage: "fail on warnings", Kind: kindBool, Default: "true"},
 		{Name: "timeout", Usage: "how long to wait", Kind: kindString, Default: `"30s"`},
@@ -101,7 +104,14 @@ func TestApplyCompletion(t *testing.T) {
 
 func TestParams(t *testing.T) {
 	flags := []flag{
-		{Name: "dry-run"}, {Name: "type"}, {Name: "ctx"}, {Name: "kube.config"}, {Name: packageJSON},
+		{Name: "dry-run"},
+		{Name: "type"},
+		{Name: "ctx"},
+		{Name: "kube.config"},
+		{Name: packageJSON},
+		{Name: flagOutput},
+		{Name: "no-exit"},
+		{Name: "output-file"},
 	}
 	if err := params(flags); err != nil {
 		t.Fatal(err)
@@ -112,7 +122,10 @@ func TestParams(t *testing.T) {
 		got = append(got, f.Param)
 	}
 
-	want := []string{"dryRun", "typeFlag", "ctxFlag", "kubeConfig", "jsonFlag"}
+	want := []string{
+		"dryRun", "typeFlag", "ctxFlag", "kubeConfig", "jsonFlag",
+		"outputFlag", "noExitFlag", "outputFile",
+	}
 	if !slices.Equal(got, want) {
 		t.Errorf("params = %v, want %v", got, want)
 	}
@@ -130,7 +143,7 @@ func TestRenderSourceFlags(t *testing.T) {
 		{Name: "files", Kind: kindFile, Many: true},
 		{Name: "dir", Kind: kindDirectory},
 		{Name: "labels", Kind: kindStrings, Many: true},
-		{Name: "output", Kind: kindString, Default: `"yaml"`, Values: []string{wordJSON, "yaml"}},
+		{Name: flagOutput, Kind: kindString, Default: `"yaml"`, Values: []string{wordJSON, "yaml"}},
 		{Name: "parallel", Kind: kindInt, Default: "4"},
 		{Name: "strict", Kind: kindBool, Default: "true"},
 		{Name: "verbose", Kind: kindBool},
@@ -166,15 +179,15 @@ func TestRenderSourceFlags(t *testing.T) {
 		"\tfiles []*dagger.File,",
 		"\tdir *dagger.Directory,",
 		"\tlabels []string,",
-		"\t// One of: json, yaml.\n\t// +optional\n\t// +default=\"yaml\"\n\toutput string,",
+		"\t// One of: json, yaml.\n\t// +optional\n\t// +default=\"yaml\"\n\toutputFlag string,",
 		"\t// +default=4\n\tparallel int,",
 		"\t// +default=true\n\tstrict bool,",
 		`cmd, err = cmd.WithFile(ctx, "--file", file)`,
 		`cmd = cmd.WithDirectory("--dir", dir)`,
-		`if output != "yaml" {`,
+		`if outputFlag != "yaml" {`,
 		`cmd = cmd.WithExec([]string{"--parallel=" + strconv.Itoa(parallel)})`,
 		`cmd = cmd.WithExec([]string{"--strict=false"})`,
-		`if verbose {`,
+		`if verboseFlag {`,
 		"return cmd, nil",
 		// A command with no file flag needs no context and returns no error.
 		"func (m *Tool) Version(\n\t// --short\n\t// +optional\n\tshort bool,\n) *ToolCommand {",

@@ -90,6 +90,20 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return nil, (*DaggerValidate).EmptyDirectories(&parent, ctx, ws)
+		case "Flags":
+			var parent DaggerValidate
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var ws *core.Workspace
+			if inputArgs["ws"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["ws"]), &ws)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
+				}
+			}
+			return nil, (*DaggerValidate).Flags(&parent, ctx, ws)
 		case "Skips":
 			var parent DaggerValidate
 			err = json.Unmarshal(parentJSON, &parent)

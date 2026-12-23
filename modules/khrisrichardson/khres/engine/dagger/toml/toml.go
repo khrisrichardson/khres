@@ -133,6 +133,28 @@ func TargetVersion(config string) (string, error) {
 	return v, nil
 }
 
+// EntrypointVersion returns the engine release a module's generated entrypoint
+// targets: the one the dang.toml in contents imports Dagger's API of, which the
+// go SDK takes from the targetVersion TargetVersion reads.
+func EntrypointVersion(contents string) (string, error) {
+	var c struct {
+		Imports map[string]struct {
+			Dagger string `toml:"dagger"`
+		} `toml:"imports"`
+	}
+	// Lenient: Dagger owns dang.toml's keys, and this reads only the one it needs.
+	if err := toml.Unmarshal([]byte(contents), &c); err != nil {
+		return "", fmt.Errorf("parse dang.toml: %w", err)
+	}
+
+	v := c.Imports["Dagger"].Dagger
+	if v == "" {
+		return "", errors.New("dang.toml: imports no release of Dagger")
+	}
+
+	return v, nil
+}
+
 // ListSetting returns the strings of the list the module named module sets
 // setting to, in the dagger.toml text in contents, an empty list as it is, or
 // nil when it does not set it.

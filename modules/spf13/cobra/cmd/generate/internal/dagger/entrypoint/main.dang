@@ -4,6 +4,11 @@
 type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
+      .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
+        include: ["dagger/dagger/pkg/dagger/flag/*.go", "dagger/dagger/pkg/dagger/flag/*.h", "dagger/dagger/pkg/dagger/flag/*.s", "dagger/dagger/pkg/dagger/flag/*.syso", "dagger/dagger/pkg/go.mod"],
+        exclude: ["**/.git", "**/*_test.go"],
+        gitignore: true,
+      ))
       .withDirectory(workspace.cwd, workspace.directory(".", exclude: ["**/.git"], gitignore: true))
   }
 

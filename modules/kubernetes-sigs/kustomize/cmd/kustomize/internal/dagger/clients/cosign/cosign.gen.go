@@ -1979,7 +1979,7 @@ type CosignVerifyOpts struct {
 	//
 	//
 	// Default: "json"
-	Output string // cosign (../../commands.gen.go:2116:2)
+	OutputFlag string // cosign (../../commands.gen.go:2116:2)
 	//
 	// --registry-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the registry
 	//
@@ -2119,9 +2119,9 @@ func (r *Cosign) Verify(opts ...CosignVerifyOpts) *CosignCommand { // cosign (..
 		if !querybuilder.IsZeroValue(opts[i].MaxWorkers) {
 			q = q.Arg("maxWorkers", opts[i].MaxWorkers)
 		}
-		// `output` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Output) {
-			q = q.Arg("output", opts[i].Output)
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
 		}
 		// `registryCacert` optional argument
 		if !querybuilder.IsZeroValue(opts[i].RegistryCacert) {
@@ -2263,7 +2263,7 @@ type CosignVerifyAttestationOpts struct {
 	//
 	//
 	// Default: "json"
-	Output string // cosign (../../commands.gen.go:2337:2)
+	OutputFlag string // cosign (../../commands.gen.go:2337:2)
 	//
 	// --policy: specify CUE or Rego files with policies to be used for validation
 	//
@@ -2409,9 +2409,9 @@ func (r *Cosign) VerifyAttestation(opts ...CosignVerifyAttestationOpts) *CosignC
 		if !querybuilder.IsZeroValue(opts[i].MaxWorkers) {
 			q = q.Arg("maxWorkers", opts[i].MaxWorkers)
 		}
-		// `output` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Output) {
-			q = q.Arg("output", opts[i].Output)
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
 		}
 		// `policy` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Policy) {

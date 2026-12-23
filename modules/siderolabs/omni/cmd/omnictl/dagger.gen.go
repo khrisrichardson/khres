@@ -363,14 +363,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg dryRun", err))
 				}
 			}
-			var verbose string
-			if inputArgs["verbose"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["verbose"]), &verbose)
+			var verboseFlag string
+			if inputArgs["verboseFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["verboseFlag"]), &verboseFlag)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg verbose", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg verboseFlag", err))
 				}
 			}
-			return (*Cluster).Delete(&parent, destroyDisconnectedMachines, dryRun, verbose), nil
+			return (*Cluster).Delete(&parent, destroyDisconnectedMachines, dryRun, verboseFlag), nil
 		case "Import":
 			var parent Cluster
 			err = json.Unmarshal(parentJSON, &parent)
@@ -615,11 +615,11 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			var quiet string
-			if inputArgs["quiet"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["quiet"]), &quiet)
+			var quietFlag string
+			if inputArgs["quietFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["quietFlag"]), &quietFlag)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg quiet", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg quietFlag", err))
 				}
 			}
 			var wait string
@@ -629,7 +629,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg wait", err))
 				}
 			}
-			return (*Cluster).Status(&parent, quiet, wait), nil
+			return (*Cluster).Status(&parent, quietFlag, wait), nil
 		case "Template":
 			var parent Cluster
 			err = json.Unmarshal(parentJSON, &parent)
@@ -671,14 +671,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg file", err))
 				}
 			}
-			var verbose string
-			if inputArgs["verbose"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["verbose"]), &verbose)
+			var verboseFlag string
+			if inputArgs["verboseFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["verboseFlag"]), &verboseFlag)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg verbose", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg verboseFlag", err))
 				}
 			}
-			return (*Cluster).TemplateDelete(&parent, destroyDisconnectedMachines, dryRun, file, verbose), nil
+			return (*Cluster).TemplateDelete(&parent, destroyDisconnectedMachines, dryRun, file, verboseFlag), nil
 		case "TemplateDiff":
 			var parent Cluster
 			err = json.Unmarshal(parentJSON, &parent)
@@ -720,14 +720,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg includeKernelArgs", err))
 				}
 			}
-			var output string
-			if inputArgs["output"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["output"]), &output)
+			var outputFlag string
+			if inputArgs["outputFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputFlag"]), &outputFlag)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg output", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputFlag", err))
 				}
 			}
-			return (*Cluster).TemplateExport(&parent, cluster, force, includeKernelArgs, output), nil
+			return (*Cluster).TemplateExport(&parent, cluster, force, includeKernelArgs, outputFlag), nil
 		case "TemplateRender":
 			var parent Cluster
 			err = json.Unmarshal(parentJSON, &parent)
@@ -755,11 +755,11 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg file", err))
 				}
 			}
-			var quiet string
-			if inputArgs["quiet"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["quiet"]), &quiet)
+			var quietFlag string
+			if inputArgs["quietFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["quietFlag"]), &quietFlag)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg quiet", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg quietFlag", err))
 				}
 			}
 			var wait string
@@ -769,7 +769,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg wait", err))
 				}
 			}
-			return (*Cluster).TemplateStatus(&parent, file, quiet, wait), nil
+			return (*Cluster).TemplateStatus(&parent, file, quietFlag, wait), nil
 		case "TemplateSync":
 			var parent Cluster
 			err = json.Unmarshal(parentJSON, &parent)
@@ -790,14 +790,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg file", err))
 				}
 			}
-			var verbose string
-			if inputArgs["verbose"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["verbose"]), &verbose)
+			var verboseFlag string
+			if inputArgs["verboseFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["verboseFlag"]), &verboseFlag)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg verbose", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg verboseFlag", err))
 				}
 			}
-			return (*Cluster).TemplateSync(&parent, dryRun, file, verbose), nil
+			return (*Cluster).TemplateSync(&parent, dryRun, file, verboseFlag), nil
 		case "TemplateValidate":
 			var parent Cluster
 			err = json.Unmarshal(parentJSON, &parent)
@@ -1291,11 +1291,11 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg joinToken", err))
 				}
 			}
-			var output string
-			if inputArgs["output"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["output"]), &output)
+			var outputFlag string
+			if inputArgs["outputFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputFlag"]), &outputFlag)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg output", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputFlag", err))
 				}
 			}
 			var secureboot string
@@ -1319,7 +1319,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg useSiderolinkGrpcTunnel", err))
 				}
 			}
-			return (*Media).Download(&parent, arch, embeddedMachineConfigFile, extensions, extraKernelArgs, format, initialLabels, joinToken, output, secureboot, talosVersion, useSiderolinkGrpcTunnel), nil
+			return (*Media).Download(&parent, arch, embeddedMachineConfigFile, extensions, extraKernelArgs, format, initialLabels, joinToken, outputFlag, secureboot, talosVersion, useSiderolinkGrpcTunnel), nil
 		case "Preset":
 			var parent Media
 			err = json.Unmarshal(parentJSON, &parent)
@@ -1438,14 +1438,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			var output string
-			if inputArgs["output"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["output"]), &output)
+			var outputFlag string
+			if inputArgs["outputFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputFlag"]), &outputFlag)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg output", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputFlag", err))
 				}
 			}
-			return (*Media).PresetList(&parent, output), nil
+			return (*Media).PresetList(&parent, outputFlag), nil
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}
@@ -1474,14 +1474,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg file", err))
 				}
 			}
-			var verbose string
-			if inputArgs["verbose"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["verbose"]), &verbose)
+			var verboseFlag string
+			if inputArgs["verboseFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["verboseFlag"]), &verboseFlag)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg verbose", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg verboseFlag", err))
 				}
 			}
-			return (*Omnictl).Apply(&parent, dryRun, file, verbose), nil
+			return (*Omnictl).Apply(&parent, dryRun, file, verboseFlag), nil
 		case "AuditLog":
 			var parent Omnictl
 			err = json.Unmarshal(parentJSON, &parent)
@@ -1670,14 +1670,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg selector", err))
 				}
 			}
-			var verbose string
-			if inputArgs["verbose"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["verbose"]), &verbose)
+			var verboseFlag string
+			if inputArgs["verboseFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["verboseFlag"]), &verboseFlag)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg verbose", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg verboseFlag", err))
 				}
 			}
-			return (*Omnictl).Edit(&parent, dryRun, idMatchRegexp, namespace, selector, verbose), nil
+			return (*Omnictl).Edit(&parent, dryRun, idMatchRegexp, namespace, selector, verboseFlag), nil
 		case "Get":
 			var parent Omnictl
 			err = json.Unmarshal(parentJSON, &parent)
@@ -1698,11 +1698,11 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg namespace", err))
 				}
 			}
-			var output string
-			if inputArgs["output"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["output"]), &output)
+			var outputFlag string
+			if inputArgs["outputFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputFlag"]), &outputFlag)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg output", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputFlag", err))
 				}
 			}
 			var selector string
@@ -1719,7 +1719,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg watch", err))
 				}
 			}
-			return (*Omnictl).Get(&parent, idMatchRegexp, namespace, output, selector, watch), nil
+			return (*Omnictl).Get(&parent, idMatchRegexp, namespace, outputFlag, selector, watch), nil
 		case "Infraprovider":
 			var parent Omnictl
 			err = json.Unmarshal(parentJSON, &parent)
@@ -1922,21 +1922,21 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg noEncryption", err))
 				}
 			}
-			var output string
-			if inputArgs["output"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["output"]), &output)
+			var outputFlag string
+			if inputArgs["outputFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputFlag"]), &outputFlag)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg output", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputFlag", err))
 				}
 			}
-			var verbose string
-			if inputArgs["verbose"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["verbose"]), &verbose)
+			var verboseFlag string
+			if inputArgs["verboseFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["verboseFlag"]), &verboseFlag)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg verbose", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg verboseFlag", err))
 				}
 			}
-			return (*Omnictl).Support(&parent, cluster, encryptionNoDefaultRecipients, encryptionRecipients, noEncryption, output, verbose), nil
+			return (*Omnictl).Support(&parent, cluster, encryptionNoDefaultRecipients, encryptionRecipients, noEncryption, outputFlag, verboseFlag), nil
 		case "Talosconfig":
 			var parent Omnictl
 			err = json.Unmarshal(parentJSON, &parent)
@@ -2208,11 +2208,11 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg clusterId", err))
 				}
 			}
-			var output string
-			if inputArgs["output"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["output"]), &output)
+			var outputFlag string
+			if inputArgs["outputFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputFlag"]), &outputFlag)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg output", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputFlag", err))
 				}
 			}
 			var schematic string
@@ -2236,7 +2236,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg upgradePaths", err))
 				}
 			}
-			return (*Security).Sbom(&parent, arch, clusterId, output, schematic, talosVersion, upgradePaths), nil
+			return (*Security).Sbom(&parent, arch, clusterId, outputFlag, schematic, talosVersion, upgradePaths), nil
 		case "Scan":
 			var parent Security
 			err = json.Unmarshal(parentJSON, &parent)
@@ -2264,11 +2264,11 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg format", err))
 				}
 			}
-			var output string
-			if inputArgs["output"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["output"]), &output)
+			var outputFlag string
+			if inputArgs["outputFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputFlag"]), &outputFlag)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg output", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputFlag", err))
 				}
 			}
 			var schematic string
@@ -2292,7 +2292,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg upgradePaths", err))
 				}
 			}
-			return (*Security).Scan(&parent, arch, clusterId, format, output, schematic, talosVersion, upgradePaths), nil
+			return (*Security).Scan(&parent, arch, clusterId, format, outputFlag, schematic, talosVersion, upgradePaths), nil
 		case "Vex":
 			var parent Security
 			err = json.Unmarshal(parentJSON, &parent)
@@ -2306,11 +2306,11 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg clusterId", err))
 				}
 			}
-			var output string
-			if inputArgs["output"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["output"]), &output)
+			var outputFlag string
+			if inputArgs["outputFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputFlag"]), &outputFlag)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg output", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputFlag", err))
 				}
 			}
 			var talosVersion string
@@ -2327,7 +2327,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg upgradePaths", err))
 				}
 			}
-			return (*Security).Vex(&parent, clusterId, output, talosVersion, upgradePaths), nil
+			return (*Security).Vex(&parent, clusterId, outputFlag, talosVersion, upgradePaths), nil
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

@@ -578,11 +578,11 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg command", err))
 				}
 			}
-			var env bool
-			if inputArgs["env"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["env"]), &env)
+			var envFlag bool
+			if inputArgs["envFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["envFlag"]), &envFlag)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg env", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg envFlag", err))
 				}
 			}
 			var excludeNonLocal bool
@@ -648,7 +648,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg resources", err))
 				}
 			}
-			return (*Cfg).Tree(&parent, all, args, command, env, excludeNonLocal, field, graphStructure, image, includeLocal, name, ports, replicas, resources), nil
+			return (*Cfg).Tree(&parent, all, args, command, envFlag, excludeNonLocal, field, graphStructure, image, includeLocal, name, ports, replicas, resources), nil
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}
@@ -1270,11 +1270,11 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg enableExec", err))
 				}
 			}
-			var env []string
-			if inputArgs["env"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["env"]), &env)
+			var envFlag []string
+			if inputArgs["envFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["envFlag"]), &envFlag)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg env", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg envFlag", err))
 				}
 			}
 			var execPath string
@@ -1340,7 +1340,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg resultsDir", err))
 				}
 			}
-			return (*Fn).Run(&parent, asCurrentUser, dryRun, enableExec, env, execPath, fnPath, globalScope, image, includeSubpackages, logSteps, mount, network, resultsDir), nil
+			return (*Fn).Run(&parent, asCurrentUser, dryRun, enableExec, envFlag, execPath, fnPath, globalScope, image, includeSubpackages, logSteps, mount, network, resultsDir), nil
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}
@@ -1750,11 +1750,11 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg enableHelm", err))
 				}
 			}
-			var env []string
-			if inputArgs["env"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["env"]), &env)
+			var envFlag []string
+			if inputArgs["envFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["envFlag"]), &envFlag)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg env", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg envFlag", err))
 				}
 			}
 			var helmApiVersions []string
@@ -1813,14 +1813,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg networkName", err))
 				}
 			}
-			var output string
-			if inputArgs["output"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["output"]), &output)
+			var outputFlag string
+			if inputArgs["outputFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputFlag"]), &outputFlag)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg output", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputFlag", err))
 				}
 			}
-			return (*Kustomize).Build(&parent, asCurrentUser, enableAlphaPlugins, enableExec, enableHelm, env, helmApiVersions, helmCommand, helmDebug, helmKubeVersion, loadRestrictor, mount, network, networkName, output), nil
+			return (*Kustomize).Build(&parent, asCurrentUser, enableAlphaPlugins, enableExec, enableHelm, envFlag, helmApiVersions, helmCommand, helmDebug, helmKubeVersion, loadRestrictor, mount, network, networkName, outputFlag), nil
 		case "BuildKustomization":
 			var parent Kustomize
 			err = json.Unmarshal(parentJSON, &parent)
@@ -2107,14 +2107,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			var output string
-			if inputArgs["output"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["output"]), &output)
+			var outputFlag string
+			if inputArgs["outputFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputFlag"]), &outputFlag)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg output", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputFlag", err))
 				}
 			}
-			return (*Kustomize).Version(&parent, output), nil
+			return (*Kustomize).Version(&parent, outputFlag), nil
 		case "WithCtr":
 			var parent Kustomize
 			err = json.Unmarshal(parentJSON, &parent)

@@ -1062,7 +1062,7 @@ type TalosctlGetOpts struct {
 	//
 	//
 	// Default: "table"
-	Output string // talosctl (../../commands.gen.go:2744:2)
+	OutputFlag string // talosctl (../../commands.gen.go:2744:2)
 	//
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	//
@@ -1110,9 +1110,9 @@ func (r *Talosctl) Get(opts ...TalosctlGetOpts) *TalosctlCommand { // talosctl (
 		if !querybuilder.IsZeroValue(opts[i].Nodes) {
 			q = q.Arg("nodes", opts[i].Nodes)
 		}
-		// `output` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Output) {
-			q = q.Arg("output", opts[i].Output)
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
 		}
 		// `siderov1KeysDir` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Siderov1KeysDir) {
@@ -1696,7 +1696,7 @@ type TalosctlMemoryOpts struct {
 	//
 	// --verbose: display extended memory statistics
 	//
-	Verbose bool // talosctl (../../commands.gen.go:3127:2)
+	VerboseFlag bool // talosctl (../../commands.gen.go:3127:2)
 }
 
 // Memory prepares the "talosctl memory" command.
@@ -1736,9 +1736,9 @@ func (r *Talosctl) Memory(opts ...TalosctlMemoryOpts) *TalosctlCommand { // talo
 		if !querybuilder.IsZeroValue(opts[i].Talosconfig) {
 			q = q.Arg("talosconfig", opts[i].Talosconfig)
 		}
-		// `verbose` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Verbose) {
-			q = q.Arg("verbose", opts[i].Verbose)
+		// `verboseFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].VerboseFlag) {
+			q = q.Arg("verboseFlag", opts[i].VerboseFlag)
 		}
 	}
 
@@ -1900,7 +1900,7 @@ type TalosctlNetstatOpts struct {
 	//
 	// --verbose: display sockets of all supported transport protocols
 	//
-	Verbose bool // talosctl (../../commands.gen.go:3265:2)
+	VerboseFlag bool // talosctl (../../commands.gen.go:3265:2)
 }
 
 // Netstat prepares the "talosctl netstat" command.
@@ -1980,9 +1980,9 @@ func (r *Talosctl) Netstat(opts ...TalosctlNetstatOpts) *TalosctlCommand { // ta
 		if !querybuilder.IsZeroValue(opts[i].Udplite) {
 			q = q.Arg("udplite", opts[i].Udplite)
 		}
-		// `verbose` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Verbose) {
-			q = q.Arg("verbose", opts[i].Verbose)
+		// `verboseFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].VerboseFlag) {
+			q = q.Arg("verboseFlag", opts[i].VerboseFlag)
 		}
 	}
 
@@ -2136,7 +2136,7 @@ type TalosctlPcapOpts struct {
 	//
 	// --output: if not set, decode packets to stdout; if set write raw pcap data to a file, use '-' for stdout
 	//
-	Output string // talosctl (../../commands.gen.go:3433:2)
+	OutputFlag string // talosctl (../../commands.gen.go:3433:2)
 	//
 	// --promiscuous: put interface into promiscuous mode
 	//
@@ -2184,9 +2184,9 @@ func (r *Talosctl) Pcap(opts ...TalosctlPcapOpts) *TalosctlCommand { // talosctl
 		if !querybuilder.IsZeroValue(opts[i].Nodes) {
 			q = q.Arg("nodes", opts[i].Nodes)
 		}
-		// `output` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Output) {
-			q = q.Arg("output", opts[i].Output)
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
 		}
 		// `promiscuous` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Promiscuous) {
@@ -2375,7 +2375,7 @@ type TalosctlRebootOpts struct {
 	//
 	// --debug: debug operation from kernel logs. --wait is set to true when this flag is set
 	//
-	Debug bool // talosctl (../../commands.gen.go:3590:2)
+	DebugFlag bool // talosctl (../../commands.gen.go:3590:2)
 	//
 	// --drain: drain the Kubernetes node before rebooting (cordon + evict pods)
 	//
@@ -2405,7 +2405,7 @@ type TalosctlRebootOpts struct {
 	//
 	//
 	// Default: "auto"
-	Progress string // talosctl (../../commands.gen.go:3611:2)
+	ProgressFlag string // talosctl (../../commands.gen.go:3611:2)
 	//
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	//
@@ -2441,9 +2441,9 @@ func (r *Talosctl) Reboot(opts ...TalosctlRebootOpts) *TalosctlCommand { // talo
 		if !querybuilder.IsZeroValue(opts[i].ContextFlag) {
 			q = q.Arg("contextFlag", opts[i].ContextFlag)
 		}
-		// `debug` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Debug) {
-			q = q.Arg("debug", opts[i].Debug)
+		// `debugFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].DebugFlag) {
+			q = q.Arg("debugFlag", opts[i].DebugFlag)
 		}
 		// `drain` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Drain) {
@@ -2465,9 +2465,9 @@ func (r *Talosctl) Reboot(opts ...TalosctlRebootOpts) *TalosctlCommand { // talo
 		if !querybuilder.IsZeroValue(opts[i].Nodes) {
 			q = q.Arg("nodes", opts[i].Nodes)
 		}
-		// `progress` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Progress) {
-			q = q.Arg("progress", opts[i].Progress)
+		// `progressFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProgressFlag) {
+			q = q.Arg("progressFlag", opts[i].ProgressFlag)
 		}
 		// `siderov1KeysDir` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Siderov1KeysDir) {
@@ -2543,7 +2543,7 @@ type TalosctlResetOpts struct {
 	//
 	// --debug: debug operation from kernel logs. --wait is set to true when this flag is set
 	//
-	Debug bool // talosctl (../../commands.gen.go:3705:2)
+	DebugFlag bool // talosctl (../../commands.gen.go:3705:2)
 	//
 	// --endpoints: override default endpoints in Talos configuration
 	//
@@ -2605,9 +2605,9 @@ func (r *Talosctl) Reset(opts ...TalosctlResetOpts) *TalosctlCommand { // talosc
 		if !querybuilder.IsZeroValue(opts[i].ContextFlag) {
 			q = q.Arg("contextFlag", opts[i].ContextFlag)
 		}
-		// `debug` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Debug) {
-			q = q.Arg("debug", opts[i].Debug)
+		// `debugFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].DebugFlag) {
+			q = q.Arg("debugFlag", opts[i].DebugFlag)
 		}
 		// `endpoints` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Endpoints) {
@@ -2844,7 +2844,7 @@ type TalosctlRotateCaOpts struct {
 	//
 	//
 	// Default: "talosconfig"
-	Output string // talosctl (../../commands.gen.go:3916:2)
+	OutputFlag string // talosctl (../../commands.gen.go:3916:2)
 	//
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	//
@@ -2918,9 +2918,9 @@ func (r *Talosctl) RotateCa(opts ...TalosctlRotateCaOpts) *TalosctlCommand { // 
 		if !querybuilder.IsZeroValue(opts[i].Nodes) {
 			q = q.Arg("nodes", opts[i].Nodes)
 		}
-		// `output` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Output) {
-			q = q.Arg("output", opts[i].Output)
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
 		}
 		// `siderov1KeysDir` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Siderov1KeysDir) {
@@ -3048,7 +3048,7 @@ type TalosctlShutdownOpts struct {
 	//
 	// --debug: debug operation from kernel logs. --wait is set to true when this flag is set
 	//
-	Debug bool // talosctl (../../commands.gen.go:4060:2)
+	DebugFlag bool // talosctl (../../commands.gen.go:4060:2)
 	//
 	// --endpoints: override default endpoints in Talos configuration
 	//
@@ -3096,9 +3096,9 @@ func (r *Talosctl) Shutdown(opts ...TalosctlShutdownOpts) *TalosctlCommand { // 
 		if !querybuilder.IsZeroValue(opts[i].ContextFlag) {
 			q = q.Arg("contextFlag", opts[i].ContextFlag)
 		}
-		// `debug` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Debug) {
-			q = q.Arg("debug", opts[i].Debug)
+		// `debugFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].DebugFlag) {
+			q = q.Arg("debugFlag", opts[i].DebugFlag)
 		}
 		// `endpoints` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Endpoints) {
@@ -3258,7 +3258,7 @@ type TalosctlSupportOpts struct {
 	//
 	// --output: output file to write support archive to
 	//
-	Output string // talosctl (../../commands.gen.go:4208:2)
+	OutputFlag string // talosctl (../../commands.gen.go:4208:2)
 	//
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	//
@@ -3270,7 +3270,7 @@ type TalosctlSupportOpts struct {
 	//
 	// --verbose: verbose output
 	//
-	Verbose bool // talosctl (../../commands.gen.go:4217:2)
+	VerboseFlag bool // talosctl (../../commands.gen.go:4217:2)
 }
 
 // Support prepares the "talosctl support" command.
@@ -3318,9 +3318,9 @@ func (r *Talosctl) Support(opts ...TalosctlSupportOpts) *TalosctlCommand { // ta
 		if !querybuilder.IsZeroValue(opts[i].NumWorkers) {
 			q = q.Arg("numWorkers", opts[i].NumWorkers)
 		}
-		// `output` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Output) {
-			q = q.Arg("output", opts[i].Output)
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
 		}
 		// `siderov1KeysDir` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Siderov1KeysDir) {
@@ -3330,9 +3330,9 @@ func (r *Talosctl) Support(opts ...TalosctlSupportOpts) *TalosctlCommand { // ta
 		if !querybuilder.IsZeroValue(opts[i].Talosconfig) {
 			q = q.Arg("talosconfig", opts[i].Talosconfig)
 		}
-		// `verbose` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Verbose) {
-			q = q.Arg("verbose", opts[i].Verbose)
+		// `verboseFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].VerboseFlag) {
+			q = q.Arg("verboseFlag", opts[i].VerboseFlag)
 		}
 	}
 
@@ -3435,7 +3435,7 @@ type TalosctlUpgradeOpts struct {
 	//
 	// --debug: debug operation from kernel logs. --wait is set to true when this flag is set
 	//
-	Debug bool // talosctl (../../commands.gen.go:4328:2)
+	DebugFlag bool // talosctl (../../commands.gen.go:4328:2)
 	//
 	// --drain: drain the Kubernetes node before rebooting (cordon + evict pods)
 	//
@@ -3481,7 +3481,7 @@ type TalosctlUpgradeOpts struct {
 	//
 	//
 	// Default: "auto"
-	Progress string // talosctl (../../commands.gen.go:4360:2)
+	ProgressFlag string // talosctl (../../commands.gen.go:4360:2)
 	//
 	// --reboot-mode: select the reboot mode during upgrade. Mode "powercycle" bypasses kexec. Values: [default force powercycle]
 	//
@@ -3523,9 +3523,9 @@ func (r *Talosctl) Upgrade(opts ...TalosctlUpgradeOpts) *TalosctlCommand { // ta
 		if !querybuilder.IsZeroValue(opts[i].ContextFlag) {
 			q = q.Arg("contextFlag", opts[i].ContextFlag)
 		}
-		// `debug` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Debug) {
-			q = q.Arg("debug", opts[i].Debug)
+		// `debugFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].DebugFlag) {
+			q = q.Arg("debugFlag", opts[i].DebugFlag)
 		}
 		// `drain` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Drain) {
@@ -3559,9 +3559,9 @@ func (r *Talosctl) Upgrade(opts ...TalosctlUpgradeOpts) *TalosctlCommand { // ta
 		if !querybuilder.IsZeroValue(opts[i].Nodes) {
 			q = q.Arg("nodes", opts[i].Nodes)
 		}
-		// `progress` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Progress) {
-			q = q.Arg("progress", opts[i].Progress)
+		// `progressFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProgressFlag) {
+			q = q.Arg("progressFlag", opts[i].ProgressFlag)
 		}
 		// `rebootMode` optional argument
 		if !querybuilder.IsZeroValue(opts[i].RebootMode) {
@@ -5955,7 +5955,7 @@ type TalosctlConfigInfoOpts struct {
 	//
 	//
 	// Default: "text"
-	Output string // talosctl (../../commands.gen.go:1051:2)
+	OutputFlag string // talosctl (../../commands.gen.go:1051:2)
 }
 
 // Info prepares the "talosctl config info" command.
@@ -5963,9 +5963,9 @@ type TalosctlConfigInfoOpts struct {
 func (r *TalosctlConfig) Info(opts ...TalosctlConfigInfoOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1047:1)
 	q := r.query.Select("info")
 	for i := len(opts) - 1; i >= 0; i-- {
-		// `output` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Output) {
-			q = q.Arg("output", opts[i].Output)
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
 		}
 	}
 
@@ -6560,7 +6560,7 @@ type TalosctlGenConfigOpts struct {
 	//
 	// --output: destination to output generated files. when multiple output types are specified, it must be a directory. for a single output type, it must either be a file path, or "-" for stdout
 	//
-	Output string // talosctl (../../commands.gen.go:1313:2)
+	OutputFlag string // talosctl (../../commands.gen.go:1313:2)
 	//
 	// --output-types: types of outputs to be generated. valid types are: ["controlplane" "worker" "talosconfig"]
 	//
@@ -6644,9 +6644,9 @@ func (r *TalosctlGen) Config(opts ...TalosctlGenConfigOpts) *TalosctlCommand { /
 		if !querybuilder.IsZeroValue(opts[i].KubernetesVersion) {
 			q = q.Arg("kubernetesVersion", opts[i].KubernetesVersion)
 		}
-		// `output` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Output) {
-			q = q.Arg("output", opts[i].Output)
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
 		}
 		// `outputTypes` optional argument
 		if !querybuilder.IsZeroValue(opts[i].OutputTypes) {
@@ -6974,7 +6974,7 @@ type TalosctlGenSecurebootOpts struct {
 	//
 	//
 	// Default: "_out"
-	Output string // talosctl (../../commands.gen.go:1550:2)
+	OutputFlag string // talosctl (../../commands.gen.go:1550:2)
 }
 
 // Secureboot prepares the "talosctl gen secureboot" command.
@@ -6982,9 +6982,9 @@ type TalosctlGenSecurebootOpts struct {
 func (r *TalosctlGen) Secureboot(opts ...TalosctlGenSecurebootOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1546:1)
 	q := r.query.Select("secureboot")
 	for i := len(opts) - 1; i >= 0; i-- {
-		// `output` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Output) {
-			q = q.Arg("output", opts[i].Output)
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
 		}
 	}
 
@@ -7866,7 +7866,7 @@ type TalosctlMachineconfigPatchOpts struct {
 	//
 	// --output: output destination. if not specified, output will be printed to stdout
 	//
-	Output string // talosctl (../../commands.gen.go:1932:2)
+	OutputFlag string // talosctl (../../commands.gen.go:1932:2)
 	//
 	// --patch: patch generated machineconfigs (applied to all node types), use @file to read a patch from file
 	//
@@ -7878,9 +7878,9 @@ type TalosctlMachineconfigPatchOpts struct {
 func (r *TalosctlMachineconfig) Patch(opts ...TalosctlMachineconfigPatchOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1929:1)
 	q := r.query.Select("patch")
 	for i := len(opts) - 1; i >= 0; i-- {
-		// `output` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Output) {
-			q = q.Arg("output", opts[i].Output)
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
 		}
 		// `patch` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Patch) {

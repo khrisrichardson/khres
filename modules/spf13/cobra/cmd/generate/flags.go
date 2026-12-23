@@ -12,9 +12,11 @@ import (
 	"strconv"
 	"strings"
 
-	"dagger/cobra-generate/internal/dagger"
-
 	"github.com/iancoleman/strcase"
+
+	daggerflag "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/flag"
+
+	"dagger/cobra-generate/internal/dagger"
 )
 
 // Kinds of value a flag takes, which decide its argument's Go type.
@@ -306,14 +308,14 @@ var reserved = []string{
 }
 
 // params sets each flag's Go parameter name, lowerCamelCase of its name, with
-// "Flag" appended to one that is a Go keyword or reserved, and fails when two
-// flags would share one.
+// "Flag" appended to one that is a Go keyword or reserved, or whose own flag
+// Dagger's CLI has taken, and fails when two flags would share one.
 func params(flags []flag) error {
 	seen := map[string]string{}
 
 	for i := range flags {
 		p := strcase.ToLowerCamel(strings.ReplaceAll(flags[i].Name, ".", "-"))
-		if token.IsKeyword(p) || slices.Contains(reserved, p) {
+		if token.IsKeyword(p) || slices.Contains(reserved, p) || daggerflag.Taken(p) {
 			p += "Flag"
 		}
 
