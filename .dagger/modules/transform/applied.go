@@ -43,9 +43,10 @@ var applyFiles = declaration.Files{
 // refused, or that could not be judged, is not among them.
 type Applied struct {
 	// Outcome is how the run ended: clean, when the report has an entry for
-	// every pin and each it has an update for moved; findings, when a pin was
-	// refused; or could not run, when a pin could not be judged, as one the
-	// report has no entry for cannot.
+	// every pin and each it has an update for, and does not hold back, moved;
+	// findings, when a pin was refused; or could not run, when a pin could not be
+	// judged, as one the report has no entry for cannot, or the report says that
+	// something went wrong.
 	Outcome string
 	// Reason names each pin that did not move, and why. It is empty when
 	// Outcome is clean.
@@ -68,7 +69,8 @@ type Applied struct {
 // rule for who may sign it rejects. A pin written from a file of the workspace, as
 // the engine's image is from dagger.toml, is refused too, naming the file to
 // change. Each pin is judged alone, so the others still move, and Outcome says
-// whether every one did.
+// whether every one did. A version the report holds back, as one released too
+// recently, moves no pin, and is no fault.
 //
 // It moves the pins of a Git tag and its commit, of an image and its digest, of a
 // file of a GitHub release or of CodeRabbit's and its digest, and of a version

@@ -88,6 +88,24 @@ const fakeReport = `{
 // offer is one update of a fakeReport.
 type offer struct{ value, digest string }
 
+// held is an offer the lookup holds back.
+func held(t *testing.T, entry string) string {
+	t.Helper()
+
+	return edited(t, entry, `"newDigest"`, `"pendingChecks":true,"newDigest"`)
+}
+
+// edited returns entry, one dependency of a fakeReport, with old as now.
+func edited(t *testing.T, entry, old, now string) string {
+	t.Helper()
+
+	if !strings.Contains(entry, old) {
+		t.Fatalf("%s does not hold %s", entry, old)
+	}
+
+	return strings.ReplaceAll(entry, old, now)
+}
+
 // dep returns one dependency of a fakeReport.
 func dep(t *testing.T, purl, version, digest string, offers ...offer) string {
 	t.Helper()
@@ -102,7 +120,8 @@ func dep(t *testing.T, purl, version, digest string, offers ...offer) string {
 
 	out, err := json.Marshal(map[string]any{
 		"depName": purl, "currentValue": version, "currentDigest": digest,
-		"datasource": "github-tags", "versioning": "semver-coerced", "updates": updates,
+		"currentVersion": version,
+		"datasource":     "github-tags", "versioning": "semver-coerced", "updates": updates,
 		"warnings": []any{},
 	})
 	if err != nil {
@@ -305,6 +324,11 @@ func TestRunCannotJudge(t *testing.T) {
 		"a failed lookup": {
 			dep: skipped(`"warnings":[{"topic":"x","message":"no-result"}]`), says: "no-result",
 		},
+		"held, and a failed lookup": {
+			dep: edited(t, held(t, dep(t, omni, was, omniOld, offer{now, omniNew})),
+				`"warnings":[]`, `"warnings":[{"message":"no-result"}]`),
+			says: "no-result",
+		},
 		"a skipped one": {
 			dep: skipped(`"skipReason":"invalid-version"`), says: "invalid-version",
 		},
@@ -397,14 +421,81 @@ func TestRunStays(t *testing.T) {
 	for name, entry := range map[string]string{
 		"no update": dep(t, omni, was, omniOld),
 		"the same":  dep(t, omni, was, omniOld, offer{was, omniOld}),
-		"held": strings.Replace(dep(t, omni, was, omniOld), `"warnings":[]`,
+		"disabled": strings.Replace(dep(t, omni, was, omniOld), `"warnings":[]`,
 			`"skipReason":"disabled"`, 1),
+		"held": held(t, dep(t, omni, was, omniOld, offer{now, omniNew})),
+		"two held": held(t, dep(t, omni, was, omniOld, offer{now, omniNew},
+			offer{doubted, zotNew})),
+		// An image's latest is no version, so Renovate names none for it.
+		"no version": edited(t, dep(t, omni, was, omniOld), `"currentVersion":"`+was+`",`, ""),
 	} {
 		got, err := Run(t.Context(), workspace(), reportOf(entry, dep(t, zot, "v2.1.23", zotOld)),
 			lookups(omniURL))
 		if err != nil || len(got.Written)+len(got.Refused) > 0 || got.Err() != nil ||
 			!slices.Equal(got.Examined, []string{omniFile, zotFile}) {
 			t.Errorf("%s: Run = %+v, %v; want both examined and nothing moved", name, got, err)
+		}
+	}
+}
+
+// A version the report offers moves the pin though it holds a newer one back.
+// While it holds the only newer one, what the pin's own tag names now is still
+// judged.
+func TestRunHeldBeside(t *testing.T) {
+	pending := `{"newValue":"` + doubted + `","newDigest":"` + zotNew + `","pendingChecks":true}`
+
+	for name, tt := range map[string]struct {
+		offered offer
+		moves   bool
+		rule    string
+	}{
+		"an older one": {offer{now, omniNew}, true, ""},
+		"a moved tag":  {offer{was, omniNew}, false, RuleMoved},
+	} {
+		t.Run(name, func(t *testing.T) {
+			entry := edited(t, dep(t, omni, was, omniOld, tt.offered), `"updates":[`,
+				`"updates":[`+pending+`,`)
+
+			got, err := Run(t.Context(), workspace(), reportOf(entry, zotMoves(t)), lookups(""))
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if _, moved := got.Written[omniFile]; moved != tt.moves {
+				t.Errorf("Written = %v; want omni moved: %v", got.Written, tt.moves)
+			}
+
+			ended(t, got, tt.moves, tt.rule, "")
+		})
+	}
+}
+
+// What a report says went wrong may be of any pin, so the run could not run,
+// saying it once, and the pins it offers still move.
+func TestRunProblems(t *testing.T) {
+	const why = "rate limited"
+
+	listed := `"problems": [{"level":40,"msg":"` + why + `"},{"level":40}]`
+
+	report := reportOf(dep(t, omni, was, omniOld), zotMoves(t))
+	for name, text := range map[string]string{
+		"of the run":        strings.Replace(report, `"problems": []`, listed, 1),
+		"of the repository": edited(t, report, "      \"problems\": []", "      "+listed),
+		"of both":           edited(t, report, `"problems": []`, listed),
+	} {
+		got, err := Run(t.Context(), workspace(), text, lookups(""))
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+
+		if len(got.Unjudged) != 2 || got.Err() == nil ||
+			strings.Count(got.Err().Error(), why) != 1 ||
+			!strings.Contains(got.Err().Error(), "no message") {
+			t.Errorf("%s: Unjudged = %q; want each problem once", name, got.Unjudged)
+		}
+
+		if !maps.Equal(got.Written, map[string]string{zotFile: zotMoved}) {
+			t.Errorf("%s: Written = %v; want zot moved", name, got.Written)
 		}
 	}
 }

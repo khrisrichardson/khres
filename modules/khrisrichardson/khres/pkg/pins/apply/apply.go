@@ -9,7 +9,8 @@
 // A pin is written only once what it names was looked up here: the report says
 // which version is new, and never what a version is. Each pin is judged alone.
 // One that is refused, or that could not be judged, is not written, and the
-// others are. A pin the report has no entry for could not be judged either.
+// others are. A pin the report has no entry for could not be judged either. A
+// version the report holds back, as one released too recently, moves no pin.
 //
 // It moves the pins of a Git tag and its commit, version@sha1:commit, which a
 // tool built from source has, and those of an image or of a file of a GitHub
@@ -80,7 +81,8 @@ type Result struct {
 	Written map[string]string
 	// Refused are the pins that were judged and not written.
 	Refused []Refusal
-	// Unjudged says, of each pin that could not be judged, which and why.
+	// Unjudged says, of each pin that could not be judged, which and why, and
+	// what the report says went wrong, which may be of any pin.
 	Unjudged []string
 }
 
@@ -110,7 +112,7 @@ func (r *Result) Err() error {
 // report cannot be trusted: when readReport refuses it, or it has an entry no
 // pin matches, so it is not of this source.
 func Run(ctx context.Context, source tree.Tree, text string, ask *Lookups) (*Result, error) {
-	entries, err := readReport(text)
+	entries, problems, err := readReport(text)
 	if err != nil {
 		return nil, err
 	}
@@ -145,7 +147,7 @@ func Run(ctx context.Context, source tree.Tree, text string, ask *Lookups) (*Res
 		return nil, err
 	}
 
-	r := &Result{Written: map[string]string{}}
+	r := &Result{Written: map[string]string{}, Unjudged: problems}
 	moved := map[string][]marker.Pin{}
 
 	for i := range entries {

@@ -103,13 +103,18 @@ checksum file of the release says is refused. Where its name holds the version,
 as `shellcheck-v0.12.0.linux.x86_64.tar.gz` does, the value that holds that name
 moves with the pin.
 
+A version the report holds back, with `pendingChecks`, as one released too
+recently, moves no pin and is no fault. Renovate still lists such a version, so
+the field is what says to wait.
+
 Each pin is judged alone, so the others still move, and `apply` returns its
 outcome beside its changes: read it first, since the changes hold only the pins
 that moved. It moves the pins of a Git tag and its commit, the form of a tool
 built from source, of an image and its digest, and of a release's file and its
 digest; an update of another kind, a pin the report has no entry for, a download
 that failed or was cut short, or a signature that could not be checked could not
-run, and the outcome says so. No generator or schedule runs it yet.
+run, and the outcome says so. So does a problem the report lists, which may be
+of any pin. No generator or schedule runs it yet.
 
 `transform/pins` reads `GITHUB_TOKEN` from the environment, as the module's
 settings in [`dagger.toml`](../../../dagger.toml) name it, for the transformers

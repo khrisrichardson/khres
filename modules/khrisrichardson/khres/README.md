@@ -423,7 +423,8 @@ other byte of the file.
 A pin is written only once what it names was looked up here: the report says
 which version is new, and never what a version is. Each pin is judged alone. One
 that is refused, or that could not be judged, is not written, and the others
-are. A pin the report has no entry for could not be judged either.
+are. A pin the report has no entry for could not be judged either. A version the
+report holds back, as one released too recently, moves no pin.
 
 It moves the pins of a Git tag and its commit, version@sha1:commit, which a tool
 built from source has, and those of an image or of a file of a GitHub release,

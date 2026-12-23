@@ -4,6 +4,7 @@
 package apply
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -19,24 +20,35 @@ import (
 const disabled = "disabled"
 
 // report is what is read of Renovate's report.json: the dependencies of every
-// package file, by repository and then by manager.
+// package file, by repository and then by manager, and what went wrong.
 type report struct {
+	Problems     []problem `json:"problems"`
 	Repositories map[string]struct {
+		Problems     []problem `json:"problems"`
 		PackageFiles map[string][]struct {
 			Deps []dependency `json:"deps"`
 		} `json:"packageFiles"`
 	} `json:"repositories"`
 }
 
+// problem is a warning or an error Renovate logged.
+type problem struct {
+	Message string `json:"msg"`
+}
+
 // dependency is a package Renovate looked up, and what it found.
 type dependency struct {
 	// DepName is the package's purl, without a version.
-	DepName       string   `json:"depName"`
-	CurrentValue  string   `json:"currentValue"`
-	CurrentDigest string   `json:"currentDigest"`
-	SkipReason    string   `json:"skipReason"`
-	Updates       []update `json:"updates"`
-	Warnings      []struct {
+	DepName       string `json:"depName"`
+	CurrentValue  string `json:"currentValue"`
+	CurrentDigest string `json:"currentDigest"`
+	// CurrentVersion is the release the lookup found CurrentValue to be. A
+	// value that is no version, such as an image's latest, has none.
+	CurrentVersion string `json:"currentVersion"`
+
+	SkipReason string   `json:"skipReason"`
+	Updates    []update `json:"updates"`
+	Warnings   []struct {
 		Message string `json:"message"`
 	} `json:"warnings"`
 }
@@ -45,6 +57,10 @@ type dependency struct {
 type update struct {
 	NewValue  string `json:"newValue"`
 	NewDigest string `json:"newDigest"`
+	// PendingChecks is true of a version the lookup found and holds back, as
+	// one released too recently. Renovate offers the newest so when it holds
+	// every one.
+	PendingChecks bool `json:"pendingChecks"`
 }
 
 // key is what an entry and the pins it is about share. The digest has no
@@ -65,30 +81,31 @@ func (k key) String() string {
 type entry struct {
 	key
 
-	// offered is the version the report offers, or nil when it offers none.
+	// offered is the version the report offers, or nil when it offers none or
+	// holds each back.
 	offered *update
 	// failed is why Renovate could not look the package up, or empty.
 	failed string
 }
 
 // readReport returns the entries of text, Renovate's report.json, by package
-// and version. It fails on a report that cannot be trusted to say what moves:
-// one that does not parse or holds no package, one that names no package by its
-// purl, and one that offers a package several versions, in one entry or in two.
-func readReport(text string) ([]entry, error) {
+// and version, and what the report says went wrong. It fails on a report that
+// cannot be trusted to say what moves: one that does not parse or holds no
+// package, one that names no package by its purl, and one that offers a package
+// several versions, in one entry or in two.
+func readReport(text string) (entries []entry, problems []string, err error) {
 	var r report
 	if err := json.Unmarshal([]byte(text), &r); err != nil {
-		return nil, fmt.Errorf("read the report: %w", err)
+		return nil, nil, fmt.Errorf("read the report: %w", err)
 	}
 
-	var (
-		entries []entry
-		wrong   []error
-	)
+	var wrong []error
 
+	logged := r.Problems
 	seen := map[key]bool{}
 
 	for _, repository := range slices.Sorted(maps.Keys(r.Repositories)) {
+		logged = append(logged, r.Repositories[repository].Problems...)
 		managers := r.Repositories[repository].PackageFiles
 
 		for _, manager := range slices.Sorted(maps.Keys(managers)) {
@@ -113,14 +130,27 @@ func readReport(text string) ([]entry, error) {
 	}
 
 	if len(entries)+len(wrong) == 0 {
-		return nil, errors.New("the report holds no package")
+		return nil, nil, errors.New("the report holds no package")
 	}
 
-	return entries, errors.Join(wrong...)
+	for _, p := range logged {
+		problems = append(problems, "Renovate logged a problem: "+
+			cmp.Or(p.Message, "one with no message"))
+	}
+
+	slices.Sort(problems)
+
+	return entries, slices.Compact(problems), errors.Join(wrong...)
 }
 
 // entryOf returns what d says.
 func entryOf(d *dependency) (entry, error) {
+	offers := len(d.Updates)
+
+	// Those held back go first: a pin that is held does not move on, so what a
+	// rebuilt tag names now still matters.
+	d.Updates = slices.DeleteFunc(d.Updates, func(u update) bool { return u.PendingChecks })
+	held := len(d.Updates) < offers
 	d.Updates = withoutRebuilt(d)
 
 	purl, err := marker.Canonical(d.DepName)
@@ -152,6 +182,10 @@ func entryOf(d *dependency) (entry, error) {
 		}
 
 		e.failed = "Renovate could not look it up: " + strings.Join(slices.Compact(messages), "; ")
+	case d.SkipReason == "" && !held && d.CurrentVersion == "" && d.CurrentDigest == "":
+		// Renovate says nothing more of a source with no version in it. It never
+		// does so of a pin with a digest, whose value may be no version.
+		e.failed = "Renovate found no version of it, not even the one it is at"
 	}
 
 	return e, nil
