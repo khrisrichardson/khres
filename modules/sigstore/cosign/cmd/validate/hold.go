@@ -151,6 +151,34 @@ func (*CosignValidate) ReleaseFileRejection(
 	}))
 }
 
+// ArchiveRejection returns why the first rule of source that governs an archive
+// released outside GitHub rejects it, or nothing when that rule accepts it, as
+// Signatures verifies it: only a rule that skips it does, since its host publishes
+// no Sigstore bundle beside it.
+//
+// It says what ImageRejection says of an image: an archive no rule governs is
+// rejected.
+// +cache="session"
+func (*CosignValidate) ArchiveRejection(
+	ctx context.Context,
+	// The workspace's policy files, and .gitattributes.
+	source *dagger.Directory,
+	// The archive's address in the newest release, as a pin's setter names it.
+	address string,
+) (string, error) {
+	governed := policy.Archives([]khrespins.Pin{{Setter: address}})
+	if len(governed) != 1 {
+		return "", fmt.Errorf("%s names no archive a rule can govern", address)
+	}
+
+	rules, err := rulesOf(ctx, source)
+	if err != nil {
+		return "", err
+	}
+
+	return rejection(archive(rules, governed[0]))
+}
+
 // rejection returns what verifying an image or a file returned as why its rule rejects
 // it, or as the error that it could not be verified.
 func rejection(err error) (string, error) {

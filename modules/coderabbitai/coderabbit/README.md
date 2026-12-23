@@ -17,6 +17,7 @@ changes locally.
 | :------------------------------- | :-------------------------------- |
 | [`api/v1alpha1`](api/v1alpha1)   | The `Transformer` API and its CRD |
 | [`cmd/transform`](cmd/transform) | The KRM function                  |
+| [`pkg/pins`](pkg/pins)           | How `transform apply` reads them  |
 
 It is named for CodeRabbit's GitHub organization and its CLI. The CLI's source
 is not public, and CodeRabbit publishes its releases outside GitHub, at
@@ -132,6 +133,16 @@ install script publishes, so the pin is verified by its digest alone. The rule
 for `cli.coderabbit.ai/releases` in
 [`policy.yaml`](../../sigstore/cosign/policy.yaml) skips signature verification
 and says why, and `cosign-validate` fails on an archive pin with no such rule.
+
+## Library
+
+<!-- BEGIN library -->
+
+| Package                | What it does                                                                                                                                    | Plain Go |
+| :--------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| [`pkg/pins`](pkg/pins) | Registers how the archives of the CodeRabbit CLI's releases are looked up, so a program that moves pins reads them when it imports this package | no       |
+
+<!-- END library -->
 
 ## Running it
 

@@ -18,7 +18,7 @@ under the project it wraps, in [`modules`](../../../modules).
 | [`transform/floors`](floors.go#L40)                | raises every pin past its known vulnerabilities                          |
 | [`transform/format`](main.go#L278)                 | runs every formatter: Go, TOML, shell, YAML and Markdown                 |
 | [`transform/pins`](main.go#L104)                   | brings every pinned version in the workspace up to date                  |
-| [`transform/registrations`](registrations.go#L100) | writes the one list of packages that register with the engine            |
+| [`transform/registrations`](registrations.go#L104) | writes the one list of packages that register with the engine            |
 | [`transform/replaces`](replaces.go#L37)            | writes each go.mod's replaces of the workspace's own modules             |
 | [`transform/tidy`](main.go#L460)                   | runs go mod tidy in every Go module that is not a Dagger module          |
 | [`transform/update`](main.go#L367)                 | moves every Go module and dagger.lock to their newest dependencies       |

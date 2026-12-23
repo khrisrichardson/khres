@@ -102,6 +102,21 @@ func (p *Pin) ReleaseFile() (repository, name string, ok bool) {
 	return of.Namespace + "/" + of.Name, FileName(pattern, p.Version), pattern != ""
 }
 
+// Archive returns the address of the file outside GitHub that a version and a digest
+// pin, its purl's download_url, and false for any other pin. It is that of the
+// newest release's file, as https://example.com/latest/x.zip, whatever the
+// version.
+func (p *Pin) Archive() (address string, ok bool) {
+	of, err := packageurl.FromString(p.Purl)
+	if err != nil || of.Type != packageurl.TypeGeneric || p.Algorithm != sha256 {
+		return "", false
+	}
+
+	address = of.Qualifiers.Map()["download_url"]
+
+	return address, address != ""
+}
+
 // Named returns the pin's purl with the name its file has at its version, where
 // the marker writes a pattern, as shellcheck-v0.12.0.zip for shellcheck-*.zip,
 // and the purl itself for any other pin.

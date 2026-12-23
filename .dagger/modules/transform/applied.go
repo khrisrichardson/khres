@@ -71,7 +71,8 @@ type Applied struct {
 // whether every one did.
 //
 // It moves the pins of a Git tag and its commit, of an image and its digest, of a
-// file of a GitHub release and its digest, and of a version alone. Only an image's
+// file of a GitHub release or of CodeRabbit's and its digest, and of a version
+// alone. Only an image's
 // tag that names no one release, such as latest or 3.20, may keep its name and
 // move its digest. A file is downloaded and hashed, and refused when its bytes are
 // not what the report, GitHub or a checksum file of the release says.
@@ -157,6 +158,10 @@ func (t *Transform) applyReport(
 		) (string, error) {
 			return cosignvalidate.New().
 				ReleaseFileRejection(ctx, source, file.Repository, file.Tag, file.Name, digest)
+		},
+		Archives: pinsapply.RegisteredArchives(),
+		RejectsArchive: func(ctx context.Context, address string) (string, error) {
+			return cosignvalidate.New().ArchiveRejection(ctx, source, address)
 		},
 	})
 }

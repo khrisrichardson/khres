@@ -31,6 +31,13 @@ type Lookups struct {
 	// RejectsFile returns why the workspace's rule for who may sign file rejects
 	// it at digest, or nothing when it accepts it.
 	RejectsFile func(ctx context.Context, file ReleaseFile, digest string) (why string, err error)
+	// Archives read an archive served outside GitHub at a version, by the host that
+	// serves it.
+	Archives map[string]ReadArchive
+	// RejectsArchive returns why the workspace's rule for who may sign the archives
+	// at address, which names the newest release's, rejects them, or nothing when it
+	// accepts them.
+	RejectsArchive func(ctx context.Context, address string) (why string, err error)
 	// Versions read how a version of a package stands, for a pin that holds a version
 	// alone, by the start of the package's purl, such as pkg:npm/.
 	Versions map[string]ReadVersion
@@ -46,7 +53,7 @@ type ReleaseFile struct {
 type Sums struct {
 	// Digest is that of the bytes read.
 	Digest string
-	// Listed are those the release says the file has, by what lists them.
+	// Listed are those its publisher says the file has, by what lists them.
 	Listed []Listed
 }
 
@@ -72,6 +79,10 @@ func (ask *Lookups) of(p *marker.Pin) lookup {
 		return func(ctx context.Context, e *entry) (rule, message string, err error) {
 			return ask.file(ctx, e, p)
 		}
+	}
+
+	if address, ok := p.Archive(); ok {
+		return ask.archive(address)
 	}
 
 	repository, onGitHub := strings.CutPrefix(p.Purl, github)
@@ -185,25 +196,72 @@ func (ask *Lookups) file(
 			repository, file.Tag, name), nil
 	}
 
+	of := fmt.Sprintf("%s of release %s of %s", name, file.Tag, repository)
+	if rule, message = hashed(e, of, sums); rule != "" {
+		return rule, message, nil
+	}
+
+	why, err := ask.RejectsFile(ctx, file, sums.Digest)
+
+	return signed(e, why, err)
+}
+
+// archive returns the lookup of the archives at address, which names the newest
+// release's, or nil when nothing reads those of its host. The digest it finds is
+// the one an entry offers then, as file's is.
+func (ask *Lookups) archive(address string) lookup {
+	at, err := url.Parse(address)
+	if err != nil {
+		return nil
+	}
+
+	read, ok := ask.Archives[at.Host]
+	if !ok {
+		return nil
+	}
+
+	return func(ctx context.Context, e *entry) (rule, message string, err error) {
+		sums, ok, err := read(ctx, address, e.offered.NewValue)
+
+		switch {
+		case err != nil:
+			return "", "", fmt.Errorf("read %s at %s: %w", address, e.offered.NewValue, err)
+		case !ok:
+			return RuleMissing, fmt.Sprintf("%s has no version %s, which the report offers", address,
+				e.offered.NewValue), nil
+		}
+
+		rule, message = hashed(e, fmt.Sprintf("%s at %s", address, e.offered.NewValue), sums)
+		if rule != "" {
+			return rule, message, nil
+		}
+
+		why, err := ask.RejectsArchive(ctx, address)
+
+		return signed(e, why, err)
+	}
+}
+
+// hashed returns the rule and the reason by which sums, those read of the file
+// that of names, are not what their publisher lists or the report says. When they
+// are, their digest is the one e offers.
+func hashed(e *entry, of string, sums Sums) (rule, message string) {
 	for _, l := range sums.Listed {
 		if l.Digest != sums.Digest {
-			return RuleChecksum, fmt.Sprintf("%s of release %s of %s has digest %s, and %s lists %s: "+
-				"find out why before pinning either", name, file.Tag, repository, sums.Digest, l.By,
-				l.Digest), nil
+			return RuleChecksum, fmt.Sprintf("%s has digest %s, and %s lists %s: find out why "+
+				"before pinning either", of, sums.Digest, l.By, l.Digest)
 		}
 	}
 
 	digest := hexOf(sums.Digest)
 	if e.offered.NewDigest != "" && e.offered.NewDigest != digest {
-		return RuleDigest, fmt.Sprintf("%s of release %s of %s has digest %s, and the report says %q",
-			name, file.Tag, repository, sums.Digest, e.offered.NewDigest), nil
+		return RuleDigest, fmt.Sprintf("%s has digest %s, and the report says %q", of, sums.Digest,
+			e.offered.NewDigest)
 	}
 
 	e.offered.NewDigest = digest
 
-	why, err := ask.RejectsFile(ctx, file, sums.Digest)
-
-	return signed(e, why, err)
+	return "", ""
 }
 
 // signed returns what asking why a rule rejects what e offers came to.
