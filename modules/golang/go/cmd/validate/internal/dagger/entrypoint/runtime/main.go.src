@@ -12,6 +12,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"sync"
@@ -105,7 +106,14 @@ func (m *GoModule) Test(ctx context.Context) error {
 // ended: clean, with findings, or could not run, which only its invocation's
 // executionSuccessful tells apart. A check that passes returns nothing, so this
 // is where a caller reads what a clean one examined: each package go test
-// reported on, one without tests too, by its import path.
+// reported on, by its import path.
+//
+// A package passes when it ran none of its tests, so each says more in its
+// properties: ended is pass, fail or skip, which is one without test files, and
+// tests lists the tests that started, subtests too, by how each ended: pass,
+// fail, skip or unfinished. A test the short run skips and the long one runs
+// ended as it did in the long one. A test that never started is not listed, and
+// nothing here says so: compare the list with the tests the source holds.
 func (m *GoModule) TestReport(ctx context.Context) (*core.File, error) {
 	log, err := outcome.Log(m.testRun(ctx))
 	if err != nil {
@@ -179,17 +187,50 @@ func (m *GoModule) tests(ctx context.Context, g *gotool.Golang, run *sarif.Run) 
 	return nil
 }
 
+// The properties of a package's artifact: how it ended, and its tests by how
+// each ended.
+const (
+	endedProperty = "ended"
+	testsProperty = "tests"
+)
+
 // gather records reports in run: each package they report on as an
-// artifact, and what each found. Once go test's events are read in full its
-// results are determined, so a run where every test passes has an empty list
-// of them, not a null one, which the outcome package reads as not yet
-// determined.
+// artifact, with how it and its tests ended, and what each found. Once go
+// test's events are read in full its results are determined, so a run where
+// every test passes has an empty list of them, not a null one, which the
+// outcome package reads as not yet determined.
 func gather(run *sarif.Run, reports []report) {
 	run.Results = []*sarif.Result{}
+	packages, tests := map[string]string{}, map[key]string{}
 
 	for _, r := range reports {
+		for p, how := range r.Ended {
+			packages[p] = combined(packages[p], how)
+		}
+
+		for t, how := range r.Tests {
+			tests[t] = combined(tests[t], how)
+		}
+
 		outcome.Reported(run, outcome.KindGoPackage, r.Packages...)
 		run.Results = append(run.Results, r.Results...)
+	}
+
+	listed := map[string]map[string][]string{}
+
+	for _, t := range slices.SortedFunc(maps.Keys(tests), key.compare) {
+		if listed[t.pkg] == nil {
+			listed[t.pkg] = map[string][]string{}
+		}
+
+		listed[t.pkg][tests[t]] = append(listed[t.pkg][tests[t]], t.test)
+	}
+
+	for p, how := range packages {
+		properties := run.AddDistinctArtifact(p).Properties.Add(endedProperty, how)
+		if len(listed[p]) > 0 {
+			properties.Add(testsProperty, listed[p])
+		}
 	}
 }
 

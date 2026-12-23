@@ -5,6 +5,7 @@ package main
 
 import (
 	"bufio"
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"slices"
@@ -20,7 +21,10 @@ const (
 	ruleFailingTest    = "failing-test"
 	ruleBuildFailure   = "build-failure"
 	rulePackageFailure = "package-failure"
+	actionRun          = "run"
+	actionPass         = "pass"
 	actionFail         = "fail"
+	actionSkip         = "skip"
 	actionOutput       = "output"
 	actionBuildOutput  = "build-output"
 )
@@ -54,6 +58,13 @@ type event struct {
 type report struct {
 	// Packages are the packages go test reported an outcome for, in order.
 	Packages []string
+	// Ended is how each of Packages ended: pass, fail or skip, which is one
+	// without test files. One whose tests were all skipped, or that ran none,
+	// passes.
+	Ended map[string]string
+	// Tests is how each test that started ended: pass, fail, skip, or
+	// unfinished when no event says.
+	Tests map[key]string
 	// Results are the failing tests, the failed builds and the packages
 	// that failed with neither.
 	Results []*sarif.Result
@@ -62,6 +73,11 @@ type report struct {
 // key names a test of a package.
 type key struct{ pkg, test string }
 
+// compare orders k and o by package, then by test.
+func (k key) compare(o key) int {
+	return cmp.Or(strings.Compare(k.pkg, o.pkg), strings.Compare(k.test, o.test))
+}
+
 // read returns the report of stream, go test -json's output: one result for
 // each test that failed but for a parent of a failing subtest, whose failure
 // is the subtest's, one for each package whose test binary did not build,
@@ -69,12 +85,11 @@ type key struct{ pkg, test string }
 // event is an error, since a stream it cannot read is no report.
 func read(stream string) (report, error) {
 	var (
-		r        report
+		r        = report{Ended: map[string]string{}, Tests: map[key]string{}}
 		outputs  = map[key][]string{}
 		builds   = map[string][]string{}
 		failed   []key
 		failures = map[string]string{}
-		seen     = map[string]bool{}
 	)
 
 	lines := bufio.NewScanner(strings.NewReader(stream))
@@ -93,6 +108,7 @@ func read(stream string) (report, error) {
 		}
 
 		k := key{e.Package, e.Test}
+		r.note(&e)
 
 		switch {
 		case e.Action == actionOutput:
@@ -101,13 +117,8 @@ func read(stream string) (report, error) {
 			builds[e.ImportPath] = append(builds[e.ImportPath], e.Output)
 		case e.Action == actionFail && e.Test != "":
 			failed = append(failed, k)
-		case e.Test == "" && e.Package != "" && ended(e.Action) && !seen[e.Package]:
-			seen[e.Package] = true
-			r.Packages = append(r.Packages, e.Package)
-
-			if e.Action == actionFail {
-				failures[e.Package] = e.FailedBuild
-			}
+		case e.Action == actionFail && e.Package != "":
+			failures[e.Package] = e.FailedBuild
 		}
 	}
 
@@ -121,9 +132,47 @@ func read(stream string) (report, error) {
 	return r, nil
 }
 
-// ended reports whether action ends a package: pass, fail or skip.
+// unfinished is how a test ended that started and that no event ends.
+const unfinished = "unfinished"
+
+// note records what e says of a package that ended, or of a test that started
+// or ended.
+func (r *report) note(e *event) {
+	ends := ended(e.Action)
+
+	switch {
+	case e.Package == "" || !ends && e.Action != actionRun:
+	case e.Test == "" && ends:
+		if _, seen := r.Ended[e.Package]; !seen {
+			r.Packages = append(r.Packages, e.Package)
+			r.Ended[e.Package] = e.Action
+		}
+	case ends:
+		r.Tests[key{e.Package, e.Test}] = e.Action
+	case e.Test != "":
+		r.Tests[key{e.Package, e.Test}] = unfinished
+	}
+}
+
+// ended reports whether action ends a package or a test: pass, fail or skip.
 func ended(action string) bool {
-	return action == "pass" || action == actionFail || action == "skip"
+	return action == actionPass || action == actionFail || action == actionSkip
+}
+
+// ends are the ways a package or a test ends, worst first but for skip, which
+// says nothing against another run in which it was not skipped.
+var ends = []string{actionFail, unfinished, actionPass, actionSkip}
+
+// combined returns how what ended a in one run and b in another ended in both,
+// where "" is a run it was not in: skipped only when neither ran it.
+func combined(a, b string) string {
+	for _, e := range ends {
+		if a == e || b == e {
+			return e
+		}
+	}
+
+	return ""
 }
 
 // results returns the results of a run's failing tests, failed, and its

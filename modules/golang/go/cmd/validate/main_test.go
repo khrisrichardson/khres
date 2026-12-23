@@ -30,7 +30,7 @@ func TestGather(t *testing.T) {
 
 	failing := report{
 		Packages: []string{examplePackage},
-		Results:  results([]key{{pkg: examplePackage, test: "TestA"}}, nil, nil, nil),
+		Results:  results([]key{{pkg: examplePackage, test: exampleTest}}, nil, nil, nil),
 	}
 
 	run = outcome.NewRun("go test", "1.27.5")
