@@ -5,6 +5,7 @@ package transform_test
 
 import (
 	"context"
+	"fmt"
 	"testing"
 	"time"
 
@@ -136,6 +137,26 @@ func TestFloor_Branch(t *testing.T) {
 	assert.Equal(t, "main", e.Base.Status.Resolved.Value)
 	assert.Equal(t, hashOld, e.Base.Status.Resolved.Data.Ref.Hash().String())
 	assert.Contains(t, e.Base.Young, hashYoung)
+}
+
+// TestFloor_BranchNewestPassed names the branch's head as the newest version when
+// the walk passes over several commits, however many are younger than the pin's.
+func TestFloor_BranchNewestPassed(t *testing.T) {
+	passed := map[string]time.Time{hashYoung: young}
+	for i := range 32 {
+		passed[fmt.Sprintf("%040x", i)] = cutoff.Add(time.Duration(i+1) * time.Minute)
+	}
+
+	e := floorEngine(t, pinnedTo(refBranch, "main"), &fakeDater{
+		before: providertest.NewRef("refs/heads/main", hashOld), passed: passed,
+	}, providertest.NewRef("refs/heads/main", hashYoung))
+
+	require.NoError(t, e.CollectData(context.Background()))
+	assert.Equal(t, ktransform.Reason{
+		Kind:   ktransform.ReasonFloor,
+		Detail: hashYoung + ", the newest, was published 2026-12-09",
+	}, e.Base.Why)
+	assert.Len(t, e.Base.Young, len(passed), "every commit passed over keeps a pin at it")
 }
 
 func TestFloor_BranchHeld(t *testing.T) {
