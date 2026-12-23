@@ -17,7 +17,8 @@ type Generate struct { // generate (../../main.go:110:6)
 	// field again.
 	refetchID bool
 
-	id *ID
+	framework *string
+	id        *ID
 }
 
 func (r *Generate) WithGraphQLQuery(q *querybuilder.Selection) *Generate {
@@ -55,6 +56,27 @@ func (r *Generate) Engine(ws *Workspace) *Generator { // generate (../../engine.
 	q = q.Arg("ws", ws)
 
 	return new(Generator).WithGraphQLQuery(q)
+}
+
+// Framework returns the framework the CLI of the tool module at module in
+// source reads its commands with, as Tool finds it: cobra, kingpin or flag.
+//
+// It reads what the CLI's own packages import at the version the module's
+// env.yaml pins, and not the framework its record names, for a check to compare
+// the two. It fails for an npm CLI, which is not Go.
+func (r *Generate) Framework(ctx context.Context, source *Directory, module string) (string, error) { // generate (../../framework.go:26:1)
+	assertNotNil("source", source)
+	if r.framework != nil {
+		return *r.framework, nil
+	}
+	q := r.query.Select("framework")
+	q = q.Arg("source", source)
+	q = q.Arg("module", module)
+
+	var response string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
 }
 
 // A unique identifier for this Generate.
