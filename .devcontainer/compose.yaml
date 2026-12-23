@@ -18,7 +18,7 @@ services:
     - ..:/workspaces/khres
     - /var/run/docker.sock:/var/run/docker.sock
   engine:
-    image: registry.dagger.io/engine:v1.0.0@sha256:9d95178c4495e08fa68a55cab610ff35a855cca13a19c3a77f3628c2ceb96da9 # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
+    image: registry.dagger.io/engine:v1.0.0@sha256:9d95178c4495e08fa68a55cab610ff35a855cca13a19c3a77f3628c2ceb96da9 # pin: pkg:oci/engine?repository_url=registry.dagger.io/engine # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
     container_name: khres-devcontainer-dagger-engine
     command: [--oci-max-parallelism, num-cpu]
     privileged: true

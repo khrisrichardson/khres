@@ -26,7 +26,8 @@ type Mismark struct {
 // Mismarked returns the files of source that hold a pin's marker or setter, but
 // those .krmignore lists and Go's tests, and what is wrong with the markers
 // of each: one that cannot be read, one that names another package than its
-// line's setter, and a pin whose setter names a source that has none.
+// line's setter, and a pin that has none, whose setter names a source or whose
+// value a digest fixes.
 func Mismarked(
 	ctx context.Context, source tree.Tree,
 ) (examined []string, found []Mismark, err error) {
@@ -105,12 +106,22 @@ func wrongMarks(file, contents string) []string {
 
 // disagreement returns how purl, the canonical purl of a line's marker, or
 // empty when it has none, differs from what set, the setters of the line,
-// name, and nothing when each names the package purl does.
+// name, and nothing when each names the package purl does. A setter that names
+// a file names no package itself, so of its value only whether it has a marker
+// is judged: it has one when a digest fixes it, as an image's or an archive's
+// does, and none when it is a fact alone. Which package is for whatever derives
+// it from the file to say.
 func disagreement(set []Pin, purl string) string {
 	for i := range set {
 		setter := set[i].Setter
 		if !NamesSource(setter) {
-			if purl != "" {
+			_, _, err := SplitDigest(set[i].Value)
+
+			switch fixed := err == nil; {
+			case fixed && purl == "":
+				return fmt.Sprintf("${%s} is in a value a digest fixes, with no marker beside it: want %s",
+					setter, marker.Key.Comment("<purl>"))
+			case !fixed && purl != "":
 				return fmt.Sprintf("${%s} names no package, and the marker names %s", setter, purl)
 			}
 

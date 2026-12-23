@@ -5,18 +5,16 @@ set -eu
 
 pins=$(dirname "$0")/install.yaml
 
-# setters prints each pin of install.yaml as its setter and its value, from
-# each line KEY: VALUE # kpt-set: ${SETTER}, the form pins.Pinned reads, with
-# any other comment, such as # pin: PURL, before the setter's.
-setters() {
-	awk 'NF >= 5 && $3 == "#" && $(NF - 2) == "#" && $(NF - 1) == "kpt-set:" && $NF ~ /^\$\{.*\}$/ {
-		print substr($NF, 3, length($NF) - 3), $2
-	}' "$pins"
+# marked prints each pin of install.yaml as its purl and its value, from each
+# line KEY: VALUE # pin: PURL, whatever comment follows.
+marked() {
+	awk '$3 == "#" && $4 == "pin:" { print $5, $2 }' "$pins"
 }
 
-# pinned prints the value install.yaml pins by the setter $1, whatever its key.
+# pinned prints the value install.yaml pins of the package the purl $1 names,
+# whatever its key.
 pinned() {
-	value=$(setters | awk -v setter="$1" '$1 == setter { print $2 }')
+	value=$(marked | awk -v purl="$1" '$1 == purl { print $2 }')
 	if [ -z "$value" ]; then
 		echo "install.yaml pins no $1" >&2
 		exit 1
@@ -24,9 +22,9 @@ pinned() {
 	echo "$value"
 }
 
-# Each Wolfi package as name=version: the name from the setter, the version
-# from the value.
-packages=$(setters | sed -n 's|^https://packages\.wolfi\.dev/os?name=\([^ ]*\) |\1=|p')
+# Each Wolfi package as name=version: the name from the purl, the version from
+# the value.
+packages=$(marked | sed -n 's|^pkg:apk/wolfi/\([^ ]*\) |\1=|p')
 if [ -z "$packages" ]; then
 	echo "install.yaml pins no Wolfi package" >&2
 	exit 1
@@ -42,6 +40,7 @@ aarch64) platform=linux/arm64 ;;
 	exit 1
 	;;
 esac
+cli=$(pinned "pkg:github/dagger/dagger?file_name=dagger_v*_$(echo "$platform" | tr / _).tar.gz")
 sh "$(dirname "$0")/../.github/install-dagger.sh" \
-	"$(pinned dagger.toml)" "$platform" /usr/local/bin "$(pinned "dagger.toml@$platform")"
+	"$cli" "$platform" /usr/local/bin
 dagger version

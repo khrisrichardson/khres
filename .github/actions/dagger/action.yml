@@ -5,8 +5,8 @@
 # containers at once as the runner has CPUs, as `decision://concurrency-is-bounded-once-at-the-engine` records: a check that
 # runs a step in every Go module starts them all, and the engine queues the
 # rest. The CLI sends Dagger no usage telemetry, as DO_NOT_TRACK asks.
-# generate/engine writes the version, the SHA-256 and the engine into
-# each caller's with: block. The runners are linux/amd64, so the callers
+# generate/engine writes the CLI's archive and the engine into each
+# caller's with: block. The runners are linux/amd64, so the callers
 # pin that platform's archive.
 #
 # A runner starts with no engine cache, so with cache set the engine keeps its
@@ -36,11 +36,8 @@
 name: dagger
 description: Install the pinned Dagger CLI, checked against its pinned SHA-256, and start its engine
 inputs:
-  version:
-    description: The Dagger release, such as v1.0.0-beta.31
-    required: true
-  sha256:
-    description: The SHA-256 of the release's linux/amd64 archive
+  cli:
+    description: The Dagger release and the SHA-256 of its linux/amd64 archive, as v1.0.0@sha256:<hex>
     required: true
   engine:
     description: The release's engine image, by digest
@@ -207,15 +204,14 @@ runs:
       key: ${{ fromJSON(steps.keys.outputs.keys)[23] }}
   - shell: bash
     env:
-      VERSION: ${{ inputs.version }}
-      SHA256: ${{ inputs.sha256 }}
+      CLI: ${{ inputs.cli }}
       ENGINE: ${{ inputs.engine }}
       CACHE: ${{ inputs.cache }}
       RESTORE: ${{ steps.keys.outputs.restore }}
       TRIM: ${{ inputs.trim }}
     run: |
       dir=$RUNNER_TEMP/dagger
-      sh "$GITHUB_ACTION_PATH/../../install-dagger.sh" "$VERSION" linux/amd64 "$dir" "$SHA256"
+      sh "$GITHUB_ACTION_PATH/../../install-dagger.sh" "$CLI" linux/amd64 "$dir"
       echo "$dir" >>"$GITHUB_PATH"
       "$dir/dagger" version
       mount=()
