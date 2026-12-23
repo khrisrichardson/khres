@@ -268,13 +268,12 @@ func (*Transform) UpgradeNotes(
 
 // Format runs the formatters of Go, TOML, shell and Markdown.
 //
-// gofumpt, the stricter gofmt kres enforces, then golangci-lint's formatters,
-// gofmt's rewrite rules and goimports, on Go; taplo on TOML; shfmt on shell
-// scripts; and on Markdown, shfmt on its shell blocks, then Prettier.
-// kustomize-transform formats YAML, in Markdown too. Each formats files no other
-// here touches, so they run at once. One that finds none of its files fails,
-// since its search is then broken. Its stale check fails when a committed file
-// is unformatted.
+// golangci-lint's formatters, gofmt's rewrite rules and goimports, on Go; taplo
+// on TOML; shfmt on shell scripts; and on Markdown, shfmt on its shell blocks,
+// then Prettier. gofumpt-transform formats Go too, and kustomize-transform YAML,
+// in Markdown too. Each formats files no other here touches, so they run at
+// once. One that finds none of its files fails, since its search is then
+// broken. Its stale check fails when a committed file is unformatted.
 // +generate
 func (*Transform) Format(
 	ctx context.Context, ws *dagger.Workspace,
@@ -298,7 +297,7 @@ var formatFiles = declaration.Files{
 // formatters are Format's steps, in groups that format different files. A
 // group's steps run in turn, each on what the last wrote.
 var formatters = [][]formatStep{
-	{{"gofumpt", gofumptFormat}, {"golangci-lint fmt", golangciFormat}},
+	{{"golangci-lint fmt", golangciFormat}},
 	{{"taplo", taploFormat}},
 	{{"shfmt", shfmtFormat}},
 	{{"shfmt on Markdown", shellBlocksFormat}, {"prettier", prettierFormat}},

@@ -20,7 +20,6 @@ import (
 
 	"dagger/transform/internal/dagger"
 	controllergen "dagger/transform/internal/dagger/clients/controller-gen"
-	"dagger/transform/internal/dagger/clients/gofumpt"
 	gotool "dagger/transform/internal/dagger/clients/golang"
 	golangcilint "dagger/transform/internal/dagger/clients/golangci-lint"
 	"dagger/transform/internal/dagger/clients/prettier"
@@ -66,15 +65,6 @@ func authored(
 	}
 
 	return format(files), nil
-}
-
-// gofumptFormat formats every hand-written Go file with gofumpt, the stricter gofmt.
-func gofumptFormat(ctx context.Context, source *dagger.Directory) (*dagger.Changeset, error) {
-	return authored(ctx, source, module.GoSources, func(files []string) *dagger.Changeset {
-		args := append([]string{flagWrite}, files...)
-
-		return gofumpt.New(gofumpt.GofumptOpts{Source: source, Args: args}).Changes()
-	})
 }
 
 // shfmtFormat formats every hand-written shell script, as shfmt finds them: by

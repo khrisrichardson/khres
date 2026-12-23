@@ -8,12 +8,11 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
 	"github.com/khrisrichardson/khres/modules/davidanson/markdownlint-cli2/pkg/markdown/fenced"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	attributesdirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/attributes/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/formatter"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/yaml/layout"
 
 	"dagger/kustomize-transform/internal/dagger"
@@ -45,13 +44,10 @@ func (*KustomizeTransform) Yaml(
 
 	source := yamlFiles.Source(ws)
 
-	files, err := attributesdirectory.AuthoredYAML(ctx, source)
+	files, err := formatter.Generator("yaml").
+		Authored(ctx, source, "hand-written YAML file", declaration.YAMLFiles...)
 	if err != nil {
 		return nil, err
-	}
-
-	if len(files) == 0 {
-		return nil, foundNo(ctx, "yaml", "hand-written YAML file")
 	}
 
 	return laidOut(ctx, source, files, layout.Format)
@@ -97,7 +93,8 @@ func (*KustomizeTransform) Markdown(
 	}
 
 	if blocks == 0 {
-		return nil, foundNo(ctx, "markdown", "YAML block in a hand-written Markdown file")
+		return nil, formatter.Generator("markdown").
+			FoundNo(ctx, "YAML block in a hand-written Markdown file")
 	}
 
 	return changed, nil
@@ -157,17 +154,4 @@ func formatBlocks(in string) (out string, blocks int, err error) {
 	})
 
 	return out, blocks, err
-}
-
-// foundNo returns why the generator named name, which found no what, could not
-// run: its search may be broken, and a stale check that passed would say that
-// files nothing read are formatted.
-func foundNo(ctx context.Context, name, what string) error {
-	version, err := module.Version(ctx)
-	run := outcome.NewRun("kustomize-transform "+name, version)
-	outcome.Failed(run, errors.Join(err, fmt.Errorf("found no %s: mend the search, or, when the "+
-		"workspace holds none, add %s to generate.skip of kustomize-transform in dagger.toml",
-		what, name)))
-
-	return outcome.Err(run)
 }

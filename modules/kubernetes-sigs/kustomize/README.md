@@ -442,8 +442,8 @@ dagger call cosign verify with-exec --args="$args,$REF" stdout
 | [`dagger check kustomize-validate/functions/reproducible`](cmd/validate/main.go#L116)                  | fails when the function's image does not build reproducibly            |
 | [`dagger generate --generator=kustomize-transform/examples -y`](cmd/transform/.dagger/examples.go#L55) | pins each KRM function's example package to its built digest           |
 | [`dagger generate --generator=kustomize-transform/format -y`](cmd/transform/.dagger/main.go#L44)       | lays out kustomization.yaml and resources.yaml files as kustomize does |
-| [`dagger generate --generator=kustomize-transform/markdown -y`](cmd/transform/.dagger/yaml.go#L75)     | lays out the YAML blocks of every hand-written Markdown file           |
-| [`dagger generate --generator=kustomize-transform/yaml -y`](cmd/transform/.dagger/yaml.go#L41)         | lays out every hand-written YAML file as kyaml writes it               |
+| [`dagger generate --generator=kustomize-transform/markdown -y`](cmd/transform/.dagger/yaml.go#L71)     | lays out the YAML blocks of every hand-written Markdown file           |
+| [`dagger generate --generator=kustomize-transform/yaml -y`](cmd/transform/.dagger/yaml.go#L40)         | lays out every hand-written YAML file as kyaml writes it               |
 | [`dagger generate --generator=kustomize/bindings -y`](cmd/kustomize/bindings.go#L32)                   | regenerates commands.gen.go from the pinned kustomize                  |
 | `dagger generate --generator=kustomize/wolfi-lock -y`                                                  | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,    |
 
