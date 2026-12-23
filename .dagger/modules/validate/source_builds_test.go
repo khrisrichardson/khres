@@ -10,9 +10,8 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 )
 
-// TestJudgeBuild checks that a build fails for each vulnerability a tagged
-// release fixes, saying what fixes it, a floor or the workspace's Go, and that
-// one nothing fixes is named in a note without failing it.
+// TestJudgeBuild checks that a build fails for each vulnerability it reaches,
+// saying what fixes it, a floor or the workspace's Go, or that nothing does.
 func TestJudgeBuild(t *testing.T) {
 	const (
 		file     = "modules/example/widget/cmd/widget/tool.yaml"
@@ -25,9 +24,9 @@ func TestJudgeBuild(t *testing.T) {
 	standard := fix{secondID, stdlib, "v1.27.6"}
 
 	for name, c := range map[string]struct {
-		fixes       []fix
-		unfixed     []string
-		wants, note []string
+		fixes   []fix
+		unfixed []string
+		wants   []string
 	}{
 		"clean": {},
 		"floor": {
@@ -38,10 +37,13 @@ func TestJudgeBuild(t *testing.T) {
 			fixes: []fix{standard},
 			wants: []string{secondID, "Go 1.27.6", "workspace's Go pin", "no floor can fix"},
 		},
-		"unfixed": {unfixed: []string{thirdID, "GO-2026-4"}, note: []string{thirdID + ", GO-2026-4"}},
+		"unfixed": {
+			unfixed: []string{thirdID, "GO-2026-4"},
+			wants:   []string{thirdID + ", which no tagged release fixes", "GO-2026-4", "no way to accept"},
+		},
 		"both at once": {
 			fixes: []fix{floor, standard}, unfixed: []string{thirdID},
-			wants: []string{firstID, secondID}, note: []string{thirdID},
+			wants: []string{firstID, secondID, thirdID},
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -53,9 +55,11 @@ func TestJudgeBuild(t *testing.T) {
 				t.Errorf("the record is %v, want given: what builds it does not say it read it", how)
 			}
 
+			want := len(c.fixes) + len(c.unfixed)
+
 			err := outcome.Err(run)
-			if (err != nil) != (len(c.fixes) > 0) || len(run.Results) != len(c.fixes) {
-				t.Fatalf("%d fixes gave %d results and %v", len(c.fixes), len(run.Results), err)
+			if (err != nil) != (want > 0) || len(run.Results) != want {
+				t.Fatalf("%d vulnerabilities gave %d results and %v", want, len(run.Results), err)
 			}
 
 			var said strings.Builder
@@ -63,29 +67,11 @@ func TestJudgeBuild(t *testing.T) {
 				said.WriteString(*r.Message.Text + "\n")
 			}
 
-			holds(t, "results", said.String(), c.wants)
-
-			var notes strings.Builder
-			for _, n := range run.Invocations[0].ToolExecutionNotifications {
-				notes.WriteString(*n.Message.Text + "\n")
+			for _, want := range c.wants {
+				if !strings.Contains(said.String(), want) {
+					t.Errorf("results = %q, want %q", said.String(), want)
+				}
 			}
-
-			if len(c.unfixed) == 0 && notes.Len() > 0 {
-				t.Errorf("no unfixed vulnerability, yet a note says %q", notes.String())
-			}
-
-			holds(t, "notes", notes.String(), c.note)
 		})
-	}
-}
-
-// holds fails t unless text, what a receipt says in part, holds each of wants.
-func holds(t *testing.T, part, text string, wants []string) {
-	t.Helper()
-
-	for _, want := range wants {
-		if !strings.Contains(text, want) {
-			t.Errorf("%s = %q, want %q", part, text, want)
-		}
 	}
 }
