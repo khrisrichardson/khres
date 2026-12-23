@@ -45,7 +45,12 @@ var functions = []functionSpec{
 	{Name: "validate", Receiver: "Validate", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "frameworks", Receiver: "Validate", FnName: "Frameworks", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "pins", Receiver: "Validate", FnName: "Pins", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "sourceBuilds", Receiver: "Validate", FnName: "SourceBuilds", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "toolModulesGenerated", Receiver: "Validate", FnName: "ToolModulesGenerated", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "sourceBuilds", Receiver: "SourceBuilds", FnName: "", Args: map[string]argumentSpec{}},
+	{Name: "sourceBuild", Receiver: "SourceBuilds", FnName: "SourceBuild", Args: map[string]argumentSpec{"dir": {Required: true, Default: "", Encoding: "string"}}},
+	{Name: "sourceBuild", Receiver: "SourceBuild", FnName: "", Args: map[string]argumentSpec{}},
+	{Name: "vulnerabilities", Receiver: "SourceBuild", FnName: "Vulnerabilities", Args: map[string]argumentSpec{}},
 }
 
 func main() {

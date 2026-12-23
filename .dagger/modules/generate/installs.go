@@ -112,6 +112,58 @@ func (m *Generate) Installs(
 	return out.Changes(src), nil
 }
 
+// pinnedTool returns the tool r, the record at file in src, describes, at the
+// release the env.yaml beside it pins, and that file's contents.
+func pinnedTool(
+	ctx context.Context, src *dagger.Directory, r *record.Record, file string,
+) (*tool, string, error) {
+	t, err := fromRecord(r, recordProject(file))
+	if err != nil {
+		return nil, "", err
+	}
+
+	envPath := path.Join(path.Dir(file), envFile)
+
+	env, err := src.File(envPath).Contents(ctx)
+	if err != nil {
+		return nil, "", fmt.Errorf("read %s: %w", envPath, err)
+	}
+
+	return t, env, readPin(t, env)
+}
+
+// SourceBinary returns the CLI of the tool module at module in source, which its
+// record builds from source, with its symbol table: the binary Installs scans
+// to choose the record's floors, for a check to scan again. The one the module
+// installs is the same but for the symbols, without which govulncheck reports
+// vulnerabilities a binary does not reach.
+func (*Generate) SourceBinary(
+	ctx context.Context,
+	// The workspace's files, of which it reads the module's tool.yaml and
+	// env.yaml.
+	source *dagger.Directory,
+	// The tool module's directory in source.
+	module string,
+) (*dagger.File, error) {
+	file := path.Join(module, record.File)
+
+	r, err := readRecord(ctx, source, file)
+	if err != nil {
+		return nil, err
+	}
+
+	if r.Install.Source == nil {
+		return nil, fmt.Errorf("%s does not build its CLI from source", file)
+	}
+
+	t, _, err := pinnedTool(ctx, source, r, file)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", file, err)
+	}
+
+	return sourceBinary(t), nil
+}
+
 // reinstall returns src with the tool module recorded at file installing its CLI
 // the way rechoose finds, when its form was chosen, and a build from source that
 // was not chosen with the floors raiseSource finds. token authenticates the release
@@ -124,19 +176,7 @@ func reinstall(
 		return src, err
 	}
 
-	was, err := fromRecord(r, recordProject(file))
-	if err != nil {
-		return nil, err
-	}
-
-	envPath := path.Join(path.Dir(file), envFile)
-
-	env, err := src.File(envPath).Contents(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("read %s: %w", envPath, err)
-	}
-
-	err = readPin(was, env)
+	was, env, err := pinnedTool(ctx, src, r, file)
 	if err != nil {
 		return nil, err
 	}
@@ -160,7 +200,7 @@ func reinstall(
 	}
 
 	if newEnv != env {
-		src = src.WithNewFile(envPath, newEnv)
+		src = src.WithNewFile(path.Join(path.Dir(file), envFile), newEnv)
 	}
 
 	return src, nil

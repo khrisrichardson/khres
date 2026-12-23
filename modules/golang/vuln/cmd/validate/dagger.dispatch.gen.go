@@ -51,6 +51,7 @@ var functions = []functionSpec{
 	{Name: "npm", Receiver: "VulnValidate", FnName: "Npm", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "packages", Receiver: "VulnValidate", FnName: "Packages", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "pruned", Receiver: "VulnValidate", FnName: "Pruned", Args: map[string]argumentSpec{"source": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "unfixed", Receiver: "VulnValidate", FnName: "Unfixed", Args: map[string]argumentSpec{"binary": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "fix", Receiver: "Fix", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "goModules", Receiver: "GoModules", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "module", Receiver: "GoModules", FnName: "Module", Args: map[string]argumentSpec{"path": {Required: true, Default: "", Encoding: "string"}}},

@@ -75,6 +75,13 @@ type Entrypoint implements ModuleEntrypoint {
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("pins.go", 62, 23))
         )
         .withFunction(
+          function("SourceBinary", typeDef.withObject("File"))
+            .withDescription("SourceBinary returns the CLI of the tool module at module in source, which its\nrecord builds from source, with its symbol table: the binary Installs scans\nto choose the record's floors, for a check to scan again. The one the module\ninstalls is the same but for the symbols, without which govulncheck reports\nvulnerabilities a binary does not reach.")
+            .withSourceMap(sourceMap("installs.go", 140, 1))
+            .withArg("source", typeDef.withObject("Directory"), description: "The workspace's files, of which it reads the module's tool.yaml and\nenv.yaml.", sourceMap: sourceMap("installs.go", 144, 2))
+            .withArg("module", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The tool module's directory in source.", sourceMap: sourceMap("installs.go", 146, 2))
+        )
+        .withFunction(
           function("Sources", typeDef.withObject("Changeset"))
             .withDescription("Sources writes each module's sources.yaml from its env.yaml.\n\nenv.yaml pins each value by a setter that names its source; sources.yaml\nnames the same sources by their purl, without a version, and the policy the\nmodule follows for a source where it is not the default, which a qualifier\non the setter names. A tool module's own CLI is named by how its tool.yaml\ninstalls it, so it is left out, and env.yaml must pin it. It fails for a\nsetter that names no source, for a source pinned by two policies, and for a\npolicy no explicit Transformer defines. Its stale check fails when\nsources.yaml and env.yaml disagree. env.yaml is the source of truth until\nsources.yaml and its lock replace it.")
             .withSourceMap(sourceMap("sources.go", 57, 1))

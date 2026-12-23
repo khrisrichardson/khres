@@ -108,6 +108,12 @@ type Entrypoint implements ModuleEntrypoint {
             .withSourceMap(sourceMap("prune.go", 30, 1))
             .withArg("source", typeDef.withObject("Directory"), sourceMap: sourceMap("prune.go", 31, 23))
         )
+        .withFunction(
+          function("Unfixed", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)))
+            .withDescription("Unfixed returns the IDs of the vulnerabilities binary, a Go executable,\nreaches that no tagged release fixes, sorted: those Fixes leaves out.")
+            .withSourceMap(sourceMap("fixes.go", 46, 1))
+            .withArg("binary", typeDef.withObject("File"), sourceMap: sourceMap("fixes.go", 46, 51))
+        )
         .withConstructor(function("", typeDef.withObject("VulnValidate"))),
       typeDef.withObject("Fix", description: "Fix is a vulnerability a binary reaches that a tagged release fixes: its ID,\nas Vulnerability, and the module and version that fix it. One in Go's standard library names\nthe module stdlib and a Go release, such as v1.27.5.", sourceMap: sourceMap("fixes.go", 24, 6))
         .withField("Vulnerability", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("fixes.go", 25, 2))
