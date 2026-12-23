@@ -11,6 +11,7 @@ import (
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/golist"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
 	"dagger/golangci-lint-validate/internal/dagger"
 	gotool "dagger/golangci-lint-validate/internal/dagger/clients/golang"
@@ -80,7 +81,7 @@ func (m *GoModule) examine(
 // reports an issue, so 0 with nothing found is clean, issuesFound with
 // something found is findings, and anything else could not run: noGoFiles,
 // which examined nothing, any other status, issuesFound with nothing found, 0
-// with something found, and a report that does not read as one SARIF run.
+// with something found, and a report that outcome.Results does not read.
 func judge(run *sarif.Run, code int, report, stderr string, packages []string) error {
 	invocation := run.Invocations[0].WithExitCode(code)
 
@@ -96,18 +97,9 @@ func judge(run *sarif.Run, code int, report, stderr string, packages []string) e
 		return fmt.Errorf("golangci-lint exited %d: %s", code, stderr)
 	}
 
-	read, err := sarif.FromString(report)
+	results, err := outcome.Results(report)
 	if err != nil {
-		return fmt.Errorf("read golangci-lint's SARIF: %w", err)
-	}
-
-	if len(read.Runs) != 1 {
-		return fmt.Errorf("golangci-lint's SARIF holds %d runs, not one", len(read.Runs))
-	}
-
-	results := read.Runs[0].Results
-	if results == nil {
-		results = []*sarif.Result{}
+		return fmt.Errorf("golangci-lint: %w", err)
 	}
 
 	switch {

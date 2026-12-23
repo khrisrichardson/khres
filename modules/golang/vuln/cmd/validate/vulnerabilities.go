@@ -14,6 +14,7 @@ import (
 	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/golist"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
 	"dagger/vuln-validate/internal/dagger/clients/govulncheck"
 )
@@ -77,7 +78,7 @@ func (*GoModule) scan(
 // report, its SARIF, and printed stderr, over packages, and returns why it
 // could not run, if it could not. With -format sarif govulncheck exits 0
 // whatever it finds, so any other status could not run, as does a report that
-// does not read as one SARIF run. What it found is each result at
+// outcome.Results does not read. What it found is each result at
 // reachedLevel: a vulnerability the code only imports or requires is not one,
 // and a note on the invocation names each such vulnerability, so the receipt
 // says what was left out and why.
@@ -92,20 +93,16 @@ func judge(run *sarif.Run, code int, report, stderr string, packages []string) e
 		return fmt.Errorf("govulncheck exited %d: %s", code, stderr)
 	}
 
-	read, err := sarif.FromString(report)
+	results, err := outcome.Results(report)
 	if err != nil {
-		return fmt.Errorf("read govulncheck's SARIF: %w", err)
-	}
-
-	if len(read.Runs) != 1 {
-		return fmt.Errorf("govulncheck's SARIF holds %d runs, not one", len(read.Runs))
+		return fmt.Errorf("govulncheck: %w", err)
 	}
 
 	run.Results = []*sarif.Result{}
 
 	var unreached []string
 
-	for _, r := range read.Runs[0].Results {
+	for _, r := range results {
 		switch {
 		case r.Level == reachedLevel:
 			run.Results = append(run.Results, r)
