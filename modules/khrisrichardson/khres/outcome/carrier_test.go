@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"reflect"
 	"strconv"
 	"strings"
 	"testing"
@@ -106,23 +107,85 @@ func TestErrCarriesTheRun(t *testing.T) {
 	}
 }
 
-// A run's small form keeps the counts, and the paths only when they are few.
+// A run's small form keeps the counts, and the paths only when they are few,
+// and counts an input its tool was only given, or that was only in its reach,
+// as neither examined.
 func TestSmall(t *testing.T) {
 	run := clean()
+	none, two := 0, 2
+	want := Receipt{
+		Tool: "golangci-lint", Version: "2.15.0", Outcome: Clean.String(), ExecutionSuccessful: true,
+		ExitCode: &none, Examined: &two, Results: &none, Artifacts: []string{"pkg/a.go", "pkg/b.go"},
+	}
 
-	r := Small(run)
-	if r.Tool != "golangci-lint" || r.Version != "2.15.0" || r.Outcome != Clean.String() ||
-		!r.ExecutionSuccessful || r.ExitCode == nil || *r.ExitCode != 0 ||
-		r.Examined != 2 || r.Results == nil || *r.Results != 0 || len(r.Artifacts) != 2 {
-		t.Errorf("Small() = %+v", r)
+	if r := Small(run); !reflect.DeepEqual(r, want) {
+		t.Errorf("Small() = %+v, want %+v", r, want)
 	}
 
 	for n := range fewArtifacts + 1 {
 		run.AddDistinctArtifact(strconv.Itoa(n))
 	}
 
-	if r := Small(run); r.Artifacts != nil || r.Examined != len(run.Artifacts) {
-		t.Errorf("Small() of %d artifacts = %+v, want the count alone", len(run.Artifacts), r)
+	if r := Small(run); !reflect.DeepEqual(r, want) {
+		t.Errorf("Small() = %+v, want what was only in reach in no count: %+v", r, want)
+	}
+
+	for n := range fewArtifacts - 2 {
+		path := "given/" + strconv.Itoa(n)
+		Given(run, KindFile, path)
+
+		want.Given++
+		want.GivenArtifacts = append(want.GivenArtifacts, path)
+	}
+
+	if r := Small(run); !reflect.DeepEqual(r, want) {
+		t.Errorf("Small() of %d inputs = %+v, want their paths: %+v", fewArtifacts, r, want)
+	}
+
+	Given(run, KindFile, "given/more")
+
+	want.Given++
+	want.Artifacts, want.GivenArtifacts = nil, nil
+
+	if r := Small(run); !reflect.DeepEqual(r, want) {
+		t.Errorf("Small() of %d inputs = %+v, want the counts alone: %+v", fewArtifacts+1, r, want)
+	}
+}
+
+// The line of a run says of its inputs what the run does: that its tool
+// reported them, was only given them, or that how many it examined is unknown.
+func TestSmallSaysHow(t *testing.T) {
+	for name, test := range map[string]struct {
+		list func(*sarif.Run)
+		want string
+	}{
+		"both": {
+			list: func(r *sarif.Run) {
+				Reported(r, KindFile, "b", "a")
+				Given(r, KindFile, "c")
+			},
+			want: `examined 2 ["a" "b"], given 1 ["c"], found 0`,
+		},
+		"given": {
+			list: func(r *sarif.Run) { Given(r, KindFile, "c") },
+			want: `clean: given 1 ["c"], found 0`,
+		},
+		"in reach": {
+			list: func(r *sarif.Run) { r.AddDistinctArtifact("c") },
+			want: "clean: examined an unknown number, found 0",
+		},
+		"none": {
+			list: func(*sarif.Run) {},
+			want: "could not run: examined 0, found 0",
+		},
+	} {
+		run := clean()
+		run.Artifacts = nil
+		test.list(run)
+
+		if got := Small(run).String(); !strings.HasSuffix(got, test.want) {
+			t.Errorf("%s: String() = %s, want it to end %s", name, got, test.want)
+		}
 	}
 }
 
@@ -149,21 +212,22 @@ func TestSmallUnparsed(t *testing.T) {
 func TestReceiptString(t *testing.T) {
 	const tool, version = "shfmt", "3.12.0"
 
-	none, two := 0, 2
+	none, one, two, many := 0, 1, 2, 90
 
 	for want, r := range map[string]Receipt{
 		`shfmt 3.12.0: clean: examined 1 ["a.sh"], found 0`: {
-			Tool: tool, Version: version, Outcome: Clean.String(), Examined: 1,
+			Tool: tool, Version: version, Outcome: Clean.String(), Examined: &one,
 			Artifacts: []string{"a.sh"}, Results: &none,
 		},
 		`shfmt 3.12.0: findings: examined 90, found 2`: {
-			Tool: tool, Version: version, Outcome: Findings.String(), Examined: 90, Results: &two,
+			Tool: tool, Version: version, Outcome: Findings.String(), Examined: &many,
+			Results: &two,
 		},
 		`shfmt: could not run: examined 0, found an unknown number`: {
-			Tool: tool, Outcome: CouldNotRun.String(),
+			Tool: tool, Outcome: CouldNotRun.String(), Examined: &none,
 		},
 		`shfmt 3.12.0: clean: examined 1 ["a\nb"], found 0, notes ["version-unprobed"]`: {
-			Tool: tool, Version: version, Outcome: Clean.String(), Examined: 1,
+			Tool: tool, Version: version, Outcome: Clean.String(), Examined: &one,
 			Artifacts: []string{"a\nb"}, Results: &none, Notes: []string{unprobedID},
 		},
 	} {
@@ -230,7 +294,7 @@ func TestRecord(t *testing.T) {
 		}
 	}
 
-	if got.Outcome != Clean.String() || got.Examined != 2 {
+	if got.Outcome != Clean.String() || got.Examined == nil || *got.Examined != 2 {
 		t.Errorf("the span's receipt is %+v, want a clean run of 2 inputs", got)
 	}
 }
