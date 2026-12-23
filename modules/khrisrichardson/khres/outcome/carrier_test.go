@@ -21,6 +21,24 @@ import (
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 )
 
+// carriedLog returns the SARIF log err carries as the value the Dagger
+// entrypoint reads, encoded.
+func carriedLog(t *testing.T, err error) []byte {
+	t.Helper()
+
+	var carried *gqlerror.Error
+	if !errors.As(err, &carried) {
+		t.Fatalf("%v carries no GraphQL error", err)
+	}
+
+	encoded, err := json.Marshal(carried.Extensions[Value])
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return encoded
+}
+
 // A blocking outcome's error carries the whole run as the value the Dagger
 // entrypoint reads, through any wrapping, without the fields it leaves unset,
 // and names the outcome it carries.
@@ -38,10 +56,14 @@ func TestErrCarriesTheRun(t *testing.T) {
 			t.Fatalf("%s: %v carries no GraphQL error", want, err)
 		}
 
-		encoded, merr := json.Marshal(carried.Extensions[Value])
-		if merr != nil {
-			t.Fatal(merr)
+		var log struct {
+			Runs []json.RawMessage `json:"runs"`
 		}
+		if uerr := json.Unmarshal(carriedLog(t, err), &log); uerr != nil || len(log.Runs) != 1 {
+			t.Fatalf("%s: the value is not a log of one run: %v", want, uerr)
+		}
+
+		encoded := log.Runs[0]
 
 		var fields map[string]any
 		if uerr := json.Unmarshal(encoded, &fields); uerr != nil {

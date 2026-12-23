@@ -33,6 +33,41 @@ func planted() *sarif.Result {
 			WithRegion(sarif.NewRegion().WithStartLine(12))))
 }
 
+// checkLog checks that encoded, what the error of the case name carries, is a
+// valid SARIF log, whose one invocation's executionSuccessful alone tells
+// findings from could not run.
+func checkLog(t *testing.T, name string, encoded []byte, want Outcome) {
+	t.Helper()
+
+	log, err := sarif.FromBytes(encoded)
+	if err != nil {
+		t.Fatalf("%s: %v", name, err)
+	}
+
+	if err = log.Validate(); err != nil {
+		t.Errorf("%s: the value is not a SARIF log: %v\n%s", name, err, encoded)
+	}
+
+	// Read strictly, results that are null stay so.
+	log, err = sarif.FromBytes(encoded, sarif.WithStrictValidation())
+	if err != nil {
+		t.Fatalf("%s: %v", name, err)
+	}
+
+	if len(log.Runs) != 1 || only(log.Runs[0]) == nil {
+		t.Fatalf("%s: the log has not one run of one invocation: %s", name, encoded)
+	}
+
+	successful := only(log.Runs[0]).ExecutionSuccessful
+	if successful == nil || *successful != (want == Findings) {
+		t.Errorf("%s: the log does not say %s: %s", name, want, encoded)
+	}
+
+	if Of(log.Runs[0]) != want {
+		t.Errorf("%s: the log's run is %s, want %s", name, Of(log.Runs[0]), want)
+	}
+}
+
 func TestOutcome(t *testing.T) {
 	for name, test := range map[string]struct {
 		change func(*sarif.Run) *sarif.Run
@@ -45,7 +80,8 @@ func TestOutcome(t *testing.T) {
 		},
 		"planted result with no location": {
 			change: func(r *sarif.Run) *sarif.Run {
-				return r.AddResult(sarif.NewRuleResult("x"))
+				return r.AddResult(sarif.NewRuleResult("x").
+					WithMessage(sarif.NewTextMessage("a finding")))
 			},
 			want: Findings,
 		},
@@ -195,6 +231,14 @@ func TestOutcome(t *testing.T) {
 
 		if err != nil && !strings.Contains(err.Error(), ": "+test.want.String()+":") {
 			t.Errorf("%s: Err() = %q, which does not name %s", name, err, test.want)
+		}
+
+		if err != nil {
+			checkLog(t, name, carriedLog(t, err), test.want)
+		}
+
+		if Small(run).ExecutionSuccessful != (test.want != CouldNotRun) {
+			t.Errorf("%s: Small() = %+v, want it to say %s", name, Small(run), test.want)
 		}
 	}
 }
