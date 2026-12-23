@@ -127,9 +127,12 @@ script, kyaml on every YAML file, and, on Markdown, shfmt on its shell blocks
 and kyaml on its YAML blocks, then Prettier, and its stale check fails when a
 committed file is not as the tool writes it. taplo also covers `dagger.toml`,
 which Dagger rewrites when it registers a module, so run the generator after one
-does. Files that `.gitattributes` marks generated are left alone, including each
-module's `dagger-module.toml`, which the SDK generator writes in its own layout
-and whose stale check covers it.
+does. taplo uses its defaults in place of a `.taplo.toml` it cannot read, and
+ignores a misspelled formatting option without a word, so the generator first
+has taplo judge that file by taplo's own schema, and fails on a setting the
+schema does not name. Files that `.gitattributes` marks generated are left
+alone, including each module's `dagger-module.toml`, which the SDK generator
+writes in its own layout and whose stale check covers it.
 
 `transform/update` upgrades the Go modules as the decision
 [upgrades move only the edges chosen](../../../docs/decisions/0007-upgrades-move-only-the-edges-chosen.md)
