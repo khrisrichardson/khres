@@ -2,5 +2,7 @@
 sources:
 - purl: pkg:npm/markdownlint-cli2
   version: 0.25.0
+- purl: pkg:npm/markdownlint-cli2-formatter-sarif
+  version: 0.0.5
 - purl: pkg:npm/markdownlint-rule-relative-links
   version: 5.1.4

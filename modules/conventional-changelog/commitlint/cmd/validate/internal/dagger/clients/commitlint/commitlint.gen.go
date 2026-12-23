@@ -43,7 +43,7 @@ func (r *Commitlint) WithGraphQLQuery(q *querybuilder.Selection) *Commitlint {
 // Changes runs commitlint with the configured arguments and returns what it
 // changed in the source: the files it wrote, added or removed, and no other,
 // so applying them over a working tree leaves every other file as it was.
-func (r *Commitlint) Changes() *Changeset { // commitlint (../../main.go:534:1)
+func (r *Commitlint) Changes() *Changeset { // commitlint (../../main.go:541:1)
 	q := r.query.Select("changes")
 
 	return new(Changeset).WithGraphQLQuery(q)
@@ -59,13 +59,22 @@ func (r *Commitlint) Changes() *Changeset { // commitlint (../../main.go:534:1)
 // as https://commitlint.js.org/reference/cli.html documents.
 // Any other status but 0 means it could not run, as does a source with no
 // files, which examined nothing.
-func (r *Commitlint) Check(ctx context.Context) error { // commitlint (../../main.go:299:1)
+func (r *Commitlint) Check(ctx context.Context) error { // commitlint (../../main.go:306:1)
 	if r.check != nil {
 		return nil
 	}
 	q := r.query.Select("check")
 
 	return q.Execute(ctx)
+}
+
+// Ctr returns the container commitlint runs in, with commitlint as its entrypoint and
+// the source and what was passed to it mounted, for a caller that runs it
+// another way.
+func (r *Commitlint) Ctr() *Container { // commitlint (../../main.go:117:1)
+	q := r.query.Select("ctr")
+
+	return new(Container).WithGraphQLQuery(q)
 }
 
 // A unique identifier for this Commitlint.
@@ -132,7 +141,7 @@ func (r *Commitlint) UnmarshalJSON(bs []byte) error {
 // allows, so the lock follows env.yaml and overrides.json, not the registry,
 // and its stale check fails only when a pin, or an override, moved and the
 // lock did not.
-func (r *Commitlint) Lock(ws *Workspace) *Generator { // commitlint (../../main.go:136:1)
+func (r *Commitlint) Lock(ws *Workspace) *Generator { // commitlint (../../main.go:143:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("lock")
 	q = q.Arg("ws", ws)
@@ -147,7 +156,7 @@ func (r *Commitlint) Lock(ws *Workspace) *Generator { // commitlint (../../main.
 // fixes it, which Lock writes into package.json.
 //
 // It asks osv.dev, so it runs only when asked to, as the weekly update does.
-func (r *Commitlint) Overrides(ws *Workspace) *Generator { // commitlint (../../main.go:184:1)
+func (r *Commitlint) Overrides(ws *Workspace) *Generator { // commitlint (../../main.go:191:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("overrides")
 	q = q.Arg("ws", ws)
@@ -171,7 +180,7 @@ func (r *Commitlint) Pinned(ctx context.Context) (string, error) { // commitlint
 
 // Run runs commitlint with the configured arguments and returns its output; it
 // fails when commitlint exits non-zero.
-func (r *Commitlint) Run(ctx context.Context) (string, error) { // commitlint (../../main.go:281:1)
+func (r *Commitlint) Run(ctx context.Context) (string, error) { // commitlint (../../main.go:288:1)
 	if r.run != nil {
 		return *r.run, nil
 	}
@@ -184,7 +193,7 @@ func (r *Commitlint) Run(ctx context.Context) (string, error) { // commitlint (.
 }
 
 // Terminal opens an interactive shell where commitlint would run.
-func (r *Commitlint) Terminal() *Container { // commitlint (../../main.go:546:1)
+func (r *Commitlint) Terminal() *Container { // commitlint (../../main.go:553:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -198,7 +207,7 @@ func (r *Commitlint) Terminal() *Container { // commitlint (../../main.go:546:1)
 //
 // Its stale check fails when a pin moved and the release no longer prints its
 // version the same way.
-func (r *Commitlint) Version(ws *Workspace) *Generator { // commitlint (../../main.go:444:1)
+func (r *Commitlint) Version(ws *Workspace) *Generator { // commitlint (../../main.go:451:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("version")
 	q = q.Arg("ws", ws)
@@ -209,7 +218,7 @@ func (r *Commitlint) Version(ws *Workspace) *Generator { // commitlint (../../ma
 // WithDirectory passes dir to commitlint after flag, or as a positional argument
 // when flag is "": it mounts dir at a path of its own under /arguments and
 // passes that path.
-func (r *Commitlint) WithDirectory(flag string, dir *Directory) *Commitlint { // commitlint (../../main.go:217:1)
+func (r *Commitlint) WithDirectory(flag string, dir *Directory) *Commitlint { // commitlint (../../main.go:224:1)
 	assertNotNil("dir", dir)
 	q := r.query.Select("withDirectory")
 	q = q.Arg("flag", flag)
@@ -224,7 +233,7 @@ func (r *Commitlint) WithDirectory(flag string, dir *Directory) *Commitlint { //
 // WithFile passes file to commitlint after flag, such as "-f", or as a positional
 // argument when flag is "": it mounts file at a path of its own under
 // /arguments, which keeps its name, and passes that path.
-func (r *Commitlint) WithFile(flag string, file *File) *Commitlint { // commitlint (../../main.go:197:1)
+func (r *Commitlint) WithFile(flag string, file *File) *Commitlint { // commitlint (../../main.go:204:1)
 	assertNotNil("file", file)
 	q := r.query.Select("withFile")
 	q = q.Arg("flag", flag)
@@ -239,7 +248,7 @@ func (r *Commitlint) WithFile(flag string, file *File) *Commitlint { // commitli
 // WithStdin passes file to commitlint as its standard input, in place of any
 // passed before: it mounts file under /arguments, by its name, and redirects
 // standard input from it.
-func (r *Commitlint) WithStdin(file *File) *Commitlint { // commitlint (../../main.go:231:1)
+func (r *Commitlint) WithStdin(file *File) *Commitlint { // commitlint (../../main.go:238:1)
 	assertNotNil("file", file)
 	q := r.query.Select("withStdin")
 	q = q.Arg("file", file)

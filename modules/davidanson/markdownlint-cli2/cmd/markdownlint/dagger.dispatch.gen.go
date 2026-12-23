@@ -45,6 +45,7 @@ var functions = []functionSpec{
 	{Name: "markdownlint", Receiver: "Markdownlint", FnName: "", Args: map[string]argumentSpec{"source": {Required: false, Default: "", Encoding: "string"}, "path": {Required: false, Default: "\".\"", Encoding: "string"}, "args": {Required: false, Default: "", Encoding: "json"}}},
 	{Name: "changes", Receiver: "Markdownlint", FnName: "Changes", Args: map[string]argumentSpec{}},
 	{Name: "check", Receiver: "Markdownlint", FnName: "Check", Args: map[string]argumentSpec{}},
+	{Name: "ctr", Receiver: "Markdownlint", FnName: "Ctr", Args: map[string]argumentSpec{}},
 	{Name: "lock", Receiver: "Markdownlint", FnName: "Lock", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "overrides", Receiver: "Markdownlint", FnName: "Overrides", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "pinned", Receiver: "Markdownlint", FnName: "Pinned", Args: map[string]argumentSpec{}},

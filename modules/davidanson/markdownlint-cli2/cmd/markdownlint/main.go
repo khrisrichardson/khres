@@ -111,6 +111,13 @@ func (*Markdownlint) Pinned() (string, error) {
 // and Lock reads.
 const overridesFile = "overrides.json"
 
+// Ctr returns the container markdownlint-cli2 runs in, with markdownlint-cli2 as its entrypoint and
+// the source and what was passed to it mounted, for a caller that runs it
+// another way.
+func (m *Markdownlint) Ctr() *dagger.Container {
+	return m.container()
+}
+
 // lockFiles is what Lock writes, package.json and package-lock.json, which it
 // derives from env.yaml, overrides.json and the lock it wrote before rather
 // than from the rest of the workspace.

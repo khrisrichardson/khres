@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "markdownlint-cli2",
+          "version": "0.0.5",
+          "informationUri": "https://github.com/DavidAnson/markdownlint-cli2",
+          "rules": []
+        }
+      },
+      "results": []
+    }
+  ]
+}
