@@ -6,7 +6,8 @@ below it: `reference` on nothing here, `forge` on `reference`, and `checks` on
 `forge`, `reference` and the engine.
 
 [`engine`](engine) plans which checks and generators a change affects and runs
-the generators, and [`outcome`](outcome) holds how a check ended. Each is a Go
+the generators, [`outcome`](outcome) holds how a check ended, and
+[`formatter`](formatter) finds the files a formatter formats. Each is a Go
 module of its own, so importing one brings in nothing the other packages need.
 
 <!-- BEGIN library -->
@@ -30,6 +31,7 @@ module of its own, so importing one brings in nothing the other packages need.
 | [`engine/tree`](engine/tree)                                                         | Defines what the engine's model reads of a file tree and of a change to one, with no Dagger in it: the model is plain Go over these ports, and tree/directory adapts Dagger's Directory and Changeset to them                                                                                                                     | yes      |
 | [`engine/tree/directory`](engine/tree/directory)                                     | Adapts Dagger's Directory and Changeset to the tree package's ports, so the engine's model reads Dagger's trees without importing Dagger itself                                                                                                                                                                                   | no       |
 | [`engine/tree/treetest`](engine/tree/treetest)                                       | Holds every implementation of the tree package's ports to the same results, so a tree held in memory can stand in for Dagger's in a test only as far as the two agree                                                                                                                                                             | yes      |
+| [`formatter`](formatter)                                                             | Finds the files a formatter's generator formats, and fails when there are none, so that its stale check never passes on files nothing read                                                                                                                                                                                        | no       |
 | [`outcome`](outcome)                                                                 | Judges how a check ended from its receipt, a SARIF 2.1.0 run, and carries the receipt to whoever reads the check's result                                                                                                                                                                                                         | yes      |
 | [`pkg/advisories`](pkg/advisories)                                                   | Registers the sources of a workspace's known vulnerabilities, one for each ecosystem whose packages the workspace pins, and writes and applies the file that records them                                                                                                                                                         | no       |
 | [`pkg/builds`](pkg/builds)                                                           | Registers with the engine's discovery the tool modules that build their CLI from source, as a collection, each an item a check runs for on its own                                                                                                                                                                                | yes      |
@@ -248,6 +250,16 @@ same results, so a tree held in memory can stand in for Dagger's in a test only
 as far as the two agree. Run it against each implementation.
 
 It rests on tree.
+
+</details>
+
+<details><summary>formatter</summary>
+
+Package formatter finds the files a formatter's generator formats, and fails
+when there are none, so that its stale check never passes on files nothing read.
+
+It rests on the engine's reading of .gitattributes, on the outcome package, and
+on the identity of the Dagger module that calls it.
 
 </details>
 

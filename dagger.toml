@@ -128,7 +128,6 @@ clients = [
   "./modules/golangci/golangci-lint/cmd/golangci-lint",
   "./modules/kubernetes-sigs/controller-tools/cmd/controller-gen",
   "./modules/kubernetes-sigs/kustomize/cmd/kustomize",
-  "./modules/mvdan/gofumpt/cmd/gofumpt",
   "./modules/mvdan/sh/cmd/shfmt",
   "./modules/prettier/prettier/cmd/prettier",
   "./modules/sigstore/cosign/cmd/validate",
@@ -252,6 +251,14 @@ source = "modules/mvdan/gofumpt/cmd/gofumpt"
 is-module = true
 name = "gofumpt"
 clients = ["./modules/wolfi-dev/os/cmd/wolfi"]
+
+[modules.gofumpt-transform]
+source = "modules/mvdan/gofumpt/cmd/transform"
+
+[sdks.go.scopes."modules/mvdan/gofumpt/cmd/transform"]
+is-module = true
+name = "gofumpt-transform"
+clients = ["./modules/mvdan/gofumpt/cmd/gofumpt"]
 
 [modules.shfmt]
 source = "modules/mvdan/sh/cmd/shfmt"
