@@ -2,7 +2,7 @@
 
 ## Context
 
-The workspace publishes container images, one per pin transformer, that other
+This repository publishes container images, one per pin transformer, that other
 people's kustomizations run. A consumer of such an image wants to know two
 things: that it was built from this source, and by what. A signature answers
 neither on its own. It proves who held the key, and a signing job that also runs

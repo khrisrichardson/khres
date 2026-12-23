@@ -2,10 +2,10 @@
 
 <!-- BEGIN modules -->
 
-| Module           | Path                           | What it is                                                                                                                    |
-| :--------------- | :----------------------------- | :---------------------------------------------------------------------------------------------------------------------------- |
-| `grype`          | [`cmd/grype`](cmd/grype)       | A Dagger module for grype, from the Wolfi package grype pinned in env.yaml, with one method per subcommand                    |
-| `grype-validate` | [`cmd/validate`](cmd/validate) | A Dagger module that checks the KRM function images this workspace publishes for known vulnerabilities with a fix, with grype |
+| Module           | Path                           | What it is                                                                                                                     |
+| :--------------- | :----------------------------- | :----------------------------------------------------------------------------------------------------------------------------- |
+| `grype`          | [`cmd/grype`](cmd/grype)       | A Dagger module for grype, from the Wolfi package grype pinned in env.yaml, with one method per subcommand                     |
+| `grype-validate` | [`cmd/validate`](cmd/validate) | A Dagger module that checks the KRM function images this repository publishes for known vulnerabilities with a fix, with grype |
 
 <!-- END modules -->
 

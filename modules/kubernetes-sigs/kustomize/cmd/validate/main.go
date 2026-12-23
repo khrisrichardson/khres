@@ -1,5 +1,6 @@
 // Package main is a Dagger module that checks the workspace's kustomizations
-// build, and that the KRM function images it publishes build reproducibly.
+// build, and that the KRM function images the repository publishes build
+// reproducibly.
 package main
 
 // Copyright 2026 Khris Richardson

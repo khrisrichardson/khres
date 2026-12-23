@@ -334,8 +334,8 @@ func required(imports []string, paths map[string]string) []string {
 }
 
 // startingGoMod returns the go.mod a module named name starts from: the
-// workspace's go directive, and requirements of the SDK and of each workspace
-// module of requires, unpublished.
+// workspace's go directive, and requirements of the SDK and of each module of
+// requires, one of the repository's own, unpublished.
 func startingGoMod(name, goVersion, sdkVersion string, requires []string) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "module dagger/%s\n\ngo %s\n\n", name, goVersion)

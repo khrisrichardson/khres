@@ -16,12 +16,16 @@ decision records. Where this repository's code still uses an older word, the
   the longest, unless a reason recorded here says otherwise.
 - **A shared word is qualified, never replaced.** Where two sources use one word
   for different things (module, workspace, generate), each use names its owner:
-  "Dagger module", "Go module".
+  "Dagger module", "Go module". The word alone may mean one of them where the
+  terms below say which.
 - **A new word only for a new concept.** A coined word is argued for here, and
   given up once an established one turns up.
 - **Whole words.** Names are whole words in a hierarchy that reflects the
   domain, as Go's `encoding/json` does. Initialisms Go defines (`HTTP`, `ID`),
-  terms of art (`SBOM`) and names an upstream defines keep their form.
+  terms of art (`SBOM`) and names an upstream defines keep their form. So does
+  `ws`, the name Dagger's documentation gives a `Workspace` argument. The CLI
+  has a `--workspace` flag of its own, so `dagger call` stops at an argument
+  named `workspace` once anything follows the function's name.
 
 ## The layers
 
@@ -48,14 +52,14 @@ content or policy.
 | **conflict**                        | Two managers declaring the same part. It is an error, found before anything runs, and never settled by one taking over.                                                                     | Kubernetes Server-Side Apply                                 | claim                  |
 | **could not run**                   | The outcome of a check whose run proves nothing: its tool failed or names no version, or it examined nothing. It blocks, as findings do, and is never a skip.                               | decision 0017                                                | skipped                |
 | **Dagger module**                   | A module Dagger loads, declared in `dagger.toml`. Always qualified.                                                                                                                         | Dagger                                                       | project                |
-| **Dagger workspace**                | Dagger's `Workspace`: the files a Dagger call sees. Always qualified.                                                                                                                       | Dagger                                                       | workspace              |
+| **Dagger workspace**                | Dagger's `Workspace`: the files a Dagger call sees. "Workspace" alone means this.                                                                                                           | Dagger                                                       |                        |
 | **delta**                           | What changed between two versions.                                                                                                                                                          | SCCS (1972)                                                  |                        |
 | **diff**                            | What a generator returns: the difference between the files as they are and as it would write them, **applied** or **discarded**. Dagger's type for it, `Changeset`, keeps its name in code. | diff (1974); git                                             | changeset, patch       |
 | **findings**                        | The outcome of a check that executed successfully and reported results. It blocks.                                                                                                          | decision 0017; SARIF 2.1.0's `results`                       |                        |
 | **generated file**                  | A file a generator writes in full. Marked `linguist-generated` in `.gitattributes`, and, where its format has comments, headed with Go's `// Code generated … DO NOT EDIT.` line.           | GitHub Linguist; Go                                          | managed-by, written-by |
 | **generator**                       | A Dagger function marked `+generate`, which returns a diff. `go generate` is always called that.                                                                                            | Dagger; yacc (1975)                                          |                        |
 | **Go module**                       | A module Go builds, with its `go.mod`. "Module" alone means this.                                                                                                                           | Go                                                           |                        |
-| **Go workspace**                    | A set of Go modules built together through `go.work`.                                                                                                                                       | Go                                                           | workspace              |
+| **Go workspace**                    | A set of Go modules built together through `go.work`. Always qualified.                                                                                                                     | Go                                                           | workspace              |
 | **inputs**, **outputs**             | What a generator or check declares it reads and writes. A change to an input affects it.                                                                                                    | Make (1976), Bazel, Nix                                      | reads, writes, watches |
 | **invocation**                      | One run of a tool: the tool and its version, whether it executed successfully, what it examined, and its results. In code, a SARIF run with one invocation.                                 | SARIF 2.1.0's `invocation`                                   |                        |
 | **KRM function**                    | A program that reads and writes Kubernetes resources, run by kpt or kustomize. Its role (generator, transformer, validator) comes from how it is wired, never from its name.                | kpt, kustomize                                               | pin transformer        |
@@ -70,7 +74,7 @@ content or policy.
 | **positive control**                | An input a check must flag, proving it can fail.                                                                                                                                            | laboratory practice                                          | known positive         |
 | **receipt**                         | What a check records of what it ran, its invocation, from which its outcome follows.                                                                                                        | decision 0017                                                |                        |
 | **reconcile**                       | Run generators until nothing changes, converging on what the declarations describe.                                                                                                         | CFEngine's convergence (1993); Kubernetes' reconciler (2014) |                        |
-| **repository**                      | The git repository a consumer keeps its code in.                                                                                                                                            | git                                                          | the workspace          |
+| **repository**                      | The git repository a consumer keeps its code in: its history, commits and remotes, and what is published from it. A Dagger call sees its files as the workspace.                            | git                                                          |                        |
 | **required version**                | The version of a dependency a Go module requires.                                                                                                                                           | Go                                                           | held version           |
 | **self-signed certificate**         | A certificate signed by its own key, trusted only by a client handed it directly. The `selfsigned` package names it in one word.                                                            | RFC 5280                                                     |                        |
 | **staleness check**, **up to date** | The check Dagger derives from each generator. It passes when applying the generator's diff would change nothing.                                                                            | Dagger                                                       | stale check            |

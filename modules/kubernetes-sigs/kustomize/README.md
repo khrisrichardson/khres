@@ -2,11 +2,11 @@
 
 <!-- BEGIN modules -->
 
-| Module                | Path                             | What it is                                                                                                                            |
-| :-------------------- | :------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------ |
-| `kustomize`           | [`cmd/kustomize`](cmd/kustomize) | A Dagger module for kustomize, from the Wolfi package pinned in env.yaml, with one method per subcommand                              |
-| `kustomize-transform` | [`cmd/transform`](cmd/transform) | A Dagger module for the kustomize transformer, a KRM function that formats Kubernetes and kustomization manifests, and its generators |
-| `kustomize-validate`  | [`cmd/validate`](cmd/validate)   | A Dagger module that checks the workspace's kustomizations build, and that the KRM function images it publishes build reproducibly    |
+| Module                | Path                             | What it is                                                                                                                                     |
+| :-------------------- | :------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------- |
+| `kustomize`           | [`cmd/kustomize`](cmd/kustomize) | A Dagger module for kustomize, from the Wolfi package pinned in env.yaml, with one method per subcommand                                       |
+| `kustomize-transform` | [`cmd/transform`](cmd/transform) | A Dagger module for the kustomize transformer, a KRM function that formats Kubernetes and kustomization manifests, and its generators          |
+| `kustomize-validate`  | [`cmd/validate`](cmd/validate)   | A Dagger module that checks the workspace's kustomizations build, and that the KRM function images the repository publishes build reproducibly |
 
 <!-- END modules -->
 
@@ -274,11 +274,11 @@ mounted with its mode set, with no command run, so it works without a shell.
 through each one no other builds on, so none is left that nothing builds. It
 finds them; no list names them.
 
-A KRM function the build would run from one of this workspace's images runs from
-its source instead, as an executable with the Wolfi packages its image has. So a
-kustomization that runs one is built with the function as it is in the tree,
-with no container runtime and no published image. The pin transformers are meant
-to rewrite files rather than run in a build, as
+A KRM function the build would run from one of this repository's images runs
+from its source instead, as an executable with the Wolfi packages its image has.
+So a kustomization that runs one is built with the function as it is in the
+tree, with no container runtime and no published image. The pin transformers are
+meant to rewrite files rather than run in a build, as
 [`git/git`](../../git/git#running-it) explains, so this workspace has no such
 kustomization of its own: this is for a repository that has one.
 
@@ -395,7 +395,7 @@ dagger call cosign verify with-exec --args="$args,$REF" stdout
 | [`dagger call kustomize-transform --help`](cmd/transform/.dagger)                                      | lists the functions of `kustomize-transform`                           |
 | [`dagger call kustomize-validate --help`](cmd/validate)                                                | lists the functions of `kustomize-validate`                            |
 | `dagger check kustomize-validate/basePatches`                                                          | fails when a base's patch changes no build that reaches it             |
-| [`dagger check kustomize-validate/functions/reproducible`](cmd/validate/main.go#L115)                  | fails when the function's image does not build reproducibly            |
+| [`dagger check kustomize-validate/functions/reproducible`](cmd/validate/main.go#L116)                  | fails when the function's image does not build reproducibly            |
 | [`dagger generate --generator=kustomize-transform/examples -y`](cmd/transform/.dagger/examples.go#L55) | pins each KRM function's example package to its built digest           |
 | [`dagger generate --generator=kustomize-transform/format -y`](cmd/transform/.dagger/main.go#L44)       | lays out kustomization.yaml and resources.yaml files as kustomize does |
 | [`dagger generate --generator=kustomize/bindings -y`](cmd/kustomize/bindings.go#L32)                   | regenerates commands.gen.go from the pinned kustomize                  |
