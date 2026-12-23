@@ -7,6 +7,9 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"unicode"
+
+	"go.yaml.in/yaml/v3"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
@@ -144,11 +147,21 @@ func maskSetters(contents string, mine func(setter string) bool) (declaration.Ma
 			return declaration.Masked{}, fmt.Errorf("render the masked pin of %s", strings.TrimSpace(line))
 		}
 
-		prefix, _, _ := strings.Cut(line, p.Key+":")
-		// Whoever owns the value owns none of the line's comments.
-		_, _, comment, _ := pinNode(line)
-		fmt.Fprintf(&b, "%s%s: %s %s\n", prefix, p.Key, value, comment)
+		// Whoever owns the value owns none of the line's comments, and nothing
+		// before it, which stays as written: a key may be quoted.
+		_, scalar, _ := pinNode(line)
+		fmt.Fprintf(&b, "%s %s %s\n", beforeValue(line, scalar), value, scalar.LineComment)
 	}
 
 	return declaration.Masked{Text: b.String(), Values: names}, nil
+}
+
+// beforeValue returns what line, whose value pinNode reads as value, holds
+// before it, without the space between: its indentation and its key, as written.
+func beforeValue(line string, value *yaml.Node) string {
+	text := strings.TrimLeftFunc(line, unicode.IsSpace)
+	indent := line[:len(line)-len(text)]
+
+	// A column counts characters, from 1.
+	return indent + strings.TrimRight(string([]rune(text)[:value.Column-1]), " \t")
 }

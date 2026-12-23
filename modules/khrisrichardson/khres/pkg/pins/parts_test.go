@@ -63,3 +63,31 @@ func TestSourceSettersKeepComments(t *testing.T) {
 		t.Errorf("masked text = %q, want %q", masked.Text, want)
 	}
 }
+
+// Moving a setter's value leaves the masked text as it was, however the line's
+// key is written, and the key as written stays in it.
+func TestSourceSettersMaskMoved(t *testing.T) {
+	const comment = " # kpt-set: ${https://packages.wolfi.dev/os?name=git}\n"
+
+	for _, key := range []string{
+		"G:", "  - G:", `"pkg:apk/wolfi/git":`, "'pkg:apk/wolfi/git':", `  - "a\"b: c":`, `"é":`, "G :",
+	} {
+		was, err := maskSetters(key+" \"1.0-r0\""+comment, NamesSource)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if want := key + " " + declaration.Owned + comment; was.Text != want {
+			t.Errorf("%s: masked text = %q, want %q", key, was.Text, want)
+		}
+
+		is, err := maskSetters(key+" 1.1-r0"+comment, NamesSource)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if is.Text != was.Text {
+			t.Errorf("%s: moving the value changed the masked text from %q to %q", key, was.Text, is.Text)
+		}
+	}
+}
