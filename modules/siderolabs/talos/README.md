@@ -143,8 +143,10 @@ it from the output, and writes one rendered file per node.
 A node is a kustomization that no other includes and whose resources and
 components reach Talos documents, as Talos's `machinery/config` reads them,
 wherever it is kept. Its role is the `machine.type` those documents set, and a
-node that sets none fails; its name is its directory's. Its configuration goes
-to `rendered/<role>/<node>.yaml` three directories above its kustomization, as
+node that sets none fails; its name is its directory's. Talos has no typed
+document for the role, so `talos-validate/fleets/config` accepts a v1alpha1
+document that sets it and nothing else. A node's configuration goes to
+`rendered/<role>/<node>.yaml` three directories above its kustomization, as
 `<fleet>/nodes/<role>/<node>` puts it at `<fleet>/rendered`, and the nodes that
 render to one directory are a fleet, in which two nodes of one name fail. A base
 that nothing includes any longer but that sets `machine.type` is read as a node:

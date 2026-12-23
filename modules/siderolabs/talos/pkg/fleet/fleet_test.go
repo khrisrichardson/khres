@@ -296,6 +296,32 @@ func TestIsSchematic(t *testing.T) {
 	}
 }
 
+// A document that sets a role alone sets nothing besides; one that sets more
+// names each field, and one that sets no role, or is not alone in its file, is
+// no role document.
+func TestBesidesRole(t *testing.T) {
+	for name, c := range map[string]struct {
+		contents string
+		besides  []string
+		ok       bool
+	}{
+		"role alone": {contents: worker, ok: true},
+		"role and more": {
+			contents: worker + "  time:\n    disabled: false\ncluster:\n  clusterName: a\n",
+			besides:  []string{"cluster", "machine.time"}, ok: true,
+		},
+		"typed":         {contents: timeSync},
+		"no role":       {contents: "version: v1alpha1\nmachine:\n  time:\n    disabled: false\n"},
+		"two documents": {contents: worker + "---\n" + timeSync},
+		"no mapping":    {contents: "- a\n"},
+	} {
+		besides, ok := BesidesRole(c.contents)
+		if ok != c.ok || !slices.Equal(besides, c.besides) {
+			t.Errorf("%s: BesidesRole = %q, %v; want %q, %v", name, besides, ok, c.besides, c.ok)
+		}
+	}
+}
+
 // A rendered configuration is known by the renderer's header and its Talos
 // documents.
 func TestIsRendered(t *testing.T) {

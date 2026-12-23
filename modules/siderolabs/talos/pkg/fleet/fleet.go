@@ -20,7 +20,9 @@ package fleet
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io"
 	"maps"
 	"path"
 	"regexp"
@@ -155,6 +157,44 @@ func IsSchematic(contents string) bool {
 	}
 
 	return true
+}
+
+// BesidesRole returns what contents sets besides a node's role, by its path in
+// the document, sorted, and whether contents is one v1alpha1 document that sets
+// a role, machine.type. Talos has no typed document for the role, so a fleet
+// sets it in one of these, which should set nothing else.
+func BesidesRole(contents string) (besides []string, ok bool) {
+	var doc map[string]any
+
+	dec := yaml.NewDecoder(strings.NewReader(contents))
+	if err := dec.Decode(&doc); err != nil {
+		return nil, false
+	}
+
+	if err := dec.Decode(new(any)); !errors.Is(err, io.EOF) {
+		return nil, false
+	}
+
+	if _, types := documents(contents); len(types) != 1 {
+		return nil, false
+	}
+
+	for key := range doc {
+		if key != "version" && key != "machine" {
+			besides = append(besides, key)
+		}
+	}
+
+	machine, _ := doc["machine"].(map[string]any)
+	for key := range machine {
+		if key != "type" {
+			besides = append(besides, "machine."+key)
+		}
+	}
+
+	slices.Sort(besides)
+
+	return besides, true
 }
 
 // Fleet is one Talos fleet: the directory its nodes render into, rendered
