@@ -69,8 +69,8 @@ func New(
 		Module:  module,
 		Package: pkg,
 		// The least version of each Go module the build takes, from tool.yaml:
-		// such as the release that fixes a known vulnerability the pinned go.mod
-		// still requires.
+		// one it does not build without, or the release that fixes a known
+		// vulnerability the pinned go.mod still requires.
 		Floors: map[string]string{
 			"github.com/andybalholm/brotli": "v1.2.7",
 		},

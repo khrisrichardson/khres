@@ -202,7 +202,7 @@ taplo, needs no module beyond its tool's own.
 
 <!-- BEGIN checks -->
 
-<details><summary>99 checks</summary>
+<details><summary>100 checks</summary>
 
 | Check                                                                                                                               | Fails when                                                                      |
 | :---------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
@@ -258,7 +258,7 @@ taplo, needs no module beyond its tool's own.
 
 <!-- BEGIN generators -->
 
-<details><summary>57 generators</summary>
+<details><summary>58 generators</summary>
 
 | Generator                                                                                         | What it does                                                                                                                         |
 | :------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------- |
@@ -284,6 +284,7 @@ taplo, needs no module beyond its tool's own.
 | `govulncheck/wolfi-lock`                                                                          | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                                                                  |
 | `grype/wolfi-lock`                                                                                | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                                                                  |
 | [`importvet-transform/rules`](siderolabs/importvet/cmd/transform/rules.go#L70)                    | writes the import rules of the KRM functions and their library                                                                       |
+| [`importvet/version`](siderolabs/importvet/cmd/importvet/main.go#L441)                            | writes version.json: the first of --version, -version and version                                                                    |
 | [`kustomize-transform/examples`](kubernetes-sigs/kustomize/cmd/transform/.dagger/examples.go#L55) | pins each KRM function's example package to its built digest                                                                         |
 | [`kustomize-transform/format`](kubernetes-sigs/kustomize/cmd/transform/.dagger/main.go#L44)       | lays out kustomization.yaml and resources.yaml files as kustomize does                                                               |
 | `kustomize/wolfi-lock`                                                                            | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                                                                  |
@@ -435,7 +436,7 @@ flowchart LR
   siderolabs_image_factory[siderolabs/image-factory] --> project_zot_zot[project-zot/zot]
   siderolabs_image_factory[siderolabs/image-factory] --> wolfi_dev_os[wolfi-dev/os]
   siderolabs_importvet[siderolabs/importvet] --> golang_go[golang/go]
-  siderolabs_importvet[siderolabs/importvet] --> golang_tools[golang/tools]
+  siderolabs_importvet[siderolabs/importvet] --> wolfi_dev_os[wolfi-dev/os]
   siderolabs_omni[siderolabs/omni] --> dexidp_dex[dexidp/dex]
   siderolabs_omni[siderolabs/omni] --> golang_go[golang/go]
   siderolabs_omni[siderolabs/omni] --> siderolabs_talemu[siderolabs/talemu]

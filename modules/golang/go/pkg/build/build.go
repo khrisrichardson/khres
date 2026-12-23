@@ -36,8 +36,8 @@ type Command struct {
 	Files map[string]string
 	// Floors is the version to raise a Go module the build uses to, by module
 	// path, such as the release that fixes a known vulnerability the pinned
-	// go.mod still requires. go get sets each version as given, so one below
-	// what the build uses lowers it.
+	// go.mod still requires, or the first that builds with this Go. go get
+	// sets each version as given, so one below what the build uses lowers it.
 	Floors map[string]string
 	// Symbols keeps the binary's symbol table and debug information, which the
 	// build otherwise drops. The code is the same without them, but govulncheck
@@ -66,6 +66,9 @@ func (c *Command) Binary(
 
 // commands returns what builds c in its module's directory: one go get of
 // every floor, so that go settles them together, when it has any, then go build.
+// That go get names the package too. Of the floors alone, it would leave out of
+// go.sum the sum of the go.mod of a module that a raised one newly needs, which
+// go build then fails on.
 func (c *Command) commands() [][]string {
 	build := []string{"go", "build", "-o", output}
 	if !c.Symbols {
@@ -77,10 +80,10 @@ func (c *Command) commands() [][]string {
 		return [][]string{build}
 	}
 
-	floors := make([]string, 0, len(c.Floors))
+	get := []string{"go", "get"}
 	for _, module := range slices.Sorted(maps.Keys(c.Floors)) {
-		floors = append(floors, module+"@"+c.Floors[module])
+		get = append(get, module+"@"+c.Floors[module])
 	}
 
-	return [][]string{append([]string{"go", "get"}, floors...), build}
+	return [][]string{append(get, c.Package), build}
 }

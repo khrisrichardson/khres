@@ -46,21 +46,41 @@ func convertSlice[I any, O any](in []I, f func(I) O) []O {
 
 func (r Importvet) MarshalJSON() ([]byte, error) {
 	var concrete struct {
-		Ctr *dagger.Container
+		Ctr       *dagger.Container
+		Source    *dagger.Directory
+		Path      string
+		Args      []string
+		Arguments *dagger.Directory
+		Stdin     string
 	}
 	concrete.Ctr = r.Ctr
+	concrete.Source = r.Source
+	concrete.Path = r.Path
+	concrete.Args = r.Args
+	concrete.Arguments = r.Arguments
+	concrete.Stdin = r.Stdin
 	return json.Marshal(&concrete)
 }
 
 func (r *Importvet) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
-		Ctr *dagger.Container
+		Ctr       *dagger.Container
+		Source    *dagger.Directory
+		Path      string
+		Args      []string
+		Arguments *dagger.Directory
+		Stdin     string
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
 		return err
 	}
 	r.Ctr = concrete.Ctr
+	r.Source = concrete.Source
+	r.Path = concrete.Path
+	r.Args = concrete.Args
+	r.Arguments = concrete.Arguments
+	r.Stdin = concrete.Stdin
 	return nil
 }
 
@@ -80,6 +100,27 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			fnName = ""
 		}
 		switch fnName {
+		case "Binary":
+			var parent Importvet
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return (*Importvet).Binary(&parent), nil
+		case "Changes":
+			var parent Importvet
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return (*Importvet).Changes(&parent), nil
+		case "Check":
+			var parent Importvet
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return nil, (*Importvet).Check(&parent, ctx)
 		case "Pinned":
 			var parent Importvet
 			err = json.Unmarshal(parentJSON, &parent)
@@ -101,6 +142,20 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
 			return (*Importvet).Terminal(&parent), nil
+		case "Version":
+			var parent Importvet
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var ws *core.Workspace
+			if inputArgs["ws"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["ws"]), &ws)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
+				}
+			}
+			return (*Importvet).Version(&parent, ctx, ws)
 		case "WithCtr":
 			var parent Importvet
 			err = json.Unmarshal(parentJSON, &parent)
@@ -115,6 +170,104 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*Importvet).WithCtr(&parent, ctr), nil
+		case "WithDirectory":
+			var parent Importvet
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var flag string
+			if inputArgs["flag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["flag"]), &flag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg flag", err))
+				}
+			}
+			var dir *core.Directory
+			if inputArgs["dir"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["dir"]), &dir)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg dir", err))
+				}
+			}
+			return (*Importvet).WithDirectory(&parent, flag, dir), nil
+		case "WithFile":
+			var parent Importvet
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var flag string
+			if inputArgs["flag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["flag"]), &flag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg flag", err))
+				}
+			}
+			var file *core.File
+			if inputArgs["file"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["file"]), &file)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg file", err))
+				}
+			}
+			return (*Importvet).WithFile(&parent, ctx, flag, file)
+		case "WithSecretFile":
+			var parent Importvet
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var flag string
+			if inputArgs["flag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["flag"]), &flag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg flag", err))
+				}
+			}
+			var secret *core.Secret
+			if inputArgs["secret"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["secret"]), &secret)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg secret", err))
+				}
+			}
+			return (*Importvet).WithSecretFile(&parent, flag, secret), nil
+		case "WithSecretVariable":
+			var parent Importvet
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var name string
+			if inputArgs["name"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["name"]), &name)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg name", err))
+				}
+			}
+			var secret *core.Secret
+			if inputArgs["secret"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["secret"]), &secret)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg secret", err))
+				}
+			}
+			return (*Importvet).WithSecretVariable(&parent, name, secret), nil
+		case "WithStdin":
+			var parent Importvet
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var file *core.File
+			if inputArgs["file"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["file"]), &file)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg file", err))
+				}
+			}
+			return (*Importvet).WithStdin(&parent, ctx, file)
 		case "":
 			var parent Importvet
 			err = json.Unmarshal(parentJSON, &parent)
@@ -135,7 +288,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg path", err))
 				}
 			}
-			return New(ctx, source, path)
+			var args []string
+			if inputArgs["args"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["args"]), &args)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg args", err))
+				}
+			}
+			return New(source, path, args)
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

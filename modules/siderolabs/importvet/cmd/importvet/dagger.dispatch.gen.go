@@ -42,11 +42,20 @@ type functionSpec struct {
 }
 
 var functions = []functionSpec{
-	{Name: "importvet", Receiver: "Importvet", FnName: "", Args: map[string]argumentSpec{"source": {Required: false, Default: "", Encoding: "string"}, "path": {Required: false, Default: "\".\"", Encoding: "string"}}},
+	{Name: "importvet", Receiver: "Importvet", FnName: "", Args: map[string]argumentSpec{"source": {Required: false, Default: "", Encoding: "string"}, "path": {Required: false, Default: "\".\"", Encoding: "string"}, "args": {Required: false, Default: "[\"./...\"]", Encoding: "json"}}},
+	{Name: "binary", Receiver: "Importvet", FnName: "Binary", Args: map[string]argumentSpec{}},
+	{Name: "changes", Receiver: "Importvet", FnName: "Changes", Args: map[string]argumentSpec{}},
+	{Name: "check", Receiver: "Importvet", FnName: "Check", Args: map[string]argumentSpec{}},
 	{Name: "pinned", Receiver: "Importvet", FnName: "Pinned", Args: map[string]argumentSpec{}},
 	{Name: "run", Receiver: "Importvet", FnName: "Run", Args: map[string]argumentSpec{}},
 	{Name: "terminal", Receiver: "Importvet", FnName: "Terminal", Args: map[string]argumentSpec{}},
+	{Name: "version", Receiver: "Importvet", FnName: "Version", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "withCtr", Receiver: "Importvet", FnName: "WithCtr", Args: map[string]argumentSpec{"ctr": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "withDirectory", Receiver: "Importvet", FnName: "WithDirectory", Args: map[string]argumentSpec{"flag": {Required: true, Default: "", Encoding: "string"}, "dir": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "withFile", Receiver: "Importvet", FnName: "WithFile", Args: map[string]argumentSpec{"flag": {Required: true, Default: "", Encoding: "string"}, "file": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "withSecretFile", Receiver: "Importvet", FnName: "WithSecretFile", Args: map[string]argumentSpec{"flag": {Required: true, Default: "", Encoding: "string"}, "secret": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "withSecretVariable", Receiver: "Importvet", FnName: "WithSecretVariable", Args: map[string]argumentSpec{"name": {Required: true, Default: "", Encoding: "string"}, "secret": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "withStdin", Receiver: "Importvet", FnName: "WithStdin", Args: map[string]argumentSpec{"file": {Required: false, Default: "", Encoding: "string"}}},
 }
 
 func main() {

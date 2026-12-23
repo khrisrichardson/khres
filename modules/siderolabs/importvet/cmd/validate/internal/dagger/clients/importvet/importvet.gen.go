@@ -9,15 +9,15 @@ import (
 	"github.com/dagger/querybuilder"
 )
 
-// Importvet runs importvet on the Go image, since it loads packages with the
-// go command.
-type Importvet struct { // importvet (../../main.go:32:6)
+// Importvet runs importvet against a source directory.
+type Importvet struct { // importvet (../../main.go:60:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
 	// field again.
 	refetchID bool
 
+	check  *Void
 	id     *ID
 	pinned *string
 	run    *string
@@ -40,8 +40,44 @@ func (r *Importvet) WithGraphQLQuery(q *querybuilder.Selection) *Importvet {
 	}
 }
 
-// Ctr is the container whose entrypoint is importvet.
-func (r *Importvet) Ctr() *Container { // importvet (../../main.go:34:2)
+// Binary returns importvet itself, for another module to install in its own
+// container.
+func (r *Importvet) Binary() *File { // importvet (../../main.go:136:1)
+	q := r.query.Select("binary")
+
+	return new(File).WithGraphQLQuery(q)
+}
+
+// Changes runs importvet with the configured arguments and returns what it
+// changed in the source: the files it wrote, added or removed, and no other,
+// so applying them over a working tree leaves every other file as it was.
+func (r *Importvet) Changes() *Changeset { // importvet (../../main.go:531:1)
+	q := r.query.Select("changes")
+
+	return new(Changeset).WithGraphQLQuery(q)
+}
+
+// Check runs importvet on the source and fails unless it ran clean. Its
+// receipt, a SARIF run, names the release of importvet env.yaml pins, the
+// files of the source it examined and its exit status, on the error when it
+// fails and in the trace either way. importvet reports in text, which no parser
+// reads, so findings carry what it printed and no count of them.
+//
+// importvet exits 3 when it found something, which is findings,
+// as https://github.com/golang/tools/blob/v0.26.0/go/analysis/internal/checker/checker.go documents.
+// Any other status but 0 means it could not run, as does a source with no
+// files, which examined nothing.
+func (r *Importvet) Check(ctx context.Context) error { // importvet (../../main.go:299:1)
+	if r.check != nil {
+		return nil
+	}
+	q := r.query.Select("check")
+
+	return q.Execute(ctx)
+}
+
+// The container with importvet as its entrypoint.
+func (r *Importvet) Ctr() *Container { // importvet (../../main.go:62:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -102,9 +138,9 @@ func (r *Importvet) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
-// Pinned returns the tag of importvet pinned in env.yaml, for a module that
-// must build against the same one.
-func (r *Importvet) Pinned(ctx context.Context) (string, error) { // importvet (../../main.go:100:1)
+// Pinned returns the tag of importvet pinned in env.yaml, for a
+// module that must build against the same one.
+func (r *Importvet) Pinned(ctx context.Context) (string, error) { // importvet (../../main.go:142:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -116,9 +152,9 @@ func (r *Importvet) Pinned(ctx context.Context) (string, error) { // importvet (
 	return response, q.Execute(ctx)
 }
 
-// Run runs importvet on every package of the module and returns its output; it
-// fails when importvet reports a denied import.
-func (r *Importvet) Run(ctx context.Context) (string, error) { // importvet (../../main.go:116:1)
+// Run runs importvet with the configured arguments and returns its output; it
+// fails when importvet exits non-zero.
+func (r *Importvet) Run(ctx context.Context) (string, error) { // importvet (../../main.go:281:1)
 	if r.run != nil {
 		return *r.run, nil
 	}
@@ -131,17 +167,107 @@ func (r *Importvet) Run(ctx context.Context) (string, error) { // importvet (../
 }
 
 // Terminal opens an interactive shell where importvet would run.
-func (r *Importvet) Terminal() *Container { // importvet (../../main.go:123:1)
+func (r *Importvet) Terminal() *Container { // importvet (../../main.go:543:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
-// WithCtr returns an Importvet running in ctr.
-func (r *Importvet) WithCtr(ctr *Container) *Importvet { // importvet (../../main.go:110:1)
+// Version writes version.json: the first of --version, -version and version
+// whose output names the release of importvet env.yaml pins, which Check runs
+// first, so a importvet that cannot start could not run before it examines
+// anything. When none names it, it writes none, and Check notes that the
+// version went unprobed.
+//
+// Its stale check fails when a pin moved and the release no longer prints its
+// version the same way.
+func (r *Importvet) Version(ws *Workspace) *Generator { // importvet (../../main.go:441:1)
+	assertNotNil("ws", ws)
+	q := r.query.Select("version")
+	q = q.Arg("ws", ws)
+
+	return new(Generator).WithGraphQLQuery(q)
+}
+
+// WithCtr returns a Importvet running in ctr with the same arguments, such as
+// one with an environment variable set.
+func (r *Importvet) WithCtr(ctr *Container) *Importvet { // importvet (../../main.go:153:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
+
+	return &Importvet{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// WithDirectory passes dir to importvet after flag, or as a positional argument
+// when flag is "": it mounts dir at a path of its own under /arguments and
+// passes that path.
+func (r *Importvet) WithDirectory(flag string, dir *Directory) *Importvet { // importvet (../../main.go:217:1)
+	assertNotNil("dir", dir)
+	q := r.query.Select("withDirectory")
+	q = q.Arg("flag", flag)
+	q = q.Arg("dir", dir)
+
+	return &Importvet{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// WithFile passes file to importvet after flag, such as "-f", or as a positional
+// argument when flag is "": it mounts file at a path of its own under
+// /arguments, which keeps its name, and passes that path.
+func (r *Importvet) WithFile(flag string, file *File) *Importvet { // importvet (../../main.go:197:1)
+	assertNotNil("file", file)
+	q := r.query.Select("withFile")
+	q = q.Arg("flag", flag)
+	q = q.Arg("file", file)
+
+	return &Importvet{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// WithSecretFile passes secret to importvet as a file: it mounts secret at a
+// path of its own under /run/secrets and passes that path after flag, or as a
+// positional argument when flag is "". The secret itself is never an argument.
+func (r *Importvet) WithSecretFile(flag string, secret *Secret) *Importvet { // importvet (../../main.go:169:1)
+	assertNotNil("secret", secret)
+	q := r.query.Select("withSecretFile")
+	q = q.Arg("flag", flag)
+	q = q.Arg("secret", secret)
+
+	return &Importvet{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// WithSecretVariable passes secret to importvet in the environment variable
+// name, such as a token it reads from it, and never as an argument.
+func (r *Importvet) WithSecretVariable(name string, secret *Secret) *Importvet { // importvet (../../main.go:185:1)
+	assertNotNil("secret", secret)
+	q := r.query.Select("withSecretVariable")
+	q = q.Arg("name", name)
+	q = q.Arg("secret", secret)
+
+	return &Importvet{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// WithStdin passes file to importvet as its standard input, in place of any
+// passed before: it mounts file under /arguments, by its name, and redirects
+// standard input from it.
+func (r *Importvet) WithStdin(file *File) *Importvet { // importvet (../../main.go:231:1)
+	assertNotNil("file", file)
+	q := r.query.Select("withStdin")
+	q = q.Arg("file", file)
 
 	return &Importvet{
 		query:     q,
@@ -160,30 +286,24 @@ type ImportvetOpts struct {
 	//
 	// The source directory, usually the repository root.
 	//
-	Source *Directory // importvet (../../main.go:55:2)
+	Source *Directory // importvet (../../main.go:87:2)
 	//
-	// Directory inside source to run from: the Go module to check.
+	// Directory inside source to run from.
 	//
 	//
 	// Default: "."
-	Path string // importvet (../../main.go:59:2)
+	Path string // importvet (../../main.go:91:2)
+	//
+	// Arguments to importvet.
+	//
+	//
+	// Default: ["./..."]
+	Args []string // importvet (../../main.go:95:2)
 }
 
-// New returns an Importvet built from source at the tag env.yaml pins for its
-// repository, with golang.org/x/tools raised to the tag golang/tools pins for
-// deadcode, so the workspace pins x/tools once, and, when source is given, the
-// source mounted with the working directory set to path inside it.
-//
-// The release requires x/tools v0.17.0, which no longer compiles with this
-// workspace's Go. Once a release requires a version that does, the go get
-// changes nothing and the pin can go.
-//
-// importvet records each package's imports as analysis facts that hold
-// *types.Package pointers, which cannot be serialized. Its single-checker
-// command keeps facts in memory, so it works; go vet -vettool, which serializes
-// facts between packages, does not, and neither do importvet's own tests with
-// this x/tools. So the binary runs directly.
-func (r *Query) Importvet(opts ...ImportvetOpts) *Importvet { // importvet (../../main.go:51:1)
+// New builds importvet at the tag pinned in env.yaml and, when
+// source is given, mounts it with the working directory set to path inside it.
+func (r *Query) Importvet(opts ...ImportvetOpts) *Importvet { // importvet (../../main.go:84:1)
 	q := r.query.Select("importvet")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument
@@ -193,6 +313,10 @@ func (r *Query) Importvet(opts ...ImportvetOpts) *Importvet { // importvet (../.
 		// `path` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Path) {
 			q = q.Arg("path", opts[i].Path)
+		}
+		// `args` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Args) {
+			q = q.Arg("args", opts[i].Args)
 		}
 	}
 
@@ -205,20 +329,8 @@ func (r *Query) Importvet(opts ...ImportvetOpts) *Importvet { // importvet (../.
 // New calls Importvet on the default connection.
 // Use Connect(connection).Importvet to call it on an explicit connection.
 //
-// New returns an Importvet built from source at the tag env.yaml pins for its
-// repository, with golang.org/x/tools raised to the tag golang/tools pins for
-// deadcode, so the workspace pins x/tools once, and, when source is given, the
-// source mounted with the working directory set to path inside it.
-//
-// The release requires x/tools v0.17.0, which no longer compiles with this
-// workspace's Go. Once a release requires a version that does, the go get
-// changes nothing and the pin can go.
-//
-// importvet records each package's imports as analysis facts that hold
-// *types.Package pointers, which cannot be serialized. Its single-checker
-// command keeps facts in memory, so it works; go vet -vettool, which serializes
-// facts between packages, does not, and neither do importvet's own tests with
-// this x/tools. So the binary runs directly.
+// New builds importvet at the tag pinned in env.yaml and, when
+// source is given, mounts it with the working directory set to path inside it.
 func New(opts ...ImportvetOpts) *Importvet {
 	return Connect().Importvet(opts...)
 }

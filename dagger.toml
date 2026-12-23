@@ -511,10 +511,7 @@ source = "modules/siderolabs/importvet/cmd/importvet"
 [sdks.go.scopes."modules/siderolabs/importvet/cmd/importvet"]
 is-module = true
 name = "importvet"
-clients = [
-  "./modules/golang/go/cmd/golang",
-  "./modules/golang/tools/cmd/deadcode",
-]
+clients = ["./modules/golang/go/cmd/golang", "./modules/wolfi-dev/os/cmd/wolfi"]
 
 [modules.importvet-validate]
 source = "modules/siderolabs/importvet/cmd/validate"

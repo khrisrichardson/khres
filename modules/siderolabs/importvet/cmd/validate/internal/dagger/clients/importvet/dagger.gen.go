@@ -15,12 +15,19 @@ import (
 	"github.com/dagger/querybuilder"
 )
 
+type Changeset = core.Changeset
+type Check = core.Check
 type Container = core.Container
 type Directory = core.Directory
+type File = core.File
+type Generator = core.Generator
 type ID = core.ID
 type Node = core.Node
 type NodeClient = core.NodeClient
+type Secret = core.Secret
 type Terminal = core.Terminal
+type Void = core.Void
+type Workspace = core.Workspace
 
 // Client borrows a shared connection. Its API contains only the bound module.
 type Client struct{ *Query }
