@@ -134,6 +134,17 @@ type Asset struct {
 	Digest string
 }
 
+// AssetOf returns the asset name of the release tag of repository, owner/repo, with
+// digest, sha256:<hex>. It fails when they name no asset GitHub can serve.
+func AssetOf(repository, name, tag, digest string) (Asset, error) {
+	owner, repo, _ := strings.Cut(repository, "/")
+	if !ValidOwner(owner) || !ValidRepo(repo) || !ValidAsset(name) {
+		return Asset{}, fmt.Errorf("%s of %s names no file of a GitHub release", name, repository)
+	}
+
+	return Asset{Owner: owner, Repo: repo, Name: name, Tag: tag, Digest: digest}, nil
+}
+
 // Repository returns github.com/<owner>/<repo>, which a signer policy matches.
 func (a *Asset) Repository() string {
 	return ReleaseHost + "/" + a.Owner + "/" + a.Repo

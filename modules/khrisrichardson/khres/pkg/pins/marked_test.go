@@ -15,6 +15,7 @@ const (
 	envPins     = "m/env.yaml"
 	otherFile   = "m/other.yml"
 	markedGo    = "m/a.go"
+	testGo      = "m/a_test.go"
 	composeFile = "compose.yaml"
 	digestPart  = "@sha256:3d5d3cc018e576651eeaa7e8175bce485baa96d522d17676510d3ec17b8d87b5"
 
@@ -150,7 +151,7 @@ func TestMismarkedFiles(t *testing.T) {
 		"m/plain.yaml":       "a: 1\n",
 		"m/testdata/in.yaml": wrong,
 		markedGo:             "package m\n\nconst v = \"1\" // pin: x\n",
-		"m/a_test.go":        "package m\n\nconst w = \"1\" // pin: x\n",
+		testGo:               "package m\n\nconst w = \"1\" // pin: x\n",
 		"m/README.md":        wrong,
 	})
 	if err != nil {
@@ -193,7 +194,7 @@ func TestMismarkedDigests(t *testing.T) {
 		markedGo:             imageInGo,
 		generated:            imageInGo,
 		region:               "G: 1 # pin: git\n" + image + "\n",
-		"m/a_test.go":        imageInGo,
+		testGo:               imageInGo,
 		"m/examples/in.yaml": image + "\n",
 		"m/pinned.yaml": image + " # pin: pkg:oci/engine" +
 			"?repository_url=registry.dagger.io/engine\n",

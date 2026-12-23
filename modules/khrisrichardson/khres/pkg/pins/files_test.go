@@ -90,3 +90,25 @@ func TestTransformersRegistered(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// MarkedFiles finds the .krmignore and each YAML and Go file that marks a pin or
+// names a setter, but those it ignores and Go's tests, and a reader holds each
+// whole.
+func TestMarkedFilesDiscovered(t *testing.T) {
+	const mark = "package a\n\nconst g = \"1\" // pin: pkg:apk/wolfi/git\n"
+
+	source := tree.Files{
+		pinned: "name: env\n" + line, "m/other.yaml": "name: other\n", markedGo: mark,
+		"m/b.go": "package a\n", testGo: mark, "ignored/a.go": mark,
+		krmignore.File: krmignoreContents,
+	}
+
+	got, err := discovery.Discover(t.Context(), source, []string{MarkedFiles})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if want := []string{krmignore.File, markedGo, pinned}; !slices.Equal(got[MarkedFiles], want) {
+		t.Errorf("Discover = %q, want %q", got[MarkedFiles], want)
+	}
+}

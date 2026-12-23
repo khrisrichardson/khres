@@ -73,3 +73,9 @@ rules:
 # that fixes its bytes. Nothing says who built it.
 - image: registry.dagger.io/*
   skip: true
+# The Dagger CLI's release archives, which CI and the devcontainer install:
+# Dagger signs no release and publishes no attestation for one, so each pinned
+# digest, which generate/engine resolves as it does the engine's, is all that
+# fixes its bytes. Nothing says who built it.
+- image: github.com/dagger/dagger
+  skip: true

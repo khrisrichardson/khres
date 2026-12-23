@@ -47,8 +47,8 @@ var binariesFiles = declaration.Files{
 }
 
 // Binaries returns the packages whose prebuilt binaries the workspace pins,
-// each checked by a check of its own: every Wolfi package a YAML file pins, and
-// every file of a GitHub release one pins.
+// each checked by a check of its own: every Wolfi package a YAML or Go file
+// pins, and every file of a GitHub release one pins.
 func (v *VulnValidate) Binaries(
 	ctx context.Context, ws *dagger.Workspace,
 ) (*PrebuiltPackages, error) {

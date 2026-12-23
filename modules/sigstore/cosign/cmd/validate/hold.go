@@ -166,8 +166,8 @@ func (*CosignValidate) ArchiveRejection(
 	// The archive's address in the newest release, as a pin's setter names it.
 	address string,
 ) (string, error) {
-	governed := policy.Archives([]khrespins.Pin{{Setter: address}})
-	if len(governed) != 1 {
+	governed, ok := policy.ArchiveSource(address)
+	if !ok {
 		return "", fmt.Errorf("%s names no archive a rule can govern", address)
 	}
 
@@ -176,7 +176,7 @@ func (*CosignValidate) ArchiveRejection(
 		return "", err
 	}
 
-	return rejection(archive(rules, governed[0]))
+	return rejection(archive(rules, governed))
 }
 
 // rejection returns what verifying an image or a file returned as why its rule rejects

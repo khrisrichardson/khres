@@ -5,43 +5,80 @@ package policy
 
 import (
 	"maps"
+	"path"
 	"slices"
 	"testing"
+
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 )
 
-// TestImageRefs checks that each image a setter pins gets every distinct reference by
-// digest it is pinned to, that an image pinned by no digest is still listed, so pinned can
-// fail on it, and that a setter on a registry the image transformer does not read is not.
+// Each image a marker pins gets every distinct reference by digest it is pinned
+// to, in YAML and in Go alike, and an image no digest fixes is still listed, so
+// its check can fail on it; what is no image is not.
 func TestImageRefs(t *testing.T) {
 	const (
 		alpine = "docker.io/alpine"
-		d      = "sha256:f451ed0bb366a673c00f8c785c525714aee443096c7e2376b7b98aa0b74c88d7"
+		pause  = "registry.k8s.io/pause"
+		engine = "registry.dagger.io/engine"
 	)
 
-	refs := ImageRefs(slices.Concat(
-		pin(t, "a.yaml", imageKey, "latest@"+d, "${"+wolfiBase+"}"),
-		pin(t, "b.yaml", imageKey, "latest@"+d, "${"+wolfiBase+"}"),
-		pin(t, cYAML, imageKey, alpine+":3.23.8@"+d, "${"+alpine+"?name:tag@digest}"),
-		pin(t, cYAML, "digest", d, "${"+alpine+"@digest}"),
-		pin(t, "d.yaml", "tag", "1.0", "${registry.k8s.io/pause:tag}"),
-		pin(t, "e.yaml", "url", "v1@sha256:82", "${https://example.com/x}"),
-		pin(t, "f.yaml", imageKey, "registry.k8s.io/kube-apiserver:v1.37.3",
-			"registry.k8s.io/kube-apiserver:${https://github.com/kubernetes/kubernetes.git}"),
-		pin(t, "g.yaml", "DAGGER_ENGINE", "image://registry.dagger.io/engine:v1@"+d,
-			"image://registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}"),
-		pin(t, "h.yaml", "uses", "actions/checkout@3d3c42e5",
-			"actions/checkout@${https://github.com/actions/checkout.git?ref/hash/string}"),
-	))
+	oci := func(repository string) string {
+		return "pkg:oci/" + path.Base(repository) + "?repository_url=" + repository
+	}
+
+	inYAML, inGo := marked(t,
+		[2]string{"latest" + sum, oci(wolfiBase)},
+		[2]string{"latest" + sum, oci(wolfiBase)},
+		[2]string{alpine + ":3.23.8" + sum, oci(alpine)},
+		[2]string{"3.23.9" + sum, oci(alpine)},
+		[2]string{"1.0", oci(pause)},
+		[2]string{engine + ":v1" + sum, oci(engine)},
+		[2]string{"v1.0.0", "pkg:github/o/r"},
+		[2]string{"v1.14.7" + sum, "pkg:github/siderolabs/talos?file_name=talosctl"},
+	)
 
 	want := map[string][]string{
-		wolfiBase:                        {wolfiBase + ":latest@" + d},
-		alpine:                           {alpine + ":3.23.8@" + d, alpine + "@" + d},
-		"registry.k8s.io/pause":          nil,
-		"registry.k8s.io/kube-apiserver": nil,
-		"registry.dagger.io/engine":      {"registry.dagger.io/engine:v1@" + d},
+		wolfiBase: {wolfiBase + ":latest" + sum},
+		alpine:    {alpine + ":3.23.8" + sum, alpine + ":3.23.9" + sum},
+		pause:     nil,
+		engine:    {engine + ":v1" + sum},
 	}
-	if !maps.EqualFunc(refs, want, slices.Equal) {
-		t.Errorf("imageRefs = %q, want %q", refs, want)
+	for _, pins := range [][]marker.Pin{inYAML, inGo} {
+		if refs := ImageRefs(pins); !maps.EqualFunc(refs, want, slices.Equal) {
+			t.Errorf("ImageRefs of %s = %q, want %q", pins[0].File, refs, want)
+		}
+	}
+}
+
+// Image reads the image a setter's pin names: one on a registry the image
+// transformer reads, or one its template writes around its setters.
+func TestImage(t *testing.T) {
+	const d = "sha256:f451ed0bb366a673c00f8c785c525714aee443096c7e2376b7b98aa0b74c88d7"
+
+	for _, c := range []struct{ value, template, image, ref string }{
+		{"latest@" + d, "${" + wolfiBase + "}", wolfiBase, wolfiBase + ":latest@" + d},
+		{d, "${docker.io/alpine@digest}", "docker.io/alpine", "docker.io/alpine@" + d},
+		{"1.0", "${registry.k8s.io/pause:tag}", "registry.k8s.io/pause", ""},
+		{"v1@sha256:82", "${https://example.com/x}", "", ""},
+		{
+			"registry.k8s.io/kube-apiserver:v1.37.2",
+			"registry.k8s.io/kube-apiserver:${https://github.com/kubernetes/kubernetes.git}",
+			"registry.k8s.io/kube-apiserver", "",
+		},
+		{
+			"image://registry.dagger.io/engine:v1@" + d,
+			"image://registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}",
+			"registry.dagger.io/engine", "registry.dagger.io/engine:v1@" + d,
+		},
+		{
+			"actions/checkout@3d3c42e5",
+			"actions/checkout@${https://github.com/actions/checkout.git?ref/hash/string}", "", "",
+		},
+	} {
+		image, ref, ok := Image(&pin(t, cYAML, imageKey, c.value, c.template)[0])
+		if image != c.image || ref != c.ref || ok != (c.image != "") {
+			t.Errorf("Image of %s = %q, %q, %v; want %q, %q", c.template, image, ref, ok, c.image, c.ref)
+		}
 	}
 }
 
@@ -97,25 +134,21 @@ func TestReadLeavesOutANodesDefault(t *testing.T) {
 	}
 }
 
-// TestArchives checks that CodeRabbit's release directory is listed once,
-// however many of its archives a bare setter pins, and that its suffixed
-// setters, a release asset and an image add nothing.
+// CodeRabbit's release directory is listed once, however many of its archives are
+// pinned, in YAML and in Go alike, and nothing else is.
 func TestArchives(t *testing.T) {
-	const d = "0.9.9@sha256:c3ad77b04571e74ae76649bbd861fb5f74a0167f567365f39ff13f7df09c0e2d"
+	const arm64 = "https://cli.coderabbit.ai/releases/latest/coderabbit-linux-arm64.zip"
 
-	got := Archives(slices.Concat(
-		pin(t, "a.yaml", "X64", d, "${"+crArchive+"}"),
-		pin(t, "a.yaml", "ARM64", d,
-			"${https://cli.coderabbit.ai/releases/latest/coderabbit-linux-arm64.zip}"),
-		pin(t, "b.yaml", "tag", "0.9.9", "${"+crArchive+":tag}"),
-		pin(t, "c.yaml", imageKey, "latest@sha256:82", "${"+wolfiBase+"}"),
-	))
-	if want := []string{crReleases}; !slices.Equal(got, want) {
-		t.Errorf("Archives() = %q; want %q", got, want)
-	}
-
-	if got := Archives(pin(t, "b.yaml", "tag", "0.9.9", "${"+crArchive+":tag}")); got != nil {
-		t.Errorf("Archives(suffixed only) = %q; want none", got)
+	inYAML, inGo := marked(t,
+		[2]string{"0.9.9" + sum, "pkg:generic/x64.zip?download_url=" + crArchive},
+		[2]string{"0.9.9" + sum, "pkg:generic/arm64.zip?download_url=" + arm64},
+		[2]string{"1.0" + sum, "pkg:generic/x?download_url=https://example.com/x"},
+		[2]string{"latest" + sum, "pkg:oci/wolfi-base?repository_url=" + wolfiBase},
+	)
+	for _, pins := range [][]marker.Pin{inYAML, inGo} {
+		if got, want := Archives(pins), []string{crReleases}; !slices.Equal(got, want) {
+			t.Errorf("Archives of %s = %q; want %q", pins[0].File, got, want)
+		}
 	}
 
 	rules, err := Parse("apiVersion: v1alpha1\nkind: ImageVerificationConfig\nrules:\n" +

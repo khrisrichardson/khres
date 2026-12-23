@@ -7,8 +7,8 @@
 // for on its own.
 //
 // It rests on the engine's discovery and tree packages, on the pins package,
-// which reads the workspace's pins, and on the packages that read a Wolfi
-// package's setter and a release file's. It reads a tree.Tree, with no Dagger
+// which reads the workspace's pins by their markers, and on the package that
+// names a release's file. It reads a tree.Tree, with no Dagger
 // in it.
 package prebuilt
 
@@ -21,7 +21,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
-	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 )
 
 // Packages are the packages whose prebuilt binaries the workspace pins, each
@@ -33,8 +33,8 @@ const Packages = "prebuilt:packages"
 func init() {
 	discovery.Register(&discovery.Discovery{
 		StandsIn: Packages,
-		From:     pins.Patterns,
-		Within:   pins.Patterns,
+		From:     pins.MarkedPatterns,
+		Within:   pins.MarkedPatterns,
 		Items:    items,
 	})
 }
@@ -53,25 +53,13 @@ type Package struct {
 	Assets []release.Asset
 }
 
-// Find returns the packages source pins, by their Package URLs. A file a
-// setter names by a pattern takes its name from the ?asset setter beside it, in
-// the same file, so each file may pin a release of its own.
+// Find returns the packages source pins, by their Package URLs, each file of a
+// release by the name it has at the version pinned. A file no digest fixes is
+// an error, since what it downloads may change.
 func Find(ctx context.Context, source tree.Tree) (map[string]*Package, error) {
-	all, err := pins.Read(ctx, source)
+	all, err := pins.Marked(ctx, source)
 	if err != nil {
 		return nil, err
-	}
-
-	names := map[string]map[string]string{}
-
-	for i := range all {
-		if _, ok := pins.NamesFile(all[i].Setter); ok {
-			if names[all[i].File] == nil {
-				names[all[i].File] = map[string]string{}
-			}
-
-			names[all[i].File][all[i].Setter] = all[i].Pinned()
-		}
 	}
 
 	found := map[string]*Package{}
@@ -79,52 +67,47 @@ func Find(ctx context.Context, source tree.Tree) (map[string]*Package, error) {
 	for i := range all {
 		pin := &all[i]
 
-		one, err := packageOf(pin, names[pin.File])
+		one, err := packageOf(pin)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", pin.File, err)
 		}
 
-		if one == nil {
-			continue
+		if one != nil {
+			add(found, one, pin.File)
 		}
-
-		if one.Purl, err = pins.Purl(pin.Setter); err != nil {
-			return nil, fmt.Errorf("%s: %w", pin.File, err)
-		}
-
-		add(found, one, pin.File)
 	}
 
 	return found, nil
 }
 
 // packageOf returns what pin pins of a package with prebuilt binaries, and nil
-// when it pins none, as a pin of a Git tag does. names holds the file name each
-// ?asset setter of the same file pins.
-func packageOf(pin *pins.Pin, names map[string]string) (*Package, error) {
-	if wolfios.IsSetter(pin.Setter) {
-		name, err := wolfios.Package(pin.Setter)
-		if err != nil {
-			return nil, err
-		}
-
-		return &Package{Wolfi: []string{name + "=" + pin.Pinned()}}, nil
+// when it pins none, as a pin of a Git tag does.
+func packageOf(pin *marker.Pin) (*Package, error) {
+	if pin.MutableFile() {
+		return nil, fmt.Errorf("line %d: %s is pinned at %s by no sha256, so the pin is not immutable",
+			pin.Line, pin.Written, pin.Version)
 	}
 
-	pinned := map[string]string{pin.Setter: pin.Pinned()}
-
-	for setter, name := range names {
-		if of, _ := pins.NamesFile(setter); of == pin.Setter {
-			pinned[setter] = name
-		}
-	}
-
-	assets, err := release.PinnedAssets(pinned)
-	if err != nil || len(assets) == 0 {
+	purl, err := marker.Readable(pin.Purl)
+	if err != nil {
 		return nil, err
 	}
 
-	return &Package{Assets: assets}, nil
+	if name, ok := pin.Of("apk", "wolfi"); ok {
+		return &Package{Purl: purl, Wolfi: []string{name + "=" + pin.Version}}, nil
+	}
+
+	repository, name, ok := pin.ReleaseFile()
+	if !ok {
+		return nil, nil //nolint:nilnil // no package, and nothing wrong
+	}
+
+	asset, err := release.AssetOf(repository, name, pin.Version, pin.Algorithm+":"+pin.Digest)
+	if err != nil {
+		return nil, err
+	}
+
+	return &Package{Purl: purl, Assets: []release.Asset{asset}}, nil
 }
 
 // add adds what file pins of one to the package of its Purl in found, once.

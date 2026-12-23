@@ -22,19 +22,19 @@ import (
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
-	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 
 	"dagger/vuln-validate/internal/dagger"
 )
 
 // packagesFiles is what Packages reads: the pins, and osv.dev, which changes
 // with no change here.
-var packagesFiles = declaration.Files{Inputs: []string{khrespins.Files}, Network: true}
+var packagesFiles = declaration.Files{Inputs: []string{khrespins.MarkedFiles}, Network: true}
 
 // Packages fails when a pinned Wolfi package has a vulnerability a later version fixes.
 //
 // It asks osv.dev, in one query, which vulnerabilities affect each Wolfi
-// package version a YAML file pins, as Chainguard's advisories for Wolfi tell
+// package version a YAML or Go file pins, as Chainguard's advisories for Wolfi tell
 // it, and reads each one's record for the versions that fix it, in Wolfi's
 // version order. One that a later version fixes fails until the pin moves,
 // which the weekly upgrade does, or a run of it by hand does at once. One that
@@ -57,16 +57,12 @@ func (*VulnValidate) Packages(ctx context.Context, ws *dagger.Workspace) error {
 			return err
 		}
 
-		pins, err := khrespins.Read(ctx, treedirectory.Tree{Directory: src})
+		pins, err := khrespins.Marked(ctx, treedirectory.Tree{Directory: src})
 		if err != nil {
 			return err
 		}
 
-		pkgs, err := wolfiPackages(pins)
-		if err != nil {
-			return err
-		}
-
+		pkgs := wolfiPackages(pins)
 		if len(pkgs) == 0 {
 			return errors.New("no Wolfi package is pinned; the search must be wrong")
 		}
@@ -95,26 +91,18 @@ func (*VulnValidate) Packages(ctx context.Context, ws *dagger.Workspace) error {
 
 // wolfiPackages returns every Wolfi package version pins name, once each, in
 // order, as osv.dev packages.
-func wolfiPackages(pins []khrespins.Pin) ([]osv.Package, error) {
+func wolfiPackages(pins []marker.Pin) []osv.Package {
 	seen := map[osv.Package]bool{}
 
 	for i := range pins {
-		p := &pins[i]
-		if !wolfios.IsSetter(p.Setter) {
-			continue
+		if name, ok := pins[i].Of("apk", "wolfi"); ok {
+			seen[osv.Package{Ecosystem: osv.Wolfi, Name: name, Version: pins[i].Version}] = true
 		}
-
-		name, err := wolfios.Package(p.Setter)
-		if err != nil {
-			return nil, err
-		}
-
-		seen[osv.Package{Ecosystem: osv.Wolfi, Name: name, Version: p.Pinned()}] = true
 	}
 
 	return slices.SortedFunc(maps.Keys(seen), func(a, b osv.Package) int {
 		return strings.Compare(a.Name+" "+a.Version, b.Name+" "+b.Version)
-	}), nil
+	})
 }
 
 // packagesVerdict returns a result for every package with a vulnerability a

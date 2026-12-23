@@ -25,6 +25,7 @@ package marker
 import (
 	"errors"
 	"fmt"
+	"net/url"
 	"regexp"
 	"strings"
 
@@ -76,17 +77,53 @@ func (p *Pin) TagCommit() (string, bool) {
 	return p.Digest, true
 }
 
-// Image returns the repository of the image a tag and a digest pin, as
-// registry/repository, and false for any other pin.
-func (p *Pin) Image() (string, bool) {
+// Of returns the name of the package pinned, when its purl is of kind, a purl's
+// type, and namespace, as git for pkg:apk/wolfi/git of apk and wolfi, and false
+// for any other pin.
+func (p *Pin) Of(kind, namespace string) (name string, ok bool) {
 	of, err := packageurl.FromString(p.Purl)
-	if err != nil || of.Type != packageurl.TypeOCI || p.Algorithm != sha256 {
+	if err != nil || of.Type != kind || of.Namespace != namespace {
+		return "", false
+	}
+
+	return of.Name, true
+}
+
+// Repository returns the repository of the image pinned, as registry/repository,
+// whether or not a digest fixes it, and false for any other pin.
+func (p *Pin) Repository() (string, bool) {
+	of, err := packageurl.FromString(p.Purl)
+	if err != nil || of.Type != packageurl.TypeOCI {
 		return "", false
 	}
 
 	repository := of.Qualifiers.Map()["repository_url"]
 
 	return repository, repository != ""
+}
+
+// Image returns the repository of the image a tag and a digest pin, as
+// registry/repository, and false for any other pin.
+func (p *Pin) Image() (string, bool) {
+	repository, ok := p.Repository()
+	if !ok || p.Algorithm != sha256 {
+		return "", false
+	}
+
+	return repository, true
+}
+
+// MutableFile reports whether the pin is of a file of a GitHub release, or of a
+// file outside GitHub, that no digest fixes, so what it downloads may change.
+func (p *Pin) MutableFile() bool {
+	of, err := packageurl.FromString(p.Purl)
+	if err != nil || p.Algorithm == sha256 {
+		return false
+	}
+
+	qualifiers := of.Qualifiers.Map()
+
+	return qualifiers[fileName] != "" || qualifiers["download_url"] != ""
 }
 
 // ReleaseFile returns the file of a GitHub release that a tag and a digest pin: its
@@ -344,6 +381,27 @@ func Canonical(written string) (string, error) {
 	}
 
 	return p.ToString(), nil
+}
+
+// Readable returns written, a purl Canonical reads, as readable as purl allows:
+// with escapes only where it would not read the same without them.
+func Readable(written string) (string, error) {
+	canonical, err := Canonical(written)
+	if err != nil {
+		return "", err
+	}
+
+	readable, err := url.PathUnescape(canonical)
+	if err != nil {
+		return canonical, nil //nolint:nilerr // the escaped form is as right
+	}
+
+	if again, err := Canonical(readable); err != nil || again != canonical ||
+		strings.ContainsAny(readable, " \t") {
+		return canonical, nil //nolint:nilerr // the readable form is another purl
+	}
+
+	return readable, nil
 }
 
 // parse reads written as Canonical does.

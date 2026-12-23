@@ -15,22 +15,21 @@ import (
 const (
 	digest = "sha256:11b3672390576d2dc9d7172d52d51a90f917100b07e0f840a1a96bcc6bc9294e"
 	envA   = "a/env.yaml"
-	envB   = "b/env.yaml"
-	files  = "https://github.com/o/r/releases/latest/download/r-*.zip"
+	goB    = "b/pinned.go"
+	git    = "pkg:apk/wolfi/git"
+	file   = "pkg:github/o/r?file_name=r-*.zip"
 )
 
 // Each Wolfi package and release file pinned is an item, keyed by its Package
-// URL without a version, that reads the files that pin it, wherever they are
-// and at whichever version; a pinned Git tag is none.
+// URL without a version, that reads the files that pin it, YAML or Go, wherever
+// they are and at whichever version; a pinned Git tag is none.
 func TestFind(t *testing.T) {
 	source := tree.Files{
-		envA: "GIT: 2.1-r0 # kpt-set: ${https://packages.wolfi.dev/os?name=git}\n" +
-			"R: v1.2.0@" + digest + " # kpt-set: ${" + files + "}\n" +
-			"R_ASSET: r-v1.2.0.zip # kpt-set: ${" + files + "?asset}\n",
-		envB: "GIT: 2.2-r0 # kpt-set: ${https://packages.wolfi.dev/os?name=git}\n" +
-			"R: v1.3.0@" + digest + " # kpt-set: ${" + files + "}\n" +
-			"R_ASSET: r-v1.3.0.zip # kpt-set: ${" + files + "?asset}\n" +
-			"T: v1.0.0 # kpt-set: ${https://github.com/o/t.git}\n",
+		envA: "GIT: 2.1-r0 # pin: " + git + "\n" +
+			"R: v1.2.0@" + digest + " # pin: " + file + "\n",
+		goB: "package b\n\nconst (\n\tgit = \"2.2-r0\" // pin: " + git + "\n" +
+			"\tr = \"v1.3.0@" + digest + "\" // pin: " + file + "\n" +
+			"\tt = \"v1.0.0\" // pin: pkg:github/o/t\n)\n",
 	}
 
 	found, err := Find(t.Context(), source)
@@ -38,7 +37,6 @@ func TestFind(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	const git, file = "pkg:apk/wolfi/git", "pkg:github/o/r?file_name=r-*.zip"
 	if got := slices.Sorted(maps.Keys(found)); !slices.Equal(got, []string{git, file}) {
 		t.Fatalf("Find found %q, want %q and %q", got, git, file)
 	}
@@ -64,19 +62,25 @@ func TestFind(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	want := map[string][]string{git: {envA, envB}, file: {envA, envB}}
+	want := map[string][]string{git: {envA, goB}, file: {envA, goB}}
 	if !maps.EqualFunc(read, want, slices.Equal) {
 		t.Errorf("items = %q, want %q", read, want)
 	}
 }
 
-// A release file named by a pattern, with no setter that pins the name it
-// matched, is an error, never skipped.
-func TestFindRefusesUnnamed(t *testing.T) {
-	source := tree.Files{envA: "R: v1.2.0@" + digest + " # kpt-set: ${" + files + "}\n"}
-
-	_, err := Find(t.Context(), source)
-	if err == nil || !strings.Contains(err.Error(), envA) {
-		t.Errorf("Find = %v, want an error that names the file", err)
+// A release file no digest fixes, and a pin with no marker, are errors that name
+// the file, never skipped.
+func TestFindRefuses(t *testing.T) {
+	for name, source := range map[string]tree.Files{
+		"no digest": {envA: "R: v1.2.0 # pin: " + file + "\n"},
+		"no digest in Go": {
+			envA: "package a\n", goB: "package b\n\nconst r = \"v1.2.0\" // pin: " + file + "\n",
+		},
+		"no marker": {envA: "GIT: 2.1-r0 # kpt-set: ${https://packages.wolfi.dev/os?name=git}\n"},
+	} {
+		_, err := Find(t.Context(), source)
+		if err == nil || (!strings.Contains(err.Error(), envA) && !strings.Contains(err.Error(), goB)) {
+			t.Errorf("%s: Find = %v, want an error that names the file", name, err)
+		}
 	}
 }
