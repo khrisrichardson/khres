@@ -14,10 +14,10 @@
 // It moves the pins of a Git tag and its commit, version@sha1:commit, which a
 // tool built from source has, and those of an image or of a file of a GitHub
 // release, version@sha256:digest. A file is read and hashed here, and the value
-// that holds its name, when its version is in it, moves with it. An update of any
-// other kind of pin could not run, and says so. A pin whose
-// setter names a file of the workspace is refused: it is written from that
-// file, so it moves when the file does.
+// that holds its name at that version moves with it. An update of any other kind
+// of pin could not run, and says so. A pin whose setter names a file of the
+// workspace is refused: it is written from that file, so it moves when the file
+// does.
 package apply
 
 import (
@@ -132,8 +132,13 @@ func Run(ctx context.Context, source tree.Tree, text string, ask *Lookups) (*Res
 		return nil, errors.Join(stale...)
 	}
 
+	names, err := namesOf(ctx, source, marked)
+	if err != nil {
+		return nil, err
+	}
+
 	r := &Result{Written: map[string]string{}}
-	moved, names := map[string][]marker.Pin{}, map[string]string{}
+	moved := map[string][]marker.Pin{}
 
 	for i := range entries {
 		of := byKey[entries[i].key]
@@ -141,7 +146,7 @@ func Run(ctx context.Context, source tree.Tree, text string, ask *Lookups) (*Res
 			r.Examined = append(r.Examined, of[k].File)
 		}
 
-		moves, err := r.judge(ctx, source, &entries[i], of, ask)
+		moves, err := r.judge(ctx, source, &entries[i], of, names, ask)
 		if err != nil {
 			return nil, err
 		}
@@ -151,9 +156,7 @@ func Run(ctx context.Context, source tree.Tree, text string, ask *Lookups) (*Res
 				p := of[k]
 				p.Version, p.Digest = entries[i].offered.NewValue, entries[i].offered.NewDigest
 
-				if of[k].Named() != p.Named() {
-					_, names[p.Purl], _ = p.ReleaseFile()
-				}
+				names.move(&of[k], &p)
 
 				moved[p.File] = append(moved[p.File], p)
 			}
@@ -199,9 +202,9 @@ func keyOf(p *marker.Pin) key {
 }
 
 // write fills r with the files of moved, pins of source by file, as they move,
-// and those that hold the name of a moved file, which names has by purl.
+// and those that hold the name of a moved file, as names has it.
 func (r *Result) write(
-	ctx context.Context, source tree.Tree, moved map[string][]marker.Pin, names map[string]string,
+	ctx context.Context, source tree.Tree, moved map[string][]marker.Pin, names *fileNames,
 ) error {
 	for _, file := range slices.Sorted(maps.Keys(moved)) {
 		contents, err := source.Contents(ctx, file)
@@ -214,58 +217,17 @@ func (r *Result) write(
 		}
 	}
 
-	if len(names) == 0 {
-		return nil
-	}
-
-	return r.rename(ctx, source, names)
-}
-
-// rename writes, in each value of source whose setter writes only the name of a
-// release's file, the name that names has for the purl of that file. Such a value
-// has no marker, since it is no pin, and left behind it would name a file the
-// new release does not have.
-func (r *Result) rename(ctx context.Context, source tree.Tree, names map[string]string) error {
-	set, err := pins.Read(ctx, source)
-	if err != nil {
-		return err
-	}
-
-	values := map[string]map[string]string{}
-
-	for i := range set {
-		of, ok := pins.NamesFile(set[i].Setter)
-		if !ok {
-			continue
-		}
-
-		var purl string
-		if purl, err = pins.Purl(of); err != nil {
-			return err
-		}
-
-		if purl, err = marker.Canonical(purl); err != nil {
-			return err
-		}
-
-		if name, ok := names[purl]; ok {
-			if values[set[i].File] == nil {
-				values[set[i].File] = map[string]string{}
-			}
-
-			values[set[i].File][set[i].Setter] = name
-		}
-	}
-
-	for _, file := range slices.Sorted(maps.Keys(values)) {
+	for file, values := range names.values() {
 		contents, written := r.Written[file]
 		if !written {
+			var err error
 			if contents, err = source.Contents(ctx, file); err != nil {
 				return err
 			}
 		}
 
-		if r.Written[file], _, err = setters.Default.Write(contents, values[file]); err != nil {
+		var err error
+		if r.Written[file], _, err = setters.Default.Write(contents, values); err != nil {
 			return fmt.Errorf("%s: %w", file, err)
 		}
 	}
@@ -276,7 +238,8 @@ func (r *Result) rename(ctx context.Context, source tree.Tree, names map[string]
 // judge reports whether of, the pins of source e is about, move to what e
 // offers, and records in r why they do not when that is not what e says.
 func (r *Result) judge(
-	ctx context.Context, source tree.Tree, e *entry, of []marker.Pin, ask *Lookups,
+	ctx context.Context, source tree.Tree, e *entry, of []marker.Pin, names *fileNames,
+	ask *Lookups,
 ) (bool, error) {
 	if e.failed != "" {
 		r.unjudged(e.key, e.failed)
@@ -293,6 +256,12 @@ func (r *Result) judge(
 	} else if file != "" {
 		r.refuse(of, RuleFollows, fmt.Sprintf("the report offers %s, and the pin is written from %s: "+
 			"change the version there, and the pin follows", e.offered.NewValue, file))
+
+		return false, nil
+	}
+
+	if why := names.wrong[of[0].Purl]; why != "" {
+		r.unjudged(e.key, why)
 
 		return false, nil
 	}
