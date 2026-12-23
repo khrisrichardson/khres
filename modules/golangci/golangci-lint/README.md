@@ -2,15 +2,13 @@
 
 <!-- BEGIN modules -->
 
-| Module                   | Path                                     | What it is                                                                                                                                                                             |
-| :----------------------- | :--------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `golangci-lint`          | [`cmd/golangci-lint`](cmd/golangci-lint) | A Dagger module for golangci-lint, from the Wolfi package pinned in env.yaml, rebuilt with the workspace's linters and Go toolchain, with a cache volume and one method per subcommand |
-| `golangci-lint-validate` | [`cmd/validate`](cmd/validate)           | A Dagger module that runs golangci-lint in every Go module of the workspace, with the workspace's configuration                                                                        |
+| Module                    | Path                                     | What it is                                                                                                                                                                             |
+| :------------------------ | :--------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `golangci-lint`           | [`cmd/golangci-lint`](cmd/golangci-lint) | A Dagger module for golangci-lint, from the Wolfi package pinned in env.yaml, rebuilt with the workspace's linters and Go toolchain, with a cache volume and one method per subcommand |
+| `golangci-lint-transform` | [`cmd/transform`](cmd/transform)         | A Dagger module that formats the workspace's Go with the formatters its golangci-lint configuration enables                                                                            |
+| `golangci-lint-validate`  | [`cmd/validate`](cmd/validate)           | A Dagger module that runs golangci-lint in every Go module of the workspace, with the workspace's configuration                                                                        |
 
 <!-- END modules -->
-
-`golangci-lint fmt` runs the formatters the configuration enables, without a
-lint run.
 
 The workspace's configuration, [`.golangci.yml`](../../../.golangci.yml),
 reports every finding: there is no per-linter or same-issue cap, and every
@@ -20,6 +18,37 @@ the check uses that repository's configuration:
 ```bash
 dagger check -W github.com/example/project -m ./modules/golangci/golangci-lint/cmd/validate
 ```
+
+## Formatting Go
+
+`golangci-lint-transform/format` runs `golangci-lint fmt`, the formatters the
+configuration enables, without a lint run. It formats every hand-written Go
+file, and leaves alone the files `.gitattributes` marks `linguist-generated`:
+
+```bash
+dagger generate --generator=golangci-lint-transform/format -y
+```
+
+`golangci-lint fmt` walks no directory whose name starts with a dot, such as
+`.dagger`, so the generator names every file. Leave gofumpt out of the
+configuration's formatters: golangci-lint gives it no module path, so it takes
+every import of a `dagger/<name>` module for the standard library's.
+[`gofumpt-transform`](../../mvdan/gofumpt) runs gofumpt on its own.
+
+golangci-lint only warns of a file a formatter cannot read, such as one that
+does not parse, and exits 0, so the generator reads its warnings and fails
+naming the file.
+
+When it finds no Go file to format it could not run, and its stale check fails,
+since its search may be broken. A workspace with no hand-written Go leaves this
+module out of its `dagger.toml`, and so does a change that removes the last Go
+file.
+
+`gofumpt-transform` and `go fix` write Go files too.
+[`reconcile`](../../../.dagger/modules/reconcile) runs each on what the last
+wrote. A plain `dagger generate` runs them at once, and when two of them change
+one file, it refuses with `conflict between changesets` and writes nothing.
+There, run them one at a time, each with its own `--generator`.
 
 ## The workspace's linters
 
@@ -60,9 +89,11 @@ another repository's configuration runs without them:
 | Command                                                                                      | What it does                                                           |
 | :------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------- |
 | [`dagger call golangci-lint --help`](cmd/golangci-lint)                                      | lists the functions of `golangci-lint`                                 |
+| [`dagger call golangci-lint-transform --help`](cmd/transform)                                | lists the functions of `golangci-lint-transform`                       |
 | [`dagger call golangci-lint-validate --help`](cmd/validate)                                  | lists the functions of `golangci-lint-validate`                        |
 | [`dagger check golangci-lint-validate/configured`](cmd/validate/configured.go#L62)           | fails when a linter that needs settings is on without them             |
 | [`dagger check golangci-lint-validate/modules/lint`](cmd/validate/main.go#L88)               | fails when golangci-lint reports anything in the module, or cannot run |
+| [`dagger generate --generator=golangci-lint-transform/format -y`](cmd/transform/main.go#L49) | runs golangci-lint's formatters on every hand-written Go file          |
 | [`dagger generate --generator=golangci-lint/bindings -y`](cmd/golangci-lint/bindings.go#L32) | regenerates commands.gen.go from the pinned golangci-lint              |
 | `dagger generate --generator=golangci-lint/wolfi-lock -y`                                    | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,    |
 

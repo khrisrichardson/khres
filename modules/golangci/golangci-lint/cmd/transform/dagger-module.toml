@@ -1,0 +1,5 @@
+name = "golangci-lint-transform"
+
+[entrypoint]
+kind = "dang"
+source = "./internal/dagger/entrypoint"

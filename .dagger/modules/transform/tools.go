@@ -20,7 +20,6 @@ import (
 	"dagger/transform/internal/dagger"
 	controllergen "dagger/transform/internal/dagger/clients/controller-gen"
 	gotool "dagger/transform/internal/dagger/clients/golang"
-	golangcilint "dagger/transform/internal/dagger/clients/golangci-lint"
 	"dagger/transform/internal/dagger/clients/prettier"
 )
 
@@ -69,18 +68,6 @@ func prettierFormat(ctx context.Context, source *dagger.Directory) (*dagger.Chan
 		args := append([]string{"--write"}, files...)
 
 		return prettier.New(prettier.PrettierOpts{Source: source, Args: args}).Changes()
-	})
-}
-
-// golangciFormat applies golangci-lint's formatters to every hand-written Go
-// file: gofmt with its rewrite rules, and goimports. It names the files, since
-// golangci-lint fmt walks no directory whose name starts with a dot, such as
-// .dagger. gofumpt is not among them: golangci-lint gives it no module path,
-// so it reads every import of a dagger/<name> module as the standard library.
-func golangciFormat(ctx context.Context, source *dagger.Directory) (*dagger.Changeset, error) {
-	return authored(ctx, source, module.GoSources, func(files []string) *dagger.Changeset {
-		return golangcilint.New(golangcilint.GolangciLintOpts{Source: source}).
-			Fmt().WithExec(files).Changes()
 	})
 }
 

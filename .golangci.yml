@@ -560,9 +560,9 @@ linters:
       linters:
       - exhaustive
       - gocritic
-# golangci-lint fmt applies these after gofumpt, which runs on its own: as a
-# formatter here it has no module path, and reads every import of a
-# dagger/<name> module as the standard library.
+# golangci-lint fmt applies these. gofumpt runs on its own: as a formatter here
+# it has no module path, and reads every import of a dagger/<name> module as the
+# standard library.
 formatters:
   enable:
   - gofmt
