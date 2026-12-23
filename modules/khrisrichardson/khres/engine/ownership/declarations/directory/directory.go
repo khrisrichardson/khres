@@ -39,6 +39,13 @@ func Code(
 	return declarations.Code(ctx, directory.Tree{Directory: source}, names)
 }
 
+// ClientCode is declarations.ClientCode of source.
+func ClientCode(
+	ctx context.Context, source *core.Directory, names []string,
+) (map[string][]string, error) {
+	return declarations.ClientCode(ctx, directory.Tree{Directory: source}, names)
+}
+
 // CheckCode is declarations.CheckCode of source.
 func CheckCode(
 	ctx context.Context, source *core.Directory, names []string,
