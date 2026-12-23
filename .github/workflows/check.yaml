@@ -88,8 +88,10 @@ jobs:
     # transform caches adds which cache volumes each job restores and keeps,
     # and transform shards spreads a check of every Go module, when the change
     # reaches every one, over several jobs, each with cache volumes of its own,
-    # and transform commits runs every check that reads only the commits in
-    # one job, which is this repository's CI policy.
+    # transform commits runs every check that reads only the commits in one
+    # job, and transform shared runs the short modules' checks in one, which is
+    # this repository's CI policy. The last also fails when a job names a check
+    # Dagger does not find, which dagger check would leave out without a word.
     # GitHub starts a matrix's jobs in its order, as many at once as the
     # account allows, so the slowest in main's last successful run go first,
     # and a job with no time yet before them. The order changes only when a
@@ -130,6 +132,7 @@ jobs:
         modules=$(bash .github/retry.sh dagger call transform caches --plan="$modules")
         modules=$(bash .github/retry.sh dagger call transform shards --plan="$modules")
         modules=$(bash .github/retry.sh dagger call transform commits --plan="$modules")
+        modules=$(bash .github/retry.sh dagger call transform shared --plan="$modules")
         if ! durations=$(sh .github/checks-durations.sh); then
           echo "::warning::No job times from main's last run, so the jobs start in name order"
           durations={}
@@ -184,7 +187,8 @@ jobs:
     # One job per module the change reaches, running its checks that the
     # change reaches, and of a check for each item of a collection, the
     # items it reaches; a shard's job runs its share of a check that
-    # transform shards spreads. Each job builds what its module needs from its
+    # transform shards spreads, and the shared job runs the checks of every
+    # module transform shared names. Each job builds what its module needs from its
     # pinned sources, starting from the cache volumes main last kept of the
     # modules it uses, the job's own where it kept some, or else, on main,
     # the reconcile's, and the jobs run side by side. A cold job takes
