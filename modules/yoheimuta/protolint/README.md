@@ -17,8 +17,8 @@
 | [`dagger call protolint --help`](cmd/protolint)                                  | lists the functions of `protolint`                                |
 | [`dagger generate --generator=protolint/version -y`](cmd/protolint/main.go#L432) | writes version.json: the first of --version, -version and version |
 
-| Pin                                          | Pinned by            | Verified by                                   | Value                                                   |
-| :------------------------------------------- | :------------------- | :-------------------------------------------- | :------------------------------------------------------ |
-| `https://github.com/yoheimuta/protolint.git` | `git/git`, by commit | the commit it names, which a build checks out | `v0.60.0@sha1:337e451903e1ee13dc20858bb10422627dd452b3` |
+| Package                          | Pinned by            | Verified by                                   | Value                                                   |
+| :------------------------------- | :------------------- | :-------------------------------------------- | :------------------------------------------------------ |
+| `pkg:github/yoheimuta/protolint` | `git/git`, by commit | the commit it names, which a build checks out | `v0.60.0@sha1:337e451903e1ee13dc20858bb10422627dd452b3` |
 
 <!-- END running -->

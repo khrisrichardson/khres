@@ -91,9 +91,9 @@ module's unified client bindings alias.
 | [`dagger check omni-validate/templates`](cmd/validate/main.go#L45)               | fails when an Omni cluster template breaks Omni's rules                 |
 | [`dagger generate --generator=omnictl/bindings -y`](cmd/omnictl/bindings.go#L39) | regenerates commands.gen.go from the pinned omnictl                     |
 
-| Pin                                      | Pinned by                     | Verified by                                                                            | Value                                                                             |
-| :--------------------------------------- | :---------------------------- | :------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
-| `ghcr.io/siderolabs/omni`                | `google/go-containerregistry` | [keyless, by an `accounts.google.com` identity](../../sigstore/cosign/policy.yaml#L31) | `v1.15.1@sha256:b2a2ce111a75663c37e64f2c2014f3885ce7bdcc7fce4935cb84aed03ebdf94d` |
-| `https://github.com/siderolabs/omni.git` | `git/git`, by commit          | the commit it names, which a build checks out                                          | `v1.15.1@sha1:c70797c53c3f95b091c8395a2908693ac79c6b4c`                           |
+| Package                                               | Pinned by                     | Verified by                                                                            | Value                                                                             |
+| :---------------------------------------------------- | :---------------------------- | :------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
+| `pkg:github/siderolabs/omni`                          | `git/git`, by commit          | the commit it names, which a build checks out                                          | `v1.15.1@sha1:c70797c53c3f95b091c8395a2908693ac79c6b4c`                           |
+| `pkg:oci/omni?repository_url=ghcr.io/siderolabs/omni` | `google/go-containerregistry` | [keyless, by an `accounts.google.com` identity](../../sigstore/cosign/policy.yaml#L31) | `v1.15.1@sha256:b2a2ce111a75663c37e64f2c2014f3885ce7bdcc7fce4935cb84aed03ebdf94d` |
 
 <!-- END running -->

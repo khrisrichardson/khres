@@ -25,6 +25,29 @@ func TestVersion(t *testing.T) {
 	}
 }
 
+// Each component of the versions list is found by one package of these purls,
+// as the marker package writes them.
+func TestComponents(t *testing.T) {
+	pins := pinned(t, tree.Files{"a.yaml": "a: v1.0.0 # pin: pkg:oci/engine?repository_url=" +
+		"registry.dagger.io/engine\nb: 1.27.5-r0 # pin: pkg:apk/wolfi/go-1.27\n" +
+		"c: 0.12.0-r5 # pin: pkg:apk/wolfi/gofumpt\nd: v1.14.8 # pin: pkg:oci/talos?repository_url=" +
+		"ghcr.io/siderolabs/talos\ne: v1.15.0 # pin: pkg:github/siderolabs/talos\n"})
+
+	for i, want := range []string{"v1.0.0", "1.27.5-r0", "v1.14.8"} {
+		var got []string
+
+		for j := range pins {
+			if components[i].purl.MatchString(pins[j].Purl) {
+				got = append(got, pins[j].Version)
+			}
+		}
+
+		if !slices.Equal(got, []string{want}) {
+			t.Errorf("%s matches the pins at %q, want %s", components[i].label, got, want)
+		}
+	}
+}
+
 // Only the functions that claim a setter move pins: one that does not answer
 // --claims, as the kustomize formatter does not, claims none, and is left
 // out, and the rest keep their order.

@@ -26,8 +26,8 @@ dagger generate --generator=transform/crds -y
 | [`dagger generate --generator=controller-gen/bindings -y`](cmd/controller-gen/bindings.go#L41) | regenerates commands.gen.go from the pinned controller-gen          |
 | `dagger generate --generator=controller-gen/wolfi-lock -y`                                     | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins, |
 
-| Pin                                                 | Pinned by               | Verified by                                    | Value       |
-| :-------------------------------------------------- | :---------------------- | :--------------------------------------------- | :---------- |
-| `https://packages.wolfi.dev/os?name=controller-gen` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `0.23.0-r3` |
+| Package                        | Pinned by               | Verified by                                    | Value       |
+| :----------------------------- | :---------------------- | :--------------------------------------------- | :---------- |
+| `pkg:apk/wolfi/controller-gen` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `0.23.0-r3` |
 
 <!-- END running -->

@@ -194,8 +194,8 @@ shares one reading of it.
 | [`dagger generate --generator=cosign/bindings -y`](cmd/cosign/bindings.go#L47)          | regenerates commands.gen.go from the pinned cosign                  |
 | `dagger generate --generator=cosign/wolfi-lock -y`                                      | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins, |
 
-| Pin                                           | Pinned by               | Verified by                                    | Value      |
-| :-------------------------------------------- | :---------------------- | :--------------------------------------------- | :--------- |
-| `https://packages.wolfi.dev/os?name=cosign-3` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `3.1.7-r0` |
+| Package                  | Pinned by               | Verified by                                    | Value      |
+| :----------------------- | :---------------------- | :--------------------------------------------- | :--------- |
+| `pkg:apk/wolfi/cosign-3` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `3.1.7-r0` |
 
 <!-- END running -->

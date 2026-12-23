@@ -200,4 +200,9 @@ func TestMarked(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "has no marker") || got != nil {
 		t.Errorf("Marked = %v, %v, want no pins and the one with no marker", got, err)
 	}
+
+	// Markers leaves that one out.
+	if got, err = Markers(t.Context(), files); err != nil || len(got) != len(want) {
+		t.Errorf("Markers = %v, %v, want the %d marked pins", got, err, len(want))
+	}
 }

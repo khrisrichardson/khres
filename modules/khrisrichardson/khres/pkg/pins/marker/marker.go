@@ -53,6 +53,27 @@ type Pin struct {
 	Version, Algorithm, Digest string
 }
 
+// Value returns the version with what fixes its content, as version@sha256:digest,
+// the version alone when nothing does, and the commit of a GitHub Action.
+func (p *Pin) Value() string {
+	if p.Digest == "" || p.Digest == p.Version {
+		return p.Version
+	}
+
+	return p.Version + "@" + p.Algorithm + ":" + p.Digest
+}
+
+// TagCommit returns the commit a Git tag or branch is pinned at, as a tool
+// built from source is, and false for any other pin, a GitHub Action's too,
+// which has no tag.
+func (p *Pin) TagCommit() (string, bool) {
+	if p.Algorithm != sha1 || p.Digest == p.Version {
+		return "", false
+	}
+
+	return p.Digest, true
+}
+
 // The algorithms a value may fix its content by.
 const (
 	sha1   = "sha1"

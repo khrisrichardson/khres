@@ -98,9 +98,9 @@ packages reads them the same way.
 | [`dagger call wolfi --help`](cmd/wolfi)                              | lists the functions of `wolfi`                                        |
 | [`dagger generate --generator=wolfi/lock -y`](cmd/wolfi/lock.go#L76) | writes apk.lock.json, the closure of the build base's pinned packages |
 
-| Pin                                             | Pinned by                     | Verified by                                                                                      | Value                                                                            |
-| :---------------------------------------------- | :---------------------------- | :----------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------- |
-| `cgr.dev/chainguard/wolfi-base`                 | `google/go-containerregistry` | [keyless, by `chainguard-images/images`'s `release.yaml`](../../sigstore/cosign/policy.yaml#L18) | `latest@sha256:2784fca8e78c1f0625487a63bc01b0c86c5fe66c1f3f67ed6bbed48aa6f16200` |
-| `https://packages.wolfi.dev/os?name=build-base` | `alpinelinux/apk-tools`       | its repository's signing key, which apk checks                                                   | `1-r11`                                                                          |
+| Package                                                           | Pinned by                     | Verified by                                                                                      | Value                                                                            |
+| :---------------------------------------------------------------- | :---------------------------- | :----------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------- |
+| `pkg:apk/wolfi/build-base`                                        | `alpinelinux/apk-tools`       | its repository's signing key, which apk checks                                                   | `1-r11`                                                                          |
+| `pkg:oci/wolfi-base?repository_url=cgr.dev/chainguard/wolfi-base` | `google/go-containerregistry` | [keyless, by `chainguard-images/images`'s `release.yaml`](../../sigstore/cosign/policy.yaml#L18) | `latest@sha256:2784fca8e78c1f0625487a63bc01b0c86c5fe66c1f3f67ed6bbed48aa6f16200` |
 
 <!-- END running -->

@@ -66,10 +66,10 @@ a tree.Tree, with no Dagger in it.
 | [`dagger generate --generator=markdownlint/overrides -y`](cmd/markdownlint/main.go#L191)     | writes overrides.json, the fix of each vulnerable package version              |
 | [`dagger generate --generator=markdownlint/version -y`](cmd/markdownlint/main.go#L451)       | writes version.json: the first of --version, -version and version              |
 
-| Pin                                                               | Pinned by | Verified by                                                     | Value    |
-| :---------------------------------------------------------------- | :-------- | :-------------------------------------------------------------- | :------- |
-| `https://www.npmjs.com/package/markdownlint-cli2-formatter-sarif` | `npm/cli` | the npm registry's signature, which npm audit signatures checks | `0.0.5`  |
-| `https://www.npmjs.com/package/markdownlint-cli2`                 | `npm/cli` | the npm registry's signature, which npm audit signatures checks | `0.25.0` |
-| `https://www.npmjs.com/package/markdownlint-rule-relative-links`  | `npm/cli` | the npm registry's signature, which npm audit signatures checks | `5.1.4`  |
+| Package                                     | Pinned by | Verified by                                                     | Value    |
+| :------------------------------------------ | :-------- | :-------------------------------------------------------------- | :------- |
+| `pkg:npm/markdownlint-cli2`                 | `npm/cli` | the npm registry's signature, which npm audit signatures checks | `0.25.0` |
+| `pkg:npm/markdownlint-cli2-formatter-sarif` | `npm/cli` | the npm registry's signature, which npm audit signatures checks | `0.0.5`  |
+| `pkg:npm/markdownlint-rule-relative-links`  | `npm/cli` | the npm registry's signature, which npm audit signatures checks | `5.1.4`  |
 
 <!-- END running -->

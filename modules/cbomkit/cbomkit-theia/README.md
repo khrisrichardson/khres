@@ -25,8 +25,8 @@ certificates of the CA bundle, with their keys and signature algorithms.
 | [`dagger call cbomkit-theia --help`](cmd/cbomkit-theia)                                      | lists the functions of `cbomkit-theia`                    |
 | [`dagger generate --generator=cbomkit-theia/bindings -y`](cmd/cbomkit-theia/bindings.go#L39) | regenerates commands.gen.go from the pinned cbomkit-theia |
 
-| Pin                                            | Pinned by            | Verified by                                   | Value                                                  |
-| :--------------------------------------------- | :------------------- | :-------------------------------------------- | :----------------------------------------------------- |
-| `https://github.com/cbomkit/cbomkit-theia.git` | `git/git`, by commit | the commit it names, which a build checks out | `v1.3.0@sha1:387eaa419b7c810c34677c7e7ea2f0ae5623eb25` |
+| Package                            | Pinned by            | Verified by                                   | Value                                                  |
+| :--------------------------------- | :------------------- | :-------------------------------------------- | :----------------------------------------------------- |
+| `pkg:github/cbomkit/cbomkit-theia` | `git/git`, by commit | the commit it names, which a build checks out | `v1.3.0@sha1:387eaa419b7c810c34677c7e7ea2f0ae5623eb25` |
 
 <!-- END running -->

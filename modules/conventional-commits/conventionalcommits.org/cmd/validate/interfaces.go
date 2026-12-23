@@ -4,6 +4,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"maps"
@@ -24,6 +25,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 
 	"dagger/conventionalcommits-org-validate/internal/dagger"
 	planner "dagger/conventionalcommits-org-validate/internal/dagger/clients/release"
@@ -32,9 +34,9 @@ import (
 // daggerInterfacesFiles is what DaggerInterfaces reads: the history, from
 // which the release module finds the newest release and HEAD's message is
 // read; the workspace's Dagger modules, whose interfaces it compares; and the
-// pins, which tell a default a setter moved.
+// marked pins, which tell a default an upgrade moved.
 var daggerInterfacesFiles = declaration.Files{
-	Inputs: pins.Patterns, DaggerModules: true, History: true,
+	Inputs: pins.MarkedPatterns, DaggerModules: true, History: true,
 }
 
 // DaggerInterfaces fails when HEAD breaks a Dagger interface unmarked.
@@ -53,9 +55,10 @@ var daggerInterfacesFiles = declaration.Files{
 // Commits reads it. A break, as package compatibility finds one, is a removed
 // or renamed module, object, function, field, argument or enum value; a
 // changed argument or return type; an optional argument made required, or a
-// new required argument; or a changed default. A default that setters moved
-// is a pin and passes: one whose change is what the moves of the pins in its
-// module's directory since that release make of it.
+// new required argument; or a changed default. A default that holds a pin
+// passes when it moves: one whose change is what the moves of the marked pins
+// in its module's directory since that release make of it. A release older than
+// the markers has none, so against it no default is excused.
 //
 // Its receipt names the release it compared against and the modules it
 // compared. The newest release is the newest tag matching refs/tags/v*, as the
@@ -193,7 +196,7 @@ func unreleased(run *sarif.Run, tags []string) error {
 // state is what a commit gives the check: its modules' interfaces and its pins.
 type state struct {
 	modules []compatibility.Module
-	pins    []pins.Pin
+	pins    []marker.Pin
 }
 
 // readAt returns the state of ws, whose files tree holds.
@@ -203,7 +206,7 @@ func readAt(ctx context.Context, ws *core.Workspace, tree *core.Directory) (stat
 		return state{}, err
 	}
 
-	ps, err := pins.Read(ctx, directory.Tree{Directory: tree})
+	ps, err := pins.Markers(ctx, directory.Tree{Directory: tree})
 
 	return state{modules: modules, pins: ps}, err
 }
@@ -239,35 +242,52 @@ func judge(run *sarif.Run, previous, message string, before, now []compatibility
 	}
 }
 
-// setterMoved returns whether setters moved a default of a module, given the
-// pins at the newest release and now: whether replacing, in the default's old
-// value, what each setter of a pin in the module's directory wrote then with
-// what it writes now gives the new value. A setter writes one value, so each
-// moves once.
-func setterMoved(were, are []pins.Pin) compatibility.SetterMoved {
-	then := make(map[string]string, len(were))
+// setterMoved returns whether pins moved a default of a module, given the
+// marked pins at the newest release and now: whether replacing, in the
+// default's old value, what each pin in the module's directory held then with
+// what it holds now gives the new value. A pin is the same one when its package
+// and the last key that names it are, so two versions of one package, each
+// under a key of its own, move apart.
+func setterMoved(were, are []marker.Pin) compatibility.SetterMoved {
+	then := make(map[[2]string]*marker.Pin, len(were))
 	for i := range were {
-		then[were[i].Setter] = were[i].Pinned()
+		then[identity(&were[i])] = &were[i]
 	}
 
 	return func(dir, was, is string) bool {
 		moves := map[string]string{}
 
 		for i := range are {
-			p := &are[i]
-			if old, ok := then[p.Setter]; ok && old != "" && old != p.Pinned() &&
-				strings.HasPrefix(p.File, dir+"/") {
-				moves[old] = p.Pinned()
+			now := &are[i]
+			if old, ok := then[identity(now)]; ok && strings.HasPrefix(now.File, dir+"/") {
+				// A default may hold the whole value, which is both, or either.
+				moves[old.Version] = now.Version
+				moves[old.Digest] = now.Digest
 			}
 		}
 
 		moved := was
-		for _, old := range slices.Sorted(maps.Keys(moves)) {
-			moved = strings.ReplaceAll(moved, old, moves[old])
+
+		for _, old := range slices.SortedFunc(maps.Keys(moves), longestFirst) {
+			if old != "" && moves[old] != "" {
+				moved = strings.ReplaceAll(moved, old, moves[old])
+			}
 		}
 
 		return moved != was && moved == is
 	}
+}
+
+// identity returns what tells p from every other pin of its module: its
+// package, and the last key of its place, which a move keeps.
+func identity(p *marker.Pin) [2]string {
+	return [2]string{p.Purl, p.Symbol[strings.LastIndex(p.Symbol, ".")+1:]}
+}
+
+// longestFirst orders the longer of a and b first, so that v1.2.3-rc.1 is
+// replaced before v1.2.3, which it starts with, and two as long by their text.
+func longestFirst(a, b string) int {
+	return cmp.Or(cmp.Compare(len(b), len(a)), strings.Compare(a, b))
 }
 
 // query reads a module's interface in one request: its objects, interfaces

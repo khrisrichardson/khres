@@ -50,9 +50,9 @@ dagger call shellcheck --source=. with-exec --args=scripts/example.sh ctr stdout
 | [`dagger call shellcheck-validate --help`](cmd/validate)                    | lists the functions of `shellcheck-validate`                           |
 | [`dagger check shellcheck-validate/scripts/lint`](cmd/validate/main.go#L85) | fails when ShellCheck finds a problem in the script or cannot check it |
 
-| Pin                                                                                                 | Pinned by | Verified by                                                         | Value                                                                             |
-| :-------------------------------------------------------------------------------------------------- | :-------- | :------------------------------------------------------------------ | :-------------------------------------------------------------------------------- |
-| `https://github.com/koalaman/shellcheck/releases/latest/download/shellcheck-*.linux.aarch64.tar.gz` | `cli/cli` | [unsigned: its digest alone](../../sigstore/cosign/policy.yaml#L46) | `v0.12.0@sha256:67c620344c90f87fe229844d537bc45499c9e6bb93efeb136d0ccf05b6f51aed` |
-| `https://github.com/koalaman/shellcheck/releases/latest/download/shellcheck-*.linux.x86_64.tar.gz`  | `cli/cli` | [unsigned: its digest alone](../../sigstore/cosign/policy.yaml#L46) | `v0.12.0@sha256:11b3672390576d2dc9d7172d52d51a90f917100b07e0f840a1a96bcc6bc9294e` |
+| Package                                                                      | Pinned by | Verified by                                                         | Value                                                                             |
+| :--------------------------------------------------------------------------- | :-------- | :------------------------------------------------------------------ | :-------------------------------------------------------------------------------- |
+| `pkg:github/koalaman/shellcheck?file_name=shellcheck-*.linux.aarch64.tar.gz` | `cli/cli` | [unsigned: its digest alone](../../sigstore/cosign/policy.yaml#L46) | `v0.12.0@sha256:67c620344c90f87fe229844d537bc45499c9e6bb93efeb136d0ccf05b6f51aed` |
+| `pkg:github/koalaman/shellcheck?file_name=shellcheck-*.linux.x86_64.tar.gz`  | `cli/cli` | [unsigned: its digest alone](../../sigstore/cosign/policy.yaml#L46) | `v0.12.0@sha256:11b3672390576d2dc9d7172d52d51a90f917100b07e0f840a1a96bcc6bc9294e` |
 
 <!-- END running -->

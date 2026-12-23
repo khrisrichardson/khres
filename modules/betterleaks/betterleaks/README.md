@@ -54,9 +54,9 @@ its command line with kong, which no generator reads yet
 | [`dagger generate --generator=betterleaks/bindings -y`](cmd/betterleaks/bindings.go#L39) | regenerates commands.gen.go from the pinned betterleaks             |
 | `dagger generate --generator=betterleaks/wolfi-lock -y`                                  | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins, |
 
-| Pin                                              | Pinned by               | Verified by                                    | Value                                                   |
-| :----------------------------------------------- | :---------------------- | :--------------------------------------------- | :------------------------------------------------------ |
-| `https://github.com/betterleaks/betterleaks.git` | `git/git`, by commit    | the commit it names, which a build checks out  | `v1.10.1@sha1:39d5bdcf34db54e944facac5cf6e8b03db5e2b99` |
-| `https://packages.wolfi.dev/os?name=git`         | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `2.56.1-r4`                                             |
+| Package                              | Pinned by               | Verified by                                    | Value                                                   |
+| :----------------------------------- | :---------------------- | :--------------------------------------------- | :------------------------------------------------------ |
+| `pkg:apk/wolfi/git`                  | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `2.56.1-r4`                                             |
+| `pkg:github/betterleaks/betterleaks` | `git/git`, by commit    | the commit it names, which a build checks out  | `v1.10.1@sha1:39d5bdcf34db54e944facac5cf6e8b03db5e2b99` |
 
 <!-- END running -->

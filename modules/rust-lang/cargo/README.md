@@ -116,8 +116,8 @@ change.
 | [`dagger call cargo --help`](cmd/cargo)                                                                             | lists the functions of `cargo`                                                |
 | `dagger generate --generator=cargo/wolfi-lock -y`                                                                   | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,           |
 
-| Pin                                             | Pinned by               | Verified by                                    | Value        |
-| :---------------------------------------------- | :---------------------- | :--------------------------------------------- | :----------- |
-| `https://packages.wolfi.dev/os?name=rust-1.100` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `1.100.1-r1` |
+| Package                    | Pinned by               | Verified by                                    | Value        |
+| :------------------------- | :---------------------- | :--------------------------------------------- | :----------- |
+| `pkg:apk/wolfi/rust-1.100` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `1.100.1-r1` |
 
 <!-- END running -->

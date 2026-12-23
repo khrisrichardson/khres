@@ -77,8 +77,8 @@ transitive chains included, so the module runs the command directly.
 | [`dagger generate --generator=importvet-transform/rules -y`](cmd/transform/rules.go#L70) | writes the import rules of the KRM functions and their library     |
 | [`dagger generate --generator=importvet/version -y`](cmd/importvet/main.go#L441)         | writes version.json: the first of --version, -version and version  |
 
-| Pin                                           | Pinned by            | Verified by                                   | Value                                                  |
-| :-------------------------------------------- | :------------------- | :-------------------------------------------- | :----------------------------------------------------- |
-| `https://github.com/siderolabs/importvet.git` | `git/git`, by commit | the commit it names, which a build checks out | `v0.2.0@sha1:901eb124ac95761a4b6ad1999cbe2654c5ba53de` |
+| Package                           | Pinned by            | Verified by                                   | Value                                                  |
+| :-------------------------------- | :------------------- | :-------------------------------------------- | :----------------------------------------------------- |
+| `pkg:github/siderolabs/importvet` | `git/git`, by commit | the commit it names, which a build checks out | `v0.2.0@sha1:901eb124ac95761a4b6ad1999cbe2654c5ba53de` |
 
 <!-- END running -->

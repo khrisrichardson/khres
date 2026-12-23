@@ -54,8 +54,8 @@ var marker = regexp.MustCompile(`<!-- BEGIN ([a-z]+) -->`)
 // name.
 // A project's README holds a modules table: each module, with what the
 // summary of its package doc says it is; a running table: the commands that
-// run the project, and the pins it installs from, with where each comes from,
-// read from the form of its setter; and, for a project with Go packages others
+// run the project, and the packages it pins, each named by its marker, with what
+// moves it, which its setter says; and, for a project with Go packages others
 // import, a library table: each package, with what the summary of its package
 // doc says it does. Docs writes only between the markers a README holds, and adds
 // none: transform/layout fails when a project's README lacks a section it can
@@ -153,6 +153,8 @@ type tables struct {
 	decls onceBy[string, map[string][]functionLocation]
 	// pins are every pin of the workspace.
 	pins once[[]khrespins.Pin]
+	// marked are every marked pin of the workspace.
+	marked once[[]markedPin]
 	// branches are the setters whose pin follows a branch.
 	branches once[map[string]bool]
 	// owners are the pin transformers that pin each setter, by setter.
@@ -943,15 +945,24 @@ func predicate(e entry) (string, error) {
 	return "", fmt.Errorf("the summary of %s does not start with its name: %q", e.name, e.summary)
 }
 
-// envFile is the file each module reads its pins from.
-const envFile = "env.yaml"
-
-// pinsTable returns a Markdown table of the pins the modules in dir install
-// from, one row per pin, as pinRow reads it, or "" when they have none.
+// pinsTable returns a Markdown table of the marked pins the modules in dir
+// hold, one row per package at one version, or "" when they have none.
 func (t *tables) pinsTable(ctx context.Context, dir string) (string, error) {
-	pins, err := t.workspacePins(ctx)
+	all, err := t.markedPins(ctx)
 	if err != nil {
 		return "", err
+	}
+
+	var pins []markedPin
+
+	for i := range all {
+		if rel, relErr := filepath.Rel(dir, all[i].File); relErr == nil && filepath.IsLocal(rel) {
+			pins = append(pins, all[i])
+		}
+	}
+
+	if len(pins) == 0 {
+		return "", nil
 	}
 
 	sources, err := t.pinSources(ctx)
@@ -959,75 +970,28 @@ func (t *tables) pinsTable(ctx context.Context, dir string) (string, error) {
 		return "", err
 	}
 
-	seen := map[string]bool{}
-
-	var rows []string
-
-	for i := range pins {
-		rel, err := filepath.Rel(dir, pins[i].File)
-		if path.Base(pins[i].File) != envFile || err != nil || !filepath.IsLocal(rel) {
-			continue
-		}
-
-		setter, from, value, ok := sources.row(&pins[i])
-		if !ok || seen[setter] {
-			continue
-		}
-
-		seen[setter] = true
-
-		verified, verErr := sources.verified(dir, setter)
-		if verErr != nil {
-			return "", verErr
-		}
-
-		rows = append(rows, fmt.Sprintf("| %#q | %s | %s | %#q |\n", setter, from, verified, value))
+	rows, err := sources.rows(dir, pins)
+	if err != nil {
+		return "", err
 	}
 
-	if len(rows) == 0 {
-		return "", nil
+	var b strings.Builder
+	b.WriteString("| Package | Pinned by | Verified by | Value |\n| :--- | :--- | :--- | :--- |\n")
+
+	for i := range rows {
+		r := &rows[i]
+		fmt.Fprintf(&b, "| %#q | %s | %s | %#q |\n", r.purl, r.from, r.verified, r.value)
 	}
 
-	slices.Sort(rows)
-
-	return "| Pin | Pinned by | Verified by | Value |\n| :--- | :--- | :--- | :--- |\n" +
-		strings.Join(rows, ""), nil
+	return b.String(), nil
 }
 
 // source says what pins setter: the pin transformer of owners that pins it, or
 // the generator that derives it from a file of the workspace.
 func source(setter string, owners map[string]string) string {
-	file, part, ok := derived(setter)
-	if !ok {
-		return "`" + owners[setter] + "`"
+	if file, ok := khrespins.SetterFile(setter); ok {
+		return "derived from `" + file + "`"
 	}
 
-	file = "`" + file + "`"
-
-	switch part {
-	case "":
-		return "derived from " + file
-	case "digest":
-		return "an image digest, derived from " + file
-	default:
-		// A platform, such as linux/amd64: the setter pins the SHA-256 of
-		// the release's CLI archive for it.
-		return "a CLI archive's SHA-256, derived from " + file
-	}
-}
-
-// derived returns the workspace file a setter names, such as dagger.toml, and
-// the part of what is derived from it the setter takes after an @, such as
-// digest: a setter of a value a generator derives from that file, never one
-// a pin transformer reads from a registry. A file is a name with an extension
-// and no directory, as a Transformer's name or an image never is.
-func derived(setter string) (file, part string, ok bool) {
-	file, ok = khrespins.SetterFile(setter)
-	if !ok {
-		return "", "", false
-	}
-
-	_, part, _ = strings.Cut(setter, "@")
-
-	return file, part, true
+	return "`" + owners[setter] + "`"
 }

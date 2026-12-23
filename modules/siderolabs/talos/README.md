@@ -333,10 +333,10 @@ with what those files hold at a newer release.
 | [`dagger generate --generator=talos-transform/schematic -y`](cmd/transform/schematic.go#L73)       | writes each Image Factory schematic's ID into its images' setters                          |
 | [`dagger generate --generator=talosctl/bindings -y`](cmd/talosctl/bindings.go#L48)                 | regenerates commands.gen.go from the pinned talosctl                                       |
 
-| Pin                                            | Pinned by                     | Verified by                                                                            | Value                                                                             |
-| :--------------------------------------------- | :---------------------------- | :------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
-| `ghcr.io/siderolabs/talos`                     | `google/go-containerregistry` | [keyless, by an `accounts.google.com` identity](../../sigstore/cosign/policy.yaml#L31) | `v1.14.8@sha256:3d5d3cc018e576651eeaa7e8175bce485baa96d522d17676510d3ec17b8d87b5` |
-| `https://github.com/siderolabs/talos.git?next` | `git/git`                     | the commit it names, which a build checks out                                          | `v1.15.0-rc.0`                                                                    |
-| `https://github.com/siderolabs/talos.git`      | `git/git`, by commit          | the commit it names, which a build checks out                                          | `v1.14.8@sha1:e3d06c54ff647f9d532478881b710e6d02f25853`                           |
+| Package                                                 | Pinned by                     | Verified by                                                                            | Value                                                                             |
+| :------------------------------------------------------ | :---------------------------- | :------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
+| `pkg:github/siderolabs/talos`                           | `git/git`, by commit          | the commit it names, which a build checks out                                          | `v1.14.8@sha1:e3d06c54ff647f9d532478881b710e6d02f25853`                           |
+| `pkg:github/siderolabs/talos`                           | `git/git`                     | the commit it names, which a build checks out                                          | `v1.15.0-rc.0`                                                                    |
+| `pkg:oci/talos?repository_url=ghcr.io/siderolabs/talos` | `google/go-containerregistry` | [keyless, by an `accounts.google.com` identity](../../sigstore/cosign/policy.yaml#L31) | `v1.14.8@sha256:3d5d3cc018e576651eeaa7e8175bce485baa96d522d17676510d3ec17b8d87b5` |
 
 <!-- END running -->

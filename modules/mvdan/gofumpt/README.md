@@ -29,8 +29,8 @@ dagger call gofumpt --source=https://github.com/example/project --args=-l,. chec
 | [`dagger generate --generator=gofumpt/version -y`](cmd/gofumpt/main.go#L392) | writes version.json: the first of --version, -version and version   |
 | `dagger generate --generator=gofumpt/wolfi-lock -y`                          | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins, |
 
-| Pin                                          | Pinned by               | Verified by                                    | Value       |
-| :------------------------------------------- | :---------------------- | :--------------------------------------------- | :---------- |
-| `https://packages.wolfi.dev/os?name=gofumpt` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `0.12.0-r5` |
+| Package                 | Pinned by               | Verified by                                    | Value       |
+| :---------------------- | :---------------------- | :--------------------------------------------- | :---------- |
+| `pkg:apk/wolfi/gofumpt` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `0.12.0-r5` |
 
 <!-- END running -->
