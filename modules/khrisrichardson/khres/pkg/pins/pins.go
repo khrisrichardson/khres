@@ -7,8 +7,8 @@
 // which are those that resolve them. It owns what the engine knows of them,
 // and registers it from its init: the parts of a file a generator may own of
 // its pins, with declaration.RegisterPart, and the stand-ins Files, for the
-// files that hold pins, and Transformers, for what the KRM functions are built
-// from, with discovery.Register.
+// files that hold pins, and Transformers and FunctionSources, for what the KRM
+// functions are built from, with discovery.Register.
 //
 // It rests on the engine's declaration, discovery and tree packages, on the
 // marker and sources packages, on Go's module package, for the files a KRM

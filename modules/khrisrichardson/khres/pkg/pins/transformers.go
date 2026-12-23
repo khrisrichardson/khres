@@ -27,6 +27,13 @@ import (
 // directory, that reads what that function alone is built from.
 const Transformers = "pins:transformers"
 
+// FunctionSources stands for the same files as Transformers, for what reads
+// them beside what it examines, as a kustomization's build runs the functions
+// the kustomization names. A workspace may hold kustomizations and no KRM
+// function, so finding none is no refusal, which it is for a reader of
+// Transformers, whose functions are what it examines.
+const FunctionSources = "pins:function-sources"
+
 // from are the patterns of the files finding the functions, and what each is
 // built from, reads.
 var from = slices.Concat(krmfunction.Inputs, []string{declaration.Config})
@@ -39,6 +46,24 @@ func init() {
 		Within:   slices.Concat(from, gomodule.PackageFiles),
 		Items:    transformers,
 	})
+	discovery.Register(&discovery.Discovery{
+		StandsIn: FunctionSources,
+		From:     from,
+		Within:   slices.Concat(from, gomodule.PackageFiles),
+		Find:     functionSources,
+		Optional: true,
+	})
+}
+
+// functionSources returns the patterns of what the KRM functions of source are
+// built from: what Transformers finds, so the two never disagree.
+func functionSources(ctx context.Context, source tree.Tree) ([]string, error) {
+	d, err := discovery.Collection(Transformers)
+	if err != nil {
+		return nil, err
+	}
+
+	return d.Find(ctx, source)
 }
 
 // transformers returns the KRM functions of source, each keyed by its Go

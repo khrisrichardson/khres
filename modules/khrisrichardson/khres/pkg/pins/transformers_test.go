@@ -8,6 +8,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration/model"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	krmfunction "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/function"
@@ -93,6 +94,36 @@ func TestTransformersItemHoldsItsFunction(t *testing.T) {
 		got, err := krmfunction.Find(t.Context(), narrowed)
 		if err != nil || !slices.Contains(got, want) {
 			t.Errorf("Find in %s's own files = %+v, %v; want %+v", want.Module, got, err, want)
+		}
+	}
+}
+
+// FunctionSources finds what Transformers does, and a workspace with no KRM
+// function does not refuse its reader, as it does a reader of Transformers.
+func TestFunctionSources(t *testing.T) {
+	d, err := discovery.Collection(Transformers)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want, err := d.Find(t.Context(), functionsTree)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := functionSources(t.Context(), functionsTree)
+	if err != nil || len(got) == 0 || !slices.Equal(got, want) {
+		t.Errorf("functionSources = %q, %v, want %q", got, err, want)
+	}
+
+	none := func(model.Files) tree.Tree {
+		return tree.Files{"other/go.mod": functionsTree["other/go.mod"]}
+	}
+
+	for standIn, refused := range map[string]bool{FunctionSources: false, Transformers: true} {
+		_, _, err := discovery.Resolve(t.Context(), model.Files{Inputs: []string{standIn}}, none)
+		if (err != nil) != refused {
+			t.Errorf("Resolve of %s with no function = %v, want refused %t", standIn, err, refused)
 		}
 	}
 }
