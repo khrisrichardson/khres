@@ -19,7 +19,6 @@ const CacheSharingModeLocked = core.CacheSharingModeLocked
 
 type Container = core.Container
 type ContainerAsServiceOpts = core.ContainerAsServiceOpts
-type ContainerWithExecOpts = core.ContainerWithExecOpts
 type ContainerWithExposedPortOpts = core.ContainerWithExposedPortOpts
 type ContainerWithMountedCacheOpts = core.ContainerWithMountedCacheOpts
 type Directory = core.Directory

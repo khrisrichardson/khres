@@ -19,9 +19,6 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
-	"path"
-	"strconv"
-	"strings"
 	"time"
 
 	"github.com/siderolabs/go-api-signature/pkg/pgp"
@@ -31,12 +28,10 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/certificate"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/secret"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 
 	"dagger/omni/internal/dagger"
 	"dagger/omni/internal/dagger/clients/dex"
 	"dagger/omni/internal/dagger/clients/omnictl"
-	"dagger/omni/internal/dagger/clients/talemu"
 )
 
 const (
@@ -67,8 +62,6 @@ const (
 	// trustFile is where omnictl finds the API's certificate, the one
 	// certificate it trusts.
 	trustFile = "/etc/ssl/certs/omni.crt"
-	// talemuBin is where the cluster script finds talemu, on the PATH.
-	talemuBin = "/usr/local/bin/talemu"
 	// lifetime is how long what a run makes for Omni lasts: its certificate,
 	// its etcd key and its service account.
 	lifetime = 24 * time.Hour
@@ -230,7 +223,7 @@ func (m *Omni) Service(ctx context.Context) (*dagger.Service, error) {
 // account volume, exports it as OMNI_SERVICE_ACCOUNT_KEY, which omnictl reads,
 // and runs its arguments. The key stays a file in the volume and a variable in
 // the process: no exec prints it, so it reaches no log, trace or cached output.
-// Omnictl's container runs omnictl through it, and Cluster its script.
+// Omnictl's container runs omnictl through it.
 const signIn = `key=` + accountDir + `/key
 for i in $(seq 120); do [ -s "$key" ] && break; sleep 1; done
 [ -s "$key" ] || { echo "Omni wrote no service account key in 120s" >&2; exit 1; }
@@ -274,94 +267,6 @@ func (m *Omni) Omnictl(
 		WithEnvVariable("SSL_CERT_FILE", trustFile).
 		WithEnvVariable("OMNI_ENDPOINT", m.URL).
 		WithEntrypoint(signedIn(entrypoint...)), nil
-}
-
-// Cluster creates the cluster an Omni cluster template describes, on machines
-// talemu emulates, one for each machine the template names, at its Talos
-// version, and waits until the cluster is ready. The emulated machines join
-// with Omni's default join token. The template names machines that are not
-// these, so a copy beside it, where its patches resolve, names theirs in its
-// place, in order. It returns the cluster's status once it is ready.
-func (m *Omni) Cluster(
-	ctx context.Context,
-	// The directory holding the template and the patches it names.
-	source *dagger.Directory,
-	// The template's path in source, such as cluster.yaml.
-	template string,
-	// How long to wait for the cluster to be ready, as omnictl takes it.
-	// +optional
-	// +default="15m"
-	wait string,
-) (string, error) {
-	contents, err := source.File(template).Contents(ctx)
-	if err != nil {
-		return "", err
-	}
-
-	ids, talos, err := templateMachines(contents)
-	if err != nil {
-		return "", fmt.Errorf("%s: %w", template, err)
-	}
-
-	ctl, err := m.Omnictl(ctx, source)
-	if err != nil {
-		return "", err
-	}
-	// talemu runs beside the script rather than as a service: nothing binds
-	// it, as its machines dial Omni. The script asks Omni for the kernel
-	// args, which hold the join token, so the token stays in the script's
-	// process. talemu's machines each set up a SideroLink WireGuard
-	// interface, so the script runs with root capabilities.
-	emulated := path.Join(path.Dir(template), ".emulated-"+path.Base(template))
-	status, err := ctl.
-		WithFile(talemuBin, talemu.New().Binary()).
-		WithEnvVariable("TEMPLATE", template).
-		WithEnvVariable("EMULATED", emulated).
-		WithEnvVariable("TALOS_VERSION", talos).
-		WithEnvVariable("WAIT", wait).
-		// The script runs signed in, but not through the container's
-		// entrypoint, which would run it as omnictl's arguments.
-		WithExec(signedIn("sh", "-c", clusterScript(ids)),
-			dagger.ContainerWithExecOpts{InsecureRootCapabilities: true}).
-		Stdout(ctx)
-	// On failure, the script's output says why: omnictl's error, or talemu's log.
-	return status, declaration.Explain(err)
-}
-
-// clusterScript returns the script that starts talemu with a machine for each
-// of ids, at the Talos version TALOS_VERSION names, joined with the kernel
-// args Omni gives, waits for them to register, writes EMULATED, TEMPLATE with
-// each of ids replaced by a registered machine's, in order, then syncs it and
-// waits WAIT for its cluster to be ready. When talemu exits or its machines do
-// not register, it prints talemu's log. Only ids, which templateMachines
-// checks are UUIDs, are written into the script; every other value is an
-// environment variable, quoted where it is used.
-func clusterScript(ids []string) string {
-	n := strconv.Itoa(len(ids))
-
-	sed := make([]string, len(ids))
-	for i, id := range ids {
-		sed[i] = fmt.Sprintf(`-e "s/%s/$%d/g"`, id, i+1)
-	}
-
-	return strings.Join([]string{
-		"kernel_args=$(omnictl jointoken kernel-args) || exit 1",
-		"talemu --kernel-args=\"$kernel_args\" --machines=" + n +
-			" --talos-version=\"$TALOS_VERSION\" > /tmp/talemu.log 2>&1 &",
-		"talemu=$!",
-		"fail() { echo \"$1\" >&2; tail -n 50 /tmp/talemu.log >&2; exit 1; }",
-		"for i in $(seq 600); do",
-		"  kill -0 $talemu 2>/dev/null || fail 'talemu exited'",
-		"  ids=$(omnictl get machines -o jsonpath='{.metadata.id}' | sort)",
-		"  [ \"$(echo \"$ids\" | grep -c .)\" -ge " + n + " ] && break",
-		"  sleep 1",
-		"done",
-		"set -- $ids",
-		"[ $# -eq " + n + " ] || fail \"$# machines registered, want " + n + "\"",
-		"sed " + strings.Join(sed, " ") + ` "$TEMPLATE" > "$EMULATED"`,
-		`omnictl cluster template sync -f "$EMULATED"`,
-		`exec omnictl cluster template status -f "$EMULATED" --wait "$WAIT"`,
-	}, "\n")
 }
 
 // config returns Omni's configuration, which holds the EULA's email and the

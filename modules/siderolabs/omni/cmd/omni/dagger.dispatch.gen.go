@@ -43,7 +43,6 @@ type functionSpec struct {
 
 var functions = []functionSpec{
 	{Name: "omni", Receiver: "Omni", FnName: "", Args: map[string]argumentSpec{"eulaName": {Required: true, Default: "", Encoding: "string"}, "eulaEmail": {Required: false, Default: "", Encoding: "string"}, "host": {Required: false, Default: "\"omni\"", Encoding: "string"}}},
-	{Name: "cluster", Receiver: "Omni", FnName: "Cluster", Args: map[string]argumentSpec{"source": {Required: false, Default: "", Encoding: "string"}, "template": {Required: true, Default: "", Encoding: "string"}, "wait": {Required: false, Default: "\"15m\"", Encoding: "string"}}},
 	{Name: "omnictl", Receiver: "Omni", FnName: "Omnictl", Args: map[string]argumentSpec{"source": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "service", Receiver: "Omni", FnName: "Service", Args: map[string]argumentSpec{}},
 }

@@ -112,34 +112,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			fnName = ""
 		}
 		switch fnName {
-		case "Cluster":
-			var parent Omni
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			var source *core.Directory
-			if inputArgs["source"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["source"]), &source)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg source", err))
-				}
-			}
-			var template string
-			if inputArgs["template"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["template"]), &template)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg template", err))
-				}
-			}
-			var wait string
-			if inputArgs["wait"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["wait"]), &wait)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg wait", err))
-				}
-			}
-			return (*Omni).Cluster(&parent, ctx, source, template, wait)
 		case "Omnictl":
 			var parent Omni
 			err = json.Unmarshal(parentJSON, &parent)

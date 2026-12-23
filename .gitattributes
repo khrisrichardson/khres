@@ -117,7 +117,6 @@ modules/siderolabs/image-factory/cmd/image-factory/sources.lock.yaml linguist-ge
 modules/siderolabs/importvet/cmd/importvet/sources.lock.yaml linguist-generated=true merge=generated
 modules/siderolabs/omni/cmd/omni/sources.lock.yaml linguist-generated=true merge=generated
 modules/siderolabs/omni/cmd/omnictl/sources.lock.yaml linguist-generated=true merge=generated
-modules/siderolabs/talemu/cmd/talemu/sources.lock.yaml linguist-generated=true merge=generated
 modules/siderolabs/talos/cmd/talos/sources.lock.yaml linguist-generated=true merge=generated
 modules/siderolabs/talos/cmd/talosctl/sources.lock.yaml linguist-generated=true merge=generated
 modules/siderolabs/talos/cmd/validate/sources.lock.yaml linguist-generated=true merge=generated
@@ -189,8 +188,6 @@ modules/siderolabs/omni/cmd/omni/pins.gen.go linguist-generated=true merge=gener
 modules/siderolabs/omni/cmd/omni/lock.gen.go linguist-generated=true merge=generated
 modules/siderolabs/omni/cmd/omnictl/pins.gen.go linguist-generated=true merge=generated
 modules/siderolabs/omni/cmd/omnictl/lock.gen.go linguist-generated=true merge=generated
-modules/siderolabs/talemu/cmd/talemu/pins.gen.go linguist-generated=true merge=generated
-modules/siderolabs/talemu/cmd/talemu/lock.gen.go linguist-generated=true merge=generated
 modules/siderolabs/talos/cmd/talos/pins.gen.go linguist-generated=true merge=generated
 modules/siderolabs/talos/cmd/talos/lock.gen.go linguist-generated=true merge=generated
 modules/siderolabs/talos/cmd/talosctl/pins.gen.go linguist-generated=true merge=generated
@@ -238,7 +235,6 @@ modules/siderolabs/image-factory/cmd/image-factory/sources.yaml linguist-generat
 modules/siderolabs/importvet/cmd/importvet/sources.yaml linguist-generated=true merge=generated
 modules/siderolabs/omni/cmd/omni/sources.yaml linguist-generated=true merge=generated
 modules/siderolabs/omni/cmd/omnictl/sources.yaml linguist-generated=true merge=generated
-modules/siderolabs/talemu/cmd/talemu/sources.yaml linguist-generated=true merge=generated
 modules/siderolabs/talos/cmd/talos/sources.yaml linguist-generated=true merge=generated
 modules/siderolabs/talos/cmd/talosctl/sources.yaml linguist-generated=true merge=generated
 modules/siderolabs/talos/cmd/validate/sources.yaml linguist-generated=true merge=generated
@@ -336,9 +332,6 @@ modules/anchore/syft/cmd/syft/commands.gen.go linguist-generated=true merge=gene
 
 # syft/wolfi-lock
 modules/anchore/syft/cmd/syft/apk.lock.json linguist-generated=true merge=generated
-
-# talemu/bindings
-modules/siderolabs/talemu/cmd/talemu/commands.gen.go linguist-generated=true merge=generated
 
 # talos-transform/kubernetes
 **/kubernetes-images.yaml linguist-generated=true merge=generated

@@ -643,7 +643,6 @@ name = "omni"
 clients = [
   "./modules/dexidp/dex/cmd/dex",
   "./modules/siderolabs/omni/cmd/omnictl",
-  "./modules/siderolabs/talemu/cmd/talemu",
 ]
 
 [modules.dex]
@@ -652,18 +651,6 @@ source = "modules/dexidp/dex/cmd/dex"
 [sdks.go.scopes."modules/dexidp/dex/cmd/dex"]
 is-module = true
 name = "dex"
-
-[modules.talemu]
-source = "modules/siderolabs/talemu/cmd/talemu"
-
-[sdks.go.scopes."modules/siderolabs/talemu/cmd/talemu"]
-is-module = true
-name = "talemu"
-clients = [
-  "./modules/golang/go/cmd/golang",
-  "./modules/spf13/cobra/cmd/generate",
-  "./modules/wolfi-dev/os/cmd/wolfi",
-]
 
 [modules.krm-functions-catalog-validate]
 source = "modules/kptdev/krm-functions-catalog/cmd/validate"
