@@ -7,7 +7,6 @@ require (
 	github.com/Khan/genqlient v0.8.1
 	github.com/dagger/otel-go v1.47.1-0.20261124213443-e79f0e10530f
 	github.com/dagger/querybuilder v0.0.0-20260402040506-574a5e81cb59
-	github.com/khrisrichardson/khres/modules/cli/cli/pkg/pins v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/dagger/dagger/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/davidanson/markdownlint-cli2/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/golang/go/pkg v0.0.0-00010101000000-000000000000
@@ -56,7 +55,6 @@ require (
 	github.com/iancoleman/strcase v0.3.0 // indirect
 	github.com/in-toto/attestation v1.2.0 // indirect
 	github.com/jsimonetti/rtnetlink/v2 v2.2.1-0.20260802200809-43bafec815b3 // indirect
-	github.com/khrisrichardson/khres/modules/cli/cli v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg v0.0.0-00010101000000-000000000000 // indirect
 	github.com/knqyf263/go-apk-version v0.0.0-20200609155635-041fdbb8563f // indirect
@@ -118,11 +116,8 @@ require (
 // The workspace's own modules, which are not published: each builds from its
 // source here.
 replace (
-	github.com/khrisrichardson/khres/modules/cli/cli => ../../../modules/cli/cli
-	github.com/khrisrichardson/khres/modules/cli/cli/pkg/pins => ../../../modules/cli/cli/pkg/pins
 	github.com/khrisrichardson/khres/modules/dagger/dagger/pkg => ../../../modules/dagger/dagger/pkg
 	github.com/khrisrichardson/khres/modules/davidanson/markdownlint-cli2/pkg => ../../../modules/davidanson/markdownlint-cli2/pkg
-	github.com/khrisrichardson/khres/modules/git/git => ../../../modules/git/git
 	github.com/khrisrichardson/khres/modules/golang/go/pkg => ../../../modules/golang/go/pkg
 	github.com/khrisrichardson/khres/modules/golang/vuln/pkg => ../../../modules/golang/vuln/pkg
 	github.com/khrisrichardson/khres/modules/google/osv.dev/pkg => ../../../modules/google/osv.dev/pkg

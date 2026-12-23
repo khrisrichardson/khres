@@ -5,11 +5,14 @@ package main
 
 import (
 	"maps"
+	"path"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	pinsapply "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/apply"
 )
 
 // engineModule is the engine's Go module, whose registries and readers the
@@ -115,5 +118,43 @@ func TestRegistrationsRefusesALibraryReader(t *testing.T) {
 	_, err := registrations(t.Context(), files)
 	if err == nil || !strings.Contains(err.Error(), "modules/example/tool/cmd/tool") {
 		t.Errorf("registrations = %v, want a refusal naming the library module", err)
+	}
+}
+
+// What looks up a pin reaches the module that asks, and not one that only reads
+// the declarations, whose list has the rest.
+func TestRegistrationsPairsLookups(t *testing.T) {
+	registry := reflect.TypeFor[pinsapply.ReleaseFile]().PkgPath()
+	files := registrationsTree()
+
+	files["modules/khrisrichardson/khres/pkg/go.mod"] = "module " +
+		strings.TrimSuffix(registry, "/pins/apply") + "\n"
+	files["modules/khrisrichardson/khres/pkg/pins/apply/apply.go"] = "package apply\n\n" +
+		"func RegisterReleaseFiles(any) {}\n\nfunc ReleaseFiles() {}\n"
+	files["modules/example/tool/pkg/files/files.go"] = "package files\n\nimport \"" + registry +
+		"\"\n\nfunc init() { apply.RegisterReleaseFiles(nil) }\n"
+	files[".dagger/modules/other/main.go"] = mainPackage + "\nimport \"" + registry +
+		"\"\n\nfunc ask() { apply.ReleaseFiles() }\n"
+
+	got, err := registrations(t.Context(), files)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	lookups := path.Join(".dagger/modules/other", lookupsFile)
+	if want := []string{lookups, planRegistrations}; !slices.Equal(
+		slices.Sorted(maps.Keys(got)), want) {
+		t.Fatalf("registrations wrote %v, want %v", slices.Sorted(maps.Keys(got)), want)
+	}
+
+	const thing, asked = `_ "example.com/tool/pkg/thing"`, `_ "example.com/tool/pkg/files"`
+
+	if file := got[lookups]; !strings.Contains(file, asked) || strings.Contains(file, thing) {
+		t.Errorf("the lookups file does not import the lookups alone:\n%s", file)
+	}
+
+	if file := got[planRegistrations]; strings.Contains(file, asked) ||
+		!strings.Contains(file, thing) {
+		t.Errorf("the registrations file does not import the engine's alone:\n%s", file)
 	}
 }

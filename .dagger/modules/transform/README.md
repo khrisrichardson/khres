@@ -8,20 +8,20 @@ under the project it wraps, in [`modules`](../../../modules).
 
 <details><summary>12 generators</summary>
 
-| Generator                                         | What it does                                                             |
-| :------------------------------------------------ | :----------------------------------------------------------------------- |
-| [`transform/advisories`](advisories.go#L48)       | writes advisories.json, the workspace's known vulnerabilities            |
-| [`transform/attributes`](attributes.go#L65)       | marks in .gitattributes each file a generator writes whole               |
-| [`transform/crds`](main.go#L428)                  | regenerates every CustomResourceDefinition from its Go types             |
-| [`transform/docs`](docs.go#L78)                   | writes the READMEs' reference tables from the code and the accepted list |
-| [`transform/fix`](main.go#L509)                   | runs go fix in every Go module                                           |
-| [`transform/floors`](floors.go#L40)               | raises every pin past its known vulnerabilities                          |
-| [`transform/format`](main.go#L278)                | runs every formatter: Go, TOML, shell, YAML and Markdown                 |
-| [`transform/pins`](main.go#L104)                  | brings every pinned version in the workspace up to date                  |
-| [`transform/registrations`](registrations.go#L85) | writes the one list of packages that register with the engine            |
-| [`transform/replaces`](replaces.go#L37)           | writes each go.mod's replaces of the workspace's own modules             |
-| [`transform/tidy`](main.go#L460)                  | runs go mod tidy in every Go module that is not a Dagger module          |
-| [`transform/update`](main.go#L367)                | moves every Go module and dagger.lock to their newest dependencies       |
+| Generator                                          | What it does                                                             |
+| :------------------------------------------------- | :----------------------------------------------------------------------- |
+| [`transform/advisories`](advisories.go#L48)        | writes advisories.json, the workspace's known vulnerabilities            |
+| [`transform/attributes`](attributes.go#L65)        | marks in .gitattributes each file a generator writes whole               |
+| [`transform/crds`](main.go#L428)                   | regenerates every CustomResourceDefinition from its Go types             |
+| [`transform/docs`](docs.go#L78)                    | writes the READMEs' reference tables from the code and the accepted list |
+| [`transform/fix`](main.go#L509)                    | runs go fix in every Go module                                           |
+| [`transform/floors`](floors.go#L40)                | raises every pin past its known vulnerabilities                          |
+| [`transform/format`](main.go#L278)                 | runs every formatter: Go, TOML, shell, YAML and Markdown                 |
+| [`transform/pins`](main.go#L104)                   | brings every pinned version in the workspace up to date                  |
+| [`transform/registrations`](registrations.go#L100) | writes the one list of packages that register with the engine            |
+| [`transform/replaces`](replaces.go#L37)            | writes each go.mod's replaces of the workspace's own modules             |
+| [`transform/tidy`](main.go#L460)                   | runs go mod tidy in every Go module that is not a Dagger module          |
+| [`transform/update`](main.go#L367)                 | moves every Go module and dagger.lock to their newest dependencies       |
 
 </details>
 

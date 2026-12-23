@@ -29,6 +29,10 @@ import (
 // that reads the declarations.
 const registrationsFile = "registrations.gen.go"
 
+// lookupsFile is the Go file Registrations writes in each Dagger module that
+// asks a pin's source what it holds.
+const lookupsFile = "lookups.gen.go"
+
 // daggerModuleManifest is the file that makes its directory a Dagger module.
 const daggerModuleManifest = "dagger-module.toml"
 
@@ -40,24 +44,31 @@ var registrationsFiles = declaration.Files{
 		declaration.ModuleConfig, []string{module.GoSources, module.GoMods},
 	),
 	Outputs: []declaration.Output{{
-		Kind:  declaration.Exclusive,
-		Paths: []string{"**/" + registrationsFile, "**/" + advisorySourcesFile},
+		Kind: declaration.Exclusive,
+		Paths: []string{
+			"**/" + registrationsFile, "**/" + lookupsFile, "**/" + advisorySourcesFile,
+		},
 	}},
 }
 
 // registryFunctions are the functions a package registers through: a stand-in
-// or collection, a kind of part, an SDK's generator, the order of a pin's
-// values, by which the reconcile holds a floor to rises, and what reads the
-// files of GitHub releases, by which Apply looks up a pin.
+// or collection, a kind of part, an SDK's generator, and the order of a pin's
+// values, by which the reconcile holds a floor to rises.
 var registryFunctions = []any{
 	discovery.Register, declaration.RegisterPart,
 	declarations.RegisterBuiltin, khrespins.RegisterOrder,
-	pinsapply.RegisterReleaseFiles,
 }
 
 // readerFunctions are the functions that read every module's declarations,
 // which need every registrant imported.
 var readerFunctions = []any{declarations.Generators, declarations.Checks}
+
+// lookupRegistries are the functions a package registers through how it looks up
+// a pin at its source, and lookupReaders those that ask what is registered.
+var (
+	lookupRegistries = []any{pinsapply.RegisterReleaseFiles}
+	lookupReaders    = []any{pinsapply.ReleaseFiles}
+)
 
 // Registrations writes the one list of packages that register with the engine.
 //
@@ -66,8 +77,8 @@ var readerFunctions = []any{declarations.Generators, declarations.Checks}
 //
 // A program has what a package registers only when it imports the package, so a
 // program that reads every module's declarations, as the reconcile does,
-// imports every package that registers a stand-in, a kind of part, an SDK, or
-// how a pin's values are ordered or looked up. Registrations finds those packages, the Go
+// imports every package that registers a stand-in, a kind of part, an SDK or
+// the order of a pin's values. Registrations finds those packages, the Go
 // packages whose init calls a registry's function, and writes
 // registrations.gen.go, which imports each for its init, in each Dagger module
 // whose package, or a package it imports, calls a function that reads the
@@ -75,6 +86,10 @@ var readerFunctions = []any{declarations.Generators, declarations.Checks}
 // readers' lists can differ, since each is the same file. A library or engine
 // module never reads them: one that does fails the generator, which names it,
 // since the registrants are this workspace's, not the module's.
+//
+// In each module that looks up pins at their sources, as Apply does, it writes
+// lookups.gen.go the same way, which imports each package that registers how. A
+// reader of the declarations asks no source, so its list has none of them.
 //
 // In each module that writes or applies the advisories, it writes
 // advisories.gen.go the same way: it imports each package that registers a
@@ -94,12 +109,17 @@ func (*Transform) Registrations(
 		return nil, err
 	}
 
-	old, err := source.Glob(ctx, "**/"+registrationsFile)
-	if err != nil {
-		return nil, fmt.Errorf("find %s files: %w", registrationsFile, err)
+	out := source
+
+	for _, u := range uses {
+		old, err := source.Glob(ctx, "**/"+u.file)
+		if err != nil {
+			return nil, fmt.Errorf("find %s files: %w", u.file, err)
+		}
+
+		out = out.WithoutFiles(old)
 	}
 
-	out := source.WithoutFiles(old)
 	for file, contents := range written {
 		out = out.WithNewFile(file, contents)
 	}
@@ -117,10 +137,12 @@ type use struct {
 }
 
 // uses are the registries Registrations writes a file for: the engine's,
-// which every reader of the declarations needs, and the advisories', which
-// declare what applying the advisories reads and writes.
+// which every reader of the declarations needs, the lookups', which moving a pin
+// asks, and the advisories', which declare what applying the advisories reads and
+// writes.
 var uses = []use{
 	{file: registrationsFile, readers: readerFunctions, contents: engineRegistrations},
+	{file: lookupsFile, readers: lookupReaders, contents: lookupRegistrations},
 	{file: advisorySourcesFile, readers: advisoryReaders, contents: advisorySources},
 }
 
@@ -177,17 +199,22 @@ func registrations(ctx context.Context, source tree.Tree) (map[string]string, er
 // engineRegistrations returns the registrations file: a blank import of each
 // package of source that registers with the engine.
 func engineRegistrations(ctx context.Context, source tree.Tree) (string, error) {
-	registries, err := functionsOf(registryFunctions)
-	if err != nil {
-		return "", err
-	}
+	return registrationsSource(ctx, source, registryFunctions,
+		"// A package that registers with the engine is found, not listed;\n"+
+			"// reconcile writes this file again.\n",
+		"// The packages that register a stand-in, a kind of part, an SDK or the order\n"+
+			"// of a pin's values, each imported for its init, so this module reads every\n"+
+			"// declaration.\n")
+}
 
-	registrants, err := registration.Registrants(ctx, source, registries...)
-	if err != nil {
-		return "", err
-	}
-
-	return registrationsSource(registrants), nil
+// lookupRegistrations returns the lookups file: a blank import of each package of
+// source that registers how it looks up a pin.
+func lookupRegistrations(ctx context.Context, source tree.Tree) (string, error) {
+	return registrationsSource(ctx, source, lookupRegistries,
+		"// A package that registers how pins are looked up is found, not listed;\n"+
+			"// reconcile writes this file again.\n",
+		"// The packages that register how a pin is looked up at its source, each\n"+
+			"// imported for its init, so this module can ask every source.\n")
 }
 
 // readingModules returns the directories of the Dagger modules of source, by
@@ -251,19 +278,26 @@ func functionsOf(fns []any) ([]registration.Function, error) {
 	return out, nil
 }
 
-// registrationsSource returns the registrations file that imports each of
-// registrants for its init.
-func registrationsSource(registrants []registration.Package) string {
+// registrationsSource returns a Go file that imports, for its init, each package
+// of source that registers through one of registries. Its header starts with
+// about, and imports is the comment of the list.
+func registrationsSource(
+	ctx context.Context, source tree.Tree, registries []any, about, imports string,
+) (string, error) {
+	functions, err := functionsOf(registries)
+	if err != nil {
+		return "", err
+	}
+
+	registrants, err := registration.Registrants(ctx, source, functions...)
+	if err != nil {
+		return "", err
+	}
+
 	var b strings.Builder
 
-	b.WriteString("// Code generated by transform/registrations. DO NOT EDIT.\n")
-	b.WriteString("// A package that registers with the engine is found, not listed;\n")
-	b.WriteString("// reconcile writes this file again.\n\n")
-	b.WriteString("package main\n\n")
-	b.WriteString("// The packages that register a stand-in, a kind of part, an SDK, or how a\n")
-	b.WriteString("// pin's values are ordered or looked up, each imported for its init, so this\n")
-	b.WriteString("// module reads every declaration.\n")
-	b.WriteString("import (\n")
+	b.WriteString("// Code generated by transform/registrations. DO NOT EDIT.\n" + about + "\n")
+	b.WriteString("package main\n\n" + imports + "import (\n")
 
 	for _, r := range registrants {
 		b.WriteString("\t_ " + strconv.Quote(r.ImportPath) + "\n")
@@ -271,5 +305,5 @@ func registrationsSource(registrants []registration.Package) string {
 
 	b.WriteString(")\n")
 
-	return b.String()
+	return b.String(), nil
 }
