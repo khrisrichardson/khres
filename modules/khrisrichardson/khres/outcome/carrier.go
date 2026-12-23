@@ -31,14 +31,23 @@ const tracer = "outcome"
 // linePrefix starts the line Record prints.
 const linePrefix = "receipt: "
 
-// fewArtifacts is how many examined inputs a Receipt still lists by path.
+// fewArtifacts is how many inputs a Receipt still lists by path.
 // Exporters and trace stores cap an attribute's size, so a receipt of more
 // lists only how many.
 const fewArtifacts = 8
 
 // Receipt is the small form of a run, for where size is capped, as a span's
 // attribute is: the tool and how the run ended, its exit code when known, the
-// counts examined and found, and the paths examined only when they are few.
+// counts of its inputs and of what it found, and the inputs' paths only when
+// they are few.
+//
+// Examined counts the inputs the run reports, with their paths in Artifacts, and
+// Given those its tool was only handed, with theirs in GivenArtifacts. Any other
+// artifact was within the tool's reach, and counts in neither. Examined is absent
+// when the run lists inputs and reports none, since how many its tool examined is
+// then unknown; zero says there was nothing to examine. Neither count decides the
+// outcome: a run that lists an input of any of the three examined something.
+//
 // Results is absent when the count is unknown, as when the run's results are
 // null: not zero, which says it found nothing. Notes are the IDs of the
 // notifications the run carries, such as a version that went unprobed, which
@@ -49,9 +58,11 @@ type Receipt struct {
 	Outcome             string   `json:"outcome"`
 	ExecutionSuccessful bool     `json:"executionSuccessful"`
 	ExitCode            *int     `json:"exitCode,omitempty"`
-	Examined            int      `json:"examined"`
+	Examined            *int     `json:"examined,omitempty"`
+	Given               int      `json:"given,omitempty"`
 	Results             *int     `json:"results,omitempty"`
 	Artifacts           []string `json:"artifacts,omitempty"`
+	GivenArtifacts      []string `json:"givenArtifacts,omitempty"`
 	Notes               []string `json:"notes,omitempty"`
 }
 
@@ -79,30 +90,47 @@ func Small(run *sarif.Run) Receipt {
 		}
 	}
 
-	r.Examined = len(run.Artifacts)
+	reported, given := marked(run, ExaminedReported), marked(run, ExaminedGiven)
+	r.Given = len(given)
+
+	if examined := len(reported); examined > 0 || len(run.Artifacts) == 0 {
+		r.Examined = &examined
+	}
+
+	if len(reported)+len(given) <= fewArtifacts {
+		r.Artifacts, r.GivenArtifacts = reported, given
+	}
 
 	if run.Results != nil {
 		results := len(run.Results)
 		r.Results = &results
 	}
 
-	if len(run.Artifacts) <= fewArtifacts {
-		for _, a := range run.Artifacts {
-			if a != nil && a.Location != nil {
-				r.Artifacts = append(r.Artifacts, text(a.Location.URI))
-			}
-		}
-
-		slices.Sort(r.Artifacts)
-	}
-
 	return r
 }
 
+// marked returns the paths of run's artifacts whose Examined property is how,
+// sorted.
+func marked(run *sarif.Run, how string) []string {
+	var paths []string
+
+	for _, a := range run.Artifacts {
+		if a != nil && a.Properties != nil && a.Properties.Properties[Examined] == how &&
+			a.Location != nil {
+			paths = append(paths, text(a.Location.URI))
+		}
+	}
+
+	slices.Sort(paths)
+
+	return paths
+}
+
 // String returns r on one line, for a log: the tool and its version, how the
-// run ended, how many inputs it examined, with their paths when r lists them,
-// and how many results it found, or that their count is unknown. Paths are
-// quoted, so one that holds a newline can't start a line of its own.
+// run ended, how many inputs it examined and how many its tool was given, with
+// their paths when r lists them, and how many results it found. It says a count
+// is unknown rather than give it as zero. Paths are quoted, so one that holds a
+// newline can't start a line of its own.
 func (r Receipt) String() string {
 	var b strings.Builder
 
@@ -112,11 +140,7 @@ func (r Receipt) String() string {
 		b.WriteString(" " + r.Version)
 	}
 
-	fmt.Fprintf(&b, ": %s: examined %d", r.Outcome, r.Examined)
-
-	if len(r.Artifacts) > 0 {
-		fmt.Fprintf(&b, " %q", r.Artifacts)
-	}
+	fmt.Fprintf(&b, ": %s: %s", r.Outcome, inputs(&r))
 
 	if r.Results != nil {
 		fmt.Fprintf(&b, ", found %d", *r.Results)
@@ -129,6 +153,34 @@ func (r Receipt) String() string {
 	}
 
 	return b.String()
+}
+
+// inputs says how many inputs r's run examined and how many its tool was given.
+func inputs(r *Receipt) string {
+	var counts []string
+
+	if r.Examined != nil {
+		counts = append(counts, counted("examined", *r.Examined, r.Artifacts))
+	}
+
+	if r.Given > 0 {
+		counts = append(counts, counted("given", r.Given, r.GivenArtifacts))
+	}
+
+	if len(counts) == 0 {
+		return "examined an unknown number"
+	}
+
+	return strings.Join(counts, ", ")
+}
+
+// counted returns what happened to n inputs, with their paths when it has them.
+func counted(what string, n int, paths []string) string {
+	if len(paths) == 0 {
+		return fmt.Sprintf("%s %d", what, n)
+	}
+
+	return fmt.Sprintf("%s %d %q", what, n, paths)
 }
 
 // Record sets run's small form on a span of its own under the span ctx

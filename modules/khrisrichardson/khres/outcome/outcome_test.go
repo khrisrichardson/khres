@@ -18,8 +18,7 @@ func clean() *sarif.Run {
 	run := NewRun("golangci-lint", "2.15.0")
 	run.Invocations[0].WithExecutionSuccessful(true).WithExitCode(0)
 	run.Results = []*sarif.Result{}
-	run.AddDistinctArtifact("pkg/a.go")
-	run.AddDistinctArtifact("pkg/b.go")
+	Reported(run, KindFile, "pkg/a.go", "pkg/b.go")
 
 	return run
 }
@@ -183,6 +182,24 @@ func TestOutcome(t *testing.T) {
 				return r
 			},
 			want: CouldNotRun,
+		},
+		"every input only given": {
+			change: func(r *sarif.Run) *sarif.Run {
+				r.Artifacts = nil
+				Given(r, KindFile, "pkg/a.go")
+
+				return r
+			},
+			want: Clean,
+		},
+		"every input only in reach": {
+			change: func(r *sarif.Run) *sarif.Run {
+				r.Artifacts = nil
+				r.AddDistinctArtifact("pkg/a.go")
+
+				return r
+			},
+			want: Clean,
 		},
 		"unparsed findings": {
 			change: func(r *sarif.Run) *sarif.Run {
