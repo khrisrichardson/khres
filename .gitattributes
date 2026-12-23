@@ -82,6 +82,9 @@ modules/sigstore/cosign/cmd/cosign/apk.lock.json linguist-generated=true merge=g
 # deadcode/version
 modules/golang/tools/cmd/deadcode/version.json linguist-generated=true merge=generated
 
+# generate/inventory
+/pins.json linguist-generated=true merge=generated
+
 # generate/lock
 modules/anchore/grype/cmd/grype/sources.lock.yaml linguist-generated=true merge=generated
 modules/anchore/syft/cmd/syft/sources.lock.yaml linguist-generated=true merge=generated

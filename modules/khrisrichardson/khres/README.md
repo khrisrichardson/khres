@@ -38,6 +38,7 @@ module of its own, so importing one brings in nothing the other packages need.
 | [`pkg/cli`](pkg/cli)                                                                 | Reads and writes the record a tool module is written from, its tool.yaml, and says which command-line framework a CLI reads its commands with                                                                                                                                                                                     | yes      |
 | [`pkg/forge`](pkg/forge)                                                             | Orders issues by the blockers each one declares, on any forge                                                                                                                                                                                                                                                                     | yes      |
 | [`pkg/pins`](pkg/pins)                                                               | Reads a workspace's pins: the values of YAML files that a `# kpt-set` setter writes, as kpt's setters package reads one, in the files kpt's .krmignore does not leave out, and finds the KRM functions, among which are those that resolve them                                                                                   | no       |
+| [`pkg/pins/inventory`](pkg/pins/inventory)                                           | Writes the pins of a workspace as a CycloneDX 1.6 bill of materials, from the values the marker package reads and the sources dagger.toml names                                                                                                                                                                                   | yes      |
 | [`pkg/pins/marker`](pkg/pins/marker)                                                 | Reads the pins of a file by their marker: a string value with a comment on its line that names the value's package by its Package URL (purl, ECMA-427), without a version                                                                                                                                                         | yes      |
 | [`pkg/reference`](pkg/reference)                                                     | Parses and writes cross-references: a citation in code, a comment or a document of a rule, a decision or other code, in one grammar a machine can read                                                                                                                                                                            | yes      |
 | [`pkg/sources`](pkg/sources)                                                         | Reads and writes a module's sources.yaml: the sources of what the module runs with, each named by its Package URL (purl, ECMA-427) and no version, and the upgrade policy it follows for a source where that is not the source's default                                                                                          | yes      |
@@ -408,6 +409,28 @@ It rests on the engine's discovery, tree and workspace packages, on Go's module
 package, for the files a KRM function's Go packages embed, on kpt's setters and
 krmignore packages, and on kustomize's krm/function package, which finds the KRM
 functions. It reads a tree.Tree, with no Dagger in it.
+
+</details>
+
+<details><summary>pkg/pins/inventory</summary>
+
+Package inventory writes the pins of a workspace as a CycloneDX 1.6 bill of
+materials, from the values the marker package reads and the sources dagger.toml
+names.
+
+A component is one package at one version, named by its canonical Package URL
+(purl, ECMA-427) with what the value beside the marker says:
+
+- an image's digest is its purl's version, and its tag the tag qualifier;
+- a Git tag's commit is in the vcs\_url qualifier, since it names a commit and
+  is not the hash of a file;
+- a GitHub Action's version is its commit;
+- a file's SHA-256 is the component's hash, and the \* of a file\_name is
+  replaced by the release's tag, so the purl has the file's real name.
+
+The places that pin it are its evidence's occurrences: the file, and the key or
+constant in it. They have no line numbers, and the bill has no serial number and
+no time, so the same pins give the same bytes.
 
 </details>
 

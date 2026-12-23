@@ -170,3 +170,34 @@ func TestMismarkedFiles(t *testing.T) {
 		t.Errorf("found something wrong in %q, want %q", files, want)
 	}
 }
+
+// Marked returns every pin with its place, and none at all when one of them has
+// no marker.
+func TestMarked(t *testing.T) {
+	files := tree.Files{
+		envPins:  markedGit,
+		markedGo: "package m\n\nconst v = \"1\" // pin: pkg:npm/x\n",
+	}
+
+	got, err := Marked(t.Context(), files)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	places := make([]string, 0, len(got))
+	for i := range got {
+		places = append(places, got[i].File+" "+got[i].Symbol+" "+got[i].Purl)
+	}
+
+	want := []string{markedGo + " v pkg:npm/x", envPins + " G pkg:apk/wolfi/git"}
+	if !slices.Equal(places, want) {
+		t.Errorf("Marked = %q, want %q", places, want)
+	}
+
+	files[otherFile] = "G: 2.56.1-r4" + gitComment
+
+	got, err = Marked(t.Context(), files)
+	if err == nil || !strings.Contains(err.Error(), "has no marker") || got != nil {
+		t.Errorf("Marked = %v, %v, want no pins and the one with no marker", got, err)
+	}
+}
