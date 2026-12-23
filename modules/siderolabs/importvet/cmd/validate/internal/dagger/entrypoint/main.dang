@@ -48,10 +48,10 @@ type Entrypoint implements ModuleEntrypoint {
       typeDef.withObject("ImportvetValidate", description: "ImportvetValidate checks the workspace's import rules with importvet.", sourceMap: sourceMap("main.go", 32, 6))
         .withFunction(
           function("Imports", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Imports fails when a package imports a path an .importvet.yaml rule denies.\n\nThe import may be direct, or through any of the package's dependencies.\nimportvet reads the rule files at and below the directory it runs in, so it\nruns in each Go module that holds one. A rule file outside every Go module\ngoverns nothing, and fails the check. It fails too when importvet could not\nrun, or found no rule file to examine. Its receipt examines each rule file\nand each module importvet runs in, and finds each denied import, at its\nfile, line and column, and each rule file that governs nothing.")
-            .withSourceMap(sourceMap("main.go", 50, 1))
+            .withDescription("Imports fails when a package imports a path an .importvet.yaml rule denies.\n\nThe import may be direct, or through any of the package's dependencies.\nimportvet reads the rule files at and below the directory it runs in, so it\nruns in each Go module that holds one. A rule file outside every Go module\ngoverns nothing, and fails the check. It fails too when importvet could not\nrun, or found no rule file to examine, and when a rule file holds a key\nimportvet does not know, which importvet itself says nothing of. Its receipt\nexamines each rule file and each module importvet runs in, and finds each\ndenied import, at its file, line and column, and each rule file that governs\nnothing.")
+            .withSourceMap(sourceMap("main.go", 52, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 50, 56))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 52, 56))
         )
         .withConstructor(function("", typeDef.withObject("ImportvetValidate")))
     ]

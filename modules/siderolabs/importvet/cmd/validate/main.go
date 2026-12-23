@@ -43,9 +43,11 @@ var importsFiles = declaration.Files{
 // importvet reads the rule files at and below the directory it runs in, so it
 // runs in each Go module that holds one. A rule file outside every Go module
 // governs nothing, and fails the check. It fails too when importvet could not
-// run, or found no rule file to examine. Its receipt examines each rule file
-// and each module importvet runs in, and finds each denied import, at its
-// file, line and column, and each rule file that governs nothing.
+// run, or found no rule file to examine, and when a rule file holds a key
+// importvet does not know, which importvet itself says nothing of. Its receipt
+// examines each rule file and each module importvet runs in, and finds each
+// denied import, at its file, line and column, and each rule file that governs
+// nothing.
 // +check
 func (*ImportvetValidate) Imports(ctx context.Context, ws *dagger.Workspace) error {
 	pinned, err := importvet.New().Pinned(ctx)
@@ -82,6 +84,11 @@ func imports(ctx context.Context, src *core.Directory, run *sarif.Run) error {
 	configs, err := src.Glob(ctx, "**/"+config)
 	if err != nil {
 		return fmt.Errorf("find %s files: %w", config, err)
+	}
+
+	err = allKnown(ctx, src, configs)
+	if err != nil {
+		return err
 	}
 
 	ruled, ungoverned := governed(configs, mods)

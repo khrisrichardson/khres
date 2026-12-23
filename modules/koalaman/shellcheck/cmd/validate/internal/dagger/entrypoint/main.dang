@@ -74,14 +74,14 @@ type Entrypoint implements ModuleEntrypoint {
       typeDef.withObject("Script", description: "Script is one shell script.", sourceMap: sourceMap("main.go", 70, 6))
         .withFunction(
           function("Lint", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Lint fails when ShellCheck finds a problem in the script or cannot check it.\n\nThe script is checked only when shfmt takes it for one, by its extension or\nby a shebang on its first line that names a shell; one it does not take\nexamined nothing, so it could not run. Its receipt names ShellCheck's\nrelease and what it found, on the error when the check fails and in the\ntrace either way.")
-            .withSourceMap(sourceMap("main.go", 85, 1))
+            .withDescription("Lint fails when ShellCheck finds a problem in the script or cannot check it.\n\nIt cannot when the .shellcheckrc that governs the script holds a key or a\nvalue ShellCheck does not know, which ShellCheck itself says nothing of: a\nmisspelled one would leave the script held to other rules than its workspace\nasked for.\n\nThe script is checked only when shfmt takes it for one, by its extension or\nby a shebang on its first line that names a shell; one it does not take\nexamined nothing, so it could not run. Its receipt names ShellCheck's\nrelease and what it found, on the error when the check fails and in the\ntrace either way.")
+            .withSourceMap(sourceMap("main.go", 90, 1))
             .withCheck
         )
         .withFunction(
           function("LintReport", typeDef.withObject("File"))
             .withDescription("LintReport returns the SARIF 2.1.0 log of the run Lint judges, however it\nended: clean, with findings, or could not run, which only its invocation's\nexecutionSuccessful tells apart. A check that passes returns nothing, so this\nis where a caller reads what a clean one examined.\n\nShellCheck does not say which files it read, so the script is listed as one\nit was given, never as one it reported.")
-            .withSourceMap(sourceMap("main.go", 99, 1))
+            .withSourceMap(sourceMap("main.go", 104, 1))
         )
         .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the script's path, relative to the workspace.", sourceMap: sourceMap("main.go", 72, 2))
         .withField("Source", typeDef.withObject("Directory"), description: "Source holds the script and ShellCheck's configuration.", sourceMap: sourceMap("main.go", 74, 2))

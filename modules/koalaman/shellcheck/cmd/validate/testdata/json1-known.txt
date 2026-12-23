@@ -1,0 +1,1 @@
+{"comments":[{"file":"/probe.sh","line":5,"endLine":5,"column":31,"endColumn":31,"level":"error","code":1144,"message":"external-sources can only be enabled in .shellcheckrc, not in individual files.","fix":null}]}

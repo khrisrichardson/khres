@@ -16,6 +16,12 @@ configuration, so a caller that checks only what a change touched selects those
 scripts, with `--shellcheck-validate-script=<path>`, and a script's check runs
 again only when the script changes.
 
+ShellCheck ignores a key it does not know in a `.shellcheckrc` without a word,
+and so a value it does not know, such as a shell's. The check asks it about each
+line of the file that governs the script, as a directive in a script of its own,
+where it does say so, and could not run when one is unknown: a misspelled key
+would leave the script held to other rules than the file says.
+
 ShellCheck is installed from a release asset no signature vouches for. It is
 written in Haskell, so the tool generators, which write modules for Go CLIs and
 npm packages, cannot write this one, and every way it installs a tool is closed:
@@ -48,7 +54,7 @@ dagger call shellcheck --source=. with-exec --args=scripts/example.sh ctr stdout
 | :-------------------------------------------------------------------------- | :--------------------------------------------------------------------- |
 | [`dagger call shellcheck --help`](cmd/shellcheck)                           | lists the functions of `shellcheck`                                    |
 | [`dagger call shellcheck-validate --help`](cmd/validate)                    | lists the functions of `shellcheck-validate`                           |
-| [`dagger check shellcheck-validate/scripts/lint`](cmd/validate/main.go#L85) | fails when ShellCheck finds a problem in the script or cannot check it |
+| [`dagger check shellcheck-validate/scripts/lint`](cmd/validate/main.go#L90) | fails when ShellCheck finds a problem in the script or cannot check it |
 
 | Package                                                                      | Pinned by | Verified by                                                         | Value                                                                             |
 | :--------------------------------------------------------------------------- | :-------- | :------------------------------------------------------------------ | :-------------------------------------------------------------------------------- |

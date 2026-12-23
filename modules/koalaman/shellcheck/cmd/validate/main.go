@@ -76,6 +76,11 @@ type Script struct {
 
 // Lint fails when ShellCheck finds a problem in the script or cannot check it.
 //
+// It cannot when the .shellcheckrc that governs the script holds a key or a
+// value ShellCheck does not know, which ShellCheck itself says nothing of: a
+// misspelled one would leave the script held to other rules than its workspace
+// asked for.
+//
 // The script is checked only when shfmt takes it for one, by its extension or
 // by a shebang on its first line that names a shell; one it does not take
 // examined nothing, so it could not run. Its receipt names ShellCheck's
@@ -144,6 +149,11 @@ func (s *Script) examine(ctx context.Context) (*sarif.Run, error) {
 		return run, nil
 	}
 
+	err = s.configured(ctx)
+	if err != nil {
+		return run, err
+	}
+
 	ran := shellcheck.New(shellcheck.ShellcheckOpts{Source: s.Source}).Ctr().WithExec(
 		append([]string{"--format=json1"}, files...),
 		core.ContainerWithExecOpts{UseEntrypoint: true, Expect: core.ReturnTypeAny},
@@ -191,19 +201,19 @@ const findingsExitCode = 1
 // script.
 const configCode = 1134
 
-// results reads ShellCheck's json1 output, stdout, as results: each comment's
-// code, message and place. Output that does not parse is an error, never no
-// results, and so is a .shellcheckrc ShellCheck could not read: it did not hold
-// the script to the rules the workspace asked for. The error is ShellCheck's
-// message, which names the file and line.
-func results(stdout string) ([]*sarif.Result, error) {
+// comment is one comment of ShellCheck's json1 output.
+type comment struct {
+	File    string `json:"file"`
+	Line    int    `json:"line"`
+	Code    int    `json:"code"`
+	Message string `json:"message"`
+}
+
+// parse returns the comments of ShellCheck's json1 output, stdout. Output that
+// does not parse, or has no list of them, is an error, never no comments.
+func parse(stdout string) ([]comment, error) {
 	var out struct {
-		Comments *[]struct {
-			File    string `json:"file"`
-			Line    int    `json:"line"`
-			Code    int    `json:"code"`
-			Message string `json:"message"`
-		} `json:"comments"`
+		Comments *[]comment `json:"comments"`
 	}
 
 	if err := json.Unmarshal([]byte(stdout), &out); err != nil {
@@ -214,8 +224,22 @@ func results(stdout string) ([]*sarif.Result, error) {
 		return nil, fmt.Errorf("shellcheck's json1 output has no comments: %q", stdout)
 	}
 
-	found := make([]*sarif.Result, 0, len(*out.Comments))
-	for _, c := range *out.Comments {
+	return *out.Comments, nil
+}
+
+// results reads ShellCheck's json1 output, stdout, as results: each comment's
+// code, message and place. Output that does not parse is an error, never no
+// results, and so is a .shellcheckrc ShellCheck could not read: it did not hold
+// the script to the rules the workspace asked for. The error is ShellCheck's
+// message, which names the file and line.
+func results(stdout string) ([]*sarif.Result, error) {
+	comments, err := parse(stdout)
+	if err != nil {
+		return nil, err
+	}
+
+	found := make([]*sarif.Result, 0, len(comments))
+	for _, c := range comments {
 		if c.Code == configCode {
 			return nil, fmt.Errorf("shellcheck rejected the configuration: %s", c.Message)
 		}
