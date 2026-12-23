@@ -3,6 +3,8 @@
 package main
 
 import (
+	core "dagger.io/dagger/core"
+
 	"context"
 	"encoding/json"
 	"fmt"
@@ -44,33 +46,69 @@ func convertSlice[I any, O any](in []I, f func(I) O) []O {
 
 func (r Zot) MarshalJSON() ([]byte, error) {
 	var concrete struct {
-		Host    string
-		URL     string
-		Cert    string
-		CertKey *dagger.Secret
+		Ctr *dagger.Container
 	}
-	concrete.Host = r.Host
-	concrete.URL = r.URL
-	concrete.Cert = r.Cert
-	concrete.CertKey = r.CertKey
+	concrete.Ctr = r.Ctr
 	return json.Marshal(&concrete)
 }
 
 func (r *Zot) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
-		Host    string
-		URL     string
-		Cert    string
-		CertKey *dagger.Secret
+		Ctr *dagger.Container
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
 		return err
 	}
-	r.Host = concrete.Host
-	r.URL = concrete.URL
-	r.Cert = concrete.Cert
-	r.CertKey = concrete.CertKey
+	r.Ctr = concrete.Ctr
+	return nil
+}
+
+func (r ZotCommand) MarshalJSON() ([]byte, error) {
+	var concrete struct {
+		M    *Zot
+		Verb string
+		Args []string
+	}
+	concrete.M = r.M
+	concrete.Verb = r.Verb
+	concrete.Args = r.Args
+	return json.Marshal(&concrete)
+}
+
+func (r *ZotCommand) UnmarshalJSON(bs []byte) error {
+	var concrete struct {
+		M    *Zot
+		Verb string
+		Args []string
+	}
+	err := json.Unmarshal(bs, &concrete)
+	if err != nil {
+		return err
+	}
+	r.M = concrete.M
+	r.Verb = concrete.Verb
+	r.Args = concrete.Args
+	return nil
+}
+
+func (r VerifyFeature) MarshalJSON() ([]byte, error) {
+	var concrete struct {
+		M *Zot
+	}
+	concrete.M = r.M
+	return json.Marshal(&concrete)
+}
+
+func (r *VerifyFeature) UnmarshalJSON(bs []byte) error {
+	var concrete struct {
+		M *Zot
+	}
+	err := json.Unmarshal(bs, &concrete)
+	if err != nil {
+		return err
+	}
+	r.M = concrete.M
 	return nil
 }
 
@@ -79,38 +117,365 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 	_ = inputArgs
 	if parentName == "" {
 		switch fnName {
+		case "VerifyFeature", "verifyFeature":
+			parentName = "VerifyFeature"
+			fnName = ""
 		case "Zot", "zot":
 			parentName = "Zot"
+			fnName = ""
+		case "ZotCommand", "zotCommand":
+			parentName = "ZotCommand"
 			fnName = ""
 		}
 	}
 	switch parentName {
+	case "VerifyFeature":
+		if fnName == "New" {
+			fnName = ""
+		}
+		switch fnName {
+		case "":
+			return &VerifyFeature{}, nil
+		case "Retention":
+			var parent VerifyFeature
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var gcInterval string
+			if inputArgs["gcInterval"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["gcInterval"]), &gcInterval)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg gcInterval", err))
+				}
+			}
+			var logFile string
+			if inputArgs["logFile"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["logFile"]), &logFile)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg logFile", err))
+				}
+			}
+			var timeout string
+			if inputArgs["timeout"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["timeout"]), &timeout)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg timeout", err))
+				}
+			}
+			return (*VerifyFeature).Retention(&parent, gcInterval, logFile, timeout), nil
+		default:
+			return nil, fmt.Errorf("unknown function %s", fnName)
+		}
 	case "Zot":
 		if fnName == "New" {
 			fnName = ""
 		}
 		switch fnName {
-		case "Service":
+		case "Binary":
 			var parent Zot
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Zot).Service(&parent, ctx)
+			return (*Zot).Binary(&parent), nil
+		case "Bindings":
+			var parent Zot
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var ws *core.Workspace
+			if inputArgs["ws"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["ws"]), &ws)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
+				}
+			}
+			return (*Zot).Bindings(&parent, ctx, ws)
+		case "Healthcheck":
+			var parent Zot
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var endpoint string
+			if inputArgs["endpoint"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["endpoint"]), &endpoint)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg endpoint", err))
+				}
+			}
+			var insecureSkipVerify string
+			if inputArgs["insecureSkipVerify"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["insecureSkipVerify"]), &insecureSkipVerify)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg insecureSkipVerify", err))
+				}
+			}
+			var timeout string
+			if inputArgs["timeout"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["timeout"]), &timeout)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg timeout", err))
+				}
+			}
+			var url string
+			if inputArgs["url"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["url"]), &url)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg url", err))
+				}
+			}
+			return (*Zot).Healthcheck(&parent, endpoint, insecureSkipVerify, timeout, url), nil
+		case "Pinned":
+			var parent Zot
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return (*Zot).Pinned(&parent)
+		case "Schema":
+			var parent Zot
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return (*Zot).Schema(&parent), nil
+		case "Scrub":
+			var parent Zot
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return (*Zot).Scrub(&parent), nil
+		case "Serve":
+			var parent Zot
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var forceReparse string
+			if inputArgs["forceReparse"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["forceReparse"]), &forceReparse)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg forceReparse", err))
+				}
+			}
+			return (*Zot).Serve(&parent, forceReparse), nil
+		case "Terminal":
+			var parent Zot
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return (*Zot).Terminal(&parent), nil
+		case "Verify":
+			var parent Zot
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return (*Zot).Verify(&parent), nil
+		case "VerifyFeature":
+			var parent Zot
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return (*Zot).VerifyFeature(&parent), nil
+		case "WithCtr":
+			var parent Zot
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var ctr *core.Container
+			if inputArgs["ctr"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["ctr"]), &ctr)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ctr", err))
+				}
+			}
+			return (*Zot).WithCtr(&parent, ctr), nil
+		case "WithExec":
+			var parent Zot
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var args []string
+			if inputArgs["args"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["args"]), &args)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg args", err))
+				}
+			}
+			return (*Zot).WithExec(&parent, args), nil
 		case "":
 			var parent Zot
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			var host string
-			if inputArgs["host"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["host"]), &host)
+			var source *core.Directory
+			if inputArgs["source"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["source"]), &source)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg host", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg source", err))
 				}
 			}
-			return New(host)
+			return New(source)
+		default:
+			return nil, fmt.Errorf("unknown function %s", fnName)
+		}
+	case "ZotCommand":
+		if fnName == "New" {
+			fnName = ""
+		}
+		switch fnName {
+		case "":
+			return &ZotCommand{}, nil
+		case "Changes":
+			var parent ZotCommand
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return (*ZotCommand).Changes(&parent), nil
+		case "Container":
+			var parent ZotCommand
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var expect core.ReturnType
+			if inputArgs["expect"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["expect"]), &expect)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg expect", err))
+				}
+			}
+			return (*ZotCommand).Container(&parent, expect), nil
+		case "Stdout":
+			var parent ZotCommand
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return (*ZotCommand).Stdout(&parent, ctx)
+		case "Sync":
+			var parent ZotCommand
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return (*ZotCommand).Sync(&parent, ctx)
+		case "Terminal":
+			var parent ZotCommand
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return (*ZotCommand).Terminal(&parent), nil
+		case "WithDirectory":
+			var parent ZotCommand
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var flag string
+			if inputArgs["flag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["flag"]), &flag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg flag", err))
+				}
+			}
+			var dir *core.Directory
+			if inputArgs["dir"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["dir"]), &dir)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg dir", err))
+				}
+			}
+			return (*ZotCommand).WithDirectory(&parent, flag, dir), nil
+		case "WithExec":
+			var parent ZotCommand
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var args []string
+			if inputArgs["args"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["args"]), &args)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg args", err))
+				}
+			}
+			return (*ZotCommand).WithExec(&parent, args), nil
+		case "WithFile":
+			var parent ZotCommand
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var flag string
+			if inputArgs["flag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["flag"]), &flag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg flag", err))
+				}
+			}
+			var file *core.File
+			if inputArgs["file"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["file"]), &file)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg file", err))
+				}
+			}
+			return (*ZotCommand).WithFile(&parent, ctx, flag, file)
+		case "WithSecretFile":
+			var parent ZotCommand
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var flag string
+			if inputArgs["flag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["flag"]), &flag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg flag", err))
+				}
+			}
+			var secret *core.Secret
+			if inputArgs["secret"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["secret"]), &secret)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg secret", err))
+				}
+			}
+			return (*ZotCommand).WithSecretFile(&parent, flag, secret), nil
+		case "WithSecretVariable":
+			var parent ZotCommand
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var name string
+			if inputArgs["name"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["name"]), &name)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg name", err))
+				}
+			}
+			var secret *core.Secret
+			if inputArgs["secret"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["secret"]), &secret)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg secret", err))
+				}
+			}
+			return (*ZotCommand).WithSecretVariable(&parent, name, secret), nil
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

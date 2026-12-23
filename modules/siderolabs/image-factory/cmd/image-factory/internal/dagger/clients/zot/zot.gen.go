@@ -12,20 +12,19 @@ import (
 // ZotOpts contains options for Query.Zot
 type ZotOpts struct {
 	//
-	// The name the service is bound under.
+	// A directory for zot to work in.
 	//
-	//
-	// Default: "zot"
-	Host string // zot (../../main.go:77:2)
+	Source *Directory // zot (../../main.go:55:2)
 }
 
-// New returns a zot bound under host, with a certificate made for it.
-func (r *Query) Zot(opts ...ZotOpts) *Zot { // zot (../../main.go:73:1)
+// New builds zot at the tag pinned in env.yaml, with source
+// mounted at /mnt as the working directory when given.
+func (r *Query) Zot(opts ...ZotOpts) *Zot { // zot (../../main.go:52:1)
 	q := r.query.Select("zot")
 	for i := len(opts) - 1; i >= 0; i-- {
-		// `host` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Host) {
-			q = q.Arg("host", opts[i].Host)
+		// `source` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Source) {
+			q = q.Arg("source", opts[i].Source)
 		}
 	}
 
@@ -38,23 +37,30 @@ func (r *Query) Zot(opts ...ZotOpts) *Zot { // zot (../../main.go:73:1)
 // New calls Zot on the default connection.
 // Use Connect(connection).Zot to call it on an explicit connection.
 //
-// New returns a zot bound under host, with a certificate made for it.
+// New builds zot at the tag pinned in env.yaml, with source
+// mounted at /mnt as the working directory when given.
 func New(opts ...ZotOpts) *Zot {
 	return Connect().Zot(opts...)
 }
 
-// Zot runs zot, an OCI registry.
-type Zot struct { // zot (../../main.go:61:6)
+// Zot runs zot in a container.
+type Zot struct { // zot (../../main.go:45:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
 	// field again.
 	refetchID bool
 
-	cert *string
-	host *string
-	id   *ID
-	url  *string
+	id     *ID
+	pinned *string
+}
+type WithZotFunc func(r *Zot) *Zot
+
+// With calls the provided function with current Zot.
+//
+// This is useful for reusability and readability by not breaking the calling chain.
+func (r *Zot) With(f WithZotFunc) *Zot {
+	return f(r)
 }
 
 func (r *Zot) WithGraphQLQuery(q *querybuilder.Selection) *Zot {
@@ -66,37 +72,84 @@ func (r *Zot) WithGraphQLQuery(q *querybuilder.Selection) *Zot {
 	}
 }
 
-// The registry's TLS certificate, PEM encoded, which a client trusts.
-func (r *Zot) Cert(ctx context.Context) (string, error) { // zot (../../main.go:67:2)
-	if r.cert != nil {
-		return *r.cert, nil
-	}
-	q := r.query.Select("cert")
+// Binary returns zot itself, for another module to install in its own
+// container.
+func (r *Zot) Binary() *File { // zot (../../main.go:94:1)
+	q := r.query.Select("binary")
 
-	var response string
-
-	q = q.Bind(&response)
-	return response, q.Execute(ctx)
+	return new(File).WithGraphQLQuery(q)
 }
 
-// The certificate's private key.
-func (r *Zot) CertKey() *Secret { // zot (../../main.go:69:2)
-	q := r.query.Select("certKey")
+// Bindings regenerates commands.gen.go from the pinned zot.
+//
+// One method per subcommand. Its stale check fails when the pin moved and the
+// bindings were not regenerated.
+func (r *Zot) Bindings(ws *Workspace) *Generator { // zot (../../bindings.go:39:1)
+	assertNotNil("ws", ws)
+	q := r.query.Select("bindings")
+	q = q.Arg("ws", ws)
 
-	return new(Secret).WithGraphQLQuery(q)
+	return new(Generator).WithGraphQLQuery(q)
 }
 
-// The name the service is bound under, which its certificate names.
-func (r *Zot) Host(ctx context.Context) (string, error) { // zot (../../main.go:63:2)
-	if r.host != nil {
-		return *r.host, nil
+// The container with zot as its entrypoint.
+func (r *Zot) Ctr() *Container { // zot (../../main.go:47:2)
+	q := r.query.Select("ctr")
+
+	return new(Container).WithGraphQLQuery(q)
+}
+
+// ZotHealthcheckOpts contains options for Zot.Healthcheck
+type ZotHealthcheckOpts struct {
+	//
+	// --endpoint: health endpoint to probe: livez, readyz, or startupz
+	//
+	//
+	// Default: "readyz"
+	Endpoint string // zot (../../commands.gen.go:52:2)
+	//
+	// --insecure-skip-verify: skip TLS certificate verification
+	//
+	InsecureSkipVerify string // zot (../../commands.gen.go:55:2)
+	//
+	// --timeout: HTTP request timeout
+	//
+	//
+	// Default: "2s"
+	Timeout string // zot (../../commands.gen.go:59:2)
+	//
+	// --url: full URL to probe (mutually exclusive with a config file argument)
+	//
+	URL string // zot (../../commands.gen.go:62:2)
+}
+
+// Healthcheck prepares the "zot healthcheck" command.
+// `healthcheck` probes a local zot health endpoint and exits 0 on success
+func (r *Zot) Healthcheck(opts ...ZotHealthcheckOpts) *ZotCommand { // zot (../../commands.gen.go:48:1)
+	q := r.query.Select("healthcheck")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `endpoint` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Endpoint) {
+			q = q.Arg("endpoint", opts[i].Endpoint)
+		}
+		// `insecureSkipVerify` optional argument
+		if !querybuilder.IsZeroValue(opts[i].InsecureSkipVerify) {
+			q = q.Arg("insecureSkipVerify", opts[i].InsecureSkipVerify)
+		}
+		// `timeout` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Timeout) {
+			q = q.Arg("timeout", opts[i].Timeout)
+		}
+		// `url` optional argument
+		if !querybuilder.IsZeroValue(opts[i].URL) {
+			q = q.Arg("url", opts[i].URL)
+		}
 	}
-	q := r.query.Select("host")
 
-	var response string
-
-	q = q.Bind(&response)
-	return response, q.Execute(ctx)
+	return &ZotCommand{
+		query:     q,
+		refetchID: r.refetchID,
+	}
 }
 
 // A unique identifier for this Zot.
@@ -154,21 +207,13 @@ func (r *Zot) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
-// Service returns zot serving the OCI distribution API 1.1, referrers
-// included, at URL, over TLS with Cert, without authentication. Bind it under
-// Host.
-func (r *Zot) Service() *Service { // zot (../../main.go:95:1)
-	q := r.query.Select("service")
-
-	return new(Service).WithGraphQLQuery(q)
-}
-
-// The URL clients reach the registry at, https://<host>:5000.
-func (r *Zot) URL(ctx context.Context) (string, error) { // zot (../../main.go:65:2)
-	if r.url != nil {
-		return *r.url, nil
+// Pinned returns the tag of zot pinned in env.yaml, for a
+// module that must build against the same one.
+func (r *Zot) Pinned(ctx context.Context) (string, error) { // zot (../../main.go:100:1)
+	if r.pinned != nil {
+		return *r.pinned, nil
 	}
-	q := r.query.Select("url")
+	q := r.query.Select("pinned")
 
 	var response string
 
@@ -176,8 +221,490 @@ func (r *Zot) URL(ctx context.Context) (string, error) { // zot (../../main.go:6
 	return response, q.Execute(ctx)
 }
 
+// Schema prepares the "zot schema" command.
+// `schema` dumps JSON Schema for zot config
+func (r *Zot) Schema() *ZotCommand { // zot (../../commands.gen.go:83:1)
+	q := r.query.Select("schema")
+
+	return &ZotCommand{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// Scrub prepares the "zot scrub" command.
+// `scrub` checks manifest/blob integrity
+func (r *Zot) Scrub() *ZotCommand { // zot (../../commands.gen.go:89:1)
+	q := r.query.Select("scrub")
+
+	return &ZotCommand{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// ZotServeOpts contains options for Zot.Serve
+type ZotServeOpts struct {
+	//
+	// --force-reparse: force a full storage->metaDB reparse on startup, ignoring the fast-restart stamp
+	//
+	ForceReparse string // zot (../../commands.gen.go:98:2)
+}
+
+// Serve prepares the "zot serve" command.
+// `serve` stores and distributes OCI images
+func (r *Zot) Serve(opts ...ZotServeOpts) *ZotCommand { // zot (../../commands.gen.go:95:1)
+	q := r.query.Select("serve")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `forceReparse` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ForceReparse) {
+			q = q.Arg("forceReparse", opts[i].ForceReparse)
+		}
+	}
+
+	return &ZotCommand{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// Terminal opens an interactive shell in the container.
+func (r *Zot) Terminal() *Container { // zot (../../main.go:122:1)
+	q := r.query.Select("terminal")
+
+	return new(Container).WithGraphQLQuery(q)
+}
+
+// Verify prepares the "zot verify" command.
+// `verify` validates a zot config file
+func (r *Zot) Verify() *ZotCommand { // zot (../../commands.gen.go:110:1)
+	q := r.query.Select("verify")
+
+	return &ZotCommand{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// VerifyFeature returns the "zot verify-feature" subcommands.
+func (r *Zot) VerifyFeature() *ZotVerifyFeature { // zot (../../commands.gen.go:13:1)
+	q := r.query.Select("verifyFeature")
+
+	return &ZotVerifyFeature{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// WithCtr returns a Zot running in ctr.
+func (r *Zot) WithCtr(ctr *Container) *Zot { // zot (../../main.go:110:1)
+	assertNotNil("ctr", ctr)
+	q := r.query.Select("withCtr")
+	q = q.Arg("ctr", ctr)
+
+	return &Zot{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// WithExec runs zot with args and returns the Zot left after it.
+func (r *Zot) WithExec(args []string) *Zot { // zot (../../main.go:115:1)
+	q := r.query.Select("withExec")
+	q = q.Arg("args", args)
+
+	return &Zot{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
 // AsNode returns this Zot as a Node.
 // This is a local type conversion — no GraphQL call.
 func (r *Zot) AsNode() Node {
+	return new(NodeClient).WithGraphQLQuery(r.query)
+}
+
+// ZotCommand is one zot subcommand and its arguments, run when its
+// container is used.
+type ZotCommand struct { // zot (../../command.go:20:6)
+	query *querybuilder.Selection
+	// refetchID is set when this object is built through a field marked
+	// @reevaluate: it fetches its ID on every use, so each use evaluates that
+	// field again.
+	refetchID bool
+
+	id     *ID
+	stdout *string
+	verb   *string
+}
+type WithZotCommandFunc func(r *ZotCommand) *ZotCommand
+
+// With calls the provided function with current ZotCommand.
+//
+// This is useful for reusability and readability by not breaking the calling chain.
+func (r *ZotCommand) With(f WithZotCommandFunc) *ZotCommand {
+	return f(r)
+}
+
+func (r *ZotCommand) WithGraphQLQuery(q *querybuilder.Selection) *ZotCommand {
+	return &ZotCommand{
+		query: q,
+		// The query's origin is unknown: it may go through a field that
+		// must be reevaluated.
+		refetchID: true,
+	}
+}
+
+func (r *ZotCommand) Args(ctx context.Context) ([]string, error) { // zot (../../command.go:24:2)
+	q := r.query.Select("args")
+
+	var response []string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
+}
+
+// Changes runs the subcommand and returns what it changed in the source
+// mounted at /mnt: the files it wrote, added or removed, and no other, so
+// applying them over a working tree leaves every other file as it was.
+func (r *ZotCommand) Changes() *Changeset { // zot (../../command.go:146:1)
+	q := r.query.Select("changes")
+
+	return new(Changeset).WithGraphQLQuery(q)
+}
+
+// ZotCommandContainerOpts contains options for ZotCommand.Container
+type ZotCommandContainerOpts struct {
+	//
+	// The exit statuses the exec accepts.
+	//
+	Expect ReturnType // zot (../../command.go:123:2)
+}
+
+// Container returns the container with the subcommand queued to run. The exec
+// fails unless the subcommand exits as expect says, by default with status 0;
+// a caller that judges the exit status itself, as a check's receipt does, asks
+// for any.
+func (r *ZotCommand) Container(opts ...ZotCommandContainerOpts) *Container { // zot (../../command.go:120:1)
+	q := r.query.Select("container")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `expect` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Expect) {
+			q = q.Arg("expect", opts[i].Expect)
+		}
+	}
+
+	return new(Container).WithGraphQLQuery(q)
+}
+
+// A unique identifier for this ZotCommand.
+func (r *ZotCommand) ID(ctx context.Context) (ID, error) {
+	if r.id != nil {
+		return *r.id, nil
+	}
+	q := r.query.Select("id")
+
+	var response ID
+
+	q = q.Bind(&response)
+	if r.refetchID {
+		return response, q.Execute(ctx)
+	}
+	return memoizedID(ctx, r.query, func() (ID, error) {
+		err := q.Execute(ctx)
+		return response, err
+	})
+}
+
+// XXX_GraphQLType is an internal function. It returns the native GraphQL type name
+func (r *ZotCommand) XXX_GraphQLType() string {
+	return "ZotCommand"
+}
+
+// XXX_GraphQLIDType is an internal function. It returns the native GraphQL type name for the ID of this object
+func (r *ZotCommand) XXX_GraphQLIDType() string {
+	return "ID"
+}
+
+// XXX_GraphQLID is an internal function. It returns the underlying type ID
+func (r *ZotCommand) XXX_GraphQLID(ctx context.Context) (string, error) {
+	id, err := r.ID(ctx)
+	if err != nil {
+		return "", err
+	}
+	return string(id), nil
+}
+
+func (r *ZotCommand) MarshalJSON() ([]byte, error) {
+	id, err := r.ID(marshalCtx)
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(id)
+}
+func (r *ZotCommand) UnmarshalJSON(bs []byte) error {
+	var id string
+	err := json.Unmarshal(bs, &id)
+	if err != nil {
+		return err
+	}
+	*r = ZotCommand{query: selectNode(Connect().QueryBuilder(), id, "ZotCommand")}
+	return nil
+}
+
+func (r *ZotCommand) M() *Zot { // zot (../../command.go:21:2)
+	q := r.query.Select("m")
+
+	return &Zot{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// Stdout runs the subcommand and returns its output; it fails when the command does.
+func (r *ZotCommand) Stdout(ctx context.Context) (string, error) { // zot (../../command.go:134:1)
+	if r.stdout != nil {
+		return *r.stdout, nil
+	}
+	q := r.query.Select("stdout")
+
+	var response string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
+}
+
+// Sync runs the subcommand and returns the resulting container.
+func (r *ZotCommand) Sync() *Container { // zot (../../command.go:139:1)
+	q := r.query.Select("sync")
+
+	return new(Container).WithGraphQLQuery(q)
+}
+
+// Terminal opens an interactive shell where the subcommand would run.
+func (r *ZotCommand) Terminal() *Container { // zot (../../command.go:151:1)
+	q := r.query.Select("terminal")
+
+	return new(Container).WithGraphQLQuery(q)
+}
+
+// The subcommand's first verb, or "" for zot itself.
+func (r *ZotCommand) Verb(ctx context.Context) (string, error) { // zot (../../command.go:23:2)
+	if r.verb != nil {
+		return *r.verb, nil
+	}
+	q := r.query.Select("verb")
+
+	var response string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
+}
+
+// WithDirectory passes dir to the subcommand after flag, or as a positional
+// argument when flag is "": it mounts dir at a path of its own under
+// /arguments and passes that path.
+func (r *ZotCommand) WithDirectory(flag string, dir *Directory) *ZotCommand { // zot (../../command.go:65:1)
+	assertNotNil("dir", dir)
+	q := r.query.Select("withDirectory")
+	q = q.Arg("flag", flag)
+	q = q.Arg("dir", dir)
+
+	return &ZotCommand{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// WithExec appends arguments to the subcommand.
+func (r *ZotCommand) WithExec(args []string) *ZotCommand { // zot (../../command.go:34:1)
+	q := r.query.Select("withExec")
+	q = q.Arg("args", args)
+
+	return &ZotCommand{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// WithFile passes file to the subcommand after flag, such as "--file", or as a
+// positional argument when flag is "": it mounts file at a path of its own
+// under /arguments, which keeps its name, and passes that path.
+func (r *ZotCommand) WithFile(flag string, file *File) *ZotCommand { // zot (../../command.go:45:1)
+	assertNotNil("file", file)
+	q := r.query.Select("withFile")
+	q = q.Arg("flag", flag)
+	q = q.Arg("file", file)
+
+	return &ZotCommand{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// WithSecretFile passes secret to the subcommand as a file: it mounts secret at
+// a path of its own under /run/secrets and passes that path after flag, or as a
+// positional argument when flag is "". The secret itself is never an argument.
+func (r *ZotCommand) WithSecretFile(flag string, secret *Secret) *ZotCommand { // zot (../../command.go:79:1)
+	assertNotNil("secret", secret)
+	q := r.query.Select("withSecretFile")
+	q = q.Arg("flag", flag)
+	q = q.Arg("secret", secret)
+
+	return &ZotCommand{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// WithSecretVariable passes secret to the subcommand in the environment
+// variable name, such as a token zot reads from it, and never as an argument.
+func (r *ZotCommand) WithSecretVariable(name string, secret *Secret) *ZotCommand { // zot (../../command.go:92:1)
+	assertNotNil("secret", secret)
+	q := r.query.Select("withSecretVariable")
+	q = q.Arg("name", name)
+	q = q.Arg("secret", secret)
+
+	return &ZotCommand{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// AsNode returns this ZotCommand as a Node.
+// This is a local type conversion — no GraphQL call.
+func (r *ZotCommand) AsNode() Node {
+	return new(NodeClient).WithGraphQLQuery(r.query)
+}
+
+// VerifyFeature groups the "zot verify-feature" subcommands.
+type ZotVerifyFeature struct { // zot (../../commands.gen.go:8:6)
+	query *querybuilder.Selection
+	// refetchID is set when this object is built through a field marked
+	// @reevaluate: it fetches its ID on every use, so each use evaluates that
+	// field again.
+	refetchID bool
+
+	id *ID
+}
+
+func (r *ZotVerifyFeature) WithGraphQLQuery(q *querybuilder.Selection) *ZotVerifyFeature {
+	return &ZotVerifyFeature{
+		query: q,
+		// The query's origin is unknown: it may go through a field that
+		// must be reevaluated.
+		refetchID: true,
+	}
+}
+
+// A unique identifier for this ZotVerifyFeature.
+func (r *ZotVerifyFeature) ID(ctx context.Context) (ID, error) {
+	if r.id != nil {
+		return *r.id, nil
+	}
+	q := r.query.Select("id")
+
+	var response ID
+
+	q = q.Bind(&response)
+	if r.refetchID {
+		return response, q.Execute(ctx)
+	}
+	return memoizedID(ctx, r.query, func() (ID, error) {
+		err := q.Execute(ctx)
+		return response, err
+	})
+}
+
+// XXX_GraphQLType is an internal function. It returns the native GraphQL type name
+func (r *ZotVerifyFeature) XXX_GraphQLType() string {
+	return "ZotVerifyFeature"
+}
+
+// XXX_GraphQLIDType is an internal function. It returns the native GraphQL type name for the ID of this object
+func (r *ZotVerifyFeature) XXX_GraphQLIDType() string {
+	return "ID"
+}
+
+// XXX_GraphQLID is an internal function. It returns the underlying type ID
+func (r *ZotVerifyFeature) XXX_GraphQLID(ctx context.Context) (string, error) {
+	id, err := r.ID(ctx)
+	if err != nil {
+		return "", err
+	}
+	return string(id), nil
+}
+
+func (r *ZotVerifyFeature) MarshalJSON() ([]byte, error) {
+	id, err := r.ID(marshalCtx)
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(id)
+}
+func (r *ZotVerifyFeature) UnmarshalJSON(bs []byte) error {
+	var id string
+	err := json.Unmarshal(bs, &id)
+	if err != nil {
+		return err
+	}
+	*r = ZotVerifyFeature{query: selectNode(Connect().QueryBuilder(), id, "ZotVerifyFeature")}
+	return nil
+}
+
+func (r *ZotVerifyFeature) M() *Zot { // zot (../../commands.gen.go:9:2)
+	q := r.query.Select("m")
+
+	return &Zot{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// ZotVerifyFeatureRetentionOpts contains options for ZotVerifyFeature.Retention
+type ZotVerifyFeatureRetentionOpts struct {
+	//
+	// --gc-interval: override GC interval (default: use config value)
+	//
+	GcInterval string // zot (../../commands.gen.go:22:2)
+	//
+	// --log-file: log file location (default: stdout)
+	//
+	LogFile string // zot (../../commands.gen.go:25:2)
+	//
+	// --timeout: timeout for waiting for tasks to complete (default: wait indefinitely)
+	//
+	Timeout string // zot (../../commands.gen.go:28:2)
+}
+
+// Retention prepares the "zot verify-feature retention" command.
+// `verify-feature retention` runs garbage collection and retention tasks
+func (r *ZotVerifyFeature) Retention(opts ...ZotVerifyFeatureRetentionOpts) *ZotCommand { // zot (../../commands.gen.go:19:1)
+	q := r.query.Select("retention")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `gcInterval` optional argument
+		if !querybuilder.IsZeroValue(opts[i].GcInterval) {
+			q = q.Arg("gcInterval", opts[i].GcInterval)
+		}
+		// `logFile` optional argument
+		if !querybuilder.IsZeroValue(opts[i].LogFile) {
+			q = q.Arg("logFile", opts[i].LogFile)
+		}
+		// `timeout` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Timeout) {
+			q = q.Arg("timeout", opts[i].Timeout)
+		}
+	}
+
+	return &ZotCommand{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// AsNode returns this ZotVerifyFeature as a Node.
+// This is a local type conversion — no GraphQL call.
+func (r *ZotVerifyFeature) AsNode() Node {
 	return new(NodeClient).WithGraphQLQuery(r.query)
 }

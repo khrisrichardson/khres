@@ -347,4 +347,7 @@ modules/siderolabs/talos/cmd/talosctl/commands.gen.go linguist-generated=true me
 
 # wolfi/lock
 modules/wolfi-dev/os/cmd/wolfi/apk.lock.json linguist-generated=true merge=generated
+
+# zot/bindings
+modules/project-zot/zot/cmd/zot/commands.gen.go linguist-generated=true merge=generated
 # END generated

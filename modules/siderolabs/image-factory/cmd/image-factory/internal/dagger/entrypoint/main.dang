@@ -5,7 +5,7 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
-        include: ["dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/secret/*.go", "dagger/dagger/pkg/secret/*.h", "dagger/dagger/pkg/secret/*.s", "dagger/dagger/pkg/secret/*.syso"],
+        include: ["dagger/dagger/pkg/certificate/*.go", "dagger/dagger/pkg/certificate/*.h", "dagger/dagger/pkg/certificate/*.s", "dagger/dagger/pkg/certificate/*.syso", "dagger/dagger/pkg/go.mod", "dagger/dagger/pkg/secret/*.go", "dagger/dagger/pkg/secret/*.h", "dagger/dagger/pkg/secret/*.s", "dagger/dagger/pkg/secret/*.syso"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))
@@ -45,21 +45,21 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("ImageFactory", description: "ImageFactory runs Sidero Labs' Image Factory.", sourceMap: sourceMap("main.go", 54, 6))
+      typeDef.withObject("ImageFactory", description: "ImageFactory runs Sidero Labs' Image Factory.", sourceMap: sourceMap("main.go", 50, 6))
         .withFunction(
           function("Service", typeDef.withObject("Service"))
             .withDescription("Service returns the Image Factory serving at URL, over HTTP without TLS and\nwithout authentication, with its own zot registry for what it writes. Bind\nit under Host.\n\nEach call returns a factory with its own registry, so call it once and bind\nthe result wherever it is needed.")
-            .withSourceMap(sourceMap("main.go", 97, 1))
+            .withSourceMap(sourceMap("main.go", 93, 1))
         )
-        .withField("Host", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The name the service is bound under.", sourceMap: sourceMap("main.go", 56, 2))
-        .withField("URL", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The URL clients reach the factory at, http://<host>:8080, which it puts\nin the links and redirects it returns.", sourceMap: sourceMap("main.go", 59, 2))
-        .withField("SigningKey", typeDef.withObject("Secret"), description: "The ECDSA P-256 private key, PEM encoded, the factory signs its cached\nassets with.", sourceMap: sourceMap("main.go", 62, 2))
+        .withField("Host", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The name the service is bound under.", sourceMap: sourceMap("main.go", 52, 2))
+        .withField("URL", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The URL clients reach the factory at, http://<host>:8080, which it puts\nin the links and redirects it returns.", sourceMap: sourceMap("main.go", 55, 2))
+        .withField("SigningKey", typeDef.withObject("Secret"), description: "The ECDSA P-256 private key, PEM encoded, the factory signs its cached\nassets with.", sourceMap: sourceMap("main.go", 58, 2))
         .withConstructor(
           function("", typeDef.withObject("ImageFactory"))
             .withDescription("New returns an Image Factory bound under host, signing with signingKey, or\nwith a key made for it when none is given.")
-            .withSourceMap(sourceMap("main.go", 67, 1))
-            .withArg("host", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The name the service is bound under.", defaultValue: ("\"image-factory\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 71, 2))
-            .withArg("signingKey", typeDef.withObject("Secret").withOptional(true), description: "The ECDSA P-256 private key, PEM encoded, the factory signs its cached\nassets with. A new key when not given.", sourceMap: sourceMap("main.go", 75, 2))
+            .withSourceMap(sourceMap("main.go", 63, 1))
+            .withArg("host", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The name the service is bound under.", defaultValue: ("\"image-factory\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 67, 2))
+            .withArg("signingKey", typeDef.withObject("Secret").withOptional(true), description: "The ECDSA P-256 private key, PEM encoded, the factory signs its cached\nassets with. A new key when not given.", sourceMap: sourceMap("main.go", 71, 2))
         )
     ]
   }

@@ -96,8 +96,8 @@ type SourceBuild struct {
 // from source yet. A note on its receipt names each. vuln-validate/binaries is
 // stricter, and refuses one until an OpenVEX statement accepts it.
 //
-// It finds a CLI by its module's tool.yaml, so it does not cover one that a
-// module written by hand builds from source: zot and importvet.
+// It finds a CLI by its module's tool.yaml, so it does not cover one that other
+// code builds from source, as talos-validate builds the next release's talosctl.
 //
 // Its receipt examines the module's record, and finds each fixed vulnerability
 // the CLI reaches.

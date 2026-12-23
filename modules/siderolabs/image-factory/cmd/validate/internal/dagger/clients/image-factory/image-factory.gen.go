@@ -10,7 +10,7 @@ import (
 )
 
 // ImageFactory runs Sidero Labs' Image Factory.
-type ImageFactory struct { // image-factory (../../main.go:54:6)
+type ImageFactory struct { // image-factory (../../main.go:50:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -32,7 +32,7 @@ func (r *ImageFactory) WithGraphQLQuery(q *querybuilder.Selection) *ImageFactory
 }
 
 // The name the service is bound under.
-func (r *ImageFactory) Host(ctx context.Context) (string, error) { // image-factory (../../main.go:56:2)
+func (r *ImageFactory) Host(ctx context.Context) (string, error) { // image-factory (../../main.go:52:2)
 	if r.host != nil {
 		return *r.host, nil
 	}
@@ -105,7 +105,7 @@ func (r *ImageFactory) UnmarshalJSON(bs []byte) error {
 //
 // Each call returns a factory with its own registry, so call it once and bind
 // the result wherever it is needed.
-func (r *ImageFactory) Service() *Service { // image-factory (../../main.go:97:1)
+func (r *ImageFactory) Service() *Service { // image-factory (../../main.go:93:1)
 	q := r.query.Select("service")
 
 	return new(Service).WithGraphQLQuery(q)
@@ -113,7 +113,7 @@ func (r *ImageFactory) Service() *Service { // image-factory (../../main.go:97:1
 
 // The ECDSA P-256 private key, PEM encoded, the factory signs its cached
 // assets with.
-func (r *ImageFactory) SigningKey() *Secret { // image-factory (../../main.go:62:2)
+func (r *ImageFactory) SigningKey() *Secret { // image-factory (../../main.go:58:2)
 	q := r.query.Select("signingKey")
 
 	return new(Secret).WithGraphQLQuery(q)
@@ -121,7 +121,7 @@ func (r *ImageFactory) SigningKey() *Secret { // image-factory (../../main.go:62
 
 // The URL clients reach the factory at, http://<host>:8080, which it puts
 // in the links and redirects it returns.
-func (r *ImageFactory) URL(ctx context.Context) (string, error) { // image-factory (../../main.go:59:2)
+func (r *ImageFactory) URL(ctx context.Context) (string, error) { // image-factory (../../main.go:55:2)
 	if r.url != nil {
 		return *r.url, nil
 	}
@@ -146,17 +146,17 @@ type ImageFactoryOpts struct {
 	//
 	//
 	// Default: "image-factory"
-	Host string // image-factory (../../main.go:71:2)
+	Host string // image-factory (../../main.go:67:2)
 	//
 	// The ECDSA P-256 private key, PEM encoded, the factory signs its cached
 	// assets with. A new key when not given.
 	//
-	SigningKey *Secret // image-factory (../../main.go:75:2)
+	SigningKey *Secret // image-factory (../../main.go:71:2)
 }
 
 // New returns an Image Factory bound under host, signing with signingKey, or
 // with a key made for it when none is given.
-func (r *Query) ImageFactory(opts ...ImageFactoryOpts) *ImageFactory { // image-factory (../../main.go:67:1)
+func (r *Query) ImageFactory(opts ...ImageFactoryOpts) *ImageFactory { // image-factory (../../main.go:63:1)
 	q := r.query.Select("imageFactory")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `host` optional argument
