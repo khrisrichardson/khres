@@ -151,7 +151,10 @@ uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # pin: pkg:git
 setter's or not the name in its value, and says what the purl should be. A
 setter that names a file, as the Dagger engine's and CLI's name `dagger.toml`,
 names no package, so there it asks only that a value fixed by a digest has a
-purl, and `generate/engine`, which writes those, fails on a wrong one.
+purl, and `generate/engine`, which writes those, fails on a wrong one. It fails
+too on a value with neither comment that a digest or a full commit fixes, such
+as `name:tag@sha256:…` or `owner/repository@<commit>`, in any YAML or Go file
+but tests, examples and generated files.
 
 The pin transformers and the Dagger modules read setters with one library,
 [`kptdev/krm-functions-catalog`](kptdev/krm-functions-catalog), so they agree on

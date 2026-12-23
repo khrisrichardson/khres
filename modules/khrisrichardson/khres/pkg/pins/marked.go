@@ -7,9 +7,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/attributes"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
@@ -19,23 +21,48 @@ import (
 // may hold a marked pin, and the .krmignore.
 var MarkedPatterns = slices.Concat(Patterns, []string{"**/*.go"})
 
+// holdsPin matches a pin's marker or setter.
+var holdsPin = regexp.MustCompile(marker.Key.Search() + "|" + setters.Default.Search())
+
 // A Mismark is a file whose pins' markers are wrong, and what is wrong.
 type Mismark struct {
 	File, Message string
 }
 
-// Mismarked returns the files of source that hold a pin's marker or setter, but
-// those .krmignore lists and Go's tests, and what is wrong with the markers
-// of each: one that cannot be read, one that names another package than its
-// line's setter, and a pin that has none, whose setter names a source or whose
-// value a digest fixes.
+// Mismarked returns the files of source that hold a pin, but those .krmignore
+// lists and Go's tests, and what is wrong with the markers of each: one that
+// cannot be read, one that names another package than its line's setter, and a
+// pin that has none, whose setter names a source or whose value a digest or a
+// full commit fixes. A value with neither a marker nor a setter is a pin when it
+// is one marker.Unmarked returns, unless the .gitattributes of source marks its
+// file linguist-generated: its generator copied it from a pin elsewhere.
 func Mismarked(
 	ctx context.Context, source tree.Tree,
 ) (examined []string, found []Mismark, err error) {
-	err = eachMarked(ctx, source, func(file, contents string) error {
+	authored, err := attributes.AuthoredIn(ctx, source, MarkedPatterns...)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	either := holdsPin.String() + "|" + marker.FixedSearch
+
+	err = eachFile(ctx, source, either, func(file, contents string) error {
+		var wrong []string
+
+		held := holdsPin.MatchString(contents)
+		if held {
+			wrong = wrongMarks(file, contents)
+		}
+
+		if slices.Contains(authored, file) {
+			wrong = append(wrong, unmarked(file, contents, wrong)...)
+		} else if !held {
+			return nil
+		}
+
 		examined = append(examined, file)
 
-		for _, message := range wrongMarks(file, contents) {
+		for _, message := range wrong {
 			found = append(found, Mismark{File: file, Message: message})
 		}
 
@@ -48,9 +75,11 @@ func Mismarked(
 	return examined, found, nil
 }
 
-// Marked returns the marked pins of the files Mismarked reads, by file and in
-// the order each holds them. It fails where Mismarked finds something wrong, so
-// it never returns the pins without one that has no marker.
+// Marked returns the marked pins of the files of source with a marker or a
+// setter, by file and in the order each holds them. It fails where Mismarked
+// finds something wrong with a line that has either, so it never returns the
+// pins without one whose setter has no marker. A value with neither is for
+// Mismarked alone to find.
 func Marked(ctx context.Context, source tree.Tree) ([]marker.Pin, error) {
 	var (
 		marked []marker.Pin
@@ -82,7 +111,7 @@ func Marked(ctx context.Context, source tree.Tree) ([]marker.Pin, error) {
 	return marked, nil
 }
 
-// Markers returns the marked pins of the files Mismarked reads, as Marked does,
+// Markers returns the marked pins of the files Marked reads, as Marked does,
 // of a tree that may hold pins with no marker, such as a release older than the
 // markers: it leaves those out. A marker that cannot be read is an error.
 func Markers(ctx context.Context, source tree.Tree) ([]marker.Pin, error) {
@@ -104,14 +133,20 @@ func Markers(ctx context.Context, source tree.Tree) ([]marker.Pin, error) {
 func eachMarked(
 	ctx context.Context, source tree.Tree, visit func(file, contents string) error,
 ) error {
+	return eachFile(ctx, source, holdsPin.String(), visit)
+}
+
+// eachFile calls visit as eachMarked does, with each file that has a line search,
+// a regular expression, matches.
+func eachFile(
+	ctx context.Context, source tree.Tree, search string, visit func(file, contents string) error,
+) error {
 	ignore, err := krmIgnore(ctx, source)
 	if err != nil {
 		return err
 	}
 
-	either := marker.Key.Search() + "|" + setters.Default.Search()
-
-	matches, err := source.Search(ctx, either, MarkedPatterns)
+	matches, err := source.Search(ctx, search, MarkedPatterns)
 	if err != nil {
 		return fmt.Errorf("find pins: %w", err)
 	}
@@ -176,6 +211,37 @@ func wrongMarks(file, contents string) []string {
 	}
 
 	return wrong
+}
+
+// unmarked returns what is wrong with the values of file, whose text is contents,
+// that marker.Unmarked returns, but on the lines that wrong, what wrongMarks
+// says of the file, names already. A file whose marker cannot be read is left to
+// what wrong says of it.
+func unmarked(file, contents string, wrong []string) []string {
+	values, err := marker.Unmarked(file, contents)
+	if err != nil {
+		if len(wrong) > 0 {
+			return nil
+		}
+
+		return []string{err.Error()}
+	}
+
+	var found []string
+
+	for _, value := range values {
+		line := fmt.Sprintf("%s: line %d: ", file, value.Line)
+		named := func(message string) bool { return strings.HasPrefix(message, line) }
+
+		if slices.ContainsFunc(wrong, named) {
+			continue
+		}
+
+		found = append(found, fmt.Sprintf("%s%q is fixed by a digest or a commit, with no marker "+
+			"beside it: want %s", line, value.Text, marker.Key.Comment("<purl>")))
+	}
+
+	return found
 }
 
 // disagreement returns how purl, the canonical purl of a line's marker, or

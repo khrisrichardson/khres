@@ -171,6 +171,74 @@ func TestMismarkedFiles(t *testing.T) {
 	}
 }
 
+// A value a digest fixes that has neither a marker nor a setter is found in a
+// file written by hand, once, and in no other: not in one a generator writes,
+// in Go's tests or in what .krmignore lists. A generated file's own marker is
+// judged as any other's.
+func TestMismarkedDigests(t *testing.T) {
+	const (
+		image      = "image: " + engineImage + digestPart
+		imageInGo  = "package m\n\nconst image = \"" + engineImage + digestPart + "\"\n"
+		generated  = "m/pins.gen.go"
+		region     = "m/engine.yaml"
+		unreadable = "m/unreadable.yaml"
+	)
+
+	files := tree.Files{
+		".krmignore": "examples/\n",
+		".gitattributes": generated + " linguist-generated=true\n" +
+			region + " linguist-generated\n",
+		composeFile:          "a: 1\n" + image + "\n",
+		envPins:              markedGit + image + engineSetters,
+		markedGo:             imageInGo,
+		generated:            imageInGo,
+		region:               "G: 1 # pin: git\n" + image + "\n",
+		"m/a_test.go":        imageInGo,
+		"m/examples/in.yaml": image + "\n",
+		"m/pinned.yaml": image + " # pin: pkg:oci/engine" +
+			"?repository_url=registry.dagger.io/engine\n",
+		unreadable:              "v: 1 # pin: git\n" + image + "\n",
+		"m/without-digest.yaml": "a: 1\n",
+	}
+
+	examined, found, err := Mismarked(t.Context(), files)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := []string{composeFile, markedGo, region, envPins, "m/pinned.yaml", unreadable}
+	if !slices.Equal(examined, want) {
+		t.Errorf("examined %q, want %q", examined, want)
+	}
+
+	const noMarker = "no marker beside it: want # pin: <purl>"
+
+	wants := []Mismark{
+		{composeFile, composeFile + ": line 2: "},
+		{markedGo, markedGo + ": line 3: "},
+		{region, region + ": line 1: "},
+		{envPins, envPins + ": line 2: "},
+		{unreadable, unreadable + ": line 1: "},
+	}
+	if len(found) != len(wants) {
+		t.Fatalf("found %q, want %d", found, len(wants))
+	}
+
+	for i, w := range wants {
+		unmarked := !strings.HasSuffix(w.Message, "line 1: ")
+		if found[i].File != w.File || !strings.HasPrefix(found[i].Message, w.Message) ||
+			strings.Contains(found[i].Message, noMarker) != unmarked {
+			t.Errorf("found %q, want one of %s that starts with %q", found[i], w.File, w.Message)
+		}
+	}
+
+	// It is not a pin to those that read only the marked ones.
+	marked, err := Marked(t.Context(), tree.Files{composeFile: image + "\n", envPins: markedGit})
+	if err != nil || len(marked) != 1 {
+		t.Errorf("Marked = %v, %v, want the one marked pin", marked, err)
+	}
+}
+
 // Marked returns every pin with its place, and none at all when one of them has
 // no marker.
 func TestMarked(t *testing.T) {
