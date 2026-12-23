@@ -88,11 +88,11 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Npm", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Npm fails when an npm tool locks a package version that a later version fixes.\n\nA known vulnerability in such a package fails unless an OpenVEX statement of\nthe workspace accepts it for that tool: that a package the tool's\npackage-lock.json installs at its root, as pkg:npm/<name>, is not_affected,\nwith why.\n\nAn npm tool installs exactly what its package-lock.json locks, so Npm asks\nosv.dev, in one query, which vulnerabilities affect each version locked from\nthe npm registry. One no version fixes yet does not fail. One a later version\nfixes clears when the tool's module's overrides generator, which the weekly\nupgrade runs, overrides the version with its fix, and its lock follows. A\nnightly run that fails here starts that upgrade early. An accepted\nvulnerability fails once the tool's lock no longer has it, so the statements\nnever outlive their findings.\n\nIts receipt examines each package-lock.json, and finds each package with\nvulnerabilities no statement accepts, and each statement that accepts what\nno lock has or gives no reason.")
+            .withDescription("Npm fails when an npm tool locks a package version that a later version fixes.\n\nA known vulnerability in such a package fails unless an OpenVEX statement of\nthe workspace accepts it for that tool: that a package the tool's\npackage-lock.json installs at its root, as pkg:npm/<name>, is not_affected,\nwith why.\n\nAn npm tool installs exactly what its package-lock.json locks, so Npm asks\nosv.dev, in one query, which vulnerabilities affect each version locked from\na registry, a mirror's and a bundled package's too, by the package's own\nname. One no version fixes yet does not fail. One a later version fixes\nclears when the tool's module's overrides generator, which the weekly upgrade\nruns, overrides the version with its fix, and its lock follows. A nightly run\nthat fails here starts that upgrade early. An accepted vulnerability fails\nonce the tool's lock no longer has it, so the statements never outlive their\nfindings.\n\nIts receipt examines each package-lock.json, and finds each package with\nvulnerabilities no statement accepts, and each statement that accepts what\nno lock has or gives no reason.")
             .withCachePolicy(FunctionCachePolicy.DEFAULT, timeToLive: "24h")
-            .withSourceMap(sourceMap("npm.go", 63, 1))
+            .withSourceMap(sourceMap("npm.go", 66, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("npm.go", 63, 47))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("npm.go", 66, 47))
         )
         .withFunction(
           function("Packages", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))

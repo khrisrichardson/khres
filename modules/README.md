@@ -246,7 +246,7 @@ taplo, needs no module beyond its tool's own.
 | [`vuln-validate/binaries`](golang/vuln/cmd/validate/binaries.go#L63)                                                                | a pinned prebuilt binary reaches a known, unaccepted vulnerability              |
 | [`vuln-validate/crates`](golang/vuln/cmd/validate/crates.go#L72)                                                                    | a pinned crate locks a dependency that a later version fixes                    |
 | [`vuln-validate/modules/vulnerabilities`](golang/vuln/cmd/validate/main.go#L87)                                                     | the module's code reaches a known vulnerability                                 |
-| [`vuln-validate/npm`](golang/vuln/cmd/validate/npm.go#L63)                                                                          | an npm tool locks a package version that a later version fixes                  |
+| [`vuln-validate/npm`](golang/vuln/cmd/validate/npm.go#L66)                                                                          | an npm tool locks a package version that a later version fixes                  |
 | [`vuln-validate/packages`](golang/vuln/cmd/validate/packages.go#L50)                                                                | a pinned Wolfi package has a vulnerability a later version fixes                |
 | `<generator>/stale`                                                                                                                 | a generator would change a committed file                                       |
 

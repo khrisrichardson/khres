@@ -4,6 +4,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -36,8 +37,9 @@ var npmFiles = declaration.Files{
 	Network: true,
 }
 
-// npmRegistry is where a lock resolves a package from the npm registry.
-const npmRegistry = "https://registry.npmjs.org/"
+// npmElsewhere are the starts of where a lock resolves a package from outside
+// any registry: a Git repository, and a file or directory.
+var npmElsewhere = []string{"git", "file:"}
 
 // Npm fails when an npm tool locks a package version that a later version fixes.
 //
@@ -48,12 +50,13 @@ const npmRegistry = "https://registry.npmjs.org/"
 //
 // An npm tool installs exactly what its package-lock.json locks, so Npm asks
 // osv.dev, in one query, which vulnerabilities affect each version locked from
-// the npm registry. One no version fixes yet does not fail. One a later version
-// fixes clears when the tool's module's overrides generator, which the weekly
-// upgrade runs, overrides the version with its fix, and its lock follows. A
-// nightly run that fails here starts that upgrade early. An accepted
-// vulnerability fails once the tool's lock no longer has it, so the statements
-// never outlive their findings.
+// a registry, a mirror's and a bundled package's too, by the package's own
+// name. One no version fixes yet does not fail. One a later version fixes
+// clears when the tool's module's overrides generator, which the weekly upgrade
+// runs, overrides the version with its fix, and its lock follows. A nightly run
+// that fails here starts that upgrade early. An accepted vulnerability fails
+// once the tool's lock no longer has it, so the statements never outlive their
+// findings.
 //
 // Its receipt examines each package-lock.json, and finds each package with
 // vulnerabilities no statement accepts, and each statement that accepts what
@@ -170,13 +173,18 @@ func npmRoots(lock []byte) ([]string, error) {
 }
 
 // npmPackages returns the packages lock, a package-lock.json of lockfile
-// version 2 or 3, locks from the npm registry, once each, in order: each entry
-// under packages but the root, a link, or one resolved elsewhere, named by its
-// path after the last node_modules/.
+// version 2 or 3, locks, once each, in order: each entry under a node_modules/
+// but a link, one resolved from npmElsewhere, and an optional one that is not
+// installed, which has no version. It is named by its name field, which npm
+// writes when a package's directory is an alias, and by its path after the last
+// node_modules/ otherwise. An entry need not say where it is resolved from: a
+// package bundled in another does not, and nor does any under npm's
+// omit-lockfile-registry-resolved.
 func npmPackages(lock []byte) ([]osv.Package, error) {
 	var file struct {
 		LockfileVersion int `json:"lockfileVersion"`
 		Packages        map[string]struct {
+			Name     string `json:"name"`
 			Version  string `json:"version"`
 			Resolved string `json:"resolved"`
 			Link     bool   `json:"link"`
@@ -194,13 +202,16 @@ func npmPackages(lock []byte) ([]osv.Package, error) {
 	seen := map[osv.Package]bool{}
 
 	for key, p := range file.Packages {
-		_, after, ok := strings.CutLast(key, "node_modules/")
-		if !ok || p.Link || !strings.HasPrefix(p.Resolved, npmRegistry) || p.Version == "" {
+		_, dir, ok := strings.CutLast(key, "node_modules/")
+
+		elsewhere := slices.ContainsFunc(npmElsewhere, func(start string) bool {
+			return strings.HasPrefix(p.Resolved, start)
+		})
+		if !ok || p.Link || p.Version == "" || elsewhere {
 			continue
 		}
 
-		name := after
-		seen[osv.Package{Ecosystem: osv.Npm, Name: name, Version: p.Version}] = true
+		seen[osv.Package{Ecosystem: osv.Npm, Name: cmp.Or(p.Name, dir), Version: p.Version}] = true
 	}
 
 	out := make([]osv.Package, 0, len(seen))

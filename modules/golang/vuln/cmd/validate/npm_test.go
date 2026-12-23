@@ -20,9 +20,9 @@ const (
 	ghsa2 = "GHSA-2"
 )
 
-// npmPackages reads each package the lock resolves from the npm registry, once,
-// named by its path after the last node_modules/, scoped or nested, and leaves
-// out the root, a link, and one resolved elsewhere.
+// npmPackages reads each package the lock resolves from a registry, once, named
+// by its path after the last node_modules/, scoped or nested, and leaves out
+// the root, a link, and one resolved elsewhere.
 func TestNpmPackages(t *testing.T) {
 	const lock = `{"lockfileVersion": 3, "packages": {
 		"": {"dependencies": {"prettier": "3.10.2"}},
@@ -57,6 +57,58 @@ func TestNpmPackages(t *testing.T) {
 	if _, err = npmPackages([]byte(`{"lockfileVersion": 1, "dependencies": {}}`)); err == nil ||
 		!strings.Contains(err.Error(), "npm 7") {
 		t.Errorf("npmPackages of a version 1 lock = %v, want an error naming npm 7", err)
+	}
+}
+
+// npmPackages names a package as the lock's own fields do: an alias by its name,
+// not its directory's, and one with no registry URL, bundled in another or
+// resolved from a mirror, like any other.
+func TestNpmPackages_Fields(t *testing.T) {
+	const locked = "real"
+
+	for name, tt := range map[string]struct {
+		entry string
+		// want is the package looked up, or empty when none is.
+		want string
+	}{
+		"an alias": {
+			entry: `"node_modules/old": {"name": "@scope/real", "version": "1.0.0",
+				"resolved": "https://registry.npmjs.org/@scope/real/-/real-1.0.0.tgz"}`,
+			want: "@scope/real",
+		},
+		"a bundled dependency": {
+			entry: `"node_modules/a/node_modules/real": {"version": "1.0.0", "inBundle": true}`,
+			want:  locked,
+		},
+		"a mirror's": {
+			entry: `"node_modules/real": {"version": "1.0.0",
+				"resolved": "https://npm.example.com/real/-/real-1.0.0.tgz"}`,
+			want: locked,
+		},
+		"one whose URL the lock omits": {
+			entry: `"node_modules/real": {"version": "1.0.0", "integrity": "sha512-x"}`, want: locked,
+		},
+		"a file's": {
+			entry: `"node_modules/real": {"version": "1.0.0", "resolved": "file:real-1.0.0.tgz"}`,
+		},
+		"a workspace's own": {entry: `"packages/real": {"version": "1.0.0"}`},
+		"an absent optional peer": {
+			entry: `"node_modules/real": {"optional": true, "peer": true}`,
+		},
+	} {
+		got, err := npmPackages([]byte(`{"lockfileVersion": 3, "packages": {` + tt.entry + `}}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		var want []osv.Package
+		if tt.want != "" {
+			want = []osv.Package{{Ecosystem: osv.Npm, Name: tt.want, Version: "1.0.0"}}
+		}
+
+		if !slices.Equal(got, want) {
+			t.Errorf("%s: npmPackages = %+v, want %+v", name, got, want)
+		}
 	}
 }
 
