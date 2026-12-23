@@ -45,6 +45,7 @@ var functions = []functionSpec{
 	{Name: "commitlint", Receiver: "Commitlint", FnName: "", Args: map[string]argumentSpec{"source": {Required: false, Default: "", Encoding: "string"}, "path": {Required: false, Default: "\".\"", Encoding: "string"}, "args": {Required: false, Default: "", Encoding: "json"}}},
 	{Name: "changes", Receiver: "Commitlint", FnName: "Changes", Args: map[string]argumentSpec{}},
 	{Name: "check", Receiver: "Commitlint", FnName: "Check", Args: map[string]argumentSpec{}},
+	{Name: "ctr", Receiver: "Commitlint", FnName: "Ctr", Args: map[string]argumentSpec{}},
 	{Name: "lock", Receiver: "Commitlint", FnName: "Lock", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "overrides", Receiver: "Commitlint", FnName: "Overrides", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "pinned", Receiver: "Commitlint", FnName: "Pinned", Args: map[string]argumentSpec{}},

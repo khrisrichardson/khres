@@ -10,7 +10,6 @@ import (
 	"context"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
-	attributesdirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/attributes/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
 	"dagger/markdownlint-cli2-validate/internal/dagger"
@@ -30,35 +29,29 @@ var lintFiles = declaration.Files{Inputs: declaration.AllFiles}
 // Its rules are in .markdownlint-cli2.yaml, which turns off the rules Prettier
 // already decides, so the two never disagree: Prettier owns the layout, and
 // markdownlint the structure, such as heading levels, link fragments and
-// fenced code without a language.
+// fenced code without a language. Its receipt examines each Markdown file and
+// finds each problem at its file and line, and its column where the rule gives
+// one, under its rule, read from the SARIF of markdownlint-cli2's own formatter.
+// It leaves out the warnings, which do not fail it.
 // +check
 func (*MarkdownlintCli2Validate) Lint(ctx context.Context, ws *dagger.Workspace) error {
 	src := lintFiles.Source(ws)
+	lint := markdownlint.New(markdownlint.MarkdownlintOpts{Source: src})
 
-	files, err := attributesdirectory.Authored(ctx, src, "**/*.md")
+	version, err := lint.Pinned(ctx)
+	run := outcome.NewRun("markdownlint-cli2", version)
+
+	if err == nil {
+		err = examine(ctx, lint, run, src)
+	}
+
 	if err != nil {
-		return err
+		// A guard's error path is never a pass: what failed is why it could
+		// not run, and the receipt says so.
+		outcome.Failed(run, declaration.Explain(err))
 	}
 
-	args := make([]string, 0, len(files))
-	for _, f := range files {
-		// markdownlint-cli2 reads arguments as globs; a leading : makes one a
-		// literal path.
-		args = append(args, ":"+f)
-	}
+	outcome.Record(ctx, run)
 
-	lint := markdownlint.New(markdownlint.MarkdownlintOpts{Source: src, Args: args})
-
-	if len(args) == 0 {
-		// Markdown is what it judges, and a workspace with none gives it
-		// nothing to examine, which is no pass.
-		version, err := lint.Pinned(ctx)
-		if err != nil {
-			return err
-		}
-
-		return outcome.Nothing(ctx, "markdownlint-cli2", version)
-	}
-
-	return lint.Check(ctx)
+	return outcome.Err(run)
 }

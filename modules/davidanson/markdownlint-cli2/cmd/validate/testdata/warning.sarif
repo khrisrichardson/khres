@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "markdownlint-cli2",
+          "version": "0.0.5",
+          "informationUri": "https://github.com/DavidAnson/markdownlint-cli2",
+          "rules": [
+            {
+              "id": "MD040",
+              "name": "Md040FencedCodeLanguage",
+              "shortDescription": {
+                "text": "Fenced code blocks should have a language specified"
+              },
+              "fullDescription": {
+                "text": "Fenced code blocks should have a language specified"
+              },
+              "helpUri": "https://github.com/DavidAnson/markdownlint/blob/v0.42.2/doc/md040.md"
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "MD040",
+          "message": {
+            "text": "Fenced code blocks should have a language specified, Context: \"```\""
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "warn.md"
+                },
+                "region": {
+                  "startLine": 3,
+                  "endLine": 3
+                }
+              }
+            }
+          ],
+          "level": "warning"
+        }
+      ]
+    }
+  ]
+}

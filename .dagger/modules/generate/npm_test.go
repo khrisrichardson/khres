@@ -86,6 +86,7 @@ func TestRenderNpm(t *testing.T) {
 				"+generate", ") *Widget {", "return m.container().",
 				`setter = "https://www.npmjs.com/package/@example/widget"`,
 				"ran := m.container().WithExec(m.Args,",
+				"func (m *Widget) Ctr() *dagger.Container {",
 				"func (m *Widget) Version(", "m.probe(ctx, run, version)",
 				// Version installs from what Lock writes, so it runs after Lock.
 				`Inputs: []string{"**/package.json", "**/package-lock.json"},`,

@@ -51,7 +51,7 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("MarkdownlintCli2Validate", description: "MarkdownlintCli2Validate checks the workspace's Markdown with markdownlint,\nand the width of its shell blocks.", sourceMap: sourceMap("main.go", 22, 6))
+      typeDef.withObject("MarkdownlintCli2Validate", description: "MarkdownlintCli2Validate checks the workspace's Markdown with markdownlint,\nand the width of its shell blocks.", sourceMap: sourceMap("main.go", 21, 6))
         .withFunction(
           function("Documents", typeDef.withObject("Documents"))
             .withDescription("Documents returns the workspace's hand-written Markdown, each file checked\nby a check of its own that holds only the file and Prettier's configuration.")
@@ -60,10 +60,10 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Lint", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Lint fails when markdownlint reports a problem in the Markdown, or there is none.\n\nIts rules are in .markdownlint-cli2.yaml, which turns off the rules Prettier\nalready decides, so the two never disagree: Prettier owns the layout, and\nmarkdownlint the structure, such as heading levels, link fragments and\nfenced code without a language.")
-            .withSourceMap(sourceMap("main.go", 35, 1))
+            .withDescription("Lint fails when markdownlint reports a problem in the Markdown, or there is none.\n\nIts rules are in .markdownlint-cli2.yaml, which turns off the rules Prettier\nalready decides, so the two never disagree: Prettier owns the layout, and\nmarkdownlint the structure, such as heading levels, link fragments and\nfenced code without a language. Its receipt examines each Markdown file and\nfinds each problem at its file and line, and its column where the rule gives\none, under its rule, read from the SARIF of markdownlint-cli2's own formatter.\nIt leaves out the warnings, which do not fail it.")
+            .withSourceMap(sourceMap("main.go", 37, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 35, 60))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 37, 60))
         )
         .withConstructor(function("", typeDef.withObject("MarkdownlintCli2Validate"))),
       typeDef.withObject("Documents", description: "Documents are the workspace's hand-written Markdown files, keyed by path.", sourceMap: sourceMap("width.go", 60, 6))

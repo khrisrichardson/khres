@@ -45,6 +45,7 @@ var functions = []functionSpec{
 	{Name: "prettier", Receiver: "Prettier", FnName: "", Args: map[string]argumentSpec{"source": {Required: false, Default: "", Encoding: "string"}, "path": {Required: false, Default: "\".\"", Encoding: "string"}, "args": {Required: false, Default: "", Encoding: "json"}}},
 	{Name: "changes", Receiver: "Prettier", FnName: "Changes", Args: map[string]argumentSpec{}},
 	{Name: "check", Receiver: "Prettier", FnName: "Check", Args: map[string]argumentSpec{}},
+	{Name: "ctr", Receiver: "Prettier", FnName: "Ctr", Args: map[string]argumentSpec{}},
 	{Name: "lock", Receiver: "Prettier", FnName: "Lock", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "overrides", Receiver: "Prettier", FnName: "Overrides", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "pinned", Receiver: "Prettier", FnName: "Pinned", Args: map[string]argumentSpec{}},
