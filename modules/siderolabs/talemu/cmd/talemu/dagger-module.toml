@@ -1,5 +1,0 @@
-name = "talemu"
-
-[entrypoint]
-kind = "dang"
-source = "./internal/dagger/entrypoint"

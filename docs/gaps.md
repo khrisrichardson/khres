@@ -35,18 +35,17 @@ check covers, each with the reason and what stands in for it.
 
 <!-- BEGIN sources -->
 
-| Tool                                                                  | Why it is built from source                                                                                                                                                                              |
-| :-------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`betterleaks`](../modules/betterleaks/betterleaks/cmd/betterleaks)   | it signs only a checksums file for its archives                                                                                                                                                          |
-| [`cbomkit-theia`](../modules/cbomkit/cbomkit-theia/cmd/cbomkit-theia) | it publishes no binaries                                                                                                                                                                                 |
-| [`conform`](../modules/siderolabs/conform/cmd/conform)                | its releases carry checksum files alone, unsigned                                                                                                                                                        |
-| [`deadcode`](../modules/golang/tools/cmd/deadcode)                    | x/tools publishes no binaries, and Wolfi packages only goimports and gonew from it                                                                                                                       |
-| [`importvet`](../modules/siderolabs/importvet/cmd/importvet)          | it has tags but no releases                                                                                                                                                                              |
-| [`omnictl`](../modules/siderolabs/omni/cmd/omnictl)                   | Omni's release binaries carry checksum files alone, unsigned                                                                                                                                             |
-| [`protolint`](../modules/yoheimuta/protolint/cmd/protolint)           | its releases carry a checksums file alone, unsigned                                                                                                                                                      |
-| [`talemu`](../modules/siderolabs/talemu/cmd/talemu)                   | its one release predates its emulation of recent Talos versions and KubeSpan. Omni's own integration tests run the head of its main branch, so it is built from there, as `transform/pins` last moved it |
-| [`talosctl`](../modules/siderolabs/talos/cmd/talosctl)                | its v1.14.8 release reaches GO-2026-7051, which golang.org/x/net v0.64.0 fixes                                                                                                                           |
-| [`zot`](../modules/project-zot/zot/cmd/zot)                           | it publishes no signed binary or image                                                                                                                                                                   |
+| Tool                                                                  | Why it is built from source                                                        |
+| :-------------------------------------------------------------------- | :--------------------------------------------------------------------------------- |
+| [`betterleaks`](../modules/betterleaks/betterleaks/cmd/betterleaks)   | it signs only a checksums file for its archives                                    |
+| [`cbomkit-theia`](../modules/cbomkit/cbomkit-theia/cmd/cbomkit-theia) | it publishes no binaries                                                           |
+| [`conform`](../modules/siderolabs/conform/cmd/conform)                | its releases carry checksum files alone, unsigned                                  |
+| [`deadcode`](../modules/golang/tools/cmd/deadcode)                    | x/tools publishes no binaries, and Wolfi packages only goimports and gonew from it |
+| [`importvet`](../modules/siderolabs/importvet/cmd/importvet)          | it has tags but no releases                                                        |
+| [`omnictl`](../modules/siderolabs/omni/cmd/omnictl)                   | Omni's release binaries carry checksum files alone, unsigned                       |
+| [`protolint`](../modules/yoheimuta/protolint/cmd/protolint)           | its releases carry a checksums file alone, unsigned                                |
+| [`talosctl`](../modules/siderolabs/talos/cmd/talosctl)                | its v1.14.8 release reaches GO-2026-7051, which golang.org/x/net v0.64.0 fixes     |
+| [`zot`](../modules/project-zot/zot/cmd/zot)                           | it publishes no signed binary or image                                             |
 
 <!-- END sources -->
 

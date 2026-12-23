@@ -43,27 +43,8 @@ dagger call omni --eula-name="$OMNI_EULA_NAME" \
 	omnictl with-exec --use-entrypoint --args=get,machines stdout
 ```
 
-`cluster` creates the cluster a template describes, such as `cluster.yaml`, and
-waits until it is ready. [talemu](../talemu) emulates one Talos machine for each
-machine the template names, at the Talos version it names, joined to Omni over
-SideroLink. The emulated machines have IDs of their own, so `cluster` syncs a
-copy of the template beside it that names theirs in place of its own, in order.
-It runs talemu in the same exec as the `omnictl` that syncs the cluster, rather
-than as a service, so the join token talemu needs, which the script reads from
-Omni, stays in that one process:
-
-```bash
-dagger call omni --eula-name="$OMNI_EULA_NAME" \
-	--eula-email=env://OMNI_EULA_EMAIL \
-	cluster --source=. --template=cluster.yaml
-```
-
 SideroLink's WireGuard interface needs the network administration capability, so
-Omni, and talemu with it, run with the engine's root capabilities.
-
-A workspace that holds an Omni cluster template can create the cluster it
-describes this way, with the name and email Omni's EULA asks for kept as
-secrets.
+Omni runs with the engine's root capabilities.
 
 ## omni-validate
 
@@ -104,7 +85,7 @@ module's unified client bindings alias.
 | Command                                                                          | What it does                                                            |
 | :------------------------------------------------------------------------------- | :---------------------------------------------------------------------- |
 | [`dagger call omni --help`](cmd/omni)                                            | lists the functions of `omni`                                           |
-| [`dagger call omni service up`](cmd/omni/main.go#L173)                           | runs `omni` on its own, reachable from the host on the ports it exposes |
+| [`dagger call omni service up`](cmd/omni/main.go#L166)                           | runs `omni` on its own, reachable from the host on the ports it exposes |
 | [`dagger call omni-validate --help`](cmd/validate)                               | lists the functions of `omni-validate`                                  |
 | [`dagger call omnictl --help`](cmd/omnictl)                                      | lists the functions of `omnictl`                                        |
 | [`dagger check omni-validate/templates`](cmd/validate/main.go#L45)               | fails when an Omni cluster template breaks Omni's rules                 |
