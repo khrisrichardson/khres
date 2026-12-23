@@ -7,10 +7,12 @@ import (
 	"archive/tar"
 	"bufio"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"maps"
+	"path"
 	"slices"
 	"strings"
 
@@ -18,54 +20,186 @@ import (
 
 	"dagger.io/dagger/core"
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
+	"golang.org/x/sync/errgroup"
 
+	"github.com/khrisrichardson/khres/modules/golang/vuln/pkg/prebuilt"
 	"github.com/khrisrichardson/khres/modules/golang/vuln/pkg/vex"
 	"github.com/khrisrichardson/khres/modules/golang/vuln/pkg/vulnjson"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/collection"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery/directory"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
-	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
-
-	release "github.com/khrisrichardson/khres/modules/cli/cli/api/v1alpha1"
-	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 
 	"dagger/vuln-validate/internal/dagger"
 	"dagger/vuln-validate/internal/dagger/clients/govulncheck"
 	"dagger/vuln-validate/internal/dagger/clients/wolfi"
 )
 
-// binariesFiles is what Binaries reads: the OpenVEX documents that accept
-// vulnerabilities, the pins that name the binaries, and the vulnerability
+// binariesFiles is what the check of each package reads: the files that pin it,
+// the OpenVEX documents that accept vulnerabilities, and the vulnerability
 // database, which changes with no change here.
 var binariesFiles = declaration.Files{
-	Inputs:  []string{vex.Documents, khrespins.Files},
-	Network: true,
+	Collection: prebuilt.Packages,
+	Inputs:     []string{vex.Documents},
+	Network:    true,
 }
 
-// Binaries fails when a pinned prebuilt binary reaches a known, unaccepted vulnerability.
+// Binaries returns the packages whose prebuilt binaries the workspace pins,
+// each checked by a check of its own: every Wolfi package a YAML file pins, and
+// every file of a GitHub release one pins.
+func (*VulnValidate) Binaries(
+	ctx context.Context, ws *dagger.Workspace,
+) (*PrebuiltPackages, error) {
+	purls, root, err := collection.Root(ctx, ws, binariesFiles)
+	if err != nil {
+		return nil, err
+	}
+
+	packages, err := prebuiltPackages(ctx, root)
+	if err != nil {
+		return nil, err
+	}
+
+	pins, err := json.Marshal(packages)
+	if err != nil {
+		return nil, fmt.Errorf("write the pins: %w", err)
+	}
+
+	acc, err := readAccepted(ctx, root)
+	if err != nil {
+		return nil, err
+	}
+
+	statements, err := json.Marshal(aboutBinaries(acc))
+	if err != nil {
+		return nil, fmt.Errorf("write the statements: %w", err)
+	}
+
+	return &PrebuiltPackages{
+		Purls: purls, Pins: string(pins), Statements: string(statements),
+	}, nil
+}
+
+// PrebuiltPackages are the packages whose prebuilt binaries the workspace
+// pins, keyed by Package URL, without a version.
+// +collection
+type PrebuiltPackages struct {
+	// Purls are the packages' Package URLs.
+	// +keys
+	Purls []string
+	// Pins holds what the workspace pins of each package, by its Package URL,
+	// as JSON.
+	Pins string
+	// Statements holds what the workspace's OpenVEX documents accept of any
+	// binary, as JSON.
+	Statements string
+}
+
+// PrebuiltPackage returns the package purl names. It holds values alone, not
+// the files they are read from, so its check depends on nothing but this
+// package's pins and the statements. Another pin moving leaves its scan cached.
+// +get
+func (p *PrebuiltPackages) PrebuiltPackage(purl string) (*PrebuiltPackage, error) {
+	var packages map[string][]string
+	if err := json.Unmarshal([]byte(p.Pins), &packages); err != nil {
+		return nil, fmt.Errorf("read the pins: %w", err)
+	}
+
+	pinned, ok := packages[purl]
+	if !ok {
+		return nil, fmt.Errorf("no prebuilt package is pinned as %s", purl)
+	}
+
+	return &PrebuiltPackage{Purl: purl, Pinned: pinned, Statements: p.Statements}, nil
+}
+
+// PrebuiltPackage is one package whose prebuilt binaries the workspace pins.
+type PrebuiltPackage struct {
+	// Purl is the package's Package URL, without a version.
+	Purl string
+	// Pinned is what the workspace pins of it: a Wolfi package as name=version,
+	// and a release's file as its URL and digest, url@sha256:digest.
+	Pinned []string
+	// Statements holds what the workspace's OpenVEX documents accept of any
+	// binary, as JSON.
+	Statements string
+}
+
+// Vulnerabilities fails when a binary of the package reaches a known, unaccepted vulnerability.
 //
-// It finds the binaries from the pins themselves: every Go binary in every Wolfi package a
-// YAML file pins, and every GitHub release asset one pins. Each was built with whatever Go
-// and dependencies its packager chose, so govulncheck -mode binary reads each one: its
-// symbol table shows which vulnerable functions it can reach. A vulnerability with a fix
-// in a tagged release fails: the binary must be updated or built here instead. One that
-// only an untagged commit fixes can be accepted by an OpenVEX statement of the workspace
-// that the binary, as pkg:generic/<name>, is not_affected, with why. An accepted one
-// fails once a tagged release fixes it, or once no binary reaches it, until
-// vuln-transform/accepted drops it, so the statements never outlive their findings.
+// It fails too when the package could not be installed or scanned.
 //
-// Its receipt examines each Go binary it scanned, as pkg:generic/<name>, and
-// finds each vulnerability a binary reaches that fails, and each statement
-// that accepts what no binary reaches or gives no reason.
+// Each Go binary in the package was built with whatever Go and dependencies its
+// packager chose, so govulncheck -mode binary reads each one: its symbol table
+// shows which vulnerable functions it can reach. A vulnerability with a fix in a
+// tagged release fails: the binary must be updated or built here instead. One
+// that only an untagged commit fixes can be accepted by an OpenVEX statement of
+// the workspace that the binary, as pkg:generic/<name>, is not_affected, with
+// why. An accepted one fails once a tagged release fixes it. A statement that no
+// binary needs any more is accepted-binaries' to find, since only every
+// package's result tells it.
+//
+// Its receipt examines the package at each version pinned, and each Go binary
+// in it, as pkg:generic/<name>, and finds each vulnerability a binary reaches
+// that fails. A package with no Go binary has none to find.
 // +check
 // +cache="24h"
-func (*VulnValidate) Binaries(ctx context.Context, ws *dagger.Workspace) error {
+func (p *PrebuiltPackage) Vulnerabilities(ctx context.Context) error {
 	pinned, pinnedErr := govulncheck.New().Pinned(ctx)
 	run := outcome.NewRun("govulncheck", pinned)
 
 	return receipt(ctx, run, pinnedErr, func(run *sarif.Run) error {
-		src, err := directory.Resolved(ctx, ws, binariesFiles)
+		var acc []accepted
+		if err := json.Unmarshal([]byte(p.Statements), &acc); err != nil {
+			return fmt.Errorf("read the statements: %w", err)
+		}
+
+		scanned, found, err := scanPinned(ctx, p.Pinned)
+		if err != nil {
+			return err
+		}
+
+		// The scan names each binary before govulncheck reads it, which does not
+		// say what it read.
+		for _, pin := range p.Pinned {
+			outcome.Given(run, outcome.KindPackage, pinnedName(pin))
+		}
+
+		giveBinaries(run, scanned)
+		judgePinned(run, reached(found, acc))
+
+		return nil
+	})
+}
+
+// acceptedBinariesFiles is what AcceptedBinaries reads: what the check of every
+// package does.
+var acceptedBinariesFiles = declaration.Files{
+	Inputs:  []string{prebuilt.Packages, vex.Documents},
+	Network: true,
+}
+
+// AcceptedBinaries fails when a statement accepts for a binary what no pinned one reaches.
+//
+// It fails too when a statement about a binary gives no reason, and when any
+// package could not be scanned, since what that one reaches is then unknown.
+//
+// It reads the same scans the check of each package in binaries does, all of
+// them, since a statement names a binary and not the package it is from. So the
+// statements never outlive their findings: vuln-transform/accepted drops one
+// that has.
+//
+// Its receipt examines each Go binary scanned, as pkg:generic/<name>, and finds
+// each statement that accepts what no binary reaches or gives no reason.
+// +check
+// +cache="24h"
+func (*VulnValidate) AcceptedBinaries(ctx context.Context, ws *dagger.Workspace) error {
+	pinned, pinnedErr := govulncheck.New().Pinned(ctx)
+	run := outcome.NewRun("govulncheck", pinned)
+
+	return receipt(ctx, run, pinnedErr, func(run *sarif.Run) error {
+		src, err := directory.Resolved(ctx, ws, acceptedBinariesFiles)
 		if err != nil {
 			return err
 		}
@@ -80,64 +214,131 @@ func (*VulnValidate) Binaries(ctx context.Context, ws *dagger.Workspace) error {
 			return err
 		}
 
-		examined := make([]string, 0, len(scanned))
-		for _, bin := range slices.Sorted(maps.Keys(scanned)) {
-			examined = append(examined, binaryProduct(bin))
-		}
-
-		// The scan names each binary before govulncheck reads it, which does not
-		// say what it read.
-		outcome.Given(run, outcome.KindPackage, examined...)
-		judgePinned(run, verdict(found, acc, scanned))
+		giveBinaries(run, scanned)
+		judgePinned(run, outlived(found, aboutBinaries(acc)))
 
 		return nil
 	})
 }
 
+// giveBinaries lists in run each binary scanned holds, as given.
+func giveBinaries(run *sarif.Run, scanned []string) {
+	for _, bin := range scanned {
+		outcome.Given(run, outcome.KindPackage, binaryProduct(bin))
+	}
+}
+
+// aboutBinaries returns those of all that accept what a binary reaches.
+func aboutBinaries(all []accepted) []accepted {
+	return slices.DeleteFunc(slices.Clone(all), func(a accepted) bool { return a.Binary == "" })
+}
+
+// prebuiltPackages returns what src pins of each package with prebuilt
+// binaries, by its Package URL, as PrebuiltPackage's Pinned holds it.
+func prebuiltPackages(ctx context.Context, src *dagger.Directory) (map[string][]string, error) {
+	found, err := prebuilt.Find(ctx, treedirectory.Tree{Directory: src})
+	if err != nil {
+		return nil, err
+	}
+
+	packages := make(map[string][]string, len(found))
+
+	for purl, p := range found {
+		pinned := slices.Clone(p.Wolfi)
+		for i := range p.Assets {
+			pinned = append(pinned, p.Assets[i].URL()+"@"+p.Assets[i].Digest)
+		}
+
+		packages[purl] = pinned
+	}
+
+	return packages, nil
+}
+
+// scansAtOnce is how many packages are scanned at a time: each scan is a
+// process of its own, and a large binary's takes a core and a gigabyte or so.
+const scansAtOnce = 4
+
 // binaryFindings returns each Go binary govulncheck scanned among the prebuilt
-// binaries src pins, with the pin it came from, and what it finds each
-// reaching, one finding per binary and vulnerability.
+// binaries src pins, by name, and what it finds each reaching, as scanPinned
+// does.
 func binaryFindings(
 	ctx context.Context, src *dagger.Directory,
-) (map[string]string, []finding, error) {
-	targets, err := pinnedTargets(ctx, src)
+) ([]string, []finding, error) {
+	packages, err := prebuiltPackages(ctx, src)
 	if err != nil {
 		return nil, nil, err
 	}
 
-	if len(targets) == 0 {
+	if len(packages) == 0 {
 		return nil, nil, errors.New(
 			"no Wolfi package or release asset is pinned; the search must be wrong")
 	}
 
-	scanner := govulncheck.New().Ctr()
-	scanned := map[string]string{}
+	var pinned []string
+	for _, purl := range slices.Sorted(maps.Keys(packages)) {
+		pinned = append(pinned, packages[purl]...)
+	}
 
-	var found []finding
+	return scanPinned(ctx, pinned)
+}
 
-	for _, t := range targets {
-		out, err := scanner.
-			WithMountedDirectory("/target", t.root).
-			WithNewFile("/target.list", strings.Join(t.paths, "\n")+"\n").
-			WithExec([]string{"sh", "-c", scan}).
-			Stdout(ctx)
+// scanPinned returns each Go binary govulncheck scanned in what pinned names,
+// each as PrebuiltPackage's Pinned holds it, by name, sorted, and what it finds
+// each reaching, one finding per pin, binary and vulnerability, so a package
+// pinned at two versions has what each of them reaches.
+func scanPinned(ctx context.Context, pinned []string) ([]string, []finding, error) {
+	outputs := make([]string, len(pinned))
+
+	g, gctx := errgroup.WithContext(ctx)
+	g.SetLimit(scansAtOnce)
+
+	for i, pin := range pinned {
+		g.Go(func() error {
+			t, err := targetOf(gctx, pin)
+			if err != nil {
+				return err
+			}
+
+			outputs[i], err = govulncheck.New().Ctr().
+				WithMountedDirectory("/target", t.root).
+				WithNewFile("/target.list", strings.Join(t.paths, "\n")+"\n").
+				WithExec([]string{"sh", "-c", scan}).
+				Stdout(gctx)
+			if err != nil {
+				return fmt.Errorf("scan %s: %w", pin, err)
+			}
+
+			return nil
+		})
+	}
+
+	if err := g.Wait(); err != nil {
+		return nil, nil, err
+	}
+
+	var (
+		scanned []string
+		found   []finding
+	)
+
+	for i, pin := range pinned {
+		bins, fs, err := sections(outputs[i])
 		if err != nil {
-			return nil, nil, fmt.Errorf("scan %s: %w", t.name, err)
+			return nil, nil, fmt.Errorf("scan %s: %w", pin, err)
 		}
 
-		bins, fs, err := sections(out)
-		if err != nil {
-			return nil, nil, fmt.Errorf("scan %s: %w", t.name, err)
+		for j := range fs {
+			fs[j].pin = pin
 		}
 
-		for _, bin := range bins {
-			scanned[bin] = t.name
-		}
-
+		scanned = append(scanned, bins...)
 		found = append(found, fs...)
 	}
 
-	return scanned, dedupe(found), nil
+	slices.Sort(scanned)
+
+	return slices.Compact(scanned), dedupe(found), nil
 }
 
 // scan runs govulncheck on every Go binary among the listed paths, under a ### line
@@ -154,79 +355,52 @@ const scan = `while read -r p; do
 done < /target.list
 exit 0`
 
-// target is a pinned Wolfi package or release asset: a root to mount, and the paths in
-// it that are its files.
+// pinnedName names what pin installs in a receipt: a Wolfi package by its
+// Package URL, and a release's file by its URL.
+func pinnedName(pin string) string {
+	if url, _, ok := strings.Cut(pin, "@sha256:"); ok {
+		return url
+	}
+
+	name, version, _ := strings.Cut(pin, "=")
+
+	return wolfiPURL(name, version)
+}
+
+// target is what a pin installs: a root to mount, and the paths in it that are
+// its files.
 type target struct {
-	name  string
 	root  *dagger.Directory
 	paths []string
 }
 
-// pinnedTargets returns every Wolfi package and GitHub release asset the workspace pins,
-// once each, as the pin transformers read them.
-func pinnedTargets(ctx context.Context, src *dagger.Directory) ([]target, error) {
-	pins, err := khrespins.Read(ctx, treedirectory.Tree{Directory: src})
+// targetOf returns what pin installs, as PrebuiltPackage's Pinned holds it.
+func targetOf(ctx context.Context, pin string) (target, error) {
+	if url, digest, ok := strings.Cut(pin, "@sha256:"); ok {
+		name := path.Base(url)
+		file := core.HTTP(url, dagger.HTTPOpts{Checksum: "sha256:" + digest, Permissions: 0o755})
+
+		return target{
+			root:  core.NewDirectory().WithFile(name, file),
+			paths: []string{name},
+		}, nil
+	}
+
+	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: []string{pin}})
+
+	db, err := ctr.File(installedDB).Contents(ctx)
 	if err != nil {
-		return nil, err
+		return target{}, fmt.Errorf("install %s: %w", pin, err)
 	}
 
-	packages, pinned := map[string]string{}, map[string]string{}
+	name, _, _ := strings.Cut(pin, "=")
 
-	for i := range pins {
-		p := &pins[i]
-		if wolfios.IsSetter(p.Setter) {
-			name, perr := wolfios.Package(p.Setter)
-			if perr != nil {
-				return nil, perr
-			}
-
-			packages[name+"="+p.Pinned()] = name
-
-			continue
-		}
-
-		pinned[p.Setter] = p.Pinned()
-	}
-	// The bare setter pins tag@digest; its suffixed forms pin less, and add
-	// nothing to scan but the file name a pattern matched.
-	released, err := release.PinnedAssets(pinned)
+	paths, err := packageFiles(db, name)
 	if err != nil {
-		return nil, err
+		return target{}, fmt.Errorf("list the files of %s: %w", pin, err)
 	}
 
-	assets := map[string]release.Asset{}
-	for _, a := range released {
-		assets[a.URL()] = a
-	}
-
-	targets := make([]target, 0, len(packages)+len(assets))
-	for _, pin := range slices.Sorted(maps.Keys(packages)) {
-		ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{Packages: []string{pin}})
-
-		db, err := ctr.File(installedDB).Contents(ctx)
-		if err != nil {
-			return nil, fmt.Errorf("install %s: %w", pin, err)
-		}
-
-		paths, err := packageFiles(db, packages[pin])
-		if err != nil {
-			return nil, fmt.Errorf("list the files of %s: %w", pin, err)
-		}
-
-		targets = append(targets, target{name: pin, root: ctr.Rootfs(), paths: paths})
-	}
-
-	for _, url := range slices.Sorted(maps.Keys(assets)) {
-		a := assets[url]
-		file := core.HTTP(url, dagger.HTTPOpts{Checksum: a.Digest, Permissions: 0o755})
-		targets = append(targets, target{
-			name:  url,
-			root:  core.NewDirectory().WithFile(a.Name, file),
-			paths: []string{a.Name},
-		})
-	}
-
-	return targets, nil
+	return target{root: ctr.Rootfs(), paths: paths}, nil
 }
 
 // installedDB is apk's database of the packages installed in an image.
@@ -304,12 +478,13 @@ func sections(out string) ([]string, []finding, error) {
 	return names, found, sc.Err()
 }
 
-// dedupe keeps one finding per binary and vulnerability, fixed when any copy is.
+// dedupe keeps one finding per binary, vulnerability and pin, fixed when any
+// copy is.
 func dedupe(found []finding) []finding {
 	byKey := map[string]finding{}
 
 	for _, f := range found {
-		k := f.binary + " " + f.id
+		k := acceptance(f.binary, f.id) + " " + f.pin
 		if prev, ok := byKey[k]; ok {
 			f.fixed = f.fixed || prev.fixed
 		}
@@ -325,10 +500,12 @@ func dedupe(found []finding) []finding {
 	return out
 }
 
-// finding is a vulnerability a binary reaches, and whether a tagged release fixes it.
+// finding is a vulnerability a binary reaches, whether a tagged release fixes
+// it, and the pin the binary came from, as PrebuiltPackage's Pinned holds it.
 type finding struct {
 	binary, id string
 	fixed      bool
+	pin        string
 }
 
 // findings returns the vulnerabilities govulncheck's JSON stream reports bin reaching:
@@ -364,46 +541,36 @@ func findings(bin string, stream io.Reader) ([]finding, error) {
 	return out, nil
 }
 
-// verdict returns a result for every finding that is not accepted, every
-// accepted finding a tagged release now fixes, every accepted entry no finding
-// matches, and every entry with no reason. scanned names the pin each binary
-// came from.
-func verdict(found []finding, all []accepted, scanned map[string]string) []result {
-	key := func(bin, id string) string { return bin + " " + id }
-	acc := slices.DeleteFunc(slices.Clone(all), func(a accepted) bool { return a.Binary == "" })
+// acceptance keys what a statement accepts of a binary, and what a binary
+// reaches.
+func acceptance(bin, id string) string { return bin + " " + id }
+
+// reached returns a result for every finding that no statement of acc accepts,
+// and every accepted one a tagged release now fixes, each naming the pin its
+// binary came from.
+func reached(found []finding, acc []accepted) []result {
 	listed := map[string]accepted{}
+	for _, a := range acc {
+		listed[acceptance(a.Binary, a.ID)] = a
+	}
 
 	var out []result
 
-	for _, a := range acc {
-		if strings.TrimSpace(a.Reason) == "" {
-			out = append(out, result{
-				a.File, ruleAcceptanceUnreasoned,
-				fmt.Sprintf("%s %s has no reason", a.Binary, a.ID),
-			})
-		}
-
-		listed[key(a.Binary, a.ID)] = a
-	}
-
-	seen := map[string]bool{}
-
 	for _, f := range found {
-		k := key(f.binary, f.id)
-		seen[k] = true
 		at := binaryProduct(f.binary)
 
 		from := f.binary
-		if pin := scanned[f.binary]; pin != "" {
-			from = f.binary + ", from " + pin + ","
+		if f.pin != "" {
+			from = f.binary + ", from " + f.pin + ","
 		}
 
-		_, ok := listed[k]
+		a, ok := listed[acceptance(f.binary, f.id)]
+
 		switch {
 		case f.fixed && ok:
 			out = append(out, result{at, ruleBinaryFixed, fmt.Sprintf(
 				"%s reaches %s, accepted in %s, but a tagged release now fixes it: update the binary "+
-					"or build it here, and drop the statement", from, f.id, listed[k].File)})
+					"or build it here, and drop the statement", from, f.id, a.File)})
 		case f.fixed:
 			out = append(out, result{at, ruleBinaryFixed, fmt.Sprintf(
 				"%s reaches %s, which a tagged release fixes: update the binary or build it here",
@@ -415,8 +582,28 @@ func verdict(found []finding, all []accepted, scanned map[string]string) []resul
 		}
 	}
 
+	return out
+}
+
+// outlived returns a result for every statement of acc, each about a binary,
+// that gives no reason, and every one that accepts what no finding has.
+func outlived(found []finding, acc []accepted) []result {
+	seen := map[string]bool{}
+	for _, f := range found {
+		seen[acceptance(f.binary, f.id)] = true
+	}
+
+	var out []result
+
 	for _, a := range acc {
-		if !seen[key(a.Binary, a.ID)] {
+		if strings.TrimSpace(a.Reason) == "" {
+			out = append(out, result{
+				a.File, ruleAcceptanceUnreasoned,
+				fmt.Sprintf("%s %s has no reason", a.Binary, a.ID),
+			})
+		}
+
+		if !seen[acceptance(a.Binary, a.ID)] {
 			out = append(out, result{
 				a.File, ruleAcceptanceOutlives,
 				fmt.Sprintf("%s no longer reaches %s; drop the statement", a.Binary, a.ID),

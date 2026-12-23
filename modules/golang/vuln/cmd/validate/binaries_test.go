@@ -26,7 +26,7 @@ func TestFindings(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	want := []finding{{tool, go1, true}, {tool, go2, false}, {tool, "GO-4", true}}
+	want := []finding{{tool, go1, true, ""}, {tool, go2, false, ""}, {tool, "GO-4", true, ""}}
 	if len(got) != len(want) {
 		t.Fatalf("findings = %+v, want %+v", got, want)
 	}
@@ -38,9 +38,11 @@ func TestFindings(t *testing.T) {
 	}
 }
 
+// Each package's check judges what its binaries reach, and accepted-binaries the
+// statements, over what all of them reach.
 func TestVerdict(t *testing.T) {
-	fixable := finding{tool, go1, true}
-	unfixed := finding{tool, go2, false}
+	fixable := finding{tool, go1, true, ""}
+	unfixed := finding{tool, go2, false, ""}
 
 	tests := map[string]struct {
 		found []finding
@@ -52,7 +54,8 @@ func TestVerdict(t *testing.T) {
 			found: []finding{unfixed}, acc: []accepted{{Binary: tool, ID: go2, Reason: why}},
 		},
 		// A crate's entry is Crates', not a binary's that no longer reaches it.
-		"crate entry": {acc: []accepted{{Crate: tool, IDs: []string{go9}, Reason: why}}},
+		"crate entry": {acc: aboutBinaries(
+			[]accepted{{Crate: tool, IDs: []string{go9}, Reason: why}})},
 		"unfixed unlisted": {
 			found: []finding{unfixed},
 			want:  []string{"pkg:generic/tool: " + ruleBinaryUnaccepted, "accept it"},
@@ -76,7 +79,7 @@ func TestVerdict(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			err := described(verdict(tt.found, tt.acc, nil))
+			err := described(append(reached(tt.found, tt.acc), outlived(tt.found, tt.acc)...))
 			if len(tt.want) == 0 {
 				if err != nil {
 					t.Fatalf("verdict = %v, want nil", err)
@@ -91,6 +94,51 @@ func TestVerdict(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// A package's check leaves a statement its own binaries do not need to
+// accepted-binaries, since another package's may.
+func TestReachedLeavesStatements(t *testing.T) {
+	acc := []accepted{{Binary: "other", ID: go9, Reason: " ", File: "vex.json"}}
+
+	if got := reached(nil, acc); len(got) != 0 {
+		t.Errorf("reached = %+v, want nothing of another binary's statement", got)
+	}
+}
+
+// PrebuiltPackage holds its own pins alone, so a pin that moves elsewhere
+// leaves it as it was, and refuses a key that names none.
+func TestPrebuiltPackage(t *testing.T) {
+	const git = "pkg:apk/wolfi/git"
+
+	all := &PrebuiltPackages{
+		Pins:       `{"` + git + `":["git=2.1-r0"],"pkg:apk/wolfi/bash":["bash=5.3-r0"]}`,
+		Statements: "[]",
+	}
+
+	got, err := all.PrebuiltPackage(git)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !slices.Equal(got.Pinned, []string{"git=2.1-r0"}) {
+		t.Errorf("%s pins %q, want its own version alone", git, got.Pinned)
+	}
+
+	if _, err := all.PrebuiltPackage("pkg:apk/wolfi/none"); err == nil {
+		t.Error("PrebuiltPackage of a package nothing pins gave no error")
+	}
+}
+
+func TestPinnedName(t *testing.T) {
+	for pin, want := range map[string]string{
+		"git=2.1-r0":                         "pkg:apk/wolfi/git@2.1-r0",
+		"https://example.com/a.zip@sha256:1": "https://example.com/a.zip",
+	} {
+		if got := pinnedName(pin); got != want {
+			t.Errorf("pinnedName(%q) = %q, want %q", pin, got, want)
+		}
 	}
 }
 
@@ -121,11 +169,11 @@ func TestSections(t *testing.T) {
 		t.Errorf("sections scanned %q, want a and b", names)
 	}
 
-	if len(got) != 4 || got[0].binary != "a" || got[3] != (finding{"b", go9, false}) {
+	if len(got) != 4 || got[0].binary != "a" || got[3] != (finding{"b", go9, false, ""}) {
 		t.Errorf("sections = %+v", got)
 	}
 
-	fixed := finding{"b", go9, true}
+	fixed := finding{"b", go9, true, ""}
 	if d := dedupe(append(got, fixed)); d[len(d)-1] != fixed {
 		t.Errorf("dedupe = %+v, want GO-9 fixed once any copy is", d)
 	}
@@ -154,12 +202,26 @@ func TestAcceptedTable(t *testing.T) {
 	}
 }
 
-// A binary's result names the pin it came from.
-func TestVerdictNamesThePin(t *testing.T) {
-	found := []finding{{binary: tool, id: go1, fixed: true}}
+// A package pinned at two versions has a result for each that reaches a
+// vulnerability, naming that version.
+func TestReachedNamesEachPin(t *testing.T) {
+	const older, newer = "tool=1.0.0-r0", "tool=2.0.0-r0"
 
-	err := described(verdict(found, nil, map[string]string{tool: "tool=1.0.0-r0"}))
-	if err == nil || !strings.Contains(err.Error(), "tool, from tool=1.0.0-r0, reaches GO-1") {
-		t.Errorf("verdict = %v, want it to name the pin", err)
+	found := dedupe([]finding{
+		{tool, go1, true, older}, {tool, go1, true, newer}, {tool, go2, true, older},
+	})
+
+	err := described(reached(found, nil))
+	for _, want := range []string{
+		"tool, from " + older + ", reaches GO-1", "tool, from " + newer + ", reaches GO-1",
+		"tool, from " + older + ", reaches GO-2",
+	} {
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("reached = %v, want %q", err, want)
+		}
+	}
+
+	if len(found) != 3 {
+		t.Errorf("dedupe = %+v, want one finding per pin and vulnerability", found)
 	}
 }
