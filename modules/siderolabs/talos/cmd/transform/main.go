@@ -81,7 +81,7 @@ func (*TalosTransform) Render(
 
 	out := src
 	for _, f := range all {
-		dir, err := render(ctx, src, f)
+		dir, err := render(ctx, src, &f)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", f.Root, err)
 		}
@@ -115,7 +115,7 @@ func fleets(ctx context.Context, src *dagger.Directory) ([]fleet.Fleet, error) {
 }
 
 // render returns the rendered directory of fleet f: one file per node.
-func render(ctx context.Context, src *dagger.Directory, f fleet.Fleet) (*dagger.Directory, error) {
+func render(ctx context.Context, src *dagger.Directory, f *fleet.Fleet) (*dagger.Directory, error) {
 	dirs, err := closure(ctx, src, f.Root)
 	if err != nil {
 		return nil, err
@@ -124,7 +124,7 @@ func render(ctx context.Context, src *dagger.Directory, f fleet.Fleet) (*dagger.
 	tree := core.NewDirectory()
 
 	for _, d := range dirs {
-		named, err := withNames(ctx, src.Directory(d))
+		named, err := withNames(ctx, src.Directory(d), below(d, f.Documents))
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", d, err)
 		}
@@ -210,7 +210,14 @@ func closure(ctx context.Context, src *dagger.Directory, root string) ([]string,
 // when it has one, as LinkConfig and UserVolumeConfig do. That is the identity
 // Talos merges documents by, so a name kustomize finds twice is a document
 // Talos would also reject twice. The rendered directory is left out.
-func withNames(ctx context.Context, root *dagger.Directory) (*dagger.Directory, error) {
+//
+// It fails on one of documents, those a node reaches, that it cannot name. Any
+// other file, such as a Kubernetes manifest of a kustomization no node builds
+// on, is then left as it is; it is still named when it can be, since it may be
+// a patch, which kustomize matches to its document by name.
+func withNames(
+	ctx context.Context, root *dagger.Directory, documents []string,
+) (*dagger.Directory, error) {
 	root = root.WithoutDirectory(fleet.Rendered)
 
 	files, err := root.Glob(ctx, "**/*.yaml")
@@ -229,6 +236,10 @@ func withNames(ctx context.Context, root *dagger.Directory) (*dagger.Directory, 
 		}
 
 		named, err := mapDocuments(contents, addName)
+		if err != nil && !slices.Contains(documents, file) {
+			continue
+		}
+
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}
@@ -237,6 +248,19 @@ func withNames(ctx context.Context, root *dagger.Directory) (*dagger.Directory, 
 	}
 
 	return root, nil
+}
+
+// below returns those of files that lie in dir, relative to it.
+func below(dir string, files []string) []string {
+	var in []string
+
+	for _, file := range files {
+		if rel, err := filepath.Rel(dir, file); err == nil && filepath.IsLocal(rel) {
+			in = append(in, rel)
+		}
+	}
+
+	return in
 }
 
 // addName gives doc a metadata.name from its kind and name.

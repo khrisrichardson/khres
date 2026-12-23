@@ -68,11 +68,13 @@ const renderedFromNode = "../../../" + Rendered
 const workspaceRoot = "."
 
 // Files stands, among the patterns a Files reads, for every file of the
-// workspace's Talos fleets: everything below each fleet's root.
+// workspace's Talos fleets: everything below each fleet's root, and the
+// documents its nodes reach elsewhere.
 const Files = "talos:fleets"
 
 // Roots are the workspace's Talos fleets, as a collection: each keyed by its
-// root and reading everything below it.
+// root and reading everything below it, and the documents its nodes reach
+// elsewhere.
 const Roots = "talos:fleet-roots"
 
 // yamlFiles are the files a Talos document, a schematic or a rendered
@@ -95,8 +97,8 @@ func init() {
 	})
 }
 
-// files returns the patterns of every file of the Talos fleets of source:
-// everything below each fleet's root.
+// files returns the patterns of every file of the Talos fleets of source, as
+// items gives each fleet's.
 func files(ctx context.Context, source tree.Tree) ([]string, error) {
 	fleets, err := items(ctx, source)
 	if err != nil {
@@ -106,11 +108,12 @@ func files(ctx context.Context, source tree.Tree) ([]string, error) {
 	out := slices.Concat(slices.Collect(maps.Values(fleets))...)
 	slices.Sort(out)
 
-	return out, nil
+	return slices.Compact(out), nil
 }
 
 // items returns the Talos fleets of source, each by its root, with the pattern
-// of everything below it.
+// of everything below it, and each document its nodes reach elsewhere, such as
+// a patch that several fleets share.
 func items(ctx context.Context, source tree.Tree) (map[string][]string, error) {
 	fleets, err := fleetsOf(ctx, source)
 	if err != nil {
@@ -119,7 +122,15 @@ func items(ctx context.Context, source tree.Tree) (map[string][]string, error) {
 
 	out := make(map[string][]string, len(fleets))
 	for _, f := range fleets {
-		out[f.Root] = []string{path.Join(f.Root, "**")}
+		patterns := []string{path.Join(f.Root, "**")}
+
+		for _, file := range f.Documents {
+			if f.Root != workspaceRoot && !strings.HasPrefix(file, f.Root+"/") {
+				patterns = append(patterns, file)
+			}
+		}
+
+		out[f.Root] = patterns
 	}
 
 	return out, nil
@@ -198,15 +209,22 @@ func BesidesRole(contents string) (besides []string, ok bool) {
 }
 
 // Fleet is one Talos fleet: the directory its nodes render into, rendered
-// below Root, its nodes, and Unbuilt, the directories of the kustomizations
-// below Root that no other includes and that are no node: kustomize alone does
-// not build a fleet, and no node builds on them, so nothing builds them. A
-// fleet at the workspace's root has none, since kustomize builds all there but
-// its nodes, as BuiltElsewhere says.
+// below Root, and its nodes.
+//
+// Documents are the YAML files its nodes' kustomizations reach as resources,
+// below Root or elsewhere. Its nodes are made of them, so each is to be a Talos
+// document, whether or not Talos can read it as one.
+//
+// Unbuilt are the directories of the kustomizations below Root that no other
+// includes and that are no node: kustomize alone does not build a fleet, and
+// no node builds on them, so nothing builds them. A fleet at the workspace's
+// root has none, since kustomize builds all there but its nodes, as
+// BuiltElsewhere says.
 type Fleet struct {
-	Root    string
-	Nodes   []Node
-	Unbuilt []string
+	Root      string
+	Nodes     []Node
+	Documents []string
+	Unbuilt   []string
 }
 
 // Node is one node of a fleet: its role, its name, and its kustomization's
@@ -249,14 +267,14 @@ func BuiltElsewhere(fleets []Fleet) []string {
 }
 
 // RenderedDir returns the fleet's rendered directory.
-func (f Fleet) RenderedDir() string {
+func (f *Fleet) RenderedDir() string {
 	return path.Join(f.Root, Rendered)
 }
 
 // RenderedFiles returns the paths in src of the fleet's rendered
 // configurations for role: the files there are, whichever nodes the fleet
 // has.
-func (f Fleet) RenderedFiles(
+func (f *Fleet) RenderedFiles(
 	ctx context.Context, src *core.Directory, role string,
 ) ([]string, error) {
 	files, err := src.Directory(f.Root).Glob(ctx, Rendered+"/"+role+"/*.yaml")
@@ -344,7 +362,7 @@ func fleetsOf(ctx context.Context, source tree.Tree) ([]Fleet, error) {
 	}
 
 	r := &resolver{
-		source: source, kustomizations: ks, reaches: map[string]bool{}, roles: map[string][]string{},
+		source: source, kustomizations: ks, reaches: map[string]reach{},
 	}
 
 	byRoot := map[string]*Fleet{}
@@ -361,18 +379,18 @@ func fleetsOf(ctx context.Context, source tree.Tree) ([]Fleet, error) {
 			continue
 		}
 
-		reached, roles, err := r.resolve(ctx, dir)
+		reached, err := r.resolve(ctx, dir)
 		if err != nil {
 			return nil, err
 		}
 
-		if !reached {
+		if !reached.talos {
 			unreached = append(unreached, dir)
 
 			continue
 		}
 
-		n, err := node(dir, roles)
+		n, err := node(dir, reached.roles)
 		if err != nil {
 			return nil, err
 		}
@@ -397,14 +415,16 @@ func fleetsOf(ctx context.Context, source tree.Tree) ([]Fleet, error) {
 		}
 
 		f.Nodes = append(f.Nodes, n)
+		f.Documents = append(f.Documents, reached.files...)
 	}
 
 	return sorted(byRoot, unreached), nil
 }
 
 // sorted returns the fleets of byRoot, by root, each with its nodes by role
-// and name, and with each of unreached, the kustomizations no other includes
-// and that are no node, that lies below it as unbuilt.
+// and name and its documents by path, and with each of unreached, the
+// kustomizations no other includes and that are no node, that lies below it as
+// unbuilt.
 func sorted(byRoot map[string]*Fleet, unreached []string) []Fleet {
 	for _, dir := range unreached {
 		if f := within(byRoot, dir); f != nil {
@@ -417,6 +437,8 @@ func sorted(byRoot map[string]*Fleet, unreached []string) []Fleet {
 		slices.SortFunc(f.Nodes, func(a, b Node) int {
 			return strings.Compare(a.Role+"/"+a.Name, b.Role+"/"+b.Name)
 		})
+		slices.Sort(f.Documents)
+		f.Documents = slices.Compact(f.Documents)
 		fleets = append(fleets, *f)
 	}
 
@@ -509,61 +531,73 @@ func readKustomizations(ctx context.Context, source tree.Tree) (map[string]*loca
 type resolver struct {
 	source         tree.Tree
 	kustomizations map[string]*located
-	reaches        map[string]bool
-	roles          map[string][]string
+	reaches        map[string]reach
 }
 
-// resolve reports whether the kustomization in dir reaches a Talos document
-// through its resources and components, transitively, and the machine types
-// those documents set. A directory it names that holds no kustomization is
-// left to kustomize to refuse.
-func (r *resolver) resolve(
-	ctx context.Context, dir string,
-) (reached bool, roles []string, err error) {
+// A reach is what a kustomization reaches through its resources and
+// components, transitively: whether a Talos document is among it, the machine
+// types those documents set, and every YAML file it reaches as a resource,
+// one that is no Talos document too.
+type reach struct {
+	talos bool
+	roles []string
+	files []string
+}
+
+// and returns what r and other reach together.
+func (r reach) and(other reach) reach {
+	return reach{
+		talos: r.talos || other.talos,
+		roles: slices.Concat(r.roles, other.roles),
+		files: slices.Concat(r.files, other.files),
+	}
+}
+
+// resolve returns what the kustomization in dir reaches. A directory it names
+// that holds no kustomization is left to kustomize to refuse.
+func (r *resolver) resolve(ctx context.Context, dir string) (reach, error) {
 	return r.walk(ctx, dir, map[string]bool{})
 }
 
 // walk resolves dir, as resolve does, through the directories not in seen.
 func (r *resolver) walk(
 	ctx context.Context, dir string, seen map[string]bool,
-) (reached bool, roles []string, err error) {
+) (reach, error) {
 	if was, ok := r.reaches[dir]; ok {
-		return was, r.roles[dir], nil
+		return was, nil
 	}
 
 	k, ok := r.kustomizations[dir]
 	if !ok || seen[dir] {
-		return false, nil, nil
+		return reach{}, nil
 	}
 
 	seen[dir] = true
 
+	var all reach
+
 	for _, file := range resourceFiles(k) {
 		contents, err := r.source.Contents(ctx, file)
 		if err != nil {
-			return false, nil, err
+			return reach{}, err
 		}
 
-		talos, types := documents(contents)
-		reached = reached || talos
-
-		roles = append(roles, types...)
+		talos, roles := documents(contents)
+		all = all.and(reach{talos: talos, roles: roles, files: []string{file}})
 	}
 
 	for _, d := range k.Dirs(dir) {
-		sub, types, err := r.walk(ctx, path.Clean(d), seen)
+		sub, err := r.walk(ctx, path.Clean(d), seen)
 		if err != nil {
-			return false, nil, err
+			return reach{}, err
 		}
 
-		reached = reached || sub
-
-		roles = append(roles, types...)
+		all = all.and(sub)
 	}
 
-	r.reaches[dir], r.roles[dir] = reached, roles
+	r.reaches[dir] = all
 
-	return reached, roles, nil
+	return all, nil
 }
 
 // resourceFiles returns the YAML files k names among its resources, joined to

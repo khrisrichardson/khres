@@ -389,11 +389,12 @@ func typedPatches(
 	return examined, found, nil
 }
 
-// fleetsFiles is what the checks of each fleet read: everything below its root.
+// fleetsFiles is what the checks of each fleet read: everything below its
+// root, and the documents its nodes reach elsewhere.
 var fleetsFiles = declaration.Files{Collection: fleet.Roots}
 
 // Fleets returns the workspace's Talos fleets, each checked by checks of its
-// own that hold only what is below its root.
+// own that hold only what is below its root and what its nodes reach.
 func (*TalosValidate) Fleets(ctx context.Context, ws *dagger.Workspace) (*Fleets, error) {
 	roots, root, err := collection.Root(ctx, ws, fleetsFiles)
 	if err != nil {
@@ -418,8 +419,8 @@ type Fleets struct {
 // Fleet returns the Talos fleet at root.
 //
 // What builds a kustomization below the root may lie anywhere in the
-// workspace, so the fleet is given which of its kustomizations nothing builds,
-// not what tells it.
+// workspace, so the fleet is given which documents its nodes reach and which of
+// its kustomizations nothing builds, not what tells them.
 // +get
 func (f *Fleets) Fleet(ctx context.Context, root string) (*Fleet, error) {
 	source, err := collection.Source(ctx, f.Root, fleetsFiles, root)
@@ -437,15 +438,20 @@ func (f *Fleets) Fleet(ctx context.Context, root string) (*Fleet, error) {
 		return nil, fmt.Errorf("no Talos fleet is at %s", root)
 	}
 
-	return &Fleet{Path: root, Source: source, Unbuilt: all[at].Unbuilt}, nil
+	return &Fleet{
+		Path: root, Source: source, Documents: all[at].Documents, Unbuilt: all[at].Unbuilt,
+	}, nil
 }
 
 // Fleet is one Talos fleet.
 type Fleet struct {
 	// Path is the fleet's root directory, relative to the workspace.
 	Path string
-	// Source holds everything below the fleet's root.
+	// Source holds everything below the fleet's root, and Documents.
 	Source *dagger.Directory
+	// Documents are the files the fleet's nodes reach as Talos documents,
+	// relative to the workspace.
+	Documents []string
 	// Unbuilt are the directories of the fleet's kustomizations that nothing
 	// builds.
 	Unbuilt []string
@@ -453,15 +459,15 @@ type Fleet struct {
 
 // Config fails when a node's configuration is invalid, or nothing builds a kustomization.
 //
-// Each source document must be one typed document, as Patches requires of a
-// cluster template's patches, or one that sets machine.type, a node's role,
-// and nothing else, since Talos has no typed document for it; its
-// kustomizations and Image Factory schematics are not Talos documents. Each
-// node's configuration, rendered by talos-transform/render, must pin a Talos
-// version that supports its Kubernetes version, read from its installer and
-// kubelet images. And talosctl gen config, for the node's role with that
-// configuration as the patch, must give a machine config that talosctl validate
-// --strict passes for bare metal.
+// Each document a node's kustomization reaches, below the root or elsewhere,
+// must be one typed document, as Patches requires of a cluster template's
+// patches, or one that sets machine.type, a node's role, and nothing else,
+// since Talos has no typed document for it. A YAML file no node reaches is no
+// document of the fleet's. Each node's configuration, rendered by
+// talos-transform/render, must pin a Talos version that supports its
+// Kubernetes version, read from its installer and kubelet images. And talosctl
+// gen config, for the node's role with that configuration as the patch, must
+// give a machine config that talosctl validate --strict passes for bare metal.
 //
 // kustomize alone does not build a fleet: each of its nodes is built by
 // rendering it. A kustomization below the fleet's root that no other includes
@@ -469,12 +475,12 @@ type Fleet struct {
 // machine, so it fails. Below a fleet at the workspace's root none is, since
 // kustomize-validate builds every kustomization there but the fleet's nodes.
 //
-// Its receipt examines each source document, each node's configuration and
+// Its receipt examines each document, each node's configuration and
 // each kustomization nothing builds, and finds at each what is wrong with it.
 // +check
 func (f *Fleet) Config(ctx context.Context) error {
 	return keep(ctx, "talos-validate fleets config", func(run *sarif.Run) error {
-		documents, found, err := fleetDocuments(ctx, f.Source, f.Path)
+		found, err := fleetDocuments(ctx, f.Source, f.Documents)
 		if err != nil {
 			return err
 		}
@@ -491,7 +497,7 @@ func (f *Fleet) Config(ctx context.Context) error {
 			return err
 		}
 
-		outcome.Reported(run, outcome.KindFile, documents...)
+		outcome.Reported(run, outcome.KindFile, f.Documents...)
 		outcome.Reported(run, outcome.KindDirectory, f.Unbuilt...)
 		// talosctl does not say which files it read.
 		outcome.Given(run, outcome.KindFile, nodes...)
@@ -565,36 +571,25 @@ func (f *Fleet) nodes(
 	return examined, found, nil
 }
 
-// fleetDocuments returns the Talos documents of the fleet at root, and a
-// finding for each that is not one typed document.
+// fleetDocuments returns a finding for each of documents, a fleet's, in src,
+// that is not one typed document and does not set a node's role alone.
 func fleetDocuments(
-	ctx context.Context, src *dagger.Directory, root string,
-) (examined []string, found []finding, err error) {
-	sources, err := src.Directory(root).WithoutDirectory(fleet.Rendered).Glob(ctx, "**/*.yaml")
-	if err != nil {
-		return nil, nil, fmt.Errorf("%s: find documents: %w", root, err)
-	}
+	ctx context.Context, src *dagger.Directory, documents []string,
+) ([]finding, error) {
+	var found []finding
 
-	for _, doc := range sources {
-		file := pathpkg.Join(root, doc)
-
+	for _, file := range documents {
 		contents, err := src.File(file).Contents(ctx)
 		if err != nil {
-			return nil, nil, fmt.Errorf("read %s: %w", file, err)
+			return nil, fmt.Errorf("read %s: %w", file, err)
 		}
-
-		if !fleet.Document(file, contents) {
-			continue
-		}
-
-		examined = append(examined, file)
 
 		if terr := fleetDocument(contents); terr != nil {
 			found = append(found, finding{file, ruleDocumentNotTyped, terr.Error()})
 		}
 	}
 
-	return examined, found, nil
+	return found, nil
 }
 
 // validateNode returns what is wrong with the rendered configuration of one

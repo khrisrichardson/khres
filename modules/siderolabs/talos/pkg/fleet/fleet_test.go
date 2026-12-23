@@ -22,6 +22,10 @@ const (
 	worker       = "version: v1alpha1\nmachine:\n  type: worker\n"
 	// timeSync is a typed Talos document that sets no role.
 	timeSync = "apiVersion: v1alpha1\nkind: TimeSyncConfig\nenabled: true\n"
+	// roleA is the role document of the node of fleet a, and belowA the pattern
+	// of everything below that fleet's root.
+	roleA  = "a/nodes/worker/w1/role.yaml"
+	belowA = "a/**"
 	// deployment is a Kubernetes manifest, no Talos document.
 	deployment = "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web\n"
 )
@@ -71,11 +75,15 @@ func TestFind(t *testing.T) {
 		{Root: "fleets/b", Nodes: []Node{
 			{roleControlplane, "cp1", "fleets/b/nodes/controlplane/cp1"},
 			{roleWorker, "w1", "fleets/b/nodes/worker/w1"},
+		}, Documents: []string{
+			"fleets/b/base/time.yaml",
+			"fleets/b/nodes/controlplane/cp1/role.yaml",
+			"fleets/b/nodes/worker/w1/role.yaml",
 		}, Unbuilt: []string{"fleets/b/nodes/worker/w1/notes"}},
 		{Root: "site", Nodes: []Node{
 			{roleControlplane, "alpha", "site/machines/all/alpha"},
 			{roleControlplane, "beta", "site/machines/all/beta"},
-		}},
+		}, Documents: []string{"site/machines/roles/control/role.yaml"}},
 	}
 	if got := fleets(t, files); !reflect.DeepEqual(got, want) {
 		t.Errorf("fleetsOf = %+v, want %+v", got, want)
@@ -87,7 +95,7 @@ func TestFind(t *testing.T) {
 func TestItems(t *testing.T) {
 	source := tree.Files{
 		"a/nodes/worker/w1/kustomization.yaml": kustomizationOf("role.yaml"),
-		"a/nodes/worker/w1/role.yaml":          worker,
+		roleA:                                  worker,
 		"nodes/worker/w2/kustomization.yaml":   kustomizationOf("role.yaml"),
 		"nodes/worker/w2/role.yaml":            worker,
 	}
@@ -97,7 +105,7 @@ func TestItems(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	want := map[string][]string{"a": {"a/**"}, ".": {"**"}}
+	want := map[string][]string{"a": {belowA}, ".": {"**"}}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("items = %q, want %q", got, want)
 	}
@@ -107,8 +115,49 @@ func TestItems(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if want := []string{"**", "a/**"}; !slices.Equal(all, want) {
+	if want := []string{"**", belowA}; !slices.Equal(all, want) {
 		t.Errorf("files = %q, want %q", all, want)
+	}
+}
+
+// A fleet's documents are what its nodes reach as resources: a patch that two
+// fleets share, outside both, and one that Talos cannot read, but no file that
+// no node reaches. The fleet's item reads the shared one too.
+func TestDocuments(t *testing.T) {
+	const shared = "patches/time.yaml"
+
+	const patches = "../../../../patches"
+
+	source := tree.Files{
+		"patches/kustomization.yaml":           kustomizationOf("time.yaml"),
+		shared:                                 timeSync,
+		"a/nodes/worker/w1/kustomization.yaml": kustomizationOf(patches, "role.yaml", "bad.yaml"),
+		roleA:                                  worker,
+		"a/nodes/worker/w1/bad.yaml":           "kind: Unknown\n",
+		"a/nodes/worker/w1/stray.yaml":         deployment,
+		"b/nodes/worker/w2/kustomization.yaml": kustomizationOf(patches, "role.yaml"),
+		"b/nodes/worker/w2/role.yaml":          worker,
+	}
+
+	want := map[string][]string{
+		"a": {"a/nodes/worker/w1/bad.yaml", roleA, shared},
+		"b": {"b/nodes/worker/w2/role.yaml", shared},
+	}
+
+	for _, f := range fleets(t, source) {
+		if !slices.Equal(f.Documents, want[f.Root]) {
+			t.Errorf("%s: Documents = %q, want %q", f.Root, f.Documents, want[f.Root])
+		}
+	}
+
+	got, err := items(t.Context(), source)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	patterns := map[string][]string{"a": {belowA, shared}, "b": {"b/**", shared}}
+	if !reflect.DeepEqual(got, patterns) {
+		t.Errorf("items = %q, want %q", got, patterns)
 	}
 }
 
@@ -136,11 +185,13 @@ func TestFindUnbuilt(t *testing.T) {
 	want := []Fleet{
 		{
 			Root: "a", Nodes: []Node{{roleWorker, "x1", "a/nodes/worker/x1"}},
-			Unbuilt: []string{"a/extra"},
+			Documents: []string{"a/nodes/worker/x1/role.yaml"},
+			Unbuilt:   []string{"a/extra"},
 		},
 		{
 			Root: "a/b", Nodes: []Node{{roleWorker, "x2", "a/b/nodes/worker/x2"}},
-			Unbuilt: []string{"a/b/stray"},
+			Documents: []string{"a/b/nodes/worker/x2/role.yaml"},
+			Unbuilt:   []string{"a/b/stray"},
 		},
 	}
 	if got := fleets(t, files); !reflect.DeepEqual(got, want) {
@@ -239,8 +290,14 @@ func TestFindOrphanedBase(t *testing.T) {
 	}
 
 	want := []Fleet{
-		{Root: ".", Nodes: []Node{{roleWorker, "patches", "x/shared/patches"}}},
-		{Root: "x", Nodes: []Node{{roleWorker, "c", "x/a/b/c"}}},
+		{
+			Root: ".", Nodes: []Node{{roleWorker, "patches", "x/shared/patches"}},
+			Documents: []string{"x/shared/patches/role.yaml"},
+		},
+		{
+			Root: "x", Nodes: []Node{{roleWorker, "c", "x/a/b/c"}},
+			Documents: []string{"x/a/b/c/role.yaml", "x/a/b/c/time.yaml"},
+		},
 	}
 	if got := fleets(t, files); !reflect.DeepEqual(got, want) {
 		t.Errorf("fleetsOf = %+v, want %+v", got, want)
