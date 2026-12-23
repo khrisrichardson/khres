@@ -14,6 +14,8 @@ import (
 
 	"dagger.io/dagger/core"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
+
 	"dagger/actionlint-validate/internal/dagger/clients/actionlint"
 )
 
@@ -32,9 +34,9 @@ type problem struct {
 	Kind    string `json:"kind"`
 }
 
-// examine runs actionlint on the workflow and fills run with the files of its
-// source, which it examined, and each problem it found, and returns why it
-// could not run, if it could not.
+// examine runs actionlint on the workflow and fills run with the workflow, which
+// it was given, the other files of its source, which it may read, and each
+// problem it found, and returns why it could not run, if it could not.
 func (w *Workflow) examine(
 	ctx context.Context, lint *actionlint.Actionlint, run *sarif.Run,
 ) error {
@@ -57,6 +59,8 @@ func (w *Workflow) examine(
 	} else if err != nil {
 		return err
 	}
+
+	outcome.Given(run, outcome.KindFile, w.Path)
 
 	return judge(run, code, report, stderr, files)
 }

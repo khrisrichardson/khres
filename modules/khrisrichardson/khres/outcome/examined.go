@@ -38,6 +38,11 @@ const (
 	KindDirectory Kind = "directory"
 	// KindGoPackage is a Go package, named by its import path.
 	KindGoPackage Kind = "go-package"
+	// KindGitCommits are the commits of a range, or one commit, named git: and the
+	// range or the commit.
+	KindGitCommits Kind = "git-commits"
+	// KindContainerImage is a container image.
+	KindContainerImage Kind = "container-image"
 )
 
 // The roles SARIF gives an artifact (§3.24.6): one the tool was instructed to
@@ -49,7 +54,9 @@ const (
 
 // Given lists in run each of names, inputs of kind, as one its tool was handed.
 // It is for a tool that does not say what it read: one that skips an input
-// without a word leaves it listed all the same.
+// without a word leaves it listed all the same. An input that was only within
+// the tool's reach, as each file of a directory it searches for its own, was not
+// handed to it: list one with the run's AddDistinctArtifact, or not at all.
 func Given(run *sarif.Run, kind Kind, names ...string) {
 	for _, n := range names {
 		artifact := examined(run, kind, n, ExaminedGiven)

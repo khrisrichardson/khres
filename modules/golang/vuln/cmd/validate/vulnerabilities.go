@@ -85,9 +85,7 @@ func (*GoModule) scan(
 func judge(run *sarif.Run, code int, report, stderr string, packages []string) error {
 	invocation := run.Invocations[0].WithExitCode(code)
 
-	for _, p := range packages {
-		run.AddDistinctArtifact(p)
-	}
+	outcome.Given(run, outcome.KindGoPackage, packages...)
 
 	if code != 0 {
 		return fmt.Errorf("govulncheck exited %d: %s", code, stderr)

@@ -66,7 +66,7 @@ func (*BetterleaksValidate) Secrets(ctx context.Context, ws *dagger.Workspace) e
 
 	examined := slices.DeleteFunc(files, func(f string) bool { return strings.HasSuffix(f, "/") })
 
-	return judge(ctx, src, []string{"dir", "."}, examined)
+	return judge(ctx, src, []string{"dir", "."}, outcome.KindFile, examined)
 }
 
 // flags are what each scan runs betterleaks with: its findings as a SARIF
@@ -102,14 +102,16 @@ func (*BetterleaksValidate) Commits(ctx context.Context, ws *dagger.Workspace) e
 
 	// What it examines is the commits, named by the range git log reads.
 	return judge(ctx, src, []string{"git", "--log-opts=" + options, "."},
-		[]string{"git:" + options[strings.LastIndex(options, " ")+1:]})
+		outcome.KindGitCommits, []string{"git:" + options[strings.LastIndex(options, " ")+1:]})
 }
 
 // judge runs betterleaks with args on src, which examines examined, and
 // returns how the run ended, as its receipt says: clean, findings, or could
 // not run.
-func judge(ctx context.Context, src *core.Directory, args, examined []string) error {
-	run, err := examine(ctx, src, args, examined)
+func judge(
+	ctx context.Context, src *core.Directory, args []string, kind outcome.Kind, examined []string,
+) error {
+	run, err := examine(ctx, src, args, kind, examined)
 	if err != nil {
 		// A guard's error path is never a pass: what failed is why it could
 		// not run, and the receipt says so.
@@ -128,7 +130,7 @@ func judge(ctx context.Context, src *core.Directory, args, examined []string) er
 // first of configs src has as betterleaks's --config, and none when src has
 // neither.
 func examine(
-	ctx context.Context, src *core.Directory, args, examined []string,
+	ctx context.Context, src *core.Directory, args []string, kind outcome.Kind, examined []string,
 ) (*sarif.Run, error) {
 	l := betterleaks.New(betterleaks.BetterleaksOpts{Source: src})
 
@@ -139,9 +141,7 @@ func examine(
 		return run, err
 	}
 
-	for _, f := range examined {
-		run.AddDistinctArtifact(f)
-	}
+	outcome.Given(run, kind, examined...)
 
 	invocation := run.Invocations[0]
 

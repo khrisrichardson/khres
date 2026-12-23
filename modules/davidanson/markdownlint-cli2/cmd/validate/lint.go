@@ -98,9 +98,7 @@ func examine(
 func judge(run *sarif.Run, code int, report, stderr string, files []string) error {
 	invocation := run.Invocations[0].WithExitCode(code)
 
-	for _, f := range files {
-		run.AddDistinctArtifact(f)
-	}
+	outcome.Given(run, outcome.KindFile, files...)
 
 	if code != 0 && code != problemsFound {
 		return fmt.Errorf("markdownlint-cli2 exited %d: %s", code, strings.TrimSpace(stderr))
