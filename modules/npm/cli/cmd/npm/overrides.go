@@ -27,22 +27,22 @@ const overridesFile = "overrides.json"
 // osvTimeout bounds each request to osv.dev.
 const osvTimeout = time.Minute
 
-// Overrides returns an overrides.json for the npm packages env, a tool module's
-// env.yaml, pins: for each version of a package in the lock npm resolves for
-// them, without overrides, that a known vulnerability affects, the smallest
-// version osv.dev knows fixes it, keyed by the vulnerable version, as in
-// {"katex@0.16.47": "0.18.2"}. Package writes it into package.json's
+// Overrides returns an overrides.json for the npm packages envFile, a tool
+// module's env.yaml, pins: for each version of a package in the lock npm
+// resolves for them, without overrides, that a known vulnerability affects, the
+// smallest version osv.dev knows fixes it, keyed by the vulnerable version, as
+// in {"katex@0.16.47": "0.18.2"}. Package writes it into package.json's
 // overrides, which replace only that version, wherever the lock has it.
 //
-// Its answer follows osv.dev rather than env, so a tool module's generator that
-// writes it runs only when asked to, as the weekly update does.
+// Its answer follows osv.dev rather than envFile, so a tool module's generator
+// that writes it runs only when asked to, as the weekly update does.
 func (m *Npm) Overrides(
 	ctx context.Context,
 	// The tool module's env.yaml, whose ${https://www.npmjs.com/package/<name>}
 	// setters name the packages.
-	env *dagger.File,
+	envFile *dagger.File,
 ) (*dagger.File, error) {
-	dir, err := m.Package(ctx, env, nil, nil)
+	dir, err := m.Package(ctx, envFile, nil, nil)
 	if err != nil {
 		return nil, err
 	}

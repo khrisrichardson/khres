@@ -165,11 +165,11 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			var output string
-			if inputArgs["output"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["output"]), &output)
+			var outputFlag string
+			if inputArgs["outputFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputFlag"]), &outputFlag)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg output", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputFlag", err))
 				}
 			}
 			var overrideDefaultCatalogers []string
@@ -193,7 +193,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg showHidden", err))
 				}
 			}
-			return (*Cataloger).List(&parent, output, overrideDefaultCatalogers, selectCatalogers, showHidden), nil
+			return (*Cataloger).List(&parent, outputFlag, overrideDefaultCatalogers, selectCatalogers, showHidden), nil
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}
@@ -267,11 +267,11 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg key", err))
 				}
 			}
-			var output []string
-			if inputArgs["output"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["output"]), &output)
+			var outputFlag []string
+			if inputArgs["outputFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputFlag"]), &outputFlag)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg output", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputFlag", err))
 				}
 			}
 			var overrideDefaultCatalogers []string
@@ -330,7 +330,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg sourceVersion", err))
 				}
 			}
-			return (*Syft).Attest(&parent, basePath, enrich, exclude, from, key, output, overrideDefaultCatalogers, parallelism, platform, scope, selectCatalogers, sourceName, sourceSupplier, sourceVersion), nil
+			return (*Syft).Attest(&parent, basePath, enrich, exclude, from, key, outputFlag, overrideDefaultCatalogers, parallelism, platform, scope, selectCatalogers, sourceName, sourceSupplier, sourceVersion), nil
 		case "Binary":
 			var parent Syft
 			err = json.Unmarshal(parentJSON, &parent)
@@ -379,11 +379,11 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg file", err))
 				}
 			}
-			var output []string
-			if inputArgs["output"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["output"]), &output)
+			var outputFlag []string
+			if inputArgs["outputFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputFlag"]), &outputFlag)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg output", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputFlag", err))
 				}
 			}
 			var template string
@@ -393,7 +393,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg template", err))
 				}
 			}
-			return (*Syft).Convert(&parent, file, output, template), nil
+			return (*Syft).Convert(&parent, file, outputFlag, template), nil
 		case "Login":
 			var parent Syft
 			err = json.Unmarshal(parentJSON, &parent)
@@ -470,11 +470,11 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg from", err))
 				}
 			}
-			var output []string
-			if inputArgs["output"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["output"]), &output)
+			var outputFlag []string
+			if inputArgs["outputFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputFlag"]), &outputFlag)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg output", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputFlag", err))
 				}
 			}
 			var overrideDefaultCatalogers []string
@@ -540,7 +540,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg template", err))
 				}
 			}
-			return (*Syft).Scan(&parent, basePath, enrich, exclude, file, from, output, overrideDefaultCatalogers, parallelism, platform, scope, selectCatalogers, sourceName, sourceSupplier, sourceVersion, template), nil
+			return (*Syft).Scan(&parent, basePath, enrich, exclude, file, from, outputFlag, overrideDefaultCatalogers, parallelism, platform, scope, selectCatalogers, sourceName, sourceSupplier, sourceVersion, template), nil
 		case "Terminal":
 			var parent Syft
 			err = json.Unmarshal(parentJSON, &parent)
@@ -554,14 +554,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			var output string
-			if inputArgs["output"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["output"]), &output)
+			var outputFlag string
+			if inputArgs["outputFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputFlag"]), &outputFlag)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg output", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputFlag", err))
 				}
 			}
-			return (*Syft).Version(&parent, output), nil
+			return (*Syft).Version(&parent, outputFlag), nil
 		case "WithCtr":
 			var parent Syft
 			err = json.Unmarshal(parentJSON, &parent)

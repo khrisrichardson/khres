@@ -29,7 +29,7 @@ func (n *Cluster) Delete(
 	dryRun string,
 	// --verbose: verbose output (show diff for each resource)
 	// +optional
-	verbose string,
+	verboseFlag string,
 ) *OmnictlCommand {
 	cmd := NewOmnictlCommand(n.M, "cluster").WithExec([]string{"delete"})
 	if destroyDisconnectedMachines != "" {
@@ -38,8 +38,8 @@ func (n *Cluster) Delete(
 	if dryRun != "" {
 		cmd = cmd.WithExec([]string{"--dry-run=" + dryRun})
 	}
-	if verbose != "" {
-		cmd = cmd.WithExec([]string{"--verbose=" + verbose})
+	if verboseFlag != "" {
+		cmd = cmd.WithExec([]string{"--verbose=" + verboseFlag})
 	}
 
 	return cmd
@@ -281,15 +281,15 @@ func (n *Cluster) SecretRotate(
 func (n *Cluster) Status(
 	// --quiet: suppress output
 	// +optional
-	quiet string,
+	quietFlag string,
 	// --wait: wait timeout, if zero, report current status and exit
 	// +optional
 	// +default="5m0s"
 	wait string,
 ) *OmnictlCommand {
 	cmd := NewOmnictlCommand(n.M, "cluster").WithExec([]string{"status"})
-	if quiet != "" {
-		cmd = cmd.WithExec([]string{"--quiet=" + quiet})
+	if quietFlag != "" {
+		cmd = cmd.WithExec([]string{"--quiet=" + quietFlag})
 	}
 	if wait != "5m0s" {
 		cmd = cmd.WithExec([]string{"--wait=" + wait})
@@ -331,7 +331,7 @@ func (n *Cluster) TemplateDelete(
 	// --verbose: verbose output (show diff for each resource)
 	// One of: --file, -f.
 	// +optional
-	verbose string,
+	verboseFlag string,
 ) *OmnictlCommand {
 	cmd := NewOmnictlCommand(n.M, "cluster").WithExec([]string{"template", "delete"})
 	if destroyDisconnectedMachines != "" {
@@ -343,8 +343,8 @@ func (n *Cluster) TemplateDelete(
 	if file != "" {
 		cmd = cmd.WithExec([]string{"--file=" + file})
 	}
-	if verbose != "" {
-		cmd = cmd.WithExec([]string{"--verbose=" + verbose})
+	if verboseFlag != "" {
+		cmd = cmd.WithExec([]string{"--verbose=" + verboseFlag})
 	}
 
 	return cmd
@@ -381,7 +381,7 @@ func (n *Cluster) TemplateExport(
 	includeKernelArgs string,
 	// --output: output file (default: stdout)
 	// +optional
-	output string,
+	outputFlag string,
 ) *OmnictlCommand {
 	cmd := NewOmnictlCommand(n.M, "cluster").WithExec([]string{"template", "export"})
 	if cluster != "" {
@@ -393,8 +393,8 @@ func (n *Cluster) TemplateExport(
 	if includeKernelArgs != "" {
 		cmd = cmd.WithExec([]string{"--include-kernel-args=" + includeKernelArgs})
 	}
-	if output != "" {
-		cmd = cmd.WithExec([]string{"--output=" + output})
+	if outputFlag != "" {
+		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
 	}
 
 	return cmd
@@ -424,7 +424,7 @@ func (n *Cluster) TemplateStatus(
 	// --quiet: suppress output
 	// One of: --file, -f.
 	// +optional
-	quiet string,
+	quietFlag string,
 	// --wait: wait timeout, if zero, report current status and exit
 	// +optional
 	// +default="5m0s"
@@ -434,8 +434,8 @@ func (n *Cluster) TemplateStatus(
 	if file != "" {
 		cmd = cmd.WithExec([]string{"--file=" + file})
 	}
-	if quiet != "" {
-		cmd = cmd.WithExec([]string{"--quiet=" + quiet})
+	if quietFlag != "" {
+		cmd = cmd.WithExec([]string{"--quiet=" + quietFlag})
 	}
 	if wait != "5m0s" {
 		cmd = cmd.WithExec([]string{"--wait=" + wait})
@@ -457,7 +457,7 @@ func (n *Cluster) TemplateSync(
 	// --verbose: verbose output (show diff for each resource)
 	// One of: --file, -f.
 	// +optional
-	verbose string,
+	verboseFlag string,
 ) *OmnictlCommand {
 	cmd := NewOmnictlCommand(n.M, "cluster").WithExec([]string{"template", "sync"})
 	if dryRun != "" {
@@ -466,8 +466,8 @@ func (n *Cluster) TemplateSync(
 	if file != "" {
 		cmd = cmd.WithExec([]string{"--file=" + file})
 	}
-	if verbose != "" {
-		cmd = cmd.WithExec([]string{"--verbose=" + verbose})
+	if verboseFlag != "" {
+		cmd = cmd.WithExec([]string{"--verbose=" + verboseFlag})
 	}
 
 	return cmd
@@ -935,7 +935,7 @@ func (n *Media) Download(
 	// --output: Output file or directory, defaults to current working directory
 	// +optional
 	// +default="."
-	output string,
+	outputFlag string,
 	// --secureboot: Override secure boot setting
 	// +optional
 	secureboot string,
@@ -968,8 +968,8 @@ func (n *Media) Download(
 	if joinToken != "" {
 		cmd = cmd.WithExec([]string{"--join-token=" + joinToken})
 	}
-	if output != "." {
-		cmd = cmd.WithExec([]string{"--output=" + output})
+	if outputFlag != "." {
+		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
 	}
 	if secureboot != "" {
 		cmd = cmd.WithExec([]string{"--secureboot=" + secureboot})
@@ -1091,11 +1091,11 @@ func (n *Media) PresetDelete() *OmnictlCommand {
 func (n *Media) PresetList(
 	// --output: Output format. One of: wide
 	// +optional
-	output string,
+	outputFlag string,
 ) *OmnictlCommand {
 	cmd := NewOmnictlCommand(n.M, "media").WithExec([]string{"preset", "list"})
-	if output != "" {
-		cmd = cmd.WithExec([]string{"--output=" + output})
+	if outputFlag != "" {
+		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
 	}
 
 	return cmd
@@ -1123,7 +1123,7 @@ func (n *Security) Sbom(
 	// --output: Output format (json, yaml).
 	// +optional
 	// +default="json"
-	output string,
+	outputFlag string,
 	// --schematic: Schematic ID to fetch an artifact for.
 	// +optional
 	schematic string,
@@ -1142,8 +1142,8 @@ func (n *Security) Sbom(
 	if clusterId != "" {
 		cmd = cmd.WithExec([]string{"--cluster-id=" + clusterId})
 	}
-	if output != "json" {
-		cmd = cmd.WithExec([]string{"--output=" + output})
+	if outputFlag != "json" {
+		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
 	}
 	if schematic != "" {
 		cmd = cmd.WithExec([]string{"--schematic=" + schematic})
@@ -1174,7 +1174,7 @@ func (n *Security) Scan(
 	// --output: Output format (table, json, yaml).
 	// +optional
 	// +default="table"
-	output string,
+	outputFlag string,
 	// --schematic: Schematic ID to fetch an artifact for.
 	// +optional
 	schematic string,
@@ -1196,8 +1196,8 @@ func (n *Security) Scan(
 	if format != "json" {
 		cmd = cmd.WithExec([]string{"--format=" + format})
 	}
-	if output != "table" {
-		cmd = cmd.WithExec([]string{"--output=" + output})
+	if outputFlag != "table" {
+		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
 	}
 	if schematic != "" {
 		cmd = cmd.WithExec([]string{"--schematic=" + schematic})
@@ -1221,7 +1221,7 @@ func (n *Security) Vex(
 	// --output: Output format (json, yaml).
 	// +optional
 	// +default="json"
-	output string,
+	outputFlag string,
 	// --talos-version: Talos version to fetch an artifact for.
 	// +optional
 	talosVersion string,
@@ -1234,8 +1234,8 @@ func (n *Security) Vex(
 	if clusterId != "" {
 		cmd = cmd.WithExec([]string{"--cluster-id=" + clusterId})
 	}
-	if output != "json" {
-		cmd = cmd.WithExec([]string{"--output=" + output})
+	if outputFlag != "json" {
+		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
 	}
 	if talosVersion != "" {
 		cmd = cmd.WithExec([]string{"--talos-version=" + talosVersion})
@@ -1380,7 +1380,7 @@ func (m *Omnictl) Apply(
 	// --verbose: Verbose output
 	// One of: --file, -f.
 	// +optional
-	verbose string,
+	verboseFlag string,
 ) *OmnictlCommand {
 	cmd := NewOmnictlCommand(m, "apply")
 	if dryRun != "" {
@@ -1389,8 +1389,8 @@ func (m *Omnictl) Apply(
 	if file != "" {
 		cmd = cmd.WithExec([]string{"--file=" + file})
 	}
-	if verbose != "" {
-		cmd = cmd.WithExec([]string{"--verbose=" + verbose})
+	if verboseFlag != "" {
+		cmd = cmd.WithExec([]string{"--verbose=" + verboseFlag})
 	}
 
 	return cmd
@@ -1517,7 +1517,7 @@ func (m *Omnictl) Edit(
 	selector string,
 	// --verbose: Verbose output
 	// +optional
-	verbose string,
+	verboseFlag string,
 ) *OmnictlCommand {
 	cmd := NewOmnictlCommand(m, "edit")
 	if dryRun != "" {
@@ -1532,8 +1532,8 @@ func (m *Omnictl) Edit(
 	if selector != "" {
 		cmd = cmd.WithExec([]string{"--selector=" + selector})
 	}
-	if verbose != "" {
-		cmd = cmd.WithExec([]string{"--verbose=" + verbose})
+	if verboseFlag != "" {
+		cmd = cmd.WithExec([]string{"--verbose=" + verboseFlag})
 	}
 
 	return cmd
@@ -1552,7 +1552,7 @@ func (m *Omnictl) Get(
 	// One of: json, table, yaml.
 	// +optional
 	// +default="table"
-	output string,
+	outputFlag string,
 	// --selector: Selector (label query) to filter on, supports '=' and '==' (e.g. -l key1=value1,key2=value2)
 	// +optional
 	selector string,
@@ -1567,8 +1567,8 @@ func (m *Omnictl) Get(
 	if namespace != "" {
 		cmd = cmd.WithExec([]string{"--namespace=" + namespace})
 	}
-	if output != "table" {
-		cmd = cmd.WithExec([]string{"--output=" + output})
+	if outputFlag != "table" {
+		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
 	}
 	if selector != "" {
 		cmd = cmd.WithExec([]string{"--selector=" + selector})
@@ -1716,11 +1716,11 @@ func (m *Omnictl) Support(
 	// --output: support bundle output
 	// +optional
 	// +default="\"support.zip.age\", or \"support.zip\" with --no-encryption"
-	output string,
+	outputFlag string,
 	// --verbose: verbose output
 	// One of: --cluster, -c.
 	// +optional
-	verbose string,
+	verboseFlag string,
 ) *OmnictlCommand {
 	cmd := NewOmnictlCommand(m, "support")
 	if cluster != "" {
@@ -1735,11 +1735,11 @@ func (m *Omnictl) Support(
 	if noEncryption != "" {
 		cmd = cmd.WithExec([]string{"--no-encryption=" + noEncryption})
 	}
-	if output != "\"support.zip.age\", or \"support.zip\" with --no-encryption" {
-		cmd = cmd.WithExec([]string{"--output=" + output})
+	if outputFlag != "\"support.zip.age\", or \"support.zip\" with --no-encryption" {
+		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
 	}
-	if verbose != "" {
-		cmd = cmd.WithExec([]string{"--verbose=" + verbose})
+	if verboseFlag != "" {
+		cmd = cmd.WithExec([]string{"--verbose=" + verboseFlag})
 	}
 
 	return cmd

@@ -49,11 +49,11 @@ func (n *Db) Check(
 	// --output: format to display results (available=[text, json])
 	// +optional
 	// +default="text"
-	output string,
+	outputFlag string,
 ) *GrypeCommand {
 	cmd := NewGrypeCommand(n.M, "db").WithExec([]string{"check"})
-	if output != "text" {
-		cmd = cmd.WithExec([]string{"--output=" + output})
+	if outputFlag != "text" {
+		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
 	}
 
 	return cmd
@@ -71,7 +71,7 @@ func (n *Db) Diff(
 	// --output: format to display results (available=[text, json])
 	// +optional
 	// +default="text"
-	output string,
+	outputFlag string,
 	// --packages: only include the package diff (--packages=false excludes it)
 	// +optional
 	packages bool,
@@ -80,8 +80,8 @@ func (n *Db) Diff(
 	vulns bool,
 ) *GrypeCommand {
 	cmd := NewGrypeCommand(n.M, "db").WithExec([]string{"diff"})
-	if output != "text" {
-		cmd = cmd.WithExec([]string{"--output=" + output})
+	if outputFlag != "text" {
+		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
 	}
 	if packages {
 		cmd = cmd.WithExec([]string{"--packages"})
@@ -105,11 +105,11 @@ func (n *Db) List(
 	// --output: format to display results (available=[text, raw, json])
 	// +optional
 	// +default="text"
-	output string,
+	outputFlag string,
 ) *GrypeCommand {
 	cmd := NewGrypeCommand(n.M, "db").WithExec([]string{"list"})
-	if output != "text" {
-		cmd = cmd.WithExec([]string{"--output=" + output})
+	if outputFlag != "text" {
+		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
 	}
 
 	return cmd
@@ -121,11 +121,11 @@ func (n *Db) Providers(
 	// --output: format to display results (available=[table, json])
 	// +optional
 	// +default="table"
-	output string,
+	outputFlag string,
 ) *GrypeCommand {
 	cmd := NewGrypeCommand(n.M, "db").WithExec([]string{"providers"})
-	if output != "table" {
-		cmd = cmd.WithExec([]string{"--output=" + output})
+	if outputFlag != "table" {
+		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
 	}
 
 	return cmd
@@ -156,7 +156,7 @@ func (n *Db) Search(
 	// --output: format to display results (available=[table, json])
 	// +optional
 	// +default="table"
-	output string,
+	outputFlag string,
 	// --pkg: package name/CPE/PURL to search for
 	// +optional
 	pkg []string,
@@ -189,8 +189,8 @@ func (n *Db) Search(
 	if modifiedAfter != "" {
 		cmd = cmd.WithExec([]string{"--modified-after=" + modifiedAfter})
 	}
-	if output != "table" {
-		cmd = cmd.WithExec([]string{"--output=" + output})
+	if outputFlag != "table" {
+		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
 	}
 	for _, v := range pkg {
 		cmd = cmd.WithExec([]string{"--pkg=" + v})
@@ -224,7 +224,7 @@ func (n *Db) SearchVuln(
 	// --output: format to display results (available=[table, json])
 	// +optional
 	// +default="table"
-	output string,
+	outputFlag string,
 	// --provider: only show vulnerabilities from the given provider
 	// +optional
 	provider []string,
@@ -242,8 +242,8 @@ func (n *Db) SearchVuln(
 	if modifiedAfter != "" {
 		cmd = cmd.WithExec([]string{"--modified-after=" + modifiedAfter})
 	}
-	if output != "table" {
-		cmd = cmd.WithExec([]string{"--output=" + output})
+	if outputFlag != "table" {
+		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
 	}
 	for _, v := range provider {
 		cmd = cmd.WithExec([]string{"--provider=" + v})
@@ -261,11 +261,11 @@ func (n *Db) Status(
 	// --output: format to display results (available=[text, json])
 	// +optional
 	// +default="text"
-	output string,
+	outputFlag string,
 ) *GrypeCommand {
 	cmd := NewGrypeCommand(n.M, "db").WithExec([]string{"status"})
-	if output != "text" {
-		cmd = cmd.WithExec([]string{"--output=" + output})
+	if outputFlag != "text" {
+		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
 	}
 
 	return cmd
@@ -300,11 +300,11 @@ func (m *Grype) Version(
 	// --output: the format to show the results (allowable: [text json])
 	// +optional
 	// +default="text"
-	output string,
+	outputFlag string,
 ) *GrypeCommand {
 	cmd := NewGrypeCommand(m, "version")
-	if output != "text" {
-		cmd = cmd.WithExec([]string{"--output=" + output})
+	if outputFlag != "text" {
+		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
 	}
 
 	return cmd

@@ -23,7 +23,7 @@ func (m *Syft) Cataloger() *Cataloger {
 func (n *Cataloger) List(
 	// --output: format to output the cataloger list (available: table, json)
 	// +optional
-	output string,
+	outputFlag string,
 	// --override-default-catalogers: set the base set of catalogers to use (defaults to 'image' or 'directory' depending on the scan source)
 	// +optional
 	overrideDefaultCatalogers []string,
@@ -35,8 +35,8 @@ func (n *Cataloger) List(
 	showHidden bool,
 ) *SyftCommand {
 	cmd := NewSyftCommand(n.M, "cataloger").WithExec([]string{"list"})
-	if output != "" {
-		cmd = cmd.WithExec([]string{"--output=" + output})
+	if outputFlag != "" {
+		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
 	}
 	for _, v := range overrideDefaultCatalogers {
 		cmd = cmd.WithExec([]string{"--override-default-catalogers=" + v})
@@ -98,7 +98,7 @@ func (m *Syft) Attest(
 	key string,
 	// --output: report output format (<format>=<file> to output to a file), formats=[cyclonedx-json cyclonedx-xml github-json purls spdx-json spdx-tag-value syft-json syft-table syft-text template]
 	// +optional
-	output []string,
+	outputFlag []string,
 	// --override-default-catalogers: set the base set of catalogers to use (defaults to 'image' or 'directory' depending on the scan source)
 	// +optional
 	overrideDefaultCatalogers []string,
@@ -141,7 +141,7 @@ func (m *Syft) Attest(
 	if key != "" {
 		cmd = cmd.WithExec([]string{"--key=" + key})
 	}
-	for _, v := range output {
+	for _, v := range outputFlag {
 		cmd = cmd.WithExec([]string{"--output=" + v})
 	}
 	for _, v := range overrideDefaultCatalogers {
@@ -181,7 +181,7 @@ func (m *Syft) Convert(
 	file string,
 	// --output: report output format (<format>=<file> to output to a file), formats=[cyclonedx-json cyclonedx-xml github-json purls spdx-json spdx-tag-value syft-json syft-table syft-text template]
 	// +optional
-	output []string,
+	outputFlag []string,
 	// --template: specify the path to a Go template file
 	// +optional
 	template string,
@@ -190,7 +190,7 @@ func (m *Syft) Convert(
 	if file != "is STDOUT) (DEPRECATED: use: --output FORMAT=PATH" {
 		cmd = cmd.WithExec([]string{"--file=" + file})
 	}
-	for _, v := range output {
+	for _, v := range outputFlag {
 		cmd = cmd.WithExec([]string{"--output=" + v})
 	}
 	if template != "" {
@@ -249,7 +249,7 @@ func (m *Syft) Scan(
 	from []string,
 	// --output: report output format (<format>=<file> to output to a file), formats=[cyclonedx-json cyclonedx-xml github-json purls spdx-json spdx-tag-value syft-json syft-table syft-text template]
 	// +optional
-	output []string,
+	outputFlag []string,
 	// --override-default-catalogers: set the base set of catalogers to use (defaults to 'image' or 'directory' depending on the scan source)
 	// +optional
 	overrideDefaultCatalogers []string,
@@ -295,7 +295,7 @@ func (m *Syft) Scan(
 	for _, v := range from {
 		cmd = cmd.WithExec([]string{"--from=" + v})
 	}
-	for _, v := range output {
+	for _, v := range outputFlag {
 		cmd = cmd.WithExec([]string{"--output=" + v})
 	}
 	for _, v := range overrideDefaultCatalogers {
@@ -335,11 +335,11 @@ func (m *Syft) Version(
 	// --output: the format to show the results (allowable: [text json])
 	// +optional
 	// +default="text"
-	output string,
+	outputFlag string,
 ) *SyftCommand {
 	cmd := NewSyftCommand(m, "version")
-	if output != "text" {
-		cmd = cmd.WithExec([]string{"--output=" + output})
+	if outputFlag != "text" {
+		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
 	}
 
 	return cmd

@@ -258,11 +258,11 @@ func (n *Config) Init(
 	// --output: The directory to write the configuration files to
 	// +optional
 	// +default="."
-	output string,
+	outputFlag string,
 ) *BufCommand {
 	cmd := NewBufCommand(n.M, "config").WithExec([]string{"init"})
-	if output != "." {
-		cmd = cmd.WithExec([]string{"--output=" + output})
+	if outputFlag != "." {
+		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
 	}
 
 	return cmd
@@ -401,7 +401,7 @@ func (n *Config) Migrate(
 	module []string,
 	// --workspace: The workspace directories to migrate. buf.work.yaml, buf.yamls and buf.locks will be migrated
 	// +optional
-	workspace []string,
+	workspaceFlag []string,
 ) *BufCommand {
 	cmd := NewBufCommand(n.M, "config").WithExec([]string{"migrate"})
 	for _, v := range bufGenYaml {
@@ -413,7 +413,7 @@ func (n *Config) Migrate(
 	for _, v := range module {
 		cmd = cmd.WithExec([]string{"--module=" + v})
 	}
-	for _, v := range workspace {
+	for _, v := range workspaceFlag {
 		cmd = cmd.WithExec([]string{"--workspace=" + v})
 	}
 
@@ -1376,7 +1376,7 @@ func (m *Buf) Build(
 	// --output: The output location for the built image. Must be one of format [binpb,json,txtpb,yaml]
 	// +optional
 	// +default="/dev/null"
-	output string,
+	outputFlag string,
 	// --path: Limit to specific files or directories, e.g. "proto/a/a.proto", "proto/a"
 	// +optional
 	path []string,
@@ -1409,8 +1409,8 @@ func (m *Buf) Build(
 	if excludeSourceRetentionOptions != "" {
 		cmd = cmd.WithExec([]string{"--exclude-source-retention-options=" + excludeSourceRetentionOptions})
 	}
-	if output != "/dev/null" {
-		cmd = cmd.WithExec([]string{"--output=" + output})
+	if outputFlag != "/dev/null" {
+		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
 	}
 	for _, v := range path {
 		cmd = cmd.WithExec([]string{"--path=" + v})
@@ -1526,7 +1526,7 @@ func (m *Buf) Curl(
 	noKeepalive string,
 	// --output: Path to output file to create with response data. If absent, response is printed to stdout
 	// +optional
-	output string,
+	outputFlag string,
 	// --protocol: The RPC protocol to use. This can be one of "grpc", "grpcweb", or "connect"
 	// One of: connect, grpc, grpcweb.
 	// +optional
@@ -1560,7 +1560,7 @@ func (m *Buf) Curl(
 	userAgent string,
 	// --verbose: Turn on verbose mode
 	// +optional
-	verbose string,
+	verboseFlag string,
 ) *BufCommand {
 	cmd := NewBufCommand(m, "curl")
 	if cacert != "" {
@@ -1611,8 +1611,8 @@ func (m *Buf) Curl(
 	if noKeepalive != "" {
 		cmd = cmd.WithExec([]string{"--no-keepalive=" + noKeepalive})
 	}
-	if output != "" {
-		cmd = cmd.WithExec([]string{"--output=" + output})
+	if outputFlag != "" {
+		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
 	}
 	if protocol != "connect" {
 		cmd = cmd.WithExec([]string{"--protocol=" + protocol})
@@ -1641,8 +1641,8 @@ func (m *Buf) Curl(
 	if userAgent != "" {
 		cmd = cmd.WithExec([]string{"--user-agent=" + userAgent})
 	}
-	if verbose != "" {
-		cmd = cmd.WithExec([]string{"--verbose=" + verbose})
+	if verboseFlag != "" {
+		cmd = cmd.WithExec([]string{"--verbose=" + verboseFlag})
 	}
 
 	return cmd
@@ -1671,7 +1671,7 @@ func (m *Buf) Export(
 	excludePath []string,
 	// --output: The output directory for exported files
 	// +optional
-	output *dagger.Directory,
+	outputFlag *dagger.Directory,
 	// --path: Limit to specific files or directories, e.g. "proto/a/a.proto", "proto/a"
 	// +optional
 	path []string,
@@ -1692,8 +1692,8 @@ func (m *Buf) Export(
 	for _, v := range excludePath {
 		cmd = cmd.WithExec([]string{"--exclude-path=" + v})
 	}
-	if output != nil {
-		cmd = cmd.WithDirectory("--output", output)
+	if outputFlag != nil {
+		cmd = cmd.WithDirectory("--output", outputFlag)
 	}
 	for _, v := range path {
 		cmd = cmd.WithExec([]string{"--path=" + v})
@@ -1728,7 +1728,7 @@ func (m *Buf) Format(
 	// --output: The output location for the formatted files. Must be one of format [dir,protofile]. If omitted, the result is written to stdout
 	// +optional
 	// +default="-"
-	output string,
+	outputFlag string,
 	// --path: Limit to specific files or directories, e.g. "proto/a/a.proto", "proto/a"
 	// +optional
 	path []string,
@@ -1758,8 +1758,8 @@ func (m *Buf) Format(
 	if exitCode != "" {
 		cmd = cmd.WithExec([]string{"--exit-code=" + exitCode})
 	}
-	if output != "-" {
-		cmd = cmd.WithExec([]string{"--output=" + output})
+	if outputFlag != "-" {
+		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
 	}
 	for _, v := range path {
 		cmd = cmd.WithExec([]string{"--path=" + v})
@@ -1806,7 +1806,7 @@ func (m *Buf) Generate(
 	includeWkt bool,
 	// --output: The base directory to generate to. This is prepended to the out directories in the generation template
 	// +optional
-	output *dagger.Directory,
+	outputFlag *dagger.Directory,
 	// --path: Limit to specific files or directories, e.g. "proto/a/a.proto", "proto/a"
 	// +optional
 	path []string,
@@ -1842,8 +1842,8 @@ func (m *Buf) Generate(
 	if includeWkt {
 		cmd = cmd.WithExec([]string{"--include-wkt"})
 	}
-	if output != nil {
-		cmd = cmd.WithDirectory("--output", output)
+	if outputFlag != nil {
+		cmd = cmd.WithDirectory("--output", outputFlag)
 	}
 	for _, v := range path {
 		cmd = cmd.WithExec([]string{"--path=" + v})

@@ -58,6 +58,23 @@ func (r *Generate) Engine(ws *Workspace) *Generator { // generate (../../engine.
 	return new(Generator).WithGraphQLQuery(q)
 }
 
+// Flags writes the flags Dagger's CLI has taken for its own.
+//
+// dagger call makes a flag of each argument of a function, and stops at one
+// whose name the CLI already has. The names come from the CLI's own command
+// tree, by a program built with the source of the release the workspace's
+// modules target, since the CLI lists only the flags it does not hide, and a
+// hidden one is taken too. The package it writes them to is where a check and a
+// generator read them, so neither keeps a list of its own. Its stale check
+// fails when the release's CLI has other flags than the file lists.
+func (r *Generate) Flags(ws *Workspace) *Generator { // generate (../../flags.go:60:1)
+	assertNotNil("ws", ws)
+	q := r.query.Select("flags")
+	q = q.Arg("ws", ws)
+
+	return new(Generator).WithGraphQLQuery(q)
+}
+
 // Framework returns the framework the CLI of the tool module at module in
 // source reads its commands with, as Tool finds it: cobra, kingpin or flag.
 //

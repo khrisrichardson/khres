@@ -193,7 +193,7 @@ type GrypeVersionOpts struct {
 	//
 	//
 	// Default: "text"
-	Output string // grype (../../commands.gen.go:303:2)
+	OutputFlag string // grype (../../commands.gen.go:303:2)
 }
 
 // Version prepares the "grype version" command.
@@ -201,9 +201,9 @@ type GrypeVersionOpts struct {
 func (r *Grype) Version(opts ...GrypeVersionOpts) *GrypeCommand { // grype (../../commands.gen.go:299:1)
 	q := r.query.Select("version")
 	for i := len(opts) - 1; i >= 0; i-- {
-		// `output` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Output) {
-			q = q.Arg("output", opts[i].Output)
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
 		}
 	}
 
@@ -654,7 +654,7 @@ type GrypeDbCheckOpts struct {
 	//
 	//
 	// Default: "text"
-	Output string // grype (../../commands.gen.go:52:2)
+	OutputFlag string // grype (../../commands.gen.go:52:2)
 }
 
 // Check prepares the "grype db check" command.
@@ -662,9 +662,9 @@ type GrypeDbCheckOpts struct {
 func (r *GrypeDb) Check(opts ...GrypeDbCheckOpts) *GrypeCommand { // grype (../../commands.gen.go:48:1)
 	q := r.query.Select("check")
 	for i := len(opts) - 1; i >= 0; i-- {
-		// `output` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Output) {
-			q = q.Arg("output", opts[i].Output)
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
 		}
 	}
 
@@ -692,7 +692,7 @@ type GrypeDbDiffOpts struct {
 	//
 	//
 	// Default: "text"
-	Output string // grype (../../commands.gen.go:74:2)
+	OutputFlag string // grype (../../commands.gen.go:74:2)
 	//
 	// --packages: only include the package diff (--packages=false excludes it)
 	//
@@ -708,9 +708,9 @@ type GrypeDbDiffOpts struct {
 func (r *GrypeDb) Diff(opts ...GrypeDbDiffOpts) *GrypeCommand { // grype (../../commands.gen.go:70:1)
 	q := r.query.Select("diff")
 	for i := len(opts) - 1; i >= 0; i-- {
-		// `output` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Output) {
-			q = q.Arg("output", opts[i].Output)
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
 		}
 		// `packages` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Packages) {
@@ -801,7 +801,7 @@ type GrypeDbListOpts struct {
 	//
 	//
 	// Default: "text"
-	Output string // grype (../../commands.gen.go:108:2)
+	OutputFlag string // grype (../../commands.gen.go:108:2)
 }
 
 // List prepares the "grype db list" command.
@@ -809,9 +809,9 @@ type GrypeDbListOpts struct {
 func (r *GrypeDb) List(opts ...GrypeDbListOpts) *GrypeCommand { // grype (../../commands.gen.go:104:1)
 	q := r.query.Select("list")
 	for i := len(opts) - 1; i >= 0; i-- {
-		// `output` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Output) {
-			q = q.Arg("output", opts[i].Output)
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
 		}
 	}
 
@@ -837,7 +837,7 @@ type GrypeDbProvidersOpts struct {
 	//
 	//
 	// Default: "table"
-	Output string // grype (../../commands.gen.go:124:2)
+	OutputFlag string // grype (../../commands.gen.go:124:2)
 }
 
 // Providers prepares the "grype db providers" command.
@@ -845,9 +845,9 @@ type GrypeDbProvidersOpts struct {
 func (r *GrypeDb) Providers(opts ...GrypeDbProvidersOpts) *GrypeCommand { // grype (../../commands.gen.go:120:1)
 	q := r.query.Select("providers")
 	for i := len(opts) - 1; i >= 0; i-- {
-		// `output` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Output) {
-			q = q.Arg("output", opts[i].Output)
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
 		}
 	}
 
@@ -890,7 +890,7 @@ type GrypeDbSearchOpts struct {
 	//
 	//
 	// Default: "table"
-	Output string // grype (../../commands.gen.go:159:2)
+	OutputFlag string // grype (../../commands.gen.go:159:2)
 	//
 	// --pkg: package name/CPE/PURL to search for
 	//
@@ -938,9 +938,9 @@ func (r *GrypeDb) Search(opts ...GrypeDbSearchOpts) *GrypeCommand { // grype (..
 		if !querybuilder.IsZeroValue(opts[i].ModifiedAfter) {
 			q = q.Arg("modifiedAfter", opts[i].ModifiedAfter)
 		}
-		// `output` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Output) {
-			q = q.Arg("output", opts[i].Output)
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
 		}
 		// `pkg` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Pkg) {
@@ -987,7 +987,7 @@ type GrypeDbSearchVulnOpts struct {
 	//
 	//
 	// Default: "table"
-	Output string // grype (../../commands.gen.go:227:2)
+	OutputFlag string // grype (../../commands.gen.go:227:2)
 	//
 	// --provider: only show vulnerabilities from the given provider
 	//
@@ -1015,9 +1015,9 @@ func (r *GrypeDb) SearchVuln(opts ...GrypeDbSearchVulnOpts) *GrypeCommand { // g
 		if !querybuilder.IsZeroValue(opts[i].ModifiedAfter) {
 			q = q.Arg("modifiedAfter", opts[i].ModifiedAfter)
 		}
-		// `output` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Output) {
-			q = q.Arg("output", opts[i].Output)
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
 		}
 		// `provider` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Provider) {
@@ -1042,7 +1042,7 @@ type GrypeDbStatusOpts struct {
 	//
 	//
 	// Default: "text"
-	Output string // grype (../../commands.gen.go:264:2)
+	OutputFlag string // grype (../../commands.gen.go:264:2)
 }
 
 // Status prepares the "grype db status" command.
@@ -1050,9 +1050,9 @@ type GrypeDbStatusOpts struct {
 func (r *GrypeDb) Status(opts ...GrypeDbStatusOpts) *GrypeCommand { // grype (../../commands.gen.go:260:1)
 	q := r.query.Select("status")
 	for i := len(opts) - 1; i >= 0; i-- {
-		// `output` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Output) {
-			q = q.Arg("output", opts[i].Output)
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
 		}
 	}
 

@@ -2113,7 +2113,7 @@ func (m *Cosign) Verify(
 	// One of: json, text.
 	// +optional
 	// +default="json"
-	output string,
+	outputFlag string,
 	// --registry-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the registry
 	// +optional
 	registryCacert *dagger.File,
@@ -2218,8 +2218,8 @@ func (m *Cosign) Verify(
 	if maxWorkers != 10 {
 		cmd = cmd.WithExec([]string{"--max-workers=" + strconv.Itoa(maxWorkers)})
 	}
-	if output != "json" {
-		cmd = cmd.WithExec([]string{"--output=" + output})
+	if outputFlag != "json" {
+		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
 	}
 	if registryCacert != nil {
 		var err error
@@ -2334,7 +2334,7 @@ func (m *Cosign) VerifyAttestation(
 	// One of: json, text.
 	// +optional
 	// +default="json"
-	output string,
+	outputFlag string,
 	// --policy: specify CUE or Rego files with policies to be used for validation
 	// +optional
 	policy []*dagger.File,
@@ -2443,8 +2443,8 @@ func (m *Cosign) VerifyAttestation(
 	if maxWorkers != 10 {
 		cmd = cmd.WithExec([]string{"--max-workers=" + strconv.Itoa(maxWorkers)})
 	}
-	if output != "json" {
-		cmd = cmd.WithExec([]string{"--output=" + output})
+	if outputFlag != "json" {
+		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
 	}
 	for _, v := range policy {
 		if v != nil {

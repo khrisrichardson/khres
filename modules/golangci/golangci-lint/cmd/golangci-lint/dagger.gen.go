@@ -792,11 +792,11 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			var debug string
-			if inputArgs["debug"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["debug"]), &debug)
+			var debugFlag string
+			if inputArgs["debugFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["debugFlag"]), &debugFlag)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg debug", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg debugFlag", err))
 				}
 			}
 			var jsonFlag string
@@ -813,7 +813,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg short", err))
 				}
 			}
-			return (*GolangciLint).Version(&parent, debug, jsonFlag, short), nil
+			return (*GolangciLint).Version(&parent, debugFlag, jsonFlag, short), nil
 		case "WithCtr":
 			var parent GolangciLint
 			err = json.Unmarshal(parentJSON, &parent)

@@ -555,7 +555,7 @@ func (m *GolangciLint) Run(
 func (m *GolangciLint) Version(
 	// --debug: Add build information
 	// +optional
-	debug string,
+	debugFlag string,
 	// --json: Display as JSON
 	// +optional
 	jsonFlag string,
@@ -564,8 +564,8 @@ func (m *GolangciLint) Version(
 	short string,
 ) *GolangciLintCommand {
 	cmd := NewGolangciLintCommand(m, "version")
-	if debug != "" {
-		cmd = cmd.WithExec([]string{"--debug=" + debug})
+	if debugFlag != "" {
+		cmd = cmd.WithExec([]string{"--debug=" + debugFlag})
 	}
 	if jsonFlag != "" {
 		cmd = cmd.WithExec([]string{"--json=" + jsonFlag})

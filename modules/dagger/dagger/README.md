@@ -49,6 +49,8 @@ needs no package to exist yet.
 | [`pkg/argument`](pkg/argument)                         | Says where a tool module mounts a Dagger File, Directory or Secret it passes to its CLI, and how it passes the path: so a caller hands the CLI the value itself, identified by its content, rather than a path it must first arrange to exist in the CLI's container                                                                                                               | yes      |
 | [`pkg/certificate`](pkg/certificate)                   | Makes the TLS certificates a run serves with, as Dagger values: each signs itself, so a client trusts the one certificate it is handed and nothing else, and none outlives the run it was made for                                                                                                                                                                                 | no       |
 | [`pkg/dagger/compatibility`](pkg/dagger/compatibility) | Compares the interfaces of a workspace's Dagger modules, as Dagger's type definitions give them, and reports each change a caller of the older interface could break on: a removed or renamed module, object, function, field, argument or enum value; a changed argument, field or return type; an optional argument made required, or a new required argument; a changed default | yes      |
+| [`pkg/dagger/flag`](pkg/dagger/flag)                   | Names the flag dagger call makes of a function's argument, and says which of those names Dagger's CLI has already taken for its own flags                                                                                                                                                                                                                                          | yes      |
+| [`pkg/dagger/interfaces`](pkg/dagger/interfaces)       | Reads the interfaces of a workspace's Dagger modules, as Dagger's type definitions give them: each module's objects, with their constructors, functions, arguments and fields, and its enumerations                                                                                                                                                                                | no       |
 | [`pkg/dagger/manifest`](pkg/dagger/manifest)           | Reads what a Dagger module's manifest, dagger-module.toml, says of the module: the name it gives its directory                                                                                                                                                                                                                                                                     | yes      |
 | [`pkg/dagger/module`](pkg/dagger/module)               | Reads the identity of the Dagger module a function runs in, for a first-party check's receipt, which names the check's own code as the version of what judged, as the outcome package's convention says                                                                                                                                                                            | no       |
 | [`pkg/dagger/name`](pkg/dagger/name)                   | Derives the names Dagger gives a module's parts from the module's own name                                                                                                                                                                                                                                                                                                         | yes      |
@@ -71,6 +73,32 @@ moved.
 
 It rests on the standard library alone: its caller reads the interfaces, as
 Dagger's type definitions give them.
+
+</details>
+
+<details><summary>pkg/dagger/flag</summary>
+
+Package flag names the flag dagger call makes of a function's argument, and says
+which of those names Dagger's CLI has already taken for its own flags. dagger
+call runs a function with an argument of a taken name only when nothing follows
+the function's name: it stops at any flag or further function.
+
+The taken names are those of the CLI's own command tree, hidden flags among
+them, in taken.gen.go, which Source writes. The check that refuses a taken name
+and the generator that names a tool's arguments after its flags both read them
+here.
+
+It rests on the case-conversion library Dagger's CLI names a flag with.
+
+</details>
+
+<details><summary>pkg/dagger/interfaces</summary>
+
+Package interfaces reads the interfaces of a workspace's Dagger modules, as
+Dagger's type definitions give them: each module's objects, with their
+constructors, functions, arguments and fields, and its enumerations.
+
+It rests on compatibility, whose types it returns, and dagger/toml.
 
 </details>
 
@@ -144,6 +172,7 @@ reads the workspace, though every file matches.
 | [`dagger call dagger-generate --help`](cmd/generate)                                  | lists the functions of `dagger-generate`                                      |
 | [`dagger call dagger-validate --help`](cmd/validate)                                  | lists the functions of `dagger-validate`                                      |
 | [`dagger check dagger-validate/empty-directories`](cmd/validate/main.go#L39)          | fails when the workspace has an empty directory                               |
+| [`dagger check dagger-validate/flags`](cmd/validate/flags.go#L40)                     | fails when an argument has the name of a flag Dagger's CLI has                |
 | [`dagger check dagger-validate/skips`](cmd/validate/skips.go#L35)                     | fails when a skip in dagger.toml names no function of its module              |
 | [`dagger generate --generator=dagger-generate/config -y`](cmd/generate/config.go#L82) | records the workspace's modules, and the clients each imports, in dagger.toml |
 

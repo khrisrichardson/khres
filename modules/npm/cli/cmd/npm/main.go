@@ -57,9 +57,9 @@ func (*Npm) Container() (*dagger.Container, error) {
 		WithEntrypoint([]string{tool}), nil
 }
 
-// Package returns a package.json that depends on exactly the npm packages env,
-// a tool module's env.yaml, pins, with the overrides of overrides, and the
-// package-lock.json npm resolves for them, without installing anything.
+// Package returns a package.json that depends on exactly the npm packages
+// envFile, a tool module's env.yaml, pins, with the overrides of overrides, and
+// the package-lock.json npm resolves for them, without installing anything.
 //
 // With lock, the package-lock.json written before, npm keeps every version it
 // locked that package.json still allows, so the lock moves only when a pin or
@@ -69,7 +69,7 @@ func (m *Npm) Package(
 	ctx context.Context,
 	// The tool module's env.yaml, whose ${https://www.npmjs.com/package/<name>}
 	// setters name the packages.
-	env *dagger.File,
+	envFile *dagger.File,
 	// The tool module's overrides.json, which Overrides writes: each
 	// vulnerable version of a package, as name@version, to the version that
 	// replaces it.
@@ -80,7 +80,7 @@ func (m *Npm) Package(
 	// +optional
 	lock *dagger.File,
 ) (*dagger.Directory, error) {
-	pins, err := npmPins(ctx, env)
+	pins, err := npmPins(ctx, envFile)
 	if err != nil {
 		return nil, err
 	}

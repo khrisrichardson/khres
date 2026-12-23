@@ -1,0 +1,29 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+// Command flags prints the name of each flag dagger call has of its own, the
+// hidden and deprecated ones among them, from the CLI's own command tree.
+package main
+
+import (
+	"fmt"
+	"os"
+
+	"github.com/spf13/pflag"
+
+	daggercmd "github.com/dagger/dagger/internal/cmd/dagger"
+)
+
+func main() {
+	call, _, err := daggercmd.RootCommand().Find([]string{"call"})
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+
+	// Both add to the flags the command itself defines: help, which Cobra
+	// gives a command only when it runs, and those of the commands above it.
+	call.InitDefaultHelpFlag()
+	call.InheritedFlags()
+	call.Flags().VisitAll(func(f *pflag.Flag) { fmt.Println(f.Name) })
+}

@@ -72,7 +72,7 @@ type KustomizeBuildOpts struct {
 	//
 	// --env: a list of environment variables to be used by functions
 	//
-	Env []string // kustomize (../../commands.gen.go:895:2)
+	EnvFlag []string // kustomize (../../commands.gen.go:895:2)
 	//
 	// --helm-api-versions: Kubernetes api versions used by Helm for Capabilities.APIVersions
 	//
@@ -115,7 +115,7 @@ type KustomizeBuildOpts struct {
 	//
 	// --output: If specified, write output to this path.
 	//
-	Output string // kustomize (../../commands.gen.go:926:2)
+	OutputFlag string // kustomize (../../commands.gen.go:926:2)
 }
 
 // Build prepares the "kustomize build" command.
@@ -139,9 +139,9 @@ func (r *Kustomize) Build(opts ...KustomizeBuildOpts) *KustomizeCommand { // kus
 		if !querybuilder.IsZeroValue(opts[i].EnableHelm) {
 			q = q.Arg("enableHelm", opts[i].EnableHelm)
 		}
-		// `env` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Env) {
-			q = q.Arg("env", opts[i].Env)
+		// `envFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].EnvFlag) {
+			q = q.Arg("envFlag", opts[i].EnvFlag)
 		}
 		// `helmApiVersions` optional argument
 		if !querybuilder.IsZeroValue(opts[i].HelmAPIVersions) {
@@ -175,9 +175,9 @@ func (r *Kustomize) Build(opts ...KustomizeBuildOpts) *KustomizeCommand { // kus
 		if !querybuilder.IsZeroValue(opts[i].NetworkName) {
 			q = q.Arg("networkName", opts[i].NetworkName)
 		}
-		// `output` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Output) {
-			q = q.Arg("output", opts[i].Output)
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
 		}
 	}
 
@@ -623,7 +623,7 @@ type KustomizeVersionOpts struct {
 	//
 	// --output: One of 'yaml' or 'json'.
 	//
-	Output string // kustomize (../../commands.gen.go:1058:2)
+	OutputFlag string // kustomize (../../commands.gen.go:1058:2)
 }
 
 // Version prepares the "kustomize version" command.
@@ -631,9 +631,9 @@ type KustomizeVersionOpts struct {
 func (r *Kustomize) Version(opts ...KustomizeVersionOpts) *KustomizeCommand { // kustomize (../../commands.gen.go:1055:1)
 	q := r.query.Select("version")
 	for i := len(opts) - 1; i >= 0; i-- {
-		// `output` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Output) {
-			q = q.Arg("output", opts[i].Output)
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
 		}
 	}
 
@@ -1109,7 +1109,7 @@ type KustomizeCfgTreeOpts struct {
 	//
 	// --env: print env field
 	//
-	Env bool // kustomize (../../commands.gen.go:160:2)
+	EnvFlag bool // kustomize (../../commands.gen.go:160:2)
 	//
 	// --exclude-non-local: if true, exclude non-local-config in the output.
 	//
@@ -1165,9 +1165,9 @@ func (r *KustomizeCfg) Tree(opts ...KustomizeCfgTreeOpts) *KustomizeCommand { //
 		if !querybuilder.IsZeroValue(opts[i].Command) {
 			q = q.Arg("command", opts[i].Command)
 		}
-		// `env` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Env) {
-			q = q.Arg("env", opts[i].Env)
+		// `envFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].EnvFlag) {
+			q = q.Arg("envFlag", opts[i].EnvFlag)
 		}
 		// `excludeNonLocal` optional argument
 		if !querybuilder.IsZeroValue(opts[i].ExcludeNonLocal) {
@@ -2450,7 +2450,7 @@ type KustomizeFnRunOpts struct {
 	//
 	// --env: a list of environment variables to be used by functions
 	//
-	Env []string // kustomize (../../commands.gen.go:802:2)
+	EnvFlag []string // kustomize (../../commands.gen.go:802:2)
 	//
 	// --exec-path: run an executable as a function. (Alpha)
 	//
@@ -2508,9 +2508,9 @@ func (r *KustomizeFn) Run(opts ...KustomizeFnRunOpts) *KustomizeCommand { // kus
 		if !querybuilder.IsZeroValue(opts[i].EnableExec) {
 			q = q.Arg("enableExec", opts[i].EnableExec)
 		}
-		// `env` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Env) {
-			q = q.Arg("env", opts[i].Env)
+		// `envFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].EnvFlag) {
+			q = q.Arg("envFlag", opts[i].EnvFlag)
 		}
 		// `execPath` optional argument
 		if !querybuilder.IsZeroValue(opts[i].ExecPath) {

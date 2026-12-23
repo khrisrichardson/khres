@@ -110,25 +110,25 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			var env *core.File
-			if inputArgs["env"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["env"]), &env)
+			var envFile *core.File
+			if inputArgs["envFile"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["envFile"]), &envFile)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg env", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg envFile", err))
 				}
 			}
-			return (*Npm).Overrides(&parent, ctx, env)
+			return (*Npm).Overrides(&parent, ctx, envFile)
 		case "Package":
 			var parent Npm
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			var env *core.File
-			if inputArgs["env"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["env"]), &env)
+			var envFile *core.File
+			if inputArgs["envFile"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["envFile"]), &envFile)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg env", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg envFile", err))
 				}
 			}
 			var overrides *core.File
@@ -145,7 +145,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg lock", err))
 				}
 			}
-			return (*Npm).Package(&parent, ctx, env, overrides, lock)
+			return (*Npm).Package(&parent, ctx, envFile, overrides, lock)
 		case "WolfiLock":
 			var parent Npm
 			err = json.Unmarshal(parentJSON, &parent)

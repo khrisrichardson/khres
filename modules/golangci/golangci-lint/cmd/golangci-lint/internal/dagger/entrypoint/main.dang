@@ -177,7 +177,7 @@ type Entrypoint implements ModuleEntrypoint {
           function("Version", typeDef.withObject("GolangciLintCommand"))
             .withDescription("Version prepares the \"golangci-lint version\" command.\nDisplay the golangci-lint version.")
             .withSourceMap(sourceMap("commands.gen.go", 555, 1))
-            .withArg("debug", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "--debug: Add build information", sourceMap: sourceMap("commands.gen.go", 558, 2))
+            .withArg("debugFlag", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "--debug: Add build information", sourceMap: sourceMap("commands.gen.go", 558, 2))
             .withArg("jsonFlag", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "--json: Display as JSON", sourceMap: sourceMap("commands.gen.go", 561, 2))
             .withArg("short", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "--short: Display only the version number", sourceMap: sourceMap("commands.gen.go", 564, 2))
         )

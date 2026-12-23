@@ -25,7 +25,6 @@ type GitRefLogOpts = core.GitRefLogOpts
 type ID = core.ID
 type Node = core.Node
 type Workspace = core.Workspace
-type WorkspaceConfigReadOpts = core.WorkspaceConfigReadOpts
 
 // Client borrows a shared connection. Its API contains only the bound module.
 type Client struct{ *Query }

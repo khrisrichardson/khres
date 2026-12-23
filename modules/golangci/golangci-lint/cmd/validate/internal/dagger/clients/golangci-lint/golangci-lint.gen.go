@@ -847,7 +847,7 @@ type GolangciLintVersionOpts struct {
 	//
 	// --debug: Add build information
 	//
-	Debug string // golangci-lint (../../commands.gen.go:558:2)
+	DebugFlag string // golangci-lint (../../commands.gen.go:558:2)
 	//
 	// --json: Display as JSON
 	//
@@ -863,9 +863,9 @@ type GolangciLintVersionOpts struct {
 func (r *GolangciLint) Version(opts ...GolangciLintVersionOpts) *GolangciLintCommand { // golangci-lint (../../commands.gen.go:555:1)
 	q := r.query.Select("version")
 	for i := len(opts) - 1; i >= 0; i-- {
-		// `debug` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Debug) {
-			q = q.Arg("debug", opts[i].Debug)
+		// `debugFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].DebugFlag) {
+			q = q.Arg("debugFlag", opts[i].DebugFlag)
 		}
 		// `jsonFlag` optional argument
 		if !querybuilder.IsZeroValue(opts[i].JSONFlag) {

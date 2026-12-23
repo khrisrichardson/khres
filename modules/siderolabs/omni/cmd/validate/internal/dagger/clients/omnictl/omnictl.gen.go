@@ -53,7 +53,7 @@ type OmnictlApplyOpts struct {
 	// --verbose: Verbose output
 	// One of: --file, -f.
 	//
-	Verbose string // omnictl (../../commands.gen.go:1383:2)
+	VerboseFlag string // omnictl (../../commands.gen.go:1383:2)
 }
 
 // Apply prepares the "omnictl apply" command.
@@ -69,9 +69,9 @@ func (r *Omnictl) Apply(opts ...OmnictlApplyOpts) *OmnictlCommand { // omnictl (
 		if !querybuilder.IsZeroValue(opts[i].File) {
 			q = q.Arg("file", opts[i].File)
 		}
-		// `verbose` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Verbose) {
-			q = q.Arg("verbose", opts[i].Verbose)
+		// `verboseFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].VerboseFlag) {
+			q = q.Arg("verboseFlag", opts[i].VerboseFlag)
 		}
 	}
 
@@ -309,7 +309,7 @@ type OmnictlEditOpts struct {
 	//
 	// --verbose: Verbose output
 	//
-	Verbose string // omnictl (../../commands.gen.go:1520:2)
+	VerboseFlag string // omnictl (../../commands.gen.go:1520:2)
 }
 
 // Edit prepares the "omnictl edit" command.
@@ -333,9 +333,9 @@ func (r *Omnictl) Edit(opts ...OmnictlEditOpts) *OmnictlCommand { // omnictl (..
 		if !querybuilder.IsZeroValue(opts[i].Selector) {
 			q = q.Arg("selector", opts[i].Selector)
 		}
-		// `verbose` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Verbose) {
-			q = q.Arg("verbose", opts[i].Verbose)
+		// `verboseFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].VerboseFlag) {
+			q = q.Arg("verboseFlag", opts[i].VerboseFlag)
 		}
 	}
 
@@ -361,7 +361,7 @@ type OmnictlGetOpts struct {
 	//
 	//
 	// Default: "table"
-	Output string // omnictl (../../commands.gen.go:1555:2)
+	OutputFlag string // omnictl (../../commands.gen.go:1555:2)
 	//
 	// --selector: Selector (label query) to filter on, supports '=' and '==' (e.g. -l key1=value1,key2=value2)
 	//
@@ -385,9 +385,9 @@ func (r *Omnictl) Get(opts ...OmnictlGetOpts) *OmnictlCommand { // omnictl (../.
 		if !querybuilder.IsZeroValue(opts[i].Namespace) {
 			q = q.Arg("namespace", opts[i].Namespace)
 		}
-		// `output` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Output) {
-			q = q.Arg("output", opts[i].Output)
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
 		}
 		// `selector` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Selector) {
@@ -724,12 +724,12 @@ type OmnictlSupportOpts struct {
 	//
 	//
 	// Default: "\"support.zip.age\", or \"support.zip\" with --no-encryption"
-	Output string // omnictl (../../commands.gen.go:1719:2)
+	OutputFlag string // omnictl (../../commands.gen.go:1719:2)
 	//
 	// --verbose: verbose output
 	// One of: --cluster, -c.
 	//
-	Verbose string // omnictl (../../commands.gen.go:1723:2)
+	VerboseFlag string // omnictl (../../commands.gen.go:1723:2)
 }
 
 // Support prepares the "omnictl support" command.
@@ -753,13 +753,13 @@ func (r *Omnictl) Support(opts ...OmnictlSupportOpts) *OmnictlCommand { // omnic
 		if !querybuilder.IsZeroValue(opts[i].NoEncryption) {
 			q = q.Arg("noEncryption", opts[i].NoEncryption)
 		}
-		// `output` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Output) {
-			q = q.Arg("output", opts[i].Output)
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
 		}
-		// `verbose` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Verbose) {
-			q = q.Arg("verbose", opts[i].Verbose)
+		// `verboseFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].VerboseFlag) {
+			q = q.Arg("verboseFlag", opts[i].VerboseFlag)
 		}
 	}
 
@@ -899,7 +899,7 @@ type OmnictlClusterDeleteOpts struct {
 	//
 	// --verbose: verbose output (show diff for each resource)
 	//
-	Verbose string // omnictl (../../commands.gen.go:32:2)
+	VerboseFlag string // omnictl (../../commands.gen.go:32:2)
 }
 
 // Delete prepares the "omnictl cluster delete" command.
@@ -915,9 +915,9 @@ func (r *OmnictlCluster) Delete(opts ...OmnictlClusterDeleteOpts) *OmnictlComman
 		if !querybuilder.IsZeroValue(opts[i].DryRun) {
 			q = q.Arg("dryRun", opts[i].DryRun)
 		}
-		// `verbose` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Verbose) {
-			q = q.Arg("verbose", opts[i].Verbose)
+		// `verboseFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].VerboseFlag) {
+			q = q.Arg("verboseFlag", opts[i].VerboseFlag)
 		}
 	}
 
@@ -1354,7 +1354,7 @@ type OmnictlClusterStatusOpts struct {
 	//
 	// --quiet: suppress output
 	//
-	Quiet string // omnictl (../../commands.gen.go:284:2)
+	QuietFlag string // omnictl (../../commands.gen.go:284:2)
 	//
 	// --wait: wait timeout, if zero, report current status and exit
 	//
@@ -1368,9 +1368,9 @@ type OmnictlClusterStatusOpts struct {
 func (r *OmnictlCluster) Status(opts ...OmnictlClusterStatusOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:281:1)
 	q := r.query.Select("status")
 	for i := len(opts) - 1; i >= 0; i-- {
-		// `quiet` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Quiet) {
-			q = q.Arg("quiet", opts[i].Quiet)
+		// `quietFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].QuietFlag) {
+			q = q.Arg("quietFlag", opts[i].QuietFlag)
 		}
 		// `wait` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Wait) {
@@ -1431,7 +1431,7 @@ type OmnictlClusterTemplateDeleteOpts struct {
 	// --verbose: verbose output (show diff for each resource)
 	// One of: --file, -f.
 	//
-	Verbose string // omnictl (../../commands.gen.go:334:2)
+	VerboseFlag string // omnictl (../../commands.gen.go:334:2)
 }
 
 // TemplateDelete prepares the "omnictl cluster template delete" command.
@@ -1451,9 +1451,9 @@ func (r *OmnictlCluster) TemplateDelete(opts ...OmnictlClusterTemplateDeleteOpts
 		if !querybuilder.IsZeroValue(opts[i].File) {
 			q = q.Arg("file", opts[i].File)
 		}
-		// `verbose` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Verbose) {
-			q = q.Arg("verbose", opts[i].Verbose)
+		// `verboseFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].VerboseFlag) {
+			q = q.Arg("verboseFlag", opts[i].VerboseFlag)
 		}
 	}
 
@@ -1507,7 +1507,7 @@ type OmnictlClusterTemplateExportOpts struct {
 	//
 	// --output: output file (default: stdout)
 	//
-	Output string // omnictl (../../commands.gen.go:384:2)
+	OutputFlag string // omnictl (../../commands.gen.go:384:2)
 }
 
 // TemplateExport prepares the "omnictl cluster template export" command.
@@ -1527,9 +1527,9 @@ func (r *OmnictlCluster) TemplateExport(opts ...OmnictlClusterTemplateExportOpts
 		if !querybuilder.IsZeroValue(opts[i].IncludeKernelArgs) {
 			q = q.Arg("includeKernelArgs", opts[i].IncludeKernelArgs)
 		}
-		// `output` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Output) {
-			q = q.Arg("output", opts[i].Output)
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
 		}
 	}
 
@@ -1574,7 +1574,7 @@ type OmnictlClusterTemplateStatusOpts struct {
 	// --quiet: suppress output
 	// One of: --file, -f.
 	//
-	Quiet string // omnictl (../../commands.gen.go:427:2)
+	QuietFlag string // omnictl (../../commands.gen.go:427:2)
 	//
 	// --wait: wait timeout, if zero, report current status and exit
 	//
@@ -1592,9 +1592,9 @@ func (r *OmnictlCluster) TemplateStatus(opts ...OmnictlClusterTemplateStatusOpts
 		if !querybuilder.IsZeroValue(opts[i].File) {
 			q = q.Arg("file", opts[i].File)
 		}
-		// `quiet` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Quiet) {
-			q = q.Arg("quiet", opts[i].Quiet)
+		// `quietFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].QuietFlag) {
+			q = q.Arg("quietFlag", opts[i].QuietFlag)
 		}
 		// `wait` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Wait) {
@@ -1623,7 +1623,7 @@ type OmnictlClusterTemplateSyncOpts struct {
 	// --verbose: verbose output (show diff for each resource)
 	// One of: --file, -f.
 	//
-	Verbose string // omnictl (../../commands.gen.go:460:2)
+	VerboseFlag string // omnictl (../../commands.gen.go:460:2)
 }
 
 // TemplateSync prepares the "omnictl cluster template sync" command.
@@ -1639,9 +1639,9 @@ func (r *OmnictlCluster) TemplateSync(opts ...OmnictlClusterTemplateSyncOpts) *O
 		if !querybuilder.IsZeroValue(opts[i].File) {
 			q = q.Arg("file", opts[i].File)
 		}
-		// `verbose` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Verbose) {
-			q = q.Arg("verbose", opts[i].Verbose)
+		// `verboseFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].VerboseFlag) {
+			q = q.Arg("verboseFlag", opts[i].VerboseFlag)
 		}
 	}
 
@@ -3034,7 +3034,7 @@ type OmnictlMediaDownloadOpts struct {
 	//
 	//
 	// Default: "."
-	Output string // omnictl (../../commands.gen.go:938:2)
+	OutputFlag string // omnictl (../../commands.gen.go:938:2)
 	//
 	// --secureboot: Override secure boot setting
 	//
@@ -3082,9 +3082,9 @@ func (r *OmnictlMedia) Download(opts ...OmnictlMediaDownloadOpts) *OmnictlComman
 		if !querybuilder.IsZeroValue(opts[i].JoinToken) {
 			q = q.Arg("joinToken", opts[i].JoinToken)
 		}
-		// `output` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Output) {
-			q = q.Arg("output", opts[i].Output)
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
 		}
 		// `secureboot` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Secureboot) {
@@ -3323,7 +3323,7 @@ type OmnictlMediaPresetListOpts struct {
 	//
 	// --output: Output format. One of: wide
 	//
-	Output string // omnictl (../../commands.gen.go:1094:2)
+	OutputFlag string // omnictl (../../commands.gen.go:1094:2)
 }
 
 // PresetList prepares the "omnictl media preset list" command.
@@ -3331,9 +3331,9 @@ type OmnictlMediaPresetListOpts struct {
 func (r *OmnictlMedia) PresetList(opts ...OmnictlMediaPresetListOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:1091:1)
 	q := r.query.Select("presetList")
 	for i := len(opts) - 1; i >= 0; i-- {
-		// `output` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Output) {
-			q = q.Arg("output", opts[i].Output)
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
 		}
 	}
 
@@ -3448,7 +3448,7 @@ type OmnictlSecuritySbomOpts struct {
 	//
 	//
 	// Default: "json"
-	Output string // omnictl (../../commands.gen.go:1126:2)
+	OutputFlag string // omnictl (../../commands.gen.go:1126:2)
 	//
 	// --schematic: Schematic ID to fetch an artifact for.
 	//
@@ -3477,9 +3477,9 @@ func (r *OmnictlSecurity) Sbom(opts ...OmnictlSecuritySbomOpts) *OmnictlCommand 
 		if !querybuilder.IsZeroValue(opts[i].ClusterID) {
 			q = q.Arg("clusterId", opts[i].ClusterID)
 		}
-		// `output` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Output) {
-			q = q.Arg("output", opts[i].Output)
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
 		}
 		// `schematic` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Schematic) {
@@ -3522,7 +3522,7 @@ type OmnictlSecurityScanOpts struct {
 	//
 	//
 	// Default: "table"
-	Output string // omnictl (../../commands.gen.go:1177:2)
+	OutputFlag string // omnictl (../../commands.gen.go:1177:2)
 	//
 	// --schematic: Schematic ID to fetch an artifact for.
 	//
@@ -3555,9 +3555,9 @@ func (r *OmnictlSecurity) Scan(opts ...OmnictlSecurityScanOpts) *OmnictlCommand 
 		if !querybuilder.IsZeroValue(opts[i].Format) {
 			q = q.Arg("format", opts[i].Format)
 		}
-		// `output` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Output) {
-			q = q.Arg("output", opts[i].Output)
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
 		}
 		// `schematic` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Schematic) {
@@ -3590,7 +3590,7 @@ type OmnictlSecurityVexOpts struct {
 	//
 	//
 	// Default: "json"
-	Output string // omnictl (../../commands.gen.go:1224:2)
+	OutputFlag string // omnictl (../../commands.gen.go:1224:2)
 	//
 	// --talos-version: Talos version to fetch an artifact for.
 	//
@@ -3611,9 +3611,9 @@ func (r *OmnictlSecurity) Vex(opts ...OmnictlSecurityVexOpts) *OmnictlCommand { 
 		if !querybuilder.IsZeroValue(opts[i].ClusterID) {
 			q = q.Arg("clusterId", opts[i].ClusterID)
 		}
-		// `output` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Output) {
-			q = q.Arg("output", opts[i].Output)
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
 		}
 		// `talosVersion` optional argument
 		if !querybuilder.IsZeroValue(opts[i].TalosVersion) {

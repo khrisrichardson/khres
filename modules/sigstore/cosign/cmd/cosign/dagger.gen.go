@@ -1976,11 +1976,11 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxWorkers", err))
 				}
 			}
-			var output string
-			if inputArgs["output"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["output"]), &output)
+			var outputFlag string
+			if inputArgs["outputFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputFlag"]), &outputFlag)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg output", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputFlag", err))
 				}
 			}
 			var registryCacert *core.File
@@ -2067,7 +2067,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg trustedRoot", err))
 				}
 			}
-			return (*Cosign).Verify(&parent, ctx, allowCertificateChain, allowHttpRegistry, allowInsecureRegistry, annotations, certificateGithubWorkflowName, certificateGithubWorkflowRef, certificateGithubWorkflowRepository, certificateGithubWorkflowSha, certificateGithubWorkflowTrigger, certificateIdentity, certificateIdentityRegexp, certificateOidcIssuer, certificateOidcIssuerRegexp, checkClaims, insecureIgnoreSct, k8Skeychain, key, localImage, maxWorkers, output, registryCacert, registryClientCert, registryClientKey, registryPassword, registryServerName, registryToken, registryUsername, rekorThreshold, sk, slot, timestampThreshold, trustedRoot)
+			return (*Cosign).Verify(&parent, ctx, allowCertificateChain, allowHttpRegistry, allowInsecureRegistry, annotations, certificateGithubWorkflowName, certificateGithubWorkflowRef, certificateGithubWorkflowRepository, certificateGithubWorkflowSha, certificateGithubWorkflowTrigger, certificateIdentity, certificateIdentityRegexp, certificateOidcIssuer, certificateOidcIssuerRegexp, checkClaims, insecureIgnoreSct, k8Skeychain, key, localImage, maxWorkers, outputFlag, registryCacert, registryClientCert, registryClientKey, registryPassword, registryServerName, registryToken, registryUsername, rekorThreshold, sk, slot, timestampThreshold, trustedRoot)
 		case "VerifyAttestation":
 			var parent Cosign
 			err = json.Unmarshal(parentJSON, &parent)
@@ -2200,11 +2200,11 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxWorkers", err))
 				}
 			}
-			var output string
-			if inputArgs["output"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["output"]), &output)
+			var outputFlag string
+			if inputArgs["outputFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputFlag"]), &outputFlag)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg output", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputFlag", err))
 				}
 			}
 			var policy []*core.File
@@ -2305,7 +2305,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg typeFlag", err))
 				}
 			}
-			return (*Cosign).VerifyAttestation(&parent, ctx, allowCertificateChain, allowHttpRegistry, allowInsecureRegistry, certificateGithubWorkflowName, certificateGithubWorkflowRef, certificateGithubWorkflowRepository, certificateGithubWorkflowSha, certificateGithubWorkflowTrigger, certificateIdentity, certificateIdentityRegexp, certificateOidcIssuer, certificateOidcIssuerRegexp, checkClaims, insecureIgnoreSct, k8Skeychain, key, localImage, maxWorkers, output, policy, registryCacert, registryClientCert, registryClientKey, registryPassword, registryServerName, registryToken, registryUsername, rekorThreshold, sk, slot, timestampThreshold, trustedRoot, typeFlag)
+			return (*Cosign).VerifyAttestation(&parent, ctx, allowCertificateChain, allowHttpRegistry, allowInsecureRegistry, certificateGithubWorkflowName, certificateGithubWorkflowRef, certificateGithubWorkflowRepository, certificateGithubWorkflowSha, certificateGithubWorkflowTrigger, certificateIdentity, certificateIdentityRegexp, certificateOidcIssuer, certificateOidcIssuerRegexp, checkClaims, insecureIgnoreSct, k8Skeychain, key, localImage, maxWorkers, outputFlag, policy, registryCacert, registryClientCert, registryClientKey, registryPassword, registryServerName, registryToken, registryUsername, rekorThreshold, sk, slot, timestampThreshold, trustedRoot, typeFlag)
 		case "VerifyBlob":
 			var parent Cosign
 			err = json.Unmarshal(parentJSON, &parent)

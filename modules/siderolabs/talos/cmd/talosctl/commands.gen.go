@@ -1048,11 +1048,11 @@ func (n *Config) Info(
 	// --output: output format (json|yaml|text). Default text.
 	// +optional
 	// +default="text"
-	output string,
+	outputFlag string,
 ) *TalosctlCommand {
 	cmd := NewTalosctlCommand(n.M, "config").WithExec([]string{"info"})
-	if output != "text" {
-		cmd = cmd.WithExec([]string{"--output=" + output})
+	if outputFlag != "text" {
+		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
 	}
 
 	return cmd
@@ -1310,7 +1310,7 @@ func (n *Gen) Config(
 	kubernetesVersion string,
 	// --output: destination to output generated files. when multiple output types are specified, it must be a directory. for a single output type, it must either be a file path, or "-" for stdout
 	// +optional
-	output string,
+	outputFlag string,
 	// --output-types: types of outputs to be generated. valid types are: ["controlplane" "worker" "talosconfig"]
 	// +optional
 	outputTypes []string,
@@ -1368,8 +1368,8 @@ func (n *Gen) Config(
 	if kubernetesVersion != "1.37.1" {
 		cmd = cmd.WithExec([]string{"--kubernetes-version=" + kubernetesVersion})
 	}
-	if output != "" {
-		cmd = cmd.WithExec([]string{"--output=" + output})
+	if outputFlag != "" {
+		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
 	}
 	for _, v := range outputTypes {
 		cmd = cmd.WithExec([]string{"--output-types=" + v})
@@ -1547,11 +1547,11 @@ func (n *Gen) Secureboot(
 	// --output: path to the directory storing the generated files
 	// +optional
 	// +default="_out"
-	output string,
+	outputFlag string,
 ) *TalosctlCommand {
 	cmd := NewTalosctlCommand(n.M, "gen").WithExec([]string{"secureboot"})
-	if output != "_out" {
-		cmd = cmd.WithExec([]string{"--output=" + output})
+	if outputFlag != "_out" {
+		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
 	}
 
 	return cmd
@@ -1929,14 +1929,14 @@ func (n *Machineconfig) Gen() *TalosctlCommand {
 func (n *Machineconfig) Patch(
 	// --output: output destination. if not specified, output will be printed to stdout
 	// +optional
-	output string,
+	outputFlag string,
 	// --patch: patch generated machineconfigs (applied to all node types), use @file to read a patch from file
 	// +optional
 	patch []string,
 ) *TalosctlCommand {
 	cmd := NewTalosctlCommand(n.M, "machineconfig").WithExec([]string{"patch"})
-	if output != "" {
-		cmd = cmd.WithExec([]string{"--output=" + output})
+	if outputFlag != "" {
+		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
 	}
 	for _, v := range patch {
 		cmd = cmd.WithExec([]string{"--patch=" + v})
@@ -2741,7 +2741,7 @@ func (m *Talosctl) Get(
 	// One of: json, table, yaml, jsonpath.
 	// +optional
 	// +default="table"
-	output string,
+	outputFlag string,
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	// +optional
 	siderov1KeysDir string,
@@ -2774,8 +2774,8 @@ func (m *Talosctl) Get(
 	for _, v := range nodes {
 		cmd = cmd.WithExec([]string{"--nodes=" + v})
 	}
-	if output != "table" {
-		cmd = cmd.WithExec([]string{"--output=" + output})
+	if outputFlag != "table" {
+		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
 	}
 	if siderov1KeysDir != "" {
 		cmd = cmd.WithExec([]string{"--siderov1-keys-dir=" + siderov1KeysDir})
@@ -3124,7 +3124,7 @@ func (m *Talosctl) Memory(
 	talosconfig string,
 	// --verbose: display extended memory statistics
 	// +optional
-	verbose bool,
+	verboseFlag bool,
 ) *TalosctlCommand {
 	cmd := NewTalosctlCommand(m, "memory")
 	for _, v := range certFingerprint {
@@ -3151,7 +3151,7 @@ func (m *Talosctl) Memory(
 	if talosconfig != "" {
 		cmd = cmd.WithExec([]string{"--talosconfig=" + talosconfig})
 	}
-	if verbose {
+	if verboseFlag {
 		cmd = cmd.WithExec([]string{"--verbose"})
 	}
 
@@ -3262,7 +3262,7 @@ func (m *Talosctl) Netstat(
 	udplite bool,
 	// --verbose: display sockets of all supported transport protocols
 	// +optional
-	verbose bool,
+	verboseFlag bool,
 ) *TalosctlCommand {
 	cmd := NewTalosctlCommand(m, "netstat")
 	if all {
@@ -3319,7 +3319,7 @@ func (m *Talosctl) Netstat(
 	if udplite {
 		cmd = cmd.WithExec([]string{"--udplite"})
 	}
-	if verbose {
+	if verboseFlag {
 		cmd = cmd.WithExec([]string{"--verbose"})
 	}
 
@@ -3430,7 +3430,7 @@ func (m *Talosctl) Pcap(
 	nodes []string,
 	// --output: if not set, decode packets to stdout; if set write raw pcap data to a file, use '-' for stdout
 	// +optional
-	output string,
+	outputFlag string,
 	// --promiscuous: put interface into promiscuous mode
 	// +optional
 	promiscuous bool,
@@ -3463,8 +3463,8 @@ func (m *Talosctl) Pcap(
 	for _, v := range nodes {
 		cmd = cmd.WithExec([]string{"--nodes=" + v})
 	}
-	if output != "" {
-		cmd = cmd.WithExec([]string{"--output=" + output})
+	if outputFlag != "" {
+		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
 	}
 	if promiscuous {
 		cmd = cmd.WithExec([]string{"--promiscuous"})
@@ -3587,7 +3587,7 @@ func (m *Talosctl) Reboot(
 	contextFlag string,
 	// --debug: debug operation from kernel logs. --wait is set to true when this flag is set
 	// +optional
-	debug bool,
+	debugFlag bool,
 	// --drain: drain the Kubernetes node before rebooting (cordon + evict pods)
 	// +optional
 	drain bool,
@@ -3608,7 +3608,7 @@ func (m *Talosctl) Reboot(
 	// --progress: output mode for upgrade progress. Values: [auto plain]
 	// +optional
 	// +default="auto"
-	progress string,
+	progressFlag string,
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	// +optional
 	siderov1KeysDir string,
@@ -3631,7 +3631,7 @@ func (m *Talosctl) Reboot(
 	if contextFlag != "" {
 		cmd = cmd.WithExec([]string{"--context=" + contextFlag})
 	}
-	if debug {
+	if debugFlag {
 		cmd = cmd.WithExec([]string{"--debug"})
 	}
 	if drain {
@@ -3649,8 +3649,8 @@ func (m *Talosctl) Reboot(
 	for _, v := range nodes {
 		cmd = cmd.WithExec([]string{"--nodes=" + v})
 	}
-	if progress != "auto" {
-		cmd = cmd.WithExec([]string{"--progress=" + progress})
+	if progressFlag != "auto" {
+		cmd = cmd.WithExec([]string{"--progress=" + progressFlag})
 	}
 	if siderov1KeysDir != "" {
 		cmd = cmd.WithExec([]string{"--siderov1-keys-dir=" + siderov1KeysDir})
@@ -3702,7 +3702,7 @@ func (m *Talosctl) Reset(
 	contextFlag string,
 	// --debug: debug operation from kernel logs. --wait is set to true when this flag is set
 	// +optional
-	debug bool,
+	debugFlag bool,
 	// --endpoints: override default endpoints in Talos configuration
 	// +optional
 	endpoints []string,
@@ -3744,7 +3744,7 @@ func (m *Talosctl) Reset(
 	if contextFlag != "" {
 		cmd = cmd.WithExec([]string{"--context=" + contextFlag})
 	}
-	if debug {
+	if debugFlag {
 		cmd = cmd.WithExec([]string{"--debug"})
 	}
 	for _, v := range endpoints {
@@ -3913,7 +3913,7 @@ func (m *Talosctl) RotateCa(
 	// --output: path to the output new talosconfig
 	// +optional
 	// +default="talosconfig"
-	output string,
+	outputFlag string,
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	// +optional
 	siderov1KeysDir string,
@@ -3964,8 +3964,8 @@ func (m *Talosctl) RotateCa(
 	for _, v := range nodes {
 		cmd = cmd.WithExec([]string{"--nodes=" + v})
 	}
-	if output != "talosconfig" {
-		cmd = cmd.WithExec([]string{"--output=" + output})
+	if outputFlag != "talosconfig" {
+		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
 	}
 	if siderov1KeysDir != "" {
 		cmd = cmd.WithExec([]string{"--siderov1-keys-dir=" + siderov1KeysDir})
@@ -4057,7 +4057,7 @@ func (m *Talosctl) Shutdown(
 	contextFlag string,
 	// --debug: debug operation from kernel logs. --wait is set to true when this flag is set
 	// +optional
-	debug bool,
+	debugFlag bool,
 	// --endpoints: override default endpoints in Talos configuration
 	// +optional
 	endpoints []string,
@@ -4089,7 +4089,7 @@ func (m *Talosctl) Shutdown(
 	if contextFlag != "" {
 		cmd = cmd.WithExec([]string{"--context=" + contextFlag})
 	}
-	if debug {
+	if debugFlag {
 		cmd = cmd.WithExec([]string{"--debug"})
 	}
 	for _, v := range endpoints {
@@ -4205,7 +4205,7 @@ func (m *Talosctl) Support(
 	numWorkers int,
 	// --output: output file to write support archive to
 	// +optional
-	output string,
+	outputFlag string,
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	// +optional
 	siderov1KeysDir string,
@@ -4214,7 +4214,7 @@ func (m *Talosctl) Support(
 	talosconfig string,
 	// --verbose: verbose output
 	// +optional
-	verbose bool,
+	verboseFlag bool,
 ) *TalosctlCommand {
 	cmd := NewTalosctlCommand(m, "support")
 	for _, v := range certFingerprint {
@@ -4247,8 +4247,8 @@ func (m *Talosctl) Support(
 	if numWorkers != 1 {
 		cmd = cmd.WithExec([]string{"--num-workers=" + strconv.Itoa(numWorkers)})
 	}
-	if output != "" {
-		cmd = cmd.WithExec([]string{"--output=" + output})
+	if outputFlag != "" {
+		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
 	}
 	if siderov1KeysDir != "" {
 		cmd = cmd.WithExec([]string{"--siderov1-keys-dir=" + siderov1KeysDir})
@@ -4256,7 +4256,7 @@ func (m *Talosctl) Support(
 	if talosconfig != "" {
 		cmd = cmd.WithExec([]string{"--talosconfig=" + talosconfig})
 	}
-	if verbose {
+	if verboseFlag {
 		cmd = cmd.WithExec([]string{"--verbose"})
 	}
 
@@ -4325,7 +4325,7 @@ func (m *Talosctl) Upgrade(
 	contextFlag string,
 	// --debug: debug operation from kernel logs. --wait is set to true when this flag is set
 	// +optional
-	debug bool,
+	debugFlag bool,
 	// --drain: drain the Kubernetes node before rebooting (cordon + evict pods)
 	// +optional
 	// +default=true
@@ -4357,7 +4357,7 @@ func (m *Talosctl) Upgrade(
 	// --progress: output mode for upgrade progress. Values: [auto plain]
 	// +optional
 	// +default="auto"
-	progress string,
+	progressFlag string,
 	// --reboot-mode: select the reboot mode during upgrade. Mode "powercycle" bypasses kexec. Values: [default force powercycle]
 	// +optional
 	// +default="default"
@@ -4384,7 +4384,7 @@ func (m *Talosctl) Upgrade(
 	if contextFlag != "" {
 		cmd = cmd.WithExec([]string{"--context=" + contextFlag})
 	}
-	if debug {
+	if debugFlag {
 		cmd = cmd.WithExec([]string{"--debug"})
 	}
 	if !drain {
@@ -4411,8 +4411,8 @@ func (m *Talosctl) Upgrade(
 	for _, v := range nodes {
 		cmd = cmd.WithExec([]string{"--nodes=" + v})
 	}
-	if progress != "auto" {
-		cmd = cmd.WithExec([]string{"--progress=" + progress})
+	if progressFlag != "auto" {
+		cmd = cmd.WithExec([]string{"--progress=" + progressFlag})
 	}
 	if rebootMode != "default" {
 		cmd = cmd.WithExec([]string{"--reboot-mode=" + rebootMode})

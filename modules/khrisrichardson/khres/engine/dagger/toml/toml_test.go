@@ -84,6 +84,28 @@ module = "go-sdk"
 	}
 }
 
+// A dang.toml's release is that of the Dagger it imports, and one that imports
+// none is an error, not a release without a name.
+func TestEntrypointVersion(t *testing.T) {
+	got, err := EntrypointVersion(`
+dang = "2.1"
+
+[imports]
+
+[imports.Dagger]
+dagger = "v1.0.0"
+`)
+	if err != nil || got != "v1.0.0" {
+		t.Errorf("EntrypointVersion = %q, %v", got, err)
+	}
+
+	for _, contents := range []string{"dang = \"2.1\"\n\n[imports]\n", "[imports"} {
+		if got, err := EntrypointVersion(contents); err == nil {
+			t.Errorf("EntrypointVersion(%q) = %q, want an error", contents, got)
+		}
+	}
+}
+
 // Clients reads every SDK scope's clients, by the scope's directory, each path
 // cleaned.
 func TestClients(t *testing.T) {

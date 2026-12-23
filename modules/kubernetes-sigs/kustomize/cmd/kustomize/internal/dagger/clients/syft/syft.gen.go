@@ -97,7 +97,7 @@ type SyftAttestOpts struct {
 	//
 	// --output: report output format (<format>=<file> to output to a file), formats=[cyclonedx-json cyclonedx-xml github-json purls spdx-json spdx-tag-value syft-json syft-table syft-text template]
 	//
-	Output []string // syft (../../commands.gen.go:101:2)
+	OutputFlag []string // syft (../../commands.gen.go:101:2)
 	//
 	// --override-default-catalogers: set the base set of catalogers to use (defaults to 'image' or 'directory' depending on the scan source)
 	//
@@ -159,9 +159,9 @@ func (r *Syft) Attest(opts ...SyftAttestOpts) *SyftCommand { // syft (../../comm
 		if !querybuilder.IsZeroValue(opts[i].Key) {
 			q = q.Arg("key", opts[i].Key)
 		}
-		// `output` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Output) {
-			q = q.Arg("output", opts[i].Output)
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
 		}
 		// `overrideDefaultCatalogers` optional argument
 		if !querybuilder.IsZeroValue(opts[i].OverrideDefaultCatalogers) {
@@ -254,7 +254,7 @@ type SyftConvertOpts struct {
 	//
 	// --output: report output format (<format>=<file> to output to a file), formats=[cyclonedx-json cyclonedx-xml github-json purls spdx-json spdx-tag-value syft-json syft-table syft-text template]
 	//
-	Output []string // syft (../../commands.gen.go:184:2)
+	OutputFlag []string // syft (../../commands.gen.go:184:2)
 	//
 	// --template: specify the path to a Go template file
 	//
@@ -270,9 +270,9 @@ func (r *Syft) Convert(opts ...SyftConvertOpts) *SyftCommand { // syft (../../co
 		if !querybuilder.IsZeroValue(opts[i].File) {
 			q = q.Arg("file", opts[i].File)
 		}
-		// `output` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Output) {
-			q = q.Arg("output", opts[i].Output)
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
 		}
 		// `template` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Template) {
@@ -431,7 +431,7 @@ type SyftScanOpts struct {
 	//
 	// --output: report output format (<format>=<file> to output to a file), formats=[cyclonedx-json cyclonedx-xml github-json purls spdx-json spdx-tag-value syft-json syft-table syft-text template]
 	//
-	Output []string // syft (../../commands.gen.go:252:2)
+	OutputFlag []string // syft (../../commands.gen.go:252:2)
 	//
 	// --override-default-catalogers: set the base set of catalogers to use (defaults to 'image' or 'directory' depending on the scan source)
 	//
@@ -497,9 +497,9 @@ func (r *Syft) Scan(opts ...SyftScanOpts) *SyftCommand { // syft (../../commands
 		if !querybuilder.IsZeroValue(opts[i].From) {
 			q = q.Arg("from", opts[i].From)
 		}
-		// `output` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Output) {
-			q = q.Arg("output", opts[i].Output)
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
 		}
 		// `overrideDefaultCatalogers` optional argument
 		if !querybuilder.IsZeroValue(opts[i].OverrideDefaultCatalogers) {
@@ -559,7 +559,7 @@ type SyftVersionOpts struct {
 	//
 	//
 	// Default: "text"
-	Output string // syft (../../commands.gen.go:338:2)
+	OutputFlag string // syft (../../commands.gen.go:338:2)
 }
 
 // Version prepares the "syft version" command.
@@ -567,9 +567,9 @@ type SyftVersionOpts struct {
 func (r *Syft) Version(opts ...SyftVersionOpts) *SyftCommand { // syft (../../commands.gen.go:334:1)
 	q := r.query.Select("version")
 	for i := len(opts) - 1; i >= 0; i-- {
-		// `output` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Output) {
-			q = q.Arg("output", opts[i].Output)
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
 		}
 	}
 
@@ -705,7 +705,7 @@ type SyftCatalogerListOpts struct {
 	//
 	// --output: format to output the cataloger list (available: table, json)
 	//
-	Output string // syft (../../commands.gen.go:26:2)
+	OutputFlag string // syft (../../commands.gen.go:26:2)
 	//
 	// --override-default-catalogers: set the base set of catalogers to use (defaults to 'image' or 'directory' depending on the scan source)
 	//
@@ -725,9 +725,9 @@ type SyftCatalogerListOpts struct {
 func (r *SyftCataloger) List(opts ...SyftCatalogerListOpts) *SyftCommand { // syft (../../commands.gen.go:23:1)
 	q := r.query.Select("list")
 	for i := len(opts) - 1; i >= 0; i-- {
-		// `output` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Output) {
-			q = q.Arg("output", opts[i].Output)
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
 		}
 		// `overrideDefaultCatalogers` optional argument
 		if !querybuilder.IsZeroValue(opts[i].OverrideDefaultCatalogers) {

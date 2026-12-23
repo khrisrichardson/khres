@@ -82,6 +82,9 @@ modules/sigstore/cosign/cmd/cosign/apk.lock.json linguist-generated=true merge=g
 # deadcode/version
 modules/golang/tools/cmd/deadcode/version.json linguist-generated=true merge=generated
 
+# generate/flags
+modules/dagger/dagger/pkg/dagger/flag/taken.gen.go linguist-generated=true merge=generated
+
 # generate/inventory
 /pins.json linguist-generated=true merge=generated
 
