@@ -11,6 +11,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
@@ -20,7 +21,6 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/collection"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery/directory"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
@@ -145,6 +145,10 @@ func (k *KustomizeValidate) Roots(ctx context.Context, ws *dagger.Workspace) (*R
 		return nil, err
 	}
 
+	if slices.Contains(paths, collection.Nothing) {
+		return &Roots{Paths: paths, Root: root}, nil
+	}
+
 	left, err := kustomization.LeaveOut(ctx, treedirectory.Tree{Directory: root}, k.BuiltElsewhere)
 	if err != nil {
 		return nil, err
@@ -156,8 +160,7 @@ func (k *KustomizeValidate) Roots(ctx context.Context, ws *dagger.Workspace) (*R
 	}
 
 	if len(out.Paths) == 0 {
-		return nil, fmt.Errorf("%s: %w", strings.Join(out.LeftOut, "; "),
-			&discovery.ExaminedNothingError{StandIns: []string{kustomization.Roots}})
+		out.Paths = []string{collection.Nothing}
 	}
 
 	return out, nil
@@ -181,6 +184,10 @@ type Roots struct {
 // +get
 func (r *Roots) Kustomization(ctx context.Context, path string) (*Kustomization, error) {
 	source, err := collection.Source(ctx, r.Root, rootsFiles, path)
+	if path == collection.Nothing && len(r.LeftOut) > 0 {
+		return nil, fmt.Errorf("%s: %w", strings.Join(r.LeftOut, "; "), err)
+	}
+
 	if err != nil {
 		return nil, err
 	}

@@ -13,6 +13,7 @@ package collection
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -25,6 +26,13 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 )
+
+// Nothing is the key of the one item of a collection that has none, whose
+// check could not run and says so. Dagger passes a collection with no items,
+// as nothing to check, and lists the items of every collection before it runs
+// any check, so a collection that refused to list its own would stop the checks
+// of all the others.
+const Nothing = "(nothing found)"
 
 // Find returns the items of the collection kind names in dir, as its
 // Discovery's Items finds them.
@@ -43,9 +51,8 @@ func Find(
 // check for each item of, found in ws, sorted, and the directory of every
 // file an item may read, with f's Inputs: what Source reads an item's
 // files from. A collection holds the root, not each item's files beside its
-// keys, since narrowing a collection to some items narrows only its keys. It
-// refuses a collection with no items, which Dagger would report as nothing to
-// check and pass, with discovery's refusal of what examined nothing.
+// keys, since narrowing a collection to some items narrows only its keys. A
+// collection with no items has the one key Nothing, which Source refuses.
 func Root(
 	ctx context.Context, ws *core.Workspace, f declaration.Files,
 ) ([]string, *core.Directory, error) {
@@ -57,6 +64,10 @@ func Root(
 	root, err := directory.Resolved(
 		ctx, ws, declaration.Files{Inputs: slices.Concat(f.Inputs, d.Within)},
 	)
+	if _, refused := errors.AsType[*discovery.ExaminedNothingError](err); refused {
+		return keys(nil), core.NewDirectory(), nil
+	}
+
 	if err != nil {
 		return nil, nil, err
 	}
@@ -66,17 +77,23 @@ func Root(
 		return nil, nil, err
 	}
 
-	if len(found) == 0 {
-		return nil, nil, &discovery.ExaminedNothingError{StandIns: []string{f.Collection}}
+	return keys(found), root, nil
+}
+
+// keys returns the keys of items, sorted, or Nothing when there are none.
+func keys(items map[string][]string) []string {
+	if len(items) == 0 {
+		return []string{Nothing}
 	}
 
-	return slices.Sorted(maps.Keys(found)), root, nil
+	return slices.Sorted(maps.Keys(items))
 }
 
 // Source returns the files the item key of the collection f declares
 // a check for each item of reads, from root, as Root returns it: f's
 // Inputs, with what each Discovery among them finds in root in place of its
-// stand-in, and the item's own.
+// stand-in, and the item's own. It refuses the key Nothing with discovery's
+// refusal of what examined nothing.
 func Source(
 	ctx context.Context, root *core.Directory, f declaration.Files, key string,
 ) (*core.Directory, error) {
@@ -97,6 +114,10 @@ func reads(
 	d, err := discovery.Collection(f.Collection)
 	if err != nil {
 		return nil, err
+	}
+
+	if key == Nothing {
+		return nil, &discovery.ExaminedNothingError{StandIns: []string{f.Collection}}
 	}
 
 	items, err := d.Items(ctx, root)
