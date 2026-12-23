@@ -10,39 +10,27 @@ import (
 
 	"dagger.io/dagger/core"
 
-	"dagger/transform/internal/dagger"
-	"dagger/transform/internal/dagger/clients/taplo"
+	"dagger/taplo-transform/internal/dagger"
+	"dagger/taplo-transform/internal/dagger/clients/taplo"
 )
 
-// taploConfigs are the names taplo gives its configuration file.
-var taploConfigs = []string{".taplo.toml", "taplo.toml"}
+// configs are the names taplo gives its configuration file.
+var configs = []string{".taplo.toml", "taplo.toml"}
+
+// mount is where the taplo module mounts its source.
+const mount = "/mnt"
 
 // jsonNull is the type a JSON schema gives a value that may be null.
 const jsonNull = "null"
 
-// taploFormat formats every hand-written TOML file. It fails when taplo would
-// ignore part of its configuration, so files are never formatted with settings
-// nobody chose.
-func taploFormat(ctx context.Context, source *dagger.Directory) (*dagger.Changeset, error) {
-	if err := taploConfigured(ctx, source); err != nil {
-		return nil, err
-	}
-
-	return authored(ctx, source, "**/*.toml", func(files []string) *dagger.Changeset {
-		args := append([]string{"--colors", "never", "fmt"}, files...)
-
-		return taplo.New(taplo.TaploOpts{Source: source, Args: args}).Changes()
-	})
-}
-
-// taploConfigured fails when taplo would ignore the configuration at the root of
+// configured fails when taplo would ignore the configuration at the root of
 // source, or part of it. taplo itself then uses its defaults and exits 0: with a
 // warning for a file it cannot read, and with no word of a misspelled formatting
 // option. So taplo lints the file by the schema taplo prints of it, closed.
-func taploConfigured(ctx context.Context, source *dagger.Directory) error {
+func configured(ctx context.Context, source *dagger.Directory) error {
 	const schemaFile = "schema.json"
 
-	for _, name := range taploConfigs {
+	for _, name := range configs {
 		found, err := source.Exists(ctx, name)
 		if err != nil {
 			return err

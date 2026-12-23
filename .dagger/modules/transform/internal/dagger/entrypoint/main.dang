@@ -125,10 +125,10 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Format", typeDef.withObject("Changeset"))
-            .withDescription("Format runs the formatters of Go, TOML, shell and Markdown.\n\ngolangci-lint's formatters, gofmt's rewrite rules and goimports, on Go; taplo\non TOML; shfmt on shell scripts; and on Markdown, shfmt on its shell blocks,\nthen Prettier. gofumpt-transform formats Go too, and kustomize-transform YAML,\nin Markdown too. Each formats files no other here touches, so they run at\nonce. One that finds none of its files fails, since its search is then\nbroken. Its stale check fails when a committed file is unformatted.")
-            .withSourceMap(sourceMap("main.go", 278, 1))
+            .withDescription("Format runs the formatters of Go, shell and Markdown.\n\ngolangci-lint's formatters, gofmt's rewrite rules and goimports, on Go; shfmt\non shell scripts; and on Markdown, shfmt on its shell blocks, then Prettier.\ngofumpt-transform formats Go too, taplo-transform TOML, and\nkustomize-transform YAML, in Markdown too. Each formats files no other here\ntouches, so they run at once. One that finds none of its files fails, since\nits search is then broken. Its stale check fails when a committed file is\nunformatted.")
+            .withSourceMap(sourceMap("main.go", 279, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 279, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 280, 23))
         )
         .withFunction(
           function("Layout", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
