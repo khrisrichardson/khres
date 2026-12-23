@@ -1,7 +1,0 @@
-{
-  "version": 1,
-  "files": {
-    "conform.gen.go": "46fe1c1c156e88f0b8ae93a5bad109856372f1cd601b7cde465a774d59eb34d5",
-    "dagger.gen.go": "adda4569aa6f683fd631d7e0f159827a04e4952fb4f97ca784c28bc6fbc47861"
-  }
-}

@@ -64,9 +64,6 @@ modules/conventional-changelog/commitlint/cmd/commitlint/overrides.json linguist
 # commitlint/version
 modules/conventional-changelog/commitlint/cmd/commitlint/version.json linguist-generated=true merge=generated
 
-# conform/bindings
-modules/siderolabs/conform/cmd/conform/commands.gen.go linguist-generated=true merge=generated
-
 # controller-gen/bindings
 modules/kubernetes-sigs/controller-tools/cmd/controller-gen/commands.gen.go linguist-generated=true merge=generated
 
@@ -111,7 +108,6 @@ modules/prettier/prettier/cmd/prettier/sources.lock.yaml linguist-generated=true
 modules/project-zot/zot/cmd/zot/sources.lock.yaml linguist-generated=true merge=generated
 modules/rhysd/actionlint/cmd/actionlint/sources.lock.yaml linguist-generated=true merge=generated
 modules/rust-lang/cargo/cmd/cargo/sources.lock.yaml linguist-generated=true merge=generated
-modules/siderolabs/conform/cmd/conform/sources.lock.yaml linguist-generated=true merge=generated
 modules/siderolabs/discovery-service/cmd/discovery-service/sources.lock.yaml linguist-generated=true merge=generated
 modules/siderolabs/image-factory/cmd/image-factory/sources.lock.yaml linguist-generated=true merge=generated
 modules/siderolabs/importvet/cmd/importvet/sources.lock.yaml linguist-generated=true merge=generated
@@ -176,8 +172,6 @@ modules/rhysd/actionlint/cmd/actionlint/pins.gen.go linguist-generated=true merg
 modules/rhysd/actionlint/cmd/actionlint/lock.gen.go linguist-generated=true merge=generated
 modules/rust-lang/cargo/cmd/cargo/pins.gen.go linguist-generated=true merge=generated
 modules/rust-lang/cargo/cmd/cargo/lock.gen.go linguist-generated=true merge=generated
-modules/siderolabs/conform/cmd/conform/pins.gen.go linguist-generated=true merge=generated
-modules/siderolabs/conform/cmd/conform/lock.gen.go linguist-generated=true merge=generated
 modules/siderolabs/discovery-service/cmd/discovery-service/pins.gen.go linguist-generated=true merge=generated
 modules/siderolabs/discovery-service/cmd/discovery-service/lock.gen.go linguist-generated=true merge=generated
 modules/siderolabs/image-factory/cmd/image-factory/pins.gen.go linguist-generated=true merge=generated
@@ -229,7 +223,6 @@ modules/prettier/prettier/cmd/prettier/sources.yaml linguist-generated=true merg
 modules/project-zot/zot/cmd/zot/sources.yaml linguist-generated=true merge=generated
 modules/rhysd/actionlint/cmd/actionlint/sources.yaml linguist-generated=true merge=generated
 modules/rust-lang/cargo/cmd/cargo/sources.yaml linguist-generated=true merge=generated
-modules/siderolabs/conform/cmd/conform/sources.yaml linguist-generated=true merge=generated
 modules/siderolabs/discovery-service/cmd/discovery-service/sources.yaml linguist-generated=true merge=generated
 modules/siderolabs/image-factory/cmd/image-factory/sources.yaml linguist-generated=true merge=generated
 modules/siderolabs/importvet/cmd/importvet/sources.yaml linguist-generated=true merge=generated

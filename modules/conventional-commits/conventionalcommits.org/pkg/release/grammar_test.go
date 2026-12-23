@@ -5,8 +5,8 @@ package release
 
 import "testing"
 
-// Check admits what releases count and refuses the rest: a header conform's
-// own grammar would admit, such as one with an uppercase scope, fails here.
+// Check admits what releases count, of any type, and refuses the rest, such as
+// a header with an uppercase scope.
 func TestCheck(t *testing.T) {
 	for _, tc := range []struct {
 		message string
@@ -15,7 +15,7 @@ func TestCheck(t *testing.T) {
 		{"feat(dagger): add a check\n\nBody.\n", true},
 		{"fix!: drop an argument (#31)\n\nBody.\n", true},
 		{"docs: say why", true},
-		{"feature: add a check", false},
+		{"build: add a check", true},
 		{"feat(Dagger): add a check", false},
 		{"Add a check", false},
 		{"feat(a)(b): add a check", false},

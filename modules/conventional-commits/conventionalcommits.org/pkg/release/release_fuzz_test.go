@@ -5,7 +5,6 @@ package release
 
 import (
 	"regexp"
-	"slices"
 	"strings"
 	"testing"
 )
@@ -15,8 +14,8 @@ var typeName = regexp.MustCompile(`^[a-z]+$`)
 
 // FuzzParse checks that a change Parse reads holds a header's parts on one
 // line each, that the header written back from them reads as the same change,
-// and that a message Check admits is one Parse reads, of one of the Types, and
-// one Next counts without an error.
+// and that a message Check admits is one Parse reads, and one Next counts
+// without an error.
 func FuzzParse(f *testing.F) {
 	for _, message := range []string{
 		"feat(update): move every requirement (#32)\n\nOne\nparagraph.\n\nAnother.\n\n" + signOff,
@@ -45,7 +44,7 @@ func FuzzParse(f *testing.F) {
 			return
 		}
 
-		if !ok || !slices.Contains(Types, c.Type) {
+		if !ok {
 			t.Fatalf("Check(%q) admits what Parse reads as %+v, %v", message, c, ok)
 		}
 

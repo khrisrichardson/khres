@@ -14,7 +14,6 @@ import (
 	"strings"
 
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
-	"go.yaml.in/yaml/v3"
 
 	"dagger.io/dagger/core"
 
@@ -33,13 +32,8 @@ import (
 type ConventionalcommitsOrgValidate struct{}
 
 // commitsFiles is what Commits reads: the history it reads HEAD's message and
-// changes from, and .conform.yaml, whose copy of the types it holds to the
-// grammar's.
-var commitsFiles = declaration.Files{Inputs: []string{conformFile}, History: true}
-
-// conformFile is conform's policy, which lists the types its own header check
-// admits besides feat and fix.
-const conformFile = ".conform.yaml"
+// changes from.
+var commitsFiles = declaration.Files{History: true}
 
 // markdownFiles are the files a decision record may be, wherever the workspace
 // keeps them and whatever it names them: a record is known by its sections,
@@ -79,8 +73,8 @@ var templates = []template{
 // trailer the grammar does not know or misses one, or when HEAD changes a
 // decision without saying why.
 //
-// A release counts a Conventional Commits header that release.Parse reads, of
-// a type the release package knows, with a lower-case scope if it has one.
+// A release counts a Conventional Commits header that release.Parse reads, with
+// a lower-case scope if it has one.
 // Releases read every commit with that grammar to decide the version and the
 // notes, so a header it misreads drops its change from both. It reads HEAD's
 // message as its author wrote it, without the suffix a squash merge appends;
@@ -94,11 +88,6 @@ var templates = []template{
 // release.CheckDecisionReason holds. The change is HEAD's against its first
 // parent: of a merge, everything the merge brings in.
 //
-// conform reads the header too, for its style rules, and needs the types to
-// do so: it reads the description for its imperative and case rules only under
-// its conventional policy, which also checks the type. A .conform.yaml must
-// list the release package's types, so the two cannot admit different headers.
-//
 // Of a merge, it also fails when the commit merged in brings more than one
 // commit onto the first parent: a pull request, checked at the merge a forge
 // makes of it, must hold one commit, so that a squash merge lands that
@@ -106,13 +95,12 @@ var templates = []template{
 // title, which none reads. A commit with one parent, such as a push to main,
 // has no base to count from, and passes.
 //
-// Its receipt examines HEAD's commit, the one merged in of a merge, and
-// .conform.yaml when there is one, and finds each rule broken, one result
-// each. Reading HEAD, its trailers or its changes failing could not run,
-// never a pass.
+// Its receipt examines HEAD's commit, the one merged in of a merge, and finds
+// each rule broken, one result each. Reading HEAD, its trailers or its changes
+// failing could not run, never a pass.
 // +check
 func (*ConventionalcommitsOrgValidate) Commits(ctx context.Context, ws *dagger.Workspace) error {
-	run, err := commitReceipt(ctx, commitsFiles.Source(ws), commitsFiles.Git(ws).Head())
+	run, err := commitReceipt(ctx, commitsFiles.Git(ws).Head())
 	if err != nil {
 		// A guard's error path is never a pass: what failed is why it could
 		// not run, and the receipt says so.
@@ -128,20 +116,12 @@ func (*ConventionalcommitsOrgValidate) Commits(ctx context.Context, ws *dagger.W
 // runs no tool but this module's own code and git's trailer parser.
 const commits = "conventionalcommits-org-validate commits"
 
-// commitReceipt returns Commits' receipt for head, read with src: the commit
-// it judged, and .conform.yaml when it read one, and each rule it breaks. It
-// returns why it could not run, if it could not.
-func commitReceipt(
-	ctx context.Context, src *core.Directory, head *core.GitRef,
-) (*sarif.Run, error) {
+// commitReceipt returns Commits' receipt for head: the commit it judged, and
+// each rule it breaks. It returns why it could not run, if it could not.
+func commitReceipt(ctx context.Context, head *core.GitRef) (*sarif.Run, error) {
 	version, err := module.Version(ctx)
 	run := outcome.NewRun(commits, version)
 
-	if err != nil {
-		return run, err
-	}
-
-	conform, err := conformAgrees(ctx, src)
 	if err != nil {
 		return run, err
 	}
@@ -181,7 +161,7 @@ func commitReceipt(
 		found = append(found, violation{rule: "one-commit", err: err})
 	}
 
-	judgeCommit(run, "git:"+sha, conform, found)
+	judgeCommit(run, "git:"+sha, found)
 
 	return run, nil
 }
@@ -192,32 +172,15 @@ type violation struct {
 	err  error
 }
 
-// conformCheck is what conformAgrees read of .conform.yaml: whether there was
-// one, and, when its types are not the release package's, how they differ.
-type conformCheck struct {
-	read     bool
-	disagree error
-}
-
-// judgeCommit fills run with what Commits examined, the commit at uri and the
-// .conform.yaml conform says it read, and what it found: each violation of the
-// commit's, and conform's types disagreeing, located at .conform.yaml.
-func judgeCommit(run *sarif.Run, uri string, conform conformCheck, found []violation) {
+// judgeCommit fills run with what Commits examined, the commit at uri, and what
+// it found: each violation of the commit's.
+func judgeCommit(run *sarif.Run, uri string, found []violation) {
 	run.Results = []*sarif.Result{}
 
 	run.AddDistinctArtifact(uri)
 
 	for _, v := range found {
 		run.Results = append(run.Results, commitResult(v.rule, uri, v.err))
-	}
-
-	if conform.read {
-		run.AddDistinctArtifact(conformFile)
-
-		if conform.disagree != nil {
-			run.Results = append(run.Results, commitResult("conform-types", conformFile,
-				conform.disagree))
-		}
 	}
 
 	run.Invocations[0].WithExecutionSuccessful(true)
@@ -366,76 +329,6 @@ func decision(document string) (string, bool) {
 	}
 
 	return "", false
-}
-
-// conformAgrees returns whether src has a .conform.yaml, and when it does
-// and its types are not the release package's, how they differ.
-func conformAgrees(ctx context.Context, src *core.Directory) (conformCheck, error) {
-	ok, err := src.Exists(ctx, conformFile)
-	if err != nil || !ok {
-		return conformCheck{}, err
-	}
-
-	contents, err := src.File(conformFile).Contents(ctx)
-	if err != nil {
-		return conformCheck{}, err
-	}
-
-	got, err := conformTypes(contents)
-	if err != nil {
-		return conformCheck{}, fmt.Errorf("%s: %w", conformFile, err)
-	}
-
-	check := conformCheck{read: true}
-	if want := withoutDefaults(release.Types); !slices.Equal(got, want) {
-		check.disagree = fmt.Errorf("%s lists the types %s, but releases read %s besides "+
-			"feat and fix", conformFile, strings.Join(got, ", "), strings.Join(want, ", "))
-	}
-
-	return check, nil
-}
-
-// conformTypes returns the types each commit policy of a .conform.yaml lists,
-// sorted and once each.
-func conformTypes(contents string) ([]string, error) {
-	var policy struct {
-		Policies []struct {
-			Type string `yaml:"type"`
-			Spec struct {
-				Conventional struct {
-					Types []string `yaml:"types"`
-				} `yaml:"conventional"`
-			} `yaml:"spec"`
-		} `yaml:"policies"`
-	}
-
-	// Lenient: conform owns .conform.yaml's keys, and this reads only the commit types.
-	if err := yaml.Unmarshal([]byte(contents), &policy); err != nil {
-		return nil, err
-	}
-
-	var types []string
-
-	for _, p := range policy.Policies {
-		if p.Type == "commit" {
-			types = append(types, p.Spec.Conventional.Types...)
-		}
-	}
-
-	slices.Sort(types)
-
-	return slices.Compact(types), nil
-}
-
-// withoutDefaults returns types, sorted, without feat and fix, which conform
-// admits without being told.
-func withoutDefaults(types []string) []string {
-	out := slices.DeleteFunc(slices.Clone(types), func(t string) bool {
-		return t == "feat" || t == "fix"
-	})
-	slices.Sort(out)
-
-	return out
 }
 
 // mergedCommits returns how many commits, up to two, the last parent of the
