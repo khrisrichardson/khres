@@ -206,7 +206,7 @@ taplo, needs no module beyond its tool's own.
 
 | Check                                                                                                                               | Fails when                                                                      |
 | :---------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
-| [`actionlint-validate/workflows/lint`](rhysd/actionlint/cmd/validate/main.go#L95)                                                   | actionlint finds a problem in the workflow or cannot check it                   |
+| [`actionlint-validate/workflows/lint`](rhysd/actionlint/cmd/validate/main.go#L98)                                                   | actionlint finds a problem in the workflow or cannot check it                   |
 | [`betterleaks-validate/commits`](betterleaks/betterleaks/cmd/validate/main.go#L93)                                                  | betterleaks finds a secret in a commit HEAD adds                                |
 | [`betterleaks-validate/secrets`](betterleaks/betterleaks/cmd/validate/main.go#L59)                                                  | betterleaks finds a secret in a file of the workspace                           |
 | [`commitlint-validate/commits`](conventional-changelog/commitlint/cmd/validate/main.go#L57)                                         | HEAD's message breaks the workspace's commitlint rules                          |
