@@ -131,7 +131,6 @@ clients = [
   "./modules/mvdan/sh/cmd/shfmt",
   "./modules/prettier/prettier/cmd/prettier",
   "./modules/sigstore/cosign/cmd/validate",
-  "./modules/tamasfe/taplo/cmd/taplo",
   "./modules/wolfi-dev/os/cmd/wolfi",
 ]
 
@@ -278,6 +277,14 @@ clients = [
   "./modules/rust-lang/cargo/cmd/cargo",
   "./modules/wolfi-dev/os/cmd/wolfi",
 ]
+
+[modules.taplo-transform]
+source = "modules/tamasfe/taplo/cmd/transform"
+
+[sdks.go.scopes."modules/tamasfe/taplo/cmd/transform"]
+is-module = true
+name = "taplo-transform"
+clients = ["./modules/tamasfe/taplo/cmd/taplo"]
 
 [modules.prettier]
 source = "modules/prettier/prettier/cmd/prettier"
