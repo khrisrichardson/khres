@@ -51,7 +51,7 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("GoValidate", description: "GoValidate checks the workspace's Go modules with the Go toolchain.", sourceMap: sourceMap("main.go", 31, 6))
+      typeDef.withObject("GoValidate", description: "GoValidate checks the workspace's Go modules with the Go toolchain.", sourceMap: sourceMap("main.go", 32, 6))
         .withFunction(
           function("Changes", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Changes fails when go fmt's changes hold more or less than it wrote.\n\nThe golang module returns what go fmt changed in the source as a Changeset,\nwhich a caller applies over a working tree. Its container leaves the\nsource's .git directory out, so the Changeset must hold the file go fmt\nrewrote and must not remove .git, which is still there once the changes\nare applied.\n\nIts receipt examines the function that returns the changes, by its DAG\nlink, and finds there each way they differ from what go fmt wrote.")
@@ -68,8 +68,8 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Modules", typeDef.withObject("GoModules"))
             .withDescription("Modules returns the workspace's Go modules, each tested by a check of its\nown that holds the files its tests read.")
-            .withSourceMap(sourceMap("main.go", 41, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 41, 49))
+            .withSourceMap(sourceMap("main.go", 42, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 42, 49))
         )
         .withFunction(
           function("Replaces", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
@@ -79,32 +79,32 @@ type Entrypoint implements ModuleEntrypoint {
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("replaces.go", 34, 50))
         )
         .withConstructor(function("", typeDef.withObject("GoValidate"))),
-      typeDef.withObject("GoModules", description: "GoModules are the workspace's Go modules, keyed by directory.", sourceMap: sourceMap("main.go", 52, 6))
+      typeDef.withObject("GoModules", description: "GoModules are the workspace's Go modules, keyed by directory.", sourceMap: sourceMap("main.go", 53, 6))
         .withCollection
         .withFunction(
           function("Module", typeDef.withObject("GoModule"))
             .withDescription("Module returns the Go module at path.")
-            .withSourceMap(sourceMap("main.go", 62, 1))
-            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 62, 49))
+            .withSourceMap(sourceMap("main.go", 63, 1))
+            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 63, 49))
         )
         .withCollectionGet("Module")
-        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the modules' directories, relative to the workspace.", sourceMap: sourceMap("main.go", 55, 2))
+        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the modules' directories, relative to the workspace.", sourceMap: sourceMap("main.go", 56, 2))
         .withCollectionKeys("Paths")
-        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any module's tests may read.", sourceMap: sourceMap("main.go", 57, 2)),
-      typeDef.withObject("GoModule", description: "GoModule is one Go module, with the files its tests read. It is not named\nModule, which is Dagger's own type.", sourceMap: sourceMap("main.go", 73, 6))
+        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any module's tests may read.", sourceMap: sourceMap("main.go", 58, 2)),
+      typeDef.withObject("GoModule", description: "GoModule is one Go module, with the files its tests read. It is not named\nModule, which is Dagger's own type.", sourceMap: sourceMap("main.go", 74, 6))
         .withFunction(
           function("Test", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Test fails when a test fails in the Go module, or its tests could not run.\n\nThe tests run with the race detector and -short, and fuzz targets run their\nseed inputs. A test that skips itself under -short is a long one, and the\nrace detector multiplies a long test's cost several times over, so each\npackage with one also runs whole, without the race detector, beside the\nshort run.\n\nIts receipt is read from go test -json's events: what it examined is the\npackages go test reported on, and what it found is each failing test, each\npackage whose test binary did not build, and each package that failed with\nneither. go test exits 1 when it finds something, so any other non-zero\nstatus, or 1 with nothing found, is a run that could not run, never a pass.")
-            .withSourceMap(sourceMap("main.go", 95, 1))
+            .withSourceMap(sourceMap("main.go", 96, 1))
             .withCheck
         )
         .withFunction(
           function("TestReport", typeDef.withObject("File"))
-            .withDescription("TestReport returns the SARIF 2.1.0 log of the run Test judges, however it\nended: clean, with findings, or could not run, which only its invocation's\nexecutionSuccessful tells apart. A check that passes returns nothing, so this\nis where a caller reads what a clean one examined: each package go test\nreported on, one without tests too, by its import path.")
-            .withSourceMap(sourceMap("main.go", 107, 1))
+            .withDescription("TestReport returns the SARIF 2.1.0 log of the run Test judges, however it\nended: clean, with findings, or could not run, which only its invocation's\nexecutionSuccessful tells apart. A check that passes returns nothing, so this\nis where a caller reads what a clean one examined: each package go test\nreported on, by its import path.\n\nA package passes when it ran none of its tests, so each says more in its\nproperties: ended is pass, fail or skip, which is one without test files, and\ntests lists the tests that started, subtests too, by how each ended: pass,\nfail, skip or unfinished. A test the short run skips and the long one runs\nended as it did in the long one. A test that never started is not listed, and\nnothing here says so: compare the list with the tests the source holds.")
+            .withSourceMap(sourceMap("main.go", 115, 1))
         )
-        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the module's directory, relative to the workspace.", sourceMap: sourceMap("main.go", 75, 2))
-        .withField("Source", typeDef.withObject("Directory"), description: "Source holds the module's Go packages, those of the modules it\nreplaces, and every file of its own module.", sourceMap: sourceMap("main.go", 78, 2))
+        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the module's directory, relative to the workspace.", sourceMap: sourceMap("main.go", 76, 2))
+        .withField("Source", typeDef.withObject("Directory"), description: "Source holds the module's Go packages, those of the modules it\nreplaces, and every file of its own module.", sourceMap: sourceMap("main.go", 79, 2))
     ]
   }
 
