@@ -11,9 +11,8 @@ import (
 )
 
 const (
-	// git and helm are the main packages of two KRM functions' images.
-	git  = "tools/git/cmd/transform"
-	helm = "tools/helm/cmd/transform"
+	// git is the main package of a KRM function's image.
+	git = "tools/git/cmd/transform"
 	// fixable is a vulnerability with a fix the tests' fixtures find.
 	fixable = "CVE-2026-0001-zlib"
 )
@@ -32,46 +31,38 @@ func vulnerability(id, level string) string {
 		`"locations":[{"physicalLocation":{"artifactLocation":{"uri":"/lib/apk/db/installed"}}}]}`
 }
 
-// A run is clean when grype exits 0 over some image and finds nothing; any
-// result, whatever its level, is findings; and every other ending could not
-// run.
+// A run is clean when grype exits 0 and finds nothing; any result, whatever its
+// level, is findings; and every other ending could not run.
 func TestJudge(t *testing.T) {
-	clean := imageScan{image: git, report: sarifOf()}
-
 	for _, c := range []struct {
-		name  string
-		scans []imageScan
-		want  outcome.Outcome
+		name string
+		scan imageScan
+		want outcome.Outcome
 	}{
-		{"clean", []imageScan{clean}, outcome.Clean},
-		{"two clean images", []imageScan{clean, {image: helm, report: sarifOf()}}, outcome.Clean},
+		{"clean", imageScan{report: sarifOf()}, outcome.Clean},
 		{
 			"a fix at error",
-			[]imageScan{{image: git, report: sarifOf(vulnerability(fixable, "error"))}},
+			imageScan{report: sarifOf(vulnerability(fixable, "error"))},
 			outcome.Findings,
 		},
 		{
 			"a fix at note",
-			[]imageScan{{image: git, report: sarifOf(vulnerability(fixable, "note"))}},
+			imageScan{report: sarifOf(vulnerability(fixable, "note"))},
 			outcome.Findings,
 		},
-		{"a failure", []imageScan{{image: git, code: 1, report: sarifOf()}}, outcome.CouldNotRun},
-		{
-			"a failure after a clean image",
-			[]imageScan{clean, {image: helm, code: 1, report: sarifOf()}},
-			outcome.CouldNotRun,
-		},
-		{"unreadable report", []imageScan{{image: git, report: "not sarif"}}, outcome.CouldNotRun},
+		{"a failure", imageScan{code: 1, report: sarifOf()}, outcome.CouldNotRun},
+		{"unreadable report", imageScan{report: "not sarif"}, outcome.CouldNotRun},
 		{
 			"no run in the report",
-			[]imageScan{{image: git, report: `{"version":"2.1.0","runs":[]}`}},
+			imageScan{report: `{"version":"2.1.0","runs":[]}`},
 			outcome.CouldNotRun,
 		},
-		{"no image", nil, outcome.CouldNotRun},
 	} {
 		t.Run(c.name, func(t *testing.T) {
+			c.scan.image = git
+
 			run := outcome.NewRun("grype", "0.104.0")
-			if err := judge(run, c.scans); err != nil {
+			if err := judge(run, c.scan); err != nil {
 				outcome.Failed(run, err)
 			}
 
@@ -82,21 +73,18 @@ func TestJudge(t *testing.T) {
 	}
 }
 
-// Each result keeps grype's own location and names, as its analysis target,
-// the image it was found in; each image is an artifact.
+// A result keeps grype's own location and names, as its analysis target, the
+// image it was found in, which is the artifact examined.
 func TestJudgeNamesTheImage(t *testing.T) {
 	run := outcome.NewRun("grype", "0.104.0")
 
-	scans := []imageScan{
-		{image: git, report: sarifOf()},
-		{image: helm, report: sarifOf(vulnerability(fixable, "warning"))},
-	}
-	if err := judge(run, scans); err != nil {
+	scan := imageScan{image: git, report: sarifOf(vulnerability(fixable, "warning"))}
+	if err := judge(run, scan); err != nil {
 		t.Fatal(err)
 	}
 
-	if len(run.Artifacts) != 2 {
-		t.Errorf("artifacts = %d, want both images", len(run.Artifacts))
+	if len(run.Artifacts) != 1 || *run.Artifacts[0].Location.URI != git {
+		t.Errorf("artifacts = %v, want %s alone", run.Artifacts, git)
 	}
 
 	if len(run.Results) != 1 {
@@ -104,8 +92,8 @@ func TestJudgeNamesTheImage(t *testing.T) {
 	}
 
 	r := run.Results[0]
-	if r.AnalysisTarget == nil || *r.AnalysisTarget.URI != helm {
-		t.Errorf("analysis target = %v, want %s", r.AnalysisTarget, helm)
+	if r.AnalysisTarget == nil || *r.AnalysisTarget.URI != git {
+		t.Errorf("analysis target = %v, want %s", r.AnalysisTarget, git)
 	}
 
 	if uri := *r.Locations[0].PhysicalLocation.ArtifactLocation.URI; uri != "/lib/apk/db/installed" {

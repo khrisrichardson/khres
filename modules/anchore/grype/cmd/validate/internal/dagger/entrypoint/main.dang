@@ -5,11 +5,17 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
-        include: ["golang/go/pkg/go.mod", "golang/go/pkg/module/*.go", "golang/go/pkg/module/*.h", "golang/go/pkg/module/*.s", "golang/go/pkg/module/*.syso", "khrisrichardson/khres/engine/dagger/toml/*.go", "khrisrichardson/khres/engine/dagger/toml/*.h", "khrisrichardson/khres/engine/dagger/toml/*.s", "khrisrichardson/khres/engine/dagger/toml/*.syso", "khrisrichardson/khres/engine/declaration/*.go", "khrisrichardson/khres/engine/declaration/*.h", "khrisrichardson/khres/engine/declaration/*.s", "khrisrichardson/khres/engine/declaration/*.syso", "khrisrichardson/khres/engine/declaration/model/*.go", "khrisrichardson/khres/engine/declaration/model/*.h", "khrisrichardson/khres/engine/declaration/model/*.s", "khrisrichardson/khres/engine/declaration/model/*.syso", "khrisrichardson/khres/engine/discovery/*.go", "khrisrichardson/khres/engine/discovery/*.h", "khrisrichardson/khres/engine/discovery/*.s", "khrisrichardson/khres/engine/discovery/*.syso", "khrisrichardson/khres/engine/discovery/directory/*.go", "khrisrichardson/khres/engine/discovery/directory/*.h", "khrisrichardson/khres/engine/discovery/directory/*.s", "khrisrichardson/khres/engine/discovery/directory/*.syso", "khrisrichardson/khres/engine/go.mod", "khrisrichardson/khres/engine/ownership/*.go", "khrisrichardson/khres/engine/ownership/*.h", "khrisrichardson/khres/engine/ownership/*.s", "khrisrichardson/khres/engine/ownership/*.syso", "khrisrichardson/khres/engine/ownership/declarations/*.go", "khrisrichardson/khres/engine/ownership/declarations/*.h", "khrisrichardson/khres/engine/ownership/declarations/*.s", "khrisrichardson/khres/engine/ownership/declarations/*.syso", "khrisrichardson/khres/engine/tree/*.go", "khrisrichardson/khres/engine/tree/*.h", "khrisrichardson/khres/engine/tree/*.s", "khrisrichardson/khres/engine/tree/*.syso", "khrisrichardson/khres/engine/tree/directory/*.go", "khrisrichardson/khres/engine/tree/directory/*.h", "khrisrichardson/khres/engine/tree/directory/*.s", "khrisrichardson/khres/engine/tree/directory/*.syso", "khrisrichardson/khres/outcome/*.go", "khrisrichardson/khres/outcome/*.h", "khrisrichardson/khres/outcome/*.s", "khrisrichardson/khres/outcome/*.syso", "khrisrichardson/khres/outcome/go.mod", "khrisrichardson/khres/pkg/go.mod", "khrisrichardson/khres/pkg/pins/*.go", "khrisrichardson/khres/pkg/pins/*.h", "khrisrichardson/khres/pkg/pins/*.s", "khrisrichardson/khres/pkg/pins/*.syso", "khrisrichardson/khres/pkg/pins/marker/*.go", "khrisrichardson/khres/pkg/pins/marker/*.h", "khrisrichardson/khres/pkg/pins/marker/*.s", "khrisrichardson/khres/pkg/pins/marker/*.syso", "khrisrichardson/khres/pkg/sources/*.go", "khrisrichardson/khres/pkg/sources/*.h", "khrisrichardson/khres/pkg/sources/*.s", "khrisrichardson/khres/pkg/sources/*.syso", "kptdev/krm-functions-catalog/pkg/go.mod", "kptdev/krm-functions-catalog/pkg/krmignore/*.go", "kptdev/krm-functions-catalog/pkg/krmignore/*.h", "kptdev/krm-functions-catalog/pkg/krmignore/*.s", "kptdev/krm-functions-catalog/pkg/krmignore/*.syso", "kptdev/krm-functions-catalog/pkg/setters/*.go", "kptdev/krm-functions-catalog/pkg/setters/*.h", "kptdev/krm-functions-catalog/pkg/setters/*.s", "kptdev/krm-functions-catalog/pkg/setters/*.syso", "kubernetes-sigs/kustomize/go.mod", "kubernetes-sigs/kustomize/pkg/krm/document/*.go", "kubernetes-sigs/kustomize/pkg/krm/document/*.h", "kubernetes-sigs/kustomize/pkg/krm/document/*.s", "kubernetes-sigs/kustomize/pkg/krm/document/*.syso", "kubernetes-sigs/kustomize/pkg/krm/function/*.go", "kubernetes-sigs/kustomize/pkg/krm/function/*.h", "kubernetes-sigs/kustomize/pkg/krm/function/*.s", "kubernetes-sigs/kustomize/pkg/krm/function/*.syso", "yaml/go-yaml/pkg/go.mod", "yaml/go-yaml/pkg/inplace/*.go", "yaml/go-yaml/pkg/inplace/*.h", "yaml/go-yaml/pkg/inplace/*.s", "yaml/go-yaml/pkg/inplace/*.syso"],
+        include: ["golang/go/pkg/go.mod", "golang/go/pkg/module/*.go", "golang/go/pkg/module/*.h", "golang/go/pkg/module/*.s", "golang/go/pkg/module/*.syso", "khrisrichardson/khres/engine/collection/*.go", "khrisrichardson/khres/engine/collection/*.h", "khrisrichardson/khres/engine/collection/*.s", "khrisrichardson/khres/engine/collection/*.syso", "khrisrichardson/khres/engine/dagger/toml/*.go", "khrisrichardson/khres/engine/dagger/toml/*.h", "khrisrichardson/khres/engine/dagger/toml/*.s", "khrisrichardson/khres/engine/dagger/toml/*.syso", "khrisrichardson/khres/engine/declaration/*.go", "khrisrichardson/khres/engine/declaration/*.h", "khrisrichardson/khres/engine/declaration/*.s", "khrisrichardson/khres/engine/declaration/*.syso", "khrisrichardson/khres/engine/declaration/model/*.go", "khrisrichardson/khres/engine/declaration/model/*.h", "khrisrichardson/khres/engine/declaration/model/*.s", "khrisrichardson/khres/engine/declaration/model/*.syso", "khrisrichardson/khres/engine/discovery/*.go", "khrisrichardson/khres/engine/discovery/*.h", "khrisrichardson/khres/engine/discovery/*.s", "khrisrichardson/khres/engine/discovery/*.syso", "khrisrichardson/khres/engine/discovery/directory/*.go", "khrisrichardson/khres/engine/discovery/directory/*.h", "khrisrichardson/khres/engine/discovery/directory/*.s", "khrisrichardson/khres/engine/discovery/directory/*.syso", "khrisrichardson/khres/engine/go.mod", "khrisrichardson/khres/engine/ownership/*.go", "khrisrichardson/khres/engine/ownership/*.h", "khrisrichardson/khres/engine/ownership/*.s", "khrisrichardson/khres/engine/ownership/*.syso", "khrisrichardson/khres/engine/ownership/declarations/*.go", "khrisrichardson/khres/engine/ownership/declarations/*.h", "khrisrichardson/khres/engine/ownership/declarations/*.s", "khrisrichardson/khres/engine/ownership/declarations/*.syso", "khrisrichardson/khres/engine/tree/*.go", "khrisrichardson/khres/engine/tree/*.h", "khrisrichardson/khres/engine/tree/*.s", "khrisrichardson/khres/engine/tree/*.syso", "khrisrichardson/khres/engine/tree/directory/*.go", "khrisrichardson/khres/engine/tree/directory/*.h", "khrisrichardson/khres/engine/tree/directory/*.s", "khrisrichardson/khres/engine/tree/directory/*.syso", "khrisrichardson/khres/outcome/*.go", "khrisrichardson/khres/outcome/*.h", "khrisrichardson/khres/outcome/*.s", "khrisrichardson/khres/outcome/*.syso", "khrisrichardson/khres/outcome/go.mod", "khrisrichardson/khres/pkg/go.mod", "khrisrichardson/khres/pkg/pins/*.go", "khrisrichardson/khres/pkg/pins/*.h", "khrisrichardson/khres/pkg/pins/*.s", "khrisrichardson/khres/pkg/pins/*.syso", "khrisrichardson/khres/pkg/pins/marker/*.go", "khrisrichardson/khres/pkg/pins/marker/*.h", "khrisrichardson/khres/pkg/pins/marker/*.s", "khrisrichardson/khres/pkg/pins/marker/*.syso", "khrisrichardson/khres/pkg/sources/*.go", "khrisrichardson/khres/pkg/sources/*.h", "khrisrichardson/khres/pkg/sources/*.s", "khrisrichardson/khres/pkg/sources/*.syso", "kptdev/krm-functions-catalog/pkg/go.mod", "kptdev/krm-functions-catalog/pkg/krmignore/*.go", "kptdev/krm-functions-catalog/pkg/krmignore/*.h", "kptdev/krm-functions-catalog/pkg/krmignore/*.s", "kptdev/krm-functions-catalog/pkg/krmignore/*.syso", "kptdev/krm-functions-catalog/pkg/setters/*.go", "kptdev/krm-functions-catalog/pkg/setters/*.h", "kptdev/krm-functions-catalog/pkg/setters/*.s", "kptdev/krm-functions-catalog/pkg/setters/*.syso", "kubernetes-sigs/kustomize/go.mod", "kubernetes-sigs/kustomize/pkg/krm/document/*.go", "kubernetes-sigs/kustomize/pkg/krm/document/*.h", "kubernetes-sigs/kustomize/pkg/krm/document/*.s", "kubernetes-sigs/kustomize/pkg/krm/document/*.syso", "kubernetes-sigs/kustomize/pkg/krm/function/*.go", "kubernetes-sigs/kustomize/pkg/krm/function/*.h", "kubernetes-sigs/kustomize/pkg/krm/function/*.s", "kubernetes-sigs/kustomize/pkg/krm/function/*.syso", "yaml/go-yaml/pkg/go.mod", "yaml/go-yaml/pkg/inplace/*.go", "yaml/go-yaml/pkg/inplace/*.h", "yaml/go-yaml/pkg/inplace/*.s", "yaml/go-yaml/pkg/inplace/*.syso"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))
       .withDirectory(workspace.cwd, workspace.directory(".", exclude: ["**/.git"], gitignore: true))
+  }
+
+  let collectionContext: Directory! {
+    currentModule.contextDirectory
+      .withFile(currentModule.sourceSubpath + "/dagger.gen.go", currentModule.contextDirectory.file(currentModule.sourceSubpath + "/internal/dagger/entrypoint/runtime/dagger.gen.go.src"))
+      .withFile(currentModule.sourceSubpath + "/main.go", currentModule.contextDirectory.file(currentModule.sourceSubpath + "/internal/dagger/entrypoint/runtime/main.go.src"))
   }
 
   let dispatch(platform: Platform!): File! {
@@ -19,7 +25,7 @@ type Entrypoint implements ModuleEntrypoint {
       .from("golang:1.27.5-alpine")
       .withMountedCache("/go/pkg/mod", cacheVolume("go-sdk-v2-mod"))
       .withMountedCache("/root/.cache/go-build", cacheVolume("go-sdk-v2-build"))
-      .withMountedDirectory("/workspace", currentModule.contextDirectory)
+      .withMountedDirectory("/workspace", collectionContext)
       .withWorkdir("/workspace/" + currentModule.sourceSubpath)
       .withEnvVariable("CGO_ENABLED", "0")
       .withEnvVariable("GOWORK", "off")
@@ -45,15 +51,35 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("GrypeValidate", description: "GrypeValidate checks the workspace's published images with grype.", sourceMap: sourceMap("main.go", 26, 6))
+      typeDef.withObject("GrypeValidate", description: "GrypeValidate checks the workspace's published images with grype.", sourceMap: sourceMap("main.go", 25, 6))
         .withFunction(
-          function("Images", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Images fails when a published KRM function image has a vulnerability with a fix.\n\nIt fails too when grype could not tell.\n\nIt scans every KRM function the workspace ships, a formatter as much as a\npin transformer. grype reads each image's SPDX SBOM, the one a signed\npublish attaches, and reports only vulnerabilities that have a fixed\nversion: an unfixed one is no update away from gone. Any severity fails,\nsince a fix exists. Its receipt is grype's own SARIF: what it found is each\nresult grype gives, naming the image it was found in, and what it examined\nis each image, named by the main package it is built from. Without\n--fail-on grype exits 0 whatever it finds, so any other status, or a report\nthat does not read, could not run, never a pass. grype's database is cached\nbetween runs and refreshed when it is out of date.")
-            .withSourceMap(sourceMap("main.go", 47, 1))
-            .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 47, 51))
+          function("Images", typeDef.withObject("Images"))
+            .withDescription("Images returns the images of the workspace's KRM functions, each scanned by a\ncheck of its own that holds only what its function is built from.\n\nThey are those of every KRM function the workspace ships, a formatter as much\nas a pin transformer.")
+            .withSourceMap(sourceMap("main.go", 37, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 37, 51))
         )
-        .withConstructor(function("", typeDef.withObject("GrypeValidate")))
+        .withConstructor(function("", typeDef.withObject("GrypeValidate"))),
+      typeDef.withObject("Images", description: "Images are the images of the workspace's KRM functions, keyed by the\ndirectory of their function's Go module.", sourceMap: sourceMap("main.go", 49, 6))
+        .withCollection
+        .withFunction(
+          function("Image", typeDef.withObject("Image"))
+            .withDescription("Image returns the image of the KRM function whose Go module is in function.")
+            .withSourceMap(sourceMap("main.go", 60, 1))
+            .withArg("function", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 60, 45))
+        )
+        .withCollectionGet("Image")
+        .withField("Functions", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Functions are the directories of the functions' Go modules, relative to\nthe workspace.", sourceMap: sourceMap("main.go", 53, 2))
+        .withCollectionKeys("Functions")
+        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any image's check may read.", sourceMap: sourceMap("main.go", 55, 2)),
+      typeDef.withObject("Image", description: "Image is the image of one KRM function.", sourceMap: sourceMap("main.go", 70, 6))
+        .withFunction(
+          function("Vulnerabilities", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
+            .withDescription("Vulnerabilities fails when the image has a vulnerability with a fix.\n\nIt fails too when grype could not tell.\n\ngrype reads the image's SPDX SBOM, the one a signed publish attaches, and\nreports only vulnerabilities that have a fixed version: an unfixed one is no\nupdate away from gone. Any severity fails, since a fix exists. Its receipt is\ngrype's own SARIF: what it found is each result grype gives, naming the image\nit was found in, and what it examined is the image, named by the main package\nit is built from. Without --fail-on grype exits 0 whatever it finds, so any\nother status, or a report that does not read, could not run, never a pass.\ngrype's database is cached between runs and refreshed when it is out of date.")
+            .withSourceMap(sourceMap("main.go", 91, 1))
+            .withCheck
+        )
+        .withField("Function", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Function is the directory of the function's Go module, relative to the\nworkspace.", sourceMap: sourceMap("main.go", 73, 2))
+        .withField("Source", typeDef.withObject("Directory"), description: "Source holds what the function is built from.", sourceMap: sourceMap("main.go", 75, 2))
     ]
   }
 
@@ -74,7 +100,7 @@ type Entrypoint implements ModuleEntrypoint {
     let binary = dispatch(defaultPlatform).sync
     let result = runtimeImage(defaultPlatform)
       .withFile("/usr/local/bin/dispatch", binary, permissions: 755)
-      .withMountedDirectory("/workspace", currentModule.contextDirectory)
+      .withMountedDirectory("/workspace", collectionContext)
       .withWorkdir("/workspace/" + currentModule.sourceSubpath)
       .withEnvVariable("DAGGER_MODULE_CALL_DIGEST", callDigest ?? "")
       .withEnvVariable("DAGGER_CLIENT_VERSION", "v1.0.0")
