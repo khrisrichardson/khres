@@ -20,16 +20,17 @@ header must parse as a release reads it, without the `(#N)` suffix a squash
 merge appends. Its trailers are read with `git interpret-trailers --parse`, as
 git reads them, and each must have a known key: `Signed-off-by` and
 `Co-Authored-By` naming a person as `Name <address>`, a closing keyword such as
-`Closes` naming an issue as an `issue:` reference, `Decision-Reason`, or `Link`
-naming an issue of this repository, such as `issue:#276`. A line shaped like one
-of those trailers outside the last paragraph, where git does not read it, fails.
-A commit that changes a decision record's decision carries a `Decision-Reason:`
-and at least one `Link: issue:` trailer. A record is any Markdown file, whatever
-its name or place, whose sections are those of an established template:
-adr-tools' Context and Decision, of Michael Nygard's form, whose decision is its
-Decision section; or MADR's Considered Options and Decision Outcome, whose
-decision is its Decision Outcome section. The types a header may have, and the
-style rules, are [commitlint](../../conventional-changelog/commitlint)'s.
+`Closes`, or `Refs`, naming an issue as GitHub writes one, such as `#276`, or
+`owner/name#276` for another repository's. A line shaped like one of those
+trailers outside the last paragraph, where git does not read it, fails. A commit
+that changes a decision record's decision says why in its body, and names the
+issue that decided it in one of those trailers, such as `Refs: #276`. A record
+is any Markdown file, whatever its name or place, whose sections are those of an
+established template: adr-tools' Context and Decision, of Michael Nygard's form,
+whose decision is its Decision section; or MADR's Considered Options and
+Decision Outcome, whose decision is its Decision Outcome section. The types a
+header may have, and the style rules, are
+[commitlint](../../conventional-changelog/commitlint)'s.
 
 A pull request lands as one squashed commit, which keeps the title and message
 of its commit when it holds one, and the pull request's own title when it holds

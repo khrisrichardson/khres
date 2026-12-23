@@ -83,8 +83,8 @@ var templates = []template{
 //
 // Its trailers are read with git interpret-trailers --parse, so they are the
 // ones git and every tool on it read, and held to release.CheckTrailers. A
-// commit that changes a decision record's decision section carries a
-// Decision-Reason and a Link to the issue that decided it, as
+// commit that changes a decision record's decision section says why in its body
+// and names the issue that decided it in a trailer, such as Refs: #276, as
 // release.CheckDecisionReason holds. The change is HEAD's against its first
 // parent: of a merge, everything the merge brings in.
 //
@@ -210,7 +210,7 @@ func checkMessage(message string, trailers []release.Trailer, changed []string) 
 	}
 
 	if len(changed) > 0 {
-		if err := release.CheckDecisionReason(trailers); err != nil {
+		if err := release.CheckDecisionReason(message, trailers); err != nil {
 			found = append(found, violation{rule: "decision-reason", err: fmt.Errorf(
 				"it changes the decision section of %s: %w", strings.Join(changed, ", "), err)})
 		}
