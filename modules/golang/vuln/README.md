@@ -60,14 +60,15 @@ names it, and on one the crate's dependencies no longer have.
 
 An npm tool installs exactly what the `package-lock.json` beside its `env.yaml`
 locks. `vuln-validate/npm` reads each such lock and asks osv.dev about every
-version it locks from the npm registry. A vulnerability a later version fixes
-fails until the tool's `overrides` generator, which the weekly upgrade runs,
-overrides the version with its fix, and the lock follows; a nightly run that
-fails here starts that upgrade early. One the overrides cannot clear fails
-unless an OpenVEX statement says a package the lock installs at its root, as
-`pkg:npm/<name>`, is `not_affected` by it, and why. As for a crate, a statement
-fails once the lock no longer has its vulnerability. A vulnerability no version
-fixes yet does not fail.
+version it locks from a registry, by the package's own name: an alias by the
+package it stands for, and one a mirror serves or another package bundles like
+any other. A vulnerability a later version fixes fails until the tool's
+`overrides` generator, which the weekly upgrade runs, overrides the version with
+its fix, and the lock follows; a nightly run that fails here starts that upgrade
+early. One the overrides cannot clear fails unless an OpenVEX statement says a
+package the lock installs at its root, as `pkg:npm/<name>`, is `not_affected` by
+it, and why. As for a crate, a statement fails once the lock no longer has its
+vulnerability. A vulnerability no version fixes yet does not fail.
 
 ## Accepted
 
@@ -124,7 +125,7 @@ in it, and Restates tells whether an attested document already states the same.
 | [`dagger check vuln-validate/binaries`](cmd/validate/binaries.go#L63)                     | fails when a pinned prebuilt binary reaches a known, unaccepted vulnerability |
 | [`dagger check vuln-validate/crates`](cmd/validate/crates.go#L72)                         | fails when a pinned crate locks a dependency that a later version fixes       |
 | [`dagger check vuln-validate/modules/vulnerabilities`](cmd/validate/main.go#L87)          | fails when the module's code reaches a known vulnerability                    |
-| [`dagger check vuln-validate/npm`](cmd/validate/npm.go#L63)                               | fails when an npm tool locks a package version that a later version fixes     |
+| [`dagger check vuln-validate/npm`](cmd/validate/npm.go#L66)                               | fails when an npm tool locks a package version that a later version fixes     |
 | [`dagger check vuln-validate/packages`](cmd/validate/packages.go#L50)                     | fails when a pinned Wolfi package has a vulnerability a later version fixes   |
 | [`dagger generate --generator=govulncheck/version -y`](cmd/govulncheck/main.go#L402)      | writes version.json: the first of --version, -version and version             |
 | `dagger generate --generator=govulncheck/wolfi-lock -y`                                   | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,           |
