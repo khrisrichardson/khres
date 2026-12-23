@@ -265,13 +265,19 @@ func (e *GitEngine) branchBefore(ctx context.Context) error {
 	head := e.Base.Status.Resolved
 
 	ref, passed, err := e.Dater.Before(ctx, head.Data.Ref, cutoff)
+	// The first version recorded is reported as the newest, which is the head.
+	newest := head.Data.Ref.Hash().String()
+	if at, ok := passed[newest]; ok {
+		e.Base.Pass(newest, at)
+	}
+
 	for hash, at := range passed {
 		e.Base.Pass(hash, at)
 	}
 
 	if errors.Is(err, ktransform.ErrNoneOldEnough) {
 		// The held report dates the newest version by its name.
-		e.Base.Pass(head.Value, passed[head.Data.Ref.Hash().String()])
+		e.Base.Pass(head.Value, passed[newest])
 	}
 
 	var winner *version.Version[*provider.GitMetadata]
