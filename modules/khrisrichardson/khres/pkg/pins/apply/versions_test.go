@@ -191,3 +191,37 @@ func TestRunVersionsLeavesADigest(t *testing.T) {
 
 	ended(t, got, false, "", "pkg:npm pins")
 }
+
+// A version alone whose source gave no version, not even the pin's own, was not
+// looked up, though the report says nothing went wrong. Held or skipped, it was.
+func TestRunFindsNoVersion(t *testing.T) {
+	none := func(entry string) string {
+		return edited(t, entry, `"currentVersion":"`+npmOld+`",`, "")
+	}
+
+	const says = "found no version"
+
+	for name, tt := range map[string]struct{ entry, says string }{
+		"none":    {none(dep(t, scoped, npmOld, "")), says},
+		"its own": {dep(t, scoped, npmOld, ""), ""},
+		"held":    {none(held(t, dep(t, scoped, npmOld, "", offer{npmNew, ""}))), ""},
+		"disabled": {
+			edited(t, none(dep(t, scoped, npmOld, "")), `"warnings":[]`, `"skipReason":"disabled"`), "",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			src := tree.Files{goodFile: "a: " + npmOld + " # pin: " + scoped + "\n"}
+
+			got, err := Run(t.Context(), src, reportOf(tt.entry), versionsOf(t, scopedName, false))
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if len(got.Written) > 0 {
+				t.Errorf("Written = %v; want nothing", got.Written)
+			}
+
+			ended(t, got, tt.says == "", "", tt.says)
+		})
+	}
+}
