@@ -111,12 +111,14 @@ func Read(ctx context.Context, source tree.Tree) ([]Pin, error) {
 // carries the setter comment. It is false when the line is not a pin, or its
 // value is not what its template writes.
 func Parse(line string) ([]Pin, bool) {
-	key, value, comment, ok := pinNode(line)
+	key, scalar, ok := pinNode(line)
 	if !ok {
 		return nil, false
 	}
 
-	template, ok := setters.Default.Template(comment)
+	value := scalar.Value
+
+	template, ok := setters.Default.Template(scalar.LineComment)
 	if !ok {
 		return nil, false
 	}
@@ -139,16 +141,17 @@ func Parse(line string) ([]Pin, bool) {
 }
 
 // pinNode reads line as one YAML key and its scalar value, optionally a list
-// item, and returns the key, the value as YAML reads it, and the value's line
-// comment. It is false for any other line.
-func pinNode(line string) (key, value, comment string, ok bool) {
+// item, and returns the key and the value as YAML reads them, the value with its
+// line comment and its column in the line without the space around it. It is
+// false for any other line.
+func pinNode(line string) (key string, value *yaml.Node, ok bool) {
 	if !strings.Contains(line, setters.Default.Search()) {
-		return "", "", "", false
+		return "", nil, false
 	}
 
 	var doc yaml.Node
 	if yaml.Unmarshal([]byte(strings.TrimSpace(line)), &doc) != nil || len(doc.Content) != 1 {
-		return "", "", "", false
+		return "", nil, false
 	}
 
 	n := doc.Content[0]
@@ -157,10 +160,10 @@ func pinNode(line string) (key, value, comment string, ok bool) {
 	}
 
 	if n.Kind != yaml.MappingNode || len(n.Content) != 2 || n.Content[1].Kind != yaml.ScalarNode {
-		return "", "", "", false
+		return "", nil, false
 	}
 
-	return n.Content[0].Value, n.Content[1].Value, n.Content[1].LineComment, true
+	return n.Content[0].Value, n.Content[1], true
 }
 
 // krmIgnore returns the .krmignore of source, which ignores nothing when
