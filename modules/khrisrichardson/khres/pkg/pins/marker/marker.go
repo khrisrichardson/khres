@@ -19,7 +19,7 @@
 // A marker that cannot be read, or that stands beside no value or several,
 // is an error, never skipped, since a pin nobody reads goes stale unseen. A Go
 // comment alone on its line that says something before the marker, as the
-// examples above do, is text.
+// examples above do, is text. Write moves a pin where it stands.
 package marker
 
 import (
@@ -29,6 +29,8 @@ import (
 	"strings"
 
 	packageurl "github.com/package-url/packageurl-go"
+
+	"github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg/inplace"
 
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 )
@@ -105,7 +107,44 @@ var errBreaks = errors.New("a line ends in a character other than a newline, so 
 // Read returns the pins of file, whose text is contents, in the order it holds
 // them. A file that is neither YAML nor Go, by its name, has none.
 func Read(file, contents string) ([]Pin, error) {
-	var read func(string) ([]Pin, error)
+	found, err := readHeld(file, contents)
+	if err != nil {
+		return nil, err
+	}
+
+	return pinsOf(found), nil
+}
+
+// held is a pin with the string that holds it, and where that stands.
+type held struct {
+	Pin
+
+	// value is the whole string, which may start with a name.
+	value string
+	// token is where the string's token stands, and its text, as Old.
+	token inplace.Replacement
+	// written returns the token of another string, in the style of this one,
+	// and false when the string does not fit on its line.
+	written func(value string) (string, bool)
+}
+
+// pinsOf returns the pins of found, or nil when there are none.
+func pinsOf(found []held) []Pin {
+	if len(found) == 0 {
+		return nil
+	}
+
+	pins := make([]Pin, 0, len(found))
+	for i := range found {
+		pins = append(pins, found[i].Pin)
+	}
+
+	return pins
+}
+
+// readHeld reads what Read does, each pin with the string that holds it.
+func readHeld(file, contents string) ([]held, error) {
+	var read func(string) ([]held, error)
 
 	switch {
 	case !strings.Contains(contents, Key.Search()):
@@ -122,16 +161,16 @@ func Read(file, contents string) ([]Pin, error) {
 		return nil, fmt.Errorf("%s: %w", file, errBreaks)
 	}
 
-	pins, err := read(contents)
+	found, err := read(contents)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", file, err)
 	}
 
-	for i := range pins {
-		pins[i].File = file
+	for i := range found {
+		found[i].File = file
 	}
 
-	return pins, nil
+	return found, nil
 }
 
 // pinOf returns the pin that comment, the comment of a line in YAML's form,
