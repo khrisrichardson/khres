@@ -15,7 +15,7 @@
 // Go modules, and states PackageFiles, what loading the workspace's Go
 // packages reads. It holds too the parts of a go.mod and go.sum a generator
 // may own, GoRequires, GoReplaces, Tidy and WorkspaceReplaces, the replaces of
-// the workspace's own modules by their directories, and registers their
+// the repository's own modules by their directories, and registers their
 // constructors with the declaration package, so a declaration may name them;
 // and GoSDK, what the generator of Dagger's Go SDK declares, which it
 // registers with the declarations package, since the SDK has no source in the

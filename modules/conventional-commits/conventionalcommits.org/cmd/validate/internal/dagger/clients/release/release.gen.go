@@ -9,7 +9,7 @@ import (
 	"github.com/dagger/querybuilder"
 )
 
-// Release plans the workspace's releases from its history.
+// Release plans the repository's releases from its history.
 func (r *Query) Release() *Release { // release (../../:0:0)
 	q := r.query.Select("release")
 
@@ -22,12 +22,12 @@ func (r *Query) Release() *Release { // release (../../:0:0)
 // New calls Release on the default connection.
 // Use Connect(connection).Release to call it on an explicit connection.
 //
-// Release plans the workspace's releases from its history.
+// Release plans the repository's releases from its history.
 func New() *Release {
 	return Connect().Release()
 }
 
-// Release plans the workspace's releases from its history.
+// Release plans the repository's releases from its history.
 type Release struct { // release (../../main.go:22:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
@@ -103,7 +103,7 @@ func (r *Release) UnmarshalJSON(bs []byte) error {
 }
 
 // Plan returns the release HEAD makes after the newest release, the highest of
-// the workspace's v<semver> tags, from the commits since it: whether one is
+// the repository's v<semver> tags, from the commits since it: whether one is
 // due, its version and its notes, as package release decides them from their
 // Conventional Commits headers, their authors and the paths they change.
 func (r *Release) Plan(ws *Workspace) *ReleasePlan { // release (../../main.go:48:1)

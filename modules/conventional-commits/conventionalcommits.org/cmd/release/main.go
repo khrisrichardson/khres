@@ -1,4 +1,4 @@
-// Package main is a Dagger module that plans the workspace's next release from
+// Package main is a Dagger module that plans the repository's next release from
 // its history: whether one is due, its version and its notes.
 package main
 
@@ -18,7 +18,7 @@ import (
 	"dagger/release/internal/dagger"
 )
 
-// Release plans the workspace's releases from its history.
+// Release plans the repository's releases from its history.
 type Release struct{}
 
 // planFiles is what Plan reads: the Git history, its tags among it.
@@ -42,7 +42,7 @@ type Plan struct {
 }
 
 // Plan returns the release HEAD makes after the newest release, the highest of
-// the workspace's v<semver> tags, from the commits since it: whether one is
+// the repository's v<semver> tags, from the commits since it: whether one is
 // due, its version and its notes, as package release decides them from their
 // Conventional Commits headers, their authors and the paths they change.
 func (*Release) Plan(ctx context.Context, ws *dagger.Workspace) (*Plan, error) {

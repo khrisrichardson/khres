@@ -30,7 +30,7 @@ func WithReplacesFor(mods map[string]string, dir, mod string) (string, error) {
 // WithGoMod returns dir, the files of the module at directory at in base, the
 // workspace, with mod as its go.mod, tidied, and the go.sum tidying writes.
 // tidy returns what go mod tidy -e changes, run in that directory of source,
-// outside any go.work, as Dagger builds the module, so the workspace modules
+// outside any go.work, as Dagger builds the module, so the repository's modules
 // its go.mod replaces with a directory are there. Tidying tolerates the SDK
 // packages a module's generated code adds later. The replaces are written from
 // what mod requires before tidying and again after.

@@ -56,8 +56,8 @@ const moduleFile = "dagger-module.toml"
 // writes the module whole marks with Go's generated header.
 const mainFile = "main.go"
 
-// unpublished is the version a go.mod requires a workspace module at, which a
-// replace by its directory then stands for.
+// unpublished is the version a go.mod requires another module of the repository
+// at, which a replace by its directory then stands for.
 const unpublished = "v0.0.0-00010101000000-000000000000"
 
 // modulesFiles is what Modules reads, the Go packages, .gitattributes, which
@@ -76,9 +76,9 @@ var modulesFiles = declaration.Files{
 // Modules writes the go.mod and go.sum of each hand-written module that has none.
 //
 // A module is a directory dagger.toml records. The SDK writes no go.mod for a
-// module inside another Go module, as many of the workspace's are, so Modules
-// writes one: it requires the SDK and each workspace module the module's
-// hand-written Go imports, with their replaces, tidied. Replaces,
+// module inside another Go module, as many of the repository's are, so Modules
+// writes one: it requires the SDK and each of the repository's Go modules the
+// module's hand-written Go imports, with their replaces, tidied. Replaces,
 // go-sdk/generate and dependency updates own it from then on. A module whose
 // main.go is generated starts from what its generator writes.
 // Its stale check fails when a hand-written module has no go.mod.
@@ -309,7 +309,7 @@ func goImports(
 	return slices.Compact(out), nil
 }
 
-// required returns the workspace modules, of paths, by module path, that
+// required returns the repository's modules, of paths, by module path, that
 // provide imports: of each import, the module whose path is the longest that
 // it is or lies below.
 func required(imports []string, paths map[string]string) []string {

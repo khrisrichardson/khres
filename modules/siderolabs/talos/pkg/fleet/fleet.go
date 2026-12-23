@@ -13,7 +13,7 @@
 // are stated once. BuiltElsewhere names the directories of the kustomizations
 // that are the fleets' to build, which kustomize alone cannot.
 //
-// It is a Go package, not a Dagger module, like the workspace package of
+// It is a Go package, not a Dagger module, like the declaration package of
 // modules/khrisrichardson/khres/engine. Its types are the core API's, which every
 // module's unified client bindings alias.
 package fleet

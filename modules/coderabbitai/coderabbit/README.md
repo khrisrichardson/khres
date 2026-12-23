@@ -35,11 +35,11 @@ dagger call coderabbit review --api-key=env:CODERABBIT_API_KEY \
 	--base=$(git merge-base origin/main HEAD)
 ```
 
-It mounts the workspace beside a copy of its Git history, which the CLI reads
-the changes from. The review runs on CodeRabbit's service: the API key, a Dagger
-secret that reaches the CLI only through its environment, logs it in, and the
-Free plan allows a few reviews an hour. So it is a function, never a check, and
-no CI job runs it.
+It mounts the workspace beside a copy of the repository's Git history, which the
+CLI reads the changes from. The review runs on CodeRabbit's service: the API
+key, a Dagger secret that reaches the CLI only through its environment, logs it
+in, and the Free plan allows a few reviews an hour. So it is a function, never a
+check, and no CI job runs it.
 
 The CLI is not open source, and the npm package `coderabbit` downloads the
 binary when it is installed, so the module installs the archive the release

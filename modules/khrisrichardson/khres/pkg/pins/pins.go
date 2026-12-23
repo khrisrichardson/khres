@@ -10,10 +10,12 @@
 // files that hold pins, and Transformers, for what the KRM functions are built
 // from, with discovery.Register.
 //
-// It rests on the engine's discovery, tree and workspace packages, on Go's
-// module package, for the files a KRM function's Go packages embed, on kpt's
-// setters and krmignore packages, and on kustomize's krm/function package,
-// which finds the KRM functions. It reads a tree.Tree, with no Dagger in it.
+// It rests on the engine's declaration, discovery and tree packages, on the
+// marker and sources packages, on Go's module package, for the files a KRM
+// function's Go packages embed, on kpt's setters and krmignore packages, and
+// on kustomize's krm/function package, which finds the KRM functions, and
+// krm/document, which finds the KRM documents. It reads a tree.Tree, with no
+// Dagger in it.
 package pins
 
 import (

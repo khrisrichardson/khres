@@ -40,15 +40,15 @@ type Entrypoint implements ModuleEntrypoint {
   }
 
   pub description: String! {
-    "Package main is a Dagger module that plans the workspace's next release from\nits history: whether one is due, its version and its notes."
+    "Package main is a Dagger module that plans the repository's next release from\nits history: whether one is due, its version and its notes."
   }
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("Release", description: "Release plans the workspace's releases from its history.", sourceMap: sourceMap("main.go", 22, 6))
+      typeDef.withObject("Release", description: "Release plans the repository's releases from its history.", sourceMap: sourceMap("main.go", 22, 6))
         .withFunction(
           function("Plan", typeDef.withObject("Plan"))
-            .withDescription("Plan returns the release HEAD makes after the newest release, the highest of\nthe workspace's v<semver> tags, from the commits since it: whether one is\ndue, its version and its notes, as package release decides them from their\nConventional Commits headers, their authors and the paths they change.")
+            .withDescription("Plan returns the release HEAD makes after the newest release, the highest of\nthe repository's v<semver> tags, from the commits since it: whether one is\ndue, its version and its notes, as package release decides them from their\nConventional Commits headers, their authors and the paths they change.")
             .withSourceMap(sourceMap("main.go", 48, 1))
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 48, 43))
         )

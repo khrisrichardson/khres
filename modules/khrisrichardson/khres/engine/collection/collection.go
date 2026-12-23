@@ -7,7 +7,7 @@
 // collection is a discovery.Discovery with Items, which the package that owns
 // it registers; this package looks it up by its name.
 //
-// It rests on workspace, discovery, discovery/directory and tree/directory.
+// It rests on declaration, discovery, discovery/directory and tree/directory.
 package collection
 
 import (

@@ -113,7 +113,7 @@ var commitsFiles = declaration.Files{Inputs: []string{configsPattern}, History: 
 // The tree's scan misses a secret one commit adds and a later one removes,
 // though it stays in the history. Commits scans each commit HEAD adds with
 // betterleaks git, the same rules and the same redaction as Secrets, in the
-// workspace's own history, which Dagger gives as a self-contained .git for
+// repository's own history, which Dagger gives as a self-contained .git for
 // HEAD. The commits are those the commit-message checks read: of a merge, such
 // as the one a forge checks a pull request at, every commit the merge brings in
 // over its first parent; of any other commit, HEAD alone.

@@ -154,7 +154,7 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Replaces", typeDef.withObject("Changeset"))
-            .withDescription("Replaces writes each go.mod's replaces of the workspace's own modules.\n\nThe workspace's modules are not published, and Go reads no replace but the\nmain module's, so each module replaces every workspace module it builds\nwith by its directory: those it requires, and those they require in turn.\n\nIts stale check fails when a go.mod's replaces are not those its\nrequirements give.")
+            .withDescription("Replaces writes each go.mod's replaces of the repository's own modules.\n\nThe repository's modules are not published, and Go reads no replace but the\nmain module's, so each module replaces every other one it builds with by its\ndirectory: those it requires, and those they require in turn.\n\nIts stale check fails when a go.mod's replaces are not those its\nrequirements give.")
             .withSourceMap(sourceMap("replaces.go", 37, 1))
             .withGenerator
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("replaces.go", 38, 23))

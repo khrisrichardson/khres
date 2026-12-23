@@ -12,7 +12,7 @@
 // It is the engine's model of discovery, with no Dagger in it: each Discovery
 // reads a tree.Tree, and discovery/directory adapts it to Dagger's Workspace.
 //
-// It rests on tree and workspace alone.
+// It rests on tree and the declaration model alone.
 package discovery
 
 import (

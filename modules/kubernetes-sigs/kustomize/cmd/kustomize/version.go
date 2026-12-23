@@ -27,7 +27,7 @@ const (
 	goDevel     = "(devel)"
 )
 
-// modulePaths returns the module paths of the workspace modules the function
+// modulePaths returns the module paths of the repository's modules the function
 // is built from, read from their go.mod files.
 func (f *KrmFunction) modulePaths(ctx context.Context) ([]string, error) {
 	paths := make([]string, 0, len(f.Modules))

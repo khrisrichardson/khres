@@ -17,7 +17,7 @@ import (
 )
 
 // replacesFiles is what Replaces reads, every go.mod, and writes: each one's
-// replaces of the workspace's own modules by their directories.
+// replaces of the repository's own modules by their directories.
 var replacesFiles = declaration.Files{
 	Inputs: []string{module.GoMods},
 	Outputs: []declaration.Output{{
@@ -25,11 +25,11 @@ var replacesFiles = declaration.Files{
 	}},
 }
 
-// Replaces writes each go.mod's replaces of the workspace's own modules.
+// Replaces writes each go.mod's replaces of the repository's own modules.
 //
-// The workspace's modules are not published, and Go reads no replace but the
-// main module's, so each module replaces every workspace module it builds
-// with by its directory: those it requires, and those they require in turn.
+// The repository's modules are not published, and Go reads no replace but the
+// main module's, so each module replaces every other one it builds with by its
+// directory: those it requires, and those they require in turn.
 //
 // Its stale check fails when a go.mod's replaces are not those its
 // requirements give.

@@ -24,7 +24,7 @@ That check reads the files, so a secret one commit of a change adds and a later
 one removes passes it, though it stays in the history. The
 `betterleaks-validate/commits` check scans the commits a change adds with
 betterleaks's `git` subcommand, the same rules and the same redaction, in the
-workspace's own history: of a merge, such as the one a forge checks a pull
+repository's own history: of a merge, such as the one a forge checks a pull
 request at, every commit it brings in over its first parent, and of any other
 commit, HEAD alone, as the commit-message checks read them. The `betterleaks`
 module installs Git, pinned in its `env.yaml`, for that subcommand. A scan of

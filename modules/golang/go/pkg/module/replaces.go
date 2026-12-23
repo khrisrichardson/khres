@@ -19,12 +19,13 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 )
 
-// WorkspaceReplaces is a go.mod's replaces of a module of the workspace by its
-// directory, which builds it from its source: each such directive, and a block
-// that holds only them, with the comment above it. Go reads no replace but the
-// main module's, so a module needs one for every module of the workspace it
-// builds with, not only those it requires itself. GoReplaces is the other
-// kind: a module replaced by itself at a version, which holds it there.
+// WorkspaceReplaces is a go.mod's replaces of another module of the repository
+// by its directory, which builds it from its source: each such directive, and
+// a block that holds only them, with the comment above it. Go reads no replace
+// but the main module's, so a module needs one for every module of the
+// repository it builds with, not only those it requires itself. GoReplaces is
+// the other kind: a module replaced by itself at a version, which holds it
+// there.
 func WorkspaceReplaces() declaration.Part {
 	return workspaceReplaces.Part()
 }
@@ -76,10 +77,11 @@ func GoModContents(ctx context.Context, dir *core.Directory) (map[string]string,
 	return out, nil
 }
 
-// ReplacesFor returns the workspace replaces of the module in dir: each module
-// of the workspace it requires, or that one of those requires, in turn, by its
-// path, with its directory relative to dir. mods holds the go.mod of every
-// module of the workspace, by its directory, as GoModContents returns them.
+// ReplacesFor returns what WorkspaceReplaces holds of the module in dir: each
+// module of the repository it requires, or that one of those requires, in turn,
+// by its path, with its directory relative to dir. mods holds the go.mod of
+// every module of the repository, by its directory, as GoModContents returns
+// them.
 func ReplacesFor(dir string, mods map[string]string) (map[string]string, error) {
 	requires := map[string][]string{} // by directory
 	dirs := map[string][]string{}     // by module path
