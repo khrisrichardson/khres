@@ -48,7 +48,10 @@ of them could require.
 
 importvet reads the rule files at and below the directory it runs in, so the
 check runs it in each Go module that holds one, and fails on a rule file that
-lies in no module, since that file would govern nothing.
+lies in no module, since that file would govern nothing. importvet ignores a key
+it does not know in a rule file without a word, so the check reads each file
+into importvet's own configuration type first, and could not run when one holds
+such a key.
 
 ## Building it
 
@@ -73,7 +76,7 @@ transitive chains included, so the module runs the command directly.
 | [`dagger call importvet --help`](cmd/importvet)                                          | lists the functions of `importvet`                                 |
 | [`dagger call importvet-transform --help`](cmd/transform)                                | lists the functions of `importvet-transform`                       |
 | [`dagger call importvet-validate --help`](cmd/validate)                                  | lists the functions of `importvet-validate`                        |
-| [`dagger check importvet-validate/imports`](cmd/validate/main.go#L50)                    | fails when a package imports a path an .importvet.yaml rule denies |
+| [`dagger check importvet-validate/imports`](cmd/validate/main.go#L52)                    | fails when a package imports a path an .importvet.yaml rule denies |
 | [`dagger generate --generator=importvet-transform/rules -y`](cmd/transform/rules.go#L70) | writes the import rules of the KRM functions and their library     |
 | [`dagger generate --generator=importvet/version -y`](cmd/importvet/main.go#L441)         | writes version.json: the first of --version, -version and version  |
 
