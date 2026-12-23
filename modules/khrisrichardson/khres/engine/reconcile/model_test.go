@@ -28,6 +28,7 @@ type modelGen struct {
 	out    int    // the file it writes
 	inputs []int  // the files it reads or is built from, not out
 	code   uint8  // of inputs, by bit, those it is built from
+	client uint8  // of code, by bit, those it is built from through a client
 	table  uint16 // its output for each value of its inputs, by bit
 	whole  bool   // whether it writes out whole, or a part of it
 }
@@ -136,10 +137,10 @@ func (sys system) wholeLoop() bool {
 	return false
 }
 
-// builtFrom reports whether g is built from file.
+// builtFrom reports whether g's own code is built from file, which orders it.
 func (g modelGen) builtFrom(file int) bool {
 	for i, in := range g.inputs {
-		if in == file && g.code>>i&1 == 1 {
+		if in == file && g.code>>i&1 == 1 && g.client>>i&1 == 0 {
 			return true
 		}
 	}
@@ -170,9 +171,12 @@ func (sys system) fakeOf(state uint8) *fake {
 				Outputs: []model.Output{{Kind: kind, Paths: []string{fileName(g.out)}, Part: part}},
 			}}
 			for j, in := range g.inputs {
-				if g.code>>j&1 == 1 {
+				switch {
+				case g.client>>j&1 == 1:
+					fg.ClientCode = append(fg.ClientCode, fileName(in))
+				case g.code>>j&1 == 1:
 					fg.Code = append(fg.Code, fileName(in))
-				} else {
+				default:
 					fg.Files.Inputs = append(fg.Files.Inputs, fileName(in))
 				}
 			}
@@ -307,7 +311,7 @@ func (sys system) checkRun(s0 uint8, start []int, all, whole bool, st *stats) er
 
 // generatorsOf returns every generator of a model of files files.
 func generatorsOf(files int) []modelGen {
-	var out []modelGen //nolint:prealloc // its length is a sum over the subsets the loops enumerate.
+	var out []modelGen
 
 	for o := range files {
 		var others []int
@@ -328,9 +332,15 @@ func generatorsOf(files int) []modelGen {
 			}
 
 			for code := range uint8(1 << len(inputs)) {
-				for table := range uint16(1 << (1 << len(inputs))) {
-					for _, whole := range []bool{false, true} {
-						out = append(out, modelGen{o, inputs, code, table, whole})
+				for client := range code + 1 {
+					if client&^code != 0 {
+						continue
+					}
+
+					for table := range uint16(1 << (1 << len(inputs))) {
+						for _, whole := range []bool{false, true} {
+							out = append(out, modelGen{o, inputs, code, client, table, whole})
+						}
 					}
 				}
 			}
@@ -340,8 +350,9 @@ func generatorsOf(files int) []modelGen {
 	return out
 }
 
-// Every system of two generators over three files: each settles where every
-// schedule would, or reports why it cannot.
+// Every system of two generators over three files with no clients: each settles
+// where every schedule would, or reports why it cannot. Those with clients, more
+// than three times as many, are left to TestModelRandom.
 func TestModelExhaustive(t *testing.T) {
 	if testing.Short() {
 		t.Skip("checks every system of two generators")
@@ -373,6 +384,10 @@ func TestModelExhaustive(t *testing.T) {
 							continue // two writers of one file whole: the conflicts check refuses them
 						}
 
+						if a.client|b.client != 0 {
+							continue
+						}
+
 						if err := (system{files, []modelGen{a, b}}).check(&own); err != nil {
 							t.Fatal(err)
 						}
@@ -391,7 +406,7 @@ func TestModelExhaustive(t *testing.T) {
 		st.systems, st.runs, st.orderDependent, st.reverseFound)
 }
 
-// Random systems of up to five generators over four files.
+// Random systems of up to five generators over four files, with clients.
 func TestModelRandom(t *testing.T) {
 	const files = 4
 

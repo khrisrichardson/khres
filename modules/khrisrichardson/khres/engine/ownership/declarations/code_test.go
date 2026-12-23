@@ -80,8 +80,8 @@ include = ["../../pkg/a/*.go", "../../pkg/go.mod", "!../../**/*_test.go", "**/*_
 // A check's code is that of its module, and of each module it uses as a client,
 // directly or through another, once each and though two use each other; not of
 // one it does not use. A client from another repository is its pin. A
-// generator's code, and what a module's SDK code is generated from, is its
-// own.
+// generator's own code, and what a module's SDK code is generated from, leave
+// its clients out, and its clients' code leaves out its own.
 func TestCheckCode(t *testing.T) {
 	withBuiltins(t, map[string]SDK{goName: {Generator: goSDK, Code: []string{ownGo}}})
 
@@ -130,6 +130,15 @@ clients = ["./cmd/service", "github.com/example/remote"]
 
 	if !slices.Equal(generator[name], want[:3]) {
 		t.Errorf("Code = %q, want %q", generator[name], want[:3])
+	}
+
+	clients, err := ClientCode(t.Context(), source, []string{name})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !slices.Equal(clients[name], want[3:]) {
+		t.Errorf("ClientCode = %q, want %q", clients[name], want[3:])
 	}
 
 	own, err := ModuleCode(t.Context(), source)

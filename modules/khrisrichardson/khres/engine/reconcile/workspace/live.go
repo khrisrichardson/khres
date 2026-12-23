@@ -99,10 +99,16 @@ func (l *live) Generators(ctx context.Context) (map[string]reconcile.Generator, 
 		return nil, err
 	}
 
+	clients, err := directory.ClientCode(ctx, source, names)
+	if err != nil {
+		return nil, err
+	}
+
 	out := make(map[string]reconcile.Generator, len(gens))
 	for _, name := range names {
 		out[name] = reconcile.Generator{
-			Files: discovery.WithDiscovered(gens[name], found), Code: code[name],
+			Files: discovery.WithDiscovered(gens[name], found),
+			Code:  code[name], ClientCode: clients[name],
 		}
 	}
 

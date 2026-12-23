@@ -33,23 +33,31 @@ const manifest = "dagger-module.toml"
 // is a change to it.
 //
 // It leaves out the modules a generator's own uses as clients, which
-// CheckCode adds: generators run in an order in which each follows what it is
-// built from, and through their clients some are built from each other. So a
-// change inside a client does not wake a generator.
-// pending: https://github.com/khrisrichardson/khres/issues/691
+// ClientCode returns: generators run in an order in which each follows what it
+// is built from, and through their clients some are built from each other.
 func Code(ctx context.Context, source tree.Tree, names []string) (map[string][]string, error) {
 	return codeOfNames(ctx, source, names, func(dir string, _ map[string][]string) []string {
 		return []string{dir}
 	})
 }
 
+// ClientCode returns the patterns of the files each module that the generators'
+// own use as a client is built from, directly or through another, by the
+// generator's name, as Code does for its own module: a change to any wakes the
+// generator, since their code does part of what it does, and the bindings
+// generated for it may not change. A client from elsewhere is built from
+// dagger.toml, which pins it.
+func ClientCode(
+	ctx context.Context, source tree.Tree, names []string,
+) (map[string][]string, error) {
+	return codeOfNames(ctx, source, names, func(dir string, clients map[string][]string) []string {
+		return withClients(dir, clients)[1:]
+	})
+}
+
 // CheckCode returns the patterns of the files each of the checks names is
-// built from, by its name, as Code does for a generator, and the same of each
-// module its own uses as a client, and of theirs: their code does part of what
-// the check does, and a change inside a client can leave the bindings
-// generated for it as they were. A client from elsewhere is built from
-// dagger.toml, which pins it. A generator's Code does not follow clients yet.
-// pending: https://github.com/khrisrichardson/khres/issues/691
+// built from, by its name: what Code and ClientCode return for a generator,
+// together, since checks run in no order.
 func CheckCode(
 	ctx context.Context, source tree.Tree, names []string,
 ) (map[string][]string, error) {

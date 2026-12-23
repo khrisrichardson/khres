@@ -3,8 +3,9 @@
 
 // Package reconcile brings what generators write up to date with a change to
 // the workspace, as COSI's controllers reconcile resources: a change wakes
-// each generator that reads what it changed, or whose code it changed; the
-// changes those make wake the next, until no generator changes anything.
+// each generator that reads what it changed, or whose code it changed, its own
+// or that of a module it uses as a client; the changes those make wake the
+// next, until no generator changes anything.
 //
 // The generators declare what they read and write, in their model.Files, so
 // the order they run in follows from the declarations rather than from a list:
@@ -14,6 +15,15 @@
 // changes apply in turn; should two change the same file, the later runs again
 // on the result, so a reconcile settles where running them one at a time
 // would.
+//
+// Generators may be built from each other through their clients, as one that
+// writes a module's bindings is from the module that pins what they are of, and
+// no order puts each after the other. None is needed: a change to a client
+// wakes what uses it, whatever ran first, so when nothing is left to run, each
+// generator last ran on what its clients are now. So a loop through a client is
+// not refused, as one of modules each built from what the other writes whole
+// is. Its generators run one at a time, since two that ran at once, each on
+// what the other wrote before, could change places for ever.
 //
 // It imports no Dagger SDK: it runs generators through a State, which an
 // adapter implements over a workspace that runs them.
@@ -66,7 +76,18 @@ const maxRuns = 20
 // patterns of the files its code is built from.
 type Generator struct {
 	Files model.Files
-	Code  []string
+	// Code is its own module's code, by which it runs after what writes it.
+	Code []string
+	// ClientCode is the code of the modules it uses as clients, directly or
+	// through another. It waits for a pending generator that writes any, but
+	// may be in a loop with one.
+	ClientCode []string
+}
+
+// WokenBy returns the patterns of the files a change to which wakes g: those it
+// reads, and those of its code and its clients'.
+func (g *Generator) WokenBy() []string {
+	return slices.Concat(g.Files.Read(), g.Code, g.ClientCode)
 }
 
 // State is the workspace a reconcile changes, with changes of type C: an
@@ -520,7 +541,7 @@ func runs(f model.Files, ran bool, opts Options) bool {
 }
 
 // Wakes returns the generators of gens that c wakes, sorted, as a reconcile
-// wakes them: those c reaches through what they read, or their code.
+// wakes them: those c reaches through what WokenBy returns.
 func Wakes[C any](
 	ctx context.Context, s State[C], c C, gens map[string]Generator,
 ) ([]string, error) {
@@ -532,8 +553,8 @@ func Wakes[C any](
 	return woken(pending), nil
 }
 
-// wake marks pending each generator but by that c reaches: through what it
-// reads, or its code. It asks of every generator at once.
+// wake marks pending each generator but by that c reaches, through what its
+// WokenBy returns. It asks of every generator at once.
 func wake[C any](
 	ctx context.Context, s State[C], c C,
 	gens map[string]Generator, by string, pending map[string]bool,
@@ -553,7 +574,7 @@ func wake[C any](
 	for i, name := range names {
 		wg.Go(func() {
 			g := gens[name]
-			reached[i], errs[i] = s.Reaches(ctx, c, slices.Concat(g.Files.Read(), g.Code))
+			reached[i], errs[i] = s.Reaches(ctx, c, g.WokenBy())
 		})
 	}
 
@@ -614,7 +635,8 @@ func rediscover[C any](
 }
 
 // plan is how a reconcile picks what runs next: the order generators run in,
-// and, for each, those it writes for, which read it or are built from it.
+// and, for each, those it writes for, which read it or are built from it,
+// themselves or through a client.
 type plan struct {
 	order []string
 	feeds edges
@@ -631,7 +653,7 @@ func discoverGenerators[C any](
 		return nil, plan{}, err
 	}
 
-	code, data, err := derive(ctx, s, gens)
+	code, data, clients, err := derive(ctx, s, gens)
 	if err != nil {
 		return nil, plan{}, err
 	}
@@ -643,7 +665,7 @@ func discoverGenerators[C any](
 		return nil, plan{}, err
 	}
 
-	feeds := code.union(data)
+	feeds := code.union(data).union(clients)
 	logGroups(log, names, feeds)
 
 	return gens, plan{order, feeds}, nil
@@ -726,39 +748,44 @@ func (e edges) union(f edges) edges {
 
 // derive returns, for each generator, those that run after it: by code, each
 // built from a file it writes; by data, each that declares it reads a file it
-// writes. A
-// generator's output depends on both, so it runs after what writes them. An
-// edge is whole when the generator writes any such file whole. Generators of
-// one module are built from the same code, so a write into it orders none of
-// them by code, as a generator's write into what it reads or is built from
-// orders nothing; it wakes the others all the same. A claim that yields, such
-// as a formatter's, orders nothing either: whatever runs after it, its part is
-// the one that gives way.
+// writes; by clients, each whose clients are built from one. A generator's
+// output depends on all three, so it waits for what writes them. An edge is
+// whole when the generator writes any such file whole. Generators of one module
+// are built from the same code, so a write into it orders none of them by code,
+// as a generator's write into what it reads or is built from orders nothing; it
+// wakes the others all the same. A claim that yields, such as a formatter's,
+// orders nothing either: whatever runs after it, its part is the one that gives
+// way.
 func derive[C any](
 	ctx context.Context, s State[C], gens map[string]Generator,
-) (code, data edges, err error) {
+) (code, data, clients edges, err error) {
 	names := slices.Sorted(maps.Keys(gens))
 
 	codeFiles, codeKey, err := filesOf(ctx, s, gens, func(g Generator) []string { return g.Code })
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 
 	readFiles, _, err := filesOf(ctx, s, gens, func(g Generator) []string { return g.Files.Inputs })
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 
-	code, data = edges{}, edges{}
+	clientFiles, _, err := filesOf(ctx, s, gens, func(g Generator) []string { return g.ClientCode })
+	if err != nil {
+		return nil, nil, nil, err
+	}
+
+	code, data, clients = edges{}, edges{}, edges{}
 
 	for _, a := range names {
 		written, err := s.Written(ctx, gens[a].Files, func(f string) bool {
 			return slices.ContainsFunc(names, func(b string) bool {
-				return codeFiles[b][f] || readFiles[b][f]
+				return codeFiles[b][f] || readFiles[b][f] || clientFiles[b][f]
 			})
 		})
 		if err != nil {
-			return nil, nil, fmt.Errorf("%s: %w", a, err)
+			return nil, nil, nil, fmt.Errorf("%s: %w", a, err)
 		}
 
 		for _, w := range written {
@@ -774,11 +801,15 @@ func derive[C any](
 				if readFiles[b][w.File] {
 					data.add(a, b, w)
 				}
+
+				if clientFiles[b][w.File] {
+					clients.add(a, b, w)
+				}
 			}
 		}
 	}
 
-	return code, data, nil
+	return code, data, clients, nil
 }
 
 // filesOf returns, for each generator of gens, the files the patterns of

@@ -87,7 +87,7 @@ func Reach(ctx context.Context, ws *core.Workspace, change *core.Changeset) (Rea
 			continue
 		}
 
-		paths, pathsErr := l.paths(ctx, change, slices.Concat(g.Files.Read(), g.Code))
+		paths, pathsErr := l.paths(ctx, change, g.WokenBy())
 		if pathsErr != nil {
 			return Reached{}, fmt.Errorf("%s: %w", name, pathsErr)
 		}

@@ -88,8 +88,10 @@ func matchesAny(patterns []string, file string) bool {
 
 func (f *fake) Generators(context.Context) (map[string]Generator, error) {
 	out := map[string]Generator{}
-	for name, g := range f.gens(f.files) {
-		out[name] = g.Generator
+
+	gens := f.gens(f.files)
+	for name := range gens {
+		out[name] = gens[name].Generator
 	}
 
 	return out, nil
@@ -506,6 +508,52 @@ func TestReconcileCycle(t *testing.T) {
 	want := "a/gen writes whole b/main.go, of b/gen; b/gen writes whole a/main.go, of a/gen"
 	if err == nil || !strings.HasSuffix(err.Error(), want) {
 		t.Errorf("reconcile = %v, want the loop %s", err, want)
+	}
+}
+
+// Generators each built from what the other writes whole through a client run
+// until they settle, each last on what the other wrote, in either order: a
+// change inside a client wakes what uses it, and no loop through one is refused.
+func TestReconcileClients(t *testing.T) {
+	const bindings, floors = "a/bindings", "b/floors"
+
+	for _, reverse := range []bool{false, true} {
+		f := &fake{
+			files: map[string]string{inFile: "1", "a/gen.go": "", "b/pins": ""},
+			gens: func(map[string]string) map[string]fakeGen {
+				a := copies(inFile, "a/gen.go", "")
+				a.ClientCode = []string{"b/*"}
+				a.do = func(files map[string]string) delta {
+					return delta{"a/gen.go": "of " + files["b/pins"]}
+				}
+				b := copies(inFile, "b/pins", "+")
+				b.ClientCode = []string{"a/*"}
+
+				return map[string]fakeGen{bindings: a, floors: b}
+			},
+		}
+
+		if err := Settle[delta](
+			context.Background(), f, nil, Options{All: true, Reverse: reverse},
+		); err != nil {
+			t.Fatalf("reverse %v: %v", reverse, err)
+		}
+
+		if got := f.files["a/gen.go"]; got != "of "+copiedOnce {
+			t.Errorf("reverse %v: ran %v giving %q, want what the client is last", reverse, f.ran, got)
+		}
+
+		// Then a change inside the client alone, which nothing reads.
+		f.ran, f.files["b/pins"] = nil, "2"
+		if err := Settle[delta](
+			context.Background(), f, delta{"b/pins": "2"}, Options{Reverse: reverse},
+		); err != nil {
+			t.Fatalf("reverse %v: %v", reverse, err)
+		}
+
+		if !slices.Contains(f.ran, bindings) {
+			t.Errorf("reverse %v: a change inside a client ran %v, not %s", reverse, f.ran, bindings)
+		}
 	}
 }
 
