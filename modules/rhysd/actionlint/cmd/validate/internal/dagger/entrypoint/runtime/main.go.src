@@ -11,6 +11,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/collection"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	"github.com/khrisrichardson/khres/modules/rhysd/actionlint/pkg/workflow"
 
 	"dagger/actionlint-validate/internal/dagger"
@@ -92,12 +93,31 @@ type Workflow struct {
 // when it has one, is obeyed; one actionlint cannot read is why it could not
 // run. Its source holds only the workflow, the local ones it calls, the local
 // actions and that configuration, so a change to any other file of the
-// workspace leaves the check as it was.
+// workspace leaves the check as it was. Its receipt examines those files and
+// finds each problem at its file, line and column, under the kind actionlint
+// gives it, read from actionlint's own JSON.
 // +check
 func (w *Workflow) Lint(ctx context.Context) error {
 	lint := actionlint.New(actionlint.ActionlintOpts{
-		Source: w.Source.WithNewFile(gitFile, ""), Args: []string{w.Path},
+		Source: w.Source.WithNewFile(gitFile, ""),
 	})
 
-	return lint.WithCtr(shellcheck.New().Install(lint.Ctr())).Check(ctx)
+	lint = lint.WithCtr(shellcheck.New().Install(lint.Ctr()))
+
+	version, err := lint.Pinned(ctx)
+	run := outcome.NewRun("actionlint", version)
+
+	if err == nil {
+		err = w.examine(ctx, lint, run)
+	}
+
+	if err != nil {
+		// A guard's error path is never a pass: what failed is why it could
+		// not run, and the receipt says so.
+		outcome.Failed(run, declaration.Explain(err))
+	}
+
+	outcome.Record(ctx, run)
+
+	return outcome.Err(run)
 }
