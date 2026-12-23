@@ -45,13 +45,13 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("CommitlintValidate", description: "CommitlintValidate checks the repository's commits with commitlint.", sourceMap: sourceMap("main.go", 25, 6))
+      typeDef.withObject("CommitlintValidate", description: "CommitlintValidate checks the repository's commits with commitlint.", sourceMap: sourceMap("main.go", 26, 6))
         .withFunction(
           function("Commits", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Commits fails when HEAD's message breaks the workspace's commitlint rules.\n\nIt fails too when commitlint could not run, as it could not without a\nconfiguration, or with one it cannot read.\n\ncommitlint reads the message on standard input, as its author wrote it:\nwithout the suffix a squash merge appends to the header, which would\notherwise count against the header's length. Of a merge, such as the one a\nforge checks a pull request at, it reads the last parent's message, the\ncommit merged in.\n\ncommitlint runs with --strict, under which it exits 2 or 3 for what it finds\nand 1 only for a failure of its own; without it, both exit 1.")
-            .withSourceMap(sourceMap("main.go", 57, 1))
+            .withDescription("Commits fails when HEAD's message breaks the workspace's commitlint rules.\n\nIt fails too when commitlint could not run, as it could not without a\nconfiguration, or with one it cannot read.\n\ncommitlint reads the message on standard input, as its author wrote it:\nwithout the suffix a squash merge appends to the header, which would\notherwise count against the header's length. Of a merge, such as the one a\nforge checks a pull request at, it reads the last parent's message, the\ncommit merged in.\n\nIts receipt examines that commit, by its hash, which commitlint is given and\nsays nothing of. commitlint reports in text, which no parser reads, so findings\ncarry what it printed and no count of them.")
+            .withSourceMap(sourceMap("main.go", 55, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 57, 57))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 55, 57))
         )
         .withConstructor(function("", typeDef.withObject("CommitlintValidate")))
     ]

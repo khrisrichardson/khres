@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"dagger.io/dagger/core"
+	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
@@ -31,10 +32,6 @@ var commitsFiles = declaration.Files{
 	History: true,
 }
 
-// messageFile is the name Commits gives the file it passes the message in, the
-// one git writes a commit's message to.
-const messageFile = "COMMIT_EDITMSG"
-
 // mergeSuffix is what a forge appends to a pull request's header when it
 // squashes the request into one commit: a space and the request's number, such
 // as " (#31)".
@@ -51,74 +48,139 @@ var mergeSuffix = regexp.MustCompile(` \(#\d+\)$`)
 // forge checks a pull request at, it reads the last parent's message, the
 // commit merged in.
 //
-// commitlint runs with --strict, under which it exits 2 or 3 for what it finds
-// and 1 only for a failure of its own; without it, both exit 1.
+// Its receipt examines that commit, by its hash, which commitlint is given and
+// says nothing of. commitlint reports in text, which no parser reads, so findings
+// carry what it printed and no count of them.
 // +check
 func (*CommitlintValidate) Commits(ctx context.Context, ws *dagger.Workspace) error {
-	src := commitsFiles.Source(ws)
-
-	file, err := judged(ctx, src, commitsFiles.Git(ws).Head())
+	run, err := examine(ctx, commitsFiles.Source(ws), commitsFiles.Git(ws).Head())
 	if err != nil {
-		pinned, pinErr := commitlint.New().Pinned(ctx)
-		run := outcome.NewRun("commitlint", pinned)
-
 		// A guard's error path is never a pass: what failed is why it could
 		// not run, and the receipt says so.
-		outcome.Failed(run, declaration.Explain(errors.Join(err, pinErr)))
-		outcome.Record(ctx, run)
-
-		return outcome.Err(run)
+		outcome.Failed(run, declaration.Explain(err))
 	}
 
-	return commitlint.New(commitlint.CommitlintOpts{Source: src, Args: []string{"--strict"}}).
-		WithStdin(file).
-		Check(ctx)
+	outcome.Record(ctx, run)
+
+	return outcome.Err(run)
 }
 
-// judged returns the file that holds the message commitlint reads, head's, and
-// fails when src has no configuration to judge it by: commitlint reports that
-// as it does a broken rule, with the same status.
-func judged(ctx context.Context, src *core.Directory, head *core.GitRef) (*core.File, error) {
+// examine runs commitlint, with src's configuration, on head's message, and
+// returns its receipt, and why it could not, if it could not.
+func examine(ctx context.Context, src *core.Directory, head *core.GitRef) (*sarif.Run, error) {
+	version, err := commitlint.New().Pinned(ctx)
+	run := outcome.NewRun("commitlint", version)
+
+	if err != nil {
+		return run, err
+	}
+
+	err = configured(ctx, src)
+	if err != nil {
+		return run, err
+	}
+
+	sha, message, err := headMessage(ctx, head)
+	if err != nil {
+		return run, err
+	}
+
+	outcome.Given(run, outcome.KindGitCommits, "git:"+sha)
+
+	// Under --strict commitlint exits 2 or 3 for what it finds, and 1 only for a
+	// failure of its own; without it, both exit 1.
+	ran := commitlint.New(commitlint.CommitlintOpts{Source: src}).Ctr().WithExec(
+		[]string{"--strict"}, core.ContainerWithExecOpts{
+			UseEntrypoint: true, Stdin: withoutMergeSuffix(message), Expect: core.ReturnTypeAny,
+		})
+
+	code, err := ran.ExitCode(ctx)
+	if err != nil {
+		return run, err
+	}
+
+	stdout, err := ran.Stdout(ctx)
+	if err != nil {
+		return run, err
+	}
+
+	stderr, err := ran.Stderr(ctx)
+	if err != nil {
+		return run, err
+	}
+
+	return run, judge(run, code, stdout, stderr)
+}
+
+// The statuses commitlint exits with under --strict when it found something, as
+// https://commitlint.js.org/reference/cli.html documents: warnings, and errors.
+const (
+	warningsExitCode = 2
+	errorsExitCode   = 3
+)
+
+// judge fills run with how commitlint ended, by code, its exit status, and what
+// it printed, and returns why it could not run, if it could not.
+func judge(run *sarif.Run, code int, stdout, stderr string) error {
+	invocation := run.Invocations[0].WithExitCode(code)
+
+	switch code {
+	case 0:
+		run.Results = []*sarif.Result{}
+	case warningsExitCode, errorsExitCode:
+		outcome.Unparsed(run, strings.TrimSpace(stdout+"\n"+stderr))
+	default:
+		if stderr = strings.TrimSpace(stderr); stderr == "" {
+			stderr = "commitlint printed nothing on stderr"
+		}
+
+		return errors.New(stderr)
+	}
+
+	invocation.WithExecutionSuccessful(true)
+
+	return nil
+}
+
+// configured fails when src has no configuration to judge a message by:
+// commitlint reports that as it does a broken rule, with the same status.
+func configured(ctx context.Context, src *core.Directory) error {
 	configs, err := src.Entries(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("find commitlint's configuration: %w", err)
+		return fmt.Errorf("find commitlint's configuration: %w", err)
 	}
 
 	if len(configs) == 0 {
-		return nil, errors.New("the workspace has no commitlint configuration, such as a " +
+		return errors.New("the workspace has no commitlint configuration, such as a " +
 			".commitlintrc.yaml, so there are no rules to check HEAD's message against")
 	}
 
-	message, err := headMessage(ctx, head)
-	if err != nil {
-		return nil, err
-	}
-
-	return core.NewDirectory().
-		WithNewFile(messageFile, withoutMergeSuffix(message)).
-		File(messageFile), nil
+	return nil
 }
 
-// headMessage returns the message of the commit head names, or of a merge, its
-// last parent's: the commit merged in.
-func headMessage(ctx context.Context, head *core.GitRef) (string, error) {
+// headMessage returns the hash and the message of the commit head names, or of a
+// merge, its last parent's: the commit merged in.
+func headMessage(ctx context.Context, head *core.GitRef) (sha, message string, err error) {
 	commit := head.TargetCommit()
 
 	parents, err := commit.ParentSHAs(ctx)
 	if err != nil {
-		return "", fmt.Errorf("read HEAD's parents: %w", err)
+		return "", "", fmt.Errorf("read HEAD's parents: %w", err)
 	}
 
 	if len(parents) > 1 {
 		commit = head.AsRepository().Commit(parents[len(parents)-1])
 	}
 
-	message, err := commit.Message(ctx)
-	if err != nil {
-		return "", fmt.Errorf("read HEAD's message: %w", err)
+	if sha, err = commit.SHA(ctx); err != nil {
+		return "", "", fmt.Errorf("read HEAD's hash: %w", err)
 	}
 
-	return message, nil
+	if message, err = commit.Message(ctx); err != nil {
+		return "", "", fmt.Errorf("read HEAD's message: %w", err)
+	}
+
+	return sha, message, nil
 }
 
 // withoutMergeSuffix returns message with mergeSuffix removed from the end of

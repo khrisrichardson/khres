@@ -13,6 +13,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	attributesdirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/attributes/directory"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
 	"golang.org/x/mod/modfile"
 
@@ -40,7 +41,10 @@ func (*GoValidate) Replaces(ctx context.Context, ws *dagger.Workspace) error {
 			return err
 		}
 
-		var found []finding
+		var (
+			judged []string
+			found  []finding
+		)
 
 		for _, file := range files {
 			contents, err := src.File(file).Contents(ctx)
@@ -53,10 +57,12 @@ func (*GoValidate) Replaces(ctx context.Context, ws *dagger.Workspace) error {
 				return err
 			}
 
+			judged = append(judged, file)
 			found = append(found, unexplained...)
 		}
 
-		judge(run, "replace-gives-no-reason", files, found)
+		outcome.Reported(run, outcome.KindFile, judged...)
+		judge(run, "replace-gives-no-reason", found)
 
 		return nil
 	})
