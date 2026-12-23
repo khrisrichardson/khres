@@ -17,6 +17,7 @@ import (
 
 type ContainerWithExecOpts = core.ContainerWithExecOpts
 type Directory = core.Directory
+type File = core.File
 type GitRef = core.GitRef
 type ID = core.ID
 type Node = core.Node

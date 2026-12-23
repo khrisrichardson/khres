@@ -45,20 +45,26 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("GitValidate", description: "GitValidate checks the workspace for what a working tree leaves behind that\nshould never reach a commit.", sourceMap: sourceMap("main.go", 26, 6))
+      typeDef.withObject("GitValidate", description: "GitValidate checks the workspace for what a working tree leaves behind that\nshould never reach a commit.", sourceMap: sourceMap("main.go", 27, 6))
         .withFunction(
           function("ConflictMarkers", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("ConflictMarkers fails when a file holds a conflict marker Git left.\n\nIt fails too when it could not read the workspace.\n\nA line that is a conflict marker alone, or one followed by a space and a\nlabel, is one: the start of our side, the base, in diff3 style, or the end of\ntheirs. The line between the sides is not looked for, since Markdown\nunderlines a heading with it, and a binary file is skipped. Its receipt\nexamines each text file it read, and finds each marker at its file and line.")
-            .withSourceMap(sourceMap("main.go", 42, 1))
+            .withSourceMap(sourceMap("main.go", 43, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 42, 58))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 43, 58))
+        )
+        .withFunction(
+          function("ConflictMarkersReport", typeDef.withObject("File"))
+            .withDescription("ConflictMarkersReport returns the SARIF 2.1.0 log of the run ConflictMarkers\njudges, however it ended: clean, with findings, or could not run, which only\nits invocation's executionSuccessful tells apart. A check that passes returns\nnothing, so this is where a caller reads what a clean one examined: each text\nfile it read.")
+            .withSourceMap(sourceMap("main.go", 55, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 56, 23))
         )
         .withFunction(
           function("Executables", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Executables fails when the workspace holds an executable binary.\n\nIt fails too when it could not read the workspace.\n\nA go build without -o leaves one in its module's directory. A binary is\nknown by its magic number, ELF, Mach-O or PE, not by its name or its mode,\nso one is found whatever its directory names it. A binary that .gitignore\nignores is not read. Its receipt examines each file it read, and finds each\nbinary with its format.")
-            .withSourceMap(sourceMap("main.go", 62, 1))
+            .withSourceMap(sourceMap("main.go", 90, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 62, 54))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 90, 54))
         )
         .withConstructor(function("", typeDef.withObject("GitValidate")))
     ]

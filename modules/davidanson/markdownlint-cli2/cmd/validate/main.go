@@ -9,6 +9,9 @@ package main
 import (
 	"context"
 
+	"dagger.io/dagger/core"
+	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
+
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
@@ -35,7 +38,34 @@ var lintFiles = declaration.Files{Inputs: declaration.AllFiles}
 // It leaves out the warnings, which do not fail it.
 // +check
 func (*MarkdownlintCli2Validate) Lint(ctx context.Context, ws *dagger.Workspace) error {
-	src := lintFiles.Source(ws)
+	run := lintRun(ctx, ws, lintFiles)
+	outcome.Record(ctx, run)
+
+	return outcome.Err(run)
+}
+
+// LintReport returns the SARIF 2.1.0 log of the run Lint judges, however it
+// ended: clean, with findings, or could not run, which only its invocation's
+// executionSuccessful tells apart. A check that passes returns nothing, so this
+// is where a caller reads what a clean one examined: each Markdown file, given,
+// since markdownlint-cli2 does not say what it read.
+func (*MarkdownlintCli2Validate) LintReport(
+	ctx context.Context, ws *dagger.Workspace,
+) (*core.File, error) {
+	log, err := outcome.Log(lintRun(ctx, ws, lintFiles))
+	if err != nil {
+		return nil, err
+	}
+
+	return core.NewFile("lint.sarif", log), nil
+}
+
+// lintRun returns the receipt of a run of markdownlint-cli2 on the workspace,
+// which reads what files declares, however it ended.
+func lintRun(
+	ctx context.Context, ws *dagger.Workspace, files declaration.Files,
+) *sarif.Run {
+	src := files.Source(ws)
 	lint := markdownlint.New(markdownlint.MarkdownlintOpts{Source: src})
 
 	version, err := lint.Pinned(ctx)
@@ -51,7 +81,5 @@ func (*MarkdownlintCli2Validate) Lint(ctx context.Context, ws *dagger.Workspace)
 		outcome.Failed(run, declaration.Explain(err))
 	}
 
-	outcome.Record(ctx, run)
-
-	return outcome.Err(run)
+	return run
 }

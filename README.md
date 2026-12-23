@@ -131,6 +131,16 @@ a change touched. No check needs credentials. The [dev container](.devcontainer)
 has the Dagger CLI of that release. [The demo](docs/demo) walks through each
 part of the graph at work.
 
+A check that fails carries its report, a SARIF 2.1.0 log, on its error. One that
+passes returns nothing, so where a program may need to read what a passing check
+examined, the module has a function named for the check that returns the same
+log. The functions a module lists show which checks have one:
+
+```bash
+dagger call git-validate --help
+dagger call git-validate conflict-markers-report contents
+```
+
 ### Without Dagger
 
 Much of the logic is plain Go, in modules that depend on none of Dagger's code.

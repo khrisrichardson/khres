@@ -90,3 +90,22 @@ func TestJudgeNotesUnreached(t *testing.T) {
 		t.Errorf("unreached note = %q, want both unreached ids", note)
 	}
 }
+
+// The receipt's driver has the properties govulncheck gives its own, so its
+// reader knows which database the scan used, and as of when.
+func TestStateScan(t *testing.T) {
+	const modified = "2026-12-22T21:03:14Z"
+
+	report := `{"runs":[{"tool":{"driver":{"name":"govulncheck","properties":{` +
+		`"db":"https://vuln.go.dev","db_last_modified":"` + modified + `"}}},"results":[]}]}`
+
+	run := outcome.NewRun("govulncheck", "v1.9.0")
+	if err := stateScan(run, report); err != nil {
+		t.Fatal(err)
+	}
+
+	got := run.Tool.Driver.Properties.Properties
+	if got["db"] != "https://vuln.go.dev" || got["db_last_modified"] != modified {
+		t.Errorf("driver's properties = %v", got)
+	}
+}

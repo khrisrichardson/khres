@@ -12,6 +12,7 @@ import (
 	"io/fs"
 	"os"
 
+	"dagger.io/dagger/core"
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
@@ -40,9 +41,36 @@ var conflictMarkersFiles = declaration.Files{Inputs: declaration.AllFiles}
 // examines each text file it read, and finds each marker at its file and line.
 // +check
 func (*GitValidate) ConflictMarkers(ctx context.Context, ws *dagger.Workspace) error {
-	examined, found, err := find(ctx, ws, conflictMarkersFiles, conflicts)
+	run := conflictMarkersRun(ctx, ws, conflictMarkersFiles)
+	outcome.Record(ctx, run)
 
-	return keep(ctx, "git-validate conflict-markers", conflictMarker, examined, found, err)
+	return outcome.Err(run)
+}
+
+// ConflictMarkersReport returns the SARIF 2.1.0 log of the run ConflictMarkers
+// judges, however it ended: clean, with findings, or could not run, which only
+// its invocation's executionSuccessful tells apart. A check that passes returns
+// nothing, so this is where a caller reads what a clean one examined: each text
+// file it read.
+func (*GitValidate) ConflictMarkersReport(
+	ctx context.Context, ws *dagger.Workspace,
+) (*core.File, error) {
+	log, err := outcome.Log(conflictMarkersRun(ctx, ws, conflictMarkersFiles))
+	if err != nil {
+		return nil, err
+	}
+
+	return core.NewFile("conflict-markers.sarif", log), nil
+}
+
+// conflictMarkersRun returns the receipt of ConflictMarkers, which reads what
+// files declares, however it ended.
+func conflictMarkersRun(
+	ctx context.Context, ws *dagger.Workspace, files declaration.Files,
+) *sarif.Run {
+	examined, found, err := find(ctx, ws, files, conflicts)
+
+	return receipt(ctx, "git-validate conflict-markers", conflictMarker, examined, found, err)
 }
 
 // executablesFiles is what Executables reads: every file, since a build may
@@ -62,7 +90,10 @@ var executablesFiles = declaration.Files{Inputs: declaration.AllFiles}
 func (*GitValidate) Executables(ctx context.Context, ws *dagger.Workspace) error {
 	examined, found, err := find(ctx, ws, executablesFiles, executables)
 
-	return keep(ctx, "git-validate executables", executableBinary, examined, found, err)
+	run := receipt(ctx, "git-validate executables", executableBinary, examined, found, err)
+	outcome.Record(ctx, run)
+
+	return outcome.Err(run)
 }
 
 // The rules the checks' results name.
@@ -89,12 +120,12 @@ func executables(file string, contents []byte) (found []hit, read bool) {
 	return found, true
 }
 
-// keep returns the error of the receipt of check, which runs no tool but this
+// receipt returns the receipt of check, which runs no tool but this
 // module's own code: examined, the files it read, and found, a result of rule
 // each. err, when reading the workspace failed, is why it could not run.
-func keep(
+func receipt(
 	ctx context.Context, check, rule string, examined []string, found []hit, err error,
-) error {
+) *sarif.Run {
 	version, versionErr := module.Version(ctx)
 	run := outcome.NewRun(check, version)
 
@@ -111,9 +142,7 @@ func keep(
 		outcome.Failed(run, declaration.Explain(err))
 	}
 
-	outcome.Record(ctx, run)
-
-	return outcome.Err(run)
+	return run
 }
 
 // judge fills run with examined, the files a check read, and found, each

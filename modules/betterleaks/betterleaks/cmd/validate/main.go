@@ -8,6 +8,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"strconv"
@@ -57,16 +58,43 @@ var secretsFiles = declaration.Files{Inputs: declaration.AllFiles}
 // not run, which is never a finding. The commits are scanned by Commits.
 // +check
 func (*BetterleaksValidate) Secrets(ctx context.Context, ws *dagger.Workspace) error {
-	src := secretsFiles.Source(ws)
+	run := secretsRun(ctx, ws, secretsFiles)
+	outcome.Record(ctx, run)
+
+	return outcome.Err(run)
+}
+
+// SecretsReport returns the SARIF 2.1.0 log of the run Secrets judges, however
+// it ended: clean, with findings, or could not run, which only its invocation's
+// executionSuccessful tells apart. A check that passes returns nothing, so this
+// is where a caller reads what a clean one examined: each file, given, since
+// betterleaks does not say what it read.
+func (*BetterleaksValidate) SecretsReport(
+	ctx context.Context, ws *dagger.Workspace,
+) (*core.File, error) {
+	log, err := outcome.Log(secretsRun(ctx, ws, secretsFiles))
+	if err != nil {
+		return nil, err
+	}
+
+	return core.NewFile("secrets.sarif", log), nil
+}
+
+// secretsRun returns the receipt of a scan of the files declared names, however
+// it ended.
+func secretsRun(
+	ctx context.Context, ws *dagger.Workspace, declared declaration.Files,
+) *sarif.Run {
+	src := declared.Source(ws)
 
 	files, err := src.Glob(ctx, "**/*")
 	if err != nil {
-		return err
+		return unscanned(ctx, err)
 	}
 
 	examined := slices.DeleteFunc(files, func(f string) bool { return strings.HasSuffix(f, "/") })
 
-	return judge(ctx, src, []string{"dir", "."}, outcome.KindFile, examined)
+	return scan(ctx, src, []string{"dir", "."}, outcome.KindFile, examined)
 }
 
 // flags are what each scan runs betterleaks with: its findings as a SARIF
@@ -91,26 +119,61 @@ var commitsFiles = declaration.Files{Inputs: []string{configsPattern}, History: 
 // over its first parent; of any other commit, HEAD alone.
 // +check
 func (*BetterleaksValidate) Commits(ctx context.Context, ws *dagger.Workspace) error {
-	repo := commitsFiles.Git(ws)
+	run := commitsRun(ctx, ws, commitsFiles)
+	outcome.Record(ctx, run)
+
+	return outcome.Err(run)
+}
+
+// CommitsReport returns the SARIF 2.1.0 log of the run Commits judges, however
+// it ended: clean, with findings, or could not run, which only its invocation's
+// executionSuccessful tells apart. A check that passes returns nothing, so this
+// is where a caller reads what a clean one examined: the commits, by their
+// range, given, since betterleaks does not say what it read.
+func (*BetterleaksValidate) CommitsReport(
+	ctx context.Context, ws *dagger.Workspace,
+) (*core.File, error) {
+	log, err := outcome.Log(commitsRun(ctx, ws, commitsFiles))
+	if err != nil {
+		return nil, err
+	}
+
+	return core.NewFile("commits.sarif", log), nil
+}
+
+// commitsRun returns the receipt of a scan of the commits HEAD adds, which
+// reads what files declares, however it ended.
+func commitsRun(
+	ctx context.Context, ws *dagger.Workspace, files declaration.Files,
+) *sarif.Run {
+	repo := files.Git(ws)
 
 	options, err := headLogOptions(ctx, repo.Head().TargetCommit())
 	if err != nil {
-		return err
+		return unscanned(ctx, err)
 	}
 
-	src := commitsFiles.Source(ws).WithDirectory(".git", repo.Directory())
+	src := files.Source(ws).WithDirectory(".git", repo.Directory())
 
 	// What it examines is the commits, named by the range git log reads.
-	return judge(ctx, src, []string{"git", "--log-opts=" + options, "."},
+	return scan(ctx, src, []string{"git", "--log-opts=" + options, "."},
 		outcome.KindGitCommits, []string{"git:" + options[strings.LastIndex(options, " ")+1:]})
 }
 
-// judge runs betterleaks with args on src, which examines examined, and
-// returns how the run ended, as its receipt says: clean, findings, or could
-// not run.
-func judge(
+// unscanned returns the receipt of a scan that could not start, with err as why.
+func unscanned(ctx context.Context, err error) *sarif.Run {
+	version, pinErr := betterleaks.New().Pinned(ctx)
+	run := outcome.NewRun("betterleaks", version)
+	outcome.Failed(run, declaration.Explain(errors.Join(err, pinErr)))
+
+	return run
+}
+
+// scan runs betterleaks with args on src, which examines examined, and
+// returns its receipt, however it ended: clean, findings, or could not run.
+func scan(
 	ctx context.Context, src *core.Directory, args []string, kind outcome.Kind, examined []string,
-) error {
+) *sarif.Run {
 	run, err := examine(ctx, src, args, kind, examined)
 	if err != nil {
 		// A guard's error path is never a pass: what failed is why it could
@@ -118,9 +181,7 @@ func judge(
 		outcome.Failed(run, declaration.Explain(err))
 	}
 
-	outcome.Record(ctx, run)
-
-	return outcome.Err(run)
+	return run
 }
 
 // examine runs betterleaks with args on src, which examines examined, and

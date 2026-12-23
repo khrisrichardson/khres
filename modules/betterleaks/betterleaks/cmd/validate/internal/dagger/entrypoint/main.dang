@@ -45,20 +45,32 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("BetterleaksValidate", description: "BetterleaksValidate checks the workspace, and the commits a change adds, for\nsecrets with betterleaks.", sourceMap: sourceMap("main.go", 46, 6))
+      typeDef.withObject("BetterleaksValidate", description: "BetterleaksValidate checks the workspace, and the commits a change adds, for\nsecrets with betterleaks.", sourceMap: sourceMap("main.go", 47, 6))
         .withFunction(
           function("Commits", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Commits fails when betterleaks finds a secret in a commit HEAD adds.\n\nThe tree's scan misses a secret one commit adds and a later one removes,\nthough it stays in the history. Commits scans each commit HEAD adds with\nbetterleaks git, the same rules and the same redaction as Secrets, in the\nworkspace's own history, which Dagger gives as a self-contained .git for\nHEAD. The commits are those the commit-message checks read: of a merge, such\nas the one a forge checks a pull request at, every commit the merge brings in\nover its first parent; of any other commit, HEAD alone.")
-            .withSourceMap(sourceMap("main.go", 93, 1))
+            .withSourceMap(sourceMap("main.go", 121, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 93, 58))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 121, 58))
+        )
+        .withFunction(
+          function("CommitsReport", typeDef.withObject("File"))
+            .withDescription("CommitsReport returns the SARIF 2.1.0 log of the run Commits judges, however\nit ended: clean, with findings, or could not run, which only its invocation's\nexecutionSuccessful tells apart. A check that passes returns nothing, so this\nis where a caller reads what a clean one examined: the commits, by their\nrange, given, since betterleaks does not say what it read.")
+            .withSourceMap(sourceMap("main.go", 133, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 134, 23))
         )
         .withFunction(
           function("Secrets", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Secrets fails when betterleaks finds a secret in a file of the workspace.\n\nIt scans the files Git would commit, with the workspace's configuration, or\nbetterleaks's default rules when it has none. Each finding is reported with\nits file and line and the secret redacted, and none is sent to a provider to\nvalidate it. A run that fails to start or to load its configuration could\nnot run, which is never a finding. The commits are scanned by Commits.")
-            .withSourceMap(sourceMap("main.go", 59, 1))
+            .withSourceMap(sourceMap("main.go", 60, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 59, 58))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 60, 58))
+        )
+        .withFunction(
+          function("SecretsReport", typeDef.withObject("File"))
+            .withDescription("SecretsReport returns the SARIF 2.1.0 log of the run Secrets judges, however\nit ended: clean, with findings, or could not run, which only its invocation's\nexecutionSuccessful tells apart. A check that passes returns nothing, so this\nis where a caller reads what a clean one examined: each file, given, since\nbetterleaks does not say what it read.")
+            .withSourceMap(sourceMap("main.go", 72, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 73, 23))
         )
         .withConstructor(function("", typeDef.withObject("BetterleaksValidate")))
     ]

@@ -9,6 +9,9 @@ package main
 import (
 	"context"
 
+	"dagger.io/dagger/core"
+	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
+
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/collection"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
@@ -85,6 +88,29 @@ type GoModule struct {
 // could not run, never a pass.
 // +check
 func (m *GoModule) Lint(ctx context.Context) error {
+	run := m.lintRun(ctx)
+	outcome.Record(ctx, run)
+
+	return outcome.Err(run)
+}
+
+// LintReport returns the SARIF 2.1.0 log of the run Lint judges, however it
+// ended: clean, with findings, or could not run, which only its invocation's
+// executionSuccessful tells apart. A check that passes returns nothing, so this
+// is where a caller reads what a clean one examined: each package of the
+// module, given, since golangci-lint does not say what it read.
+func (m *GoModule) LintReport(ctx context.Context) (*core.File, error) {
+	log, err := outcome.Log(m.lintRun(ctx))
+	if err != nil {
+		return nil, err
+	}
+
+	return core.NewFile("lint.sarif", log), nil
+}
+
+// lintRun returns the receipt of a run of golangci-lint on the module, however
+// it ended.
+func (m *GoModule) lintRun(ctx context.Context) *sarif.Run {
 	lint := golangcilint.New(golangcilint.GolangciLintOpts{Source: m.Source, Path: m.Path})
 
 	version, err := lint.Pinned(ctx)
@@ -100,7 +126,5 @@ func (m *GoModule) Lint(ctx context.Context) error {
 		outcome.Failed(run, declaration.Explain(err))
 	}
 
-	outcome.Record(ctx, run)
-
-	return outcome.Err(run)
+	return run
 }

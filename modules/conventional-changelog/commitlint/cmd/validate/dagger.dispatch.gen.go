@@ -44,6 +44,7 @@ type functionSpec struct {
 var functions = []functionSpec{
 	{Name: "commitlintValidate", Receiver: "CommitlintValidate", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "commits", Receiver: "CommitlintValidate", FnName: "Commits", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "commitsReport", Receiver: "CommitlintValidate", FnName: "CommitsReport", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 }
 
 func main() {

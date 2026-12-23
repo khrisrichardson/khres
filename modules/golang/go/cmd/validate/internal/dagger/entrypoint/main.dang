@@ -66,6 +66,12 @@ type Entrypoint implements ModuleEntrypoint {
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("directives.go", 49, 52))
         )
         .withFunction(
+          function("DirectivesReport", typeDef.withObject("File"))
+            .withDescription("DirectivesReport returns the SARIF 2.1.0 log of the run Directives judges,\nhowever it ended: clean, with findings, or could not run, which only its\ninvocation's executionSuccessful tells apart. A check that passes returns\nnothing, so this is where a caller reads what a clean one examined: each\nhand-written go.mod.")
+            .withSourceMap(sourceMap("directives.go", 61, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("directives.go", 62, 23))
+        )
+        .withFunction(
           function("Modules", typeDef.withObject("GoModules"))
             .withDescription("Modules returns the workspace's Go modules, each tested by a check of its\nown that holds the files its tests read.")
             .withSourceMap(sourceMap("main.go", 42, 1))
@@ -74,9 +80,15 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Replaces", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Replaces fails when a replace directive in any go.mod has no reason.\n\nA replace pins a dependency against what its requirers ask for, so its\nreason belongs beside it: a comment on the line, above it, or above the\nreplace block it sits in. The Dagger SDK's generated modules are left out.\nIts receipt examines each hand-written go.mod, and finds each replace with\nno reason, at its line.")
-            .withSourceMap(sourceMap("replaces.go", 35, 1))
+            .withSourceMap(sourceMap("replaces.go", 36, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("replaces.go", 35, 50))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("replaces.go", 36, 50))
+        )
+        .withFunction(
+          function("ReplacesReport", typeDef.withObject("File"))
+            .withDescription("ReplacesReport returns the SARIF 2.1.0 log of the run Replaces judges,\nhowever it ended: clean, with findings, or could not run, which only its\ninvocation's executionSuccessful tells apart. A check that passes returns\nnothing, so this is where a caller reads what a clean one examined: each\nhand-written go.mod.")
+            .withSourceMap(sourceMap("replaces.go", 48, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("replaces.go", 49, 23))
         )
         .withConstructor(function("", typeDef.withObject("GoValidate"))),
       typeDef.withObject("GoModules", description: "GoModules are the workspace's Go modules, keyed by directory.", sourceMap: sourceMap("main.go", 53, 6))

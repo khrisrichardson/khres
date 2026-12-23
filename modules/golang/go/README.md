@@ -160,7 +160,7 @@ on tree for the files, and on nothing else of the workspace.
 | [`dagger check go-validate/changes`](cmd/validate/changes.go#L45)                | fails when go fmt's changes hold more or less than it wrote             |
 | [`dagger check go-validate/directives`](cmd/validate/directives.go#L49)          | fails when a Go module's go directive is not the one its kind calls for |
 | [`dagger check go-validate/modules/test`](cmd/validate/main.go#L98)              | fails when a test fails in the Go module, or its tests could not run    |
-| [`dagger check go-validate/replaces`](cmd/validate/replaces.go#L35)              | fails when a replace directive in any go.mod has no reason              |
+| [`dagger check go-validate/replaces`](cmd/validate/replaces.go#L36)              | fails when a replace directive in any go.mod has no reason              |
 | [`dagger generate --generator=go-generate/modules -y`](cmd/generate/main.go#L86) | writes the go.mod and go.sum of each hand-written module that has none  |
 | [`dagger generate --generator=golang/bindings -y`](cmd/golang/bindings.go#L40)   | regenerates commands.gen.go from the pinned go                          |
 | `dagger generate --generator=golang/wolfi-lock -y`                               | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,     |

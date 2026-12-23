@@ -51,7 +51,7 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("GolangciLintValidate", description: "GolangciLintValidate lints the workspace's Go modules.", sourceMap: sourceMap("main.go", 21, 6))
+      typeDef.withObject("GolangciLintValidate", description: "GolangciLintValidate lints the workspace's Go modules.", sourceMap: sourceMap("main.go", 24, 6))
         .withFunction(
           function("Configured", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Configured fails when a linter that needs settings is on without them.\n\nA linter that reports nothing until configured counts as on while it checks\nnothing, as goheader does with no template. Which linters are on comes from\nthe pinned golangci-lint itself, run with the configuration. Its receipt,\njudged by this module's own list of such linters, examines .golangci.yml and\nfinds each linter on there without its settings. A configuration that turns\nno linter on, and a list that names a linter golangci-lint does not have,\ncould not run.")
@@ -62,31 +62,36 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Modules", typeDef.withObject("GoModules"))
             .withDescription("Modules returns the workspace's Go modules, each linted by a check of its\nown that holds the files it lints.")
-            .withSourceMap(sourceMap("main.go", 33, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 34, 23))
+            .withSourceMap(sourceMap("main.go", 36, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 37, 23))
         )
         .withConstructor(function("", typeDef.withObject("GolangciLintValidate"))),
-      typeDef.withObject("GoModules", description: "GoModules are the workspace's Go modules, keyed by directory.", sourceMap: sourceMap("main.go", 46, 6))
+      typeDef.withObject("GoModules", description: "GoModules are the workspace's Go modules, keyed by directory.", sourceMap: sourceMap("main.go", 49, 6))
         .withCollection
         .withFunction(
           function("Module", typeDef.withObject("GoModule"))
             .withDescription("Module returns the Go module at path.")
-            .withSourceMap(sourceMap("main.go", 56, 1))
-            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 56, 49))
+            .withSourceMap(sourceMap("main.go", 59, 1))
+            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 59, 49))
         )
         .withCollectionGet("Module")
-        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the modules' directories, relative to the workspace.", sourceMap: sourceMap("main.go", 49, 2))
+        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the modules' directories, relative to the workspace.", sourceMap: sourceMap("main.go", 52, 2))
         .withCollectionKeys("Paths")
-        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any module's lint may read.", sourceMap: sourceMap("main.go", 51, 2)),
-      typeDef.withObject("GoModule", description: "GoModule is one Go module, with the files its lint reads. It is not\nnamed Module, which is Dagger's own type.", sourceMap: sourceMap("main.go", 67, 6))
+        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any module's lint may read.", sourceMap: sourceMap("main.go", 54, 2)),
+      typeDef.withObject("GoModule", description: "GoModule is one Go module, with the files its lint reads. It is not\nnamed Module, which is Dagger's own type.", sourceMap: sourceMap("main.go", 70, 6))
         .withFunction(
           function("Lint", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Lint fails when golangci-lint reports anything in the module, or cannot run.\n\nIt runs with the workspace's .golangci.yml, and nothing is capped. Its\nreceipt is golangci-lint's own: what it found is the results of the SARIF\ngolangci-lint writes, and what it examined is the module's packages, as go\nlist names them, since golangci-lint loads packages and names no file it\nread. golangci-lint exits 1 when it reports an issue, so any other non-zero\nstatus, 1 with nothing found, or a report that does not read, is a run that\ncould not run, never a pass.")
-            .withSourceMap(sourceMap("main.go", 85, 1))
+            .withSourceMap(sourceMap("main.go", 88, 1))
             .withCheck
         )
-        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the module's directory, relative to the workspace.", sourceMap: sourceMap("main.go", 69, 2))
-        .withField("Source", typeDef.withObject("Directory"), description: "Source holds golangci-lint's configuration, and the module's Go packages\nand those of the modules it replaces.", sourceMap: sourceMap("main.go", 72, 2))
+        .withFunction(
+          function("LintReport", typeDef.withObject("File"))
+            .withDescription("LintReport returns the SARIF 2.1.0 log of the run Lint judges, however it\nended: clean, with findings, or could not run, which only its invocation's\nexecutionSuccessful tells apart. A check that passes returns nothing, so this\nis where a caller reads what a clean one examined: each package of the\nmodule, given, since golangci-lint does not say what it read.")
+            .withSourceMap(sourceMap("main.go", 100, 1))
+        )
+        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the module's directory, relative to the workspace.", sourceMap: sourceMap("main.go", 72, 2))
+        .withField("Source", typeDef.withObject("Directory"), description: "Source holds golangci-lint's configuration, and the module's Go packages\nand those of the modules it replaces.", sourceMap: sourceMap("main.go", 75, 2))
     ]
   }
 
