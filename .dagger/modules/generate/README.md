@@ -1,10 +1,10 @@
 # generate
 
 This repository's tool-module generators: `tool` writes a tool module for a CLI,
-and `generate/tools`, `generate/pins`, `generate/lock`, `generate/sources` and
-`generate/installs` keep every tool module written from its record, `tool.yaml`,
-and the current templates. `generate/engine` pins the workspace's Dagger CLI and
-engine to one release, through the same pins, and `generate/inventory` writes
+and `generate/tools`, `generate/pins` and `generate/installs` keep every tool
+module written from its record, `tool.yaml`, and the current templates.
+`generate/engine` pins the workspace's Dagger CLI and engine to one release,
+through the same pins, and `generate/inventory` writes
 [`pins.json`](../../../pins.json), a CycloneDX bill of materials of every pin
 and the places that hold it. It is this repository's own module, in
 `.dagger/modules` beside [`validate`](../validate), which checks the same

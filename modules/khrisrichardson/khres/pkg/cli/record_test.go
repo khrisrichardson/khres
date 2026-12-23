@@ -110,42 +110,6 @@ func TestNpmSetter(t *testing.T) {
 	}
 }
 
-// A record names its CLI's source by how it installs the CLI.
-func TestRecordSource(t *testing.T) {
-	const repository = "pkg:github/example/widget"
-
-	cli := CLI{Repo: widgetRepo, Pkg: "."}
-	for _, c := range []struct {
-		install Install
-		want    string
-	}{
-		{Install{Wolfi: &WolfiInstall{Apk: "widget"}}, "pkg:apk/wolfi/widget"},
-		{Install{Npm: &NpmInstall{Package: widgetPackage}}, "pkg:npm/%40example/widget"},
-		{Install{Release: &struct{}{}}, repository},
-		{Install{Source: &SourceInstall{Module: ".", Main: "."}}, repository},
-	} {
-		r := &Record{CLI: cli, Install: c.install}
-
-		got, err := r.Source()
-		if err != nil || got != c.want {
-			t.Errorf("Source() of %+v = %q, %v; want %q", c.install, got, err, c.want)
-		}
-	}
-}
-
-// A record that sets no install form, or installs from a host purl has no
-// type for, names no source.
-func TestRecordSourceRefuses(t *testing.T) {
-	for _, r := range []*Record{
-		{CLI: CLI{Repo: widgetRepo}},
-		{CLI: CLI{Repo: "gitlab.com/example/widget"}, Install: Install{Release: &struct{}{}}},
-	} {
-		if got, err := r.Source(); err == nil {
-			t.Errorf("Source() of %+v = %q; want an error", r, got)
-		}
-	}
-}
-
 // A record's findings statuses must be told apart from clean and from each
 // other, and a CLI silent when clean has none.
 func TestFlagValid(t *testing.T) {

@@ -6,6 +6,8 @@ package main
 import (
 	"context"
 	"fmt"
+	"slices"
+	"strings"
 
 	"dagger.io/dagger/core"
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
@@ -20,13 +22,17 @@ import (
 	"dagger/krm-functions-catalog-validate/internal/dagger"
 )
 
-// settersFiles is what Setters reads: the pins, and .gitattributes, which says
-// which files are generated.
+// transformerKind is the kind of every explicit Transformer, whatever its API,
+// each named by the setter it pins.
+const transformerKind = "Transformer"
+
+// settersFiles is what Setters reads: the YAML a pin or an explicit Transformer
+// may be in, and .gitattributes, which says which files are generated.
 var settersFiles = declaration.Files{
-	Inputs: []string{khrespins.Files, declaration.Attributes},
+	Inputs: slices.Concat(khrespins.Patterns, []string{declaration.Attributes}),
 }
 
-// Setters fails when a kpt-set setter names neither its source nor a file.
+// Setters fails when a kpt-set setter names no source, file or known policy.
 //
 // A setter names where its value comes from: a URL, such as
 // ${https://github.com/siderolabs/talos.git}; an image repository, such as
@@ -36,8 +42,13 @@ var settersFiles = declaration.Files{
 // ${https://github.com/siderolabs/talos.git?next} does. So any setter says what
 // it pins without a search for the Transformer behind it, and no bare word can
 // be read as either a Transformer or a file.
+//
+// A qualifier that no explicit Transformer is named by fails too. No pin
+// transformer writes such a setter, or says so: a misspelled policy would leave
+// its pin at one version for good.
+//
 // Its receipt examines each hand-written file holding a pin, and finds each
-// setter that names neither.
+// setter that breaks this.
 // +check
 func (*KrmFunctionsCatalogValidate) Setters(ctx context.Context, ws *dagger.Workspace) error {
 	return keep(ctx, "krm-functions-catalog-validate setters", func(run *sarif.Run) error {
@@ -51,8 +62,20 @@ func (*KrmFunctionsCatalogValidate) Setters(ctx context.Context, ws *dagger.Work
 			return err
 		}
 
+		transformers, err := khrespins.Resources(
+			ctx, treedirectory.Tree{Directory: src}, "", transformerKind)
+		if err != nil {
+			return err
+		}
+
+		defined := map[string]bool{}
+		for _, t := range transformers {
+			defined[t.Node.GetName()] = true
+		}
+
 		outcome.Reported(run, outcome.KindFile, pinFiles(pins)...)
 		judge(run, "setter-names-no-source", unnamed(pins))
+		judge(run, "setter-names-no-policy", undefined(pins, defined))
 
 		return nil
 	})
@@ -74,6 +97,33 @@ func unnamed(pins []khrespins.Pin) []finding {
 
 		wrong = append(wrong, finding{file: p.File, message: fmt.Sprintf(
 			"%s: ${%s} names no source or file; name the source by its URL", p.Key, p.Setter)})
+	}
+
+	return wrong
+}
+
+// undefined returns each pin whose setter follows a policy that defined, the
+// name of each explicit Transformer, does not hold. A source SourceOf cannot
+// read has no policy to look up.
+func undefined(pins []khrespins.Pin, defined map[string]bool) []finding {
+	var wrong []finding
+
+	for _, p := range pins {
+		source, err := khrespins.SourceOf(p.Setter)
+		if err != nil || source.Policy == "" {
+			continue
+		}
+
+		// What follows the policy, as a commit's ?ref/hash/string does, selects a
+		// part of the value the same Transformer pins.
+		qualifier := "?" + source.Policy
+		before, _, _ := strings.Cut(p.Setter, qualifier)
+
+		if name := before + qualifier; !defined[name] {
+			wrong = append(wrong, finding{file: p.File, message: fmt.Sprintf(
+				"%s: ${%s} follows policy %q, but no Transformer is named %s",
+				p.Key, p.Setter, source.Policy, name)})
+		}
 	}
 
 	return wrong

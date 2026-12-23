@@ -50,6 +50,19 @@ func TestJudge(t *testing.T) {
 	}
 }
 
+// A check of two rules keeps what each found.
+func TestJudgeTwice(t *testing.T) {
+	run := outcome.NewRun("krm-functions-catalog-validate setters", "v0.0.0")
+	outcome.Reported(run, outcome.KindFile, firstFile)
+	judge(run, "one", []finding{{file: firstFile, message: "one"}})
+	judge(run, "two", nil)
+	judge(run, "three", []finding{{file: firstFile, message: "three"}})
+
+	if len(run.Results) != 2 || outcome.Of(run) != outcome.Findings {
+		t.Errorf("results = %d, outcome %v; want 2, findings", len(run.Results), outcome.Of(run))
+	}
+}
+
 // firstFile and secondFile are files the tests pin in, the second first in order.
 const (
 	firstFile  = "b.yaml"

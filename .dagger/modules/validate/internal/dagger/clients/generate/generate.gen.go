@@ -207,25 +207,6 @@ func (r *Generate) Inventory(ws *Workspace) *Generator { // generate (../../inve
 	return new(Generator).WithGraphQLQuery(q)
 }
 
-// Lock writes each module's sources.lock.yaml from its env.yaml.
-//
-// The lock holds the version of every source the module runs with, its own
-// CLI included, and the digest that fixes what the version is: the sha256 of
-// an image or a file, the gitCommit of a build from source, or the name and
-// sha256 of each asset of a GitHub release. A Wolfi package's checksums stay
-// in apk.lock.json. It fails when the lock's sources are not those
-// sources.yaml requires and the CLI tool.yaml installs, and for a value it
-// cannot read. env.yaml is the source of truth, so the lock is written from
-// it whole, and the stale check fails when the two disagree; nothing reads
-// the lock yet.
-func (r *Generate) Lock(ws *Workspace) *Generator { // generate (../../lock.go:58:1)
-	assertNotNil("ws", ws)
-	q := r.query.Select("lock")
-	q = q.Arg("ws", ws)
-
-	return new(Generator).WithGraphQLQuery(q)
-}
-
 // Pins writes each module's pins as Go, from its env.yaml.
 //
 // A module reads what its env.yaml pins, such as the version of the tool it
@@ -262,25 +243,6 @@ func (r *Generate) SourceBinary(source *Directory, module string) *File { // gen
 	q = q.Arg("module", module)
 
 	return new(File).WithGraphQLQuery(q)
-}
-
-// Sources writes each module's sources.yaml from its env.yaml.
-//
-// env.yaml pins each value by a setter that names its source; sources.yaml
-// names the same sources by their purl, without a version, and the policy the
-// module follows for a source where it is not the default, which a qualifier
-// on the setter names. A tool module's own CLI is named by how its tool.yaml
-// installs it, so it is left out, and env.yaml must pin it. It fails for a
-// setter that names no source, for a source pinned by two policies, and for a
-// policy no explicit Transformer defines. Its stale check fails when
-// sources.yaml and env.yaml disagree. env.yaml is the source of truth until
-// sources.yaml and its lock replace it.
-func (r *Generate) Sources(ws *Workspace) *Generator { // generate (../../sources.go:57:1)
-	assertNotNil("ws", ws)
-	q := r.query.Select("sources")
-	q = q.Arg("ws", ws)
-
-	return new(Generator).WithGraphQLQuery(q)
 }
 
 // GenerateToolOpts contains options for Generate.Tool

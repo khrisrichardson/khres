@@ -1,6 +1,0 @@
-# The sources this module runs with, as generate/sources
-# writes them from env.yaml: a tool.yaml's own CLI is not among them.
-requires:
-- pkg:apk/wolfi/git
-- pkg:generic/coderabbit-linux-arm64.zip?download_url=https:%2F%2Fcli.coderabbit.ai%2Freleases%2Flatest%2Fcoderabbit-linux-arm64.zip
-- pkg:generic/coderabbit-linux-x64.zip?download_url=https:%2F%2Fcli.coderabbit.ai%2Freleases%2Flatest%2Fcoderabbit-linux-x64.zip

@@ -28,3 +28,35 @@ func TestUnnamed(t *testing.T) {
 		t.Errorf("unnamed = %q, want %q", got, want)
 	}
 }
+
+// A policy is one only when a Transformer is named by it, whichever part of its
+// value the setter selects; a query is part of its source, not a policy.
+func TestUndefined(t *testing.T) {
+	const (
+		talos  = "https://github.com/siderolabs/talos.git"
+		commit = "?ref/hash/string"
+	)
+
+	pins := []khrespins.Pin{
+		{File: firstFile, Key: "STABLE", Setter: talos},
+		{File: firstFile, Key: "STABLE", Setter: talos + commit},
+		{File: firstFile, Key: "NEXT", Setter: talos + "?next"},
+		{File: firstFile, Key: "NEXT", Setter: talos + "?next" + commit},
+		{File: firstFile, Key: "GIT", Setter: "https://packages.wolfi.dev/os?name=git"},
+		{File: firstFile, Key: "D", Setter: "dagger.toml@digest"},
+		{File: secondFile, Key: "TYPO", Setter: talos + "?nxet"},
+		{File: secondFile, Key: "TYPO", Setter: talos + "?nxet" + commit},
+	}
+
+	typo := func(setter string) finding {
+		return finding{file: secondFile, message: "TYPO: ${" + setter + "} follows policy " +
+			`"nxet", but no Transformer is named ` + talos + "?nxet"}
+	}
+	want := []finding{typo(talos + "?nxet"), typo(talos + "?nxet" + commit)}
+
+	// The repository's own Transformer defines no policy but its default.
+	defined := map[string]bool{talos: true, talos + "?next": true}
+	if got := undefined(pins, defined); !slices.Equal(got, want) {
+		t.Errorf("undefined = %q, want %q", got, want)
+	}
+}
