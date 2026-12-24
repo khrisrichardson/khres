@@ -10,17 +10,17 @@ rules:
 - action: deny
   regexp: ^github\.com/khrisrichardson/khres/
 - action: allow
-  regexp: ^github\.com/khrisrichardson/khres/modules/alpinelinux/apk-tools/(api/v1alpha1|cmd/transform|internal/provider|internal/providertest|internal/transform)$
+  regexp: ^github\.com/khrisrichardson/khres/modules/alpinelinux/apk-tools/(api|api/v1alpha1|cmd/transform|internal/provider|internal/providertest|internal/transform)$
 - action: allow
-  regexp: ^github\.com/khrisrichardson/khres/modules/cli/cli/(api/v1alpha1|cmd/transform|internal/provider|internal/transform|pkg/releases)$
+  regexp: ^github\.com/khrisrichardson/khres/modules/cli/cli/(api|api/v1alpha1|cmd/transform|internal/provider|internal/transform|pkg/releases)$
 - action: allow
-  regexp: ^github\.com/khrisrichardson/khres/modules/coderabbitai/coderabbit/(api/v1alpha1|cmd/transform|internal/provider|internal/transform)$
+  regexp: ^github\.com/khrisrichardson/khres/modules/coderabbitai/coderabbit/(api|api/v1alpha1|cmd/transform|internal/provider|internal/transform)$
 - action: allow
-  regexp: ^github\.com/khrisrichardson/khres/modules/git/git/(api/v1alpha1|cmd/transform|internal/auth|internal/gittest|internal/provider|internal/transform|pkg/repository/url|pkg/transform)$
+  regexp: ^github\.com/khrisrichardson/khres/modules/git/git/(api|api/v1alpha1|cmd/transform|internal/auth|internal/gittest|internal/provider|internal/transform|pkg/repository/url|pkg/transform)$
 - action: allow
   regexp: ^github\.com/khrisrichardson/khres/modules/golang/go/pkg/fetch$
 - action: allow
-  regexp: ^github\.com/khrisrichardson/khres/modules/google/go-containerregistry/(api/v1alpha1|cmd/transform|internal/provider|internal/transform)$
+  regexp: ^github\.com/khrisrichardson/khres/modules/google/go-containerregistry/(api|api/v1alpha1|cmd/transform|internal/provider|internal/transform)$
 - action: allow
   regexp: ^github\.com/khrisrichardson/khres/modules/google/osv\.dev/pkg/osv$
 - action: allow
@@ -30,9 +30,9 @@ rules:
 - action: allow
   regexp: ^github\.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/cmd/transform$
 - action: allow
-  regexp: ^github\.com/khrisrichardson/khres/modules/npm/cli/(api/v1alpha1|cmd/transform|internal/provider|internal/transform|pkg/registry)$
+  regexp: ^github\.com/khrisrichardson/khres/modules/npm/cli/(api|api/v1alpha1|cmd/transform|internal/provider|internal/transform|pkg/registry)$
 - action: allow
-  regexp: ^github\.com/khrisrichardson/khres/modules/rust-lang/cargo/(api/v1alpha1|cmd/transform|internal/provider|internal/transform)$
+  regexp: ^github\.com/khrisrichardson/khres/modules/rust-lang/cargo/(api|api/v1alpha1|cmd/transform|internal/provider|internal/transform)$
 - action: allow
   regexp: ^github\.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg/inplace$
 - action: deny

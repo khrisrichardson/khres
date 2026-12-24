@@ -5,6 +5,7 @@ package transform
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -46,11 +47,28 @@ func (t *listTransformer) Validate() error {
 	return nil
 }
 
+// listCRD defines listTransformer's kind, whose source is an https URL.
+const listCRD = `spec:
+  group: example.invalid
+  names:
+    kind: Transformer
+  versions:
+  - name: v1
+    schema:
+      openAPIV3Schema:
+        type: object
+        properties:
+          source:
+            type: string
+            pattern: ^https://
+`
+
 // testListKind is a ListKind whose engines target what their Transformer does:
 // the file a.yaml.
 func testListKind() *Kind {
 	return NewListKind(ListKind[*listTransformer, string]{
 		APIVersion: kindAPIVersion,
+		CRD:        listCRD,
 		New: func(t *listTransformer, idx *krm.Index) *ListEngine[string] {
 			return NewListEngine(t.Source, &BaseEngine[string]{
 				Name: t.Source, Index: idx, Selectors: []krm.TargetSelector{{Path: "a.yaml"}},
@@ -78,6 +96,30 @@ func TestNewListKind_Explicit(t *testing.T) {
 	assert.Equal(t, []string{"pinned"}, le.Base.Setters)
 	assert.Equal(t, "https://example.invalid/a", le.Base.Name)
 	assert.NotEmpty(t, le.Base.Selectors)
+}
+
+// An explicit Transformer that k.CRD refuses, or any without one, gets no engine,
+// and an error result says why.
+func TestNewListKind_ExplicitRefused(t *testing.T) {
+	k, without := testListKind(), testListKind()
+	without.CRD = ""
+
+	for source, want := range map[string]string{
+		"http://example.invalid/a":  "source in body should match",
+		"https://example.invalid/a": "no CustomResourceDefinition",
+	} {
+		loader := k
+		if strings.HasPrefix(source, "https") {
+			loader = without
+		}
+
+		rl := &framework.ResourceList{}
+		_, ok := loader.Explicit(rl, yaml.MustParse("apiVersion: "+kindAPIVersion+
+			"\nkind: Transformer\nmetadata:\n  name: pinned\nsource: "+source+"\n"), krm.NewIndex(nil))
+		require.False(t, ok, source)
+		require.Len(t, rl.Results, 1)
+		assert.Contains(t, rl.Results[0].Message, want)
+	}
 }
 
 // A discovered source's engine has its Transformer's defaults, targets only the

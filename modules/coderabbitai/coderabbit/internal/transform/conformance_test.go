@@ -7,6 +7,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/khrisrichardson/khres/modules/coderabbitai/coderabbit/api"
 	"github.com/khrisrichardson/khres/modules/coderabbitai/coderabbit/api/v1alpha1"
 	"github.com/khrisrichardson/khres/modules/coderabbitai/coderabbit/internal/provider"
 	ktransform "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/transform"
@@ -26,7 +27,7 @@ func (f fakeLister) List(context.Context, *v1alpha1.Release) ([]*provider.Metada
 }
 
 func TestConformance(t *testing.T) {
-	transformtest.API(t, v1alpha1.NewVirtualTransformer, cli)
+	transformtest.API(t, api.TransformerCRD, v1alpha1.NewVirtualTransformer, cli)
 	transformtest.Kind(t, transformtest.Source{
 		Source: "release",
 		Serve: func(_ *testing.T, versions ...string) (*ktransform.Kind, string) {

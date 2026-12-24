@@ -4,19 +4,11 @@
 package v1alpha1
 
 import (
-	// Imported for the go:embed directive below.
-	_ "embed"
-
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/version"
 )
-
-// TransformerCRD is the embedded CustomResourceDefinition of the Transformer.
-//
-//go:embed coderabbit.coderabbitai.khres.dev_transformers.yaml
-var TransformerCRD string
 
 // +kubebuilder:object:root=true
 

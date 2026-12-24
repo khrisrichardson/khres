@@ -58,14 +58,19 @@ The KRM functions are found, not listed. In
 [`pkg/krm/function`](pkg/krm/function), a KRM function is a main package, not a
 Dagger module, that imports kyaml's function framework, directly or through the
 workspace's own packages, wherever it lies, and its name is its Go module's
-path. One that embeds a CustomResourceDefinition in a package of its own module
-serves that config API, its Transformer API. A pin transformer is a KRM function
-that pins a setter of the workspace, as it answers `--claims`; the formatter in
-[`cmd/transform`](cmd/transform) answers none, so it pins nothing. Adding one is
-adding a function; no module or generator changes. Each pin transformer's tests
-hold it to the contract every pin transformer shares, through
-[`transformtest`](pkg/transform/transformtest): its Transformer API with `API`,
-and its KRM function against a source the test serves with `Kind`.
+path. One that imports a package of its own module that embeds a
+CustomResourceDefinition, in that package's directory or below it, serves that
+config API, its Transformer API. A pin transformer embeds its own in `api`,
+above the package of its types, `api/v1alpha1`, which the file is written from,
+so a program that only uses the types is not built from it.
+[`krm.LoadConfig`](pkg/krm) checks each explicit Transformer against it. A pin
+transformer is a KRM function that pins a setter of the workspace, as it answers
+`--claims`; the formatter in [`cmd/transform`](cmd/transform) answers none, so
+it pins nothing. Adding one is adding a function; no module or generator
+changes. Each pin transformer's tests hold it to the contract every pin
+transformer shares, through [`transformtest`](pkg/transform/transformtest): its
+Transformer API with `API`, and its KRM function against a source the test
+serves with `Kind`.
 
 ```bash
 dagger call kustomize functions --source=. name # in the order they run

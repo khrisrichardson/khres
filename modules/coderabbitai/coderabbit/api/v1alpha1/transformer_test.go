@@ -57,10 +57,3 @@ func TestDefaultValidate(t *testing.T) {
 		t.Errorf("Validate = %v, want an error about spec.release.archive", err)
 	}
 }
-
-// The schema parses from the embedded CRD.
-func TestSchema(t *testing.T) {
-	if s, err := (&Transformer{}).Schema(); err != nil || s == nil {
-		t.Errorf("Schema = %v, %v", s, err)
-	}
-}

@@ -5,6 +5,7 @@ package v1alpha1
 
 import (
 	"errors"
+	"fmt"
 	"regexp"
 
 	"k8s.io/kube-openapi/pkg/validation/spec"
@@ -78,8 +79,12 @@ func (t *Transformer) Validate() error {
 	return errors.Join(errs...)
 }
 
-// Schema returns the OpenAPI schema of the Transformer, parsed from its embedded CRD. It
-// implements framework.ValidationSchemaProvider.
+// Schema returns an error, so that framework.LoadFunctionConfig fails to load a Transformer
+// rather than load it unchecked.
+//
+// Deprecated: load a Transformer with krm.Load or krm.LoadConfig, which take its
+// CustomResourceDefinition, api.TransformerCRD.
 func (*Transformer) Schema() (*spec.Schema, error) {
-	return krm.Schema(gvk, TransformerCRD)
+	return nil, fmt.Errorf("%w: TransformerCRD of %s",
+		krm.ErrNoSchema, "github.com/khrisrichardson/khres/modules/git/git/api")
 }

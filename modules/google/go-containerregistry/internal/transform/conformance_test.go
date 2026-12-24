@@ -7,13 +7,14 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/khrisrichardson/khres/modules/google/go-containerregistry/api"
 	"github.com/khrisrichardson/khres/modules/google/go-containerregistry/api/v1alpha1"
 	ktransform "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/transform"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/transform/transformtest"
 )
 
 func TestConformance(t *testing.T) {
-	transformtest.API(t, v1alpha1.NewVirtualTransformer,
+	transformtest.API(t, api.TransformerCRD, v1alpha1.NewVirtualTransformer,
 		"cgr.dev/chainguard/wolfi-base",
 		"docker.io/library/postgres",
 		"ghcr.io/siderolabs/talos",

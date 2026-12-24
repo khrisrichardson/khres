@@ -3,10 +3,10 @@
 `cli/cli` is a KRM function that keeps GitHub release asset pins at a release's
 tag and the asset's digest.
 
-| Path                             | What it is                        |
-| :------------------------------- | :-------------------------------- |
-| [`api/v1alpha1`](api/v1alpha1)   | The `Transformer` API and its CRD |
-| [`cmd/transform`](cmd/transform) | The KRM function                  |
+| Path                             | What it is                                                   |
+| :------------------------------- | :----------------------------------------------------------- |
+| [`api/v1alpha1`](api/v1alpha1)   | The `Transformer` API and its CRD, which [`api`](api) embeds |
+| [`cmd/transform`](cmd/transform) | The KRM function                                             |
 
 It is named for the GitHub CLI's repository.
 

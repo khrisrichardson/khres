@@ -13,6 +13,7 @@ import (
 
 	"chainguard.dev/apko/pkg/apk/apk"
 
+	"github.com/khrisrichardson/khres/modules/alpinelinux/apk-tools/api"
 	"github.com/khrisrichardson/khres/modules/alpinelinux/apk-tools/api/v1alpha1"
 	"github.com/khrisrichardson/khres/modules/alpinelinux/apk-tools/internal/provider"
 	gtransform "github.com/khrisrichardson/khres/modules/git/git/pkg/transform"
@@ -40,6 +41,7 @@ func NewKind(opts ...Option) *ktransform.Kind {
 
 	return ktransform.NewListKind(ktransform.ListKind[*v1alpha1.Transformer, *provider.ApkMetadata]{
 		APIVersion: v1alpha1.Group + "/" + v1alpha1.Version,
+		CRD:        api.TransformerCRD,
 		Hosts:      v1alpha1.Hosts,
 		// A repository URL whose query names the package
 		// (${https://dl-cdn.alpinelinux.org/alpine?branch=v3.23&repo=main&name=git}),

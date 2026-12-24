@@ -45,6 +45,17 @@ var source = tree.Files{
 	"b/fn/main.go": "package main\n\nimport (\n\t_ \"example.com/a/config\"\n" +
 		"\t_ \"example.com/b/v2/api/v3\"\n\t_ \"" + function.Framework + "\"\n)\n",
 
+	"d/go.mod":          "module example.com/d\n",
+	"d/api/embed.go":    "package api\n\n//go:embed `v1/d.yaml`\nvar crd string\n",
+	"d/api/near.go":     "package api\n\n//go:embed v1/d.yaml.txt x-v1/d.yaml\nvar s string\n",
+	"d/api/v1/types.go": "package v1\n",
+	"d/api/v1/d.yaml":   crd("d.example.com"),
+	"d/fn/main.go": "package main\n\nimport (\n\t_ \"example.com/d/api\"\n" +
+		"\t_ \"example.com/d/api/v1\"\n\t_ \"" + function.Framework + "\"\n)\n",
+	"e/go.mod": "module example.com/e\n",
+	"e/fn/main.go": "package main\n\nimport (\n\t_ \"example.com/d/api/v1\"\n" +
+		"\t_ \"" + function.Framework + "\"\n)\n",
+
 	"c/go.mod":       "module example.com/c\n",
 	"c/main.go":      "package main\n\nimport fw \"" + function.Framework + "\" // formats\n",
 	"c/main_test.go": "package main\n\nimport _ \"example.com/a/config\"\n",
@@ -69,7 +80,42 @@ func TestFind(t *testing.T) {
 			Group: "b.example.com",
 		},
 		{Path: "example.com/c", Module: "c", Main: "c"},
+		{
+			Path: "example.com/d", Module: "d", Main: "d/fn", API: "d/api/v1",
+			Group: "d.example.com",
+		},
+		{Path: "example.com/e", Module: "e", Main: "e/fn"},
 	}, found)
+}
+
+// A definition that packages in its directory and above it both embed is one API, one
+// embedded from another Go module is none, and one that only a like-named file's embed
+// mentions is none.
+func TestFindEmbeddedAbove(t *testing.T) {
+	t.Parallel()
+
+	api := func(changes tree.Files) string {
+		files := tree.Files{}
+		maps.Copy(files, source)
+		maps.Copy(files, changes)
+
+		found, err := function.Find(t.Context(), files)
+		require.NoError(t, err)
+
+		for _, f := range found {
+			if f.Module == "d" {
+				return f.API
+			}
+		}
+
+		return "no function"
+	}
+
+	require.Equal(t, "d/api/v1", api(tree.Files{
+		"d/api/v1/types.go": "package v1\n\n//go:embed d.yaml\nvar crd string\n",
+	}))
+	require.Empty(t, api(tree.Files{"d/api/embed.go": "package api\n"}))
+	require.Empty(t, api(tree.Files{"d/api/v1/go.mod": "module example.com/d/api/v1\n"}))
 }
 
 func TestFindTwoInAModule(t *testing.T) {

@@ -18,6 +18,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm"
 	ktransform "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/transform"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/version"
+	"github.com/khrisrichardson/khres/modules/npm/cli/api"
 	"github.com/khrisrichardson/khres/modules/npm/cli/api/v1alpha1"
 	"github.com/khrisrichardson/khres/modules/npm/cli/internal/provider"
 )
@@ -43,6 +44,7 @@ func NewKind(opts ...Option) *ktransform.Kind {
 
 	return ktransform.NewListKind(ktransform.ListKind[*v1alpha1.Transformer, *provider.Metadata]{
 		APIVersion: v1alpha1.Group + "/" + v1alpha1.Version,
+		CRD:        api.TransformerCRD,
 		Hosts:      v1alpha1.Hosts,
 		// A package page, ${https://www.npmjs.com/package/markdownlint-cli2}, or
 		// @scope/name for a scoped package, with an optional suffix such as ?name. The

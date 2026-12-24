@@ -37,8 +37,7 @@ func NewResource[T any, PT Resource[T]](gvk GVK, name string) PT {
 }
 
 // Schema returns the OpenAPI schema of the resource of kind gvk that crd, its
-// CustomResourceDefinition, defines: what a resource's Schema method returns, as
-// framework.ValidationSchemaProvider asks.
+// CustomResourceDefinition, defines.
 func Schema(gvk GVK, crd string) (*spec.Schema, error) {
 	s, err := framework.SchemaFromFunctionDefinition(gvk.ToResid(), crd)
 	if err != nil {

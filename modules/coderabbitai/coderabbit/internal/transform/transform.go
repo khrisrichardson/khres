@@ -10,6 +10,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/khrisrichardson/khres/modules/coderabbitai/coderabbit/api"
 	"github.com/khrisrichardson/khres/modules/coderabbitai/coderabbit/api/v1alpha1"
 	"github.com/khrisrichardson/khres/modules/coderabbitai/coderabbit/internal/provider"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm"
@@ -48,6 +49,7 @@ func NewKind(opts ...Option) *ktransform.Kind {
 
 	return ktransform.NewListKind(ktransform.ListKind[*v1alpha1.Transformer, *provider.Metadata]{
 		APIVersion: v1alpha1.Group + "/" + v1alpha1.Version,
+		CRD:        api.TransformerCRD,
 		Hosts:      v1alpha1.Hosts,
 		Signature:  releaseSignature,
 		Setter:     releaseSetter,

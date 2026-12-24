@@ -6,6 +6,7 @@ package transform_test
 import (
 	"testing"
 
+	"github.com/khrisrichardson/khres/modules/git/git/api"
 	"github.com/khrisrichardson/khres/modules/git/git/api/v1alpha1"
 	"github.com/khrisrichardson/khres/modules/git/git/internal/gittest"
 	"github.com/khrisrichardson/khres/modules/git/git/internal/transform"
@@ -16,7 +17,7 @@ import (
 // The source is a local repository with a commit tagged with each version, which
 // only an explicit Transformer names: a setter reads no file:// URL.
 func TestConformance(t *testing.T) {
-	transformtest.API(t, v1alpha1.NewVirtualTransformer,
+	transformtest.API(t, api.TransformerCRD, v1alpha1.NewVirtualTransformer,
 		"https://github.com/example/widget.git",
 		"https://gitlab.com/example/widget.git",
 	)
