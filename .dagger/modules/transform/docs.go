@@ -33,7 +33,7 @@ var tabled = []string{"**/README.md", "docs/*.md"}
 // docsFiles is what Docs reads, which is whatever its tables describe, the
 // modules' functions among them, and what it writes: the tables of every
 // file of tabled, and the layout of each that holds one, which Prettier lays
-// out as transform/format does.
+// out as prettier-transform/format does.
 var docsFiles = declaration.Files{
 	Inputs:        declaration.AllFiles,
 	DaggerModules: true,
@@ -122,7 +122,7 @@ func (*Transform) Docs(
 		return source.Changes(source), nil
 	}
 	// Prettier lays out only the READMEs with tables: the other Markdown files
-	// are transform/format's, whose stale check reports them.
+	// are prettier-transform/format's, whose stale check reports them.
 	written = written.WithChanges(prettier.New(prettier.PrettierOpts{
 		Source: written, Args: append([]string{"--write"}, changed...),
 	}).Changes())

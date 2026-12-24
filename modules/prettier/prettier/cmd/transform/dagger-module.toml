@@ -1,0 +1,5 @@
+name = "prettier-transform"
+
+[entrypoint]
+kind = "dang"
+source = "./internal/dagger/entrypoint"
