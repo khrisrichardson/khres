@@ -15,7 +15,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"go/format"
 	"io"
 	"net/url"
 	"path"
@@ -41,6 +40,7 @@ import (
 
 	"dagger.io/dagger/core"
 
+	"dagger/generate/generated"
 	"dagger/generate/internal/dagger"
 	gotool "dagger/generate/internal/dagger/clients/golang"
 )
@@ -785,28 +785,19 @@ func withModule(
 		})
 }
 
-// render executes the named template with data, formatting Go source with
-// gofmt.
+// render executes the named template with data, a Go file as generated.Go
+// renders one.
 func render(name string, data any) (string, error) {
+	if strings.HasSuffix(name, ".go.tmpl") {
+		return generated.Go(tmpl, name, data)
+	}
+
 	var buf bytes.Buffer
 	if err := tmpl.ExecuteTemplate(&buf, name, data); err != nil {
 		return "", fmt.Errorf("render %s: %w", name, err)
 	}
 
-	if !strings.HasSuffix(name, ".go.tmpl") {
-		return buf.String(), nil
-	}
-
-	src, err := format.Source(buf.Bytes())
-	if err != nil {
-		return "", fmt.Errorf("gofmt %s: %w", name, err)
-	}
-
-	if err := generated(name, src); err != nil {
-		return "", err
-	}
-
-	return string(src), nil
+	return buf.String(), nil
 }
 
 // commentWidth is where comment wraps a line, as the workspace's hand-written

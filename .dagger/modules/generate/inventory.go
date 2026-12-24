@@ -5,24 +5,15 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"slices"
 
-	daggertoml "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/dagger/toml"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/inventory"
 
 	"dagger/generate/internal/dagger"
-)
-
-const (
-	// inventoryFile is the workspace's bill of materials of what it pins.
-	inventoryFile = "pins.json"
-	// workspaceName is what that bill names the workspace.
-	workspaceName = "github.com/khrisrichardson/khres"
+	"dagger/generate/inventory"
 )
 
 // inventoryFiles is what Inventory reads, every file that may hold a marked pin
@@ -30,7 +21,7 @@ const (
 var inventoryFiles = declaration.Files{
 	Inputs: slices.Concat([]string{declaration.Config}, khrespins.MarkedPatterns),
 	Outputs: []declaration.Output{{
-		Kind: declaration.Exclusive, Paths: []string{inventoryFile},
+		Kind: declaration.Exclusive, Paths: []string{inventory.File},
 	}},
 }
 
@@ -54,30 +45,10 @@ func (*Generate) Inventory(
 
 	src := inventoryFiles.Source(ws)
 
-	marked, err := khrespins.Marked(ctx, directory.Tree{Directory: src})
+	edits, err := inventory.Edits(ctx, directory.Tree{Directory: src})
 	if err != nil {
 		return nil, err
 	}
 
-	config, err := src.File(declaration.Config).Contents(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("read dagger.toml: %w", err)
-	}
-
-	modules, err := daggertoml.Elsewhere(config)
-	if err != nil {
-		return nil, err
-	}
-
-	bom, err := inventory.BOM(workspaceName, marked, modules)
-	if err != nil {
-		return nil, err
-	}
-
-	contents, err := inventory.Marshal(bom)
-	if err != nil {
-		return nil, err
-	}
-
-	return src.WithNewFile(inventoryFile, contents).Changes(src), nil
+	return directory.Edit(ctx, src, edits)
 }
