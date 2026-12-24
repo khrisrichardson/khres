@@ -10,6 +10,7 @@ package breaking
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -36,16 +37,23 @@ type History struct {
 	Message string
 }
 
-// Read returns the history of head, HEAD, whose newest release is previous, as
+// shallowFile is the file of a Git directory that lists the commits a shallow
+// clone's history stops at. A clone with the whole history has none.
+const shallowFile = "shallow"
+
+// Read returns the history of git's HEAD, whose newest release is previous, as
 // the release module's plan finds it.
 //
 // With previous "", the repository has no release, and Read returns nil: with
 // no tag at all nothing can break, and run passes, noting that nothing was
-// compared. With tags, none matching ReleasePattern, it fails, naming the
-// pattern, since passing would claim a comparison that was not made.
+// compared. In a shallow clone with no tag it fails, since such a clone
+// commonly leaves the tags out and does not say so. With tags, none matching
+// ReleasePattern, it fails, naming the pattern, since passing would claim a
+// comparison that was not made.
 func Read(
-	ctx context.Context, run *sarif.Run, head *core.GitRef, previous string,
+	ctx context.Context, run *sarif.Run, git *core.WorkspaceGit, previous string,
 ) (*History, error) {
+	head := git.Head()
 	repo := head.AsRepository()
 
 	if previous == "" {
@@ -54,7 +62,12 @@ func Read(
 			return nil, fmt.Errorf("list tags: %w", err)
 		}
 
-		return nil, unreleased(run, tags)
+		shallow, err := git.Directory().Exists(ctx, shallowFile)
+		if err != nil {
+			return nil, fmt.Errorf("find whether the clone is shallow: %w", err)
+		}
+
+		return nil, unreleased(run, tags, shallow)
 	}
 
 	message, err := Message(ctx, head)
@@ -76,14 +89,20 @@ func Read(
 }
 
 // unreleased fills run for a repository whose tags, all of them, hold no
-// release, or returns why the check cannot run, as Read says.
-func unreleased(run *sarif.Run, tags []string) error {
+// release, or returns why the check cannot run, as Read says; shallow is
+// whether it is a shallow clone.
+func unreleased(run *sarif.Run, tags []string, shallow bool) error {
 	if len(tags) > 0 {
 		shown := tags[:min(len(tags), 3)]
 
 		return fmt.Errorf("no tag matches %s, by which the newest release is found: "+
 			"this repository has %d tags (%s), so nothing was compared",
 			ReleasePattern, len(tags), strings.Join(shown, ", "))
+	}
+
+	if shallow {
+		return errors.New("a shallow clone with no tag, so whether there is a release is " +
+			"unknown: fetch the whole history with its tags, as git fetch --unshallow --tags does")
 	}
 
 	// It reads no file: what it examined is the repository's tags, the input it

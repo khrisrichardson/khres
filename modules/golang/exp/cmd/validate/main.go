@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"slices"
 
+	"dagger.io/dagger/core"
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
 	"github.com/khrisrichardson/khres/modules/conventional-commits/conventionalcommits.org/pkg/breaking"
@@ -56,11 +57,12 @@ var exportedAPIFiles = declaration.Files{
 //
 // Its receipt names the release it compared against and the libraries it
 // compared. A repository with no tag at all has not released, so the check
-// passes, and its receipt notes that nothing was compared. One whose tags name
-// no release cannot run.
+// passes, and its receipt notes that nothing was compared. A shallow clone with
+// no tag cannot run, since it may have left the tags out, and neither can a
+// repository whose tags name no release.
 // +check
 func (*ExpValidate) ExportedAPI(ctx context.Context, ws *dagger.Workspace) error {
-	run, err := receipt(ctx, exportedAPIFiles.Workspace(ws), exportedAPIFiles.Git(ws).Head())
+	run, err := receipt(ctx, exportedAPIFiles.Workspace(ws), exportedAPIFiles.Git(ws))
 	if err != nil {
 		// A guard's error path is never a pass: what failed is why it could
 		// not run, and the receipt says so.
@@ -72,10 +74,10 @@ func (*ExpValidate) ExportedAPI(ctx context.Context, ws *dagger.Workspace) error
 	return outcome.Err(run)
 }
 
-// receipt returns ExportedAPI's receipt for the workspace ws, whose HEAD is
-// head, and why it could not run, if it could not.
+// receipt returns ExportedAPI's receipt for the workspace ws, whose Git
+// state is git, and why it could not run, if it could not.
 func receipt(
-	ctx context.Context, ws *dagger.Workspace, head *dagger.GitRef,
+	ctx context.Context, ws *dagger.Workspace, git *core.WorkspaceGit,
 ) (*sarif.Run, error) {
 	pinned, err := apidiff.New().Pinned(ctx)
 	run := outcome.NewRun("apidiff", pinned)
@@ -89,7 +91,7 @@ func receipt(
 		return run, err
 	}
 
-	history, err := breaking.Read(ctx, run, head, previous)
+	history, err := breaking.Read(ctx, run, git, previous)
 	if history == nil || err != nil {
 		return run, err
 	}
