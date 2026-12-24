@@ -395,19 +395,62 @@ func (d Diff) Changed(_ context.Context, include, exclude []string) ([]string, e
 	return slices.Compact(changed), nil
 }
 
-// equal reports whether the file at name has the same contents in a and b.
+// executable is the bits of a file's mode any of which lets it be run.
+const executable fs.FileMode = 0o111
+
+// equal reports whether the file at name is the same in a and b: its contents,
+// whether it may be run, and, for a symbolic link, what it points to, whatever
+// is there.
 func equal(a, b fs.FS, name string) (bool, error) {
-	before, err := fs.ReadFile(a, name)
+	before, err := fs.Lstat(a, name)
+	if err != nil {
+		return false, fmt.Errorf("stat %s: %w", name, err)
+	}
+
+	after, err := fs.Lstat(b, name)
+	if err != nil {
+		return false, fmt.Errorf("stat %s: %w", name, err)
+	}
+
+	if before.Mode().Type() != after.Mode().Type() {
+		return false, nil
+	}
+
+	if before.Mode().Type() == fs.ModeSymlink {
+		return equalLinks(a, b, name)
+	}
+
+	if (before.Mode()&executable == 0) != (after.Mode()&executable == 0) {
+		return false, nil
+	}
+
+	was, err := fs.ReadFile(a, name)
 	if err != nil {
 		return false, fmt.Errorf("read %s: %w", name, err)
 	}
 
-	after, err := fs.ReadFile(b, name)
+	is, err := fs.ReadFile(b, name)
 	if err != nil {
 		return false, fmt.Errorf("read %s: %w", name, err)
 	}
 
-	return bytes.Equal(before, after), nil
+	return bytes.Equal(was, is), nil
+}
+
+// equalLinks reports whether the symbolic link at name points to the same in a
+// and b.
+func equalLinks(a, b fs.FS, name string) (bool, error) {
+	was, err := fs.ReadLink(a, name)
+	if err != nil {
+		return false, fmt.Errorf("read %s: %w", name, err)
+	}
+
+	is, err := fs.ReadLink(b, name)
+	if err != nil {
+		return false, fmt.Errorf("read %s: %w", name, err)
+	}
+
+	return was == is, nil
 }
 
 // Files is a tree held in memory: each file's contents by its slash-separated

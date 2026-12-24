@@ -22,6 +22,8 @@ module of its own, so importing one brings in nothing the other packages need.
 | [`engine/discovery/directory`](engine/discovery/directory)                           | Adapts the discovery package to Dagger, so the engine's model of discovery reads Dagger's trees without importing Dagger itself: Resolved reads the workspace through a Files with what each Discovery it reads finds in place of its stand-in, each Discovery reading Dagger's Directory through tree/directory                  | no       |
 | [`engine/git/attributes`](engine/git/attributes)                                     | Reads which files a workspace's .gitattributes files mark generated: the ones a generator writes, whose stale check, not a formatter or linter, decides whether they are right                                                                                                                                                    | yes      |
 | [`engine/git/attributes/directory`](engine/git/attributes/directory)                 | Reads which files of a Dagger Directory its .gitattributes files mark generated, as the attributes package reads a tree.Tree, so a Dagger function can filter them out of the Directory it passes on                                                                                                                              | no       |
+| [`engine/git/ignore`](engine/git/ignore)                                             | Reads which files .gitignore files ignore, as Git does                                                                                                                                                                                                                                                                            | yes      |
+| [`engine/git/pattern`](engine/git/pattern)                                           | Matches paths as Git's .gitattributes and .gitignore files name them                                                                                                                                                                                                                                                              | yes      |
 | [`engine/ownership`](engine/ownership)                                               | Holds the generators of a workspace to what each declares it writes: what a generator changes beyond its declared outputs, and which files, or parts of files, two generators both own: a conflict                                                                                                                                | yes      |
 | [`engine/ownership/declarations`](engine/ownership/declarations)                     | Finds what each generator of the workspace declares it reads and writes: the Files each module's source declares, and, for the generator of an SDK, which is Dagger's and so has no source to declare it, what RegisterBuiltin registers for the SDK                                                                              | yes      |
 | [`engine/ownership/declarations/directory`](engine/ownership/declarations/directory) | Adapts the declarations package to Dagger, so the engine's reading of what each generator and check declares reads Dagger's trees without importing Dagger itself: each function lists what Dagger finds in the workspace's artifacts, reads a Dagger Directory through tree/directory, and asks the declarations package         | no       |
@@ -30,6 +32,7 @@ module of its own, so importing one brings in nothing the other packages need.
 | [`engine/reconcile/workspace`](engine/reconcile/workspace)                           | Runs a reconcile on a Dagger workspace: it implements the planner's State over the workspace, its generators and their changesets, and plans the checks a change reaches, what it reaches of a reconcile, and what the changes of the Git history woke                                                                            | no       |
 | [`engine/region`](engine/region)                                                     | Finds the named regions of a Markdown file, which a generator claims with the declaration package's Regions, and writes other text in them: each lies between the HTML comments \<!-- BEGIN name --> and \<!-- END name -->                                                                                                       | yes      |
 | [`engine/tree`](engine/tree)                                                         | Defines what the engine's model reads of a file tree and of a change to one, with no Dagger in it: the model is plain Go over these ports, and tree/directory adapts Dagger's Directory and Changeset to them                                                                                                                     | yes      |
+| [`engine/tree/checkout`](engine/tree/checkout)                                       | Reads a Git checkout on the host as trees: a commit's, and the working tree's as it stands                                                                                                                                                                                                                                        | yes      |
 | [`engine/tree/directory`](engine/tree/directory)                                     | Adapts Dagger's Directory and Changeset to the tree package's ports, so the engine's model reads Dagger's trees without importing Dagger itself                                                                                                                                                                                   | no       |
 | [`engine/tree/treetest`](engine/tree/treetest)                                       | Holds every implementation of the tree package's ports to the same results, so a tree held in memory can stand in for Dagger's in a test only as far as the two agree                                                                                                                                                             | yes      |
 | [`formatter`](formatter)                                                             | Finds the files a formatter's generator formats, and fails when there are none, so that its stale check never passes on files nothing read                                                                                                                                                                                        | no       |
@@ -131,8 +134,8 @@ each attribute, the last entry that matches in the deepest file decides, and the
 root file may define macros. It reads only the files of the workspace, not a
 clone's info/attributes nor a machine's own.
 
-It rests on tree and the declaration model; its directory package reads a Dagger
-Directory the same way.
+It rests on tree, git/pattern and the declaration model; its directory package
+reads a Dagger Directory the same way.
 
 </details>
 
@@ -143,6 +146,26 @@ files mark generated, as the attributes package reads a tree.Tree, so a Dagger
 function can filter them out of the Directory it passes on.
 
 It rests on attributes, tree and tree/directory.
+
+</details>
+
+<details><summary>engine/git/ignore</summary>
+
+Package ignore reads which files .gitignore files ignore, as Git does.
+
+It rests on git/pattern.
+
+</details>
+
+<details><summary>engine/git/pattern</summary>
+
+Package pattern matches paths as Git's .gitattributes and .gitignore files name
+them.
+
+Git's own rules are its wildmatch.c, which no Go package at hand follows for
+every pattern: go-git's and git-lfs's miss some paths under \*\*, and doublestar
+lets a/\*\* match a. The tests of git/attributes and git/ignore hold this to Git
+itself.
 
 </details>
 
@@ -250,6 +273,26 @@ files, and Files holds a tree in memory, for tests and for any caller with the
 files at hand. They match paths with moby/patternmatcher, which Dagger's own
 matcher is forked from, matching each path as Dagger's Directory.glob does.
 treetest holds every implementation to the same results.
+
+</details>
+
+<details><summary>engine/tree/checkout</summary>
+
+Package checkout reads a Git checkout on the host as trees: a commit's, and the
+working tree's as it stands. So what reads the engine's trees can run with no
+Dagger, on the change a branch makes.
+
+Each is read whole, into memory, so it stays as it was while the files change.
+It holds what Git keeps of a file: its contents, whether it may be run, and, for
+a symbolic link, what it points to, which reading through the tree follows only
+inside it. The working tree's contents are the files' own, so where Git converts
+line endings or filters contents on checkout, every file it converts differs
+from its commit's.
+
+It reads Git's objects and index with go-git, and .gitignore files with
+git/ignore, since go-git's own reading ignores files Git does not.
+
+It rests on tree and git/ignore.
 
 </details>
 
