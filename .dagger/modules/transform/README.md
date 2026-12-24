@@ -6,7 +6,7 @@ under the project it wraps, in [`modules`](../../../modules).
 
 <!-- BEGIN generators -->
 
-<details><summary>7 generators</summary>
+<details><summary>6 generators</summary>
 
 | Generator                                          | What it does                                                                  |
 | :------------------------------------------------- | :---------------------------------------------------------------------------- |
@@ -14,9 +14,8 @@ under the project it wraps, in [`modules`](../../../modules).
 | [`transform/attributes`](attributes.go#L65)        | Attributes marks in .gitattributes each file a generator writes whole         |
 | [`transform/docs`](docs.go#L87)                    | Docs writes the READMEs' reference tables from the code and the accepted list |
 | [`transform/floors`](floors.go#L40)                | Floors raises every pin past its known vulnerabilities                        |
-| [`transform/pins`](main.go#L98)                    | Pins brings every pinned version in the workspace up to date                  |
+| [`transform/pins`](main.go#L94)                    | Pins brings every pinned version in the workspace up to date                  |
 | [`transform/registrations`](registrations.go#L105) | Registrations writes the one list of packages that register with the engine   |
-| [`transform/update`](main.go#L276)                 | Update moves every Go module and dagger.lock to their newest dependencies     |
 
 </details>
 
@@ -40,10 +39,11 @@ days, so the floor keeps one out of the weekly upgrade. Each pin transformer
 gets the cutoff and moves its pin to the newest release published by then, as
 the [kustomize module](../../../modules/kubernetes-sigs/kustomize) describes.
 
-`transform/pins`, `transform/update` and `transform/advisories` read the
-network, so their output changes over time without any change to the repository.
-They are the three generators without a stale check, and a reconcile runs them
-only with `--network`, as
+`transform/pins` and `transform/advisories` read the network, as
+[`go-generate/update`](../../../modules/golang/go) and
+[`dagger-generate/lock`](../../../modules/dagger/dagger) do, so their output
+changes over time without any change to the repository. Their stale checks are
+off, and a reconcile runs them only with `--network`, as
 [`upgrade.yaml`](../../../.github/workflows/upgrade.yaml) does each week,
 keeping one pull request of what moved.
 
@@ -62,7 +62,7 @@ every range that affects it, a Go requirement to the smallest release that fixes
 it, with what that release needs, and a Wolfi pin to the highest version that
 fixes an advisory against it. Nothing moves down, replaced requirements and the
 Dagger SDK are held, and on a tree already above every floor it changes nothing.
-It owns no value it moves: each is a floor on a requirement `transform/update`
+It owns no value it moves: each is a floor on a requirement `go-generate/update`
 owns or a pin `transform/pins` owns, which the reconcile holds to rises, in the
 order each value's kind registers. Neither generator names an ecosystem: each
 reads the registered sources, which `advisories.go` imports until registrations
@@ -123,11 +123,6 @@ No generator here formats files. Each formatter has a module of its own:
 [`taplo-transform`](../../../modules/tamasfe/taplo) for TOML,
 [`kustomize-transform`](../../../modules/kubernetes-sigs/kustomize) for YAML,
 and [`prettier-transform`](../../../modules/prettier/prettier) for Markdown.
-
-`transform/update` upgrades the Go modules as the decision
-[upgrades move only the edges chosen](../../../docs/decisions/0007-upgrades-move-only-the-edges-chosen.md)
-says. [`go-generate`](../../../modules/golang/go) then tidies them and runs
-`go fix`, in the same reconcile.
 
 `transform/docs` writes each project README's tables of its modules, of the Go
 packages of its `pkg` directory, and of the commands that run them, between

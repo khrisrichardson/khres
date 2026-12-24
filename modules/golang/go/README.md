@@ -4,7 +4,7 @@
 
 | Module        | Path                           | What it is                                                                                                                                                                                                                |
 | :------------ | :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `go-generate` | [`cmd/generate`](cmd/generate) | A Dagger module of Go's generators for the workspace: the go.mod a new module starts from, and what go mod tidy, go fix and the repository's own modules call for in each                                                 |
+| `go-generate` | [`cmd/generate`](cmd/generate) | A Dagger module of Go's generators for the workspace: the go.mod a new module starts from, what go mod tidy, go fix and the repository's own modules call for in each, and the newest releases of what they require       |
 | `go-validate` | [`cmd/validate`](cmd/validate) | A Dagger module that checks the workspace's Go modules with the Go toolchain: their tests, with the race detector but for long ones, a reason beside every replace directive, and the go directive of each library module |
 | `golang`      | [`cmd/golang`](cmd/golang)     | A Dagger module for the Go toolchain, from pinned Wolfi packages on the wolfi module's build-base layer, with shared module and build caches and one method per go subcommand                                             |
 
@@ -36,9 +36,27 @@ dagger call golang --source=. with-work-dir --path=path/to/module test \
   `go-sdk/generate` tidies.
 - `fix` runs `go fix` in every Go module, Dagger modules included, so a change
   to Go code, or a newer go directive, gets its rewrites.
+- `update` moves the direct requirements of every Go module to their newest
+  releases, as the decision
+  [upgrades move only the edges chosen](../../../docs/decisions/0007-upgrades-move-only-the-edges-chosen.md)
+  says.
 
 ```bash
 dagger generate go-generate/tidy -y
+```
+
+`update` reads the module proxy, so its output changes over time with no change
+to the workspace: leave its stale check out, and run it when an upgrade is
+wanted. It moves a requirement only to a version published at least
+`releaseAgeDays` days before today, 3 unless set, since a compromised release is
+usually found and pulled within days:
+
+```toml
+[modules.go-generate]
+check.skip = ["update/stale"]
+
+[modules.go-generate.settings]
+releaseAgeDays = 7
 ```
 
 With no Go module to work on, they change nothing. A formatter's generator fails
@@ -46,7 +64,7 @@ there instead, but here `modules` may be writing the first `go.mod` at the same
 time.
 
 `fix` writes the files that `gofumpt-transform` and `golangci-lint-transform`
-format, and `tidy` and `replaces` write the same `go.mod` files.
+format, and `tidy`, `replaces` and `update` write the same `go.mod` files.
 [`reconcile`](../../../.dagger/modules/reconcile) runs each on what the last
 wrote. A plain `dagger generate` runs them at once, and when two of them change
 one file, it refuses with `conflict between changesets` and writes nothing.
@@ -235,9 +253,10 @@ on tree for the files, and on nothing else of the workspace.
 | [`dagger check go-validate/modules/test`](cmd/validate/main.go#L139)                  | fails when a test fails in the Go module, or its tests could not run    |
 | [`dagger check go-validate/replaces`](cmd/validate/replaces.go#L36)                   | fails when a replace directive in any go.mod has no reason              |
 | [`dagger generate --generator=go-generate/fix -y`](cmd/generate/fix.go#L36)           | runs go fix in every Go module                                          |
-| [`dagger generate --generator=go-generate/modules -y`](cmd/generate/main.go#L91)      | writes the go.mod and go.sum of each hand-written module that has none  |
+| [`dagger generate --generator=go-generate/modules -y`](cmd/generate/main.go#L105)     | writes the go.mod and go.sum of each hand-written module that has none  |
 | [`dagger generate --generator=go-generate/replaces -y`](cmd/generate/replaces.go#L42) | writes each go.mod's replaces of the repository's own modules           |
 | [`dagger generate --generator=go-generate/tidy -y`](cmd/generate/tidy.go#L40)         | runs go mod tidy in every Go module that is not a Dagger module         |
+| [`dagger generate --generator=go-generate/update -y`](cmd/generate/update.go#L66)     | moves every Go module's direct requirements to their newest releases    |
 | [`dagger generate --generator=golang/bindings -y`](cmd/golang/bindings.go#L40)        | regenerates commands.gen.go from the pinned go                          |
 | `dagger generate --generator=golang/wolfi-lock -y`                                    | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,     |
 

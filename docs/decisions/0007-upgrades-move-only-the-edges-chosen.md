@@ -12,7 +12,7 @@ the libraries of a port of Talos code, which must match what Talos builds with.
 
 ## Decision
 
-`transform/update` moves each Go module's **direct** requirements, each to
+`go-generate/update` moves each Go module's **direct** requirements, each to
 `@upgrade`: its newest release, or the version required now when that is newer,
 so a module on a prerelease is not moved back. A version the module proxy says
 was published after the release-age floor's cutoff, the one the pins wait for,
@@ -25,7 +25,7 @@ direct ones declare. Two edges are held:
   required now always wins.
 - A module marked `//talos:ports github.com/siderolabs/talos` holds the
   libraries its port reaches at the versions the pinned Talos release requires,
-  written by `talos-transform/port`, which `transform/update` cannot move.
+  written by `talos-transform/port`, which `go-generate/update` cannot move.
 
 Then every requirement of each module, direct or indirect, that a vulnerability
 [osv.dev](https://osv.dev) knows still affects moves to the smallest version

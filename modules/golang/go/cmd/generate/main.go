@@ -1,6 +1,6 @@
 // Package main is a Dagger module of Go's generators for the workspace: the
-// go.mod a new module starts from, and what go mod tidy, go fix and the
-// repository's own modules call for in each.
+// go.mod a new module starts from, what go mod tidy, go fix and the repository's
+// own modules call for in each, and the newest releases of what they require.
 //
 // A generator that finds no Go module changes nothing and does not fail: beside
 // it, Modules may be writing the first.
@@ -40,7 +40,21 @@ import (
 
 // GoGenerate writes the workspace's Go modules, and what Go's tools rewrite in
 // them.
-type GoGenerate struct{}
+type GoGenerate struct {
+	// +private
+	ReleaseAgeDays int
+}
+
+// New sets what the generators follow.
+func New(
+	// How many days ago a release must have been published for update to move a
+	// requirement to it, counted from the start of today in UTC.
+	// +optional
+	// +default=3
+	releaseAgeDays int,
+) *GoGenerate {
+	return &GoGenerate{ReleaseAgeDays: releaseAgeDays}
+}
 
 // goMod is this module's own go.mod. A module Modules starts gets the same go
 // directive and dagger.io/dagger version, so it matches the SDK that builds it.

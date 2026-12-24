@@ -5,7 +5,7 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
-        include: ["golang/go/pkg/go.mod", "golang/go/pkg/module/*.go", "golang/go/pkg/module/*.h", "golang/go/pkg/module/*.s", "golang/go/pkg/module/*.syso", "golang/go/pkg/registration/*.go", "golang/go/pkg/registration/*.h", "golang/go/pkg/registration/*.s", "golang/go/pkg/registration/*.syso", "khrisrichardson/khres/engine/dagger/toml/*.go", "khrisrichardson/khres/engine/dagger/toml/*.h", "khrisrichardson/khres/engine/dagger/toml/*.s", "khrisrichardson/khres/engine/dagger/toml/*.syso", "khrisrichardson/khres/engine/declaration/*.go", "khrisrichardson/khres/engine/declaration/*.h", "khrisrichardson/khres/engine/declaration/*.s", "khrisrichardson/khres/engine/declaration/*.syso", "khrisrichardson/khres/engine/declaration/model/*.go", "khrisrichardson/khres/engine/declaration/model/*.h", "khrisrichardson/khres/engine/declaration/model/*.s", "khrisrichardson/khres/engine/declaration/model/*.syso", "khrisrichardson/khres/engine/discovery/*.go", "khrisrichardson/khres/engine/discovery/*.h", "khrisrichardson/khres/engine/discovery/*.s", "khrisrichardson/khres/engine/discovery/*.syso", "khrisrichardson/khres/engine/discovery/directory/*.go", "khrisrichardson/khres/engine/discovery/directory/*.h", "khrisrichardson/khres/engine/discovery/directory/*.s", "khrisrichardson/khres/engine/discovery/directory/*.syso", "khrisrichardson/khres/engine/git/attributes/*.go", "khrisrichardson/khres/engine/git/attributes/*.h", "khrisrichardson/khres/engine/git/attributes/*.s", "khrisrichardson/khres/engine/git/attributes/*.syso", "khrisrichardson/khres/engine/git/attributes/directory/*.go", "khrisrichardson/khres/engine/git/attributes/directory/*.h", "khrisrichardson/khres/engine/git/attributes/directory/*.s", "khrisrichardson/khres/engine/git/attributes/directory/*.syso", "khrisrichardson/khres/engine/go.mod", "khrisrichardson/khres/engine/ownership/*.go", "khrisrichardson/khres/engine/ownership/*.h", "khrisrichardson/khres/engine/ownership/*.s", "khrisrichardson/khres/engine/ownership/*.syso", "khrisrichardson/khres/engine/ownership/declarations/*.go", "khrisrichardson/khres/engine/ownership/declarations/*.h", "khrisrichardson/khres/engine/ownership/declarations/*.s", "khrisrichardson/khres/engine/ownership/declarations/*.syso", "khrisrichardson/khres/engine/ownership/hold/*.go", "khrisrichardson/khres/engine/ownership/hold/*.h", "khrisrichardson/khres/engine/ownership/hold/*.s", "khrisrichardson/khres/engine/ownership/hold/*.syso", "khrisrichardson/khres/engine/tree/*.go", "khrisrichardson/khres/engine/tree/*.h", "khrisrichardson/khres/engine/tree/*.s", "khrisrichardson/khres/engine/tree/*.syso", "khrisrichardson/khres/engine/tree/directory/*.go", "khrisrichardson/khres/engine/tree/directory/*.h", "khrisrichardson/khres/engine/tree/directory/*.s", "khrisrichardson/khres/engine/tree/directory/*.syso"],
+        include: ["golang/go/pkg/directive/*.go", "golang/go/pkg/directive/*.h", "golang/go/pkg/directive/*.s", "golang/go/pkg/directive/*.syso", "golang/go/pkg/go.mod", "golang/go/pkg/module/*.go", "golang/go/pkg/module/*.h", "golang/go/pkg/module/*.s", "golang/go/pkg/module/*.syso", "golang/go/pkg/registration/*.go", "golang/go/pkg/registration/*.h", "golang/go/pkg/registration/*.s", "golang/go/pkg/registration/*.syso", "khrisrichardson/khres/engine/dagger/toml/*.go", "khrisrichardson/khres/engine/dagger/toml/*.h", "khrisrichardson/khres/engine/dagger/toml/*.s", "khrisrichardson/khres/engine/dagger/toml/*.syso", "khrisrichardson/khres/engine/declaration/*.go", "khrisrichardson/khres/engine/declaration/*.h", "khrisrichardson/khres/engine/declaration/*.s", "khrisrichardson/khres/engine/declaration/*.syso", "khrisrichardson/khres/engine/declaration/model/*.go", "khrisrichardson/khres/engine/declaration/model/*.h", "khrisrichardson/khres/engine/declaration/model/*.s", "khrisrichardson/khres/engine/declaration/model/*.syso", "khrisrichardson/khres/engine/discovery/*.go", "khrisrichardson/khres/engine/discovery/*.h", "khrisrichardson/khres/engine/discovery/*.s", "khrisrichardson/khres/engine/discovery/*.syso", "khrisrichardson/khres/engine/discovery/directory/*.go", "khrisrichardson/khres/engine/discovery/directory/*.h", "khrisrichardson/khres/engine/discovery/directory/*.s", "khrisrichardson/khres/engine/discovery/directory/*.syso", "khrisrichardson/khres/engine/git/attributes/*.go", "khrisrichardson/khres/engine/git/attributes/*.h", "khrisrichardson/khres/engine/git/attributes/*.s", "khrisrichardson/khres/engine/git/attributes/*.syso", "khrisrichardson/khres/engine/git/attributes/directory/*.go", "khrisrichardson/khres/engine/git/attributes/directory/*.h", "khrisrichardson/khres/engine/git/attributes/directory/*.s", "khrisrichardson/khres/engine/git/attributes/directory/*.syso", "khrisrichardson/khres/engine/go.mod", "khrisrichardson/khres/engine/ownership/*.go", "khrisrichardson/khres/engine/ownership/*.h", "khrisrichardson/khres/engine/ownership/*.s", "khrisrichardson/khres/engine/ownership/*.syso", "khrisrichardson/khres/engine/ownership/declarations/*.go", "khrisrichardson/khres/engine/ownership/declarations/*.h", "khrisrichardson/khres/engine/ownership/declarations/*.s", "khrisrichardson/khres/engine/ownership/declarations/*.syso", "khrisrichardson/khres/engine/ownership/hold/*.go", "khrisrichardson/khres/engine/ownership/hold/*.h", "khrisrichardson/khres/engine/ownership/hold/*.s", "khrisrichardson/khres/engine/ownership/hold/*.syso", "khrisrichardson/khres/engine/tree/*.go", "khrisrichardson/khres/engine/tree/*.h", "khrisrichardson/khres/engine/tree/*.s", "khrisrichardson/khres/engine/tree/*.syso", "khrisrichardson/khres/engine/tree/directory/*.go", "khrisrichardson/khres/engine/tree/directory/*.h", "khrisrichardson/khres/engine/tree/directory/*.s", "khrisrichardson/khres/engine/tree/directory/*.syso"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))
@@ -40,7 +40,7 @@ type Entrypoint implements ModuleEntrypoint {
   }
 
   pub description: String! {
-    "Package main is a Dagger module of Go's generators for the workspace: the\ngo.mod a new module starts from, and what go mod tidy, go fix and the\nrepository's own modules call for in each.\n\nA generator that finds no Go module changes nothing and does not fail: beside\nit, Modules may be writing the first."
+    "Package main is a Dagger module of Go's generators for the workspace: the\ngo.mod a new module starts from, what go mod tidy, go fix and the repository's\nown modules call for in each, and the newest releases of what they require.\n\nA generator that finds no Go module changes nothing and does not fail: beside\nit, Modules may be writing the first."
   }
 
   pub types: [TypeDef!]! {
@@ -56,9 +56,9 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Modules", typeDef.withObject("Changeset"))
             .withDescription("Modules writes the go.mod and go.sum of each hand-written module that has none.\n\nA module is a directory dagger.toml records. The SDK writes no go.mod for a\nmodule inside another Go module, as many of the repository's are, so Modules\nwrites one: it requires the SDK and each of the repository's Go modules the\nmodule's hand-written Go imports, with their replaces, tidied. Replaces,\ngo-sdk/generate and dependency updates own it from then on. A module whose\nmain.go is generated starts from what its generator writes.\nIts stale check fails when a hand-written module has no go.mod.")
-            .withSourceMap(sourceMap("main.go", 91, 1))
+            .withSourceMap(sourceMap("main.go", 105, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 92, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 106, 23))
         )
         .withFunction(
           function("Replaces", typeDef.withObject("Changeset"))
@@ -74,7 +74,20 @@ type Entrypoint implements ModuleEntrypoint {
             .withGenerator
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("tidy.go", 41, 23))
         )
-        .withConstructor(function("", typeDef.withObject("GoGenerate")))
+        .withFunction(
+          function("Update", typeDef.withObject("Changeset"))
+            .withDescription("Update moves every Go module's direct requirements to their newest releases.\n\nA requirement moves only to a version published by the release-age floor's\ncutoff, as releaseAgeDays sets it: a compromised release is usually found and\npulled within days. dagger.io/dagger moves to the release dagger.toml's\ntargetVersion names, and stays where it is when dagger.toml sets none. The\nindirect requirements follow what the direct ones declare. A module's go\ndirective is the one\n`decision://a-library-names-the-oldest-go-its-dependencies-allow` calls for.\n\nIts output follows the module proxy, not the tree.")
+            .withCachePolicy(FunctionCachePolicy.PER_SESSION)
+            .withSourceMap(sourceMap("update.go", 66, 1))
+            .withGenerator
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("update.go", 67, 23))
+        )
+        .withConstructor(
+          function("", typeDef.withObject("GoGenerate"))
+            .withDescription("New sets what the generators follow.")
+            .withSourceMap(sourceMap("main.go", 49, 1))
+            .withArg("releaseAgeDays", typeDef.withKind(TypeDefKind.INTEGER_KIND).withOptional(true), description: "How many days ago a release must have been published for update to move a\nrequirement to it, counted from the start of today in UTC.", defaultValue: ("3" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 54, 2))
+        )
     ]
   }
 

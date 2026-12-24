@@ -19,7 +19,6 @@ const ArtifactDimensionKindCollection = core.ArtifactDimensionKindCollection
 
 type Artifacts = core.Artifacts
 type Changeset = core.Changeset
-type ContainerWithNewFileOpts = core.ContainerWithNewFileOpts
 type Directory = core.Directory
 type DirectorySearchOpts = core.DirectorySearchOpts
 type File = core.File
@@ -28,7 +27,6 @@ type ID = core.ID
 type Node = core.Node
 type Secret = core.Secret
 type Workspace = core.Workspace
-type WorkspaceWithUpdatedLockOpts = core.WorkspaceWithUpdatedLockOpts
 
 // Client borrows a shared connection. Its API contains only the bound module.
 type Client struct{ *Query }

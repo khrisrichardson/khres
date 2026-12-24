@@ -105,8 +105,11 @@ func Clients(contents string) (map[string][]string, error) {
 	return clients, nil
 }
 
+// ErrNoTargetVersion is TargetVersion's error for a dagger.toml that sets none.
+var ErrNoTargetVersion = errors.New("dagger.toml: the go SDK module sets no targetVersion")
+
 // TargetVersion returns the engine release a dagger.toml's go SDK generates
-// modules for: the targetVersion its go SDK module sets.
+// modules for: the targetVersion its go SDK module sets, or ErrNoTargetVersion.
 func TargetVersion(config string) (string, error) {
 	var c struct {
 		Modules map[string]struct {
@@ -127,7 +130,7 @@ func TargetVersion(config string) (string, error) {
 
 	v := c.Modules[c.SDKs.Go.Module].Settings.TargetVersion
 	if v == "" {
-		return "", errors.New("dagger.toml: the go SDK module sets no targetVersion")
+		return "", ErrNoTargetVersion
 	}
 
 	return v, nil

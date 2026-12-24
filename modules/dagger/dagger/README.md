@@ -2,20 +2,21 @@
 
 <!-- BEGIN modules -->
 
-| Module            | Path                           | What it is                                                                                                                                                                                                   |
-| :---------------- | :----------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dagger-generate` | [`cmd/generate`](cmd/generate) | A Dagger module that writes what a workspace records of its Dagger modules: Config records the modules, and the clients each imports, in dagger.toml, and Docs lists their checks and generators in Markdown |
-| `dagger-validate` | [`cmd/validate`](cmd/validate) | A Dagger module that checks the workspace's Dagger modules: their names, no empty directories, and that no two generators claim the same part of a file                                                      |
+| Module            | Path                           | What it is                                                                                                                                                                                                                                        |
+| :---------------- | :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `dagger-generate` | [`cmd/generate`](cmd/generate) | A Dagger module that writes what a workspace records of its Dagger modules: Config records the modules, and the clients each imports, in dagger.toml, Lock moves what dagger.lock records, and Docs lists their checks and generators in Markdown |
+| `dagger-validate` | [`cmd/validate`](cmd/validate) | A Dagger module that checks the workspace's Dagger modules: their names, no empty directories, and that no two generators claim the same part of a file                                                                                           |
 
 <!-- END modules -->
 
 `dagger-generate` writes what a workspace records of its Dagger modules:
 `dagger-generate/config` records the modules, and the clients each imports, in
-`dagger.toml`, and `dagger-generate/docs` lists their checks and generators in
-the workspace's Markdown. This repository's tool modules, and the pins of its
-Dagger CLI and engine, are written by
-[`generate`](../../../.dagger/modules/generate), one of its own modules, since
-they follow this repository's own record, templates and pins.
+`dagger.toml`, `dagger-generate/lock` moves what `dagger.lock` records, and
+`dagger-generate/docs` lists their checks and generators in the workspace's
+Markdown. This repository's tool modules, and the pins of its Dagger CLI and
+engine, are written by [`generate`](../../../.dagger/modules/generate), one of
+its own modules, since they follow this repository's own record, templates and
+pins.
 
 ## dagger.toml
 
@@ -40,6 +41,18 @@ A new client follows from its import, too: write the import,
 `reconcile dagger-workspace` records the client in `dagger.toml`, then
 `go-sdk/generate` writes its package. Config reads only a file's imports, so it
 needs no package to exist yet.
+
+## dagger.lock
+
+`dagger.lock` holds what Dagger resolves for itself, such as the commit a
+module's version names. `dagger-generate/lock` moves each to what its source
+resolves to now. That changes over time with no change to the workspace, so
+leave its stale check out, and run it when an upgrade is wanted:
+
+```toml
+[modules.dagger-generate]
+check.skip = ["lock/stale"]
+```
 
 ## Tables of checks and generators
 
@@ -225,5 +238,6 @@ reads the workspace, though every file matches.
 | [`dagger check dagger-validate/skips`](cmd/validate/skips.go#L35)                     | fails when a skip in dagger.toml names no function of its module              |
 | [`dagger generate --generator=dagger-generate/config -y`](cmd/generate/config.go#L85) | records the workspace's modules, and the clients each imports, in dagger.toml |
 | [`dagger generate --generator=dagger-generate/docs -y`](cmd/generate/docs.go#L69)     | lists the workspace's checks and generators in its Markdown files             |
+| [`dagger generate --generator=dagger-generate/lock -y`](cmd/generate/lock.go#L38)     | moves dagger.lock to the newest of what it records                            |
 
 <!-- END running -->
