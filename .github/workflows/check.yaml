@@ -379,8 +379,9 @@ jobs:
     # may write packages, and so could write the images this repository
     # publishes: the jobs that build get no such permission, but hand their
     # caches over as artifacts. It runs only main's own script and crane, from
-    # main's checkout, and only copies what it is handed. A cache not pushed
-    # only costs later runs time, so it never fails the run.
+    # main's checkout, only copies what it is handed, and deletes only what an
+    # earlier push replaced. A cache not pushed only costs later runs time, so
+    # it never fails the run.
     needs: [check, reconcile]
     if: always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     continue-on-error: true
@@ -388,7 +389,7 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
-      # To push the caches to ghcr.io.
+      # To push the caches to ghcr.io, and delete those they replace.
       packages: write
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # pin: pkg:github/actions/checkout # kpt-set: actions/checkout@${https://github.com/actions/checkout.git?ref/hash/string}
@@ -398,6 +399,12 @@ jobs:
       with:
         pattern: cache-volumes-*
         path: ${{ runner.temp }}/cache-volumes
+    # Once a night, the caches earlier pushes replaced.
+    - if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+      continue-on-error: true
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: bash .github/cache-volumes.sh clean "ghcr.io/$GITHUB_REPOSITORY/cache-volumes" >>"$GITHUB_STEP_SUMMARY"
     - env:
         GH_TOKEN: ${{ github.token }}
       run: bash .github/cache-volumes.sh publish "$RUNNER_TEMP/cache-volumes" "ghcr.io/$GITHUB_REPOSITORY/cache-volumes" >>"$GITHUB_STEP_SUMMARY"
