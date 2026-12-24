@@ -22,10 +22,9 @@
 #     writes no cache a tenth or less of which changed since the job's own
 #     last one, whose MB own lists by slug, as the dagger action restored it:
 #     what was written since, and what is gone. The runs on main change most
-#     caches by a few percent, and a new copy of each would take GitHub past
-#     what it keeps for a repository before prune deletes the old ones, so it
-#     would evict caches the next jobs need. What it leaves out is built
-#     again, and counts toward the next save. With
+#     caches by a few percent, too little to compress and push a new copy
+#     for. What it leaves out is built again, and counts toward the next
+#     save. With
 #     restored, what sizes printed when the job started, it writes only the
 #     namespaces that grew by at least grown MB beyond that, and with keep, a
 #     JSON array of namespaces, only those of keep. With TRIM=true, for a run
@@ -49,14 +48,6 @@
 #     prints each namespace's slug and the MB save would keep of it, for a
 #     restore of a cache that holds no size.
 #
-#   cache-volumes.sh prune
-#     deletes each cache main kept that a newer one of the same namespace and
-#     saver supersedes, which no job restores again, and prints, in Markdown,
-#     how many it deleted and what main keeps. GitHub evicts the least recently
-#     used caches beyond what it keeps for a repository, and a job's own cache
-#     is used only when the job runs, so without this a run of pushes that
-#     reach other jobs would evict it before the superseded copies.
-#
 #   cache-volumes.sh publish <dir> <repository>
 #     pushes each <dir>/cache-volumes-<saver>/<slug>.tar.zst to the OCI
 #     repository, as the one layer of the image tagged <saver>--<slug>, which
@@ -66,28 +57,24 @@
 #     which Go checks against its checksum database. It logs in to the
 #     registry with GH_TOKEN when that is set.
 #
-#   cache-volumes.sh keys <skip> <savers> <slots> [<own>]
-#     prints, as $GITHUB_OUTPUT lines, the file names and the keys of the
-#     newest caches main kept of each namespace, but those of skip, a JSON
-#     array of namespaces, as two JSON arrays in the same order: the
-#     reconcile's, then the own of each of savers, a JSON array of the jobs
-#     that saved them, each named <saver>/<slug>.tar.zst, the path save wrote
-#     it at, since a cache is found by its path as well as its key. A job
-#     unpacks the reconcile's first and lays its own over them, as a job that
-#     runs some items of several shards lays each shard's; of a Go build
-#     cache, a job with a working set of its own restores that alone, not the
-#     reconcile's. It fails when there are more than slots. With own true, it
-#     prints none when no saver, nor another shard of its job, kept a cache of
-#     its own: such a job builds less than the reconcile's caches take to
-#     restore.
+#   cache-volumes.sh restore <repository> <out> <skip> <savers> [<own>]
+#     downloads the caches a job starts from, of those publish pushed to the
+#     OCI repository, each to <out>/<saver>/<slug>.tar.zst: of every namespace
+#     but those of skip, a JSON array, the reconcile's, and the own of each of
+#     savers, a JSON array of the jobs that saved them. A job unpacks the
+#     reconcile's first and lays its own over them, as a job that runs some
+#     items of several shards lays each shard's; of a Go build cache, a job
+#     with a working set of its own restores that alone, not the reconcile's.
+#     With own true, it downloads none when no saver, nor another shard of its
+#     job, kept a cache of its own: such a job builds less than the
+#     reconcile's caches take to restore. skopeo, which GitHub's runners hold,
+#     lists the tags and downloads several caches at once, each checked
+#     against its digest. It needs no login, since the repository is public.
+#     A cache only saves time, so one it cannot download starts cold, with a
+#     warning.
 set -euo pipefail
 
-# The cache keys: dagger-cache-volumes-2/<slug>/<saver>/<run>-<attempt>. A
-# key without a saver is the reconcile's. The 2 is the layout that keeps a Go
-# build cache apart; no job restores a cache of the first layout, which held
-# a Go build cache with the rest of its namespace and a job's own overlay of
-# it, so GitHub evicts those first.
-prefix=dagger-cache-volumes-2
+# The saver of the caches every job starts from.
 reconcile=reconcile
 
 # slug returns namespace as it goes in a key and a file name: every run of
@@ -311,24 +298,25 @@ save() {
 	echo "</details>"
 }
 
-keys() {
-	local skip=${1:?gives the namespaces to skip, as a JSON array}
-	local savers=${2:?names the jobs whose own caches to restore, as a JSON array}
-	local slots=${3:?gives how many caches a job can restore}
-	local own=${4:-false}
-	local skipped=() newest out n
+restore() {
+	local repository=${1:?names the OCI repository} out=${2:?names the output directory}
+	local skip=${3:?gives the namespaces to skip, as a JSON array}
+	local savers=${4:?names the jobs whose own caches to restore, as a JSON array}
+	local own=${5:-false}
+	local skipped=() tags started
+	started=$(date +%s)
 	while IFS= read -r namespace; do
 		skipped+=("$(slug "$namespace")")
 	done < <(jq -r '.[]' <<<"$skip")
-	newest=$(gh cache list --ref refs/heads/main --key "$prefix/" --limit 1000 \
-		--sort created_at --order desc --json key --jq '[.[].key]')
-	out=$(jq -r --argjson savers "$savers" --arg reconcile "$reconcile" --argjson only "$own" --args '
+	if ! tags=$(skopeo list-tags --no-creds --retry-times 3 "docker://$repository"); then
+		echo "::warning::the caches of $repository cannot be listed, so the job starts cold" >&2
+		return 0
+	fi
+	mkdir -p "$out"
+	jq -r --argjson savers "$savers" --arg reconcile "$reconcile" --argjson only "$own" --args '
 		($ARGS.positional) as $skip
-		# Newest first, so the first key of each slug and saver is its newest.
-		| reduce (.[] | split("/") | select(length == 3 or length == 4)) as $k ({};
-			($k[1]) as $s
-			| (if ($k | length) == 3 then $reconcile else $k[2] end) as $by
-			| if .[$s][$by] then . else .[$s][$by] = ($k | join("/")) end)
+		# The savers of each slug, from tags of <saver>--<slug>.
+		| reduce (.Tags[] | split("--") | select(length == 2)) as $t ({}; .[$t[1]][$t[0]] = true)
 		| with_entries(select(.key | sub("\\.go-build$"; "") as $s | $skip | index($s) | not))
 		# Of a Go build cache, the working sets of savers, when they kept one,
 		# in place of the one the reconcile kept.
@@ -337,41 +325,26 @@ keys() {
 			then .value |= with_entries(select(.key != $reconcile)) else . end)
 		| def job: sub("\\.shard-[0-9]+$"; "");
 		  if $only and (any(.[] | keys[] | job; . as $by | $own | map(job) | index($by)) | not) then {} else . end
-		| [(to_entries[] | select(.value[$reconcile]) | {file: "\($reconcile)/\(.key).tar.zst", key: .value[$reconcile]}),
-			(($savers[] | select(. != $reconcile)) as $saver
-				| to_entries[] | select(.value[$saver]) | {file: "\($saver)/\(.key).tar.zst", key: .value[$saver]})]
-		| "files=\(map(.file) | tojson)", "keys=\(map(.key) | tojson)"' \
-		"${skipped[@]}" <<<"$newest")
-	n=$(sed -n 's/^keys=//p' <<<"$out" | jq length)
-	if [ "$n" -gt "$slots" ]; then
-		echo "::error::$n caches of cache volumes to restore, but $slots slots: add slots to dagger" >&2
-		return 1
-	fi
-	printf '%s\n' "$out"
+		| to_entries[] | .key as $slug | .value | keys[]
+		| select(. as $by | $by == $reconcile or ($own | index($by))) | "\(.) \($slug)"' \
+		"${skipped[@]}" <<<"$tags" |
+		xargs -r -P 8 -L 1 bash "$0" download "$repository" "$out"
+	echo "Downloaded $(mb "$out") MB of caches in $(($(date +%s) - started))s"
 }
 
-prune() {
-	local caches stale gone=0 freed=0 id size
-	caches=$(gh cache list --ref refs/heads/main --key "$prefix/" --limit 1000 \
-		--sort created_at --order desc --json id,key,sizeInBytes)
-	# Newest first, so every cache after the first of its slug and saver is
-	# superseded.
-	stale=$(jq -r --arg reconcile "$reconcile" '
-		reduce (.[] | . as $c | .key | split("/") | select(length == 3 or length == 4)
-			| [.[1], (if length == 3 then $reconcile else .[2] end)] as $by
-			| {by: ($by | join("/")), id: $c.id, size: $c.sizeInBytes}) as $c
-			({seen: {}, stale: []};
-			if .seen[$c.by] then .stale += [$c] else .seen[$c.by] = true end)
-		| .stale[] | "\(.id) \(.size)"' <<<"$caches")
-	while read -r id size; do
-		[ -n "$id" ] || continue
-		gh cache delete "$id" >/dev/null
-		gone=$((gone + 1))
-		freed=$((freed + size))
-	done <<<"$stale"
-	echo "**Cache pruning:** deleted $gone superseded caches of main, $((freed / 1048576)) MB;" \
-		"main keeps $(gh cache list --ref refs/heads/main --key "$prefix/" --limit 1000 \
-			--json sizeInBytes --jq 'map(.sizeInBytes) | add // 0 | . / 1048576 | floor') MB."
+# download downloads the cache of one saver and slug, which a copy to a
+# directory names by its digest.
+download() {
+	local repository=$1 out=$2 saver=$3 slug=$4 image layer
+	image=$(mktemp -d -p "$out")
+	if skopeo copy -q --src-no-creds --retry-times 3 "docker://$repository:$saver--$slug" "dir:$image" &&
+		layer=$(jq -er '.layers | select(length == 1) | .[0].digest | ltrimstr("sha256:")' "$image/manifest.json"); then
+		mkdir -p "$out/$saver"
+		mv "$image/$layer" "$out/$saver/$slug.tar.zst"
+	else
+		echo "::warning::$saver's cache of $slug cannot be downloaded, so it starts cold" >&2
+	fi
+	rm -rf "$image"
 }
 
 publish() {
@@ -414,18 +387,19 @@ sizes)
 	shift
 	sizes "$@"
 	;;
-keys)
+restore)
 	shift
-	keys "$@"
+	restore "$@"
 	;;
-prune)
-	prune
+download)
+	shift
+	download "$@"
 	;;
 publish)
 	shift
 	publish "$@"
 	;;
 *)
-	echo "usage: $0 save <dir> <out> <own> [<restored> <grown> [<keep>]] | sizes <dir> | keys <skip> <savers> <slots> [<own>] | prune | publish <dir> <repository>" >&2; exit 2
+	echo "usage: $0 save <dir> <out> <own> [<restored> <grown> [<keep>]] | sizes <dir> | restore <repository> <out> <skip> <savers> [<own>] | publish <dir> <repository>" >&2; exit 2
 	;;
 esac

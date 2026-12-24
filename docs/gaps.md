@@ -104,34 +104,29 @@ check covers, each with the reason and what stands in for it.
   those over the reconcile's. The reconcile restores and saves every namespace,
   so the volumes of a module that is gone stay until they are deleted by hand,
   as does a job's own cache once its module is gone; the save step's table lists
-  each. A job's own cache is a full copy of its namespace, so it counts in full
-  against what GitHub keeps for a repository, which evicts the least recently
-  used beyond it; after each run on main, a job that alone may delete caches
-  deletes those a newer one of the same namespace and job supersedes, so what is
-  kept is the newest of each, and a job that runs seldom keeps its own. A job
-  saves no cache a tenth or less of which changed since its last one, and builds
-  the rest again: most change by a few percent from run to run, and an old and a
-  new copy of each would take GitHub past what it keeps, so it would evict some
-  that the next jobs need. A run that lists the caches while another prunes them
-  may find one gone, and starts that namespace cold. The engine's own cache
-  starts empty, so a job still builds each tool and image from pinned inputs,
-  one module's checks to a job. The lint and the tests of every Go module, when
-  a change reaches all of them, run in a job for each shard of the modules,
-  ranges of their sorted directories, each shard with cache volumes of its own:
-  one runner took 15 to 20 minutes to lint all of them. The checks that read the
-  Git history, which every change reaches, run together in one job. A pull
-  request runs only the checks its change reaches, a push to main those its
+  each. The caches are images of one ghcr.io package, one tag for each namespace
+  and job, which a job on main that builds nothing pushes, each in place of the
+  one before it, since what this repository keeps is close to the 10 GB beyond
+  which GitHub's own cache evicts. A job saves no cache a tenth or less of which
+  changed since its last one, and builds the rest again: most change by a few
+  percent from run to run, too little to compress and push a new copy for. A
+  cache that cannot be downloaded starts that namespace cold. The engine's own
+  cache starts empty, so a job still builds each tool and image from pinned
+  inputs, one module's checks to a job. The lint and the tests of every Go
+  module, when a change reaches all of them, run in a job for each shard of the
+  modules, ranges of their sorted directories, each shard with cache volumes of
+  its own: one runner took 15 to 20 minutes to lint all of them. The checks that
+  read the Git history, which every change reaches, run together in one job. A
+  pull request runs only the checks its change reaches, a push to main those its
   change since main last passed reaches, or none when its pull request's run
   already checked the same tree, and the nightly run every one. A job's time is
   bounded only by its timeout
   ([concurrency is bounded once, at the engine](../docs/decisions/0003-concurrency-is-bounded-once-at-the-engine.md)).
-  GitHub scopes a cache to the branch that saved it, so a pull request saves
-  only for its own later runs, even with its workflow edited, and at worst
-  evicts main's, which leaves the next jobs cold. What can write main's cache is
-  code run by a job on main: reviewed code, the tools it pins, and the weekly
-  upgrade, since the token that saves a cache reaches every step of a job,
-  whatever its permissions, and GitHub records no signer for a cache. Such an
-  entry could change what a check compiles, so that a check passes that should
+  A pull request saves no cache, and one from a fork gets a token that cannot
+  push one, even with its workflow edited. What can write main's cache is code
+  run by a job on main: reviewed code and the tools it pins, since that job
+  hands over the volumes the publish job pushes, which nothing signs. Such a
+  cache could change what a check compiles, so that a check passes that should
   fail, but not what is shipped: a publish shares no cache
   ([reproducible builds, attested by a workflow that runs none of them](../docs/decisions/0008-reproducible-and-attested-by-an-isolated-workflow.md)),
   and Go checks each module it extracts against `go.sum`.

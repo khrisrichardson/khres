@@ -95,8 +95,6 @@ jobs:
     timeout-minutes: 180
     permissions:
       contents: read
-      # To find the newest cache of each namespace of cache volumes.
-      actions: read
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # pin: pkg:github/actions/checkout # kpt-set: actions/checkout@${https://github.com/actions/checkout.git?ref/hash/string}
       with:

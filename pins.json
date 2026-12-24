@@ -454,178 +454,6 @@
       }
     },
     {
-      "bom-ref": "pkg:github/actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9",
-      "type": "application",
-      "group": "actions",
-      "name": "cache",
-      "version": "55cc8345863c7cc4c66a329aec7e433d2d1c52a9",
-      "purl": "pkg:github/actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9",
-      "evidence": {
-        "occurrences": [
-          {
-            "location": ".github/actions/dagger/action.yml",
-            "symbol": "runs.steps[10].uses"
-          },
-          {
-            "location": ".github/actions/dagger/action.yml",
-            "symbol": "runs.steps[11].uses"
-          },
-          {
-            "location": ".github/actions/dagger/action.yml",
-            "symbol": "runs.steps[12].uses"
-          },
-          {
-            "location": ".github/actions/dagger/action.yml",
-            "symbol": "runs.steps[13].uses"
-          },
-          {
-            "location": ".github/actions/dagger/action.yml",
-            "symbol": "runs.steps[14].uses"
-          },
-          {
-            "location": ".github/actions/dagger/action.yml",
-            "symbol": "runs.steps[15].uses"
-          },
-          {
-            "location": ".github/actions/dagger/action.yml",
-            "symbol": "runs.steps[16].uses"
-          },
-          {
-            "location": ".github/actions/dagger/action.yml",
-            "symbol": "runs.steps[17].uses"
-          },
-          {
-            "location": ".github/actions/dagger/action.yml",
-            "symbol": "runs.steps[18].uses"
-          },
-          {
-            "location": ".github/actions/dagger/action.yml",
-            "symbol": "runs.steps[19].uses"
-          },
-          {
-            "location": ".github/actions/dagger/action.yml",
-            "symbol": "runs.steps[1].uses"
-          },
-          {
-            "location": ".github/actions/dagger/action.yml",
-            "symbol": "runs.steps[20].uses"
-          },
-          {
-            "location": ".github/actions/dagger/action.yml",
-            "symbol": "runs.steps[21].uses"
-          },
-          {
-            "location": ".github/actions/dagger/action.yml",
-            "symbol": "runs.steps[22].uses"
-          },
-          {
-            "location": ".github/actions/dagger/action.yml",
-            "symbol": "runs.steps[23].uses"
-          },
-          {
-            "location": ".github/actions/dagger/action.yml",
-            "symbol": "runs.steps[24].uses"
-          },
-          {
-            "location": ".github/actions/dagger/action.yml",
-            "symbol": "runs.steps[2].uses"
-          },
-          {
-            "location": ".github/actions/dagger/action.yml",
-            "symbol": "runs.steps[3].uses"
-          },
-          {
-            "location": ".github/actions/dagger/action.yml",
-            "symbol": "runs.steps[4].uses"
-          },
-          {
-            "location": ".github/actions/dagger/action.yml",
-            "symbol": "runs.steps[5].uses"
-          },
-          {
-            "location": ".github/actions/dagger/action.yml",
-            "symbol": "runs.steps[6].uses"
-          },
-          {
-            "location": ".github/actions/dagger/action.yml",
-            "symbol": "runs.steps[7].uses"
-          },
-          {
-            "location": ".github/actions/dagger/action.yml",
-            "symbol": "runs.steps[8].uses"
-          },
-          {
-            "location": ".github/actions/dagger/action.yml",
-            "symbol": "runs.steps[9].uses"
-          },
-          {
-            "location": ".github/actions/dagger/save/action.yml",
-            "symbol": "runs.steps[10].uses"
-          },
-          {
-            "location": ".github/actions/dagger/save/action.yml",
-            "symbol": "runs.steps[11].uses"
-          },
-          {
-            "location": ".github/actions/dagger/save/action.yml",
-            "symbol": "runs.steps[12].uses"
-          },
-          {
-            "location": ".github/actions/dagger/save/action.yml",
-            "symbol": "runs.steps[13].uses"
-          },
-          {
-            "location": ".github/actions/dagger/save/action.yml",
-            "symbol": "runs.steps[14].uses"
-          },
-          {
-            "location": ".github/actions/dagger/save/action.yml",
-            "symbol": "runs.steps[15].uses"
-          },
-          {
-            "location": ".github/actions/dagger/save/action.yml",
-            "symbol": "runs.steps[16].uses"
-          },
-          {
-            "location": ".github/actions/dagger/save/action.yml",
-            "symbol": "runs.steps[17].uses"
-          },
-          {
-            "location": ".github/actions/dagger/save/action.yml",
-            "symbol": "runs.steps[2].uses"
-          },
-          {
-            "location": ".github/actions/dagger/save/action.yml",
-            "symbol": "runs.steps[3].uses"
-          },
-          {
-            "location": ".github/actions/dagger/save/action.yml",
-            "symbol": "runs.steps[4].uses"
-          },
-          {
-            "location": ".github/actions/dagger/save/action.yml",
-            "symbol": "runs.steps[5].uses"
-          },
-          {
-            "location": ".github/actions/dagger/save/action.yml",
-            "symbol": "runs.steps[6].uses"
-          },
-          {
-            "location": ".github/actions/dagger/save/action.yml",
-            "symbol": "runs.steps[7].uses"
-          },
-          {
-            "location": ".github/actions/dagger/save/action.yml",
-            "symbol": "runs.steps[8].uses"
-          },
-          {
-            "location": ".github/actions/dagger/save/action.yml",
-            "symbol": "runs.steps[9].uses"
-          }
-        ]
-      }
-    },
-    {
       "bom-ref": "pkg:github/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
       "type": "application",
       "group": "actions",
@@ -649,10 +477,6 @@
           {
             "location": ".github/workflows/check.yaml",
             "symbol": "jobs.plan.steps[0].uses"
-          },
-          {
-            "location": ".github/workflows/check.yaml",
-            "symbol": "jobs.prune.steps[0].uses"
           },
           {
             "location": ".github/workflows/check.yaml",
@@ -1293,7 +1117,7 @@
         "occurrences": [
           {
             "location": ".github/actions/dagger/action.yml",
-            "symbol": "runs.steps[26].env.GHCR_IO_OPEN_TELEMETRY_OPENTELEMETRY_COLLECTOR_RELEASES_OPENTELEMETRY_COLLECTOR_NAME_TAG_DIGEST"
+            "symbol": "runs.steps[2].env.GHCR_IO_OPEN_TELEMETRY_OPENTELEMETRY_COLLECTOR_RELEASES_OPENTELEMETRY_COLLECTOR_NAME_TAG_DIGEST"
           }
         ]
       }
