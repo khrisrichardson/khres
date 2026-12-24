@@ -2,7 +2,7 @@
   "version": "v1",
   "config": {
     "name": "env.yaml",
-    "checksum": "sha256-R2GgAFgTJXXZSNeYAUXjWZnOQPur2OC4dqZdW0tGd0w="
+    "checksum": "sha256-ZQrF4LYtduqzZRxycksY26d9KN6IVMc0iqlZtN1ZHB4="
   },
   "contents": {
     "keyring": [],
@@ -764,8 +764,8 @@
       },
       {
         "name": "openssl-4.0-libcrypto",
-        "url": "https://apk.cgr.dev/chainguard/x86_64/openssl-4.0-libcrypto-4.0.4-r6.apk",
-        "version": "4.0.4-r6",
+        "url": "https://apk.cgr.dev/chainguard/x86_64/openssl-4.0-libcrypto-4.0.5_git20261222-r0.apk",
+        "version": "4.0.5_git20261222-r0",
         "architecture": "x86_64",
         "signature": {
           "range": "",
@@ -779,12 +779,12 @@
           "range": "",
           "checksum": ""
         },
-        "checksum": "Q1M7lzqs+Gp9XQnZ8nfY6bCd7W4z8="
+        "checksum": "Q1KoEFJwUisfldNEb4EKyXxbn+Eb4="
       },
       {
         "name": "openssl-4.0-libssl",
-        "url": "https://apk.cgr.dev/chainguard/x86_64/openssl-4.0-libssl-4.0.4-r6.apk",
-        "version": "4.0.4-r6",
+        "url": "https://apk.cgr.dev/chainguard/x86_64/openssl-4.0-libssl-4.0.5_git20261222-r0.apk",
+        "version": "4.0.5_git20261222-r0",
         "architecture": "x86_64",
         "signature": {
           "range": "",
@@ -798,7 +798,7 @@
           "range": "",
           "checksum": ""
         },
-        "checksum": "Q1ALxpzkgUlIEyAPXj/qqle4zMpyQ="
+        "checksum": "Q18jZNG7C5FwYht0nTZILYZYOEH/M="
       },
       {
         "name": "openssl-provider-legacy-allowed",
@@ -1695,8 +1695,8 @@
       },
       {
         "name": "openssl-4.0-libcrypto",
-        "url": "https://apk.cgr.dev/chainguard/aarch64/openssl-4.0-libcrypto-4.0.4-r6.apk",
-        "version": "4.0.4-r6",
+        "url": "https://apk.cgr.dev/chainguard/aarch64/openssl-4.0-libcrypto-4.0.5_git20261222-r0.apk",
+        "version": "4.0.5_git20261222-r0",
         "architecture": "aarch64",
         "signature": {
           "range": "",
@@ -1710,12 +1710,12 @@
           "range": "",
           "checksum": ""
         },
-        "checksum": "Q11wBQdTrZSCjttaeSVfgysAxxmg0="
+        "checksum": "Q1+xS1Yu/cI8jHHfX2nwSrJP8HC+M="
       },
       {
         "name": "openssl-4.0-libssl",
-        "url": "https://apk.cgr.dev/chainguard/aarch64/openssl-4.0-libssl-4.0.4-r6.apk",
-        "version": "4.0.4-r6",
+        "url": "https://apk.cgr.dev/chainguard/aarch64/openssl-4.0-libssl-4.0.5_git20261222-r0.apk",
+        "version": "4.0.5_git20261222-r0",
         "architecture": "aarch64",
         "signature": {
           "range": "",
@@ -1729,7 +1729,7 @@
           "range": "",
           "checksum": ""
         },
-        "checksum": "Q1IfWeCoks+/1GcEss0mOnmMKfwN8="
+        "checksum": "Q1rEFV+wEGxYVdjRCgV1bbtC9X03I="
       },
       {
         "name": "openssl-provider-legacy-allowed",
