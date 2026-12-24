@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strings"
 
+	mdtable "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/markdown/table"
 	attributesdirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/attributes/directory"
 
 	"dagger/transform/internal/dagger"
@@ -91,12 +92,12 @@ func (t *tables) fuzzTable(ctx context.Context, dir string) (string, error) {
 	b.WriteString("| Target | Property |\n| :--- | :--- |\n")
 
 	for _, f := range targets {
-		link, err := linkTo(dir, "`"+f.name+"`", f.file, f.line)
+		link, err := mdtable.Link(dir, "`"+f.name+"`", f.file, f.line)
 		if err != nil {
 			return "", err
 		}
 
-		fmt.Fprintf(&b, "| %s | %s |\n", link, cell(f.property))
+		fmt.Fprintf(&b, "| %s | %s |\n", link, mdtable.Cell(f.property))
 	}
 
 	return b.String(), nil
