@@ -1,0 +1,13 @@
+apiVersion: git.git.khres.dev/v1alpha1
+kind: Transformer
+metadata:
+  name: https://github.com/golang/exp.git
+  annotations:
+    config.kubernetes.io/local-config: "true"
+spec:
+  # x/exp has no tag, so apidiff is built from the head of master, and its pin
+  # follows that branch.
+  gitRepository:
+    ref:
+      type: branch
+      name: master

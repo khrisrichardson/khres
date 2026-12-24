@@ -1,0 +1,5 @@
+name = "apidiff"
+
+[entrypoint]
+kind = "dang"
+source = "./internal/dagger/entrypoint"

@@ -14,11 +14,11 @@
 The `betterleaks-validate/secrets` check scans the files Git would commit with
 betterleaks's default rules, extended by the workspace's
 [`.betterleaks.toml`](../../../.betterleaks.toml). That file allows only values
-that name a secret without holding one: a Dagger secret reference such as
-`env://GITHUB_TOKEN`, and credentials in a test's URL on the `.invalid` domain,
-which never resolves. A finding fails the check and is printed with its rule,
-file and line, the secret redacted. No finding is sent to a provider to validate
-it.
+that hold no secret: a Dagger secret reference such as `env://GITHUB_TOKEN`,
+credentials in a test's URL on the `.invalid` domain, which never resolves, and
+the digest of a generated file in a `.dagger-generated.json`. A finding fails
+the check and is printed with its rule, file and line, the secret redacted. No
+finding is sent to a provider to validate it.
 
 That check reads the files, so a secret one commit of a change adds and a later
 one removes passes it, though it stays in the history. The

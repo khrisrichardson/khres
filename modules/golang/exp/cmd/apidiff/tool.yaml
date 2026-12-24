@@ -1,0 +1,18 @@
+# How generate tool wrote this module, for generate/tools
+# to write it again whenever its templates change.
+cli:
+  repo: github.com/golang/exp
+  pkg: cmd/apidiff
+framework:
+  flag:
+    args:
+    - -m
+    - -incompatible
+    goRuntime: true
+    silentWhenClean: true
+install:
+  source:
+    module: .
+    main: ./cmd/apidiff
+    branch: master
+  named: true
