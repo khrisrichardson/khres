@@ -53,7 +53,7 @@
 #     repository, as the one layer of the image tagged <saver>--<slug>, which
 #     it replaces, and prints, in Markdown, what it pushed and how long each
 #     took. A slug holds no two dashes in a row, so the tag names both. crane
-#     pushes them, at the version the go-containerregistry module requires,
+#     pushes them, several at once, at the version the go-containerregistry module requires,
 #     which Go checks against its checksum database. It logs in to the
 #     registry with GH_TOKEN when that is set.
 #
@@ -349,7 +349,7 @@ download() {
 
 publish() {
 	local dir=${1:?names the directory of the artifacts} repository=${2:?names the OCI repository}
-	local here bin version file saver slug started pushed=0
+	local here bin version
 	here=$(cd "$(dirname "$0")" && pwd)
 	bin=$(mktemp -d)
 	trap 'rm -rf "$bin"' RETURN
@@ -364,18 +364,25 @@ publish() {
 	echo
 	echo "| Tag | MB | Seconds |"
 	echo "| :--- | ---: | ---: |"
-	for file in "$dir"/cache-volumes-*/*.tar.zst; do
-		[ -f "$file" ] || continue
-		saver=$(basename "$(dirname "$file")")
-		saver=${saver#cache-volumes-}
-		slug=$(basename "$file" .tar.zst)
-		started=$(date +%s)
-		bash "$here/retry.sh" "$bin/crane" append --oci-empty-base \
-			--new_layer "$file" --new_tag "$repository:$saver--$slug" >/dev/null
-		echo "| \`$saver--$slug\` | $(mb "$file") | $(($(date +%s) - started)) |"
-		pushed=$((pushed + 1))
-	done
-	[ "$pushed" -gt 0 ] || echo "| none changed | | |"
+	if compgen -G "$dir/cache-volumes-*/*.tar.zst" >/dev/null; then
+		printf '%s\0' "$dir"/cache-volumes-*/*.tar.zst |
+			xargs -0 -P 4 -n 1 bash "$0" push "$bin/crane" "$repository"
+	else
+		echo "| none changed | | |"
+	fi
+}
+
+# push pushes one cache with crane, and prints its row of publish's table. The
+# others go on when it fails, and publish fails at the end.
+push() {
+	local crane=$1 repository=$2 file=$3 saver slug started
+	saver=$(basename "$(dirname "$file")")
+	saver=${saver#cache-volumes-}
+	slug=$(basename "$file" .tar.zst)
+	started=$(date +%s)
+	bash "$(dirname "$0")/retry.sh" "$crane" append --oci-empty-base \
+		--new_layer "$file" --new_tag "$repository:$saver--$slug" >/dev/null
+	echo "| \`$saver--$slug\` | $(mb "$file") | $(($(date +%s) - started)) |"
 }
 
 case ${1:-} in
@@ -398,6 +405,10 @@ download)
 publish)
 	shift
 	publish "$@"
+	;;
+push)
+	shift
+	push "$@"
 	;;
 *)
 	echo "usage: $0 save <dir> <out> <own> [<restored> <grown> [<keep>]] | sizes <dir> | restore <repository> <out> <skip> <savers> [<own>] | publish <dir> <repository>" >&2; exit 2
