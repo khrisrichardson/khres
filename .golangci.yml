@@ -512,7 +512,7 @@ linters:
     # name this repository's conventions, so this entry is a standing
     # exception, not pending an issue; it grows only for such convention
     # generators.
-    - path: (^|/)\.dagger/modules/generate/(engine|framework|install|installs|main|npm|pins|sources|transformer)\.go$
+    - path: (^|/)\.dagger/modules/generate/(engine|framework|install|installs|main|npm|pins|transformer)\.go$
       text: reach it through the engine's registries
       linters:
       - forbidigo
@@ -521,7 +521,7 @@ linters:
     # import, so a file is named, not a package.
     # pending: https://github.com/khrisrichardson/khres/issues/112, which moves
     # each generator out of transform to the module that owns it
-    - path: (^|/)\.dagger/modules/transform/(advisories|advisorysources|docs|floors|hold|main|pins|plaingo|registrations|replaces|shell|tools)\.go$
+    - path: (^|/)\.dagger/modules/transform/(advisories|advisorysources|docs|floors|hold|main|pins|plaingo|registrations|tools)\.go$
       text: reach it through the engine's registries
       linters:
       - forbidigo
