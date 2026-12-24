@@ -17,6 +17,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/fleet"
 	"github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/policy"
 
+	"dagger.io/dagger/core"
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 	"github.com/sigstore/sigstore-go/pkg/root"
 
@@ -53,6 +54,12 @@ var signaturesFiles = declaration.Files{
 // install then needs only the pinned digest: the engine refuses a download whose
 // content does not match it.
 //
+// A node that names images and has no such policy fails too, since nothing would
+// demand a signature of any. One left unverified on purpose says so in its own
+// policy, as Talos writes it: a rule for image "*" that skips it, with a comment
+// saying why. An image no rule matches, or that one skips, is allowed, as on the
+// node, and a note says how many of each node's images are held to a signature.
+//
 // It keeps a receipt: what it examined is each pinned image, by its package
 // URL, each release asset and archive, by its URL, and each rendered node; what
 // it found is a result each, at the pin, or at the node for an image the node
@@ -60,10 +67,46 @@ var signaturesFiles = declaration.Files{
 // it could not run.
 // +check
 func (*CosignValidate) Signatures(ctx context.Context, ws *dagger.Workspace) error {
-	src := signaturesFiles.Source(ws)
+	run := signaturesRun(ctx, ws, signaturesFiles)
+	outcome.Record(ctx, run)
+
+	return outcome.Err(run)
+}
+
+// SignaturesReport returns the SARIF 2.1.0 log of the run Signatures judges,
+// however it ended: clean, with findings, or could not run, which only its
+// invocation's executionSuccessful tells apart. A check that passes returns
+// nothing, so this is where a caller reads what a clean one examined, and how
+// many of each node's images are held to a signature.
+func (*CosignValidate) SignaturesReport(
+	ctx context.Context,
+	ws *dagger.Workspace,
+	// A value made for this one run. The check runs again for a new one, and the
+	// report repeats it, as the nonce of its run's properties, so a report
+	// that does is not an earlier run's.
+	// +optional
+	nonce string,
+) (*core.File, error) {
+	run := signaturesRun(ctx, ws, signaturesFiles)
+	outcome.Repeat(run, nonce)
+
+	log, err := outcome.Log(run)
+	if err != nil {
+		return nil, err
+	}
+
+	return core.NewFile("signatures.sarif", log), nil
+}
+
+// signaturesRun returns the receipt of Signatures, which reads what files
+// declares, however it ended.
+func signaturesRun(
+	ctx context.Context, ws *dagger.Workspace, files declaration.Files,
+) *sarif.Run {
+	src := files.Source(ws)
 	v := newVerifier()
 
-	return keep(ctx, "cosign-validate signatures", func(run *sarif.Run) error {
+	return receipt(ctx, "cosign-validate signatures", func(run *sarif.Run) error {
 		pinned, pinFindings, err := v.pins(ctx, src)
 		if err != nil {
 			return err
@@ -78,8 +121,12 @@ func (*CosignValidate) Signatures(ctx context.Context, ws *dagger.Workspace) err
 			outcome.Reported(run, p.kind, p.uri)
 		}
 
-		outcome.Reported(run, outcome.KindFile, nodes...)
+		for _, n := range nodes {
+			outcome.Reported(run, outcome.KindFile, n.file)
+		}
+
 		judge(run, slices.Concat(pinFindings, nodeFindings))
+		note(run, nodes)
 
 		return nil
 	})
@@ -150,56 +197,95 @@ func (v *verifier) image(ctx context.Context, r policy.Rule, ref string) error {
 // keyless or public key rule is verified as Talos verifies it, from Sigstore
 // bundle referrers, a bundle tag or a legacy signature, in that order; an image
 // no rule matches is allowed, as on the node. An image a node leaves to Talos's
-// default is not among them. It returns the nodes, and each image a node's rule
-// rejects, at the node.
+// default is not among them. It returns the nodes, and what node finds in each.
 func (v *verifier) nodes(
 	ctx context.Context, src *dagger.Directory,
-) (examined []string, found []finding, err error) {
-	nodes, err := fleet.AllRenderedFiles(ctx, src)
+) (examined []node, found []finding, err error) {
+	files, err := fleet.AllRenderedFiles(ctx, src)
 	if err != nil {
 		return nil, nil, err
 	}
 
-	for _, n := range nodes {
-		contents, readErr := src.File(n).Contents(ctx)
+	for _, file := range files {
+		contents, readErr := src.File(file).Contents(ctx)
 		if readErr != nil {
-			return nil, nil, fmt.Errorf("read %s: %w", n, readErr)
+			return nil, nil, fmt.Errorf("read %s: %w", file, readErr)
 		}
 
-		rules, _, parseErr := policy.Parse(contents)
-		if parseErr != nil {
-			return nil, nil, fmt.Errorf("%s: %w", n, parseErr)
+		n, more, nodeErr := v.node(ctx, file, contents)
+		if nodeErr != nil {
+			return nil, nil, fmt.Errorf("%s: %w", file, nodeErr)
 		}
 
-		// Of either form of configuration, where Parse reads the documents alone.
-		images, imagesErr := fleet.Images(contents)
-		if imagesErr != nil {
-			return nil, nil, fmt.Errorf("%s: %w", n, imagesErr)
-		}
-
-		for _, image := range images {
-			r, ok := policy.Match(rules, image)
-			if !ok {
-				continue
-			}
-
-			var rejected error
-			if verifyErr := v.image(ctx, r, image); verifyErr != nil {
-				rejected = fmt.Errorf("%s: %w", image, verifyErr)
-			}
-
-			more, sortErr := sorted(n, ruleRejects, rejected)
-			if sortErr != nil {
-				return nil, nil, fmt.Errorf("%s: %w", n, sortErr)
-			}
-
-			found = append(found, more...)
-		}
-
-		examined = append(examined, n)
+		examined, found = append(examined, n), append(found, more...)
 	}
 
 	return examined, found, nil
+}
+
+// A node is a rendered Talos node's configuration, and what its policy demands.
+type node struct {
+	// file is the configuration's path.
+	file string
+	// images is how many images it names, and held how many of them a rule
+	// holds to a signature.
+	images, held int
+}
+
+// node verifies the images of contents, the configuration of the node rendered
+// at file, as nodes says. It finds each image a rule rejects, and a node that
+// names images and has no rule for any, at the node.
+func (v *verifier) node(
+	ctx context.Context, file, contents string,
+) (n node, found []finding, err error) {
+	n.file = file
+
+	rules, err := policy.Parse(contents)
+	if err != nil {
+		return n, nil, err
+	}
+
+	images, err := fleet.Images(contents)
+	if err != nil {
+		return n, nil, err
+	}
+
+	n.images = len(images)
+	if len(images) > 0 && len(rules) == 0 {
+		return n, []finding{{file, ruleNoPolicy, noPolicy(len(images))}}, nil
+	}
+
+	for _, image := range images {
+		r, ok := policy.Match(rules, image)
+		if !ok {
+			continue
+		}
+
+		if !r.Skip && !r.Deny {
+			n.held++
+		}
+
+		var rejected error
+		if verifyErr := v.image(ctx, r, image); verifyErr != nil {
+			rejected = fmt.Errorf("%s: %w", image, verifyErr)
+		}
+
+		more, sortErr := sorted(file, ruleRejects, rejected)
+		if sortErr != nil {
+			return n, nil, sortErr
+		}
+
+		found = append(found, more...)
+	}
+
+	return n, found, nil
+}
+
+// noPolicy says that a node naming images has no policy for them.
+func noPolicy(images int) string {
+	return fmt.Sprintf("no %s rule, so nothing demands a signature of what it pulls (images: %d): "+
+		"add a rule naming each signer, or one for image \"*\" that skips it, with a comment "+
+		"saying why", policy.Kind, images)
 }
 
 // applyRule applies rule r to image, as a Talos node does; see talos.go.

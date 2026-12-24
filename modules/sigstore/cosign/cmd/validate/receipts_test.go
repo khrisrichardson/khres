@@ -142,7 +142,7 @@ func TestArchiveRules(t *testing.T) {
 			ruleArchiveSkip,
 		},
 	} {
-		rules, _, err := policy.Parse("apiVersion: v1alpha1\nkind: ImageVerificationConfig\n" +
+		rules, err := policy.Parse("apiVersion: v1alpha1\nkind: ImageVerificationConfig\n" +
 			"rules:\n" + tc.rules)
 		if err != nil {
 			t.Fatal(err)

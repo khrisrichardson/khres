@@ -10,7 +10,7 @@ import (
 )
 
 // CosignValidate checks signatures with cosign's verification code.
-type CosignValidate struct { // cosign-validate (../../main.go:27:6)
+type CosignValidate struct { // cosign-validate (../../main.go:28:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -174,17 +174,52 @@ func (r *CosignValidate) ReleaseFileRejection(ctx context.Context, source *Direc
 // install then needs only the pinned digest: the engine refuses a download whose
 // content does not match it.
 //
+// A node that names images and has no such policy fails too, since nothing would
+// demand a signature of any. One left unverified on purpose says so in its own
+// policy, as Talos writes it: a rule for image "*" that skips it, with a comment
+// saying why. An image no rule matches, or that one skips, is allowed, as on the
+// node, and a note says how many of each node's images are held to a signature.
+//
 // It keeps a receipt: what it examined is each pinned image, by its package
 // URL, each release asset and archive, by its URL, and each rendered node; what
 // it found is a result each, at the pin, or at the node for an image the node
 // pins. A registry, release host or trusted root that cannot be reached is why
 // it could not run.
-func (r *CosignValidate) Signatures(ws *Workspace) *Check { // cosign-validate (../../main.go:62:1)
+func (r *CosignValidate) Signatures(ws *Workspace) *Check { // cosign-validate (../../main.go:69:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("signatures")
 	q = q.Arg("ws", ws)
 
 	return new(Check).WithGraphQLQuery(q)
+}
+
+// CosignValidateSignaturesReportOpts contains options for CosignValidate.SignaturesReport
+type CosignValidateSignaturesReportOpts struct {
+	//
+	// A value made for this one run. The check runs again for a new one, and the
+	// report repeats it, as the nonce of its run's properties, so a report
+	// that does is not an earlier run's.
+	//
+	Nonce string // cosign-validate (../../main.go:88:2)
+}
+
+// SignaturesReport returns the SARIF 2.1.0 log of the run Signatures judges,
+// however it ended: clean, with findings, or could not run, which only its
+// invocation's executionSuccessful tells apart. A check that passes returns
+// nothing, so this is where a caller reads what a clean one examined, and how
+// many of each node's images are held to a signature.
+func (r *CosignValidate) SignaturesReport(ws *Workspace, opts ...CosignValidateSignaturesReportOpts) *File { // cosign-validate (../../main.go:81:1)
+	assertNotNil("ws", ws)
+	q := r.query.Select("signaturesReport")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `nonce` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Nonce) {
+			q = q.Arg("nonce", opts[i].Nonce)
+		}
+	}
+	q = q.Arg("ws", ws)
+
+	return new(File).WithGraphQLQuery(q)
 }
 
 // Unverified returns the setters, of those named, whose values in source pin

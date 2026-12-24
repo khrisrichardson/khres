@@ -64,29 +64,21 @@ type imageVerificationConfig struct {
 	Rules      []Rule `yaml:"rules"`
 }
 
-// Parse returns the image verification rules and the images of a node's
-// rendered configuration: the image of every document that names one, and the
-// installer's. A key an ImageVerificationConfig does not define is an error,
-// so a misspelled one fails rather than leaving a rule weaker than written.
-func Parse(contents string) ([]Rule, []string, error) {
-	var (
-		rules  []Rule
-		images []string
-	)
+// Parse returns the image verification rules of contents, a policy file or a
+// node's rendered configuration. A key an ImageVerificationConfig does not
+// define is an error, so a misspelled one fails rather than leaving a rule
+// weaker than written.
+func Parse(contents string) ([]Rule, error) {
+	var rules []Rule
 
 	dec := yaml.NewDecoder(bytes.NewBufferString(contents))
 	strict := yaml.NewDecoder(bytes.NewBufferString(contents))
 	strict.KnownFields(true)
 
 	for {
-		// Every other kind of document is Talos's, read only for its images.
 		var doc struct {
-			Kind      string      `yaml:"kind"`
-			Image     string      `yaml:"image"`
-			Rules     []yaml.Node `yaml:"rules"`
-			Installer struct {
-				Image string `yaml:"image"`
-			} `yaml:"installer"`
+			Kind  string      `yaml:"kind"`
+			Rules []yaml.Node `yaml:"rules"`
 		}
 
 		err := dec.Decode(&doc)
@@ -95,35 +87,29 @@ func Parse(contents string) ([]Rule, []string, error) {
 		}
 
 		if err != nil {
-			return nil, nil, err
+			return nil, err
 		}
 
 		// strict reads the same document as dec, so its error is this document's.
 		var config imageVerificationConfig
 		if err := strict.Decode(&config); err != nil && doc.Kind == Kind {
-			return nil, nil, err
+			return nil, err
 		}
 
 		if doc.Kind == Kind {
 			for i := range doc.Rules {
 				var r Rule
 				if err := doc.Rules[i].Decode(&r); err != nil {
-					return nil, nil, err
+					return nil, err
 				}
 
 				r.Line = doc.Rules[i].Line
 				rules = append(rules, r)
 			}
 		}
-
-		for _, image := range []string{doc.Image, doc.Installer.Image} {
-			if image != "" && !slices.Contains(images, image) {
-				images = append(images, image)
-			}
-		}
 	}
 
-	return rules, images, nil
+	return rules, nil
 }
 
 // Match returns the first rule whose pattern matches image's registry and
@@ -372,7 +358,7 @@ func Read(files []string, read func(file string) (string, error)) ([]Rule, error
 			return nil, fmt.Errorf("read %s: %w", file, err)
 		}
 
-		found, _, err := Parse(contents)
+		found, err := Parse(contents)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}

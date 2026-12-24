@@ -50,10 +50,9 @@ func TestMatch(t *testing.T) {
 	}
 }
 
-// TestParse checks that a node's rules, with the line each is on, and every
-// image it pins are found.
+// TestParse checks that a node's rules are found, with the line each is on.
 func TestParse(t *testing.T) {
-	rules, images, err := Parse(`apiVersion: v1alpha1
+	rules, err := Parse(`apiVersion: v1alpha1
 kind: KubeletConfig
 image: ghcr.io/siderolabs/kubelet:v1.37.3
 ---
@@ -81,18 +80,10 @@ rules:
 		// Counted from the start of the file, across its documents.
 		t.Errorf("the rule is on line %d, want 13", rules[0].Line)
 	}
-
-	want := []string{
-		"ghcr.io/siderolabs/kubelet:v1.37.3",
-		"factory.talos.dev/metal-installer/abc:v1.14.7",
-	}
-	if len(images) != len(want) || images[0] != want[0] || images[1] != want[1] {
-		t.Errorf("images = %q, want %q", images, want)
-	}
 }
 
 func TestParseUnknownField(t *testing.T) {
-	_, _, err := Parse(`apiVersion: v1alpha1
+	_, err := Parse(`apiVersion: v1alpha1
 kind: KubeletConfig
 image: ghcr.io/siderolabs/kubelet:v1.37.3
 unknown: kept

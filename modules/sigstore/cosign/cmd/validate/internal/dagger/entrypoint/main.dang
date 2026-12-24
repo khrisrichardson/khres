@@ -45,7 +45,7 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("CosignValidate", description: "CosignValidate checks signatures with cosign's verification code.", sourceMap: sourceMap("main.go", 27, 6))
+      typeDef.withObject("CosignValidate", description: "CosignValidate checks signatures with cosign's verification code.", sourceMap: sourceMap("main.go", 28, 6))
         .withFunction(
           function("ArchiveRejection", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("ArchiveRejection returns why the first rule of source that governs an archive\nreleased outside GitHub rejects it, or nothing when that rule accepts it, as\nSignatures verifies it: only a rule that skips it does, since its host publishes\nno Sigstore bundle beside it.\n\nIt says what ImageRejection says of an image: an archive no rule governs is\nrejected.")
@@ -75,10 +75,17 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Signatures", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Signatures fails when a pin or a node's image is not signed by whom it must be.\n\nWho must sign is declared, never inferred from a signature, since anyone can\nsign anything keylessly as themselves. It is declared in two places, both in\nthe format of Talos's ImageVerificationConfig:\n\n  - the workspace's own ImageVerificationConfig, found by its kind wherever\n    the workspace keeps it, for every image and GitHub release asset a\n    setter pins anywhere in the workspace (see pins.go). Each must be pinned\n    by digest, the one immutable reference, and be governed by a rule.\n  - each rendered Talos node's own ImageVerificationConfig, for every image the\n    node's configuration pins (see nodes): the node enforces it on every pull,\n    so a pin no node would accept fails here, before it lands.\n\nEach digest is verified once against each distinct rule that governs it, with\nSigstore's trusted root fetched once for the run, as a node keeps it. An\ninstall then needs only the pinned digest: the engine refuses a download whose\ncontent does not match it.\n\nIt keeps a receipt: what it examined is each pinned image, by its package\nURL, each release asset and archive, by its URL, and each rendered node; what\nit found is a result each, at the pin, or at the node for an image the node\npins. A registry, release host or trusted root that cannot be reached is why\nit could not run.")
-            .withSourceMap(sourceMap("main.go", 62, 1))
+            .withDescription("Signatures fails when a pin or a node's image is not signed by whom it must be.\n\nWho must sign is declared, never inferred from a signature, since anyone can\nsign anything keylessly as themselves. It is declared in two places, both in\nthe format of Talos's ImageVerificationConfig:\n\n  - the workspace's own ImageVerificationConfig, found by its kind wherever\n    the workspace keeps it, for every image and GitHub release asset a\n    setter pins anywhere in the workspace (see pins.go). Each must be pinned\n    by digest, the one immutable reference, and be governed by a rule.\n  - each rendered Talos node's own ImageVerificationConfig, for every image the\n    node's configuration pins (see nodes): the node enforces it on every pull,\n    so a pin no node would accept fails here, before it lands.\n\nEach digest is verified once against each distinct rule that governs it, with\nSigstore's trusted root fetched once for the run, as a node keeps it. An\ninstall then needs only the pinned digest: the engine refuses a download whose\ncontent does not match it.\n\nA node that names images and has no such policy fails too, since nothing would\ndemand a signature of any. One left unverified on purpose says so in its own\npolicy, as Talos writes it: a rule for image \"*\" that skips it, with a comment\nsaying why. An image no rule matches, or that one skips, is allowed, as on the\nnode, and a note says how many of each node's images are held to a signature.\n\nIt keeps a receipt: what it examined is each pinned image, by its package\nURL, each release asset and archive, by its URL, and each rendered node; what\nit found is a result each, at the pin, or at the node for an image the node\npins. A registry, release host or trusted root that cannot be reached is why\nit could not run.")
+            .withSourceMap(sourceMap("main.go", 69, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 62, 56))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 69, 56))
+        )
+        .withFunction(
+          function("SignaturesReport", typeDef.withObject("File"))
+            .withDescription("SignaturesReport returns the SARIF 2.1.0 log of the run Signatures judges,\nhowever it ended: clean, with findings, or could not run, which only its\ninvocation's executionSuccessful tells apart. A check that passes returns\nnothing, so this is where a caller reads what a clean one examined, and how\nmany of each node's images are held to a signature.")
+            .withSourceMap(sourceMap("main.go", 81, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 83, 2))
+            .withArg("nonce", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A value made for this one run. The check runs again for a new one, and the\nreport repeats it, as the nonce of its run's properties, so a report\nthat does is not an earlier run's.", sourceMap: sourceMap("main.go", 88, 2))
         )
         .withFunction(
           function("Unverified", typeDef.withListOf(typeDef.withObject("UnverifiedPin")))
