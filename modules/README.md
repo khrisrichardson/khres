@@ -27,8 +27,8 @@ the code can show.
 
 This repository keeps each module of a project at `cmd/<name>`, or in the
 `.dagger` directory there for a KRM function's, and its own in
-`.dagger/modules`; `transform/layout` holds it to that, and each project's
-README to the sections it can fill.
+`.dagger/modules`. `validate/layout` holds each project's README to the sections
+the project can fill.
 
 ### Tool
 

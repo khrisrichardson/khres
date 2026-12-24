@@ -159,20 +159,22 @@ func fixesOf(ctx context.Context, binary *dagger.File) ([]fix, error) {
 // for each of fixes and of unfixed, the vulnerabilities it reaches that a tagged
 // release fixes and that none does.
 func judgeBuild(run *sarif.Run, file string, fixes []fix, unfixed []string) {
+	const rule = "source-build-reaches-vulnerability"
+
 	found := make([]finding, 0, len(fixes)+len(unfixed))
 	for i := range fixes {
-		found = append(found, finding{file: file, message: fixes[i].message()})
+		found = append(found, finding{file, rule, fixes[i].message()})
 	}
 
 	for _, id := range unfixed {
-		found = append(found, finding{file: file, message: fmt.Sprintf("the CLI built from source "+
+		found = append(found, finding{file, rule, fmt.Sprintf("the CLI built from source "+
 			"reaches %s, which no tagged release fixes, so there is no version to raise and no way "+
 			"to accept it yet: install another form of the CLI, or remove it", id)})
 	}
 
 	// Another module builds what the record names, and says nothing of the record.
 	outcome.Given(run, outcome.KindFile, file)
-	judge(run, "source-build-reaches-vulnerability", found)
+	judge(run, found)
 }
 
 // message says what f is and what to do about it.

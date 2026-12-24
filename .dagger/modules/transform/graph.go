@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	daggertoml "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/dagger/toml"
+	"github.com/khrisrichardson/khres/pkg/project"
 )
 
 // dependenciesName is the name of the graph of the projects' dependencies.
@@ -53,13 +54,13 @@ func projectEdges(config string) ([]projectEdge, error) {
 	var edges []projectEdge
 
 	for scope, cs := range clients {
-		from, ok := projectOf(scope)
+		from, ok := project.Of(scope)
 		if !ok {
 			continue
 		}
 
 		for _, c := range cs {
-			to, ok := projectOf(c)
+			to, ok := project.Of(c)
 
 			e := projectEdge{from, to}
 			if ok && from != to && !slices.Contains(edges, e) {
@@ -90,9 +91,9 @@ func mermaid(edges []projectEdge) string {
 	return b.String()
 }
 
-// node returns the Mermaid node ID of project.
-func node(project string) string {
-	return nodeID.ReplaceAllString(project, "_")
+// node returns the Mermaid node ID of the project name.
+func node(name string) string {
+	return nodeID.ReplaceAllString(name, "_")
 }
 
 // edgeCount returns the number of arrows of a Mermaid flowchart.

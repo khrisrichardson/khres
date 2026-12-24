@@ -26,6 +26,9 @@ import (
 // bindings, which the Go SDK writes and owns, apart from the module's own.
 const internalDirectory = "internal"
 
+// ruleNotGenerated is the rule of each of ToolModulesGenerated' findings.
+const ruleNotGenerated = "tool-module-not-generated"
+
 // toolModulesGeneratedFiles is what ToolModulesGenerated reads: each tool module's
 // record, which makes its directory a tool module, and the Go files.
 var toolModulesGeneratedFiles = declaration.Files{
@@ -88,13 +91,13 @@ func toolModulesGenerated(ctx context.Context, src *dagger.Directory, run *sarif
 		read = append(read, file)
 
 		if !isGenerated {
-			found = append(found, finding{file: file, message: "written by hand in a tool " +
+			found = append(found, finding{file, ruleNotGenerated, "written by hand in a tool " +
 				"module: move what it does to its caller, or to a library or module of its own"})
 		}
 	}
 
 	outcome.Reported(run, outcome.KindFile, read...)
-	judge(run, "tool-module-not-generated", found)
+	judge(run, found)
 
 	return nil
 }

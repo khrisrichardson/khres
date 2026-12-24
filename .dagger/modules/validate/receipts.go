@@ -13,13 +13,13 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 )
 
-// A finding is what a check found, at a file of the workspace.
+// A finding is what a check found by rule, at uri: a path of the workspace,
+// or a Dagger function's link.
 type finding struct {
-	file    string
-	message string
+	uri, rule, message string
 }
 
-// keep returns the error of the receipt of check, which runs no tool but this
+// keep returns the error of the receipt of check, which judges by this
 // module's own code: fill fills the run, and its error is why it could not run.
 func keep(ctx context.Context, check string, fill func(run *sarif.Run) error) error {
 	version, err := module.Version(ctx)
@@ -40,18 +40,23 @@ func keep(ctx context.Context, check string, fill func(run *sarif.Run) error) er
 	return outcome.Err(run)
 }
 
-// judge fills run with found, what a check found, a result of rule each, at its
-// file.
-func judge(run *sarif.Run, rule string, found []finding) {
+// judge fills run with found, what a check found, a result each, at its uri.
+func judge(run *sarif.Run, found []finding) {
 	run.Results = []*sarif.Result{}
 
 	for _, f := range found {
-		run.Results = append(run.Results, sarif.NewRuleResult(rule).
+		run.Results = append(run.Results, sarif.NewRuleResult(f.rule).
 			WithMessage(sarif.NewTextMessage(f.message)).
 			WithLocations([]*sarif.Location{sarif.NewLocationWithPhysicalLocation(
 				sarif.NewPhysicalLocation().
-					WithArtifactLocation(sarif.NewSimpleArtifactLocation(f.file)))}))
+					WithArtifactLocation(sarif.NewSimpleArtifactLocation(f.uri)))}))
 	}
 
 	run.Invocations[0].WithExecutionSuccessful(true)
+}
+
+// link returns the DAG link of function of the Dagger object typ, as Dagger
+// names it: dag://#Shfmt.withFile.
+func link(typ, function string) string {
+	return "dag://#" + typ + "." + function
 }

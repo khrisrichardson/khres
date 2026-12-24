@@ -16,8 +16,8 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
-	"dagger/transform/internal/dagger"
-	"dagger/transform/internal/dagger/clients/shfmt"
+	"dagger/validate/internal/dagger"
+	"dagger/validate/internal/dagger/clients/shfmt"
 )
 
 // Planted files the Changes check runs its tools over.
@@ -47,8 +47,8 @@ type changedPaths struct {
 // function.
 //
 // +check
-func (*Transform) Changes(ctx context.Context) error {
-	return keep(ctx, "transform changes", func(run *sarif.Run) error {
+func (*Validate) Changes(ctx context.Context) error {
+	return keep(ctx, "validate changes", func(run *sarif.Run) error {
 		scripts := core.NewDirectory().
 			WithNewFile(unformattedScript, "if true;then\necho a\nfi\n").
 			WithNewFile(formattedScript, "echo b\n")

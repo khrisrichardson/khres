@@ -15,6 +15,8 @@ import (
 	"strings"
 
 	"dagger/transform/internal/dagger/clients/kustomize"
+
+	"github.com/khrisrichardson/khres/pkg/project"
 )
 
 // pinsDoc matches what a pin transformer's API package says it pins, in its
@@ -97,7 +99,7 @@ func docFunction(ctx context.Context, fn *kustomize.KustomizeKrmFunction) (pinTr
 	}
 
 	var ok bool
-	if f.name, ok = projectOf(f.root); !ok {
+	if f.name, ok = project.Of(f.root); !ok {
 		return f, fmt.Errorf("%s is in no project", f.root)
 	}
 
