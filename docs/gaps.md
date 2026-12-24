@@ -37,6 +37,7 @@ check covers, each with the reason and what stands in for it.
 
 | Tool                                                                  | Why it is built from source                                                                                              |
 | :-------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------- |
+| [`apidiff`](../modules/golang/exp/cmd/apidiff)                        | x/exp publishes no binaries, and has no tag, so its pin follows the head of master                                       |
 | [`betterleaks`](../modules/betterleaks/betterleaks/cmd/betterleaks)   | it signs only a checksums file for its archives                                                                          |
 | [`cbomkit-theia`](../modules/cbomkit/cbomkit-theia/cmd/cbomkit-theia) | it publishes no binaries                                                                                                 |
 | [`deadcode`](../modules/golang/tools/cmd/deadcode)                    | x/tools publishes no binaries, and Wolfi packages only goimports and gonew from it                                       |

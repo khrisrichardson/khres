@@ -167,6 +167,17 @@ is-module = true
 name = "tools-validate"
 clients = ["./modules/golang/tools/cmd/deadcode"]
 
+[modules.exp-validate]
+source = "modules/golang/exp/cmd/validate"
+
+[sdks.go.scopes."modules/golang/exp/cmd/validate"]
+is-module = true
+name = "exp-validate"
+clients = [
+  "./modules/conventional-commits/conventionalcommits.org/cmd/release",
+  "./modules/golang/exp/cmd/apidiff",
+]
+
 [modules.vuln-validate]
 source = "modules/golang/vuln/cmd/validate"
 
@@ -744,3 +755,11 @@ source = "modules/conventional-changelog/commitlint/cmd/commitlint"
 is-module = true
 name = "commitlint"
 clients = ["./modules/npm/cli/cmd/npm"]
+
+[modules.apidiff]
+source = "modules/golang/exp/cmd/apidiff"
+
+[sdks.go.scopes."modules/golang/exp/cmd/apidiff"]
+is-module = true
+name = "apidiff"
+clients = ["./modules/golang/go/cmd/golang", "./modules/wolfi-dev/os/cmd/wolfi"]

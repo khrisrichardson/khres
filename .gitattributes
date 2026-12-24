@@ -30,6 +30,9 @@ modules/rhysd/actionlint/cmd/actionlint/version.json linguist-generated=true mer
 # actionlint/wolfi-lock
 modules/rhysd/actionlint/cmd/actionlint/apk.lock.json linguist-generated=true merge=generated
 
+# apidiff/version
+modules/golang/exp/cmd/apidiff/version.json linguist-generated=true merge=generated
+
 # betterleaks/bindings
 modules/betterleaks/betterleaks/cmd/betterleaks/commands.gen.go linguist-generated=true merge=generated
 
@@ -111,6 +114,8 @@ modules/dexidp/dex/cmd/dex/pins.gen.go linguist-generated=true merge=generated
 modules/dexidp/dex/cmd/dex/lock.gen.go linguist-generated=true merge=generated
 modules/github/codeql-action/cmd/codeql/pins.gen.go linguist-generated=true merge=generated
 modules/github/codeql-action/cmd/codeql/lock.gen.go linguist-generated=true merge=generated
+modules/golang/exp/cmd/apidiff/pins.gen.go linguist-generated=true merge=generated
+modules/golang/exp/cmd/apidiff/lock.gen.go linguist-generated=true merge=generated
 modules/golang/go/cmd/golang/pins.gen.go linguist-generated=true merge=generated
 modules/golang/go/cmd/golang/lock.gen.go linguist-generated=true merge=generated
 modules/golang/tools/cmd/deadcode/pins.gen.go linguist-generated=true merge=generated

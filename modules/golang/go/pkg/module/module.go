@@ -93,7 +93,7 @@ func init() {
 		StandsIn: Packages,
 		From:     from,
 		Within:   holds,
-		Items:    packages,
+		Items:    PackagesIn,
 	})
 	discovery.Register(&discovery.Discovery{
 		StandsIn: Tests,
@@ -121,10 +121,11 @@ func files(ctx context.Context, source tree.Tree) ([]string, error) {
 	return out, nil
 }
 
-// packages returns the Go modules of source, each with the Go files, go.mod,
-// go.sum and embedded files of its own directory and of the directories its
-// replaces reach.
-func packages(ctx context.Context, source tree.Tree) (map[string][]string, error) {
+// PackagesIn returns the Go modules of source, by directory, each with the
+// patterns of what loading its packages reads: the Go files, go.mod, go.sum and
+// embedded files of its own directory and of the directories its replaces
+// reach.
+func PackagesIn(ctx context.Context, source tree.Tree) (map[string][]string, error) {
 	mods, err := GoModulesIn(ctx, source)
 	if err != nil {
 		return nil, err
@@ -162,10 +163,10 @@ func packages(ctx context.Context, source tree.Tree) (map[string][]string, error
 	return out, nil
 }
 
-// tests returns the Go modules of source as packages does, each also with
+// tests returns the Go modules of source as PackagesIn does, each also with
 // every file below its own directory.
 func tests(ctx context.Context, source tree.Tree) (map[string][]string, error) {
-	out, err := packages(ctx, source)
+	out, err := PackagesIn(ctx, source)
 	if err != nil {
 		return nil, err
 	}

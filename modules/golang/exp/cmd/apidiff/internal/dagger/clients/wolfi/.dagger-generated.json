@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "files": {
+    "dagger.gen.go": "05d385b5c38d83e99e5a1186c24ccda01b015fd93b6bdb3fb85534f86d302b81",
+    "wolfi.gen.go": "fa60982879276ee24cc509dd7e9d239ebc2e852d04621043d6e097c9f636167e"
+  }
+}

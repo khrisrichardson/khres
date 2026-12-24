@@ -17,6 +17,7 @@ import (
 
 	"dagger.io/dagger/core"
 
+	"github.com/khrisrichardson/khres/modules/conventional-commits/conventionalcommits.org/pkg/breaking"
 	"github.com/khrisrichardson/khres/modules/conventional-commits/conventionalcommits.org/pkg/release"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
@@ -133,7 +134,7 @@ func commitReceipt(ctx context.Context, head *core.GitRef) (*sarif.Run, error) {
 		return run, err
 	}
 
-	commit, err := headCommit(ctx, head)
+	commit, err := breaking.Commit(ctx, head)
 	if err != nil {
 		return run, err
 	}
@@ -143,7 +144,7 @@ func commitReceipt(ctx context.Context, head *core.GitRef) (*sarif.Run, error) {
 		return run, fmt.Errorf("read HEAD's SHA: %w", err)
 	}
 
-	message, err := headMessage(ctx, head)
+	message, err := breaking.Message(ctx, head)
 	if err != nil {
 		return run, err
 	}
@@ -400,37 +401,4 @@ func oneCommit(merged int) error {
 	}
 
 	return nil
-}
-
-// headCommit returns the commit head names, or of a merge, its last parent:
-// the commit merged in, whose message a squash merge lands.
-func headCommit(ctx context.Context, head *core.GitRef) (*core.GitCommit, error) {
-	commit := head.TargetCommit()
-
-	parents, err := commit.ParentSHAs(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("read HEAD's parents: %w", err)
-	}
-
-	if len(parents) > 1 {
-		commit = head.AsRepository().Commit(parents[len(parents)-1])
-	}
-
-	return commit, nil
-}
-
-// headMessage returns the message of the commit head names, or of a merge, its
-// last parent's.
-func headMessage(ctx context.Context, head *core.GitRef) (string, error) {
-	commit, err := headCommit(ctx, head)
-	if err != nil {
-		return "", err
-	}
-
-	message, err := commit.Message(ctx)
-	if err != nil {
-		return "", fmt.Errorf("read HEAD's message: %w", err)
-	}
-
-	return message, nil
 }

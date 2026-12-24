@@ -14,7 +14,7 @@ import (
 	"dagger.io/dagger/core"
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
-	"github.com/khrisrichardson/khres/modules/conventional-commits/conventionalcommits.org/pkg/release"
+	"github.com/khrisrichardson/khres/modules/conventional-commits/conventionalcommits.org/pkg/breaking"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/compatibility"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/interfaces"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
@@ -89,10 +89,6 @@ func (*ConventionalcommitsOrgValidate) DaggerInterfaces(
 // judged, which runs no tool but this module's own code.
 const daggerInterfaces = "conventionalcommits-org-validate dagger-interfaces"
 
-// releasePattern is the pattern the release module finds the newest release
-// by.
-const releasePattern = "refs/tags/v*"
-
 // interfacesReceipt returns DaggerInterfaces' receipt for the workspace ws, whose
 // HEAD is head and whose sources are src, and why it could not run, if it
 // could not.
@@ -111,37 +107,19 @@ func interfacesReceipt(
 		return run, err
 	}
 
-	repo := head.AsRepository()
-
-	if previous == "" {
-		tags, tagsErr := repo.Tags(ctx)
-		if tagsErr != nil {
-			return run, fmt.Errorf("list tags: %w", tagsErr)
-		}
-
-		return run, unreleased(run, tags)
-	}
-
-	message, err := headMessage(ctx, head)
-	if err != nil {
+	history, err := breaking.Read(ctx, run, head, previous)
+	if history == nil || err != nil {
 		return run, err
 	}
 
-	parents, err := head.TargetCommit().ParentSHAs(ctx)
-	if err != nil {
-		return run, fmt.Errorf("read HEAD's parents: %w", err)
-	}
-
-	base, err := readAt(ctx, repo.Tag(previous).AsWorkspace(), repo.Tag(previous).Tree())
+	base, err := readAt(ctx, history.Release.AsWorkspace(), history.Release.Tree())
 	if err != nil {
 		return run, fmt.Errorf("%s: %w", previous, err)
 	}
 
 	var before []compatibility.Break
 
-	if len(parents) > 0 {
-		parent := repo.Ref(parents[0])
-
+	if parent := history.Parent; parent != nil {
 		at, parentErr := readAt(ctx, parent.AsWorkspace(), parent.Tree())
 		if parentErr != nil {
 			return run, fmt.Errorf("HEAD's parent: %w", parentErr)
@@ -159,35 +137,9 @@ func interfacesReceipt(
 		outcome.Reported(run, outcome.KindDirectory, m.Dir)
 	}
 
-	judge(run, previous, message, before, base.breaks(&now))
+	breaking.Judge(run, history, before, base.breaks(&now))
 
 	return run, nil
-}
-
-// unreleased fills run for a repository whose tags, all of them, hold no
-// release: with no tag at all it has not released, so it passes with a note
-// that nothing was compared; with tags, none matching releasePattern, it
-// returns why it cannot run.
-func unreleased(run *sarif.Run, tags []string) error {
-	if len(tags) > 0 {
-		shown := tags[:min(len(tags), 3)]
-
-		return fmt.Errorf("no tag matches %s, by which the newest release is found: "+
-			"this repository has %d tags (%s), so no interface was compared",
-			releasePattern, len(tags), strings.Join(shown, ", "))
-	}
-
-	// It reads no file: what it examined is the repository's tags, the input it
-	// declares, as the outcome package's rule for such a check says.
-	outcome.Reported(run, outcome.KindGitRefs, "refs/tags")
-	run.Results = []*sarif.Result{}
-	run.Invocations[0].WithExecutionSuccessful(true).AddToolExecutionNotification(
-		sarif.NewNotification().WithLevel("note").
-			WithDescriptor(sarif.NewReportingDescriptorReference().WithID("no-release")).
-			WithMessage(sarif.NewTextMessage("no tag at all, so no release: " +
-				"nothing was compared, and nothing can break")))
-
-	return nil
 }
 
 // state is what a commit gives the check: its modules' interfaces and its pins.
@@ -211,32 +163,6 @@ func readAt(ctx context.Context, ws *core.Workspace, tree *core.Directory) (stat
 // breaks returns the breaks from s, the newest release's state, to then.
 func (s *state) breaks(then *state) []compatibility.Break {
 	return compatibility.Compare(s.modules, then.modules, setterMoved(s.pins, then.pins))
-}
-
-// judge fills run with each break of a Dagger interface since previous, the
-// newest release, that now, the breaks from HEAD, shows and before, those
-// from its first parent, does not, unless message, HEAD's, is marked breaking.
-func judge(run *sarif.Run, previous, message string, before, now []compatibility.Break) {
-	run.Results = []*sarif.Result{}
-	run.Invocations[0].WithExecutionSuccessful(true)
-
-	if change, ok := release.Parse(release.Commit{Message: message}); ok && change.Breaking {
-		return
-	}
-
-	judged := make(map[compatibility.Break]bool, len(before))
-	for _, b := range before {
-		judged[b] = true
-	}
-
-	for _, b := range now {
-		if !judged[b] {
-			run.Results = append(run.Results, sarif.NewRuleResult("unmarked-break").
-				WithMessage(sarif.NewTextMessage(fmt.Sprintf("%s since %s, but HEAD's "+
-					"message is not marked breaking: mark it, with ! or a BREAKING CHANGE "+
-					"footer, so the release notes list the break", b, previous))))
-		}
-	}
 }
 
 // setterMoved returns whether pins moved a default of a module, given the
