@@ -6,11 +6,14 @@ package registration
 import (
 	"context"
 	"fmt"
+	"go/parser"
+	"go/token"
 	"path"
 	"reflect"
 	"regexp"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 
 	"golang.org/x/mod/modfile"
@@ -68,37 +71,21 @@ func Importers(ctx context.Context, source tree.Tree, importPath string) (map[st
 		return nil, err
 	}
 
-	paths := make([]string, 0, len(modules))
-	for p := range modules {
-		paths = append(paths, regexp.QuoteMeta(p))
-	}
-
-	slices.Sort(paths)
-
-	matches, err := source.Search(ctx, `"(`+strings.Join(paths, "|")+`)(/[^"]*)?"`, goSources)
-	if err != nil {
-		return nil, fmt.Errorf("find the imports of the workspace's packages: %w", err)
-	}
-
 	// importedBy holds, by a package's directory, the directories of the
 	// packages that import it.
 	importedBy := map[string][]string{}
 
-	for _, m := range matches {
-		if strings.HasSuffix(m.File, testSuffix) {
-			continue
+	err = eachImport(ctx, source, modules, func(file, importPath string) {
+		if strings.HasSuffix(file, testSuffix) {
+			return
 		}
 
-		for line := range strings.Lines(m.Lines) {
-			sub := importLine.FindStringSubmatch(line)
-			if sub == nil {
-				continue
-			}
-
-			if dir, ok := dirOf(modules, sub[1]); ok {
-				importedBy[dir] = append(importedBy[dir], path.Dir(m.File))
-			}
+		if dir, ok := dirOf(modules, importPath); ok {
+			importedBy[dir] = append(importedBy[dir], path.Dir(file))
 		}
+	})
+	if err != nil {
+		return nil, err
 	}
 
 	target, ok := dirOf(modules, importPath)
@@ -122,6 +109,184 @@ func Importers(ctx context.Context, source tree.Tree, importPath string) (map[st
 	}
 
 	return out, nil
+}
+
+// Unrequired returns, by the directory of each Go module of source, the paths
+// of the other modules of source its packages import and its go.mod does not
+// require, its tests' imports among them, sorted: what go mod tidy would add.
+// It reads each import, whatever build constraint its file carries, as tidying
+// does, and leaves out the files the go command does, those below testdata or
+// with a name, or a directory's, that starts with a dot or an underscore.
+func Unrequired(ctx context.Context, source tree.Tree) (map[string][]string, error) {
+	modules, err := goModules(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+
+	required, err := requirements(ctx, source, modules)
+	if err != nil {
+		return nil, err
+	}
+
+	// missing returns the module an import of the module in dir is of, when it
+	// is another of modules that dir's go.mod does not require.
+	missing := func(dir, importPath string) (string, bool) {
+		p, ok := moduleOf(modules, importPath)
+
+		return p, ok && modules[p] != dir && !required[dir][p]
+	}
+
+	// candidates holds, by a file, the module it is of.
+	candidates := map[string]string{}
+
+	err = eachImport(ctx, source, modules, func(file, importPath string) {
+		dir, ok := holding(required, path.Dir(file))
+		if !ok || ignored(dir, file) {
+			return
+		}
+
+		if _, ok := missing(dir, importPath); ok {
+			candidates[file] = dir
+		}
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	out := map[string][]string{}
+
+	// A line that reads as an import may be a string's, so the file says.
+	for file, dir := range candidates {
+		imported, err := importsOf(ctx, source, file)
+		if err != nil {
+			return nil, err
+		}
+
+		for _, importPath := range imported {
+			if p, ok := missing(dir, importPath); ok {
+				out[dir] = append(out[dir], p)
+			}
+		}
+	}
+
+	for dir, paths := range out {
+		slices.Sort(paths)
+		out[dir] = slices.Compact(paths)
+	}
+
+	return out, nil
+}
+
+// importsOf returns the path of each import of the Go file at file, the blank
+// ones too, which share a name.
+func importsOf(ctx context.Context, source tree.Tree, file string) ([]string, error) {
+	contents, err := source.Contents(ctx, file)
+	if err != nil {
+		return nil, err
+	}
+
+	f, err := parser.ParseFile(token.NewFileSet(), file, contents, parser.ImportsOnly)
+	if err != nil {
+		return nil, fmt.Errorf("parse %s: %w", file, err)
+	}
+
+	out := make([]string, 0, len(f.Imports))
+
+	for _, spec := range f.Imports {
+		importPath, err := strconv.Unquote(spec.Path.Value)
+		if err != nil {
+			return nil, fmt.Errorf("parse %s: import %s: %w", file, spec.Path.Value, err)
+		}
+
+		out = append(out, importPath)
+	}
+
+	return out, nil
+}
+
+// requirements returns the module paths the go.mod of each of modules, the Go
+// modules of source by their paths, requires, by the module's directory.
+func requirements(
+	ctx context.Context, source tree.Tree, modules map[string]string,
+) (map[string]map[string]bool, error) {
+	out := make(map[string]map[string]bool, len(modules))
+
+	for _, dir := range modules {
+		file := path.Join(dir, "go.mod")
+
+		contents, err := source.Contents(ctx, file)
+		if err != nil {
+			return nil, err
+		}
+
+		mod, err := modfile.ParseLax(file, []byte(contents), nil)
+		if err != nil {
+			return nil, fmt.Errorf("parse %s: %w", file, err)
+		}
+
+		out[dir] = make(map[string]bool, len(mod.Require))
+		for _, r := range mod.Require {
+			out[dir][r.Mod.Path] = true
+		}
+	}
+
+	return out, nil
+}
+
+// eachImport calls fn with each import of a package of modules, the Go modules
+// of source by their paths, and the file whose import line it is.
+func eachImport(
+	ctx context.Context, source tree.Tree, modules map[string]string,
+	fn func(file, importPath string),
+) error {
+	paths := make([]string, 0, len(modules))
+	for p := range modules {
+		paths = append(paths, regexp.QuoteMeta(p))
+	}
+
+	slices.Sort(paths)
+
+	matches, err := source.Search(ctx, `"(`+strings.Join(paths, "|")+`)(/[^"]*)?"`, goSources)
+	if err != nil {
+		return fmt.Errorf("find the imports of the workspace's packages: %w", err)
+	}
+
+	for _, m := range matches {
+		for line := range strings.Lines(m.Lines) {
+			if sub := importLine.FindStringSubmatch(line); sub != nil {
+				fn(m.File, sub[1])
+			}
+		}
+	}
+
+	return nil
+}
+
+// holding returns the innermost directory of modules that is dir or lies above
+// it.
+func holding(modules map[string]map[string]bool, dir string) (string, bool) {
+	for d := dir; ; d = path.Dir(d) {
+		if _, ok := modules[d]; ok {
+			return d, true
+		}
+
+		if d == "." || d == "/" {
+			return "", false
+		}
+	}
+}
+
+// ignored reports whether the go command leaves out file, of the module in
+// dir: whether it, or a directory between them, has a name that starts with a
+// dot or an underscore, or lies below testdata.
+func ignored(dir, file string) bool {
+	if dir != "." {
+		file = strings.TrimPrefix(file, dir+"/")
+	}
+
+	return slices.ContainsFunc(strings.Split(file, "/"), func(name string) bool {
+		return name == "testdata" || strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_")
+	})
 }
 
 // goModules returns the directory of each Go module of source, by its module
@@ -151,6 +316,17 @@ func goModules(ctx context.Context, source tree.Tree) (map[string]string, error)
 // dirOf returns the directory of the package importPath, in the innermost
 // module of modules whose path is it or lies above it.
 func dirOf(modules map[string]string, importPath string) (string, bool) {
+	p, ok := moduleOf(modules, importPath)
+	if !ok {
+		return "", false
+	}
+
+	return path.Join(modules[p], strings.TrimPrefix(importPath, p)), true
+}
+
+// moduleOf returns the path of the innermost module of modules whose path is
+// importPath or lies above it.
+func moduleOf(modules map[string]string, importPath string) (string, bool) {
 	best := ""
 
 	for p := range modules {
@@ -159,9 +335,5 @@ func dirOf(modules map[string]string, importPath string) (string, bool) {
 		}
 	}
 
-	if best == "" {
-		return "", false
-	}
-
-	return path.Join(modules[best], strings.TrimPrefix(importPath, best)), true
+	return best, best != ""
 }

@@ -29,7 +29,9 @@ dagger call golang --source=. with-work-dir --path=path/to/module test \
 - `modules` starts the `go.mod` and `go.sum` of a hand-written Dagger module
   that has none.
 - `replaces` has each `go.mod` replace the repository's other modules it builds
-  with by their directories, for a repository that does not publish them.
+  with by their directories, for a repository that does not publish them. One a
+  Go file imports counts before the `go.mod` requires it, so tidying can add the
+  requirement.
 - `tidy` runs `go mod tidy` in every Go module but the Dagger modules, which
   `go-sdk/generate` tidies.
 - `fix` runs `go fix` in every Go module, Dagger modules included, so a change
@@ -234,7 +236,7 @@ on tree for the files, and on nothing else of the workspace.
 | [`dagger check go-validate/replaces`](cmd/validate/replaces.go#L36)                   | fails when a replace directive in any go.mod has no reason              |
 | [`dagger generate --generator=go-generate/fix -y`](cmd/generate/fix.go#L36)           | runs go fix in every Go module                                          |
 | [`dagger generate --generator=go-generate/modules -y`](cmd/generate/main.go#L91)      | writes the go.mod and go.sum of each hand-written module that has none  |
-| [`dagger generate --generator=go-generate/replaces -y`](cmd/generate/replaces.go#L37) | writes each go.mod's replaces of the repository's own modules           |
+| [`dagger generate --generator=go-generate/replaces -y`](cmd/generate/replaces.go#L42) | writes each go.mod's replaces of the repository's own modules           |
 | [`dagger generate --generator=go-generate/tidy -y`](cmd/generate/tidy.go#L40)         | runs go mod tidy in every Go module that is not a Dagger module         |
 | [`dagger generate --generator=golang/bindings -y`](cmd/golang/bindings.go#L40)        | regenerates commands.gen.go from the pinned go                          |
 | `dagger generate --generator=golang/wolfi-lock -y`                                    | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,     |

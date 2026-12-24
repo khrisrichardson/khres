@@ -185,6 +185,40 @@ func TestImporters(t *testing.T) {
 	}
 }
 
+// Unrequired finds each module of the tree a module's files import and its
+// go.mod does not require: by a blank import and in a test too, but not one it
+// requires, one a string only quotes, its own, one from elsewhere, or one in a
+// file the go command leaves out.
+func TestUnrequired(t *testing.T) {
+	files := tree.Files{
+		"app/go.mod": "module example.com/app\n\nrequire example.com/known v0.0.0\n",
+		"app/main.go": "package main\n\nimport (\n\t\"fmt\"\n\n" +
+			"\t_ \"example.com/one\"\n\t_ \"example.com/two/inner\"\n" +
+			"\t\"example.com/known\"\n\t\"example.com/app/own\"\n\t\"example.org/far\"\n)\n",
+		"app/own/own_test.go": "package own\n\nimport \"example.com/tested\"\n",
+		"app/quote.go":        "package main\n\nconst source = `\nimport \"example.com/quoted\"\n`\n",
+		"app/testdata/x.go":   "package x\n\nimport \"example.com/quoted\"\n",
+		"app/_old/x.go":       "package x\n\nimport \"example.com/quoted\"\n",
+		"one/go.mod":          "module example.com/one\n",
+		"two/go.mod":          "module example.com/two\n",
+		"known/go.mod":        "module example.com/known\n",
+		"tested/go.mod":       "module example.com/tested\n",
+		"quoted/go.mod":       "module example.com/quoted\n",
+	}
+
+	got, err := Unrequired(t.Context(), files)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := map[string][]string{
+		"app": {"example.com/one", "example.com/tested", "example.com/two"},
+	}
+	if !maps.EqualFunc(got, want, slices.Equal) {
+		t.Errorf("Unrequired = %v, want %v", got, want)
+	}
+}
+
 func TestReaders(t *testing.T) {
 	got, err := Readers(t.Context(), source, Function{Package: registry, Name: register})
 	if err != nil {

@@ -294,7 +294,7 @@ generator's stale check is the check.
 | [`deadcode/version`](golang/tools/cmd/deadcode/main.go#L430)                                      | Version writes version.json: the first of --version, -version and version                        |
 | [`go-generate/fix`](golang/go/cmd/generate/fix.go#L36)                                            | Fix runs go fix in every Go module                                                               |
 | [`go-generate/modules`](golang/go/cmd/generate/main.go#L91)                                       | Modules writes the go.mod and go.sum of each hand-written module that has none                   |
-| [`go-generate/replaces`](golang/go/cmd/generate/replaces.go#L37)                                  | Replaces writes each go.mod's replaces of the repository's own modules                           |
+| [`go-generate/replaces`](golang/go/cmd/generate/replaces.go#L42)                                  | Replaces writes each go.mod's replaces of the repository's own modules                           |
 | [`go-generate/tidy`](golang/go/cmd/generate/tidy.go#L40)                                          | Tidy runs go mod tidy in every Go module that is not a Dagger module                             |
 | [`gofumpt-transform/format`](mvdan/gofumpt/cmd/transform/main.go#L37)                             | Format formats every hand-written Go file with gofumpt, the stricter gofmt                       |
 | [`gofumpt/version`](mvdan/gofumpt/cmd/gofumpt/main.go#L394)                                       | Version writes version.json: the first of --version, -version and version                        |
