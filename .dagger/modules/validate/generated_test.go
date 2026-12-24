@@ -6,7 +6,24 @@ package main
 import (
 	"slices"
 	"testing"
+
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 )
+
+// A Go file generate/tools wrote is found when its own directory has no record,
+// whatever a directory above or beside it has.
+func TestWithoutRecord(t *testing.T) {
+	const lost = "m/lost/main.go"
+
+	written := []tree.Match{
+		{File: "m/tool/command.go"}, {File: lost}, {File: lost}, {File: "m/tool/sub/main.go"},
+	}
+
+	got := withoutRecord([]string{"m/tool/tool.yaml"}, written)
+	if want := []string{lost, "m/tool/sub/main.go"}; !slices.Equal(got, want) {
+		t.Errorf("withoutRecord = %q, want %q", got, want)
+	}
+}
 
 // A tool module's Go files are read wherever they sit in it, but those of its
 // internal directory, which the Go SDK owns, and those of a directory with no
