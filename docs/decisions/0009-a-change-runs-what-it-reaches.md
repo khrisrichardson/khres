@@ -81,6 +81,11 @@ such checks lives in a module others pin.
   best case is no declarations to keep. It runs every generator for any change,
   and it cannot tell a generator that undoes another's work from one that is
   merely slow to settle.
+- **Declarations Dagger can see**, each returned by a function of the
+  generator's module. Its best case is that they are found as functions are,
+  with no name for a variable to keep. To read one, its module has to be built
+  and run, and the plan would do that for every module before it knew which a
+  change reaches.
 - **A build system of file targets**, as Make or Bazel declare. Its best case is
   a build in which each file has one rule that writes it whole. Here several
   generators write parts of one file, and a generator's output may change what
