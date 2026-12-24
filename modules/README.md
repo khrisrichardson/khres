@@ -209,7 +209,7 @@ generator's stale check is the check.
 
 <!-- BEGIN checks -->
 
-<details><summary>110 checks</summary>
+<details><summary>113 checks</summary>
 
 | Check                                                                                                                               | Fails when                                                                    |
 | :---------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------- |
@@ -264,7 +264,7 @@ generator's stale check is the check.
 
 <!-- BEGIN generators -->
 
-<details><summary>69 generators</summary>
+<details><summary>72 generators</summary>
 
 | Generator                                                                                         | What it does                                                                                                                         |
 | :------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------- |
@@ -285,7 +285,10 @@ generator's stale check is the check.
 | `cosign/wolfi-lock`                                                                               | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                                                                  |
 | [`dagger-generate/config`](dagger/dagger/cmd/generate/config.go#L82)                              | records the workspace's modules, and the clients each imports, in dagger.toml                                                        |
 | [`deadcode/version`](golang/tools/cmd/deadcode/main.go#L430)                                      | writes version.json: the first of --version, -version and version                                                                    |
-| [`go-generate/modules`](golang/go/cmd/generate/main.go#L86)                                       | writes the go.mod and go.sum of each hand-written module that has none                                                               |
+| [`go-generate/fix`](golang/go/cmd/generate/fix.go#L36)                                            | runs go fix in every Go module                                                                                                       |
+| [`go-generate/modules`](golang/go/cmd/generate/main.go#L91)                                       | writes the go.mod and go.sum of each hand-written module that has none                                                               |
+| [`go-generate/replaces`](golang/go/cmd/generate/replaces.go#L37)                                  | writes each go.mod's replaces of the repository's own modules                                                                        |
+| [`go-generate/tidy`](golang/go/cmd/generate/tidy.go#L40)                                          | runs go mod tidy in every Go module that is not a Dagger module                                                                      |
 | [`gofumpt-transform/format`](mvdan/gofumpt/cmd/transform/main.go#L37)                             | formats every hand-written Go file with gofumpt, the stricter gofmt                                                                  |
 | [`gofumpt/version`](mvdan/gofumpt/cmd/gofumpt/main.go#L394)                                       | writes version.json: the first of --version, -version and version                                                                    |
 | `gofumpt/wolfi-lock`                                                                              | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                                                                  |
