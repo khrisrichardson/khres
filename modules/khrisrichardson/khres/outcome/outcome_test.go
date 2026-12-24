@@ -375,6 +375,29 @@ func TestRelease(t *testing.T) {
 	}
 }
 
+// A run whose tool's version could not be read says why, and one that executed
+// all the same says only that it has none.
+func TestErrVersionUnread(t *testing.T) {
+	run := NewRun("t", "")
+	Failed(run, errors.New("pull the image: timeout"))
+
+	if err := Err(run); err == nil ||
+		!strings.HasSuffix(err.Error(), "the tool has no version: pull the image: timeout") {
+		t.Errorf("Err = %v, want why the version could not be read", err)
+	}
+
+	run.Invocations[0].WithExecutionSuccessful(true)
+
+	if err := Err(run); err == nil || !strings.HasSuffix(err.Error(), "the tool has no version") {
+		t.Errorf("Err = %v, want only that there is no version", err)
+	}
+
+	run.Invocations = nil
+	if err := Err(run); err == nil || !strings.HasSuffix(err.Error(), "the tool has no version") {
+		t.Errorf("Err with no invocation = %v, want only that there is no version", err)
+	}
+}
+
 // An unprobed version is noted, and changes no outcome.
 func TestUnprobed(t *testing.T) {
 	run := clean()

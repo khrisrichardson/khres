@@ -229,7 +229,7 @@ func judge(run *sarif.Run) (outcome Outcome, reason string) {
 	case strings.TrimSpace(toolName(run)) == "":
 		return CouldNotRun, "the tool is unnamed"
 	case strings.TrimSpace(toolVersion(run)) == "":
-		return CouldNotRun, "the tool has no version"
+		return CouldNotRun, "the tool has no version" + unread(invocation)
 	case invocation == nil:
 		return CouldNotRun, fmt.Sprintf("it records %d invocations, not one", len(run.Invocations))
 	case invocation.ExecutionSuccessful == nil || !*invocation.ExecutionSuccessful:
@@ -245,6 +245,18 @@ func judge(run *sarif.Run) (outcome Outcome, reason string) {
 	default:
 		return Clean, ""
 	}
+}
+
+// unread returns what invocation, of a run with no version, says of why it did
+// not execute, as why does, since what kept a version from being read is told
+// nowhere else, or "" when it executed or there is none.
+func unread(invocation *sarif.Invocation) string {
+	if invocation == nil ||
+		invocation.ExecutionSuccessful != nil && *invocation.ExecutionSuccessful {
+		return ""
+	}
+
+	return why(invocation)
 }
 
 // hasUnparsed returns whether invocation has a notification from Unparsed.
