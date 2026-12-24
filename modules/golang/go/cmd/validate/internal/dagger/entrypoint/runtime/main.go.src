@@ -53,14 +53,15 @@ func New(
 	return &GoValidate{EveryTest: everyTest, MaySkip: maySkip}
 }
 
-// modulesFiles is what the tests of each Go module read: the module's Go
+// modulesFiles is what the tests of each Go module with a test read: the module's Go
 // packages, those of the modules it replaces, and every file of its own
 // module, which its tests may open as they run, as module.Tests finds them. A
 // test that opens a file outside its own module finds nothing there.
 var modulesFiles = declaration.Files{Collection: module.Tests}
 
-// Modules returns the workspace's Go modules, each tested by a check of its
-// own that holds the files its tests read.
+// Modules returns the workspace's Go modules with a test file, each tested by a
+// check of its own that holds the files its tests read. A module without one is
+// not listed, since its check would run nothing and pass.
 func (v *GoValidate) Modules(ctx context.Context, ws *dagger.Workspace) (*GoModules, error) {
 	paths, root, err := collection.Root(ctx, ws, modulesFiles)
 	if err != nil {
@@ -72,7 +73,7 @@ func (v *GoValidate) Modules(ctx context.Context, ws *dagger.Workspace) (*GoModu
 	}, nil
 }
 
-// GoModules are the workspace's Go modules, keyed by directory.
+// GoModules are the workspace's Go modules with a test file, keyed by directory.
 // +collection
 type GoModules struct {
 	// Paths are the modules' directories, relative to the workspace.

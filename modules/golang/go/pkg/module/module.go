@@ -9,8 +9,8 @@
 //
 // It states the workspace's Go modules as collections, each module an item a
 // check runs for on its own, and registers them with the engine's discovery:
-// Packages, each module as loading its packages reads it, and Tests, as its
-// tests read it. It registers too the stand-ins for the files Go's own rules
+// Packages, each module as loading its packages reads it, and Tests, each with
+// a test, as its tests read it. It registers too the stand-ins for the files Go's own rules
 // name, Embeds, the files the Go packages embed, and Files, every file of the
 // Go modules, and states PackageFiles, what loading the workspace's Go
 // packages reads. It holds too the parts of a go.mod and go.sum a generator
@@ -30,6 +30,7 @@ import (
 	"context"
 	"path"
 	"slices"
+	"strings"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery"
@@ -42,9 +43,10 @@ import (
 // loading its packages loads theirs.
 const Packages = "go:module-packages"
 
-// Tests are the workspace's Go modules, each keyed by its directory, as their
-// tests read them: what an item of Packages reads, and every file of its own
-// module, which a test may open as it runs.
+// Tests are the workspace's Go modules with a test file, each keyed by its
+// directory, as their tests read them: what an item of Packages reads, and
+// every file of its own module, which a test may open as it runs. A module
+// without one has nothing for go test to run, so it is no item.
 const Tests = "go:module-tests"
 
 // Files stands, among the patterns a Files reads, for every file of the
@@ -55,6 +57,8 @@ const Files = "go:modules"
 const (
 	// GoSources are the workspace's Go files.
 	GoSources = "**/*.go"
+	// goTests are the workspace's Go test files, which are among GoSources.
+	goTests = "**/*_test.go"
 	// GoMods are the workspace's go.mod files.
 	GoMods = "**/go.mod"
 	// GoSums are the workspace's go.sum files.
@@ -163,21 +167,66 @@ func PackagesIn(ctx context.Context, source tree.Tree) (map[string][]string, err
 	return out, nil
 }
 
-// tests returns the Go modules of source as PackagesIn does, each also with
-// every file below its own directory.
+// tests returns the Go modules of source with a test file, as PackagesIn does,
+// each also with every file below its own directory.
 func tests(ctx context.Context, source tree.Tree) (map[string][]string, error) {
 	out, err := PackagesIn(ctx, source)
 	if err != nil {
 		return nil, err
 	}
 
+	files, err := source.Glob(ctx, goTests)
+	if err != nil {
+		return nil, err
+	}
+
+	tested := map[string]bool{}
+
+	for _, file := range files {
+		if dir, ok := testOf(file, out); ok {
+			tested[dir] = true
+		}
+	}
+
 	for key, patterns := range out {
+		if !tested[key] {
+			delete(out, key)
+
+			continue
+		}
+
 		patterns = append(patterns, path.Join(key, "**"))
 		slices.Sort(patterns)
 		out[key] = slices.Compact(patterns)
 	}
 
 	return out, nil
+}
+
+// testOf returns the directory of the module of mods whose ./... has file, a
+// test file: the nearest one at or above it. It returns false when there is
+// none, and when Go ignores the file: one whose name, or a directory of whose
+// path below the module, starts with a dot or an underscore, and one in a
+// testdata or vendor directory.
+func testOf(file string, mods map[string][]string) (string, bool) {
+	ignored := func(name string) bool {
+		return strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_") ||
+			name == "testdata" || name == vendorDirectory
+	}
+
+	if ignored(path.Base(file)) {
+		return "", false
+	}
+
+	for dir := path.Dir(file); ; dir = path.Dir(dir) {
+		if _, ok := mods[dir]; ok {
+			return dir, true
+		}
+
+		if dir == "." || ignored(path.Base(dir)) {
+			return "", false
+		}
+	}
 }
 
 // reached returns from and every directory the replaces of the modules it

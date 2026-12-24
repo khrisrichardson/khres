@@ -20,14 +20,25 @@ const (
 	lib = "lib"
 )
 
+// mainPackage is a Go file of a main package.
+const mainPackage = "package main\n"
+
+// The test files of app and lib, below the module's directory.
+const (
+	mainTest = "/main_test.go"
+	libTest  = "/lib_test.go"
+)
+
 // modules is the workspace the tests find in: app, which embeds a file and
 // replaces lib, and lib.
 var modules = tree.Files{
 	app + "/go.mod":    "module app\n\nreplace lib => ../lib\n",
 	app + "/main.go":   "package main\n\n//go:embed env.yaml\nvar env string\n",
 	app + "/env.yaml":  "name: env\n",
+	app + mainTest:     mainPackage,
 	lib + "/go.mod":    "module lib\n",
 	lib + "/lib.go":    "package lib\n",
+	lib + libTest:      "package lib\n",
 	lib + "/data.json": "{}\n",
 }
 
@@ -58,9 +69,10 @@ func TestPackages(t *testing.T) {
 var nested = tree.Files{
 	"dagger.toml":        "[modules.check]\nsource = \"app/check\"\n",
 	app + "/go.mod":      "module app\n",
-	app + "/main.go":     "package main\n",
+	app + "/main.go":     mainPackage,
+	app + mainTest:       mainPackage,
 	"app/check/go.mod":   "module check\n",
-	"app/check/check.go": "package main\n",
+	"app/check/check.go": mainPackage,
 }
 
 // A check finds its item again in the files its collection holds alone, so it
@@ -114,6 +126,38 @@ func TestTests(t *testing.T) {
 	}
 	if !maps.EqualFunc(got, want, slices.Equal) {
 		t.Errorf("tests = %q, want %q", got, want)
+	}
+}
+
+// A module is tested when go test ./... in it has a test file to read: not one
+// of a module nested in it, nor one Go ignores.
+func TestTestsOfModulesWithTests(t *testing.T) {
+	for file, want := range map[string][]string{
+		"a_test.go":                 {"."},
+		"pkg/a_test.go":             {"."},
+		"nested/a_test.go":          {"nested"},
+		"nested/pkg/deep/a_test.go": {"nested"},
+		"testdata/m/a_test.go":      {"testdata/m"},
+		"a.go":                      nil,
+		"_a_test.go":                nil,
+		".a_test.go":                nil,
+		"testdata/a_test.go":        nil,
+		"nested/testdata/a_test.go": nil,
+		"vendor/x/a_test.go":        nil,
+		"_old/a_test.go":            nil,
+		".old/pkg/a_test.go":        nil,
+	} {
+		got, err := tests(t.Context(), tree.Files{
+			"go.mod": "module root\n", "nested/go.mod": "module nested\n",
+			"testdata/m/go.mod": "module m\n", file: "package a\n",
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if keys := slices.Sorted(maps.Keys(got)); !slices.Equal(keys, want) {
+			t.Errorf("modules tested with %s = %q, want %q", file, keys, want)
+		}
 	}
 }
 
