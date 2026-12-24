@@ -23,7 +23,8 @@ dagger call gofumpt --source=https://github.com/example/project --args=-l,. chec
 ## Formatting Go
 
 `gofumpt-transform/format` formats every hand-written Go file, and leaves alone
-the files `.gitattributes` marks `linguist-generated`:
+the files a `.gitattributes`, at any depth, marks `linguist-generated` or
+`gitlab-generated`:
 
 ```bash
 dagger generate --generator=gofumpt-transform/format -y

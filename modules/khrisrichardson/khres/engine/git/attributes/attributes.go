@@ -1,38 +1,337 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package attributes reads which files a workspace's .gitattributes marks
-// linguist-generated: the ones a generator writes, whose stale check, not a
-// formatter or linter, decides whether they are right. The same list tells
-// GitHub to collapse them in reviews, so there is one list.
+// Package attributes reads which files a workspace's .gitattributes files mark
+// generated: the ones a generator writes, whose stale check, not a formatter or
+// linter, decides whether they are right. The same marks tell GitHub and GitLab
+// to collapse them in reviews, so there is one list.
+//
+// A file is generated when linguist-generated, which GitHub reads, or
+// gitlab-generated, which GitLab reads, is set or true for it, and neither is
+// unset or false. What each is follows Git's rules, as git check-attr answers:
+// for each attribute, the last entry that matches in the deepest file decides,
+// and the root file may define macros. It reads only the files of the
+// workspace, not a clone's info/attributes nor a machine's own.
 //
 // It rests on tree and the declaration model; its directory package reads a
 // Dagger Directory the same way.
 package attributes
 
 import (
-	"bufio"
+	"cmp"
 	"context"
-	"fmt"
+	"path"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
+
+	"golang.org/x/sync/errgroup"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration/model"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 )
 
+// generatedAttributes are the attributes that mark a file generated, each the
+// one a forge reads.
+var generatedAttributes = []string{"linguist-generated", "gitlab-generated"}
+
+const (
+	// blank are the characters that separate the words of an entry.
+	blank = " \t\r\n"
+	// macroPrefix starts an entry that defines a macro.
+	macroPrefix = "[attr]"
+	// longest is how long a line may be: Git ignores one as long or longer.
+	longest = 2048
+	// reads is how many files Read reads at a time.
+	reads = 8
+)
+
+var (
+	// quoted is a pattern in double quotes, with the escapes Git reads.
+	quoted = regexp.MustCompile(`^"(?:[^"\\]|\\[abfnrtv"\\]|\\[0-3][0-7]{2})*"`)
+	// attributeName is a name an attribute may have.
+	attributeName = regexp.MustCompile(`^[A-Za-z0-9_.][-A-Za-z0-9_.]*$`)
+)
+
+// A value is what an entry makes an attribute.
+type value int
+
+const (
+	// other is a value that marks nothing either way, or none, as !name.
+	other value = iota
+	// set is name alone, which also applies a macro.
+	set
+	// unset is -name.
+	unset
+	// yes is name=true.
+	yes
+	// no is name=false.
+	no
+)
+
+// A state is one attribute of an entry.
+type state struct {
+	name  string
+	value value
+}
+
+// An Entry is a line of a .gitattributes that gives attributes to the files
+// its pattern matches.
+type Entry struct {
+	// Pattern is the pattern as the file writes it.
+	Pattern string
+
+	matches *regexp.Regexp
+	states  []state
+}
+
+// Matches reports whether e matches the file at name, a path from the
+// directory e's file is in.
+func (e *Entry) Matches(name string) bool {
+	return e.matches.MatchString(latin1(name))
+}
+
+// Rules are what a tree's .gitattributes files say of its files.
+type Rules struct {
+	// files hold each file's entries by its directory, deepest first.
+	files  []file
+	macros map[string][]state
+}
+
+// file is the entries of the .gitattributes in dir, which ends in a slash but
+// at the root, where it is empty.
+type file struct {
+	dir     string
+	entries []Entry
+}
+
+// Read returns the rules of the .gitattributes files of source, at any depth.
+func Read(ctx context.Context, source tree.Tree) (*Rules, error) {
+	names, err := source.Glob(ctx, model.AttributesFiles)
+	if err != nil {
+		return nil, err
+	}
+
+	names = slices.DeleteFunc(names, func(name string) bool { return strings.HasSuffix(name, "/") })
+	contents := make([]string, len(names))
+	group, ctx := errgroup.WithContext(ctx)
+	group.SetLimit(reads)
+
+	for i, name := range names {
+		group.Go(func() (err error) {
+			contents[i], err = source.Contents(ctx, name)
+
+			return err
+		})
+	}
+
+	if err := group.Wait(); err != nil {
+		return nil, err
+	}
+
+	rules := &Rules{macros: map[string][]state{}}
+
+	for i, name := range names {
+		dir, _ := path.Split(name)
+		entries, macros := parse(contents[i])
+		rules.files = append(rules.files, file{dir: dir, entries: entries})
+
+		if dir == "" {
+			rules.macros = macros
+		}
+	}
+
+	slices.SortStableFunc(rules.files, func(a, b file) int {
+		return cmp.Compare(len(b.dir), len(a.dir))
+	})
+
+	return rules, nil
+}
+
+// Generated reports whether the rules mark the file at name generated.
+func (r *Rules) Generated(name string) bool {
+	values := map[string]value{}
+
+	for _, f := range r.files {
+		relative, under := strings.CutPrefix(name, f.dir)
+		if !under {
+			continue
+		}
+
+		for i := range slices.Backward(f.entries) {
+			if f.entries[i].Matches(relative) {
+				fill(values, f.entries[i].states, r.macros)
+			}
+		}
+	}
+
+	return generated(values)
+}
+
+// Marking returns the entries of attrs, the root .gitattributes, that mark
+// what they match generated, alone.
+func Marking(attrs string) []Entry {
+	entries, macros := parse(attrs)
+
+	return slices.DeleteFunc(entries, func(e Entry) bool {
+		values := map[string]value{}
+		fill(values, e.states, macros)
+
+		return !generated(values)
+	})
+}
+
+// fill gives values each of states whose attribute has none yet, the last
+// first, and what a macro among them that is set defines.
+func fill(values map[string]value, states []state, macros map[string][]state) {
+	for _, s := range slices.Backward(states) {
+		if _, decided := values[s.name]; decided {
+			continue
+		}
+
+		values[s.name] = s.value
+
+		if s.value == set {
+			fill(values, macros[s.name], macros)
+		}
+	}
+}
+
+// generated reports whether values mark a file generated.
+func generated(values map[string]value) bool {
+	marked := false
+
+	for _, name := range generatedAttributes {
+		switch values[name] {
+		case unset, no:
+			return false
+		case set, yes:
+			marked = true
+		case other:
+		}
+	}
+
+	return marked
+}
+
+// parse returns the entries of a .gitattributes that match a file, and the
+// macros it defines, which count in the root file alone. It leaves out what
+// Git does: a line with an attribute whose name is not valid, one that is too
+// long, and a pattern that starts with an exclamation mark.
+func parse(contents string) (entries []Entry, macros map[string][]state) {
+	macros = map[string][]state{}
+
+	for line := range strings.SplitSeq(strings.TrimPrefix(contents, "\ufeff"), "\n") {
+		text := strings.Trim(line, blank)
+		if text == "" || text[0] == '#' || len(line) >= longest {
+			continue
+		}
+
+		written, pattern, rest := cut(text)
+
+		macro, defines := strings.CutPrefix(pattern, macroPrefix)
+		if defines && macro == "" {
+			macro, rest = cutWord(rest)
+		}
+
+		states, ok := parseStates(rest)
+		if !ok {
+			continue
+		}
+
+		if defines {
+			if validName(macro) {
+				macros[macro] = states
+			}
+
+			continue
+		}
+
+		if matches := matcher(pattern); matches != nil && pattern[0] != '!' {
+			entries = append(entries, Entry{Pattern: written, matches: matches, states: states})
+		}
+	}
+
+	return entries, macros
+}
+
+// cut returns the pattern line starts with, as written and as read, and what
+// follows it.
+func cut(line string) (written, pattern, rest string) {
+	if written = quoted.FindString(line); written != "" {
+		if pattern, err := strconv.Unquote(written); err == nil && pattern != "" {
+			return written, pattern, line[len(written):]
+		}
+	}
+
+	written, rest = cutWord(line)
+
+	return written, written, rest
+}
+
+// cutWord returns the first word of text and what follows it.
+func cutWord(text string) (word, rest string) {
+	text = strings.TrimLeft(text, blank)
+	if end := strings.IndexAny(text, blank); end >= 0 {
+		return text[:end], text[end:]
+	}
+
+	return text, ""
+}
+
+// parseStates returns the attributes text lists, and whether each has a valid
+// name.
+func parseStates(text string) (states []state, ok bool) {
+	for {
+		var word string
+
+		if word, text = cutWord(text); word == "" {
+			return states, true
+		}
+
+		name, written, assigned := strings.Cut(word, "=")
+		s := state{name: name, value: set}
+
+		switch {
+		case strings.HasPrefix(name, "-"):
+			s = state{name: name[1:], value: unset}
+		case strings.HasPrefix(name, "!"):
+			s = state{name: name[1:], value: other}
+		case assigned && written == "true":
+			s.value = yes
+		case assigned && written == "false":
+			s.value = no
+		case assigned:
+			s.value = other
+		}
+
+		if !validName(s.name) {
+			return nil, false
+		}
+
+		states = append(states, s)
+	}
+}
+
+// validName reports whether an attribute may be named name: Git keeps the
+// names that start with builtin_ for itself.
+func validName(name string) bool {
+	return attributeName.MatchString(name) && !strings.HasPrefix(name, "builtin_")
+}
+
 // AuthoredYAMLIn returns the YAML files of source that no generator writes:
-// the .yaml files and then the .yml, each sorted, but those
-// the .gitattributes of source marks linguist-generated.
+// the .yaml files and then the .yml, each sorted, but those source's
+// .gitattributes files mark generated.
 func AuthoredYAMLIn(ctx context.Context, source tree.Tree) ([]string, error) {
 	return AuthoredIn(ctx, source, model.YAMLFiles...)
 }
 
 // AuthoredIn returns the files of source that patterns match that no generator
-// writes: those of each pattern in turn, each sorted, but those the
-// .gitattributes of source marks linguist-generated.
+// writes: those of each pattern in turn, each sorted, but those source's
+// .gitattributes files mark generated.
 func AuthoredIn(ctx context.Context, source tree.Tree, patterns ...string) ([]string, error) {
-	generated, err := generatedIn(ctx, source)
+	rules, err := Read(ctx, source)
 	if err != nil {
 		return nil, err
 	}
@@ -45,86 +344,15 @@ func AuthoredIn(ctx context.Context, source tree.Tree, patterns ...string) ([]st
 			return nil, err
 		}
 
-		out = append(out, slices.DeleteFunc(files, func(file string) bool {
-			_, found := slices.BinarySearch(generated, file)
-
-			return found
-		})...)
+		out = append(out, slices.DeleteFunc(files, rules.Generated)...)
 	}
 
 	return out, nil
 }
 
-// generatedIn returns the files of source that its .gitattributes marks
-// linguist-generated, sorted.
-func generatedIn(ctx context.Context, source tree.Tree) ([]string, error) {
-	ok, err := source.Exists(ctx, model.Attributes)
-	if err != nil {
-		return nil, fmt.Errorf("look for %s: %w", model.Attributes, err)
-	}
-
-	if !ok {
-		return nil, nil
-	}
-
-	attrs, err := source.Contents(ctx, model.Attributes)
-	if err != nil {
-		return nil, err
-	}
-
-	patterns := Generated(attrs)
-	if len(patterns) == 0 {
-		return nil, nil
-	}
-
-	return source.Matching(ctx, patterns)
-}
-
-// Generated returns the patterns a .gitattributes file marks
-// linguist-generated (set, or set to true), each as the include pattern that
-// matches what Git matches from the file's directory.
-func Generated(attrs string) []string {
-	var patterns []string
-
-	scanner := bufio.NewScanner(strings.NewReader(attrs))
-	for scanner.Scan() {
-		fields := strings.Fields(scanner.Text())
-		if len(fields) < 2 || strings.HasPrefix(fields[0], "#") {
-			continue
-		}
-
-		for _, attr := range fields[1:] {
-			if attr == "linguist-generated" || attr == "linguist-generated=true" {
-				patterns = append(patterns, includePattern(fields[0]))
-
-				break
-			}
-		}
-	}
-
-	return patterns
-}
-
-// includePattern returns the include pattern that matches what pattern, of a
-// .gitattributes, matches from the file's directory: Git anchors a pattern with
-// a slash there, as an include pattern is anchored with no leading slash, and
-// matches one with none at any depth.
-func includePattern(pattern string) string {
-	if anchored, ok := strings.CutPrefix(pattern, "/"); ok {
-		return anchored
-	}
-
-	if !strings.Contains(pattern, "/") {
-		return "**/" + pattern
-	}
-
-	return pattern
-}
-
 // Pattern returns the .gitattributes pattern that matches, from the file's
-// directory, what include, an include pattern, matches: Generated reads it
-// back as include. An include pattern is anchored, as Git anchors only a
-// pattern with a slash.
+// directory, what include, an include pattern, matches. An include pattern is
+// anchored, as Git anchors only a pattern with a slash.
 func Pattern(include string) string {
 	if strings.Contains(include, "/") {
 		return include

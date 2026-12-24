@@ -24,7 +24,7 @@ import (
 // keysFiles is what Keys reads: the YAML and Markdown a setter may be in, and
 // .gitattributes, which says which are generated.
 var keysFiles = declaration.Files{
-	Inputs: slices.Concat(declaration.YAMLFiles, []string{"**/*.md", declaration.Attributes}),
+	Inputs: slices.Concat(declaration.YAMLFiles, []string{"**/*.md", declaration.AttributesFiles}),
 }
 
 // Keys fails when a pinned value's key does not mirror its kpt-set setter.

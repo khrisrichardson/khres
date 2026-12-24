@@ -33,7 +33,7 @@ const markdowns = "**/*.md"
 // takes a file's options from, and the files to leave alone.
 var formatFiles = declaration.Files{
 	Inputs: []string{
-		declaration.Attributes, markdowns,
+		declaration.AttributesFiles, markdowns,
 		"**/.prettierrc*", "**/prettier.config.*", "**/package.json", "**/.editorconfig",
 		"**/.prettierignore", "**/.gitignore",
 	},

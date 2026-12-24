@@ -59,7 +59,7 @@ func isKubernetes(remote string) bool {
 // Kubernetes Transformers, and .gitattributes, which says which are generated,
 // and writes: their SemVer constraints, and the Transformers of the images.
 var kubernetesFiles = declaration.Files{
-	Inputs: slices.Concat(khrespins.Patterns, []string{declaration.Attributes}),
+	Inputs: slices.Concat(khrespins.Patterns, []string{declaration.AttributesFiles}),
 	Outputs: []declaration.Output{
 		{
 			Kind: declaration.Shared, Paths: declaration.YAMLFiles,

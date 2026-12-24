@@ -20,8 +20,8 @@ module of its own, so importing one brings in nothing the other packages need.
 | [`engine/declaration/model`](engine/declaration/model)                               | Declares, with no Dagger in it, what a check or generator of this workspace's Dagger modules reads and writes: its Files, the outputs it writes whole or shares, and the parts of a shared file it owns                                                                                                                           | yes      |
 | [`engine/discovery`](engine/discovery)                                               | Finds what each stand-in a Files reads stands for                                                                                                                                                                                                                                                                                 | yes      |
 | [`engine/discovery/directory`](engine/discovery/directory)                           | Adapts the discovery package to Dagger, so the engine's model of discovery reads Dagger's trees without importing Dagger itself: Resolved reads the workspace through a Files with what each Discovery it reads finds in place of its stand-in, each Discovery reading Dagger's Directory through tree/directory                  | no       |
-| [`engine/git/attributes`](engine/git/attributes)                                     | Reads which files a workspace's .gitattributes marks linguist-generated: the ones a generator writes, whose stale check, not a formatter or linter, decides whether they are right                                                                                                                                                | yes      |
-| [`engine/git/attributes/directory`](engine/git/attributes/directory)                 | Reads which files of a Dagger Directory its .gitattributes marks linguist-generated, as the attributes package reads a tree.Tree, so a Dagger function can filter them out of the Directory it passes on                                                                                                                          | no       |
+| [`engine/git/attributes`](engine/git/attributes)                                     | Reads which files a workspace's .gitattributes files mark generated: the ones a generator writes, whose stale check, not a formatter or linter, decides whether they are right                                                                                                                                                    | yes      |
+| [`engine/git/attributes/directory`](engine/git/attributes/directory)                 | Reads which files of a Dagger Directory its .gitattributes files mark generated, as the attributes package reads a tree.Tree, so a Dagger function can filter them out of the Directory it passes on                                                                                                                              | no       |
 | [`engine/ownership`](engine/ownership)                                               | Holds the generators of a workspace to what each declares it writes: what a generator changes beyond its declared outputs, and which files, or parts of files, two generators both own: a conflict                                                                                                                                | yes      |
 | [`engine/ownership/declarations`](engine/ownership/declarations)                     | Finds what each generator of the workspace declares it reads and writes: the Files each module's source declares, and, for the generator of an SDK, which is Dagger's and so has no source to declare it, what RegisterBuiltin registers for the SDK                                                                              | yes      |
 | [`engine/ownership/declarations/directory`](engine/ownership/declarations/directory) | Adapts the declarations package to Dagger, so the engine's reading of what each generator and check declares reads Dagger's trees without importing Dagger itself: each function lists what Dagger finds in the workspace's artifacts, reads a Dagger Directory through tree/directory, and asks the declarations package         | no       |
@@ -119,10 +119,17 @@ It rests on declaration and its model, discovery, tree and tree/directory.
 
 <details><summary>engine/git/attributes</summary>
 
-Package attributes reads which files a workspace's .gitattributes marks
-linguist-generated: the ones a generator writes, whose stale check, not a
-formatter or linter, decides whether they are right. The same list tells GitHub
-to collapse them in reviews, so there is one list.
+Package attributes reads which files a workspace's .gitattributes files mark
+generated: the ones a generator writes, whose stale check, not a formatter or
+linter, decides whether they are right. The same marks tell GitHub and GitLab to
+collapse them in reviews, so there is one list.
+
+A file is generated when linguist-generated, which GitHub reads, or
+gitlab-generated, which GitLab reads, is set or true for it, and neither is
+unset or false. What each is follows Git's rules, as git check-attr answers: for
+each attribute, the last entry that matches in the deepest file decides, and the
+root file may define macros. It reads only the files of the workspace, not a
+clone's info/attributes nor a machine's own.
 
 It rests on tree and the declaration model; its directory package reads a Dagger
 Directory the same way.
@@ -132,10 +139,10 @@ Directory the same way.
 <details><summary>engine/git/attributes/directory</summary>
 
 Package directory reads which files of a Dagger Directory its .gitattributes
-marks linguist-generated, as the attributes package reads a tree.Tree, so a
-Dagger function can filter them out of the Directory it passes on.
+files mark generated, as the attributes package reads a tree.Tree, so a Dagger
+function can filter them out of the Directory it passes on.
 
-It rests on attributes and the declaration model.
+It rests on attributes, tree and tree/directory.
 
 </details>
 

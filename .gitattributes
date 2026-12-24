@@ -1,7 +1,7 @@
 # Generated files: GitHub collapses them in reviews and leaves them out of the
 # language statistics. Each is written by a generator, whose stale check fails
 # when a committed copy no longer matches its sources. Whatever skips generated
-# files reads this list.
+# files reads this list, and that of each directory below with one of its own.
 #
 # A rebase keeps the upstream copy of each of them (merge=generated), since
 # regenerating writes it again. The driver lives in each clone's own git

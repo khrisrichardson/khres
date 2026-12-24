@@ -63,9 +63,9 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Port", typeDef.withObject("Changeset"))
             .withDescription("Port holds each module that ports Talos code at the versions Talos builds with.\n\nA Go file marked //talos:ports github.com/siderolabs/talos copies Talos code,\nsuch as cosign-validate's image verification, which behaves as a Talos node\ndoes only when it is built with the libraries Talos builds with. Port holds\nthe libraries that decide what the port accepts: every module its imports\nreach, from the publishers of the modules it imports directly, that the\npinned Talos release requires, at the version Talos's go.mod requires. It\nalso holds each module Talos requires that the module reaches only through\nthose, such as go-tuf behind sigstore: they were built against its Talos\nversion, and nothing else in the module needs another. It drops any other\nheld version, then tidies the module. A general library the module also\nreaches by another path keeps its own version and fixes. So the port moves\nwith the Talos pin, and an update of one library cannot move it apart. Its\nstale check fails when a held version differs from Talos's.")
-            .withSourceMap(sourceMap("port.go", 62, 1))
+            .withSourceMap(sourceMap("port.go", 63, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("port.go", 63, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("port.go", 64, 23))
         )
         .withFunction(
           function("Render", typeDef.withObject("Changeset"))

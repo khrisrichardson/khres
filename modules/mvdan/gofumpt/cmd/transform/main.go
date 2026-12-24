@@ -23,7 +23,7 @@ type GofumptTransform struct{}
 // .gitattributes, which says which are generated, and each go.mod, where
 // gofumpt finds a file's module path and Go version.
 var formatFiles = declaration.Files{
-	Inputs: []string{declaration.Attributes, module.GoSources, module.GoMods},
+	Inputs: []string{declaration.AttributesFiles, module.GoSources, module.GoMods},
 	Outputs: []declaration.Output{{
 		Kind: declaration.Shared, Paths: []string{module.GoSources}, Part: declaration.Layout(),
 	}},

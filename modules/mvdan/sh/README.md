@@ -22,9 +22,10 @@ dagger call shfmt --source=. --args=-d,scripts/example.sh check
 
 `shfmt-transform/format` formats every hand-written shell script, and
 `shfmt-transform/markdown` the shell blocks of every hand-written Markdown file,
-those whose fence names `bash`, `sh` or `shell`. Both leave alone the files
-`.gitattributes` marks `linguist-generated`, and fail on shell that does not
-parse, naming its file and line:
+those whose fence names `bash`, `sh` or `shell`. Both leave alone the files a
+`.gitattributes`, at any depth, marks `linguist-generated` or
+`gitlab-generated`, and fail on shell that does not parse, naming its file and
+line:
 
 ```bash
 dagger generate --generator=shfmt-transform/format -y

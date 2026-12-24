@@ -71,7 +71,7 @@ const unpublished = "v0.0.0-00010101000000-000000000000"
 // module starts from, which others own once written.
 var modulesFiles = declaration.Files{
 	Inputs: slices.Concat(gomodule.PackageFiles,
-		[]string{declaration.Attributes, declaration.Config, "**/" + moduleFile}),
+		[]string{declaration.AttributesFiles, declaration.Config, "**/" + moduleFile}),
 	Outputs: []declaration.Output{{
 		Kind: declaration.Shared, Beside: "**/" + moduleFile,
 		Paths: []string{goModFile, "go.sum"}, Part: declaration.Seed(),

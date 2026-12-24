@@ -25,10 +25,10 @@ the npm package `@taplo/cli` lags the crate.
 ## Formatting TOML
 
 `taplo-transform/format` formats every hand-written TOML file, and leaves alone
-the files `.gitattributes` marks `linguist-generated`, such as each module's
-`dagger-module.toml`, which Dagger's SDK writes in its own layout. It covers
-`dagger.toml`, which Dagger rewrites when it registers a module, so run it after
-one does:
+the files a `.gitattributes`, at any depth, marks `linguist-generated` or
+`gitlab-generated`, such as each module's `dagger-module.toml`, which Dagger's
+SDK writes in its own layout. It covers `dagger.toml`, which Dagger rewrites
+when it registers a module, so run it after one does:
 
 ```bash
 dagger generate --generator=taplo-transform/format -y
