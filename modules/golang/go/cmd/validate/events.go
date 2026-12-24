@@ -16,11 +16,16 @@ import (
 
 // The rules of the results go test's events give: a test that failed, a
 // package whose test binary did not build, and a package that failed with
-// neither, as when its test binary panics outside a test or exits early.
+// neither, as when its test binary panics outside a test or exits early; and,
+// when every test must run, a test that was skipped, one that never started, and one
+// that is let skip and does not.
 const (
 	ruleFailingTest    = "failing-test"
 	ruleBuildFailure   = "build-failure"
 	rulePackageFailure = "package-failure"
+	ruleSkippedTest    = "skipped-test"
+	ruleUnstartedTest  = "unstarted-test"
+	ruleVainException  = "vain-exception"
 	actionRun          = "run"
 	actionPass         = "pass"
 	actionFail         = "fail"
@@ -65,6 +70,8 @@ type report struct {
 	// Tests is how each test that started ended: pass, fail, skip, or
 	// unfinished when no event says.
 	Tests map[key]string
+	// Skips is what each test that was skipped printed, which says why.
+	Skips map[key][]string
 	// Results are the failing tests, the failed builds and the packages
 	// that failed with neither.
 	Results []*sarif.Result
@@ -85,7 +92,7 @@ func (k key) compare(o key) int {
 // event is an error, since a stream it cannot read is no report.
 func read(stream string) (report, error) {
 	var (
-		r        = report{Ended: map[string]string{}, Tests: map[key]string{}}
+		r        = report{Ended: map[string]string{}, Tests: map[key]string{}, Skips: map[key][]string{}}
 		outputs  = map[key][]string{}
 		builds   = map[string][]string{}
 		failed   []key
@@ -125,6 +132,12 @@ func read(stream string) (report, error) {
 	err := lines.Err()
 	if err != nil {
 		return report{}, fmt.Errorf("read go test's events: %w", err)
+	}
+
+	for t, how := range r.Tests {
+		if how == actionSkip {
+			r.Skips[t] = outputs[t]
+		}
 	}
 
 	r.Results = results(failed, failures, outputs, builds)
