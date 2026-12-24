@@ -184,6 +184,7 @@ type Entrypoint implements ModuleEntrypoint {
             .withDescription("VulnerabilitiesReport returns the SARIF 2.1.0 log of the run Vulnerabilities\njudges, however it ended: clean, with findings, or could not run, which only\nits invocation's executionSuccessful tells apart. A check that passes returns\nnothing, so this is where a caller reads what a clean one examined: each\npackage of the module, given, since govulncheck does not say what it read.\nIts tool's driver has govulncheck's own properties, which name the\nvulnerability database it used and when that was last modified, if it says,\nand the digest of the one the caller gave.")
             .withCachePolicy(FunctionCachePolicy.DEFAULT, timeToLive: "24h")
             .withSourceMap(sourceMap("main.go", 129, 1))
+            .withArg("nonce", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A value made for this one run. govulncheck runs again for a new one, and the\nreport repeats it, as the nonce of its run's properties, so a report\nthat does is not an earlier run's.", sourceMap: sourceMap("main.go", 135, 2))
         )
         .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the module's directory, relative to the workspace.", sourceMap: sourceMap("main.go", 92, 2))
         .withField("Source", typeDef.withObject("Directory"), description: "Source holds the module's Go packages and those of the modules it\nreplaces.", sourceMap: sourceMap("main.go", 95, 2))

@@ -90,7 +90,7 @@ type Script struct {
 // trace either way.
 // +check
 func (s *Script) Lint(ctx context.Context) error {
-	run := s.lintRun(ctx)
+	run := s.lintRun(ctx, "")
 	outcome.Record(ctx, run)
 
 	return outcome.Err(run)
@@ -103,8 +103,18 @@ func (s *Script) Lint(ctx context.Context) error {
 //
 // ShellCheck does not say which files it read, so the script is listed as one
 // it was given, never as one it reported.
-func (s *Script) LintReport(ctx context.Context) (*core.File, error) {
-	log, err := outcome.Log(s.lintRun(ctx))
+func (s *Script) LintReport(
+	ctx context.Context,
+	// A value made for this one run. ShellCheck runs again for a new one, and the
+	// report repeats it, as the nonce of its run's properties, so a report
+	// that does is not an earlier run's.
+	// +optional
+	nonce string,
+) (*core.File, error) {
+	run := s.lintRun(ctx, nonce)
+	outcome.Repeat(run, nonce)
+
+	log, err := outcome.Log(run)
 	if err != nil {
 		return nil, err
 	}
@@ -113,9 +123,9 @@ func (s *Script) LintReport(ctx context.Context) (*core.File, error) {
 }
 
 // lintRun returns the receipt of a run of ShellCheck on the script, however it
-// ended.
-func (s *Script) lintRun(ctx context.Context) *sarif.Run {
-	run, err := s.examine(ctx)
+// ended, given nonce when the caller made one.
+func (s *Script) lintRun(ctx context.Context, nonce string) *sarif.Run {
+	run, err := s.examine(ctx, nonce)
 	if err != nil {
 		// A guard's error path is never a pass: what failed is why it could
 		// not run, and the receipt says so.
@@ -127,7 +137,7 @@ func (s *Script) lintRun(ctx context.Context) *sarif.Run {
 
 // examine runs ShellCheck on the script and returns its receipt, and why it
 // could not, if it could not.
-func (s *Script) examine(ctx context.Context) (*sarif.Run, error) {
+func (s *Script) examine(ctx context.Context, nonce string) (*sarif.Run, error) {
 	version, err := shellcheck.New().Pinned(ctx)
 	run := outcome.NewRun("shellcheck", version)
 
@@ -156,7 +166,8 @@ func (s *Script) examine(ctx context.Context) (*sarif.Run, error) {
 		return run, err
 	}
 
-	ran := shellcheck.New(shellcheck.ShellcheckOpts{Source: s.Source}).Ctr().WithExec(
+	ctr := shellcheck.New(shellcheck.ShellcheckOpts{Source: s.Source}).Ctr()
+	ran := declaration.WithNonce(ctr, nonce).WithExec(
 		append([]string{"--format=json1"}, files...),
 		core.ContainerWithExecOpts{UseEntrypoint: true, Expect: core.ReturnTypeAny},
 	)

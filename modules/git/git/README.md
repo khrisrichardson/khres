@@ -180,7 +180,7 @@ express, such as one policy at most.
 | `dagger call kustomize function --name=github.com/khrisrichardson/khres/modules/git/git digest`             | prints the digest of the function's image, which its reproducible build fixes |
 | [`dagger call git-validate --help`](cmd/validate)                                                           | lists the functions of `git-validate`                                         |
 | [`dagger check git-validate/conflict-markers`](cmd/validate/main.go#L43)                                    | fails when a file holds a conflict marker Git left                            |
-| [`dagger check git-validate/executables`](cmd/validate/main.go#L90)                                         | fails when the workspace holds an executable binary                           |
+| [`dagger check git-validate/executables`](cmd/validate/main.go#L99)                                         | fails when the workspace holds an executable binary                           |
 
 <!-- END running -->
 

@@ -16,8 +16,6 @@ import (
 	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
-
-	"dagger/commitlint-validate/internal/dagger/clients/commitlint"
 )
 
 // The statuses commitlint exits with under --strict when it found something, as
@@ -61,15 +59,14 @@ type problem struct {
 // each rule the message breaks, and returns why it could not run, if it could
 // not.
 func lint(
-	ctx context.Context, src *core.Directory, run *sarif.Run, uri, message string,
+	ctx context.Context, ctr *core.Container, run *sarif.Run, uri, message string,
 ) error {
 	outcome.Given(run, outcome.KindGitCommits, uri)
 
 	// Under --strict commitlint exits 2 or 3 for what it finds, and 1 only for a
 	// failure of its own; without it, both exit 1. Any status but 0 is an error
 	// here, since Dagger caches a run it accepts.
-	printed, err := commitlint.New(commitlint.CommitlintOpts{Source: src}).Ctr().
-		WithNewFile(formatterPath, formatter).
+	printed, err := ctr.WithNewFile(formatterPath, formatter).
 		WithExec([]string{"--strict", "--format", formatterPath},
 			core.ContainerWithExecOpts{UseEntrypoint: true, Stdin: message}).
 		Stdout(ctx)

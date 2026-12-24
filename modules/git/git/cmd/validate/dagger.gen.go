@@ -103,7 +103,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
 				}
 			}
-			return (*GitValidate).ConflictMarkersReport(&parent, ctx, ws)
+			var nonce string
+			if inputArgs["nonce"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["nonce"]), &nonce)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg nonce", err))
+				}
+			}
+			return (*GitValidate).ConflictMarkersReport(&parent, ctx, ws, nonce)
 		case "Executables":
 			var parent GitValidate
 			err = json.Unmarshal(parentJSON, &parent)

@@ -593,6 +593,16 @@ func (r *VulnValidateGoModule) Vulnerabilities() *Check { // vuln-validate (../.
 	return new(Check).WithGraphQLQuery(q)
 }
 
+// VulnValidateGoModuleVulnerabilitiesReportOpts contains options for VulnValidateGoModule.VulnerabilitiesReport
+type VulnValidateGoModuleVulnerabilitiesReportOpts struct {
+	//
+	// A value made for this one run. govulncheck runs again for a new one, and the
+	// report repeats it, as the nonce of its run's properties, so a report
+	// that does is not an earlier run's.
+	//
+	Nonce string // vuln-validate (../../main.go:135:2)
+}
+
 // VulnerabilitiesReport returns the SARIF 2.1.0 log of the run Vulnerabilities
 // judges, however it ended: clean, with findings, or could not run, which only
 // its invocation's executionSuccessful tells apart. A check that passes returns
@@ -601,8 +611,14 @@ func (r *VulnValidateGoModule) Vulnerabilities() *Check { // vuln-validate (../.
 // Its tool's driver has govulncheck's own properties, which name the
 // vulnerability database it used and when that was last modified, if it says,
 // and the digest of the one the caller gave.
-func (r *VulnValidateGoModule) VulnerabilitiesReport() *File { // vuln-validate (../../main.go:129:1)
+func (r *VulnValidateGoModule) VulnerabilitiesReport(opts ...VulnValidateGoModuleVulnerabilitiesReportOpts) *File { // vuln-validate (../../main.go:129:1)
 	q := r.query.Select("vulnerabilitiesReport")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `nonce` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Nonce) {
+			q = q.Arg("nonce", opts[i].Nonce)
+		}
+	}
 
 	return new(File).WithGraphQLQuery(q)
 }

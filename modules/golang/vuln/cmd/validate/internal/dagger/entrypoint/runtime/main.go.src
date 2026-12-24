@@ -113,7 +113,7 @@ type GoModule struct {
 // +check
 // +cache="24h"
 func (m *GoModule) Vulnerabilities(ctx context.Context) error {
-	run := m.vulnerabilitiesRun(ctx)
+	run := m.vulnerabilitiesRun(ctx, "")
 	outcome.Record(ctx, run)
 
 	return outcome.Err(run)
@@ -128,8 +128,18 @@ func (m *GoModule) Vulnerabilities(ctx context.Context) error {
 // vulnerability database it used and when that was last modified, if it says,
 // and the digest of the one the caller gave.
 // +cache="24h"
-func (m *GoModule) VulnerabilitiesReport(ctx context.Context) (*core.File, error) {
-	log, err := outcome.Log(m.vulnerabilitiesRun(ctx))
+func (m *GoModule) VulnerabilitiesReport(
+	ctx context.Context,
+	// A value made for this one run. govulncheck runs again for a new one, and the
+	// report repeats it, as the nonce of its run's properties, so a report
+	// that does is not an earlier run's.
+	// +optional
+	nonce string,
+) (*core.File, error) {
+	run := m.vulnerabilitiesRun(ctx, nonce)
+	outcome.Repeat(run, nonce)
+
+	log, err := outcome.Log(run)
 	if err != nil {
 		return nil, err
 	}
@@ -138,14 +148,15 @@ func (m *GoModule) VulnerabilitiesReport(ctx context.Context) (*core.File, error
 }
 
 // vulnerabilitiesRun returns the receipt of a run of govulncheck on the module,
-// however it ended.
-func (m *GoModule) vulnerabilitiesRun(ctx context.Context) *sarif.Run {
+// however it ended, given nonce when the caller made one.
+func (m *GoModule) vulnerabilitiesRun(ctx context.Context, nonce string) *sarif.Run {
 	scanner := govulncheck.New(govulncheck.GovulncheckOpts{Source: m.Source, Path: m.Path})
 
 	// govulncheck runs in the Go toolchain's container, which is given the
 	// modules, so it downloads none.
 	g := gotool.New(gotool.GolangOpts{Source: m.Source}).WithWorkDir(m.Path)
-	scanner = scanner.WithCtr(g.WithCtr(scanner.Ctr()).WithModules(g.Modules()).Ctr())
+	ctr := g.WithCtr(scanner.Ctr()).WithModules(g.Modules()).Ctr()
+	scanner = scanner.WithCtr(declaration.WithNonce(ctr, nonce))
 
 	version, err := scanner.Pinned(ctx)
 	run := outcome.NewRun("govulncheck", version)

@@ -88,7 +88,7 @@ type GoModule struct {
 // could not run, never a pass.
 // +check
 func (m *GoModule) Lint(ctx context.Context) error {
-	run := m.lintRun(ctx)
+	run := m.lintRun(ctx, "")
 	outcome.Record(ctx, run)
 
 	return outcome.Err(run)
@@ -99,8 +99,18 @@ func (m *GoModule) Lint(ctx context.Context) error {
 // executionSuccessful tells apart. A check that passes returns nothing, so this
 // is where a caller reads what a clean one examined: each package of the
 // module, given, since golangci-lint does not say what it read.
-func (m *GoModule) LintReport(ctx context.Context) (*core.File, error) {
-	log, err := outcome.Log(m.lintRun(ctx))
+func (m *GoModule) LintReport(
+	ctx context.Context,
+	// A value made for this one run. golangci-lint runs again for a new one, and the
+	// report repeats it, as the nonce of its run's properties, so a report
+	// that does is not an earlier run's.
+	// +optional
+	nonce string,
+) (*core.File, error) {
+	run := m.lintRun(ctx, nonce)
+	outcome.Repeat(run, nonce)
+
+	log, err := outcome.Log(run)
 	if err != nil {
 		return nil, err
 	}
@@ -109,15 +119,15 @@ func (m *GoModule) LintReport(ctx context.Context) (*core.File, error) {
 }
 
 // lintRun returns the receipt of a run of golangci-lint on the module, however
-// it ended.
-func (m *GoModule) lintRun(ctx context.Context) *sarif.Run {
+// it ended, given nonce when the caller made one.
+func (m *GoModule) lintRun(ctx context.Context, nonce string) *sarif.Run {
 	lint := golangcilint.New(golangcilint.GolangciLintOpts{Source: m.Source, Path: m.Path})
 
 	version, err := lint.Pinned(ctx)
 	run := outcome.NewRun("golangci-lint", version)
 
 	if err == nil {
-		err = m.examine(ctx, lint, run)
+		err = m.examine(ctx, lint, run, nonce)
 	}
 
 	if err != nil {

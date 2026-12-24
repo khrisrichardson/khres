@@ -44,9 +44,9 @@ type functionSpec struct {
 var functions = []functionSpec{
 	{Name: "betterleaksValidate", Receiver: "BetterleaksValidate", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "commits", Receiver: "BetterleaksValidate", FnName: "Commits", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
-	{Name: "commitsReport", Receiver: "BetterleaksValidate", FnName: "CommitsReport", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "commitsReport", Receiver: "BetterleaksValidate", FnName: "CommitsReport", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "nonce": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "secrets", Receiver: "BetterleaksValidate", FnName: "Secrets", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
-	{Name: "secretsReport", Receiver: "BetterleaksValidate", FnName: "SecretsReport", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "secretsReport", Receiver: "BetterleaksValidate", FnName: "SecretsReport", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "nonce": {Required: false, Default: "", Encoding: "string"}}},
 }
 
 func main() {

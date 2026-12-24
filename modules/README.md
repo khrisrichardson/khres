@@ -214,7 +214,7 @@ generator's stale check is the check.
 | Check                                                                                                                               | Fails when                                                                    |
 | :---------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------- |
 | [`actionlint-validate/workflows/lint`](rhysd/actionlint/cmd/validate/main.go#L98)                                                   | actionlint finds a problem in the workflow or cannot check it                 |
-| [`betterleaks-validate/commits`](betterleaks/betterleaks/cmd/validate/main.go#L121)                                                 | betterleaks finds a secret in a commit HEAD adds                              |
+| [`betterleaks-validate/commits`](betterleaks/betterleaks/cmd/validate/main.go#L130)                                                 | betterleaks finds a secret in a commit HEAD adds                              |
 | [`betterleaks-validate/secrets`](betterleaks/betterleaks/cmd/validate/main.go#L60)                                                  | betterleaks finds a secret in a file of the workspace                         |
 | [`commitlint-validate/commits`](conventional-changelog/commitlint/cmd/validate/main.go#L55)                                         | HEAD's message breaks the workspace's commitlint rules                        |
 | [`conventionalcommits-org-validate/commits`](conventional-commits/conventionalcommits.org/cmd/validate/main.go#L110)                | HEAD's message breaks the grammar releases read it by                         |
@@ -225,7 +225,7 @@ generator's stale check is the check.
 | [`dagger-validate/skips`](dagger/dagger/cmd/validate/skips.go#L35)                                                                  | a skip in dagger.toml names no function of its module                         |
 | [`exp-validate/exported-api`](golang/exp/cmd/validate/main.go#L62)                                                                  | HEAD breaks a Go library's exported API unmarked                              |
 | [`git-validate/conflict-markers`](git/git/cmd/validate/main.go#L43)                                                                 | a file holds a conflict marker Git left                                       |
-| [`git-validate/executables`](git/git/cmd/validate/main.go#L90)                                                                      | the workspace holds an executable binary                                      |
+| [`git-validate/executables`](git/git/cmd/validate/main.go#L99)                                                                      | the workspace holds an executable binary                                      |
 | [`go-validate/changes`](golang/go/cmd/validate/changes.go#L45)                                                                      | go fmt's changes hold more or less than it wrote                              |
 | [`go-validate/directives`](golang/go/cmd/validate/directives.go#L49)                                                                | a Go module's go directive is not the one its kind calls for                  |
 | [`go-validate/modules/test`](golang/go/cmd/validate/main.go#L139)                                                                   | a test fails in the Go module, or its tests could not run                     |

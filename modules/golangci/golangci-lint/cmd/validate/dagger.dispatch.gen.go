@@ -49,7 +49,7 @@ var functions = []functionSpec{
 	{Name: "module", Receiver: "GoModules", FnName: "Module", Args: map[string]argumentSpec{"path": {Required: true, Default: "", Encoding: "string"}}},
 	{Name: "goModule", Receiver: "GoModule", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "lint", Receiver: "GoModule", FnName: "Lint", Args: map[string]argumentSpec{}},
-	{Name: "lintReport", Receiver: "GoModule", FnName: "LintReport", Args: map[string]argumentSpec{}},
+	{Name: "lintReport", Receiver: "GoModule", FnName: "LintReport", Args: map[string]argumentSpec{"nonce": {Required: false, Default: "", Encoding: "string"}}},
 }
 
 func main() {

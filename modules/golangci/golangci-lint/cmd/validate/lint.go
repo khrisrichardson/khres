@@ -11,6 +11,7 @@ import (
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/golist"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
 	"dagger/golangci-lint-validate/internal/dagger"
@@ -35,7 +36,7 @@ const sarifReport = "/tmp/golangci-lint.sarif"
 // the module's packages, and what it found, golangci-lint's own SARIF
 // results, and returns why it could not run, if it could not.
 func (m *GoModule) examine(
-	ctx context.Context, lint *golangcilint.GolangciLint, run *sarif.Run,
+	ctx context.Context, lint *golangcilint.GolangciLint, run *sarif.Run, nonce string,
 ) error {
 	g := gotool.New(gotool.GolangOpts{Source: m.Source}).WithWorkDir(m.Path)
 	modules := g.Modules()
@@ -52,7 +53,7 @@ func (m *GoModule) examine(
 
 	// golangci-lint runs in the Go toolchain's container, which is given the
 	// modules, so it downloads none.
-	ctr := g.WithCtr(lint.Ctr()).WithModules(modules).Ctr()
+	ctr := declaration.WithNonce(g.WithCtr(lint.Ctr()).WithModules(modules).Ctr(), nonce)
 	ran := lint.WithCtr(ctr).Run().
 		WithExec([]string{"--output.sarif.path=" + sarifReport}).
 		Container(golangcilint.GolangciLintCommandContainerOpts{Expect: dagger.ReturnTypeAny})

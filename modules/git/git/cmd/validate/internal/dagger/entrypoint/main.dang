@@ -57,14 +57,15 @@ type Entrypoint implements ModuleEntrypoint {
           function("ConflictMarkersReport", typeDef.withObject("File"))
             .withDescription("ConflictMarkersReport returns the SARIF 2.1.0 log of the run ConflictMarkers\njudges, however it ended: clean, with findings, or could not run, which only\nits invocation's executionSuccessful tells apart. A check that passes returns\nnothing, so this is where a caller reads what a clean one examined: each text\nfile it read.")
             .withSourceMap(sourceMap("main.go", 55, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 56, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 57, 2))
+            .withArg("nonce", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A value made for this one run. The check runs again for a new one, and the\nreport repeats it, as the nonce of its run's properties, so a report\nthat does is not an earlier run's.", sourceMap: sourceMap("main.go", 62, 2))
         )
         .withFunction(
           function("Executables", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Executables fails when the workspace holds an executable binary.\n\nIt fails too when it could not read the workspace.\n\nA go build without -o leaves one in its module's directory. A binary is\nknown by its magic number, ELF, Mach-O or PE, not by its name or its mode,\nso one is found whatever its directory names it. A binary that .gitignore\nignores is not read. Its receipt examines each file it read, and finds each\nbinary with its format.")
-            .withSourceMap(sourceMap("main.go", 90, 1))
+            .withSourceMap(sourceMap("main.go", 99, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 90, 54))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 99, 54))
         )
         .withConstructor(function("", typeDef.withObject("GitValidate")))
     ]

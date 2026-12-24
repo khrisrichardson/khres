@@ -15,6 +15,7 @@ import (
 
 	"dagger.io/dagger/core"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	attributesdirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/attributes/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
@@ -43,7 +44,7 @@ var launcher string
 // problem it found, and returns why it could not run, if it could not.
 func examine(
 	ctx context.Context, lint *markdownlint.Markdownlint, run *sarif.Run,
-	source *core.Directory,
+	source *core.Directory, nonce string,
 ) error {
 	files, err := attributesdirectory.Authored(ctx, source, "**/*.md")
 	if err != nil {
@@ -72,7 +73,8 @@ func examine(
 	}
 
 	// Any status but 0 is an error here, since Dagger caches a run it accepts.
-	report, err := ctr.WithNewFile(launcherPath, launcher).WithExec(args).Stdout(ctx)
+	report, err := declaration.WithNonce(ctr, nonce).
+		WithNewFile(launcherPath, launcher).WithExec(args).Stdout(ctx)
 
 	var (
 		code   int
