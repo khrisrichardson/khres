@@ -39,11 +39,11 @@ import (
 )
 
 // binariesFiles is what the check of each package reads: the files that pin it,
-// the OpenVEX documents that accept vulnerabilities, and the vulnerability
+// any OpenVEX documents, which accept vulnerabilities, and the vulnerability
 // database, which changes with no change here unless the caller pins one.
 var binariesFiles = declaration.Files{
 	Collection: prebuilt.Packages,
-	Inputs:     []string{vex.Documents},
+	Inputs:     []string{vex.OptionalDocuments},
 	Network:    true,
 }
 
@@ -185,7 +185,7 @@ func (p *PrebuiltPackage) Vulnerabilities(ctx context.Context) error {
 }
 
 // acceptedBinariesFiles is what AcceptedBinaries reads: what the check of every
-// package does.
+// package does, but the OpenVEX documents are what it examines, so it needs one.
 var acceptedBinariesFiles = declaration.Files{
 	Inputs:  []string{prebuilt.Packages, vex.Documents},
 	Network: true,

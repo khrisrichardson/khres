@@ -29,11 +29,11 @@ import (
 // npmLock is the lock an npm tool's module writes beside its env.yaml.
 const npmLock = "package-lock.json"
 
-// npmFiles is what Npm reads: the OpenVEX documents that accept
+// npmFiles is what Npm reads: any OpenVEX documents, which accept
 // vulnerabilities, the npm tools' locks, and osv.dev, which changes with no
 // change here.
 var npmFiles = declaration.Files{
-	Inputs:  []string{vex.Documents, "**/" + npmLock},
+	Inputs:  []string{vex.OptionalDocuments, "**/" + npmLock},
 	Network: true,
 }
 

@@ -38,11 +38,11 @@ import (
 	"dagger/vuln-validate/internal/dagger"
 )
 
-// cratesFiles is what Crates reads: the OpenVEX documents that accept
+// cratesFiles is what Crates reads: any OpenVEX documents, which accept
 // vulnerabilities, the pins, and crates.io and osv.dev, which change with no
 // change here.
 var cratesFiles = declaration.Files{
-	Inputs:  []string{vex.Documents, khrespins.Files},
+	Inputs:  []string{vex.OptionalDocuments, khrespins.Files},
 	Network: true,
 }
 
