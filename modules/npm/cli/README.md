@@ -147,6 +147,6 @@ package's versions reads them in process, with no Dagger call.
 | Package                   | Pinned by               | Verified by                                    | Value        |
 | :------------------------ | :---------------------- | :--------------------------------------------- | :----------- |
 | `pkg:apk/wolfi/nodejs-26` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `26.15.1-r0` |
-| `pkg:apk/wolfi/npm-12`    | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `12.2.3-r5`  |
+| `pkg:apk/wolfi/npm-12`    | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `12.2.3-r6`  |
 
 <!-- END running -->

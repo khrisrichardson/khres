@@ -8,7 +8,7 @@ import "fmt"
 // pinnedValues is what each setter of env.yaml writes, by setter.
 var pinnedValues = map[string]string{
 	"https://packages.wolfi.dev/os?name=nodejs-26": "26.15.1-r0",
-	"https://packages.wolfi.dev/os?name=npm-12":    "12.2.3-r5",
+	"https://packages.wolfi.dev/os?name=npm-12":    "12.2.3-r6",
 }
 
 // pinned returns what setter writes in env.yaml, and fails when env.yaml pins
@@ -26,5 +26,5 @@ func pinned(setter string) (string, error) {
 // name=version, sorted by name.
 var wolfiPackages = []string{
 	"nodejs-26=26.15.1-r0",
-	"npm-12=12.2.3-r5",
+	"npm-12=12.2.3-r6",
 }

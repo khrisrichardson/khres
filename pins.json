@@ -301,12 +301,12 @@
       }
     },
     {
-      "bom-ref": "pkg:apk/wolfi/npm-12@12.2.3-r5",
+      "bom-ref": "pkg:apk/wolfi/npm-12@12.2.3-r6",
       "type": "application",
       "group": "wolfi",
       "name": "npm-12",
-      "version": "12.2.3-r5",
-      "purl": "pkg:apk/wolfi/npm-12@12.2.3-r5",
+      "version": "12.2.3-r6",
+      "purl": "pkg:apk/wolfi/npm-12@12.2.3-r6",
       "evidence": {
         "occurrences": [
           {
