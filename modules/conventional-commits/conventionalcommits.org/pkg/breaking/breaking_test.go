@@ -66,20 +66,34 @@ func TestJudge(t *testing.T) {
 }
 
 // TestUnreleased checks how a repository with no release is judged: with no
-// tag at all it passes, noting that nothing was compared; with tags matching
-// none of the release pattern it cannot run, naming the pattern.
+// tag at all it passes, noting that nothing was compared, but not in a shallow
+// clone, which may have left them out; with tags matching none of the release
+// pattern it cannot run, naming the pattern.
 func TestUnreleased(t *testing.T) {
 	for _, c := range []struct {
-		name string
-		tags []string
-		want outcome.Outcome
+		name    string
+		tags    []string
+		shallow bool
+		want    outcome.Outcome
+		reason  string
 	}{
-		{"no tag at all", nil, outcome.Clean},
-		{"per-module tags", []string{"tools/foo/v1.0.0"}, outcome.CouldNotRun},
-		{"tags without the v", []string{"1.0.0", "1.1.0"}, outcome.CouldNotRun},
+		{"no tag at all", nil, false, outcome.Clean, ""},
+		{"no tag in a shallow clone", nil, true, outcome.CouldNotRun, "--unshallow"},
+		{
+			"per-module tags",
+			[]string{"tools/foo/v1.0.0"},
+			false,
+			outcome.CouldNotRun, ReleasePattern,
+		},
+		{
+			"tags without the v",
+			[]string{"1.0.0", "1.1.0"},
+			true,
+			outcome.CouldNotRun, ReleasePattern,
+		},
 	} {
 		run := outcome.NewRun(check, "test")
-		if err := unreleased(run, c.tags); err != nil {
+		if err := unreleased(run, c.tags, c.shallow); err != nil {
 			outcome.Failed(run, err)
 		}
 
@@ -88,8 +102,8 @@ func TestUnreleased(t *testing.T) {
 		}
 
 		if err := outcome.Err(run); c.want == outcome.CouldNotRun &&
-			(err == nil || !strings.Contains(err.Error(), ReleasePattern)) {
-			t.Errorf("%s: outcome.Err() = %v, want %s named", c.name, err, ReleasePattern)
+			(err == nil || !strings.Contains(err.Error(), c.reason)) {
+			t.Errorf("%s: outcome.Err() = %v, want %s named", c.name, err, c.reason)
 		}
 	}
 }

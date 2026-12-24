@@ -61,7 +61,8 @@ var daggerInterfacesFiles = declaration.Files{
 // compared. The newest release is the newest tag matching refs/tags/v*, as the
 // release module finds it. A repository with no tag at all has not released,
 // so nothing can break: the check passes, and its receipt notes that nothing
-// was compared. One whose tags match none, such as per-module tags
+// was compared. A shallow clone with no tag cannot run, since it may have left
+// the tags out. One whose tags match none, such as per-module tags
 // (path/v1.2.3) or tags without the v, cannot run, naming the pattern, since
 // passing would claim its interfaces were compared when none were.
 // +check
@@ -72,7 +73,7 @@ func (*ConventionalcommitsOrgValidate) DaggerInterfaces(
 	// interfacesReceipt judges what it was given.
 	scoped := daggerInterfacesFiles.Workspace(ws)
 
-	run, err := interfacesReceipt(ctx, scoped, daggerInterfacesFiles.Git(ws).Head(),
+	run, err := interfacesReceipt(ctx, scoped, daggerInterfacesFiles.Git(ws),
 		daggerInterfacesFiles.Source(ws))
 	if err != nil {
 		// A guard's error path is never a pass: what failed is why it could
@@ -90,10 +91,10 @@ func (*ConventionalcommitsOrgValidate) DaggerInterfaces(
 const daggerInterfaces = "conventionalcommits-org-validate dagger-interfaces"
 
 // interfacesReceipt returns DaggerInterfaces' receipt for the workspace ws, whose
-// HEAD is head and whose sources are src, and why it could not run, if it
+// Git state is git and whose sources are src, and why it could not run, if it
 // could not.
 func interfacesReceipt(
-	ctx context.Context, ws *dagger.Workspace, head *dagger.GitRef, src *dagger.Directory,
+	ctx context.Context, ws *dagger.Workspace, git *core.WorkspaceGit, src *dagger.Directory,
 ) (*sarif.Run, error) {
 	version, err := module.Version(ctx)
 	run := outcome.NewRun(daggerInterfaces, version)
@@ -107,7 +108,7 @@ func interfacesReceipt(
 		return run, err
 	}
 
-	history, err := breaking.Read(ctx, run, head, previous)
+	history, err := breaking.Read(ctx, run, git, previous)
 	if history == nil || err != nil {
 		return run, err
 	}

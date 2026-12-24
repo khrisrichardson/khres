@@ -18,10 +18,10 @@ import (
 type Directory = core.Directory
 type DirectoryFilterOpts = core.DirectoryFilterOpts
 type File = core.File
-type GitRef = core.GitRef
 type ID = core.ID
 type Node = core.Node
 type Workspace = core.Workspace
+type WorkspaceGit = core.WorkspaceGit
 
 // Client borrows a shared connection. Its API contains only the bound module.
 type Client struct{ *Query }
