@@ -45,7 +45,7 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("VulnTransform", description: "VulnTransform keeps the accepted vulnerabilities to those that still need\naccepting.", sourceMap: sourceMap("main.go", 10, 6))
+      typeDef.withObject("VulnTransform", description: "VulnTransform keeps the accepted vulnerabilities to those that still need\naccepting.", sourceMap: sourceMap("main.go", 12, 6))
         .withFunction(
           function("Accepted", typeDef.withObject("Changeset"))
             .withDescription("Accepted drops from the OpenVEX documents what no longer needs accepting.\n\nvuln-validate's Pruned scans what the workspace pins as its binaries and\ncrates checks do, and the npm tools' locks as its npm check does, and drops\na binary from a not_affected statement once no binary reaches its\nvulnerability or a tagged release fixes it, a crate or npm tool once its\nlocked dependencies no longer have it, and a statement left with no\nproduct. Those checks fail on such a statement;\nthe networked reconcile of the weekly upgrade runs this, so the list never\noutlives its findings. It never adds a statement: accepting a vulnerability\ntakes a person, and a reason.")
@@ -53,7 +53,13 @@ type Entrypoint implements ModuleEntrypoint {
             .withGenerator
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("accepted.go", 48, 23))
         )
-        .withConstructor(function("", typeDef.withObject("VulnTransform")))
+        .withField("Database", typeDef.withObject("Directory"), description: "Database is the vulnerability database the caller gives, if any.", sourceMap: sourceMap("main.go", 14, 2))
+        .withConstructor(
+          function("", typeDef.withObject("VulnTransform"))
+            .withDescription("New returns the generator, scanning with database when one is given.")
+            .withSourceMap(sourceMap("main.go", 18, 1))
+            .withArg("database", typeDef.withObject("Directory").withOptional(true), description: "The Go vulnerability database to scan with, the one vuln-validate is\ngiven, so what this drops is what its checks no longer need accepted.\nWithout one it asks vuln.go.dev.", sourceMap: sourceMap("main.go", 23, 2))
+        )
     ]
   }
 

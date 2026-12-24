@@ -46,6 +46,30 @@ one package. Whether any binary still needs a statement takes every package's
 result: `vuln-validate/accepted-binaries` reads them all, and fails on a
 statement that accepts what no binary reaches, or that gives no reason.
 
+## The vulnerability database
+
+govulncheck asks [vuln.go.dev](https://vuln.go.dev), so its verdict follows the
+day as well as the commit, which is what a daily run wants. A check that decides
+whether one change may land can scan with a database the workspace pins instead.
+Go keeps its advisories in a Git repository, so a commit of it is such a pin:
+
+```toml
+[modules.vuln-validate.settings]
+database = "https://github.com/golang/vulndb#<commit>:data/osv"
+```
+
+A directory laid out as
+[the database's API](https://go.dev/security/vuln/database#api) describes works
+too. One that is neither ends the check as could not run, since govulncheck
+would read it as a database with no vulnerability. The receipt has the
+database's digest, and when it was last modified if it says so, which Go's
+repository does not.
+
+Every scan by govulncheck uses it, of a module and of a binary. `vuln-transform`
+takes the same setting: give it the same database, so what it drops is what the
+checks no longer need accepted. The checks of packages, crates and npm tools ask
+osv.dev either way.
+
 ## Wolfi packages
 
 `vuln-validate/packages` asks [osv.dev](https://osv.dev), in one query, which
@@ -148,7 +172,7 @@ in it, and Restates tells whether an attested document already states the same.
 | [`dagger call govulncheck --help`](cmd/govulncheck)                                       | lists the functions of `govulncheck`                                         |
 | [`dagger call vuln-transform --help`](cmd/transform)                                      | lists the functions of `vuln-transform`                                      |
 | [`dagger call vuln-validate --help`](cmd/validate)                                        | lists the functions of `vuln-validate`                                       |
-| [`dagger check vuln-validate/accepted-binaries`](cmd/validate/binaries.go#L197)           | fails when a statement accepts for a binary what no pinned one reaches       |
+| [`dagger check vuln-validate/accepted-binaries`](cmd/validate/binaries.go#L206)           | fails when a statement accepts for a binary what no pinned one reaches       |
 | `dagger check vuln-validate/binaries/vulnerabilities`                                     | fails when a binary of the package reaches a known, unaccepted vulnerability |
 | [`dagger check vuln-validate/crates`](cmd/validate/crates.go#L72)                         | fails when a pinned crate locks a dependency that a later version fixes      |
 | `dagger check vuln-validate/modules/vulnerabilities`                                      | fails when the module's code reaches a known vulnerability                   |

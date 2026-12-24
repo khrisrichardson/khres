@@ -27,7 +27,7 @@ import (
 // same scans the checks of Binaries, Crates and Npm do, so they agree. It only drops: a
 // statement is made by a person, with why. A document it drops nothing from
 // is left as it is.
-func (*VulnValidate) Pruned(
+func (v *VulnValidate) Pruned(
 	ctx context.Context, source *dagger.Directory,
 ) (*dagger.Changeset, error) {
 	docs, err := vex.Read(ctx, treedirectory.Tree{Directory: source})
@@ -35,7 +35,7 @@ func (*VulnValidate) Pruned(
 		return nil, err
 	}
 
-	_, binaries, err := binaryFindings(ctx, source)
+	_, binaries, err := binaryFindings(ctx, v.Database, source)
 	if err != nil {
 		return nil, err
 	}

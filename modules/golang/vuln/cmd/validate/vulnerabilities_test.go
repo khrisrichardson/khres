@@ -109,3 +109,20 @@ func TestStateScan(t *testing.T) {
 		t.Errorf("driver's properties = %v", got)
 	}
 }
+
+// A database that does not say when it was last modified has no such time in
+// the receipt, rather than the year 1 govulncheck states.
+func TestStateScanUndated(t *testing.T) {
+	report := `{"runs":[{"tool":{"driver":{"name":"govulncheck","properties":{` +
+		`"db":"file:///vulndb","db_last_modified":"` + undated + `"}}},"results":[]}]}`
+
+	run := outcome.NewRun("govulncheck", "v1.9.0")
+	if err := stateScan(run, report); err != nil {
+		t.Fatal(err)
+	}
+
+	got := run.Tool.Driver.Properties.Properties
+	if _, stated := got["db_last_modified"]; stated || got["db"] != "file:///vulndb" {
+		t.Errorf("driver's properties = %v, want the database and no time", got)
+	}
+}

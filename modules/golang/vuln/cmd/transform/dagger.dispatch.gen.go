@@ -42,7 +42,7 @@ type functionSpec struct {
 }
 
 var functions = []functionSpec{
-	{Name: "vulnTransform", Receiver: "VulnTransform", FnName: "", Args: map[string]argumentSpec{}},
+	{Name: "vulnTransform", Receiver: "VulnTransform", FnName: "", Args: map[string]argumentSpec{"database": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "accepted", Receiver: "VulnTransform", FnName: "Accepted", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 }
 

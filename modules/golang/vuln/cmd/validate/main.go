@@ -22,12 +22,29 @@ import (
 )
 
 // VulnValidate checks the workspace's Go modules for known vulnerabilities.
-type VulnValidate struct{}
+type VulnValidate struct {
+	// Database is the vulnerability database the caller gives, if any.
+	Database *dagger.Directory
+}
+
+// New returns the checks, scanning with database when one is given.
+func New(
+	// The Go vulnerability database govulncheck scans with, so that a scan's
+	// verdict follows what the caller pins: a directory laid out as
+	// https://go.dev/security/vuln/database#api describes, or the data/osv
+	// directory of https://github.com/golang/vulndb. Without one it asks
+	// vuln.go.dev, and the verdict follows the day too. The checks of packages,
+	// crates and npm tools read osv.dev either way.
+	// +optional
+	database *dagger.Directory,
+) *VulnValidate {
+	return &VulnValidate{Database: database}
+}
 
 // modulesFiles is what the check of each Go module reads: the
 // module's Go packages and those of the modules it replaces, which
 // module.Packages finds, and the vulnerability database, which changes with
-// no change here.
+// no change here unless the caller pins one.
 var modulesFiles = declaration.Files{
 	Collection: module.Packages,
 	Network:    true,
@@ -35,13 +52,13 @@ var modulesFiles = declaration.Files{
 
 // Modules returns the workspace's Go modules, each checked by a check of its
 // own that holds the packages its code reaches.
-func (*VulnValidate) Modules(ctx context.Context, ws *dagger.Workspace) (*GoModules, error) {
+func (v *VulnValidate) Modules(ctx context.Context, ws *dagger.Workspace) (*GoModules, error) {
 	paths, root, err := collection.Root(ctx, ws, modulesFiles)
 	if err != nil {
 		return nil, err
 	}
 
-	return &GoModules{Paths: paths, Root: root}, nil
+	return &GoModules{Paths: paths, Root: root, Database: v.Database}, nil
 }
 
 // GoModules are the workspace's Go modules, keyed by directory.
@@ -52,6 +69,8 @@ type GoModules struct {
 	Paths []string
 	// Root holds what any module's check may read.
 	Root *dagger.Directory
+	// Database is the vulnerability database the caller gives, if any.
+	Database *dagger.Directory
 }
 
 // Module returns the Go module at path.
@@ -62,7 +81,7 @@ func (m *GoModules) Module(ctx context.Context, path string) (*GoModule, error) 
 		return nil, err
 	}
 
-	return &GoModule{Path: path, Source: source}, nil
+	return &GoModule{Path: path, Source: source, Database: m.Database}, nil
 }
 
 // GoModule is one Go module, with the packages its code reaches. It is not
@@ -73,6 +92,8 @@ type GoModule struct {
 	// Source holds the module's Go packages and those of the modules it
 	// replaces.
 	Source *dagger.Directory
+	// Database is the vulnerability database the caller gives, if any.
+	Database *dagger.Directory
 }
 
 // Vulnerabilities fails when the module's code reaches a known vulnerability.
@@ -84,7 +105,8 @@ type GoModule struct {
 // vulnerability whose symbol the code calls, which govulncheck marks an error,
 // and what it examined is the module's packages, as go list names them. With
 // SARIF govulncheck exits 0 whatever it finds, so any other status, or a
-// report that does not read, is a run that could not run, never a pass.
+// report that does not read, is a run that could not run, never a pass. So is
+// a database given that is not one.
 // +check
 // +cache="24h"
 func (m *GoModule) Vulnerabilities(ctx context.Context) error {
@@ -100,7 +122,8 @@ func (m *GoModule) Vulnerabilities(ctx context.Context) error {
 // nothing, so this is where a caller reads what a clean one examined: each
 // package of the module, given, since govulncheck does not say what it read.
 // Its tool's driver has govulncheck's own properties, which name the
-// vulnerability database it used and when that was last modified.
+// vulnerability database it used and when that was last modified, if it says,
+// and the digest of the one the caller gave.
 // +cache="24h"
 func (m *GoModule) VulnerabilitiesReport(ctx context.Context) (*core.File, error) {
 	log, err := outcome.Log(m.vulnerabilitiesRun(ctx))
