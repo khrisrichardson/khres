@@ -10,8 +10,12 @@ import (
 	"dagger.io/dagger/core"
 )
 
-// goModFile is a Go module's go.mod.
-const goModFile = "go.mod"
+const (
+	// goModFile is a Go module's go.mod.
+	goModFile = "go.mod"
+	// goSumFile holds the checksums of what a go.mod requires.
+	goSumFile = "go.sum"
+)
 
 // WithReplacesFor returns mod, the go.mod of the module in dir, with the
 // workspace replaces of what it requires among mods, the workspace's go.mod
@@ -28,7 +32,8 @@ func WithReplacesFor(mods map[string]string, dir, mod string) (string, error) {
 }
 
 // WithGoMod returns dir, the files of the module at directory at in base, the
-// workspace, with mod as its go.mod, tidied, and the go.sum tidying writes.
+// workspace, with mod as its go.mod, tidied, and the go.sum tidying writes,
+// which is none for a module that requires nothing.
 // tidy returns what go mod tidy -e changes, run in that directory of source,
 // outside any go.work, as Dagger builds the module, so the repository's modules
 // its go.mod replaces with a directory are there. Tidying tolerates the SDK
@@ -58,5 +63,16 @@ func WithGoMod(
 		return nil, err
 	}
 
-	return dir.WithNewFile(goModFile, mod).WithFile("go.sum", tidied.File("go.sum")), nil
+	dir = dir.WithNewFile(goModFile, mod)
+
+	sums, err := tidied.Exists(ctx, goSumFile)
+	if err != nil {
+		return nil, fmt.Errorf("tidy %s: %w", at, err)
+	}
+
+	if !sums {
+		return dir.WithoutFile(goSumFile), nil
+	}
+
+	return dir.WithFile(goSumFile, tidied.File(goSumFile)), nil
 }
