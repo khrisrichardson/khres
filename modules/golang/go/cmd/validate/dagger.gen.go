@@ -45,33 +45,49 @@ func convertSlice[I any, O any](in []I, f func(I) O) []O {
 }
 
 func (r GoValidate) MarshalJSON() ([]byte, error) {
-	var concrete struct{}
+	var concrete struct {
+		EveryTest bool
+		MaySkip   []string
+	}
+	concrete.EveryTest = r.EveryTest
+	concrete.MaySkip = r.MaySkip
 	return json.Marshal(&concrete)
 }
 
 func (r *GoValidate) UnmarshalJSON(bs []byte) error {
-	var concrete struct{}
+	var concrete struct {
+		EveryTest bool
+		MaySkip   []string
+	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
 		return err
 	}
+	r.EveryTest = concrete.EveryTest
+	r.MaySkip = concrete.MaySkip
 	return nil
 }
 
 func (r GoModules) MarshalJSON() ([]byte, error) {
 	var concrete struct {
-		Paths []string
-		Root  *dagger.Directory
+		Paths     []string
+		Root      *dagger.Directory
+		EveryTest bool
+		MaySkip   []string
 	}
 	concrete.Paths = r.Paths
 	concrete.Root = r.Root
+	concrete.EveryTest = r.EveryTest
+	concrete.MaySkip = r.MaySkip
 	return json.Marshal(&concrete)
 }
 
 func (r *GoModules) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
-		Paths []string
-		Root  *dagger.Directory
+		Paths     []string
+		Root      *dagger.Directory
+		EveryTest bool
+		MaySkip   []string
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
@@ -79,23 +95,31 @@ func (r *GoModules) UnmarshalJSON(bs []byte) error {
 	}
 	r.Paths = concrete.Paths
 	r.Root = concrete.Root
+	r.EveryTest = concrete.EveryTest
+	r.MaySkip = concrete.MaySkip
 	return nil
 }
 
 func (r GoModule) MarshalJSON() ([]byte, error) {
 	var concrete struct {
-		Path   string
-		Source *dagger.Directory
+		Path      string
+		Source    *dagger.Directory
+		EveryTest bool
+		MaySkip   []string
 	}
 	concrete.Path = r.Path
 	concrete.Source = r.Source
+	concrete.EveryTest = r.EveryTest
+	concrete.MaySkip = r.MaySkip
 	return json.Marshal(&concrete)
 }
 
 func (r *GoModule) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
-		Path   string
-		Source *dagger.Directory
+		Path      string
+		Source    *dagger.Directory
+		EveryTest bool
+		MaySkip   []string
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
@@ -103,6 +127,8 @@ func (r *GoModule) UnmarshalJSON(bs []byte) error {
 	}
 	r.Path = concrete.Path
 	r.Source = concrete.Source
+	r.EveryTest = concrete.EveryTest
+	r.MaySkip = concrete.MaySkip
 	return nil
 }
 
@@ -176,8 +202,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			fnName = ""
 		}
 		switch fnName {
-		case "":
-			return &GoValidate{}, nil
 		case "Changes":
 			var parent GoValidate
 			err = json.Unmarshal(parentJSON, &parent)
@@ -255,6 +279,27 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*GoValidate).ReplacesReport(&parent, ctx, ws)
+		case "":
+			var parent GoValidate
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var everyTest bool
+			if inputArgs["everyTest"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["everyTest"]), &everyTest)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg everyTest", err))
+				}
+			}
+			var maySkip []string
+			if inputArgs["maySkip"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["maySkip"]), &maySkip)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maySkip", err))
+				}
+			}
+			return New(everyTest, maySkip), nil
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

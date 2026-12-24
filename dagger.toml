@@ -141,6 +141,13 @@ clients = [
 [modules.go-validate]
 source = "modules/golang/go/cmd/validate"
 
+[modules.go-validate.settings]
+everyTest = true
+# It tests a running cluster, whose address its caller gives.
+maySkip = [
+  "github.com/khrisrichardson/khres/modules/siderolabs/talos/internal/integration.TestCluster",
+]
+
 [sdks.go.scopes."modules/golang/go/cmd/validate"]
 is-module = true
 name = "go-validate"

@@ -30,7 +30,28 @@ import (
 )
 
 // GoValidate checks the workspace's Go modules with the Go toolchain.
-type GoValidate struct{}
+type GoValidate struct {
+	// EveryTest is whether a test that did not run is a finding.
+	EveryTest bool
+	// MaySkip are the tests that may skip all the same.
+	MaySkip []string
+}
+
+// New returns the checks.
+func New(
+	// Whether modules/test fails when a test was skipped, or never started. A
+	// skip can be right, as of a test for another operating system, so by
+	// default only the report says.
+	// +optional
+	everyTest bool,
+	// The tests that may skip all the same, each as its package's import path,
+	// a dot and its name, such as example.com/app/integration.TestCluster. One
+	// that no longer skips is a finding.
+	// +optional
+	maySkip []string,
+) *GoValidate {
+	return &GoValidate{EveryTest: everyTest, MaySkip: maySkip}
+}
 
 // modulesFiles is what the tests of each Go module read: the module's Go
 // packages, those of the modules it replaces, and every file of its own
@@ -40,13 +61,15 @@ var modulesFiles = declaration.Files{Collection: module.Tests}
 
 // Modules returns the workspace's Go modules, each tested by a check of its
 // own that holds the files its tests read.
-func (*GoValidate) Modules(ctx context.Context, ws *dagger.Workspace) (*GoModules, error) {
+func (v *GoValidate) Modules(ctx context.Context, ws *dagger.Workspace) (*GoModules, error) {
 	paths, root, err := collection.Root(ctx, ws, modulesFiles)
 	if err != nil {
 		return nil, err
 	}
 
-	return &GoModules{Paths: paths, Root: root}, nil
+	return &GoModules{
+		Paths: paths, Root: root, EveryTest: v.EveryTest, MaySkip: v.MaySkip,
+	}, nil
 }
 
 // GoModules are the workspace's Go modules, keyed by directory.
@@ -56,7 +79,11 @@ type GoModules struct {
 	// +keys
 	Paths []string
 	// Root holds what any module's tests may read.
-	Root                 *dagger.Directory
+	Root *dagger.Directory
+	// EveryTest is whether a test that did not run is a finding.
+	EveryTest bool
+	// MaySkip are the tests that may skip all the same.
+	MaySkip              []string
 	daggerCollectionBase string
 }
 
@@ -68,7 +95,9 @@ func (m *GoModules) Module(ctx context.Context, path string) (*GoModule, error) 
 		return nil, err
 	}
 
-	return &GoModule{Path: path, Source: source}, nil
+	return &GoModule{
+		Path: path, Source: source, EveryTest: m.EveryTest, MaySkip: m.MaySkip,
+	}, nil
 }
 
 // GoModule is one Go module, with the files its tests read. It is not named
@@ -79,6 +108,10 @@ type GoModule struct {
 	// Source holds the module's Go packages, those of the modules it
 	// replaces, and every file of its own module.
 	Source *dagger.Directory
+	// EveryTest is whether a test that did not run is a finding.
+	EveryTest bool
+	// MaySkip are the tests that may skip all the same.
+	MaySkip []string
 }
 
 // Test fails when a test fails in the Go module, or its tests could not run.
@@ -96,6 +129,11 @@ type GoModule struct {
 // package whose test binary did not build, and each package that failed with
 // neither. go test exits 1 when it finds something, so any other non-zero
 // status, or 1 with nothing found, is a run that could not run, never a pass.
+//
+// With everyTest it also finds each test that every run of its package skipped,
+// unless maySkip names it, each that maySkip names in vain, and each one a
+// package that passed declares and never started, as when its TestMain exits
+// early.
 // +check
 func (m *GoModule) Test(ctx context.Context) error {
 	run := m.testRun(ctx)
@@ -114,8 +152,8 @@ func (m *GoModule) Test(ctx context.Context) error {
 // properties: ended is pass, fail or skip, which is one without test files, and
 // tests lists the tests that started, subtests too, by how each ended: pass,
 // fail, skip or unfinished. A test the short run skips and the long one runs
-// ended as it did in the long one. A test that never started is not listed, and
-// nothing here says so: compare the list with the tests the source holds.
+// ended as it did in the long one. A test that never started is not listed.
+// With everyTest it is a result.
 func (m *GoModule) TestReport(ctx context.Context) (*core.File, error) {
 	log, err := outcome.Log(m.testRun(ctx))
 	if err != nil {
@@ -181,11 +219,20 @@ func (m *GoModule) tests(ctx context.Context, g *gotool.Golang, run *sarif.Run) 
 
 	invocation := run.Invocations[0].WithExitCode(slices.Max(codes))
 
-	gather(run, reports)
+	packages, tests := gather(run, reports)
 
 	err = errors.Join(errs...)
 	if err != nil {
 		return err
+	}
+
+	if m.EveryTest {
+		declared, err := m.declared(ctx, g)
+		if err != nil {
+			return err
+		}
+
+		run.Results = append(run.Results, missed(declared, m.MaySkip, packages, tests, reports)...)
 	}
 
 	invocation.WithExecutionSuccessful(true)
@@ -204,10 +251,13 @@ const (
 // artifact, with how it and its tests ended, and what each found. Once go
 // test's events are read in full its results are determined, so a run where
 // every test passes has an empty list of them, not a null one, which the
-// outcome package reads as not yet determined.
-func gather(run *sarif.Run, reports []report) {
+// outcome package reads as not yet determined. It returns how each package and
+// each test ended in all the runs.
+func gather(
+	run *sarif.Run, reports []report,
+) (packages map[string]string, tests map[key]string) {
 	run.Results = []*sarif.Result{}
-	packages, tests := map[string]string{}, map[key]string{}
+	packages, tests = map[string]string{}, map[key]string{}
 
 	for _, r := range reports {
 		for p, how := range r.Ended {
@@ -238,6 +288,8 @@ func gather(run *sarif.Run, reports []report) {
 			properties.Add(testsProperty, listed[p])
 		}
 	}
+
+	return packages, tests
 }
 
 // failingExitCode is the status go test exits with when a test fails or a
