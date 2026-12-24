@@ -137,17 +137,14 @@ func (c Changes) Before() tree.Tree { return Tree{Directory: c.Changeset.Before(
 // After returns the tree the change is to.
 func (c Changes) After() tree.Tree { return Tree{Directory: c.Changeset.After()} }
 
-// Changed returns what the change adds, modifies or removes, as tree.Changes says.
+// Changed returns what the change adds, modifies or removes, as tree.Changes
+// says. Dagger lists a directory removed whole without what it held, which
+// Changed adds.
 func (c Changes) Changed(ctx context.Context, include, exclude []string) ([]string, error) {
-	cs := c.Changeset
-	if len(include) > 0 || len(exclude) > 0 {
-		cs = cs.Filter(core.ChangesetFilterOpts{Include: include, Exclude: exclude})
-	}
-
-	var all []string
+	var all, removed []string
 
 	for _, list := range []func(context.Context) ([]string, error){
-		cs.AddedPaths, cs.ModifiedPaths, cs.RemovedPaths,
+		c.Changeset.AddedPaths, c.Changeset.ModifiedPaths, c.Changeset.RemovedPaths,
 	} {
 		paths, err := list(ctx)
 		if err != nil {
@@ -155,9 +152,36 @@ func (c Changes) Changed(ctx context.Context, include, exclude []string) ([]stri
 		}
 
 		all = append(all, paths...)
+		// The last list is what the change removes.
+		removed = paths
 	}
 
-	slices.Sort(all)
+	held, err := heldBy(ctx, c.Changeset.Before(), removed)
+	if err != nil {
+		return nil, err
+	}
 
-	return slices.Compact(all), nil
+	return tree.Select(append(all, held...), include, exclude)
+}
+
+// heldBy returns the files and directories that each directory among removed,
+// which has a trailing slash, holds in before.
+func heldBy(ctx context.Context, before *core.Directory, removed []string) ([]string, error) {
+	var all []string
+
+	for _, name := range removed {
+		dir, isDir := strings.CutSuffix(name, "/")
+		if !isDir {
+			continue
+		}
+
+		held, err := Tree{Directory: before}.Glob(ctx, tree.Exactly(dir)+"/**")
+		if err != nil {
+			return nil, err
+		}
+
+		all = append(all, held...)
+	}
+
+	return all, nil
 }

@@ -175,20 +175,7 @@ func (l *live) Digest(ctx context.Context) (string, error) {
 }
 
 func (*live) Changed(ctx context.Context, c *core.Changeset) ([]string, error) {
-	var out []string
-
-	for _, paths := range []func(context.Context) ([]string, error){
-		c.AddedPaths, c.ModifiedPaths, c.RemovedPaths,
-	} {
-		p, err := paths(ctx)
-		if err != nil {
-			return nil, fmt.Errorf("list changes: %w", err)
-		}
-
-		out = append(out, p...)
-	}
-
-	return out, nil
+	return treedirectory.Changes{Changeset: c}.Changed(ctx, nil, nil)
 }
 
 func (l *live) Declares(ctx context.Context, c *core.Changeset) (bool, error) {
