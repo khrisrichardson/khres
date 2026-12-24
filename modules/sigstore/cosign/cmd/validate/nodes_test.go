@@ -5,6 +5,7 @@ package main
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
@@ -68,6 +69,18 @@ func TestNode(t *testing.T) {
 		if want := (node{file: nodeFile, images: tc.images}); n != want {
 			t.Errorf("%s: node = %+v, want %+v", name, n, want)
 		}
+	}
+}
+
+// A node that Talos's types can't read, as when a later Talos rendered it, is an
+// error, whatever its policy says of the rest.
+func TestNodeUnread(t *testing.T) {
+	contents := images + "---\napiVersion: v1alpha1\nkind: NoSuchConfig\n" + policyHead +
+		"rules:\n- image: \"*\"\n  skip: true\n"
+
+	_, _, err := newVerifier().node(t.Context(), nodeFile, contents)
+	if err == nil || !strings.Contains(err.Error(), "NoSuchConfig") {
+		t.Errorf("node = %v, want an error naming the document's kind", err)
 	}
 }
 
