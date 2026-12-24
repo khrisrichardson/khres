@@ -1,7 +1,14 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package attributes
+// Package pattern matches paths as Git's .gitattributes and .gitignore files
+// name them.
+//
+// Git's own rules are its wildmatch.c, which no Go package at hand follows for
+// every pattern: go-git's and git-lfs's miss some paths under **, and
+// doublestar lets a/** match a. The tests of git/attributes and git/ignore hold
+// this to Git itself.
+package pattern
 
 import (
 	"regexp"
@@ -15,14 +22,19 @@ var classes = []string{
 	"lower", "print", "punct", "space", "upper", "xdigit",
 }
 
-// matcher returns what pattern, of a .gitattributes, matches of a path from
-// the file's directory, written as latin1 writes one: a pattern with a slash
-// matches the whole path, and one without it the last element. It returns nil
-// for a pattern Git cannot read, such as one with a bracket left open.
-//
-// Git's own rules are its wildmatch.c, which no Go package at hand follows for
-// every pattern; the tests hold this to git check-attr.
-func matcher(pattern string) *regexp.Regexp {
+// Pattern is what a pattern of a .gitattributes or a .gitignore matches.
+type Pattern struct{ expression *regexp.Regexp }
+
+// Matches reports whether p matches name, a path from the directory p's file
+// is in.
+func (p Pattern) Matches(name string) bool {
+	return p.expression.MatchString(latin1(name))
+}
+
+// Compile returns what pattern matches: one with a slash matches the whole
+// path, and one without it the last element. It reports false for a pattern
+// Git cannot read, which matches nothing, such as one with a bracket left open.
+func Compile(pattern string) (Pattern, bool) {
 	var b strings.Builder
 
 	b.WriteString("(?s)^")
@@ -36,7 +48,7 @@ func matcher(pattern string) *regexp.Regexp {
 	for i := 0; i < len(pattern); {
 		expression, n := token(pattern, i)
 		if n == 0 {
-			return nil
+			return Pattern{}, false
 		}
 
 		b.WriteString(expression)
@@ -46,7 +58,7 @@ func matcher(pattern string) *regexp.Regexp {
 
 	b.WriteString("$")
 
-	return regexp.MustCompile(b.String())
+	return Pattern{expression: regexp.MustCompile(b.String())}, true
 }
 
 // token returns the expression of what starts at i of pattern, and its length,

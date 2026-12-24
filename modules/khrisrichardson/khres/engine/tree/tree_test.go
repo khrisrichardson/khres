@@ -5,6 +5,7 @@ package tree_test
 
 import (
 	"io/fs"
+	"maps"
 	"slices"
 	"testing"
 	"testing/fstest"
@@ -93,5 +94,30 @@ func TestExactly(t *testing.T) {
 		if err != nil || !slices.Equal(got, []string{name}) {
 			t.Errorf("Exactly(%q) matches %q, %v", name, got, err)
 		}
+	}
+}
+
+// A file changes when it may now be run, or becomes a symbolic link, and a
+// link when it points elsewhere, not when what it points to changes, as Dagger
+// reports them. A link to a directory, or to nothing, compares like any other.
+func TestChangedModes(t *testing.T) {
+	const link = fs.ModeSymlink | 0o777
+
+	from := fstest.MapFS{
+		"run": {Mode: 0o644}, "wide": {Mode: 0o600}, "file": {Mode: 0o755},
+		"moved": {Data: []byte("dir/x"), Mode: link}, "dir/x": {Data: []byte("1")}, "empty": {},
+		"same": {Data: []byte("dir/x"), Mode: link}, "to": {Data: []byte("dir"), Mode: link},
+		"dangling": {Data: []byte("nowhere"), Mode: link},
+	}
+	to := maps.Clone(from)
+	to["run"] = &fstest.MapFile{Mode: 0o755}
+	to["wide"] = &fstest.MapFile{Mode: 0o644}
+	to["file"] = &fstest.MapFile{Data: []byte("empty"), Mode: link}
+	to["moved"] = &fstest.MapFile{Data: []byte("dir"), Mode: link}
+	to["dir/x"] = &fstest.MapFile{Data: []byte("2")}
+
+	got, err := tree.Diff{From: from, To: to}.Changed(t.Context(), nil, nil)
+	if want := []string{"dir/x", "file", "moved", "run"}; err != nil || !slices.Equal(got, want) {
+		t.Errorf("Changed = %q, %v; want %q", got, err, want)
 	}
 }

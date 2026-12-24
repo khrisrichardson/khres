@@ -13,7 +13,7 @@
 // and the root file may define macros. It reads only the files of the
 // workspace, not a clone's info/attributes nor a machine's own.
 //
-// It rests on tree and the declaration model; its directory package reads a
+// It rests on tree, git/pattern and the declaration model; its directory package reads a
 // Dagger Directory the same way.
 package attributes
 
@@ -29,6 +29,7 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration/model"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/pattern"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 )
 
@@ -82,14 +83,14 @@ type Entry struct {
 	// Pattern is the pattern as the file writes it.
 	Pattern string
 
-	matches *regexp.Regexp
+	matches pattern.Pattern
 	states  []state
 }
 
 // Matches reports whether e matches the file at name, a path from the
 // directory e's file is in.
 func (e *Entry) Matches(name string) bool {
-	return e.matches.MatchString(latin1(name))
+	return e.matches.Matches(name)
 }
 
 // Rules are what a tree's .gitattributes files say of its files.
@@ -228,9 +229,9 @@ func parse(contents string) (entries []Entry, macros map[string][]state) {
 			continue
 		}
 
-		written, pattern, rest := cut(text)
+		written, read, rest := cut(text)
 
-		macro, defines := strings.CutPrefix(pattern, macroPrefix)
+		macro, defines := strings.CutPrefix(read, macroPrefix)
 		if defines && macro == "" {
 			macro, rest = cutWord(rest)
 		}
@@ -248,7 +249,7 @@ func parse(contents string) (entries []Entry, macros map[string][]state) {
 			continue
 		}
 
-		if matches := matcher(pattern); matches != nil && pattern[0] != '!' {
+		if matches, ok := pattern.Compile(read); ok && read[0] != '!' {
 			entries = append(entries, Entry{Pattern: written, matches: matches, states: states})
 		}
 	}
@@ -258,10 +259,10 @@ func parse(contents string) (entries []Entry, macros map[string][]state) {
 
 // cut returns the pattern line starts with, as written and as read, and what
 // follows it.
-func cut(line string) (written, pattern, rest string) {
+func cut(line string) (written, read, rest string) {
 	if written = quoted.FindString(line); written != "" {
-		if pattern, err := strconv.Unquote(written); err == nil && pattern != "" {
-			return written, pattern, line[len(written):]
+		if read, err := strconv.Unquote(written); err == nil && read != "" {
+			return written, read, line[len(written):]
 		}
 	}
 
