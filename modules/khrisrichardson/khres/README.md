@@ -32,7 +32,7 @@ module of its own, so importing one brings in nothing the other packages need.
 | [`engine/reconcile/workspace`](engine/reconcile/workspace)                           | Runs a reconcile on a Dagger workspace: it implements the planner's State over the workspace, its generators and their changesets, and plans the checks a change reaches, what it reaches of a reconcile, and what the changes of the Git history woke                                                                            | no       |
 | [`engine/region`](engine/region)                                                     | Finds the named regions of a Markdown file, which a generator claims with the declaration package's Regions, and writes other text in them: each lies between the HTML comments \<!-- BEGIN name --> and \<!-- END name -->                                                                                                       | yes      |
 | [`engine/tree`](engine/tree)                                                         | Defines what the engine's model reads of a file tree and of a change to one, with no Dagger in it: the model is plain Go over these ports, and tree/directory adapts Dagger's Directory and Changeset to them                                                                                                                     | yes      |
-| [`engine/tree/checkout`](engine/tree/checkout)                                       | Reads a Git checkout on the host as trees: a commit's, and the working tree's as it stands                                                                                                                                                                                                                                        | yes      |
+| [`engine/tree/checkout`](engine/tree/checkout)                                       | Reads a Git checkout on the host as trees, a commit's and the working tree's as it stands, and applies a change to the working tree                                                                                                                                                                                               | yes      |
 | [`engine/tree/directory`](engine/tree/directory)                                     | Adapts Dagger's Directory and Changeset to the tree package's ports, so the engine's model reads Dagger's trees without importing Dagger itself                                                                                                                                                                                   | no       |
 | [`engine/tree/treetest`](engine/tree/treetest)                                       | Holds every implementation of the tree package's ports to the same results, so a tree held in memory can stand in for Dagger's in a test only as far as the two agree                                                                                                                                                             | yes      |
 | [`formatter`](formatter)                                                             | Finds the files a formatter's generator formats, and fails when there are none, so that its stale check never passes on files nothing read                                                                                                                                                                                        | no       |
@@ -278,9 +278,10 @@ treetest holds every implementation to the same results.
 
 <details><summary>engine/tree/checkout</summary>
 
-Package checkout reads a Git checkout on the host as trees: a commit's, and the
-working tree's as it stands. So what reads the engine's trees can run with no
-Dagger, on the change a branch makes.
+Package checkout reads a Git checkout on the host as trees, a commit's and the
+working tree's as it stands, and applies a change to the working tree. So what
+reads the engine's trees can run with no Dagger, on the change a branch makes,
+and its own change can be written back.
 
 Each is read whole, into memory, so it stays as it was while the files change.
 It holds what Git keeps of a file: its contents, whether it may be run, and, for

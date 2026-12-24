@@ -1,9 +1,10 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package checkout reads a Git checkout on the host as trees: a commit's, and
-// the working tree's as it stands. So what reads the engine's trees can run
-// with no Dagger, on the change a branch makes.
+// Package checkout reads a Git checkout on the host as trees, a commit's and
+// the working tree's as it stands, and applies a change to the working tree. So
+// what reads the engine's trees can run with no Dagger, on the change a branch
+// makes, and its own change can be written back.
 //
 // Each is read whole, into memory, so it stays as it was while the files
 // change. It holds what Git keeps of a file: its contents, whether it may be
@@ -245,7 +246,7 @@ func (c *Checkout) WorkingTree() (fs.FS, error) {
 			continue
 		}
 
-		err := c.add(out, e.Name)
+		err := add(out, c.files(), e.Name)
 		if !errors.Is(err, fs.ErrNotExist) {
 			if err != nil {
 				return nil, err
@@ -290,7 +291,7 @@ func (c *Checkout) untracked(out fstest.MapFS, rules *ignore.Rules, dir string) 
 		}
 
 		if !e.IsDir() {
-			err = c.add(out, name)
+			err = add(out, c.files(), name)
 		} else if _, nested := os.Lstat(c.path(path.Join(name, gitDir))); nested != nil {
 			err = c.untracked(out, rules, name+"/")
 		}
@@ -303,12 +304,12 @@ func (c *Checkout) untracked(out fstest.MapFS, rules *ignore.Rules, dir string) 
 	return nil
 }
 
-// add adds to out the file at name, or the symbolic link, and nothing for
-// anything else, such as a directory or a socket, none of which Git keeps.
-func (c *Checkout) add(out fstest.MapFS, name string) error {
-	info, err := os.Lstat(c.path(name))
+// add adds to out the file at name in from, or the symbolic link, and nothing
+// for anything else, such as a directory or a socket, none of which Git keeps.
+func add(out fstest.MapFS, from fs.FS, name string) error {
+	info, err := fs.Lstat(from, name)
 	if err != nil {
-		return fmt.Errorf("read the checkout: %w", err)
+		return fmt.Errorf("read %s: %w", name, err)
 	}
 
 	file := &fstest.MapFile{Mode: regular}
@@ -319,26 +320,29 @@ func (c *Checkout) add(out fstest.MapFS, name string) error {
 
 		var target string
 
-		target, err = os.Readlink(c.path(name))
+		target, err = fs.ReadLink(from, name)
 		file.Data = []byte(filepath.ToSlash(target))
 	case info.Mode().IsRegular():
 		if info.Mode()&ownerRuns != 0 {
 			file.Mode = executable
 		}
 
-		file.Data, err = os.ReadFile(c.path(name))
+		file.Data, err = fs.ReadFile(from, name)
 	default:
 		return nil
 	}
 
 	if err != nil {
-		return fmt.Errorf("read the checkout: %w", err)
+		return fmt.Errorf("read %s: %w", name, err)
 	}
 
 	out[name] = file
 
 	return nil
 }
+
+// files returns the files of the checkout, whatever Git makes of them.
+func (c *Checkout) files() fs.FS { return os.DirFS(c.root) }
 
 // path returns where name, a slash-separated path of the checkout, is.
 func (c *Checkout) path(name string) string {
