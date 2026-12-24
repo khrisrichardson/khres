@@ -42,6 +42,22 @@ var cases = map[string]struct {
 		[]string{"a", "x/a", "b"},
 		[]string{"c", "d", "e", "f", "a/z"},
 	},
+	"a value that is neither true nor false leaves the other attribute to decide": {
+		tree.Files{model.Attributes: "a linguist-generated=1 gitlab-generated\n"},
+		[]string{"a"},
+		nil,
+	},
+	"a line may be a byte short of the longest": {
+		tree.Files{model.Attributes: "a linguist-generated" + strings.Repeat(" ", longest-21) +
+			"\nb linguist-generated" + strings.Repeat(" ", longest-20) + "\n"},
+		[]string{"a"},
+		[]string{"b"},
+	},
+	"an empty pattern matches nothing": {
+		tree.Files{model.Attributes: "\"\" linguist-generated\na linguist-generated\n"},
+		[]string{"a"},
+		[]string{`""`, "b"},
+	},
 	"either forge's attribute marks a file": {
 		tree.Files{model.Attributes: "a gitlab-generated\nb gitlab-generated=true\n" +
 			"*.go linguist-generated gitlab-generated\nhand.go -gitlab-generated\n" +

@@ -125,6 +125,27 @@ func TestApplyToAnotherTree(t *testing.T) {
 	}
 }
 
+// A file that cannot be renamed into place, as over a directory that holds
+// files Git ignores, is an error, and leaves nothing beside it.
+func TestApplyOverADirectory(t *testing.T) {
+	r := newRepository(t)
+	r.write(0o600, map[string]string{ignoring: "*.log\n", "taken/x.log": ""})
+
+	from := r.snapshot()
+	to := maps.Clone(from)
+	to["taken"] = &fstest.MapFile{Mode: 0o644}
+
+	err := r.open().Apply(t.Context(), tree.Diff{From: from, To: to})
+	if err == nil || !strings.Contains(err.Error(), "taken") {
+		t.Errorf("Apply = %v, want an error naming taken", err)
+	}
+
+	left, err := tree.Diff{From: from, To: r.snapshot()}.Changed(t.Context(), nil, nil)
+	if err != nil || len(left) > 0 {
+		t.Errorf("Apply left %q, %v", left, err)
+	}
+}
+
 // A write interrupted midway leaves the old file, whole, and nothing beside
 // it. A process of its own makes the change, with a limit on the size of a
 // file it writes that stops it partway.
