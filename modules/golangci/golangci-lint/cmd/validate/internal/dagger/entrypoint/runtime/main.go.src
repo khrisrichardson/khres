@@ -25,10 +25,10 @@ import (
 type GolangciLintValidate struct{}
 
 // modulesFiles is what the lint of each Go module reads: golangci-lint's
-// configuration, and the module's Go packages and those of the modules it
+// configurations, and the module's Go packages and those of the modules it
 // replaces, which module.Packages finds.
 var modulesFiles = declaration.Files{
-	Inputs:     []string{".golangci.yml"},
+	Inputs:     []string{configFiles},
 	Collection: module.Packages,
 }
 
@@ -79,7 +79,10 @@ type GoModule struct {
 
 // Lint fails when golangci-lint reports anything in the module, or cannot run.
 //
-// It runs with the workspace's .golangci.yml, and nothing is capped. Its
+// It runs with the configuration golangci-lint finds, .golangci.yml or another
+// name it reads, in the module's directory or the nearest one above it, and
+// with golangci-lint's defaults where there is none, which Configured refuses.
+// Nothing is capped. Its
 // receipt is golangci-lint's own: what it found is the results of the SARIF
 // golangci-lint writes, and what it examined is the module's packages, as go
 // list names them, since golangci-lint loads packages and names no file it

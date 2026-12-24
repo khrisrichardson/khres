@@ -6,6 +6,8 @@ package main
 import (
 	"testing"
 
+	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
+
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 )
 
@@ -65,5 +67,32 @@ func TestJudge(t *testing.T) {
 	if *r.RuleID != "errcheck" || len(run.Artifacts) != len(packages) {
 		t.Errorf("result rule %q over %d artifacts, want errcheck over %d",
 			*r.RuleID, len(run.Artifacts), len(packages))
+	}
+}
+
+// A finding is at its file's path in the workspace, wherever the module and the
+// configuration are, and one outside the workspace stays where it is.
+func TestRelocate(t *testing.T) {
+	for _, c := range []struct{ workdir, dir, uri, want string }{
+		{"/src", ".", "/src/a.go", "a.go"},
+		{"/src/b/c", "b/c", "/src/b/c/a.go", "b/c/a.go"},
+		{"/src/b/", "b", "/src/other/a.go", "other/a.go"},
+		{"/b", "b", "/b/a.go", "b/a.go"},
+		{"/src/b", "b", "/root/go/x.go", "/root/go/x.go"},
+	} {
+		results := []*sarif.Result{
+			sarif.NewRuleResult("a"),
+			sarif.NewRuleResult("a").WithLocations([]*sarif.Location{
+				sarif.NewLocation(),
+				sarif.NewLocationWithPhysicalLocation(sarif.NewPhysicalLocation().
+					WithArtifactLocation(sarif.NewSimpleArtifactLocation(c.uri))),
+			}),
+		}
+
+		relocate(results, sourceRoot(c.workdir, c.dir))
+
+		if got := *results[1].Locations[1].PhysicalLocation.ArtifactLocation.URI; got != c.want {
+			t.Errorf("%s in %s, run in %s, is at %s, want %s", c.uri, c.dir, c.workdir, got, c.want)
+		}
 	}
 }

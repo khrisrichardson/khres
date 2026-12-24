@@ -54,10 +54,10 @@ type Entrypoint implements ModuleEntrypoint {
       typeDef.withObject("GolangciLintValidate", description: "GolangciLintValidate lints the workspace's Go modules.", sourceMap: sourceMap("main.go", 24, 6))
         .withFunction(
           function("Configured", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Configured fails when a linter that needs settings is on without them.\n\nA linter that reports nothing until configured counts as on while it checks\nnothing, as goheader does with no template. Which linters are on comes from\nthe pinned golangci-lint itself, run with the configuration. Its receipt,\njudged by this module's own list of such linters, examines .golangci.yml and\nfinds each linter on there without its settings. A configuration that turns\nno linter on, and a list that names a linter golangci-lint does not have,\ncould not run.")
-            .withSourceMap(sourceMap("configured.go", 62, 1))
+            .withDescription("Configured fails when a linter that needs settings is on without them.\n\nA linter that reports nothing until configured counts as on while it checks\nnothing, as goheader does with no template. Which linters are on comes from\nthe pinned golangci-lint itself, run with each configuration of the\nworkspace. Its receipt, judged by this module's own list of such linters,\nexamines each configuration golangci-lint uses and finds each linter on there\nwithout its settings. A workspace with no configuration, one that turns no\nlinter on, and a list that names a linter golangci-lint does not have, could\nnot run. A workspace that means to lint with golangci-lint's defaults leaves\nthis check out, and Lint runs with them.")
+            .withSourceMap(sourceMap("configured.go", 70, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("configured.go", 62, 62))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("configured.go", 70, 62))
         )
         .withFunction(
           function("Modules", typeDef.withObject("GoModules"))
@@ -81,15 +81,15 @@ type Entrypoint implements ModuleEntrypoint {
       typeDef.withObject("GoModule", description: "GoModule is one Go module, with the files its lint reads. It is not\nnamed Module, which is Dagger's own type.", sourceMap: sourceMap("main.go", 70, 6))
         .withFunction(
           function("Lint", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Lint fails when golangci-lint reports anything in the module, or cannot run.\n\nIt runs with the workspace's .golangci.yml, and nothing is capped. Its\nreceipt is golangci-lint's own: what it found is the results of the SARIF\ngolangci-lint writes, and what it examined is the module's packages, as go\nlist names them, since golangci-lint loads packages and names no file it\nread. golangci-lint exits 1 when it reports an issue, so any other non-zero\nstatus, 1 with nothing found, or a report that does not read, is a run that\ncould not run, never a pass.")
-            .withSourceMap(sourceMap("main.go", 88, 1))
+            .withDescription("Lint fails when golangci-lint reports anything in the module, or cannot run.\n\nIt runs with the configuration golangci-lint finds, .golangci.yml or another\nname it reads, in the module's directory or the nearest one above it, and\nwith golangci-lint's defaults where there is none, which Configured refuses.\nNothing is capped. Its\nreceipt is golangci-lint's own: what it found is the results of the SARIF\ngolangci-lint writes, and what it examined is the module's packages, as go\nlist names them, since golangci-lint loads packages and names no file it\nread. golangci-lint exits 1 when it reports an issue, so any other non-zero\nstatus, 1 with nothing found, or a report that does not read, is a run that\ncould not run, never a pass.")
+            .withSourceMap(sourceMap("main.go", 91, 1))
             .withCheck
         )
         .withFunction(
           function("LintReport", typeDef.withObject("File"))
             .withDescription("LintReport returns the SARIF 2.1.0 log of the run Lint judges, however it\nended: clean, with findings, or could not run, which only its invocation's\nexecutionSuccessful tells apart. A check that passes returns nothing, so this\nis where a caller reads what a clean one examined: each package of the\nmodule, given, since golangci-lint does not say what it read.")
-            .withSourceMap(sourceMap("main.go", 100, 1))
-            .withArg("nonce", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A value made for this one run. golangci-lint runs again for a new one, and the\nreport repeats it, as the nonce of its run's properties, so a report\nthat does is not an earlier run's.", sourceMap: sourceMap("main.go", 106, 2))
+            .withSourceMap(sourceMap("main.go", 103, 1))
+            .withArg("nonce", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A value made for this one run. golangci-lint runs again for a new one, and the\nreport repeats it, as the nonce of its run's properties, so a report\nthat does is not an earlier run's.", sourceMap: sourceMap("main.go", 109, 2))
         )
         .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the module's directory, relative to the workspace.", sourceMap: sourceMap("main.go", 72, 2))
         .withField("Source", typeDef.withObject("Directory"), description: "Source holds golangci-lint's configuration, and the module's Go packages\nand those of the modules it replaces.", sourceMap: sourceMap("main.go", 75, 2))
