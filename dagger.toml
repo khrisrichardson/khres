@@ -38,6 +38,17 @@ is-module = true
 name = "controller-gen"
 clients = ["./modules/wolfi-dev/os/cmd/wolfi"]
 
+[modules.controller-gen-transform]
+source = "modules/kubernetes-sigs/controller-tools/cmd/transform"
+
+[sdks.go.scopes."modules/kubernetes-sigs/controller-tools/cmd/transform"]
+is-module = true
+name = "controller-gen-transform"
+clients = [
+  "./modules/golang/go/cmd/golang",
+  "./modules/kubernetes-sigs/controller-tools/cmd/controller-gen",
+]
+
 [modules.kustomize]
 source = "modules/kubernetes-sigs/kustomize/cmd/kustomize"
 
@@ -131,7 +142,6 @@ name = "transform"
 clients = [
   "./modules/golang/go/cmd/golang",
   "./modules/golang/vuln/cmd/validate",
-  "./modules/kubernetes-sigs/controller-tools/cmd/controller-gen",
   "./modules/kubernetes-sigs/kustomize/cmd/kustomize",
   "./modules/prettier/prettier/cmd/prettier",
   "./modules/sigstore/cosign/cmd/validate",

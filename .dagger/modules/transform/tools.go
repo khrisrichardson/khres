@@ -8,7 +8,6 @@ import (
 	_ "embed"
 	"fmt"
 	"path"
-	"slices"
 	"strings"
 	"time"
 
@@ -18,7 +17,6 @@ import (
 	attributesdirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/attributes/directory"
 
 	"dagger/transform/internal/dagger"
-	controllergen "dagger/transform/internal/dagger/clients/controller-gen"
 	gotool "dagger/transform/internal/dagger/clients/golang"
 )
 
@@ -29,12 +27,8 @@ import (
 //go:embed update.sh
 var updateScript string
 
-const (
-	// mount is where the workspace is mounted in a tool's container.
-	mount = "/mnt"
-	// controllerGenPath is where controller-gen is put on the PATH for go generate.
-	controllerGenPath = "/usr/local/bin/controller-gen"
-)
+// mount is where the workspace is mounted in a tool's container.
+const mount = "/mnt"
 
 // goUpdate moves every Go module to its newest dependencies the release-age
 // floor admits, and dagger.io/dagger to the release dagger.toml's
@@ -105,49 +99,4 @@ func goLibraries(ctx context.Context, source *dagger.Directory) ([]string, error
 	}
 
 	return directive.Libraries(mods)
-}
-
-// crds runs go generate, with the pinned controller-gen on the PATH, in every package
-// that has a //go:generate controller-gen directive, in all of them at once.
-func crds(ctx context.Context, source *dagger.Directory) (*dagger.Changeset, error) {
-	// Generated code, such as the SDK's copies of a module's sources, holds no
-	// directive of its own.
-	authored, err := attributesdirectory.WithoutGenerated(ctx, source)
-	if err != nil {
-		return nil, err
-	}
-
-	hits, err := authored.Search(ctx, `^//go:generate controller-gen `, dagger.DirectorySearchOpts{
-		Globs: []string{module.GoSources},
-	})
-	if err != nil {
-		return nil, fmt.Errorf("find controller-gen directives: %w", err)
-	}
-
-	var packages []string
-
-	for i := range hits {
-		file, err := hits[i].FilePath(ctx)
-		if err != nil {
-			return nil, err
-		}
-
-		packages = append(packages, path.Dir(file))
-	}
-
-	slices.Sort(packages)
-	packages = slices.Compact(packages)
-
-	bin := controllergen.New().Ctr().File("/usr/bin/controller-gen")
-
-	return inParallel(ctx, source, packages, func(
-		ctx context.Context, source *dagger.Directory, pkg string,
-	) (*dagger.Changeset, error) {
-		return gotool.New(gotool.GolangOpts{Source: source}).WithWorkDir(pkg).Ctr().
-			WithFile(controllerGenPath, bin).
-			WithExec([]string{"go", "generate", "."}).
-			Directory(mount).
-			Changes(source).
-			Sync(ctx)
-	})
 }

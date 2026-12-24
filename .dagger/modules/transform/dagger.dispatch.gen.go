@@ -46,7 +46,6 @@ var functions = []functionSpec{
 	{Name: "advisories", Receiver: "Transform", FnName: "Advisories", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "apply", Receiver: "Transform", FnName: "Apply", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "report": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "attributes", Receiver: "Transform", FnName: "Attributes", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
-	{Name: "crds", Receiver: "Transform", FnName: "Crds", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "docs", Receiver: "Transform", FnName: "Docs", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "floors", Receiver: "Transform", FnName: "Floors", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "jobs", Receiver: "Transform", FnName: "Jobs", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "plan": {Required: true, Default: "", Encoding: "string"}}},

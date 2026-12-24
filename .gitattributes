@@ -67,6 +67,15 @@ modules/conventional-changelog/commitlint/cmd/commitlint/overrides.json linguist
 # commitlint/version
 modules/conventional-changelog/commitlint/cmd/commitlint/version.json linguist-generated=true merge=generated
 
+# controller-gen-transform/crds
+modules/alpinelinux/apk-tools/api/v1alpha1/*.*_*.yaml linguist-generated=true merge=generated
+modules/cli/cli/api/v1alpha1/*.*_*.yaml linguist-generated=true merge=generated
+modules/coderabbitai/coderabbit/api/v1alpha1/*.*_*.yaml linguist-generated=true merge=generated
+modules/git/git/api/v1alpha1/*.*_*.yaml linguist-generated=true merge=generated
+modules/google/go-containerregistry/api/v1alpha1/*.*_*.yaml linguist-generated=true merge=generated
+modules/npm/cli/api/v1alpha1/*.*_*.yaml linguist-generated=true merge=generated
+modules/rust-lang/cargo/api/v1alpha1/*.*_*.yaml linguist-generated=true merge=generated
+
 # controller-gen/bindings
 modules/kubernetes-sigs/controller-tools/cmd/controller-gen/commands.gen.go linguist-generated=true merge=generated
 
@@ -267,9 +276,6 @@ modules/siderolabs/talos/cmd/talosctl/commands.gen.go linguist-generated=true me
 
 # transform/advisories
 .dagger/modules/transform/advisories.json linguist-generated=true merge=generated
-
-# transform/crds
-**/api/*/*_transformers.yaml linguist-generated=true merge=generated
 
 # transform/registrations
 **/registrations.gen.go linguist-generated=true merge=generated
