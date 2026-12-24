@@ -248,7 +248,7 @@ generator's stale check is the check.
 | [`talos-validate/ports`](siderolabs/talos/cmd/validate/ports.go#L46)                                                                | Talos has changed a file a port copies since the release it was compared with |
 | [`talos-validate/releases`](siderolabs/talos/cmd/validate/releases.go#L48)                                                          | talosctl or the boot image is not the clusters' newest Talos                  |
 | [`tools-validate/unreachable`](golang/tools/cmd/validate/main.go#L60)                                                               | deadcode finds a function that nothing reaches                                |
-| [`vuln-validate/accepted-binaries`](golang/vuln/cmd/validate/binaries.go#L197)                                                      | a statement accepts for a binary what no pinned one reaches                   |
+| [`vuln-validate/accepted-binaries`](golang/vuln/cmd/validate/binaries.go#L206)                                                      | a statement accepts for a binary what no pinned one reaches                   |
 | `vuln-validate/binaries/vulnerabilities`                                                                                            | a binary of the package reaches a known, unaccepted vulnerability             |
 | [`vuln-validate/crates`](golang/vuln/cmd/validate/crates.go#L72)                                                                    | a pinned crate locks a dependency that a later version fixes                  |
 | `vuln-validate/modules/vulnerabilities`                                                                                             | the module's code reaches a known vulnerability                               |

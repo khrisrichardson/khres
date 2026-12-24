@@ -9,7 +9,9 @@ import (
 	"io"
 	"slices"
 	"strings"
+	"time"
 
+	"dagger.io/dagger/core"
 	"golang.org/x/mod/semver"
 
 	"github.com/khrisrichardson/khres/modules/golang/vuln/pkg/vulnjson"
@@ -32,8 +34,8 @@ type Fix struct {
 // Binaries reads a pinned binary: from its symbol table, with govulncheck. A
 // binary built with that version of each module, and of Go, reaches none of
 // them.
-func (*VulnValidate) Fixes(ctx context.Context, binary *dagger.File) ([]Fix, error) {
-	out, err := scanBinary(ctx, binary)
+func (v *VulnValidate) Fixes(ctx context.Context, binary *dagger.File) ([]Fix, error) {
+	out, err := v.scanBinary(ctx, binary)
 	if err != nil {
 		return nil, err
 	}
@@ -43,8 +45,8 @@ func (*VulnValidate) Fixes(ctx context.Context, binary *dagger.File) ([]Fix, err
 
 // Unfixed returns the IDs of the vulnerabilities binary, a Go executable,
 // reaches that no tagged release fixes, sorted: those Fixes leaves out.
-func (*VulnValidate) Unfixed(ctx context.Context, binary *dagger.File) ([]string, error) {
-	out, err := scanBinary(ctx, binary)
+func (v *VulnValidate) Unfixed(ctx context.Context, binary *dagger.File) ([]string, error) {
+	out, err := v.scanBinary(ctx, binary)
 	if err != nil {
 		return nil, err
 	}
@@ -53,10 +55,16 @@ func (*VulnValidate) Unfixed(ctx context.Context, binary *dagger.File) ([]string
 }
 
 // scanBinary returns the JSON stream govulncheck writes of binary.
-func scanBinary(ctx context.Context, binary *dagger.File) (string, error) {
-	out, err := govulncheck.New().Ctr().
+func (v *VulnValidate) scanBinary(ctx context.Context, binary *dagger.File) (string, error) {
+	ctr, database, err := withDatabase(ctx, govulncheck.New().Ctr(), v.Database, time.Now())
+	if err != nil {
+		return "", err
+	}
+
+	out, err := ctr.
 		WithMountedFile("/target/bin", binary).
-		WithExec([]string{"sh", "-c", "govulncheck -mode binary -format json /target/bin"}).
+		WithExec(append(database, "-mode", "binary", "-format", "json", "/target/bin"),
+			core.ContainerWithExecOpts{UseEntrypoint: true}).
 		Stdout(ctx)
 	if err != nil {
 		return "", fmt.Errorf("scan: %w", err)

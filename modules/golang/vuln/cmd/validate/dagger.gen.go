@@ -45,16 +45,22 @@ func convertSlice[I any, O any](in []I, f func(I) O) []O {
 }
 
 func (r VulnValidate) MarshalJSON() ([]byte, error) {
-	var concrete struct{}
+	var concrete struct {
+		Database *dagger.Directory
+	}
+	concrete.Database = r.Database
 	return json.Marshal(&concrete)
 }
 
 func (r *VulnValidate) UnmarshalJSON(bs []byte) error {
-	var concrete struct{}
+	var concrete struct {
+		Database *dagger.Directory
+	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
 		return err
 	}
+	r.Database = concrete.Database
 	return nil
 }
 
@@ -63,10 +69,12 @@ func (r PrebuiltPackages) MarshalJSON() ([]byte, error) {
 		Purls      []string
 		Pins       string
 		Statements string
+		Database   *dagger.Directory
 	}
 	concrete.Purls = r.Purls
 	concrete.Pins = r.Pins
 	concrete.Statements = r.Statements
+	concrete.Database = r.Database
 	return json.Marshal(&concrete)
 }
 
@@ -75,6 +83,7 @@ func (r *PrebuiltPackages) UnmarshalJSON(bs []byte) error {
 		Purls      []string
 		Pins       string
 		Statements string
+		Database   *dagger.Directory
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
@@ -83,6 +92,7 @@ func (r *PrebuiltPackages) UnmarshalJSON(bs []byte) error {
 	r.Purls = concrete.Purls
 	r.Pins = concrete.Pins
 	r.Statements = concrete.Statements
+	r.Database = concrete.Database
 	return nil
 }
 
@@ -116,18 +126,21 @@ func (r *Fix) UnmarshalJSON(bs []byte) error {
 
 func (r GoModules) MarshalJSON() ([]byte, error) {
 	var concrete struct {
-		Paths []string
-		Root  *dagger.Directory
+		Paths    []string
+		Root     *dagger.Directory
+		Database *dagger.Directory
 	}
 	concrete.Paths = r.Paths
 	concrete.Root = r.Root
+	concrete.Database = r.Database
 	return json.Marshal(&concrete)
 }
 
 func (r *GoModules) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
-		Paths []string
-		Root  *dagger.Directory
+		Paths    []string
+		Root     *dagger.Directory
+		Database *dagger.Directory
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
@@ -135,6 +148,7 @@ func (r *GoModules) UnmarshalJSON(bs []byte) error {
 	}
 	r.Paths = concrete.Paths
 	r.Root = concrete.Root
+	r.Database = concrete.Database
 	return nil
 }
 
@@ -143,10 +157,12 @@ func (r PrebuiltPackage) MarshalJSON() ([]byte, error) {
 		Purl       string
 		Pinned     []string
 		Statements string
+		Database   *dagger.Directory
 	}
 	concrete.Purl = r.Purl
 	concrete.Pinned = r.Pinned
 	concrete.Statements = r.Statements
+	concrete.Database = r.Database
 	return json.Marshal(&concrete)
 }
 
@@ -155,6 +171,7 @@ func (r *PrebuiltPackage) UnmarshalJSON(bs []byte) error {
 		Purl       string
 		Pinned     []string
 		Statements string
+		Database   *dagger.Directory
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
@@ -163,23 +180,27 @@ func (r *PrebuiltPackage) UnmarshalJSON(bs []byte) error {
 	r.Purl = concrete.Purl
 	r.Pinned = concrete.Pinned
 	r.Statements = concrete.Statements
+	r.Database = concrete.Database
 	return nil
 }
 
 func (r GoModule) MarshalJSON() ([]byte, error) {
 	var concrete struct {
-		Path   string
-		Source *dagger.Directory
+		Path     string
+		Source   *dagger.Directory
+		Database *dagger.Directory
 	}
 	concrete.Path = r.Path
 	concrete.Source = r.Source
+	concrete.Database = r.Database
 	return json.Marshal(&concrete)
 }
 
 func (r *GoModule) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
-		Path   string
-		Source *dagger.Directory
+		Path     string
+		Source   *dagger.Directory
+		Database *dagger.Directory
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
@@ -187,6 +208,7 @@ func (r *GoModule) UnmarshalJSON(bs []byte) error {
 	}
 	r.Path = concrete.Path
 	r.Source = concrete.Source
+	r.Database = concrete.Database
 	return nil
 }
 
@@ -320,8 +342,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			fnName = ""
 		}
 		switch fnName {
-		case "":
-			return &VulnValidate{}, nil
 		case "Accepted":
 			var parent VulnValidate
 			err = json.Unmarshal(parentJSON, &parent)
@@ -462,6 +482,20 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*VulnValidate).Unfixed(&parent, ctx, binary)
+		case "":
+			var parent VulnValidate
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var database *core.Directory
+			if inputArgs["database"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["database"]), &database)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg database", err))
+				}
+			}
+			return New(database), nil
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

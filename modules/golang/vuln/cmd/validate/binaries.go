@@ -15,6 +15,7 @@ import (
 	"path"
 	"slices"
 	"strings"
+	"time"
 
 	apko "chainguard.dev/apko/pkg/apk/apk"
 
@@ -38,7 +39,7 @@ import (
 
 // binariesFiles is what the check of each package reads: the files that pin it,
 // the OpenVEX documents that accept vulnerabilities, and the vulnerability
-// database, which changes with no change here.
+// database, which changes with no change here unless the caller pins one.
 var binariesFiles = declaration.Files{
 	Collection: prebuilt.Packages,
 	Inputs:     []string{vex.Documents},
@@ -48,7 +49,7 @@ var binariesFiles = declaration.Files{
 // Binaries returns the packages whose prebuilt binaries the workspace pins,
 // each checked by a check of its own: every Wolfi package a YAML file pins, and
 // every file of a GitHub release one pins.
-func (*VulnValidate) Binaries(
+func (v *VulnValidate) Binaries(
 	ctx context.Context, ws *dagger.Workspace,
 ) (*PrebuiltPackages, error) {
 	purls, root, err := collection.Root(ctx, ws, binariesFiles)
@@ -78,6 +79,7 @@ func (*VulnValidate) Binaries(
 
 	return &PrebuiltPackages{
 		Purls: purls, Pins: string(pins), Statements: string(statements),
+		Database: v.Database,
 	}, nil
 }
 
@@ -94,11 +96,14 @@ type PrebuiltPackages struct {
 	// Statements holds what the workspace's OpenVEX documents accept of any
 	// binary, as JSON.
 	Statements string
+	// Database is the vulnerability database the caller gives, if any.
+	Database *dagger.Directory
 }
 
 // PrebuiltPackage returns the package purl names. It holds values alone, not
 // the files they are read from, so its check depends on nothing but this
-// package's pins and the statements. Another pin moving leaves its scan cached.
+// package's pins, the statements and the database, if one is given. Another pin
+// moving leaves its scan cached.
 // +get
 func (p *PrebuiltPackages) PrebuiltPackage(purl string) (*PrebuiltPackage, error) {
 	var packages map[string][]string
@@ -111,7 +116,9 @@ func (p *PrebuiltPackages) PrebuiltPackage(purl string) (*PrebuiltPackage, error
 		return nil, fmt.Errorf("no prebuilt package is pinned as %s", purl)
 	}
 
-	return &PrebuiltPackage{Purl: purl, Pinned: pinned, Statements: p.Statements}, nil
+	return &PrebuiltPackage{
+		Purl: purl, Pinned: pinned, Statements: p.Statements, Database: p.Database,
+	}, nil
 }
 
 // PrebuiltPackage is one package whose prebuilt binaries the workspace pins.
@@ -124,6 +131,8 @@ type PrebuiltPackage struct {
 	// Statements holds what the workspace's OpenVEX documents accept of any
 	// binary, as JSON.
 	Statements string
+	// Database is the vulnerability database the caller gives, if any.
+	Database *dagger.Directory
 }
 
 // Vulnerabilities fails when a binary of the package reaches a known, unaccepted vulnerability.
@@ -155,7 +164,7 @@ func (p *PrebuiltPackage) Vulnerabilities(ctx context.Context) error {
 			return fmt.Errorf("read the statements: %w", err)
 		}
 
-		scanned, found, err := scanPinned(ctx, p.Pinned)
+		scanned, found, err := scanPinned(ctx, p.Database, p.Pinned)
 		if err != nil {
 			return err
 		}
@@ -194,7 +203,7 @@ var acceptedBinariesFiles = declaration.Files{
 // each statement that accepts what no binary reaches or gives no reason.
 // +check
 // +cache="24h"
-func (*VulnValidate) AcceptedBinaries(ctx context.Context, ws *dagger.Workspace) error {
+func (v *VulnValidate) AcceptedBinaries(ctx context.Context, ws *dagger.Workspace) error {
 	pinned, pinnedErr := govulncheck.New().Pinned(ctx)
 	run := outcome.NewRun("govulncheck", pinned)
 
@@ -209,7 +218,7 @@ func (*VulnValidate) AcceptedBinaries(ctx context.Context, ws *dagger.Workspace)
 			return err
 		}
 
-		scanned, found, err := binaryFindings(ctx, src)
+		scanned, found, err := binaryFindings(ctx, v.Database, src)
 		if err != nil {
 			return err
 		}
@@ -261,9 +270,9 @@ const scansAtOnce = 4
 
 // binaryFindings returns each Go binary govulncheck scanned among the prebuilt
 // binaries src pins, by name, and what it finds each reaching, as scanPinned
-// does.
+// does with database.
 func binaryFindings(
-	ctx context.Context, src *dagger.Directory,
+	ctx context.Context, database, src *dagger.Directory,
 ) ([]string, []finding, error) {
 	packages, err := prebuiltPackages(ctx, src)
 	if err != nil {
@@ -280,14 +289,22 @@ func binaryFindings(
 		pinned = append(pinned, packages[purl]...)
 	}
 
-	return scanPinned(ctx, pinned)
+	return scanPinned(ctx, database, pinned)
 }
 
 // scanPinned returns each Go binary govulncheck scanned in what pinned names,
 // each as PrebuiltPackage's Pinned holds it, by name, sorted, and what it finds
 // each reaching, one finding per pin, binary and vulnerability, so a package
-// pinned at two versions has what each of them reaches.
-func scanPinned(ctx context.Context, pinned []string) ([]string, []finding, error) {
+// pinned at two versions has what each of them reaches. It scans with database,
+// or asks vuln.go.dev when that is nil.
+func scanPinned(
+	ctx context.Context, database *dagger.Directory, pinned []string,
+) ([]string, []finding, error) {
+	ctr, args, err := withDatabase(ctx, govulncheck.New().Ctr(), database, time.Now())
+	if err != nil {
+		return nil, nil, err
+	}
+
 	outputs := make([]string, len(pinned))
 
 	g, gctx := errgroup.WithContext(ctx)
@@ -300,10 +317,10 @@ func scanPinned(ctx context.Context, pinned []string) ([]string, []finding, erro
 				return err
 			}
 
-			outputs[i], err = govulncheck.New().Ctr().
+			outputs[i], err = ctr.
 				WithMountedDirectory("/target", t.root).
 				WithNewFile("/target.list", strings.Join(t.paths, "\n")+"\n").
-				WithExec([]string{"sh", "-c", scan}).
+				WithExec(append([]string{"sh", "-c", scan, "scan"}, args...)).
 				Stdout(gctx)
 			if err != nil {
 				return fmt.Errorf("scan %s: %w", pin, err)
@@ -345,13 +362,14 @@ func scanPinned(ctx context.Context, pinned []string) ([]string, []finding, erro
 // naming the binary, so one exec reads a whole package. go version names the Go that
 // built a Go binary, and exits zero on any other file too, so its output tells them
 // apart. It fails only when govulncheck does: a file that is no Go binary, such as a
-// signature bundle or git's own executables, is skipped.
+// signature bundle or git's own executables, is skipped. The script's arguments are
+// passed to govulncheck.
 const scan = `while read -r p; do
   f="/target/$p"
   [ -f "$f" ] && [ -x "$f" ] || continue
   case "$(go version "$f" 2>/dev/null)" in "$f: go"*) ;; *) continue ;; esac
   echo "### ${f##*/}"
-  govulncheck -mode binary -format json "$f" || exit 1
+  govulncheck "$@" -mode binary -format json "$f" || exit 1
 done < /target.list
 exit 0`
 

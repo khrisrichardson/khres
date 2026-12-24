@@ -63,15 +63,15 @@ type Entrypoint implements ModuleEntrypoint {
           function("AcceptedBinaries", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("AcceptedBinaries fails when a statement accepts for a binary what no pinned one reaches.\n\nIt fails too when a statement about a binary gives no reason, and when any\npackage could not be scanned, since what that one reaches is then unknown.\n\nIt reads the same scans the check of each package in binaries does, all of\nthem, since a statement names a binary and not the package it is from. So the\nstatements never outlive their findings: vuln-transform/accepted drops one\nthat has.\n\nIts receipt examines each Go binary scanned, as pkg:generic/<name>, and finds\neach statement that accepts what no binary reaches or gives no reason.")
             .withCachePolicy(FunctionCachePolicy.DEFAULT, timeToLive: "24h")
-            .withSourceMap(sourceMap("binaries.go", 197, 1))
+            .withSourceMap(sourceMap("binaries.go", 206, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("binaries.go", 197, 60))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("binaries.go", 206, 62))
         )
         .withFunction(
           function("Binaries", typeDef.withObject("PrebuiltPackages"))
             .withDescription("Binaries returns the packages whose prebuilt binaries the workspace pins,\neach checked by a check of its own: every Wolfi package a YAML file pins, and\nevery file of a GitHub release one pins.")
-            .withSourceMap(sourceMap("binaries.go", 51, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("binaries.go", 52, 23))
+            .withSourceMap(sourceMap("binaries.go", 52, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("binaries.go", 53, 23))
         )
         .withFunction(
           function("Crates", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
@@ -84,14 +84,14 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Fixes", typeDef.withListOf(typeDef.withObject("Fix")))
             .withDescription("Fixes returns the vulnerabilities binary, a Go executable, reaches that a\ntagged release fixes, each with the module and version that fix it, as\nBinaries reads a pinned binary: from its symbol table, with govulncheck. A\nbinary built with that version of each module, and of Go, reaches none of\nthem.")
-            .withSourceMap(sourceMap("fixes.go", 35, 1))
-            .withArg("binary", typeDef.withObject("File"), sourceMap: sourceMap("fixes.go", 35, 49))
+            .withSourceMap(sourceMap("fixes.go", 37, 1))
+            .withArg("binary", typeDef.withObject("File"), sourceMap: sourceMap("fixes.go", 37, 51))
         )
         .withFunction(
           function("Modules", typeDef.withObject("GoModules"))
             .withDescription("Modules returns the workspace's Go modules, each checked by a check of its\nown that holds the packages its code reaches.")
-            .withSourceMap(sourceMap("main.go", 38, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 38, 51))
+            .withSourceMap(sourceMap("main.go", 55, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 55, 53))
         )
         .withFunction(
           function("Npm", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
@@ -118,66 +118,76 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Unfixed", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)))
             .withDescription("Unfixed returns the IDs of the vulnerabilities binary, a Go executable,\nreaches that no tagged release fixes, sorted: those Fixes leaves out.")
-            .withSourceMap(sourceMap("fixes.go", 46, 1))
-            .withArg("binary", typeDef.withObject("File"), sourceMap: sourceMap("fixes.go", 46, 51))
+            .withSourceMap(sourceMap("fixes.go", 48, 1))
+            .withArg("binary", typeDef.withObject("File"), sourceMap: sourceMap("fixes.go", 48, 53))
         )
-        .withConstructor(function("", typeDef.withObject("VulnValidate"))),
-      typeDef.withObject("PrebuiltPackages", description: "PrebuiltPackages are the packages whose prebuilt binaries the workspace\npins, keyed by Package URL, without a version.", sourceMap: sourceMap("binaries.go", 87, 6))
+        .withField("Database", typeDef.withObject("Directory"), description: "Database is the vulnerability database the caller gives, if any.", sourceMap: sourceMap("main.go", 27, 2))
+        .withConstructor(
+          function("", typeDef.withObject("VulnValidate"))
+            .withDescription("New returns the checks, scanning with database when one is given.")
+            .withSourceMap(sourceMap("main.go", 31, 1))
+            .withArg("database", typeDef.withObject("Directory").withOptional(true), description: "The Go vulnerability database govulncheck scans with, so that a scan's\nverdict follows what the caller pins: a directory laid out as\nhttps://go.dev/security/vuln/database#api describes, or the data/osv\ndirectory of https://github.com/golang/vulndb. Without one it asks\nvuln.go.dev, and the verdict follows the day too. The checks of packages,\ncrates and npm tools read osv.dev either way.", sourceMap: sourceMap("main.go", 39, 2))
+        ),
+      typeDef.withObject("PrebuiltPackages", description: "PrebuiltPackages are the packages whose prebuilt binaries the workspace\npins, keyed by Package URL, without a version.", sourceMap: sourceMap("binaries.go", 89, 6))
         .withCollection
         .withFunction(
           function("PrebuiltPackage", typeDef.withObject("PrebuiltPackage"))
-            .withDescription("PrebuiltPackage returns the package purl names. It holds values alone, not\nthe files they are read from, so its check depends on nothing but this\npackage's pins and the statements. Another pin moving leaves its scan cached.")
-            .withSourceMap(sourceMap("binaries.go", 103, 1))
-            .withArg("purl", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("binaries.go", 103, 44))
+            .withDescription("PrebuiltPackage returns the package purl names. It holds values alone, not\nthe files they are read from, so its check depends on nothing but this\npackage's pins, the statements and the database, if one is given. Another pin\nmoving leaves its scan cached.")
+            .withSourceMap(sourceMap("binaries.go", 108, 1))
+            .withArg("purl", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("binaries.go", 108, 44))
         )
         .withCollectionGet("PrebuiltPackage")
-        .withField("Purls", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Purls are the packages' Package URLs.", sourceMap: sourceMap("binaries.go", 90, 2))
+        .withField("Purls", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Purls are the packages' Package URLs.", sourceMap: sourceMap("binaries.go", 92, 2))
         .withCollectionKeys("Purls")
-        .withField("Pins", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Pins holds what the workspace pins of each package, by its Package URL,\nas JSON.", sourceMap: sourceMap("binaries.go", 93, 2))
-        .withField("Statements", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Statements holds what the workspace's OpenVEX documents accept of any\nbinary, as JSON.", sourceMap: sourceMap("binaries.go", 96, 2)),
-      typeDef.withObject("Fix", description: "Fix is a vulnerability a binary reaches that a tagged release fixes: its ID,\nas Vulnerability, and the module and version that fix it. One in Go's standard library names\nthe module stdlib and a Go release, such as v1.27.5.", sourceMap: sourceMap("fixes.go", 24, 6))
-        .withField("Vulnerability", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("fixes.go", 25, 2))
-        .withField("Module", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("fixes.go", 26, 2))
-        .withField("Version", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("fixes.go", 27, 2)),
-      typeDef.withObject("GoModules", description: "GoModules are the workspace's Go modules, keyed by directory.", sourceMap: sourceMap("main.go", 49, 6))
+        .withField("Pins", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Pins holds what the workspace pins of each package, by its Package URL,\nas JSON.", sourceMap: sourceMap("binaries.go", 95, 2))
+        .withField("Statements", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Statements holds what the workspace's OpenVEX documents accept of any\nbinary, as JSON.", sourceMap: sourceMap("binaries.go", 98, 2))
+        .withField("Database", typeDef.withObject("Directory"), description: "Database is the vulnerability database the caller gives, if any.", sourceMap: sourceMap("binaries.go", 100, 2)),
+      typeDef.withObject("Fix", description: "Fix is a vulnerability a binary reaches that a tagged release fixes: its ID,\nas Vulnerability, and the module and version that fix it. One in Go's standard library names\nthe module stdlib and a Go release, such as v1.27.5.", sourceMap: sourceMap("fixes.go", 26, 6))
+        .withField("Vulnerability", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("fixes.go", 27, 2))
+        .withField("Module", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("fixes.go", 28, 2))
+        .withField("Version", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("fixes.go", 29, 2)),
+      typeDef.withObject("GoModules", description: "GoModules are the workspace's Go modules, keyed by directory.", sourceMap: sourceMap("main.go", 66, 6))
         .withCollection
         .withFunction(
           function("Module", typeDef.withObject("GoModule"))
             .withDescription("Module returns the Go module at path.")
-            .withSourceMap(sourceMap("main.go", 59, 1))
-            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 59, 49))
+            .withSourceMap(sourceMap("main.go", 78, 1))
+            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 78, 49))
         )
         .withCollectionGet("Module")
-        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the modules' directories, relative to the workspace.", sourceMap: sourceMap("main.go", 52, 2))
+        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the modules' directories, relative to the workspace.", sourceMap: sourceMap("main.go", 69, 2))
         .withCollectionKeys("Paths")
-        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any module's check may read.", sourceMap: sourceMap("main.go", 54, 2)),
-      typeDef.withObject("PrebuiltPackage", description: "PrebuiltPackage is one package whose prebuilt binaries the workspace pins.", sourceMap: sourceMap("binaries.go", 118, 6))
+        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any module's check may read.", sourceMap: sourceMap("main.go", 71, 2))
+        .withField("Database", typeDef.withObject("Directory"), description: "Database is the vulnerability database the caller gives, if any.", sourceMap: sourceMap("main.go", 73, 2)),
+      typeDef.withObject("PrebuiltPackage", description: "PrebuiltPackage is one package whose prebuilt binaries the workspace pins.", sourceMap: sourceMap("binaries.go", 125, 6))
         .withFunction(
           function("Vulnerabilities", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Vulnerabilities fails when a binary of the package reaches a known, unaccepted vulnerability.\n\nIt fails too when the package could not be installed or scanned.\n\nEach Go binary in the package was built with whatever Go and dependencies its\npackager chose, so govulncheck -mode binary reads each one: its symbol table\nshows which vulnerable functions it can reach. A vulnerability with a fix in a\ntagged release fails: the binary must be updated or built here instead. One\nthat only an untagged commit fixes can be accepted by an OpenVEX statement of\nthe workspace that the binary, as pkg:generic/<name>, is not_affected, with\nwhy. An accepted one fails once a tagged release fixes it. A statement that no\nbinary needs any more is accepted-binaries' to find, since only every\npackage's result tells it.\n\nIts receipt examines the package at each version pinned, and each Go binary\nin it, as pkg:generic/<name>, and finds each vulnerability a binary reaches\nthat fails. A package with no Go binary has none to find.")
             .withCachePolicy(FunctionCachePolicy.DEFAULT, timeToLive: "24h")
-            .withSourceMap(sourceMap("binaries.go", 148, 1))
+            .withSourceMap(sourceMap("binaries.go", 157, 1))
             .withCheck
         )
-        .withField("Purl", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Purl is the package's Package URL, without a version.", sourceMap: sourceMap("binaries.go", 120, 2))
-        .withField("Pinned", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Pinned is what the workspace pins of it: a Wolfi package as name=version,\nand a release's file as its URL and digest, url@sha256:digest.", sourceMap: sourceMap("binaries.go", 123, 2))
-        .withField("Statements", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Statements holds what the workspace's OpenVEX documents accept of any\nbinary, as JSON.", sourceMap: sourceMap("binaries.go", 126, 2)),
-      typeDef.withObject("GoModule", description: "GoModule is one Go module, with the packages its code reaches. It is not\nnamed Module, which is Dagger's own type.", sourceMap: sourceMap("main.go", 70, 6))
+        .withField("Purl", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Purl is the package's Package URL, without a version.", sourceMap: sourceMap("binaries.go", 127, 2))
+        .withField("Pinned", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Pinned is what the workspace pins of it: a Wolfi package as name=version,\nand a release's file as its URL and digest, url@sha256:digest.", sourceMap: sourceMap("binaries.go", 130, 2))
+        .withField("Statements", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Statements holds what the workspace's OpenVEX documents accept of any\nbinary, as JSON.", sourceMap: sourceMap("binaries.go", 133, 2))
+        .withField("Database", typeDef.withObject("Directory"), description: "Database is the vulnerability database the caller gives, if any.", sourceMap: sourceMap("binaries.go", 135, 2)),
+      typeDef.withObject("GoModule", description: "GoModule is one Go module, with the packages its code reaches. It is not\nnamed Module, which is Dagger's own type.", sourceMap: sourceMap("main.go", 89, 6))
         .withFunction(
           function("Vulnerabilities", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Vulnerabilities fails when the module's code reaches a known vulnerability.\n\nIt fails too when govulncheck could not tell.\n\ngovulncheck reports only the vulnerabilities the module's code actually\nreaches. Its receipt is govulncheck's own SARIF: what it found is each\nvulnerability whose symbol the code calls, which govulncheck marks an error,\nand what it examined is the module's packages, as go list names them. With\nSARIF govulncheck exits 0 whatever it finds, so any other status, or a\nreport that does not read, is a run that could not run, never a pass.")
+            .withDescription("Vulnerabilities fails when the module's code reaches a known vulnerability.\n\nIt fails too when govulncheck could not tell.\n\ngovulncheck reports only the vulnerabilities the module's code actually\nreaches. Its receipt is govulncheck's own SARIF: what it found is each\nvulnerability whose symbol the code calls, which govulncheck marks an error,\nand what it examined is the module's packages, as go list names them. With\nSARIF govulncheck exits 0 whatever it finds, so any other status, or a\nreport that does not read, is a run that could not run, never a pass. So is\na database given that is not one.")
             .withCachePolicy(FunctionCachePolicy.DEFAULT, timeToLive: "24h")
-            .withSourceMap(sourceMap("main.go", 90, 1))
+            .withSourceMap(sourceMap("main.go", 112, 1))
             .withCheck
         )
         .withFunction(
           function("VulnerabilitiesReport", typeDef.withObject("File"))
-            .withDescription("VulnerabilitiesReport returns the SARIF 2.1.0 log of the run Vulnerabilities\njudges, however it ended: clean, with findings, or could not run, which only\nits invocation's executionSuccessful tells apart. A check that passes returns\nnothing, so this is where a caller reads what a clean one examined: each\npackage of the module, given, since govulncheck does not say what it read.\nIts tool's driver has govulncheck's own properties, which name the\nvulnerability database it used and when that was last modified.")
+            .withDescription("VulnerabilitiesReport returns the SARIF 2.1.0 log of the run Vulnerabilities\njudges, however it ended: clean, with findings, or could not run, which only\nits invocation's executionSuccessful tells apart. A check that passes returns\nnothing, so this is where a caller reads what a clean one examined: each\npackage of the module, given, since govulncheck does not say what it read.\nIts tool's driver has govulncheck's own properties, which name the\nvulnerability database it used and when that was last modified, if it says,\nand the digest of the one the caller gave.")
             .withCachePolicy(FunctionCachePolicy.DEFAULT, timeToLive: "24h")
-            .withSourceMap(sourceMap("main.go", 105, 1))
+            .withSourceMap(sourceMap("main.go", 128, 1))
         )
-        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the module's directory, relative to the workspace.", sourceMap: sourceMap("main.go", 72, 2))
-        .withField("Source", typeDef.withObject("Directory"), description: "Source holds the module's Go packages and those of the modules it\nreplaces.", sourceMap: sourceMap("main.go", 75, 2))
+        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the module's directory, relative to the workspace.", sourceMap: sourceMap("main.go", 91, 2))
+        .withField("Source", typeDef.withObject("Directory"), description: "Source holds the module's Go packages and those of the modules it\nreplaces.", sourceMap: sourceMap("main.go", 94, 2))
+        .withField("Database", typeDef.withObject("Directory"), description: "Database is the vulnerability database the caller gives, if any.", sourceMap: sourceMap("main.go", 96, 2))
     ]
   }
 

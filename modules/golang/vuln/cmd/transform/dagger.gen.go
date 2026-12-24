@@ -45,16 +45,22 @@ func convertSlice[I any, O any](in []I, f func(I) O) []O {
 }
 
 func (r VulnTransform) MarshalJSON() ([]byte, error) {
-	var concrete struct{}
+	var concrete struct {
+		Database *dagger.Directory
+	}
+	concrete.Database = r.Database
 	return json.Marshal(&concrete)
 }
 
 func (r *VulnTransform) UnmarshalJSON(bs []byte) error {
-	var concrete struct{}
+	var concrete struct {
+		Database *dagger.Directory
+	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
 		return err
 	}
+	r.Database = concrete.Database
 	return nil
 }
 
@@ -74,8 +80,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			fnName = ""
 		}
 		switch fnName {
-		case "":
-			return &VulnTransform{}, nil
 		case "Accepted":
 			var parent VulnTransform
 			err = json.Unmarshal(parentJSON, &parent)
@@ -90,6 +94,20 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*VulnTransform).Accepted(&parent, ctx, ws)
+		case "":
+			var parent VulnTransform
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var database *core.Directory
+			if inputArgs["database"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["database"]), &database)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg database", err))
+				}
+			}
+			return New(database), nil
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

@@ -44,7 +44,7 @@ var acceptedFiles = declaration.Files{
 // outlives its findings. It never adds a statement: accepting a vulnerability
 // takes a person, and a reason.
 // +generate
-func (*VulnTransform) Accepted(
+func (v *VulnTransform) Accepted(
 	ctx context.Context, ws *dagger.Workspace,
 ) (cs *dagger.Changeset, err error) {
 	defer hold.Changes(ctx, acceptedFiles, &cs, &err)
@@ -54,5 +54,5 @@ func (*VulnTransform) Accepted(
 		return nil, err
 	}
 
-	return vulnvalidate.New().Pruned(src), nil
+	return vulnvalidate.New(vulnvalidate.VulnValidateOpts{Database: v.Database}).Pruned(src), nil
 }

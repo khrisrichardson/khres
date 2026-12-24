@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
@@ -27,6 +28,9 @@ import (
 // called symbol.
 const reachedLevel = "error"
 
+// undated is how govulncheck states the time of a database that gives none.
+const undated = "0001-01-01T00:00:00Z"
+
 // unreachedID names the notification that lists what govulncheck reported
 // but the code does not reach.
 const unreachedID = "vulnerabilities-unreached"
@@ -35,7 +39,7 @@ const unreachedID = "vulnerabilities-unreached"
 // examined, the module's packages, and what it found, the vulnerabilities its
 // own SARIF says the code reaches, and returns why it could not run, if it
 // could not.
-func (*GoModule) scan(
+func (m *GoModule) scan(
 	ctx context.Context, scanner *govulncheck.Govulncheck, run *sarif.Run,
 ) error {
 	// govulncheck runs in the Go toolchain's container, with the source
@@ -51,9 +55,14 @@ func (*GoModule) scan(
 		return err
 	}
 
+	ctr, database, err := withDatabase(ctx, scanner.Ctr(), m.Database, time.Now())
+	if err != nil {
+		return err
+	}
+
 	// Any status but 0 is an error here, since Dagger caches a run it accepts:
 	// a run the network cut short would be replayed to a retry.
-	report, err := scanner.Ctr().WithExec([]string{"-format", "sarif", "./..."},
+	report, err := ctr.WithExec(append(database, "-format", "sarif", "./..."),
 		core.ContainerWithExecOpts{UseEntrypoint: true}).Stdout(ctx)
 
 	var (
@@ -72,7 +81,19 @@ func (*GoModule) scan(
 		paths[i] = p.ImportPath
 	}
 
-	return judge(run, code, report, stderr, paths)
+	err = judge(run, code, report, stderr, paths)
+	if err != nil || m.Database == nil {
+		return err
+	}
+
+	digest, err := m.Database.Digest(ctx)
+	if err != nil {
+		return fmt.Errorf("read the vulnerability database: %w", err)
+	}
+
+	run.Tool.Driver.Properties.Add("db_digest", digest)
+
+	return nil
 }
 
 // judge fills run from one govulncheck run, which exited with code, wrote
@@ -131,7 +152,8 @@ func judge(run *sarif.Run, code int, report, stderr string, packages []string) e
 
 // stateScan gives run's driver the properties report, govulncheck's SARIF, gives
 // its own: how it scanned, with the vulnerability database it used and when that
-// was last modified, which decides what it can find.
+// was last modified, which decides what it can find. govulncheck states year 1
+// for a database that does not say when, which is left out.
 func stateScan(run *sarif.Run, report string) error {
 	var log struct {
 		Runs []struct {
@@ -150,7 +172,9 @@ func stateScan(run *sarif.Run, report string) error {
 
 	for _, r := range log.Runs {
 		for name, value := range r.Tool.Driver.Properties {
-			properties.Add(name, value)
+			if name != "db_last_modified" || value != undated {
+				properties.Add(name, value)
+			}
 		}
 	}
 
