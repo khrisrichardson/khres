@@ -7,10 +7,9 @@ package main
 
 import (
 	"context"
+	"time"
 
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
-
-	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/collection"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
@@ -22,11 +21,27 @@ import (
 )
 
 // GrypeValidate checks the repository's published images with grype.
-type GrypeValidate struct{}
+type GrypeValidate struct {
+	// Database is where the vulnerability database the caller pins is, if any.
+	Database string
+}
+
+// New returns the checks, scanning with database when one is given.
+func New(
+	// Where the archive of the vulnerability database to scan with is, with its
+	// digest, as grype names one:
+	// https://grype.anchore.io/databases/v6/<archive>?checksum=sha256:<digest>.
+	// A scan's verdict then follows what the caller pins. Without one grype
+	// scans with the newest, and the verdict follows the day too.
+	// +optional
+	database string,
+) *GrypeValidate {
+	return &GrypeValidate{Database: database}
+}
 
 // imagesFiles is what the check of each image reads: the sources of the KRM
 // function it is of, which its SBOM is built from, and grype's database, which
-// changes with no change here.
+// changes with no change here unless the caller pins one.
 var imagesFiles = declaration.Files{Collection: pins.Transformers, Network: true}
 
 // Images returns the images of the workspace's KRM functions, each scanned by a
@@ -34,13 +49,13 @@ var imagesFiles = declaration.Files{Collection: pins.Transformers, Network: true
 //
 // They are those of every KRM function the workspace ships, a formatter as much
 // as a pin transformer.
-func (*GrypeValidate) Images(ctx context.Context, ws *dagger.Workspace) (*Images, error) {
+func (v *GrypeValidate) Images(ctx context.Context, ws *dagger.Workspace) (*Images, error) {
 	functions, root, err := collection.Root(ctx, ws, imagesFiles)
 	if err != nil {
 		return nil, err
 	}
 
-	return &Images{Functions: functions, Root: root}, nil
+	return &Images{Functions: functions, Root: root, Database: v.Database}, nil
 }
 
 // Images are the images of the workspace's KRM functions, keyed by the
@@ -53,6 +68,8 @@ type Images struct {
 	Functions []string
 	// Root holds what any image's check may read.
 	Root *dagger.Directory
+	// Database is where the vulnerability database the caller pins is, if any.
+	Database string
 }
 
 // Image returns the image of the KRM function whose Go module is in function.
@@ -63,7 +80,7 @@ func (i *Images) Image(ctx context.Context, function string) (*Image, error) {
 		return nil, err
 	}
 
-	return &Image{Function: function, Source: source}, nil
+	return &Image{Function: function, Source: source, Database: i.Database}, nil
 }
 
 // Image is the image of one KRM function.
@@ -73,6 +90,8 @@ type Image struct {
 	Function string
 	// Source holds what the function is built from.
 	Source *dagger.Directory
+	// Database is where the vulnerability database the caller pins is, if any.
+	Database string
 }
 
 // Vulnerabilities fails when the image has a vulnerability with a fix.
@@ -86,8 +105,12 @@ type Image struct {
 // it was found in, and what it examined is the image, named by the main package
 // it is built from. Without --fail-on grype exits 0 whatever it finds, so any
 // other status, or a report that does not read, could not run, never a pass.
-// grype's database is cached between runs and refreshed when it is out of date.
+//
+// Without a database given, grype's is cached between runs and refreshed when it
+// is out of date, and a run that cannot tell whether it is could not run. The
+// receipt's tool names the database: when it was built and where it is from.
 // +check
+// +cache="24h"
 func (i *Image) Vulnerabilities(ctx context.Context) error {
 	g := grype.New()
 
@@ -117,16 +140,17 @@ func (i *Image) scan(ctx context.Context, g *grype.Grype, run *sarif.Run) error 
 		return err
 	}
 
-	// Each image is a check of its own, and they run at once: grype replaces
-	// its database when it refreshes it, so one scan at a time holds it.
-	scanner := g.Ctr().
-		WithMountedCache("/root/.cache/grype", core.NewCacheVolume("grype-db"),
-			core.ContainerWithMountedCacheOpts{Sharing: core.CacheSharingModeLocked})
+	scanner, digest, err := withDatabase(g.Ctr(), i.Database, time.Now())
+	if err != nil {
+		return err
+	}
 
 	scanned, err := scanImage(ctx, scanner, f)
 	if err != nil {
 		return err
 	}
 
-	return judge(run, scanned)
+	scanned.digest = digest
+
+	return judge(run, &scanned)
 }

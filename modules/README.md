@@ -232,7 +232,7 @@ generator's stale check is the check.
 | [`go-validate/replaces`](golang/go/cmd/validate/replaces.go#L36)                                                                    | a replace directive in any go.mod has no reason                               |
 | [`golangci-lint-validate/configured`](golangci/golangci-lint/cmd/validate/configured.go#L62)                                        | a linter that needs settings is on without them                               |
 | [`golangci-lint-validate/modules/lint`](golangci/golangci-lint/cmd/validate/main.go#L88)                                            | golangci-lint reports anything in the module, or cannot run                   |
-| [`grype-validate/images/vulnerabilities`](anchore/grype/cmd/validate/main.go#L91)                                                   | the image has a vulnerability with a fix                                      |
+| [`grype-validate/images/vulnerabilities`](anchore/grype/cmd/validate/main.go#L114)                                                  | the image has a vulnerability with a fix                                      |
 | [`image-factory-validate/schematic`](siderolabs/image-factory/cmd/validate/main.go#L47)                                             | the factory does not start and store a schematic                              |
 | [`importvet-validate/imports`](siderolabs/importvet/cmd/validate/main.go#L52)                                                       | a package imports a path an .importvet.yaml rule denies                       |
 | [`krm-functions-catalog-validate/keys`](kptdev/krm-functions-catalog/cmd/validate/keys.go#L42)                                      | a pinned value's key does not mirror its kpt-set setter                       |

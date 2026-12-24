@@ -4,6 +4,7 @@
 package main
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -15,6 +16,11 @@ const (
 	git = "tools/git/cmd/transform"
 	// fixable is a vulnerability with a fix the tests' fixtures find.
 	fixable = "CVE-2026-0001-zlib"
+	// built is when the database of databased was built.
+	built = "2026-12-23T06:20:21Z"
+	// databased is grype's JSON of a run, as far as it names the database.
+	databased = `{"descriptor":{"db":{"status":{"schemaVersion":"v6.1.11",` +
+		`"from":"manual import","built":"` + built + `","path":"/grype-db/6/vulnerability.db"}}}}`
 )
 
 // sarifOf returns a SARIF report of one grype run whose results are results.
@@ -39,27 +45,33 @@ func TestJudge(t *testing.T) {
 		scan imageScan
 		want outcome.Outcome
 	}{
-		{"clean", imageScan{report: sarifOf()}, outcome.Clean},
+		{"clean", imageScan{document: databased, report: sarifOf()}, outcome.Clean},
 		{
 			"a fix at error",
-			imageScan{report: sarifOf(vulnerability(fixable, "error"))},
+			imageScan{document: databased, report: sarifOf(vulnerability(fixable, "error"))},
 			outcome.Findings,
 		},
 		{
 			"a fix at note",
-			imageScan{report: sarifOf(vulnerability(fixable, "note"))},
+			imageScan{document: databased, report: sarifOf(vulnerability(fixable, "note"))},
 			outcome.Findings,
 		},
-		{"a failure", imageScan{code: 1, report: sarifOf()}, outcome.CouldNotRun},
-		{"unreadable report", imageScan{report: "not sarif"}, outcome.CouldNotRun},
+		{"a failure", imageScan{code: 1, document: databased, report: sarifOf()}, outcome.CouldNotRun},
+		{
+			"no database named",
+			imageScan{document: `{"descriptor":{}}`, report: sarifOf()},
+			outcome.CouldNotRun,
+		},
+		{"unreadable document", imageScan{report: sarifOf()}, outcome.CouldNotRun},
+		{"unreadable report", imageScan{document: databased, report: "not sarif"}, outcome.CouldNotRun},
 		{
 			"no run in the report",
-			imageScan{report: `{"version":"2.1.0","runs":[]}`},
+			imageScan{document: databased, report: `{"version":"2.1.0","runs":[]}`},
 			outcome.CouldNotRun,
 		},
 		{
 			"a run with no results",
-			imageScan{report: `{"version":"2.1.0","runs":[{}]}`},
+			imageScan{document: databased, report: `{"version":"2.1.0","runs":[{}]}`},
 			outcome.CouldNotRun,
 		},
 	} {
@@ -67,7 +79,7 @@ func TestJudge(t *testing.T) {
 			c.scan.image = git
 
 			run := outcome.NewRun("grype", "0.104.0")
-			if err := judge(run, c.scan); err != nil {
+			if err := judge(run, &c.scan); err != nil {
 				outcome.Failed(run, err)
 			}
 
@@ -83,8 +95,10 @@ func TestJudge(t *testing.T) {
 func TestJudgeNamesTheImage(t *testing.T) {
 	run := outcome.NewRun("grype", "0.104.0")
 
-	scan := imageScan{image: git, report: sarifOf(vulnerability(fixable, "warning"))}
-	if err := judge(run, scan); err != nil {
+	scan := imageScan{
+		image: git, document: databased, report: sarifOf(vulnerability(fixable, "warning")),
+	}
+	if err := judge(run, &scan); err != nil {
 		t.Fatal(err)
 	}
 
@@ -103,5 +117,49 @@ func TestJudgeNamesTheImage(t *testing.T) {
 
 	if uri := *r.Locations[0].PhysicalLocation.ArtifactLocation.URI; uri != "/lib/apk/db/installed" {
 		t.Errorf("location = %s, want grype's own", uri)
+	}
+}
+
+// The receipt's driver names the database: when it was built, where it is from,
+// and the digest of the archive the caller gave.
+func TestStateDatabase(t *testing.T) {
+	const digest = "sha256:f5ff66784f60"
+
+	for _, given := range []string{"", digest} {
+		run := outcome.NewRun("grype", "0.104.0")
+		if err := stateDatabase(run, &imageScan{document: databased, digest: given}); err != nil {
+			t.Fatal(err)
+		}
+
+		got, ok := run.Tool.Driver.Properties.Properties["db"].(map[string]any)
+		if !ok {
+			t.Fatalf("driver's properties = %v, want db", run.Tool.Driver.Properties)
+		}
+
+		if got["built"] != built || got["from"] != "manual import" {
+			t.Errorf("db = %v, want when it was built and where it is from", got)
+		}
+
+		if stated, _ := got["digest"].(string); stated != given {
+			t.Errorf("digest = %q, want %q", stated, given)
+		}
+	}
+}
+
+// A database is taken only with a digest, which decides what is scanned with.
+func TestArchive(t *testing.T) {
+	const at = "https://example.com/v6/vulnerability-db.tar.zst"
+
+	digest := "sha256:" + strings.Repeat("0f", 32)
+
+	url, got, err := archive(at + "?checksum=" + digest)
+	if err != nil || url != at || got != digest {
+		t.Errorf("archive = %q, %q, %v, want %q and %q", url, got, err, at, digest)
+	}
+
+	for _, unpinned := range []string{at, at + "?checksum=", at + "?checksum=sha256:0f"} {
+		if _, _, err := archive(unpinned); !errors.Is(err, errUnpinned) {
+			t.Errorf("archive(%q) = %v, want %v", unpinned, err, errUnpinned)
+		}
 	}
 }

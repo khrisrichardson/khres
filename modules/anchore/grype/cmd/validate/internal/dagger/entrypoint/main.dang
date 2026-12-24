@@ -51,35 +51,44 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("GrypeValidate", description: "GrypeValidate checks the repository's published images with grype.", sourceMap: sourceMap("main.go", 25, 6))
+      typeDef.withObject("GrypeValidate", description: "GrypeValidate checks the repository's published images with grype.", sourceMap: sourceMap("main.go", 24, 6))
         .withFunction(
           function("Images", typeDef.withObject("Images"))
             .withDescription("Images returns the images of the workspace's KRM functions, each scanned by a\ncheck of its own that holds only what its function is built from.\n\nThey are those of every KRM function the workspace ships, a formatter as much\nas a pin transformer.")
-            .withSourceMap(sourceMap("main.go", 37, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 37, 51))
+            .withSourceMap(sourceMap("main.go", 52, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 52, 53))
         )
-        .withConstructor(function("", typeDef.withObject("GrypeValidate"))),
-      typeDef.withObject("Images", description: "Images are the images of the workspace's KRM functions, keyed by the\ndirectory of their function's Go module.", sourceMap: sourceMap("main.go", 49, 6))
+        .withField("Database", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Database is where the vulnerability database the caller pins is, if any.", sourceMap: sourceMap("main.go", 26, 2))
+        .withConstructor(
+          function("", typeDef.withObject("GrypeValidate"))
+            .withDescription("New returns the checks, scanning with database when one is given.")
+            .withSourceMap(sourceMap("main.go", 30, 1))
+            .withArg("database", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "Where the archive of the vulnerability database to scan with is, with its\ndigest, as grype names one:\nhttps://grype.anchore.io/databases/v6/<archive>?checksum=sha256:<digest>.\nA scan's verdict then follows what the caller pins. Without one grype\nscans with the newest, and the verdict follows the day too.", sourceMap: sourceMap("main.go", 37, 2))
+        ),
+      typeDef.withObject("Images", description: "Images are the images of the workspace's KRM functions, keyed by the\ndirectory of their function's Go module.", sourceMap: sourceMap("main.go", 64, 6))
         .withCollection
         .withFunction(
           function("Image", typeDef.withObject("Image"))
             .withDescription("Image returns the image of the KRM function whose Go module is in function.")
-            .withSourceMap(sourceMap("main.go", 60, 1))
-            .withArg("function", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 60, 45))
+            .withSourceMap(sourceMap("main.go", 77, 1))
+            .withArg("function", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 77, 45))
         )
         .withCollectionGet("Image")
-        .withField("Functions", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Functions are the directories of the functions' Go modules, relative to\nthe workspace.", sourceMap: sourceMap("main.go", 53, 2))
+        .withField("Functions", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Functions are the directories of the functions' Go modules, relative to\nthe workspace.", sourceMap: sourceMap("main.go", 68, 2))
         .withCollectionKeys("Functions")
-        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any image's check may read.", sourceMap: sourceMap("main.go", 55, 2)),
-      typeDef.withObject("Image", description: "Image is the image of one KRM function.", sourceMap: sourceMap("main.go", 70, 6))
+        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any image's check may read.", sourceMap: sourceMap("main.go", 70, 2))
+        .withField("Database", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Database is where the vulnerability database the caller pins is, if any.", sourceMap: sourceMap("main.go", 72, 2)),
+      typeDef.withObject("Image", description: "Image is the image of one KRM function.", sourceMap: sourceMap("main.go", 87, 6))
         .withFunction(
           function("Vulnerabilities", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Vulnerabilities fails when the image has a vulnerability with a fix.\n\nIt fails too when grype could not tell.\n\ngrype reads the image's SPDX SBOM, the one a signed publish attaches, and\nreports only vulnerabilities that have a fixed version: an unfixed one is no\nupdate away from gone. Any severity fails, since a fix exists. Its receipt is\ngrype's own SARIF: what it found is each result grype gives, naming the image\nit was found in, and what it examined is the image, named by the main package\nit is built from. Without --fail-on grype exits 0 whatever it finds, so any\nother status, or a report that does not read, could not run, never a pass.\ngrype's database is cached between runs and refreshed when it is out of date.")
-            .withSourceMap(sourceMap("main.go", 91, 1))
+            .withDescription("Vulnerabilities fails when the image has a vulnerability with a fix.\n\nIt fails too when grype could not tell.\n\ngrype reads the image's SPDX SBOM, the one a signed publish attaches, and\nreports only vulnerabilities that have a fixed version: an unfixed one is no\nupdate away from gone. Any severity fails, since a fix exists. Its receipt is\ngrype's own SARIF: what it found is each result grype gives, naming the image\nit was found in, and what it examined is the image, named by the main package\nit is built from. Without --fail-on grype exits 0 whatever it finds, so any\nother status, or a report that does not read, could not run, never a pass.\n\nWithout a database given, grype's is cached between runs and refreshed when it\nis out of date, and a run that cannot tell whether it is could not run. The\nreceipt's tool names the database: when it was built and where it is from.")
+            .withCachePolicy(FunctionCachePolicy.DEFAULT, timeToLive: "24h")
+            .withSourceMap(sourceMap("main.go", 114, 1))
             .withCheck
         )
-        .withField("Function", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Function is the directory of the function's Go module, relative to the\nworkspace.", sourceMap: sourceMap("main.go", 73, 2))
-        .withField("Source", typeDef.withObject("Directory"), description: "Source holds what the function is built from.", sourceMap: sourceMap("main.go", 75, 2))
+        .withField("Function", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Function is the directory of the function's Go module, relative to the\nworkspace.", sourceMap: sourceMap("main.go", 90, 2))
+        .withField("Source", typeDef.withObject("Directory"), description: "Source holds what the function is built from.", sourceMap: sourceMap("main.go", 92, 2))
+        .withField("Database", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Database is where the vulnerability database the caller pins is, if any.", sourceMap: sourceMap("main.go", 94, 2))
     ]
   }
 
