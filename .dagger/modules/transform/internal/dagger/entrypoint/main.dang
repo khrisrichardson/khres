@@ -98,9 +98,9 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Crds", typeDef.withObject("Changeset"))
             .withDescription("Crds regenerates every CustomResourceDefinition from its Go types.\n\nIt runs the pinned controller-gen. Its stale check fails when a committed CRD\nno longer matches the types it is generated from.")
-            .withSourceMap(sourceMap("main.go", 425, 1))
+            .withSourceMap(sourceMap("main.go", 420, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 426, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 421, 23))
         )
         .withFunction(
           function("Docs", typeDef.withObject("Changeset"))
@@ -112,9 +112,9 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Fix", typeDef.withObject("Changeset"))
             .withDescription("Fix runs go fix in every Go module.\n\ngo fix rewrites code to the idioms the module's go directive allows, such as\nmaps.Copy for a loop that copies a map, keeping what the code does.\n\nIts stale check fails when go fix would still rewrite a Go file.")
-            .withSourceMap(sourceMap("main.go", 506, 1))
+            .withSourceMap(sourceMap("main.go", 501, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 506, 44))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 501, 44))
         )
         .withFunction(
           function("Floors", typeDef.withObject("Changeset"))
@@ -125,10 +125,10 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Format", typeDef.withObject("Changeset"))
-            .withDescription("Format runs the formatters of Go and Markdown.\n\ngolangci-lint's formatters, gofmt's rewrite rules and goimports, on Go, and\nPrettier on Markdown. gofumpt-transform formats Go too, taplo-transform TOML,\nand shfmt-transform and kustomize-transform shell and YAML, in Markdown too.\nEach formats files no other here touches, so they run at once. One that finds\nnone of its files fails, since its search is then broken. Its stale check\nfails when a committed file is unformatted.")
-            .withSourceMap(sourceMap("main.go", 278, 1))
+            .withDescription("Format runs Prettier on every hand-written Markdown file.\n\nIt fails when it finds none, since its search is then broken. Its stale check\nfails when a committed file is unformatted.")
+            .withSourceMap(sourceMap("main.go", 274, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 279, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 275, 23))
         )
         .withFunction(
           function("Layout", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
@@ -176,17 +176,17 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Tidy", typeDef.withObject("Changeset"))
             .withDescription("Tidy runs go mod tidy in every Go module that is not a Dagger module.\n\ngo-sdk/generate tidies the Dagger modules. Each module then requires what its\npackages import, and what the modules it replaces import, with their\nchecksums.\n\nIts stale check fails when a go.mod or go.sum is not what tidying writes.")
-            .withSourceMap(sourceMap("main.go", 457, 1))
+            .withSourceMap(sourceMap("main.go", 452, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 458, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 453, 23))
         )
         .withFunction(
           function("Update", typeDef.withObject("Changeset"))
             .withDescription("Update moves every Go module and dagger.lock to their newest dependencies.\n\nA Go module's direct requirements move only to versions published by the\nrelease-age floor's cutoff, as pins do: see releasedBefore. Its go directive\nis the one `decision://a-library-names-the-oldest-go-its-dependencies-allow`\ncalls for.\n\ndagger.lock holds what Dagger resolves for itself, such as the Go SDK's\nversion, so it moves in the same reviewed change as the modules. Floors,\nwhich runs in every reconcile, then moves any requirement a known\nvulnerability still affects.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)
-            .withSourceMap(sourceMap("main.go", 364, 1))
+            .withSourceMap(sourceMap("main.go", 359, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 365, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 360, 23))
         )
         .withFunction(
           function("UpgradeNotes", typeDef.withKind(TypeDefKind.STRING_KIND))

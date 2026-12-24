@@ -266,13 +266,9 @@ func (*Transform) UpgradeNotes(
 	return renderRecords(records), nil
 }
 
-// Format runs the formatters of Go and Markdown.
+// Format runs Prettier on every hand-written Markdown file.
 //
-// golangci-lint's formatters, gofmt's rewrite rules and goimports, on Go, and
-// Prettier on Markdown. gofumpt-transform formats Go too, taplo-transform TOML,
-// and shfmt-transform and kustomize-transform shell and YAML, in Markdown too.
-// Each formats files no other here touches, so they run at once. One that finds
-// none of its files fails, since its search is then broken. Its stale check
+// It fails when it finds none, since its search is then broken. Its stale check
 // fails when a committed file is unformatted.
 // +generate
 func (*Transform) Format(
@@ -296,7 +292,6 @@ var formatFiles = declaration.Files{
 // formatters are Format's steps, in groups that format different files. A
 // group's steps run in turn, each on what the last wrote.
 var formatters = [][]formatStep{
-	{{"golangci-lint fmt", golangciFormat}},
 	{{"prettier", prettierFormat}},
 }
 
