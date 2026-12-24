@@ -219,7 +219,7 @@ func generated(values map[string]value) bool {
 // parse returns the entries of a .gitattributes that match a file, and the
 // macros it defines, which count in the root file alone. It leaves out what
 // Git does: a line with an attribute whose name is not valid, one that is too
-// long, and a pattern that starts with an exclamation mark.
+// long, and a pattern that is empty or starts with an exclamation mark.
 func parse(contents string) (entries []Entry, macros map[string][]state) {
 	macros = map[string][]state{}
 
@@ -249,7 +249,7 @@ func parse(contents string) (entries []Entry, macros map[string][]state) {
 			continue
 		}
 
-		if matches, ok := pattern.Compile(read); ok && read[0] != '!' {
+		if matches, ok := pattern.Compile(read); ok && read != "" && read[0] != '!' {
 			entries = append(entries, Entry{Pattern: written, matches: matches, states: states})
 		}
 	}
@@ -261,7 +261,7 @@ func parse(contents string) (entries []Entry, macros map[string][]state) {
 // follows it.
 func cut(line string) (written, read, rest string) {
 	if written = quoted.FindString(line); written != "" {
-		if read, err := strconv.Unquote(written); err == nil && read != "" {
+		if read, err := strconv.Unquote(written); err == nil {
 			return written, read, line[len(written):]
 		}
 	}
