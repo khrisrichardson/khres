@@ -1,5 +1,5 @@
 // Package main is a Dagger module of the workspace's own generators: pins,
-// update, CRDs and the READMEs' reference tables.
+// update and the READMEs' reference tables.
 // Dagger runs generators in parallel against the same workspace, so a
 // generator per pin transformer could not build on another's output; Pins runs
 // the pin transformers in order, each on the previous one's result, and
@@ -12,10 +12,8 @@ package main
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
-	"sync"
 	"time"
 
 	"dagger.io/dagger/core"
@@ -31,7 +29,7 @@ import (
 	"dagger/transform/internal/dagger/clients/kustomize"
 )
 
-// Transform generates the workspace's pins, Go module updates, CRDs and README
+// Transform generates the workspace's pins, Go module updates and README
 // reference tables.
 type Transform struct {
 	// +private
@@ -262,29 +260,6 @@ func (*Transform) UpgradeNotes(
 	return renderRecords(records), nil
 }
 
-// inParallel runs fn on source for every item at once, and returns their
-// changes together, or every failure. The items must change different files.
-func inParallel[T any](
-	ctx context.Context, source *dagger.Directory, items []T,
-	fn func(context.Context, *dagger.Directory, T) (*dagger.Changeset, error),
-) (*dagger.Changeset, error) {
-	changes := make([]*dagger.Changeset, len(items))
-	errs := make([]error, len(items))
-
-	var wg sync.WaitGroup
-	for i, item := range items {
-		wg.Go(func() { changes[i], errs[i] = fn(ctx, source, item) })
-	}
-
-	wg.Wait()
-
-	if err := errors.Join(errs...); err != nil {
-		return nil, err
-	}
-
-	return source.Changes(source).WithChangesets(changes).Sync(ctx)
-}
-
 // Update moves every Go module and dagger.lock to their newest dependencies.
 //
 // A Go module's direct requirements move only to versions published by the
@@ -340,36 +315,6 @@ var updateFiles = declaration.Files{
 		{Kind: declaration.Shared, Paths: []string{module.GoMods}, Part: module.GoRequires()},
 		{Kind: declaration.Shared, Paths: module.GoModFiles, Part: module.Tidy()},
 	},
-}
-
-// crdsFiles is what Crds reads, the Go modules whose types controller-gen reads
-// and .gitattributes, which says which Go files are generated, and the CRDs it
-// writes.
-var crdsFiles = declaration.Files{
-	Inputs: []string{
-		module.GoSources, module.GoMods, module.GoSums, declaration.Attributes,
-	},
-	Outputs: []declaration.Output{{
-		Kind: declaration.Exclusive, Paths: []string{"**/api/*/*_transformers.yaml"},
-	}},
-}
-
-// Crds regenerates every CustomResourceDefinition from its Go types.
-//
-// It runs the pinned controller-gen. Its stale check fails when a committed CRD
-// no longer matches the types it is generated from.
-// +generate
-func (*Transform) Crds(
-	ctx context.Context, ws *dagger.Workspace,
-) (cs *dagger.Changeset, err error) {
-	defer hold.Changes(ctx, crdsFiles, &cs, &err)
-
-	changes, err := crds(ctx, crdsFiles.Source(ws))
-	if err != nil {
-		return nil, err
-	}
-
-	return changes.Sync(ctx)
 }
 
 // apply returns dir with changes applied, evaluating them so a failure is

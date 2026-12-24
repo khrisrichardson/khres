@@ -6,18 +6,17 @@ under the project it wraps, in [`modules`](../../../modules).
 
 <!-- BEGIN generators -->
 
-<details><summary>8 generators</summary>
+<details><summary>7 generators</summary>
 
 | Generator                                          | What it does                                                             |
 | :------------------------------------------------- | :----------------------------------------------------------------------- |
 | [`transform/advisories`](advisories.go#L48)        | writes advisories.json, the workspace's known vulnerabilities            |
 | [`transform/attributes`](attributes.go#L65)        | marks in .gitattributes each file a generator writes whole               |
-| [`transform/crds`](main.go#L362)                   | regenerates every CustomResourceDefinition from its Go types             |
 | [`transform/docs`](docs.go#L79)                    | writes the READMEs' reference tables from the code and the accepted list |
 | [`transform/floors`](floors.go#L40)                | raises every pin past its known vulnerabilities                          |
-| [`transform/pins`](main.go#L100)                   | brings every pinned version in the workspace up to date                  |
+| [`transform/pins`](main.go#L98)                    | brings every pinned version in the workspace up to date                  |
 | [`transform/registrations`](registrations.go#L105) | writes the one list of packages that register with the engine            |
-| [`transform/update`](main.go#L301)                 | moves every Go module and dagger.lock to their newest dependencies       |
+| [`transform/update`](main.go#L276)                 | moves every Go module and dagger.lock to their newest dependencies       |
 
 </details>
 
@@ -129,9 +128,6 @@ and [`prettier-transform`](../../../modules/prettier/prettier) for Markdown.
 [upgrades move only the edges chosen](../../../docs/decisions/0007-upgrades-move-only-the-edges-chosen.md)
 says. [`go-generate`](../../../modules/golang/go) then tidies them and runs
 `go fix`, in the same reconcile.
-
-`transform/crds` runs `go generate`, with the pinned controller-gen on the
-`PATH`, in each package that has a `//go:generate controller-gen` directive.
 
 `transform/docs` writes each project README's tables of its modules, of the Go
 packages of its `pkg` directory, and of the commands that run them, between

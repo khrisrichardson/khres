@@ -40,12 +40,12 @@ type Entrypoint implements ModuleEntrypoint {
   }
 
   pub description: String! {
-    "Package main is a Dagger module of the workspace's own generators: pins,\nupdate, CRDs and the READMEs' reference tables.\nDagger runs generators in parallel against the same workspace, so a\ngenerator per pin transformer could not build on another's output; Pins runs\nthe pin transformers in order, each on the previous one's result, and\nreturns a single diff."
+    "Package main is a Dagger module of the workspace's own generators: pins,\nupdate and the READMEs' reference tables.\nDagger runs generators in parallel against the same workspace, so a\ngenerator per pin transformer could not build on another's output; Pins runs\nthe pin transformers in order, each on the previous one's result, and\nreturns a single diff."
   }
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("Transform", description: "Transform generates the workspace's pins, Go module updates, CRDs and README\nreference tables.", sourceMap: sourceMap("main.go", 36, 6))
+      typeDef.withObject("Transform", description: "Transform generates the workspace's pins, Go module updates and README\nreference tables.", sourceMap: sourceMap("main.go", 34, 6))
         .withFunction(
           function("Advisories", typeDef.withObject("Changeset"))
             .withDescription("Advisories writes advisories.json, the workspace's known vulnerabilities.\n\nIt writes one section for each source of advisories an ecosystem registers,\nkeyed by the source's name: the advisories of every package the workspace\npins in that ecosystem, from its database, with the database's revision,\nand what applying them offline needs. Its output follows the databases,\nnot the tree, so a reconcile runs it only with --network, as the weekly\nupgrade does; the nightly run writes it too, and starts the upgrade when a\nfix it lists since raises a pin. Floors applies the file in every\nreconcile.")
@@ -68,13 +68,6 @@ type Entrypoint implements ModuleEntrypoint {
             .withSourceMap(sourceMap("attributes.go", 65, 1))
             .withGenerator
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("attributes.go", 66, 23))
-        )
-        .withFunction(
-          function("Crds", typeDef.withObject("Changeset"))
-            .withDescription("Crds regenerates every CustomResourceDefinition from its Go types.\n\nIt runs the pinned controller-gen. Its stale check fails when a committed CRD\nno longer matches the types it is generated from.")
-            .withSourceMap(sourceMap("main.go", 362, 1))
-            .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 363, 23))
         )
         .withFunction(
           function("Docs", typeDef.withObject("Changeset"))
@@ -101,9 +94,9 @@ type Entrypoint implements ModuleEntrypoint {
           function("Pins", typeDef.withObject("Changeset"))
             .withDescription("Pins brings every pinned version in the workspace up to date.\n\nIt runs every pin transformer the workspace has: each KRM function the\nkustomize module finds that pins a setter of the workspace, as its Claims\nsay. Each runs on the output of the one before, and after those its module\ndepends on, so Git tags come first. A transformer with no setter to update\nchanges nothing. A pin moved to an image or GitHub release asset that its signature\nrule rejects, such as a release published unsigned, stays where it was; the\nnext run tries again. A pin moves only to a release published at least\nreleaseAge before the day it runs: see releasedBefore. For each source whose\npins moved or held, Pins prints a line on standard error saying why, which\nUpgradeNotes reads.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)
-            .withSourceMap(sourceMap("main.go", 100, 1))
+            .withSourceMap(sourceMap("main.go", 98, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 101, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 99, 23))
         )
         .withFunction(
           function("Registrations", typeDef.withObject("Changeset"))
@@ -116,24 +109,24 @@ type Entrypoint implements ModuleEntrypoint {
           function("Update", typeDef.withObject("Changeset"))
             .withDescription("Update moves every Go module and dagger.lock to their newest dependencies.\n\nA Go module's direct requirements move only to versions published by the\nrelease-age floor's cutoff, as pins do: see releasedBefore. Its go directive\nis the one `decision://a-library-names-the-oldest-go-its-dependencies-allow`\ncalls for.\n\ndagger.lock holds what Dagger resolves for itself, such as the Go SDK's\nversion, so it moves in the same reviewed change as the modules. Floors,\nwhich runs in every reconcile, then moves any requirement a known\nvulnerability still affects.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)
-            .withSourceMap(sourceMap("main.go", 301, 1))
+            .withSourceMap(sourceMap("main.go", 276, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 302, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 277, 23))
         )
         .withFunction(
           function("UpgradeNotes", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("UpgradeNotes returns, in Markdown, why each pin moved or held, from the log\nof one or more reconciles that ran Pins: a table for each reason, the moves\npast the release-age floor and the pins that held first. It returns nothing\nwhen the log holds no pin's record.")
-            .withSourceMap(sourceMap("main.go", 238, 1))
-            .withArg("log", typeDef.withObject("File"), description: "The reconciles' log, as their standard error printed it.", sourceMap: sourceMap("main.go", 241, 2))
+            .withSourceMap(sourceMap("main.go", 236, 1))
+            .withArg("log", typeDef.withObject("File"), description: "The reconciles' log, as their standard error printed it.", sourceMap: sourceMap("main.go", 239, 2))
         )
         .withConstructor(
           function("", typeDef.withObject("Transform"))
             .withDescription("New takes the credentials the transformers may need.")
-            .withSourceMap(sourceMap("main.go", 51, 1))
-            .withArg("sshPrivateKey", typeDef.withObject("Secret").withOptional(true), description: "SSH private key for private git remotes.", sourceMap: sourceMap("main.go", 54, 2))
-            .withArg("dockerConfig", typeDef.withObject("File").withOptional(true), description: "Docker config file for private registries.", sourceMap: sourceMap("main.go", 57, 2))
-            .withArg("npmToken", typeDef.withObject("Secret").withOptional(true), description: "npm token for private packages.", sourceMap: sourceMap("main.go", 60, 2))
-            .withArg("githubToken", typeDef.withObject("Secret").withOptional(true), description: "GitHub token for GitHub's API, which limits unauthenticated reads to 60 an\nhour; pins needs it when a setter names a release asset.", sourceMap: sourceMap("main.go", 64, 2))
+            .withSourceMap(sourceMap("main.go", 49, 1))
+            .withArg("sshPrivateKey", typeDef.withObject("Secret").withOptional(true), description: "SSH private key for private git remotes.", sourceMap: sourceMap("main.go", 52, 2))
+            .withArg("dockerConfig", typeDef.withObject("File").withOptional(true), description: "Docker config file for private registries.", sourceMap: sourceMap("main.go", 55, 2))
+            .withArg("npmToken", typeDef.withObject("Secret").withOptional(true), description: "npm token for private packages.", sourceMap: sourceMap("main.go", 58, 2))
+            .withArg("githubToken", typeDef.withObject("Secret").withOptional(true), description: "GitHub token for GitHub's API, which limits unauthenticated reads to 60 an\nhour; pins needs it when a setter names a release asset.", sourceMap: sourceMap("main.go", 62, 2))
         ),
       typeDef.withObject("Applied", description: "Applied is what Apply did with a lookup report. Its changes hold only the\npins that moved, so read its outcome before using them: a pin that was\nrefused, or that could not be judged, is not among them.", sourceMap: sourceMap("applied.go", 44, 6))
         .withField("Outcome", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Outcome is how the run ended: clean, when the report has an entry for\nevery pin and each it has an update for, and does not hold back, moved;\nfindings, when a pin was refused; or could not run, when a pin could not be\njudged, as one the report has no entry for cannot, or the report says that\nsomething went wrong.", sourceMap: sourceMap("applied.go", 50, 2))

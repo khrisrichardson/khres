@@ -1,0 +1,5 @@
+name = "controller-gen-transform"
+
+[entrypoint]
+kind = "dang"
+source = "./internal/dagger/entrypoint"
