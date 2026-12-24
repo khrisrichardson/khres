@@ -57,6 +57,15 @@
 #     is used only when the job runs, so without this a run of pushes that
 #     reach other jobs would evict it before the superseded copies.
 #
+#   cache-volumes.sh publish <dir> <repository>
+#     pushes each <dir>/cache-volumes-<saver>/<slug>.tar.zst to the OCI
+#     repository, as the one layer of the image tagged <saver>--<slug>, which
+#     it replaces, and prints, in Markdown, what it pushed and how long each
+#     took. A slug holds no two dashes in a row, so the tag names both. crane
+#     pushes them, at the version the go-containerregistry module requires,
+#     which Go checks against its checksum database. It logs in to the
+#     registry with GH_TOKEN when that is set.
+#
 #   cache-volumes.sh keys <skip> <savers> <slots> [<own>]
 #     prints, as $GITHUB_OUTPUT lines, the file names and the keys of the
 #     newest caches main kept of each namespace, but those of skip, a JSON
@@ -365,6 +374,37 @@ prune() {
 			--json sizeInBytes --jq 'map(.sizeInBytes) | add // 0 | . / 1048576 | floor') MB."
 }
 
+publish() {
+	local dir=${1:?names the directory of the artifacts} repository=${2:?names the OCI repository}
+	local here bin version file saver slug started pushed=0
+	here=$(cd "$(dirname "$0")" && pwd)
+	bin=$(mktemp -d)
+	trap 'rm -rf "$bin"' RETURN
+	version=$(cd "$here/../modules/google/go-containerregistry" &&
+		go list -m -f '{{.Version}}' github.com/google/go-containerregistry)
+	GOBIN=$bin bash "$here/retry.sh" go install "github.com/google/go-containerregistry/cmd/crane@$version"
+	if [ -n "${GH_TOKEN:-}" ]; then
+		"$bin/crane" auth login "${repository%%/*}" --username "${GITHUB_ACTOR:?names who the token is of}" \
+			--password-stdin <<<"$GH_TOKEN" >&2
+	fi
+	echo "**Cache volumes pushed to \`$repository\`:**"
+	echo
+	echo "| Tag | MB | Seconds |"
+	echo "| :--- | ---: | ---: |"
+	for file in "$dir"/cache-volumes-*/*.tar.zst; do
+		[ -f "$file" ] || continue
+		saver=$(basename "$(dirname "$file")")
+		saver=${saver#cache-volumes-}
+		slug=$(basename "$file" .tar.zst)
+		started=$(date +%s)
+		bash "$here/retry.sh" "$bin/crane" append --oci-empty-base \
+			--new_layer "$file" --new_tag "$repository:$saver--$slug" >/dev/null
+		echo "| \`$saver--$slug\` | $(mb "$file") | $(($(date +%s) - started)) |"
+		pushed=$((pushed + 1))
+	done
+	[ "$pushed" -gt 0 ] || echo "| none changed | | |"
+}
+
 case ${1:-} in
 save)
 	shift
@@ -381,7 +421,11 @@ keys)
 prune)
 	prune
 	;;
+publish)
+	shift
+	publish "$@"
+	;;
 *)
-	echo "usage: $0 save <dir> <out> <own> [<restored> <grown> [<keep>]] | sizes <dir> | keys <skip> <savers> <slots> [<own>] | prune" >&2; exit 2
+	echo "usage: $0 save <dir> <out> <own> [<restored> <grown> [<keep>]] | sizes <dir> | keys <skip> <savers> <slots> [<own>] | prune | publish <dir> <repository>" >&2; exit 2
 	;;
 esac

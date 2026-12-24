@@ -23,7 +23,9 @@
 # what grows shows. A pull request only reads main's caches, so none of its
 # own reaches main. A composite action cannot repeat a step, so each namespace
 # saves in a slot of its own, and the step before them fails when there are
-# more namespaces than slots.
+# more namespaces than slots. It also hands the same caches over as the run's
+# artifact cache-volumes-<saver>, which takes no permission, and the publish
+# job of check.yaml, which builds nothing, pushes them to a registry.
 name: dagger/save
 description: Stop the Dagger engine and keep its cache volumes for the jobs after it
 inputs:
@@ -65,6 +67,16 @@ runs:
         exit 1
       fi
       echo "slugs=$(jq -Rnc '[inputs]' <"$OUT/slugs")" >>"$GITHUB_OUTPUT"
+  - if: fromJSON(steps.slugs.outputs.slugs)[0]
+    uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # pin: pkg:github/actions/upload-artifact # kpt-set: actions/upload-artifact@${https://github.com/actions/upload-artifact.git?ref/hash/string}
+    with:
+      name: cache-volumes-${{ inputs.saver }}
+      path: ${{ runner.temp }}/dagger-cache/${{ inputs.saver }}/*.tar.zst
+      if-no-files-found: error
+      # The publish job of the same run reads it.
+      retention-days: 1
+      # zstd has compressed them.
+      compression-level: 0
   - if: fromJSON(steps.slugs.outputs.slugs)[0]
     uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # pin: pkg:github/actions/cache # kpt-set: actions/cache/save@${https://github.com/actions/cache.git?ref/hash/string}
     with:
