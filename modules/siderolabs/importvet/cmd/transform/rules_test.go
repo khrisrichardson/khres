@@ -184,7 +184,7 @@ func TestRulesDenyWhatIsNotReached(t *testing.T) {
 // A KRM function that serves no config API gets its own rule file, and no
 // Transformer API's.
 func TestRulesOfAFunctionWithoutAnAPI(t *testing.T) {
-	const format = "modules/kubernetes-sigs/kustomize/cmd/transform"
+	const format = "functions/format"
 
 	files, err := rules(append(slices.Clone(sample),
 		krmfunction.Function{Path: own + format, Module: format, Main: format}), reached)
