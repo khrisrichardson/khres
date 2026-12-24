@@ -76,6 +76,20 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 		switch fnName {
 		case "":
 			return &GoGenerate{}, nil
+		case "Fix":
+			var parent GoGenerate
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var ws *core.Workspace
+			if inputArgs["ws"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["ws"]), &ws)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
+				}
+			}
+			return (*GoGenerate).Fix(&parent, ctx, ws)
 		case "Modules":
 			var parent GoGenerate
 			err = json.Unmarshal(parentJSON, &parent)
@@ -90,6 +104,34 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*GoGenerate).Modules(&parent, ctx, ws)
+		case "Replaces":
+			var parent GoGenerate
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var ws *core.Workspace
+			if inputArgs["ws"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["ws"]), &ws)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
+				}
+			}
+			return (*GoGenerate).Replaces(&parent, ctx, ws)
+		case "Tidy":
+			var parent GoGenerate
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var ws *core.Workspace
+			if inputArgs["ws"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["ws"]), &ws)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
+				}
+			}
+			return (*GoGenerate).Tidy(&parent, ctx, ws)
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

@@ -1,5 +1,9 @@
-// Package main is a Dagger module of Go's generators for the workspace: what
-// Go needs written before a module builds.
+// Package main is a Dagger module of Go's generators for the workspace: the
+// go.mod a new module starts from, and what go mod tidy, go fix and the
+// repository's own modules call for in each.
+//
+// A generator that finds no Go module changes nothing and does not fail: beside
+// it, Modules may be writing the first.
 package main
 
 // Copyright 2026 Khris Richardson
@@ -34,7 +38,8 @@ import (
 	gotool "dagger/go-generate/internal/dagger/clients/golang"
 )
 
-// GoGenerate writes what Go needs before a module of the workspace builds.
+// GoGenerate writes the workspace's Go modules, and what Go's tools rewrite in
+// them.
 type GoGenerate struct{}
 
 // goMod is this module's own go.mod. A module Modules starts gets the same go

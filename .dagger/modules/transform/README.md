@@ -6,21 +6,18 @@ under the project it wraps, in [`modules`](../../../modules).
 
 <!-- BEGIN generators -->
 
-<details><summary>11 generators</summary>
+<details><summary>8 generators</summary>
 
 | Generator                                          | What it does                                                             |
 | :------------------------------------------------- | :----------------------------------------------------------------------- |
 | [`transform/advisories`](advisories.go#L48)        | writes advisories.json, the workspace's known vulnerabilities            |
 | [`transform/attributes`](attributes.go#L65)        | marks in .gitattributes each file a generator writes whole               |
-| [`transform/crds`](main.go#L366)                   | regenerates every CustomResourceDefinition from its Go types             |
+| [`transform/crds`](main.go#L362)                   | regenerates every CustomResourceDefinition from its Go types             |
 | [`transform/docs`](docs.go#L78)                    | writes the READMEs' reference tables from the code and the accepted list |
-| [`transform/fix`](main.go#L447)                    | runs go fix in every Go module                                           |
 | [`transform/floors`](floors.go#L40)                | raises every pin past its known vulnerabilities                          |
-| [`transform/pins`](main.go#L104)                   | brings every pinned version in the workspace up to date                  |
+| [`transform/pins`](main.go#L100)                   | brings every pinned version in the workspace up to date                  |
 | [`transform/registrations`](registrations.go#L104) | writes the one list of packages that register with the engine            |
-| [`transform/replaces`](replaces.go#L37)            | writes each go.mod's replaces of the repository's own modules            |
-| [`transform/tidy`](main.go#L398)                   | runs go mod tidy in every Go module that is not a Dagger module          |
-| [`transform/update`](main.go#L305)                 | moves every Go module and dagger.lock to their newest dependencies       |
+| [`transform/update`](main.go#L301)                 | moves every Go module and dagger.lock to their newest dependencies       |
 
 </details>
 
@@ -130,9 +127,8 @@ and [`prettier-transform`](../../../modules/prettier/prettier) for Markdown.
 
 `transform/update` upgrades the Go modules as the decision
 [upgrades move only the edges chosen](../../../docs/decisions/0007-upgrades-move-only-the-edges-chosen.md)
-says. `transform/fix` runs `go fix` in every Go module, Dagger modules included,
-so a change to Go code, or a go directive an upgrade moves, gets its rewrites in
-the same reconcile.
+says. [`go-generate`](../../../modules/golang/go) then tidies them and runs
+`go fix`, in the same reconcile.
 
 `transform/crds` runs `go generate`, with the pinned controller-gen on the
 `PATH`, in each package that has a `//go:generate controller-gen` directive.

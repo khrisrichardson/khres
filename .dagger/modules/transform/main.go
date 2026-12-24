@@ -1,6 +1,5 @@
 // Package main is a Dagger module of the workspace's own generators: pins,
-// go fix, update, workspace replaces, CRDs and the README's reference
-// tables.
+// update, CRDs and the READMEs' reference tables.
 // Dagger runs generators in parallel against the same workspace, so a
 // generator per pin transformer could not build on another's output; Pins runs
 // the pin transformers in order, each on the previous one's result, and
@@ -16,16 +15,13 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"slices"
 	"sync"
 	"time"
 
 	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
-	daggertoml "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/dagger/toml"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
@@ -35,8 +31,8 @@ import (
 	"dagger/transform/internal/dagger/clients/kustomize"
 )
 
-// Transform generates the workspace's pins, go fix's rewrites, Go module
-// updates and workspace replaces, CRDs and README reference tables.
+// Transform generates the workspace's pins, Go module updates, CRDs and README
+// reference tables.
 type Transform struct {
 	// +private
 	SSHPrivateKey *dagger.Secret
@@ -374,94 +370,6 @@ func (*Transform) Crds(
 	}
 
 	return changes.Sync(ctx)
-}
-
-// tidyFiles is what Tidy reads, the Go packages and the dagger.toml that names
-// the Dagger modules it leaves out, and writes: what go mod tidy derives in
-// each module. The module proxy serves a version as it was first published, so
-// only a change here changes what it writes.
-var tidyFiles = declaration.Files{
-	Inputs: slices.Concat(module.PackageFiles, []string{declaration.Config}),
-	Outputs: []declaration.Output{{
-		Kind: declaration.Shared, Paths: module.GoModFiles, Part: module.Tidy(),
-	}},
-}
-
-// Tidy runs go mod tidy in every Go module that is not a Dagger module.
-//
-// go-sdk/generate tidies the Dagger modules. Each module then requires what its
-// packages import, and what the modules it replaces import, with their
-// checksums.
-//
-// Its stale check fails when a go.mod or go.sum is not what tidying writes.
-// +generate
-func (*Transform) Tidy(
-	ctx context.Context, ws *dagger.Workspace,
-) (cs *dagger.Changeset, err error) {
-	defer hold.Changes(ctx, tidyFiles, &cs, &err)
-
-	src, err := directory.Resolved(ctx, ws, tidyFiles)
-	if err != nil {
-		return nil, err
-	}
-
-	mods, err := module.GoModules(ctx, src)
-	if err != nil {
-		return nil, err
-	}
-
-	daggerModules, err := daggertoml.ModuleDirs(ctx, treedirectory.Tree{Directory: src})
-	if err != nil {
-		return nil, err
-	}
-
-	mods = slices.DeleteFunc(mods, func(m module.GoModule) bool {
-		return slices.Contains(daggerModules, m.Path)
-	})
-
-	return module.EachChange(ctx, src, mods,
-		func(_ context.Context, m module.GoModule) (*dagger.Changeset, error) {
-			return gotool.New(gotool.GolangOpts{Source: src}).WithWorkDir(m.Path).
-				Mod().Tidy().Changes(), nil
-		})
-}
-
-// fixFiles is what Fix reads, the Go packages, and writes: what go fix
-// rewrites, which it claims as a formatter claims a layout. go fix rewrites
-// from the code and the go directive alone, so only a change here changes
-// what it writes.
-var fixFiles = declaration.Files{
-	Inputs: module.PackageFiles,
-	Outputs: []declaration.Output{{
-		Kind: declaration.Shared, Paths: []string{module.GoSources}, Part: declaration.Layout(),
-	}},
-}
-
-// Fix runs go fix in every Go module.
-//
-// go fix rewrites code to the idioms the module's go directive allows, such as
-// maps.Copy for a loop that copies a map, keeping what the code does.
-//
-// Its stale check fails when go fix would still rewrite a Go file.
-// +generate
-func (*Transform) Fix(ctx context.Context, ws *dagger.Workspace) (cs *dagger.Changeset, err error) {
-	defer hold.Changes(ctx, fixFiles, &cs, &err)
-
-	src, err := directory.Resolved(ctx, ws, fixFiles)
-	if err != nil {
-		return nil, err
-	}
-
-	mods, err := module.GoModules(ctx, src)
-	if err != nil {
-		return nil, err
-	}
-
-	return module.EachChange(ctx, src, mods,
-		func(_ context.Context, m module.GoModule) (*dagger.Changeset, error) {
-			return gotool.New(gotool.GolangOpts{Source: src}).WithWorkDir(m.Path).
-				Fix().WithExec([]string{"./..."}).Changes(), nil
-		})
 }
 
 // apply returns dir with changes applied, evaluating them so a failure is
