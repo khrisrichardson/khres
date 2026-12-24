@@ -209,7 +209,7 @@ generator's stale check is the check.
 
 <!-- BEGIN checks -->
 
-<details><summary>114 checks</summary>
+<details><summary>113 checks</summary>
 
 | Check                                                                                                                               | Fails when                                                                    |
 | :---------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------- |
@@ -264,7 +264,7 @@ generator's stale check is the check.
 
 <!-- BEGIN generators -->
 
-<details><summary>73 generators</summary>
+<details><summary>72 generators</summary>
 
 | Generator                                                                                         | What it does                                                                                                                         |
 | :------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------- |
@@ -302,7 +302,6 @@ generator's stale check is the check.
 | [`importvet-transform/rules`](siderolabs/importvet/cmd/transform/rules.go#L70)                    | writes the import rules of the KRM functions and their library                                                                       |
 | [`importvet/version`](siderolabs/importvet/cmd/importvet/main.go#L443)                            | writes version.json: the first of --version, -version and version                                                                    |
 | [`kustomize-transform/examples`](kubernetes-sigs/kustomize/cmd/transform/.dagger/examples.go#L55) | pins each KRM function's example package to its built digest                                                                         |
-| [`kustomize-transform/format`](kubernetes-sigs/kustomize/cmd/transform/.dagger/main.go#L44)       | lays out kustomization.yaml and resources.yaml files as kustomize does                                                               |
 | [`kustomize-transform/markdown`](kubernetes-sigs/kustomize/cmd/transform/.dagger/yaml.go#L71)     | lays out the YAML blocks of every hand-written Markdown file                                                                         |
 | [`kustomize-transform/yaml`](kubernetes-sigs/kustomize/cmd/transform/.dagger/yaml.go#L40)         | lays out every hand-written YAML file as kyaml writes it                                                                             |
 | `kustomize/wolfi-lock`                                                                            | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                                                                  |
