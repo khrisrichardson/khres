@@ -4,30 +4,10 @@
 package main
 
 import (
-	"slices"
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 )
-
-// A library lists each package once, in order, wherever the project keeps it,
-// but not its commands, its KRM function's types, its tests, nor packages under
-// internal or testdata.
-func TestLibraryDirs(t *testing.T) {
-	got := libraryDirs("p", []string{
-		"p/pkg/b/b.go", "p/pkg/a/a.go", "p/pkg/a/doc.go", "p/pkg/a/a_test.go",
-		"p/pkg/a/sub/s.go", "p/pkg/internal/i/i.go", "p/pkg/c/testdata/src/x/x.go",
-		"p/pkg/t/only_test.go", "p/engine/e/e.go", "p/outcome/o.go", "p/cmd/c/main.go",
-		"p/api/v1/types.go", "p/pkg/api/d.go", "p/pkg/cmd/f.go",
-	})
-
-	want := []string{
-		"p/engine/e", "p/outcome", "p/pkg/a", "p/pkg/a/sub", "p/pkg/api", "p/pkg/b", "p/pkg/cmd",
-	}
-	if !slices.Equal(got, want) {
-		t.Errorf("libraryDirs = %q, want %q", got, want)
-	}
-}
 
 // A package's summary is the first sentence of its doc, without its opening,
 // capitalized, and its body is the whole doc, in Markdown; a file without a

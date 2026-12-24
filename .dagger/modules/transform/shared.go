@@ -15,9 +15,6 @@ import (
 // sharedModules, and the cache volumes it restores and keeps.
 const sharedJob = "shared"
 
-// ownModule is the name dagger.toml gives this module.
-const ownModule = "transform"
-
 // sharedModules are the modules whose checks CI runs in one job. Each checks
 // for about a minute or less, and a job of its own spends as long again
 // starting a runner and an engine, while GitHub runs 20 jobs at once, so the
@@ -35,7 +32,6 @@ var sharedModules = []string{
 	"markdownlint-cli2-validate",
 	"shellcheck-validate",
 	"talos-validate",
-	ownModule,
 }
 
 // withShared returns plan, as withCommits gives it, with the jobs of members,

@@ -12,20 +12,24 @@ import (
 // The files a check read are what it examined, and each finding is a result of
 // its rule at its file; a check that read no file could not run.
 func TestJudge(t *testing.T) {
-	const file, rule = "m/tool/main.go", "tool-module-not-generated"
+	const file = "m/tool/main.go"
 
 	for name, c := range map[string]struct {
 		examined []string
 		found    []finding
 		want     outcome.Outcome
 	}{
-		"clean":    {[]string{file}, nil, outcome.Clean},
-		"findings": {[]string{file}, []finding{{file, "written by hand"}}, outcome.Findings},
-		"no file":  {nil, nil, outcome.CouldNotRun},
+		"clean": {[]string{file}, nil, outcome.Clean},
+		"findings": {
+			[]string{file},
+			[]finding{{file, ruleNotGenerated, "written by hand"}},
+			outcome.Findings,
+		},
+		"no file": {nil, nil, outcome.CouldNotRun},
 	} {
 		run := outcome.NewRun("validate tool-modules-generated", "v0.0.0")
 		outcome.Reported(run, outcome.KindFile, c.examined...)
-		judge(run, rule, c.found)
+		judge(run, c.found)
 
 		if got := outcome.Of(run); got != c.want {
 			t.Errorf("%s: outcome = %v, want %v", name, got, c.want)
@@ -38,9 +42,16 @@ func TestJudge(t *testing.T) {
 
 		for _, r := range run.Results {
 			at := *r.Locations[0].PhysicalLocation.ArtifactLocation.URI
-			if *r.RuleID != rule || at != file {
-				t.Errorf("%s: result %s at %s, want %s at %s", name, *r.RuleID, at, rule, file)
+			if *r.RuleID != ruleNotGenerated || at != file {
+				t.Errorf("%s: result %s at %s, want %s at %s", name, *r.RuleID, at, ruleNotGenerated, file)
 			}
 		}
+	}
+}
+
+// A Dagger function's link is Dagger's own: dag://#Object.function.
+func TestLink(t *testing.T) {
+	if got := link("Shfmt", "withFile"); got != "dag://#Shfmt.withFile" {
+		t.Errorf("link() = %s", got)
 	}
 }

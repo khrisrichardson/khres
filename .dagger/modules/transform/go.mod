@@ -29,12 +29,12 @@ require (
 	github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg v0.0.0-20261218220704-529456b49904
 	github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg v0.0.0-00010101000000-000000000000
+	github.com/khrisrichardson/khres/pkg v0.0.0-00010101000000-000000000000
 	github.com/owenrumney/go-sarif/v3 v3.3.2
 	github.com/vektah/gqlparser/v2 v2.5.67
 	go.opentelemetry.io/otel v1.48.0
 	go.opentelemetry.io/otel/sdk v1.48.0
 	go.opentelemetry.io/otel/trace v1.48.0
-	golang.org/x/sync v0.25.0
 	sigs.k8s.io/kustomize/kyaml v0.21.3
 )
 
@@ -127,6 +127,7 @@ require (
 	golang.org/x/exp v0.0.0-20261113113407-e3970619a1a4 // indirect
 	golang.org/x/mod v0.44.0 // indirect
 	golang.org/x/net v0.64.0 // indirect
+	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
 	golang.org/x/time v0.16.0 // indirect
@@ -177,4 +178,5 @@ replace (
 	github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg => ../../../modules/sigstore/cosign/pkg
 	github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg => ../../../modules/wolfi-dev/os/pkg
 	github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg => ../../../modules/yaml/go-yaml/pkg
+	github.com/khrisrichardson/khres/pkg => ../../pkg
 )

@@ -21,6 +21,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	pinsapply "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/apply"
+	"github.com/khrisrichardson/khres/pkg/project"
 
 	"dagger/transform/internal/dagger"
 )
@@ -174,7 +175,7 @@ func registrations(ctx context.Context, source tree.Tree) (map[string]string, er
 		}
 
 		for _, dir := range modules {
-			if _, ok := projectOf(dir); ok {
+			if _, ok := project.Of(dir); ok {
 				refused = append(refused, dir)
 
 				continue

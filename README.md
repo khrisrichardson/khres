@@ -150,6 +150,7 @@ Each builds and tests with a Go toolchain alone, as `go list` finds them:
 
 | Go module                                                                                                              |
 | :--------------------------------------------------------------------------------------------------------------------- |
+| [`.dagger/pkg`](.dagger/pkg)                                                                                           |
 | [`modules/alpinelinux/apk-tools`](modules/alpinelinux/apk-tools)                                                       |
 | [`modules/cli/cli`](modules/cli/cli)                                                                                   |
 | [`modules/coderabbitai/coderabbit`](modules/coderabbitai/coderabbit)                                                   |

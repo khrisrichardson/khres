@@ -58,11 +58,11 @@ func (*Validate) Pins(ctx context.Context, ws *dagger.Workspace) error {
 
 		found := make([]finding, 0, len(wrong))
 		for _, w := range wrong {
-			found = append(found, finding{file: w.File, message: w.Message})
+			found = append(found, finding{w.File, "pin-marker", w.Message})
 		}
 
 		outcome.Reported(run, outcome.KindFile, examined...)
-		judge(run, "pin-marker", found)
+		judge(run, found)
 
 		return nil
 	})

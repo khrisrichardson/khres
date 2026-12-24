@@ -76,14 +76,14 @@ func frameworks(ctx context.Context, src *dagger.Directory, run *sarif.Run) erro
 	for i, msg := range wrong {
 		if msg != "" {
 			found = append(found, finding{
-				file:    files[i],
-				message: msg + ": write the module again with generate tool",
+				files[i], "framework-differs",
+				msg + ": write the module again with generate tool",
 			})
 		}
 	}
 
 	outcome.Reported(run, outcome.KindFile, files...)
-	judge(run, "framework-differs", found)
+	judge(run, found)
 
 	return nil
 }

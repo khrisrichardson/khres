@@ -20,6 +20,7 @@ import (
 	attributesdirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/attributes/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
+	"github.com/khrisrichardson/khres/pkg/project"
 
 	"dagger/transform/internal/dagger"
 	"dagger/transform/internal/dagger/clients/prettier"
@@ -58,7 +59,7 @@ var marker = regexp.MustCompile(`<!-- BEGIN ([a-z]+) -->`)
 // moves it, which its setter says; and, for a project with Go packages others
 // import, a library table: each package, with what the summary of its package
 // doc says it does. Docs writes only between the markers a README holds, and adds
-// none: transform/layout fails when a project's README lacks a section it can
+// none: validate/layout fails when a project's README lacks a section it can
 // fill.
 //
 // Each row is the first line of a function's doc comment, the summary Dagger
@@ -320,23 +321,23 @@ func (t *tables) byDirective(directive string) counter {
 // it is folded.
 func (t *tables) specs() map[string]tableSpec {
 	return map[string]tableSpec{
-		"projects":       {t.projectsTable, byRows},
-		"running":        {build: t.runningTables},
-		"modules":        {build: t.modulesTable},
-		"fields":         {t.fieldsTable, byRows},
-		"sharedfields":   {anywhere(t.sharedFieldsTable), byRows},
-		pinsName:         {t.allPinsTable, byRows},
-		"versions":       {build: anywhere(t.versionsList)},
-		dependenciesName: {anywhere(t.dependencyGraph), byEdges},
-		"transformers":   {build: t.transformersList},
-		"order":          {build: anywhere(t.orderGraph)},
-		"decisions":      {build: t.decisionsList},
-		"checks":         {t.checksTable, t.byDirective(checkDirective)},
-		"generators":     {t.generatorsTable, t.byDirective(generateDirective)},
-		"fuzz":           {build: t.fuzzTable},
-		"library":        {build: t.libraryTable},
-		"plaingo":        {build: t.plainGoTable},
-		sourcesName:      {build: t.sourcesTable},
+		"projects":             {t.projectsTable, byRows},
+		project.RunningSection: {build: t.runningTables},
+		project.ModulesSection: {build: t.modulesTable},
+		"fields":               {t.fieldsTable, byRows},
+		"sharedfields":         {anywhere(t.sharedFieldsTable), byRows},
+		pinsName:               {t.allPinsTable, byRows},
+		"versions":             {build: anywhere(t.versionsList)},
+		dependenciesName:       {anywhere(t.dependencyGraph), byEdges},
+		"transformers":         {build: t.transformersList},
+		"order":                {build: anywhere(t.orderGraph)},
+		"decisions":            {build: t.decisionsList},
+		"checks":               {t.checksTable, t.byDirective(checkDirective)},
+		"generators":           {t.generatorsTable, t.byDirective(generateDirective)},
+		"fuzz":                 {build: t.fuzzTable},
+		project.LibrarySection: {build: t.libraryTable},
+		"plaingo":              {build: t.plainGoTable},
+		sourcesName:            {build: t.sourcesTable},
 		"vulnerabilities": {build: anywhere(func(ctx context.Context) (string, error) {
 			return vulnvalidate.New().Accepted(ctx, t.source)
 		})},
@@ -612,19 +613,7 @@ func (t *tables) readProjectModules(ctx context.Context) (map[string][]string, e
 		return nil, err
 	}
 
-	byProject := map[string][]string{}
-
-	for name, dir := range dirs {
-		if project, ok := projectOf(dir); ok {
-			byProject[projectDir(project)] = append(byProject[projectDir(project)], name)
-		}
-	}
-
-	for _, names := range byProject {
-		slices.Sort(names)
-	}
-
-	return byProject, nil
+	return project.Modules(dirs), nil
 }
 
 // projectsTable returns a Markdown table of the projects under modules/, each
@@ -633,17 +622,17 @@ func (t *tables) readProjectModules(ctx context.Context) (map[string][]string, e
 // function, which the kustomize module finds, as it does to build and run them,
 // and the Go packages of its library and its plain commands, each linked.
 func (t *tables) projectsTable(ctx context.Context, dir string) (string, error) {
-	dirs, err := t.source.Glob(ctx, projectDir("*/*/"))
+	dirs, err := t.source.Glob(ctx, project.Dir("*/*/"))
 	if err != nil {
 		return "", err
 	}
 
-	goFiles, err := t.source.Glob(ctx, projectDir("*/*/"+libraryGlob))
+	goFiles, err := t.source.Glob(ctx, project.Dir("*/*/"+project.GoFiles))
 	if err != nil {
 		return "", err
 	}
 
-	mains, err := t.source.Glob(ctx, projectDir("*/*/"+commandGlob))
+	mains, err := t.source.Glob(ctx, project.Dir("*/*/"+commandGlob))
 	if err != nil {
 		return "", err
 	}
@@ -668,16 +657,16 @@ func (t *tables) projectsTable(ctx context.Context, dir string) (string, error) 
 	slices.Sort(dirs)
 
 	for _, d := range dirs {
-		project := strings.TrimSuffix(d, "/")
+		root := strings.TrimSuffix(d, "/")
 
-		names, err := t.moduleCells(ctx, dir, byProject[project], bindings)
+		names, err := t.moduleCells(ctx, dir, byProject[root], bindings)
 		if err != nil {
 			return "", err
 		}
 
-		name, _ := projectOf(project)
+		name, _ := project.Of(root)
 
-		function, hasFunction, err := t.functionIn(ctx, project)
+		function, hasFunction, err := t.functionIn(ctx, root)
 		if err != nil {
 			return "", err
 		}
@@ -686,8 +675,8 @@ func (t *tables) projectsTable(ctx context.Context, dir string) (string, error) 
 			names = append(names, "KRM function `"+function.name+"`")
 		}
 
-		for _, part := range plainParts(project, goFiles, mains, moduleDirs, function.main) {
-			l, linkErr := linkTo(dir, "`"+strings.TrimPrefix(part, project+"/")+"`", part, 0)
+		for _, part := range plainParts(root, goFiles, mains, moduleDirs, function.main) {
+			l, linkErr := linkTo(dir, "`"+strings.TrimPrefix(part, root+"/")+"`", part, 0)
 			if linkErr != nil {
 				return "", linkErr
 			}
@@ -695,7 +684,7 @@ func (t *tables) projectsTable(ctx context.Context, dir string) (string, error) 
 			names = append(names, l)
 		}
 
-		link, relErr := filepath.Rel(dir, project)
+		link, relErr := filepath.Rel(dir, root)
 		if relErr != nil {
 			return "", relErr
 		}
@@ -732,16 +721,16 @@ func (t *tables) moduleCells(
 // its directory.
 const commandGlob = "cmd/*/main.go"
 
-// plainParts returns the directories of what the project in project holds
+// plainParts returns the directories of what the project in root holds
 // besides its modules and its KRM function: the Go packages of its library,
 // found among goFiles, then its plain commands, the directories of mains that
 // neither hold a module of moduleDirs, as kustomize's cmd/transform holds one
 // in .dagger, nor lie in one, nor are function, its KRM function's main
 // package's directory, empty when it has none.
 func plainParts(
-	project string, goFiles, mains []string, moduleDirs map[string]string, function string,
+	root string, goFiles, mains []string, moduleDirs map[string]string, function string,
 ) []string {
-	inProject := func(f string) bool { return strings.HasPrefix(f, project+"/") }
+	inProject := func(f string) bool { return strings.HasPrefix(f, root+"/") }
 
 	var files []string
 
@@ -751,7 +740,7 @@ func plainParts(
 		}
 	}
 
-	parts := libraryDirs(project, files)
+	parts := project.Library(root, files)
 	modules := slices.Collect(maps.Values(moduleDirs))
 
 	var commands []string

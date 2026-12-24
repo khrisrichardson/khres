@@ -4,8 +4,6 @@
 package main
 
 import (
-	"slices"
-	"strings"
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
@@ -13,9 +11,6 @@ import (
 
 // projectPath is the project the tests examine.
 const projectPath = "modules/o/r"
-
-// shfmtRun is the DAG link of the function that runs shfmt.
-const shfmtRun = "dag://#Shfmt.run"
 
 // What a check read or ran is what it examined; each finding is a result of
 // its rule at its uri; a check that examined nothing could not run.
@@ -33,7 +28,7 @@ func TestJudge(t *testing.T) {
 		{"nothing examined", nil, nil, outcome.CouldNotRun},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			run := outcome.NewRun("transform layout", "v0.0.0")
+			run := outcome.NewRun("transform receipt", "v0.0.0")
 			outcome.Reported(run, outcome.KindDirectory, c.examined...)
 			judge(run, c.found)
 
@@ -52,73 +47,5 @@ func TestJudge(t *testing.T) {
 				}
 			}
 		})
-	}
-}
-
-// A Dagger function's link is Dagger's own: dag://#Object.function.
-func TestLink(t *testing.T) {
-	if got := link("Shfmt", "withFile"); got != "dag://#Shfmt.withFile" {
-		t.Errorf("link() = %s", got)
-	}
-}
-
-// Arguments finds nothing when each case prints what it should, and otherwise
-// each case that does not, at the function that ran it.
-func TestArgumentsFindings(t *testing.T) {
-	flag := passedArguments("-l")
-	scan := "argument scan\n" + passedArguments()
-	formatted := "if true; then\n\techo a\nfi\n"
-
-	called, found := argumentsFindings(flag, scan, formatted, formatted)
-	if len(found) != 0 {
-		t.Errorf("argumentsFindings() of right output = %v, want none", found)
-	}
-
-	slices.Sort(called)
-
-	if want := []string{
-		shfmtRun, "dag://#Shfmt.withDirectory", "dag://#Shfmt.withFile",
-		"dag://#Shfmt.withSecretFile", "dag://#Shfmt.withSecretVariable", "dag://#Shfmt.withStdin",
-		"dag://#Syft.scan", "dag://#SyftCommand.stdout", "dag://#SyftCommand.withDirectory",
-		"dag://#SyftCommand.withFile", "dag://#SyftCommand.withSecretFile",
-		"dag://#SyftCommand.withSecretVariable",
-	}; !slices.Equal(slices.Compact(called), want) {
-		t.Errorf("argumentsFindings() called %v, want %v", called, want)
-	}
-
-	_, found = argumentsFindings(
-		"argument -l\n", "argument scan\n", "if true;then\n", "")
-
-	uris := make([]string, 0, len(found))
-	for _, f := range found {
-		uris = append(uris, f.uri)
-
-		if f.rule != ruleArguments {
-			t.Errorf("rule = %s, want %s", f.rule, ruleArguments)
-		}
-	}
-
-	want := []string{
-		shfmtRun, "dag://#Syft.scan", shfmtRun, "dag://#Shfmt.withStdin",
-	}
-	if !slices.Equal(uris, want) {
-		t.Errorf("argumentsFindings() at %v, want %v", uris, want)
-	}
-}
-
-// Changes finds nothing when shfmt changed what it should, and otherwise names
-// its arguments.
-func TestChangesFindings(t *testing.T) {
-	want := changedPaths{Modified: []string{unformattedScript}}
-	args := []string{"-w", unformattedScript}
-
-	if found := changesFindings(args, want, want); len(found) != 0 {
-		t.Errorf("changesFindings() of the same changes = %v, want none", found)
-	}
-
-	found := changesFindings(args, changedPaths{}, want)
-	if len(found) != 1 || found[0].uri != "dag://#Shfmt.changes" ||
-		!strings.Contains(found[0].message, "shfmt -w unformatted.sh changed") {
-		t.Errorf("changesFindings() = %v, want one at dag://#Shfmt.changes naming its arguments", found)
 	}
 }
