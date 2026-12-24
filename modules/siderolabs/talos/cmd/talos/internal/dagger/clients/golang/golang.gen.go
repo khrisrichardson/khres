@@ -271,6 +271,16 @@ func (r *Golang) Mod() *GolangMod { // golang (../../commands.gen.go:13:1)
 	}
 }
 
+// Modules returns the modules that the Go module in the working directory
+// needs, as go mod download fetches them, for WithModules. The step that fetches
+// them has the network, and holds the source's go.mod, go.sum and go.work files
+// and no other.
+func (r *Golang) Modules() *Directory { // golang (../../modules.go:42:1)
+	q := r.query.Select("modules")
+
+	return new(Directory).WithGraphQLQuery(q)
+}
+
 // Pinned returns the version of Wolfi's Go package pinned in env.yaml, for a
 // module that must build against the same Go. The package is go-<minor>, so it
 // is found among the pins by name, and an upgrade to the next minor, which
@@ -395,6 +405,21 @@ func (r *Golang) WithEnv(name string, value string) *Golang { // golang (../../m
 func (r *Golang) WithExec(args []string) *Golang { // golang (../../main.go:136:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
+
+	return &Golang{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// WithModules has every command that follows take the modules it needs from
+// modules, which Modules returned, and never download one: a command that needs
+// another fails, and names it. GOPROXY is where they are, as a file URL. Only go
+// mod still reaches the module proxy.
+func (r *Golang) WithModules(modules *Directory) *Golang { // golang (../../modules.go:62:1)
+	assertNotNil("modules", modules)
+	q := r.query.Select("withModules")
+	q = q.Arg("modules", modules)
 
 	return &Golang{
 		query:     q,

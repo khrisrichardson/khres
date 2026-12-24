@@ -52,7 +52,7 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("VulnValidate", description: "VulnValidate checks the workspace's Go modules for known vulnerabilities.", sourceMap: sourceMap("main.go", 25, 6))
+      typeDef.withObject("VulnValidate", description: "VulnValidate checks the workspace's Go modules for known vulnerabilities.", sourceMap: sourceMap("main.go", 26, 6))
         .withFunction(
           function("Accepted", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Accepted returns the vulnerabilities the workspace's OpenVEX documents accept\nas a Markdown table, in the documents' order. It reads the committed\ndocuments in source, the workspace's files, never a scan, so the table\nchanges only when they do.")
@@ -90,8 +90,8 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Modules", typeDef.withObject("GoModules"))
             .withDescription("Modules returns the workspace's Go modules, each checked by a check of its\nown that holds the packages its code reaches.")
-            .withSourceMap(sourceMap("main.go", 55, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 55, 53))
+            .withSourceMap(sourceMap("main.go", 56, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 56, 53))
         )
         .withFunction(
           function("Npm", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
@@ -121,12 +121,12 @@ type Entrypoint implements ModuleEntrypoint {
             .withSourceMap(sourceMap("fixes.go", 48, 1))
             .withArg("binary", typeDef.withObject("File"), sourceMap: sourceMap("fixes.go", 48, 53))
         )
-        .withField("Database", typeDef.withObject("Directory"), description: "Database is the vulnerability database the caller gives, if any.", sourceMap: sourceMap("main.go", 27, 2))
+        .withField("Database", typeDef.withObject("Directory"), description: "Database is the vulnerability database the caller gives, if any.", sourceMap: sourceMap("main.go", 28, 2))
         .withConstructor(
           function("", typeDef.withObject("VulnValidate"))
             .withDescription("New returns the checks, scanning with database when one is given.")
-            .withSourceMap(sourceMap("main.go", 31, 1))
-            .withArg("database", typeDef.withObject("Directory").withOptional(true), description: "The Go vulnerability database govulncheck scans with, so that a scan's\nverdict follows what the caller pins: a directory laid out as\nhttps://go.dev/security/vuln/database#api describes, or the data/osv\ndirectory of https://github.com/golang/vulndb. Without one it asks\nvuln.go.dev, and the verdict follows the day too. The checks of packages,\ncrates and npm tools read osv.dev either way.", sourceMap: sourceMap("main.go", 39, 2))
+            .withSourceMap(sourceMap("main.go", 32, 1))
+            .withArg("database", typeDef.withObject("Directory").withOptional(true), description: "The Go vulnerability database govulncheck scans with, so that a scan's\nverdict follows what the caller pins: a directory laid out as\nhttps://go.dev/security/vuln/database#api describes, or the data/osv\ndirectory of https://github.com/golang/vulndb. Without one it asks\nvuln.go.dev, and the verdict follows the day too. The checks of packages,\ncrates and npm tools read osv.dev either way.", sourceMap: sourceMap("main.go", 40, 2))
         ),
       typeDef.withObject("PrebuiltPackages", description: "PrebuiltPackages are the packages whose prebuilt binaries the workspace\npins, keyed by Package URL, without a version.", sourceMap: sourceMap("binaries.go", 89, 6))
         .withCollection
@@ -146,19 +146,19 @@ type Entrypoint implements ModuleEntrypoint {
         .withField("Vulnerability", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("fixes.go", 27, 2))
         .withField("Module", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("fixes.go", 28, 2))
         .withField("Version", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("fixes.go", 29, 2)),
-      typeDef.withObject("GoModules", description: "GoModules are the workspace's Go modules, keyed by directory.", sourceMap: sourceMap("main.go", 66, 6))
+      typeDef.withObject("GoModules", description: "GoModules are the workspace's Go modules, keyed by directory.", sourceMap: sourceMap("main.go", 67, 6))
         .withCollection
         .withFunction(
           function("Module", typeDef.withObject("GoModule"))
             .withDescription("Module returns the Go module at path.")
-            .withSourceMap(sourceMap("main.go", 78, 1))
-            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 78, 49))
+            .withSourceMap(sourceMap("main.go", 79, 1))
+            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 79, 49))
         )
         .withCollectionGet("Module")
-        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the modules' directories, relative to the workspace.", sourceMap: sourceMap("main.go", 69, 2))
+        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the modules' directories, relative to the workspace.", sourceMap: sourceMap("main.go", 70, 2))
         .withCollectionKeys("Paths")
-        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any module's check may read.", sourceMap: sourceMap("main.go", 71, 2))
-        .withField("Database", typeDef.withObject("Directory"), description: "Database is the vulnerability database the caller gives, if any.", sourceMap: sourceMap("main.go", 73, 2)),
+        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any module's check may read.", sourceMap: sourceMap("main.go", 72, 2))
+        .withField("Database", typeDef.withObject("Directory"), description: "Database is the vulnerability database the caller gives, if any.", sourceMap: sourceMap("main.go", 74, 2)),
       typeDef.withObject("PrebuiltPackage", description: "PrebuiltPackage is one package whose prebuilt binaries the workspace pins.", sourceMap: sourceMap("binaries.go", 125, 6))
         .withFunction(
           function("Vulnerabilities", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
@@ -171,23 +171,23 @@ type Entrypoint implements ModuleEntrypoint {
         .withField("Pinned", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Pinned is what the workspace pins of it: a Wolfi package as name=version,\nand a release's file as its URL and digest, url@sha256:digest.", sourceMap: sourceMap("binaries.go", 130, 2))
         .withField("Statements", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Statements holds what the workspace's OpenVEX documents accept of any\nbinary, as JSON.", sourceMap: sourceMap("binaries.go", 133, 2))
         .withField("Database", typeDef.withObject("Directory"), description: "Database is the vulnerability database the caller gives, if any.", sourceMap: sourceMap("binaries.go", 135, 2)),
-      typeDef.withObject("GoModule", description: "GoModule is one Go module, with the packages its code reaches. It is not\nnamed Module, which is Dagger's own type.", sourceMap: sourceMap("main.go", 89, 6))
+      typeDef.withObject("GoModule", description: "GoModule is one Go module, with the packages its code reaches. It is not\nnamed Module, which is Dagger's own type.", sourceMap: sourceMap("main.go", 90, 6))
         .withFunction(
           function("Vulnerabilities", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Vulnerabilities fails when the module's code reaches a known vulnerability.\n\nIt fails too when govulncheck could not tell.\n\ngovulncheck reports only the vulnerabilities the module's code actually\nreaches. Its receipt is govulncheck's own SARIF: what it found is each\nvulnerability whose symbol the code calls, which govulncheck marks an error,\nand what it examined is the module's packages, as go list names them. With\nSARIF govulncheck exits 0 whatever it finds, so any other status, or a\nreport that does not read, is a run that could not run, never a pass. So is\na database given that is not one.")
             .withCachePolicy(FunctionCachePolicy.DEFAULT, timeToLive: "24h")
-            .withSourceMap(sourceMap("main.go", 112, 1))
+            .withSourceMap(sourceMap("main.go", 113, 1))
             .withCheck
         )
         .withFunction(
           function("VulnerabilitiesReport", typeDef.withObject("File"))
             .withDescription("VulnerabilitiesReport returns the SARIF 2.1.0 log of the run Vulnerabilities\njudges, however it ended: clean, with findings, or could not run, which only\nits invocation's executionSuccessful tells apart. A check that passes returns\nnothing, so this is where a caller reads what a clean one examined: each\npackage of the module, given, since govulncheck does not say what it read.\nIts tool's driver has govulncheck's own properties, which name the\nvulnerability database it used and when that was last modified, if it says,\nand the digest of the one the caller gave.")
             .withCachePolicy(FunctionCachePolicy.DEFAULT, timeToLive: "24h")
-            .withSourceMap(sourceMap("main.go", 128, 1))
+            .withSourceMap(sourceMap("main.go", 129, 1))
         )
-        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the module's directory, relative to the workspace.", sourceMap: sourceMap("main.go", 91, 2))
-        .withField("Source", typeDef.withObject("Directory"), description: "Source holds the module's Go packages and those of the modules it\nreplaces.", sourceMap: sourceMap("main.go", 94, 2))
-        .withField("Database", typeDef.withObject("Directory"), description: "Database is the vulnerability database the caller gives, if any.", sourceMap: sourceMap("main.go", 96, 2))
+        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the module's directory, relative to the workspace.", sourceMap: sourceMap("main.go", 92, 2))
+        .withField("Source", typeDef.withObject("Directory"), description: "Source holds the module's Go packages and those of the modules it\nreplaces.", sourceMap: sourceMap("main.go", 95, 2))
+        .withField("Database", typeDef.withObject("Directory"), description: "Database is the vulnerability database the caller gives, if any.", sourceMap: sourceMap("main.go", 97, 2))
     ]
   }
 

@@ -190,6 +190,7 @@ source = "modules/golang/vuln/cmd/validate"
 is-module = true
 name = "vuln-validate"
 clients = [
+  "./modules/golang/go/cmd/golang",
   "./modules/golang/vuln/cmd/govulncheck",
   "./modules/wolfi-dev/os/cmd/wolfi",
 ]

@@ -122,6 +122,9 @@ type GoModule struct {
 //
 // Each run is a fresh one: go test never answers from its own cache.
 //
+// The modules it needs are fetched before, by a step that holds none of its
+// source, and go test downloads none: one missing is a run that could not run.
+//
 // Its receipt is read from go test -json's events: what it examined is the
 // packages go test reported on, and what it found is each failing test, each
 // package whose test binary did not build, and each package that failed with
@@ -164,6 +167,7 @@ func (m *GoModule) TestReport(ctx context.Context) (*core.File, error) {
 // testRun returns the receipt of a run of the module's tests, however it ended.
 func (m *GoModule) testRun(ctx context.Context) *sarif.Run {
 	g := gotool.New(gotool.GolangOpts{Source: m.Source}).WithWorkDir(m.Path)
+	g = g.WithModules(g.Modules())
 
 	version, err := g.Pinned(ctx)
 	run := outcome.NewRun("go test", version)
@@ -195,6 +199,11 @@ func (m *GoModule) tests(ctx context.Context, g *gotool.Golang, run *sarif.Run) 
 		return err
 	}
 
+	proxy, err := g.Ctr().EnvVariable(ctx, "GOPROXY")
+	if err != nil {
+		return err
+	}
+
 	runs := [][]string{{fresh, "-short", "./..."}}
 	if len(long) > 0 {
 		runs = append(runs, append([]string{fresh, "-race=false"}, long...))
@@ -210,6 +219,10 @@ func (m *GoModule) tests(ctx context.Context, g *gotool.Golang, run *sarif.Run) 
 	for i, args := range runs {
 		wg.Go(func() {
 			codes[i], reports[i], errs[i] = goTest(ctx, g, args)
+
+			if errs[i] == nil {
+				errs[i] = unfetched(reports[i], proxy)
+			}
 		})
 	}
 
@@ -331,6 +344,26 @@ func goTest(ctx context.Context, g *gotool.Golang, args []string) (int, report, 
 	}
 
 	return code, r, nil
+}
+
+// unfetched returns an error when a package of r did not build for want of a
+// module that proxy, the GOPROXY go test ran with, does not have, which go test
+// reports as it does code that does not compile. The error is what the go
+// command said, which names the module.
+func unfetched(r report, proxy string) error {
+	for _, result := range r.Results {
+		if *result.RuleID != ruleBuildFailure {
+			continue
+		}
+
+		for line := range strings.Lines(*result.Message.Text) {
+			if strings.Contains(line, ": reading "+proxy+"/") {
+				return fmt.Errorf("a module was not fetched: %s", strings.TrimSpace(line))
+			}
+		}
+	}
+
+	return nil
 }
 
 // reasonLines is how many of go test's last lines on stdout reason gives when

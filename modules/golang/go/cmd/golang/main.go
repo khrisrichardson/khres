@@ -71,12 +71,12 @@ func New(
 		WithEnvVariable("GOPATH", "/go").
 		WithEnvVariable("PATH", "/go/bin:${PATH}", dagger.ContainerWithEnvVariableOpts{Expand: true}).
 		WithEnvVariable("GOCACHE", "/root/.cache/go-build").
-		WithEnvVariable("GOMODCACHE", "/go/pkg/mod").
+		WithEnvVariable("GOMODCACHE", moduleCache).
 		WithEnvVariable("GOTOOLCHAIN", "local").
 		// Static binaries by default, so they run on any base image;
 		// test turns cgo back on for the race detector.
 		WithEnvVariable("CGO_ENABLED", "0").
-		WithMountedCache("/go/pkg/mod", core.NewCacheVolume("go-mod")).
+		WithMountedCache(moduleCache, core.NewCacheVolume("go-mod")).
 		WithMountedCache("/root/.cache/go-build", core.NewCacheVolume("go-build"))
 
 	if source != nil {

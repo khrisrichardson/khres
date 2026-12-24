@@ -125,6 +125,11 @@ type Entrypoint implements ModuleEntrypoint {
             .withSourceMap(sourceMap("commands.gen.go", 13, 1))
         )
         .withFunction(
+          function("Modules", typeDef.withObject("Directory"))
+            .withDescription("Modules returns the modules that the Go module in the working directory\nneeds, as go mod download fetches them, for WithModules. The step that fetches\nthem has the network, and holds the source's go.mod, go.sum and go.work files\nand no other.")
+            .withSourceMap(sourceMap("modules.go", 42, 1))
+        )
+        .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Pinned returns the version of Wolfi's Go package pinned in env.yaml, for a\nmodule that must build against the same Go. The package is go-<minor>, so it\nis found among the pins by name, and an upgrade to the next minor, which\nrenames it, changes nothing here.")
             .withSourceMap(sourceMap("main.go", 97, 1))
@@ -182,6 +187,12 @@ type Entrypoint implements ModuleEntrypoint {
             .withDescription("WithExec appends raw arguments to the Go toolchain entrypoint.")
             .withSourceMap(sourceMap("main.go", 136, 1))
             .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 136, 27))
+        )
+        .withFunction(
+          function("WithModules", typeDef.withObject("Golang"))
+            .withDescription("WithModules has every command that follows take the modules it needs from\nmodules, which Modules returned, and never download one: a command that needs\nanother fails, and names it. GOPROXY is where they are, as a file URL. Only go\nmod still reaches the module proxy.")
+            .withSourceMap(sourceMap("modules.go", 62, 1))
+            .withArg("modules", typeDef.withObject("Directory"), sourceMap: sourceMap("modules.go", 62, 30))
         )
         .withFunction(
           function("WithWorkDir", typeDef.withObject("Golang"))
