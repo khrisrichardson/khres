@@ -43,7 +43,7 @@ var appPackages = slices.Concat([]string{
 // Each module's packages are its own, what it embeds, and those of each
 // module its replaces reach.
 func TestPackages(t *testing.T) {
-	got, err := packages(t.Context(), modules)
+	got, err := PackagesIn(t.Context(), modules)
 	if err != nil {
 		t.Fatal(err)
 	}

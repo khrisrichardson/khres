@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/khrisrichardson/khres/modules/conventional-commits/conventionalcommits.org/pkg/breaking"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/compatibility"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
@@ -151,61 +152,11 @@ func TestJudge(t *testing.T) {
 
 		run := outcome.NewRun(daggerInterfaces, "test")
 		outcome.Reported(run, outcome.KindDirectory, tool)
-		judge(run, previous, c.message, before, now)
+		breaking.Judge(run, &breaking.History{Previous: previous, Message: c.message}, before, now)
 
 		if got := outcome.Of(run); (got == outcome.Findings) != c.fails ||
 			(!c.fails && got != outcome.Clean) {
-			t.Errorf("%s: judge() gives %v, want findings %v", c.name, got, c.fails)
-		}
-	}
-}
-
-// TestJudgeNames checks that each break HEAD makes is named, with the newest
-// release, and that a break its parent showed is not.
-func TestJudgeNames(t *testing.T) {
-	const removed = "the argument was removed"
-
-	old := compatibility.Break{Module: name, Path: "Tool.Run(args)", Change: removed}
-	added := compatibility.Break{Module: name, Path: "Tool.Run(path)", Change: removed}
-
-	run := outcome.NewRun(daggerInterfaces, "test")
-	judge(run, previous, "fix: a bug",
-		[]compatibility.Break{old}, []compatibility.Break{old, added})
-
-	err := outcome.Err(run)
-	if err == nil || !strings.Contains(err.Error(), previous) ||
-		!strings.Contains(err.Error(), added.String()) ||
-		strings.Contains(err.Error(), old.String()) {
-		t.Errorf("judge() = %v, want %s alone named, with %s", err, added, previous)
-	}
-}
-
-// TestUnreleased checks how a repository with no release is judged: with no
-// tag at all it passes, noting that nothing was compared; with tags matching
-// none of the release pattern it cannot run, naming the pattern.
-func TestUnreleased(t *testing.T) {
-	for _, c := range []struct {
-		name string
-		tags []string
-		want outcome.Outcome
-	}{
-		{"no tag at all", nil, outcome.Clean},
-		{"per-module tags", []string{"tools/foo/v1.0.0"}, outcome.CouldNotRun},
-		{"tags without the v", []string{"1.0.0", "1.1.0"}, outcome.CouldNotRun},
-	} {
-		run := outcome.NewRun(daggerInterfaces, "test")
-		if err := unreleased(run, c.tags); err != nil {
-			outcome.Failed(run, err)
-		}
-
-		got := outcome.Of(run)
-		if got != c.want {
-			t.Errorf("%s: unreleased() gives %v, want %v", c.name, got, c.want)
-		}
-
-		if err := outcome.Err(run); c.want == outcome.CouldNotRun &&
-			(err == nil || !strings.Contains(err.Error(), releasePattern)) {
-			t.Errorf("%s: outcome.Err() = %v, want %s named", c.name, err, releasePattern)
+			t.Errorf("%s: Judge() gives %v, want findings %v", c.name, got, c.fails)
 		}
 	}
 }

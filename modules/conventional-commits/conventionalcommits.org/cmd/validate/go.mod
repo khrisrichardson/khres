@@ -8,6 +8,7 @@ require (
 	github.com/dagger/otel-go v1.47.1-0.20261124213443-e79f0e10530f
 	github.com/dagger/querybuilder v0.0.0-20260402040506-574a5e81cb59
 	github.com/khrisrichardson/khres/modules/conventional-commits/conventionalcommits.org/pkg v0.0.0-00010101000000-000000000000
+	github.com/khrisrichardson/khres/modules/conventional-commits/conventionalcommits.org/pkg/breaking v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/dagger/dagger/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome v0.0.0-00010101000000-000000000000
@@ -70,6 +71,7 @@ require (
 // source here.
 replace (
 	github.com/khrisrichardson/khres/modules/conventional-commits/conventionalcommits.org/pkg => ../../pkg
+	github.com/khrisrichardson/khres/modules/conventional-commits/conventionalcommits.org/pkg/breaking => ../../pkg/breaking
 	github.com/khrisrichardson/khres/modules/dagger/dagger/pkg => ../../../../dagger/dagger/pkg
 	github.com/khrisrichardson/khres/modules/golang/go/pkg => ../../../../golang/go/pkg
 	github.com/khrisrichardson/khres/modules/google/osv.dev/pkg => ../../../../google/osv.dev/pkg

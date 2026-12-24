@@ -894,6 +894,22 @@
       }
     },
     {
+      "bom-ref": "pkg:github/golang/exp@master?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fgolang%2Fexp%40b60be12c20010b3fc5d29fa008f89d4517932505",
+      "type": "application",
+      "group": "golang",
+      "name": "exp",
+      "version": "master",
+      "purl": "pkg:github/golang/exp@master?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fgolang%2Fexp%40b60be12c20010b3fc5d29fa008f89d4517932505",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/golang/exp/cmd/apidiff/env.yaml",
+            "symbol": "GITHUB_COM_GOLANG_EXP_GIT"
+          }
+        ]
+      }
+    },
+    {
       "bom-ref": "pkg:github/golang/tools@v0.54.0?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fgolang%2Ftools%40840f0b128bba02bc898c33841327542134e2b421",
       "type": "application",
       "group": "golang",

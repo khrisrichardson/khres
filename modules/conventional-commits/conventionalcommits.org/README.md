@@ -53,9 +53,20 @@ cd modules/conventional-commits/conventionalcommits.org/pkg && go test ./...
 
 <!-- BEGIN library -->
 
-| Package                      | What it does                                                                                                                                                                | Plain Go |
-| :--------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
-| [`pkg/release`](pkg/release) | Holds the commit grammar: a Conventional Commits header, and trailers of the keys it knows, which conventionalcommits-org-validate holds every commit of this repository to | yes      |
+| Package                        | What it does                                                                                                                                                                                                                                                              | Plain Go |
+| :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------- |
+| [`pkg/breaking`](pkg/breaking) | Judges whether a commit that breaks what a consumer uses says so: it finds the commits such a check compares, the newest release's, HEAD and HEAD's first parent, and reports each break HEAD makes while its message is not marked breaking, as package release reads it | no       |
+| [`pkg/release`](pkg/release)   | Holds the commit grammar: a Conventional Commits header, and trailers of the keys it knows, which conventionalcommits-org-validate holds every commit of this repository to                                                                                               | yes      |
+
+<details><summary>pkg/breaking</summary>
+
+Package breaking judges whether a commit that breaks what a consumer uses says
+so: it finds the commits such a check compares, the newest release's, HEAD and
+HEAD's first parent, and reports each break HEAD makes while its message is not
+marked breaking, as package release reads it. What a break is, and how one is
+found, is its caller's: a Dagger interface's, a Go API's.
+
+</details>
 
 <details><summary>pkg/release</summary>
 
@@ -77,7 +88,7 @@ repository: its caller gives it the commits.
 | :-------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------ |
 | [`dagger call conventionalcommits-org-validate --help`](cmd/validate)                               | lists the functions of `conventionalcommits-org-validate`           |
 | [`dagger call release --help`](cmd/release)                                                         | lists the functions of `release`                                    |
-| [`dagger check conventionalcommits-org-validate/commits`](cmd/validate/main.go#L109)                | fails when HEAD's message breaks the grammar releases read it by    |
+| [`dagger check conventionalcommits-org-validate/commits`](cmd/validate/main.go#L110)                | fails when HEAD's message breaks the grammar releases read it by    |
 | [`dagger check conventionalcommits-org-validate/dagger-interfaces`](cmd/validate/interfaces.go#L68) | fails when HEAD breaks a Dagger interface unmarked                  |
 | `dagger generate --generator=conventionalcommits-org-validate/wolfi-lock -y`                        | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins, |
 
