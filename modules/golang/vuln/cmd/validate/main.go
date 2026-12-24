@@ -18,6 +18,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
 	"dagger/vuln-validate/internal/dagger"
+	gotool "dagger/vuln-validate/internal/dagger/clients/golang"
 	"dagger/vuln-validate/internal/dagger/clients/govulncheck"
 )
 
@@ -138,6 +139,11 @@ func (m *GoModule) VulnerabilitiesReport(ctx context.Context) (*core.File, error
 // however it ended.
 func (m *GoModule) vulnerabilitiesRun(ctx context.Context) *sarif.Run {
 	scanner := govulncheck.New(govulncheck.GovulncheckOpts{Source: m.Source, Path: m.Path})
+
+	// govulncheck runs in the Go toolchain's container, which is given the
+	// modules, so it downloads none.
+	g := gotool.New(gotool.GolangOpts{Source: m.Source}).WithWorkDir(m.Path)
+	scanner = scanner.WithCtr(g.WithCtr(scanner.Ctr()).WithModules(g.Modules()).Ctr())
 
 	version, err := scanner.Pinned(ctx)
 	run := outcome.NewRun("govulncheck", version)

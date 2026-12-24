@@ -37,8 +37,10 @@ const sarifReport = "/tmp/golangci-lint.sarif"
 func (m *GoModule) examine(
 	ctx context.Context, lint *golangcilint.GolangciLint, run *sarif.Run,
 ) error {
-	listed, err := gotool.New(gotool.GolangOpts{Source: m.Source}).WithWorkDir(m.Path).
-		List().Stdout(ctx)
+	g := gotool.New(gotool.GolangOpts{Source: m.Source}).WithWorkDir(m.Path)
+	modules := g.Modules()
+
+	listed, err := g.WithModules(modules).List().Stdout(ctx)
 	if err != nil {
 		return fmt.Errorf("list the module's packages: %w", err)
 	}
@@ -48,7 +50,11 @@ func (m *GoModule) examine(
 		return err
 	}
 
-	ran := lint.Run().WithExec([]string{"--output.sarif.path=" + sarifReport}).
+	// golangci-lint runs in the Go toolchain's container, which is given the
+	// modules, so it downloads none.
+	ctr := g.WithCtr(lint.Ctr()).WithModules(modules).Ctr()
+	ran := lint.WithCtr(ctr).Run().
+		WithExec([]string{"--output.sarif.path=" + sarifReport}).
 		Container(golangcilint.GolangciLintCommandContainerOpts{Expect: dagger.ReturnTypeAny})
 
 	code, err := ran.ExitCode(ctx)

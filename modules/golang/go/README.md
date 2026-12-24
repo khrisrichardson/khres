@@ -50,6 +50,29 @@ wrote. A plain `dagger generate` runs them at once, and when two of them change
 one file, it refuses with `conflict between changesets` and writes nothing.
 There, run them one at a time.
 
+## Fetching modules first
+
+A step that runs the code it judges, as go test does, should not also have to
+download modules: what can reach the module proxy can reach anything. So
+`golang` can fetch them in a step of its own. `modules` returns what
+`go mod download` fetches for the Go module in the working directory, from a
+step that holds its go.mod, go.sum and go.work files and no source.
+`with-modules` gives them to the commands that follow, which then download none:
+
+```go
+g := gotool.New(gotool.GolangOpts{Source: source}).WithWorkDir("path/to/module")
+g = g.WithModules(g.Modules())
+```
+
+A command that needs a module that was not fetched fails and names it. Each
+command unpacks what it needs into an empty directory on the engine's disk,
+which is not kept.
+
+The checks of `go-validate`, `golangci-lint-validate` and `vuln-validate` that
+load a module's packages do so. `go-validate/directives` does not need to: it
+reads only go.mod and go.sum files. None of this cuts a check's network: a
+program a test runs can still reach it.
+
 ## Tests that did not run
 
 go test passes when a test was skipped, and when one never started, as when a
@@ -207,7 +230,7 @@ on tree for the files, and on nothing else of the workspace.
 | [`dagger call golang --help`](cmd/golang)                                             | lists the functions of `golang`                                         |
 | [`dagger check go-validate/changes`](cmd/validate/changes.go#L45)                     | fails when go fmt's changes hold more or less than it wrote             |
 | [`dagger check go-validate/directives`](cmd/validate/directives.go#L49)               | fails when a Go module's go directive is not the one its kind calls for |
-| [`dagger check go-validate/modules/test`](cmd/validate/main.go#L136)                  | fails when a test fails in the Go module, or its tests could not run    |
+| [`dagger check go-validate/modules/test`](cmd/validate/main.go#L139)                  | fails when a test fails in the Go module, or its tests could not run    |
 | [`dagger check go-validate/replaces`](cmd/validate/replaces.go#L36)                   | fails when a replace directive in any go.mod has no reason              |
 | [`dagger generate --generator=go-generate/fix -y`](cmd/generate/fix.go#L36)           | runs go fix in every Go module                                          |
 | [`dagger generate --generator=go-generate/modules -y`](cmd/generate/main.go#L91)      | writes the go.mod and go.sum of each hand-written module that has none  |

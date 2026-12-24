@@ -19,6 +19,7 @@ type Changeset = core.Changeset
 type Container = core.Container
 type ContainerWithEnvVariableOpts = core.ContainerWithEnvVariableOpts
 type ContainerWithExecOpts = core.ContainerWithExecOpts
+type ContainerWithMountedTempOpts = core.ContainerWithMountedTempOpts
 type Directory = core.Directory
 type DirectoryWithDirectoryOpts = core.DirectoryWithDirectoryOpts
 type File = core.File

@@ -284,6 +284,13 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
 			return (*Golang).Mod(&parent), nil
+		case "Modules":
+			var parent Golang
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return (*Golang).Modules(&parent), nil
 		case "Pinned":
 			var parent Golang
 			err = json.Unmarshal(parentJSON, &parent)
@@ -389,6 +396,20 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*Golang).WithExec(&parent, args), nil
+		case "WithModules":
+			var parent Golang
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var modules *core.Directory
+			if inputArgs["modules"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["modules"]), &modules)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg modules", err))
+				}
+			}
+			return (*Golang).WithModules(&parent, modules), nil
 		case "WithWorkDir":
 			var parent Golang
 			err = json.Unmarshal(parentJSON, &parent)
