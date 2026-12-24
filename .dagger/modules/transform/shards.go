@@ -34,26 +34,6 @@ var shardCounts = map[string]int{
 	"go-validate/modules/test":            3,
 }
 
-// Shards returns plan, as Caches gives it, with a job for each shard of a
-// check shardCounts spreads, when the plan reaches every item of it: the items
-// of the check, by the shard their key falls in, each shard a job of its own,
-// with the module's other checks in the first. Each job is named by job, and
-// saver names the job whose own cache volumes it restores and keeps: its
-// module, or of a shard, the shard, and restore lists those it restores. A
-// check shardCounts spreads that the plan reaches only some items of stays
-// one job, which restores the caches of the shards its items fall in and
-// keeps none, since it holds only part of each.
-func (*Transform) Shards(
-	ctx context.Context,
-	ws *dagger.Workspace,
-	// The plan, as JSON, as Caches returns it.
-	plan string,
-) (string, error) {
-	return withShards(plan, shardCounts, func(check string) (string, []string, error) {
-		return items(ctx, ws, check)
-	})
-}
-
 // items returns the dimension that selects the items of the check named
 // check, as dagger check takes it as a flag, and the keys of every item, as
 // Dagger finds them.
@@ -108,9 +88,15 @@ const grownMegabytes = 256
 // check, and the keys of every item.
 type itemsOf func(check string) (dimension string, keys []string, err error)
 
-// withShards returns plan with every module's job, saver, restore and grown,
-// and a job for each shard of a check counts spreads that the plan reaches
-// every item of, as Shards does.
+// withShards returns plan, as withCaches gives it, with a job for each shard of
+// a check counts spreads, when the plan reaches every item of it: the items of
+// the check, by the shard their key falls in, each shard a job of its own, with
+// the module's other checks in the first. Each job is named by job, and saver
+// names the job whose own cache volumes it restores and keeps: its module, or
+// of a shard, the shard, and restore lists those it restores. A check counts
+// spreads that the plan reaches only some items of stays one job, which restores
+// the caches of the shards its items fall in and keeps none, since it holds only
+// part of each.
 func withShards(plan string, counts map[string]int, items itemsOf) (string, error) {
 	var modules []map[string]any
 	if err := json.Unmarshal([]byte(plan), &modules); err != nil {

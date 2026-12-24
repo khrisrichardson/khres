@@ -4,51 +4,23 @@
 package main
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"slices"
-
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/declarations/directory"
-
-	"dagger/transform/internal/dagger"
 )
 
 // commitsJob names the one job that runs every check that reads the Git
 // history.
 const commitsJob = "commits"
 
-// Commits returns plan, as Shards gives it, with every check that reads the
-// Git history, as its Files declare, in one job named commits: such a check
-// reads a pull request's commits, not its files, so every change reaches it,
-// and a job of each one's own would start a runner and an engine, about two
-// minutes, to read a few commit messages. The checks stay checks of their
-// own, each with its own result. The job restores only the reconcile's cache
-// volumes, but those every module whose checks it runs skips, and keeps none.
-// A module left with nothing to run has no job.
-func (*Transform) Commits(
-	ctx context.Context,
-	ws *dagger.Workspace,
-	// The plan, as JSON, as Shards returns it.
-	plan string,
-) (string, error) {
-	checks, err := directory.Checks(ctx, declaration.Sources(ws), ws.Artifacts())
-	if err != nil {
-		return "", err
-	}
-
-	history := map[string]bool{}
-
-	for name, f := range checks {
-		history[name] = f.History
-	}
-
-	return withCommits(plan, history)
-}
-
-// withCommits returns plan with every check history holds true for in one
-// job, as Commits does.
+// withCommits returns plan, as withShards gives it, with every check that reads
+// the Git history, which history holds true for, in one job named commits: such
+// a check reads a pull request's commits, not its files, so every change reaches
+// it, and a job of each one's own would start a runner and an engine, about two
+// minutes, to read a few commit messages. The checks stay checks of their own,
+// each with its own result. The job restores only the reconcile's cache volumes,
+// but those every module whose checks it runs skips, and keeps none. A module
+// left with nothing to run has no job.
 func withCommits(plan string, history map[string]bool) (string, error) {
 	var jobs []map[string]any
 	if err := json.Unmarshal([]byte(plan), &jobs); err != nil {

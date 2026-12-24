@@ -76,24 +76,10 @@ type Entrypoint implements ModuleEntrypoint {
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("attributes.go", 66, 23))
         )
         .withFunction(
-          function("Caches", typeDef.withKind(TypeDefKind.STRING_KIND))
-            .withDescription("Caches returns plan, as reconcile plan gives it, with the cache volumes of\neach module's check job: skip, the namespaces of the volumes the job has no\nuse for, of the modules it does not reach through its clients, and keep,\nthose it keeps for its own later runs, of the module and its own clients.\nWhich volumes a job restores and saves is this repository's CI policy, to\nkeep its caches within what GitHub keeps for a repository, so it lives here,\nnot in the plan.")
-            .withSourceMap(sourceMap("cache.go", 25, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("cache.go", 27, 2))
-            .withArg("plan", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The plan, as JSON, as reconcile plan returns it.", sourceMap: sourceMap("cache.go", 29, 2))
-        )
-        .withFunction(
           function("Changes", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Changes fails when a tool module's changes hold more or less than its tool wrote.\n\nA tool module returns what its tool changed in the source as a Changeset,\nwhich a caller applies over a working tree, so the Changeset must hold the\nfiles the tool wrote and no other. It runs shfmt, from the generated flag\ntemplate, over planted sources: listing a file it would not rewrite, which\nwrites nothing, and rewriting a file, which writes it alone.\n\nIts receipt examines the function each case calls, by its DAG link, and\nfinds each case whose changes differ from what shfmt wrote, at that\nfunction.")
             .withSourceMap(sourceMap("changes.go", 50, 1))
             .withCheck
-        )
-        .withFunction(
-          function("Commits", typeDef.withKind(TypeDefKind.STRING_KIND))
-            .withDescription("Commits returns plan, as Shards gives it, with every check that reads the\nGit history, as its Files declare, in one job named commits: such a check\nreads a pull request's commits, not its files, so every change reaches it,\nand a job of each one's own would start a runner and an engine, about two\nminutes, to read a few commit messages. The checks stay checks of their\nown, each with its own result. The job restores only the reconcile's cache\nvolumes, but those every module whose checks it runs skips, and keeps none.\nA module left with nothing to run has no job.")
-            .withSourceMap(sourceMap("commits.go", 30, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("commits.go", 32, 2))
-            .withArg("plan", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The plan, as JSON, as Shards returns it.", sourceMap: sourceMap("commits.go", 34, 2))
         )
         .withFunction(
           function("Crds", typeDef.withObject("Changeset"))
@@ -124,6 +110,13 @@ type Entrypoint implements ModuleEntrypoint {
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("floors.go", 41, 23))
         )
         .withFunction(
+          function("Jobs", typeDef.withKind(TypeDefKind.STRING_KIND))
+            .withDescription("Jobs returns the check jobs of plan, as reconcile plan gives it, for the\nworkflow's matrix: one for each module, with the cache volumes it restores\nand keeps, but that a check of every Go module is spread over several, every\ncheck that reads only the commits is in one, and the short modules' checks\nare in one. Which jobs run the plan's checks is this repository's CI policy,\nso it lives here, not in the plan.\n\nIt is one function, not one for each step, since each job names every cache\nit has no use for, so the jobs together outgrow what one argument of a\ncommand can hold, and the plan does not.\n\nIt fails when a job names a check Dagger does not find: dagger check runs the\nrest and says nothing of that one.")
+            .withSourceMap(sourceMap("jobs.go", 29, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("jobs.go", 31, 2))
+            .withArg("plan", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The plan, as JSON, as reconcile plan returns it.", sourceMap: sourceMap("jobs.go", 33, 2))
+        )
+        .withFunction(
           function("Layout", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Layout fails when a project's README is missing or lacks a section's markers.\n\nThis repository keeps one project per upstream repository, at\nmodules/<owner>/<repo>. Each has a README, where a reviewer starts, and\ntransform/docs fills its sections only between their BEGIN and END markers,\nso a project's README holds the markers of every section it can fill:\nrunning, for a project with modules or a KRM function, modules, for one with\nmodules, and library, for one with Go packages others import. Where a module\nlies says nothing about it, so its place is not checked. The library modules\nassume none of this; it is this repository's own. Its receipt examines each\nproject, and finds each missing README, at the project, and each missing\nsection, at its README.")
             .withSourceMap(sourceMap("layout.go", 70, 1))
@@ -151,20 +144,6 @@ type Entrypoint implements ModuleEntrypoint {
             .withSourceMap(sourceMap("replaces.go", 37, 1))
             .withGenerator
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("replaces.go", 38, 23))
-        )
-        .withFunction(
-          function("Shards", typeDef.withKind(TypeDefKind.STRING_KIND))
-            .withDescription("Shards returns plan, as Caches gives it, with a job for each shard of a\ncheck shardCounts spreads, when the plan reaches every item of it: the items\nof the check, by the shard their key falls in, each shard a job of its own,\nwith the module's other checks in the first. Each job is named by job, and\nsaver names the job whose own cache volumes it restores and keeps: its\nmodule, or of a shard, the shard, and restore lists those it restores. A\ncheck shardCounts spreads that the plan reaches only some items of stays\none job, which restores the caches of the shards its items fall in and\nkeeps none, since it holds only part of each.")
-            .withSourceMap(sourceMap("shards.go", 46, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("shards.go", 48, 2))
-            .withArg("plan", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The plan, as JSON, as Caches returns it.", sourceMap: sourceMap("shards.go", 50, 2))
-        )
-        .withFunction(
-          function("Shared", typeDef.withKind(TypeDefKind.STRING_KIND))
-            .withDescription("Shared returns plan, as Commits gives it, with the jobs of the modules\nsharedModules names made one job, named shared, which runs every check of\ntheirs, each still a check of its own with its own result. A module the plan\nruns a check of that reads the network, as its Files declare, keeps its job:\nthe upgrade job finds that such a check failed by its job's name. The shared\njob restores and keeps cache volumes of its own: those of every module it\nruns, but those all of them skip.\n\nIt is the plan's last step, so it also fails when a job names a check Dagger\ndoes not find: dagger check runs the rest and says nothing of that one.")
-            .withSourceMap(sourceMap("shared.go", 57, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("shared.go", 59, 2))
-            .withArg("plan", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The plan, as JSON, as Commits returns it.", sourceMap: sourceMap("shared.go", 61, 2))
         )
         .withFunction(
           function("Tidy", typeDef.withObject("Changeset"))
