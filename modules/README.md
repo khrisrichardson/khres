@@ -144,7 +144,7 @@ file or a GitHub Action in a workflow, has the same two comments there. Its
 value starts with a name, which must be the purl's:
 
 ```yaml
-uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # pin: pkg:github/actions/cache # kpt-set: actions/cache/save@${https://github.com/actions/cache.git?ref/hash/string}
+uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # pin: pkg:github/github/codeql-action # kpt-set: github/codeql-action/init@${https://github.com/github/codeql-action.git?ref/hash/string}
 ```
 
 `validate/pins` fails on a pin with no purl, and on one whose purl is not its
