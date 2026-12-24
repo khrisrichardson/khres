@@ -28,8 +28,6 @@ rules:
 - action: allow
   regexp: ^github\.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/(pkg/krm|pkg/krm/fetch|pkg/transform|pkg/version|pkg/version/policy)$
 - action: allow
-  regexp: ^github\.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/cmd/transform$
-- action: allow
   regexp: ^github\.com/khrisrichardson/khres/modules/npm/cli/(api|api/v1alpha1|cmd/transform|internal/provider|internal/transform|pkg/registry)$
 - action: allow
   regexp: ^github\.com/khrisrichardson/khres/modules/rust-lang/cargo/(api|api/v1alpha1|cmd/transform|internal/provider|internal/transform)$

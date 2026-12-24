@@ -161,7 +161,6 @@ Each builds and tests with a Go toolchain alone, as `go list` finds them:
 | [`modules/google/osv.dev/pkg`](modules/google/osv.dev/pkg)                                                             |
 | [`modules/khrisrichardson/khres/outcome`](modules/khrisrichardson/khres/outcome)                                       |
 | [`modules/kptdev/krm-functions-catalog/pkg`](modules/kptdev/krm-functions-catalog/pkg)                                 |
-| [`modules/kubernetes-sigs/kustomize/cmd/transform`](modules/kubernetes-sigs/kustomize/cmd/transform)                   |
 | [`modules/mrlesk/backlog/pkg`](modules/mrlesk/backlog/pkg)                                                             |
 | [`modules/npm/cli`](modules/npm/cli)                                                                                   |
 | [`modules/open-telemetry/opentelemetry-collector`](modules/open-telemetry/opentelemetry-collector)                     |
