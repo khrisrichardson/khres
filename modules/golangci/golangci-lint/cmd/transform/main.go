@@ -18,6 +18,8 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/formatter"
 
+	"dagger.io/dagger/core"
+
 	"dagger/golangci-lint-transform/internal/dagger"
 	golangcilint "dagger/golangci-lint-transform/internal/dagger/clients/golangci-lint"
 )
@@ -73,7 +75,35 @@ func (*GolangciLintTransform) Format(
 		return nil, err
 	}
 
+	if err := warns(ctx); err != nil {
+		return nil, err
+	}
+
 	return command.Changes(), nil
+}
+
+// warns fails unless skipped knows golangci-lint's warning of a file it cannot
+// format. A release may word it differently, and every such file would then pass
+// without a word. So golangci-lint formats one that does not parse, on its own,
+// where no configuration of the workspace leaves it out.
+func warns(ctx context.Context) error {
+	const file = "unparseable.go"
+
+	log, err := golangcilint.New(golangcilint.GolangciLintOpts{
+		Source: core.NewDirectory().
+			WithNewFile(".golangci.yaml", "version: \"2\"\nformatters:\n  enable: [gofmt]\n").
+			WithNewFile(file, "package unparseable\n\nfunc {\n"),
+	}).Fmt().WithExec([]string{file}).Container().Stderr(ctx)
+	if err != nil {
+		return fmt.Errorf("format a file that does not parse: %w", err)
+	}
+
+	if skipped(log) == nil {
+		return fmt.Errorf("golangci-lint no longer warns of a file it cannot format in words "+
+			"this module knows: mend skipWarning; it printed %q", log)
+	}
+
+	return nil
 }
 
 // skipWarning is golangci-lint's warning of a file a formatter could not

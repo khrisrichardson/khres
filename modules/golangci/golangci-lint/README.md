@@ -37,7 +37,9 @@ every import of a `dagger/<name>` module for the standard library's.
 
 golangci-lint only warns of a file a formatter cannot read, such as one that
 does not parse, and exits 0, so the generator reads its warnings and fails
-naming the file.
+naming the file. Each run also formats a small file that does not parse, apart
+from the workspace, and fails when it does not know the warning, as after an
+upgrade that words it differently.
 
 When it finds no Go file to format it could not run, and its stale check fails,
 since its search may be broken. A workspace with no hand-written Go leaves this
@@ -93,7 +95,7 @@ another repository's configuration runs without them:
 | [`dagger call golangci-lint-validate --help`](cmd/validate)                                  | lists the functions of `golangci-lint-validate`                        |
 | [`dagger check golangci-lint-validate/configured`](cmd/validate/configured.go#L62)           | fails when a linter that needs settings is on without them             |
 | [`dagger check golangci-lint-validate/modules/lint`](cmd/validate/main.go#L88)               | fails when golangci-lint reports anything in the module, or cannot run |
-| [`dagger generate --generator=golangci-lint-transform/format -y`](cmd/transform/main.go#L49) | runs golangci-lint's formatters on every hand-written Go file          |
+| [`dagger generate --generator=golangci-lint-transform/format -y`](cmd/transform/main.go#L51) | runs golangci-lint's formatters on every hand-written Go file          |
 | [`dagger generate --generator=golangci-lint/bindings -y`](cmd/golangci-lint/bindings.go#L32) | regenerates commands.gen.go from the pinned golangci-lint              |
 | `dagger generate --generator=golangci-lint/wolfi-lock -y`                                    | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,    |
 

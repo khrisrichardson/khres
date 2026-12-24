@@ -37,7 +37,8 @@ dagger generate --generator=taplo-transform/format -y
 taplo uses its defaults in place of a `.taplo.toml` it cannot read, and ignores
 a misspelled formatting option without a word. So the generator first has taplo
 judge that file by taplo's own schema, and fails on a setting the schema does
-not name.
+not name. It also fails when that schema lets a misspelled setting through, as
+it might after an upgrade.
 
 When it finds no TOML file to format it could not run, and its stale check
 fails, since its search may be broken. A workspace always holds `dagger.toml`,
