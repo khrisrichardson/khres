@@ -57,6 +57,15 @@
 #     which Go checks against its checksum database. It logs in to the
 #     registry with GH_TOKEN when that is set.
 #
+#   cache-volumes.sh clean <repository>
+#     deletes from the ghcr.io repository every image that has no tag and was
+#     pushed more than a day ago: publish moves a tag to the image it pushes,
+#     and ghcr.io keeps the one before it for good. It runs before publish, so
+#     that a job still downloading what publish replaces can finish. An image
+#     that has a tag stays. It prints, in Markdown, how many it deleted. gh
+#     reads the token from GH_TOKEN, and GitHub can restore for 30 days what
+#     it deleted.
+#
 #   cache-volumes.sh restore <repository> <out> <skip> <savers> [<own>]
 #     downloads the caches a job starts from, of those publish pushed to the
 #     OCI repository, each to <out>/<saver>/<slug>.tar.zst: of every namespace
@@ -385,6 +394,30 @@ push() {
 	echo "| \`$saver--$slug\` | $(mb "$file") | $(($(date +%s) - started)) |"
 }
 
+clean() {
+	local repository=${1:?names the ghcr.io repository}
+	local owner name versions listed replaced id deleted=0 failed=0
+	repository=${repository#ghcr.io/}
+	owner=${repository%%/*}
+	name=$(jq -rn --arg name "${repository#*/}" '$name | @uri')
+	versions=users/$owner/packages/container/$name/versions
+	listed=$(gh api --paginate "$versions?per_page=100")
+	# Only an image GitHub says has no tag: one it gives no tags for stays.
+	replaced=$(jq -r '.[]
+		| select(.metadata.container.tags == [] and (.created_at | fromdate) < now - 24 * 60 * 60)
+		| .id' <<<"$listed")
+	for id in $replaced; do
+		if gh api --method DELETE "$versions/$id" >/dev/null; then
+			deleted=$((deleted + 1))
+		else
+			failed=$((failed + 1))
+		fi
+	done
+	echo "**Replaced cache volumes:** deleted $deleted, and $failed could not be deleted."
+	echo
+	[ "$failed" -eq 0 ]
+}
+
 case ${1:-} in
 save)
 	shift
@@ -410,7 +443,11 @@ push)
 	shift
 	push "$@"
 	;;
+clean)
+	shift
+	clean "$@"
+	;;
 *)
-	echo "usage: $0 save <dir> <out> <own> [<restored> <grown> [<keep>]] | sizes <dir> | restore <repository> <out> <skip> <savers> [<own>] | publish <dir> <repository>" >&2; exit 2
+	echo "usage: $0 save <dir> <out> <own> [<restored> <grown> [<keep>]] | sizes <dir> | restore <repository> <out> <skip> <savers> [<own>] | publish <dir> <repository> | clean <repository>" >&2; exit 2
 	;;
 esac
