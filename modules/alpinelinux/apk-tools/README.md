@@ -9,7 +9,7 @@ distribution beneath it.
 
 | Path                                               | What it is                                                        |
 | :------------------------------------------------- | :---------------------------------------------------------------- |
-| [`api/v1alpha1`](api/v1alpha1)                     | The `Transformer` API and its CRD                                 |
+| [`api/v1alpha1`](api/v1alpha1)                     | The `Transformer` API and its CRD, which [`api`](api) embeds      |
 | [`cmd/transform`](cmd/transform)                   | The KRM function                                                  |
 | [`internal/provider/keys`](internal/provider/keys) | The Alpine and Wolfi signing keys every index is verified against |
 

@@ -6,9 +6,6 @@ package v1alpha1
 import (
 	"strings"
 	"testing"
-
-	"sigs.k8s.io/kustomize/kyaml/fn/framework"
-	"sigs.k8s.io/kustomize/kyaml/yaml"
 )
 
 func TestNameFromURL(t *testing.T) {
@@ -50,55 +47,6 @@ func TestValidName(t *testing.T) {
 		if got := ValidName(name); got != want {
 			t.Errorf("ValidName(%q) = %v, want %v", name, got, want)
 		}
-	}
-}
-
-// TestLoadFunctionConfig loads Transformers the way the batch processor does: validated
-// against the CRD schema, defaulted, then validated by Validate.
-func TestLoadFunctionConfig(t *testing.T) {
-	const header = "apiVersion: cargo.rust-lang.khres.dev/v1alpha1\nkind: Transformer\nmetadata:\n"
-
-	tests := map[string]struct {
-		doc     string
-		wantErr string
-	}{
-		"crate URL as the name": {
-			doc: "  name: https://crates.io/crates/taplo-cli\n",
-		},
-		"name field": {
-			doc: "  name: taplo\nspec:\n  crate: {name: taplo-cli}\n",
-		},
-		"no crate": {
-			doc:     "  name: taplo\n",
-			wantErr: "spec.crate.name",
-		},
-		"invalid name": {
-			doc:     "  name: taplo\nspec:\n  crate: {name: 1password}\n",
-			wantErr: "not a valid crate name",
-		},
-		"bad filter": {
-			doc: "  name: taplo\nspec:\n  crate: {name: taplo-cli}\n" +
-				"  filter:\n    regexp: {expr: '('}\n",
-			wantErr: "spec.filter.regexp.expr",
-		},
-	}
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			tr := &Transformer{}
-
-			err := framework.LoadFunctionConfig(yaml.MustParse(header+tt.doc), tr)
-			if tt.wantErr == "" {
-				if err != nil {
-					t.Fatalf("LoadFunctionConfig() error = %v", err)
-				}
-
-				return
-			}
-
-			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
-				t.Fatalf("LoadFunctionConfig() error = %v, want one about %s", err, tt.wantErr)
-			}
-		})
 	}
 }
 

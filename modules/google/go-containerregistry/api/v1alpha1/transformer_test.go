@@ -9,8 +9,6 @@ import (
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/version"
-	"sigs.k8s.io/kustomize/kyaml/fn/framework"
-	"sigs.k8s.io/kustomize/kyaml/yaml"
 )
 
 func TestDefaultFillsEmptySpec(t *testing.T) {
@@ -86,28 +84,6 @@ func TestDefaultFilterMatchesSemverTags(t *testing.T) {
 	}
 }
 
-func TestSchemaParsesEmbeddedCRD(t *testing.T) {
-	schema, err := (&Transformer{}).Schema()
-	if err != nil {
-		t.Fatalf("Schema: %v", err)
-	}
-
-	if schema == nil {
-		t.Fatal("schema is nil")
-	}
-
-	spec, ok := schema.Properties["spec"]
-	if !ok {
-		t.Fatalf("schema has no spec property: %v", schema.Properties)
-	}
-
-	for _, field := range []string{"ociRepository", "gitRef", "filter", "policy"} {
-		if _, found := spec.Properties[field]; !found {
-			t.Errorf("spec schema lacks %q", field)
-		}
-	}
-}
-
 func TestNewVirtualTransformer(t *testing.T) {
 	// No image gets a ceiling from its path, whatever its registry: an image's path
 	// names no repository it is built from.
@@ -145,53 +121,6 @@ func TestNewVirtualTransformer(t *testing.T) {
 			// Default ran: the filter is set.
 			if tr.Spec.Filter == nil || tr.Spec.Filter.RegExp == nil {
 				t.Error("filter not defaulted")
-			}
-		})
-	}
-}
-
-// TestLoadFunctionConfig loads Transformers the way the batch processor does: validated
-// against the CRD schema, defaulted, then validated by Validate.
-func TestLoadFunctionConfig(t *testing.T) {
-	const header = "apiVersion: go-containerregistry.google.khres.dev/v1alpha1\n" +
-		"kind: Transformer\nmetadata:\n"
-
-	tests := map[string]struct {
-		doc     string
-		wantErr string
-	}{
-		"name only": {doc: "  name: " + imageDistrolessBase + "\n"},
-		"targets without a gvk": {doc: "  name: n\nspec:\n  ociRepository:\n    name: " +
-			imageDistrolessBase + "\n  targets:\n  - path: deploy.yaml\n"},
-		"two filters": {
-			doc:     "  name: n\nspec:\n  filter:\n    equals: {value: v1}\n    regexp: {expr: v}\n",
-			wantErr: "only one of",
-		},
-		"bad constraints": {
-			doc:     "  name: n\nspec:\n  policy:\n    semver: {constraints: '>>1'}\n",
-			wantErr: "spec.policy.semver.constraints",
-		},
-		"wrong type": {doc: "  name: n\nspec:\n  ociRepository: not-a-map\n", wantErr: "ociRepository"},
-	}
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			tr := &Transformer{}
-
-			err := framework.LoadFunctionConfig(yaml.MustParse(header+tt.doc), tr)
-			if tt.wantErr == "" {
-				if err != nil {
-					t.Fatalf("LoadFunctionConfig() error = %v", err)
-				}
-
-				if tr.Spec.OciRepository.Name == "" || tr.Spec.Policy.SemVer == nil {
-					t.Errorf("not defaulted: %+v", tr.Spec)
-				}
-
-				return
-			}
-
-			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
-				t.Fatalf("LoadFunctionConfig() error = %v, want one about %s", err, tt.wantErr)
 			}
 		})
 	}

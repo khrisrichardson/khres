@@ -5,7 +5,7 @@ at the newest tag and digest that match a filter and policy.
 
 | Path                             | What it is                                                                                                 |
 | :------------------------------- | :--------------------------------------------------------------------------------------------------------- |
-| [`api/v1alpha1`](api/v1alpha1)   | The `Transformer` API and its CRD                                                                          |
+| [`api/v1alpha1`](api/v1alpha1)   | The `Transformer` API and its CRD, which [`api`](api) embeds                                               |
 | [`cmd/transform`](cmd/transform) | A KRM function that keeps container image pins at the newest tag and digest that match a filter and policy |
 
 It lists tags and resolves digests with go-containerregistry's

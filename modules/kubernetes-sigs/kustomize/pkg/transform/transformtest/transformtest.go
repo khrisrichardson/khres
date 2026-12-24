@@ -12,7 +12,10 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"go/build"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -33,6 +36,13 @@ const (
 
 // none is spec YAML whose filter excludes every version.
 const none = "  filter:\n    regexp:\n      expr: ^matches-no-version$\n"
+
+// unchecked is spec YAML that every Transformer's type can hold, and its Default and
+// Validate accept, but its CustomResourceDefinition refuses: a number for a string.
+const unchecked = "  targets:\n  - name: 5\n"
+
+// refusal is what the error for unchecked says.
+const refusal = "must be of type string"
 
 // Spec is how a pin transformer's Transformer names its source: the spec field
 // that holds it, such as gitRepository, and the field of that which holds the
@@ -61,10 +71,10 @@ spec:
 %s`, apiVersion, n, s.Source, cmp.Or(s.Field, "url"), url, extra)
 }
 
-// API checks a Transformer API, PT, whose virtual Transformers virtual builds,
-// against the setter URLs urls, one of each form the transformer reads. The
-// source and the field of it that a setter's URL goes in are where the
-// defaulted virtual Transformer has it:
+// API checks a Transformer API, PT, whose CustomResourceDefinition is crd and whose
+// virtual Transformers virtual builds, against the setter URLs urls, one of each
+// form the transformer reads. The source and the field of it that a setter's URL
+// goes in are where the defaulted virtual Transformer has it:
 //
 //   - A field the type does not have, at the top, in spec or in the source,
 //     fails to load, so a misspelled field is reported rather than ignored.
@@ -72,14 +82,21 @@ spec:
 //     names only its URL, so a setter's pin is resolved by the rules written
 //     down for an explicit one and by nothing inferred.
 //   - Defaulting twice changes nothing, and what it gives validates.
+//   - An explicit Transformer that only crd refuses does not load, and none loads
+//     without crd.
+//   - PT's package embeds no file, so it is not built from crd, which is written
+//     from it, and a Schema method PT has fails with krm.ErrNoSchema: a program
+//     that loads PT without crd fails rather than load it unchecked.
 func API[T any, PT transform.Transformer[T]](
-	t *testing.T, virtual func(url string) PT, urls ...string,
+	t *testing.T, crd string, virtual func(url string) PT, urls ...string,
 ) {
 	t.Helper()
 
 	if len(urls) == 0 {
 		t.Fatal("transformtest.API: no setter URLs to check")
 	}
+
+	t.Run("types", func(t *testing.T) { types[T, PT](t) })
 
 	for _, url := range urls {
 		t.Run(url, func(t *testing.T) {
@@ -96,14 +113,24 @@ func API[T any, PT transform.Transformer[T]](
 				"spec":   "  bogus: 1\n",
 				"source": "    bogus: 1\n",
 			} {
-				if load[T, PT](t, s.explicit(apiVersion, name, url, extra)) != nil {
+				if _, err := load[T, PT](t, crd, s.explicit(apiVersion, name, url, extra)); err == nil {
 					t.Errorf("a field the type does not have, in %s, loaded", where)
 				}
 			}
 
-			explicit := load[T, PT](t, s.explicit(apiVersion, name, url, ""))
-			if explicit == nil {
-				t.Fatal("the explicit Transformer of the URL alone does not load")
+			_, err := load[T, PT](t, crd, s.explicit(apiVersion, name, url, unchecked))
+			if err == nil || !strings.Contains(err.Error(), refusal) {
+				t.Errorf("a Transformer the schema refuses: error %v, want one with %q", err, refusal)
+			}
+
+			_, err = load[T, PT](t, "", s.explicit(apiVersion, name, url, ""))
+			if err == nil {
+				t.Error("a Transformer loaded without its CustomResourceDefinition")
+			}
+
+			explicit, err := load[T, PT](t, crd, s.explicit(apiVersion, name, url, ""))
+			if err != nil {
+				t.Fatalf("the explicit Transformer of the URL alone does not load: %v", err)
 			}
 
 			if err := v.Validate(); err != nil {
@@ -124,6 +151,33 @@ func API[T any, PT transform.Transformer[T]](
 				t.Errorf("defaulting twice changed the spec:\nonce  %s\ntwice %s", once, again)
 			}
 		})
+	}
+}
+
+// types checks that the package of PT embeds no file, and that a Schema method of PT
+// fails with krm.ErrNoSchema.
+func types[T any, PT transform.Transformer[T]](t *testing.T) {
+	t.Helper()
+
+	path := reflect.TypeFor[T]().PkgPath()
+
+	pkg, err := build.Import(path, ".", 0)
+	if err != nil {
+		t.Fatalf("read package %s: %v", path, err)
+	}
+
+	if len(pkg.EmbedPatterns) > 0 {
+		t.Errorf("%s embeds %s: embed its CustomResourceDefinition in another package, "+
+			"so the types are not built from it", path, strings.Join(pkg.EmbedPatterns, ", "))
+	}
+
+	p, ok := any(PT(new(T))).(framework.ValidationSchemaProvider)
+	if !ok {
+		return
+	}
+
+	if _, err := p.Schema(); !errors.Is(err, krm.ErrNoSchema) {
+		t.Errorf("its Schema method: error %v, want krm.ErrNoSchema", err)
 	}
 }
 
@@ -159,9 +213,9 @@ func holds(t *testing.T, spec, url string) Spec {
 	return found[0]
 }
 
-// load returns the Transformer doc holds, loaded as an explicit one is, or nil
-// when it does not load.
-func load[T any, PT transform.Transformer[T]](t *testing.T, doc string) PT {
+// load returns the Transformer doc holds, loaded and checked against crd as an
+// explicit one is.
+func load[T any, PT transform.Transformer[T]](t *testing.T, crd, doc string) (PT, error) {
 	t.Helper()
 
 	item, err := yaml.Parse(doc)
@@ -170,11 +224,11 @@ func load[T any, PT transform.Transformer[T]](t *testing.T, doc string) PT {
 	}
 
 	tr := PT(new(T))
-	if !krm.LoadConfig(&framework.ResourceList{}, item, tr) {
-		return nil
+	if err := krm.Load(item, crd, tr); err != nil {
+		return nil, err
 	}
 
-	return tr
+	return tr, nil
 }
 
 // field returns the top-level field f of Transformer tr: a string's value, or
@@ -221,6 +275,8 @@ type Source struct {
 //   - A source whose versions a filter all excludes fails the run, as one that
 //     lists none does, and the pin is left as it was: the run must not finish
 //     with a pin it did not resolve looking current.
+//   - An explicit Transformer that only its CustomResourceDefinition refuses fails
+//     the run with what it says, so the Kind loads each checked against it.
 //   - A run that fails writes nothing, not even the pin of a Transformer that
 //     resolves, so every version is resolved before any is written.
 func Kind(t *testing.T, s Source) {
@@ -261,6 +317,15 @@ func Kind(t *testing.T, s Source) {
 	t.Run("nothing selectable", func(t *testing.T) {
 		k, url := s.Serve(t, s.Versions...)
 		unresolved(t, k, list(t, explicit(k, name, url, none)))
+	})
+	t.Run("refused by the schema", func(t *testing.T) {
+		k, url := s.Serve(t, s.Versions...)
+		rl := list(t, explicit(k, name, url, unchecked))
+		unresolved(t, k, rl)
+
+		if got := messages(rl); !strings.Contains(got, refusal) {
+			t.Errorf("results %s, want one that says %s", got, refusal)
+		}
 	})
 	t.Run("no versions", func(t *testing.T) {
 		k, url := s.Serve(t)

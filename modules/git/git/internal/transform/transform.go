@@ -11,6 +11,7 @@ import (
 	"sigs.k8s.io/kustomize/kyaml/fn/framework"
 	"sigs.k8s.io/kustomize/kyaml/yaml"
 
+	"github.com/khrisrichardson/khres/modules/git/git/api"
 	"github.com/khrisrichardson/khres/modules/git/git/api/v1alpha1"
 	"github.com/khrisrichardson/khres/modules/git/git/pkg/repository/url"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm"
@@ -51,6 +52,7 @@ func NewKind(opts ...Option) *ktransform.Kind {
 
 	return &ktransform.Kind{
 		APIVersion: v1alpha1.Group + "/" + v1alpha1.Version,
+		CRD:        api.TransformerCRD,
 		Hosts:      hosts,
 		Signature:  regexp.MustCompile(gitSignaturePattern),
 		Setter:     setterPattern(hosts),
@@ -59,7 +61,7 @@ func NewKind(opts ...Option) *ktransform.Kind {
 			ktransform.Engine, bool,
 		) {
 			t := &v1alpha1.Transformer{}
-			if !krm.LoadConfig(rl, item, t) {
+			if !krm.LoadConfig(rl, item, api.TransformerCRD, t) {
 				return nil, false
 			}
 

@@ -16,6 +16,7 @@ import (
 	"time"
 
 	gtransform "github.com/khrisrichardson/khres/modules/git/git/pkg/transform"
+	"github.com/khrisrichardson/khres/modules/google/go-containerregistry/api"
 	"github.com/khrisrichardson/khres/modules/google/go-containerregistry/api/v1alpha1"
 	"github.com/khrisrichardson/khres/modules/google/go-containerregistry/internal/provider"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
@@ -45,6 +46,7 @@ func NewKind(opts ...Option) *ktransform.Kind {
 
 	return ktransform.NewListKind(ktransform.ListKind[*v1alpha1.Transformer, *provider.OciMetadata]{
 		APIVersion: v1alpha1.Group + "/" + v1alpha1.Version,
+		CRD:        api.TransformerCRD,
 		Hosts:      v1alpha1.Hosts,
 		// An image on one of v1alpha1.Hosts, ${docker.io/alpine}, with an optional suffix
 		// such as :tag or ?name:tag@digest.

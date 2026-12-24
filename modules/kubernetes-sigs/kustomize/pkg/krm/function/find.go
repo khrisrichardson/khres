@@ -61,8 +61,9 @@ type Function struct {
 	Module string
 	// Main is the directory of the function's main package.
 	Main string
-	// API is the directory of the package that embeds its config API's
-	// CustomResourceDefinition, empty for a function that serves none.
+	// API is the directory of its config API's CustomResourceDefinition, empty
+	// for a function that serves none. The package that embeds it is there or
+	// above it.
 	API string
 	// Group is the group of the CustomResourceDefinition: a resource whose
 	// apiVersion is of it configures the function. Empty when API is.
@@ -310,8 +311,8 @@ func packageDirs(ctx context.Context, source tree.Tree, pattern string) (map[str
 	return dirs, nil
 }
 
-// configAPI is a package that embeds a CustomResourceDefinition: its
-// directory, and the CustomResourceDefinition's group.
+// configAPI is an API a CustomResourceDefinition defines: the directory of the
+// CustomResourceDefinition, and its group.
 type configAPI struct{ dir, group string }
 
 // dirsOf returns the directories of apis.
@@ -324,31 +325,29 @@ func dirsOf(apis []configAPI) []string {
 	return dirs
 }
 
-// configAPIs returns the packages of source that embed a
-// CustomResourceDefinition, by their import path.
+// configAPIs returns the config APIs of source, by the import path of a package
+// that embeds the CustomResourceDefinition: one in its directory, or in a
+// directory above it in the same Go module. The second leaves the package beside
+// the CustomResourceDefinition, which holds the types it is written from, free of
+// it.
 func configAPIs(
 	ctx context.Context, source tree.Tree, modules goModules,
-) (map[string]configAPI, error) {
+) (map[string][]configAPI, error) {
 	matches, err := source.Search(ctx, `^kind: CustomResourceDefinition\s*$`,
 		[]string{definitions})
 	if err != nil {
 		return nil, fmt.Errorf("find CustomResourceDefinitions: %w", err)
 	}
 
-	apis := map[string]configAPI{}
+	apis := map[string][]configAPI{}
 
 	for _, m := range matches {
-		dir := path.Dir(m.File)
-
-		embedded, err := source.Search(ctx,
-			`^//go:embed .*\b`+regexp.QuoteMeta(path.Base(m.File))+`\b`,
-			[]string{path.Join(dir, "*.go")})
+		embedding, err := embedders(ctx, source, modules, m.File)
 		if err != nil {
-			return nil, fmt.Errorf("find the embed of %s: %w", m.File, err)
+			return nil, err
 		}
 
-		p := modules.importPath(dir)
-		if len(embedded) == 0 || p == "" {
+		if len(embedding) == 0 {
 			continue
 		}
 
@@ -362,10 +361,51 @@ func configAPIs(
 			return nil, err
 		}
 
-		apis[p] = configAPI{dir: dir, group: group}
+		api := configAPI{dir: path.Dir(m.File), group: group}
+
+		for _, p := range embedding {
+			if !slices.Contains(apis[p], api) {
+				apis[p] = append(apis[p], api)
+			}
+		}
 	}
 
 	return apis, nil
+}
+
+// embedders returns the import paths of the packages of source that embed file by
+// its path from their directory: file's own directory, or one above it in the same
+// Go module, as a go:embed pattern names no file outside its package's directory.
+func embedders(
+	ctx context.Context, source tree.Tree, modules goModules, file string,
+) ([]string, error) {
+	var found []string
+
+	mod := modules.of(path.Dir(file))
+	if mod.path == "" {
+		return nil, nil
+	}
+
+	below := path.Base(file)
+
+	for dir := path.Dir(file); ; dir = path.Dir(dir) {
+		embedded, err := source.Search(ctx,
+			`^//go:embed (.*[\s"\x60])?`+regexp.QuoteMeta(below)+`(["\x60\s].*)?$`,
+			[]string{path.Join(dir, "*.go")})
+		if err != nil {
+			return nil, fmt.Errorf("find the embed of %s: %w", file, err)
+		}
+
+		if len(embedded) > 0 {
+			found = append(found, modules.importPath(dir))
+		}
+
+		if dir == mod.dir || dir == "." {
+			return found, nil
+		}
+
+		below = path.Join(path.Base(dir), below)
+	}
 }
 
 // groupOf returns the group of the CustomResourceDefinition in contents, the
@@ -397,9 +437,9 @@ func groupOf(name, contents string) (string, error) {
 
 // servedBy returns, by the directory of each package of source that imports
 // one, directly or through packages of source, the config APIs it reaches,
-// given apis, the config APIs by their import path.
+// given apis, the config APIs by the import path of what embeds them.
 func servedBy(
-	ctx context.Context, source tree.Tree, modules goModules, apis map[string]configAPI,
+	ctx context.Context, source tree.Tree, modules goModules, apis map[string][]configAPI,
 ) (map[string][]configAPI, error) {
 	served := map[string][]configAPI{}
 
@@ -410,7 +450,11 @@ func servedBy(
 		}
 
 		for dir := range dirs {
-			served[dir] = append(served[dir], apis[p])
+			for _, api := range apis[p] {
+				if !slices.Contains(served[dir], api) {
+					served[dir] = append(served[dir], api)
+				}
+			}
 		}
 	}
 

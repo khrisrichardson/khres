@@ -8,11 +8,12 @@ import (
 
 	ktransform "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/transform"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/transform/transformtest"
+	"github.com/khrisrichardson/khres/modules/rust-lang/cargo/api"
 	"github.com/khrisrichardson/khres/modules/rust-lang/cargo/api/v1alpha1"
 )
 
 func TestConformance(t *testing.T) {
-	transformtest.API(t, v1alpha1.NewVirtualTransformer,
+	transformtest.API(t, api.TransformerCRD, v1alpha1.NewVirtualTransformer,
 		"https://crates.io/crates/widget",
 	)
 	transformtest.Kind(t, transformtest.Source{

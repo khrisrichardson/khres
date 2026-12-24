@@ -14,7 +14,7 @@ policy, and writes it into YAML through `# kpt-set` setters and field paths.
 
 | Path                                   | What it is                                                                         |
 | :------------------------------------- | :--------------------------------------------------------------------------------- |
-| [`api/v1alpha1`](api/v1alpha1)         | The `Transformer` API and its CRD                                                  |
+| [`api/v1alpha1`](api/v1alpha1)         | The `Transformer` API and its CRD, which [`api`](api) embeds                       |
 | [`cmd/transform`](cmd/transform)       | The KRM function                                                                   |
 | [`examples/package`](examples/package) | A package whose pin the published image rewrites in place, as a container function |
 

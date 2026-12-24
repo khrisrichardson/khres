@@ -7,9 +7,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-
-	"sigs.k8s.io/kustomize/kyaml/fn/framework"
-	"sigs.k8s.io/kustomize/kyaml/yaml"
 )
 
 func TestParseURL(t *testing.T) {
@@ -67,51 +64,6 @@ func TestValidNames(t *testing.T) {
 		if got := ValidAsset(asset); got != want {
 			t.Errorf("ValidAsset(%q) = %v, want %v", asset, got, want)
 		}
-	}
-}
-
-// TestLoadFunctionConfig loads Transformers the way the batch processor does: validated
-// against the CRD schema, defaulted, then validated by Validate.
-func TestLoadFunctionConfig(t *testing.T) {
-	const header = "apiVersion: cli.cli.khres.dev/v1alpha1\nkind: Transformer\nmetadata:\n"
-
-	tests := map[string]struct {
-		doc     string
-		wantErr string
-	}{
-		"release URL as the name": {doc: "  name: " + tool + "\n"},
-		"fields": {
-			doc: "  name: tool\nspec:\n  githubRelease:\n" +
-				"    {owner: example, repo: tool, asset: tool-linux-amd64}\n",
-		},
-		"no release": {doc: "  name: tool\n", wantErr: "spec.githubRelease.owner"},
-		"bad asset": {
-			doc: "  name: tool\nspec:\n  githubRelease:\n" +
-				"    {owner: example, repo: tool, asset: 'a/b'}\n",
-			wantErr: "spec.githubRelease.asset",
-		},
-		"bad filter": {
-			doc:     "  name: " + tool + "\nspec:\n  filter:\n    regexp: {expr: '('}\n",
-			wantErr: "spec.filter.regexp.expr",
-		},
-	}
-	for name, tt := range tests {
-		t.Run(name, func(t *testing.T) {
-			tr := &Transformer{}
-
-			err := framework.LoadFunctionConfig(yaml.MustParse(header+tt.doc), tr)
-			if tt.wantErr == "" {
-				if err != nil {
-					t.Fatalf("LoadFunctionConfig() error = %v", err)
-				}
-
-				return
-			}
-
-			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
-				t.Fatalf("LoadFunctionConfig() error = %v, want one about %s", err, tt.wantErr)
-			}
-		})
 	}
 }
 

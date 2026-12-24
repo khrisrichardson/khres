@@ -33,6 +33,9 @@ type Engine interface {
 type Kind struct {
 	// APIVersion is the group/version of its Transformer resource.
 	APIVersion string
+	// CRD is the CustomResourceDefinition of its Transformer resource, which an
+	// explicit Transformer is checked against. A Kind without it loads none.
+	CRD string
 	// Hosts are the hosts its setters may name, the one list of them.
 	Hosts []string
 	// Signature matches the setter form it reads, capturing the source URL.

@@ -56,18 +56,18 @@ type ListKind[PT, M any] struct {
 }
 
 // NewListKind returns the Kind k describes. An explicit Transformer is loaded with
-// krm.LoadConfig, and its engine writes the setters that name the resource. A
-// source a setter names gets the engine of k.Virtual's Transformer, defaulted and
-// validated as an explicit one is, which targets only the files its setters are
-// found in. The setters with the same URL share it: the URL is the setter's name,
-// which the engine writes, so it is the key.
+// krm.LoadConfig, checked against k.CRD, and its engine writes the setters that
+// name the resource. A source a setter names gets the engine of k.Virtual's
+// Transformer, defaulted and validated as an explicit one is, which targets only
+// the files its setters are found in. The setters with the same URL share it: the
+// URL is the setter's name, which the engine writes, so it is the key.
 func NewListKind[T any, PT Transformer[T], M any](k ListKind[PT, M]) *Kind {
 	kind := k.Kind
 	kind.Explicit = func(rl *framework.ResourceList, item *yaml.RNode, idx *krm.Index) (
 		Engine, bool,
 	) {
 		t := PT(new(T))
-		if !krm.LoadConfig(rl, item, t) {
+		if !krm.LoadConfig(rl, item, kind.CRD, t) {
 			return nil, false
 		}
 

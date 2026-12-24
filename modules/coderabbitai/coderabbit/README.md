@@ -13,11 +13,11 @@ release's version and the digest of one of its archives, and a Dagger module
 that installs the CLI at its pin and has CodeRabbit review the workspace's
 changes locally.
 
-| Path                             | What it is                        |
-| :------------------------------- | :-------------------------------- |
-| [`api/v1alpha1`](api/v1alpha1)   | The `Transformer` API and its CRD |
-| [`cmd/transform`](cmd/transform) | The KRM function                  |
-| [`pkg/pins`](pkg/pins)           | How `transform apply` reads them  |
+| Path                             | What it is                                                   |
+| :------------------------------- | :----------------------------------------------------------- |
+| [`api/v1alpha1`](api/v1alpha1)   | The `Transformer` API and its CRD, which [`api`](api) embeds |
+| [`cmd/transform`](cmd/transform) | The KRM function                                             |
+| [`pkg/pins`](pkg/pins)           | How `transform apply` reads them                             |
 
 It is named for CodeRabbit's GitHub organization and its CLI. The CLI's source
 is not public, and CodeRabbit publishes its releases outside GitHub, at
