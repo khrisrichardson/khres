@@ -300,6 +300,7 @@ runs:
         mount=(-v "$volumes:/var/lib/dagger-cache-volumes")
         flags=(--cache-volumes-dir /var/lib/dagger-cache-volumes)
       fi
+      bash "$GITHUB_ACTION_PATH/../../retry.sh" docker pull -q "$ENGINE" >/dev/null
       docker run -d --name dagger-engine --privileged \
         -v /var/lib/dagger "${mount[@]}" "$ENGINE" --oci-max-parallelism num-cpu "${flags[@]}"
       echo "DAGGER_ENGINE=container://dagger-engine" >>"$GITHUB_ENV"
