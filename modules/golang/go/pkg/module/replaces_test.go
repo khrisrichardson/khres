@@ -75,6 +75,37 @@ func TestReplacesFor(t *testing.T) {
 	}
 }
 
+// A module that imports another its go.mod does not require yet gets that
+// module's replace, and those of what it requires or imports in turn.
+func TestReplacesWithUnrequired(t *testing.T) {
+	const (
+		main  = ".dagger/modules/main"
+		one   = "modules/one"
+		two   = "modules/two"
+		three = "modules/three"
+	)
+
+	mods := map[string]string{
+		main:  goModRequiring("dagger/main"),
+		one:   goModRequiring(ws+one, ws+two),
+		two:   goModRequiring(ws + two),
+		three: goModRequiring(ws + three),
+	}
+	unrequired := map[string][]string{main: {ws + one}, two: {ws + three}}
+
+	got, err := ReplacesWith(main, mods, unrequired)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	const up = "../../../"
+
+	want := map[string]string{ws + one: up + one, ws + two: up + two, ws + three: up + three}
+	if !maps.Equal(got, want) {
+		t.Errorf("ReplacesWith = %v, want %v", got, want)
+	}
+}
+
 // WithReplaces writes the workspace replaces as one block where the first of
 // them stood, leaves every other replace, and removes the block when there are
 // none; what it writes is the part Replaces masks, and nothing else.

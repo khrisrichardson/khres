@@ -83,6 +83,18 @@ func GoModContents(ctx context.Context, dir *core.Directory) (map[string]string,
 // every module of the repository, by its directory, as GoModContents returns
 // them.
 func ReplacesFor(dir string, mods map[string]string) (map[string]string, error) {
+	return ReplacesWith(dir, mods, nil)
+}
+
+// ReplacesWith returns what ReplacesFor does, counting among what each module
+// requires what unrequired holds of it: the modules of the repository its
+// packages import and its go.mod does not require yet, by its directory, as
+// registration.Unrequired returns them. So a module that imports another
+// before its go.mod requires it has the replace go mod tidy needs to add the
+// requirement.
+func ReplacesWith(
+	dir string, mods map[string]string, unrequired map[string][]string,
+) (map[string]string, error) {
 	requires := map[string][]string{} // by directory
 	dirs := map[string][]string{}     // by module path
 
@@ -99,6 +111,8 @@ func ReplacesFor(dir string, mods map[string]string) (map[string]string, error) 
 		for _, r := range f.Require {
 			requires[d] = append(requires[d], r.Mod.Path)
 		}
+
+		requires[d] = append(requires[d], unrequired[d]...)
 
 		dirs[f.Module.Mod.Path] = append(dirs[f.Module.Mod.Path], d)
 	}
