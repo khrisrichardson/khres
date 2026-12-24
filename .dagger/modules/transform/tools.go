@@ -16,14 +16,12 @@ import (
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 	daggertoml "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/dagger/toml"
 	attributesdirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/attributes/directory"
-	shellscript "github.com/khrisrichardson/khres/modules/mvdan/sh/pkg/script"
 
 	"dagger/transform/internal/dagger"
 	controllergen "dagger/transform/internal/dagger/clients/controller-gen"
 	gotool "dagger/transform/internal/dagger/clients/golang"
 	golangcilint "dagger/transform/internal/dagger/clients/golangci-lint"
 	"dagger/transform/internal/dagger/clients/prettier"
-	"dagger/transform/internal/dagger/clients/shfmt"
 )
 
 // updateScript updates every Go module, run in the pinned Go container at the
@@ -34,8 +32,6 @@ import (
 var updateScript string
 
 const (
-	// flagWrite tells a formatter to rewrite the files it is given in place.
-	flagWrite = "-w"
 	// mount is where the workspace is mounted in a tool's container.
 	mount = "/mnt"
 	// controllerGenPath is where controller-gen is put on the PATH for go generate.
@@ -65,29 +61,6 @@ func authored(
 	}
 
 	return format(files), nil
-}
-
-// shfmtFormat formats every hand-written shell script, as shfmt finds them: by
-// extension or by shebang.
-func shfmtFormat(ctx context.Context, source *dagger.Directory) (*dagger.Changeset, error) {
-	authored, err := attributesdirectory.WithoutGenerated(ctx, source)
-	if err != nil {
-		return nil, err
-	}
-
-	out, err := shfmt.New(shfmt.ShfmtOpts{Source: authored, Args: shellscript.Find()}).Run(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("find shell scripts: %w", err)
-	}
-
-	files := shellscript.Listed(out)
-
-	if len(files) == 0 {
-		return nil, errNoFiles("hand-written shell script that shfmt lists")
-	}
-
-	return shfmt.New(shfmt.ShfmtOpts{Source: source, Args: append([]string{flagWrite}, files...)}).
-		Changes(), nil
 }
 
 // prettierFormat formats every hand-written Markdown file.

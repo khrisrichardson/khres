@@ -266,15 +266,14 @@ func (*Transform) UpgradeNotes(
 	return renderRecords(records), nil
 }
 
-// Format runs the formatters of Go, shell and Markdown.
+// Format runs the formatters of Go and Markdown.
 //
-// golangci-lint's formatters, gofmt's rewrite rules and goimports, on Go; shfmt
-// on shell scripts; and on Markdown, shfmt on its shell blocks, then Prettier.
-// gofumpt-transform formats Go too, taplo-transform TOML, and
-// kustomize-transform YAML, in Markdown too. Each formats files no other here
-// touches, so they run at once. One that finds none of its files fails, since
-// its search is then broken. Its stale check fails when a committed file is
-// unformatted.
+// golangci-lint's formatters, gofmt's rewrite rules and goimports, on Go, and
+// Prettier on Markdown. gofumpt-transform formats Go too, taplo-transform TOML,
+// and shfmt-transform and kustomize-transform shell and YAML, in Markdown too.
+// Each formats files no other here touches, so they run at once. One that finds
+// none of its files fails, since its search is then broken. Its stale check
+// fails when a committed file is unformatted.
 // +generate
 func (*Transform) Format(
 	ctx context.Context, ws *dagger.Workspace,
@@ -285,8 +284,7 @@ func (*Transform) Format(
 }
 
 // formatFiles is what Format reads and writes: the layout of every file a
-// formatter reads, which is any file, as shfmt finds a script by its first
-// line. A layout yields to every other claim: a file a generator writes whole,
+// formatter reads. A layout yields to every other claim: a file a generator writes whole,
 // and what a generator owns of a file, stay as that generator wrote them.
 var formatFiles = declaration.Files{
 	Inputs: declaration.AllFiles,
@@ -299,8 +297,7 @@ var formatFiles = declaration.Files{
 // group's steps run in turn, each on what the last wrote.
 var formatters = [][]formatStep{
 	{{"golangci-lint fmt", golangciFormat}},
-	{{"shfmt", shfmtFormat}},
-	{{"shfmt on Markdown", shellBlocksFormat}, {"prettier", prettierFormat}},
+	{{"prettier", prettierFormat}},
 }
 
 // formatStep is a formatter, named for its errors.

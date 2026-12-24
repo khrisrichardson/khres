@@ -267,6 +267,14 @@ is-module = true
 name = "shfmt"
 clients = ["./modules/wolfi-dev/os/cmd/wolfi"]
 
+[modules.shfmt-transform]
+source = "modules/mvdan/sh/cmd/transform"
+
+[sdks.go.scopes."modules/mvdan/sh/cmd/transform"]
+is-module = true
+name = "shfmt-transform"
+clients = ["./modules/mvdan/sh/cmd/shfmt"]
+
 [modules.taplo]
 source = "modules/tamasfe/taplo/cmd/taplo"
 

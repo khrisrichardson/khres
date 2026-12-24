@@ -12,16 +12,16 @@ under the project it wraps, in [`modules`](../../../modules).
 | :------------------------------------------------- | :----------------------------------------------------------------------- |
 | [`transform/advisories`](advisories.go#L48)        | writes advisories.json, the workspace's known vulnerabilities            |
 | [`transform/attributes`](attributes.go#L65)        | marks in .gitattributes each file a generator writes whole               |
-| [`transform/crds`](main.go#L428)                   | regenerates every CustomResourceDefinition from its Go types             |
+| [`transform/crds`](main.go#L425)                   | regenerates every CustomResourceDefinition from its Go types             |
 | [`transform/docs`](docs.go#L78)                    | writes the READMEs' reference tables from the code and the accepted list |
-| [`transform/fix`](main.go#L509)                    | runs go fix in every Go module                                           |
+| [`transform/fix`](main.go#L506)                    | runs go fix in every Go module                                           |
 | [`transform/floors`](floors.go#L40)                | raises every pin past its known vulnerabilities                          |
-| [`transform/format`](main.go#L279)                 | runs the formatters of Go, shell and Markdown                            |
+| [`transform/format`](main.go#L278)                 | runs the formatters of Go and Markdown                                   |
 | [`transform/pins`](main.go#L104)                   | brings every pinned version in the workspace up to date                  |
 | [`transform/registrations`](registrations.go#L104) | writes the one list of packages that register with the engine            |
 | [`transform/replaces`](replaces.go#L37)            | writes each go.mod's replaces of the repository's own modules            |
-| [`transform/tidy`](main.go#L460)                   | runs go mod tidy in every Go module that is not a Dagger module          |
-| [`transform/update`](main.go#L367)                 | moves every Go module and dagger.lock to their newest dependencies       |
+| [`transform/tidy`](main.go#L457)                   | runs go mod tidy in every Go module that is not a Dagger module          |
+| [`transform/update`](main.go#L364)                 | moves every Go module and dagger.lock to their newest dependencies       |
 
 </details>
 
@@ -121,11 +121,12 @@ settings in [`dagger.toml`](../../../dagger.toml) name it, for the transformers
 that call GitHub: `cli/cli` for its releases, and `git/git` to authenticate to
 github.com remotes.
 
-`transform/format` runs `golangci-lint fmt` on every hand-written Go file,
-`shfmt -w` on every shell script, and, on Markdown, shfmt on its shell blocks,
-then Prettier, and its stale check fails when a committed file is not as the
-tool writes it. [`gofumpt-transform`](../../../modules/mvdan/gofumpt) formats Go
-too, [`taplo-transform`](../../../modules/tamasfe/taplo) TOML, and
+`transform/format` runs `golangci-lint fmt` on every hand-written Go file, and
+Prettier on every Markdown file, and its stale check fails when a committed file
+is not as the tool writes it.
+[`gofumpt-transform`](../../../modules/mvdan/gofumpt) formats Go too,
+[`shfmt-transform`](../../../modules/mvdan/sh) shell,
+[`taplo-transform`](../../../modules/tamasfe/taplo) TOML, and
 [`kustomize-transform`](../../../modules/kubernetes-sigs/kustomize) YAML. Files
 that `.gitattributes` marks generated are left alone.
 
