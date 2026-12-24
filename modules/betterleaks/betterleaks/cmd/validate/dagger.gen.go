@@ -103,7 +103,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
 				}
 			}
-			return (*BetterleaksValidate).CommitsReport(&parent, ctx, ws)
+			var nonce string
+			if inputArgs["nonce"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["nonce"]), &nonce)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg nonce", err))
+				}
+			}
+			return (*BetterleaksValidate).CommitsReport(&parent, ctx, ws, nonce)
 		case "Secrets":
 			var parent BetterleaksValidate
 			err = json.Unmarshal(parentJSON, &parent)
@@ -131,7 +138,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
 				}
 			}
-			return (*BetterleaksValidate).SecretsReport(&parent, ctx, ws)
+			var nonce string
+			if inputArgs["nonce"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["nonce"]), &nonce)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg nonce", err))
+				}
+			}
+			return (*BetterleaksValidate).SecretsReport(&parent, ctx, ws, nonce)
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

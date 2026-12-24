@@ -137,7 +137,7 @@ type GoModule struct {
 // early.
 // +check
 func (m *GoModule) Test(ctx context.Context) error {
-	run := m.testRun(ctx)
+	run := m.testRun(ctx, "")
 	outcome.Record(ctx, run)
 
 	return outcome.Err(run)
@@ -155,8 +155,18 @@ func (m *GoModule) Test(ctx context.Context) error {
 // fail, skip or unfinished. A test the short run skips and the long one runs
 // ended as it did in the long one. A test that never started is not listed.
 // With everyTest it is a result.
-func (m *GoModule) TestReport(ctx context.Context) (*core.File, error) {
-	log, err := outcome.Log(m.testRun(ctx))
+func (m *GoModule) TestReport(
+	ctx context.Context,
+	// A value made for this one run. The tests run again for a new one, and the
+	// report repeats it, as the nonce of its run's properties, so a report
+	// that does is not an earlier run's.
+	// +optional
+	nonce string,
+) (*core.File, error) {
+	run := m.testRun(ctx, nonce)
+	outcome.Repeat(run, nonce)
+
+	log, err := outcome.Log(run)
 	if err != nil {
 		return nil, err
 	}
@@ -164,10 +174,14 @@ func (m *GoModule) TestReport(ctx context.Context) (*core.File, error) {
 	return core.NewFile("test.sarif", log), nil
 }
 
-// testRun returns the receipt of a run of the module's tests, however it ended.
-func (m *GoModule) testRun(ctx context.Context) *sarif.Run {
+// testRun returns the receipt of a run of the module's tests, however it ended,
+// whose tests are given nonce when the caller made one.
+func (m *GoModule) testRun(ctx context.Context, nonce string) *sarif.Run {
 	g := gotool.New(gotool.GolangOpts{Source: m.Source}).WithWorkDir(m.Path)
 	g = g.WithModules(g.Modules())
+
+	// After the modules are fetched, which a new nonce leaves cached.
+	g = g.WithCtr(declaration.WithNonce(g.Ctr(), nonce))
 
 	version, err := g.Pinned(ctx)
 	run := outcome.NewRun("go test", version)

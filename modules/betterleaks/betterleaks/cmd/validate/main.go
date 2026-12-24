@@ -58,7 +58,7 @@ var secretsFiles = declaration.Files{Inputs: declaration.AllFiles}
 // not run, which is never a finding. The commits are scanned by Commits.
 // +check
 func (*BetterleaksValidate) Secrets(ctx context.Context, ws *dagger.Workspace) error {
-	run := secretsRun(ctx, ws, secretsFiles)
+	run := secretsRun(ctx, ws, secretsFiles, "")
 	outcome.Record(ctx, run)
 
 	return outcome.Err(run)
@@ -70,9 +70,18 @@ func (*BetterleaksValidate) Secrets(ctx context.Context, ws *dagger.Workspace) e
 // is where a caller reads what a clean one examined: each file, given, since
 // betterleaks does not say what it read.
 func (*BetterleaksValidate) SecretsReport(
-	ctx context.Context, ws *dagger.Workspace,
+	ctx context.Context,
+	ws *dagger.Workspace,
+	// A value made for this one run. betterleaks runs again for a new one, and the
+	// report repeats it, as the nonce of its run's properties, so a report
+	// that does is not an earlier run's.
+	// +optional
+	nonce string,
 ) (*core.File, error) {
-	log, err := outcome.Log(secretsRun(ctx, ws, secretsFiles))
+	run := secretsRun(ctx, ws, secretsFiles, nonce)
+	outcome.Repeat(run, nonce)
+
+	log, err := outcome.Log(run)
 	if err != nil {
 		return nil, err
 	}
@@ -81,9 +90,9 @@ func (*BetterleaksValidate) SecretsReport(
 }
 
 // secretsRun returns the receipt of a scan of the files declared names, however
-// it ended.
+// it ended, given nonce when the caller made one.
 func secretsRun(
-	ctx context.Context, ws *dagger.Workspace, declared declaration.Files,
+	ctx context.Context, ws *dagger.Workspace, declared declaration.Files, nonce string,
 ) *sarif.Run {
 	src := declared.Source(ws)
 
@@ -94,7 +103,7 @@ func secretsRun(
 
 	examined := slices.DeleteFunc(files, func(f string) bool { return strings.HasSuffix(f, "/") })
 
-	return scan(ctx, src, []string{"dir", "."}, outcome.KindFile, examined)
+	return scan(ctx, source{src, nonce}, []string{"dir", "."}, outcome.KindFile, examined)
 }
 
 // flags are what each scan runs betterleaks with: its findings as a SARIF
@@ -119,7 +128,7 @@ var commitsFiles = declaration.Files{Inputs: []string{configsPattern}, History: 
 // over its first parent; of any other commit, HEAD alone.
 // +check
 func (*BetterleaksValidate) Commits(ctx context.Context, ws *dagger.Workspace) error {
-	run := commitsRun(ctx, ws, commitsFiles)
+	run := commitsRun(ctx, ws, commitsFiles, "")
 	outcome.Record(ctx, run)
 
 	return outcome.Err(run)
@@ -131,9 +140,18 @@ func (*BetterleaksValidate) Commits(ctx context.Context, ws *dagger.Workspace) e
 // is where a caller reads what a clean one examined: the commits, by their
 // range, given, since betterleaks does not say what it read.
 func (*BetterleaksValidate) CommitsReport(
-	ctx context.Context, ws *dagger.Workspace,
+	ctx context.Context,
+	ws *dagger.Workspace,
+	// A value made for this one run. betterleaks runs again for a new one, and the
+	// report repeats it, as the nonce of its run's properties, so a report
+	// that does is not an earlier run's.
+	// +optional
+	nonce string,
 ) (*core.File, error) {
-	log, err := outcome.Log(commitsRun(ctx, ws, commitsFiles))
+	run := commitsRun(ctx, ws, commitsFiles, nonce)
+	outcome.Repeat(run, nonce)
+
+	log, err := outcome.Log(run)
 	if err != nil {
 		return nil, err
 	}
@@ -142,9 +160,10 @@ func (*BetterleaksValidate) CommitsReport(
 }
 
 // commitsRun returns the receipt of a scan of the commits HEAD adds, which
-// reads what files declares, however it ended.
+// reads what files declares, however it ended, given nonce when the caller made
+// one.
 func commitsRun(
-	ctx context.Context, ws *dagger.Workspace, files declaration.Files,
+	ctx context.Context, ws *dagger.Workspace, files declaration.Files, nonce string,
 ) *sarif.Run {
 	repo := files.Git(ws)
 
@@ -156,7 +175,7 @@ func commitsRun(
 	src := files.Source(ws).WithDirectory(".git", repo.Directory())
 
 	// What it examines is the commits, named by the range git log reads.
-	return scan(ctx, src, []string{"git", "--log-opts=" + options, "."},
+	return scan(ctx, source{src, nonce}, []string{"git", "--log-opts=" + options, "."},
 		outcome.KindGitCommits, []string{"git:" + options[strings.LastIndex(options, " ")+1:]})
 }
 
@@ -169,10 +188,18 @@ func unscanned(ctx context.Context, err error) *sarif.Run {
 	return run
 }
 
+// source is what a scan reads, and the nonce it is given when its caller made
+// one.
+type source struct {
+	*core.Directory
+
+	nonce string
+}
+
 // scan runs betterleaks with args on src, which examines examined, and
 // returns its receipt, however it ended: clean, findings, or could not run.
 func scan(
-	ctx context.Context, src *core.Directory, args []string, kind outcome.Kind, examined []string,
+	ctx context.Context, src source, args []string, kind outcome.Kind, examined []string,
 ) *sarif.Run {
 	run, err := examine(ctx, src, args, kind, examined)
 	if err != nil {
@@ -191,9 +218,9 @@ func scan(
 // first of configs src has as betterleaks's --config, and none when src has
 // neither.
 func examine(
-	ctx context.Context, src *core.Directory, args []string, kind outcome.Kind, examined []string,
+	ctx context.Context, src source, args []string, kind outcome.Kind, examined []string,
 ) (*sarif.Run, error) {
-	l := betterleaks.New(betterleaks.BetterleaksOpts{Source: src})
+	l := betterleaks.New(betterleaks.BetterleaksOpts{Source: src.Directory})
 
 	version, err := l.Pinned(ctx)
 	run := outcome.NewRun("betterleaks", version)
@@ -206,12 +233,13 @@ func examine(
 
 	invocation := run.Invocations[0]
 
-	config, err := configOf(ctx, src)
+	config, err := configOf(ctx, src.Directory)
 	if err != nil {
 		return run, err
 	}
 
-	ran := l.Ctr().WithExec(slices.Concat(args[:1], flags, config, args[1:]),
+	ran := declaration.WithNonce(l.Ctr(), src.nonce).WithExec(
+		slices.Concat(args[:1], flags, config, args[1:]),
 		core.ContainerWithExecOpts{UseEntrypoint: true, Expect: core.ReturnTypeAny})
 
 	code, err := ran.ExitCode(ctx)

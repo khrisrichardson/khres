@@ -45,15 +45,15 @@ var functions = []functionSpec{
 	{Name: "goValidate", Receiver: "GoValidate", FnName: "", Args: map[string]argumentSpec{"everyTest": {Required: false, Default: "", Encoding: "json"}, "maySkip": {Required: false, Default: "", Encoding: "json"}}},
 	{Name: "changes", Receiver: "GoValidate", FnName: "Changes", Args: map[string]argumentSpec{}},
 	{Name: "directives", Receiver: "GoValidate", FnName: "Directives", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
-	{Name: "directivesReport", Receiver: "GoValidate", FnName: "DirectivesReport", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "directivesReport", Receiver: "GoValidate", FnName: "DirectivesReport", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "nonce": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "modules", Receiver: "GoValidate", FnName: "Modules", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "replaces", Receiver: "GoValidate", FnName: "Replaces", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
-	{Name: "replacesReport", Receiver: "GoValidate", FnName: "ReplacesReport", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "replacesReport", Receiver: "GoValidate", FnName: "ReplacesReport", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "nonce": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "goModules", Receiver: "GoModules", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "module", Receiver: "GoModules", FnName: "Module", Args: map[string]argumentSpec{"path": {Required: true, Default: "", Encoding: "string"}}},
 	{Name: "goModule", Receiver: "GoModule", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "test", Receiver: "GoModule", FnName: "Test", Args: map[string]argumentSpec{}},
-	{Name: "testReport", Receiver: "GoModule", FnName: "TestReport", Args: map[string]argumentSpec{}},
+	{Name: "testReport", Receiver: "GoModule", FnName: "TestReport", Args: map[string]argumentSpec{"nonce": {Required: false, Default: "", Encoding: "string"}}},
 }
 
 func main() {

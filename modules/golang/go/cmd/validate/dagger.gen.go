@@ -169,7 +169,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*GoModule).TestReport(&parent, ctx)
+			var nonce string
+			if inputArgs["nonce"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["nonce"]), &nonce)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg nonce", err))
+				}
+			}
+			return (*GoModule).TestReport(&parent, ctx, nonce)
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}
@@ -236,7 +243,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
 				}
 			}
-			return (*GoValidate).DirectivesReport(&parent, ctx, ws)
+			var nonce string
+			if inputArgs["nonce"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["nonce"]), &nonce)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg nonce", err))
+				}
+			}
+			return (*GoValidate).DirectivesReport(&parent, ctx, ws, nonce)
 		case "Modules":
 			var parent GoValidate
 			err = json.Unmarshal(parentJSON, &parent)
@@ -278,7 +292,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
 				}
 			}
-			return (*GoValidate).ReplacesReport(&parent, ctx, ws)
+			var nonce string
+			if inputArgs["nonce"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["nonce"]), &nonce)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg nonce", err))
+				}
+			}
+			return (*GoValidate).ReplacesReport(&parent, ctx, ws, nonce)
 		case "":
 			var parent GoValidate
 			err = json.Unmarshal(parentJSON, &parent)

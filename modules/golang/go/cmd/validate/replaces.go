@@ -46,9 +46,18 @@ func (*GoValidate) Replaces(ctx context.Context, ws *dagger.Workspace) error {
 // nothing, so this is where a caller reads what a clean one examined: each
 // hand-written go.mod.
 func (*GoValidate) ReplacesReport(
-	ctx context.Context, ws *dagger.Workspace,
+	ctx context.Context,
+	ws *dagger.Workspace,
+	// A value made for this one run. The check runs again for a new one, and the
+	// report repeats it, as the nonce of its run's properties, so a report
+	// that does is not an earlier run's.
+	// +optional
+	nonce string,
 ) (*core.File, error) {
-	log, err := outcome.Log(replacesRun(ctx, ws, replacesFiles))
+	run := replacesRun(ctx, ws, replacesFiles)
+	outcome.Repeat(run, nonce)
+
+	log, err := outcome.Log(run)
 	if err != nil {
 		return nil, err
 	}

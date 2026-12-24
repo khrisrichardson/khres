@@ -38,7 +38,7 @@ var lintFiles = declaration.Files{Inputs: declaration.AllFiles}
 // It leaves out the warnings, which do not fail it.
 // +check
 func (*MarkdownlintCli2Validate) Lint(ctx context.Context, ws *dagger.Workspace) error {
-	run := lintRun(ctx, ws, lintFiles)
+	run := lintRun(ctx, ws, lintFiles, "")
 	outcome.Record(ctx, run)
 
 	return outcome.Err(run)
@@ -50,9 +50,18 @@ func (*MarkdownlintCli2Validate) Lint(ctx context.Context, ws *dagger.Workspace)
 // is where a caller reads what a clean one examined: each Markdown file, given,
 // since markdownlint-cli2 does not say what it read.
 func (*MarkdownlintCli2Validate) LintReport(
-	ctx context.Context, ws *dagger.Workspace,
+	ctx context.Context,
+	ws *dagger.Workspace,
+	// A value made for this one run. markdownlint-cli2 runs again for a new one, and the
+	// report repeats it, as the nonce of its run's properties, so a report
+	// that does is not an earlier run's.
+	// +optional
+	nonce string,
 ) (*core.File, error) {
-	log, err := outcome.Log(lintRun(ctx, ws, lintFiles))
+	run := lintRun(ctx, ws, lintFiles, nonce)
+	outcome.Repeat(run, nonce)
+
+	log, err := outcome.Log(run)
 	if err != nil {
 		return nil, err
 	}
@@ -61,9 +70,10 @@ func (*MarkdownlintCli2Validate) LintReport(
 }
 
 // lintRun returns the receipt of a run of markdownlint-cli2 on the workspace,
-// which reads what files declares, however it ended.
+// which reads what files declares, however it ended, given nonce when the caller
+// made one.
 func lintRun(
-	ctx context.Context, ws *dagger.Workspace, files declaration.Files,
+	ctx context.Context, ws *dagger.Workspace, files declaration.Files, nonce string,
 ) *sarif.Run {
 	src := files.Source(ws)
 	lint := markdownlint.New(markdownlint.MarkdownlintOpts{Source: src})
@@ -72,7 +82,7 @@ func lintRun(
 	run := outcome.NewRun("markdownlint-cli2", version)
 
 	if err == nil {
-		err = examine(ctx, lint, run, src)
+		err = examine(ctx, lint, run, src, nonce)
 	}
 
 	if err != nil {

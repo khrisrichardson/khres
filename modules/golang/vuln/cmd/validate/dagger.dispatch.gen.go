@@ -62,7 +62,7 @@ var functions = []functionSpec{
 	{Name: "vulnerabilities", Receiver: "PrebuiltPackage", FnName: "Vulnerabilities", Args: map[string]argumentSpec{}},
 	{Name: "goModule", Receiver: "GoModule", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "vulnerabilities", Receiver: "GoModule", FnName: "Vulnerabilities", Args: map[string]argumentSpec{}},
-	{Name: "vulnerabilitiesReport", Receiver: "GoModule", FnName: "VulnerabilitiesReport", Args: map[string]argumentSpec{}},
+	{Name: "vulnerabilitiesReport", Receiver: "GoModule", FnName: "VulnerabilitiesReport", Args: map[string]argumentSpec{"nonce": {Required: false, Default: "", Encoding: "string"}}},
 }
 
 func main() {

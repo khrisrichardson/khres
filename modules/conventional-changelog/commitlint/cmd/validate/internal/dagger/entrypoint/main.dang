@@ -57,7 +57,8 @@ type Entrypoint implements ModuleEntrypoint {
           function("CommitsReport", typeDef.withObject("File"))
             .withDescription("CommitsReport returns the SARIF 2.1.0 log of the run Commits judges, however\nit ended: clean, with findings, or could not run, which only its invocation's\nexecutionSuccessful tells apart. A check that passes returns nothing, so this\nis where a caller reads what a clean one examined: HEAD's commit, by its\nhash, given, since commitlint does not say what it read.")
             .withSourceMap(sourceMap("main.go", 67, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 68, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 69, 2))
+            .withArg("nonce", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A value made for this one run. commitlint runs again for a new one, and the\nreport repeats it, as the nonce of its run's properties, so a report\nthat does is not an earlier run's.", sourceMap: sourceMap("main.go", 74, 2))
         )
         .withConstructor(function("", typeDef.withObject("CommitlintValidate")))
     ]

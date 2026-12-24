@@ -53,7 +53,7 @@ var mergeSuffix = regexp.MustCompile(` \(#\d+\)$`)
 // commitlint does not say where in the message.
 // +check
 func (*CommitlintValidate) Commits(ctx context.Context, ws *dagger.Workspace) error {
-	run := commitsRun(ctx, ws, commitsFiles)
+	run := commitsRun(ctx, ws, commitsFiles, "")
 	outcome.Record(ctx, run)
 
 	return outcome.Err(run)
@@ -65,9 +65,18 @@ func (*CommitlintValidate) Commits(ctx context.Context, ws *dagger.Workspace) er
 // is where a caller reads what a clean one examined: HEAD's commit, by its
 // hash, given, since commitlint does not say what it read.
 func (*CommitlintValidate) CommitsReport(
-	ctx context.Context, ws *dagger.Workspace,
+	ctx context.Context,
+	ws *dagger.Workspace,
+	// A value made for this one run. commitlint runs again for a new one, and the
+	// report repeats it, as the nonce of its run's properties, so a report
+	// that does is not an earlier run's.
+	// +optional
+	nonce string,
 ) (*core.File, error) {
-	log, err := outcome.Log(commitsRun(ctx, ws, commitsFiles))
+	run := commitsRun(ctx, ws, commitsFiles, nonce)
+	outcome.Repeat(run, nonce)
+
+	log, err := outcome.Log(run)
 	if err != nil {
 		return nil, err
 	}
@@ -76,11 +85,12 @@ func (*CommitlintValidate) CommitsReport(
 }
 
 // commitsRun returns the receipt of a run of commitlint on HEAD's message,
-// which reads what files declares, however it ended.
+// which reads what files declares, however it ended, given nonce when the caller
+// made one.
 func commitsRun(
-	ctx context.Context, ws *dagger.Workspace, files declaration.Files,
+	ctx context.Context, ws *dagger.Workspace, files declaration.Files, nonce string,
 ) *sarif.Run {
-	run, err := examine(ctx, files.Source(ws), files.Git(ws).Head())
+	run, err := examine(ctx, files.Source(ws), files.Git(ws).Head(), nonce)
 	if err != nil {
 		// A guard's error path is never a pass: what failed is why it could
 		// not run, and the receipt says so.
@@ -92,7 +102,9 @@ func commitsRun(
 
 // examine runs commitlint, with src's configuration, on head's message, and
 // returns its receipt, and why it could not, if it could not.
-func examine(ctx context.Context, src *core.Directory, head *core.GitRef) (*sarif.Run, error) {
+func examine(
+	ctx context.Context, src *core.Directory, head *core.GitRef, nonce string,
+) (*sarif.Run, error) {
 	version, err := commitlint.New().Pinned(ctx)
 	run := outcome.NewRun("commitlint", version)
 
@@ -110,7 +122,10 @@ func examine(ctx context.Context, src *core.Directory, head *core.GitRef) (*sari
 		return run, err
 	}
 
-	return run, lint(ctx, src, run, "git:"+sha, withoutMergeSuffix(message))
+	ctr := commitlint.New(commitlint.CommitlintOpts{Source: src}).Ctr()
+
+	return run, lint(ctx, declaration.WithNonce(ctr, nonce), run,
+		"git:"+sha, withoutMergeSuffix(message))
 }
 
 // configured fails when src has no configuration to judge a message by:
