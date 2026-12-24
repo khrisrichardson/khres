@@ -20,7 +20,6 @@ import (
 	"dagger/transform/internal/dagger"
 	controllergen "dagger/transform/internal/dagger/clients/controller-gen"
 	gotool "dagger/transform/internal/dagger/clients/golang"
-	"dagger/transform/internal/dagger/clients/prettier"
 )
 
 // updateScript updates every Go module, run in the pinned Go container at the
@@ -36,40 +35,6 @@ const (
 	// controllerGenPath is where controller-gen is put on the PATH for go generate.
 	controllerGenPath = "/usr/local/bin/controller-gen"
 )
-
-// errNoFiles returns why a formatter that found no what fails: this repository
-// has files of every kind Format formats, so finding none means that the search
-// is broken, and the stale check would pass on files nothing formatted.
-func errNoFiles(what string) error {
-	return fmt.Errorf("nothing to format, so its search is broken: found no %s", what)
-}
-
-// authored runs a formatter over the hand-written files matching glob, and returns
-// what it changed in source. It fails when there are none.
-func authored(
-	ctx context.Context, source *dagger.Directory, glob string,
-	format func(files []string) *dagger.Changeset,
-) (*dagger.Changeset, error) {
-	files, err := attributesdirectory.Authored(ctx, source, glob)
-	if err != nil {
-		return nil, err
-	}
-
-	if len(files) == 0 {
-		return nil, errNoFiles("hand-written file that matches " + glob)
-	}
-
-	return format(files), nil
-}
-
-// prettierFormat formats every hand-written Markdown file.
-func prettierFormat(ctx context.Context, source *dagger.Directory) (*dagger.Changeset, error) {
-	return authored(ctx, source, "**/*.md", func(files []string) *dagger.Changeset {
-		args := append([]string{"--write"}, files...)
-
-		return prettier.New(prettier.PrettierOpts{Source: source, Args: args}).Changes()
-	})
-}
 
 // goUpdate moves every Go module to its newest dependencies the release-age
 // floor admits, and dagger.io/dagger to the release dagger.toml's

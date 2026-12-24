@@ -6,22 +6,21 @@ under the project it wraps, in [`modules`](../../../modules).
 
 <!-- BEGIN generators -->
 
-<details><summary>12 generators</summary>
+<details><summary>11 generators</summary>
 
 | Generator                                          | What it does                                                             |
 | :------------------------------------------------- | :----------------------------------------------------------------------- |
 | [`transform/advisories`](advisories.go#L48)        | writes advisories.json, the workspace's known vulnerabilities            |
 | [`transform/attributes`](attributes.go#L65)        | marks in .gitattributes each file a generator writes whole               |
-| [`transform/crds`](main.go#L420)                   | regenerates every CustomResourceDefinition from its Go types             |
+| [`transform/crds`](main.go#L366)                   | regenerates every CustomResourceDefinition from its Go types             |
 | [`transform/docs`](docs.go#L78)                    | writes the READMEs' reference tables from the code and the accepted list |
-| [`transform/fix`](main.go#L501)                    | runs go fix in every Go module                                           |
+| [`transform/fix`](main.go#L447)                    | runs go fix in every Go module                                           |
 | [`transform/floors`](floors.go#L40)                | raises every pin past its known vulnerabilities                          |
-| [`transform/format`](main.go#L274)                 | runs Prettier on every hand-written Markdown file                        |
 | [`transform/pins`](main.go#L104)                   | brings every pinned version in the workspace up to date                  |
 | [`transform/registrations`](registrations.go#L104) | writes the one list of packages that register with the engine            |
 | [`transform/replaces`](replaces.go#L37)            | writes each go.mod's replaces of the repository's own modules            |
-| [`transform/tidy`](main.go#L452)                   | runs go mod tidy in every Go module that is not a Dagger module          |
-| [`transform/update`](main.go#L359)                 | moves every Go module and dagger.lock to their newest dependencies       |
+| [`transform/tidy`](main.go#L398)                   | runs go mod tidy in every Go module that is not a Dagger module          |
+| [`transform/update`](main.go#L305)                 | moves every Go module and dagger.lock to their newest dependencies       |
 
 </details>
 
@@ -121,14 +120,13 @@ settings in [`dagger.toml`](../../../dagger.toml) name it, for the transformers
 that call GitHub: `cli/cli` for its releases, and `git/git` to authenticate to
 github.com remotes.
 
-`transform/format` runs Prettier on every hand-written Markdown file, and its
-stale check fails when a committed file is not as Prettier writes it. A
-formatter's own module formats every other kind of file:
+No generator here formats files. Each formatter has a module of its own:
 [`gofumpt-transform`](../../../modules/mvdan/gofumpt) and
-[`golangci-lint-transform`](../../../modules/golangci/golangci-lint) Go,
-[`shfmt-transform`](../../../modules/mvdan/sh) shell,
-[`taplo-transform`](../../../modules/tamasfe/taplo) TOML, and
-[`kustomize-transform`](../../../modules/kubernetes-sigs/kustomize) YAML.
+[`golangci-lint-transform`](../../../modules/golangci/golangci-lint) for Go,
+[`shfmt-transform`](../../../modules/mvdan/sh) for shell,
+[`taplo-transform`](../../../modules/tamasfe/taplo) for TOML,
+[`kustomize-transform`](../../../modules/kubernetes-sigs/kustomize) for YAML,
+and [`prettier-transform`](../../../modules/prettier/prettier) for Markdown.
 
 `transform/update` upgrades the Go modules as the decision
 [upgrades move only the edges chosen](../../../docs/decisions/0007-upgrades-move-only-the-edges-chosen.md)

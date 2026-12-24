@@ -116,8 +116,7 @@ clients = ["./modules/kubernetes-sigs/kustomize/cmd/kustomize"]
 [modules.transform]
 source = ".dagger/modules/transform"
 # pins and update follow upstream releases, so they run with `dagger generate`;
-# their staleness is a new release, not a mistake in this repository. format's
-# staleness is unformatted code, so its stale check stays on.
+# their staleness is a new release, not a mistake in this repository.
 check.skip = ["pins/stale", "update/stale"]
 
 # pins reads GitHub releases from GitHub's API, which limits unauthenticated
@@ -308,6 +307,14 @@ source = "modules/prettier/prettier/cmd/prettier"
 is-module = true
 name = "prettier"
 clients = ["./modules/npm/cli/cmd/npm"]
+
+[modules.prettier-transform]
+source = "modules/prettier/prettier/cmd/transform"
+
+[sdks.go.scopes."modules/prettier/prettier/cmd/transform"]
+is-module = true
+name = "prettier-transform"
+clients = ["./modules/prettier/prettier/cmd/prettier"]
 
 [modules.talos-validate]
 source = "modules/siderolabs/talos/cmd/validate"

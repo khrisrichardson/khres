@@ -1,5 +1,5 @@
 // Package main is a Dagger module of the workspace's own generators: pins,
-// format, go fix, update, workspace replaces, CRDs and the README's reference
+// go fix, update, workspace replaces, CRDs and the README's reference
 // tables.
 // Dagger runs generators in parallel against the same workspace, so a
 // generator per pin transformer could not build on another's output; Pins runs
@@ -35,8 +35,8 @@ import (
 	"dagger/transform/internal/dagger/clients/kustomize"
 )
 
-// Transform generates the workspace's pins, formatting, go fix's rewrites, Go
-// module updates and workspace replaces, CRDs and README reference tables.
+// Transform generates the workspace's pins, go fix's rewrites, Go module
+// updates and workspace replaces, CRDs and README reference tables.
 type Transform struct {
 	// +private
 	SSHPrivateKey *dagger.Secret
@@ -264,60 +264,6 @@ func (*Transform) UpgradeNotes(
 	}
 
 	return renderRecords(records), nil
-}
-
-// Format runs Prettier on every hand-written Markdown file.
-//
-// It fails when it finds none, since its search is then broken. Its stale check
-// fails when a committed file is unformatted.
-// +generate
-func (*Transform) Format(
-	ctx context.Context, ws *dagger.Workspace,
-) (cs *dagger.Changeset, err error) {
-	defer hold.Changes(ctx, formatFiles, &cs, &err)
-
-	return inParallel(ctx, formatFiles.Source(ws), formatters, inTurn)
-}
-
-// formatFiles is what Format reads and writes: the layout of every file a
-// formatter reads. A layout yields to every other claim: a file a generator writes whole,
-// and what a generator owns of a file, stay as that generator wrote them.
-var formatFiles = declaration.Files{
-	Inputs: declaration.AllFiles,
-	Outputs: []declaration.Output{{
-		Kind: declaration.Shared, Paths: declaration.AllFiles, Part: declaration.Layout(),
-	}},
-}
-
-// formatters are Format's steps, in groups that format different files. A
-// group's steps run in turn, each on what the last wrote.
-var formatters = [][]formatStep{
-	{{"prettier", prettierFormat}},
-}
-
-// formatStep is a formatter, named for its errors.
-type formatStep struct {
-	name string
-	run  func(context.Context, *dagger.Directory) (*dagger.Changeset, error)
-}
-
-// inTurn runs steps one after another on source, and returns what they changed.
-func inTurn(
-	ctx context.Context, source *dagger.Directory, steps []formatStep,
-) (*dagger.Changeset, error) {
-	formatted := source
-	for _, step := range steps {
-		changes, err := step.run(ctx, formatted)
-		if err != nil {
-			return nil, fmt.Errorf("%s: %w", step.name, err)
-		}
-
-		if formatted, err = apply(ctx, formatted, changes); err != nil {
-			return nil, fmt.Errorf("%s: %w", step.name, err)
-		}
-	}
-
-	return formatted.Changes(source), nil
 }
 
 // inParallel runs fn on source for every item at once, and returns their
