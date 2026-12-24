@@ -69,12 +69,25 @@ func (t Tree) Matching(ctx context.Context, patterns []string) ([]string, error)
 	return files, nil
 }
 
+// searchLimit is how many lines Search finds at most. Dagger fails a search
+// past 2000 lines when it is given no limit, which a pattern common to a large
+// workspace's Go files reaches, and cuts one off without a word when it is.
+const searchLimit = 100_000
+
 // Search returns each line that pattern matches of the files globs match, as
-// Dagger's Directory.search finds them, sorted by file and then by line.
+// Dagger's Directory.search finds them, sorted by file and then by line. It
+// fails, rather than leave any out, when there are searchLimit or more.
 func (t Tree) Search(ctx context.Context, pattern string, globs []string) ([]tree.Match, error) {
-	hits, err := t.Directory.Search(ctx, pattern, core.DirectorySearchOpts{Globs: globs})
+	hits, err := t.Directory.Search(ctx, pattern, core.DirectorySearchOpts{
+		Globs: globs, Limit: searchLimit,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("search for %s: %w", pattern, err)
+	}
+
+	if len(hits) >= searchLimit {
+		return nil, fmt.Errorf("search for %s: %d lines or more match, so some may be left out",
+			pattern, searchLimit)
 	}
 
 	type line struct {
