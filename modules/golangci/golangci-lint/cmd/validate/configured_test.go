@@ -12,6 +12,9 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 )
 
+// configFile is the configuration the tests name.
+const configFile = "a/.golangci.yaml"
+
 // testdata/linters.json is what the pinned golangci-lint, 2.16.0, printed for
 // golangci-lint linters --json with this repository's configuration before
 // decorder and grouper were turned off and gomodguard_v2 was configured: all
@@ -40,7 +43,7 @@ func TestUnconfiguredReportsEnabledWithoutSettings(t *testing.T) {
     grouper: {}
 `
 
-	found, err := unconfigured(capturedLinters(t), []byte(config))
+	found, err := unconfigured(capturedLinters(t), configFile, []byte(config))
 	if err != nil {
 		t.Fatalf("unconfigured() = %v", err)
 	}
@@ -57,7 +60,7 @@ func TestUnconfiguredReportsEnabledWithoutSettings(t *testing.T) {
 	}
 
 	run := outcome.NewRun("golangci-lint-validate configured", "test")
-	judgeConfiguration(run, found)
+	judgeConfiguration(run, map[string][]string{configFile: found})
 
 	if len(run.Results) != len(found) {
 		t.Errorf("run holds %d results, want %d", len(run.Results), len(found))
@@ -82,7 +85,7 @@ func TestUnconfiguredSortsWhatItFinds(t *testing.T) {
 	linters := `{"Enabled":[{"name":"grouper"},{"name":"decorder"}],"Disabled":[` +
 		`{"name":"goheader"},{"name":"gomodguard"},{"name":"gomodguard_v2"},{"name":"importas"}]}`
 
-	found, err := unconfigured([]byte(linters), nil)
+	found, err := unconfigured([]byte(linters), configFile, nil)
 	if err != nil || len(found) != 2 || !strings.HasPrefix(found[0], "decorder ") {
 		t.Errorf("unconfigured() = %q, %v, want decorder before grouper", found, err)
 	}
@@ -105,13 +108,13 @@ func TestUnconfiguredPassesConfigured(t *testing.T) {
       no-unaliased: true
 `
 
-	found, err := unconfigured(capturedLinters(t), []byte(config))
+	found, err := unconfigured(capturedLinters(t), configFile, []byte(config))
 	if err != nil || len(found) != 0 {
 		t.Fatalf("unconfigured() = %q, %v, want nothing", found, err)
 	}
 
 	run := outcome.NewRun("golangci-lint-validate configured", "test")
-	judgeConfiguration(run, found)
+	judgeConfiguration(run, map[string][]string{configFile: found})
 
 	if got := outcome.Of(run); got != outcome.Clean {
 		t.Errorf("outcome = %v, want clean", got)
@@ -124,12 +127,52 @@ func TestUnconfiguredRefusesWhatItCannotJudge(t *testing.T) {
 	// Every listed linter is known, and off, so only the lack of any on is wrong.
 	off := `{"Enabled":[],"Disabled":[{"name":"decorder"},{"name":"goheader"},` +
 		`{"name":"gomodguard"},{"name":"gomodguard_v2"},{"name":"grouper"},{"name":"importas"}]}`
-	if _, err := unconfigured([]byte(off), nil); err == nil {
+	if _, err := unconfigured([]byte(off), configFile, nil); err == nil {
 		t.Error("unconfigured() with no linter on = nil, want an error")
 	}
 
-	_, err := unconfigured([]byte(`{"Enabled":[{"name":"errcheck"}],"Disabled":[]}`), nil)
+	_, err := unconfigured([]byte(`{"Enabled":[{"name":"errcheck"}],"Disabled":[]}`), configFile, nil)
 	if err == nil || !strings.Contains(err.Error(), "goheader: golangci-lint has no such linter") {
 		t.Errorf("unconfigured() with goheader unknown = %v, want it reported", err)
+	}
+}
+
+// Settings are read in each format golangci-lint's configuration is written in,
+// an empty mapping is none, and another format is refused, not read as none.
+func TestSettingsOf(t *testing.T) {
+	for config, contents := range map[string]string{
+		".golangci.yml":    "linters:\n  settings:\n    goheader: {template: x}\n    grouper: {}\n",
+		"a/.golangci.yaml": "linters:\n  settings:\n    goheader: {template: x}\n",
+		".golangci.json":   `{"linters": {"settings": {"goheader": {"template": "x"}}}}`,
+		".golangci.toml":   "[linters.settings.goheader]\ntemplate = \"x\"\n",
+	} {
+		settings, err := settingsOf(config, []byte(contents))
+		if err != nil || len(settings["goheader"]) != 1 || len(settings["grouper"]) != 0 {
+			t.Errorf("settingsOf(%s) = %v, %v, want goheader's template", config, settings, err)
+		}
+	}
+
+	for _, config := range []string{".golangci.ini", ".golangci.toml"} {
+		if settings, err := settingsOf(config, []byte("[linters")); err == nil {
+			t.Errorf("settingsOf(%s) = %v, want an error", config, settings)
+		}
+	}
+}
+
+// The configuration golangci-lint names is relative to where it ran, and may be
+// above it, or none.
+func TestUsedConfig(t *testing.T) {
+	for printed, want := range map[string]string{
+		`{"absolutePath":"/src/a/.golangci.toml","path":".golangci.toml"}`: "a/.golangci.toml",
+		`{"absolutePath":"/src/.golangci.yml","path":"../.golangci.yml"}`:  ".golangci.yml",
+		`{"absolutePath":"/src/a","path":""}`:                              "",
+	} {
+		if got, err := usedConfig("a", printed); err != nil || got != want {
+			t.Errorf("usedConfig(%s) = %q, %v, want %q", printed, got, err, want)
+		}
+	}
+
+	if got, err := usedConfig("a", "none"); err == nil {
+		t.Errorf("usedConfig of no JSON = %q, want an error", got)
 	}
 }

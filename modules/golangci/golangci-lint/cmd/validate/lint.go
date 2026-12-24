@@ -7,6 +7,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"path"
+	"strings"
 
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
@@ -54,8 +56,15 @@ func (m *GoModule) examine(
 	// golangci-lint runs in the Go toolchain's container, which is given the
 	// modules, so it downloads none.
 	ctr := declaration.WithNonce(g.WithCtr(lint.Ctr()).WithModules(modules).Ctr(), nonce)
+
+	workdir, err := ctr.Workdir(ctx)
+	if err != nil {
+		return fmt.Errorf("find where golangci-lint runs: %w", err)
+	}
+
+	// Its paths are otherwise relative to the configuration it finds.
 	ran := lint.WithCtr(ctr).Run().
-		WithExec([]string{"--output.sarif.path=" + sarifReport}).
+		WithExec([]string{"--output.sarif.path=" + sarifReport, "--path-mode=abs"}).
 		Container(golangcilint.GolangciLintCommandContainerOpts{Expect: dagger.ReturnTypeAny})
 
 	code, err := ran.ExitCode(ctx)
@@ -79,7 +88,39 @@ func (m *GoModule) examine(
 		paths[i] = p.ImportPath
 	}
 
-	return judge(run, code, report, stderr, paths)
+	if err := judge(run, code, report, stderr, paths); err != nil {
+		return err
+	}
+
+	relocate(run.Results, sourceRoot(workdir, m.Path))
+
+	return nil
+}
+
+// sourceRoot returns where the workspace is in a container whose working
+// directory, workdir, is dir of it.
+func sourceRoot(workdir, dir string) string {
+	return path.Clean("/" + strings.TrimSuffix(path.Clean(workdir), path.Clean("/"+dir)))
+}
+
+// relocate makes the absolute path of each of results below root relative to it.
+func relocate(results []*sarif.Result, root string) {
+	for _, result := range results {
+		for _, location := range result.Locations {
+			if location.PhysicalLocation == nil || location.PhysicalLocation.ArtifactLocation == nil {
+				continue
+			}
+
+			file := location.PhysicalLocation.ArtifactLocation
+			if file.URI == nil {
+				continue
+			}
+
+			if relative, below := strings.CutPrefix(*file.URI, strings.TrimSuffix(root, "/")+"/"); below {
+				file.URI = &relative
+			}
+		}
+	}
 }
 
 // judge fills run from one golangci-lint run, which exited with code, wrote

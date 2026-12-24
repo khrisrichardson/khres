@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"path"
 	"slices"
 
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
@@ -17,6 +18,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
+	"github.com/pelletier/go-toml/v2"
 	"go.yaml.in/yaml/v3"
 
 	"dagger/golangci-lint-validate/internal/dagger"
@@ -40,24 +42,30 @@ var needsSettings = map[string]string{
 	"importas":      "aliases",
 }
 
-// configFile is golangci-lint's configuration, what Configured examines.
-const configFile = ".golangci.yml"
+// configFiles are what may be a golangci-lint configuration, wherever the
+// workspace keeps one. golangci-lint takes the first file it finds named
+// .golangci with an extension it reads, from where it runs up to the root:
+// setupConfigFileSearch in its pkg/config/base_loader.go. Which one it takes is
+// asked of golangci-lint itself (see usedConfigs), so no extension is listed.
+const configFiles = "**/.golangci.*"
 
 // ruleNeedsSettings is the rule of a linter on with no settings.
 const ruleNeedsSettings = "linter-needs-settings"
 
-// configuredFiles is what Configured reads: golangci-lint's configuration.
-var configuredFiles = declaration.Files{Inputs: []string{configFile}}
+// configuredFiles is what Configured reads: golangci-lint's configurations.
+var configuredFiles = declaration.Files{Inputs: []string{configFiles}}
 
 // Configured fails when a linter that needs settings is on without them.
 //
 // A linter that reports nothing until configured counts as on while it checks
 // nothing, as goheader does with no template. Which linters are on comes from
-// the pinned golangci-lint itself, run with the configuration. Its receipt,
-// judged by this module's own list of such linters, examines .golangci.yml and
-// finds each linter on there without its settings. A configuration that turns
-// no linter on, and a list that names a linter golangci-lint does not have,
-// could not run.
+// the pinned golangci-lint itself, run with each configuration of the
+// workspace. Its receipt, judged by this module's own list of such linters,
+// examines each configuration golangci-lint uses and finds each linter on there
+// without its settings. A workspace with no configuration, one that turns no
+// linter on, and a list that names a linter golangci-lint does not have, could
+// not run. A workspace that means to lint with golangci-lint's defaults leaves
+// this check out, and Lint runs with them.
 // +check
 func (*GolangciLintValidate) Configured(ctx context.Context, ws *dagger.Workspace) error {
 	version, err := module.Version(ctx)
@@ -78,23 +86,44 @@ func (*GolangciLintValidate) Configured(ctx context.Context, ws *dagger.Workspac
 	return outcome.Err(run)
 }
 
-// configured fills run with what golangci-lint, run with src's configuration,
-// has on without settings, and returns why it could not run, if it could not.
+// configured fills run with what golangci-lint, run with each configuration of
+// src, has on without settings, and returns why it could not run, if it could
+// not.
 func configured(ctx context.Context, src *dagger.Directory, run *sarif.Run) error {
-	config, err := src.File(configFile).Contents(ctx)
+	files, err := src.Glob(ctx, configFiles)
 	if err != nil {
-		return fmt.Errorf("read %s: %w", configFile, err)
+		return fmt.Errorf("find golangci-lint's configurations: %w", err)
 	}
 
-	linters, err := golangcilint.New(golangcilint.GolangciLintOpts{Source: src}).
-		Linters().WithExec([]string{"--json"}).Stdout(ctx)
+	configs, err := usedConfigs(ctx, src, files)
 	if err != nil {
 		return err
 	}
 
-	found, err := unconfigured([]byte(linters), []byte(config))
-	if err != nil {
-		return err
+	if len(configs) == 0 {
+		return errors.New("the workspace has no golangci-lint configuration, such as a " +
+			".golangci.yml, so golangci-lint runs with its defaults")
+	}
+
+	found := map[string][]string{}
+
+	for _, config := range configs {
+		contents, readErr := src.File(config).Contents(ctx)
+		if readErr != nil {
+			return fmt.Errorf("read %s: %w", config, readErr)
+		}
+
+		linters, runErr := golangcilint.New(golangcilint.GolangciLintOpts{
+			Source: src, Path: path.Dir(config),
+		}).Linters().WithExec([]string{"--json"}).Stdout(ctx)
+		if runErr != nil {
+			return fmt.Errorf("%s: %w", config, runErr)
+		}
+
+		found[config], err = unconfigured([]byte(linters), config, []byte(contents))
+		if err != nil {
+			return fmt.Errorf("%s: %w", config, err)
+		}
 	}
 
 	judgeConfiguration(run, found)
@@ -102,21 +131,104 @@ func configured(ctx context.Context, src *dagger.Directory, run *sarif.Run) erro
 	return nil
 }
 
-// judgeConfiguration fills run with .golangci.yml, what Configured examined,
-// and a result there for each message of found.
-func judgeConfiguration(run *sarif.Run, found []string) {
-	run.Results = []*sarif.Result{}
-	outcome.Reported(run, outcome.KindFile, configFile)
+// usedConfigs returns the configurations golangci-lint uses in the directories
+// of files, sorted: of two in one directory it uses one, and a file named like
+// one with an extension it does not read is none.
+func usedConfigs(ctx context.Context, src *dagger.Directory, files []string) ([]string, error) {
+	dirs := make([]string, 0, len(files))
 
-	for _, message := range found {
-		run.Results = append(run.Results, sarif.NewRuleResult(ruleNeedsSettings).
-			WithMessage(sarif.NewTextMessage(message)).
-			WithLocations([]*sarif.Location{sarif.NewLocationWithPhysicalLocation(
-				sarif.NewPhysicalLocation().
-					WithArtifactLocation(sarif.NewSimpleArtifactLocation(configFile)))}))
+	for _, file := range files {
+		dirs = append(dirs, path.Dir(file))
+	}
+
+	slices.Sort(dirs)
+
+	var used []string
+
+	for _, dir := range slices.Compact(dirs) {
+		printed, err := golangcilint.New(golangcilint.GolangciLintOpts{Source: src, Path: dir}).
+			Config().Path(golangcilint.GolangciLintConfigPathOpts{JSONFlag: "true"}).Stdout(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("find the configuration golangci-lint uses in %s: %w", dir, err)
+		}
+
+		config, err := usedConfig(dir, printed)
+		if err != nil {
+			return nil, err
+		}
+
+		if config != "" {
+			used = append(used, config)
+		}
+	}
+
+	slices.Sort(used)
+
+	return slices.Compact(used), nil
+}
+
+// usedConfig returns the configuration printed names, which golangci-lint
+// config path --json printed in dir, or nothing when it names none.
+func usedConfig(dir, printed string) (string, error) {
+	var used struct {
+		Path string `json:"path"`
+	}
+	if err := json.Unmarshal([]byte(printed), &used); err != nil {
+		return "", fmt.Errorf("read golangci-lint config path --json: %w", err)
+	}
+
+	if used.Path == "" {
+		return "", nil
+	}
+
+	return path.Join(dir, used.Path), nil
+}
+
+// judgeConfiguration fills run with the configurations Configured examined,
+// the keys of found, and a result at each for each of its messages.
+func judgeConfiguration(run *sarif.Run, found map[string][]string) {
+	run.Results = []*sarif.Result{}
+	configs := slices.Sorted(maps.Keys(found))
+	outcome.Reported(run, outcome.KindFile, configs...)
+
+	for _, config := range configs {
+		for _, message := range found[config] {
+			run.Results = append(run.Results, sarif.NewRuleResult(ruleNeedsSettings).
+				WithMessage(sarif.NewTextMessage(message)).
+				WithLocations([]*sarif.Location{sarif.NewLocationWithPhysicalLocation(
+					sarif.NewPhysicalLocation().
+						WithArtifactLocation(sarif.NewSimpleArtifactLocation(config)))}))
+		}
 	}
 
 	run.Invocations[0].WithExecutionSuccessful(true)
+}
+
+// settingsOf returns the settings contents gives each linter, read as the
+// format config's extension names. JSON is read as the YAML it also is.
+func settingsOf(config string, contents []byte) (map[string]map[string]any, error) {
+	var parsed struct {
+		Linters struct {
+			Settings map[string]map[string]any `toml:"settings" yaml:"settings"`
+		} `toml:"linters" yaml:"linters"`
+	}
+
+	var err error
+
+	switch extension := path.Ext(config); extension {
+	case ".yml", ".yaml", ".json":
+		err = yaml.Unmarshal(contents, &parsed)
+	case ".toml":
+		err = toml.Unmarshal(contents, &parsed)
+	default:
+		err = fmt.Errorf("this check reads YAML, JSON and TOML, not %s", extension)
+	}
+
+	if err != nil {
+		return nil, fmt.Errorf("read the configuration: %w", err)
+	}
+
+	return parsed.Linters.Settings, nil
 }
 
 // linterList is what golangci-lint linters --json prints: the linters the
@@ -132,11 +244,12 @@ type linterName struct {
 }
 
 // unconfigured returns a message for each linter of needsSettings that
-// linters, the output of golangci-lint linters --json, has on and config, the
-// configuration it ran with, gives no settings, in order. It cannot judge when
-// linters has none on, which reads nothing, or when needsSettings names a
-// linter that golangci-lint does not have, a list measured at another version.
-func unconfigured(linters, config []byte) (found []string, err error) {
+// linters, the output of golangci-lint linters --json, has on and that
+// contents, of config, the configuration it ran with, gives no settings, in
+// order. It cannot judge when linters has none on, which reads nothing, or
+// when needsSettings names a linter that golangci-lint does not have, a list
+// measured at another version.
+func unconfigured(linters []byte, config string, contents []byte) (found []string, err error) {
 	var list linterList
 	if err = json.Unmarshal(linters, &list); err != nil {
 		return nil, fmt.Errorf("read golangci-lint linters --json: %w", err)
@@ -147,13 +260,9 @@ func unconfigured(linters, config []byte) (found []string, err error) {
 			"golangci-lint linters --json turns on no linter: it read no configuration")
 	}
 
-	var parsed struct {
-		Linters struct {
-			Settings map[string]yaml.Node `yaml:"settings"`
-		} `yaml:"linters"`
-	}
-	if err = yaml.Unmarshal(config, &parsed); err != nil {
-		return nil, fmt.Errorf("read %s: %w", configFile, err)
+	settings, err := settingsOf(config, contents)
+	if err != nil {
+		return nil, err
 	}
 
 	known := map[string]bool{}
@@ -180,7 +289,7 @@ func unconfigured(linters, config []byte) (found []string, err error) {
 			continue
 		}
 
-		if settings, set := parsed.Linters.Settings[l.Name]; set && len(settings.Content) > 0 {
+		if len(settings[l.Name]) > 0 {
 			continue
 		}
 
