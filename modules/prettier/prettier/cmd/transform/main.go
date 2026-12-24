@@ -16,6 +16,8 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/formatter"
 
+	"dagger.io/dagger/core"
+
 	"dagger/prettier-transform/internal/dagger"
 	"dagger/prettier-transform/internal/dagger/clients/prettier"
 )
@@ -73,7 +75,37 @@ func (*PrettierTransform) Format(
 		return nil, err
 	}
 
+	if err := warns(ctx); err != nil {
+		return nil, err
+	}
+
 	return formatted.Directory(".").Changes(source), nil
+}
+
+// warns fails unless ignored knows Prettier's warning of an option it does not
+// know. A release may word it differently, and every such option would then pass
+// without a word. So Prettier formats a file with one, on its own, where no
+// configuration of the workspace leaves it out.
+func warns(ctx context.Context) error {
+	const file = "file.md"
+
+	log, err := prettier.New(prettier.PrettierOpts{
+		Source: core.NewDirectory().
+			WithNewFile(".prettierrc", "noSuchOption: true\n").
+			WithNewFile(file, "# A title\n"),
+	}).Ctr().
+		WithExec([]string{"--write", file}, dagger.ContainerWithExecOpts{UseEntrypoint: true}).
+		Stderr(ctx)
+	if err != nil {
+		return fmt.Errorf("format with an option Prettier does not know: %w", err)
+	}
+
+	if ignored(log) == nil {
+		return fmt.Errorf("the warning Prettier gives of an option it does not know is "+
+			"not in words this module knows: mend ignoredOption; it printed %q", log)
+	}
+
+	return nil
 }
 
 // ignoredOption is Prettier's warning of an option it does not know, which it

@@ -45,13 +45,13 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("PrettierTransform", description: "PrettierTransform formats the workspace's Markdown with Prettier.", sourceMap: sourceMap("main.go", 24, 6))
+      typeDef.withObject("PrettierTransform", description: "PrettierTransform formats the workspace's Markdown with Prettier.", sourceMap: sourceMap("main.go", 26, 6))
         .withFunction(
           function("Format", typeDef.withObject("Changeset"))
             .withDescription("Format formats every hand-written Markdown file with Prettier.\n\nIts stale check fails when a file is not formatted. It fails when Prettier\nignores an option of its configuration, so no file is formatted with options\nnobody chose, and when the workspace holds no hand-written Markdown file.")
-            .withSourceMap(sourceMap("main.go", 49, 1))
+            .withSourceMap(sourceMap("main.go", 51, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 50, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 52, 23))
         )
         .withConstructor(function("", typeDef.withObject("PrettierTransform")))
     ]

@@ -45,13 +45,13 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("GolangciLintTransform", description: "GolangciLintTransform formats the workspace's Go with golangci-lint.", sourceMap: sourceMap("main.go", 26, 6))
+      typeDef.withObject("GolangciLintTransform", description: "GolangciLintTransform formats the workspace's Go with golangci-lint.", sourceMap: sourceMap("main.go", 28, 6))
         .withFunction(
           function("Format", typeDef.withObject("Changeset"))
             .withDescription("Format runs golangci-lint's formatters on every hand-written Go file.\n\nIt runs those the workspace's golangci-lint configuration enables, such as\ngoimports. Its stale check fails when a file is not formatted. It fails\nnaming each file a formatter cannot read, and when the workspace holds no\nhand-written Go file.")
-            .withSourceMap(sourceMap("main.go", 49, 1))
+            .withSourceMap(sourceMap("main.go", 51, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 50, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 52, 23))
         )
         .withConstructor(function("", typeDef.withObject("GolangciLintTransform")))
     ]

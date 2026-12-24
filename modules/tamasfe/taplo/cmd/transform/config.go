@@ -6,6 +6,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	"dagger.io/dagger/core"
@@ -20,6 +21,9 @@ var configs = []string{".taplo.toml", "taplo.toml"}
 // mount is where the taplo module mounts its source.
 const mount = "/mnt"
 
+// schemaFile is where a judged file finds the schema.
+const schemaFile = "schema.json"
+
 // jsonNull is the type a JSON schema gives a value that may be null.
 const jsonNull = "null"
 
@@ -28,8 +32,6 @@ const jsonNull = "null"
 // warning for a file it cannot read, and with no word of a misspelled formatting
 // option. So taplo lints the file by the schema taplo prints of it, closed.
 func configured(ctx context.Context, source *dagger.Directory) error {
-	const schemaFile = "schema.json"
-
 	for _, name := range configs {
 		found, err := source.Exists(ctx, name)
 		if err != nil {
@@ -50,20 +52,30 @@ func configured(ctx context.Context, source *dagger.Directory) error {
 			return fmt.Errorf("the schema of %s: %w", name, err)
 		}
 
-		judged := core.NewDirectory().
-			WithFile(name, source.File(name)).
-			WithNewFile(schemaFile, string(schema))
+		judged := core.NewDirectory().WithNewFile(schemaFile, string(schema))
 
-		err = taplo.New(taplo.TaploOpts{Source: judged, Args: []string{
-			"--colors", "never", "lint", "--no-auto-config",
-			"--schema", "file://" + mount + "/" + schemaFile, name,
-		}}).Check(ctx)
-		if err != nil {
+		if err := judge(ctx, judged.WithFile(name, source.File(name)), name); err != nil {
 			return fmt.Errorf("taplo would ignore settings of %s: %w", name, err)
+		}
+
+		// A release may print a schema that closedSchema does not close, by which
+		// every setting would pass. So a misspelled one must fail by it.
+		judged = judged.WithNewFile(name, "[formatting]\nno_such_option = true\n")
+		if judge(ctx, judged, name) == nil {
+			return errors.New("the schema taplo prints of its configuration no longer refuses " +
+				"a setting it does not name: mend closedSchema")
 		}
 	}
 
 	return nil
+}
+
+// judge has taplo lint the file called name in source by the schema beside it.
+func judge(ctx context.Context, source *dagger.Directory, name string) error {
+	return taplo.New(taplo.TaploOpts{Source: source, Args: []string{
+		"--colors", "never", "lint", "--no-auto-config",
+		"--schema", "file://" + mount + "/" + schemaFile, name,
+	}}).Check(ctx)
 }
 
 // closedSchema returns schema, a JSON schema, refusing each property its objects

@@ -38,7 +38,9 @@ Prettier takes its options from the files it reads by itself: `.prettierrc`,
 and the Markdown alone, so a configuration that imports another file, or a
 plugin, does not work with it. Prettier only warns of an option it does not
 know, such as a misspelled one, and uses the default. So the generator reads its
-warnings and fails naming the option.
+warnings and fails naming the option. Each run also formats a small file with an
+unknown option, apart from the workspace, and fails when it does not know the
+warning, as after an upgrade that words it differently.
 
 When it finds no Markdown file to format it could not run, and its stale check
 fails, since its search may be broken. A workspace with no hand-written Markdown
@@ -59,7 +61,7 @@ There, run them one at a time, each with its own `--generator`.
 | :-------------------------------------------------------------------------------------- | :---------------------------------------------------------------- |
 | [`dagger call prettier --help`](cmd/prettier)                                           | lists the functions of `prettier`                                 |
 | [`dagger call prettier-transform --help`](cmd/transform)                                | lists the functions of `prettier-transform`                       |
-| [`dagger generate --generator=prettier-transform/format -y`](cmd/transform/main.go#L49) | formats every hand-written Markdown file with Prettier            |
+| [`dagger generate --generator=prettier-transform/format -y`](cmd/transform/main.go#L51) | formats every hand-written Markdown file with Prettier            |
 | [`dagger generate --generator=prettier/lock -y`](cmd/prettier/main.go#L143)             | writes the lockfile for the npm packages env.yaml pins            |
 | [`dagger generate --generator=prettier/overrides -y`](cmd/prettier/main.go#L191)        | writes overrides.json, the fix of each vulnerable package version |
 | [`dagger generate --generator=prettier/version -y`](cmd/prettier/main.go#L453)          | writes version.json: the first of --version, -version and version |
