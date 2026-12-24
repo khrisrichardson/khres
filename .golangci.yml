@@ -34,8 +34,8 @@ linters:
   # the zero value of each type can be used without further initialization."
   # https://go.dev/doc/effective_go#allocation_new
   - exhaustruct_v5
-  # pending: https://github.com/khrisrichardson/khres/issues/106, which makes
-  # the package-level declarations it reports Dagger-visible.
+  # contradicts: daggerkind, which holds a check or generator to reading files
+  # only through its own package-level declaration.Files.
   - gochecknoglobals
   # deprecated: gomodguard_v2
   - gomodguard
