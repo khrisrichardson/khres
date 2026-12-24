@@ -109,6 +109,11 @@ maySkip = ["example.com/app/integration.TestCluster"]
 `maySkip` names the tests that may skip all the same, and one that no longer
 skips is a finding too.
 
+A Go module with no test file has nothing for `go test` to run, so
+`go-validate/modules` does not list it. Deleting a module's last test file drops
+the module from the list; it does not fail. In a workspace where no Go module
+has a test file, the check refuses to run.
+
 A test that only `-short` skips runs in the run beside it, so it is none. Nor is
 a seed input a fuzz target skips, a benchmark, or an example that does not say
 what it prints, which go test only compiles.
@@ -204,16 +209,17 @@ once; and GoLayout, where its Go code lies.
 
 It states the workspace's Go modules as collections, each module an item a check
 runs for on its own, and registers them with the engine's discovery: Packages,
-each module as loading its packages reads it, and Tests, as its tests read it.
-It registers too the stand-ins for the files Go's own rules name, Embeds, the
-files the Go packages embed, and Files, every file of the Go modules, and states
-PackageFiles, what loading the workspace's Go packages reads. It holds too the
-parts of a go.mod and go.sum a generator may own, GoRequires, GoReplaces, Tidy
-and WorkspaceReplaces, the replaces of the repository's own modules by their
-directories, and registers their constructors with the declaration package, so a
-declaration may name them; and GoSDK, what the generator of Dagger's Go SDK
-declares, which it registers with the declarations package, since the SDK has no
-source in the workspace to declare it.
+each module as loading its packages reads it, and Tests, each with a test, as
+its tests read it. It registers too the stand-ins for the files Go's own rules
+name, Embeds, the files the Go packages embed, and Files, every file of the Go
+modules, and states PackageFiles, what loading the workspace's Go packages
+reads. It holds too the parts of a go.mod and go.sum a generator may own,
+GoRequires, GoReplaces, Tidy and WorkspaceReplaces, the replaces of the
+repository's own modules by their directories, and registers their constructors
+with the declaration package, so a declaration may name them; and GoSDK, what
+the generator of Dagger's Go SDK declares, which it registers with the
+declarations package, since the SDK has no source in the workspace to declare
+it.
 
 It rests on the engine's declaration, declarations, discovery, tree and
 dagger/toml packages. Its finders read a tree.Tree; declaration brings in the
@@ -250,7 +256,7 @@ on tree for the files, and on nothing else of the workspace.
 | [`dagger call golang --help`](cmd/golang)                                             | lists the functions of `golang`                                         |
 | [`dagger check go-validate/changes`](cmd/validate/changes.go#L45)                     | fails when go fmt's changes hold more or less than it wrote             |
 | [`dagger check go-validate/directives`](cmd/validate/directives.go#L49)               | fails when a Go module's go directive is not the one its kind calls for |
-| [`dagger check go-validate/modules/test`](cmd/validate/main.go#L139)                  | fails when a test fails in the Go module, or its tests could not run    |
+| [`dagger check go-validate/modules/test`](cmd/validate/main.go#L140)                  | fails when a test fails in the Go module, or its tests could not run    |
 | [`dagger check go-validate/replaces`](cmd/validate/replaces.go#L36)                   | fails when a replace directive in any go.mod has no reason              |
 | [`dagger generate --generator=go-generate/fix -y`](cmd/generate/fix.go#L36)           | runs go fix in every Go module                                          |
 | [`dagger generate --generator=go-generate/modules -y`](cmd/generate/main.go#L105)     | writes the go.mod and go.sum of each hand-written module that has none  |
