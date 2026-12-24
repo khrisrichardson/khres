@@ -32,6 +32,8 @@ const (
 	script    = "run.sh"
 	pointer   = "link"
 	added     = "new"
+	inner     = "dir/x"
+	first     = "one\n"
 )
 
 // commits counts the commits the tests make.
@@ -190,7 +192,7 @@ func TestContract(t *testing.T) {
 func TestCommitIsGits(t *testing.T) {
 	r := newRepository(t)
 	r.write(0o600, map[string]string{
-		file: "one\n", "empty": "", "a b/é\t*": "odd\n", "nul": "\x00\xff", "crlf": "a\r\n",
+		file: first, "empty": "", "a b/é\t*": "odd\n", "nul": "\x00\xff", "crlf": "a\r\n",
 	})
 	r.write(0o700, map[string]string{script: "#!/bin/sh\n"})
 	r.link(file, pointer)
@@ -371,7 +373,7 @@ func TestShallow(t *testing.T) {
 func TestWorkingTree(t *testing.T) {
 	r := newRepository(t)
 	r.write(0o600, map[string]string{
-		file: "one\n", script: "", "kept.log": "", "gone": "", "dir/x": "", "swapped/x": "",
+		file: first, script: "", "kept.log": "", "gone": "", inner: "", "swapped/x": "",
 		"hidden/x": "", "taken/x": "",
 	})
 	r.link("dir", pointer)
