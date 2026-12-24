@@ -1,5 +1,5 @@
-// Package main is a Dagger module of the workspace's own generators: pins,
-// update and the READMEs' reference tables.
+// Package main is a Dagger module of the workspace's own generators: pins and
+// the READMEs' reference tables.
 // Dagger runs generators in parallel against the same workspace, so a
 // generator per pin transformer could not build on another's output; Pins runs
 // the pin transformers in order, each on the previous one's result, and
@@ -16,9 +16,6 @@ import (
 	"os"
 	"time"
 
-	"dagger.io/dagger/core"
-
-	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
@@ -29,8 +26,7 @@ import (
 	"dagger/transform/internal/dagger/clients/kustomize"
 )
 
-// Transform generates the workspace's pins, Go module updates and README
-// reference tables.
+// Transform generates the workspace's pins and README reference tables.
 type Transform struct {
 	// +private
 	SSHPrivateKey *dagger.Secret
@@ -260,62 +256,8 @@ func (*Transform) UpgradeNotes(
 	return renderRecords(records), nil
 }
 
-// Update moves every Go module and dagger.lock to their newest dependencies.
-//
-// A Go module's direct requirements move only to versions published by the
-// release-age floor's cutoff, as pins do: see releasedBefore. Its go directive
-// is the one `decision://a-library-names-the-oldest-go-its-dependencies-allow`
-// calls for.
-//
-// dagger.lock holds what Dagger resolves for itself, such as the Go SDK's
-// version, so it moves in the same reviewed change as the modules. Floors,
-// which runs in every reconcile, then moves any requirement a known
-// vulnerability still affects.
-// +generate
-// +cache="session"
-func (*Transform) Update(
-	ctx context.Context, ws *dagger.Workspace,
-) (cs *dagger.Changeset, err error) {
-	defer hold.Changes(ctx, updateFiles, &cs, &err)
-
-	source := updateFiles.Source(ws)
-
-	changes, err := goUpdate(ctx, source)
-	if err != nil {
-		return nil, fmt.Errorf("go update: %w", err)
-	}
-
-	updated, err := apply(ctx, source, changes)
-	if err != nil {
-		return nil, fmt.Errorf("go update: %w", err)
-	}
-
-	lock := updateFiles.WithUpdatedLock(ws, core.WorkspaceWithUpdatedLockOpts{NoGenerate: true}).
-		File(lockFile)
-
-	return updated.WithFile(lockFile, lock).Changes(source), nil
-}
-
-// lockFile is the file Dagger records its own resolutions in.
-const lockFile = "dagger.lock"
-
 // shell is the shell a script runs in, by name, and the name it runs under.
 const shell = "sh"
-
-// updateFiles is what Update reads, every Go module and what Dagger resolves for
-// itself, and what it writes: the lock file, each module's direct
-// requirements, and what go mod tidy derives from them. It follows the network,
-// so no change wakes it.
-var updateFiles = declaration.Files{
-	Inputs:        declaration.AllFiles,
-	DaggerModules: true,
-	Network:       true,
-	Outputs: []declaration.Output{
-		{Kind: declaration.Exclusive, Paths: []string{lockFile}},
-		{Kind: declaration.Shared, Paths: []string{module.GoMods}, Part: module.GoRequires()},
-		{Kind: declaration.Shared, Paths: module.GoModFiles, Part: module.Tidy()},
-	},
-}
 
 // apply returns dir with changes applied, evaluating them so a failure is
 // reported by the step that caused it.

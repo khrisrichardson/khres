@@ -16,6 +16,7 @@ import (
 )
 
 type Changeset = core.Changeset
+type ContainerWithNewFileOpts = core.ContainerWithNewFileOpts
 type Directory = core.Directory
 type ID = core.ID
 type Node = core.Node

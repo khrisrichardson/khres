@@ -21,6 +21,7 @@ type DirectorySearchOpts = core.DirectorySearchOpts
 type ID = core.ID
 type Node = core.Node
 type Workspace = core.Workspace
+type WorkspaceWithUpdatedLockOpts = core.WorkspaceWithUpdatedLockOpts
 
 // Client borrows a shared connection. Its API contains only the bound module.
 type Client struct{ *Query }

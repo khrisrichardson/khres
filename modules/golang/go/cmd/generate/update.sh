@@ -1,6 +1,7 @@
 #!/bin/sh
-# Keep every Go module current: the newest version of each module it requires
-# directly that the release-age floor admits, and the go directive
+# Keep every Go module GO_MODULES names, a directory a line, current: the newest
+# version of each module it requires directly that the release-age floor admits,
+# and the go directive
 # `decision://a-library-names-the-oldest-go-its-dependencies-allow` calls for.
 #
 # A library module, one GO_LIBRARIES names, starts from GO_LIBRARY_FLOOR, the
@@ -12,13 +13,14 @@
 #
 # Only direct requirements move, each to @upgrade: its newest release, or the
 # version required now when that is newer. A version published after
-# RELEASED_BEFORE, the release-age floor's cutoff the pins wait for too, is
-# passed over for the newest older one that is newer than the version required
-# now; with none, the requirement stays. dagger.io/dagger is the exception: it
+# RELEASED_BEFORE, the release-age floor's cutoff, is passed over for the newest
+# older one that is newer than the version required now; with none, the
+# requirement stays. dagger.io/dagger is the exception: it
 # moves to the release dagger.toml's targetVersion names, the one the Go SDK
 # generates the modules for. @upgrade would never move it: its releases are
-# prereleases, newer than any release, so the version required now wins. The
-# indirect ones follow what the modules requiring them declare, which is how
+# prereleases, newer than any release, so the version required now wins. With no
+# targetVersion, DAGGER_SDK_VERSION is empty and it stays. The indirect ones
+# follow what the modules requiring them declare, which is how
 # k8s.io/apimachinery keeps the k8s.io/kube-openapi it was released with rather
 # than one built for the next release, which it does not compile against. A
 # module replaced with a directory has no versions to move to.
@@ -36,25 +38,28 @@ host=$(go env GOVERSION)
 host=${host#go}
 
 # sdk is the Dagger release the modules are generated for, dagger.toml's
-# targetVersion, which transform/update reads.
-sdk=${DAGGER_SDK_VERSION:?transform/update sets DAGGER_SDK_VERSION}
+# targetVersion, or empty when it sets none.
+sdk=${DAGGER_SDK_VERSION?go-generate/update sets DAGGER_SDK_VERSION}
 
-# libraries are the library modules' directories, one a line, and floor the go
-# directive they start from.
-libraries=${GO_LIBRARIES:?transform/update sets GO_LIBRARIES}
-floor=${GO_LIBRARY_FLOOR:?transform/update sets GO_LIBRARY_FLOOR}
+# modules are the Go modules' directories, one a line, in the order they are
+# upgraded.
+modules=${GO_MODULES:?go-generate/update sets GO_MODULES}
+
+# libraries are the library modules' directories, one a line, none when no
+# module requires another, and floor the go directive they start from.
+libraries=${GO_LIBRARIES?go-generate/update sets GO_LIBRARIES}
+floor=${GO_LIBRARY_FLOOR:?go-generate/update sets GO_LIBRARY_FLOOR}
 
 # cutoff is the release-age floor's cutoff, an RFC 3339 time in UTC.
-cutoff=${RELEASED_BEFORE:?transform/update sets RELEASED_BEFORE}
+cutoff=${RELEASED_BEFORE:?go-generate/update sets RELEASED_BEFORE}
 
 # published is what go list -m prints of a version: it and when it was
 # published, in the cutoff's form.
 published='{{.Version}} {{.Time.UTC.Format "2006-01-02T15:04:05Z07:00"}}'
 
-# each runs a command in the module of each go.mod, as Dagger builds it.
+# each runs a command in each module, as Dagger builds it.
 each() {
-	find . -name go.mod | sort | while read -r gomod; do
-		dir=$(dirname "$gomod")
+	printf '%s\n' "$modules" | while read -r dir; do
 		(
 			cd "$dir"
 			if grep -q '^module dagger' go.mod; then
@@ -69,7 +74,7 @@ each() {
 
 # library succeeds when the module in directory $1 is a library module.
 library() {
-	printf '%s\n' "$libraries" | grep -qxF "${1#./}"
+	printf '%s\n' "$libraries" | grep -qxF "$1"
 }
 
 # young succeeds when a version published at $1 is newer than the cutoff.
@@ -116,7 +121,7 @@ upgrade() {
 	go mod tidy
 	direct=$(go list -mod=mod -m -f "$directFormat" all | sed '/^$/d')
 	moves=$(aged "$(printf '%s\n' "$direct" | grep -v '^dagger\.io/dagger ' || true)")
-	if printf '%s\n' "$direct" | grep -q '^dagger\.io/dagger '; then
+	if [ -n "$sdk" ] && printf '%s\n' "$direct" | grep -q '^dagger\.io/dagger '; then
 		moves="$moves dagger.io/dagger@$sdk"
 	fi
 	if [ -n "$moves" ]; then

@@ -126,9 +126,9 @@ clients = ["./modules/kubernetes-sigs/kustomize/cmd/kustomize"]
 
 [modules.transform]
 source = ".dagger/modules/transform"
-# pins and update follow upstream releases, so they run with `dagger generate`;
-# their staleness is a new release, not a mistake in this repository.
-check.skip = ["pins/stale", "update/stale"]
+# pins follows upstream releases, so it runs with `dagger generate`; its
+# staleness is a new release, not a mistake in this repository.
+check.skip = ["pins/stale"]
 
 # pins reads GitHub releases from GitHub's API, which limits unauthenticated
 # reads to 60 an hour. The token is resolved only when a step uses it, so the other
@@ -207,6 +207,8 @@ clients = [
 
 [modules.dagger-generate]
 source = "modules/dagger/dagger/cmd/generate"
+# lock follows upstream releases, as transform's pins does.
+check.skip = ["lock/stale"]
 
 [sdks.go.scopes."modules/dagger/dagger/cmd/generate"]
 is-module = true
@@ -764,6 +766,8 @@ clients = [
 
 [modules.go-generate]
 source = "modules/golang/go/cmd/generate"
+# update follows upstream releases, as transform's pins does.
+check.skip = ["update/stale"]
 
 [sdks.go.scopes."modules/golang/go/cmd/generate"]
 is-module = true

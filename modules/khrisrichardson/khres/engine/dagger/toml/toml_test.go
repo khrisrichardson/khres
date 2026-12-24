@@ -4,6 +4,7 @@
 package toml
 
 import (
+	"errors"
 	"maps"
 	"slices"
 	"testing"
@@ -81,6 +82,11 @@ module = "go-sdk"
 `)
 	if err != nil || got != "v1.0.0-beta.30" {
 		t.Errorf("TargetVersion = %q, %v", got, err)
+	}
+
+	const none = "[sdks.go]\nmodule = \"go-sdk\"\n"
+	if got, err := TargetVersion(none); !errors.Is(err, ErrNoTargetVersion) {
+		t.Errorf("TargetVersion of a dagger.toml that sets none = %q, %v", got, err)
 	}
 }
 

@@ -91,6 +91,9 @@ modules/sigstore/cosign/cmd/cosign/commands.gen.go linguist-generated=true merge
 # cosign/wolfi-lock
 modules/sigstore/cosign/cmd/cosign/apk.lock.json linguist-generated=true merge=generated
 
+# dagger-generate/lock
+/dagger.lock linguist-generated=true merge=generated
+
 # deadcode/version
 modules/golang/tools/cmd/deadcode/version.json linguist-generated=true merge=generated
 
@@ -281,9 +284,6 @@ modules/siderolabs/talos/cmd/talosctl/commands.gen.go linguist-generated=true me
 **/registrations.gen.go linguist-generated=true merge=generated
 **/lookups.gen.go linguist-generated=true merge=generated
 **/advisories.gen.go linguist-generated=true merge=generated
-
-# transform/update
-/dagger.lock linguist-generated=true merge=generated
 
 # wolfi/lock
 modules/wolfi-dev/os/cmd/wolfi/apk.lock.json linguist-generated=true merge=generated
