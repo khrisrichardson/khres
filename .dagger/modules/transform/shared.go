@@ -4,17 +4,11 @@
 package main
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
 	"strings"
-
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/declarations/directory"
-
-	"dagger/transform/internal/dagger"
 )
 
 // sharedJob names the one job that runs the checks of every module of
@@ -44,39 +38,16 @@ var sharedModules = []string{
 	ownModule,
 }
 
-// Shared returns plan, as Commits gives it, with the jobs of the modules
-// sharedModules names made one job, named shared, which runs every check of
-// theirs, each still a check of its own with its own result. A module the plan
-// runs a check of that reads the network, as its Files declare, keeps its job:
-// the upgrade job finds that such a check failed by its job's name. The shared
-// job restores and keeps cache volumes of its own: those of every module it
-// runs, but those all of them skip.
+// withShared returns plan, as withCommits gives it, with the jobs of members,
+// modules' names, made one, named shared, which runs every check of theirs, each
+// still a check of its own with its own result. network holds every check of the
+// workspace, true for one that reads the network, as its Files declare: a module
+// the plan runs such a check of keeps its job, since the upgrade job finds that
+// the check failed by its job's name. The shared job restores and keeps cache
+// volumes of its own: those of every module it runs, but those all of them skip.
 //
 // It is the plan's last step, so it also fails when a job names a check Dagger
 // does not find: dagger check runs the rest and says nothing of that one.
-func (*Transform) Shared(
-	ctx context.Context,
-	ws *dagger.Workspace,
-	// The plan, as JSON, as Commits returns it.
-	plan string,
-) (string, error) {
-	checks, err := directory.Checks(ctx, declaration.Sources(ws), ws.Artifacts())
-	if err != nil {
-		return "", err
-	}
-
-	network := map[string]bool{}
-
-	for name, f := range checks {
-		network[name] = f.Network
-	}
-
-	return withShared(plan, sharedModules, network)
-}
-
-// withShared returns plan with the jobs of members made one, as Shared does.
-// network holds every check of the workspace, true for one that reads the
-// network.
 func withShared(plan string, members []string, network map[string]bool) (string, error) {
 	var jobs []map[string]any
 	if err := json.Unmarshal([]byte(plan), &jobs); err != nil {

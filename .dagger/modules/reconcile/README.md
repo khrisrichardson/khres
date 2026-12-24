@@ -51,12 +51,10 @@ dagger call reconcile reconciled --all --reverse
 ```
 
 `reconcile plan` gives each module's checks and nothing of CI's own. This
-repository's CI adds the cache volumes each job restores and keeps with
-`dagger call transform caches --plan=<plan>`, since which it keeps, within what
-GitHub keeps for a repository, is its own policy, and spreads the lint and the
-tests of every Go module over several jobs, when a change reaches all of them,
-with `dagger call transform shards --plan=<plan>`, and runs the checks that read
-the Git history in one job with `dagger call transform commits --plan=<plan>`,
-and those of the short modules in another with
-`dagger call transform shared --plan=<plan>`, which also fails when the plan
-names a check Dagger does not find.
+repository's CI makes them jobs with `dagger call transform jobs --plan=<plan>`.
+It adds the cache volumes each job restores and keeps, since which it keeps,
+within what GitHub keeps for a repository, is its own policy. It spreads the
+lint and the tests of every Go module over several jobs, when a change reaches
+all of them, and runs the checks that read the Git history in one job, and those
+of the short modules in another. It fails when the plan names a check Dagger
+does not find.
