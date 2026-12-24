@@ -13,6 +13,8 @@ import (
 	"strings"
 
 	"sigs.k8s.io/kustomize/kyaml/yaml"
+
+	mdtable "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/markdown/table"
 )
 
 // crdGlob finds a pin transformer's CustomResourceDefinition, which
@@ -198,7 +200,7 @@ func writeFields(b *strings.Builder, p string, s *openAPISchema) error {
 
 		fmt.Fprintf(b, "| `%s` | %s | %s |\n", at,
 			fieldType(&field, slices.Contains(s.Required, name)),
-			cell(strings.Join(strings.Fields(field.Description), " ")))
+			mdtable.Cell(strings.Join(strings.Fields(field.Description), " ")))
 
 		if err := writeFields(b, at, &field); err != nil {
 			return err
@@ -232,5 +234,5 @@ func fieldType(s *openAPISchema, required bool) string {
 		what += ", required"
 	}
 
-	return cell(what)
+	return mdtable.Cell(what)
 }

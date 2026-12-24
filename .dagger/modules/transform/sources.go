@@ -9,6 +9,8 @@ import (
 	"path"
 	"slices"
 	"strings"
+
+	mdtable "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/markdown/table"
 )
 
 // sourcesName is the table of the tools built from source, and why each is.
@@ -50,12 +52,12 @@ func (t *tables) sourcesTable(ctx context.Context, dir string) (string, error) {
 	b.WriteString("| Tool | Why it is built from source |\n| :--- | :--- |\n")
 
 	for _, tool := range tools {
-		link, err := linkTo(dir, "`"+path.Base(tool.dir)+"`", tool.dir, 0)
+		link, err := mdtable.Link(dir, "`"+path.Base(tool.dir)+"`", tool.dir, 0)
 		if err != nil {
 			return "", err
 		}
 
-		fmt.Fprintf(&b, "| %s | %s |\n", link, cell(tool.reason))
+		fmt.Fprintf(&b, "| %s | %s |\n", link, mdtable.Cell(tool.reason))
 	}
 
 	return b.String(), nil

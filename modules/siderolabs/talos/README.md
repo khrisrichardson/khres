@@ -43,12 +43,12 @@ they run:
 
 <details><summary>9 checks</summary>
 
-| Check                                                     | Fails when                                                                    |
-| :-------------------------------------------------------- | :---------------------------------------------------------------------------- |
-| [`talos-validate/patches`](cmd/validate/main.go#L307)     | a Talos config patch is not a single typed document                           |
-| [`talos-validate/ports`](cmd/validate/ports.go#L46)       | Talos has changed a file a port copies since the release it was compared with |
-| [`talos-validate/releases`](cmd/validate/releases.go#L48) | talosctl or the boot image is not the clusters' newest Talos                  |
-| `<generator>/stale`                                       | a generator would change a committed file                                     |
+| Check                                                     | What it does                                                                                   |
+| :-------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
+| [`talos-validate/patches`](cmd/validate/main.go#L307)     | Patches fails when a Talos config patch is not a single typed document                         |
+| [`talos-validate/ports`](cmd/validate/ports.go#L46)       | Ports fails when Talos has changed a file a port copies since the release it was compared with |
+| [`talos-validate/releases`](cmd/validate/releases.go#L48) | Releases fails when talosctl or the boot image is not the clusters' newest Talos               |
+| `<generator>/stale`                                       | Fails when the generator would change a committed file                                         |
 
 </details>
 

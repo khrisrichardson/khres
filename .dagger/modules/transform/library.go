@@ -16,6 +16,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	mdtable "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/markdown/table"
 	"github.com/khrisrichardson/khres/pkg/project"
 )
 
@@ -182,10 +183,10 @@ func libraryRows(dir string, pkgs []libraryPackage) (string, error) {
 			plain = "yes"
 		}
 
-		fmt.Fprintf(&b, "| [`%s`](%s) | %s | %s |\n", rel, rel, cell(p.summary), plain)
+		fmt.Fprintf(&b, "| [`%s`](%s) | %s | %s |\n", rel, rel, mdtable.Cell(p.summary), plain)
 
 		if p.body != "" {
-			bodies.WriteString("\n" + collapse(p.body, rel))
+			bodies.WriteString("\n" + mdtable.Folded(p.body, rel))
 		}
 	}
 

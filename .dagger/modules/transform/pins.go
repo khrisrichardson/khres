@@ -15,6 +15,7 @@ import (
 
 	"sigs.k8s.io/kustomize/kyaml/yaml"
 
+	mdtable "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/markdown/table"
 	gitapi "github.com/khrisrichardson/khres/modules/git/git/api/v1alpha1"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
@@ -240,14 +241,14 @@ func (s pinSources) verified(dir, setter string) (string, error) {
 				"also fails on", policy.Kind, repo)
 		}
 
-		return linkTo(dir, cell(policy.Signer(r)), r.File, r.Line)
+		return mdtable.Link(dir, mdtable.Cell(policy.Signer(r)), r.File, r.Line)
 	}
 
 	if file, ok := khrespins.SetterFile(setter); ok {
 		return "its source, `" + file + "`", nil
 	}
 
-	return cell(s.verifies[s.owners[setter]]), nil
+	return mdtable.Cell(s.verifies[s.owners[setter]]), nil
 }
 
 // pinOwners returns the pin transformer that pins each setter of the
@@ -500,7 +501,7 @@ func (t *tables) allPinsTable(ctx context.Context, dir string) (string, error) {
 
 		links := make([]string, 0, len(r.files))
 		for _, f := range r.files {
-			l, err := linkTo(dir, "`"+f+"`", f, 0)
+			l, err := mdtable.Link(dir, "`"+f+"`", f, 0)
 			if err != nil {
 				return "", err
 			}

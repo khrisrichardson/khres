@@ -2,19 +2,20 @@
 
 <!-- BEGIN modules -->
 
-| Module            | Path                           | What it is                                                                                                                                              |
-| :---------------- | :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `dagger-generate` | [`cmd/generate`](cmd/generate) | A Dagger module that writes what a workspace records of its Dagger modules: Config records the modules, and the clients each imports, in dagger.toml    |
-| `dagger-validate` | [`cmd/validate`](cmd/validate) | A Dagger module that checks the workspace's Dagger modules: their names, no empty directories, and that no two generators claim the same part of a file |
+| Module            | Path                           | What it is                                                                                                                                                                                                   |
+| :---------------- | :----------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dagger-generate` | [`cmd/generate`](cmd/generate) | A Dagger module that writes what a workspace records of its Dagger modules: Config records the modules, and the clients each imports, in dagger.toml, and Docs lists their checks and generators in Markdown |
+| `dagger-validate` | [`cmd/validate`](cmd/validate) | A Dagger module that checks the workspace's Dagger modules: their names, no empty directories, and that no two generators claim the same part of a file                                                      |
 
 <!-- END modules -->
 
 `dagger-generate` writes what a workspace records of its Dagger modules:
 `dagger-generate/config` records the modules, and the clients each imports, in
-`dagger.toml`. This repository's tool modules, and the pins of its Dagger CLI
-and engine, are written by [`generate`](../../../.dagger/modules/generate), one
-of its own modules, since they follow this repository's own record, templates
-and pins.
+`dagger.toml`, and `dagger-generate/docs` lists their checks and generators in
+the workspace's Markdown. This repository's tool modules, and the pins of its
+Dagger CLI and engine, are written by
+[`generate`](../../../.dagger/modules/generate), one of its own modules, since
+they follow this repository's own record, templates and pins.
 
 ## dagger.toml
 
@@ -40,6 +41,25 @@ A new client follows from its import, too: write the import,
 `go-sdk/generate` writes its package. Config reads only a file's imports, so it
 needs no package to exist yet.
 
+## Tables of checks and generators
+
+`dagger-generate/docs` keeps a table of the workspace's checks wherever a
+Markdown file holds the comments `<!-- BEGIN checks -->` and
+`<!-- END checks -->`, each on a line of its own, and one of its generators
+between the same two with `generators` for `checks`.
+
+It writes only between them, and adds none, so a file without them stays as
+written. A file at the workspace's root lists every module's functions, and any
+other file those of the modules in its directory and below. Each row is the
+summary Dagger shows for the function, with a link to where a Go module declares
+it. A function that `dagger.toml` skips is listed too, since the table describes
+the module, not what one workspace runs.
+
+The tables are laid out as Prettier lays them out, so a workspace that formats
+its Markdown with Prettier needs nothing more. The exception is Prettier's
+`proseWrap: never`, which packs a wide table's columns: there, leave the file
+that holds the table out of Prettier.
+
 ## Library
 
 <!-- BEGIN library -->
@@ -50,11 +70,13 @@ needs no package to exist yet.
 | [`pkg/certificate`](pkg/certificate)                   | Makes the TLS certificates a run serves with, as Dagger values: each signs itself, so a client trusts the one certificate it is handed and nothing else, and none outlives the run it was made for                                                                                                                                                                                 | no       |
 | [`pkg/dagger/compatibility`](pkg/dagger/compatibility) | Compares the interfaces of a workspace's Dagger modules, as Dagger's type definitions give them, and reports each change a caller of the older interface could break on: a removed or renamed module, object, function, field, argument or enum value; a changed argument, field or return type; an optional argument made required, or a new required argument; a changed default | yes      |
 | [`pkg/dagger/flag`](pkg/dagger/flag)                   | Names the flag dagger call makes of a function's argument, and says which of those names Dagger's CLI has already taken for its own flags                                                                                                                                                                                                                                          | yes      |
+| [`pkg/dagger/function`](pkg/dagger/function)           | Lists the functions of a workspace's Dagger modules that are marked as checks or as generators, and says where each is declared, for a document that describes them                                                                                                                                                                                                                | no       |
 | [`pkg/dagger/interfaces`](pkg/dagger/interfaces)       | Reads the interfaces of a workspace's Dagger modules, as Dagger's type definitions give them: each module's objects, with their constructors, functions, arguments and fields, and its enumerations                                                                                                                                                                                | no       |
 | [`pkg/dagger/manifest`](pkg/dagger/manifest)           | Reads what a Dagger module's manifest, dagger-module.toml, says of the module: the name it gives its directory                                                                                                                                                                                                                                                                     | yes      |
 | [`pkg/dagger/module`](pkg/dagger/module)               | Reads the identity of the Dagger module a function runs in, for a first-party check's receipt, which names the check's own code as the version of what judged, as the outcome package's convention says                                                                                                                                                                            | no       |
 | [`pkg/dagger/name`](pkg/dagger/name)                   | Derives the names Dagger gives a module's parts from the module's own name                                                                                                                                                                                                                                                                                                         | yes      |
 | [`pkg/dagger/skip`](pkg/dagger/skip)                   | Reads the functions a workspace's configuration skips: the check.skip, generate.skip and up.skip patterns of each module's entry in dagger.toml                                                                                                                                                                                                                                    | no       |
+| [`pkg/markdown/table`](pkg/markdown/table)             | Writes Markdown tables as Prettier lays them out, so that a generator's table is one Prettier leaves alone, with no Prettier in the generator                                                                                                                                                                                                                                      | yes      |
 | [`pkg/secret`](pkg/secret)                             | Names the Dagger secrets a run sets by what they hold, so values whose content differs never share a secret, and one value set twice in a run is one secret                                                                                                                                                                                                                        | no       |
 
 <details><summary>pkg/dagger/compatibility</summary>
@@ -89,6 +111,20 @@ and the generator that names a tool's arguments after its flags both read them
 here.
 
 It rests on the case-conversion library Dagger's CLI names a flag with.
+
+</details>
+
+<details><summary>pkg/dagger/function</summary>
+
+Package function lists the functions of a workspace's Dagger modules that are
+marked as checks or as generators, and says where each is declared, for a
+document that describes them.
+
+Dagger names a function by its path, such as my-module/my-check, and gives no
+source location, so Declarations reads the Go of a module for one. A module in
+another language has none.
+
+It rests on dagger/name and dagger/skip, and on the engine's tree package.
 
 </details>
 
@@ -153,6 +189,19 @@ It rests on dagger/toml and dagger/name.
 
 </details>
 
+<details><summary>pkg/markdown/table</summary>
+
+Package table writes Markdown tables as Prettier lays them out, so that a
+generator's table is one Prettier leaves alone, with no Prettier in the
+generator.
+
+Prettier pads each column to its widest cell, unless its proseWrap option is
+never and a row is wider than its printWidth: that layout is not written here.
+
+It rests on Go's text library, for the width of a character.
+
+</details>
+
 <!-- END library -->
 
 ## No empty directories
@@ -175,5 +224,6 @@ reads the workspace, though every file matches.
 | [`dagger check dagger-validate/flags`](cmd/validate/flags.go#L40)                     | fails when an argument has the name of a flag Dagger's CLI has                |
 | [`dagger check dagger-validate/skips`](cmd/validate/skips.go#L35)                     | fails when a skip in dagger.toml names no function of its module              |
 | [`dagger generate --generator=dagger-generate/config -y`](cmd/generate/config.go#L82) | records the workspace's modules, and the clients each imports, in dagger.toml |
+| [`dagger generate --generator=dagger-generate/docs -y`](cmd/generate/docs.go#L68)     | lists the workspace's checks and generators in its Markdown files             |
 
 <!-- END running -->

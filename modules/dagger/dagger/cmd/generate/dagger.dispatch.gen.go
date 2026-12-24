@@ -44,6 +44,7 @@ type functionSpec struct {
 var functions = []functionSpec{
 	{Name: "daggerGenerate", Receiver: "DaggerGenerate", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "config", Receiver: "DaggerGenerate", FnName: "Config", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "docs", Receiver: "DaggerGenerate", FnName: "Docs", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 }
 
 func main() {
