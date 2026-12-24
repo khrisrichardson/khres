@@ -32,6 +32,12 @@ import (
 // OpenVEX's, wherever the workspace keeps it.
 const Documents = "openvex:documents"
 
+// OptionalDocuments stands for the same documents in a declaration of what
+// only consults them, as a check that lets one accept what it finds: a
+// workspace that accepts nothing has none, and the check still has its own
+// files to examine. What examines the documents themselves reads Documents.
+const OptionalDocuments = "openvex:optional-documents"
+
 // jsonFiles are the files an OpenVEX document may be: JSON, which the
 // specification writes it in.
 var jsonFiles = []string{"**/*.json"}
@@ -46,6 +52,12 @@ func init() {
 		StandsIn: Documents,
 		From:     jsonFiles,
 		Find:     Find,
+	})
+	discovery.Register(&discovery.Discovery{
+		StandsIn: OptionalDocuments,
+		From:     jsonFiles,
+		Find:     Find,
+		Optional: true,
 	})
 	declaration.RegisterPart(Statements)
 }

@@ -112,7 +112,10 @@ The checks read every OpenVEX document of the workspace, wherever it keeps them:
 each JSON file whose `@context` is OpenVEX's, read with the OpenVEX project's
 own [`go-vex`](https://github.com/openvex/go-vex). A `not_affected` statement
 accepts its vulnerability for each product it names, and its impact statement,
-or its justification, says why. Statements of other statuses accept nothing.
+or its justification, says why. Statements of other statuses accept nothing. A
+workspace that accepts nothing needs no document: `crates`, `npm` and `binaries`
+run without one. `accepted-binaries`, which judges the statements, refuses to
+run then, so leave it out.
 
 `vuln-transform/accepted` drops what no longer holds. It runs `vuln-validate`'s
 `pruned`, which reads the same scans as the checks. A binary leaves a statement
