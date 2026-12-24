@@ -8,15 +8,15 @@ under the project it wraps, in [`modules`](../../../modules).
 
 <details><summary>7 generators</summary>
 
-| Generator                                          | What it does                                                             |
-| :------------------------------------------------- | :----------------------------------------------------------------------- |
-| [`transform/advisories`](advisories.go#L48)        | writes advisories.json, the workspace's known vulnerabilities            |
-| [`transform/attributes`](attributes.go#L65)        | marks in .gitattributes each file a generator writes whole               |
-| [`transform/docs`](docs.go#L79)                    | writes the READMEs' reference tables from the code and the accepted list |
-| [`transform/floors`](floors.go#L40)                | raises every pin past its known vulnerabilities                          |
-| [`transform/pins`](main.go#L98)                    | brings every pinned version in the workspace up to date                  |
-| [`transform/registrations`](registrations.go#L105) | writes the one list of packages that register with the engine            |
-| [`transform/update`](main.go#L276)                 | moves every Go module and dagger.lock to their newest dependencies       |
+| Generator                                          | What it does                                                                  |
+| :------------------------------------------------- | :---------------------------------------------------------------------------- |
+| [`transform/advisories`](advisories.go#L48)        | Advisories writes advisories.json, the workspace's known vulnerabilities      |
+| [`transform/attributes`](attributes.go#L65)        | Attributes marks in .gitattributes each file a generator writes whole         |
+| [`transform/docs`](docs.go#L87)                    | Docs writes the READMEs' reference tables from the code and the accepted list |
+| [`transform/floors`](floors.go#L40)                | Floors raises every pin past its known vulnerabilities                        |
+| [`transform/pins`](main.go#L98)                    | Pins brings every pinned version in the workspace up to date                  |
+| [`transform/registrations`](registrations.go#L105) | Registrations writes the one list of packages that register with the engine   |
+| [`transform/update`](main.go#L276)                 | Update moves every Go module and dagger.lock to their newest dependencies     |
 
 </details>
 
@@ -135,6 +135,9 @@ packages of its `pkg` directory, and of the commands that run them, between
 from the clients `dagger.toml` records. It writes only between markers a README
 holds, and adds none: `validate/layout` fails on a project without a README, or
 whose README lacks a section the project can fill.
+
+The tables of checks and generators are
+[`dagger-generate/docs`](../../../modules/dagger/dagger)'s, in the same READMEs.
 
 [`reconcile`](../reconcile) runs these generators, with every other module's, to
 a fixed point.

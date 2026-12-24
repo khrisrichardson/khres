@@ -188,6 +188,7 @@ linters:
           - "**/modules/khrisrichardson/khres/pkg/sources/**"
           - "!**/modules/dagger/dagger/pkg/certificate/**"
           - "!**/modules/khrisrichardson/khres/engine/collection/**"
+          - "!**/modules/dagger/dagger/pkg/dagger/function/**"
           - "!**/modules/dagger/dagger/pkg/dagger/interfaces/**"
           - "!**/modules/dagger/dagger/pkg/dagger/module/**"
           - "!**/modules/dagger/dagger/pkg/dagger/skip/**"

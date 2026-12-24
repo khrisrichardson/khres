@@ -2,9 +2,9 @@
 
 <!-- BEGIN modules -->
 
-| Module           | Path                           | What it is                                                                                                                                                                                                                    |
-| :--------------- | :----------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cobra-generate` | [`cmd/generate`](cmd/generate) | A Dagger module that writes bindings for a Cobra CLI: one method per subcommand, or one for the root command of a CLI with none, discovered by walking the CLI's hidden __complete command inside the tool's own pinned image |
+| Module           | Path                           | What it is                                                                                                                                                                                                                      |
+| :--------------- | :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `cobra-generate` | [`cmd/generate`](cmd/generate) | A Dagger module that writes bindings for a Cobra CLI: one method per subcommand, or one for the root command of a CLI with none, discovered by walking the CLI's hidden \_\_complete command inside the tool's own pinned image |
 
 <!-- END modules -->
 

@@ -16,6 +16,7 @@ import (
 	"unicode/utf8"
 
 	daggername "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/name"
+	mdtable "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/markdown/table"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 )
 
@@ -60,12 +61,12 @@ func (t *tables) modulesTable(ctx context.Context, dir string) (string, error) {
 		shown := declaration.DaggerModuleHome(source)
 		rel := strings.TrimPrefix(strings.TrimPrefix(shown, dir), "/")
 
-		link, err := linkTo(dir, "`"+rel+"`", shown, 0)
+		link, err := mdtable.Link(dir, "`"+rel+"`", shown, 0)
 		if err != nil {
 			return "", err
 		}
 
-		fmt.Fprintf(&b, "| `%s` | %s | %s |\n", m, link, cell(what))
+		fmt.Fprintf(&b, "| `%s` | %s | %s |\n", m, link, mdtable.Cell(what))
 	}
 
 	return b.String(), nil

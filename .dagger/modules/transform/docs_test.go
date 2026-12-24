@@ -4,25 +4,12 @@
 package main
 
 import (
+	"maps"
 	"slices"
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/skip"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 )
-
-// A collapsed table is folded in a <details> element under its summary, and
-// its rows are those under its header.
-func TestCollapse(t *testing.T) {
-	table := "| A | B |\n| :--- | :--- |\n| 1 | 2 |\n| 3 | 4 |\n"
-	if got := rows(table); got != 2 {
-		t.Errorf("rows() = %d, want 2", got)
-	}
-
-	want := "<details><summary>2 checks</summary>\n\n" + table + "\n</details>\n"
-	if got := collapse(table, "2 checks"); got != want {
-		t.Errorf("collapse() = %q, want %q", got, want)
-	}
-}
 
 // A project holds, besides its modules and its KRM function, the packages of
 // its library, but not those of tests, internal directories or testdata, and
@@ -63,40 +50,17 @@ func TestPlainParts(t *testing.T) {
 	}
 }
 
-// TestWithSkipped checks that a module's tables list what the workspace skips:
-// a skipped check among the checks, in order, a skipped generator among the
-// generators and its stale check among the checks, and no row for a skipped
-// path below a function.
-func TestWithSkipped(t *testing.T) {
-	listed := []entry{{name: "a-validate/lint", summary: "Lint fails."}}
-	skipped := []skip.Function{
-		{
-			Module: "b-validate", Name: "clusters", Action: checkDirective,
-			Description: "Clusters fails when a cluster breaks.\n\nMore.",
-		},
-		{
-			Module: "b-transform", Name: "render", Action: generateDirective,
-			Description: "Render writes.",
-		},
-		{
-			Module: "b-validate", Name: "clusters/one", Action: checkDirective,
-			Description: "Clusters fails.",
-		},
+// TestRegions checks that Docs claims the regions of the tables it writes, and
+// that dagger-generate/docs, which writes the others, claims none of them.
+func TestRegions(t *testing.T) {
+	names := slices.Sorted(maps.Keys((&tables{}).specs()))
+	if want := declaration.Regions(names...); docsFiles.Outputs[0].Part.String() != want.String() {
+		t.Errorf("Docs claims %s, want %s", docsFiles.Outputs[0].Part, want)
 	}
 
-	got := withSkipped(listed, skipped, checkDirective)
-	want := []entry{
-		{name: "a-validate/lint", summary: "Lint fails."},
-		{name: "b-transform/render/stale"},
-		{name: "b-validate/clusters", summary: "Clusters fails when a cluster breaks."},
-	}
-
-	if !slices.Equal(got, want) {
-		t.Errorf("withSkipped(checks) = %v, want %v", got, want)
-	}
-
-	if got := withSkipped(nil, skipped, generateDirective); len(got) != 1 ||
-		got[0].name != "b-transform/render" {
-		t.Errorf("withSkipped(generators) = %v, want b-transform/render alone", got)
+	for _, name := range daggers {
+		if slices.Contains(names, name) {
+			t.Errorf("both generators write %s", name)
+		}
 	}
 }
