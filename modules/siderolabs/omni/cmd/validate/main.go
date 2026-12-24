@@ -28,7 +28,7 @@ type OmniValidate struct{}
 // templatesFiles is what Templates reads: the templates and the patches they
 // name, and .gitattributes, which says which is generated.
 var templatesFiles = declaration.Files{
-	Inputs: []string{template.Files, declaration.Attributes},
+	Inputs: []string{template.Files, declaration.AttributesFiles},
 }
 
 // Templates fails when an Omni cluster template breaks Omni's rules.

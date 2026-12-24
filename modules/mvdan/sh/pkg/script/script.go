@@ -43,8 +43,8 @@ func init() {
 	})
 	discovery.Register(&discovery.Discovery{
 		StandsIn: Files,
-		From:     []string{Patterns, declaration.Attributes},
-		Within:   []string{Patterns, declaration.Attributes},
+		From:     []string{Patterns, declaration.AttributesFiles},
+		Within:   []string{Patterns, declaration.AttributesFiles},
 		Items:    items,
 	})
 }

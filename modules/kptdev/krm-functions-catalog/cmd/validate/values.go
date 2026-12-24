@@ -23,7 +23,7 @@ import (
 // valuesFiles is what Values reads: the pins, and .gitattributes, which says
 // which files are generated.
 var valuesFiles = declaration.Files{
-	Inputs: []string{khrespins.Files, declaration.Attributes},
+	Inputs: []string{khrespins.Files, declaration.AttributesFiles},
 }
 
 // Values fails when a kpt-set setter writes two values.

@@ -197,17 +197,18 @@ func (l *live) Declares(ctx context.Context, c *core.Changeset) (bool, error) {
 		return config, err
 	}
 
-	attrs, err := l.source().File(model.Attributes).Contents(ctx)
-	if err != nil {
-		return false, fmt.Errorf("read %s: %w", model.Attributes, err)
+	changed, err := treedirectory.Changes{Changeset: c}.
+		Changed(ctx, []string{model.DeclarationSources}, nil)
+	if err != nil || len(changed) == 0 {
+		return false, err
 	}
 
-	empty, err := c.Filter(core.ChangesetFilterOpts{
-		Include: []string{model.DeclarationSources}, Exclude: attributes.Generated(attrs),
-	}).IsEmpty(ctx)
+	rules, err := attributes.Read(ctx, treedirectory.Tree{Directory: l.source()})
 	if err != nil {
-		return false, fmt.Errorf("compare changes: %w", err)
+		return false, err
 	}
 
-	return !empty, nil
+	return slices.ContainsFunc(changed, func(name string) bool {
+		return !strings.HasSuffix(name, "/") && !rules.Generated(name)
+	}), nil
 }

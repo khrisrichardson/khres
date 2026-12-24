@@ -30,7 +30,7 @@ type CosignValidate struct{}
 // .gitattributes, which says which files are generated, and the signatures and
 // transparency log, which change with no change here.
 var signaturesFiles = declaration.Files{
-	Inputs:  slices.Concat(khrespins.Patterns, []string{declaration.Attributes}),
+	Inputs:  slices.Concat(khrespins.Patterns, []string{declaration.AttributesFiles}),
 	Network: true,
 }
 

@@ -293,6 +293,16 @@ func keeps(name string, include, exclude []string) (bool, error) {
 	return in && !out, nil
 }
 
+// special matches the characters an include or exclude pattern gives a meaning.
+var special = regexp.MustCompile(`[]*?[\\^!]`)
+
+// Exactly returns the include or exclude pattern that matches name and no other
+// file, whatever characters name holds but a space at either end, which a
+// pattern can't.
+func Exactly(name string) string {
+	return special.ReplaceAllString(name, `\$0`)
+}
+
 // AtOrUnder reports whether name, a path or a pattern of paths, lies at or
 // under what one of patterns matches, as a tree's include and exclude patterns
 // match a file: by the file or by a directory above it.

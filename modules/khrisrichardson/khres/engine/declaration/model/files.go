@@ -848,9 +848,13 @@ func (p Part) Owns() string {
 	return p.String()
 }
 
-// Attributes is the .gitattributes WithoutGenerated reads which files are
-// generated from.
-const Attributes = ".gitattributes"
+const (
+	// Attributes is the name of the file that says which files are generated.
+	Attributes = ".gitattributes"
+	// AttributesFiles are the workspace's .gitattributes files: what reads
+	// which files are generated reads each, since each marks files below it.
+	AttributesFiles = "**/" + Attributes
+)
 
 // YAMLFiles are the patterns of the workspace's YAML files.
 var YAMLFiles = []string{"**/*.yaml", "**/*.yml"}

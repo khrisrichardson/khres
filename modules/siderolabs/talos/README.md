@@ -333,7 +333,7 @@ with what those files hold at a newer release.
 | [`dagger check talos-validate/releases`](cmd/validate/releases.go#L48)                             | fails when talosctl or the boot image is not the clusters' newest Talos                  |
 | [`dagger generate --generator=talos-transform/built-elsewhere -y`](cmd/transform/elsewhere.go#L54) | writes the Talos fleets' directories into kustomize-validate's setting                   |
 | [`dagger generate --generator=talos-transform/kubernetes -y`](cmd/transform/kubernetes.go#L89)     | caps each Kubernetes Transformer, and the images following it, at what Talos supports    |
-| [`dagger generate --generator=talos-transform/port -y`](cmd/transform/port.go#L62)                 | holds each module that ports Talos code at the versions Talos builds with                |
+| [`dagger generate --generator=talos-transform/port -y`](cmd/transform/port.go#L63)                 | holds each module that ports Talos code at the versions Talos builds with                |
 | [`dagger generate --generator=talos-transform/render -y`](cmd/transform/main.go#L68)               | writes each node's configuration for every Talos fleet in the workspace                  |
 | [`dagger generate --generator=talos-transform/schematic -y`](cmd/transform/schematic.go#L73)       | writes each Image Factory schematic's ID into its images' setters                        |
 | [`dagger generate --generator=talosctl/bindings -y`](cmd/talosctl/bindings.go#L48)                 | regenerates commands.gen.go from the pinned talosctl                                     |

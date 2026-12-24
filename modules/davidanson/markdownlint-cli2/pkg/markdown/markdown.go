@@ -32,8 +32,8 @@ const pattern = "**/*.md"
 func init() {
 	discovery.Register(&discovery.Discovery{
 		StandsIn: Files,
-		From:     []string{pattern, declaration.Attributes},
-		Within:   []string{pattern, declaration.Attributes},
+		From:     []string{pattern, declaration.AttributesFiles},
+		Within:   []string{pattern, declaration.AttributesFiles},
 		Items:    items,
 	})
 }

@@ -49,7 +49,7 @@ const (
 // writes, each beside the API version it is of.
 var crdsFiles = declaration.Files{
 	Inputs: []string{
-		declaration.Attributes, module.GoSources, module.GoMods, module.GoSums,
+		declaration.AttributesFiles, module.GoSources, module.GoMods, module.GoSums,
 	},
 	Outputs: []declaration.Output{{
 		Kind: declaration.Exclusive, Beside: "**/" + apiMarker, Paths: []string{crdFile},

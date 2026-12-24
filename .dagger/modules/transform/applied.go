@@ -34,7 +34,7 @@ import (
 // rules for who may sign an image, and .gitattributes, which says which files are
 // generated.
 var applyFiles = declaration.Files{
-	Inputs:  slices.Concat(khrespins.MarkedPatterns, []string{declaration.Attributes}),
+	Inputs:  slices.Concat(khrespins.MarkedPatterns, []string{declaration.AttributesFiles}),
 	Network: true,
 }
 

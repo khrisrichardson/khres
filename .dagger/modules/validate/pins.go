@@ -21,7 +21,7 @@ import (
 // .krmignore, which says which hold stale pins on purpose, and .gitattributes,
 // which says which files are generated.
 var pinsFiles = declaration.Files{
-	Inputs: slices.Concat(pins.MarkedPatterns, []string{declaration.Attributes}),
+	Inputs: slices.Concat(pins.MarkedPatterns, []string{declaration.AttributesFiles}),
 }
 
 // Pins fails when a pin's marker cannot be read or disagrees with its setter.

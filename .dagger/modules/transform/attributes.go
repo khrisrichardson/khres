@@ -177,8 +177,8 @@ func marksItself(o *declaration.Output) bool {
 func declaredByHand(
 	ctx context.Context, source tree.Tree, generators ownership.Declarations, attrs string,
 ) error {
-	patterns := gitattributes.Generated(attrs)
-	if len(patterns) == 0 {
+	marking := gitattributes.Marking(attrs)
+	if len(marking) == 0 {
 		return nil
 	}
 
@@ -207,20 +207,24 @@ func declaredByHand(
 		}
 	}
 
+	files, err := source.Matching(ctx, []string{"**"})
+	if err != nil {
+		return err
+	}
+
 	var undeclared []string
 
-	for _, p := range patterns {
-		files, err := source.Matching(ctx, []string{p})
-		if err != nil {
-			return err
-		}
+	for i := range marking {
+		marked := slices.DeleteFunc(slices.Clone(files), func(f string) bool {
+			return !marking[i].Matches(f)
+		})
 
-		if len(files) == 0 || slices.ContainsFunc(files, func(f string) bool {
+		if len(marked) == 0 || slices.ContainsFunc(marked, func(f string) bool {
 			_, ok := slices.BinarySearch(declared, f)
 
 			return !ok
 		}) {
-			undeclared = append(undeclared, p)
+			undeclared = append(undeclared, marking[i].Pattern)
 		}
 	}
 

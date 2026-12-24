@@ -24,7 +24,7 @@ const tomls = "**/*.toml"
 // formatFiles is what Format reads and lays out: the TOML files. It also reads
 // .gitattributes, which says which are generated.
 var formatFiles = declaration.Files{
-	Inputs: []string{declaration.Attributes, tomls},
+	Inputs: []string{declaration.AttributesFiles, tomls},
 	Outputs: []declaration.Output{{
 		Kind: declaration.Shared, Paths: []string{tomls}, Part: declaration.Layout(),
 	}},

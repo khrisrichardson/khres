@@ -23,7 +23,7 @@ import (
 
 // replacesFiles is what Replaces reads: each go.mod, and .gitattributes, which
 // says which are generated.
-var replacesFiles = declaration.Files{Inputs: []string{module.GoMods, declaration.Attributes}}
+var replacesFiles = declaration.Files{Inputs: []string{module.GoMods, declaration.AttributesFiles}}
 
 // Replaces fails when a replace directive in any go.mod has no reason.
 //

@@ -28,7 +28,7 @@ import (
 // workspace's ImageVerificationConfig, wherever the workspace keeps it.
 var policyFiles = declaration.Files{
 	Inputs: slices.Concat(khrespins.Patterns,
-		[]string{declaration.Attributes, "**/" + cli.File}),
+		[]string{declaration.AttributesFiles, "**/" + cli.File}),
 	Outputs: []declaration.Output{{
 		Kind: declaration.Shared, Paths: declaration.YAMLFiles,
 		Part: document.FieldOfKind(policy.APIVersion, policy.Kind, "rules"),

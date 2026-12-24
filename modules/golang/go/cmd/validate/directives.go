@@ -29,7 +29,7 @@ import (
 // list reads a module's graph from, and .gitattributes, which says which are
 // generated.
 var directivesFiles = declaration.Files{
-	Inputs: []string{module.GoMods, module.GoSums, declaration.Attributes},
+	Inputs: []string{module.GoMods, module.GoSums, declaration.AttributesFiles},
 }
 
 // graphFormat is what go list -m prints of each module of a graph but the main

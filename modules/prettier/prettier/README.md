@@ -26,8 +26,8 @@ dagger call prettier --source=. --args=--check,README.md check
 ## Formatting Markdown
 
 `prettier-transform/format` formats every hand-written Markdown file, and leaves
-alone the files `.gitattributes` marks `linguist-generated`, and those
-`.prettierignore` or `.gitignore` names:
+alone the files a `.gitattributes`, at any depth, marks `linguist-generated` or
+`gitlab-generated`, and those `.prettierignore` or `.gitignore` names:
 
 ```bash
 dagger generate --generator=prettier-transform/format -y

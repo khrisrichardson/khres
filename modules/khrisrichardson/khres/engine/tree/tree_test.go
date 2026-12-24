@@ -74,3 +74,24 @@ func TestEmptyDirectory(t *testing.T) {
 		t.Errorf("Changed() = %q, %v; want [e/]", got, err)
 	}
 }
+
+// The pattern of a file's name matches that file alone, whatever the name
+// means as a pattern.
+func TestExactly(t *testing.T) {
+	names := []string{
+		"a*.sh", "ab.sh", "a?.sh", "[a]", "a", `a\b`, "!a", "a^b", "a(b)", "a|b", "a+", "aa",
+		"x/{a,b}", "x/a", "a$", "a.b", "x/**", "é*", "é",
+	}
+
+	files := tree.Files{}
+	for _, name := range names {
+		files[name] = ""
+	}
+
+	for _, name := range names {
+		got, err := files.Matching(t.Context(), []string{tree.Exactly(name)})
+		if err != nil || !slices.Equal(got, []string{name}) {
+			t.Errorf("Exactly(%q) matches %q, %v", name, got, err)
+		}
+	}
+}

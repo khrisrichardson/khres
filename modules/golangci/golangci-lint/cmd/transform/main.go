@@ -33,7 +33,7 @@ type GolangciLintTransform struct{}
 // package a file fails to import.
 var formatFiles = declaration.Files{
 	Inputs: []string{
-		declaration.Attributes, module.GoSources, module.GoMods, module.GoSums,
+		declaration.AttributesFiles, module.GoSources, module.GoMods, module.GoSums,
 		".golangci.*",
 	},
 	Outputs: []declaration.Output{{

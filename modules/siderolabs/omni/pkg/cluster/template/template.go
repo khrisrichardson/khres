@@ -43,13 +43,13 @@ const Templates = "omni:cluster-templates"
 
 //nolint:gochecknoinits // an owner registers its stand-ins in init, as a database/sql driver does
 func init() {
-	from := slices.Concat(declaration.YAMLFiles, []string{declaration.Attributes})
+	from := slices.Concat(declaration.YAMLFiles, []string{declaration.AttributesFiles})
 
 	discovery.Register(&discovery.Discovery{StandsIn: Files, From: from, Find: files})
 	discovery.Register(&discovery.Discovery{
 		StandsIn: Templates,
 		From:     from,
-		Within:   []string{Files, declaration.Attributes},
+		Within:   []string{Files, declaration.AttributesFiles},
 		Items:    items,
 	})
 }

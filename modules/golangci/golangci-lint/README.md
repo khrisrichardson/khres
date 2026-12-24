@@ -23,7 +23,8 @@ dagger check -W github.com/example/project -m ./modules/golangci/golangci-lint/c
 
 `golangci-lint-transform/format` runs `golangci-lint fmt`, the formatters the
 configuration enables, without a lint run. It formats every hand-written Go
-file, and leaves alone the files `.gitattributes` marks `linguist-generated`:
+file, and leaves alone the files a `.gitattributes`, at any depth, marks
+`linguist-generated` or `gitlab-generated`:
 
 ```bash
 dagger generate --generator=golangci-lint-transform/format -y

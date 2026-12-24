@@ -48,17 +48,17 @@ type Entrypoint implements ModuleEntrypoint {
       typeDef.withObject("DaggerGenerate", description: "DaggerGenerate writes what a workspace records of its Dagger modules.", sourceMap: sourceMap("main.go", 10, 6))
         .withFunction(
           function("Config", typeDef.withObject("Changeset"))
-            .withDescription("Config records the workspace's modules, and the clients each imports, in dagger.toml.\n\nA module is a directory with a dagger-module.toml, which names it, and its\nclients are the modules its hand-written Go imports from\ninternal/dagger/clients/. dagger.toml records both, so neither is written by\nhand: Config registers a module scope dagger.toml lacks, with the clients it\nimports, and removes one whose directory is gone; for a recorded module it\nadds and removes clients through Dagger's own Workspace API. Each scope it\nowns is written in one form, its clients sorted, after its module, so\ndagger.toml reads the same however a scope was added. It returns only\ndagger.toml, and removes every client directory no recorded client\ngenerates: the SDK never removes one, and its API leaves a removed client's\ndirectory behind. The rest of the generated code is the SDK generator's, so\nthe two cannot disagree. The SDK and module settings are left as written.\nIts stale check fails when dagger.toml or the client directories no longer\nmatch the code.")
-            .withSourceMap(sourceMap("config.go", 82, 1))
+            .withDescription("Config records the workspace's modules, and the clients each imports, in dagger.toml.\n\nA module is a directory with a dagger-module.toml, which names it, and its\nclients are the modules its Go, but what the SDK generates, imports from\ninternal/dagger/clients/. dagger.toml records both, so neither is written by\nhand: Config registers a module scope dagger.toml lacks, with the clients it\nimports, and removes one whose directory is gone; for a recorded module it\nadds and removes clients through Dagger's own Workspace API. Each scope it\nowns is written in one form, its clients sorted, after its module, so\ndagger.toml reads the same however a scope was added. It returns only\ndagger.toml, and removes every client directory no recorded client\ngenerates: the SDK never removes one, and its API leaves a removed client's\ndirectory behind. The rest of the generated code is the SDK generator's, so\nthe two cannot disagree. The SDK and module settings are left as written.\nIts stale check fails when dagger.toml or the client directories no longer\nmatch the code.")
+            .withSourceMap(sourceMap("config.go", 85, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("config.go", 83, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("config.go", 86, 23))
         )
         .withFunction(
           function("Docs", typeDef.withObject("Changeset"))
             .withDescription("Docs lists the workspace's checks and generators in its Markdown files.\n\nIt writes a table of each between the lines <!-- BEGIN checks --> and\n<!-- END checks -->, or generators in place of checks, of any hand-written\nMarkdown file: a table goes where its reader is. It changes nothing else, and\nadds no markers, so a file without them stays as written.\n\nA table lists the functions of the modules in its file's directory and\nbelow, and at the workspace's root those of every module, whatever\ndagger.toml skips: what a module holds does not depend on what one workspace\nruns. Each row is what Dagger shows for the function, the first line of its\ndoc, and links to where Go declares it. The stale checks of the generators\nshare one row. A table is laid out as Prettier does. Its stale check fails\nwhen a table no longer matches the modules.")
-            .withSourceMap(sourceMap("docs.go", 68, 1))
+            .withSourceMap(sourceMap("docs.go", 69, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("docs.go", 69, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("docs.go", 70, 23))
         )
         .withConstructor(function("", typeDef.withObject("DaggerGenerate")))
     ]

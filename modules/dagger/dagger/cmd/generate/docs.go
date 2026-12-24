@@ -42,7 +42,8 @@ var directives = map[string]string{
 // .gitattributes, which says which are generated, and writes: its regions of
 // the Markdown files.
 var docsFiles = declaration.Files{
-	Inputs:        append([]string{declaration.Attributes, markdowns}, declaration.ModuleFiles...),
+	Inputs: append(
+		[]string{declaration.AttributesFiles, markdowns}, declaration.ModuleFiles...),
 	DaggerModules: true,
 	Outputs: []declaration.Output{{
 		Kind: declaration.Shared, Paths: []string{markdowns},

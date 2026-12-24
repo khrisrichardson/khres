@@ -24,7 +24,7 @@ const markdowns = "**/*.md"
 // yamlFiles is what Yaml reads, the YAML files and .gitattributes, which says
 // which are generated, and lays out: the YAML files.
 var yamlFiles = declaration.Files{
-	Inputs: append([]string{declaration.Attributes}, declaration.YAMLFiles...),
+	Inputs: append([]string{declaration.AttributesFiles}, declaration.YAMLFiles...),
 	Outputs: []declaration.Output{{
 		Kind: declaration.Shared, Paths: declaration.YAMLFiles, Part: declaration.Layout(),
 	}},
@@ -56,7 +56,7 @@ func (*KustomizeTransform) Yaml(
 // markdownFiles is what Markdown reads, the Markdown files and .gitattributes,
 // which says which are generated, and lays out: the Markdown files.
 var markdownFiles = declaration.Files{
-	Inputs: []string{declaration.Attributes, markdowns},
+	Inputs: []string{declaration.AttributesFiles, markdowns},
 	Outputs: []declaration.Output{{
 		Kind: declaration.Shared, Paths: []string{markdowns}, Part: declaration.Layout(),
 	}},

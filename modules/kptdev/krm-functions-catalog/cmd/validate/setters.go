@@ -29,7 +29,7 @@ const transformerKind = "Transformer"
 // settersFiles is what Setters reads: the YAML a pin or an explicit Transformer
 // may be in, and .gitattributes, which says which files are generated.
 var settersFiles = declaration.Files{
-	Inputs: slices.Concat(khrespins.Patterns, []string{declaration.Attributes}),
+	Inputs: slices.Concat(khrespins.Patterns, []string{declaration.AttributesFiles}),
 }
 
 // Setters fails when a kpt-set setter names no source, file or known policy.

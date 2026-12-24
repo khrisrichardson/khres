@@ -36,7 +36,7 @@ const (
 // also reads .gitattributes, which says which are generated, and what shfmt
 // reads its style from.
 var markdownFiles = declaration.Files{
-	Inputs: []string{declaration.Attributes, editorConfigs, markdowns},
+	Inputs: []string{declaration.AttributesFiles, editorConfigs, markdowns},
 	Outputs: []declaration.Output{{
 		Kind: declaration.Shared, Paths: []string{markdowns}, Part: declaration.Layout(),
 	}},

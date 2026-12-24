@@ -36,7 +36,8 @@ import (
 // generated, and writes: the versions their modules hold, and what tidying
 // them derives.
 var portFiles = declaration.Files{
-	Inputs: slices.Concat(gomodule.PackageFiles, khrespins.Patterns, []string{declaration.Attributes}),
+	Inputs: slices.Concat(
+		gomodule.PackageFiles, khrespins.Patterns, []string{declaration.AttributesFiles}),
 	Outputs: []declaration.Output{
 		{Kind: declaration.Shared, Paths: []string{gomodule.GoMods}, Part: gomodule.GoReplaces()},
 		{Kind: declaration.Shared, Paths: gomodule.GoModFiles, Part: gomodule.Tidy()},

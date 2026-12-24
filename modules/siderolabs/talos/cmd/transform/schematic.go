@@ -42,7 +42,7 @@ const digestSetter = schematicSetter + "@digest"
 // setters that name a schematic. The digests it fetches are fixed by the
 // schematic and the release, so only a change here changes what it writes.
 var schematicFiles = declaration.Files{
-	Inputs: slices.Concat(declaration.YAMLFiles, []string{declaration.Attributes}),
+	Inputs: slices.Concat(declaration.YAMLFiles, []string{declaration.AttributesFiles}),
 	Outputs: []declaration.Output{{
 		Kind: declaration.Shared, Paths: declaration.YAMLFiles,
 		Part: khrespins.FileSetters(fleet.Schematic),

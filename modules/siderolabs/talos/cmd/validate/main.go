@@ -287,7 +287,7 @@ func saying(code int, stderr string) string {
 // and their patches among it, and .gitattributes, which says which is
 // generated.
 var patchesFiles = declaration.Files{
-	Inputs: []string{template.Files, declaration.Attributes},
+	Inputs: []string{template.Files, declaration.AttributesFiles},
 }
 
 // rulePatchNotTyped is the rule of a patch that is not one typed document.

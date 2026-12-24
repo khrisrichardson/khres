@@ -20,8 +20,8 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/manifest"
 	daggertoml "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/dagger/toml"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
-	attributesdirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/attributes/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 
 	"dagger/dagger-generate/internal/dagger"
@@ -35,6 +35,10 @@ const (
 	goSources = "**/*.go"
 )
 
+// sdkFiles are the Go files the Go SDK generates: they import the clients
+// dagger.toml records, so they say nothing of which it should.
+var sdkFiles = []string{"**/dagger.gen.go", "**/dagger.dispatch.gen.go", "**/internal/dagger/**"}
+
 // clientImport matches the path of a generated client's import, capturing the
 // importing module's name and the client's.
 var clientImport = regexp.MustCompile(`^dagger/([a-z0-9-]+)/internal/dagger/clients/([a-z0-9-]+)$`)
@@ -43,13 +47,12 @@ var clientImport = regexp.MustCompile(`^dagger/([a-z0-9-]+)/internal/dagger/clie
 // import declarations are then read.
 const clientSearch = `dagger/[a-z0-9-]+/internal/dagger/clients/`
 
-// configFiles is what Config reads, the modules, the Go that imports their
-// clients, and .gitattributes, which says which Go is generated, and writes:
-// the source of each module and each scope in dagger.toml, whose layout is the
-// workspace's TOML formatter's, and the client directories no recorded client
-// generates, which it removes.
+// configFiles is what Config reads, the modules and the Go that imports their
+// clients, and writes: the source of each module and each scope in dagger.toml,
+// whose layout is the workspace's TOML formatter's, and the client directories
+// no recorded client generates, which it removes.
 var configFiles = declaration.Files{
-	Inputs: slices.Concat(declaration.ModuleFiles, []string{declaration.Attributes}),
+	Inputs: declaration.ModuleFiles,
 	Outputs: []declaration.Output{
 		{
 			Kind: declaration.Shared, Paths: []string{declaration.Config},
@@ -65,7 +68,7 @@ var configFiles = declaration.Files{
 // Config records the workspace's modules, and the clients each imports, in dagger.toml.
 //
 // A module is a directory with a dagger-module.toml, which names it, and its
-// clients are the modules its hand-written Go imports from
+// clients are the modules its Go, but what the SDK generates, imports from
 // internal/dagger/clients/. dagger.toml records both, so neither is written by
 // hand: Config registers a module scope dagger.toml lacks, with the clients it
 // imports, and removes one whose directory is gone; for a recorded module it
@@ -173,7 +176,8 @@ func moduleNames(
 	return byName, nil
 }
 
-// clientFiles returns the Go files of src that mention a client, each once.
+// clientFiles returns the Go files of src that mention a client, each once, but
+// sdkFiles.
 func clientFiles(ctx context.Context, src *dagger.Directory) ([]string, error) {
 	hits, err := src.Search(ctx, clientSearch, dagger.DirectorySearchOpts{
 		Globs: []string{goSources},
@@ -190,7 +194,12 @@ func clientFiles(ctx context.Context, src *dagger.Directory) ([]string, error) {
 			return nil, err
 		}
 
-		if !slices.Contains(files, file) {
+		sdk, err := tree.AtOrUnder(file, sdkFiles)
+		if err != nil {
+			return nil, err
+		}
+
+		if !sdk && !slices.Contains(files, file) {
 			files = append(files, file)
 		}
 	}
@@ -199,26 +208,19 @@ func clientFiles(ctx context.Context, src *dagger.Directory) ([]string, error) {
 }
 
 // importedClients records in c.clients the clients each module of c imports from
-// its hand-written Go, given byName, each module name's directory. The SDK's
-// generated files are skipped: their imports follow dagger.toml rather than lead it.
+// its Go but sdkFiles, given byName, each module name's directory. A file another
+// generator writes counts, since it needs its clients as much.
 func importedClients(
 	ctx context.Context, src *dagger.Directory, c config, byName map[string]string,
 ) error {
-	// The SDK's generated code imports what dagger.toml records; the authored code
-	// says what it should record.
-	authored, err := attributesdirectory.WithoutGenerated(ctx, src)
-	if err != nil {
-		return err
-	}
-
-	files, err := clientFiles(ctx, authored)
+	files, err := clientFiles(ctx, src)
 	if err != nil {
 		return err
 	}
 	// A file is read for its import declarations, so a path that appears
 	// only in a string, such as a test's expected output, is no import.
 	for _, file := range files {
-		contents, err := authored.File(file).Contents(ctx)
+		contents, err := src.File(file).Contents(ctx)
 		if err != nil {
 			return fmt.Errorf("read %s: %w", file, err)
 		}
@@ -398,7 +400,7 @@ func relative(dir, target string) string {
 
 // withRegistrations returns src with each module of c in added, which
 // dagger.toml does not record, recorded at its end: its module, its Go SDK
-// scope, and the clients its authored Go imports. It writes the text itself
+// scope, and the clients its Go imports. It writes the text itself
 // rather than through the Workspace API, whose every step generates the
 // scope's code from what is recorded so far: a new module's code imports
 // clients before any is recorded, so that code would not build.

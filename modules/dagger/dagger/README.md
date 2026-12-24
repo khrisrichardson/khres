@@ -21,7 +21,7 @@ they follow this repository's own record, templates and pins.
 
 `dagger-generate/config` writes `dagger.toml`'s modules and clients, so nobody
 does by hand. A module is a directory with a `dagger-module.toml`, which names
-it. Its clients are the modules its hand-written Go imports from
+it. Its clients are the modules its Go, but what the SDK generates, imports from
 `internal/dagger/clients/`. Config writes a scope `dagger.toml` lacks, with the
 clients its module imports, as text, since a new module's code imports clients
 before any is recorded; removes one whose directory is gone; and adds and
@@ -223,7 +223,7 @@ reads the workspace, though every file matches.
 | [`dagger check dagger-validate/empty-directories`](cmd/validate/main.go#L39)          | fails when the workspace has an empty directory                               |
 | [`dagger check dagger-validate/flags`](cmd/validate/flags.go#L40)                     | fails when an argument has the name of a flag Dagger's CLI has                |
 | [`dagger check dagger-validate/skips`](cmd/validate/skips.go#L35)                     | fails when a skip in dagger.toml names no function of its module              |
-| [`dagger generate --generator=dagger-generate/config -y`](cmd/generate/config.go#L82) | records the workspace's modules, and the clients each imports, in dagger.toml |
-| [`dagger generate --generator=dagger-generate/docs -y`](cmd/generate/docs.go#L68)     | lists the workspace's checks and generators in its Markdown files             |
+| [`dagger generate --generator=dagger-generate/config -y`](cmd/generate/config.go#L85) | records the workspace's modules, and the clients each imports, in dagger.toml |
+| [`dagger generate --generator=dagger-generate/docs -y`](cmd/generate/docs.go#L69)     | lists the workspace's checks and generators in its Markdown files             |
 
 <!-- END running -->
