@@ -143,13 +143,14 @@ func (v *verifier) image(ctx context.Context, r policy.Rule, ref string) error {
 	return err
 }
 
-// nodes verifies every image a rendered Talos node pins against that node's
-// own ImageVerificationConfig, with the code a Talos node uses, ported in
-// talos.go: the first rule whose glob matches the image's registry and
-// repository decides; skip passes and deny fails; a keyless or public key rule
-// is verified as Talos verifies it, from Sigstore bundle referrers, a bundle
-// tag or a legacy signature, in that order; an image no rule matches is
-// allowed, as on the node. It returns the nodes, and each image a node's rule
+// nodes verifies every image a rendered Talos node names, as fleet.Images
+// finds them, against that node's own ImageVerificationConfig, with the code a
+// Talos node uses, ported in talos.go: the first rule whose glob matches the
+// image's registry and repository decides; skip passes and deny fails; a
+// keyless or public key rule is verified as Talos verifies it, from Sigstore
+// bundle referrers, a bundle tag or a legacy signature, in that order; an image
+// no rule matches is allowed, as on the node. An image a node leaves to Talos's
+// default is not among them. It returns the nodes, and each image a node's rule
 // rejects, at the node.
 func (v *verifier) nodes(
 	ctx context.Context, src *dagger.Directory,
@@ -165,9 +166,15 @@ func (v *verifier) nodes(
 			return nil, nil, fmt.Errorf("read %s: %w", n, readErr)
 		}
 
-		rules, images, parseErr := policy.Parse(contents)
+		rules, _, parseErr := policy.Parse(contents)
 		if parseErr != nil {
 			return nil, nil, fmt.Errorf("%s: %w", n, parseErr)
+		}
+
+		// Of either form of configuration, where Parse reads the documents alone.
+		images, imagesErr := fleet.Images(contents)
+		if imagesErr != nil {
+			return nil, nil, fmt.Errorf("%s: %w", n, imagesErr)
 		}
 
 		for _, image := range images {
