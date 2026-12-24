@@ -40,32 +40,18 @@ type Entrypoint implements ModuleEntrypoint {
   }
 
   pub description: String! {
-    "Package main is a Dagger module for the kustomize transformer, a KRM function\nthat formats Kubernetes and kustomization manifests, and its generators."
+    "Package main is a Dagger module of the generators that lay out YAML as kyaml\nwrites it, and pin each KRM function's example package."
   }
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("KustomizeTransform", description: "KustomizeTransform builds the kustomize transformer KRM function and runs it over manifests.", sourceMap: sourceMap("main.go", 25, 6))
-        .withFunction(
-          function("Changes", typeDef.withObject("Changeset"))
-            .withDescription("Changes runs the transformer over source's kustomization.yaml and\nresources.yaml files and returns what it changed, for review before it is\napplied.")
-            .withSourceMap(sourceMap("main.go", 61, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), description: "The workspace; the transformer builds its own binary from its sources there.", sourceMap: sourceMap("main.go", 64, 2))
-            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "The manifests to format; the workspace when omitted.", sourceMap: sourceMap("main.go", 67, 2))
-        )
+      typeDef.withObject("KustomizeTransform", description: "KustomizeTransform lays out YAML as kyaml writes it, and pins the examples of\nKRM functions.", sourceMap: sourceMap("main.go", 10, 6))
         .withFunction(
           function("Examples", typeDef.withObject("Changeset"))
             .withDescription("Examples pins each KRM function's example package to its built digest.\n\nAn example configures its function through its config API, so a function\nthat serves none has none. Each example names its function's image in the\nregistry its images are published to, and only the digest is written: the\nregistry is the example's own. The build is reproducible, so the digest is\nknown before the image is pushed, and the example names exactly what its\nsource publishes. Its stale check fails when the source has changed the\nimage.")
             .withSourceMap(sourceMap("examples.go", 55, 1))
             .withGenerator
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("examples.go", 57, 2))
-        )
-        .withFunction(
-          function("Format", typeDef.withObject("Changeset"))
-            .withDescription("Format lays out kustomization.yaml and resources.yaml files as kustomize does.\n\nThe patches inside PatchTransformers included. Its stale check fails when one\nof them is not formatted.")
-            .withSourceMap(sourceMap("main.go", 44, 1))
-            .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 45, 23))
         )
         .withFunction(
           function("Markdown", typeDef.withObject("Changeset"))
