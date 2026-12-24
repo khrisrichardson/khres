@@ -21,6 +21,7 @@ type Container = core.Container
 type ContainerWithExecOpts = core.ContainerWithExecOpts
 type ContainerWithMountedCacheOpts = core.ContainerWithMountedCacheOpts
 type Directory = core.Directory
+type HTTPOpts = core.HTTPOpts
 type ID = core.ID
 type Node = core.Node
 type Workspace = core.Workspace

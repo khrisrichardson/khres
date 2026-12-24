@@ -20,6 +20,10 @@ import (
 // sbomPath is where an image's SPDX SBOM is mounted for grype to read.
 const sbomPath = "/sbom.spdx.json"
 
+// documentPath is where grype writes its own JSON, which names the database it
+// scanned with, as its SARIF does not.
+const documentPath = "/grype.json"
+
 // errNoFunction is why a check could not run for a module that holds no KRM
 // function.
 var errNoFunction = errors.New("holds no KRM function")
@@ -33,6 +37,10 @@ type imageScan struct {
 	code int
 	// report is grype's SARIF, when it exited 0.
 	report string
+	// document is grype's own JSON of the same run, when it exited 0.
+	document string
+	// digest is the digest of the database archive the caller gave, if any.
+	digest string
 	// stderr is what grype printed when it did not exit 0.
 	stderr string
 }
@@ -76,11 +84,17 @@ func scanImage(
 
 	// Any status but 0 is an error here, since Dagger caches a run it
 	// accepts: a run the network cut short would be replayed to a retry.
-	scan.report, err = scanner.
+	scanned := scanner.
 		WithMountedFile(sbomPath, f.Sbom()).
-		WithExec([]string{"sbom:" + sbomPath, "--only-fixed", "--output", "sarif"},
-			core.ContainerWithExecOpts{UseEntrypoint: true}).
-		Stdout(ctx)
+		WithExec([]string{
+			"sbom:" + sbomPath, "--only-fixed",
+			"--output", "sarif", "--output", "json=" + documentPath,
+		}, core.ContainerWithExecOpts{UseEntrypoint: true})
+
+	scan.report, err = scanned.Stdout(ctx)
+	if err == nil {
+		scan.document, err = scanned.File(documentPath).Contents(ctx)
+	}
 
 	if exited, ok := errors.AsType[*core.ExecError](err); ok {
 		scan.code, scan.stderr = exited.ExitCode, exited.Stderr
@@ -94,11 +108,12 @@ func scanImage(
 // judge fills run from scan, grype's run over the image, and returns why it
 // could not run, if it could not. Without --fail-on grype exits 0 whatever it
 // finds, so any other status could not run, as does a report that
-// outcome.Results does not read. What it examined is the image, named by the main
-// package it is built from; what it found is every result grype gives, as
-// grype states it, with SARIF's analysisTarget naming the image, since grype's
-// own locations are paths inside it.
-func judge(run *sarif.Run, scan imageScan) error {
+// outcome.Results does not read, or one that names no database. What it
+// examined is the image, named by the main package it is built from; what it
+// found is every result grype gives, as grype states it, with SARIF's
+// analysisTarget naming the image, since grype's own locations are paths inside
+// it.
+func judge(run *sarif.Run, scan *imageScan) error {
 	outcome.Given(run, outcome.KindContainerImage, scan.image)
 	invocation := run.Invocations[0].WithExitCode(scan.code)
 
@@ -109,6 +124,10 @@ func judge(run *sarif.Run, scan imageScan) error {
 	results, err := outcome.Results(scan.report)
 	if err != nil {
 		return fmt.Errorf("%s: grype: %w", scan.image, err)
+	}
+
+	if err := stateDatabase(run, scan); err != nil {
+		return fmt.Errorf("%s: %w", scan.image, err)
 	}
 
 	for _, r := range results {

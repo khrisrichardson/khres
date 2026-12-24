@@ -45,16 +45,22 @@ func convertSlice[I any, O any](in []I, f func(I) O) []O {
 }
 
 func (r GrypeValidate) MarshalJSON() ([]byte, error) {
-	var concrete struct{}
+	var concrete struct {
+		Database string
+	}
+	concrete.Database = r.Database
 	return json.Marshal(&concrete)
 }
 
 func (r *GrypeValidate) UnmarshalJSON(bs []byte) error {
-	var concrete struct{}
+	var concrete struct {
+		Database string
+	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
 		return err
 	}
+	r.Database = concrete.Database
 	return nil
 }
 
@@ -62,9 +68,11 @@ func (r Images) MarshalJSON() ([]byte, error) {
 	var concrete struct {
 		Functions []string
 		Root      *dagger.Directory
+		Database  string
 	}
 	concrete.Functions = r.Functions
 	concrete.Root = r.Root
+	concrete.Database = r.Database
 	return json.Marshal(&concrete)
 }
 
@@ -72,6 +80,7 @@ func (r *Images) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
 		Functions []string
 		Root      *dagger.Directory
+		Database  string
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
@@ -79,6 +88,7 @@ func (r *Images) UnmarshalJSON(bs []byte) error {
 	}
 	r.Functions = concrete.Functions
 	r.Root = concrete.Root
+	r.Database = concrete.Database
 	return nil
 }
 
@@ -86,9 +96,11 @@ func (r Image) MarshalJSON() ([]byte, error) {
 	var concrete struct {
 		Function string
 		Source   *dagger.Directory
+		Database string
 	}
 	concrete.Function = r.Function
 	concrete.Source = r.Source
+	concrete.Database = r.Database
 	return json.Marshal(&concrete)
 }
 
@@ -96,6 +108,7 @@ func (r *Image) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
 		Function string
 		Source   *dagger.Directory
+		Database string
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
@@ -103,6 +116,7 @@ func (r *Image) UnmarshalJSON(bs []byte) error {
 	}
 	r.Function = concrete.Function
 	r.Source = concrete.Source
+	r.Database = concrete.Database
 	return nil
 }
 
@@ -128,8 +142,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			fnName = ""
 		}
 		switch fnName {
-		case "":
-			return &GrypeValidate{}, nil
 		case "Images":
 			var parent GrypeValidate
 			err = json.Unmarshal(parentJSON, &parent)
@@ -144,6 +156,20 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*GrypeValidate).Images(&parent, ctx, ws)
+		case "":
+			var parent GrypeValidate
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var database string
+			if inputArgs["database"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["database"]), &database)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg database", err))
+				}
+			}
+			return New(database), nil
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}
