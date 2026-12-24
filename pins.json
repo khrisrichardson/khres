@@ -588,7 +588,7 @@
           },
           {
             "location": ".github/actions/dagger/save/action.yml",
-            "symbol": "runs.steps[1].uses"
+            "symbol": "runs.steps[17].uses"
           },
           {
             "location": ".github/actions/dagger/save/action.yml",
@@ -656,6 +656,10 @@
           },
           {
             "location": ".github/workflows/check.yaml",
+            "symbol": "jobs.publish.steps[0].uses"
+          },
+          {
+            "location": ".github/workflows/check.yaml",
             "symbol": "jobs.reconcile.steps[0].uses"
           },
           {
@@ -705,6 +709,10 @@
           {
             "location": ".github/workflows/check.yaml",
             "symbol": "jobs.gate.steps[2].uses"
+          },
+          {
+            "location": ".github/workflows/check.yaml",
+            "symbol": "jobs.publish.steps[1].uses"
           }
         ]
       }
@@ -718,6 +726,10 @@
       "purl": "pkg:github/actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
       "evidence": {
         "occurrences": [
+          {
+            "location": ".github/actions/dagger/save/action.yml",
+            "symbol": "runs.steps[1].uses"
+          },
           {
             "location": ".github/actions/dagger/traced/action.yml",
             "symbol": "runs.steps[1].uses"
