@@ -23,9 +23,8 @@
 # keeps. A volume is named by the module that
 # mounts it, by its name and path, and its own key, so a later engine finds
 # it. check.yaml and upgrade.yaml set it, and publish.yaml doesn't: it builds
-# what it publishes from nothing a run before it left. A composite action cannot repeat a step, so
-# each cache restores in a slot of its own, and the step before them fails
-# when there are more caches than slots.
+# what it publishes from nothing a run before it left. The caches come from
+# ghcr.io, where the publish job of check.yaml pushes them.
 #
 # With trace set, it also starts an OpenTelemetry collector, as the
 # collector's config.yaml under modules/open-telemetry/opentelemetry-collector
@@ -67,147 +66,25 @@ runs:
   using: composite
   steps:
   - if: inputs.cache == 'true'
-    id: keys
+    id: caches
     shell: bash
     env:
-      GH_TOKEN: ${{ github.token }}
       SKIP: ${{ inputs.skip }}
       SAVER: ${{ inputs.saver }}
       RESTORE: ${{ inputs.restore }}
       OWN: ${{ inputs.own }}
-      SLOTS: "24"
     run: |
       # One line, as an output must be: the matrix's toJSON spreads an array
       # over several.
       RESTORE=$(jq -c --arg saver "$SAVER" 'if length == 0 then [$saver] else . end' <<<"$RESTORE")
       echo "restore=$RESTORE" >>"$GITHUB_OUTPUT"
-      bash "$GITHUB_ACTION_PATH/../../cache-volumes.sh" keys "$SKIP" "$RESTORE" "$SLOTS" "$OWN" >>"$GITHUB_OUTPUT"
-  - if: fromJSON(steps.keys.outputs.keys || '[]')[0]
-    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # pin: pkg:github/actions/cache # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
-    with:
-      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[0] }}
-      key: ${{ fromJSON(steps.keys.outputs.keys)[0] }}
-  - if: fromJSON(steps.keys.outputs.keys || '[]')[1]
-    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # pin: pkg:github/actions/cache # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
-    with:
-      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[1] }}
-      key: ${{ fromJSON(steps.keys.outputs.keys)[1] }}
-  - if: fromJSON(steps.keys.outputs.keys || '[]')[2]
-    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # pin: pkg:github/actions/cache # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
-    with:
-      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[2] }}
-      key: ${{ fromJSON(steps.keys.outputs.keys)[2] }}
-  - if: fromJSON(steps.keys.outputs.keys || '[]')[3]
-    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # pin: pkg:github/actions/cache # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
-    with:
-      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[3] }}
-      key: ${{ fromJSON(steps.keys.outputs.keys)[3] }}
-  - if: fromJSON(steps.keys.outputs.keys || '[]')[4]
-    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # pin: pkg:github/actions/cache # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
-    with:
-      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[4] }}
-      key: ${{ fromJSON(steps.keys.outputs.keys)[4] }}
-  - if: fromJSON(steps.keys.outputs.keys || '[]')[5]
-    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # pin: pkg:github/actions/cache # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
-    with:
-      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[5] }}
-      key: ${{ fromJSON(steps.keys.outputs.keys)[5] }}
-  - if: fromJSON(steps.keys.outputs.keys || '[]')[6]
-    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # pin: pkg:github/actions/cache # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
-    with:
-      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[6] }}
-      key: ${{ fromJSON(steps.keys.outputs.keys)[6] }}
-  - if: fromJSON(steps.keys.outputs.keys || '[]')[7]
-    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # pin: pkg:github/actions/cache # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
-    with:
-      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[7] }}
-      key: ${{ fromJSON(steps.keys.outputs.keys)[7] }}
-  - if: fromJSON(steps.keys.outputs.keys || '[]')[8]
-    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # pin: pkg:github/actions/cache # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
-    with:
-      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[8] }}
-      key: ${{ fromJSON(steps.keys.outputs.keys)[8] }}
-  - if: fromJSON(steps.keys.outputs.keys || '[]')[9]
-    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # pin: pkg:github/actions/cache # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
-    with:
-      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[9] }}
-      key: ${{ fromJSON(steps.keys.outputs.keys)[9] }}
-  - if: fromJSON(steps.keys.outputs.keys || '[]')[10]
-    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # pin: pkg:github/actions/cache # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
-    with:
-      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[10] }}
-      key: ${{ fromJSON(steps.keys.outputs.keys)[10] }}
-  - if: fromJSON(steps.keys.outputs.keys || '[]')[11]
-    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # pin: pkg:github/actions/cache # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
-    with:
-      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[11] }}
-      key: ${{ fromJSON(steps.keys.outputs.keys)[11] }}
-  - if: fromJSON(steps.keys.outputs.keys || '[]')[12]
-    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # pin: pkg:github/actions/cache # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
-    with:
-      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[12] }}
-      key: ${{ fromJSON(steps.keys.outputs.keys)[12] }}
-  - if: fromJSON(steps.keys.outputs.keys || '[]')[13]
-    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # pin: pkg:github/actions/cache # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
-    with:
-      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[13] }}
-      key: ${{ fromJSON(steps.keys.outputs.keys)[13] }}
-  - if: fromJSON(steps.keys.outputs.keys || '[]')[14]
-    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # pin: pkg:github/actions/cache # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
-    with:
-      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[14] }}
-      key: ${{ fromJSON(steps.keys.outputs.keys)[14] }}
-  - if: fromJSON(steps.keys.outputs.keys || '[]')[15]
-    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # pin: pkg:github/actions/cache # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
-    with:
-      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[15] }}
-      key: ${{ fromJSON(steps.keys.outputs.keys)[15] }}
-  - if: fromJSON(steps.keys.outputs.keys || '[]')[16]
-    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # pin: pkg:github/actions/cache # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
-    with:
-      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[16] }}
-      key: ${{ fromJSON(steps.keys.outputs.keys)[16] }}
-  - if: fromJSON(steps.keys.outputs.keys || '[]')[17]
-    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # pin: pkg:github/actions/cache # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
-    with:
-      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[17] }}
-      key: ${{ fromJSON(steps.keys.outputs.keys)[17] }}
-  - if: fromJSON(steps.keys.outputs.keys || '[]')[18]
-    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # pin: pkg:github/actions/cache # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
-    with:
-      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[18] }}
-      key: ${{ fromJSON(steps.keys.outputs.keys)[18] }}
-  - if: fromJSON(steps.keys.outputs.keys || '[]')[19]
-    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # pin: pkg:github/actions/cache # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
-    with:
-      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[19] }}
-      key: ${{ fromJSON(steps.keys.outputs.keys)[19] }}
-  - if: fromJSON(steps.keys.outputs.keys || '[]')[20]
-    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # pin: pkg:github/actions/cache # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
-    with:
-      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[20] }}
-      key: ${{ fromJSON(steps.keys.outputs.keys)[20] }}
-  - if: fromJSON(steps.keys.outputs.keys || '[]')[21]
-    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # pin: pkg:github/actions/cache # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
-    with:
-      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[21] }}
-      key: ${{ fromJSON(steps.keys.outputs.keys)[21] }}
-  - if: fromJSON(steps.keys.outputs.keys || '[]')[22]
-    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # pin: pkg:github/actions/cache # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
-    with:
-      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[22] }}
-      key: ${{ fromJSON(steps.keys.outputs.keys)[22] }}
-  - if: fromJSON(steps.keys.outputs.keys || '[]')[23]
-    uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # pin: pkg:github/actions/cache # kpt-set: actions/cache/restore@${https://github.com/actions/cache.git?ref/hash/string}
-    with:
-      path: ${{ runner.temp }}/dagger-cache/${{ fromJSON(steps.keys.outputs.files)[23] }}
-      key: ${{ fromJSON(steps.keys.outputs.keys)[23] }}
+      bash "$GITHUB_ACTION_PATH/../../cache-volumes.sh" restore "ghcr.io/$GITHUB_REPOSITORY/cache-volumes" "$RUNNER_TEMP/dagger-cache" "$SKIP" "$RESTORE" "$OWN"
   - shell: bash
     env:
       CLI: ${{ inputs.cli }}
       ENGINE: ${{ inputs.engine }}
       CACHE: ${{ inputs.cache }}
-      RESTORE: ${{ steps.keys.outputs.restore }}
+      RESTORE: ${{ steps.caches.outputs.restore }}
       TRIM: ${{ inputs.trim }}
     run: |
       dir=$RUNNER_TEMP/dagger

@@ -198,8 +198,6 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
-      # To find the newest cache of each namespace of cache volumes.
-      actions: read
     strategy:
       fail-fast: false
       matrix:
@@ -253,8 +251,8 @@ jobs:
     # builds, which no reconcile builds, or golangci-lint's analysis. A
     # namespace that only took a few builds more, or that is a client's of a
     # client, such as Go's builds under golangci-lint, stays the reconcile's,
-    # so the caches stay within what GitHub keeps for a repository. A job that
-    # runs some items of several shards keeps none, since it holds part of
+    # so no job downloads much of the same twice. A job that runs
+    # some items of several shards keeps none, since it holds part of
     # each. The step summary lists each namespace's growth.
     - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && matrix.saver != ''
       uses: ./.github/actions/dagger/save
@@ -276,8 +274,6 @@ jobs:
     timeout-minutes: 60
     permissions:
       contents: read
-      # To find the newest cache of each namespace of cache volumes.
-      actions: read
     strategy:
       fail-fast: false
       matrix:
@@ -376,33 +372,10 @@ jobs:
           fi
         done < <(jq -r '.[]' <<<"${NETWORK:-[]}")
         echo "No job with a check that reads the network failed" >>"$GITHUB_STEP_SUMMARY"
-  prune:
-    # On main, once every job that keeps cache volumes is done, deletes the
-    # caches newer ones supersede, so that what GitHub keeps for the repository
-    # holds each namespace's newest of each job, and evicts none of them first.
-    # It alone may delete caches: a pull request runs the other jobs, and with
-    # this permission could delete main's. It runs only main's own script, from
-    # main's checkout.
-    needs: [check, reconcile]
-    if: always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      # To delete superseded caches.
-      actions: write
-    steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # pin: pkg:github/actions/checkout # kpt-set: actions/checkout@${https://github.com/actions/checkout.git?ref/hash/string}
-      with:
-        persist-credentials: false
-        sparse-checkout: .github/cache-volumes.sh
-        sparse-checkout-cone-mode: false
-    - env:
-        GH_TOKEN: ${{ github.token }}
-      run: bash .github/cache-volumes.sh prune >>"$GITHUB_STEP_SUMMARY"
   publish:
-    # On main, pushes the cache volumes its jobs kept to ghcr.io, which keeps
-    # every one, where GitHub's cache evicts what goes past 10 GB. It alone
+    # On main, pushes the cache volumes its jobs kept to ghcr.io, where every
+    # later job finds them, since GitHub's own cache evicts what goes past 10
+    # GB for a repository and they come close to that. It alone
     # may write packages, and so could write the images this repository
     # publishes: the jobs that build get no such permission, but hand their
     # caches over as artifacts. It runs only main's own script and crane, from
