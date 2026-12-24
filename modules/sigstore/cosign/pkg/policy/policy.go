@@ -358,10 +358,11 @@ func Image(p *khrespins.Pin) (image, ref string, ok bool) {
 	return image, ref, true
 }
 
-// Read returns the rules of files, in order, each read with read, without a
-// rule that denies every image, as the nodes' last one does: a node would
-// allow an image no other rule names, and verifying a pin already fails on
-// one, saying which file to name it in.
+// Read returns the rules of files, in order, each read with read, without those
+// that name no image, as NamesNone says. A node's policy may end with one that
+// denies every other image, or skip every image to leave that node unverified,
+// and neither says who signs a pin: verifying one already fails when no rule
+// names it, saying which file to name it in.
 func Read(files []string, read func(file string) (string, error)) ([]Rule, error) {
 	var rules []Rule
 
@@ -384,15 +385,16 @@ func Read(files []string, read func(file string) (string, error)) ([]Rule, error
 			found[i].File = file
 		}
 
-		rules = append(rules, slices.DeleteFunc(found, DeniesAll)...)
+		rules = append(rules, slices.DeleteFunc(found, NamesNone)...)
 	}
 
 	return rules, nil
 }
 
-// DeniesAll reports whether r denies every image.
-func DeniesAll(r Rule) bool {
-	return r.Deny && r.Image == "*"
+// NamesNone reports whether r names no image and no signer: it denies or skips
+// every image.
+func NamesNone(r Rule) bool {
+	return (r.Deny || r.Skip) && r.Image != "" && strings.Trim(r.Image, "*/") == ""
 }
 
 // imageScheme is the scheme Dagger names an engine image with, as in
