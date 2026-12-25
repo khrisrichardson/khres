@@ -185,3 +185,46 @@ func heldBy(ctx context.Context, before *core.Directory, removed []string) ([]st
 
 	return all, nil
 }
+
+// Edit returns the change edits make to d, by the rules tree.Edits states.
+//
+// Dagger writes through a symbolic link and removes a directory given as a
+// file, so Edit makes the change and refuses it when it reaches a file no edit
+// names. A link to a file that another edit names is the one it cannot tell.
+func Edit(ctx context.Context, d *core.Directory, edits tree.Edits) (*core.Changeset, error) {
+	if err := edits.Valid(); err != nil {
+		return nil, err
+	}
+
+	var removed []string
+
+	for i := range edits {
+		if edits[i].Removed {
+			removed = append(removed, edits[i].Path)
+		}
+	}
+
+	out := d
+	if len(removed) > 0 {
+		out = out.WithoutFiles(removed)
+	}
+
+	for i := range edits {
+		if !edits[i].Removed {
+			out = out.WithNewFile(edits[i].Path, edits[i].Contents)
+		}
+	}
+
+	cs := out.Changes(d)
+
+	changed, err := Changes{Changeset: cs}.Changed(ctx, nil, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := edits.Named(changed); err != nil {
+		return nil, err
+	}
+
+	return cs, nil
+}

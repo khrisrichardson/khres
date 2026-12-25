@@ -4,7 +4,8 @@
 // Package treetest holds every implementation of the tree package's ports to
 // the same results, so a tree held in memory can stand in for Dagger's in a
 // test only as far as the two agree. Run holds one that a Go test can make to
-// them, with Judge, which a check of Dagger's own trees calls.
+// them, with Judge, which a check of Dagger's own trees calls. EditCases are
+// the rules every implementation of tree.Edits holds to.
 //
 // It rests on tree.
 package treetest

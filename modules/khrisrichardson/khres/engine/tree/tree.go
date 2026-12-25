@@ -10,6 +10,8 @@
 // the files at hand. They match paths with moby/patternmatcher, which Dagger's
 // own matcher is forked from, matching each path as Dagger's Directory.glob
 // does. treetest holds every implementation to the same results.
+//
+// Edits are what a generator does to a tree, for each implementation to make.
 package tree
 
 import (

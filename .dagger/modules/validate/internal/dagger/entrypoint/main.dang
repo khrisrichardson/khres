@@ -100,8 +100,8 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Trees", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Trees fails when Dagger's trees differ from the engine's contract of a tree.\n\nThe engine reads a tree, and a change to one, through ports that Dagger's\nDirectory and a tree on the host both implement. Go tests hold the host's to\ntreetest's cases, which need no engine. This check holds Dagger's to the same\nones: what a planted tree and a change to it read as.\n\nIts receipt examines the package that adapts Dagger's trees, and finds each\ncase where it differs.")
-            .withSourceMap(sourceMap("trees.go", 38, 1))
+            .withDescription("Trees fails when Dagger's trees and edits differ from the engine's contract.\n\nThe engine and the generators read a tree, and change one, through ports\nthat Dagger's Directory and a tree on the host both implement. Go tests hold\nthe host's to treetest's cases, which need no engine. This check holds\nDagger's to the same ones: what a planted tree and a change to it read as,\nand what each edit changes or is refused for.\n\nIts receipt examines the package that adapts Dagger's trees, and finds each\ncase where it differs.")
+            .withSourceMap(sourceMap("trees.go", 45, 1))
             .withCheck
         )
         .withConstructor(function("", typeDef.withObject("Validate"))),

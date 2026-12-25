@@ -192,3 +192,43 @@ func TestInterrupted(t *testing.T) {
 		t.Errorf("an interrupted write leaves %d bytes, want the old file", len(got))
 	}
 }
+
+// Edits to a working tree are made to it, and Git sees what they name alone.
+func TestApplyEdits(t *testing.T) {
+	const other = "two\n"
+
+	r := newRepository(t)
+	r.write(0o600, map[string]string{file: first, "dir/gone": first, "kept": first})
+	r.write(0o700, map[string]string{script: first})
+	r.commit()
+
+	from, err := r.open().WorkingTree()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	change, err := tree.Edits{
+		tree.Write(file, other), tree.Write(script, other), tree.Write("kept", first),
+		tree.Write("new/file", first), tree.Remove("dir/gone"), tree.Remove("absent"),
+	}.Diff(from)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := r.open().Apply(t.Context(), change); err != nil {
+		t.Fatal(err)
+	}
+
+	r.git("add", "-A")
+
+	want := []string{"D\tdir/gone", "A\tnew/file", "M\t" + file, "M\t" + script}
+	slices.Sort(want)
+
+	status := r.git("diff", "--cached", "--no-renames", "--name-status")
+	got := strings.Split(strings.TrimSpace(status), "\n")
+	slices.Sort(got)
+
+	if !slices.Equal(got, want) {
+		t.Errorf("Git sees %q, want %q", got, want)
+	}
+}
