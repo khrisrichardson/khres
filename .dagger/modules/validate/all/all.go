@@ -10,6 +10,7 @@ import (
 
 	"dagger/validate/frameworks"
 	"dagger/validate/layout"
+	"dagger/validate/leaks"
 	"dagger/validate/tool/modules"
 )
 
@@ -21,5 +22,5 @@ var Commands = &checks.Check{
 
 // Checks returns each check.
 func Checks() []*checks.Check {
-	return []*checks.Check{Commands, frameworks.Check, layout.Check, modules.Generated}
+	return []*checks.Check{Commands, frameworks.Check, layout.Check, leaks.Check, modules.Generated}
 }

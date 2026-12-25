@@ -47,6 +47,7 @@ var functions = []functionSpec{
 	{Name: "changes", Receiver: "Validate", FnName: "Changes", Args: map[string]argumentSpec{}},
 	{Name: "commands", Receiver: "Validate", FnName: "Commands", Args: map[string]argumentSpec{}},
 	{Name: "frameworks", Receiver: "Validate", FnName: "Frameworks", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "goroutineLeaks", Receiver: "Validate", FnName: "GoroutineLeaks", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "hostInstalls", Receiver: "Validate", FnName: "HostInstalls", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "layout", Receiver: "Validate", FnName: "Layout", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "pins", Receiver: "Validate", FnName: "Pins", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
