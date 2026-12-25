@@ -19,6 +19,8 @@ const (
 )
 
 func TestJudge(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name   string
 		change Change

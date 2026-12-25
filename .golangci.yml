@@ -64,7 +64,6 @@ linters:
   - recvcheck
   - tagliatelle
   - testpackage
-  - tparallel
   - wrapcheck
   settings:
     goheader:
