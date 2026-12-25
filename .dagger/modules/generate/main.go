@@ -288,7 +288,7 @@ func newestRelease(tags []string) (string, error) {
 		tag = strings.TrimPrefix(tag, "refs/tags/")
 		// Canonical expands v2 to v2.0.0 and drops build metadata, so only a full
 		// vX.Y.Z equals its canonical form.
-		if semver.Canonical(tag) == tag && semver.Prerelease(tag) == "" {
+		if tag != "" && semver.Canonical(tag) == tag && semver.Prerelease(tag) == "" {
 			releases = append(releases, tag)
 		}
 	}
