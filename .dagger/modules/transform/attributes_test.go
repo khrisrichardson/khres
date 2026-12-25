@@ -14,6 +14,9 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 )
 
+// mainPackage is a Go file of a main package that holds nothing else.
+const mainPackage = "package main\n"
+
 // attributesHead is the hand-kept head of the fixture's .gitattributes.
 const attributesHead = "# Generated files.\n\n**/go.mod merge=generated\n\n"
 

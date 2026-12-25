@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package main
+package registrations
 
 import (
 	"reflect"
@@ -45,7 +45,7 @@ func TestAdvisorySources(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	file, ok := got[".dagger/modules/apply/"+advisorySourcesFile]
+	file, ok := got[".dagger/modules/apply/"+AdvisorySourcesFile]
 	if !ok {
 		t.Fatalf("registrations wrote %v, want the advisories file of the module that applies them", got)
 	}

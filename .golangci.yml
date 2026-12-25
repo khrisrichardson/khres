@@ -522,7 +522,7 @@ linters:
     # import, so a file is named, not a package.
     # pending: https://github.com/khrisrichardson/khres/issues/112, which moves
     # each generator out of transform to the module that owns it
-    - path: (^|/)\.dagger/modules/transform/(advisories|advisorysources|docs|floors|hold|main|pins|plaingo|registrations|tools)\.go$
+    - path: (^|/)\.dagger/modules/transform/(advisories|docs|floors|hold|main|pins|plaingo|registrations/advisorysources|registrations/registrations|tools)\.go$
       text: reach it through the engine's registries
       linters:
       - forbidigo
