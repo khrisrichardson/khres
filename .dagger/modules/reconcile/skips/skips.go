@@ -1,8 +1,8 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package skips finds the functions a workspace skips that would now run, in any
-// tree.
+// Package skips judges whether a function a workspace skips would now run, for the
+// module's Skips check, from any tree. Which functions it skips, its caller says.
 package skips
 
 import (
@@ -13,10 +13,14 @@ import (
 	"strings"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/skip"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/checks"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration/model"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/declarations"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 )
 
 // The actions a skip names a function for that declares what it reads.
@@ -25,11 +29,47 @@ const (
 	actionGenerate = "generate"
 )
 
-// Stale returns a message for each function of skipped, the functions the
+// Files is what the check reads: every file, since what a skipped function's Discoveries
+// find may be any, and the modules, whose functions the skips name and whose
+// declarations say what each reads.
+var Files = declaration.Files{Inputs: declaration.AllFiles, DaggerModules: true}
+
+// Check is the check as a value.
+var Check = &checks.Check{
+	Name:  "reconcile skips",
+	Files: model.Files(Files),
+	Needs: "Dagger's list of the functions the workspace skips",
+}
+
+// Judge returns the judgment of skipped, the functions the workspace source skips: it
+// examines dagger.toml, and finds there each that would now run. fetch returns the
+// source of a module from elsewhere. Its error is why it could not judge a skip.
+func Judge(
+	ctx context.Context, source tree.Tree, fetch declarations.Fetch, skipped []skip.Function,
+) (*checks.Judgment, error) {
+	found, err := stale(ctx, source, fetch, skipped)
+	if err != nil {
+		return nil, err
+	}
+
+	judgment := &checks.Judgment{
+		Kind: outcome.KindFile, Examined: []string{declaration.Config},
+	}
+
+	for _, message := range found {
+		judgment.Found = append(judgment.Found, checks.Finding{
+			URI: declaration.Config, Rule: "skip-would-run", Message: message,
+		})
+	}
+
+	return judgment, nil
+}
+
+// stale returns a message for each function of skipped, the functions the
 // workspace source skips, that would now run, in the order of their names: every
 // Discovery it reads finds something. fetch returns the source of a module from
 // elsewhere. The caller imports the packages that register the Discoveries.
-func Stale(
+func stale(
 	ctx context.Context, source tree.Tree, fetch declarations.Fetch, skipped []skip.Function,
 ) ([]string, error) {
 	declared, err := skippedDeclarations(ctx, source, fetch, skipped)

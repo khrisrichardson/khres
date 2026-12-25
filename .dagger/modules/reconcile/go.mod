@@ -12,6 +12,7 @@ require (
 	github.com/khrisrichardson/khres/modules/golang/go/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/golang/vuln/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/golang/vuln/pkg/prebuilt v0.0.0-00010101000000-000000000000
+	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/checks v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg v0.0.0-00010101000000-000000000000
@@ -141,6 +142,7 @@ replace (
 	github.com/khrisrichardson/khres/modules/golang/vuln/pkg => ../../../modules/golang/vuln/pkg
 	github.com/khrisrichardson/khres/modules/golang/vuln/pkg/prebuilt => ../../../modules/golang/vuln/pkg/prebuilt
 	github.com/khrisrichardson/khres/modules/google/osv.dev/pkg => ../../../modules/google/osv.dev/pkg
+	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/checks => ../../../modules/khrisrichardson/khres/checks
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine => ../../../modules/khrisrichardson/khres/engine
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome => ../../../modules/khrisrichardson/khres/outcome
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg => ../../../modules/khrisrichardson/khres/pkg

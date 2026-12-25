@@ -13,11 +13,6 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 )
 
-// A finding is what a check found by rule, at a path of the workspace.
-type finding struct {
-	path, rule, message string
-}
-
 // keep returns the error of the receipt of check, which judges by this
 // module's own code: fill fills the run, and its error is why it could not run.
 func keep(ctx context.Context, check string, fill func(run *sarif.Run) error) error {
@@ -37,19 +32,4 @@ func keep(ctx context.Context, check string, fill func(run *sarif.Run) error) er
 	outcome.Record(ctx, run)
 
 	return outcome.Err(run)
-}
-
-// judge fills run with found, what a check found, a result each, at its path.
-func judge(run *sarif.Run, found []finding) {
-	run.Results = []*sarif.Result{}
-
-	for _, f := range found {
-		run.Results = append(run.Results, sarif.NewRuleResult(f.rule).
-			WithMessage(sarif.NewTextMessage(f.message)).
-			WithLocations([]*sarif.Location{sarif.NewLocationWithPhysicalLocation(
-				sarif.NewPhysicalLocation().
-					WithArtifactLocation(sarif.NewSimpleArtifactLocation(f.path)))}))
-	}
-
-	run.Invocations[0].WithExecutionSuccessful(true)
 }
