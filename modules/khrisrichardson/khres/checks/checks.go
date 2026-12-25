@@ -72,6 +72,29 @@ func (c *Check) Valid() error {
 	return nil
 }
 
+// JudgeIn returns c's judgment of what place holds, or why it could not run: c is not
+// valid, needs Dagger, failed, or gave no judgment. Every place runs a check with it.
+func (c *Check) JudgeIn(ctx context.Context, place Place) (*Judgment, error) {
+	if err := c.Valid(); err != nil {
+		return nil, err
+	}
+
+	if c.Judge == nil {
+		return nil, errors.New("it needs " + c.Needs)
+	}
+
+	judgment, err := c.Judge(ctx, place)
+	if err != nil {
+		return nil, err
+	}
+
+	if judgment == nil {
+		return nil, errors.New("the check gave no judgment")
+	}
+
+	return judgment, nil
+}
+
 // Record records j in run, the check's receipt: an artifact for each input, and a
 // result for each finding.
 func (j *Judgment) Record(run *sarif.Run) {

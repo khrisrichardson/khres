@@ -15,6 +15,7 @@ require (
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg v0.0.0-00010101000000-000000000000
+	github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/install v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/pkg v0.0.0-00010101000000-000000000000
 	github.com/owenrumney/go-sarif/v3 v3.3.2
@@ -54,7 +55,6 @@ require (
 	github.com/kevinburke/ssh_config v1.6.0 // indirect
 	github.com/khrisrichardson/khres/modules/golang/go/pkg v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg v0.0.0-00010101000000-000000000000 // indirect
-	github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg v0.0.0-00010101000000-000000000000 // indirect
 	github.com/klauspost/compress v1.20.5 // indirect

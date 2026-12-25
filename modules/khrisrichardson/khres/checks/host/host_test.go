@@ -223,7 +223,7 @@ func TestCouldNotRun(t *testing.T) {
 		"no file matches":         {words("none/**"), nil, "examined nothing"},
 		"a stand-in finds none":   {words(nothing), nil, nothing},
 		"an unknown stand-in":     {words("test:unknown"), nil, "test:unknown"},
-		"no judgment":             {silent, nil, "no judgment"},
+		"no judgment":             {silent, nil, "gave no judgment"},
 		"no runner":               {asking(), nil, "nothing here runs tools"},
 		"a tool not installed":    {asking(), &runner{err: errors.New("no such pin")}, "no such pin"},
 	} {

@@ -47,7 +47,7 @@ func judge(run *sarif.Run, found []checks.Finding) {
 // declares.
 func verdict(ctx context.Context, check *checks.Check, src *dagger.Directory) error {
 	return keep(ctx, check.Name, func(run *sarif.Run) error {
-		judgment, err := check.Judge(ctx, checks.Place{
+		judgment, err := check.JudgeIn(ctx, checks.Place{
 			Tree: treedirectory.Tree{Directory: src},
 		})
 		if err != nil {

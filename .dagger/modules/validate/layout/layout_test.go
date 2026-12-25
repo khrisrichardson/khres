@@ -28,9 +28,11 @@ const (
 
 func workspace() tree.Files {
 	return tree.Files{
-		"dagger.toml":                   config,
-		functionReadme:                  running,
-		functionDir + "/cmd/fn/main.go": "package main\n",
+		"dagger.toml":           config,
+		functionReadme:          running,
+		functionDir + "/go.mod": "module example.com/fn\n",
+		functionDir + "/cmd/fn/main.go": "package main\n\n" +
+			"import _ \"sigs.k8s.io/kustomize/kyaml/fn/framework\"\n",
 		libraryReadme:                   "# lib\n",
 		"modules/o/lib/pkg/lib/lib.go":  "package lib\n",
 		moduleDir + "/cmd/none/main.go": "package main\n",
@@ -43,7 +45,7 @@ func workspace() tree.Files {
 func TestLacking(t *testing.T) {
 	files := workspace()
 
-	judged, found, err := Lacking(t.Context(), files, []string{functionDir + "/"})
+	judged, found, err := Lacking(t.Context(), files)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,7 +65,7 @@ func TestLacking(t *testing.T) {
 	files[libraryReadme] = "<!-- BEGIN library -->\n<!-- END library -->\n"
 	files[moduleDir+"/README.md"] = "# none\n"
 
-	_, found, err = Lacking(t.Context(), files, []string{functionDir + "/"})
+	_, found, err = Lacking(t.Context(), files)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -103,7 +105,7 @@ func TestLackingFails(t *testing.T) {
 		files := workspace()
 		change(files)
 
-		if _, found, err := Lacking(t.Context(), files, []string{functionDir + "/"}); err == nil ||
+		if _, found, err := Lacking(t.Context(), files); err == nil ||
 			!strings.Contains(err.Error(), want) {
 			t.Errorf("Lacking = %v, %v, want an error that says %q", found, err, want)
 		}

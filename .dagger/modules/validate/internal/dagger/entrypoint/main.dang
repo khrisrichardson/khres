@@ -87,9 +87,9 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Layout", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Layout fails when a project's README is missing or lacks a section's markers.\n\nThis repository keeps one project per upstream repository, at\nmodules/<owner>/<repo>. Each has a README, where a reviewer starts, and\ntransform/docs fills its sections only between their BEGIN and END markers,\nso a project's README holds the markers of every section it can fill:\nrunning, for a project with modules or a KRM function, modules, for one with\nmodules, and library, for one with Go packages others import. Where a module\nlies says nothing about it, so its place is not checked. The library modules\nassume none of this; it is this repository's own. Its receipt examines each\nproject, and finds each missing README, at the project, and each missing\nsection, at its README.")
-            .withSourceMap(sourceMap("layout.go", 41, 1))
+            .withSourceMap(sourceMap("layout.go", 32, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("layout.go", 41, 46))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("layout.go", 32, 46))
         )
         .withFunction(
           function("Pins", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
