@@ -125,6 +125,11 @@ type GoModule struct {
 //
 // Each run is a fresh one: go test never answers from its own cache.
 //
+// Each package's tests run in a random order, so one that needs another to have
+// run before it fails. The seed comes from the source, so the same source always
+// runs in the same order, and each change to it in another. A failing test says
+// the seed.
+//
 // The modules it needs are fetched before, by a step that holds none of its
 // source, and go test downloads none: one missing is a run that could not run.
 //
@@ -157,7 +162,8 @@ func (m *GoModule) Test(ctx context.Context) error {
 // tests lists the tests that started, subtests too, by how each ended: pass,
 // fail, skip or unfinished. A test the short run skips and the long one runs
 // ended as it did in the long one. A test that never started is not listed.
-// With everyTest it is a result.
+// With everyTest it is a result. The run's shuffle property is the seed of the
+// order the tests ran in.
 func (m *GoModule) TestReport(
 	ctx context.Context,
 	// A value made for this one run. The tests run again for a new one, and the
@@ -221,9 +227,17 @@ func (m *GoModule) tests(ctx context.Context, g *gotool.Golang, run *sarif.Run) 
 		return err
 	}
 
-	runs := [][]string{{fresh, "-short", "./..."}}
+	digest, err := m.Source.Digest(ctx)
+	if err != nil {
+		return err
+	}
+
+	order := seed(digest)
+	outcome.Property(run, shuffleProperty, order)
+
+	runs := [][]string{{fresh, shuffleFlag + order, "-short", "./..."}}
 	if len(long) > 0 {
-		runs = append(runs, append([]string{fresh, "-race=false"}, long...))
+		runs = append(runs, append([]string{fresh, shuffleFlag + order, "-race=false"}, long...))
 	}
 
 	var (
@@ -240,6 +254,8 @@ func (m *GoModule) tests(ctx context.Context, g *gotool.Golang, run *sarif.Run) 
 			if errs[i] == nil {
 				errs[i] = unfetched(reports[i], proxy)
 			}
+
+			repeatable(reports[i].Results, order)
 		})
 	}
 

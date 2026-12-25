@@ -279,7 +279,7 @@ on tree for the files, and on nothing else of the workspace.
 | [`dagger call golang --help`](cmd/golang)                                             | lists the functions of `golang`                                         |
 | [`dagger check go-validate/changes`](cmd/validate/changes.go#L45)                     | fails when go fmt's changes hold more or less than it wrote             |
 | [`dagger check go-validate/directives`](cmd/validate/directives.go#L49)               | fails when a Go module's go directive is not the one its kind calls for |
-| [`dagger check go-validate/modules/test`](cmd/validate/main.go#L140)                  | fails when a test fails in the Go module, or its tests could not run    |
+| [`dagger check go-validate/modules/test`](cmd/validate/main.go#L145)                  | fails when a test fails in the Go module, or its tests could not run    |
 | [`dagger check go-validate/replaces`](cmd/validate/replaces.go#L36)                   | fails when a replace directive in any go.mod has no reason              |
 | [`dagger generate --generator=go-generate/fix -y`](cmd/generate/fix.go#L36)           | runs go fix in every Go module                                          |
 | [`dagger generate --generator=go-generate/modules -y`](cmd/generate/main.go#L105)     | writes the go.mod and go.sum of each hand-written module that has none  |
