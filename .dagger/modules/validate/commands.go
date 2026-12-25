@@ -15,6 +15,8 @@ import (
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 	"golang.org/x/sync/errgroup"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/command"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/command/commandtest"
@@ -76,6 +78,7 @@ func wrongCommands(ctx context.Context, shell *core.Container) ([]string, error)
 
 	// Root may enter a directory no one else can.
 	cases, shells = append(cases, unprivileged()), append(shells, shell.WithUser("65532"))
+	cases, shells = append(cases, held(ctx)), append(shells, shell)
 
 	children := []child{
 		{"a child past the time limit", commandtest.Outliving, true},
@@ -152,6 +155,22 @@ func unprivileged() commandtest.Case {
 	return commandtest.Case{
 		Name: "a tool that is not root", Request: request, Want: &command.Result{Stdout: "was\n"},
 	}
+}
+
+// held is the case of a tree that is a Dagger directory, whose files reach the tool
+// as they are, whether they are text or not.
+func held(ctx context.Context) commandtest.Case {
+	const binary, result = "binary", "result"
+
+	request := commandtest.Shell(`cmp "$1" /usr/bin/shfmt && echo same >"$2"`, binary, result)
+	request.Env = map[string]string{"PATH": "/usr/bin:/bin"}
+	// Nothing reads its files, so nothing is exported to close.
+	request.Tree = directory.NewFiles(ctx,
+		core.NewDirectory().WithFile(binary, shfmt.New().Binary()))
+
+	return commandtest.Case{Name: "a Dagger directory", Request: request, Want: &command.Result{
+		Edits: tree.Edits{tree.Write(result, "same\n")},
+	}}
 }
 
 // in returns a runner whose every tool is ctr's entrypoint.

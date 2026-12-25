@@ -5,8 +5,12 @@ package main
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	"io/fs"
 	"maps"
 	"slices"
+	"testing/fstest"
 
 	"dagger.io/dagger/core"
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
@@ -17,6 +21,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
 	"dagger/validate/finding"
+	"dagger/validate/internal/dagger/clients/shfmt"
 )
 
 const (
@@ -35,7 +40,8 @@ const (
 // that Dagger's Directory and a tree on the host both implement. Go tests hold
 // the host's to treetest's cases, which need no engine. This check holds
 // Dagger's to the same ones: what a planted tree and a change to it read as,
-// and what each edit changes or is refused for.
+// and what each edit changes or is refused for. It also holds a Dagger directory
+// read as an fs.FS to Go's own test of one, and to a file that is no text.
 //
 // Its receipt examines the package that adapts Dagger's trees, and finds each
 // case where it differs.
@@ -53,8 +59,13 @@ func (*Validate) Trees(ctx context.Context) error {
 			return err
 		}
 
+		files, err := wrongFiles(ctx)
+		if err != nil {
+			return err
+		}
+
 		outcome.Reported(run, outcome.KindGoPackage, treesPackage)
-		judge(run, treesFindings(slices.Concat(wrong, edits)))
+		judge(run, treesFindings(slices.Concat(wrong, edits, files)))
 
 		return nil
 	})
@@ -103,6 +114,47 @@ func wrongEdits(ctx context.Context) ([]string, error) {
 	}
 
 	return slices.Concat(wrong...), nil
+}
+
+// wrongFiles returns how a Dagger directory, read as an fs.FS, differs from what
+// Go asks of one, and whether it changes a file that is no text.
+func wrongFiles(ctx context.Context) (wrong []string, err error) {
+	const plain, script, link, binary = "plain.txt", "dir/script.sh", "link", "dir/binary"
+
+	d, err := directory.Of(fstest.MapFS{
+		plain:  {Data: []byte("plain\n"), Mode: 0o644},
+		script: {Data: []byte("script\n"), Mode: 0o755},
+		link:   {Data: []byte(plain), Mode: fs.ModeSymlink | 0o777},
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	cli := shfmt.New().Binary()
+
+	size, err := cli.Size(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read the size of a binary: %w", err)
+	}
+
+	files := directory.NewFiles(ctx, d.WithFile(binary, cli))
+
+	defer func() { err = errors.Join(err, files.Close()) }()
+
+	contents, err := fs.ReadFile(files, binary)
+	if err != nil {
+		return nil, fmt.Errorf("read a binary: %w", err)
+	}
+
+	if len(contents) != size {
+		wrong = append(wrong, fmt.Sprintf("a binary of %d bytes reads as %d", size, len(contents)))
+	}
+
+	if testErr := fstest.TestFS(files, plain, script, link, binary); testErr != nil {
+		wrong = append(wrong, fmt.Sprintf("read as an fs.FS: %v", testErr))
+	}
+
+	return wrong, nil
 }
 
 // edited returns cs, what Dagger makes of a case's edits, for Judge.
