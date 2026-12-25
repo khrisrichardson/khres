@@ -10,6 +10,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -97,6 +98,35 @@ func TestInstaller(t *testing.T) {
 				want.key, got.Stdout, s.made.Load(), want.prints, want.made)
 		}
 	}
+}
+
+// TestInstallerRunsAtOnce checks that a tool runs as soon as it is installed, while
+// others install and run: a process started as a binary is written must not hold it
+// open, since Linux runs no file that is open to write.
+func TestInstallerRunsAtOnce(t *testing.T) {
+	t.Parallel()
+
+	const atOnce, each = 8, 50
+
+	var wait sync.WaitGroup
+
+	for range atOnce {
+		wait.Go(func() {
+			for n := range each {
+				i := installer(t, &source{key: strconv.Itoa(n), contents: greets})
+				request := commandtest.Shell("")
+				request.Tool = *tool(greet, wolfi)
+
+				if _, err := (host.Runner{Binary: i.Binary}).Run(t.Context(), request); err != nil {
+					t.Error(err)
+
+					return
+				}
+			}
+		})
+	}
+
+	wait.Wait()
 }
 
 // TestInstallerAtOnce checks that installs of one tool, none of which finds
