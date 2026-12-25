@@ -6,8 +6,10 @@
 # every check and every generator, in both orders, so a check a declaration
 # misses, or a result the order decides, shows within a day, as does a
 # vulnerability published since; when a check that reads the network fails, or
-# a fix the advisories list since raises a pin, it starts upgrade.yaml. A run started by hand is a nightly run. A value with a kpt-set
-# comment is written, never edited: the comment names where it comes from.
+# a fix the advisories list since raises a pin, it starts upgrade.yaml. It also
+# fuzzes every Go fuzz target. A run started by hand is a nightly run. A value
+# with a kpt-set comment is written, never edited: the comment names where it
+# comes from.
 # Actions are pinned to commits, which transform/pins keeps at their newest
 # release; ${dagger.toml} is the engine release targetVersion in dagger.toml
 # names, ${dagger.toml@digest} its image's digest and ${dagger.toml@linux/amd64}
@@ -315,6 +317,38 @@ jobs:
       with:
         # The nightly run reconciles all of main, so what it used is main's cache.
         trim: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
+  fuzz:
+    # On the nightly run, fuzzes each Go fuzz target for 30 seconds; the check
+    # jobs run only their seed inputs. A target that fails says the input to add
+    # to its seeds, which every later run then checks. The run's summary gets how
+    # many inputs each target was given. The nonce has each night's run, and a
+    # run of it again, look anew.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # pin: pkg:github/actions/checkout # kpt-set: actions/checkout@${https://github.com/actions/checkout.git?ref/hash/string}
+      with:
+        persist-credentials: false
+        # The whole history: Dagger reads a workspace's Git checkout, and the
+        # commit a pull request is based on, only from a clone that is not
+        # shallow.
+        fetch-depth: 0
+    - uses: ./.github/actions/dagger
+      with:
+        cache: "true"
+        cli: v1.0.0@sha256:c904337c5b2bb118dfbb56531a36e927bc32310211a13550c2c23bcb2de7db9d # pin: pkg:github/dagger/dagger?file_name=dagger_v*_linux_amd64.tar.gz # kpt-set: ${dagger.toml}@${dagger.toml@linux/amd64}
+        engine: registry.dagger.io/engine:v1.0.0@sha256:9d95178c4495e08fa68a55cab610ff35a855cca13a19c3a77f3628c2ceb96da9 # pin: pkg:oci/engine?repository_url=registry.dagger.io/engine # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
+        trace: "true"
+    - name: fuzz
+      run: bash .github/retry.sh dagger call go-validate fuzz --nonce="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >>"$GITHUB_STEP_SUMMARY"
+    - if: always()
+      continue-on-error: true
+      uses: ./.github/actions/dagger/traced
+      with:
+        job: fuzz
   upgrade:
     # On the nightly run or a push to main, when a module's job with a check
     # that reads the network failed, such as a vulnerability check that a fix
@@ -416,7 +450,7 @@ jobs:
     # their own and the share of operations the engine took from its cache.
     # That only reports, so it fails nothing.
     if: always()
-    needs: [base, plan, check, reconcile]
+    needs: [base, plan, check, reconcile, fuzz]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
