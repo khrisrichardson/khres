@@ -530,9 +530,14 @@ func caller(byID map[string]*Span, p *Span) string {
 	return calling(byID, made)
 }
 
-// calling returns the nearest call to a field of a type above s, or "" for none.
+// calling returns the nearest call to a field of a type above s, or "" for none. A span
+// whose parents lead back to it, as a file may say, has nothing above them.
 func calling(byID map[string]*Span, s *Span) string {
-	for s = byID[s.Parent]; s != nil; s = byID[s.Parent] {
+	seen := map[string]bool{}
+
+	for s = byID[s.Parent]; s != nil && !seen[s.ID]; s = byID[s.Parent] {
+		seen[s.ID] = true
+
 		if m := callName.FindStringSubmatch(s.Name); m != nil {
 			return m[1]
 		}
