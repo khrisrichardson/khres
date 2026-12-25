@@ -16,6 +16,7 @@ package tree
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -31,7 +32,9 @@ import (
 
 // Tree is a file tree as the model reads it.
 type Tree interface {
-	// Exists reports whether a file or directory is at name.
+	// Exists reports whether a file or directory is at name, which Contents reads
+	// the same way: a path from the tree's root, with or without a slash at either
+	// end.
 	Exists(ctx context.Context, name string) (bool, error)
 	// Contents returns the file at name.
 	Contents(ctx context.Context, name string) (string, error)
@@ -76,9 +79,13 @@ type FS struct {
 	FS fs.FS
 }
 
-// Exists reports whether a file or directory is at name.
+// Exists reports whether a file or directory is at name; nothing is at "".
 func (t FS) Exists(_ context.Context, name string) (bool, error) {
-	_, err := fs.Stat(open(t.FS), name)
+	if name == "" {
+		return false, nil
+	}
+
+	_, err := fs.Stat(open(t.FS), within(name))
 	if errors.Is(err, fs.ErrNotExist) {
 		return false, nil
 	}
@@ -92,12 +99,19 @@ func (t FS) Exists(_ context.Context, name string) (bool, error) {
 
 // Contents returns the file at name; a directory is an error.
 func (t FS) Contents(_ context.Context, name string) (string, error) {
-	data, err := fs.ReadFile(open(t.FS), name)
+	data, err := fs.ReadFile(open(t.FS), within(name))
 	if err != nil {
 		return "", fmt.Errorf("read %s: %w", name, err)
 	}
 
 	return string(data), nil
+}
+
+// within returns name as an fs.FS takes it. As Dagger's Directory does, it takes name
+// from the tree's root, whether or not it begins with a slash, and leaves out a slash
+// at its end, even a file's; no .. leads above the root.
+func within(name string) string {
+	return cmp.Or(strings.TrimPrefix(path.Clean("/"+name), "/"), ".")
 }
 
 // Glob returns the files and directories that pattern matches, sorted, each
