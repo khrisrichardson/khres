@@ -1,6 +1,6 @@
 module github.com/khrisrichardson/khres/modules/golang/go/pkg/install
 
-go 1.27.5
+go 1.27.0
 
 // The workspace's own modules, which are not published: each builds from its
 // source here.

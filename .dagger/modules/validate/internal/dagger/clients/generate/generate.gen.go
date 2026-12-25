@@ -151,6 +151,18 @@ func (r *Generate) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
+// InstalledBinary returns the CLI of the tool module at module in source, as the
+// module installs it from a Wolfi package or a build from source: the binary its
+// container runs, for a check to compare with another way of installing it.
+func (r *Generate) InstalledBinary(source *Directory, module string) *File { // generate (../../installs.go:185:1)
+	assertNotNil("source", source)
+	q := r.query.Select("installedBinary")
+	q = q.Arg("source", source)
+	q = q.Arg("module", module)
+
+	return new(File).WithGraphQLQuery(q)
+}
+
 // Installs chooses again how each tool module installs its CLI.
 //
 // Tool chooses a module's form once, when it writes it: the first that
@@ -179,7 +191,7 @@ func (r *Generate) UnmarshalJSON(bs []byte) error {
 // It writes the record's install form, which Tools writes the module from, and
 // the CLI's pins in env.yaml, which the pin transformers keep current from then
 // on.
-func (r *Generate) Installs(ws *Workspace) *Generator { // generate (../../installs.go:94:1)
+func (r *Generate) Installs(ws *Workspace) *Generator { // generate (../../installs.go:98:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("installs")
 	q = q.Arg("ws", ws)
@@ -236,7 +248,7 @@ func (r *Generate) Pins(ws *Workspace) *Generator { // generate (../../pins.go:4
 // to choose the record's floors, for a check to scan again. The one the module
 // installs is the same but for the symbols, without which govulncheck reports
 // vulnerabilities a binary does not reach.
-func (r *Generate) SourceBinary(source *Directory, module string) *File { // generate (../../installs.go:151:1)
+func (r *Generate) SourceBinary(source *Directory, module string) *File { // generate (../../installs.go:155:1)
 	assertNotNil("source", source)
 	q := r.query.Select("sourceBinary")
 	q = q.Arg("source", source)

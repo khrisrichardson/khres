@@ -235,7 +235,7 @@ func olderGo(ctx context.Context, t *tools.Tool, bin *dagger.File) (string, erro
 // env.yaml pins, whether or not Wolfi ships a later one, as pinnedRelease does
 // a release.
 func pinnedWolfi(ctx context.Context, t *tools.Tool) error {
-	reason, err := olderGo(ctx, t, wolfiBinary(t))
+	reason, err := olderGo(ctx, t, wolfiBinary(t, nil))
 	if err != nil {
 		return fmt.Errorf("%s %s: %w", t.Apk, t.ApkVersion, err)
 	}
@@ -247,10 +247,11 @@ func pinnedWolfi(ctx context.Context, t *tools.Tool) error {
 	return nil
 }
 
-// wolfiBinary returns the binary of t's Wolfi package at its pinned version.
-func wolfiBinary(t *tools.Tool) *dagger.File {
+// wolfiBinary returns the binary of t's Wolfi package at its pinned version,
+// installed from lock, when there is one.
+func wolfiBinary(t *tools.Tool, lock *dagger.File) *dagger.File {
 	return wolfi.New().Container(wolfi.WolfiContainerOpts{
-		Packages: []string{t.Apk + "=" + t.ApkVersion},
+		Packages: []string{t.Apk + "=" + t.ApkVersion}, Lock: lock,
 	}).File(t.BinPath)
 }
 
