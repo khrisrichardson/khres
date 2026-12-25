@@ -120,6 +120,10 @@ func declared(
 			continue
 		}
 
+		if v.expr == nil {
+			return nil, fmt.Errorf("%s: %s declares %s with no value", name, dir, filesVar(fn))
+		}
+
 		val, err := e.evalTo(p, v.file, v.expr, filesType)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", name, err)
