@@ -81,7 +81,7 @@ func (r *Generate) Flags(ws *Workspace) *Generator { // generate (../../flags.go
 // It reads what the CLI's own packages import at the version the module's
 // env.yaml pins, and not the framework its record names, for a check to compare
 // the two. It fails for an npm CLI, which is not Go.
-func (r *Generate) Framework(ctx context.Context, source *Directory, module string) (string, error) { // generate (../../framework.go:28:1)
+func (r *Generate) Framework(ctx context.Context, source *Directory, module string) (string, error) { // generate (../../framework.go:31:1)
 	assertNotNil("source", source)
 	if r.framework != nil {
 		return *r.framework, nil
