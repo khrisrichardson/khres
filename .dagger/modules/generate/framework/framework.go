@@ -4,7 +4,7 @@
 // Package framework finds the framework a Go CLI reads its commands with, from
 // what the CLI's own packages import.
 //
-// It rests on the command port, golist and cli.
+// It rests on toolchain, the command port, golist and cli.
 package framework
 
 import (
@@ -13,25 +13,13 @@ import (
 	"fmt"
 	"io/fs"
 	"path"
-	"time"
 
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/golist"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/command"
+
+	"dagger/generate/toolchain"
 )
-
-// limit is how long Go may take to list a CLI's packages, with the download of
-// every module they need.
-const limit = 10 * time.Minute
-
-// Go returns the Go toolchain as a tool, which its module pins and locks. Go is no
-// tool module, so its record is stated here: no status but 0 has a meaning.
-func Go() command.Tool {
-	return command.Tool{
-		Module: "modules/golang/go/cmd/golang",
-		Record: &cli.Record{CLI: cli.CLI{Name: "go"}},
-	}
-}
 
 // Find returns the framework of the CLI whose main package is pkg, as Go names it
 // from the directory dir of source: cobra, kingpin or flag. runner runs Go.
@@ -43,26 +31,10 @@ func Find(
 ) (string, error) {
 	name := path.Join(dir, pkg)
 
-	listed, err := runner.Run(ctx, &command.Request{
-		Tool: Go(),
+	listed, err := runner.Run(ctx, toolchain.Request(source, dir,
 		// Only what golist reads: to list every field, Go would ask git about the
 		// source.
-		Args: []string{"list", "-deps", "-json=ImportPath,Name,Module,Imports", pkg},
-		Tree: source,
-		Dir:  path.Clean(dir),
-		Env: map[string]string{
-			"CGO_ENABLED": "0",
-			"GOENV":       "off",
-			// A repository may keep a vendor directory, which need not hold what its
-			// go.mod names.
-			"GOFLAGS":     "-mod=readonly",
-			"GOPROXY":     "https://proxy.golang.org",
-			"GOTOOLCHAIN": "local",
-			"GOWORK":      "off",
-		},
-		Limit:   limit,
-		Network: true,
-	})
+		"list", "-deps", "-json=ImportPath,Name,Module,Imports", pkg))
 	if err != nil {
 		return "", fmt.Errorf("list the imports of %s: %w", name, err)
 	}

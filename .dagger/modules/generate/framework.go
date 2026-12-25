@@ -19,6 +19,7 @@ import (
 	"dagger/generate/framework"
 	"dagger/generate/internal/dagger"
 	gotool "dagger/generate/internal/dagger/clients/golang"
+	"dagger/generate/toolchain"
 	"dagger/generate/tools"
 )
 
@@ -115,7 +116,7 @@ func goRunner(ctx context.Context) (command.Runner, error) {
 
 	return container.Runner{
 		Container: func(_ context.Context, tool *command.Tool) (*core.Container, error) {
-			if want := framework.Go().Module; tool.Module != want {
+			if want := toolchain.Go().Module; tool.Module != want {
 				return nil, fmt.Errorf("it is for %s alone, not %s", want, tool.Module)
 			}
 

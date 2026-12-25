@@ -56,16 +56,16 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Flags", typeDef.withObject("Changeset"))
             .withDescription("Flags writes the flags Dagger's CLI has taken for its own.\n\ndagger call makes a flag of each argument of a function, and stops at one\nwhose name the CLI already has. The names come from the CLI's own command\ntree, by a program built with the source of the release the workspace's\nmodules target, since the CLI lists only the flags it does not hide, and a\nhidden one is taken too. The package it writes them to is where a check and a\ngenerator read them, so neither keeps a list of its own. Its stale check\nfails when the release's CLI has other flags than the file lists.")
-            .withSourceMap(sourceMap("flags.go", 66, 1))
+            .withSourceMap(sourceMap("flags.go", 45, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("flags.go", 67, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("flags.go", 46, 23))
         )
         .withFunction(
           function("Framework", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Framework returns the framework the CLI of the tool module at module in\nsource reads its commands with, as Tool finds it: cobra, kingpin or flag.\n\nIt reads what the CLI's own packages import at the version the module's\nenv.yaml pins, and not the framework its record names, for a check to compare\nthe two. It fails for an npm CLI, which is not Go.")
-            .withSourceMap(sourceMap("framework.go", 31, 1))
-            .withArg("source", typeDef.withObject("Directory"), description: "The workspace's files, of which it reads the module's tool.yaml and\nenv.yaml.", sourceMap: sourceMap("framework.go", 35, 2))
-            .withArg("module", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The tool module's directory in source.", sourceMap: sourceMap("framework.go", 37, 2))
+            .withSourceMap(sourceMap("framework.go", 32, 1))
+            .withArg("source", typeDef.withObject("Directory"), description: "The workspace's files, of which it reads the module's tool.yaml and\nenv.yaml.", sourceMap: sourceMap("framework.go", 36, 2))
+            .withArg("module", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The tool module's directory in source.", sourceMap: sourceMap("framework.go", 38, 2))
         )
         .withFunction(
           function("InstalledBinary", typeDef.withObject("File"))

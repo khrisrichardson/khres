@@ -5,51 +5,30 @@ package main
 
 import (
 	"context"
-	_ "embed"
-	"fmt"
-	"strings"
+	"errors"
+	"io/fs"
 
 	"dagger.io/dagger/core"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/flag"
-	daggertoml "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/dagger/toml"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 
+	"dagger/generate/flags"
 	"dagger/generate/internal/dagger"
-	gotool "dagger/generate/internal/dagger/clients/golang"
 )
 
-const (
-	// flagsFile is the Go file Flags writes, in the package that says which
-	// flags are taken.
-	flagsFile = "modules/dagger/dagger/pkg/dagger/flag/taken.gen.go"
-	// flagsGenerator is the generator the file's header names.
-	flagsGenerator = "generate/flags"
-	// flagsRelease is this module's generated entrypoint configuration, which
-	// names the Dagger release its modules target. dagger.toml names it too,
-	// but changes far more often, and each change would list the flags again,
-	// which compiles Dagger's CLI.
-	flagsRelease = ".dagger/modules/generate/internal/dagger/entrypoint/dang.toml"
-	// flagsProgram is the directory in Dagger's source of the program that
-	// lists the flags: within its module, whose internal packages it imports.
-	flagsProgram = "internal/cmd/flags"
-	// daggerRepo is the repository of Dagger's CLI.
-	daggerRepo = "https://github.com/dagger/dagger"
-)
-
-// flagsSource is the program that lists the flags.
-//
-//go:embed templates/flags.go.tmpl
-var flagsSource string
+// daggerRepo is the repository of Dagger's CLI.
+const daggerRepo = "https://github.com/dagger/dagger"
 
 // flagsFiles is what Flags reads, the release whose CLI it lists the flags of,
 // and writes. The CLI is fixed by the release, so only a change here changes
 // what it writes.
 var flagsFiles = declaration.Files{
-	Inputs: []string{flagsRelease},
+	Inputs: []string{flags.Release},
 	Outputs: []declaration.Output{{
-		Kind: declaration.Exclusive, Paths: []string{flagsFile},
+		Kind: declaration.Exclusive, Paths: []string{flags.File},
 	}},
 }
 
@@ -70,31 +49,29 @@ func (*Generate) Flags(
 
 	src := flagsFiles.Source(ws)
 
-	config, err := src.File(flagsRelease).Contents(ctx)
+	runner, err := goRunner(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("read %s: %w", flagsRelease, err)
+		return nil, err
 	}
 
-	version, err := daggertoml.EntrypointVersion(config)
+	var source *treedirectory.Files
+
+	defer func() {
+		if source != nil {
+			err = errors.Join(err, source.Close())
+		}
+	}()
+
+	edits, err := flags.Edits(ctx, treedirectory.Tree{Directory: src}, runner,
+		func(ctx context.Context, release string, program tree.Edit) (fs.FS, error) {
+			source = treedirectory.NewFiles(ctx, core.Git(daggerRepo).Tag(release).Tree().
+				WithNewFile(program.Path, program.Contents))
+
+			return source, nil
+		})
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", flagsRelease, err)
+		return nil, err
 	}
 
-	source := core.Git(daggerRepo).Tag(version).Tree().
-		WithNewFile(flagsProgram+"/main.go", flagsSource)
-
-	names, err := gotool.New(gotool.GolangOpts{Source: source}).
-		Run().
-		WithExec([]string{"./" + flagsProgram}).
-		Stdout(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("list the flags of dagger %s: %w", version, err)
-	}
-
-	code, err := flag.Source(flagsGenerator, version, strings.Fields(names))
-	if err != nil {
-		return nil, fmt.Errorf("dagger %s: %w", version, err)
-	}
-
-	return src.WithNewFile(flagsFile, code).Changes(src), nil
+	return treedirectory.Edit(ctx, src, edits)
 }

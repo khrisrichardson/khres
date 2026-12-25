@@ -21,6 +21,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/command/host"
 
 	"dagger/generate/framework"
+	"dagger/generate/toolchain"
 )
 
 // repository returns the files of a repository whose CLI is built in the
@@ -62,7 +63,7 @@ func onHost(t *testing.T) command.Runner {
 
 	return host.Runner{
 		Binary: func(_ context.Context, tool *command.Tool) (string, error) {
-			if tool.Module != framework.Go().Module {
+			if tool.Module != toolchain.Go().Module {
 				return "", errors.New("it is not Go")
 			}
 
