@@ -130,6 +130,7 @@ what it prints, which go test only compiles.
 | [`pkg/directive`](pkg/directive)         | Checks the go directives of a repository's Go modules against `decision://a-library-names-the-oldest-go-its-dependencies-allow`: a library module, one another module of the repository requires, names the oldest Go its dependencies allow, and no older than the oldest supported Go release at its first patch, so a consumer on any Go that its dependencies admit can build it | yes      |
 | [`pkg/fetch`](pkg/fetch)                 | Reads over Go's net/http, sending a GET or HEAD again, with backoff, when it fails on the way, so a read survives a dropped connection or a busy server                                                                                                                                                                                                                              | yes      |
 | [`pkg/golist`](pkg/golist)               | Reads the output of go list -json: one JSON object per package, as the go command writes it                                                                                                                                                                                                                                                                                          | yes      |
+| [`pkg/install`](pkg/install)             | Installs on the host, with no container, the tools whose modules build them from source: the commit the module pins, with the go commands the module builds it with, so the binary is the one the module runs                                                                                                                                                                        | no       |
 | [`pkg/module`](pkg/module)               | Holds Go's concepts of a Dagger workspace: its Go files, go.mod and go.sum files, by GoSources, GoMods, GoSums and GoModFiles; its Go modules, each go.mod outside a vendor directory as go work use -r finds them, with GoModules and GoModulesIn, and Each and EachChange to run a step in each at once; and GoLayout, where its Go code lies                                      | no       |
 | [`pkg/registration`](pkg/registration)   | Finds the Go packages of a tree that register with a registry: those whose init function calls one of the registry's functions, as a database/sql driver registers itself                                                                                                                                                                                                            | yes      |
 | [`pkg/vulnerability`](pkg/vulnerability) | Registers with the advisories package the source of the known vulnerabilities of the Go modules a workspace requires: their records from osv.dev, each vulnerability once, as the Go vulnerability database's record when there is one, and the requirements of each release that fixes one, so a floor raises go.mod offline                                                        | no       |
@@ -205,6 +206,19 @@ as the go command writes it.
 It tells which packages and imports are a command's own, from its main module
 and any module a replace points at a directory, and which come with its
 dependencies, and which of a module's packages depend on a given one.
+
+</details>
+
+<details><summary>pkg/install</summary>
+
+Package install installs on the host, with no container, the tools whose modules
+build them from source: the commit the module pins, with the go commands the
+module builds it with, so the binary is the one the module runs.
+
+It is a Go module of its own, so what only reads Go code does not depend on what
+fetches a repository.
+
+It rests on the build's steps, the pins, and the host's runner.
 
 </details>
 
