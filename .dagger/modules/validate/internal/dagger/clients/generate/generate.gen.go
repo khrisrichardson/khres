@@ -67,7 +67,7 @@ func (r *Generate) Engine(ws *Workspace) *Generator { // generate (../../engine.
 // hidden one is taken too. The package it writes them to is where a check and a
 // generator read them, so neither keeps a list of its own. Its stale check
 // fails when the release's CLI has other flags than the file lists.
-func (r *Generate) Flags(ws *Workspace) *Generator { // generate (../../flags.go:66:1)
+func (r *Generate) Flags(ws *Workspace) *Generator { // generate (../../flags.go:45:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("flags")
 	q = q.Arg("ws", ws)
@@ -81,7 +81,7 @@ func (r *Generate) Flags(ws *Workspace) *Generator { // generate (../../flags.go
 // It reads what the CLI's own packages import at the version the module's
 // env.yaml pins, and not the framework its record names, for a check to compare
 // the two. It fails for an npm CLI, which is not Go.
-func (r *Generate) Framework(ctx context.Context, source *Directory, module string) (string, error) { // generate (../../framework.go:31:1)
+func (r *Generate) Framework(ctx context.Context, source *Directory, module string) (string, error) { // generate (../../framework.go:32:1)
 	assertNotNil("source", source)
 	if r.framework != nil {
 		return *r.framework, nil
