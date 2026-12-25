@@ -59,7 +59,6 @@ linters:
   - err113
   - funcorder
   - gocognit
-  - gosmopolitan
   - ireturn
   - nestif
   - paralleltest

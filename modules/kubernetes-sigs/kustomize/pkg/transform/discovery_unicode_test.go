@@ -13,6 +13,7 @@ import (
 
 func TestDiscovery_UnicodeComments(t *testing.T) {
 	// A manifest with a variety of non-ASCII characters in comments
+	//nolint:gosmopolitan // the Han characters are what is tested
 	manifest := `
 # 🛠️ Maintenance: ${https://github.com/foo/bar}
 apiVersion: v1

@@ -33,6 +33,7 @@ metadata:
 		},
 		{
 			name: "Non-ASCII characters in surrounding comments",
+			//nolint:gosmopolitan // the Han characters are what is tested
 			manifest: `
 # 🛠️ Maintenance: ${https://github.com}
 # ユーザー設定
