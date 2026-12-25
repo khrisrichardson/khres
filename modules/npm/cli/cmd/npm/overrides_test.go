@@ -66,6 +66,7 @@ func TestOverrides(t *testing.T) {
 
 	for _, bad := range []string{
 		`{"katex": "0.18.2"}`, `{"@scope/c": "2.0.1"}`, `{"katex@0.16.47": ""}`, `[`,
+		`{"katex@": "0.18.2"}`,
 	} {
 		if got, err := parseOverrides([]byte(bad)); err == nil {
 			t.Errorf("parseOverrides(%s) = %v, want an error", bad, got)

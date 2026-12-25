@@ -151,7 +151,8 @@ func parseOverrides(contents []byte) (map[string]string, error) {
 
 	for key, version := range out {
 		// A scoped name begins with @, so the version follows a later one.
-		if i := strings.LastIndex(key, "@"); i <= 0 || version == "" {
+		i := strings.LastIndex(key, "@")
+		if i <= 0 || strings.TrimSpace(key[i+1:]) == "" || strings.TrimSpace(version) == "" {
 			return nil, fmt.Errorf("overrides.json: %q: want name@version to a version", key)
 		}
 	}
