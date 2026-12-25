@@ -10,18 +10,12 @@ import (
 )
 
 func TestAnalyzer(t *testing.T) {
-	// The packages analysistest loads inherit GOFLAGS, and coverage
-	// instrumentation would add an import the GOPATH-style testdata cannot
-	// resolve; see daggerdoc's test.
-	t.Setenv("GOFLAGS", "")
 	analysistest.Run(t, analysistest.TestData(), Analyzer,
 		"pintransformers", "encoding/json", "httptest", "kustomization", "util",
 		"daggertoml", "long", "providertest", "selfsigned")
 }
 
 func TestTerms(t *testing.T) {
-	t.Setenv("GOFLAGS", "")
-
 	term := Term{Term: "selfsigned", Reason: "upstream: crypto/x509 names it so"}
 
 	a, err := NewAnalyzer(Settings{Terms: []Term{term}})

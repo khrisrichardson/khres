@@ -13,11 +13,6 @@ import (
 const modules = "modules"
 
 func TestAnalyzer(t *testing.T) {
-	// The packages analysistest loads inherit GOFLAGS, and coverage
-	// instrumentation would add an import the GOPATH-style testdata cannot
-	// resolve; see daggerdoc's test.
-	t.Setenv("GOFLAGS", "")
-
 	a, err := NewAnalyzer(Settings{Directories: []string{modules, "docs", "clusters", ".github"}})
 	if err != nil {
 		t.Fatal(err)
