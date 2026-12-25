@@ -14,8 +14,8 @@ module of its own, so importing one brings in nothing the other packages need.
 
 | Package                                                                              | What it does                                                                                                                                                                                                                                                                                                                      | Plain Go |
 | :----------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
-| [`checks`](checks)                                                                   | Defines a check as a value, with no Dagger in it, so that the Dagger function that is the check and what runs it anywhere else judge by the same code                                                                                                                                                                             | yes      |
-| [`checks/host`](checks/host)                                                         | Runs checks on a Git checkout on the host, with no Dagger: the fast way to hear what a check would say, before Dagger, whose verdict counts, says it                                                                                                                                                                              | yes      |
+| [`checks`](checks)                                                                   | Defines a check, and a generator, as a value, with no Dagger in it, so that the Dagger function that is the check and what runs it anywhere else judge by the same code                                                                                                                                                           | yes      |
+| [`checks/host`](checks/host)                                                         | Runs checks and generators on a Git checkout on the host, with no Dagger: the fast way to hear what a check would say, before Dagger, whose verdict counts, says it, and to see or make what a generator would change                                                                                                             | yes      |
 | [`engine/collection`](engine/collection)                                             | Finds the items of a collection a declaration.Files declares a check for each item of, such as the Go modules of the workspace or their tests, and resolves the sources of the root and of each item                                                                                                                              | no       |
 | [`engine/dagger/toml`](engine/dagger/toml)                                           | Reads what a workspace's dagger.toml records                                                                                                                                                                                                                                                                                      | yes      |
 | [`engine/declaration`](engine/declaration)                                           | Declares what a check or generator of this workspace's Dagger modules reads and writes: its Files, the outputs it writes whole or shares, and the parts of a shared file it owns                                                                                                                                                  | no       |
@@ -58,9 +58,9 @@ module of its own, so importing one brings in nothing the other packages need.
 
 <details><summary>checks</summary>
 
-Package checks defines a check as a value, with no Dagger in it, so that the
-Dagger function that is the check and what runs it anywhere else judge by the
-same code. checks/host runs one on a checkout, without Dagger.
+Package checks defines a check, and a generator, as a value, with no Dagger in
+it, so that the Dagger function that is the check and what runs it anywhere else
+judge by the same code. checks/host runs one on a checkout, without Dagger.
 
 It rests on outcome, command, and the engine's tree and declaration model.
 
@@ -68,9 +68,9 @@ It rests on outcome, command, and the engine's tree and declaration model.
 
 <details><summary>checks/host</summary>
 
-Package host runs checks on a Git checkout on the host, with no Dagger: the fast
-way to hear what a check would say, before Dagger, whose verdict counts, says
-it.
+Package host runs checks and generators on a Git checkout on the host, with no
+Dagger: the fast way to hear what a check would say, before Dagger, whose
+verdict counts, says it, and to see or make what a generator would change.
 
 It rests on checks, and the engine's checkout and discovery.
 

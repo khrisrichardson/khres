@@ -5,28 +5,15 @@ package main
 
 import (
 	"context"
-	"slices"
 
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
-	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/generate/engine"
 	"dagger/generate/internal/dagger"
 )
 
-// engineFiles is what Engine reads, dagger.toml's release and the pins, and
-// writes: the values of the setters that name dagger.toml. The release's
-// digests it fetches are fixed by its version, so only a change here changes
-// what it writes.
-var engineFiles = declaration.Files{
-	Inputs: slices.Concat([]string{declaration.Config}, khrespins.Patterns),
-	Outputs: []declaration.Output{{
-		Kind: declaration.Shared, Paths: declaration.YAMLFiles,
-		Part: khrespins.FileSetters(declaration.Config),
-	}},
-}
+// engineFiles is what Engine reads and writes.
+var engineFiles = engine.Files
 
 // Engine pins every Dagger CLI and engine the workspace names to one release.
 //
@@ -56,10 +43,5 @@ func (*Generate) Engine(
 
 	src := engineFiles.Source(ws)
 
-	edits, err := engine.Edits(ctx, directory.Tree{Directory: src}, engine.Release)
-	if err != nil {
-		return nil, err
-	}
-
-	return directory.Edit(ctx, src, edits)
+	return edited(ctx, engine.Generator, src)
 }

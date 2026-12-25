@@ -20,6 +20,9 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/manifest"
 	daggername "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/name"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/checks"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration/model"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
@@ -34,6 +37,25 @@ const (
 	// goModFile is the name of a Go module's manifest.
 	goModFile = "go.mod"
 )
+
+// Files is what Generator reads, each env.yaml and the go.mod and dagger-module.toml
+// beside it, and writes: the Go files beside each env.yaml of a Go module.
+var Files = declaration.Files{
+	Inputs: []string{"**/" + khrespins.EnvFile, "**/" + goModFile, "**/" + manifest.File},
+	Outputs: []declaration.Output{{
+		Kind: declaration.Exclusive, Beside: "**/" + khrespins.EnvFile,
+		Paths: []string{File, LockFile},
+	}},
+}
+
+// Generator is the generator of each module's pins as Go.
+var Generator = &checks.Generator{
+	Name:  "generate/pins",
+	Files: model.Files(Files),
+	Edits: func(ctx context.Context, place checks.Place) (tree.Edits, error) {
+		return Edits(ctx, place.Tree)
+	},
+}
 
 //go:embed *.tmpl
 var files embed.FS

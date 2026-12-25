@@ -6,27 +6,15 @@ package main
 import (
 	"context"
 
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/manifest"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
-	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 
-	"dagger/generate/installs"
 	"dagger/generate/internal/dagger"
 	"dagger/generate/pins"
 )
 
-// pinsFiles is what Pins reads, each env.yaml and the go.mod and
-// dagger-module.toml beside it, and writes: the Go files beside each env.yaml
-// of a Go module.
-var pinsFiles = declaration.Files{
-	Inputs: []string{"**/" + installs.EnvFile, "**/" + goModFile, "**/" + manifest.File},
-	Outputs: []declaration.Output{{
-		Kind: declaration.Exclusive, Beside: "**/" + installs.EnvFile,
-		Paths: []string{pins.File, pins.LockFile},
-	}},
-}
+// pinsFiles is what Pins reads and writes.
+var pinsFiles = pins.Files
 
 // Pins writes each module's pins as Go, from its env.yaml.
 //
@@ -55,10 +43,5 @@ func (*Generate) Pins(
 		return nil, err
 	}
 
-	edits, err := pins.Edits(ctx, treedirectory.Tree{Directory: src})
-	if err != nil {
-		return nil, err
-	}
-
-	return treedirectory.Edit(ctx, src, edits)
+	return edited(ctx, pins.Generator, src)
 }

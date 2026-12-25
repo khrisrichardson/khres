@@ -5,25 +5,15 @@ package main
 
 import (
 	"context"
-	"slices"
 
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
-	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/generate/internal/dagger"
 	"dagger/generate/inventory"
 )
 
-// inventoryFiles is what Inventory reads, every file that may hold a marked pin
-// and dagger.toml, and writes: the one bill of materials.
-var inventoryFiles = declaration.Files{
-	Inputs: slices.Concat([]string{declaration.Config}, khrespins.MarkedPatterns),
-	Outputs: []declaration.Output{{
-		Kind: declaration.Exclusive, Paths: []string{inventory.File},
-	}},
-}
+// inventoryFiles is what Inventory reads and writes.
+var inventoryFiles = inventory.Files
 
 // Inventory writes pins.json, a CycloneDX bill of materials of every pin.
 //
@@ -45,10 +35,5 @@ func (*Generate) Inventory(
 
 	src := inventoryFiles.Source(ws)
 
-	edits, err := inventory.Edits(ctx, directory.Tree{Directory: src})
-	if err != nil {
-		return nil, err
-	}
-
-	return directory.Edit(ctx, src, edits)
+	return edited(ctx, inventory.Generator, src)
 }

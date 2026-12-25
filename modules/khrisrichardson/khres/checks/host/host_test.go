@@ -35,6 +35,8 @@ const (
 	held     = "test:held"
 	rule     = "holds-bad"
 	badWords = "bad"
+	// service is what a check or a generator needs Dagger for.
+	service = "a service"
 	// items is a collection, each .txt file under docs an item that reads itself.
 	items = "test:items"
 	// none is a collection with no item, and broken one whose items can't be found.
@@ -111,8 +113,8 @@ func workspace(t *testing.T, files map[string]string) string {
 	return dir
 }
 
-// checkout returns the root of the tests' checkout.
-func checkout(t *testing.T) string {
+// sample returns the root of the tests' checkout.
+func sample(t *testing.T) string {
 	t.Helper()
 
 	return workspace(t, map[string]string{
@@ -188,7 +190,7 @@ func (r *runner) Run(context.Context, *command.Request) (*command.Result, error)
 func advise(t *testing.T, r command.Runner, c *checks.Check) host.Advice {
 	t.Helper()
 
-	advice, err := host.Run(t.Context(), checkout(t), r, c)
+	advice, err := host.Run(t.Context(), sample(t), r, c)
 	if err != nil || len(advice) != 1 {
 		t.Fatalf("got %v, %v; want one advice", advice, err)
 	}
@@ -290,9 +292,9 @@ func TestCouldNotRun(t *testing.T) {
 		return nil, nil //nolint:nilnil // The case is a judge that breaks its contract.
 	}
 
-	service := &checks.Check{Name: "boot", Needs: "a service"}
+	booting := &checks.Check{Name: "boot", Needs: service}
 	both := words(good)
-	both.Needs = "a service"
+	both.Needs = service
 
 	modules, history := words(good), words(good)
 	modules.Files.DaggerModules = true
@@ -303,8 +305,8 @@ func TestCouldNotRun(t *testing.T) {
 		runner command.Runner
 		want   string
 	}{
-		"needs a service":         {service, nil, "needs a service"},
-		"a judge and a need":      {both, nil, "yet needs a service"},
+		"needs what Dagger gives": {booting, nil, "needs " + service},
+		"a judge and a need":      {both, nil, "yet needs " + service},
 		"neither":                 {&checks.Check{Name: "empty"}, nil, "has no judge"},
 		"a collection of none":    {each(none, good), nil, none},
 		"an unknown collection":   {each(unknown), nil, unknown},

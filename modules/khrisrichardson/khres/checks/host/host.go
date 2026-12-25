@@ -1,8 +1,9 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package host runs checks on a Git checkout on the host, with no Dagger: the fast
-// way to hear what a check would say, before Dagger, whose verdict counts, says it.
+// Package host runs checks and generators on a Git checkout on the host, with no
+// Dagger: the fast way to hear what a check would say, before Dagger, whose verdict
+// counts, says it, and to see or make what a generator would change.
 //
 // It rests on checks, and the engine's checkout and discovery.
 package host
@@ -89,6 +90,21 @@ func (a *Advice) String() string {
 func Run(
 	ctx context.Context, dir string, runner command.Runner, all ...*checks.Check,
 ) ([]Advice, error) {
+	files, err := workingTree(dir)
+	if err != nil {
+		return nil, err
+	}
+
+	advice := make([]Advice, 0, len(all))
+	for _, c := range all {
+		advice = append(advice, judge(ctx, files, runner, c)...)
+	}
+
+	return advice, nil
+}
+
+// workingTree returns the working tree of the checkout whose root is dir.
+func workingTree(dir string) (fs.FS, error) {
 	from, err := checkout.Open(dir)
 	if err != nil {
 		return nil, err
@@ -99,12 +115,7 @@ func Run(
 		return nil, fmt.Errorf("read the checkout at %s: %w", dir, err)
 	}
 
-	advice := make([]Advice, 0, len(all))
-	for _, c := range all {
-		advice = append(advice, judge(ctx, files, runner, c)...)
-	}
-
-	return advice, nil
+	return files, nil
 }
 
 // judge returns how c ends on files: on each item, for a check of a collection's.
@@ -165,8 +176,8 @@ func placesOf(ctx context.Context, files fs.FS, c *checks.Check) ([]checks.Place
 		return nil, err
 	}
 
-	if needs := lacks(c); needs != "" {
-		return nil, fmt.Errorf("it needs %s: run it with Dagger", needs)
+	if needs := lacks(c.Needs, c.Files); needs != "" {
+		return nil, needsDagger(needs)
 	}
 
 	if c.Files.Collection != "" {
@@ -222,14 +233,15 @@ func itemsOf(ctx context.Context, files fs.FS, f model.Files) ([]checks.Place, e
 	return places, nil
 }
 
-// lacks returns what c needs that Run does not give it, or "".
-func lacks(c *checks.Check) string {
+// lacks returns what a check or a generator of files needs that this package does not
+// give it, needs when it says so itself, or "".
+func lacks(needs string, files model.Files) string {
 	switch {
-	case c.Needs != "":
-		return c.Needs
-	case c.Files.DaggerModules:
+	case needs != "":
+		return needs
+	case files.DaggerModules:
 		return "the workspace's Dagger modules"
-	case c.Files.History:
+	case files.History:
 		return "the Git history"
 	default:
 		return ""
