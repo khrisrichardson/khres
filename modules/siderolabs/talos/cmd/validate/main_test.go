@@ -123,16 +123,29 @@ func TestDiscoveryPatch(t *testing.T) {
 	}
 }
 
-// A step that says why it failed is quoted, and one that says nothing is
-// known by its status.
-func TestSaying(t *testing.T) {
+// A step that refuses what it is given is quoted, or known by its status when it
+// says nothing. One that crashed or was killed says nothing of what it was given,
+// so it is no refusal but could not run.
+func TestRefusalOf(t *testing.T) {
 	const unsupported = "unsupported Kubernetes version"
-	if got := saying(1, "  "+unsupported+"\n"); got != unsupported {
-		t.Errorf("saying = %q", got)
-	}
 
-	if got := saying(2, " \n"); got != "exited 2" {
-		t.Errorf("saying with nothing said = %q", got)
+	for name, tc := range map[string]struct {
+		code         int
+		stderr, want string
+		fails        string
+	}{
+		"accepted":       {0, "a warning\n", "", ""},
+		"refused":        {1, "  " + unsupported + "\n", unsupported, ""},
+		"refused, mute":  {1, " \n", "exited 1", ""},
+		"a crash":        {2, "panic: oh no\n", "", "panic: oh no"},
+		"killed":         {137, "", "", "exited 137"},
+		"no such binary": {127, "", "", "exited 127"},
+	} {
+		got, err := refusalOf(tc.code, tc.stderr)
+		if got != tc.want || (err != nil) != (tc.fails != "") ||
+			err != nil && !strings.Contains(err.Error(), tc.fails) {
+			t.Errorf("%s: got %q, %v; want %q, an error with %q", name, got, err, tc.want, tc.fails)
+		}
 	}
 }
 
