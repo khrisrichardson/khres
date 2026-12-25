@@ -48,6 +48,9 @@ linters:
   # names and used as regular variables, just like the incoming parameters."
   # https://go.dev/doc/effective_go#named-results
   - nonamedreturns
+  # noise@2.16.0: 60. Each is a field of another tool's format, such as go
+  # list's ImportPath or GitHub's tag_name, whose name is not ours to choose.
+  - tagliatelle
   # style: "Variable names in Go should be short rather than long."
   # https://go.dev/wiki/CodeReviewComments#variable-names
   - varnamelen
@@ -62,7 +65,6 @@ linters:
   - ireturn
   - paralleltest
   - recvcheck
-  - tagliatelle
   - testpackage
   - wrapcheck
   settings:
