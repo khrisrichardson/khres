@@ -42,6 +42,9 @@ module of its own, so importing one brings in nothing the other packages need.
 | [`pkg/checks/ratchet`](pkg/checks/ratchet)                                           | Holds a count that may only fall                                                                                                                                                                                                                                                                                                  | yes      |
 | [`pkg/checks/stability`](pkg/checks/stability)                                       | Measures how stable each package of a repository is, and reports a package that depends on a less stable one, after Robert Martin's Stable Dependencies and Stable Abstractions principles                                                                                                                                        | yes      |
 | [`pkg/cli`](pkg/cli)                                                                 | Reads and writes the record a tool module is written from, its tool.yaml, and says which command-line framework a CLI reads its commands with                                                                                                                                                                                     | yes      |
+| [`pkg/command`](pkg/command)                                                         | Defines how a tool is run, as plain data: what runs it writes a Request and reads a Result, and an adapter, a Runner, does the running, so a check's or a generator's body names no place it runs in                                                                                                                              | yes      |
+| [`pkg/command/commandtest`](pkg/command/commandtest)                                 | Holds every implementation of command.Runner to the same results: Cases are runs of a POSIX shell, which each implementation's test makes and judges, with the variable Caller set in its own environment                                                                                                                         | yes      |
+| [`pkg/command/host`](pkg/command/host)                                               | Runs a tool as a process on the host, with no container: it implements command.Runner over a copy of the request's tree, in a directory of its own that it removes after                                                                                                                                                          | yes      |
 | [`pkg/forge`](pkg/forge)                                                             | Orders issues by the blockers each one declares, on any forge                                                                                                                                                                                                                                                                     | yes      |
 | [`pkg/pins`](pkg/pins)                                                               | Reads a workspace's pins: the values of YAML files that a `# kpt-set` setter writes, as kpt's setters package reads one, in the files kpt's .krmignore does not leave out, and finds the KRM functions, among which are those that resolve them                                                                                   | no       |
 | [`pkg/pins/apply`](pkg/pins/apply)                                                   | Moves a workspace's marked pins to the versions a lookup found, as Renovate's report.json says them                                                                                                                                                                                                                               | no       |
@@ -455,6 +458,50 @@ tool.yaml, and says which command-line framework a CLI reads its commands with.
 The tool generators write a module from its record, which keeps what they
 resolved, so that whether it still holds at the version env.yaml pins can be
 checked again.
+
+</details>
+
+<details><summary>pkg/command</summary>
+
+Package command defines how a tool is run, as plain data: what runs it writes a
+Request and reads a Result, and an adapter, a Runner, does the running, so a
+check's or a generator's body names no place it runs in.
+
+A Result is a tool that ran and ended with a status its record gives a meaning.
+A tool that never ran, was killed, passed its time limit or ended with any other
+status is an error, so no caller takes it for a clean one.
+
+commandtest holds every adapter to the same results.
+
+It rests on cli and the engine's tree.
+
+</details>
+
+<details><summary>pkg/command/commandtest</summary>
+
+Package commandtest holds every implementation of command.Runner to the same
+results: Cases are runs of a POSIX shell, which each implementation's test makes
+and judges, with the variable Caller set in its own environment.
+
+Outliving and Leaving are runs with a child whose end no result shows, so each
+implementation's test looks for itself that the child is gone.
+
+It rests on command, cli and the engine's tree.
+
+</details>
+
+<details><summary>pkg/command/host</summary>
+
+Package host runs a tool as a process on the host, with no container: it
+implements command.Runner over a copy of the request's tree, in a directory of
+its own that it removes after.
+
+It is no sandbox. The tool runs as the user who runs it, so it can read and
+write what they can outside the tree, and reach the network, which the result
+says when the request forbids it. A process the tool starts is killed when the
+tool ends or its time is up, unless it left the tool's process group.
+
+It rests on command, cli and the engine's tree.
 
 </details>
 
