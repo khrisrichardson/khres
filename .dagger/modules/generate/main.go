@@ -237,22 +237,8 @@ func resolve(
 ) (pinned, commit, mod, mainPkg string, err error) {
 	repo := core.Git(repoURL)
 
-	if branch != "" {
-		pinned = branch
-		if commit, err = repo.Branch(branch).CommitSHA(ctx); err != nil {
-			return "", "", "", "", fmt.Errorf("%s: branch %s: %w", repoURL, branch, err)
-		}
-	} else {
-		pinned = tag
-		if pinned == "" {
-			if pinned, err = latest(ctx, repo); err != nil {
-				return "", "", "", "", err
-			}
-		}
-
-		if commit, err = repo.Tag(pinned).CommitSHA(ctx); err != nil {
-			return "", "", "", "", fmt.Errorf("%s: tag %s: %w", repoURL, pinned, err)
-		}
+	if pinned, commit, err = pin(ctx, repo, tag, branch); err != nil {
+		return "", "", "", "", fmt.Errorf("%s: %w", repoURL, err)
 	}
 
 	if mod, err = module(ctx, repo.Commit(commit).Tree(), pkg); err != nil {
@@ -265,6 +251,32 @@ func resolve(
 	}
 
 	return pinned, commit, mod, mainPkg, nil
+}
+
+// pin returns the ref of repo to pin, branch when set, else tag, else the newest
+// release, and the commit it names.
+func pin(
+	ctx context.Context, repo *dagger.GitRepository, tag, branch string,
+) (pinned, commit string, err error) {
+	if branch != "" {
+		if commit, err = repo.Branch(branch).CommitSHA(ctx); err != nil {
+			return "", "", fmt.Errorf("branch %s: %w", branch, err)
+		}
+
+		return branch, commit, nil
+	}
+
+	if tag == "" {
+		if tag, err = latest(ctx, repo); err != nil {
+			return "", "", err
+		}
+	}
+
+	if commit, err = repo.Tag(tag).CommitSHA(ctx); err != nil {
+		return "", "", fmt.Errorf("tag %s: %w", tag, err)
+	}
+
+	return tag, commit, nil
 }
 
 // latest returns the newest release tag of repo: the highest SemVer tag with no
