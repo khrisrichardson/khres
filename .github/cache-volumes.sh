@@ -18,8 +18,9 @@
 #     and, in Markdown, what each holds and how much of it is kept. A volume is
 #     kept whole, but of a Go module cache, one that holds cache/download, only
 #     its meta.json and the modules it downloaded: Go extracts the rest from
-#     them, offline, and the extracted sources are most of its size. It
-#     writes no cache a tenth or less of which changed since the job's own
+#     them, offline, and the extracted sources are most of its size. A job
+#     starts with no extracted source, so those there are at its end are of
+#     the modules it used. It writes no cache a tenth or less of which changed since the job's own
 #     last one, whose MB own lists by slug, as the dagger action restored it:
 #     what was written since, and what is gone. The runs on main change most
 #     caches by a few percent, too little to compress and push a new copy
@@ -31,8 +32,10 @@
 #     that builds all of main, it keeps of a Go build cache only the entries
 #     the job used, since the Unix time in the file STARTED_FILE names: the
 #     cache for main as it stands, where Go keeps five days of builds, older
-#     mains' among them. A run that builds only what a change reaches keeps
-#     every entry, so its builds add to the cache until the next full run.
+#     mains' among them. Of a Go module cache it keeps only the modules the
+#     job used, and a check job keeps its own of one anew, grown or not. A run
+#     that builds only what a change reaches keeps every entry and module, so
+#     its builds add to the cache until the next full run.
 #     With a SAVER other than the reconcile, a check job, it keeps of each Go
 #     build cache, grown or not and its own or not, only the entries the job
 #     used, its working set: the dagger action marks every entry it restores
@@ -130,6 +133,32 @@ trim() {
 	rm -f "$entries"
 }
 
+# modules reports whether the volume vol holds a Go module cache.
+modules() {
+	[ -d "$1/fs/cache/download" ]
+}
+
+# trimmodules deletes, of the Go module cache in the volume vol, the zip of
+# every module version the job did not use, and prints the MB of the zips it
+# keeps and of those there were, tab separated. The dagger action restores no
+# extracted source, and Go extracts a version when a build first reads it, to
+# <module>@<version> beside cache, by the names the zip has under
+# cache/download. A version's go.mod stays: Go reads it without the rest, to
+# resolve what a module requires.
+trimmodules() {
+	local fs=$1/fs size zip version all=0 kept=0
+	while IFS=$'\t' read -r size zip; do
+		all=$((all + size))
+		version=${zip##*/@v/}
+		if [ -d "$fs/${zip%/@v/*}@${version%.zip}" ]; then
+			kept=$((kept + size))
+		else
+			rm -f "$fs/cache/download/$zip" "$fs/cache/download/${zip}hash"
+		fi
+	done < <(find "$fs/cache/download" -type f -path '*/@v/*.zip' -printf '%s\t%P\n')
+	printf '%d\t%d\n' $((kept / 1048576)) $((all / 1048576))
+}
+
 # volumes prints, of each volume of the --cache-volumes-dir dir, a line of the
 # MB kept of it, its MB, its namespace's slug and its namespace and key, and
 # writes to lists/<slug> what of it a cache keeps, relative to dir's parent.
@@ -150,7 +179,7 @@ volumes() {
 		fi
 		all=$(mb "$vol")
 		# A whole volume is walked once: it is all kept.
-		if [ -d "$vol/fs/cache/download" ]; then
+		if modules "$vol"; then
 			printf '%s\n%s\n' "$rel/meta.json" "$rel/fs/cache/download" >>"$lists/$s"
 			kept=$(mb "$vol/meta.json" "$vol/fs/cache/download")
 		else
@@ -224,7 +253,15 @@ save() {
 			printf '%s\t%s\t%s\tno, not its own\n' "$s" "$was" "$now" >>"$namespaces"
 			continue
 		fi
-		if [ -z "$working" ] && [ -n "$restored" ]; then
+		local had
+		had=$(awk -v s="$s" '$1 == s { print $2 }' "$last")
+		# A full run keeps a job's own Go module cache anew, so that it too
+		# loses the modules the job no longer uses.
+		local anew=
+		if [ "${TRIM:-false}" = true ] && [ -n "$had" ] && grep -q '/fs/cache/download$' "$list"; then
+			anew=true
+		fi
+		if [ -z "$working" ] && [ -z "$anew" ] && [ -n "$restored" ]; then
 			if [ $((now - was)) -lt "$grown" ]; then
 				printf '%s\t%s\t%s\tno\n' "$s" "$was" "$now" >>"$namespaces"
 				continue
@@ -236,12 +273,13 @@ save() {
 			vol=$parent/$rel
 			if [ -n "$started" ] && [ -d "$vol" ] && gocache "$vol"; then
 				printf '%s\t%s\n' "$s" "$(trim "$vol" "$started")" >>"$trimmed"
+			elif [ "${TRIM:-false}" = true ] && [[ $rel == */fs/cache/download ]]; then
+				printf '%s\t%s\n' "$s" "$(trimmodules "${vol%/fs/cache/download}")" >>"$trimmed"
 			fi
 			echo "$rel" >>"$whole"
 		done <"$list"
-		local size=dagger-cache-sizes/${SAVER:-$reconcile}/$s mbs new had changed
+		local size=dagger-cache-sizes/${SAVER:-$reconcile}/$s mbs new changed
 		IFS=$'\t' read -r mbs new < <(kept "$parent" "$whole" "$unpacked")
-		had=$(awk -v s="$s" '$1 == s { print $2 }' "$last")
 		if [ -n "$had" ]; then
 			# What was written, and what of the last one is gone.
 			changed=$((had - (mbs - new)))
@@ -286,8 +324,9 @@ save() {
 	done
 	echo
 	if [ -s "$trimmed" ]; then
-		echo "Of each Go build cache, the MB of the entries this run's builds used, which"
-		echo "alone are kept, of the MB restored and grown:"
+		echo "Of each Go build cache, the MB of the entries this run's builds used, and of"
+		echo "each Go module cache, of the modules they used, which alone are kept, of the"
+		echo "MB restored and grown:"
 		echo
 		echo "| Cache | Kept | Of |"
 		echo "| :--- | ---: | ---: |"
