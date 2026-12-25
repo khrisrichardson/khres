@@ -30,6 +30,9 @@ type Runner struct {
 	// tool. A module's bindings name only the modules it declares, so the caller
 	// says which it has, and it fails for any other.
 	Container func(ctx context.Context, tool *command.Tool) (*core.Container, error)
+	// Places are the variables that say where the containers keep things for tools,
+	// such as GOMODCACHE for one that mounts a cache there, as command.Runner says.
+	Places map[string]string
 }
 
 var _ command.Runner = Runner{}
@@ -47,6 +50,11 @@ func (r Runner) Run(ctx context.Context, request *command.Request) (*command.Res
 		return nil, err
 	}
 
+	env, err := request.Environment(r.Places)
+	if err != nil {
+		return nil, err
+	}
+
 	err = enclosed(request.Tree)
 	if err != nil {
 		return nil, err
@@ -57,7 +65,7 @@ func (r Runner) Run(ctx context.Context, request *command.Request) (*command.Res
 		return nil, fmt.Errorf("read the tree to run over: %w", err)
 	}
 
-	ready, err := r.prepare(ctx, request, from)
+	ready, err := r.prepare(ctx, request, env, from)
 	if err != nil {
 		return nil, err
 	}
@@ -103,10 +111,10 @@ func enclosed(from fs.FS) error {
 	return nil
 }
 
-// prepare returns the container request's tool runs in, over from, once it is
+// prepare returns the container request's tool runs in, over from and with env, once it is
 // built, so that the tool's time limit counts none of that.
 func (r Runner) prepare(
-	ctx context.Context, request *command.Request, from *core.Directory,
+	ctx context.Context, request *command.Request, env map[string]string, from *core.Directory,
 ) (*core.Container, error) {
 	ctr, err := r.Container(ctx, &request.Tool)
 	if err != nil {
@@ -129,7 +137,7 @@ func (r Runner) prepare(
 		return nil, err
 	}
 
-	ctr, err = withEnvironment(ctx, ctr, request.Env)
+	ctr, err = withEnvironment(ctx, ctr, env)
 	if err != nil {
 		return nil, err
 	}

@@ -20,6 +20,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"path"
 	"slices"
 	"strings"
@@ -57,8 +58,9 @@ type Request struct {
 	Dir string
 	// Stdin is its standard input.
 	Stdin string
-	// Env is its whole environment: it sees no other variable, whatever the
-	// caller's own environment holds.
+	// Env is its environment, and everything in it that can change what the
+	// tool finds or does. It sees no other variable, whatever the caller's own
+	// environment holds, but those its Runner says where it keeps things by.
 	Env map[string]string
 	// Limit is how long it may run.
 	Limit time.Duration
@@ -83,6 +85,12 @@ type Result struct {
 }
 
 // Runner runs a tool. An adapter to each place a tool can run implements it.
+//
+// A place a tool runs in may keep things for it, such as a cache, where no
+// request can know. Whoever sets a Runner up names each variable that says where,
+// such as GOMODCACHE, and the Runner adds those to a request's Env and nothing
+// else: none that can change a result, and none its caller or its image happens to
+// have. Environment joins the two.
 type Runner interface {
 	// Run runs what request asks for. It fails unless the tool ran and ended
 	// with a status its record gives a meaning.
@@ -109,17 +117,53 @@ func (r *Request) Valid() error {
 		errs = append(errs, errors.New("it has no time limit"))
 	}
 
-	for name := range r.Env {
-		if name == "" || strings.ContainsAny(name, "=\x00") {
-			errs = append(errs, fmt.Errorf("%q is not the name of a variable", name))
-		}
-	}
+	errs = append(errs, variables(r.Env))
 
 	if err := errors.Join(errs...); err != nil {
 		return fmt.Errorf("the request can't be run: %w", err)
 	}
 
 	return nil
+}
+
+// variables returns an error for each name of env that is none a variable has.
+func variables(env map[string]string) error {
+	var errs []error
+
+	for _, name := range slices.Sorted(maps.Keys(env)) {
+		if name == "" || strings.ContainsAny(name, "=\x00") {
+			errs = append(errs, fmt.Errorf("%q is not the name of a variable", name))
+		}
+	}
+
+	return errors.Join(errs...)
+}
+
+// Environment returns every variable r's tool sees: those of its Env, and places,
+// those its Runner says where it keeps things by. It fails when both set one, and
+// names it, so that neither is taken for the other.
+func (r *Request) Environment(places map[string]string) (map[string]string, error) {
+	errs := []error{variables(places)}
+	env := maps.Clone(places)
+
+	for _, name := range slices.Sorted(maps.Keys(r.Env)) {
+		if _, ok := places[name]; ok {
+			errs = append(errs, fmt.Errorf(
+				"the request sets %s, by which its runner says where it keeps something", name))
+		}
+	}
+
+	if err := errors.Join(errs...); err != nil {
+		return nil, fmt.Errorf("the tool's environment can't be made: %w", err)
+	}
+
+	if env == nil {
+		env = map[string]string{}
+	}
+
+	maps.Copy(env, r.Env)
+
+	return env, nil
 }
 
 // Ended returns the result of a run of r's tool that exited with status and
