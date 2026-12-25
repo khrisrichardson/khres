@@ -7,9 +7,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"path"
 
 	"github.com/khrisrichardson/khres/modules/npm/cli/pkg/registry"
+
+	"dagger/generate/tools"
 )
 
 // npmInstall checks install and npmPackage, which go together, and excludes a
@@ -30,18 +31,12 @@ func npmInstall(tag, install, npmPackage string) error {
 	return nil
 }
 
-// npmBin returns the executable an npm CLI is: the name of its package less
-// any @scope/.
-func npmBin(npmPackage string) string {
-	return path.Base(npmPackage)
-}
-
 // withNpm fills in t for a CLI published as the npm package npmPackage, run
 // with packages, other npm packages, each at its latest version. It is a flag
 // CLI, and framework may say only that: its commands are not Go, so no
 // bindings generator walks them.
 func withNpm(
-	ctx context.Context, t *tool, framework, npmPackage string, packages []string,
+	ctx context.Context, t *tools.Tool, framework, npmPackage string, packages []string,
 ) error {
 	if framework != "" && framework != frameworkFlag {
 		return fmt.Errorf("framework %s: an npm CLI's commands are not Go, so it is a %q CLI",
@@ -56,7 +51,7 @@ func withNpm(
 		return err
 	}
 
-	bin := npmBin(npmPackage)
+	bin := tools.NpmBin(npmPackage)
 
 	version, err := npmLatest(ctx, npmPackage, bin)
 	if err != nil {

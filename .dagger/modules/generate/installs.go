@@ -23,6 +23,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
+	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	record "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
@@ -30,6 +31,7 @@ import (
 	"dagger/generate/internal/dagger"
 	gotool "dagger/generate/internal/dagger/clients/golang"
 	vulnvalidate "dagger/generate/internal/dagger/clients/vuln-validate"
+	"dagger/generate/tools"
 )
 
 // envFile is a tool module's pins, beside its record.
@@ -120,8 +122,13 @@ func (m *Generate) Installs(
 // release the env.yaml beside it pins, and that file's contents.
 func pinnedTool(
 	ctx context.Context, src *dagger.Directory, r *record.Record, file string,
-) (*tool, string, error) {
-	t, err := fromRecord(r, recordProject(file))
+) (*tools.Tool, string, error) {
+	target, err := sdk()
+	if err != nil {
+		return nil, "", err
+	}
+
+	t, err := tools.FromRecord(r, tools.RecordProject(file), target)
 	if err != nil {
 		return nil, "", err
 	}
@@ -151,7 +158,7 @@ func (*Generate) SourceBinary(
 ) (*dagger.File, error) {
 	file := path.Join(module, record.File)
 
-	r, err := readRecord(ctx, source, file)
+	r, err := tools.ReadRecord(ctx, treedirectory.Tree{Directory: source}, file)
 	if err != nil {
 		return nil, err
 	}
@@ -175,7 +182,7 @@ func (*Generate) SourceBinary(
 func reinstall(
 	ctx context.Context, src *dagger.Directory, file string, token *dagger.Secret,
 ) (*dagger.Directory, error) {
-	r, err := readRecord(ctx, src, file)
+	r, err := tools.ReadRecord(ctx, treedirectory.Tree{Directory: src}, file)
 	if err != nil || (!r.Install.Chosen() && r.Install.Source == nil) {
 		return src, err
 	}
@@ -194,7 +201,7 @@ func reinstall(
 		_, _ = fmt.Fprint(os.Stderr, caughtUp(file, was, now))
 	}
 
-	installed := recordOf(now, r.CLI.Pkg, r.CLI.Name, r.Install.Named).Install
+	installed := tools.RecordOf(now, r.CLI.Pkg, r.CLI.Name, r.Install.Named).Install
 
 	if !sameInstall(&r.Install, &installed) {
 		r.Install = installed
@@ -218,8 +225,8 @@ func reinstall(
 // its env.yaml, with the pins that takes. A form that was not chosen stays, and
 // so do its pins.
 func installedNow(
-	ctx context.Context, r *record.Record, was *tool, env string, f forms,
-) (*tool, string, error) {
+	ctx context.Context, r *record.Record, was *tools.Tool, env string, f forms,
+) (*tools.Tool, string, error) {
 	if !r.Install.Chosen() {
 		now := *was
 
@@ -259,26 +266,26 @@ type reason struct {
 type forms struct {
 	// qualify fills in a tool from each prebuilt form, or says why the form does
 	// not qualify, by form.
-	qualify map[string]func(context.Context, *tool) error
+	qualify map[string]func(context.Context, *tools.Tool) error
 	// fixes finds what a tool's binary in a form reaches that a release fixes.
-	fixes func(ctx context.Context, t *tool, form string) ([]fix, error)
+	fixes func(ctx context.Context, t *tools.Tool, form string) ([]fix, error)
 	// required finds the version of each Go module a tool's pinned source
 	// requires.
-	required func(ctx context.Context, t *tool) (map[string]string, error)
+	required func(ctx context.Context, t *tools.Tool) (map[string]string, error)
 }
 
 // pinnedForms returns the forms of was, a module's tool as it stands, each
 // judged at the release it pins, with the release lookup authenticated by token.
-func pinnedForms(was *tool, token *dagger.Secret) forms {
+func pinnedForms(was *tools.Tool, token *dagger.Secret) forms {
 	fromPackage := fromWolfi
 	if was.Install == installWolfi {
 		fromPackage = pinnedWolfi
 	}
 
 	return forms{
-		qualify: map[string]func(context.Context, *tool) error{
+		qualify: map[string]func(context.Context, *tools.Tool) error{
 			installWolfi: fromPackage,
-			installRelease: func(ctx context.Context, t *tool) error {
+			installRelease: func(ctx context.Context, t *tools.Tool) error {
 				return fromRelease(ctx, t, token, pinnedRelease)
 			},
 		},
@@ -292,7 +299,9 @@ func pinnedForms(was *tool, token *dagger.Secret) forms {
 // reaches no vulnerability a tagged release fixes, else a build from source,
 // with the floors raiseSource finds, and why. pkg is the CLI's main package, as
 // its record has it.
-func rechoose(ctx context.Context, t *tool, pkg string, f forms) (*tool, reason, error) {
+func rechoose(
+	ctx context.Context, t *tools.Tool, pkg string, f forms,
+) (*tools.Tool, reason, error) {
 	var (
 		reached       []reachedBy
 		unqualifiedBy []string
@@ -357,7 +366,7 @@ func rechoose(ctx context.Context, t *tool, pkg string, f forms) (*tool, reason,
 
 // reachedBy is what the binary of tool, installed in form, was found reaching.
 type reachedBy struct {
-	tool  *tool
+	tool  *tools.Tool
 	form  string
 	fixes []fix
 }
@@ -398,7 +407,7 @@ const sourceScans = 5
 // for what the pinned source has come to require itself. It returns what the
 // first scan finds, of the build with no floor. A scan that fails gives t no
 // floors to write, but an error.
-func raiseSource(ctx context.Context, t *tool, f forms) (unraised []fix, err error) {
+func raiseSource(ctx context.Context, t *tools.Tool, f forms) (unraised []fix, err error) {
 	if t.Requires, err = stillRequired(ctx, t, f); err != nil {
 		return nil, err
 	}
@@ -434,7 +443,7 @@ func raiseSource(ctx context.Context, t *tool, f forms) (unraised []fix, err err
 // stillRequired returns what t's record says its build requires, less each Go
 // module its pinned source requires at that version or a later one: raising it
 // would do nothing, or lower it.
-func stillRequired(ctx context.Context, t *tool, f forms) (map[string]string, error) {
+func stillRequired(ctx context.Context, t *tools.Tool, f forms) (map[string]string, error) {
 	if len(t.Requires) == 0 {
 		return t.Requires, nil
 	}
@@ -455,7 +464,7 @@ func stillRequired(ctx context.Context, t *tool, f forms) (map[string]string, er
 // caughtUp says, one line for each, which Go modules the record at file no
 // longer requires, given what its tool required and what it does now, both
 // built from source.
-func caughtUp(file string, was, now *tool) string {
+func caughtUp(file string, was, now *tools.Tool) string {
 	var b strings.Builder
 
 	for _, module := range slices.Sorted(maps.Keys(was.Requires)) {
@@ -470,7 +479,7 @@ func caughtUp(file string, was, now *tool) string {
 
 // sourceRequires returns the version of each Go module the go.mod t is built
 // in requires, at the commit t pins.
-func sourceRequires(ctx context.Context, t *tool) (map[string]string, error) {
+func sourceRequires(ctx context.Context, t *tools.Tool) (map[string]string, error) {
 	file := path.Join(t.Module, "go.mod")
 
 	contents, err := core.Git(t.Repo).Commit(t.Commit).Tree().File(file).Contents(ctx)
@@ -491,21 +500,6 @@ func sourceRequires(ctx context.Context, t *tool) (map[string]string, error) {
 	return required, nil
 }
 
-// Raised returns the version t's build raises each Go module to: the later of
-// what it requires and its floor.
-func (t *tool) Raised() map[string]string {
-	raised := map[string]string{}
-	maps.Copy(raised, t.Requires)
-
-	for module, version := range t.Floors {
-		if semver.Compare(version, raised[module]) > 0 {
-			raised[module] = version
-		}
-	}
-
-	return raised
-}
-
 // fix is a vulnerability a binary reaches that a tagged release fixes, with
 // the module and version that fix it, as vuln-validate's fixes finds it.
 type fix struct {
@@ -514,7 +508,7 @@ type fix struct {
 
 // binaryFixes returns what vuln-validate finds the linux/amd64 binary of t,
 // installed in form, reaching that a tagged release fixes.
-func binaryFixes(ctx context.Context, t *tool, form string) ([]fix, error) {
+func binaryFixes(ctx context.Context, t *tools.Tool, form string) ([]fix, error) {
 	var bin *dagger.File
 
 	switch form {
@@ -560,7 +554,7 @@ func binaryFixes(ctx context.Context, t *tool, form string) ([]fix, error) {
 // symbol table, and of the binary the module installs, which has none, it
 // reports vulnerabilities that binary does not reach. The code of the two is
 // the same.
-func sourceBinary(t *tool) *dagger.File {
+func sourceBinary(t *tools.Tool) *dagger.File {
 	files := make(map[string]string, len(t.Files))
 	for name, contents := range t.Files {
 		files[name] = record.SourceFile(contents, t.Ref, t.Commit)
@@ -594,7 +588,7 @@ func raise(floors map[string]string, fixes []fix) {
 // reachedReason says which vulnerabilities t's binary, installed in form,
 // reaches, and what fixes them, as in "its v1.14.8 release reaches
 // GO-2026-7051 and GO-2026-7052, which golang.org/x/net v0.64.0 fixes".
-func reachedReason(t *tool, form string, fixes []fix) string {
+func reachedReason(t *tools.Tool, form string, fixes []fix) string {
 	what := "its " + t.Ref + " release"
 	if form == installWolfi {
 		what = "its Wolfi package " + t.Apk + " " + t.ApkVersion
@@ -644,7 +638,7 @@ func series(items []string) string {
 }
 
 // cliSetters returns the setters env.yaml pins t's CLI by, in its form.
-func cliSetters(t *tool) []string {
+func cliSetters(t *tools.Tool) []string {
 	switch t.Install {
 	case installWolfi:
 		return []string{wolfios.Setter(t.Apk)}
@@ -660,7 +654,7 @@ func cliSetters(t *tool) []string {
 // readPin fills in the release env, a module's env.yaml, pins t's CLI at: the
 // tag of its source or release asset pin, with the commit of a source pin, or
 // its Wolfi package's version and the release that ships.
-func readPin(t *tool, env string) error {
+func readPin(t *tools.Tool, env string) error {
 	setters := cliSetters(t)
 
 	if t.Install == installSource {
@@ -707,7 +701,7 @@ func readPin(t *tool, env string) error {
 // built from source, reaching no vulnerability, keeps the comment someone
 // wrote, unless it names vulnerabilities, which no longer hold. Every other
 // line, such as a package the CLI runs with, stays as it was.
-func withPins(env string, was, now *tool, why reason) (string, error) {
+func withPins(env string, was, now *tools.Tool, why reason) (string, error) {
 	lines := strings.Split(strings.TrimSuffix(env, "\n"), "\n")
 	old := cliSetters(was)
 	isPin := func(line string) bool {
@@ -755,7 +749,7 @@ func withPins(env string, was, now *tool, why reason) (string, error) {
 		r := *now
 		r.Runtime = nil
 
-		rendered, err := render("env.yaml.tmpl", &r)
+		rendered, err := tools.Render("env.yaml.tmpl", &r)
 		if err != nil {
 			return "", err
 		}

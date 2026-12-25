@@ -9,12 +9,14 @@ import (
 	"path"
 
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/golist"
+	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	record "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
 
 	"dagger.io/dagger/core"
 
 	"dagger/generate/internal/dagger"
 	gotool "dagger/generate/internal/dagger/clients/golang"
+	"dagger/generate/tools"
 )
 
 // Framework returns the framework the CLI of the tool module at module in
@@ -33,7 +35,7 @@ func (*Generate) Framework(
 ) (string, error) {
 	file := path.Join(module, record.File)
 
-	r, err := readRecord(ctx, source, file)
+	r, err := tools.ReadRecord(ctx, treedirectory.Tree{Directory: source}, file)
 	if err != nil {
 		return "", err
 	}
@@ -62,7 +64,7 @@ func (*Generate) Framework(
 
 // pinnedTree returns the tree of t's repository at the release its pin names:
 // the commit of a build from source, whose pin has one, or the release's tag.
-func pinnedTree(t *tool) *core.Directory {
+func pinnedTree(t *tools.Tool) *core.Directory {
 	repo := core.Git(t.Repo)
 	if t.Commit != "" {
 		return repo.Commit(t.Commit).Tree()
@@ -74,7 +76,7 @@ func pinnedTree(t *tool) *core.Directory {
 // discoverFramework returns the framework t's CLI reads its commands with,
 // from what its own packages, those of its repository's modules, import at the
 // pinned commit.
-func discoverFramework(ctx context.Context, t *tool) (string, error) {
+func discoverFramework(ctx context.Context, t *tools.Tool) (string, error) {
 	imports, err := ownImports(ctx, pinnedTree(t), t.Module, t.Pkg)
 	if err != nil {
 		return "", err

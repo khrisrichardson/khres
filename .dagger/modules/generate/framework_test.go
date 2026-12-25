@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	record "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
+
+	"dagger/generate/tools"
 )
 
 // TestPinnedRepository checks what the pin of each install form names of the
@@ -34,7 +36,7 @@ func TestPinnedRepository(t *testing.T) {
 			t.Fatalf("%s: %v", name, err)
 		}
 
-		pinned, err := fromRecord(r, "modules/siderolabs/talos")
+		pinned, err := tools.FromRecord(r, "modules/siderolabs/talos", tools.SDK{})
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}

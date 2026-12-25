@@ -513,7 +513,7 @@ linters:
     # name this repository's conventions, so this entry is a standing
     # exception, not pending an issue; it grows only for such convention
     # generators.
-    - path: (^|/)\.dagger/modules/generate/(engine/engine|framework|install|installs|main|npm|pins/pins|transformer)\.go$
+    - path: (^|/)\.dagger/modules/generate/(engine/engine|framework|install|installs|main|npm|pins/pins|tools/render|transformer)\.go$
       text: reach it through the engine's registries
       linters:
       - forbidigo
@@ -533,7 +533,7 @@ linters:
       source: ^// Package main
       linters:
       - goheader
-    # A tool module's main.go is generated from templates/main.go.tmpl,
+    # A tool module's main.go is generated from tools/main.go.tmpl,
     # which writes the package doc, so golangci-lint leaves it out of its
     # reports, and revive then asks a hand-written file of the package for a
     # doc it already has.

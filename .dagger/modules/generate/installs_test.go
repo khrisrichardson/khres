@@ -18,6 +18,8 @@ import (
 	"golang.org/x/mod/semver"
 
 	record "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
+
+	"dagger/generate/tools"
 )
 
 const (
@@ -35,14 +37,14 @@ const (
 // talosSource and talosRelease are talosctl built from source and installed
 // from its release assets.
 var (
-	talosSource = tool{
+	talosSource = tools.Tool{
 		Install: installSource, Repo: talosRepo, Ref: talosRef, Commit: talosCommit, Bin: "talosctl",
 	}
-	talosRelease = tool{
+	talosRelease = tools.Tool{
 		Install: installRelease, Repo: talosRepo, Ref: talosRef, Bin: "talosctl",
-		Release: "siderolabs/talos", Assets: []asset{
-			{talosRef + "@sha256:aa", "talosctl-linux-amd64"},
-			{talosRef + "@sha256:bb", "talosctl-linux-arm64"},
+		Release: "siderolabs/talos", Assets: []tools.Asset{
+			{Value: talosRef + "@sha256:aa", Name: "talosctl-linux-amd64"},
+			{Value: talosRef + "@sha256:bb", Name: "talosctl-linux-arm64"},
 		},
 	}
 )
@@ -75,7 +77,7 @@ func TestWithPins(t *testing.T) {
 	cases := []struct {
 		name     string
 		env      string
-		was, now tool
+		was, now tools.Tool
 		why      reason
 		want     string
 	}{
@@ -128,7 +130,7 @@ func TestReadPin(t *testing.T) {
 			source.Ref, source.Commit, err, talosRef, talosCommit)
 	}
 
-	wolfi := tool{Install: installWolfi, Apk: "git"}
+	wolfi := tools.Tool{Install: installWolfi, Apk: "git"}
 
 	err = readPin(&wolfi, gitPin+"\n")
 	if err != nil || wolfi.Ref != "v2.52.0" || wolfi.ApkVersion != "2.52.0-r0" {
@@ -143,13 +145,13 @@ func TestReadPin(t *testing.T) {
 // TestRechoose checks which form a module takes next, from what each prebuilt
 // binary and the build from source reach, and why.
 func TestRechoose(t *testing.T) {
-	no := func(context.Context, *tool) error { return unqualified("no") }
-	yes := func(context.Context, *tool) error { return nil }
+	no := func(context.Context, *tools.Tool) error { return unqualified("no") }
+	yes := func(context.Context, *tools.Tool) error { return nil }
 	netFix := []fix{{xnetID, xnet, xnetFix}}
 
 	cases := []struct {
 		name    string
-		release func(context.Context, *tool) error
+		release func(context.Context, *tools.Tool) error
 		reaches []fix // what a binary with no floor reaches
 		install string
 		floors  map[string]string
@@ -172,10 +174,10 @@ func TestRechoose(t *testing.T) {
 		was.Floors = map[string]string{xnet: "v0.1.0"}
 
 		got, why, err := rechoose(t.Context(), &was, "cmd/talosctl", forms{
-			qualify: map[string]func(context.Context, *tool) error{
+			qualify: map[string]func(context.Context, *tools.Tool) error{
 				installWolfi: no, installRelease: c.release,
 			},
-			fixes: func(_ context.Context, t *tool, form string) ([]fix, error) {
+			fixes: func(_ context.Context, t *tools.Tool, form string) ([]fix, error) {
 				if len(t.Floors) > 0 {
 					return nil, nil
 				}
@@ -229,12 +231,12 @@ func TestSourceFloors(t *testing.T) {
 		{"has one it is past", map[string]string{xnet: xnetFix}, "v0.70.0", nil},
 	}
 	for _, c := range cases {
-		no := func(context.Context, *tool) error { return unqualified("no") }
+		no := func(context.Context, *tools.Tool) error { return unqualified("no") }
 		f := forms{
-			qualify: map[string]func(context.Context, *tool) error{
+			qualify: map[string]func(context.Context, *tools.Tool) error{
 				installWolfi: no, installRelease: no,
 			},
-			fixes: func(_ context.Context, t *tool, _ string) ([]fix, error) {
+			fixes: func(_ context.Context, t *tools.Tool, _ string) ([]fix, error) {
 				versions := map[string]string{xnet: c.built, stdlib: "v1.27.5"}
 				maps.Copy(versions, t.Floors)
 
@@ -257,7 +259,7 @@ func TestSourceFloors(t *testing.T) {
 
 			if named {
 				// Asked for by name, it stays, though the release qualifies.
-				f.qualify[installRelease] = func(context.Context, *tool) error { return nil }
+				f.qualify[installRelease] = func(context.Context, *tools.Tool) error { return nil }
 			}
 
 			now, newEnv, err := installedNow(t.Context(), &r, &was, env, f)
@@ -277,7 +279,7 @@ func TestSourceFloors(t *testing.T) {
 func TestRaiseSource(t *testing.T) {
 	const brought = "example.com/brought"
 
-	follows := func(_ context.Context, t *tool, _ string) ([]fix, error) {
+	follows := func(_ context.Context, t *tools.Tool, _ string) ([]fix, error) {
 		switch {
 		case t.Floors[xnet] == "":
 			return []fix{{xnetID, xnet, xnetFix}}, nil
@@ -301,7 +303,7 @@ func TestRaiseSource(t *testing.T) {
 	}
 
 	scanned := 0
-	never := func(context.Context, *tool, string) ([]fix, error) {
+	never := func(context.Context, *tools.Tool, string) ([]fix, error) {
 		scanned++
 
 		return []fix{{otherID, brought, fmt.Sprintf("v1.%d.0", scanned)}}, nil
@@ -313,7 +315,7 @@ func TestRaiseSource(t *testing.T) {
 	}
 
 	broken := errors.New("no network")
-	fails := func(context.Context, *tool, string) ([]fix, error) { return nil, broken }
+	fails := func(context.Context, *tools.Tool, string) ([]fix, error) { return nil, broken }
 
 	_, err = raiseSource(t.Context(), &c, forms{fixes: fails})
 	if !errors.Is(err, broken) {
@@ -326,10 +328,12 @@ func TestRaiseSource(t *testing.T) {
 // name: no floors, which would drop those it has, and no pins.
 func TestScanFails(t *testing.T) {
 	broken := errors.New("no network")
-	no := func(context.Context, *tool) error { return unqualified("no") }
+	no := func(context.Context, *tools.Tool) error { return unqualified("no") }
 	f := forms{
-		qualify: map[string]func(context.Context, *tool) error{installWolfi: no, installRelease: no},
-		fixes:   func(context.Context, *tool, string) ([]fix, error) { return nil, broken },
+		qualify: map[string]func(context.Context, *tools.Tool) error{
+			installWolfi: no, installRelease: no,
+		},
+		fixes: func(context.Context, *tools.Tool, string) ([]fix, error) { return nil, broken },
 	}
 
 	for _, named := range []bool{false, true} {
@@ -427,14 +431,14 @@ func TestRequires(t *testing.T) {
 		"vulnerable at that": {"v0.17.0", true, fixed, xnetFix},
 	} {
 		f := forms{
-			fixes: func(_ context.Context, t *tool, _ string) ([]fix, error) {
+			fixes: func(_ context.Context, t *tools.Tool, _ string) ([]fix, error) {
 				if c.floors == nil || semver.Compare(t.Raised()[xnet], xnetFix) >= 0 {
 					return nil, nil
 				}
 
 				return []fix{{xnetID, xnet, xnetFix}}, nil
 			},
-			required: func(context.Context, *tool) (map[string]string, error) {
+			required: func(context.Context, *tools.Tool) (map[string]string, error) {
 				return map[string]string{xnet: c.source}, nil
 			},
 		}
@@ -467,7 +471,7 @@ func TestRequires(t *testing.T) {
 	b.Requires = fixed
 
 	_, err := raiseSource(t.Context(), &b, forms{
-		required: func(context.Context, *tool) (map[string]string, error) { return nil, broken },
+		required: func(context.Context, *tools.Tool) (map[string]string, error) { return nil, broken },
 	})
 	if !errors.Is(err, broken) {
 		t.Errorf("raiseSource = %v, want %v", err, broken)

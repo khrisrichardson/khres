@@ -5,6 +5,7 @@ package main
 
 import (
 	"context"
+	_ "embed"
 	"fmt"
 	"strings"
 
@@ -36,6 +37,11 @@ const (
 	// daggerRepo is the repository of Dagger's CLI.
 	daggerRepo = "https://github.com/dagger/dagger"
 )
+
+// flagsSource is the program that lists the flags.
+//
+//go:embed templates/flags.go.tmpl
+var flagsSource string
 
 // flagsFiles is what Flags reads, the release whose CLI it lists the flags of,
 // and writes. The CLI is fixed by the release, so only a change here changes
@@ -74,13 +80,8 @@ func (*Generate) Flags(
 		return nil, fmt.Errorf("%s: %w", flagsRelease, err)
 	}
 
-	program, err := templates.ReadFile("templates/flags.go.tmpl")
-	if err != nil {
-		return nil, err
-	}
-
 	source := core.Git(daggerRepo).Tag(version).Tree().
-		WithNewFile(flagsProgram+"/main.go", string(program))
+		WithNewFile(flagsProgram+"/main.go", flagsSource)
 
 	names, err := gotool.New(gotool.GolangOpts{Source: source}).
 		Run().
