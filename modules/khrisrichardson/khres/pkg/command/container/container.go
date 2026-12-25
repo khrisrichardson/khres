@@ -55,14 +55,9 @@ func (r Runner) Run(ctx context.Context, request *command.Request) (*command.Res
 		return nil, err
 	}
 
-	err = enclosed(request.Tree)
+	from, err := directoryOf(request.Tree)
 	if err != nil {
 		return nil, err
-	}
-
-	from, err := directory.Of(request.Tree)
-	if err != nil {
-		return nil, fmt.Errorf("read the tree to run over: %w", err)
 	}
 
 	ready, err := r.prepare(ctx, request, env, from)
@@ -83,6 +78,27 @@ func (r Runner) Run(ctx context.Context, request *command.Request) (*command.Res
 	result.NetworkOpen = !request.Network
 
 	return result, nil
+}
+
+// directoryOf returns from as a Dagger directory: the one it holds, for a
+// directory.Files, or one with the files of any other. A symbolic link of the
+// first may lead out of it, into the container, since Dagger does not say where one
+// leads.
+func directoryOf(from fs.FS) (*core.Directory, error) {
+	if files, ok := from.(*directory.Files); ok {
+		return files.Directory, nil
+	}
+
+	if err := enclosed(from); err != nil {
+		return nil, err
+	}
+
+	d, err := directory.Of(from)
+	if err != nil {
+		return nil, fmt.Errorf("read the tree to run over: %w", err)
+	}
+
+	return d, nil
 }
 
 // enclosed fails when a symbolic link of from leads out of it, since the tool would

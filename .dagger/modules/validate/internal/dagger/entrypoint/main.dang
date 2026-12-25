@@ -67,7 +67,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Commands", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Commands fails when a tool run by Dagger differs from the port's contract.\n\nA check's or a generator's body runs a tool through a port that a container\nand a process on the host both implement. Go tests hold the host's to\ncommandtest's cases, which need no engine. This check holds the container's\nto the same ones, with the shell of shfmt's container: what a tool is given,\nwhat its status means, what it changes, and that nothing it started outlives\nit.\n\nIts receipt examines the package that runs a tool in a container, and finds\neach case where it differs.")
-            .withSourceMap(sourceMap("commands.go", 48, 1))
+            .withSourceMap(sourceMap("commands.go", 50, 1))
             .withCheck
         )
         .withFunction(
@@ -106,8 +106,8 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Trees", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Trees fails when Dagger's trees and edits differ from the engine's contract.\n\nThe engine and the generators read a tree, and change one, through ports\nthat Dagger's Directory and a tree on the host both implement. Go tests hold\nthe host's to treetest's cases, which need no engine. This check holds\nDagger's to the same ones: what a planted tree and a change to it read as,\nand what each edit changes or is refused for.\n\nIts receipt examines the package that adapts Dagger's trees, and finds each\ncase where it differs.")
-            .withSourceMap(sourceMap("trees.go", 44, 1))
+            .withDescription("Trees fails when Dagger's trees and edits differ from the engine's contract.\n\nThe engine and the generators read a tree, and change one, through ports\nthat Dagger's Directory and a tree on the host both implement. Go tests hold\nthe host's to treetest's cases, which need no engine. This check holds\nDagger's to the same ones: what a planted tree and a change to it read as,\nand what each edit changes or is refused for. It also holds a Dagger directory\nread as an fs.FS to Go's own test of one, and to a file that is no text.\n\nIts receipt examines the package that adapts Dagger's trees, and finds each\ncase where it differs.")
+            .withSourceMap(sourceMap("trees.go", 50, 1))
             .withCheck
         )
         .withConstructor(function("", typeDef.withObject("Validate"))),
