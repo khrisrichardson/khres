@@ -14,6 +14,8 @@ module of its own, so importing one brings in nothing the other packages need.
 
 | Package                                                                              | What it does                                                                                                                                                                                                                                                                                                                      | Plain Go |
 | :----------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| [`checks`](checks)                                                                   | Defines a check as a value, with no Dagger in it, so that the Dagger function that is the check and what runs it anywhere else judge by the same code                                                                                                                                                                             | yes      |
+| [`checks/host`](checks/host)                                                         | Runs checks on a Git checkout on the host, with no Dagger: the fast way to hear what a check would say, before Dagger, whose verdict counts, says it                                                                                                                                                                              | yes      |
 | [`engine/collection`](engine/collection)                                             | Finds the items of a collection a declaration.Files declares a check for each item of, such as the Go modules of the workspace or their tests, and resolves the sources of the root and of each item                                                                                                                              | no       |
 | [`engine/dagger/toml`](engine/dagger/toml)                                           | Reads what a workspace's dagger.toml records                                                                                                                                                                                                                                                                                      | yes      |
 | [`engine/declaration`](engine/declaration)                                           | Declares what a check or generator of this workspace's Dagger modules reads and writes: its Files, the outputs it writes whole or shares, and the parts of a shared file it owns                                                                                                                                                  | no       |
@@ -53,6 +55,26 @@ module of its own, so importing one brings in nothing the other packages need.
 | [`pkg/pins/marker`](pkg/pins/marker)                                                 | Reads the pins of a file by their marker: a string value with a comment on its line that names the value's package by its Package URL (purl, ECMA-427), without a version                                                                                                                                                         | yes      |
 | [`pkg/reference`](pkg/reference)                                                     | Parses and writes cross-references: a citation in code, a comment or a document of a rule, a decision or other code, in one grammar a machine can read                                                                                                                                                                            | yes      |
 | [`pkg/sources`](pkg/sources)                                                         | Names where what a module runs with comes from, each source by its Package URL (purl, ECMA-427) and no version: a Wolfi, npm or crates.io package, a GitHub repository, an image, or a file a URL downloads                                                                                                                       | yes      |
+
+<details><summary>checks</summary>
+
+Package checks defines a check as a value, with no Dagger in it, so that the
+Dagger function that is the check and what runs it anywhere else judge by the
+same code. checks/host runs one on a checkout, without Dagger.
+
+It rests on outcome, command, and the engine's tree and declaration model.
+
+</details>
+
+<details><summary>checks/host</summary>
+
+Package host runs checks on a Git checkout on the host, with no Dagger: the fast
+way to hear what a check would say, before Dagger, whose verdict counts, says
+it.
+
+It rests on checks, and the engine's checkout and discovery.
+
+</details>
 
 <details><summary>engine/collection</summary>
 

@@ -11,11 +11,11 @@ import (
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/secret"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/checks"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
 	"dagger.io/dagger/core"
 
-	"dagger/validate/finding"
 	"dagger/validate/internal/dagger/clients/shfmt"
 	"dagger/validate/internal/dagger/clients/syft"
 )
@@ -147,7 +147,7 @@ type argumentsCase struct {
 // printed of the unformatted script passed by its path and as its standard input.
 func argumentsFindings(
 	flag, scan, formatted, piped string,
-) (called []string, found []finding.Finding) {
+) (called []string, found []checks.Finding) {
 	const script = "if true; then\n\techo a\nfi\n"
 
 	wantFlag := passedArguments("-l")
@@ -186,7 +186,7 @@ func argumentsFindings(
 		called = append(called, c.called...)
 
 		if c.got != c.want {
-			found = append(found, finding.Finding{
+			found = append(found, checks.Finding{
 				URI: c.at, Rule: ruleArguments, Message: c.message,
 			})
 		}

@@ -9,12 +9,12 @@ import (
 
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/checks"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
-	"dagger/validate/finding"
 	"dagger/validate/internal/dagger"
 )
 
@@ -57,9 +57,9 @@ func (*Validate) Pins(ctx context.Context, ws *dagger.Workspace) error {
 			return err
 		}
 
-		found := make([]finding.Finding, 0, len(wrong))
+		found := make([]checks.Finding, 0, len(wrong))
 		for _, w := range wrong {
-			found = append(found, finding.Finding{URI: w.File, Rule: "pin-marker", Message: w.Message})
+			found = append(found, checks.Finding{URI: w.File, Rule: "pin-marker", Message: w.Message})
 		}
 
 		outcome.Reported(run, outcome.KindFile, examined...)

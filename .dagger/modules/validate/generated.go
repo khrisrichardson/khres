@@ -6,12 +6,7 @@ package main
 import (
 	"context"
 
-	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
-
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
-	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
-	record "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
 
 	"dagger/validate/internal/dagger"
 	"dagger/validate/tool/modules"
@@ -19,9 +14,7 @@ import (
 
 // toolModulesGeneratedFiles is what ToolModulesGenerated reads: each tool module's
 // record, which makes its directory a tool module, and the Go files.
-var toolModulesGeneratedFiles = declaration.Files{
-	Inputs: []string{"**/" + record.File, "**/*.go"},
-}
+var toolModulesGeneratedFiles = declaration.Files{Inputs: modules.Inputs}
 
 // ToolModulesGenerated fails when a tool module holds Go that was not generated.
 //
@@ -41,17 +34,5 @@ var toolModulesGeneratedFiles = declaration.Files{
 // generated, and each whose module has no record.
 // +check
 func (*Validate) ToolModulesGenerated(ctx context.Context, ws *dagger.Workspace) error {
-	src := toolModulesGeneratedFiles.Source(ws)
-
-	return keep(ctx, "validate tool-modules-generated", func(run *sarif.Run) error {
-		examined, found, err := modules.NotGenerated(ctx, treedirectory.Tree{Directory: src})
-		if err != nil {
-			return err
-		}
-
-		outcome.Reported(run, outcome.KindFile, examined...)
-		judge(run, found)
-
-		return nil
-	})
+	return verdict(ctx, modules.Generated, toolModulesGeneratedFiles.Source(ws))
 }

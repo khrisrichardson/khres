@@ -11,6 +11,7 @@ import (
 
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/checks"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/collection"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
@@ -19,7 +20,6 @@ import (
 	// Registers sourceBuilds, the collection, with the engine's discovery.
 	_ "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/builds"
 
-	"dagger/validate/finding"
 	"dagger/validate/internal/dagger"
 	"dagger/validate/internal/dagger/clients/generate"
 	vulnvalidate "dagger/validate/internal/dagger/clients/vuln-validate"
@@ -160,15 +160,15 @@ func fixesOf(ctx context.Context, binary *dagger.File) ([]fix, error) {
 func judgeBuild(run *sarif.Run, file string, fixes []fix, unfixed []string) {
 	const rule = "source-build-reaches-vulnerability"
 
-	found := make([]finding.Finding, 0, len(fixes)+len(unfixed))
+	found := make([]checks.Finding, 0, len(fixes)+len(unfixed))
 	for i := range fixes {
-		found = append(found, finding.Finding{
+		found = append(found, checks.Finding{
 			URI: file, Rule: rule, Message: fixes[i].message(),
 		})
 	}
 
 	for _, id := range unfixed {
-		found = append(found, finding.Finding{
+		found = append(found, checks.Finding{
 			URI: file, Rule: rule, Message: fmt.Sprintf("the CLI built from source "+
 				"reaches %s, which no tagged release fixes, so there is no version to raise and no way "+
 				"to accept it yet: install another form of the CLI, or remove it", id),

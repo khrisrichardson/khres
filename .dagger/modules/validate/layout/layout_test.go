@@ -8,8 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"dagger/validate/finding"
-
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/checks"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	"github.com/khrisrichardson/khres/pkg/project"
 )
@@ -80,7 +79,7 @@ func TestLacking(t *testing.T) {
 
 // places returns where each of found is, its rule, and the section it names, if
 // any.
-func places(found []finding.Finding) []string {
+func places(found []checks.Finding) []string {
 	at := make([]string, 0, len(found))
 
 	for _, f := range found {
@@ -117,7 +116,7 @@ func TestMissingSections(t *testing.T) {
 	readme := "# o/r\n\n<!-- BEGIN modules -->\n<!-- END modules -->\n\n<!-- BEGIN running -->\n"
 
 	got := missingSections(file, readme, []string{project.ModulesSection, project.RunningSection})
-	want := []finding.Finding{{
+	want := []checks.Finding{{
 		URI: file, Rule: "readme-lacks-section",
 		Message: "no running section; add <!-- BEGIN running --> and <!-- END running --> where it goes",
 	}}

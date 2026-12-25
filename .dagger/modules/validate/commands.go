@@ -15,6 +15,7 @@ import (
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 	"golang.org/x/sync/errgroup"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/checks"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
@@ -22,7 +23,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/command/commandtest"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/command/container"
 
-	"dagger/validate/finding"
+	"dagger/validate/all"
 	"dagger/validate/internal/dagger/clients/shfmt"
 )
 
@@ -48,7 +49,7 @@ const (
 //
 // +check
 func (*Validate) Commands(ctx context.Context) error {
-	return keep(ctx, "validate commands", func(run *sarif.Run) error {
+	return keep(ctx, all.Commands.Name, func(run *sarif.Run) error {
 		wrong, err := wrongCommands(ctx, shfmt.New().Ctr().
 			WithEntrypoint([]string{"sh"}).
 			WithEnvVariable(commandtest.Caller, "seen"))
@@ -56,9 +57,9 @@ func (*Validate) Commands(ctx context.Context) error {
 			return err
 		}
 
-		found := make([]finding.Finding, 0, len(wrong))
+		found := make([]checks.Finding, 0, len(wrong))
 		for _, message := range wrong {
-			found = append(found, finding.Finding{
+			found = append(found, checks.Finding{
 				URI: commandsPackage, Rule: ruleCommandsDiffer, Message: message,
 			})
 		}
