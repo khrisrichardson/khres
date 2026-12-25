@@ -6,19 +6,17 @@ package main
 import (
 	"context"
 	"fmt"
-	"path"
-	"strings"
 
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
-	daggertoml "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/dagger/toml"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	"github.com/khrisrichardson/khres/pkg/project"
 
-	"dagger/validate/finding"
 	"dagger/validate/internal/dagger"
 	"dagger/validate/internal/dagger/clients/kustomize"
+	"dagger/validate/layout"
 )
 
 // layoutFiles is what Layout reads: the modules dagger.toml records, which
@@ -44,29 +42,14 @@ func (*Validate) Layout(ctx context.Context, ws *dagger.Workspace) error {
 	source := layoutFiles.Source(ws)
 
 	return keep(ctx, "validate layout", func(run *sarif.Run) error {
-		contents, err := source.Glob(ctx, project.Dir("*/*/*"))
+		functions, err := functionDirs(ctx, source)
 		if err != nil {
 			return err
 		}
 
-		holds, err := projectHoldings(ctx, source)
+		judged, found, err := layout.Lacking(ctx, treedirectory.Tree{Directory: source}, functions)
 		if err != nil {
 			return err
-		}
-
-		var (
-			judged []string
-			found  []finding.Finding
-		)
-
-		for _, dir := range project.Dirs(contents) {
-			lacks, err := holds.findings(ctx, source, dir)
-			if err != nil {
-				return err
-			}
-
-			judged = append(judged, dir)
-			found = append(found, lacks...)
 		}
 
 		outcome.Reported(run, outcome.KindDirectory, judged...)
@@ -76,94 +59,24 @@ func (*Validate) Layout(ctx context.Context, ws *dagger.Workspace) error {
 	})
 }
 
-// holdings are what the projects hold that runs: the names of each one's
-// modules, by its directory, and the directory of each with a KRM function.
-type holdings struct {
-	modules   map[string][]string
-	functions map[string]bool
-}
-
-// projectHoldings returns what the projects of source hold that runs: the
-// modules dagger.toml records, and the KRM functions, as the kustomize module
-// finds them.
-func projectHoldings(ctx context.Context, source *dagger.Directory) (holdings, error) {
-	config, err := source.File(declaration.Config).Contents(ctx)
-	if err != nil {
-		return holdings{}, err
-	}
-
-	dirs, err := daggertoml.Modules(config)
-	if err != nil {
-		return holdings{}, err
-	}
-
+// functionDirs returns the directory of each KRM function of source, as the
+// kustomize module finds them.
+func functionDirs(ctx context.Context, source *dagger.Directory) ([]string, error) {
 	functions, err := kustomize.New().Functions(ctx, source)
 	if err != nil {
-		return holdings{}, fmt.Errorf("find the KRM functions: %w", err)
+		return nil, fmt.Errorf("find the KRM functions: %w", err)
 	}
 
-	h := holdings{modules: project.Modules(dirs), functions: map[string]bool{}}
+	dirs := make([]string, 0, len(functions))
 
 	for i := range functions {
 		root, err := functions[i].Root(ctx)
 		if err != nil {
-			return holdings{}, err
+			return nil, err
 		}
 
-		h.functions[path.Clean(root)] = true
+		dirs = append(dirs, root)
 	}
 
-	return h, nil
-}
-
-// findings returns what the project in dir of source lacks: a README, or in it
-// the markers of a section the project can fill.
-func (h holdings) findings(
-	ctx context.Context, source *dagger.Directory, dir string,
-) ([]finding.Finding, error) {
-	file := path.Join(dir, "README.md")
-
-	exists, err := source.Exists(ctx, file)
-	if err != nil {
-		return nil, err
-	}
-
-	if !exists {
-		return []finding.Finding{{
-			URI: dir, Rule: "readme-missing",
-			Message: "no README.md; write one saying what the project is for here",
-		}}, nil
-	}
-
-	readme, err := source.File(file).Contents(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	goFiles, err := source.Glob(ctx, path.Join(dir, project.GoFiles))
-	if err != nil {
-		return nil, fmt.Errorf("find the library of %s: %w", dir, err)
-	}
-
-	return missingSections(file, readme, project.Sections(
-		len(h.modules[dir]) > 0, h.functions[dir], len(project.Library(dir, goFiles)) > 0,
-	)), nil
-}
-
-// missingSections returns a finding for each of sections whose BEGIN or END
-// marker readme, the contents of file, lacks, at file.
-func missingSections(file, readme string, sections []string) []finding.Finding {
-	var out []finding.Finding
-
-	for _, s := range sections {
-		begin, end := "<!-- BEGIN "+s+" -->", "<!-- END "+s+" -->"
-		if !strings.Contains(readme, begin) || !strings.Contains(readme, end) {
-			out = append(out, finding.Finding{
-				URI: file, Rule: "readme-lacks-section",
-				Message: fmt.Sprintf("no %s section; add %s and %s where it goes", s, begin, end),
-			})
-		}
-	}
-
-	return out
+	return dirs, nil
 }
