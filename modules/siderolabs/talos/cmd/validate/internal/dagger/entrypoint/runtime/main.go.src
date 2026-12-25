@@ -259,11 +259,11 @@ func supported(ctx context.Context, talos, kubernetes string) (refusal string, e
 	return refused(ctx, checked)
 }
 
-// refused runs the exec ctr queues, and returns what it said when it exited
-// with any status but 0, or "", and why it could not run.
+// refused runs the exec ctr queues, and returns what it said when it refused what
+// it was given, or "", and why it could not run.
 func refused(ctx context.Context, ctr *dagger.Container) (said string, err error) {
 	code, err := ctr.ExitCode(ctx)
-	if err != nil || code == 0 {
+	if err != nil {
 		return "", err
 	}
 
@@ -272,17 +272,27 @@ func refused(ctx context.Context, ctr *dagger.Container) (said string, err error
 		return "", err
 	}
 
-	return saying(code, stderr), nil
+	return refusalOf(code, stderr)
 }
 
-// saying returns what a step that exited with code said on stderr, or its
-// status when it said nothing.
-func saying(code int, stderr string) string {
-	if said := strings.TrimSpace(stderr); said != "" {
-		return said
+// refusedExitCode is the status talosctl, and compat's program, exit with when
+// they refuse what they are given.
+const refusedExitCode = 1
+
+// refusalOf returns what a step that exited with code said on stderr when it
+// refused what it was given, or its status when it said nothing, and "" when it
+// accepted it. Any other status could not run, as one that crashed or was killed.
+func refusalOf(code int, stderr string) (said string, err error) {
+	said, status := strings.TrimSpace(stderr), fmt.Sprintf("exited %d", code)
+
+	switch {
+	case code == 0:
+		return "", nil
+	case code != refusedExitCode:
+		return "", fmt.Errorf("%s, which is no refusal: %s", status, cmp.Or(said, "it said nothing"))
 	}
 
-	return fmt.Sprintf("exited %d", code)
+	return cmp.Or(said, status), nil
 }
 
 // patchesFiles is what Patches reads: the YAML, the cluster templates
@@ -798,13 +808,13 @@ func validate(
 func renderedValid(
 	ctx context.Context, rendered *dagger.Container, file string, configs ...string,
 ) ([]finding, error) {
-	refusal, err := refused(ctx, rendered)
+	said, err := refused(ctx, rendered)
 	if err != nil {
 		return nil, err
 	}
 
-	if refusal != "" {
-		return []finding{{file, ruleConfigDoesNotRender, refusal}}, nil
+	if said != "" {
+		return []finding{{file, ruleConfigDoesNotRender, said}}, nil
 	}
 
 	var found []finding
