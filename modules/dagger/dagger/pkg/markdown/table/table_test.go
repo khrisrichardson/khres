@@ -5,6 +5,9 @@ package table
 
 import "testing"
 
+// Write pads by how wide a character shows, which for a Han one is two columns.
+//
+//nolint:gosmopolitan // the Han characters are what is tested
 func TestWrite(t *testing.T) {
 	want := "| A   | Long header |\n" +
 		"| :-- | :---------- |\n" +
