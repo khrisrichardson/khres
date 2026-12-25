@@ -13,6 +13,8 @@ import (
 	"slices"
 
 	"dagger.io/dagger/core"
+
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/build/steps"
 )
 
 // output is where the build writes the binary, outside the source.
@@ -56,37 +58,12 @@ func (c *Command) Binary(
 		source = source.WithNewFile(path, c.Files[path])
 	}
 
+	build := steps.Build{Package: c.Package, Floors: c.Floors, Symbols: c.Symbols}
+
 	ctr := toolchain(source).WithWorkdir(c.Module)
-	for _, command := range c.commands() {
+	for _, command := range build.Commands(output) {
 		ctr = ctr.WithExec(command)
 	}
 
 	return ctr.File(output)
-}
-
-// commands returns what builds c in its module's directory: one go get of
-// every floor, so that go settles them together, when it has any, then go build.
-// That go get names the package too. Of the floors alone, it would leave out of
-// go.sum the sum of the go.mod of a module that a raised one newly needs, which
-// go build then fails on.
-//
-// The build trims the paths of the source, the module cache and the toolchain,
-// so the binary does not depend on where it was built.
-func (c *Command) commands() [][]string {
-	build := []string{"go", "build", "-trimpath", "-o", output}
-	if !c.Symbols {
-		build = append(build, "-ldflags=-s")
-	}
-
-	build = append(build, c.Package)
-	if len(c.Floors) == 0 {
-		return [][]string{build}
-	}
-
-	get := []string{"go", "get"}
-	for _, module := range slices.Sorted(maps.Keys(c.Floors)) {
-		get = append(get, module+"@"+c.Floors[module])
-	}
-
-	return [][]string{append(get, c.Package), build}
 }

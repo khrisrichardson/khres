@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package build
+package steps
 
 import (
 	"bytes"
@@ -21,13 +21,13 @@ import (
 func TestCommands(t *testing.T) {
 	floors := map[string]string{"example.com/b": "v2.0.0", "example.com/a": "v1.2.0"}
 
-	for want, c := range map[string]Command{
+	for want, c := range map[string]Build{
 		"go build -trimpath -o /out/binary -ldflags=-s ./cmd/widget": {Package: "./cmd/widget"},
 		"go build -trimpath -o /out/binary .":                        {Package: ".", Symbols: true},
 		"go get example.com/a@v1.2.0 example.com/b@v2.0.0 .\n" +
 			"go build -trimpath -o /out/binary -ldflags=-s .": {Package: ".", Floors: floors},
 	} {
-		commands := c.commands()
+		commands := c.Commands("/out/binary")
 
 		lines := make([]string, len(commands))
 		for i, command := range commands {
@@ -114,12 +114,8 @@ func TestFloorThatNeedsMore(t *testing.T) {
 	write(t, filepath.Join(dir, "main.go"),
 		"package main\n\nimport _ \""+raised+"/x\"\n\nfunc main() {}\n")
 
-	c := Command{Package: ".", Floors: map[string]string{raised: "v1.1.0"}}
-	for _, command := range c.commands() {
-		for i := range command {
-			command[i] = strings.Replace(command[i], output, filepath.Join(dir, "binary"), 1)
-		}
-
+	c := Build{Package: ".", Floors: map[string]string{raised: "v1.1.0"}}
+	for _, command := range c.Commands(filepath.Join(dir, "binary")) {
 		goIn(t, dir, proxy, command[1:]...)
 	}
 }
@@ -150,8 +146,8 @@ func TestFloorOfUnlistedModule(t *testing.T) {
 		write(t, filepath.Join(dir, "main.go"),
 			"package main\n\nimport _ \""+direct+"\"\n\nfunc main() {}\n")
 
-		c := Command{Package: ".", Floors: map[string]string{deep: floor}}
-		goIn(t, dir, proxy, c.commands()[0][1:]...)
+		c := Build{Package: ".", Floors: map[string]string{deep: floor}}
+		goIn(t, dir, proxy, c.Commands("binary")[0][1:]...)
 
 		got := goIn(t, dir, proxy, "list", "-mod=mod", "-m", "-f", "{{.Version}}", deep)
 		if got != floor {
