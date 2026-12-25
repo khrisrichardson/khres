@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package main
+package registrations
 
 import (
 	"context"
@@ -19,10 +19,10 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
 )
 
-// advisorySourcesFile is the Go file Registrations writes in each Dagger module
+// AdvisorySourcesFile is the Go file Edits writes in each Dagger module
 // that applies or writes the advisories: what every source of advisories
 // reads and raises, for the module's declarations.
-const advisorySourcesFile = "advisories.gen.go"
+const AdvisorySourcesFile = "advisories.gen.go"
 
 // advisoryReaders are the functions that read every source of advisories.
 var advisoryReaders = []any{advisories.Write, advisories.Raise}
