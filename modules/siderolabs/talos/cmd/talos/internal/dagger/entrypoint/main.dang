@@ -45,40 +45,40 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("Talos", description: "Talos boots Talos Linux nodes.", sourceMap: sourceMap("main.go", 71, 6))
+      typeDef.withObject("Talos", description: "Talos boots Talos Linux nodes.", sourceMap: sourceMap("main.go", 73, 6))
         .withFunction(
           function("ClusterEndpoint", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("ClusterEndpoint returns the URL of the Kubernetes API that a control plane\nbound under host serves, as talosctl gen config takes it.")
-            .withSourceMap(sourceMap("main.go", 85, 1))
-            .withArg("host", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 85, 31))
+            .withSourceMap(sourceMap("main.go", 87, 1))
+            .withArg("host", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 87, 31))
         )
         .withFunction(
           function("Node", typeDef.withObject("Node"))
             .withDescription("Node returns a Talos node that boots config, under hostname.\n\nBind it to the services it needs, such as a discovery service or, for a\nworker, its control plane, then start it with Service. Bind it to other\nnodes and clients under hostname, the name the machine config's endpoints\nuse.")
-            .withSourceMap(sourceMap("main.go", 101, 1))
-            .withArg("config", typeDef.withObject("Secret"), description: "The node's machine config, as talosctl gen config writes it.", sourceMap: sourceMap("main.go", 104, 2))
-            .withArg("hostname", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The node's hostname.", sourceMap: sourceMap("main.go", 106, 2))
+            .withSourceMap(sourceMap("main.go", 103, 1))
+            .withArg("config", typeDef.withObject("Secret"), description: "The node's machine config, as talosctl gen config writes it.", sourceMap: sourceMap("main.go", 106, 2))
+            .withArg("hostname", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The node's hostname.", sourceMap: sourceMap("main.go", 108, 2))
         )
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Pinned returns the Talos version of the pinned image, such as v1.14.7.")
-            .withSourceMap(sourceMap("main.go", 74, 1))
+            .withSourceMap(sourceMap("main.go", 76, 1))
         )
         .withConstructor(function("", typeDef.withObject("Talos"))),
-      typeDef.withObject("Node", description: "Node is a Talos node, not yet started.", sourceMap: sourceMap("main.go", 90, 6))
+      typeDef.withObject("Node", description: "Node is a Talos node, not yet started.", sourceMap: sourceMap("main.go", 92, 6))
         .withFunction(
           function("Service", typeDef.withObject("Service"))
             .withDescription("Service starts the node. It is up once the Talos API answers, before etcd is\nbootstrapped, so a client can bootstrap it: every port Talos serves is\nexposed, but only the API is waited for.")
-            .withSourceMap(sourceMap("main.go", 161, 1))
+            .withSourceMap(sourceMap("main.go", 163, 1))
         )
         .withFunction(
           function("WithServiceBinding", typeDef.withObject("Node"))
             .withDescription("WithServiceBinding binds service to the node under alias.")
-            .withSourceMap(sourceMap("main.go", 154, 1))
-            .withArg("alias", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 154, 35))
-            .withArg("service", typeDef.withObject("Service"), sourceMap: sourceMap("main.go", 154, 49))
+            .withSourceMap(sourceMap("main.go", 156, 1))
+            .withArg("alias", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 156, 35))
+            .withArg("service", typeDef.withObject("Service"), sourceMap: sourceMap("main.go", 156, 49))
         )
-        .withField("Ctr", typeDef.withObject("Container"), description: "The node's container, with its machine config and the mounts Talos needs.", sourceMap: sourceMap("main.go", 92, 2))
+        .withField("Ctr", typeDef.withObject("Container"), description: "The node's container, with its machine config and the mounts Talos needs.", sourceMap: sourceMap("main.go", 94, 2))
     ]
   }
 

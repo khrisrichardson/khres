@@ -40,19 +40,19 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("DiscoveryService", description: "DiscoveryService runs Sidero Labs' discovery service.", sourceMap: sourceMap("main.go", 29, 6))
+      typeDef.withObject("DiscoveryService", description: "DiscoveryService runs Sidero Labs' discovery service.", sourceMap: sourceMap("main.go", 30, 6))
         .withFunction(
           function("Service", typeDef.withObject("Service"))
             .withDescription("Service returns the discovery service, serving gRPC without TLS at\nURL. It keeps its registry in memory only, with no snapshots, so each\nrun starts empty.")
-            .withSourceMap(sourceMap("main.go", 51, 1))
+            .withSourceMap(sourceMap("main.go", 52, 1))
         )
-        .withField("Host", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The name the service is bound under.", sourceMap: sourceMap("main.go", 31, 2))
-        .withField("URL", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The URL clients reach it at, http://<host>:3000, which a Talos node's\nDiscoveryServiceConfig names as its endpoint: Talos connects without TLS\nto an http endpoint.", sourceMap: sourceMap("main.go", 35, 2))
+        .withField("Host", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The name the service is bound under.", sourceMap: sourceMap("main.go", 32, 2))
+        .withField("URL", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The URL clients reach it at, http://<host>:3000, which a Talos node's\nDiscoveryServiceConfig names as its endpoint: Talos connects without TLS\nto an http endpoint.", sourceMap: sourceMap("main.go", 36, 2))
         .withConstructor(
           function("", typeDef.withObject("DiscoveryService"))
             .withDescription("New returns a discovery service to bind under host.")
-            .withSourceMap(sourceMap("main.go", 39, 1))
-            .withArg("host", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The name the service is bound under.", defaultValue: ("\"discovery-service\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 43, 2))
+            .withSourceMap(sourceMap("main.go", 40, 1))
+            .withArg("host", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The name the service is bound under.", defaultValue: ("\"discovery-service\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 44, 2))
         )
     ]
   }

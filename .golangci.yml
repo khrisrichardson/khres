@@ -62,7 +62,6 @@ linters:
   - gosmopolitan
   - ireturn
   - nestif
-  - nosprintfhostport
   - paralleltest
   - recvcheck
   - tagliatelle

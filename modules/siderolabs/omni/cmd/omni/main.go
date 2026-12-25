@@ -19,6 +19,8 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
+	"net"
+	"strconv"
 	"time"
 
 	"github.com/siderolabs/go-api-signature/pkg/pgp"
@@ -144,7 +146,7 @@ func New(
 		EtcdKey:    etcdKey,
 		OIDCSecret: oidcSecret,
 		Name:       "omni-" + hex.EncodeToString(name),
-		URL:        fmt.Sprintf("https://%s:%d", host, apiPort),
+		URL:        "https://" + net.JoinHostPort(host, strconv.Itoa(apiPort)),
 	}, nil
 }
 
@@ -282,13 +284,13 @@ func (m *Omni) config(email, oidcSecret, issuer string) (string, error) {
 			},
 			"machineAPI": map[string]any{
 				endpoint:        fmt.Sprintf("0.0.0.0:%d", machineAPIPort),
-				"advertisedURL": fmt.Sprintf("grpc://%s:%d", m.Host, machineAPIPort),
+				"advertisedURL": "grpc://" + net.JoinHostPort(m.Host, strconv.Itoa(machineAPIPort)),
 			},
 			"siderolink": map[string]any{
 				"eventSinkPort": eventSinkPort,
 				"wireGuard": map[string]any{
 					endpoint:             fmt.Sprintf("0.0.0.0:%d", wireGuardPort),
-					"advertisedEndpoint": fmt.Sprintf("%s:%d", m.Host, wireGuardPort),
+					"advertisedEndpoint": net.JoinHostPort(m.Host, strconv.Itoa(wireGuardPort)),
 				},
 			},
 		},

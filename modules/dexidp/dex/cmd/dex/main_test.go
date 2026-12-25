@@ -14,6 +14,11 @@ func TestNew(t *testing.T) {
 	if m.Host != "dex" || m.URL != "http://dex:5556/dex" {
 		t.Errorf("New(host dex) = %+v", m)
 	}
+
+	// An IPv6 address takes brackets before a port.
+	if m := New("omni", nil, "", "::1"); m.URL != "http://[::1]:5556/dex" {
+		t.Errorf("New(host ::1) = %+v", m)
+	}
 }
 
 func TestConfig(t *testing.T) {

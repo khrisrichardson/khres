@@ -23,7 +23,7 @@ signs in through it, since Omni's clients use a service account.
 | Command                                             | What it does                                                           |
 | :-------------------------------------------------- | :--------------------------------------------------------------------- |
 | [`dagger call dex --help`](cmd/dex)                 | lists the functions of `dex`                                           |
-| [`dagger call dex service up`](cmd/dex/main.go#L70) | runs `dex` on its own, reachable from the host on the ports it exposes |
+| [`dagger call dex service up`](cmd/dex/main.go#L72) | runs `dex` on its own, reachable from the host on the ports it exposes |
 
 | Package                                         | Pinned by                     | Verified by                                                                          | Value                                                                             |
 | :---------------------------------------------- | :---------------------------- | :----------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |

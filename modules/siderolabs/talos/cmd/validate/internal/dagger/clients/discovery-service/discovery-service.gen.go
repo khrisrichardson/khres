@@ -10,7 +10,7 @@ import (
 )
 
 // DiscoveryService runs Sidero Labs' discovery service.
-type DiscoveryService struct { // discovery-service (../../main.go:29:6)
+type DiscoveryService struct { // discovery-service (../../main.go:30:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -32,7 +32,7 @@ func (r *DiscoveryService) WithGraphQLQuery(q *querybuilder.Selection) *Discover
 }
 
 // The name the service is bound under.
-func (r *DiscoveryService) Host(ctx context.Context) (string, error) { // discovery-service (../../main.go:31:2)
+func (r *DiscoveryService) Host(ctx context.Context) (string, error) { // discovery-service (../../main.go:32:2)
 	if r.host != nil {
 		return *r.host, nil
 	}
@@ -102,7 +102,7 @@ func (r *DiscoveryService) UnmarshalJSON(bs []byte) error {
 // Service returns the discovery service, serving gRPC without TLS at
 // URL. It keeps its registry in memory only, with no snapshots, so each
 // run starts empty.
-func (r *DiscoveryService) Service() *Service { // discovery-service (../../main.go:51:1)
+func (r *DiscoveryService) Service() *Service { // discovery-service (../../main.go:52:1)
 	q := r.query.Select("service")
 
 	return new(Service).WithGraphQLQuery(q)
@@ -111,7 +111,7 @@ func (r *DiscoveryService) Service() *Service { // discovery-service (../../main
 // The URL clients reach it at, http://<host>:3000, which a Talos node's
 // DiscoveryServiceConfig names as its endpoint: Talos connects without TLS
 // to an http endpoint.
-func (r *DiscoveryService) URL(ctx context.Context) (string, error) { // discovery-service (../../main.go:35:2)
+func (r *DiscoveryService) URL(ctx context.Context) (string, error) { // discovery-service (../../main.go:36:2)
 	if r.url != nil {
 		return *r.url, nil
 	}
@@ -136,11 +136,11 @@ type DiscoveryServiceOpts struct {
 	//
 	//
 	// Default: "discovery-service"
-	Host string // discovery-service (../../main.go:43:2)
+	Host string // discovery-service (../../main.go:44:2)
 }
 
 // New returns a discovery service to bind under host.
-func (r *Query) DiscoveryService(opts ...DiscoveryServiceOpts) *DiscoveryService { // discovery-service (../../main.go:39:1)
+func (r *Query) DiscoveryService(opts ...DiscoveryServiceOpts) *DiscoveryService { // discovery-service (../../main.go:40:1)
 	q := r.query.Select("discoveryService")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `host` optional argument
