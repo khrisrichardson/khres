@@ -3,6 +3,7 @@ module github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg
 go 1.27.0
 
 require (
+	dagger.io/dagger v1.0.0
 	github.com/CycloneDX/cyclonedx-go v0.12.0
 	github.com/khrisrichardson/khres/modules/golang/go/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine v0.0.0-00010101000000-000000000000
@@ -15,7 +16,6 @@ require (
 )
 
 require (
-	dagger.io/dagger v1.0.0 // indirect
 	github.com/99designs/gqlgen v0.17.94 // indirect
 	github.com/Khan/genqlient v0.8.1 // indirect
 	github.com/adrg/xdg v0.5.3 // indirect

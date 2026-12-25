@@ -44,6 +44,7 @@ module of its own, so importing one brings in nothing the other packages need.
 | [`pkg/cli`](pkg/cli)                                                                 | Reads and writes the record a tool module is written from, its tool.yaml, and says which command-line framework a CLI reads its commands with                                                                                                                                                                                     | yes      |
 | [`pkg/command`](pkg/command)                                                         | Defines how a tool is run, as plain data: what runs it writes a Request and reads a Result, and an adapter, a Runner, does the running, so a check's or a generator's body names no place it runs in                                                                                                                              | yes      |
 | [`pkg/command/commandtest`](pkg/command/commandtest)                                 | Holds every implementation of command.Runner to the same results: Cases are runs of a POSIX shell, which each implementation's test makes and judges, with the variable Caller set in its own environment                                                                                                                         | yes      |
+| [`pkg/command/container`](pkg/command/container)                                     | Runs a tool in its Dagger module's container: it implements command.Runner over the request's tree, mounted in the container                                                                                                                                                                                                      | no       |
 | [`pkg/command/host`](pkg/command/host)                                               | Runs a tool as a process on the host, with no container: it implements command.Runner over a copy of the request's tree, in a directory of its own that it removes after                                                                                                                                                          | yes      |
 | [`pkg/forge`](pkg/forge)                                                             | Orders issues by the blockers each one declares, on any forge                                                                                                                                                                                                                                                                     | yes      |
 | [`pkg/pins`](pkg/pins)                                                               | Reads a workspace's pins: the values of YAML files that a `# kpt-set` setter writes, as kpt's setters package reads one, in the files kpt's .krmignore does not leave out, and finds the KRM functions, among which are those that resolve them                                                                                   | no       |
@@ -487,6 +488,15 @@ Outliving and Leaving are runs with a child whose end no result shows, so each
 implementation's test looks for itself that the child is gone.
 
 It rests on command, cli and the engine's tree.
+
+</details>
+
+<details><summary>pkg/command/container</summary>
+
+Package container runs a tool in its Dagger module's container: it implements
+command.Runner over the request's tree, mounted in the container.
+
+It rests on command and the engine's tree.
 
 </details>
 
