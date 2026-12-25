@@ -47,7 +47,7 @@ func (*Generate) Framework(
 		return "", fmt.Errorf("%s installs an npm CLI, which has no Go framework", file)
 	}
 
-	t, _, err := pinnedTool(ctx, source, r, file)
+	t, err := pinnedTool(ctx, source, r, file)
 	if err != nil {
 		return "", err
 	}

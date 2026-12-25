@@ -23,6 +23,7 @@ import (
 
 	"dagger.io/dagger/core"
 
+	"dagger/generate/installs"
 	"dagger/generate/internal/dagger"
 	gotool "dagger/generate/internal/dagger/clients/golang"
 	"dagger/generate/internal/dagger/clients/wolfi"
@@ -77,7 +78,7 @@ func choose(ctx context.Context, t *tools.Tool, install string, token *dagger.Se
 				return nil
 			}
 
-			if !errors.Is(err, errUnqualified) {
+			if !errors.Is(err, installs.ErrUnqualified) {
 				return fmt.Errorf("install %s: %w", form, err)
 			}
 		}
@@ -91,13 +92,9 @@ func choose(ctx context.Context, t *tools.Tool, install string, token *dagger.Se
 		install, installAuto, installWolfi, installRelease, installSource)
 }
 
-// errUnqualified marks why an install form does not qualify, as distinct from a
-// failure to find out.
-var errUnqualified = errors.New("does not qualify")
-
 // unqualified returns an error saying why an install form does not qualify.
 func unqualified(format string, a ...any) error {
-	return fmt.Errorf("%w: %s", errUnqualified, fmt.Sprintf(format, a...))
+	return fmt.Errorf("%w: %s", installs.ErrUnqualified, fmt.Sprintf(format, a...))
 }
 
 // fromWolfi qualifies a Wolfi package that ships t's pinned release, named after the
@@ -426,10 +423,6 @@ func signedByCI(
 
 	return nil
 }
-
-// assetSetter returns the setter of the tag and digest of the asset name of
-// the latest release of repo, owner/name.
-func assetSetter(repo, name string) string { return record.AssetSetter(repo, name) }
 
 // sourceSetter returns the setter of the tag of the Git repository at URL repo.
 func sourceSetter(repo string) string { return record.SourceSetter(repo) }

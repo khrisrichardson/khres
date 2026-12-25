@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package main
+package installs
 
 import (
 	"context"
@@ -9,14 +9,13 @@ import (
 	"fmt"
 	"io"
 	"maps"
-	"net/http"
-	"path"
 	"slices"
 	"strings"
 	"testing"
 
 	"golang.org/x/mod/semver"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	record "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
 
 	"dagger/generate/tools"
@@ -38,10 +37,11 @@ const (
 // from its release assets.
 var (
 	talosSource = tools.Tool{
-		Install: installSource, Repo: talosRepo, Ref: talosRef, Commit: talosCommit, Bin: "talosctl",
+		Install: record.InstallSource, Repo: talosRepo, Ref: talosRef, Commit: talosCommit,
+		Bin: "talosctl",
 	}
 	talosRelease = tools.Tool{
-		Install: installRelease, Repo: talosRepo, Ref: talosRef, Bin: "talosctl",
+		Install: record.InstallRelease, Repo: talosRepo, Ref: talosRef, Bin: "talosctl",
 		Release: "siderolabs/talos", Assets: []tools.Asset{
 			{Value: talosRef + "@sha256:aa", Name: "talosctl-linux-amd64"},
 			{Value: talosRef + "@sha256:bb", Name: "talosctl-linux-arm64"},
@@ -66,6 +66,100 @@ const (
 	noneQualify = "no prebuilt form qualifies: wolfi: no"
 	vulnReason  = "its v1.14.8 release reaches GO-2026-7051, which golang.org/x/net v0.64.0 fixes"
 )
+
+// errNo says that a form does not qualify.
+var errNo = fmt.Errorf("%w: no", ErrUnqualified)
+
+// TestEdits checks what a whole run writes: a module whose release turns out to be
+// vulnerable gets a source form with floors and a source pin that says why, while
+// one whose release stays clean is left as it is.
+func TestEdits(t *testing.T) {
+	const (
+		dir    = "modules/siderolabs/talos/cmd/talosctl/"
+		head   = "cli:\n  repo: github.com/siderolabs/talos\n  pkg: cmd/talosctl\n"
+		cobra  = "framework:\n  cobra:\n    depth: 3\n"
+		module = "."
+	)
+
+	files := tree.Files{
+		dir + record.File: head + cobra + "install:\n  release: {}\n",
+		dir + EnvFile:     releasePins + "\n" + gitPin + "\n",
+	}
+
+	for _, reaches := range []bool{false, true} {
+		asked := 0
+		forms := &Forms{
+			Qualify: map[string]func(context.Context, *tools.Tool) error{
+				record.InstallWolfi:   func(context.Context, *tools.Tool) error { return errNo },
+				record.InstallRelease: func(context.Context, *tools.Tool) error { return nil },
+			},
+			Fixes: func(_ context.Context, tool *tools.Tool, _ string) ([]Fix, error) {
+				if !reaches || len(tool.Floors) > 0 {
+					return nil, nil
+				}
+
+				return []Fix{{xnetID, xnet, xnetFix}}, nil
+			},
+			Source: func(_ context.Context, tool *tools.Tool, pkg string) error {
+				tool.Commit, tool.Module, tool.Pkg = talosCommit, module, "./"+pkg
+
+				return nil
+			},
+		}
+
+		edits, err := Edits(t.Context(), files, tools.SDK{}, func(was *tools.Tool) *Forms {
+			asked++
+
+			if was.Ref != talosRef {
+				t.Errorf("asked of the release %q, want %s", was.Ref, talosRef)
+			}
+
+			return forms
+		}, io.Discard)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if asked != 1 {
+			t.Errorf("asked of %d tools, want 1", asked)
+		}
+
+		if !reaches {
+			if len(edits) != 0 {
+				t.Errorf("a clean release gave the edits %v, want none", edits)
+			}
+
+			continue
+		}
+
+		vulnerableEdits(t, edits, dir)
+	}
+}
+
+// vulnerableEdits checks that edits make the module at dir, whose release reaches a
+// vulnerability, build from source, with its floor and the reason.
+func vulnerableEdits(t *testing.T, edits tree.Edits, dir string) {
+	t.Helper()
+
+	if len(edits) != 2 || edits[0].Path != dir+record.File || edits[1].Path != dir+EnvFile {
+		t.Fatalf("a vulnerable release gave the edits %v, want its record and its pins", edits)
+	}
+
+	r, err := record.Parse(edits[0].Contents)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if r.Install.Source == nil || r.Install.Source.Floors[xnet] != xnetFix {
+		t.Errorf("the record is now\n%s\nwant a build from source with %s at %s",
+			edits[0].Contents, xnet, xnetFix)
+	}
+
+	want := builtFromSource + vulnReason + ".\n" + sourcePin + "\n" + gitPin + "\n"
+	if edits[1].Contents != want {
+		t.Errorf("the pins are now\n%s\nwant\n%s", edits[1].Contents, want)
+	}
+}
 
 // TestWithPins checks that withPins swaps the CLI's pins for its new form's,
 // with the reason above a source pin, keeps a comment someone wrote while the
@@ -130,7 +224,7 @@ func TestReadPin(t *testing.T) {
 			source.Ref, source.Commit, err, talosRef, talosCommit)
 	}
 
-	wolfi := tools.Tool{Install: installWolfi, Apk: "git"}
+	wolfi := tools.Tool{Install: record.InstallWolfi, Apk: "git"}
 
 	err = readPin(&wolfi, gitPin+"\n")
 	if err != nil || wolfi.Ref != "v2.52.0" || wolfi.ApkVersion != "2.52.0-r0" {
@@ -145,46 +239,46 @@ func TestReadPin(t *testing.T) {
 // TestRechoose checks which form a module takes next, from what each prebuilt
 // binary and the build from source reach, and why.
 func TestRechoose(t *testing.T) {
-	no := func(context.Context, *tools.Tool) error { return unqualified("no") }
+	no := func(context.Context, *tools.Tool) error { return errNo }
 	yes := func(context.Context, *tools.Tool) error { return nil }
-	netFix := []fix{{xnetID, xnet, xnetFix}}
+	netFix := []Fix{{xnetID, xnet, xnetFix}}
 
 	cases := []struct {
 		name    string
 		release func(context.Context, *tools.Tool) error
-		reaches []fix // what a binary with no floor reaches
+		reaches []Fix // what a binary with no floor reaches
 		install string
 		floors  map[string]string
 		why     reason
 	}{
 		{
-			"nothing qualifies", no, netFix, installSource,
+			"nothing qualifies", no, netFix, record.InstallSource,
 			map[string]string{xnet: xnetFix},
 			reason{text: "no prebuilt form qualifies: wolfi: no; release: no"},
 		},
 		{
-			"the release is vulnerable", yes, netFix, installSource,
+			"the release is vulnerable", yes, netFix, record.InstallSource,
 			map[string]string{xnet: xnetFix},
 			reason{text: vulnReason, vulnerable: true},
 		},
-		{"the release is clean", yes, nil, installRelease, nil, reason{}},
+		{"the release is clean", yes, nil, record.InstallRelease, nil, reason{}},
 	}
 	for _, c := range cases {
 		was := talosSource
 		was.Floors = map[string]string{xnet: "v0.1.0"}
 
-		got, why, err := rechoose(t.Context(), &was, "cmd/talosctl", forms{
-			qualify: map[string]func(context.Context, *tools.Tool) error{
-				installWolfi: no, installRelease: c.release,
+		got, why, err := rechoose(t.Context(), &was, "cmd/talosctl", &Forms{
+			Qualify: map[string]func(context.Context, *tools.Tool) error{
+				record.InstallWolfi: no, record.InstallRelease: c.release,
 			},
-			fixes: func(_ context.Context, t *tools.Tool, form string) ([]fix, error) {
+			Fixes: func(_ context.Context, t *tools.Tool, form string) ([]Fix, error) {
 				if len(t.Floors) > 0 {
 					return nil, nil
 				}
 
-				if form == installRelease && len(c.reaches) > 0 {
+				if form == record.InstallRelease && len(c.reaches) > 0 {
 					// Stripped, it seems to reach what the source does not.
-					return append(slices.Clone(c.reaches), fix{"GO-2026-7052", xnet, xnetFix}), nil
+					return append(slices.Clone(c.reaches), Fix{"GO-2026-7052", xnet, xnetFix}), nil
 				}
 
 				return c.reaches, nil
@@ -205,7 +299,7 @@ func TestRechoose(t *testing.T) {
 // binary needs, whatever floors it had and whether its form was chosen or asked
 // for by name, and that a named form keeps its pins.
 func TestSourceFloors(t *testing.T) {
-	known := []fix{
+	known := []Fix{
 		{"GO-2026-7038", xnet, xnetHalfway},
 		{xnetID, xnet, xnetFix},
 		{"GO-2026-7100", stdlib, "v99.0.0"},
@@ -231,19 +325,19 @@ func TestSourceFloors(t *testing.T) {
 		{"has one it is past", map[string]string{xnet: xnetFix}, "v0.70.0", nil},
 	}
 	for _, c := range cases {
-		no := func(context.Context, *tools.Tool) error { return unqualified("no") }
-		f := forms{
-			qualify: map[string]func(context.Context, *tools.Tool) error{
-				installWolfi: no, installRelease: no,
+		no := func(context.Context, *tools.Tool) error { return errNo }
+		f := &Forms{
+			Qualify: map[string]func(context.Context, *tools.Tool) error{
+				record.InstallWolfi: no, record.InstallRelease: no,
 			},
-			fixes: func(_ context.Context, t *tools.Tool, _ string) ([]fix, error) {
+			Fixes: func(_ context.Context, t *tools.Tool, _ string) ([]Fix, error) {
 				versions := map[string]string{xnet: c.built, stdlib: "v1.27.5"}
 				maps.Copy(versions, t.Floors)
 
-				var reached []fix
+				var reached []Fix
 
 				for _, k := range known {
-					if semver.Compare(versions[k.module], k.version) < 0 {
+					if semver.Compare(versions[k.Module], k.Version) < 0 {
 						reached = append(reached, k)
 					}
 				}
@@ -259,11 +353,11 @@ func TestSourceFloors(t *testing.T) {
 
 			if named {
 				// Asked for by name, it stays, though the release qualifies.
-				f.qualify[installRelease] = func(context.Context, *tools.Tool) error { return nil }
+				f.Qualify[record.InstallRelease] = func(context.Context, *tools.Tool) error { return nil }
 			}
 
 			now, newEnv, err := installedNow(t.Context(), &r, &was, env, f)
-			if err != nil || newEnv != env || now.Install != installSource {
+			if err != nil || newEnv != env || now.Install != record.InstallSource {
 				t.Fatalf("%s, named %v: %v, and env.yaml\n%s", c.name, named, err, newEnv)
 			}
 
@@ -279,12 +373,12 @@ func TestSourceFloors(t *testing.T) {
 func TestRaiseSource(t *testing.T) {
 	const brought = "example.com/brought"
 
-	follows := func(_ context.Context, t *tools.Tool, _ string) ([]fix, error) {
+	follows := func(_ context.Context, t *tools.Tool, _ string) ([]Fix, error) {
 		switch {
 		case t.Floors[xnet] == "":
-			return []fix{{xnetID, xnet, xnetFix}}, nil
+			return []Fix{{xnetID, xnet, xnetFix}}, nil
 		case t.Floors[brought] == "":
-			return []fix{{otherID, brought, "v1.2.0"}}, nil
+			return []Fix{{otherID, brought, "v1.2.0"}}, nil
 		}
 
 		return nil, nil
@@ -292,32 +386,32 @@ func TestRaiseSource(t *testing.T) {
 
 	c := talosSource
 
-	unraised, err := raiseSource(t.Context(), &c, forms{fixes: follows})
+	unraised, err := raiseSource(t.Context(), &c, &Forms{Fixes: follows})
 	if want := map[string]string{xnet: xnetFix, brought: "v1.2.0"}; err != nil ||
 		!maps.Equal(c.Floors, want) {
 		t.Errorf("raiseSource = %v, %v, want %v", c.Floors, err, want)
 	}
 
-	if len(unraised) != 1 || unraised[0].id != xnetID {
+	if len(unraised) != 1 || unraised[0].ID != xnetID {
 		t.Errorf("raiseSource found %v with no floor, want %s", unraised, xnetID)
 	}
 
 	scanned := 0
-	never := func(context.Context, *tools.Tool, string) ([]fix, error) {
+	never := func(context.Context, *tools.Tool, string) ([]Fix, error) {
 		scanned++
 
-		return []fix{{otherID, brought, fmt.Sprintf("v1.%d.0", scanned)}}, nil
+		return []Fix{{otherID, brought, fmt.Sprintf("v1.%d.0", scanned)}}, nil
 	}
 
-	_, err = raiseSource(t.Context(), &c, forms{fixes: never})
+	_, err = raiseSource(t.Context(), &c, &Forms{Fixes: never})
 	if err == nil || scanned != sourceScans {
 		t.Errorf("raiseSource = %v after %d scans, want an error after %d", err, scanned, sourceScans)
 	}
 
 	broken := errors.New("no network")
-	fails := func(context.Context, *tools.Tool, string) ([]fix, error) { return nil, broken }
+	fails := func(context.Context, *tools.Tool, string) ([]Fix, error) { return nil, broken }
 
-	_, err = raiseSource(t.Context(), &c, forms{fixes: fails})
+	_, err = raiseSource(t.Context(), &c, &Forms{Fixes: fails})
 	if !errors.Is(err, broken) {
 		t.Errorf("raiseSource = %v, want %v", err, broken)
 	}
@@ -328,12 +422,12 @@ func TestRaiseSource(t *testing.T) {
 // name: no floors, which would drop those it has, and no pins.
 func TestScanFails(t *testing.T) {
 	broken := errors.New("no network")
-	no := func(context.Context, *tools.Tool) error { return unqualified("no") }
-	f := forms{
-		qualify: map[string]func(context.Context, *tools.Tool) error{
-			installWolfi: no, installRelease: no,
+	no := func(context.Context, *tools.Tool) error { return errNo }
+	f := &Forms{
+		Qualify: map[string]func(context.Context, *tools.Tool) error{
+			record.InstallWolfi: no, record.InstallRelease: no,
 		},
-		fixes: func(context.Context, *tools.Tool, string) ([]fix, error) { return nil, broken },
+		Fixes: func(context.Context, *tools.Tool, string) ([]Fix, error) { return nil, broken },
 	}
 
 	for _, named := range []bool{false, true} {
@@ -352,61 +446,17 @@ func TestScanFails(t *testing.T) {
 // TestConfirmed checks that a reason names what the build from source reaches
 // too, of what a prebuilt binary seems to, and all of it when it reaches none.
 func TestConfirmed(t *testing.T) {
-	reached, only := fix{xnetID, xnet, xnetFix}, fix{"GO-2026-7052", xnet, xnetFix}
-	other := fix{otherID, "example.com/other", "v1.0.0"}
+	reached, only := Fix{xnetID, xnet, xnetFix}, Fix{"GO-2026-7052", xnet, xnetFix}
+	other := Fix{otherID, "example.com/other", "v1.0.0"}
 
-	for _, c := range []struct{ unraised, want []fix }{
-		{[]fix{other, reached}, []fix{reached}},
-		{nil, []fix{reached, only}},
-		{[]fix{other}, []fix{reached, only}},
+	for _, c := range []struct{ unraised, want []Fix }{
+		{[]Fix{other, reached}, []Fix{reached}},
+		{nil, []Fix{reached, only}},
+		{[]Fix{other}, []Fix{reached, only}},
 	} {
-		if got := confirmed([]fix{reached, only}, c.unraised); !slices.Equal(got, c.want) {
+		if got := confirmed([]Fix{reached, only}, c.unraised); !slices.Equal(got, c.want) {
 			t.Errorf("confirmed with %v = %v, want %v", c.unraised, got, c.want)
 		}
-	}
-}
-
-// github answers a request for a release as GitHub does for a repository whose
-// latest release is later than the one a module pins.
-type github struct{}
-
-func (github) RoundTrip(req *http.Request) (*http.Response, error) {
-	status, body := http.StatusNotFound, "{}"
-
-	switch path.Base(req.URL.Path) {
-	case "latest":
-		status, body = http.StatusOK, `{"tag_name":"v1.14.9"}`
-	case talosRef:
-		status, body = http.StatusOK, `{"tag_name":"`+talosRef+`"}`
-	case "v1.15.0-beta.0":
-		status, body = http.StatusOK, `{"tag_name":"v1.15.0-beta.0","prerelease":true}`
-	}
-
-	return &http.Response{
-		StatusCode: status, Body: io.NopCloser(strings.NewReader(body)), Request: req,
-	}, nil
-}
-
-// TestPinnedRelease checks that a pin behind the latest release is judged by its
-// own release, which a module Tool writes may not start at.
-func TestPinnedRelease(t *testing.T) {
-	client := &http.Client{Transport: github{}}
-
-	r, err := pinnedRelease(t.Context(), client, "o/x", talosRef, "")
-	if err != nil || r.TagName != talosRef {
-		t.Errorf("pinnedRelease = %q, %v, want %s", r.TagName, err, talosRef)
-	}
-
-	for _, tag := range []string{"v1.0.0", "v1.15.0-beta.0"} {
-		_, err = pinnedRelease(t.Context(), client, "o/x", tag, "")
-		if !errors.Is(err, errUnqualified) {
-			t.Errorf("pinnedRelease of %s = %v, want it not to qualify", tag, err)
-		}
-	}
-
-	_, err = latestRelease(t.Context(), client, "o/x", talosRef, "")
-	if !errors.Is(err, errUnqualified) {
-		t.Errorf("latestRelease of a release behind it = %v, want it not to qualify", err)
 	}
 }
 
@@ -430,15 +480,15 @@ func TestRequires(t *testing.T) {
 		"source is past it":  {pastFix, false, nil, ""},
 		"vulnerable at that": {"v0.17.0", true, fixed, xnetFix},
 	} {
-		f := forms{
-			fixes: func(_ context.Context, t *tools.Tool, _ string) ([]fix, error) {
+		f := &Forms{
+			Fixes: func(_ context.Context, t *tools.Tool, _ string) ([]Fix, error) {
 				if c.floors == nil || semver.Compare(t.Raised()[xnet], xnetFix) >= 0 {
 					return nil, nil
 				}
 
-				return []fix{{xnetID, xnet, xnetFix}}, nil
+				return []Fix{{xnetID, xnet, xnetFix}}, nil
 			},
-			required: func(context.Context, *tools.Tool) (map[string]string, error) {
+			Required: func(context.Context, *tools.Tool) (map[string]string, error) {
 				return map[string]string{xnet: c.source}, nil
 			},
 		}
@@ -470,10 +520,49 @@ func TestRequires(t *testing.T) {
 	b := talosSource
 	b.Requires = fixed
 
-	_, err := raiseSource(t.Context(), &b, forms{
-		required: func(context.Context, *tools.Tool) (map[string]string, error) { return nil, broken },
+	_, err := raiseSource(t.Context(), &b, &Forms{
+		Required: func(context.Context, *tools.Tool) (map[string]string, error) { return nil, broken },
 	})
 	if !errors.Is(err, broken) {
 		t.Errorf("raiseSource = %v, want %v", err, broken)
+	}
+}
+
+// TestPinnedRepository checks what the pin of each install form names of the
+// repository Framework reads: a build from source a commit, and a release asset
+// and a Wolfi package only the release's tag, so pinnedTree checks that out.
+func TestPinnedRepository(t *testing.T) {
+	const cli = "cli:\n  repo: github.com/siderolabs/talos\n  pkg: cmd/talosctl\n" +
+		"framework:\n  cobra:\n    depth: 3\n"
+
+	for name, tc := range map[string]struct {
+		record, env, commit string
+	}{
+		record.InstallSource: {
+			cli + "install:\n  source:\n    module: .\n    main: ./cmd/talosctl\n",
+			sourcePin + "\n" + gitPin + "\n", talosCommit,
+		},
+		record.InstallRelease: {cli + "install:\n  release: {}\n", releasePins + "\n", ""},
+		record.InstallWolfi: {
+			cli + "install:\n  wolfi:\n    apk: talosctl\n    binPath: /usr/bin/talosctl\n",
+			gitPin + "\nT: 1.14.8-r2 # kpt-set: ${https://packages.wolfi.dev/os?name=talosctl}\n", "",
+		},
+	} {
+		r, err := record.Parse(tc.record)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+
+		pinned, err := tools.FromRecord(r, "modules/siderolabs/talos", tools.SDK{})
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+
+		err = readPin(pinned, tc.env)
+		if err != nil || pinned.Repo != talosRepo || pinned.Ref != talosRef ||
+			pinned.Commit != tc.commit {
+			t.Errorf("%s: pinned %s at %q, commit %q, %v; want %s, commit %q", name,
+				pinned.Repo, pinned.Ref, pinned.Commit, err, talosRef, tc.commit)
+		}
 	}
 }
