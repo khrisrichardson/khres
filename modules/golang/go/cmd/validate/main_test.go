@@ -21,7 +21,7 @@ func TestGather(t *testing.T) {
 	passing := report{Packages: []string{examplePackage}}
 
 	run := outcome.NewRun("go test", "1.27.5")
-	gather(run, []report{passing, passing})
+	gather(run, passing)
 	run.Invocations[0].WithExitCode(0).WithExecutionSuccessful(true)
 
 	if err := outcome.Err(run); err != nil {
@@ -34,7 +34,7 @@ func TestGather(t *testing.T) {
 	}
 
 	run = outcome.NewRun("go test", "1.27.5")
-	gather(run, []report{passing, failing})
+	gather(run, failing)
 	run.Invocations[0].WithExitCode(failingExitCode).WithExecutionSuccessful(true)
 
 	if err := outcome.Err(run); err == nil {
@@ -53,7 +53,7 @@ func TestGatherListsWhatGoTestReported(t *testing.T) {
 	}
 
 	run := outcome.NewRun("go test", "1.27.5")
-	gather(run, []report{r})
+	gather(run, r)
 
 	if len(run.Artifacts) != 1 || *run.Artifacts[0].Location.URI != examplePackage {
 		t.Fatalf("artifacts = %v, want only %s", run.Artifacts, examplePackage)

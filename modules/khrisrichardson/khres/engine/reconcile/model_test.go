@@ -391,10 +391,6 @@ func checkPairs(files int, gens []modelGen, shard, shards int, st *stats) error 
 // where every schedule would, or reports why it cannot. Those with clients, more
 // than three times as many, are left to TestModelRandom.
 func TestModelExhaustive(t *testing.T) {
-	if testing.Short() {
-		t.Skip("checks every system of two generators")
-	}
-
 	const files = 3
 
 	gens := generatorsOf(files)

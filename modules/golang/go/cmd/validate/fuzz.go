@@ -345,3 +345,13 @@ func table(trials []trial) string {
 
 	return b.String()
 }
+
+// pattern returns pkg, a directory relative to the module's, as go test takes
+// it: ./ before it, or . for the module's own directory.
+func pattern(pkg string) string {
+	if pkg == "." {
+		return pkg
+	}
+
+	return "./" + pkg
+}

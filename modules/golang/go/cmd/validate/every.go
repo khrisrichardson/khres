@@ -32,8 +32,7 @@ const fuzzPrefix = "Fuzz"
 // by package. go test's own list, -list, does not serve: a TestMain that exits
 // before it runs the tests exits before it lists them too.
 func (m *GoModule) declared(ctx context.Context, g *gotool.Golang) ([]key, error) {
-	// The race detector is a build constraint, so the files are those of the
-	// short run, which has it on.
+	// The race detector is a build constraint, and the tests run with it on.
 	listed, err := g.WithCtr(g.Ctr().WithEnvVariable("CGO_ENABLED", "1")).
 		List().WithExec([]string{"-race", "./..."}).Stdout(ctx)
 	if err != nil {
@@ -168,45 +167,41 @@ func tests(f *ast.FuncDecl, prefix, arg string) bool {
 	}
 }
 
-// missed returns a result for each test that did not run, where packages and
-// tests are how each package and each test ended in every one of reports: one
+// missed returns a result for each test that did not run, as r says each ended: one
 // that was skipped and maySkip does not name, with what it printed, and one of
 // declared that never started, in a package that passed. In one that failed, the
 // failure is why. A fuzz target skips the seed inputs it has no use for, so
-// those are none. It returns one too for each test of packages that maySkip
+// those are none. It returns one too for each test of r's packages that maySkip
 // names and that was not skipped, so the list holds only what it must.
-func missed(
-	declared []key, maySkip []string, packages map[string]string, tests map[key]string,
-	reports []report,
-) []*sarif.Result {
+func missed(declared []key, maySkip []string, r report) []*sarif.Result {
 	var (
 		found  []*sarif.Result
 		needed = map[string]bool{}
 	)
 
-	for _, t := range slices.SortedFunc(maps.Keys(tests), key.compare) {
+	for _, t := range slices.SortedFunc(maps.Keys(r.Tests), key.compare) {
 		seed := strings.HasPrefix(t.test, fuzzPrefix) && strings.Contains(t.test, "/")
 
 		switch name := t.pkg + "." + t.test; {
-		case tests[t] != actionSkip || seed:
+		case r.Tests[t] != actionSkip || seed:
 		case slices.Contains(maySkip, name):
 			needed[name] = true
 		default:
-			found = append(found, result(ruleSkippedTest, t.pkg, t.test, printed(t, reports)))
+			found = append(found, result(ruleSkippedTest, t.pkg, t.test, r.Skips[t]))
 		}
 	}
 
 	for _, t := range declared {
-		if _, started := tests[t]; !started && packages[t.pkg] == actionPass {
+		if _, started := r.Tests[t]; !started && r.Ended[t.pkg] == actionPass {
 			found = append(found, result(ruleUnstartedTest, t.pkg, t.test,
 				[]string{"go test never started it, though its package passed"}))
 		}
 	}
 
-	for _, p := range slices.Sorted(maps.Keys(packages)) {
+	for _, p := range slices.Sorted(maps.Keys(r.Ended)) {
 		for _, name := range maySkip {
 			test, of := strings.CutPrefix(name, p+".")
-			if of && !needed[name] && packages[p] == actionPass {
+			if of && !needed[name] && r.Ended[p] == actionPass {
 				found = append(found, result(ruleVainException, p, test,
 					[]string{"maySkip names it, and it was not skipped: drop it from the list"}))
 			}
@@ -214,15 +209,4 @@ func missed(
 	}
 
 	return found
-}
-
-// printed returns what t, a test that was skipped, printed in one of reports.
-func printed(t key, reports []report) []string {
-	for i := range reports {
-		if out, ok := reports[i].Skips[t]; ok {
-			return out
-		}
-	}
-
-	return nil
 }
