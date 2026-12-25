@@ -144,12 +144,7 @@ func judgmentOf(
 		return nil, err
 	}
 
-	judgment, err := c.Judge(ctx, checks.Place{Tree: tree.FS{FS: declared}, Runner: runner})
-	if err == nil && judgment == nil {
-		err = errors.New("it returned no judgment")
-	}
-
-	return judgment, err
+	return c.JudgeIn(ctx, checks.Place{Tree: tree.FS{FS: declared}, Runner: runner})
 }
 
 // lacks returns what c needs that Run does not give it, or "".

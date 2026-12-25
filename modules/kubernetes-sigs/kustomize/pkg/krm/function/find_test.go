@@ -9,6 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/function"
 )
@@ -116,6 +117,21 @@ func TestFindEmbeddedAbove(t *testing.T) {
 	}))
 	require.Empty(t, api(tree.Files{"d/api/embed.go": "package api\n"}))
 	require.Empty(t, api(tree.Files{"d/api/v1/go.mod": "module example.com/d/api/v1\n"}))
+}
+
+// Directories finds the directory of each function's Go module, and fails as Find does.
+func TestDirectories(t *testing.T) {
+	t.Parallel()
+
+	found, err := discovery.Discover(t.Context(), source, []string{function.Directories})
+	require.NoError(t, err)
+	require.Equal(t, map[string][]string{function.Directories: {"a", "b", "c", "d", "e"}}, found)
+
+	broken := maps.Clone(source)
+	broken["a/other/main.go"] = broken["a/tool/main.go"]
+
+	_, err = discovery.Discover(t.Context(), broken, []string{function.Directories})
+	require.ErrorContains(t, err, "more than one KRM function")
 }
 
 func TestFindTwoInAModule(t *testing.T) {

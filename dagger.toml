@@ -256,7 +256,6 @@ clients = [
   "./.dagger/modules/generate",
   "./modules/anchore/syft/cmd/syft",
   "./modules/golang/vuln/cmd/validate",
-  "./modules/kubernetes-sigs/kustomize/cmd/kustomize",
   "./modules/mvdan/sh/cmd/shfmt",
 ]
 
