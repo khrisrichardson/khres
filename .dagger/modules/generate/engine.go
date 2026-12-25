@@ -43,5 +43,5 @@ func (*Generate) Engine(
 
 	src := engineFiles.Source(ws)
 
-	return edited(ctx, engine.Generator, src)
+	return edited(ctx, engine.Generator, src, nil)
 }
