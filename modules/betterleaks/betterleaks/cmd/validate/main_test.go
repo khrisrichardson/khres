@@ -127,6 +127,32 @@ func TestLogOptionsMerge(t *testing.T) {
 	}
 }
 
+// The history scan reads every commit HEAD holds, a value a later commit removed and
+// what a merge brought in included, and none of another branch.
+func TestHistoryOptions(t *testing.T) {
+	r := newRepository(t)
+	r.commit("removed", "value-removed-since\n")
+	r.commit("removed", "")
+	r.git("switch", "-q", "-c", "change")
+	r.commit("merged", "value-merged\n")
+	r.git("switch", "-q", "main")
+	r.commit("trunk", "value-on-main\n")
+	r.git("merge", "-q", "--no-ff", "-m", "merge", "change")
+	r.git("switch", "-q", "-c", "elsewhere")
+	r.commit("elsewhere", "value-elsewhere\n")
+
+	got := r.git(append([]string{"log", "-p"}, strings.Fields(changes+"main")...)...)
+
+	for value, want := range map[string]bool{
+		"value-removed-since": true, "value-merged": true, "value-on-main": true,
+		"value-elsewhere": false,
+	} {
+		if strings.Contains(got, "+"+value) != want {
+			t.Errorf("the commits scanned hold %s: %v, want %v", value, !want, want)
+		}
+	}
+}
+
 // Of a commit that is no merge, HEAD alone is scanned: its own change, not its
 // parent's.
 func TestLogOptionsCommit(t *testing.T) {

@@ -209,12 +209,13 @@ generator's stale check is the check.
 
 <!-- BEGIN checks -->
 
-<details><summary>114 checks</summary>
+<details><summary>115 checks</summary>
 
 | Check                                                                                                                               | What it does                                                                                   |
 | :---------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
 | [`actionlint-validate/workflows/lint`](rhysd/actionlint/cmd/validate/main.go#L98)                                                   | Lint fails when actionlint finds a problem in the workflow or cannot check it                  |
 | [`betterleaks-validate/commits`](betterleaks/betterleaks/cmd/validate/main.go#L130)                                                 | Commits fails when betterleaks finds a secret in a commit HEAD adds                            |
+| [`betterleaks-validate/history`](betterleaks/betterleaks/cmd/validate/main.go#L199)                                                 | History fails when betterleaks finds a secret in any commit of HEAD's history                  |
 | [`betterleaks-validate/secrets`](betterleaks/betterleaks/cmd/validate/main.go#L60)                                                  | Secrets fails when betterleaks finds a secret in a file of the workspace                       |
 | [`commitlint-validate/commits`](conventional-changelog/commitlint/cmd/validate/main.go#L55)                                         | Commits fails when HEAD's message breaks the workspace's commitlint rules                      |
 | [`conventionalcommits-org-validate/commits`](conventional-commits/conventionalcommits.org/cmd/validate/main.go#L110)                | Commits fails when HEAD's message breaks the grammar releases read it by                       |
