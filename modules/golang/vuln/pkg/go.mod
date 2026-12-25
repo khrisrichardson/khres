@@ -5,6 +5,7 @@ go 1.27
 require (
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine v0.0.0-00010101000000-000000000000
 	github.com/openvex/go-vex v0.2.10
+	github.com/package-url/packageurl-go v0.1.7
 	golang.org/x/mod v0.44.0
 )
 
@@ -21,7 +22,6 @@ require (
 	github.com/in-toto/attestation v1.2.0 // indirect
 	github.com/mitchellh/go-homedir v1.1.0 // indirect
 	github.com/moby/patternmatcher v0.6.1 // indirect
-	github.com/package-url/packageurl-go v0.1.7 // indirect
 	github.com/pelletier/go-toml/v2 v2.4.3 // indirect
 	github.com/sosodev/duration v1.4.0 // indirect
 	github.com/vektah/gqlparser/v2 v2.5.67 // indirect

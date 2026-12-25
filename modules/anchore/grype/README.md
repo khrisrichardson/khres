@@ -18,6 +18,25 @@ Each image holds only what its function runs, on the
 covers every pin transformer the
 [kustomize module](../../kubernetes-sigs/kustomize#pin-transformers) finds.
 
+## What the code never reaches
+
+An SBOM says which versions an image holds, not what its code calls. So the
+check gives grype [govulncheck's](../../golang/vuln) OpenVEX statements about
+the function's binary, and a vulnerability the binary holds but never reaches is
+no finding. The receipt has a note for each one left out, so a pass shows what
+it rests on.
+
+A statement counts only for a module that the function's own binary, and nothing
+else in the image, was built with, by the Package URL the SBOM gives it. A
+statement like that is true inside the one image alone, so it is never
+published.
+
+What govulncheck says nothing of stays a finding:
+
+- a vulnerability of another operating system, such as one in Windows' files, of
+  which it writes no statement for a Linux binary
+- a package that is not a Go module
+
 ## The vulnerability database
 
 grype scans with the newest database, so its verdict follows the day as well as
@@ -39,6 +58,9 @@ digest, or whose file is another or no such archive, ends the check as could not
 run. Either way the receipt names the database: when it was built, where it is
 from, and the digest of the one given.
 
+govulncheck reads Go's newest database either way, so a pinned grype database
+does not by itself fix the verdict: a statement may be made or withdrawn later.
+
 ## Running it
 
 <!-- BEGIN running -->
@@ -47,7 +69,7 @@ from, and the digest of the one given.
 | :-------------------------------------------------------------------------------- | :------------------------------------------------------------------ |
 | [`dagger call grype --help`](cmd/grype)                                           | lists the functions of `grype`                                      |
 | [`dagger call grype-validate --help`](cmd/validate)                               | lists the functions of `grype-validate`                             |
-| [`dagger check grype-validate/images/vulnerabilities`](cmd/validate/main.go#L114) | fails when the image has a vulnerability with a fix                 |
+| [`dagger check grype-validate/images/vulnerabilities`](cmd/validate/main.go#L121) | fails when the image has a vulnerability with a fix                 |
 | [`dagger generate --generator=grype/bindings -y`](cmd/grype/bindings.go#L39)      | regenerates commands.gen.go from the pinned grype                   |
 | `dagger generate --generator=grype/wolfi-lock -y`                                 | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins, |
 

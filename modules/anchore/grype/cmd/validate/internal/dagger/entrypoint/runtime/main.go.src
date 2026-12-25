@@ -98,19 +98,26 @@ type Image struct {
 
 // Vulnerabilities fails when the image has a vulnerability with a fix.
 //
-// It fails too when grype could not tell.
+// It fails too when grype could not tell. It leaves out one the function's binary
+// never reaches, as govulncheck states of it.
 //
 // grype reads the image's SPDX SBOM, the one a signed publish attaches, and
 // reports only vulnerabilities that have a fixed version: an unfixed one is no
-// update away from gone. Any severity fails, since a fix exists. Its receipt is
-// grype's own SARIF: what it found is each result grype gives, naming the image
-// it was found in, and what it examined is the image, named by the main package
-// it is built from. Without --fail-on grype exits 0 whatever it finds, so any
-// other status, or a report that does not read, could not run, never a pass.
+// update away from gone. Any severity fails, since a fix exists. grype knows
+// only which versions the image holds, so it is given govulncheck's OpenVEX
+// statements about the function's binary, of the modules that binary alone put
+// in the image. A vulnerability with no statement stays a finding.
+//
+// Its receipt is grype's own SARIF: what it found is each result grype gives,
+// naming the image it was found in, and what it examined is the image, named by
+// the main package it is built from. A note names each vulnerability a statement
+// left out. Without --fail-on grype exits 0 whatever it finds, so any other
+// status, or a report that does not read, could not run, never a pass.
 //
 // Without a database given, grype's is cached between runs and refreshed when it
 // is out of date, and a run that cannot tell whether it is could not run. The
 // receipt's tool names the database: when it was built and where it is from.
+// govulncheck reads Go's newest database, whichever one grype is given.
 // +check
 // +cache="24h"
 func (i *Image) Vulnerabilities(ctx context.Context) error {
