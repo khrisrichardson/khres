@@ -84,6 +84,9 @@ func Judge(ctx context.Context, changes tree.Changes) []string {
 
 	for name, want := range map[string]bool{
 		source: true, "a/b": true, "a": true, "x": false, "a/x.go": false,
+		".": true, "": false, "a/": true, "./a": true, "/a": true, "a//b": true,
+		"x/": false, "../x": false, "a/b/../../x": false,
+		goMod + "/": true, "../" + goMod: true, "a/../" + goMod: true,
 	} {
 		if got, err := after.Exists(ctx, name); err != nil || got != want {
 			j.wrongf("Exists(%q) = %v, %v; want %v", name, got, err, want)
@@ -92,6 +95,20 @@ func Judge(ctx context.Context, changes tree.Changes) []string {
 
 	if got, err := after.Contents(ctx, edited); err != nil || got != "2" {
 		j.wrongf("Contents(%s) = %q, %v; want 2", edited, got, err)
+	}
+
+	for _, name := range []string{
+		goMod + "/", "./" + goMod, "/" + goMod, "../" + goMod, "a//../" + goMod,
+	} {
+		if got, err := after.Contents(ctx, name); err != nil || got != goModLines {
+			j.wrongf("Contents(%s) = %q, %v; want %q", name, got, err, goModLines)
+		}
+	}
+
+	for _, name := range []string{"a", "x", ""} {
+		if got, err := after.Contents(ctx, name); err == nil {
+			j.wrongf("Contents(%q) = %q; want an error", name, got)
+		}
 	}
 
 	for pattern, want := range map[string][]string{
