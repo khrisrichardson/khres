@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"syscall"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/command"
 )
@@ -156,9 +157,19 @@ func write(dir, name string, contents []byte) (err error) {
 	defer func() { err = errors.Join(err, root.Close()) }()
 
 	return errors.Join(
-		root.WriteFile(name, contents, runnable),
+		writeAlone(root, name, contents),
 		root.WriteFile(digestFile, []byte(digest(contents)), private),
 	)
+}
+
+// writeAlone writes contents, the binary name, to root while this process starts
+// no other. One started meanwhile would hold the file open to write until it runs
+// its own program, and Linux runs no file that is open to write.
+func writeAlone(root *os.Root, name string, contents []byte) error {
+	syscall.ForkLock.RLock()
+	defer syscall.ForkLock.RUnlock()
+
+	return root.WriteFile(name, contents, runnable)
 }
 
 // held returns the path of the binary name in dir, a directory of the cache. It
