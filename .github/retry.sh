@@ -4,7 +4,8 @@
 # connection or HTTP/2 stream, a timeout dialling, in a handshake or awaiting a
 # response, or a git remote the engine could not reach while loading a module,
 # or that refused it with a 403, as GitHub at times does a public repository's
-# fetch.
+# fetch, or a package its repository refused apk, which apk calls "Permission
+# denied": each is pinned to one that repository serves to anyone.
 # GitHub's runners share their addresses, so proxy.golang.org, sum.golang.org
 # and the registries limit and drop them more than they do a laptop. A retry
 # runs on the engine the failed attempt warmed, so what passed comes from its
@@ -13,15 +14,15 @@
 # standard output, which a step may read, is the last attempt's alone, once it
 # ends.
 set -uo pipefail
-transient='(^|[^0-9])(429|502|503|504)([^0-9]|$)|Too Many Requests|toomanyrequests|stream error|connection reset|connection refused|unexpected EOF|: EOF$|invalid response status 403|i/o timeout|TLS handshake timeout|Client.Timeout exceeded|no such host|cannot connect to git repository'
+transient='(^|[^0-9])(429|502|503|504)([^0-9]|$)|Too Many Requests|toomanyrequests|stream error|connection reset|connection refused|unexpected EOF|: EOF$|invalid response status 403|i/o timeout|TLS handshake timeout|Client.Timeout exceeded|no such host|cannot connect to git repository|ERROR: [^ ]+-r[0-9]+: Permission denied'
 log=$(mktemp)
 out=$(mktemp)
 trap 'rm -f "$log" "$out"' EXIT
 for attempt in 1 2 3; do
-	"$@" >"$out" 2> >(tee "$log" >&2)
-	rc=$?
-	# The tee above ends after the command does; wait for it before reading.
-	wait
+	# A pipeline ends once tee has written all of the log; bash may not wait for
+	# a process substitution.
+	"$@" 2>&1 >"$out" | tee "$log" >&2
+	rc=${PIPESTATUS[0]}
 	if [ "$rc" -eq 0 ] || [ "$attempt" -eq 3 ] || ! grep -Eq "$transient" "$log"; then
 		cat "$out"
 		exit "$rc"
