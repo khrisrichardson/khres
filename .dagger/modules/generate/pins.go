@@ -12,6 +12,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 
+	"dagger/generate/installs"
 	"dagger/generate/internal/dagger"
 	"dagger/generate/pins"
 )
@@ -20,9 +21,10 @@ import (
 // dagger-module.toml beside it, and writes: the Go files beside each env.yaml
 // of a Go module.
 var pinsFiles = declaration.Files{
-	Inputs: []string{"**/" + envFile, "**/" + goModFile, "**/" + manifest.File},
+	Inputs: []string{"**/" + installs.EnvFile, "**/" + goModFile, "**/" + manifest.File},
 	Outputs: []declaration.Output{{
-		Kind: declaration.Exclusive, Beside: "**/" + envFile, Paths: []string{pins.File, pins.LockFile},
+		Kind: declaration.Exclusive, Beside: "**/" + installs.EnvFile,
+		Paths: []string{pins.File, pins.LockFile},
 	}},
 }
 
