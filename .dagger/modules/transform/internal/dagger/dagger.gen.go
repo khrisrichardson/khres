@@ -20,7 +20,6 @@ const ArtifactDimensionKindCollection = core.ArtifactDimensionKindCollection
 type Artifacts = core.Artifacts
 type Changeset = core.Changeset
 type Directory = core.Directory
-type DirectorySearchOpts = core.DirectorySearchOpts
 type File = core.File
 type GitRepositoryTagsOpts = core.GitRepositoryTagsOpts
 type ID = core.ID

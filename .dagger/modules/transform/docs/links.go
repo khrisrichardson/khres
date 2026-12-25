@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package main
+package docs
 
 import (
 	"context"
@@ -9,7 +9,6 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/function"
 	mdtable "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/markdown/table"
 	daggertoml "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/dagger/toml"
-	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 )
 
 // moduleDirs returns the source directory of each of the workspace's own
@@ -21,7 +20,7 @@ func (t *tables) moduleDirs(ctx context.Context) (map[string]string, error) {
 
 // readModuleDirs reads what moduleDirs returns.
 func (t *tables) readModuleDirs(ctx context.Context) (map[string]string, error) {
-	contents, err := t.source.File("dagger.toml").Contents(ctx)
+	contents, err := t.source.Contents(ctx, "dagger.toml")
 	if err != nil {
 		return nil, err
 	}
@@ -35,7 +34,7 @@ func (t *tables) linked(ctx context.Context, dir, text, name string) (string, er
 	declarations, err := t.declarations.get(func() (*function.Declarations, error) {
 		dirs, err := t.moduleDirs(ctx)
 
-		return function.NewDeclarations(treedirectory.Tree{Directory: t.source}, dirs), err
+		return function.NewDeclarations(t.source, dirs), err
 	})
 	if err != nil {
 		return "", err

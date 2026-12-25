@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package main
+package docs
 
 import (
 	"context"
@@ -30,7 +30,7 @@ type projectEdge struct {
 // its modules calls, as the clients dagger.toml records say. dagger-generate/config
 // writes those from the code's imports, so the graph is the code's.
 func (t *tables) dependencyGraph(ctx context.Context) (string, error) {
-	contents, err := t.source.File("dagger.toml").Contents(ctx)
+	contents, err := t.source.Contents(ctx, "dagger.toml")
 	if err != nil {
 		return "", err
 	}

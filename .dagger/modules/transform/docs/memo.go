@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package main
+package docs
 
 // once is a value read once, on its first use: a read that fails is tried
 // again on the next. Its zero value is ready to use.

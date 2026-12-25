@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package main
+package docs
 
 import (
 	"context"
@@ -135,7 +135,7 @@ func (t *tables) fieldRows(ctx context.Context) (map[string][]string, error) {
 				return nil, fmt.Errorf("a fields table needs one CRD in %s, not %d", f.api, len(crds))
 			}
 
-			contents, err := t.source.File(crds[0]).Contents(ctx)
+			contents, err := t.source.Contents(ctx, crds[0])
 			if err != nil {
 				return nil, err
 			}

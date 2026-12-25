@@ -21,6 +21,7 @@ import (
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
+	"dagger/transform/claims"
 	"dagger/transform/internal/dagger"
 	gotool "dagger/transform/internal/dagger/clients/golang"
 	"dagger/transform/internal/dagger/clients/kustomize"
@@ -113,7 +114,7 @@ func (t *Transform) Pins(
 		fns[i] = &functions[i]
 	}
 
-	transformers, err := pinSet(ctx, fns, claimable(pins))
+	transformers, err := claims.Set(ctx, fns, claims.Claimable(pins))
 	if err != nil {
 		return nil, err
 	}

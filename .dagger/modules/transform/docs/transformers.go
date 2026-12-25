@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package main
+package docs
 
 import (
 	"context"
@@ -14,9 +14,9 @@ import (
 	"slices"
 	"strings"
 
-	"dagger/transform/internal/dagger/clients/kustomize"
-
 	"github.com/khrisrichardson/khres/pkg/project"
+
+	"dagger/transform/claims"
 )
 
 // pinsDoc matches what a pin transformer's API package says it pins, in its
@@ -53,7 +53,7 @@ type pinTransformer struct {
 	// claims are the setters of the workspace it pins.
 	claims []string
 	// fn is the function itself.
-	fn *kustomize.KustomizeKrmFunction
+	fn claims.Function
 }
 
 // krmFunctions returns every KRM function the kustomize module finds, in the
@@ -65,7 +65,7 @@ func (t *tables) krmFunctions(ctx context.Context) ([]pinTransformer, error) {
 
 // readKrmFunctions reads what krmFunctions returns.
 func (t *tables) readKrmFunctions(ctx context.Context) ([]pinTransformer, error) {
-	found, err := kustomize.New().Functions(ctx, t.source)
+	found, err := t.answers.KRMFunctions(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("find the KRM functions: %w", err)
 	}
@@ -73,7 +73,7 @@ func (t *tables) readKrmFunctions(ctx context.Context) ([]pinTransformer, error)
 	out := make([]pinTransformer, len(found))
 
 	for i := range found {
-		if out[i], err = docFunction(ctx, &found[i]); err != nil {
+		if out[i], err = docFunction(&found[i]); err != nil {
 			return nil, err
 		}
 	}
@@ -81,35 +81,16 @@ func (t *tables) readKrmFunctions(ctx context.Context) ([]pinTransformer, error)
 	return out, nil
 }
 
-// docFunction returns what the docs show of fn but what it pins.
-func docFunction(ctx context.Context, fn *kustomize.KustomizeKrmFunction) (pinTransformer, error) {
-	f := pinTransformer{fn: fn}
-
-	var err error
-	if f.module, err = fn.Name(ctx); err != nil {
-		return f, err
+// docFunction returns what the docs show of f but what it pins.
+func docFunction(f *KRMFunction) (pinTransformer, error) {
+	name, ok := project.Of(f.Root)
+	if !ok {
+		return pinTransformer{}, fmt.Errorf("%s is in no project", f.Root)
 	}
 
-	if f.root, err = fn.Root(ctx); err != nil {
-		return f, err
-	}
-
-	if f.main, err = fn.Main(ctx); err != nil {
-		return f, err
-	}
-
-	var ok bool
-	if f.name, ok = project.Of(f.root); !ok {
-		return f, fmt.Errorf("%s is in no project", f.root)
-	}
-
-	if f.api, err = fn.API(ctx); err != nil {
-		return f, err
-	}
-
-	f.after, err = fn.After(ctx)
-
-	return f, err
+	return pinTransformer{
+		name: name, module: f.Module, root: f.Root, main: f.Main, api: f.API, after: f.After, fn: f.Pins,
+	}, nil
 }
 
 // pinTransformers returns the pin transformers: the KRM functions the
@@ -131,17 +112,17 @@ func (t *tables) readPinTransformers(ctx context.Context) ([]pinTransformer, err
 		return nil, err
 	}
 
-	fns := make([]*kustomize.KustomizeKrmFunction, len(functions))
+	fns := make([]claims.Function, len(functions))
 	for i := range functions {
 		fns[i] = functions[i].fn
 	}
 
-	claims, err := claimsOf(ctx, fns, claimable(pins))
+	claimed, err := claims.Of(ctx, fns, claims.Claimable(pins))
 	if err != nil {
 		return nil, err
 	}
 
-	moving := movesPins(claims)
+	moving := claims.Moving(claimed)
 	out := make([]pinTransformer, len(moving))
 	names := map[string]string{}
 
@@ -149,7 +130,7 @@ func (t *tables) readPinTransformers(ctx context.Context) ([]pinTransformer, err
 		f := &out[k]
 
 		*f = functions[i]
-		f.claims = claims[i]
+		f.claims = claimed[i]
 
 		if f.api == "" {
 			return nil, fmt.Errorf("%s pins setters but serves no Transformer API "+
@@ -183,21 +164,19 @@ func (t *tables) readPinTransformers(ctx context.Context) ([]pinTransformer, err
 // pins, and what verifies each pin it writes, as the API package's comment
 // says.
 func (t *tables) apiDoc(ctx context.Context, dir string) (pins, verifies string, err error) {
-	files, err := t.source.Directory(dir).Glob(ctx, "*.go")
+	files, err := t.source.Glob(ctx, path.Join(dir, "*.go"))
 	if err != nil {
 		return "", "", err
 	}
 
 	fset := token.NewFileSet()
 
-	for _, f := range files {
-		if strings.HasSuffix(f, "_test.go") {
+	for _, file := range files {
+		if strings.HasSuffix(file, "_test.go") {
 			continue
 		}
 
-		file := path.Join(dir, f)
-
-		contents, err := t.source.File(file).Contents(ctx)
+		contents, err := t.source.Contents(ctx, file)
 		if err != nil {
 			return "", "", err
 		}

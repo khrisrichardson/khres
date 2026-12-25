@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package main
+package docs
 
 import (
 	"context"
@@ -14,9 +14,6 @@ import (
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/golist"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 	daggertoml "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/dagger/toml"
-	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
-
-	gotool "dagger/transform/internal/dagger/clients/golang"
 )
 
 // daggerImports are the import paths of Dagger's code: its SDK, and the
@@ -26,7 +23,7 @@ var daggerImports = []string{"dagger.io", "dagger"}
 // goModules returns the workspace's Go modules, read once.
 func (t *tables) goModules(ctx context.Context) ([]module.GoModule, error) {
 	return t.goMods.get(func() ([]module.GoModule, error) {
-		return module.GoModules(ctx, t.source)
+		return module.GoModulesIn(ctx, t.source)
 	})
 }
 
@@ -36,9 +33,7 @@ func (t *tables) goModules(ctx context.Context) ([]module.GoModule, error) {
 // read once, however many tables ask.
 func (t *tables) reachesDagger(ctx context.Context, m module.GoModule) (map[string]bool, error) {
 	return t.daggerReach.get(m.Path, func() (map[string]bool, error) {
-		out, err := gotool.New(gotool.GolangOpts{Source: t.source}).WithWorkDir(m.Path).Ctr().
-			WithExec([]string{"go", "list", "-deps", "-test", "-json", "./..."}).
-			Stdout(ctx)
+		out, err := t.answers.Packages(ctx, m.Path)
 		if err != nil {
 			return nil, fmt.Errorf("list the packages of %s: %w", m.Path, err)
 		}
@@ -113,7 +108,7 @@ func (t *tables) plainGoTable(ctx context.Context, dir string) (string, error) {
 		return "", err
 	}
 
-	daggerModules, err := daggertoml.ModuleDirs(ctx, treedirectory.Tree{Directory: t.source})
+	daggerModules, err := daggertoml.ModuleDirs(ctx, t.source)
 	if err != nil {
 		return "", err
 	}

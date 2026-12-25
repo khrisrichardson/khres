@@ -12,9 +12,9 @@ under the project it wraps, in [`modules`](../../../modules).
 | :------------------------------------------------ | :---------------------------------------------------------------------------- |
 | [`transform/advisories`](advisories.go#L48)       | Advisories writes advisories.json, the workspace's known vulnerabilities      |
 | [`transform/attributes`](attributes.go#L44)       | Attributes marks in .gitattributes each file a generator writes whole         |
-| [`transform/docs`](docs.go#L87)                   | Docs writes the READMEs' reference tables from the code and the accepted list |
+| [`transform/docs`](docs.go#L75)                   | Docs writes the READMEs' reference tables from the code and the accepted list |
 | [`transform/floors`](floors.go#L40)               | Floors raises every pin past its known vulnerabilities                        |
-| [`transform/pins`](main.go#L94)                   | Pins brings every pinned version in the workspace up to date                  |
+| [`transform/pins`](main.go#L95)                   | Pins brings every pinned version in the workspace up to date                  |
 | [`transform/registrations`](registrations.go#L58) | Registrations writes the one list of packages that register with the engine   |
 
 </details>
