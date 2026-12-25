@@ -131,7 +131,7 @@ func TestSelected(t *testing.T) {
 		headedCheck: {Inputs: []string{headed}},
 		listedCheck: {Inputs: []string{listed}},
 		logCheck:    {History: true, Inputs: []string{"none.txt"}},
-		plainCheck:  {Inputs: []string{"plain/*.txt"}},
+		plainCheck:  {Inputs: []string{"plain/*.txt", "part/**", "!part/*.out"}},
 	}
 	code := map[string][]string{}
 
@@ -164,6 +164,13 @@ func TestSelected(t *testing.T) {
 		},
 		"a directory of a check's code, whose files that leaves out": {
 			map[string]string{"src/plain/new/c.gen": "1"}, []Planned{{Name: logCheck}},
+		},
+		"a file a check leaves out of what it reads": {
+			map[string]string{"part/c.out": "1"}, []Planned{{Name: logCheck}},
+		},
+		"a file beside one a check leaves out": {
+			map[string]string{"part/c.out": "1", "part/c.txt": "1"},
+			[]Planned{log, {Name: plainCheck, Why: []string{"part/c.txt"}}},
 		},
 		"a check's own code": {
 			map[string]string{codeFile: "2"},

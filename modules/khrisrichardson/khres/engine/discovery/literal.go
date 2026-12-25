@@ -19,10 +19,11 @@ import (
 const globCharacters = "*?[{"
 
 // Literal reports whether pattern names one path of the workspace, a file or
-// a directory: it is no glob, and no stand-in, whatever a Discovery finds.
+// a directory: it is no glob, and no stand-in, whatever a Discovery finds, and does
+// not leave out what it names, as one with a leading ! does.
 func Literal(pattern string) bool {
-	return pattern != "" && !strings.ContainsAny(pattern, globCharacters) &&
-		!standInPattern.MatchString(pattern)
+	return pattern != "" && !strings.HasPrefix(pattern, "!") &&
+		!strings.ContainsAny(pattern, globCharacters) && !standInPattern.MatchString(pattern)
 }
 
 // A MissingPathError is a literal Path the declaration Name names that is not

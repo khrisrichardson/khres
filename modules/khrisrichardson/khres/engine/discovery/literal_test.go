@@ -29,6 +29,7 @@ func TestLiteral(t *testing.T) {
 		"go:embed":                             false,
 		"pins:transformers":                    false,
 		"":                                     false,
+		"!" + glossaryFile:                     false,
 		"docs/{glossary,index}.md":             false,
 		"modules/khrisrichardson/khres/engine": true,
 	} {

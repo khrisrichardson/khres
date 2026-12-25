@@ -36,7 +36,9 @@ import (
 // ran in. Paths are Dagger's include patterns, which the engine matches, so a
 // pattern means here what it means to the filter a generator reads through.
 type Files struct {
-	// Inputs are the patterns of the files it reads, besides those it writes.
+	// Inputs are the patterns of the files it reads, besides those it writes, in order:
+	// one with a leading ! leaves out what it matches of what those before it take in.
+	// It leaves out no file that a Discovery with Holds finds, whose part is still read.
 	Inputs []string
 	// Outputs are what it writes, which it reads too: a diff is the
 	// change to the files it writes, and a part is written within its
