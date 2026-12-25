@@ -54,13 +54,15 @@ func TestChecks(t *testing.T) {
 		want    map[string]outcome.Outcome
 	}{
 		"clean": {nil, map[string]outcome.Outcome{
-			"validate commands": outcome.CouldNotRun, "validate layout": outcome.Clean,
+			"validate commands": outcome.CouldNotRun, "validate frameworks": outcome.CouldNotRun,
+			"validate layout":                 outcome.Clean,
 			"validate tool-modules-generated": outcome.Clean,
 		}},
 		"planted": {map[string]string{
 			module + "/hand.go": "package main\n", "modules/c/d/go.mod": "module d\n",
 		}, map[string]outcome.Outcome{
-			"validate commands": outcome.CouldNotRun, "validate layout": outcome.Findings,
+			"validate commands": outcome.CouldNotRun, "validate frameworks": outcome.CouldNotRun,
+			"validate layout":                 outcome.Findings,
 			"validate tool-modules-generated": outcome.Findings,
 		}},
 	} {
