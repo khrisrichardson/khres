@@ -225,6 +225,11 @@ func entries(fsys fs.FS) (files []string, dirs map[string]bool, err error) {
 // matching returns the files of fsys that include matches, each where it or a
 // directory above it does, or all of them when it is empty.
 func matching(fsys fs.FS, include []string) ([]string, error) {
+	in, err := compile(include, true)
+	if err != nil {
+		return nil, err
+	}
+
 	files, _, err := entries(fsys)
 	if err != nil {
 		return nil, err
@@ -233,7 +238,7 @@ func matching(fsys fs.FS, include []string) ([]string, error) {
 	var kept []string
 
 	for _, name := range files {
-		ok, err := matches(name, include, true)
+		ok, err := in.matches(name)
 		if err != nil {
 			return nil, err
 		}
@@ -246,15 +251,14 @@ func matching(fsys fs.FS, include []string) ([]string, error) {
 	return kept, nil
 }
 
-// keeps reports whether include matches name (always, when it is empty) and
-// exclude does not.
-func keeps(name string, include, exclude []string) (bool, error) {
-	in, err := matches(name, include, true)
+// keeps reports whether include matches name and exclude does not.
+func keeps(name string, include, exclude *matcher) (bool, error) {
+	in, err := include.matches(name)
 	if err != nil {
 		return false, err
 	}
 
-	out, err := matches(name, exclude, false)
+	out, err := exclude.matches(name)
 	if err != nil {
 		return false, err
 	}
@@ -276,15 +280,49 @@ func Exactly(name string) string {
 // under what one of patterns matches, as a tree's include and exclude patterns
 // match a file: by the file or by a directory above it.
 func AtOrUnder(name string, patterns []string) (bool, error) {
-	return matches(name, patterns, false)
-}
-
-func matches(name string, patterns []string, empty bool) (bool, error) {
-	if len(patterns) == 0 {
-		return empty, nil
+	m, err := compile(patterns, false)
+	if err != nil {
+		return false, err
 	}
 
-	ok, err := patternmatcher.MatchesOrParentMatches(name, patterns)
+	return m.matches(name)
+}
+
+// matcher matches paths by patterns, each compiled once for all of them.
+type matcher struct {
+	// patterns is nil when there are none, and empty is then what every path gets.
+	patterns *patternmatcher.PatternMatcher
+	empty    bool
+}
+
+// compile returns the matcher of patterns, which matches every path, or none, as
+// empty says, when there are none. A malformed pattern is an error.
+func compile(patterns []string, empty bool) (*matcher, error) {
+	if len(patterns) == 0 {
+		return &matcher{empty: empty}, nil
+	}
+
+	pm, err := patternmatcher.New(patterns)
+	if err != nil {
+		return nil, fmt.Errorf("match %q: %w", patterns, err)
+	}
+
+	return &matcher{patterns: pm}, nil
+}
+
+// matches reports whether the patterns match name or a directory above it. The
+// tree's root, ".", they never do.
+func (m *matcher) matches(name string) (bool, error) {
+	if m.patterns == nil {
+		return m.empty, nil
+	}
+
+	name = path.Clean(name)
+	if name == "." {
+		return false, nil
+	}
+
+	ok, err := m.patterns.MatchesOrParentMatches(name)
 	if err != nil {
 		return false, fmt.Errorf("match %s: %w", name, err)
 	}
@@ -381,7 +419,13 @@ func (d Diff) paths() ([]string, error) {
 // drops stays.
 func Select(changed, include, exclude []string) ([]string, error) {
 	// A malformed pattern is an error, though nothing changed.
-	if _, err := keeps(".", include, exclude); err != nil {
+	in, err := compile(include, true)
+	if err != nil {
+		return nil, err
+	}
+
+	out, err := compile(exclude, false)
+	if err != nil {
 		return nil, err
 	}
 
@@ -396,7 +440,7 @@ func Select(changed, include, exclude []string) ([]string, error) {
 			continue
 		}
 
-		ok, err := keeps(name, include, exclude)
+		ok, err := keeps(name, in, out)
 		if err != nil {
 			return nil, err
 		}
@@ -414,12 +458,12 @@ func Select(changed, include, exclude []string) ([]string, error) {
 
 	for _, dir := range dirs {
 		// One that holds a file kept is included as that file is.
-		of := include
+		of := in
 		if held[dir] {
-			of = nil
+			of = &matcher{empty: true}
 		}
 
-		ok, err := keeps(dir, of, exclude)
+		ok, err := keeps(dir, of, out)
 		if err != nil {
 			return nil, err
 		}

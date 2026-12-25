@@ -6,7 +6,9 @@ package host_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -33,6 +35,13 @@ const (
 	held     = "test:held"
 	rule     = "holds-bad"
 	badWords = "bad"
+	// items is a collection, each .txt file under docs an item that reads itself.
+	items = "test:items"
+	// none is a collection with no item, and broken one whose items can't be found.
+	none   = "test:none"
+	broken = "test:broken"
+	// unknown is a stand-in, and a collection, none registers.
+	unknown = "test:unknown"
 )
 
 // TestMain registers the stand-ins the tests' checks read.
@@ -49,7 +58,32 @@ func TestMain(m *testing.M) {
 		},
 	})
 
+	collect(items, func(ctx context.Context, source tree.Tree) (map[string][]string, error) {
+		files, err := source.Matching(ctx, []string{"docs/*"})
+		out := map[string][]string{}
+
+		for _, file := range files {
+			out[strings.TrimSuffix(path.Base(file), ".txt")] = []string{file}
+		}
+
+		return out, err
+	})
+	collect(none, func(context.Context, tree.Tree) (map[string][]string, error) {
+		return map[string][]string{}, nil
+	})
+	collect(broken, func(context.Context, tree.Tree) (map[string][]string, error) {
+		return nil, errors.New("no such marker")
+	})
+
 	m.Run()
+}
+
+// collect registers the collection standsIn, of the files under docs, whose items find
+// returns.
+func collect(standsIn string, find func(context.Context, tree.Tree) (map[string][]string, error)) {
+	discovery.Register(&discovery.Discovery{
+		StandsIn: standsIn, From: []string{"docs/**"}, Within: []string{"docs/**"}, Items: find,
+	})
 }
 
 // workspace returns the root of a checkout of files.
@@ -112,6 +146,15 @@ func words(inputs ...string) *checks.Check {
 			return j, nil
 		},
 	}
+}
+
+// each returns a check, as words does, of each item of collection, which reads inputs
+// too.
+func each(collection string, inputs ...string) *checks.Check {
+	c := words(inputs...)
+	c.Files.Collection = collection
+
+	return c
 }
 
 // asking returns a check whose judge runs a tool that may not use the network.
@@ -183,6 +226,55 @@ func TestRun(t *testing.T) {
 	}
 }
 
+// TestItems checks that a check of a collection's items judges each on its own, in
+// order: over the files the item reads and those every item does, and no other item's.
+func TestItems(t *testing.T) {
+	c := each(items, held, other)
+	judge := c.Judge
+
+	var judged []string
+
+	c.Judge = func(ctx context.Context, place checks.Place) (*checks.Judgment, error) {
+		judged = append(judged, place.Item)
+		if place.Item == "zero" {
+			return nil, errors.New("zero is no word")
+		}
+
+		return judge(ctx, place)
+	}
+
+	dir := workspace(t, map[string]string{
+		"docs/zero.txt": "", good: "", bad: badWords, other: "other", "unread.txt": badWords,
+	})
+
+	got, err := host.Run(t.Context(), dir, nil, c, words(good))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	const says = "\n  " + bad + ": " + rule + ": says bad"
+
+	want := []string{
+		"words of bad: findings" + says + " [docs/bad.txt other.txt]",
+		"words of good: findings" + says + " [docs/bad.txt docs/good.txt other.txt]",
+		"words of zero: could not run: zero is no word []",
+		"words: clean [docs/good.txt]",
+	}
+
+	ended := make([]string, 0, len(got))
+	for _, a := range got {
+		ended = append(ended, fmt.Sprint(a.String(), " ", a.Examined))
+	}
+
+	if !slices.Equal(ended, want) {
+		t.Errorf("got %q, want %q", ended, want)
+	}
+
+	if want := []string{"bad", "good", "zero"}; !slices.Equal(judged, want) {
+		t.Errorf("judged %q, want %q", judged, want)
+	}
+}
+
 // TestCouldNotRun checks that a check the host can't run, or that judged nothing,
 // says why, and never ends clean or with findings.
 func TestCouldNotRun(t *testing.T) {
@@ -202,8 +294,7 @@ func TestCouldNotRun(t *testing.T) {
 	both := words(good)
 	both.Needs = "a service"
 
-	collected, modules, history := words(good), words(good), words(good)
-	collected.Files.Collection = "test:items"
+	modules, history := words(good), words(good)
 	modules.Files.DaggerModules = true
 	history.Files.History = true
 
@@ -215,21 +306,24 @@ func TestCouldNotRun(t *testing.T) {
 		"needs a service":         {service, nil, "needs a service"},
 		"a judge and a need":      {both, nil, "yet needs a service"},
 		"neither":                 {&checks.Check{Name: "empty"}, nil, "has no judge"},
-		"a collection":            {collected, nil, "test:items"},
+		"a collection of none":    {each(none, good), nil, none},
+		"an unknown collection":   {each(unknown), nil, unknown},
+		"items not found":         {each(broken), nil, "no such marker"},
+		"an item's unknown input": {each(items, unknown), nil, unknown},
 		"the workspace's modules": {modules, nil, "Dagger modules"},
 		"the history":             {history, nil, "Git history"},
 		"an undeclared file":      {undeclared, nil, other},
 		"no files declared":       {words(), nil, "examined nothing"},
 		"no file matches":         {words("none/**"), nil, "examined nothing"},
 		"a stand-in finds none":   {words(nothing), nil, nothing},
-		"an unknown stand-in":     {words("test:unknown"), nil, "test:unknown"},
+		"an unknown stand-in":     {words(unknown), nil, unknown},
 		"no judgment":             {silent, nil, "gave no judgment"},
 		"no runner":               {asking(), nil, "nothing here runs tools"},
 		"a tool not installed":    {asking(), &runner{err: errors.New("no such pin")}, "no such pin"},
 	} {
 		got := advise(t, tc.runner, tc.check)
 		if got.Outcome != outcome.CouldNotRun || !strings.Contains(got.Reason, tc.want) ||
-			got.Found != nil || got.Examined != nil {
+			got.Found != nil || got.Examined != nil || got.Item != "" {
 			t.Errorf("%s: got %+v; want could not run, with %q", name, got, tc.want)
 		}
 	}

@@ -36,7 +36,11 @@ type Check struct {
 
 // Place is what a Judge has of where it runs.
 type Place struct {
-	// Tree is the files the check's Files name, and no other.
+	// Item is the key of the item the check judges, for one that judges each item
+	// of the collection its Files name, and "" for any other.
+	Item string
+	// Tree is the files the check's Files name, with those the item reads, and no
+	// other.
 	Tree tree.Tree
 	// Runner runs tools.
 	Runner command.Runner
