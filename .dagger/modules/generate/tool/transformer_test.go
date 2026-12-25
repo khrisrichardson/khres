@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package main
+package tool
 
 import (
 	"testing"
@@ -11,11 +11,13 @@ import (
 	"dagger/generate/tools"
 )
 
-// The project the branch Transformer tests write to, and a git Transformer of
-// another repository, as a project that already pins one would declare it.
+// The project the branch Transformer tests write to, the file its Transformers go in
+// when it has none, and a git Transformer of another repository, as a project that
+// already pins one would declare it.
 const (
-	branchProject = "modules/example/widget"
-	otherGit      = "apiVersion: git.git.khres.dev/v1alpha1\nkind: Transformer\n" +
+	branchProject    = "modules/example/widget"
+	transformersFile = "transformers.yaml"
+	otherGit         = "apiVersion: git.git.khres.dev/v1alpha1\nkind: Transformer\n" +
 		"metadata:\n  name: https://github.com/example/other.git\n"
 )
 
@@ -58,12 +60,12 @@ func TestBranchTransformerFile(t *testing.T) {
 			target: branchProject + "/pins/branches.yml", existing: otherGit,
 		},
 		{
-			name: "another kind at the old path", file: "transformers.yaml",
+			name: "another kind at the old path", file: transformersFile,
 			source: tree.Files{
 				branchProject + "/krm/transformers/khres.dev/git/git/resources.yaml": configMap +
 					"---\n" + otherKind + "---\n" + otherAPI,
 			},
-			target: branchProject + "/transformers.yaml",
+			target: branchProject + "/" + transformersFile,
 		},
 		{
 			name: "none, written where the caller says", file: "krm/git.yaml",
@@ -99,7 +101,7 @@ func TestBranchTransformerFileRefuses(t *testing.T) {
 			},
 		},
 		{
-			name: "already declared elsewhere", file: "transformers.yaml",
+			name: "already declared elsewhere", file: transformersFile,
 			source: tree.Files{"modules/example/other/branches.yaml": contents},
 		},
 	} {
@@ -107,5 +109,20 @@ func TestBranchTransformerFileRefuses(t *testing.T) {
 			t.Context(), c.source, branchProject, contents, c.file); err == nil {
 			t.Errorf("%s: got %q; want an error", c.name, target)
 		}
+	}
+}
+
+// A branch Transformer joins a project's Git Transformers as a document of its
+// own, unless one of the same name is already declared.
+func TestWithDocument(t *testing.T) {
+	const existing = "kind: Transformer\nmetadata:\n  name: a\n"
+
+	got, err := withDocument(existing, "b", "kind: Transformer\nmetadata:\n  name: b\n")
+	if want := existing + "---\nkind: Transformer\nmetadata:\n  name: b\n"; err != nil || got != want {
+		t.Errorf("withDocument = %q, %v, want %q", got, err, want)
+	}
+
+	if _, err := withDocument(existing, "a", "kind: Transformer\n"); err == nil {
+		t.Error("withDocument added a second Transformer of a")
 	}
 }

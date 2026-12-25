@@ -1,36 +1,36 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package main
+package tool
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io"
 	"path"
 	"path/filepath"
 	"slices"
 	"strings"
 
+	"go.yaml.in/yaml/v3"
 	kyaml "sigs.k8s.io/kustomize/kyaml/yaml"
 
-	attributesdirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/attributes/directory"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/attributes"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
+	record "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
-	"dagger/generate/internal/dagger"
 	"dagger/generate/tools"
 )
 
-// withBranchTransformer returns src with the Transformer that moves t's pin
-// along its branch, for a module built from a branch: unbound, its setter would
-// be moved to the repository's newest release tag. It goes where
-// branchTransformerFile says, among src's hand-written files.
-func withBranchTransformer(
-	ctx context.Context, src *dagger.Directory, t *tools.Tool, file string,
-) (*dagger.Directory, error) {
+// branched returns the edit that writes the Transformer that moves t's pin along
+// its branch, for a module built from a branch: unbound, its setter would be moved
+// to the repository's newest release tag. It goes where branchTransformerFile says,
+// among src's hand-written files. Any other module needs none.
+func branched(ctx context.Context, src tree.Tree, t *tools.Tool, file string) (tree.Edits, error) {
 	if t.Branch == "" {
-		return src, nil
+		return nil, nil
 	}
 
 	contents, err := tools.Render("branch-transformer.yaml.tmpl", t)
@@ -38,32 +38,24 @@ func withBranchTransformer(
 		return nil, err
 	}
 
-	authored, err := attributesdirectory.WithoutGenerated(ctx, src)
+	target, existing, err := branchTransformerFile(ctx, src, t.Project, contents, file)
 	if err != nil {
 		return nil, err
 	}
 
-	target, existing, err := branchTransformerFile(
-		ctx, directory.Tree{Directory: authored}, t.Project, contents, file)
-	if err != nil {
-		return nil, err
+	if existing != "" {
+		contents, err = withDocument(existing, record.SourceSetter(t.Repo), contents)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", target, err)
+		}
 	}
 
-	if existing == "" {
-		return src.WithNewFile(target, contents), nil
-	}
-
-	added, err := withDocument(existing, sourceSetter(t.Repo), contents)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", target, err)
-	}
-
-	return src.WithNewFile(target, added), nil
+	return tree.Edits{tree.Write(target, contents)}, nil
 }
 
 // branchTransformerFile returns the file that contents, a branch Transformer,
 // goes in, and what the file already holds. The Transformer is found by what
-// it is, the apiVersion and kind contents has, in any YAML file of source: the
+// it is, the apiVersion and kind contents has, in any hand-written YAML file of source: the
 // one file of project that holds Transformers of that kind gets it as another
 // document, and a project with none gets it in file, a YAML file relative to
 // project that the caller supplies. It fails when source already declares a
@@ -84,9 +76,18 @@ func branchTransformerFile(
 		return "", "", err
 	}
 
+	generated, err := attributes.Read(ctx, source)
+	if err != nil {
+		return "", "", err
+	}
+
 	var files []string
 
 	for _, r := range found {
+		if generated.Generated(r.File) {
+			continue
+		}
+
 		if r.Node.GetName() == name {
 			return "", "", fmt.Errorf("%s already declares a %s of %s", r.File, kind, name)
 		}
@@ -133,4 +134,35 @@ func newTransformerFile(
 	}
 
 	return path.Join(project, clean), "", nil
+}
+
+// withDocument returns existing, a YAML stream, with document, the resource
+// named name, added as its last document. It fails when existing already
+// holds a resource of that name.
+func withDocument(existing, name, document string) (string, error) {
+	// Lenient: each document is a whole resource, of which this reads only the name.
+	dec := yaml.NewDecoder(strings.NewReader(existing))
+
+	for {
+		var doc struct {
+			Metadata struct {
+				Name string `yaml:"name"`
+			} `yaml:"metadata"`
+		}
+
+		err := dec.Decode(&doc)
+		if errors.Is(err, io.EOF) {
+			break
+		}
+
+		if err != nil {
+			return "", err
+		}
+
+		if doc.Metadata.Name == name {
+			return "", fmt.Errorf("a Transformer of %s is already declared", name)
+		}
+	}
+
+	return strings.TrimRight(existing, "\n") + "\n---\n" + document, nil
 }
