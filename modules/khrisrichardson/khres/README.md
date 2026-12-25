@@ -501,7 +501,9 @@ write what they can outside the tree, and reach the network, which the result
 says when the request forbids it. A process the tool starts is killed when the
 tool ends or its time is up, unless it left the tool's process group.
 
-It rests on command, cli and the engine's tree.
+Installer gives a Runner the binaries it runs.
+
+It rests on command and the engine's tree.
 
 </details>
 

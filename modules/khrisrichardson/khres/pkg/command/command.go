@@ -15,10 +15,12 @@
 package command
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"io/fs"
+	"path"
 	"slices"
 	"strings"
 	"time"
@@ -27,10 +29,24 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
 )
 
+// Tool is a tool the workspace has a module for.
+type Tool struct {
+	// Module is the slash-separated directory of its module in the workspace,
+	// which holds its record, its pins and their locks.
+	Module string
+	// Record is its record.
+	Record *cli.Record
+}
+
+// Name returns the name of the tool's command.
+func (t *Tool) Name() string {
+	return cmp.Or(t.Record.CLI.Name, path.Base(t.Record.CLI.Pkg))
+}
+
 // Request is one run of a tool.
 type Request struct {
-	// Tool is the record of the tool that runs.
-	Tool *cli.Record
+	// Tool is the tool that runs.
+	Tool Tool
 	// Args are its arguments, without the tool's own name.
 	Args []string
 	// Tree is the files it runs over. What it does to them is in the Result,
@@ -77,7 +93,7 @@ type Runner interface {
 func (r *Request) Valid() error {
 	var errs []error
 
-	if r.Tool == nil {
+	if r.Tool.Record == nil {
 		errs = append(errs, errors.New("it names no tool"))
 	}
 
@@ -113,8 +129,8 @@ func (r *Request) Ended(status int, stdout, stderr string) (*Result, error) {
 	result := &Result{Status: status, Stdout: stdout, Stderr: stderr}
 
 	var flag cli.FlagCLI
-	if r.Tool.Framework.Flag != nil {
-		flag = *r.Tool.Framework.Flag
+	if r.Tool.Record.Framework.Flag != nil {
+		flag = *r.Tool.Record.Framework.Flag
 	}
 
 	switch {

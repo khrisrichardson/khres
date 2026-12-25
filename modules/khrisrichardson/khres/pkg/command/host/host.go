@@ -12,7 +12,9 @@
 // result says when the request forbids it. A process the tool starts is killed
 // when the tool ends or its time is up, unless it left the tool's process group.
 //
-// It rests on command, cli and the engine's tree.
+// Installer gives a Runner the binaries it runs.
+//
+// It rests on command and the engine's tree.
 package host
 
 import (
@@ -29,16 +31,15 @@ import (
 	"time"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/command"
 )
 
 // Runner runs tools on the host.
 type Runner struct {
-	// Binary returns the absolute path of the binary of the tool a record is
-	// of. It fails for one it can't give, such as one whose install form the
+	// Binary returns the absolute path of a tool's binary, as Installer.Binary
+	// does. It fails for one it can't give, such as one whose install form the
 	// host can't honor, so no other binary of the same name runs in its place.
-	Binary func(ctx context.Context, tool *cli.Record) (string, error)
+	Binary func(ctx context.Context, tool *command.Tool) (string, error)
 }
 
 var _ command.Runner = Runner{}
@@ -52,7 +53,7 @@ func (r Runner) Run(
 		return nil, err
 	}
 
-	binary, err := r.Binary(ctx, request.Tool)
+	binary, err := r.Binary(ctx, &request.Tool)
 	if err != nil {
 		return nil, fmt.Errorf("find the tool's binary: %w", err)
 	}
