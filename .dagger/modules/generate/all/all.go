@@ -6,9 +6,15 @@
 package all
 
 import (
+	"context"
+	"io/fs"
+
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/checks"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/checkout"
 
 	"dagger/generate/engine"
+	"dagger/generate/flags"
 	"dagger/generate/inventory"
 	"dagger/generate/pins"
 )
@@ -17,10 +23,22 @@ import (
 func Generators() []*checks.Generator {
 	return []*checks.Generator{
 		engine.Generator,
-		{Name: "generate/flags", Needs: "Dagger's Git, which gives it the source of a release"},
+		flags.Generator(source),
 		{Name: "generate/installs", Needs: "Dagger's containers, which build the CLIs it scans"},
 		inventory.Generator,
 		pins.Generator,
 		{Name: "generate/tools", Needs: "Dagger's containers, which tidy a new module"},
 	}
+}
+
+// source is the flags.Source that fetches a release from Dagger's repository itself.
+func source(ctx context.Context, release string, program tree.Edit) (fs.FS, error) {
+	dagger, err := checkout.Tag(ctx, flags.Repository, release)
+	if err != nil {
+		return nil, err
+	}
+
+	with, err := tree.Edits{program}.Diff(dagger)
+
+	return with.To, err
 }

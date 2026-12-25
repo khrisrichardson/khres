@@ -28,13 +28,15 @@ func init() {
 	})
 }
 
-// workspaceGo builds the tools of a workspace with the Go it pins, which it
-// finds for the first tool that needs it.
+// workspaceGo is the Go a workspace pins, which it finds for the first tool that
+// needs it: one it builds, or Go itself.
 type workspaceGo struct {
 	workspace tree.Tree
 
 	mu   sync.Mutex
 	held *Locked
+	// module is the directory of the module that pins it, once it is found.
+	module string
 }
 
 // form is a host.Form.
@@ -68,7 +70,7 @@ func (w *workspaceGo) find(ctx context.Context) (*Locked, error) {
 		return nil, err
 	}
 
-	w.held = held
+	w.held, w.module = held, module
 
 	return held, nil
 }

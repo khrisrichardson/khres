@@ -15,7 +15,10 @@ import (
 	"strings"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/flag"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/checks"
 	daggertoml "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/dagger/toml"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration/model"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/command"
 
@@ -32,6 +35,9 @@ const (
 	// Dagger's CLI.
 	Release = ".dagger/modules/generate/internal/dagger/entrypoint/dang.toml"
 
+	// Repository is the Git repository of Dagger's CLI, which tags its releases.
+	Repository = "https://github.com/dagger/dagger"
+
 	// generator is the generator the file's header names.
 	generator = "generate/flags"
 	// program is the directory in Dagger's source of the program that lists the
@@ -44,8 +50,30 @@ const (
 //go:embed flags.go.tmpl
 var programSource string
 
+// Files is what Generator reads, the release whose CLI it lists the flags of, and
+// writes. The CLI is fixed by the release, so only a change of it changes what
+// Generator writes.
+var Files = declaration.Files{
+	Inputs: []string{Release},
+	Outputs: []declaration.Output{{
+		Kind: declaration.Exclusive, Paths: []string{File},
+	}},
+}
+
 // Source returns the source of a release of Dagger, with program written to it.
 type Source func(ctx context.Context, release string, program tree.Edit) (fs.FS, error)
+
+// Generator returns the generator of the flags Dagger's CLI has taken, which gets
+// a release's source from source.
+func Generator(source Source) *checks.Generator {
+	return &checks.Generator{
+		Name:  generator,
+		Files: model.Files(Files),
+		Edits: func(ctx context.Context, place checks.Place) (tree.Edits, error) {
+			return Edits(ctx, place.Tree, place.Runner, source)
+		},
+	}
+}
 
 // Edits returns the edit that writes File for the release t's Release names, whose
 // source is source's to give. runner runs Go.

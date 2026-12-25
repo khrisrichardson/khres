@@ -43,5 +43,5 @@ func (*Generate) Pins(
 		return nil, err
 	}
 
-	return edited(ctx, pins.Generator, src)
+	return edited(ctx, pins.Generator, src, nil)
 }

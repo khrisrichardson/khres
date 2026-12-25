@@ -35,5 +35,5 @@ func (*Generate) Inventory(
 
 	src := inventoryFiles.Source(ws)
 
-	return edited(ctx, inventory.Generator, src)
+	return edited(ctx, inventory.Generator, src, nil)
 }

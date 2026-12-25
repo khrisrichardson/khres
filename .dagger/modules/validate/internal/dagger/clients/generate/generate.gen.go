@@ -67,7 +67,7 @@ func (r *Generate) Engine(ws *Workspace) *Generator { // generate (../../engine.
 // hidden one is taken too. The package it writes them to is where a check and a
 // generator read them, so neither keeps a list of its own. Its stale check
 // fails when the release's CLI has other flags than the file lists.
-func (r *Generate) Flags(ws *Workspace) *Generator { // generate (../../flags.go:45:1)
+func (r *Generate) Flags(ws *Workspace) *Generator { // generate (../../flags.go:34:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("flags")
 	q = q.Arg("ws", ws)

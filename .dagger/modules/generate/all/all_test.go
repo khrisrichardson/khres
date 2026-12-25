@@ -12,21 +12,25 @@ import (
 
 	"github.com/go-git/go-git/v5"
 
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/install"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/checks/host"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/checkout"
 
-	// checks/host rests on tree/checkout, whose tests import it, and Dagger's SDK tidies
-	// this module with those tests but copies in only the packages the module imports.
+	// install and checks/host rest on packages whose tests import these, and Dagger's SDK
+	// tidies this module with those tests but copies in only the packages the module imports.
+	_ "github.com/khrisrichardson/khres/modules/alpinelinux/apk-tools/pkg/locked/lockedtest"
 	_ "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/treetest"
 
 	"dagger/generate/all"
 )
 
-// checkout is the root of the checkout TestCheckout runs the generators on, by
+// root is the root of the checkout TestCheckout runs the generators on, by
 // default a small one the test makes, since under Dagger a test has only its module's
 // files. To see what they would change in this repository, name it:
 //
 //	go test ./all -run TestCheckout -v -args -checkout "$PWD/../../.."
-var checkout = flag.String("checkout", "", "the root of the checkout TestCheckout generates in")
+var root = flag.String("checkout", "", "the root of the checkout TestCheckout generates in")
 
 // The files of the tests' checkout.
 const (
@@ -67,12 +71,38 @@ func workspace(t *testing.T) string {
 // TestCheckout runs each generator on a checkout, and logs what it would change, or
 // why it could not run.
 func TestCheckout(t *testing.T) {
-	dir := *checkout
+	dir, cache := *root, t.TempDir()
 	if dir == "" {
 		dir = workspace(t)
+	} else {
+		// Go keeps modules where a test can't remove them.
+		kept, err := os.UserCacheDir()
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		cache = filepath.Join(kept, "khres")
 	}
 
-	changes, err := host.Generate(t.Context(), dir, nil, all.Generators()...)
+	from, err := checkout.Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	files, err := from.WorkingTree()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	runner, release := install.Runner(tree.FS{FS: files}, cache)
+
+	defer func() {
+		if err = release(); err != nil {
+			t.Error(err)
+		}
+	}()
+
+	changes, err := host.Generate(t.Context(), dir, runner, all.Generators()...)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,8 +113,8 @@ func TestCheckout(t *testing.T) {
 }
 
 // TestGenerators checks what each generator would change on the host: those that need
-// Dagger could not run, nor could Engine where dagger.toml targets no release, and the
-// others write their files.
+// Dagger could not run, nor could Engine and Flags where nothing names a release, and
+// the others write their files.
 func TestGenerators(t *testing.T) {
 	want := map[string][]string{
 		"generate/engine": nil, "generate/flags": nil, "generate/installs": nil,

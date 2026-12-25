@@ -6,6 +6,7 @@ package install_test
 import (
 	"errors"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -33,6 +34,19 @@ const (
 func goWorkspace(t *testing.T, pins, held []string) tree.Files {
 	t.Helper()
 
+	contents := make(map[string]string, len(held))
+	for _, name := range held {
+		contents[name] = name
+	}
+
+	return goWorkspaceOf(t, pins, contents)
+}
+
+// goWorkspaceOf returns what goWorkspace does, with held giving, by its name, the
+// go command of each package the module locks.
+func goWorkspaceOf(t *testing.T, pins []string, held map[string]string) tree.Files {
+	t.Helper()
+
 	const release = "1.27.5-r0"
 
 	var env strings.Builder
@@ -42,13 +56,15 @@ func goWorkspace(t *testing.T, pins, held []string) tree.Files {
 			": " + release + " # kpt-set: ${https://packages.wolfi.dev/os?name=" + name + "}\n")
 	}
 
-	packages := make([]lock.LockPkg, len(held))
-	for i, name := range held {
+	names := slices.Sorted(maps.Keys(held))
+
+	packages := make([]lock.LockPkg, len(names))
+	for i, name := range names {
 		p := lockedtest.Holding(t,
 			lockedtest.Entry{Name: "usr/bin/go", Link: "/usr/lib/go/bin/go"},
 			lockedtest.Entry{Name: "usr/lib/go"},
 			lockedtest.Entry{Name: "usr/lib/go/bin"},
-			lockedtest.Entry{Name: "usr/lib/go/bin/go", Contents: []byte(name)})
+			lockedtest.Entry{Name: "usr/lib/go/bin/go", Contents: []byte(held[name])})
 		packages[i] = lock.LockPkg{
 			Name: name, Version: release, Checksum: p.Checksum(),
 			Architecture: types.ParseArchitecture(runtime.GOARCH).ToAPK(),
@@ -110,7 +126,7 @@ func TestLockedGoRefuses(t *testing.T) {
 	for want, w := range map[string]struct{ pins, held []string }{
 		"of which 0": {[]string{other, "gopls"}, []string{other}},
 		"of which 2": {[]string{"go-1.26", "go-1.27"}, []string{"go-1.27"}},
-		"no package": {[]string{"go"}, []string{other}},
+		"no package": {[]string{goTool}, []string{other}},
 	} {
 		_, err := install.LockedGo(t.Context(), goWorkspace(t, w.pins, w.held), nil, goModule)
 		if err == nil || !strings.Contains(err.Error(), want) {

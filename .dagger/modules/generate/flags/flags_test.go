@@ -12,6 +12,7 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/checks"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/command"
 
@@ -50,13 +51,16 @@ func TestEdits(t *testing.T) {
 
 	var asked string
 
-	edits, err := flags.Edits(t.Context(),
-		workspace("[imports.Dagger]\ndagger = \""+release+"\"\n"), a,
+	generator := flags.Generator(
 		func(ctx context.Context, version string, program tree.Edit) (fs.FS, error) {
 			asked = version
 
 			return source(ctx, version, program)
 		})
+
+	edits, err := generator.EditsIn(t.Context(), checks.Place{
+		Tree: workspace("[imports.Dagger]\ndagger = \"" + release + "\"\n"), Runner: a,
+	})
 	if err != nil {
 		t.Fatal(err)
 	}

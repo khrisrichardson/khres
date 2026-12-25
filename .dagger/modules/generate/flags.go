@@ -10,7 +10,6 @@ import (
 
 	"dagger.io/dagger/core"
 
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
@@ -19,18 +18,8 @@ import (
 	"dagger/generate/internal/dagger"
 )
 
-// daggerRepo is the repository of Dagger's CLI.
-const daggerRepo = "https://github.com/dagger/dagger"
-
-// flagsFiles is what Flags reads, the release whose CLI it lists the flags of,
-// and writes. The CLI is fixed by the release, so only a change here changes
-// what it writes.
-var flagsFiles = declaration.Files{
-	Inputs: []string{flags.Release},
-	Outputs: []declaration.Output{{
-		Kind: declaration.Exclusive, Paths: []string{flags.File},
-	}},
-}
+// flagsFiles is what Flags reads and writes.
+var flagsFiles = flags.Files
 
 // Flags writes the flags Dagger's CLI has taken for its own.
 //
@@ -62,16 +51,11 @@ func (*Generate) Flags(
 		}
 	}()
 
-	edits, err := flags.Edits(ctx, treedirectory.Tree{Directory: src}, runner,
+	return edited(ctx, flags.Generator(
 		func(ctx context.Context, release string, program tree.Edit) (fs.FS, error) {
-			source = treedirectory.NewFiles(ctx, core.Git(daggerRepo).Tag(release).Tree().
+			source = treedirectory.NewFiles(ctx, core.Git(flags.Repository).Tag(release).Tree().
 				WithNewFile(program.Path, program.Contents))
 
 			return source, nil
-		})
-	if err != nil {
-		return nil, err
-	}
-
-	return treedirectory.Edit(ctx, src, edits)
+		}), src, runner)
 }
