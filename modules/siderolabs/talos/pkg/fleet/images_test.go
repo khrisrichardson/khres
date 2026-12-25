@@ -92,7 +92,10 @@ rules:
 
 // Images fails on what is no node's configuration, rather than find no image.
 func TestImagesFails(t *testing.T) {
-	for _, contents := range []string{"machine: [", "apiVersion: v1alpha1\nkind: NoSuchConfig\n"} {
+	for _, contents := range []string{
+		"machine: [", "apiVersion: v1alpha1\nkind: NoSuchConfig\n", deployment, "",
+		RenderedHeader("f/nodes/worker/w1"),
+	} {
 		if got, err := Images(contents); err == nil {
 			t.Errorf("Images(%q) = %q, want an error", contents, got)
 		}

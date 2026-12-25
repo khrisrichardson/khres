@@ -8,7 +8,7 @@
 // configuration sets, and its name is its directory's. An Image Factory
 // schematic is a YAML file of Image Factory's schema, whatever its name, and
 // a node's rendered configuration is a file that carries the renderer's
-// header and holds Talos documents. The transformer that renders fleets and
+// header. The transformer that renders fleets and
 // the checks that validate and verify them all find fleets here, so the rules
 // are stated once. BuiltElsewhere names the directories of the kustomizations
 // that are the fleets' to build, which kustomize alone cannot.
@@ -300,16 +300,13 @@ func Find(ctx context.Context, src *core.Directory) ([]Fleet, error) {
 }
 
 // IsRendered reports whether contents is a node's rendered configuration: its
-// first line is the renderer's header, and the rest is Talos documents.
+// first line is the renderer's header. The rest may still be none that Talos's
+// types read, as when a later Talos rendered it, which is for a reader such as
+// Images to fail on, not a reason to pass the node over.
 func IsRendered(contents string) bool {
-	first, rest, _ := strings.Cut(contents, "\n")
-	if !strings.HasPrefix(first, Header) || !strings.HasSuffix(first, renderer) {
-		return false
-	}
+	first, _, _ := strings.Cut(contents, "\n")
 
-	_, err := configloader.NewFromBytes([]byte(rest), configloader.WithNoValidation())
-
-	return err == nil
+	return strings.HasPrefix(first, Header) && strings.HasSuffix(first, renderer)
 }
 
 // RenderedHeader returns the first line of the rendered configuration of the

@@ -379,14 +379,17 @@ func TestBesidesRole(t *testing.T) {
 	}
 }
 
-// A rendered configuration is known by the renderer's header and its Talos
-// documents.
+// A rendered configuration is known by the renderer's header, whole and first,
+// whether or not Talos's types read what follows it.
 func TestIsRendered(t *testing.T) {
 	header := RenderedHeader("f/nodes/worker/w1")
 
 	for contents, want := range map[string]bool{
 		header + worker:                   true,
-		header + deployment:               false,
+		header + deployment:               true,
+		header:                            true,
+		Header + "elsewhere.\n" + worker:  false,
+		"\n" + header + worker:            false,
 		"# Some other header.\n" + worker: false,
 		worker:                            false,
 	} {

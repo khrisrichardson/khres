@@ -287,11 +287,10 @@ resources and components reach Talos machine configuration, as Talos's own
 machinery/config reads it; its role is the machine.type that configuration sets,
 and its name is its directory's. An Image Factory schematic is a YAML file of
 Image Factory's schema, whatever its name, and a node's rendered configuration
-is a file that carries the renderer's header and holds Talos documents. The
-transformer that renders fleets and the checks that validate and verify them all
-find fleets here, so the rules are stated once. BuiltElsewhere names the
-directories of the kustomizations that are the fleets' to build, which kustomize
-alone cannot.
+is a file that carries the renderer's header. The transformer that renders
+fleets and the checks that validate and verify them all find fleets here, so the
+rules are stated once. BuiltElsewhere names the directories of the
+kustomizations that are the fleets' to build, which kustomize alone cannot.
 
 It is a Go package, not a Dagger module, like the declaration package of
 modules/khrisrichardson/khres/engine. Its types are the core API's, which every
