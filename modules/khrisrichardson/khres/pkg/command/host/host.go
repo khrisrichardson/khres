@@ -40,6 +40,9 @@ type Runner struct {
 	// does. It fails for one it can't give, such as one whose install form the
 	// host can't honor, so no other binary of the same name runs in its place.
 	Binary func(ctx context.Context, tool *command.Tool) (string, error)
+	// Places are the variables that say where the host keeps things for tools, such
+	// as GOMODCACHE, as command.Runner says.
+	Places map[string]string
 }
 
 var _ command.Runner = Runner{}
@@ -49,6 +52,11 @@ func (r Runner) Run(
 	ctx context.Context, request *command.Request,
 ) (result *command.Result, err error) {
 	err = request.Valid()
+	if err != nil {
+		return nil, err
+	}
+
+	env, err := request.Environment(r.Places)
 	if err != nil {
 		return nil, err
 	}
@@ -80,7 +88,7 @@ func (r Runner) Run(
 		return nil, err
 	}
 
-	result, err = run(ctx, binary, scratch, files, request)
+	result, err = run(ctx, binary, scratch, files, env, request)
 	if err != nil {
 		return nil, err
 	}
@@ -122,11 +130,12 @@ func lay(dir string, from fs.FS) (err error) {
 	})
 }
 
-// run runs binary as request asks, over files, and keeps what it prints in
+// run runs binary as request asks, over files and with env, and keeps what it prints in
 // scratch: a file, unlike a pipe, is not held open by what the tool leaves
 // running.
 func run(
-	ctx context.Context, binary, scratch, files string, request *command.Request,
+	ctx context.Context, binary, scratch, files string, env map[string]string,
+	request *command.Request,
 ) (result *command.Result, err error) {
 	streams, err := os.OpenRoot(scratch)
 	if err != nil {
@@ -148,7 +157,7 @@ func run(
 	//nolint:gosec // G204: the binary and arguments the request names, with no shell.
 	cmd := exec.CommandContext(limited, binary, request.Args...)
 	cmd.Dir = filepath.Join(files, filepath.FromSlash(request.Dir))
-	cmd.Env = environment(request.Env)
+	cmd.Env = environment(env)
 	// A process group of its own, so that killing it reaches what it started.
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Cancel = func() error { return kill(cmd.Process.Pid) }

@@ -43,7 +43,10 @@ func TestCases(t *testing.T) {
 
 	for _, c := range commandtest.Cases() {
 		t.Run(c.Name, func(t *testing.T) {
-			got, err := at(shell).Run(t.Context(), c.Request)
+			runner := at(shell)
+			runner.Places = c.Places
+
+			got, err := runner.Run(t.Context(), c.Request)
 			for _, wrong := range c.Judge(got, err) {
 				t.Error(wrong)
 			}

@@ -64,6 +64,8 @@ const (
 type Case struct {
 	// Name says the rule.
 	Name string
+	// Places are the variables by which the runner says where it keeps things.
+	Places map[string]string
 	// Request is what is run.
 	Request *command.Request
 	// Want is what it results in, but for NetworkOpen, or nil when it fails.
@@ -124,7 +126,7 @@ func with(request *command.Request, change func(*command.Request)) *command.Requ
 
 // Cases are the rules every implementation of command.Runner holds to.
 func Cases() []Case {
-	return slices.Concat(ended(), stopped(), changed(), refused())
+	return slices.Concat(ended(), placed(), stopped(), changed(), refused())
 }
 
 // ended are runs that end by themselves, and what the tool was given.
@@ -164,6 +166,28 @@ func ended() []Case {
 		}},
 		{Name: "its directory", Request: with(Shell(`read -r line <script.sh; echo "$line"`),
 			func(r *command.Request) { r.Dir = "dir" }), Want: &command.Result{Stdout: was}},
+	}
+}
+
+// placed are runs by a runner that says where it keeps something.
+func placed() []Case {
+	const kept = "KEPT"
+
+	places := map[string]string{kept: "/kept"}
+
+	return []Case{
+		{
+			Name: "where its runner keeps something", Places: places,
+			Request: with(Shell(`echo "$KEPT $GIVEN"`), func(r *command.Request) {
+				r.Env = map[string]string{"GIVEN": "given"}
+			}), Want: &command.Result{Stdout: "/kept given\n"},
+		},
+		{
+			Name: "a variable its runner says where it keeps something by", Places: places,
+			Request: with(Shell(`:`), func(r *command.Request) {
+				r.Env = map[string]string{kept: "/kept"}
+			}),
+		},
 	}
 }
 

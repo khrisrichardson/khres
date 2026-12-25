@@ -87,7 +87,10 @@ func wrongCommands(ctx context.Context, shell *core.Container) ([]string, error)
 
 	for i := range cases {
 		g.Go(func() error {
-			got, err := in(shells[i]).Run(ctx, cases[i].Request)
+			runner := in(shells[i])
+			runner.Places = cases[i].Places
+
+			got, err := runner.Run(ctx, cases[i].Request)
 			for _, w := range cases[i].Judge(got, err) {
 				wrong[i] = append(wrong[i], cases[i].Name+": "+w)
 			}
