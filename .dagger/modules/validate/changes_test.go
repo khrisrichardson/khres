@@ -19,8 +19,8 @@ func TestChangesFindings(t *testing.T) {
 	}
 
 	found := changesFindings(args, changedPaths{}, want)
-	if len(found) != 1 || found[0].uri != "dag://#Shfmt.changes" ||
-		!strings.Contains(found[0].message, "shfmt -w unformatted.sh changed") {
+	if len(found) != 1 || found[0].URI != "dag://#Shfmt.changes" ||
+		!strings.Contains(found[0].Message, "shfmt -w unformatted.sh changed") {
 		t.Errorf("changesFindings() = %v, want one at dag://#Shfmt.changes naming its arguments", found)
 	}
 }

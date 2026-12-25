@@ -11,13 +11,9 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
-)
 
-// A finding is what a check found by rule, at uri: a path of the workspace,
-// or a Dagger function's link.
-type finding struct {
-	uri, rule, message string
-}
+	"dagger/validate/finding"
+)
 
 // keep returns the error of the receipt of check, which judges by this
 // module's own code: fill fills the run, and its error is why it could not run.
@@ -41,15 +37,15 @@ func keep(ctx context.Context, check string, fill func(run *sarif.Run) error) er
 }
 
 // judge fills run with found, what a check found, a result each, at its uri.
-func judge(run *sarif.Run, found []finding) {
+func judge(run *sarif.Run, found []finding.Finding) {
 	run.Results = []*sarif.Result{}
 
 	for _, f := range found {
-		run.Results = append(run.Results, sarif.NewRuleResult(f.rule).
-			WithMessage(sarif.NewTextMessage(f.message)).
+		run.Results = append(run.Results, sarif.NewRuleResult(f.Rule).
+			WithMessage(sarif.NewTextMessage(f.Message)).
 			WithLocations([]*sarif.Location{sarif.NewLocationWithPhysicalLocation(
 				sarif.NewPhysicalLocation().
-					WithArtifactLocation(sarif.NewSimpleArtifactLocation(f.uri)))}))
+					WithArtifactLocation(sarif.NewSimpleArtifactLocation(f.URI)))}))
 	}
 
 	run.Invocations[0].WithExecutionSuccessful(true)

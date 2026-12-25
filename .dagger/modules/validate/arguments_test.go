@@ -40,10 +40,10 @@ func TestArgumentsFindings(t *testing.T) {
 
 	uris := make([]string, 0, len(found))
 	for _, f := range found {
-		uris = append(uris, f.uri)
+		uris = append(uris, f.URI)
 
-		if f.rule != ruleArguments {
-			t.Errorf("rule = %s, want %s", f.rule, ruleArguments)
+		if f.Rule != ruleArguments {
+			t.Errorf("rule = %s, want %s", f.Rule, ruleArguments)
 		}
 	}
 

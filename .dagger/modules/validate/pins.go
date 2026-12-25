@@ -14,6 +14,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
+	"dagger/validate/finding"
 	"dagger/validate/internal/dagger"
 )
 
@@ -56,9 +57,9 @@ func (*Validate) Pins(ctx context.Context, ws *dagger.Workspace) error {
 			return err
 		}
 
-		found := make([]finding, 0, len(wrong))
+		found := make([]finding.Finding, 0, len(wrong))
 		for _, w := range wrong {
-			found = append(found, finding{w.File, "pin-marker", w.Message})
+			found = append(found, finding.Finding{URI: w.File, Rule: "pin-marker", Message: w.Message})
 		}
 
 		outcome.Reported(run, outcome.KindFile, examined...)

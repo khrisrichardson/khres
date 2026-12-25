@@ -8,6 +8,8 @@ import (
 	"testing"
 
 	"github.com/khrisrichardson/khres/pkg/project"
+
+	"dagger/validate/finding"
 )
 
 func TestMissingSections(t *testing.T) {
@@ -16,9 +18,9 @@ func TestMissingSections(t *testing.T) {
 	readme := "# o/r\n\n<!-- BEGIN modules -->\n<!-- END modules -->\n\n<!-- BEGIN running -->\n"
 
 	got := missingSections(file, readme, []string{project.ModulesSection, project.RunningSection})
-	want := []finding{{
-		file, "readme-lacks-section",
-		"no running section; add <!-- BEGIN running --> and <!-- END running --> where it goes",
+	want := []finding.Finding{{
+		URI: file, Rule: "readme-lacks-section",
+		Message: "no running section; add <!-- BEGIN running --> and <!-- END running --> where it goes",
 	}}
 
 	if !slices.Equal(got, want) {

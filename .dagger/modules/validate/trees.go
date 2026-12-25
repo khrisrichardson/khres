@@ -18,6 +18,8 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/treetest"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
+
+	"dagger/validate/finding"
 )
 
 const (
@@ -62,10 +64,12 @@ func (*Validate) Trees(ctx context.Context) error {
 }
 
 // treesFindings returns a finding for each of wrong, what differs.
-func treesFindings(wrong []string) []finding {
-	found := make([]finding, 0, len(wrong))
+func treesFindings(wrong []string) []finding.Finding {
+	found := make([]finding.Finding, 0, len(wrong))
 	for _, message := range wrong {
-		found = append(found, finding{treesPackage, ruleTreesDiffer, message})
+		found = append(found, finding.Finding{
+			URI: treesPackage, Rule: ruleTreesDiffer, Message: message,
+		})
 	}
 
 	return found

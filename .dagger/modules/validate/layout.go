@@ -16,6 +16,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	"github.com/khrisrichardson/khres/pkg/project"
 
+	"dagger/validate/finding"
 	"dagger/validate/internal/dagger"
 	"dagger/validate/internal/dagger/clients/kustomize"
 )
@@ -55,7 +56,7 @@ func (*Validate) Layout(ctx context.Context, ws *dagger.Workspace) error {
 
 		var (
 			judged []string
-			found  []finding
+			found  []finding.Finding
 		)
 
 		for _, dir := range project.Dirs(contents) {
@@ -119,7 +120,7 @@ func projectHoldings(ctx context.Context, source *dagger.Directory) (holdings, e
 // the markers of a section the project can fill.
 func (h holdings) findings(
 	ctx context.Context, source *dagger.Directory, dir string,
-) ([]finding, error) {
+) ([]finding.Finding, error) {
 	file := path.Join(dir, "README.md")
 
 	exists, err := source.Exists(ctx, file)
@@ -128,9 +129,9 @@ func (h holdings) findings(
 	}
 
 	if !exists {
-		return []finding{{
-			dir, "readme-missing",
-			"no README.md; write one saying what the project is for here",
+		return []finding.Finding{{
+			URI: dir, Rule: "readme-missing",
+			Message: "no README.md; write one saying what the project is for here",
 		}}, nil
 	}
 
@@ -151,15 +152,15 @@ func (h holdings) findings(
 
 // missingSections returns a finding for each of sections whose BEGIN or END
 // marker readme, the contents of file, lacks, at file.
-func missingSections(file, readme string, sections []string) []finding {
-	var out []finding
+func missingSections(file, readme string, sections []string) []finding.Finding {
+	var out []finding.Finding
 
 	for _, s := range sections {
 		begin, end := "<!-- BEGIN "+s+" -->", "<!-- END "+s+" -->"
 		if !strings.Contains(readme, begin) || !strings.Contains(readme, end) {
-			out = append(out, finding{
-				file, "readme-lacks-section",
-				fmt.Sprintf("no %s section; add %s and %s where it goes", s, begin, end),
+			out = append(out, finding.Finding{
+				URI: file, Rule: "readme-lacks-section",
+				Message: fmt.Sprintf("no %s section; add %s and %s where it goes", s, begin, end),
 			})
 		}
 	}
