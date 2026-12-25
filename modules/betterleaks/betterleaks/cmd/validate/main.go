@@ -1,5 +1,5 @@
-// Package main is a Dagger module that checks the workspace, and the commits a
-// change adds, for secrets with betterleaks.
+// Package main is a Dagger module that checks the workspace, the commits a change
+// adds, and its whole history, for secrets with betterleaks.
 package main
 
 // Copyright 2026 Khris Richardson
@@ -42,8 +42,8 @@ const configsPattern = ".*leaks.toml"
 // been encountered.
 const findingsExitCode = 3
 
-// BetterleaksValidate checks the workspace, and the commits a change adds, for
-// secrets with betterleaks.
+// BetterleaksValidate checks the workspace, the commits a change adds, and its whole
+// history, for secrets with betterleaks.
 type BetterleaksValidate struct{}
 
 // secretsFiles is what Secrets reads: every file, since a secret may be in any.
@@ -175,8 +175,122 @@ func commitsRun(
 	src := files.Source(ws).WithDirectory(".git", repo.Directory())
 
 	// What it examines is the commits, named by the range git log reads.
-	return scan(ctx, source{src, nonce}, []string{"git", "--log-opts=" + options, "."},
+	return scan(ctx, source{src, nonce}, []string{gitCommand, "--log-opts=" + options, "."},
 		outcome.KindGitCommits, []string{"git:" + options[strings.LastIndex(options, " ")+1:]})
+}
+
+// historyFiles is what History reads: every commit HEAD holds, and the workspace's
+// configuration.
+var historyFiles = commitsFiles
+
+// History fails when betterleaks finds a secret in any commit of HEAD's history.
+//
+// Commits scans a commit once, by the rules of its day. A rule added to the
+// configuration, or brought by a later betterleaks, may find a secret in a commit
+// that passed, and one a later commit removed is in no file for Secrets to find. So
+// History scans every commit again, by the rules there are now.
+//
+// A commit can't be changed once others build on it. Revoke the secret it holds,
+// then let that finding pass in the configuration's allowlists, by its rule, commit
+// and file, where the description says why.
+//
+// A shallow clone holds only some of the commits, so it could not run in one.
+// +check
+func (*BetterleaksValidate) History(ctx context.Context, ws *dagger.Workspace) error {
+	run := historyRun(ctx, ws, historyFiles, "")
+	outcome.Record(ctx, run)
+
+	return outcome.Err(run)
+}
+
+// HistoryReport returns the SARIF 2.1.0 log of the run History judges, however
+// it ended: clean, with findings, or could not run, which only its invocation's
+// executionSuccessful tells apart. A check that passes returns nothing, so this
+// is where a caller reads what a clean one examined: HEAD, given, since
+// betterleaks does not say what it read, and how many commits it holds, as the
+// run's commits property.
+func (*BetterleaksValidate) HistoryReport(
+	ctx context.Context,
+	ws *dagger.Workspace,
+	// A value made for this one run. betterleaks runs again for a new one, and the
+	// report repeats it, as the nonce of its run's properties, so a report
+	// that does is not an earlier run's.
+	// +optional
+	nonce string,
+) (*core.File, error) {
+	run := historyRun(ctx, ws, historyFiles, nonce)
+	outcome.Repeat(run, nonce)
+
+	log, err := outcome.Log(run)
+	if err != nil {
+		return nil, err
+	}
+
+	return core.NewFile("history.sarif", log), nil
+}
+
+// gitCommand is Git, and the subcommand with which betterleaks scans commits.
+const gitCommand = "git"
+
+// commitsProperty is the property of a run that holds how many commits it scanned.
+const commitsProperty = "commits"
+
+// shallowFile is the file of a Git directory that lists the commits a shallow clone
+// ends at.
+const shallowFile = "shallow"
+
+// historyRun returns the receipt of a scan of every commit of HEAD's history, which
+// reads what files declares, however it ended, given nonce when the caller made one.
+func historyRun(
+	ctx context.Context, ws *dagger.Workspace, files declaration.Files, nonce string,
+) *sarif.Run {
+	repo := files.Git(ws)
+	git := repo.Directory()
+
+	shallow, err := git.Exists(ctx, shallowFile)
+	if err != nil {
+		return unscanned(ctx, fmt.Errorf("find whether the clone is shallow: %w", err))
+	}
+
+	if shallow {
+		return unscanned(ctx, errors.New("the clone is shallow, so commits are missing: "+
+			"fetch the whole history, as git fetch --unshallow does"))
+	}
+
+	head, err := repo.Head().TargetCommit().SHA(ctx)
+	if err != nil {
+		return unscanned(ctx, fmt.Errorf("read HEAD: %w", err))
+	}
+
+	src := files.Source(ws).WithDirectory(".git", git)
+
+	count, err := commitCount(ctx, src, head)
+	if err != nil {
+		return unscanned(ctx, err)
+	}
+
+	run := scan(ctx, source{src, nonce}, []string{gitCommand, "--log-opts=" + changes + head, "."},
+		outcome.KindGitCommits, []string{"git:" + head})
+	outcome.Property(run, commitsProperty, count)
+
+	return run
+}
+
+// commitCount returns how many commits head's history holds in src, as the git that
+// betterleaks reads it with counts them.
+func commitCount(ctx context.Context, src *core.Directory, head string) (int, error) {
+	out, err := betterleaks.New(betterleaks.BetterleaksOpts{Source: src}).Ctr().
+		WithExec([]string{gitCommand, "rev-list", "--count", head}).Stdout(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("count the commits: %w", err)
+	}
+
+	count, err := strconv.Atoi(strings.TrimSpace(out))
+	if err != nil {
+		return 0, fmt.Errorf("count the commits: %w", err)
+	}
+
+	return count, nil
 }
 
 // unscanned returns the receipt of a scan that could not start, with err as why.
@@ -325,13 +439,14 @@ func headLogOptions(ctx context.Context, commit *core.GitCommit) (string, error)
 	return logOptions(sha, parents), nil
 }
 
+// changes are the git log options that keep the file changes betterleaks git reads by
+// default, which options of its own replace.
+const changes = "--full-history --diff-filter=tuxdb "
+
 // logOptions returns the git log options that list the commits head, whose
 // parents are parents, adds: those reachable from head but not from its first
-// parent, or head alone when it has none. They keep the file changes
-// betterleaks git reads by default, which options of its own replace.
+// parent, or head alone when it has none.
 func logOptions(head string, parents []string) string {
-	const changes = "--full-history --diff-filter=tuxdb "
-
 	if len(parents) == 0 {
 		return changes + "--max-count=1 " + head
 	}

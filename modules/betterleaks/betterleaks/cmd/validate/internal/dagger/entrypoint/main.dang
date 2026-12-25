@@ -40,12 +40,12 @@ type Entrypoint implements ModuleEntrypoint {
   }
 
   pub description: String! {
-    "Package main is a Dagger module that checks the workspace, and the commits a\nchange adds, for secrets with betterleaks."
+    "Package main is a Dagger module that checks the workspace, the commits a change\nadds, and its whole history, for secrets with betterleaks."
   }
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("BetterleaksValidate", description: "BetterleaksValidate checks the workspace, and the commits a change adds, for\nsecrets with betterleaks.", sourceMap: sourceMap("main.go", 47, 6))
+      typeDef.withObject("BetterleaksValidate", description: "BetterleaksValidate checks the workspace, the commits a change adds, and its whole\nhistory, for secrets with betterleaks.", sourceMap: sourceMap("main.go", 47, 6))
         .withFunction(
           function("Commits", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Commits fails when betterleaks finds a secret in a commit HEAD adds.\n\nThe tree's scan misses a secret one commit adds and a later one removes,\nthough it stays in the history. Commits scans each commit HEAD adds with\nbetterleaks git, the same rules and the same redaction as Secrets, in the\nrepository's own history, which Dagger gives as a self-contained .git for\nHEAD. The commits are those the commit-message checks read: of a merge, such\nas the one a forge checks a pull request at, every commit the merge brings in\nover its first parent; of any other commit, HEAD alone.")
@@ -59,6 +59,20 @@ type Entrypoint implements ModuleEntrypoint {
             .withSourceMap(sourceMap("main.go", 142, 1))
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 144, 2))
             .withArg("nonce", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A value made for this one run. betterleaks runs again for a new one, and the\nreport repeats it, as the nonce of its run's properties, so a report\nthat does is not an earlier run's.", sourceMap: sourceMap("main.go", 149, 2))
+        )
+        .withFunction(
+          function("History", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
+            .withDescription("History fails when betterleaks finds a secret in any commit of HEAD's history.\n\nCommits scans a commit once, by the rules of its day. A rule added to the\nconfiguration, or brought by a later betterleaks, may find a secret in a commit\nthat passed, and one a later commit removed is in no file for Secrets to find. So\nHistory scans every commit again, by the rules there are now.\n\nA commit can't be changed once others build on it. Revoke the secret it holds,\nthen let that finding pass in the configuration's allowlists, by its rule, commit\nand file, where the description says why.\n\nA shallow clone holds only some of the commits, so it could not run in one.")
+            .withSourceMap(sourceMap("main.go", 199, 1))
+            .withCheck
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 199, 58))
+        )
+        .withFunction(
+          function("HistoryReport", typeDef.withObject("File"))
+            .withDescription("HistoryReport returns the SARIF 2.1.0 log of the run History judges, however\nit ended: clean, with findings, or could not run, which only its invocation's\nexecutionSuccessful tells apart. A check that passes returns nothing, so this\nis where a caller reads what a clean one examined: HEAD, given, since\nbetterleaks does not say what it read, and how many commits it holds, as the\nrun's commits property.")
+            .withSourceMap(sourceMap("main.go", 212, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 214, 2))
+            .withArg("nonce", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A value made for this one run. betterleaks runs again for a new one, and the\nreport repeats it, as the nonce of its run's properties, so a report\nthat does is not an earlier run's.", sourceMap: sourceMap("main.go", 219, 2))
         )
         .withFunction(
           function("Secrets", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
