@@ -72,7 +72,7 @@ func (m *GolangCommand) Container(
 		// rather than a killed job.
 		ctr = ctr.
 			WithEnvVariable("CGO_ENABLED", "1").
-			WithEnvVariable("GOFLAGS", "-race -covermode=atomic -timeout=20m -v")
+			WithEnvVariable("GOFLAGS", "-race -timeout=20m -v")
 	case verbVet, verbFmt:
 		ctr = ctr.WithEnvVariable("GOFLAGS", "-v")
 	case verbList:
