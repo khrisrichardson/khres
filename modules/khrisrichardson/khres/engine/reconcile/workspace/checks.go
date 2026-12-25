@@ -10,11 +10,7 @@ import (
 	"strings"
 
 	"dagger.io/dagger/core"
-	"golang.org/x/sync/errgroup"
 
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/collection"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration/model"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/declarations/directory"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
@@ -95,129 +91,12 @@ func (l *live) checks(ctx context.Context) (ownership.Declarations, error) {
 func (l *live) planned(
 	ctx context.Context, change *core.Changeset, checks ownership.Declarations,
 ) ([]Planned, error) {
-	now := l.source()
-	names := slices.Sorted(maps.Keys(checks))
-
-	code, err := directory.CheckCode(ctx, now, names)
+	code, err := directory.CheckCode(ctx, l.source(), slices.Sorted(maps.Keys(checks)))
 	if err != nil {
 		return nil, err
 	}
 
-	after := change.After()
-
-	var reads []string
-	for _, f := range checks {
-		reads = append(reads, f.Inputs...)
-	}
-
-	found, err := discovery.Discover(ctx, treedirectory.Tree{Directory: after}, reads)
-	if err != nil {
-		return nil, err
-	}
-
-	at, err := endsOf(ctx, change, after, reads, found)
-	if err != nil {
-		return nil, err
-	}
-
-	empty, err := change.IsEmpty(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	var out []Planned
-
-	m := &collections{l: l, change: change, now: after, found: map[string][2]map[string][]string{}}
-
-	for _, name := range names {
-		f := checks[name]
-
-		var (
-			reached bool
-			why     []string
-		)
-		if reached, why, err = l.reachesCheck(ctx, change, &f, code[name], at, empty); err != nil {
-			return nil, err
-		}
-
-		switch {
-		case reached:
-			out = append(out, Planned{Name: name, Why: why})
-		case f.Collection != "":
-			var (
-				p    Planned
-				some bool
-			)
-			if p, some, err = m.planned(ctx, name, f.Collection); err != nil {
-				return nil, err
-			}
-
-			if some {
-				out = append(out, p)
-			}
-		}
-	}
-
-	return out, nil
-}
-
-// twoEnds holds, at each end of a change, before and after it, what the
-// discoveries find, and what a reader holds of the files those with Holds find.
-type twoEnds struct {
-	found [2]map[string][]string
-	held  [2]map[string]map[string]string
-}
-
-// endsOf returns what the discoveries among reads find at each end of change,
-// given found, what they find in now, the tree after it, and what a reader
-// holds of the files those with Holds find.
-func endsOf(
-	ctx context.Context, change *core.Changeset, now *core.Directory, reads []string,
-	found map[string][]string,
-) (twoEnds, error) {
-	before, err := discovery.Discover(ctx, treedirectory.Tree{Directory: change.Before()}, reads)
-	if err != nil {
-		return twoEnds{}, err
-	}
-
-	heldBefore, err := discovery.Held(ctx, treedirectory.Tree{Directory: change.Before()}, reads)
-	if err != nil {
-		return twoEnds{}, err
-	}
-
-	heldNow, err := discovery.Held(ctx, treedirectory.Tree{Directory: now}, reads)
-	if err != nil {
-		return twoEnds{}, err
-	}
-
-	return twoEnds{
-		found: [2]map[string][]string{before, found},
-		held:  [2]map[string]map[string]string{heldBefore, heldNow},
-	}, nil
-}
-
-// reachesCheck reports whether change, empty or not, reaches the check that
-// declares f and is built from code, with what the discoveries find at each
-// end of change in at: as Checks says, short of its items. When it does, it
-// returns the paths of change among what the check reads, or of its code.
-func (l *live) reachesCheck(
-	ctx context.Context, change *core.Changeset, f *model.Files, code []string,
-	at twoEnds, empty bool,
-) (reached bool, why []string, err error) {
-	found := at.found
-	reached = f.History && !empty || discovery.Refound(*f, found[0], found[1]) ||
-		discovery.Reheld(*f, at.held[0], at.held[1])
-
-	patterns := slices.Concat(discovery.WithFound(*f, found[0], found[1]).Read(), code)
-	if !reached {
-		if reached, err = l.Reaches(ctx, change, patterns); !reached || err != nil {
-			return false, nil, err
-		}
-	}
-
-	why, err = l.paths(ctx, change, patterns)
-
-	return true, why, err
+	return selected(ctx, treedirectory.Changes{Changeset: change}, checks, code)
 }
 
 // paths returns the files of change among patterns, sorted. A directory added
@@ -230,10 +109,17 @@ func (l *live) paths(
 		return nil, err
 	}
 
-	paths = slices.DeleteFunc(paths, func(p string) bool { return strings.HasSuffix(p, "/") })
-	slices.Sort(paths)
+	return filesOf(paths), nil
+}
 
-	return paths, nil
+// filesOf returns the files among paths, sorted: those with no trailing slash.
+func filesOf(paths []string) []string {
+	files := slices.DeleteFunc(slices.Clone(paths), func(p string) bool {
+		return strings.HasSuffix(p, "/")
+	})
+	slices.Sort(files)
+
+	return files
 }
 
 // Network returns the checks of ws whose verdict follows the network, those
@@ -275,103 +161,4 @@ func whole(names []string) []Planned {
 	}
 
 	return out
-}
-
-// collections finds which items of a collection a change reaches, finding each
-// collection's items once, at both ends of the change.
-type collections struct {
-	l      *live
-	change *core.Changeset
-	now    *core.Directory
-	found  map[string][2]map[string][]string
-}
-
-// planned returns the check name, an item of each item of the collection
-// kind names, narrowed to the items the change reaches: whole when it
-// reaches every one. It reports whether the change reaches any.
-func (m *collections) planned(ctx context.Context, name, kind string) (Planned, bool, error) {
-	keys, patterns, every, err := m.reached(ctx, kind)
-	if err != nil || len(keys) == 0 {
-		return Planned{}, false, err
-	}
-
-	why, err := m.l.paths(ctx, m.change, patterns)
-	if err != nil {
-		return Planned{}, false, err
-	}
-
-	if every {
-		return Planned{Name: name, Why: why}, true, nil
-	}
-
-	return Planned{Name: name, Keys: keys, Why: why}, true, nil
-}
-
-// reached returns the keys of the items of the collection kind names that
-// the change reaches, sorted, what those read at either end of it, and
-// whether that is every item there is after it.
-func (m *collections) reached(
-	ctx context.Context, kind string,
-) (keys, patterns []string, every bool, err error) {
-	ends, ok := m.found[kind]
-	if !ok {
-		if ends[0], err = collection.Find(ctx, m.change.Before(), kind); err != nil {
-			return nil, nil, false, err
-		}
-
-		if ends[1], err = collection.Find(ctx, m.now, kind); err != nil {
-			return nil, nil, false, err
-		}
-
-		m.found[kind] = ends
-	}
-
-	return reachedItems(ctx, ends[0], ends[1],
-		func(ctx context.Context, patterns []string) (bool, error) {
-			return m.l.Reaches(ctx, m.change, patterns)
-		})
-}
-
-// reachedItems returns what reached does, given the items of a collection
-// before a change and after it, each by its key with the patterns of what it
-// reads, and reaches, which reports whether the change touches any file
-// patterns match. Only an item there is after the change is among the keys:
-// dagger check fails for a key no item has.
-func reachedItems(
-	ctx context.Context, before, after map[string][]string,
-	reaches func(ctx context.Context, patterns []string) (bool, error),
-) (keys, patterns []string, every bool, err error) {
-	items := slices.Sorted(maps.Keys(after))
-	hit := make([]bool, len(items))
-
-	g, gctx := errgroup.WithContext(ctx)
-	for i, key := range items {
-		g.Go(func() error {
-			was, ok := before[key]
-			if !ok || !slices.Equal(was, after[key]) {
-				hit[i] = true
-
-				return nil
-			}
-
-			reached, rerr := reaches(gctx, after[key])
-			hit[i] = reached
-
-			return rerr
-		})
-	}
-
-	if werr := g.Wait(); werr != nil {
-		return nil, nil, false, werr
-	}
-
-	for i, key := range items {
-		if hit[i] {
-			keys = append(keys, key)
-			patterns = append(patterns, before[key]...)
-			patterns = append(patterns, after[key]...)
-		}
-	}
-
-	return keys, patterns, len(items) > 0 && len(keys) == len(items), nil
 }
