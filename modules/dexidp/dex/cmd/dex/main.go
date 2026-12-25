@@ -10,6 +10,8 @@ package main
 
 import (
 	"fmt"
+	"net"
+	"strconv"
 
 	"go.yaml.in/yaml/v3"
 
@@ -58,7 +60,7 @@ func New(
 ) *Dex {
 	return &Dex{
 		Host:         host,
-		URL:          fmt.Sprintf("http://%s:%d/dex", host, port),
+		URL:          "http://" + net.JoinHostPort(host, strconv.Itoa(port)) + "/dex",
 		ClientID:     clientID,
 		ClientSecret: clientSecret,
 		RedirectURI:  redirectURI,

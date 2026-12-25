@@ -11,7 +11,8 @@ package main
 // SPDX-License-Identifier: Apache-2.0
 
 import (
-	"fmt"
+	"net"
+	"strconv"
 
 	"dagger.io/dagger/core"
 
@@ -42,7 +43,7 @@ func New(
 	// +default="discovery-service"
 	host string,
 ) *DiscoveryService {
-	return &DiscoveryService{Host: host, URL: fmt.Sprintf("http://%s:%d", host, port)}
+	return &DiscoveryService{Host: host, URL: "http://" + net.JoinHostPort(host, strconv.Itoa(port))}
 }
 
 // Service returns the discovery service, serving gRPC without TLS at

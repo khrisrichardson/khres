@@ -20,6 +20,8 @@ import (
 	"context"
 	"encoding/base64"
 	"fmt"
+	"net"
+	"strconv"
 
 	"dagger.io/dagger/core"
 
@@ -83,7 +85,7 @@ func (*Talos) Pinned() (string, error) {
 // ClusterEndpoint returns the URL of the Kubernetes API that a control plane
 // bound under host serves, as talosctl gen config takes it.
 func (*Talos) ClusterEndpoint(host string) string {
-	return fmt.Sprintf("https://%s:%d", host, kubernetesPort)
+	return "https://" + net.JoinHostPort(host, strconv.Itoa(kubernetesPort))
 }
 
 // Node is a Talos node, not yet started.

@@ -33,7 +33,7 @@ off, so every run starts empty.
 | Command                                                                         | What it does                                                                         |
 | :------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------- |
 | [`dagger call discovery-service --help`](cmd/discovery-service)                 | lists the functions of `discovery-service`                                           |
-| [`dagger call discovery-service service up`](cmd/discovery-service/main.go#L51) | runs `discovery-service` on its own, reachable from the host on the ports it exposes |
+| [`dagger call discovery-service service up`](cmd/discovery-service/main.go#L52) | runs `discovery-service` on its own, reachable from the host on the ports it exposes |
 
 | Package                                                                         | Pinned by                     | Verified by                                                                            | Value                                                                            |
 | :------------------------------------------------------------------------------ | :---------------------------- | :------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------- |

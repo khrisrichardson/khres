@@ -19,6 +19,8 @@ import (
 	"crypto/x509"
 	"encoding/pem"
 	"fmt"
+	"net"
+	"strconv"
 
 	"go.yaml.in/yaml/v3"
 
@@ -79,7 +81,7 @@ func New(
 
 	return &ImageFactory{
 		Host:       host,
-		URL:        fmt.Sprintf("http://%s:%d", host, port),
+		URL:        "http://" + net.JoinHostPort(host, strconv.Itoa(port)),
 		SigningKey: signingKey,
 	}, nil
 }
@@ -101,7 +103,7 @@ func (m *ImageFactory) Service(ctx context.Context) (*dagger.Service, error) {
 		return nil, err
 	}
 
-	cfg, err := config(m.URL, fmt.Sprintf("%s:%d", registry, registryPort))
+	cfg, err := config(m.URL, net.JoinHostPort(registry, strconv.Itoa(registryPort)))
 	if err != nil {
 		return nil, err
 	}
