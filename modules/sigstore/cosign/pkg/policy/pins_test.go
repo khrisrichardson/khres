@@ -45,20 +45,55 @@ func TestImageRefs(t *testing.T) {
 	}
 }
 
-// The nodes' last Rule, which denies every image, is the check's own default,
-// so a pin no other Rule names still fails saying which file to name it in.
-func TestDeniesAll(t *testing.T) {
+// A rule that denies or skips every image names none, and one that names an
+// image or a signer does.
+func TestNamesNone(t *testing.T) {
+	signed := Rule{Image: "*"}
+	signed.PublicKey = &struct {
+		Certificate string `yaml:"certificate"`
+	}{"a key"}
+
 	for _, c := range []struct {
 		r    Rule
 		want bool
 	}{
 		{Rule{Image: "*", Deny: true}, true},
+		{Rule{Image: "*", Skip: true}, true},
+		{Rule{Image: "*/*", Skip: true}, true},
 		{Rule{Image: "docker.io/*", Deny: true}, false},
-		{Rule{Image: "*", Skip: true}, false},
+		{Rule{Image: "docker.io/*", Skip: true}, false},
+		{Rule{Skip: true}, false},
+		{signed, false},
 	} {
-		if got := DeniesAll(c.r); got != c.want {
-			t.Errorf("DeniesAll(%+v) = %v, want %v", c.r, got, c.want)
+		if got := NamesNone(c.r); got != c.want {
+			t.Errorf("NamesNone(%+v) = %v, want %v", c.r, got, c.want)
 		}
+	}
+}
+
+// A node's policy that skips every image, though it is read first, governs no
+// pin of the workspace, so one no other rule names still has none.
+func TestReadLeavesOutANodesDefault(t *testing.T) {
+	const head = "apiVersion: v1alpha1\nkind: ImageVerificationConfig\nrules:\n"
+
+	files := map[string]string{
+		"clusters/node.yaml": head + "- image: \"*\"\n  skip: true\n",
+		"policy.yaml":        head + "- image: ghcr.io/named/*\n  skip: true\n",
+	}
+
+	rules, err := Read(slices.Sorted(maps.Keys(files)), func(file string) (string, error) {
+		return files[file], nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if r, ok := Match(rules, "ghcr.io/named/image:v1"); !ok || r.File != "policy.yaml" {
+		t.Errorf("the rule for a named image = %+v, %v, want the workspace's own", r, ok)
+	}
+
+	if r, ok := Match(rules, "example.com/unnamed:v1"); ok {
+		t.Errorf("the rule for an image none names = %+v, want none", r)
 	}
 }
 

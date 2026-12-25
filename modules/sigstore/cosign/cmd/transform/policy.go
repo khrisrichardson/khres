@@ -47,9 +47,9 @@ var policyFiles = declaration.Files{
 // release of a tool module whose install form was chosen: a CLI built
 // from source today goes back to its release once one qualifies, and who must
 // sign that release is declared here, never inferred from its signature. A
-// rule that denies every image stays too, as a node's last rule does. Every
-// other rule goes, with the comment above it, so the file never outlives what
-// it governs. Its stale check fails on a rule that governs nothing.
+// rule that denies or skips every image stays too, as a node's last rule does.
+// Every other rule goes, with the comment above it, so the file never outlives
+// what it governs. Its stale check fails on a rule that governs nothing.
 // +generate
 func (*CosignTransform) Policy(
 	ctx context.Context, ws *dagger.Workspace,
@@ -105,7 +105,7 @@ func (*CosignTransform) Policy(
 	}
 
 	pruned, _, err := policy.Prune(contents, func(r policy.Rule) bool {
-		return policy.DeniesAll(r) || slices.ContainsFunc(governing, func(g policy.Rule) bool {
+		return policy.NamesNone(r) || slices.ContainsFunc(governing, func(g policy.Rule) bool {
 			return g.File == own && g.Line == r.Line
 		})
 	})

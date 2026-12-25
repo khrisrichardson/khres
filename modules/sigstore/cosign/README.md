@@ -86,13 +86,14 @@ kind of rule. It finds the images from the setters, in every YAML file outside
 [`policy.yaml`](policy.yaml), an `ImageVerificationConfig` like a node's, then
 from the nodes' own rules, in their `ImageVerificationConfig` patch, applied
 with the same code. So a rule for an image a node pulls is declared once, where
-the node enforces it, and `policy.yaml` holds only the rest. It is stricter than
-a node in two ways. An image must be pinned by digest, the one immutable
-reference. And an image no rule matches fails rather than passing: a signature
-alone proves nothing, since anyone can sign an image keylessly as themselves, so
-a rule must name the signer, or skip an unsigned image with a comment saying
-why. `wolfi-base`, the base of the tool modules, must be signed by Chainguard's
-release workflow.
+the node enforces it, and `policy.yaml` holds only the rest. A rule that denies
+or skips every image is a node's alone: it names no image, so it governs no pin.
+It is stricter than a node in two ways. An image must be pinned by digest, the
+one immutable reference. And an image no rule matches fails rather than passing:
+a signature alone proves nothing, since anyone can sign an image keylessly as
+themselves, so a rule must name the signer, or skip an unsigned image with a
+comment saying why. `wolfi-base`, the base of the tool modules, must be signed
+by Chainguard's release workflow.
 
 `cosign-validate`'s `unverified` function asks the same question of a workspace
 as it would be, for the setters it is given: which of their values pin an image
