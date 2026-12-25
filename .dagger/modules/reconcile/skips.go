@@ -25,12 +25,13 @@ var skipsFiles = skips.Files
 // one whose Discoveries find nothing is refused rather than run to pass. The
 // skip stays declared by hand, but nothing else notices when its reason goes:
 // add a cluster template, and the skip goes on suppressing a check that now
-// has something to examine. So each function a skip names whole is held to
-// its reason: when every Discovery it reads finds something, it would run,
-// and Skips fails naming the skip and what each finds. A function that reads
-// no Discovery is skipped for some other reason, which this cannot judge, and
-// a path below a function, such as a generator's stale check, skips the check
-// and not what it examines. Its receipt examines dagger.toml, and finds each
+// has something to examine. So each function a skip names, or check of a
+// collection's items, such as modules/lint, is held to its reason: when every
+// Discovery it reads finds something, and its collection holds an item, it would
+// run, and Skips fails naming the skip and what each finds. A function that reads
+// no Discovery and no collection is skipped for some other reason, which this
+// cannot judge, and any other path below a function, such as a generator's stale
+// check, skips the check and not what it examines. Its receipt examines dagger.toml, and finds each
 // skip whose function would now run, at dagger.toml.
 // +check
 func (*Reconcile) Skips(ctx context.Context, ws *dagger.Workspace) error {
