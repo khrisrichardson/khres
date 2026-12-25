@@ -12,8 +12,10 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"io/fs"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"dagger.io/dagger/core"
 
@@ -227,4 +229,64 @@ func Edit(ctx context.Context, d *core.Directory, edits tree.Edits) (*core.Chang
 	}
 
 	return cs, nil
+}
+
+// open is the mode of a directory Of makes, which any user can enter: a tree keeps
+// none, and Dagger makes one that only root can.
+const open = 0o755
+
+// Of returns from as a Dagger directory: its files, each with its mode, its
+// directories and its symbolic links. It fails for a file that is no text, since
+// Dagger is given a file's contents as text.
+func Of(from fs.FS) (*core.Directory, error) {
+	d := core.NewDirectory()
+
+	err := fs.WalkDir(from, ".", func(name string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+
+		switch kind := entry.Type(); {
+		case kind == fs.ModeDir:
+			if name != "." {
+				d = d.WithNewDirectory(name, core.DirectoryWithNewDirectoryOpts{
+					Permissions: open,
+				})
+			}
+		case kind == fs.ModeSymlink:
+			target, err := fs.ReadLink(from, name)
+			if err != nil {
+				return err
+			}
+
+			d = d.WithSymlink(target, name)
+		case kind.IsRegular():
+			info, err := entry.Info()
+			if err != nil {
+				return err
+			}
+
+			contents, err := fs.ReadFile(from, name)
+			if err != nil {
+				return err
+			}
+
+			if !utf8.Valid(contents) {
+				return fmt.Errorf("%s is no text", name)
+			}
+
+			d = d.WithNewFile(name, string(contents), core.DirectoryWithNewFileOpts{
+				Permissions: int(info.Mode().Perm()),
+			})
+		default:
+			return fmt.Errorf("%s is no file, directory or symbolic link", name)
+		}
+
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("make a directory of a tree: %w", err)
+	}
+
+	return d, nil
 }

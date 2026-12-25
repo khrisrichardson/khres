@@ -5,11 +5,8 @@ package main
 
 import (
 	"context"
-	"fmt"
-	"io/fs"
 	"maps"
 	"slices"
-	"testing/fstest"
 
 	"dagger.io/dagger/core"
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
@@ -78,7 +75,7 @@ func treesFindings(wrong []string) []finding.Finding {
 // wrongEdits returns what is wrong with what Dagger makes of each of
 // treetest's edits, after the name of its case.
 func wrongEdits(ctx context.Context) ([]string, error) {
-	from, err := directoryOf(treetest.EditsFrom())
+	from, err := directory.Of(treetest.EditsFrom())
 	if err != nil {
 		return nil, err
 	}
@@ -133,26 +130,4 @@ func filesOf(files map[string]string) *core.Directory {
 	}
 
 	return d
-}
-
-// directoryOf returns from, a tree of files and symbolic links, as a directory.
-func directoryOf(from fstest.MapFS) (*core.Directory, error) {
-	d := core.NewDirectory()
-
-	for _, name := range slices.Sorted(maps.Keys(from)) {
-		file := from[name]
-
-		switch {
-		case file.Mode.IsRegular():
-			d = d.WithNewFile(name, string(file.Data), core.DirectoryWithNewFileOpts{
-				Permissions: int(file.Mode.Perm()),
-			})
-		case file.Mode.Type() == fs.ModeSymlink:
-			d = d.WithSymlink(string(file.Data), name)
-		default:
-			return nil, fmt.Errorf("plant %s: a %v is neither a file nor a link", name, file.Mode)
-		}
-	}
-
-	return d, nil
 }

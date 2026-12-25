@@ -214,6 +214,7 @@ linters:
           - "!**/modules/khrisrichardson/khres/engine/reconcile/workspace/**"
           - "!**/modules/dagger/dagger/pkg/secret/**"
           - "!**/modules/khrisrichardson/khres/engine/tree/directory/**"
+          - "!**/modules/khrisrichardson/khres/pkg/command/container/**"
           deny:
           - pkg: dagger.io/dagger
             desc: "the engine's model imports no Dagger SDK; an adapter beside it does"
@@ -337,16 +338,16 @@ linters:
       # registries: it uses a library package's identifiers only if the
       # package is the engine's, under modules/khrisrichardson/khres/engine,
       # Dagger's, under modules/dagger/dagger/pkg, or one of this repository's
-      # own conventions and no library domain: khres/outcome, and cli, pins and
-      # sources under khres/pkg; it
-      # blank-imports a domain package, which registers itself. A blank import
-      # uses no identifiers, and a named one that uses none doesn't compile, so
-      # a use of a domain identifier is exactly a named import of its package.
+      # own conventions and no library domain: khres/outcome, and cli, command,
+      # pins and sources under khres/pkg; it blank-imports a domain package,
+      # which registers itself. A blank import uses no identifiers, and a named
+      # one that uses none doesn't compile, so a use of a domain identifier is
+      # exactly a named import of its package.
       # Go's regexp has no negative lookahead, so the pattern leaves out each
       # prefix one character at a time. The exclusions below say which files
       # are consumer code.
       - pattern: .*
-        pkg: "^github[.]com/khrisrichardson/khres/modules/(?:[^dk]|d(?:[^a]|a(?:[^g]|g(?:[^g]|g(?:[^e]|e(?:[^r]|r(?:[^/]|/(?:[^d]|d(?:[^a]|a(?:[^g]|g(?:[^g]|g(?:[^e]|e(?:[^r]|r(?:[^/]|/(?:[^p]|p(?:[^k]|k(?:[^g]|g[^/]))))))))))))))))|k(?:[^h]|h(?:[^r]|r(?:[^i]|i(?:[^s]|s(?:[^r]|r(?:[^i]|i(?:[^c]|c(?:[^h]|h(?:[^a]|a(?:[^r]|r(?:[^d]|d(?:[^s]|s(?:[^o]|o(?:[^n]|n(?:[^/]|/(?:[^k]|k(?:[^h]|h(?:[^r]|r(?:[^e]|e(?:[^s]|s(?:[^/]|/(?:[^eop]|e(?:[^n]|n(?:[^g]|g(?:[^i]|i(?:[^n]|n(?:[^e]|e[^/])))))|o(?:[^u]|u(?:[^t]|t(?:[^c]|c(?:[^o]|o(?:[^m]|m[^e])))))|p(?:[^k]|k(?:[^g]|g(?:[^/]|/(?:[^cps]|c(?:[^l]|l[^i])|p(?:[^i]|i(?:[^n]|n[^s]))|s(?:[^o]|o(?:[^u]|u(?:[^r]|r(?:[^c]|c(?:[^e]|e[^s]))))))))))))))))))))))))))))))))"
+        pkg: "^github[.]com/khrisrichardson/khres/modules/(?:[^dk]|d(?:[^a]|a(?:[^g]|g(?:[^g]|g(?:[^e]|e(?:[^r]|r(?:[^/]|/(?:[^d]|d(?:[^a]|a(?:[^g]|g(?:[^g]|g(?:[^e]|e(?:[^r]|r(?:[^/]|/(?:[^p]|p(?:[^k]|k(?:[^g]|g[^/]))))))))))))))))|k(?:[^h]|h(?:[^r]|r(?:[^i]|i(?:[^s]|s(?:[^r]|r(?:[^i]|i(?:[^c]|c(?:[^h]|h(?:[^a]|a(?:[^r]|r(?:[^d]|d(?:[^s]|s(?:[^o]|o(?:[^n]|n(?:[^/]|/(?:[^k]|k(?:[^h]|h(?:[^r]|r(?:[^e]|e(?:[^s]|s(?:[^/]|/(?:[^eop]|e(?:[^n]|n(?:[^g]|g(?:[^i]|i(?:[^n]|n(?:[^e]|e[^/])))))|o(?:[^u]|u(?:[^t]|t(?:[^c]|c(?:[^o]|o(?:[^m]|m[^e])))))|p(?:[^k]|k(?:[^g]|g(?:[^/]|/(?:[^cps]|c(?:[^lo]|l[^i]|o[^m])|p(?:[^i]|i(?:[^n]|n[^s]))|s(?:[^o]|o(?:[^u]|u(?:[^r]|r(?:[^c]|c(?:[^e]|e[^s]))))))))))))))))))))))))))))))))"
         msg: "blank-import a domain package and reach it through the engine's registries"
     funlen:
       lines: -1
