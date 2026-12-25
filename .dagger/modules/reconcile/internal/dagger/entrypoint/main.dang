@@ -97,9 +97,9 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Skips", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Skips fails when a function dagger.toml skips would now run.\n\nA workspace skips a check or a generator that has nothing to examine, since\none whose Discoveries find nothing is refused rather than run to pass. The\nskip stays declared by hand, but nothing else notices when its reason goes:\nadd a cluster template, and the skip goes on suppressing a check that now\nhas something to examine. So each function a skip names whole is held to\nits reason: when every Discovery it reads finds something, it would run,\nand Skips fails naming the skip and what each finds. A function that reads\nno Discovery is skipped for some other reason, which this cannot judge, and\na path below a function, such as a generator's stale check, skips the check\nand not what it examines. Its receipt examines dagger.toml, and finds each\nskip whose function would now run, at dagger.toml.")
-            .withSourceMap(sourceMap("skips.go", 53, 1))
+            .withSourceMap(sourceMap("skips.go", 40, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("skips.go", 53, 46))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("skips.go", 40, 46))
         )
         .withFunction(
           function("Wakes", typeDef.withKind(TypeDefKind.STRING_KIND))
