@@ -27,14 +27,19 @@ const (
 	drainLimit = 1 << 16
 )
 
-// RetryTransport is an http.RoundTripper that sends a GET or HEAD request again
-// when it fails on the way: a transport error, 429 Too Many Requests or a 5xx
-// status. It backs off exponentially, from Wait doubled each time and capped at
-// 30 seconds, with jitter: each wait is a random time between half of that and
-// all of it, so clients that failed together do not retry together. A
-// Retry-After header sets the wait instead, up to 30 seconds. It stops after
-// Tries attempts in all, with the last answer. Any other request, and any other
-// status, is answered at once.
+// RetryTransport is an http.RoundTripper that sends a request again when it fails on
+// the way: a transport error, 429 Too Many Requests or a 5xx status. It backs off
+// exponentially, from Wait doubled each time and capped at 30 seconds, with jitter:
+// each wait is a random time between half of that and all of it, so clients that
+// failed together do not retry together. A Retry-After header sets the wait instead, up
+// to 30 seconds. It stops after Tries attempts in all, with the last answer. Any other
+// status is answered at once.
+//
+// It sends again only a request that is safe to repeat: a GET, a HEAD, or one whose
+// Header map has an Idempotency-Key or an X-Idempotency-Key, as http.Transport reads
+// them, which does not send one that is a slice of no values. One with a body must have
+// a GetBody too, as http.NewRequest sets it for the common readers, to give the body
+// again. Any other request is sent once.
 type RetryTransport struct {
 	// Base sends each attempt; http.DefaultTransport when nil.
 	Base http.RoundTripper
@@ -60,6 +65,11 @@ func (t *RetryTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 			return resp, err
 		}
 
+		again, bodyErr := repeat(req)
+		if bodyErr != nil {
+			return resp, err
+		}
+
 		delay := jitter(min(wait<<(attempt-1), maxWait))
 
 		if resp != nil {
@@ -76,11 +86,38 @@ func (t *RetryTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 		case <-req.Context().Done():
 			timer.Stop()
 
+			if again.Body != nil {
+				_ = again.Body.Close()
+			}
+
 			return nil, req.Context().Err()
 		case <-timer.C:
 		}
+
+		req = again
 	}
 }
+
+// repeat returns req as it is sent again: itself, or, when it has a body, a copy with
+// the body from its start.
+func repeat(req *http.Request) (*http.Request, error) {
+	if !hasBody(req) {
+		return req, nil
+	}
+
+	body, err := req.GetBody()
+	if err != nil {
+		return nil, err
+	}
+
+	again := req.Clone(req.Context())
+	again.Body = body
+
+	return again, nil
+}
+
+// hasBody reports whether req has a body, which sending it reads.
+func hasBody(req *http.Request) bool { return req.Body != nil && req.Body != http.NoBody }
 
 // jitter returns a random duration between half of d and d.
 func jitter(d time.Duration) time.Duration {
@@ -90,9 +127,9 @@ func jitter(d time.Duration) time.Duration {
 }
 
 // retryable reports whether req, answered with resp or err, is worth sending
-// again: a GET or HEAD that failed on the way, while its context lives.
+// again: one safe to repeat that failed on the way, while its context lives.
 func retryable(req *http.Request, resp *http.Response, err error) bool {
-	if req.Method != http.MethodGet && req.Method != http.MethodHead {
+	if !repeatable(req) {
 		return false
 	}
 
@@ -101,6 +138,19 @@ func retryable(req *http.Request, resp *http.Response, err error) bool {
 	}
 
 	return resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= 500
+}
+
+// repeatable reports whether req may be sent again: a GET, a HEAD or a request marked
+// as safe to repeat, whose body, if it has one, can be read again.
+func repeatable(req *http.Request) bool {
+	if hasBody(req) && req.GetBody == nil {
+		return false
+	}
+
+	_, marked := req.Header["Idempotency-Key"]
+	_, markedX := req.Header["X-Idempotency-Key"]
+
+	return marked || markedX || req.Method == http.MethodGet || req.Method == http.MethodHead
 }
 
 // retryAfter returns how long a Retry-After header value asks to wait, given in

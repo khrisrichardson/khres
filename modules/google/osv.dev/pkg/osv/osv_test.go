@@ -4,6 +4,7 @@
 package osv
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -184,6 +185,39 @@ func TestFixes(t *testing.T) {
 
 	if _, err := Fixes(context.Background(), nil, nil); err == nil {
 		t.Error("Fixes with no client succeeded")
+	}
+}
+
+// The batch query is marked as safe to repeat, which net/http does not send, and can
+// give its body again.
+func TestQueryRepeats(t *testing.T) {
+	client := &http.Client{Transport: roundTrip(func(req *http.Request) (*http.Response, error) {
+		if mark, ok := req.Header["Idempotency-Key"]; !ok || len(mark) > 0 {
+			t.Errorf("Idempotency-Key = %q, %v; want it with no value", mark, ok)
+		}
+
+		first, err := io.ReadAll(req.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		body, err := req.GetBody()
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if again, err := io.ReadAll(body); err != nil || !bytes.Equal(again, first) {
+			t.Errorf("the body again is %q, %v; want %q", again, err, first)
+		}
+
+		return &http.Response{
+			StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(`{"results":[{}]}`)),
+		}, nil
+	})}
+
+	curl := Package{Ecosystem: Wolfi, Name: curlName, Version: wolfiVersion}
+	if _, err := Known(t.Context(), client, []Package{curl}); err != nil {
+		t.Fatal(err)
 	}
 }
 

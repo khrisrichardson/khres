@@ -1,8 +1,8 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package fetch reads over Go's net/http, sending a GET or HEAD again, with
-// backoff, when it fails on the way, so a read survives a dropped connection
+// Package fetch reads over Go's net/http, sending a request that is safe to repeat
+// again, with backoff, when it fails on the way, so a read survives a dropped connection
 // or a busy server.
 package fetch
 
