@@ -5,15 +5,18 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"path"
 
-	"github.com/khrisrichardson/khres/modules/golang/go/pkg/golist"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	record "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/command"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/command/container"
 
 	"dagger.io/dagger/core"
 
+	"dagger/generate/framework"
 	"dagger/generate/internal/dagger"
 	gotool "dagger/generate/internal/dagger/clients/golang"
 	"dagger/generate/tools"
@@ -49,17 +52,7 @@ func (*Generate) Framework(
 		return "", err
 	}
 
-	imports, err := ownImports(ctx, pinnedTree(t), r.CLI.Pkg, ".")
-	if err != nil {
-		return "", err
-	}
-
-	framework, err := record.FrameworkOf(imports)
-	if err != nil {
-		return "", fmt.Errorf("%s: %w", r.CLI.Pkg, err)
-	}
-
-	return framework, nil
+	return find(ctx, t, r.CLI.Pkg, ".")
 }
 
 // pinnedTree returns the tree of t's repository at the release its pin names:
@@ -77,38 +70,57 @@ func pinnedTree(t *tools.Tool) *core.Directory {
 // from what its own packages, those of its repository's modules, import at the
 // pinned commit.
 func discoverFramework(ctx context.Context, t *tools.Tool) (string, error) {
-	imports, err := ownImports(ctx, pinnedTree(t), t.Module, t.Pkg)
+	found, err := find(ctx, t, t.Module, t.Pkg)
+	if err != nil {
+		return "", fmt.Errorf("%w: pass the framework", err)
+	}
+
+	return found, nil
+}
+
+// find returns the framework of the CLI whose main package is pkg, as Go names it
+// from the directory dir of t's repository, at the release its pin names. Go runs
+// in the golang module's container, with the caches every module shares.
+func find(ctx context.Context, t *tools.Tool, dir, pkg string) (found string, err error) {
+	source := treedirectory.NewFiles(ctx, pinnedTree(t))
+
+	defer func() { err = errors.Join(err, source.Close()) }()
+
+	runner, err := goRunner(ctx)
 	if err != nil {
 		return "", err
 	}
 
-	framework, err := record.FrameworkOf(imports)
-	if err != nil {
-		return "", fmt.Errorf("%s: %w: pass the framework", t.Pkg, err)
-	}
-
-	return framework, nil
+	return framework.Find(ctx, runner, source, dir, pkg)
 }
 
-// ownImports returns what the own packages of the command pkg import, listed
-// from the directory dir of tree.
-func ownImports(ctx context.Context, tree *core.Directory, dir, pkg string) ([]string, error) {
-	command := path.Join(dir, pkg)
+// goRunner returns what runs Go in the golang module's container, and no other
+// tool, with that container's caches.
+func goRunner(ctx context.Context) (command.Runner, error) {
+	ctr := gotool.New().Ctr()
+	places := map[string]string{}
 
-	out, err := gotool.New(gotool.GolangOpts{Source: tree}).
-		WithWorkDir(path.Clean(dir)).
-		WithEnv("GOWORK", "off").
-		List().
-		WithExec([]string{"-deps", pkg}).
-		Stdout(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("list the imports of %s: %w", command, err)
+	for _, name := range []string{"GOCACHE", "GOMODCACHE"} {
+		place, err := ctr.EnvVariable(ctx, name)
+		if err != nil {
+			return nil, fmt.Errorf("find Go's %s: %w", name, err)
+		}
+
+		if place == "" {
+			return nil, fmt.Errorf("the golang module's container sets no %s", name)
+		}
+
+		places[name] = place
 	}
 
-	imports, err := golist.OwnImports(out)
-	if err != nil {
-		return nil, fmt.Errorf("read the imports of %s: %w", command, err)
-	}
+	return container.Runner{
+		Container: func(_ context.Context, tool *command.Tool) (*core.Container, error) {
+			if want := framework.Go().Module; tool.Module != want {
+				return nil, fmt.Errorf("it is for %s alone, not %s", want, tool.Module)
+			}
 
-	return imports, nil
+			return ctr, nil
+		},
+		Places: places,
+	}, nil
 }

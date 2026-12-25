@@ -10,13 +10,26 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"dagger.io/dagger/core"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/command"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/command/commandtest"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/command/container"
 )
+
+// asking returns a request that says all a runner needs. commandtest has one too,
+// but Dagger's SDK gives a module that imports container no package only a test of
+// container imports, and then fails to tidy that module.
+func asking() *command.Request {
+	return &command.Request{
+		Tool:  command.Tool{Module: "modules/example/tool", Record: &cli.Record{}},
+		Tree:  fstest.MapFS{},
+		Dir:   ".",
+		Limit: time.Minute,
+	}
+}
 
 // TestRefused checks what is refused before any container runs: a tree Dagger
 // can't be given as it is, one with a link out of it, a request that says too
@@ -31,12 +44,12 @@ func TestRefused(t *testing.T) {
 		},
 	}
 	holding := func(name, contents string, mode fs.FileMode) *command.Request {
-		request := commandtest.Shell(`:`)
+		request := asking()
 		request.Tree = fstest.MapFS{name: {Data: []byte(contents), Mode: mode}}
 
 		return request
 	}
-	limitless := commandtest.Shell(`:`)
+	limitless := asking()
 	limitless.Limit = 0
 
 	for name, tc := range map[string]struct {
@@ -50,7 +63,7 @@ func TestRefused(t *testing.T) {
 		},
 		"a rooted link":     {holding("out", "/etc/hosts", fs.ModeSymlink), "out leads out of it"},
 		"no time limit":     {limitless, "it has no time limit"},
-		"no container":      {commandtest.Shell(`:`), "find the tool's container: no such binding"},
+		"no container":      {asking(), "find the tool's container: no such binding"},
 		"a link to no file": {holding("link", "none", fs.ModeSymlink), "no such binding"},
 		"a link beside":     {holding("dir/link", "../file", fs.ModeSymlink), "no such binding"},
 	} {
