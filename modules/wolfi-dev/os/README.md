@@ -72,7 +72,21 @@ works on it, and Node.js runs in its first support tier.
 
 | Package                      | What it does                                                                                                                                                     | Plain Go |
 | :--------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| [`pkg/install`](pkg/install) | Installs on a Linux host, with no apk and no container, the tools whose modules install them from a Wolfi package                                                | no       |
 | [`pkg/wolfios`](pkg/wolfios) | Reads the Wolfi packages a module pins: the setters of its env.yaml that name a package of Wolfi's os repository, as ${<https://packages.wolfi.dev/os?name=git}> | no       |
+
+<details><summary>pkg/install</summary>
+
+Package install installs on a Linux host, with no apk and no container, the
+tools whose modules install them from a Wolfi package. It takes the binary out
+of the package the module's lock names, so it is the one the module runs.
+
+It is a Go module of its own, so what only reads Wolfi's pins does not depend on
+what reads its packages.
+
+It rests on wolfios, apk-tools' locked, the pins, and the host's runner.
+
+</details>
 
 <details><summary>pkg/wolfios</summary>
 
