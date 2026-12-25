@@ -69,8 +69,11 @@ func (c *Command) Binary(
 // That go get names the package too. Of the floors alone, it would leave out of
 // go.sum the sum of the go.mod of a module that a raised one newly needs, which
 // go build then fails on.
+//
+// The build trims the paths of the source, the module cache and the toolchain,
+// so the binary does not depend on where it was built.
 func (c *Command) commands() [][]string {
-	build := []string{"go", "build", "-o", output}
+	build := []string{"go", "build", "-trimpath", "-o", output}
 	if !c.Symbols {
 		build = append(build, "-ldflags=-s")
 	}

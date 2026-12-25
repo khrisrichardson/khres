@@ -22,10 +22,10 @@ func TestCommands(t *testing.T) {
 	floors := map[string]string{"example.com/b": "v2.0.0", "example.com/a": "v1.2.0"}
 
 	for want, c := range map[string]Command{
-		"go build -o /out/binary -ldflags=-s ./cmd/widget": {Package: "./cmd/widget"},
-		"go build -o /out/binary .":                        {Package: ".", Symbols: true},
+		"go build -trimpath -o /out/binary -ldflags=-s ./cmd/widget": {Package: "./cmd/widget"},
+		"go build -trimpath -o /out/binary .":                        {Package: ".", Symbols: true},
 		"go get example.com/a@v1.2.0 example.com/b@v2.0.0 .\n" +
-			"go build -o /out/binary -ldflags=-s .": {Package: ".", Floors: floors},
+			"go build -trimpath -o /out/binary -ldflags=-s .": {Package: ".", Floors: floors},
 	} {
 		commands := c.commands()
 
