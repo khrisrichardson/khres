@@ -6,12 +6,12 @@ package main
 import (
 	"context"
 	_ "embed"
-	"fmt"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
+	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 
+	"dagger/transform/floors"
 	"dagger/transform/internal/dagger"
 )
 
@@ -43,30 +43,11 @@ func (*Transform) Floors(
 	defer hold.Changes(ctx, floorsFiles, &cs, &err)
 
 	source := floorsFiles.Source(ws)
-	out := source
 
-	for _, pattern := range advisories.Files() {
-		files, err := source.Glob(ctx, pattern)
-		if err != nil {
-			return nil, err
-		}
-
-		for _, file := range files {
-			contents, err := source.File(file).Contents(ctx)
-			if err != nil {
-				return nil, fmt.Errorf("read %s: %w", file, err)
-			}
-
-			raised, err := advisories.Raise(advisoriesJSON, file, contents)
-			if err != nil {
-				return nil, err
-			}
-
-			if raised != contents {
-				out = out.WithNewFile(file, raised)
-			}
-		}
+	edits, err := floors.Edits(ctx, treedirectory.Tree{Directory: source}, advisoriesJSON)
+	if err != nil {
+		return nil, err
 	}
 
-	return out.Changes(source), nil
+	return treedirectory.Edit(ctx, source, edits)
 }
