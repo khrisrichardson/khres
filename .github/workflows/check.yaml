@@ -434,7 +434,8 @@ jobs:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: sh .github/run-times.sh >>"$GITHUB_STEP_SUMMARY"
     # Each job's row of where its dagger commands spent their time, which
-    # dagger/traced kept, the slowest job first.
+    # dagger/traced kept, the slowest job first, and what the checks noted, when
+    # any did.
     - id: traced
       continue-on-error: true
       uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # pin: pkg:github/actions/download-artifact # kpt-set: actions/download-artifact@${https://github.com/actions/download-artifact.git?ref/hash/string}
@@ -450,7 +451,9 @@ jobs:
         shopt -s nullglob
         summaries=("$RUNNER_TEMP"/traced/*.json)
         if [ "${#summaries[@]}" -gt 0 ]; then
-          jq -rs '.[0].header, (sort_by(-.seconds) | .[].row)' "${summaries[@]}" >>"$GITHUB_STEP_SUMMARY"
+          jq -rs '.[0].header, (sort_by(-.seconds) | .[].row),
+            (map(.noteRows[]) | select(length > 0) | "", $header, sort[])' \
+            --argjson header "$(jq '.noteHeader' "${summaries[0]}")" "${summaries[@]}" >>"$GITHUB_STEP_SUMMARY"
         fi
     - name: gate
       run: |

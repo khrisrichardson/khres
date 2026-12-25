@@ -1,4 +1,5 @@
-# Summarizes where the job's dagger commands spent their time, from the spans
+# Summarizes where the job's dagger commands spent their time, and what its
+# checks noted beside their results, from the spans
 # the collector .github/actions/dagger started with trace wrote on the runner,
 # by cmd/traced of modules/open-telemetry/opentelemetry-collector, which
 # runs on the runner, so a job that never built the transform module does not
@@ -6,7 +7,8 @@
 # and keeps the summary, a row of the table the run's summary gets, as an
 # artifact named traced- and the job. The spans themselves never leave the
 # runner: a span's name can hold a command's arguments, and the summary keeps
-# a name up to its first space or parenthesis. A job that ran untraced, its
+# a name up to its first space or parenthesis, and of a check's receipt only
+# its notes, which a check writes for whoever reads its result. A job that ran untraced, its
 # collector never started, gets no summary.
 name: dagger/traced
 description: Summarize where the job's dagger commands spent their time

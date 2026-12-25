@@ -1,9 +1,10 @@
 # An OpenTelemetry collector configuration that writes the spans it receives
 # over OTLP/HTTP, on port 4318, to /spans/spans.jsonl, one JSON object of
 # resource spans per line. Of a span's attributes it keeps only how Dagger's
-# engine cache answered it, dagger.io/cache.outcome, and, of a process the
-# engine ran, the CPU time its cgroup used, in microseconds, which cuts the file
-# to about a third. Logs and metrics are dropped. A span's name, and the
+# engine cache answered it, dagger.io/cache.outcome, the receipt a check leaves
+# of how its tool's run ended, invocation.receipt, and, of a process the engine
+# ran, the CPU time its cgroup used, in microseconds, which cuts the file to
+# about a third. Logs and metrics are dropped. A span's name, and the
 # attributes of its events and links, which it keeps, can still hold a command's
 # arguments or an error's message, so the file is for the machine that wrote it.
 receivers:
@@ -17,7 +18,7 @@ processors:
     trace_statements:
     - keep_keys(resource.attributes, [])
     - keep_keys(scope.attributes, [])
-    - keep_keys(span.attributes, ["dagger.io/cache.outcome", "wcprof.usage.exec_cgroup.cpu_user_us", "wcprof.usage.exec_cgroup.cpu_system_us"])
+    - keep_keys(span.attributes, ["dagger.io/cache.outcome", "invocation.receipt", "wcprof.usage.exec_cgroup.cpu_user_us", "wcprof.usage.exec_cgroup.cpu_system_us"])
 exporters:
   file:
     path: /spans/spans.jsonl
