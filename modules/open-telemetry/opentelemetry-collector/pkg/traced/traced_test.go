@@ -278,3 +278,19 @@ func TestSummarizeEmpty(t *testing.T) {
 		t.Errorf("row = %q", got.Row)
 	}
 }
+
+// A file may name a span its own parent, or two each other's: a summary of it ends, and
+// lists a process below them by no call.
+func TestSummarizeCircle(t *testing.T) {
+	for _, parents := range [][2]string{{"a", ""}, {"b", "a"}} {
+		got := Summarize("job", []Span{
+			{ID: "a", Parent: parents[0], End: 5},
+			{ID: "b", Parent: parents[1], End: 5},
+			{ID: "p", Parent: "a", Name: "exec", End: 5, Metered: true, CPU: 5},
+		})
+
+		if !slices.ContainsFunc(got.Top, func(n Name) bool { return n.Name == execPrefix }) {
+			t.Errorf("Summarize = %+v, want the process with no call", got.Top)
+		}
+	}
+}
