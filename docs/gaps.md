@@ -98,30 +98,33 @@ check covers, each with the reason and what stands in for it.
   keeps only the ones Go marks used; a run that builds only what a change
   reaches also keeps its whole set, so a narrower run never shrinks it, and the
   nightly run, which builds all of main, marks its set unused too, so each set
-  is exactly what main needs again. An entry a set lacks is built again. Of its
-  other namespaces, a job keeps those of its own module and its clients that its
-  checks grew by 256 MB or more, such as golangci-lint's analysis, and restores
-  those over the reconcile's. The reconcile restores and saves every namespace,
-  so the volumes of a module that is gone stay until they are deleted by hand,
-  as does a job's own cache once its module is gone; the save step's table lists
-  each. The caches are images of one ghcr.io package, one tag for each namespace
-  and job, which a job on main that builds nothing pushes, each in place of the
-  one before it, since what this repository keeps is close to the 10 GB beyond
-  which GitHub's own cache evicts. The nightly run deletes the replaced ones a
-  day after their push. A job saves no cache a tenth or less of which changed
-  since its last one, and builds the rest again: most change by a few percent
-  from run to run, too little to compress and push a new copy for. A cache that
-  cannot be downloaded starts that namespace cold. The engine's own cache starts
-  empty, so a job still builds each tool and image from pinned inputs, one
-  module's checks to a job. The lint and the tests of every Go module, when a
-  change reaches all of them, run in a job for each shard of the modules, ranges
-  of their sorted directories, each shard with cache volumes of its own: one
-  runner took 15 to 20 minutes to lint all of them. The checks that read the Git
-  history, which every change reaches, run together in one job. A pull request
-  runs only the checks its change reaches, a push to main those its change since
-  main last passed reaches, or none when its pull request's run already checked
-  the same tree, and the nightly run every one. A job's time is bounded only by
-  its timeout
+  is exactly what main needs again. An entry a set lacks is built again. The
+  nightly run also keeps of each Go module cache only the modules its builds
+  used, which are those Go extracted, since a job restores none extracted; a
+  module a cache lacks is downloaded again. Of its other namespaces, a job keeps
+  those of its own module and its clients that its checks grew by 256 MB or
+  more, such as golangci-lint's analysis, and restores those over the
+  reconcile's. The reconcile restores and saves every namespace, so the volumes
+  of a module that is gone stay until they are deleted by hand, as does a job's
+  own cache once its module is gone; the save step's table lists each. The
+  caches are images of one ghcr.io package, one tag for each namespace and job,
+  which a job on main that builds nothing pushes, each in place of the one
+  before it, since what this repository keeps is close to the 10 GB beyond which
+  GitHub's own cache evicts. The nightly run deletes the replaced ones a day
+  after their push. A job saves no cache a tenth or less of which changed since
+  its last one, and builds the rest again: most change by a few percent from run
+  to run, too little to compress and push a new copy for. A cache that cannot be
+  downloaded starts that namespace cold. The engine's own cache starts empty, so
+  a job still builds each tool and image from pinned inputs, one module's checks
+  to a job. The lint and the tests of every Go module, when a change reaches all
+  of them, run in a job for each shard of the modules, ranges of their sorted
+  directories, each shard with cache volumes of its own: one runner took 15 to
+  20 minutes to lint all of them. The checks that read the Git history, which
+  every change reaches, run together in one job. A pull request runs only the
+  checks its change reaches, a push to main those its change since main last
+  passed reaches, or none when its pull request's run already checked the same
+  tree, and the nightly run every one. A job's time is bounded only by its
+  timeout
   ([concurrency is bounded once, at the engine](../docs/decisions/0003-concurrency-is-bounded-once-at-the-engine.md)).
   A pull request saves no cache, and one from a fork gets a token that cannot
   push one, even with its workflow edited. What can write main's cache is code

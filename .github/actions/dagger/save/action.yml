@@ -13,8 +13,9 @@
 # pushing a new copy for, and is built again. With trim, for a run that builds all of main,
 # it keeps of a Go build cache only the entries the job used: the cache for
 # main as it stands, where Go keeps five days of builds, older mains' among
-# them, so a job downloads and unpacks less. A run that builds only what a
-# change reaches adds to it. A check job keeps of every Go build cache its
+# them, so a job downloads and unpacks less. Of a Go module cache it keeps only
+# the modules the job used. A run that builds only what a change reaches adds
+# to both. A check job keeps of every Go build cache its
 # working set, whatever grown and keep say: the entries .github/actions/dagger
 # left marked used, which its later runs restore in place of the reconcile's.
 # The summary lists what each Go build cache kept, and every volume's size, so
@@ -36,7 +37,7 @@ inputs:
     description: Keep only these namespaces, as a JSON array, when set
     default: ""
   trim:
-    description: Keep of each Go build cache only the entries the job used, when true, for a run that builds all of main
+    description: Keep of each Go build and module cache only what the job used, when true, for a run that builds all of main
     default: "false"
 runs:
   using: composite
