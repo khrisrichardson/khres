@@ -9,19 +9,15 @@ import (
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/skip"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/declarations/directory"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
 	"dagger/reconcile/internal/dagger"
 	"dagger/reconcile/skips"
 )
 
-// skipsFiles is what Skips reads: every file, since what a skipped function's
-// Discoveries find may be any, and the modules, whose functions the skips
-// name and whose declarations say what each reads.
-var skipsFiles = declaration.Files{Inputs: declaration.AllFiles, DaggerModules: true}
+// skipsFiles is what Skips reads.
+var skipsFiles = skips.Files
 
 // Skips fails when a function dagger.toml skips would now run.
 //
@@ -41,24 +37,18 @@ func (*Reconcile) Skips(ctx context.Context, ws *dagger.Workspace) error {
 	workspace := skipsFiles.Workspace(ws)
 	source := treedirectory.Tree{Directory: skipsFiles.Source(ws)}
 
-	return keep(ctx, "reconcile skips", func(run *sarif.Run) error {
+	return keep(ctx, skips.Check.Name, func(run *sarif.Run) error {
 		skipped, err := skip.Skipped(ctx, workspace)
 		if err != nil {
 			return err
 		}
 
-		stale, err := skips.Stale(ctx, source, directory.Fetch, skipped)
+		judgment, err := skips.Judge(ctx, source, directory.Fetch, skipped)
 		if err != nil {
 			return err
 		}
 
-		found := make([]finding, 0, len(stale))
-		for _, message := range stale {
-			found = append(found, finding{declaration.Config, "skip-would-run", message})
-		}
-
-		outcome.Reported(run, outcome.KindFile, declaration.Config)
-		judge(run, found)
+		judgment.Record(run)
 
 		return nil
 	})

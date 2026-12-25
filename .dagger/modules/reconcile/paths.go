@@ -5,25 +5,20 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"maps"
-	"path"
-	"strings"
 
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/declarations/directory"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
 	"dagger/reconcile/internal/dagger"
+	"dagger/reconcile/paths"
 )
 
-// pathsFiles is what Paths reads: every file, since a declaration may name
-// any, and the modules, whose generators and checks Dagger finds.
-var pathsFiles = declaration.Files{Inputs: declaration.AllFiles, DaggerModules: true}
+// pathsFiles is what Paths reads.
+var pathsFiles = paths.Files
 
 // Paths fails when a generator or a check names a path that is not there.
 //
@@ -40,7 +35,7 @@ func (*Reconcile) Paths(ctx context.Context, ws *dagger.Workspace) error {
 	source := pathsFiles.Source(ws)
 	artifacts := pathsFiles.Artifacts(ws)
 
-	return keep(ctx, "reconcile paths", func(run *sarif.Run) error {
+	return keep(ctx, paths.Check.Name, func(run *sarif.Run) error {
 		declared, err := directory.Generators(ctx, source, artifacts)
 		if err != nil {
 			return err
@@ -53,54 +48,15 @@ func (*Reconcile) Paths(ctx context.Context, ws *dagger.Workspace) error {
 
 		maps.Copy(declared, checks)
 
-		named, missing, err := discovery.Unmatched(ctx, treedirectory.Tree{Directory: source}, declared)
+		judgment, directories, err := paths.Judge(ctx,
+			treedirectory.Tree{Directory: source}, declared)
 		if err != nil {
 			return err
 		}
 
-		held, err := source.Glob(ctx, "**")
-		if err != nil {
-			return fmt.Errorf("find the directories: %w", err)
-		}
-
-		files, directories := byKind(named, held)
-		outcome.Reported(run, outcome.KindFile, files...)
 		outcome.Reported(run, outcome.KindDirectory, directories...)
-		judge(run, gone(missing))
+		judgment.Record(run)
 
 		return nil
 	})
-}
-
-// byKind returns the files among named, literal paths, and the directories, by
-// held, every path of the workspace as Directory.glob lists them, a directory
-// with a slash at its end. A path that is not there counts as a file.
-func byKind(named, held []string) (files, directories []string) {
-	isDirectory := map[string]bool{".": true}
-
-	for _, p := range held {
-		if dir, ok := strings.CutSuffix(p, "/"); ok {
-			isDirectory[dir] = true
-		}
-	}
-
-	for _, p := range named {
-		if isDirectory[path.Clean(p)] {
-			directories = append(directories, p)
-		} else {
-			files = append(files, p)
-		}
-	}
-
-	return files, directories
-}
-
-// gone returns each missing path as a finding at the path.
-func gone(missing []discovery.MissingPathError) []finding {
-	found := make([]finding, 0, len(missing))
-	for _, m := range missing {
-		found = append(found, finding{m.Path, "path-not-there", m.Error()})
-	}
-
-	return found
 }

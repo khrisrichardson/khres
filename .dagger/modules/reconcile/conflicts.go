@@ -8,18 +8,15 @@ import (
 
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/declarations/directory"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
+	"dagger/reconcile/conflicts"
 	"dagger/reconcile/internal/dagger"
 )
 
-// conflictsFiles is what Conflicts reads: every file, since a generator may
-// own any, and the modules, whose generators Dagger finds.
-var conflictsFiles = declaration.Files{Inputs: declaration.AllFiles, DaggerModules: true}
+// conflictsFiles is what Conflicts reads.
+var conflictsFiles = conflicts.Files
 
 // Conflicts fails when two generators own the same of a file.
 //
@@ -38,30 +35,19 @@ func (*Reconcile) Conflicts(ctx context.Context, ws *dagger.Workspace) error {
 	source := conflictsFiles.Source(ws)
 	artifacts := conflictsFiles.Artifacts(ws)
 
-	return keep(ctx, "reconcile conflicts", func(run *sarif.Run) error {
+	return keep(ctx, conflicts.Check.Name, func(run *sarif.Run) error {
 		generators, err := directory.Generators(ctx, source, artifacts)
 		if err != nil {
 			return err
 		}
 
-		claimed, conflicts, err := generators.Conflicts(ctx, treedirectory.Tree{Directory: source})
+		judgment, err := conflicts.Judge(ctx, treedirectory.Tree{Directory: source}, generators)
 		if err != nil {
 			return err
 		}
 
-		outcome.Reported(run, outcome.KindFile, claimed...)
-		judge(run, conflicting(conflicts))
+		judgment.Record(run)
 
 		return nil
 	})
-}
-
-// conflicting returns each conflict as a finding at its file.
-func conflicting(conflicts []ownership.ConflictError) []finding {
-	found := make([]finding, 0, len(conflicts))
-	for _, c := range conflicts {
-		found = append(found, finding{c.File, "claims-conflict", c.Message})
-	}
-
-	return found
 }

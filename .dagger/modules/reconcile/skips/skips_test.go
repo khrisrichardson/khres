@@ -12,6 +12,8 @@ import (
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/skip"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/checks"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 )
@@ -62,10 +64,10 @@ func noFetch(context.Context, string) (tree.Tree, string, error) {
 	return nil, "", errors.New("fetched a module")
 }
 
-// Stale finds a skipped check and a skipped generator once what they read has
-// something, not one that reads no Discovery, a path below a function, or a
-// function skipped for up.
-func TestStale(t *testing.T) {
+// Judge examines dagger.toml, and finds there a skipped check and a skipped generator
+// once what they read has something, not one that reads no Discovery, a path below a
+// function, or a function skipped for up.
+func TestJudge(t *testing.T) {
 	skipped := []skip.Function{
 		{Module: "m", Name: "write", Action: actionGenerate},
 		{Module: "m", Name: "items", Action: actionCheck},
@@ -74,27 +76,42 @@ func TestStale(t *testing.T) {
 		{Module: "m", Name: "serve", Action: "up"},
 	}
 
-	if got, err := Stale(t.Context(), workspace(nil), noFetch, skipped); err != nil || len(got) > 0 {
-		t.Errorf("Stale = %q, %v with no item, want nothing", got, err)
-	}
+	for name, tc := range map[string]struct {
+		files tree.Files
+		want  []checks.Finding
+	}{
+		"no item": {nil, nil},
+		"an item": {tree.Files{"items/a": ""}, []checks.Finding{
+			{
+				URI: declaration.Config, Rule: "skip-would-run",
+				Message: "dagger.toml skips m/items, but it would now run: " +
+					"test:items finds 1 (items/a); remove the skip",
+			},
+			{
+				URI: declaration.Config, Rule: "skip-would-run",
+				Message: "dagger.toml skips m/write, but it would now run: " +
+					"test:items finds 1 (items/a); remove the skip",
+			},
+		}},
+	} {
+		got, err := Judge(t.Context(), workspace(tc.files), noFetch, skipped)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
 
-	got, err := Stale(t.Context(), workspace(tree.Files{"items/a": ""}), noFetch, skipped)
-	if err != nil {
-		t.Fatal(err)
-	}
+		if want := []string{declaration.Config}; !slices.Equal(got.Examined, want) {
+			t.Errorf("%s: it examined %q, want %q", name, got.Examined, want)
+		}
 
-	want := []string{
-		"dagger.toml skips m/items, but it would now run: test:items finds 1 (items/a); remove the skip",
-		"dagger.toml skips m/write, but it would now run: test:items finds 1 (items/a); remove the skip",
-	}
-	if !slices.Equal(got, want) {
-		t.Errorf("Stale = %q, want %q", got, want)
+		if !slices.Equal(got.Found, tc.want) {
+			t.Errorf("%s: it found %+v, want %+v", name, got.Found, tc.want)
+		}
 	}
 }
 
-// Stale says why it cannot judge a skip: its module's source cannot be fetched,
+// Judge says why it cannot judge a skip: its module's source cannot be fetched,
 // or what its function reads cannot be found.
-func TestStaleFails(t *testing.T) {
+func TestJudgeFails(t *testing.T) {
 	for want, c := range map[string]struct {
 		files tree.Files
 		skip  skip.Function
@@ -105,9 +122,9 @@ func TestStaleFails(t *testing.T) {
 		},
 		"unknown/g": {nil, skip.Function{Module: "unknown", Name: "g", Action: actionGenerate}},
 	} {
-		got, err := Stale(t.Context(), workspace(c.files), noFetch, []skip.Function{c.skip})
+		got, err := Judge(t.Context(), workspace(c.files), noFetch, []skip.Function{c.skip})
 		if err == nil || !strings.Contains(err.Error(), want) {
-			t.Errorf("Stale = %q, %v, want an error that says %q", got, err, want)
+			t.Errorf("Judge = %+v, %v, want an error that says %q", got, err, want)
 		}
 	}
 }
