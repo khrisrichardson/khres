@@ -16,7 +16,6 @@ import (
 	"testing/fstest"
 	"time"
 
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/command"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/command/commandtest"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/command/host"
@@ -24,7 +23,9 @@ import (
 
 // at returns a runner whose every tool is the binary at name.
 func at(name string) host.Runner {
-	return host.Runner{Binary: func(context.Context, *cli.Record) (string, error) { return name, nil }}
+	return host.Runner{Binary: func(context.Context, *command.Tool) (string, error) {
+		return name, nil
+	}}
 }
 
 // shell is where POSIX systems keep the shell the cases run.
@@ -155,7 +156,7 @@ func TestNetworkOpen(t *testing.T) {
 func TestRefused(t *testing.T) {
 	t.Parallel()
 
-	none := host.Runner{Binary: func(context.Context, *cli.Record) (string, error) {
+	none := host.Runner{Binary: func(context.Context, *command.Tool) (string, error) {
 		return "", errors.New("no such form")
 	}}
 	leads := func(target string) *command.Request {

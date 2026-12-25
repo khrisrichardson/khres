@@ -28,6 +28,9 @@ import (
 // may see.
 const Caller = "COMMANDTEST_CALLER"
 
+// shell is the tool the cases run.
+const shell = "sh"
+
 // Paths of the tree the shell runs over.
 const (
 	plain  = "plain.txt"
@@ -71,13 +74,13 @@ type Case struct {
 // exits with one status when it finds something.
 func Shell(text string, args ...string) *command.Request {
 	return &command.Request{
-		Tool: &cli.Record{
-			CLI: cli.CLI{Name: "sh"},
+		Tool: command.Tool{Module: shell, Record: &cli.Record{
+			CLI: cli.CLI{Name: shell},
 			Framework: cli.Framework{Flag: &cli.FlagCLI{
 				ExitCodes: cli.ExitCodes{Findings: []int{finding}},
 			}},
-		},
-		Args: append([]string{"-c", text, "sh"}, args...),
+		}},
+		Args: append([]string{"-c", text, shell}, args...),
 		Tree: fstest.MapFS{
 			plain:  {Data: []byte(was), Mode: 0o644},
 			script: {Data: []byte(was), Mode: 0o755},
@@ -135,7 +138,7 @@ func ended() []Case {
 		}},
 		{Name: "a status its record does not list", Request: Shell(`exit 4`)},
 		{Name: "a status, from a record that lists none", Request: with(Shell(`exit 3`),
-			func(r *command.Request) { r.Tool = &cli.Record{CLI: r.Tool.CLI} })},
+			func(r *command.Request) { r.Tool.Record = &cli.Record{CLI: r.Tool.Record.CLI} })},
 		{Name: "a tool silent when clean that prints", Request: silent(`echo out`), Want: &command.Result{
 			Found: true, Stdout: out,
 		}},
@@ -168,7 +171,7 @@ func ended() []Case {
 // printing.
 func silent(text string) *command.Request {
 	return with(Shell(text), func(r *command.Request) {
-		r.Tool = &cli.Record{CLI: r.Tool.CLI, Framework: cli.Framework{
+		r.Tool.Record = &cli.Record{CLI: r.Tool.Record.CLI, Framework: cli.Framework{
 			Flag: &cli.FlagCLI{SilentWhenClean: true},
 		}}
 	})
@@ -230,7 +233,7 @@ func refused() []Case {
 	ask := func(change func(*command.Request)) *command.Request { return with(Shell(`:`), change) }
 
 	return []Case{
-		{Name: "no tool", Request: ask(func(r *command.Request) { r.Tool = nil })},
+		{Name: "no tool", Request: ask(func(r *command.Request) { r.Tool.Record = nil })},
 		{Name: "no tree", Request: ask(func(r *command.Request) { r.Tree = nil })},
 		{Name: "no time limit", Request: ask(func(r *command.Request) { r.Limit = 0 })},
 		{Name: "a directory outside", Request: ask(func(r *command.Request) { r.Dir = "../dir" })},
