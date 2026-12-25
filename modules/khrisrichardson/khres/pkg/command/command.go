@@ -1,0 +1,149 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+// Package command defines how a tool is run, as plain data: what runs it
+// writes a Request and reads a Result, and an adapter, a Runner, does the
+// running, so a check's or a generator's body names no place it runs in.
+//
+// A Result is a tool that ran and ended with a status its record gives a
+// meaning. A tool that never ran, was killed, passed its time limit or ended
+// with any other status is an error, so no caller takes it for a clean one.
+//
+// commandtest holds every adapter to the same results.
+//
+// It rests on cli and the engine's tree.
+package command
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io/fs"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
+)
+
+// Request is one run of a tool.
+type Request struct {
+	// Tool is the record of the tool that runs.
+	Tool *cli.Record
+	// Args are its arguments, without the tool's own name.
+	Args []string
+	// Tree is the files it runs over. What it does to them is in the Result,
+	// and the tree stays as it was.
+	Tree fs.FS
+	// Dir is the slash-separated directory of Tree it runs in, "." for its
+	// root.
+	Dir string
+	// Stdin is its standard input.
+	Stdin string
+	// Env is its whole environment: it sees no other variable, whatever the
+	// caller's own environment holds.
+	Env map[string]string
+	// Limit is how long it may run.
+	Limit time.Duration
+	// Network is whether it may use the network.
+	Network bool
+}
+
+// Result is what a tool did that ran and ended with a status its record gives
+// a meaning.
+type Result struct {
+	// Status is the status it exited with.
+	Status int
+	// Found is whether it says it found something, as its record tells.
+	Found bool
+	// Stdout and Stderr are what it printed.
+	Stdout, Stderr string
+	// Edits are what it did to the files of the tree.
+	Edits tree.Edits
+	// NetworkOpen is whether it could reach the network though the request
+	// says it may not, since the adapter has no means to stop it.
+	NetworkOpen bool
+}
+
+// Runner runs a tool. An adapter to each place a tool can run implements it.
+type Runner interface {
+	// Run runs what request asks for. It fails unless the tool ran and ended
+	// with a status its record gives a meaning.
+	Run(ctx context.Context, request *Request) (*Result, error)
+}
+
+// Valid fails unless r says all an adapter needs to run it.
+func (r *Request) Valid() error {
+	var errs []error
+
+	if r.Tool == nil {
+		errs = append(errs, errors.New("it names no tool"))
+	}
+
+	if r.Tree == nil {
+		errs = append(errs, errors.New("it has no tree"))
+	}
+
+	if !fs.ValidPath(r.Dir) {
+		errs = append(errs, fmt.Errorf("%q is not the path of a directory in the tree", r.Dir))
+	}
+
+	if r.Limit <= 0 {
+		errs = append(errs, errors.New("it has no time limit"))
+	}
+
+	for name := range r.Env {
+		if name == "" || strings.ContainsAny(name, "=\x00") {
+			errs = append(errs, fmt.Errorf("%q is not the name of a variable", name))
+		}
+	}
+
+	if err := errors.Join(errs...); err != nil {
+		return fmt.Errorf("the request can't be run: %w", err)
+	}
+
+	return nil
+}
+
+// Ended returns the result of a run of r's tool that exited with status and
+// printed stdout and stderr. It fails when the tool's record gives status no
+// meaning: 0 always has one, and any other only when the record lists it.
+func (r *Request) Ended(status int, stdout, stderr string) (*Result, error) {
+	result := &Result{Status: status, Stdout: stdout, Stderr: stderr}
+
+	var flag cli.FlagCLI
+	if r.Tool.Framework.Flag != nil {
+		flag = *r.Tool.Framework.Flag
+	}
+
+	switch {
+	case status == 0:
+		result.Found = flag.SilentWhenClean && stdout+stderr != ""
+	case slices.Contains(flag.ExitCodes.Findings, status):
+		result.Found = true
+	default:
+		return nil, Failed(fmt.Errorf("it exited with status %d, which its record gives no meaning",
+			status), stderr)
+	}
+
+	return result, nil
+}
+
+// printed is how much of the end of what a tool printed an error quotes.
+const printed = 2048
+
+// Failed returns the error of a tool that could not run for the reason err
+// gives, with the end of what it printed to standard error.
+func Failed(err error, stderr string) error {
+	stderr = strings.TrimSpace(stderr)
+	if len(stderr) > printed {
+		stderr = "..." + strings.ToValidUTF8(stderr[len(stderr)-printed:], "")
+	}
+
+	if stderr == "" {
+		return fmt.Errorf("the tool could not run: %w", err)
+	}
+
+	return fmt.Errorf("the tool could not run: %w:\n%s", err, stderr)
+}

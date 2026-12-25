@@ -174,6 +174,19 @@ linters:
           deny:
           - pkg: github.com/khrisrichardson/khres
             desc: "a record's reader depends on no module"
+        # How a tool is run is plain data, which each body and each adapter
+        # shares, so it rests on the tools' records and the engine alone.
+        command:
+          list-mode: lax
+          files:
+          - "**/modules/khrisrichardson/khres/pkg/command/**"
+          deny:
+          - pkg: github.com/khrisrichardson/khres
+            desc: "how a tool is run depends only on its record and the engine"
+          allow:
+          - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine
+          - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli
+          - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/command
         # The engine's model is plain Go: what a change reaches, who owns
         # which path, and the fixed point of generators import no Dagger SDK
         # and no generated client, so they run and are tested without Dagger.
@@ -185,6 +198,7 @@ linters:
           - "**/modules/khrisrichardson/khres/engine/**"
           - "**/modules/khrisrichardson/khres/outcome/**"
           - "**/modules/khrisrichardson/khres/pkg/cli/**"
+          - "**/modules/khrisrichardson/khres/pkg/command/**"
           - "**/modules/khrisrichardson/khres/pkg/sources/**"
           - "!**/modules/dagger/dagger/pkg/certificate/**"
           - "!**/modules/khrisrichardson/khres/engine/collection/**"
