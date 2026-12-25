@@ -506,6 +506,7 @@ is-module = true
 name = "grype-validate"
 clients = [
   "./modules/anchore/grype/cmd/grype",
+  "./modules/golang/vuln/cmd/govulncheck",
   "./modules/kubernetes-sigs/kustomize/cmd/kustomize",
 ]
 

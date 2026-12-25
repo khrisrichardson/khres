@@ -163,3 +163,28 @@ func TestArchive(t *testing.T) {
 		}
 	}
 }
+
+// A pass notes each vulnerability a statement left out, and what grype left out for
+// another reason it does not.
+func TestJudgeNotesStatements(t *testing.T) {
+	const left = `{"vulnerability":{"id":"GHSA-1"},` +
+		`"artifact":{"purl":"pkg:golang/golang.org/x/text@v0.3.5"},"appliedIgnoreRules":[`
+
+	run := outcome.NewRun("grype", "0.104.0")
+	scan := imageScan{image: git, report: sarifOf(), document: strings.TrimSuffix(databased, "}") +
+		`,"ignoredMatches":[` +
+		left + `{"namespace":"vex","vex-status":"not_affected"}]},` +
+		left + `{"namespace":"","fix-state":"unknown"}]}]}`}
+
+	if err := judge(run, &scan); err != nil {
+		t.Fatal(err)
+	}
+
+	small := outcome.Small(run)
+	if small.Outcome != outcome.Clean.String() || len(small.Notes) != 1 ||
+		small.Notes[0] != statementApplied ||
+		small.NoteTexts[0] != "GHSA-1 in pkg:golang/golang.org/x/text@v0.3.5: "+
+			"govulncheck states not_affected" {
+		t.Errorf("the receipt is %s, want it clean, with one note", small)
+	}
+}

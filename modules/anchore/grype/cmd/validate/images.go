@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
@@ -70,8 +71,8 @@ func functionIn(
 	return nil, fmt.Errorf("%s: %w", module, errNoFunction)
 }
 
-// scanImage runs grype over the SBOM of f's image and returns the run, or why
-// it could not be started or read.
+// scanImage runs grype over the SBOM of f's image, with the statements about its
+// packages, and returns the run, or why it could not be started or read.
 func scanImage(
 	ctx context.Context, scanner *core.Container, f *kustomize.KustomizeKrmFunction,
 ) (imageScan, error) {
@@ -81,13 +82,25 @@ func scanImage(
 	}
 
 	scan := imageScan{image: image}
+	sbom := f.Sbom()
+
+	listed, err := sbom.Contents(ctx)
+	if err != nil {
+		return imageScan{}, fmt.Errorf("%s: read its SBOM: %w", image, err)
+	}
+
+	stated, err := statements(ctx, f, listed, time.Now())
+	if err != nil {
+		return imageScan{}, fmt.Errorf("%s: state what it does not reach: %w", image, err)
+	}
 
 	// Any status but 0 is an error here, since Dagger caches a run it
 	// accepts: a run the network cut short would be replayed to a retry.
 	scanned := scanner.
-		WithMountedFile(sbomPath, f.Sbom()).
+		WithMountedFile(sbomPath, sbom).
+		WithNewFile(statementsPath, stated).
 		WithExec([]string{
-			"sbom:" + sbomPath, "--only-fixed",
+			"sbom:" + sbomPath, "--only-fixed", "--vex", statementsPath,
 			"--output", "sarif", "--output", "json=" + documentPath,
 		}, core.ContainerWithExecOpts{UseEntrypoint: true})
 
@@ -112,7 +125,7 @@ func scanImage(
 // examined is the image, named by the main package it is built from; what it
 // found is every result grype gives, as grype states it, with SARIF's
 // analysisTarget naming the image, since grype's own locations are paths inside
-// it.
+// it. What a statement kept from being one it notes.
 func judge(run *sarif.Run, scan *imageScan) error {
 	outcome.Given(run, outcome.KindContainerImage, scan.image)
 	invocation := run.Invocations[0].WithExitCode(scan.code)
@@ -127,6 +140,10 @@ func judge(run *sarif.Run, scan *imageScan) error {
 	}
 
 	if err := stateDatabase(run, scan); err != nil {
+		return fmt.Errorf("%s: %w", scan.image, err)
+	}
+
+	if err := noteStatements(run, scan); err != nil {
 		return fmt.Errorf("%s: %w", scan.image, err)
 	}
 

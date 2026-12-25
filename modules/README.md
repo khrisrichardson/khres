@@ -233,7 +233,7 @@ generator's stale check is the check.
 | [`go-validate/replaces`](golang/go/cmd/validate/replaces.go#L36)                                                                    | Replaces fails when a replace directive in any go.mod has no reason                            |
 | [`golangci-lint-validate/configured`](golangci/golangci-lint/cmd/validate/configured.go#L70)                                        | Configured fails when a linter that needs settings is on without them                          |
 | [`golangci-lint-validate/modules/lint`](golangci/golangci-lint/cmd/validate/main.go#L91)                                            | Lint fails when golangci-lint reports anything in the module, or cannot run                    |
-| [`grype-validate/images/vulnerabilities`](anchore/grype/cmd/validate/main.go#L114)                                                  | Vulnerabilities fails when the image has a vulnerability with a fix                            |
+| [`grype-validate/images/vulnerabilities`](anchore/grype/cmd/validate/main.go#L121)                                                  | Vulnerabilities fails when the image has a vulnerability with a fix                            |
 | [`image-factory-validate/schematic`](siderolabs/image-factory/cmd/validate/main.go#L47)                                             | Schematic fails when the factory does not start and store a schematic                          |
 | [`importvet-validate/imports`](siderolabs/importvet/cmd/validate/main.go#L52)                                                       | Imports fails when a package imports a path an .importvet.yaml rule denies                     |
 | [`krm-functions-catalog-validate/keys`](kptdev/krm-functions-catalog/cmd/validate/keys.go#L42)                                      | Keys fails when a pinned value's key does not mirror its kpt-set setter                        |
@@ -418,11 +418,12 @@ calls, drawn from the clients `dagger.toml` records, which
 
 <!-- BEGIN dependencies -->
 
-<details><summary>72 dependencies</summary>
+<details><summary>73 dependencies</summary>
 
 ```mermaid
 flowchart LR
   alecthomas_kingpin[alecthomas/kingpin] --> spf13_cobra[spf13/cobra]
+  anchore_grype[anchore/grype] --> golang_vuln[golang/vuln]
   anchore_grype[anchore/grype] --> kubernetes_sigs_kustomize[kubernetes-sigs/kustomize]
   anchore_grype[anchore/grype] --> spf13_cobra[spf13/cobra]
   anchore_grype[anchore/grype] --> wolfi_dev_os[wolfi-dev/os]
