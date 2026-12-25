@@ -11,10 +11,12 @@ package cli
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"net/url"
 	"strings"
 
 	"go.yaml.in/yaml/v3"
+	"golang.org/x/mod/semver"
 )
 
 // File is the name of the record in a tool module's directory.
@@ -196,6 +198,21 @@ type SourceInstall struct {
 	// known vulnerability the release binary reaches, as generate/installs
 	// writes them when it chooses a build from source for that reason.
 	Floors map[string]string `yaml:"floors,omitempty"`
+}
+
+// Raised returns the version the build raises each Go module to: the later of
+// what s requires and its floor.
+func (s *SourceInstall) Raised() map[string]string {
+	raised := map[string]string{}
+	maps.Copy(raised, s.Requires)
+
+	for module, version := range s.Floors {
+		if semver.Compare(version, raised[module]) > 0 {
+			raised[module] = version
+		}
+	}
+
+	return raised
 }
 
 // NpmInstall is a CLI published as an npm package: the package, whose

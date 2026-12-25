@@ -6,7 +6,6 @@ package tools
 import (
 	"errors"
 	"fmt"
-	"maps"
 	"net/url"
 	"path"
 	"regexp"
@@ -14,8 +13,6 @@ import (
 
 	daggername "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/name"
 	record "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
-
-	"golang.org/x/mod/semver"
 )
 
 // Tool is what the templates are rendered with.
@@ -174,16 +171,9 @@ func FrameworkGenerator(framework string, depth int, silentWhenClean bool) (stri
 // Raised returns the version t's build raises each Go module to: the later of
 // what it requires and its floor.
 func (t *Tool) Raised() map[string]string {
-	raised := map[string]string{}
-	maps.Copy(raised, t.Requires)
+	source := record.SourceInstall{Requires: t.Requires, Floors: t.Floors}
 
-	for module, version := range t.Floors {
-		if semver.Compare(version, raised[module]) > 0 {
-			raised[module] = version
-		}
-	}
-
-	return raised
+	return source.Raised()
 }
 
 // ReleaseOf returns the GitHub repository of t's releases, owner/name.
