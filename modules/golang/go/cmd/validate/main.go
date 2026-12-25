@@ -1,7 +1,7 @@
 // Package main is a Dagger module that checks the workspace's Go modules with
 // the Go toolchain: their tests, with the race detector but for long ones, a
 // reason beside every replace directive, and the go directive of each library
-// module.
+// module. It fuzzes their fuzz targets too, when it is asked to.
 package main
 
 // Copyright 2026 Khris Richardson
@@ -247,7 +247,7 @@ func (m *GoModule) tests(ctx context.Context, g *gotool.Golang, run *sarif.Run) 
 
 	for i, args := range runs {
 		wg.Go(func() {
-			codes[i], reports[i], errs[i] = goTest(ctx, g, args)
+			codes[i], reports[i], errs[i] = goTest(ctx, tested(g, args), args)
 
 			if errs[i] == nil {
 				errs[i] = unfetched(reports[i], proxy)
@@ -338,15 +338,18 @@ func gather(
 // test binary does not build.
 const failingExitCode = 1
 
-// goTest runs go test -json with args and returns its exit status and the
+// tested returns the container g ran go test -json in with args, however it exited.
+func tested(g *gotool.Golang, args []string) *core.Container {
+	return g.Test().WithExec(append([]string{"-json"}, args...)).
+		Container(gotool.GolangCommandContainerOpts{Expect: dagger.ReturnTypeAny})
+}
+
+// goTest returns the exit status of ran, as tested returns it for args, and the
 // report its events give, and why it could not run, if it could not: 0 with
 // nothing found is clean, failingExitCode with something found is findings,
 // and anything else could not run, with what it printed on stderr as the
 // reason.
-func goTest(ctx context.Context, g *gotool.Golang, args []string) (int, report, error) {
-	ran := g.Test().WithExec(append([]string{"-json"}, args...)).
-		Container(gotool.GolangCommandContainerOpts{Expect: dagger.ReturnTypeAny})
-
+func goTest(ctx context.Context, ran *core.Container, args []string) (int, report, error) {
 	code, err := ran.ExitCode(ctx)
 	if err != nil {
 		return code, report{}, err

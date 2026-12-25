@@ -178,8 +178,9 @@ properties, not just the absence of panics:
 
 <!-- END fuzz -->
 
-`go-validate/modules/test` runs their seed inputs with every other test. To fuzz
-one, through the golang module:
+`go-validate/modules/test` runs their seed inputs with every other test, and
+`dagger call go-validate fuzz` fuzzes each of them for 30 seconds. To fuzz one,
+through the golang module:
 
 ```bash
 dagger call golang --source=. \

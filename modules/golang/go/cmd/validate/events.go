@@ -16,9 +16,9 @@ import (
 
 // The rules of the results go test's events give: a test that failed, a
 // package whose test binary did not build, and a package that failed with
-// neither, as when its test binary panics outside a test or exits early; and,
-// when every test must run, a test that was skipped, one that never started, and one
-// that is let skip and does not.
+// neither, as when its test binary panics outside a test or exits early; when
+// every test must run, a test that was skipped, one that never started, and one
+// that is let skip and does not; and an input a fuzz target fails on.
 const (
 	ruleFailingTest    = "failing-test"
 	ruleBuildFailure   = "build-failure"
@@ -26,6 +26,7 @@ const (
 	ruleSkippedTest    = "skipped-test"
 	ruleUnstartedTest  = "unstarted-test"
 	ruleVainException  = "vain-exception"
+	ruleFailingInput   = "failing-input"
 	actionRun          = "run"
 	actionPass         = "pass"
 	actionFail         = "fail"

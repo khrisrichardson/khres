@@ -118,6 +118,24 @@ A test that only `-short` skips runs in the run beside it, so it is none. Nor is
 a seed input a fuzz target skips, a benchmark, or an example that does not say
 what it prints, which go test only compiles.
 
+## Fuzzing
+
+`go-validate/modules/test` runs the seed inputs of each fuzz target, the same
+ones every time. `fuzz` has go test make new ones, for as long as it is given:
+
+```bash
+dagger call go-validate fuzz --each=30s
+```
+
+It returns a table of the workspace's targets: how long each was fuzzed, how
+many inputs it was given, and how many reached code none before them had. When a
+target fails, `fuzz` fails with the input and the file to add it as, which makes
+it a seed that `modules/test` runs from then on. A target that was given no
+input is one that could not run, never a pass.
+
+`fuzz` is no check, since what it finds depends on how long it looks. Run it on
+a schedule, with a `--nonce` of its own for each run.
+
 ## Library
 
 <!-- BEGIN library -->

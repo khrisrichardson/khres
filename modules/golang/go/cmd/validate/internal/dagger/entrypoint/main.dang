@@ -46,7 +46,7 @@ type Entrypoint implements ModuleEntrypoint {
   }
 
   pub description: String! {
-    "Package main is a Dagger module that checks the workspace's Go modules with\nthe Go toolchain: their tests, with the race detector but for long ones, a\nreason beside every replace directive, and the go directive of each library\nmodule."
+    "Package main is a Dagger module that checks the workspace's Go modules with\nthe Go toolchain: their tests, with the race detector but for long ones, a\nreason beside every replace directive, and the go directive of each library\nmodule. It fuzzes their fuzz targets too, when it is asked to."
   }
 
   pub types: [TypeDef!]! {
@@ -71,6 +71,14 @@ type Entrypoint implements ModuleEntrypoint {
             .withSourceMap(sourceMap("directives.go", 61, 1))
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("directives.go", 63, 2))
             .withArg("nonce", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A value made for this one run. The check runs again for a new one, and the\nreport repeats it, as the nonce of its run's properties, so a report\nthat does is not an earlier run's.", sourceMap: sourceMap("directives.go", 68, 2))
+        )
+        .withFunction(
+          function("Fuzz", typeDef.withKind(TypeDefKind.STRING_KIND))
+            .withDescription("Fuzz fuzzes each Go fuzz target of the workspace, for as long as each says, and\nreturns a Markdown table of them: how long each was fuzzed, how many inputs it was\ngiven, and how many of those reached code no input before them had.\n\nIt is not a check, since what it finds depends on how long it looks and not only on\nthe source: modules/test runs each target's seed inputs, the same ones every time.\nIt fails when a target fails on an input, and gives the input as the file to add to\nthe target's seeds. A target that was given no input is one that could not run.\n\nThe targets run one after another, since go test fuzzes one with every processor,\nand without the race detector, which tries several times fewer inputs. Inputs that\nreached new code stay in Go's cache, where the next run starts from them.")
+            .withSourceMap(sourceMap("fuzz.go", 42, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("fuzz.go", 43, 23))
+            .withArg("each", typeDef.withKind(TypeDefKind.STRING_KIND), description: "How long to fuzz each target, as go test's -fuzztime takes it.", defaultValue: ("\"30s\"" :: Dagger.JSON!), sourceMap: sourceMap("fuzz.go", 46, 2))
+            .withArg("nonce", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A value made for this one run. The targets are fuzzed again for a new one,\nwhere the same one is answered from Dagger's cache.", sourceMap: sourceMap("fuzz.go", 50, 2))
         )
         .withFunction(
           function("Modules", typeDef.withObject("GoModules"))
