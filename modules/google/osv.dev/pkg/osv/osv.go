@@ -11,7 +11,9 @@
 // crates, so it takes only those.
 //
 // It asks osv.dev in one batch query per 1,000 packages and reads each
-// vulnerability found once, with the HTTP client its caller gives it.
+// vulnerability found once, with the HTTP client its caller gives it. The batch query
+// is a POST, which it marks as safe to repeat as net/http documents, so a client that
+// retries can send it again.
 package osv
 
 import (
@@ -566,6 +568,10 @@ func send(
 
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
+		// The query is a POST only for its size, and changes nothing. This tells an
+		// http.Transport, and a client that retries, that it is safe to send again;
+		// with no value, it is not sent.
+		req.Header["Idempotency-Key"] = nil
 	}
 
 	resp, err := client.Do(req)

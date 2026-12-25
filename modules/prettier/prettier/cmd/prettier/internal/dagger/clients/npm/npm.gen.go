@@ -116,7 +116,7 @@ func (r *Npm) Install(source *Directory, bin string) *Container { // npm (../../
 //
 // Its answer follows osv.dev rather than envFile, so a tool module's generator
 // that writes it runs only when asked to, as the weekly update does.
-func (r *Npm) Overrides(envFile *File) *File { // npm (../../overrides.go:39:1)
+func (r *Npm) Overrides(envFile *File) *File { // npm (../../overrides.go:40:1)
 	assertNotNil("envFile", envFile)
 	q := r.query.Select("overrides")
 	q = q.Arg("envFile", envFile)

@@ -15,6 +15,7 @@ import (
 
 	"dagger.io/dagger/core"
 
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
 	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
 
 	"dagger/npm/internal/dagger"
@@ -24,7 +25,7 @@ import (
 // its env.yaml.
 const overridesFile = "overrides.json"
 
-// osvTimeout bounds each request to osv.dev.
+// osvTimeout bounds each request to osv.dev, with every time it is sent again.
 const osvTimeout = time.Minute
 
 // Overrides returns an overrides.json for the npm packages envFile, a tool
@@ -57,7 +58,9 @@ func (m *Npm) Overrides(
 		return nil, err
 	}
 
-	fixes, err := osv.Fixes(ctx, &http.Client{Timeout: osvTimeout}, pkgs)
+	fixes, err := osv.Fixes(ctx, &http.Client{
+		Transport: fetch.RetryClient.Transport, Timeout: osvTimeout,
+	}, pkgs)
 	if err != nil {
 		return nil, err
 	}
