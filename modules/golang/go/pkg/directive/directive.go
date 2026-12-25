@@ -91,9 +91,12 @@ func Graph(list string) []Requirement {
 // Floor returns the oldest supported Go release at its first patch, while
 // toolchain, such as 1.27.5 or go1.27.5, as go env GOVERSION prints it, is the
 // newest: 1.26.0. Go supports its two newest minor releases.
+// It takes only a release a go directive can name.
 func Floor(toolchain string) (string, error) {
-	lang := version.Lang("go" + strings.TrimPrefix(toolchain, "go"))
-	if lang == "" {
+	release := strings.TrimPrefix(toolchain, "go")
+
+	lang := version.Lang("go" + release)
+	if lang == "" || !modfile.GoVersionRE.MatchString(release) {
 		return "", fmt.Errorf("%q is not a Go release", toolchain)
 	}
 
@@ -162,7 +165,8 @@ func libraryDirs(files map[string]*modfile.File) []string {
 // names another release than its kind calls for, while toolchain, as Floor
 // reads it, is the newest. A library module names its floor: the higher of the
 // oldest supported release and the highest go directive of graphs[dir], the
-// requirements of the module at dir. Every other module names toolchain.
+// requirements of the module at dir. Every other module names toolchain. It fails
+// when a requirement's go directive is no Go release.
 func Check(
 	mods map[string][]byte, toolchain string, graphs map[string][]Requirement,
 ) ([]Violation, error) {
@@ -185,6 +189,11 @@ func Check(
 		floor, setBy := supported, ""
 
 		for _, r := range graphs[dir] {
+			if !modfile.GoVersionRE.MatchString(r.Go) {
+				return nil, fmt.Errorf("%s requires %s, whose go directive is %q, not a Go release",
+					dir, r.Path, r.Go)
+			}
+
 			if version.Compare("go"+r.Go, "go"+floor) > 0 {
 				floor, setBy = r.Go, r.Path
 			}

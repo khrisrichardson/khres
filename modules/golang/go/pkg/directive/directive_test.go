@@ -68,7 +68,7 @@ func TestFloor(t *testing.T) {
 		}
 	}
 
-	for _, bad := range []string{"", "x", "1.0.1"} {
+	for _, bad := range []string{"", "x", "1.0.1", "1.28rc"} {
 		if _, err := Floor(bad); err == nil {
 			t.Errorf("Floor(%q) = nil error, want one", bad)
 		}
