@@ -1,0 +1,5 @@
+go test fuzz v1
+string("module e")
+string("module example.com/cmd\n\ngo 1.27.5\n\nrequire example.com/lib v0.0.0\n\nreplace example.com/lib => ../a\n")
+string("go1.28rc")
+string("example.com/a 1.28rc1\n")
