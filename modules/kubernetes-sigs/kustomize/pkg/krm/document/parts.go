@@ -50,11 +50,15 @@ func maskFieldOfKind(contents string, args []string) (declaration.Masked, error)
 	field := declaration.Field(args[2:]...)
 
 	var (
-		out    strings.Builder
-		values []declaration.Value
+		out strings.Builder
+		all declaration.Masked
+		at  int
 	)
 
 	for _, doc := range documents(contents) {
+		start := at
+		at += len(doc)
+
 		ok, err := ofKind(doc, args[0], args[1])
 		if err != nil {
 			return declaration.Masked{}, err
@@ -72,10 +76,17 @@ func maskFieldOfKind(contents string, args []string) (declaration.Masked, error)
 		}
 
 		out.WriteString(masked.Text)
-		values = append(values, masked.Values...)
+		all.Values = append(all.Values, masked.Values...)
+
+		for _, r := range masked.Ranges {
+			r.From, r.To = start+r.From, start+r.To
+			all.Ranges = append(all.Ranges, r)
+		}
 	}
 
-	return declaration.Masked{Text: out.String(), Values: values}, nil
+	all.Text = out.String()
+
+	return all, nil
 }
 
 // documents splits contents into its documents, each separator line kept at

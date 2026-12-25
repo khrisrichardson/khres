@@ -131,6 +131,9 @@ type Masked = model.Masked
 // Value is one thing a part owns of a file, by its name, with its content.
 type Value = model.Value
 
+// Range is where in a file's contents a value a part owns is, or a piece of it.
+type Range = model.Range
+
 // Owned is the text that stands for a part's content once masked, which a
 // kind's Mask writes in its place.
 const Owned = model.Owned

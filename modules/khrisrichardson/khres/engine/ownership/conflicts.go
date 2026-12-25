@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration/model"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
@@ -21,16 +22,19 @@ type ConflictError struct {
 // Error returns c's message.
 func (c ConflictError) Error() string { return c.Message }
 
-// Conflicts returns each file of source a generator claims, sorted, and each
-// conflict among the claims, where two generators claim the same of a file,
-// so that which wrote it last would decide what it holds: when one writes the
-// file whole and another claims any of it, or when two own the same setter,
-// region, field, requirement, replace or TOML key of it, as the file stands. A
-// claim that yields to every other, a normalizer's or a Cleanup, conflicts with
-// none. A floor owns nothing, so it conflicts with no owner, but each value it
-// floors must have one. Check holds each generator to its claims as it runs;
-// Conflicts holds the claims to one another before any runs. Its error is why
-// it could not judge them.
+// Conflicts returns each file of source a generator claims, sorted, and
+// each conflict among the claims, where two generators claim the same of a
+// file, so that which wrote it last would decide what it holds: when one
+// writes the file whole and another claims any of it, or when what two own
+// of it meets, as the file stands: the same setter, region, field,
+// requirement, replace or TOML key, or one inside another, such as a field
+// in a region. A claim on a file, or on a value of one, that is not there
+// yet owns nothing, so it conflicts with none until the tree holds it. A
+// claim that yields to every other, a normalizer's or a Cleanup, conflicts
+// with none. A floor owns nothing, so it conflicts with no owner, but each
+// value it floors must have one. Check holds each generator to its claims
+// as it runs; Conflicts holds the claims to one another before any runs.
+// Its error is why it could not judge them.
 func (g Declarations) Conflicts(
 	ctx context.Context, source tree.Tree,
 ) (claimed []string, found []ConflictError, err error) {
@@ -185,17 +189,18 @@ func conflicts(
 		}
 
 		found = append(found, wholeConflicts(file, owning)...)
-		found = append(found, partConflicts(file, owning)...)
+		found = append(found, partConflicts(file, contents, owning)...)
 	}
 
 	return found, nil
 }
 
-// owning is a claim on a file with what it owns of it, for a Shared claim.
+// owning is a claim on a file with what it owns of it, and where, for a Shared claim.
 type owning struct {
 	claim
 
 	values []model.Value
+	ranges []model.Range
 }
 
 // claimed returns the claims on file, as contents holds it, that claim any of
@@ -215,8 +220,8 @@ func claimed(file, contents string, claims []claim) ([]owning, error) {
 			return nil, fmt.Errorf("%s, as %s claims it: %w", file, c.generator, err)
 		}
 
-		if len(m.Values) > 0 {
-			out = append(out, owning{c, m.Values})
+		if len(m.Values) > 0 || len(m.Ranges) > 0 {
+			out = append(out, owning{c, m.Values, m.Ranges})
 		}
 	}
 
@@ -261,29 +266,28 @@ func wholeConflicts(file string, claims []owning) []ConflictError {
 	return found
 }
 
-// partConflicts returns a conflict for each thing of file that the Shared
-// claims of two generators own, and for each a floor raises that none owns.
-func partConflicts(file string, claims []owning) []ConflictError {
+// partConflicts returns a conflict for each two things of file, which holds contents,
+// that the Shared claims of two generators own and that meet, and for each a floor
+// raises that none owns.
+func partConflicts(file, contents string, claims []owning) []ConflictError {
 	var found []ConflictError
 
-	owners := map[string]string{}
+	owned := map[string]bool{}
 
 	for i := range claims {
-		c := &claims[i]
-		if c.output.Floor {
+		a := &claims[i]
+		if a.output.Floor {
 			continue
 		}
 
-		for _, v := range c.values {
-			id := c.output.Part.Owns() + " " + v.Name
+		for _, v := range a.values {
+			owned[a.named(v.Name)] = true
+		}
 
-			owner, ok := owners[id]
-			switch {
-			case !ok:
-				owners[id] = c.generator
-			case owner != c.generator:
-				found = append(found, ConflictError{file, fmt.Sprintf("%s and %s both own the %s of %s",
-					owner, c.generator, id, file)})
+		for j := i + 1; j < len(claims); j++ {
+			b := &claims[j]
+			if !b.output.Floor && a.generator != b.generator {
+				found = append(found, meetings(file, contents, a, b)...)
 			}
 		}
 	}
@@ -295,8 +299,7 @@ func partConflicts(file string, claims []owning) []ConflictError {
 		}
 
 		for _, v := range c.values {
-			id := c.output.Part.Owns() + " " + v.Name
-			if _, ok := owners[id]; !ok {
+			if id := c.named(v.Name); !owned[id] {
 				found = append(found, ConflictError{file, fmt.Sprintf(
 					"%s floors the %s of %s, which no output owns", c.generator, id, file)})
 			}
@@ -304,4 +307,80 @@ func partConflicts(file string, claims []owning) []ConflictError {
 	}
 
 	return found
+}
+
+// named names the value name of what o owns, by its kind.
+func (o *owning) named(name string) string {
+	return o.output.Part.Owns() + " " + name
+}
+
+// ranged reports whether o has a range for the value name.
+func (o *owning) ranged(name string) bool {
+	return slices.ContainsFunc(o.ranges, func(r model.Range) bool { return r.Name == name })
+}
+
+// meetings returns a conflict for each value of file, which holds contents, that a
+// owns and that meets one b owns, at the first line where they do. Two values with
+// ranges meet where those do; one with none meets another of the same name.
+func meetings(file, contents string, a, b *owning) []ConflictError {
+	var found []ConflictError
+
+	seen := map[[2]string]bool{}
+
+	for _, r := range a.ranges {
+		for _, s := range b.ranges {
+			names := [2]string{r.Name, s.Name}
+			if !r.Meets(s) || seen[names] {
+				continue
+			}
+
+			seen[names] = true
+
+			found = append(found, ConflictError{file, meeting(file, contents, a, b, r, s)})
+		}
+	}
+
+	for _, v := range a.values {
+		same := slices.ContainsFunc(b.values, func(w model.Value) bool {
+			return a.named(v.Name) == b.named(w.Name)
+		})
+		if !same || a.ranged(v.Name) && b.ranged(v.Name) {
+			continue
+		}
+
+		found = append(found, ConflictError{file, fmt.Sprintf("%s and %s both own the %s of %s",
+			a.generator, b.generator, a.named(v.Name), file)})
+	}
+
+	return found
+}
+
+// meeting says that r, of what a owns of file, which holds contents, and s, of what b
+// owns of it, meet: that they are one value, or how one lies on the other, and the line
+// of file where they do.
+func meeting(file, contents string, a, b *owning, r, s model.Range) string {
+	at := fmt.Sprintf("line %d", 1+strings.Count(contents[:max(r.From, s.From)], "\n"))
+
+	if a.named(r.Name) == b.named(s.Name) {
+		return fmt.Sprintf("%s and %s both own the %s of %s, at %s",
+			a.generator, b.generator, a.named(r.Name), file, at)
+	}
+
+	same := r.From == s.From && r.To == s.To
+	// The outer of the two comes first.
+	if !same && r.From >= s.From && r.To <= s.To {
+		a, b, r, s = b, a, s, r
+	}
+
+	where := "which overlaps it"
+
+	switch {
+	case same:
+		where = "which holds the same text"
+	case s.From >= r.From && s.To <= r.To:
+		where = "which is inside it"
+	}
+
+	return fmt.Sprintf("%s owns the %s of %s, and %s the %s, %s, at %s",
+		a.generator, a.named(r.Name), file, b.generator, b.named(s.Name), where, at)
 }

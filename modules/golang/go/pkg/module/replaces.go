@@ -264,7 +264,52 @@ func maskWorkspaceReplaces(contents string) (declaration.Masked, error) {
 
 	b.WriteString(strings.Join(lines[last:], ""))
 
-	return declaration.Masked{Text: b.String(), Values: found}, nil
+	return declaration.Masked{
+		Text: b.String(), Values: found, Ranges: workspaceReplaceRanges(lines, spans),
+	}, nil
+}
+
+// workspaceReplaceRanges returns where the workspace replaces of spans, as
+// workspaceReplaceSpans returns them of lines, are: each directive but its keyword, and
+// with it the comments above it, or for the last of a span those below it too.
+func workspaceReplaceRanges(lines []string, spans [][2]int) []declaration.Range {
+	starts := make([]int, len(lines)+1)
+	for i, line := range lines {
+		starts[i+1] = starts[i] + len(line)
+	}
+
+	var ranges []declaration.Range
+
+	for _, s := range spans {
+		name, unnamed := "", len(ranges)
+
+		for i := s[0]; i < s[1]; i++ {
+			text := strings.TrimLeft(lines[i], " \t")
+			if strings.HasPrefix(text, "//") {
+				ranges = append(ranges, declaration.Range{Name: name, From: starts[i], To: starts[i+1]})
+
+				continue
+			}
+
+			entry := strings.TrimPrefix(text, "replace ")
+
+			v, ok := dirReplace(entry)
+			if !ok {
+				continue
+			}
+
+			name = v.Name
+			ranges = append(ranges, declaration.Range{
+				Name: name, From: starts[i+1] - len(entry), To: starts[i+1],
+			})
+
+			for ; unnamed < len(ranges); unnamed++ {
+				ranges[unnamed].Name = name
+			}
+		}
+	}
+
+	return ranges
 }
 
 // workspaceReplaceSpans returns the spans of lines, [start, end), that a
