@@ -5,6 +5,8 @@ package locked_test
 
 import (
 	"io/fs"
+	"maps"
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -15,11 +17,12 @@ import (
 	"github.com/khrisrichardson/khres/modules/alpinelinux/apk-tools/pkg/locked/lockedtest"
 )
 
-// The package the tests read, and the one file it holds.
+// The package the tests read, and the one file it holds, in dir.
 const (
 	name  = "tool"
 	arch  = "x86_64"
-	file  = "usr/bin/tool"
+	dir   = "usr/bin"
+	file  = dir + "/tool"
 	holds = "a tool\n"
 )
 
@@ -102,6 +105,89 @@ func TestOpenRefuses(t *testing.T) {
 		p, err := open(t, tc.lock, tc.name, tc.arch)
 		if err == nil || p != nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("%s: got %v, %v; want %q", what, p, err, tc.want)
+		}
+	}
+}
+
+// unpack returns the directory that the tests' directory of a package holding
+// entries is unpacked to.
+func unpack(t *testing.T, entries ...lockedtest.Entry) (string, error) {
+	t.Helper()
+
+	made := lockedtest.Holding(t, entries...)
+
+	p, err := open(t, serve(t, slices.Concat(made.Control, made.Data), made.Checksum()), name, arch)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(func() {
+		if err := p.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+
+	to := t.TempDir()
+
+	return to, p.Unpack(dir, to)
+}
+
+// TestUnpack checks that a directory is unpacked with what is below it, and
+// nothing beside it, and that its files still run.
+func TestUnpack(t *testing.T) {
+	t.Parallel()
+
+	to, err := unpack(t,
+		lockedtest.Entry{Name: "usr"},
+		lockedtest.Entry{Name: "usr/binary", Contents: []byte("beside")},
+		lockedtest.Entry{Name: dir},
+		lockedtest.Entry{Name: file, Contents: []byte(holds)},
+		lockedtest.Entry{Name: "usr/bin/below"},
+		lockedtest.Entry{Name: "usr/bin/below/empty", Contents: []byte{}},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got := map[string]string{}
+	files := os.DirFS(to)
+
+	err = fs.WalkDir(files, ".", func(at string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
+			return err
+		}
+
+		contents, err := fs.ReadFile(files, at)
+		got[at] = string(contents)
+
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if want := map[string]string{name: holds, "below/empty": ""}; !maps.Equal(got, want) {
+		t.Errorf("unpacked %q, want %q", got, want)
+	}
+
+	info, err := fs.Stat(files, name)
+	if err != nil || info.Mode().Perm() != 0o700 {
+		t.Errorf("%s has the mode %v, %v; want one its owner alone may run", name, info.Mode(), err)
+	}
+}
+
+// TestUnpackRefuses checks that no link is unpacked, wherever it leads, nor a
+// directory the package does not have.
+func TestUnpackRefuses(t *testing.T) {
+	t.Parallel()
+
+	for want, entries := range map[string][]lockedtest.Entry{
+		file + " is a L":      {{Name: dir}, {Name: file, Link: "/etc/passwd"}},
+		"file does not exist": {{Name: "usr"}},
+		dir + " is a -------": {{Name: dir, Contents: []byte(holds)}},
+	} {
+		if _, err := unpack(t, entries...); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("got %v, want an error that says %q", err, want)
 		}
 	}
 }
