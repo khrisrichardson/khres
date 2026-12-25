@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package main
+package docs
 
 import (
 	"context"
@@ -23,7 +23,7 @@ var decisionTitle = regexp.MustCompile(`(?m)^# (\d+)\. (.+)$`)
 // from a README in dir, with the number and title its heading gives. It is a
 // bullet list, so each record keeps its own number wherever it is listed.
 func (t *tables) decisionsList(ctx context.Context, dir string) (string, error) {
-	files, err := t.source.Directory(decisionsDir).Glob(ctx, "[0-9]*.md")
+	files, err := t.source.Glob(ctx, path.Join(decisionsDir, "[0-9]*.md"))
 	if err != nil {
 		return "", err
 	}
@@ -32,10 +32,8 @@ func (t *tables) decisionsList(ctx context.Context, dir string) (string, error) 
 
 	var b strings.Builder
 
-	for _, f := range files {
-		file := path.Join(decisionsDir, f)
-
-		contents, err := t.source.File(file).Contents(ctx)
+	for _, file := range files {
+		contents, err := t.source.Contents(ctx, file)
 		if err != nil {
 			return "", err
 		}

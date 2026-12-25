@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package main
+package docs
 
 import (
 	"context"
@@ -77,7 +77,7 @@ func (t *tables) modulesTable(ctx context.Context, dir string) (string, error) {
 func (t *tables) moduleSummary(ctx context.Context, source string) (string, error) {
 	file := path.Join(source, "main.go")
 
-	contents, err := t.source.File(file).Contents(ctx)
+	contents, err := t.source.Contents(ctx, file)
 	if err != nil {
 		return "", err
 	}
@@ -125,7 +125,7 @@ func (t *tables) serviceLine(
 ) (line int, ok bool, err error) {
 	file := path.Join(source, "main.go")
 
-	contents, err := t.source.File(file).Contents(ctx)
+	contents, err := t.source.Contents(ctx, file)
 	if err != nil {
 		return 0, false, err
 	}

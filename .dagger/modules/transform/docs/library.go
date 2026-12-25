@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package main
+package docs
 
 import (
 	"context"
@@ -78,9 +78,9 @@ func (t *tables) packageSummary(
 			continue
 		}
 
-		contents, err := t.source.File(f).Contents(ctx)
+		contents, err := t.source.Contents(ctx, f)
 		if err != nil {
-			return libraryPackage{}, fmt.Errorf("read %s: %w", f, err)
+			return libraryPackage{}, err
 		}
 
 		summary, body, ok, err := packageDoc(f, contents)

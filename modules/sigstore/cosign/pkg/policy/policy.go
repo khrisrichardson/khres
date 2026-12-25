@@ -29,7 +29,8 @@ import (
 	coderabbit "github.com/khrisrichardson/khres/modules/coderabbitai/coderabbit/api/v1alpha1"
 	oci "github.com/khrisrichardson/khres/modules/google/go-containerregistry/api/v1alpha1"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
-	attributesdirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/attributes/directory"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/attributes"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 )
@@ -209,13 +210,18 @@ const (
 // so each governs the pins it names with no list to keep. A workspace that
 // holds none has no rules.
 func Files(ctx context.Context, dir *core.Directory) ([]string, error) {
-	authored, err := attributesdirectory.WithoutGenerated(ctx, dir)
+	return FilesIn(ctx, treedirectory.Tree{Directory: dir})
+}
+
+// FilesIn returns the files of source whose rules govern a pin, as Files
+// returns those of a directory.
+func FilesIn(ctx context.Context, source tree.Tree) ([]string, error) {
+	rules, err := attributes.Read(ctx, source)
 	if err != nil {
 		return nil, err
 	}
 
-	matches, err := treedirectory.Tree{Directory: authored}.
-		Search(ctx, `^kind: `+Kind+`$`, declaration.YAMLFiles)
+	matches, err := source.Search(ctx, `^kind: `+Kind+`$`, declaration.YAMLFiles)
 	if err != nil {
 		return nil, err
 	}
@@ -223,13 +229,13 @@ func Files(ctx context.Context, dir *core.Directory) ([]string, error) {
 	var files []string
 
 	for _, m := range matches {
-		if slices.Contains(files, m.File) {
+		if rules.Generated(m.File) || slices.Contains(files, m.File) {
 			continue
 		}
 
-		contents, err := authored.File(m.File).Contents(ctx)
+		contents, err := source.Contents(ctx, m.File)
 		if err != nil {
-			return nil, fmt.Errorf("read %s: %w", m.File, err)
+			return nil, err
 		}
 
 		ok, err := Holds(contents)

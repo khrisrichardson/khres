@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package main
+package docs
 
 import (
 	"context"
@@ -11,20 +11,18 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"sync"
 
 	"sigs.k8s.io/kustomize/kyaml/yaml"
 
 	mdtable "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/markdown/table"
 	gitapi "github.com/khrisrichardson/khres/modules/git/git/api/v1alpha1"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	pinmarker "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/document"
 	"github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/policy"
 
-	"dagger/transform/internal/dagger/clients/kustomize"
+	"dagger/transform/claims"
 )
 
 // component is one line of the versions list: what the workspace builds on,
@@ -50,7 +48,7 @@ var wolfiRelease = regexp.MustCompile(`-r\d+$`)
 // workspacePins returns every pin of the workspace, read once.
 func (t *tables) workspacePins(ctx context.Context) ([]khrespins.Pin, error) {
 	return t.pins.get(func() ([]khrespins.Pin, error) {
-		return khrespins.Read(ctx, directory.Tree{Directory: t.source})
+		return khrespins.Read(ctx, t.source)
 	})
 }
 
@@ -67,7 +65,7 @@ type markedPin struct {
 // markedPins returns every marked pin of the workspace, read once.
 func (t *tables) markedPins(ctx context.Context) ([]markedPin, error) {
 	return t.marked.get(func() ([]markedPin, error) {
-		return readMarkedPins(ctx, directory.Tree{Directory: t.source})
+		return readMarkedPins(ctx, t.source)
 	})
 }
 
@@ -115,7 +113,7 @@ func commentAbove(lines []string, at int) []string {
 // newest tag: those of each git Transformer whose ref is a branch. Read once.
 func (t *tables) branchPins(ctx context.Context) (map[string]bool, error) {
 	return t.branches.get(func() (map[string]bool, error) {
-		return readBranchPins(ctx, directory.Tree{Directory: t.source})
+		return readBranchPins(ctx, t.source)
 	})
 }
 
@@ -211,13 +209,13 @@ func (t *tables) pinSources(ctx context.Context) (pinSources, error) {
 		verifies[transformers[i].name] = transformers[i].verifies
 	}
 
-	files, err := policy.Files(ctx, t.source)
+	files, err := policy.FilesIn(ctx, t.source)
 	if err != nil {
 		return pinSources{}, err
 	}
 
 	rules, err := policy.Read(files, func(file string) (string, error) {
-		return t.source.File(file).Contents(ctx)
+		return t.source.Contents(ctx, file)
 	})
 	if err != nil {
 		return pinSources{}, err
@@ -270,101 +268,26 @@ func (t *tables) readPinOwners(ctx context.Context) (map[string]string, error) {
 		return nil, err
 	}
 
-	claims := make([][]string, len(transformers))
+	claimed := make([][]string, len(transformers))
 	for i := range transformers {
-		claims[i] = transformers[i].claims
+		claimed[i] = transformers[i].claims
 	}
 
-	return owners(claimable(pins), transformers, claims)
-}
-
-// claimable returns the setters of pins that a pin transformer may claim,
-// sorted, once each: every one but those derived from a file of the workspace.
-func claimable(pins []khrespins.Pin) []string {
-	var setters []string
-
-	for i := range pins {
-		if _, ok := khrespins.SetterFile(pins[i].Setter); !ok {
-			setters = append(setters, pins[i].Setter)
-		}
-	}
-
-	slices.Sort(setters)
-
-	return slices.Compact(setters)
-}
-
-// pinSet returns those of functions that move pins, in their order: each
-// whose Claims over setters is not empty. A function that does not answer
-// --claims, such as the kustomize formatter, claims none, so it is left out.
-func pinSet(
-	ctx context.Context, functions []*kustomize.KustomizeKrmFunction, setters []string,
-) ([]*kustomize.KustomizeKrmFunction, error) {
-	claims, err := claimsOf(ctx, functions, setters)
-	if err != nil {
-		return nil, err
-	}
-
-	moving := movesPins(claims)
-	out := make([]*kustomize.KustomizeKrmFunction, len(moving))
-
-	for k, i := range moving {
-		out[k] = functions[i]
-	}
-
-	return out, nil
-}
-
-// claimsOf returns what each of functions claims of setters, as its Claims
-// says, asking them all at once.
-func claimsOf(
-	ctx context.Context, functions []*kustomize.KustomizeKrmFunction, setters []string,
-) ([][]string, error) {
-	claims := make([][]string, len(functions))
-	errs := make([]error, len(functions))
-
-	var wg sync.WaitGroup
-
-	for i, f := range functions {
-		wg.Go(func() {
-			if claims[i], errs[i] = f.Claims(ctx, setters); errs[i] != nil {
-				name, _ := f.Name(ctx)
-				errs[i] = fmt.Errorf("ask %s which setters it pins: %w", name, errs[i])
-			}
-		})
-	}
-
-	wg.Wait()
-
-	return claims, errors.Join(errs...)
-}
-
-// movesPins returns the indexes, in order, of the functions that move pins,
-// given what each claims: those that claim any setter.
-func movesPins(claims [][]string) []int {
-	var out []int
-
-	for i, c := range claims {
-		if len(c) > 0 {
-			out = append(out, i)
-		}
-	}
-
-	return out
+	return owners(claims.Claimable(pins), transformers, claimed)
 }
 
 // owners returns the transformer that claims each of setters, by setter, given
 // what each of transformers claims. It fails on a setter none claims, or more
 // than one does.
 func owners(
-	setters []string, transformers []pinTransformer, claims [][]string,
+	setters []string, transformers []pinTransformer, claimed [][]string,
 ) (map[string]string, error) {
 	out := map[string]string{}
 
 	var errs []error
 
-	for i, claimed := range claims {
-		for _, s := range claimed {
+	for i, setters := range claimed {
+		for _, s := range setters {
 			if other, ok := out[s]; ok {
 				errs = append(errs, fmt.Errorf("both %s and %s pin ${%s}", other, transformers[i].name, s))
 
