@@ -22,8 +22,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"net/http"
+	"os"
 	"strings"
 
 	"chainguard.dev/apko/pkg/apk/expandapk"
@@ -51,6 +53,64 @@ type Package struct {
 // Close releases what p's files are read from.
 func (p *Package) Close() error {
 	return errors.Join(p.expanded.TarFS.Close(), p.expanded.Close())
+}
+
+// private is what a file or a directory Unpack writes may be: its owner's alone.
+const private fs.FileMode = 0o700
+
+// Unpack writes the directory from of p, and all below it, to dir, a directory
+// that exists. It fails for anything but a file or a directory: a link could
+// lead out of either.
+func (p *Package) Unpack(from, dir string) (err error) {
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return err
+	}
+
+	defer func() { err = errors.Join(err, root.Close()) }()
+
+	return fs.WalkDir(p.expanded.TarFS, from, func(name string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+
+		at := strings.TrimPrefix(strings.TrimPrefix(name, from), "/")
+
+		switch {
+		case at == "" && entry.IsDir():
+			return nil
+		case entry.IsDir():
+			return root.Mkdir(at, private)
+		case at == "" || !entry.Type().IsRegular():
+			return fmt.Errorf("%s is a %s, want files and directories only", name, entry.Type())
+		}
+
+		return p.write(root, name, at)
+	})
+}
+
+// write writes the file name of p to at in root.
+func (p *Package) write(root *os.Root, name, at string) (err error) {
+	file, err := p.Open(name)
+	if err != nil {
+		return err
+	}
+
+	defer func() { err = errors.Join(err, file.Close()) }()
+
+	info, err := file.Stat()
+	if err != nil {
+		return err
+	}
+
+	to, err := root.OpenFile(at, os.O_WRONLY|os.O_CREATE|os.O_EXCL, info.Mode()&private)
+	if err != nil {
+		return err
+	}
+
+	_, err = io.Copy(to, file)
+
+	return errors.Join(err, to.Close())
 }
 
 // Open returns the package held names. It downloads it with client, or

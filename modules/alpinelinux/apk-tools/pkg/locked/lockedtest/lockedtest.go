@@ -27,15 +27,32 @@ type Package struct {
 	Control, Data []byte
 }
 
+// Entry is what a package holds at Name: a file of Contents, a directory when
+// they are nil, or a link to Link when it is set.
+type Entry struct {
+	Name     string
+	Contents []byte
+	Link     string
+}
+
 // New returns a package that holds contents at file.
 func New(t *testing.T, file string, contents []byte) *Package {
 	t.Helper()
 
-	data := section(t, file, contents, true)
+	return Holding(t, Entry{Name: file, Contents: append([]byte{}, contents...)})
+}
+
+// Holding returns a package that holds entries.
+func Holding(t *testing.T, entries ...Entry) *Package {
+	t.Helper()
+
+	data := section(t, entries, true)
 	sum := sha256.Sum256(data)
 	info := fmt.Sprintf("pkgname = test\npkgver = 1-r0\ndatahash = %s\n", hex.EncodeToString(sum[:]))
 
-	return &Package{Control: section(t, ".PKGINFO", []byte(info), false), Data: data}
+	control := []Entry{{Name: ".PKGINFO", Contents: []byte(info)}}
+
+	return &Package{Control: section(t, control, false), Data: data}
 }
 
 // Checksum returns the checksum a lock names p by.
@@ -71,9 +88,9 @@ func Lock(t *testing.T, packages ...lock.LockPkg) string {
 	return string(contents)
 }
 
-// section returns a section of a package: a compressed archive of contents at
-// file. The sections make one archive together, which only the last ends.
-func section(t *testing.T, file string, contents []byte, last bool) []byte {
+// section returns a section of a package: a compressed archive of entries. The
+// sections make one archive together, which only the last ends.
+func section(t *testing.T, entries []Entry, last bool) []byte {
 	t.Helper()
 
 	var out bytes.Buffer
@@ -81,13 +98,23 @@ func section(t *testing.T, file string, contents []byte, last bool) []byte {
 	z := gzip.NewWriter(&out)
 	w := tar.NewWriter(z)
 
-	header := &tar.Header{Name: file, Mode: 0o755, Size: int64(len(contents))}
-	if err := w.WriteHeader(header); err != nil {
-		t.Fatal(err)
-	}
+	for _, e := range entries {
+		header := &tar.Header{Name: e.Name, Mode: 0o755, Size: int64(len(e.Contents))}
 
-	if _, err := w.Write(contents); err != nil {
-		t.Fatal(err)
+		switch {
+		case e.Link != "":
+			header.Typeflag, header.Linkname = tar.TypeSymlink, e.Link
+		case e.Contents == nil:
+			header.Typeflag = tar.TypeDir
+		}
+
+		if err := w.WriteHeader(header); err != nil {
+			t.Fatal(err)
+		}
+
+		if _, err := w.Write(e.Contents); err != nil {
+			t.Fatal(err)
+		}
 	}
 
 	end := w.Flush

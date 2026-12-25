@@ -25,6 +25,7 @@ import (
 	"strings"
 
 	"chainguard.dev/apko/pkg/build/types"
+	"chainguard.dev/apko/pkg/lock"
 
 	"github.com/khrisrichardson/khres/modules/alpinelinux/apk-tools/pkg/locked"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
@@ -67,29 +68,11 @@ func install(
 		return nil, errors.New("its record names no Wolfi package")
 	}
 
-	env, err := workspace.Contents(ctx, path.Join(tool.Module, khrespins.EnvFile))
+	held, err := Locked(ctx, workspace, tool.Module, func(name string) bool {
+		return name == from.Apk
+	})
 	if err != nil {
 		return nil, err
-	}
-
-	pinned, err := wolfios.Packages([]byte(env))
-	if err != nil {
-		return nil, err
-	}
-
-	lock, err := workspace.Contents(ctx, path.Join(tool.Module, LockFile))
-	if err != nil {
-		return nil, err
-	}
-
-	held, err := locked.Find(lock, from.Apk, types.ParseArchitecture(runtime.GOARCH).ToAPK())
-	if err != nil {
-		return nil, err
-	}
-
-	if at := held.Name + "=" + held.Version; !slices.Contains(pinned, at) {
-		return nil, fmt.Errorf("its lock holds %s, and its pins are %s: write its lock again",
-			at, strings.Join(pinned, ", "))
 	}
 
 	file := strings.TrimPrefix(from.BinPath, "/")
@@ -110,6 +93,52 @@ func install(
 			return contents, alone(contents)
 		},
 	}, nil
+}
+
+// Locked returns what the lock of module, a directory of workspace, holds for
+// this machine's architecture of the one Wolfi package module pins whose name is
+// wanted. It fails when module pins none or several, and when its lock does not
+// hold the version it pins.
+func Locked(
+	ctx context.Context, workspace tree.Tree, module string, wanted func(name string) bool,
+) (*lock.LockPkg, error) {
+	env, err := workspace.Contents(ctx, path.Join(module, khrespins.EnvFile))
+	if err != nil {
+		return nil, err
+	}
+
+	pinned, err := wolfios.Packages([]byte(env))
+	if err != nil {
+		return nil, err
+	}
+
+	pins := slices.DeleteFunc(slices.Clone(pinned), func(pin string) bool {
+		name, _, _ := strings.Cut(pin, "=")
+
+		return !wanted(name)
+	})
+	if len(pins) != 1 {
+		return nil, fmt.Errorf("%s pins %q, of which %d are the package: want one",
+			module, pinned, len(pins))
+	}
+
+	contents, err := workspace.Contents(ctx, path.Join(module, LockFile))
+	if err != nil {
+		return nil, err
+	}
+
+	name, _, _ := strings.Cut(pins[0], "=")
+
+	held, err := locked.Find(contents, name, types.ParseArchitecture(runtime.GOARCH).ToAPK())
+	if err != nil {
+		return nil, err
+	}
+
+	if at := held.Name + "=" + held.Version; at != pins[0] {
+		return nil, fmt.Errorf("its lock holds %s, and it pins %s: write its lock again", at, pins[0])
+	}
+
+	return held, nil
 }
 
 // alone fails unless binary runs with no library of the system's: one that
