@@ -9,40 +9,32 @@ package main
 // SPDX-License-Identifier: Apache-2.0
 
 import (
-	"bytes"
 	"context"
-	"embed"
-	"encoding/json"
+	_ "embed"
 	"errors"
 	"fmt"
 	"io"
-	"net/url"
 	"path"
-	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
-	"text/template"
 
 	"go.yaml.in/yaml/v3"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/manifest"
-	daggername "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/name"
 	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	record "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
-	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
-	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 
 	"golang.org/x/mod/modfile"
 	"golang.org/x/mod/semver"
 
 	"dagger.io/dagger/core"
 
-	"dagger/generate/generated"
 	"dagger/generate/internal/dagger"
 	gotool "dagger/generate/internal/dagger/clients/golang"
+	"dagger/generate/tools"
 )
 
 // Command-line frameworks Tool writes modules for: two whose subcommands it
@@ -52,9 +44,6 @@ const (
 	frameworkKingpin = record.Kingpin
 	frameworkFlag    = record.Flag
 )
-
-//go:embed templates
-var templates embed.FS
 
 // goMod is this module's own go.mod. A generated module gets the same go
 // directive and dagger.io/dagger version, so it matches the SDK that generated it.
@@ -68,43 +57,9 @@ const sdkModule = "dagger.io/dagger"
 // goModFile is the name of a Go module's manifest.
 const goModFile = "go.mod"
 
-// workspaceModules are the modules whose packages a written module may import:
-// it declares its files, names its arguments, runs its CLI and ends its checks
-// with them. Tidying its go.mod drops those it doesn't.
-var workspaceModules = []string{
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg",
-	"github.com/khrisrichardson/khres/modules/golang/go/pkg",
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine",
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome",
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg",
-}
-
-// wolfiModule is the module of the library a module reads its Wolfi package
-// pins with.
-const wolfiModule = "github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg"
-
-// tmpl holds every file template, by name, such as "main.go.tmpl".
-var tmpl = template.Must(template.New("").Funcs(template.FuncMap{
-	// toJSON renders a value as JSON, the form of a list's +default.
-	"toJSON": func(v any) (string, error) {
-		b, err := json.Marshal(v)
-
-		return string(b), err
-	},
-	"base": path.Base,
-	// comment writes text as a Go comment, wrapped at commentWidth.
-	"comment": comment,
-	// The setters a module's env.yaml pins its CLI by, and the key and purl of
-	// each.
-	"wolfiSetter":      wolfios.Setter,
-	"assetSetter":      assetSetter,
-	"sourceSetter":     sourceSetter,
-	"npmSetter":        record.NpmSetter,
-	"key":              khrespins.Key,
-	"purl":             khrespins.Purl,
-	"workspaceModules": func() []string { return workspaceModules },
-	"wolfiModule":      func() string { return wolfiModule },
-}).ParseFS(templates, "templates/*.tmpl"))
+// goSumFile is the name of the file with the checksums of what a Go module
+// requires.
+const goSumFile = "go.sum"
 
 // Generate writes Dagger modules for this repository.
 type Generate struct {
@@ -120,74 +75,6 @@ func New(
 	githubToken *dagger.Secret,
 ) *Generate {
 	return &Generate{GitHubToken: githubToken}
-}
-
-// tool is what the templates are rendered with.
-type tool struct {
-	Name   string            // module name, and the binary's unless npm names it, e.g. "widget"
-	Type   string            // Go type of the module, e.g. "Widget"
-	Bin    string            // the CLI binary, e.g. "widget"
-	About  string            // what the CLI is, after its name, e.g. "the widget CLI"
-	Env    map[string]string // environment the CLI runs with
-	Repo   string            // git URL, e.g. "https://github.com/example/widget"
-	Ref    string            // the pinned ref: a tag, e.g. "v1.11.5", or Branch
-	Branch string            // the pinned branch, e.g. "main", when the ref is one
-	Commit string            // the commit Ref names, which a source build checks out
-	Module string            // directory of the go.mod the CLI belongs to, e.g. "."
-	Pkg    string            // main package relative to Module, e.g. "./cmd/widget"
-	// Requires and Floors are a source build's least version of each Go module:
-	// those it does not build without, and those that fix a vulnerability.
-	Requires, Floors map[string]string
-	Files            map[string]string // the files a source build writes first, by path
-	Dir              string            // where the module goes in this repository
-	// Project is the directory of the CLI's project in this repository,
-	// which holds its README and Transformers, and the module at cmd/<name>.
-	Project string
-	Title   string // the README's title: the repository's path, e.g. "example/widget"
-	Writer  string // the link from the project's README to this module's directory
-	Go      string // go directive, e.g. "1.27.4"
-	SDK     string // dagger.io/dagger version, e.g. "v1.0.0-beta.31"
-
-	Framework string // "cobra", "kingpin" or "flag"
-	Generator string // module that walks the CLI's subcommands; "" for "flag"
-	Depth     int    // how many verbs deep Generator walks
-
-	// FlagTypes set the Dagger type of each flag whose type the CLI does not
-	// declare, or declares wrong, for its bindings.
-	FlagTypes []record.FlagType
-
-	SilentWhenClean bool // a "flag" CLI prints nothing when it has no findings
-	// FindingsExitCodes are the statuses a "flag" CLI exits with when it found
-	// something, such as [1]; any other but 0 means it could not run.
-	FindingsExitCodes []int
-	// FindingsExitCodesDocumentation is the URL of the CLI's documentation of
-	// FindingsExitCodes.
-	FindingsExitCodesDocumentation string
-
-	Install string // "wolfi", "release", "source" or "npm"
-
-	Apk        string // the Wolfi package, e.g. "widget-3"
-	ApkVersion string // its pinned version, e.g. "3.1.6-r0"
-	BinPath    string // where it installs the CLI, e.g. "/usr/bin/widget"
-
-	Release string  // the GitHub repository of the release, e.g. "example/widget"
-	Assets  []asset // the pinned assets, for linux/amd64 and arm64
-
-	Args      []string // a flag CLI's default arguments, such as ["./..."]
-	GoRuntime bool     // a flag CLI that reads Go code runs in the Go toolchain
-
-	Npm        string // the npm package, e.g. "prettier"
-	NpmVersion string // its pinned version, e.g. "3.10.2"
-
-	// The packages the CLI runs with besides itself: Wolfi packages, or npm
-	// packages for an npm CLI.
-	Runtime []pin
-}
-
-// pin is a package and the version env.yaml pins it at.
-type pin struct {
-	Name    string // the package, e.g. "git"
-	Version string // its version, e.g. "2.52.0-r0"
 }
 
 // Tool starts a tool module for a CLI: it writes the module's
@@ -327,10 +214,10 @@ func (m *Generate) Tool(
 	}
 
 	if install == installNpm && name == "" {
-		name = npmBin(npmPackage)
+		name = tools.NpmBin(npmPackage)
 	}
 
-	t, err := describe(repo, pkg, name, project)
+	t, err := tools.Describe(repo, pkg, name, project)
 	if err != nil {
 		return nil, err
 	}
@@ -361,9 +248,12 @@ func (m *Generate) Tool(
 		return nil, err
 	}
 
-	if t.Go, t.SDK, err = sdk(); err != nil {
+	target, err := sdk()
+	if err != nil {
 		return nil, err
 	}
+
+	t.Go, t.SDK = target.Go, target.Version
 
 	base := declaration.Sources(ws)
 
@@ -382,7 +272,7 @@ func (m *Generate) Tool(
 		return nil, err
 	}
 
-	out, err := withRecord(base, t, recordOf(t, pkg, name, install != installAuto))
+	out, err := withRecord(base, t, tools.RecordOf(t, pkg, name, install != installAuto))
 	if err != nil {
 		return nil, err
 	}
@@ -403,7 +293,7 @@ func (m *Generate) Tool(
 // pkg, with the framework it reads its commands with, how it is installed, and
 // the Wolfi packages it runs with. token authenticates its release lookup.
 func withGo(
-	ctx context.Context, t *tool, tag, branch, pkg, framework, install string,
+	ctx context.Context, t *tools.Tool, tag, branch, pkg, framework, install string,
 	packages []string, token *dagger.Secret,
 ) error {
 	var err error
@@ -449,7 +339,7 @@ func refInstall(tag, branch, install string) (string, error) {
 // withFramework sets t's framework, the one its CLI's packages import unless
 // framework names one, and the generator that writes its bindings, which must
 // read t's flags' types.
-func withFramework(ctx context.Context, t *tool, framework string) error {
+func withFramework(ctx context.Context, t *tools.Tool, framework string) error {
 	var err error
 	if framework == "" {
 		if framework, err = discoverFramework(ctx, t); err != nil {
@@ -457,44 +347,13 @@ func withFramework(ctx context.Context, t *tool, framework string) error {
 		}
 	}
 
-	if t.Generator, err = frameworkGenerator(framework, t.Depth, t.SilentWhenClean); err != nil {
+	if t.Generator, err = tools.FrameworkGenerator(framework, t.Depth, t.SilentWhenClean); err != nil {
 		return err
 	}
 
 	t.Framework = framework
 
-	return flagTypesRead(framework, t.FlagTypes)
-}
-
-// withReadme returns src with a README in t's project directory, when it has
-// none: what the tool is, where it comes from, and how the module installs it,
-// with the markers of its generated sections. A project that already has a
-// README keeps it.
-func withReadme(
-	ctx context.Context, src *dagger.Directory, t *tool,
-) (*dagger.Directory, error) {
-	readme := path.Join(t.Project, "README.md")
-
-	exists, err := src.Exists(ctx, readme)
-	if err != nil || exists {
-		return src, err
-	}
-
-	own, err := declaration.DaggerModuleDir(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	if t.Writer, err = filepath.Rel(t.Project, own); err != nil {
-		return nil, err
-	}
-
-	contents, err := render("README.md.tmpl", t)
-	if err != nil {
-		return nil, err
-	}
-
-	return src.WithNewFile(readme, contents), nil
+	return tools.FlagTypesRead(framework, t.FlagTypes)
 }
 
 // withDocument returns existing, a YAML stream, with document, the resource
@@ -529,7 +388,7 @@ func withDocument(existing, name, document string) (string, error) {
 }
 
 // unclaimed fails when t's directory or module name is already taken.
-func unclaimed(ctx context.Context, base *dagger.Directory, t *tool) error {
+func unclaimed(ctx context.Context, base *dagger.Directory, t *tools.Tool) error {
 	exists, err := base.Exists(ctx, t.Dir)
 	if err != nil {
 		return fmt.Errorf("check %s: %w", t.Dir, err)
@@ -596,13 +455,15 @@ func resolve(
 // what it installs, in its module's directory: what Tool alone can write,
 // since only it resolves them. Tools writes the rest of the module from
 // the record.
-func withRecord(base *dagger.Directory, t *tool, r *record.Record) (*dagger.Directory, error) {
+func withRecord(
+	base *dagger.Directory, t *tools.Tool, r *record.Record,
+) (*dagger.Directory, error) {
 	rec, err := record.Marshal(r)
 	if err != nil {
 		return nil, err
 	}
 
-	env, err := render("env.yaml.tmpl", t)
+	env, err := tools.Render("env.yaml.tmpl", t)
 	if err != nil {
 		return nil, err
 	}
@@ -611,86 +472,6 @@ func withRecord(base *dagger.Directory, t *tool, r *record.Record) (*dagger.Dire
 		WithNewFile(path.Join(t.Dir, record.File), record.Header+rec).
 		WithNewFile(path.Join(t.Dir, "env.yaml"), env), nil
 }
-
-// frameworkGenerator returns the module that writes the bindings of a framework's
-// CLIs, named for the framework, none for a flag CLI, and checks the options
-// that depend on it.
-func frameworkGenerator(framework string, depth int, silentWhenClean bool) (string, error) {
-	switch framework {
-	case frameworkFlag:
-		return "", nil
-	case frameworkCobra, frameworkKingpin:
-	default:
-		return "", fmt.Errorf("framework %q: want %q, %q or %q",
-			framework, frameworkCobra, frameworkKingpin, frameworkFlag)
-	}
-
-	if silentWhenClean {
-		return "", fmt.Errorf("silent-when-clean applies to %q CLIs only", frameworkFlag)
-	}
-
-	if depth < 1 {
-		return "", fmt.Errorf("depth %d: want at least 1", depth)
-	}
-
-	return framework + "-generate", nil
-}
-
-// describe derives the names of a tool module from its repository and package,
-// and where it goes from its project's directory.
-func describe(repo, pkg, name, project string) (*tool, error) {
-	raw := repo
-	if !strings.Contains(raw, "://") {
-		raw = "https://" + raw
-	}
-
-	u, err := url.Parse(raw)
-	if err != nil {
-		return nil, fmt.Errorf("repo %q: %w", repo, err)
-	}
-
-	repoPath := strings.Trim(strings.TrimSuffix(u.Path, ".git"), "/")
-	if u.Host == "" || strings.Count(repoPath, "/") < 1 {
-		return nil, fmt.Errorf("repo %q: want host/owner/name", repo)
-	}
-
-	pkg = path.Clean(pkg)
-	if path.IsAbs(pkg) || pkg == ".." || strings.HasPrefix(pkg, "../") {
-		return nil, fmt.Errorf("pkg %q: want a path inside the repository, e.g. cmd/tool", pkg)
-	}
-
-	if name == "" {
-		if pkg == "." {
-			return nil, errors.New("pkg is the repository root: set name")
-		}
-
-		name = path.Base(pkg)
-	}
-
-	if !validName.MatchString(name) {
-		return nil, fmt.Errorf("name %q: want lower-case letters, digits and dashes", name)
-	}
-
-	project = path.Clean(project)
-	if project == "." || path.IsAbs(project) || project == ".." || strings.HasPrefix(project, "../") {
-		return nil, fmt.Errorf(
-			"project %q: want a directory inside the repository, e.g. modules/example/widget", project)
-	}
-
-	return &tool{
-		Name: name,
-		Type: daggername.MainObject(name),
-		Bin:  name,
-		Repo: "https://" + u.Host + "/" + repoPath,
-		Dir:  path.Join(project, "cmd", name),
-
-		Project: project,
-		Title:   repoPath,
-	}, nil
-}
-
-// validName matches a module name that is also a usable binary name.
-var validName = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
 
 // latest returns the newest release tag of repo: the highest SemVer tag with no
 // prerelease.
@@ -725,10 +506,10 @@ func newestRelease(tags []string) (string, error) {
 	return slices.MaxFunc(releases, semver.Compare), nil
 }
 
-// module returns the directory of the nearest go.mod at or above pkg in tree.
-func module(ctx context.Context, tree *dagger.Directory, pkg string) (string, error) {
+// module returns the directory of the nearest go.mod at or above pkg in source.
+func module(ctx context.Context, source *dagger.Directory, pkg string) (string, error) {
 	for dir := path.Clean(pkg); ; dir = path.Dir(dir) {
-		found, err := tree.Exists(ctx, path.Join(dir, goModFile))
+		found, err := source.Exists(ctx, path.Join(dir, goModFile))
 		if err != nil {
 			return "", fmt.Errorf("look for go.mod in %s: %w", dir, err)
 		}
@@ -744,91 +525,84 @@ func module(ctx context.Context, tree *dagger.Directory, pkg string) (string, er
 }
 
 // sdk returns the go directive and dagger.io/dagger version of this module.
-func sdk() (goVersion, sdkVersion string, err error) {
+func sdk() (tools.SDK, error) {
 	f, err := modfile.ParseLax(goModFile, goMod, nil)
 	if err != nil {
-		return "", "", fmt.Errorf("parse go.mod: %w", err)
+		return tools.SDK{}, fmt.Errorf("parse go.mod: %w", err)
 	}
 
 	if f.Go == nil {
-		return "", "", errors.New("go.mod has no go directive")
+		return tools.SDK{}, errors.New("go.mod has no go directive")
 	}
 
 	for _, req := range f.Require {
 		if req.Mod.Path == sdkModule {
-			return f.Go.Version, req.Mod.Version, nil
+			return tools.SDK{Go: f.Go.Version, Version: req.Mod.Version}, nil
 		}
 	}
 
-	return "", "", errors.New("go.mod does not require " + sdkModule)
+	return tools.SDK{}, errors.New("go.mod does not require " + sdkModule)
 }
 
-// withModule adds go.mod and go.sum to dir, the files of t's module, from the
-// go.mod its template renders, as gomodule.WithGoMod writes them.
-func withModule(
-	ctx context.Context, base, dir *dagger.Directory, t *tool,
-) (*dagger.Directory, error) {
-	mod, err := render("go.mod.tmpl", t)
+// tidyIn returns how go mod tidy leaves the go.mod and go.sum of a new module in
+// src, the workspace, as gomodule.WithGoMod writes them.
+func tidyIn(src *dagger.Directory) tools.Tidy {
+	return func(ctx context.Context, edits tree.Edits, dir, mod string) (tree.Edits, error) {
+		cs, err := treedirectory.Edit(ctx, src, edits)
+		if err != nil {
+			return nil, err
+		}
+
+		base := cs.After()
+
+		module, err := gomodule.WithGoMod(ctx, base, base.Directory(dir), dir, mod,
+			func(source *dagger.Directory) *dagger.Changeset {
+				return gotool.New(gotool.GolangOpts{Source: source}).
+					WithWorkDir(dir).
+					WithEnv("GOWORK", "off").
+					Mod().
+					Tidy().
+					WithExec([]string{"-e"}).
+					Changes()
+			})
+		if err != nil {
+			return nil, err
+		}
+
+		return startOf(ctx, treedirectory.Tree{Directory: module}, dir)
+	}
+}
+
+// startOf returns the edits that write the go.mod of module, the files of the
+// module at dir, and its go.sum, or that remove one it does not need.
+func startOf(ctx context.Context, module tree.Tree, dir string) (tree.Edits, error) {
+	mod, err := module.Contents(ctx, goModFile)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("tidy %s: %w", dir, err)
 	}
 
-	return gomodule.WithGoMod(ctx, base, dir, t.Dir, mod,
-		func(source *dagger.Directory) *dagger.Changeset {
-			return gotool.New(gotool.GolangOpts{Source: source}).
-				WithWorkDir(t.Dir).
-				WithEnv("GOWORK", "off").
-				Mod().
-				Tidy().
-				WithExec([]string{"-e"}).
-				Changes()
-		})
-}
+	edits := tree.Edits{tree.Write(path.Join(dir, goModFile), mod)}
 
-// render executes the named template with data, a Go file as generated.Go
-// renders one.
-func render(name string, data any) (string, error) {
-	if strings.HasSuffix(name, ".go.tmpl") {
-		return generated.Go(tmpl, name, data)
+	exists, err := module.Exists(ctx, goSumFile)
+	if err != nil {
+		return nil, fmt.Errorf("tidy %s: %w", dir, err)
 	}
 
-	var buf bytes.Buffer
-	if err := tmpl.ExecuteTemplate(&buf, name, data); err != nil {
-		return "", fmt.Errorf("render %s: %w", name, err)
+	if !exists {
+		return append(edits, tree.Remove(path.Join(dir, goSumFile))), nil
 	}
 
-	return buf.String(), nil
-}
-
-// commentWidth is where comment wraps a line, as the workspace's hand-written
-// comments wrap.
-const commentWidth = 80
-
-// comment returns text as // lines no wider than commentWidth, but for a word
-// longer than the line.
-func comment(text string) string {
-	var b, line strings.Builder
-	for word := range strings.FieldsSeq(text) {
-		if line.Len() > 0 && len("// ")+line.Len()+1+len(word) > commentWidth {
-			b.WriteString("// " + line.String() + "\n")
-			line.Reset()
-		}
-
-		if line.Len() > 0 {
-			line.WriteByte(' ')
-		}
-
-		line.WriteString(word)
+	sums, err := module.Contents(ctx, goSumFile)
+	if err != nil {
+		return nil, fmt.Errorf("tidy %s: %w", dir, err)
 	}
 
-	b.WriteString("// " + line.String())
-
-	return b.String()
+	return append(edits, tree.Write(path.Join(dir, goSumFile), sums)), nil
 }
 
 // withRuntime sets what t runs in: the Go toolchain when goRuntime is set,
 // which takes no packages, and the environment env, a list of KEY=VALUE.
-func withRuntime(t *tool, goRuntime bool, packages, env []string) error {
+func withRuntime(t *tools.Tool, goRuntime bool, packages, env []string) error {
 	if goRuntime && len(packages) > 0 {
 		return errors.New("packages: a go-runtime CLI runs in the Go toolchain, " +
 			"not the Wolfi container they are installed in")

@@ -26,6 +26,7 @@ import (
 	"dagger/generate/internal/dagger"
 	gotool "dagger/generate/internal/dagger/clients/golang"
 	"dagger/generate/internal/dagger/clients/wolfi"
+	"dagger/generate/tools"
 )
 
 // Ways a tool module installs its CLI: auto, the first of the next three
@@ -39,19 +40,14 @@ const (
 	installNpm     = record.InstallNpm
 )
 
-// asset is a release asset a module pins: tag@digest, and its file name.
-type asset struct {
-	Value, Name string
-}
-
 // choose fills in how t installs its CLI. Auto takes the first form that qualifies:
 // a Wolfi package of the release, then a signed GitHub release asset, then a build
 // from source. A form asked for by name must qualify, or Tool fails, saying why.
 // token authenticates the release lookup.
-func choose(ctx context.Context, t *tool, install string, token *dagger.Secret) error {
-	forms := map[string]func(context.Context, *tool) error{
+func choose(ctx context.Context, t *tools.Tool, install string, token *dagger.Secret) error {
+	forms := map[string]func(context.Context, *tools.Tool) error{
 		installWolfi: fromWolfi,
-		installRelease: func(ctx context.Context, t *tool) error {
+		installRelease: func(ctx context.Context, t *tools.Tool) error {
 			return fromRelease(ctx, t, token, latestRelease)
 		},
 	}
@@ -107,7 +103,7 @@ func unqualified(format string, a ...any) error {
 // fromWolfi qualifies a Wolfi package that ships t's pinned release, named after the
 // CLI or after the CLI and its major version, such as cosign-3, and built with a Go no
 // older than the workspace's.
-func fromWolfi(ctx context.Context, t *tool) error {
+func fromWolfi(ctx context.Context, t *tools.Tool) error {
 	major := strings.TrimPrefix(semver.Major(t.Ref), "v")
 
 	var reasons []string
@@ -134,15 +130,15 @@ func fromWolfi(ctx context.Context, t *tool) error {
 func runtimePins(
 	ctx context.Context, names []string, cli string,
 	latest func(context.Context, string) (string, error),
-) ([]pin, error) {
-	var pins []pin
+) ([]tools.Pin, error) {
+	var pins []tools.Pin
 
 	for _, name := range names {
 		if name == cli {
 			return nil, fmt.Errorf("packages: %s already provides the CLI", name)
 		}
 
-		if slices.ContainsFunc(pins, func(p pin) bool { return p.Name == name }) {
+		if slices.ContainsFunc(pins, func(p tools.Pin) bool { return p.Name == name }) {
 			return nil, fmt.Errorf("packages: %s is named twice", name)
 		}
 
@@ -151,10 +147,10 @@ func runtimePins(
 			return nil, fmt.Errorf("packages: %w", err)
 		}
 
-		pins = append(pins, pin{Name: name, Version: pinned})
+		pins = append(pins, tools.Pin{Name: name, Version: pinned})
 	}
 
-	slices.SortFunc(pins, func(a, b pin) int { return strings.Compare(a.Name, b.Name) })
+	slices.SortFunc(pins, func(a, b tools.Pin) int { return strings.Compare(a.Name, b.Name) })
 
 	return pins, nil
 }
@@ -175,7 +171,7 @@ func wolfiLatest(ctx context.Context, name string) (string, error) {
 
 // wolfiPackage fills in t from the Wolfi package name and returns "", or says why the
 // package does not qualify.
-func wolfiPackage(ctx context.Context, t *tool, name string) (string, error) {
+func wolfiPackage(ctx context.Context, t *tools.Tool, name string) (string, error) {
 	apk := wolfi.New().Apk(name)
 
 	pkgVersion, err := apk.Version(ctx)
@@ -222,7 +218,7 @@ func wolfiPackage(ctx context.Context, t *tool, name string) (string, error) {
 
 // olderGo returns "" when bin, t's binary, was built with a Go no older than
 // the workspace's, or says which it was built with.
-func olderGo(ctx context.Context, t *tool, bin *dagger.File) (string, error) {
+func olderGo(ctx context.Context, t *tools.Tool, bin *dagger.File) (string, error) {
 	built, err := gotool.New().BuildVersion(ctx, bin)
 	if err != nil {
 		return "", err
@@ -238,7 +234,7 @@ func olderGo(ctx context.Context, t *tool, bin *dagger.File) (string, error) {
 // pinnedWolfi qualifies the Wolfi package t is installed from at the version
 // env.yaml pins, whether or not Wolfi ships a later one, as pinnedRelease does
 // a release.
-func pinnedWolfi(ctx context.Context, t *tool) error {
+func pinnedWolfi(ctx context.Context, t *tools.Tool) error {
 	reason, err := olderGo(ctx, t, wolfiBinary(t))
 	if err != nil {
 		return fmt.Errorf("%s %s: %w", t.Apk, t.ApkVersion, err)
@@ -252,7 +248,7 @@ func pinnedWolfi(ctx context.Context, t *tool) error {
 }
 
 // wolfiBinary returns the binary of t's Wolfi package at its pinned version.
-func wolfiBinary(t *tool) *dagger.File {
+func wolfiBinary(t *tools.Tool) *dagger.File {
 	return wolfi.New().Container(wolfi.WolfiContainerOpts{
 		Packages: []string{t.Apk + "=" + t.ApkVersion},
 	}).File(t.BinPath)
@@ -309,7 +305,7 @@ func pinnedRelease(
 // all with sha256 digests, and the amd64 bundle signed keyless by a GitHub Actions
 // workflow of the repository at that tag. The module pins each asset's digest;
 // who must sign it is not the module's to declare.
-func fromRelease(ctx context.Context, t *tool, token *dagger.Secret, find lookup) error {
+func fromRelease(ctx context.Context, t *tools.Tool, token *dagger.Secret, find lookup) error {
 	u, err := url.Parse(t.Repo)
 	if err != nil || u.Host != "github.com" {
 		return unqualified("%s is not on github.com", t.Repo)
@@ -336,7 +332,7 @@ func fromRelease(ctx context.Context, t *tool, token *dagger.Secret, find lookup
 		return err
 	}
 
-	t.Release = releaseOf(t)
+	t.Release = tools.ReleaseOf(t)
 	t.Assets = assets
 
 	return nil
@@ -380,8 +376,8 @@ func bundleSuffix(digests map[string]string, name string) string {
 
 // releaseAssets returns the linux-amd64 and linux-arm64 assets of t's release, which
 // must each have a digest and a Sigstore bundle, named with suffix, with one too.
-func releaseAssets(t *tool, digests map[string]string, suffix string) ([]asset, error) {
-	var assets []asset
+func releaseAssets(t *tools.Tool, digests map[string]string, suffix string) ([]tools.Asset, error) {
+	var assets []tools.Asset
 
 	for _, arch := range []string{"amd64", "arm64"} {
 		name := t.Bin + "-linux-" + arch
@@ -389,7 +385,9 @@ func releaseAssets(t *tool, digests map[string]string, suffix string) ([]asset, 
 			return nil, unqualified("%s has no %s and %s with digests", t.Ref, name, name+suffix)
 		}
 
-		assets = append(assets, asset{t.Ref + "@" + digests[name], name})
+		assets = append(assets, tools.Asset{
+			Value: t.Ref + "@" + digests[name], Name: name,
+		})
 	}
 
 	return assets, nil
@@ -399,7 +397,7 @@ func releaseAssets(t *tool, digests map[string]string, suffix string) ([]asset, 
 // signed keyless by a GitHub Actions workflow of repo at t's tag. Only a release
 // its own CI signed qualifies.
 func signedByCI(
-	ctx context.Context, t *tool, repo string, digests map[string]string, suffix string,
+	ctx context.Context, t *tools.Tool, repo string, digests map[string]string, suffix string,
 ) error {
 	name := t.Bin + "-linux-amd64" + suffix
 	owner, project, _ := strings.Cut(repo, "/")
@@ -434,8 +432,3 @@ func assetSetter(repo, name string) string { return record.AssetSetter(repo, nam
 
 // sourceSetter returns the setter of the tag of the Git repository at URL repo.
 func sourceSetter(repo string) string { return record.SourceSetter(repo) }
-
-// releaseOf returns the GitHub repository of t's releases, owner/name.
-func releaseOf(t *tool) string {
-	return strings.TrimPrefix(t.Repo, "https://github.com/")
-}

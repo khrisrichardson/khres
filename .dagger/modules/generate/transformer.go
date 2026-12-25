@@ -19,6 +19,7 @@ import (
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/generate/internal/dagger"
+	"dagger/generate/tools"
 )
 
 // withBranchTransformer returns src with the Transformer that moves t's pin
@@ -26,13 +27,13 @@ import (
 // be moved to the repository's newest release tag. It goes where
 // branchTransformerFile says, among src's hand-written files.
 func withBranchTransformer(
-	ctx context.Context, src *dagger.Directory, t *tool, file string,
+	ctx context.Context, src *dagger.Directory, t *tools.Tool, file string,
 ) (*dagger.Directory, error) {
 	if t.Branch == "" {
 		return src, nil
 	}
 
-	contents, err := render("branch-transformer.yaml.tmpl", t)
+	contents, err := tools.Render("branch-transformer.yaml.tmpl", t)
 	if err != nil {
 		return nil, err
 	}

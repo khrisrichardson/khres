@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+
+	"dagger/generate/tools"
 )
 
 // The project the branch Transformer tests write to, and a git Transformer of
@@ -21,10 +23,9 @@ const (
 func branchTransformer(t *testing.T) string {
 	t.Helper()
 
-	tc := renderable(t, frameworkCobra, false, installSource)
-	tc.Ref, tc.Branch = mainBranch, mainBranch
-
-	contents, err := render("branch-transformer.yaml.tmpl", tc)
+	contents, err := tools.Render("branch-transformer.yaml.tmpl", &tools.Tool{
+		Repo: "https://github.com/example/widget", Ref: mainBranch, Branch: mainBranch,
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
