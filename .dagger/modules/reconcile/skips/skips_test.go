@@ -21,7 +21,10 @@ import (
 // broken is the file that makes the Discovery of items fail.
 const broken = "items/broken"
 
-//nolint:gochecknoinits // the tests register the Discovery of items once, as its owner would
+// brokenBox is the file that makes the collection of boxes fail.
+const brokenBox = "boxes/broken"
+
+//nolint:gochecknoinits // the tests register their Discoveries once, as their owners would
 func init() {
 	discovery.Register(&discovery.Discovery{
 		StandsIn: "test:items",
@@ -34,10 +37,29 @@ func init() {
 			return source.Matching(ctx, []string{"items/*"})
 		},
 	})
+	discovery.Register(&discovery.Discovery{
+		StandsIn: "test:boxes",
+		From:     []string{"boxes/**"},
+		Items: func(ctx context.Context, source tree.Tree) (map[string][]string, error) {
+			if ok, err := source.Exists(ctx, brokenBox); ok || err != nil {
+				return nil, errors.Join(errors.New("broken box"), err)
+			}
+
+			boxes, err := source.Glob(ctx, "boxes/*")
+
+			found := map[string][]string{}
+			for _, box := range boxes {
+				found[strings.TrimSuffix(box, "/")] = []string{box + "**"}
+			}
+
+			return found, err
+		},
+	})
 }
 
-// workspace returns a workspace whose module has a check and a generator that
-// read items, and a check that reads no Discovery, with more in it.
+// workspace returns a workspace whose module has a check and a generator that read
+// items, a collection of boxes, one that reads items too, one no package registers, and
+// a check that reads no Discovery, with more in it.
 func workspace(more tree.Files) tree.Files {
 	files := tree.Files{
 		"dagger.toml": "[modules.m]\nsource = \"./m\"\n\n" +
@@ -50,6 +72,14 @@ import "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/de
 var itemsFiles = declaration.Files{Inputs: []string{"test:items"}}
 
 var writeFiles = declaration.Files{Inputs: []string{"test:items"}}
+
+var boxesFiles = declaration.Files{Collection: "test:boxes"}
+
+var packedFiles = declaration.Files{
+	Collection: "test:boxes", Inputs: []string{"test:items"},
+}
+
+var unknownFiles = declaration.Files{Collection: "test:unknown"}
 
 var plainFiles = declaration.Files{Inputs: []string{"items/*"}}
 `,
@@ -64,15 +94,32 @@ func noFetch(context.Context, string) (tree.Tree, string, error) {
 	return nil, "", errors.New("fetched a module")
 }
 
-// Judge examines dagger.toml, and finds there a skipped check and a skipped generator
-// once what they read has something, not one that reads no Discovery, a path below a
-// function, or a function skipped for up.
+// staleFinding returns the finding that the skip of name is stale, given what it finds.
+func staleFinding(name, finds string) checks.Finding {
+	return checks.Finding{
+		URI: declaration.Config, Rule: "skip-would-run",
+		Message: "dagger.toml skips m/" + name + ", but it would now run: " + finds +
+			"; remove the skip",
+	}
+}
+
+// Judge examines dagger.toml, and finds there each skipped check or generator, a check
+// of a collection's items among them, once all it reads has something. It finds none
+// that reads no Discovery, no generator's stale check or other path below a function,
+// and no function skipped for up.
 func TestJudge(t *testing.T) {
+	const item, box = "test:items finds 1 (items/a)", "test:boxes finds 1 (boxes/b)"
+
 	skipped := []skip.Function{
 		{Module: "m", Name: "write", Action: actionGenerate},
 		{Module: "m", Name: "items", Action: actionCheck},
+		{Module: "m", Name: "items/below", Action: actionCheck},
 		{Module: "m", Name: "plain", Action: actionCheck},
 		{Module: "m", Name: "write/stale", Action: actionCheck},
+		{Module: "m", Name: "boxes", Action: actionCheck},
+		{Module: "m", Name: "boxes/lint", Action: actionCheck},
+		{Module: "m", Name: "boxes/write/stale", Action: actionCheck},
+		{Module: "m", Name: "packed/lint", Action: actionCheck},
 		{Module: "m", Name: "serve", Action: "up"},
 	}
 
@@ -80,18 +127,17 @@ func TestJudge(t *testing.T) {
 		files tree.Files
 		want  []checks.Finding
 	}{
-		"no item": {nil, nil},
+		"nothing": {nil, nil},
 		"an item": {tree.Files{"items/a": ""}, []checks.Finding{
-			{
-				URI: declaration.Config, Rule: "skip-would-run",
-				Message: "dagger.toml skips m/items, but it would now run: " +
-					"test:items finds 1 (items/a); remove the skip",
-			},
-			{
-				URI: declaration.Config, Rule: "skip-would-run",
-				Message: "dagger.toml skips m/write, but it would now run: " +
-					"test:items finds 1 (items/a); remove the skip",
-			},
+			staleFinding("items", item), staleFinding("write", item),
+		}},
+		"a box": {tree.Files{"boxes/b/c": ""}, []checks.Finding{
+			staleFinding("boxes", box), staleFinding("boxes/lint", box),
+		}},
+		"both": {tree.Files{"items/a": "", "boxes/b/c": "", "boxes/b/d": ""}, []checks.Finding{
+			staleFinding("boxes", box), staleFinding("boxes/lint", box),
+			staleFinding("items", item), staleFinding("packed/lint", box+"; "+item),
+			staleFinding("write", item),
 		}},
 	} {
 		got, err := Judge(t.Context(), workspace(tc.files), noFetch, skipped)
@@ -119,6 +165,12 @@ func TestJudgeFails(t *testing.T) {
 		"fetched a module": {nil, skip.Function{Module: "away", Name: "c", Action: actionCheck}},
 		"find what m/items reads: ": {
 			tree.Files{broken: ""}, skip.Function{Module: "m", Name: "items", Action: actionCheck},
+		},
+		"broken box": {
+			tree.Files{brokenBox: ""}, skip.Function{Module: "m", Name: "boxes/lint", Action: actionCheck},
+		},
+		"test:unknown": {
+			nil, skip.Function{Module: "m", Name: "unknown/lint", Action: actionCheck},
 		},
 		"unknown/g": {nil, skip.Function{Module: "unknown", Name: "g", Action: actionGenerate}},
 	} {

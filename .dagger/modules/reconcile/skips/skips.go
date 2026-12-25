@@ -29,6 +29,10 @@ const (
 	actionGenerate = "generate"
 )
 
+// staleCheck ends the path of the check Dagger adds for each generator, which skips
+// the check and not what the generator reads.
+const staleCheck = "/stale"
+
 // Files is what the check reads: every file, since what a skipped function's Discoveries
 // find may be any, and the modules, whose functions the skips name and whose
 // declarations say what each reads.
@@ -67,8 +71,9 @@ func Judge(
 
 // stale returns a message for each function of skipped, the functions the
 // workspace source skips, that would now run, in the order of their names: every
-// Discovery it reads finds something. fetch returns the source of a module from
-// elsewhere. The caller imports the packages that register the Discoveries.
+// Discovery it reads finds something, and its collection, if it has one, holds an
+// item. fetch returns the source of a module from elsewhere. The caller imports the
+// packages that register the Discoveries.
 func stale(
 	ctx context.Context, source tree.Tree, fetch declarations.Fetch, skipped []skip.Function,
 ) ([]string, error) {
@@ -80,7 +85,7 @@ func stale(
 	var found []string
 
 	for _, name := range slices.Sorted(maps.Keys(declared)) {
-		finds, err := discovery.Discover(ctx, source, declared[name].Inputs)
+		finds, err := findsOf(ctx, source, declared[name])
 		if err != nil {
 			return nil, fmt.Errorf("find what %s reads: %w", name, err)
 		}
@@ -93,18 +98,44 @@ func stale(
 	return found, nil
 }
 
+// findsOf returns what each Discovery that f reads finds in source, by its stand-in,
+// and the key of each item of its collection, by the collection's.
+func findsOf(
+	ctx context.Context, source tree.Tree, f model.Files,
+) (map[string][]string, error) {
+	finds, err := discovery.Discover(ctx, source, f.Inputs)
+	if err != nil || f.Collection == "" {
+		return finds, err
+	}
+
+	collection, err := discovery.Collection(f.Collection)
+	if err != nil {
+		return nil, err
+	}
+
+	items, err := collection.Items(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+
+	finds[f.Collection] = slices.Sorted(maps.Keys(items))
+
+	return finds, nil
+}
+
 // skippedDeclarations returns what each check and generator of skipped, by
 // <module>/<function>, declares it reads, as its module's source in source
 // declares it, or, for a module from elsewhere, its source as fetch returns
-// it. A path below a function, and a function skipped for up, are not among
-// them.
+// it. The check of a collection's items, such as modules/lint, declares what its
+// collection does. Any other path below a function, and a function skipped for up, are
+// not among them.
 func skippedDeclarations(
 	ctx context.Context, source tree.Tree, fetch declarations.Fetch, skipped []skip.Function,
 ) (ownership.Declarations, error) {
 	names := map[string][]string{}
 
 	for _, f := range skipped {
-		if strings.Contains(f.Name, "/") {
+		if strings.HasSuffix(f.Name, staleCheck) {
 			continue
 		}
 
@@ -125,11 +156,18 @@ func skippedDeclarations(
 		maps.Copy(declared, generators)
 	}
 
+	for _, f := range skipped {
+		name := f.Module + "/" + f.Name
+		if strings.Contains(f.Name, "/") && declared[name].Collection == "" {
+			delete(declared, name)
+		}
+	}
+
 	return declared, nil
 }
 
 // staleSkip returns a message naming the skip of name when found, what each
-// Discovery its function reads finds, as Discover returns it, holds
+// Discovery its function reads finds, as findsOf returns it, holds
 // something for every one: the function would run. It returns "" when its
 // function reads no Discovery, or one finds nothing.
 func staleSkip(name string, found map[string][]string) string {
