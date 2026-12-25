@@ -20,7 +20,9 @@ import (
 	kyaml "sigs.k8s.io/kustomize/kyaml/yaml"
 
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/checks"
 	daggertoml "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/dagger/toml"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration/model"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
@@ -90,6 +92,27 @@ func enginePurls() map[string]string {
 	}
 
 	return purls
+}
+
+// Files is what Generator reads, dagger.toml's release and the pins, and writes: the
+// values of the setters that name dagger.toml. The release's digests it fetches are
+// fixed by its version, so only a change here changes what it writes.
+var Files = declaration.Files{
+	Inputs: slices.Concat([]string{declaration.Config}, khrespins.Patterns),
+	Outputs: []declaration.Output{{
+		Kind: declaration.Shared, Paths: declaration.YAMLFiles,
+		Part: khrespins.FileSetters(declaration.Config),
+	}},
+}
+
+// Generator is the generator that pins every Dagger CLI and engine to the release
+// dagger.toml targets.
+var Generator = &checks.Generator{
+	Name:  "generate/engine",
+	Files: model.Files(Files),
+	Edits: func(ctx context.Context, place checks.Place) (tree.Edits, error) {
+		return Edits(ctx, place.Tree, Release)
+	},
 }
 
 // Edits returns the edits that write every value of t, the workspace, whose

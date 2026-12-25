@@ -1,9 +1,9 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package checks defines a check as a value, with no Dagger in it, so that the
-// Dagger function that is the check and what runs it anywhere else judge by the
-// same code. checks/host runs one on a checkout, without Dagger.
+// Package checks defines a check, and a generator, as a value, with no Dagger in it,
+// so that the Dagger function that is the check and what runs it anywhere else judge
+// by the same code. checks/host runs one on a checkout, without Dagger.
 //
 // It rests on outcome, command, and the engine's tree and declaration model.
 package checks
@@ -34,12 +34,12 @@ type Check struct {
 	Needs string
 }
 
-// Place is what a Judge has of where it runs.
+// Place is what a check's Judge, or a generator's Edits, has of where it runs.
 type Place struct {
 	// Item is the key of the item the check judges, for one that judges each item
 	// of the collection its Files name, and "" for any other.
 	Item string
-	// Tree is the files the check's Files name, with those the item reads, and no
+	// Tree is the files its Files name, with those the item reads, and no
 	// other.
 	Tree tree.Tree
 	// Runner runs tools.

@@ -12,6 +12,12 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/checks"
 )
 
+// What a check or a generator needs Dagger for, and why one with no name is refused.
+const (
+	service = "a service"
+	unnamed = "no name"
+)
+
 // TestJudgeIn checks that a check gives its judgment, or an error that says why it
 // has none, and never neither.
 func TestJudgeIn(t *testing.T) {
@@ -23,13 +29,13 @@ func TestJudgeIn(t *testing.T) {
 	judgment := &checks.Judgment{}
 
 	for want, c := range map[string]checks.Check{
-		"":                    {Name: "a", Judge: judging(judgment, nil)},
-		"no name":             {Judge: judging(judgment, nil)},
-		"no judge":            {Name: "a"},
-		"yet needs a service": {Name: "a", Judge: judging(judgment, nil), Needs: "a service"},
-		"it needs a service":  {Name: "a", Needs: "a service"},
-		"unreadable":          {Name: "a", Judge: judging(judgment, errors.New("unreadable"))},
-		"gave no judgment":    {Name: "a", Judge: judging(nil, nil)},
+		"":                     {Name: "a", Judge: judging(judgment, nil)},
+		unnamed:                {Judge: judging(judgment, nil)},
+		"no judge":             {Name: "a"},
+		"yet needs " + service: {Name: "a", Judge: judging(judgment, nil), Needs: service},
+		"it needs " + service:  {Name: "a", Needs: service},
+		"unreadable":           {Name: "a", Judge: judging(judgment, errors.New("unreadable"))},
+		"gave no judgment":     {Name: "a", Judge: judging(nil, nil)},
 	} {
 		got, err := c.JudgeIn(t.Context(), checks.Place{})
 		if want == "" {

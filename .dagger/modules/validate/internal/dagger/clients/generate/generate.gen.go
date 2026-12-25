@@ -50,7 +50,7 @@ func (r *Generate) WithGraphQLQuery(q *querybuilder.Selection) *Generate {
 // inputs lack those setters. An upgrade is then one edit, to targetVersion. Dagger does not
 // sign the engine image or the CLI, so the digests fix them without proving who
 // built them. Its stale check fails when a pin names another release.
-func (r *Generate) Engine(ws *Workspace) *Generator { // generate (../../engine.go:52:1)
+func (r *Generate) Engine(ws *Workspace) *Generator { // generate (../../engine.go:39:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("engine")
 	q = q.Arg("ws", ws)
@@ -211,7 +211,7 @@ func (r *Generate) Installs(ws *Workspace) *Generator { // generate (../../insta
 // two digests of one version, and on a module dagger.toml installs that is not
 // at a full commit. Its stale check fails when a pin moved and pins.json did
 // not.
-func (r *Generate) Inventory(ws *Workspace) *Generator { // generate (../../inventory.go:41:1)
+func (r *Generate) Inventory(ws *Workspace) *Generator { // generate (../../inventory.go:31:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("inventory")
 	q = q.Arg("ws", ws)
@@ -235,7 +235,7 @@ func (r *Generate) Inventory(ws *Workspace) *Generator { // generate (../../inve
 // when env.yaml pins Wolfi packages, the module's WolfiLock generator, which
 // writes that lock; with none, wolfiLock returns no lock. A module whose
 // env.yaml pins wolfi-base provides the image, and locks its own packages.
-func (r *Generate) Pins(ws *Workspace) *Generator { // generate (../../pins.go:48:1)
+func (r *Generate) Pins(ws *Workspace) *Generator { // generate (../../pins.go:36:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("pins")
 	q = q.Arg("ws", ws)

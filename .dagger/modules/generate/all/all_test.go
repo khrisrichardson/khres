@@ -1,0 +1,111 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package all_test
+
+import (
+	"flag"
+	"os"
+	"path/filepath"
+	"slices"
+	"testing"
+
+	"github.com/go-git/go-git/v5"
+
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/checks/host"
+
+	// checks/host rests on tree/checkout, whose tests import it, and Dagger's SDK tidies
+	// this module with those tests but copies in only the packages the module imports.
+	_ "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/treetest"
+
+	"dagger/generate/all"
+)
+
+// checkout is the root of the checkout TestCheckout runs the generators on, by
+// default a small one the test makes, since under Dagger a test has only its module's
+// files. To see what they would change in this repository, name it:
+//
+//	go test ./all -run TestCheckout -v -args -checkout "$PWD/../../.."
+var checkout = flag.String("checkout", "", "the root of the checkout TestCheckout generates in")
+
+// The files of the tests' checkout.
+const (
+	envFile  = "a/env.yaml"
+	pinsFile = "a/pins.gen.go"
+	bill     = "pins.json"
+)
+
+// workspace returns the root of a new checkout that pins one package, in a Go module.
+func workspace(t *testing.T) string {
+	t.Helper()
+
+	dir := t.TempDir()
+
+	if _, err := git.PlainInit(dir, false); err != nil {
+		t.Fatal(err)
+	}
+
+	for name, contents := range map[string]string{
+		"dagger.toml": "", "a/go.mod": "module dagger/a\n",
+		envFile: "GIT: 2.52.0-r0 # pin: pkg:apk/wolfi/git " +
+			"# kpt-set: ${https://packages.wolfi.dev/os?name=git}\n",
+	} {
+		at := filepath.Join(dir, filepath.FromSlash(name))
+
+		if err := os.MkdirAll(filepath.Dir(at), 0o700); err != nil {
+			t.Fatal(err)
+		}
+
+		if err := os.WriteFile(at, []byte(contents), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	return dir
+}
+
+// TestCheckout runs each generator on a checkout, and logs what it would change, or
+// why it could not run.
+func TestCheckout(t *testing.T) {
+	dir := *checkout
+	if dir == "" {
+		dir = workspace(t)
+	}
+
+	changes, err := host.Generate(t.Context(), dir, nil, all.Generators()...)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for i := range changes {
+		t.Log(&changes[i])
+	}
+}
+
+// TestGenerators checks what each generator would change on the host: those that need
+// Dagger could not run, nor could Engine where dagger.toml targets no release, and the
+// others write their files.
+func TestGenerators(t *testing.T) {
+	want := map[string][]string{
+		"generate/engine": nil, "generate/flags": nil, "generate/installs": nil,
+		"generate/inventory": {bill}, "generate/pins": {pinsFile}, "generate/tools": nil,
+	}
+
+	changes, err := host.Generate(t.Context(), workspace(t), nil, all.Generators()...)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(changes) != len(want) {
+		t.Errorf("got %d generators, want %d", len(changes), len(want))
+	}
+
+	for i := range changes {
+		c := &changes[i]
+
+		files, ok := want[c.Generator]
+		if !ok || !slices.Equal(c.Files, files) || (c.Reason == "") != (files != nil) {
+			t.Errorf("got %s, want changes to %q", c, files)
+		}
+	}
+}
