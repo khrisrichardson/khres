@@ -6,6 +6,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -35,6 +36,8 @@ const (
 	// ruleArchiveSkip is a release archive whose rule does not skip it,
 	// though its host publishes no Sigstore bundle beside it.
 	ruleArchiveSkip = "archive-rule-does-not-skip"
+	// ruleNoPolicy is a node that names images and has no rule for any.
+	ruleNoPolicy = "node-has-no-policy"
 )
 
 // A finding is what Signatures found by rule, at uri: a package URL, a URL,
@@ -60,9 +63,9 @@ func (e noRuleError) Error() string { return e.message }
 // errTrustedRoot marks a failure to fetch Sigstore's trusted root.
 var errTrustedRoot = errors.New("fetch Sigstore's trusted root")
 
-// keep returns the error of the receipt of check, which judges by this
-// module's own code: fill fills the run, and its error is why it could not run.
-func keep(ctx context.Context, check string, fill func(run *sarif.Run) error) error {
+// receipt returns the receipt of check, which judges by this module's own code:
+// fill fills the run, and its error is why it could not run.
+func receipt(ctx context.Context, check string, fill func(run *sarif.Run) error) *sarif.Run {
 	version, err := module.Version(ctx)
 	run := outcome.NewRun(check, version)
 
@@ -76,9 +79,7 @@ func keep(ctx context.Context, check string, fill func(run *sarif.Run) error) er
 		outcome.Failed(run, declaration.Explain(err))
 	}
 
-	outcome.Record(ctx, run)
-
-	return outcome.Err(run)
+	return run
 }
 
 // judge fills run with found, what Signatures found, a result each, at its uri.
@@ -94,6 +95,21 @@ func judge(run *sarif.Run, found []finding) {
 	}
 
 	run.Invocations[0].WithExecutionSuccessful(true)
+}
+
+// note adds a note to run for each of nodes that names images: how many of them
+// its policy holds to a signature.
+func note(run *sarif.Run, nodes []node) {
+	for _, n := range nodes {
+		if n.images == 0 {
+			continue
+		}
+
+		run.Invocations[0].AddToolExecutionNotification(sarif.NewNotification().WithLevel("note").
+			WithDescriptor(sarif.NewReportingDescriptorReference().WithID("images-held")).
+			WithMessage(sarif.NewTextMessage(fmt.Sprintf(
+				"%s: %d of %d images are held to a signature", n.file, n.held, n.images))))
+	}
 }
 
 // unreachable reports whether err holds, among all it joins and wraps, a host

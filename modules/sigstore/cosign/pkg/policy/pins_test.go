@@ -118,7 +118,7 @@ func TestArchives(t *testing.T) {
 		t.Errorf("Archives(suffixed only) = %q; want none", got)
 	}
 
-	rules, _, err := Parse("apiVersion: v1alpha1\nkind: ImageVerificationConfig\nrules:\n" +
+	rules, err := Parse("apiVersion: v1alpha1\nkind: ImageVerificationConfig\nrules:\n" +
 		"- image: " + crReleases + "\n  skip: true\n")
 	if err != nil {
 		t.Fatal(err)

@@ -19,12 +19,12 @@ rules:
       subjectRegex: ^https://github.com/siderolabs/
 `
 
-	a, _, err := policy.Parse(node)
+	a, err := policy.Parse(node)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	b, _, err := policy.Parse("\n\n" + node)
+	b, err := policy.Parse("\n\n" + node)
 	if err != nil {
 		t.Fatal(err)
 	}

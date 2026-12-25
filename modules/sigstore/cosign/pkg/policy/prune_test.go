@@ -27,7 +27,7 @@ rules:
 
 // TestGoverning checks that a rule governs only the refs it is first to match.
 func TestGoverning(t *testing.T) {
-	rules, _, err := Parse(pruneInput)
+	rules, err := Parse(pruneInput)
 	if err != nil {
 		t.Fatal(err)
 	}
