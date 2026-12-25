@@ -185,14 +185,7 @@ func TestBOM(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			bom := bomOf(t, c.imports, c.body)
 
-			var names []string
-
-			for _, comp := range *bom.Components {
-				if comp.Type == cdx.ComponentTypeCryptographicAsset {
-					names = append(names, comp.Name)
-				}
-			}
-
+			names := assetNames(bom)
 			if c.want == nil && len(names) > 0 {
 				t.Errorf("assets = %v, want none", names)
 			}
@@ -219,6 +212,19 @@ func TestBOM(t *testing.T) {
 			}
 		})
 	}
+}
+
+// assetNames returns the names of the cryptographic assets bom lists, in its order.
+func assetNames(bom *cdx.BOM) []string {
+	var names []string
+
+	for i := range *bom.Components {
+		if comp := &(*bom.Components)[i]; comp.Type == cdx.ComponentTypeCryptographicAsset {
+			names = append(names, comp.Name)
+		}
+	}
+
+	return names
 }
 
 // bomOf builds a program that imports the packages in imports and runs body, for linux/amd64,

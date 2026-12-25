@@ -322,32 +322,69 @@ func generatorsOf(files int) []modelGen {
 			}
 		}
 
-		for subset := range 1 << len(others) {
-			var inputs []int
+		for _, inputs := range subsets(others) {
+			out = appendGenerators(out, o, inputs)
+		}
+	}
 
-			for i, f := range others {
-				if subset>>i&1 == 1 {
-					inputs = append(inputs, f)
-				}
+	return out
+}
+
+// subsets returns every subset of files, the empty one first.
+func subsets(files []int) [][]int {
+	out := make([][]int, 1<<len(files))
+
+	for subset := range out {
+		for i, f := range files {
+			if subset>>i&1 == 1 {
+				out[subset] = append(out[subset], f)
+			}
+		}
+	}
+
+	return out
+}
+
+// appendGenerators appends to out every generator that writes the file o and reads inputs.
+func appendGenerators(out []modelGen, o int, inputs []int) []modelGen {
+	for code := range uint8(1 << len(inputs)) {
+		for client := range code + 1 {
+			if client&^code != 0 {
+				continue
 			}
 
-			for code := range uint8(1 << len(inputs)) {
-				for client := range code + 1 {
-					if client&^code != 0 {
-						continue
-					}
-
-					for table := range uint16(1 << (1 << len(inputs))) {
-						for _, whole := range []bool{false, true} {
-							out = append(out, modelGen{o, inputs, code, client, table, whole})
-						}
-					}
+			for table := range uint16(1 << (1 << len(inputs))) {
+				for _, whole := range []bool{false, true} {
+					out = append(out, modelGen{o, inputs, code, client, table, whole})
 				}
 			}
 		}
 	}
 
 	return out
+}
+
+// checkPairs checks each system of two of gens, over as many files as files says, whose
+// first is the one at shard or a multiple of shards after it. It adds what it finds to st.
+func checkPairs(files int, gens []modelGen, shard, shards int, st *stats) error {
+	for i := shard; i < len(gens); i += shards {
+		a := gens[i]
+		for _, b := range gens[i+1:] {
+			if a.out == b.out && (a.whole || b.whole) {
+				continue // two writers of one file whole: the conflicts check refuses them
+			}
+
+			if a.client|b.client != 0 {
+				continue
+			}
+
+			if err := (system{files, []modelGen{a, b}}).check(st); err != nil {
+				return err
+			}
+		}
+	}
+
+	return nil
 }
 
 // Every system of two generators over three files with no clients: each settles
@@ -377,21 +414,8 @@ func TestModelExhaustive(t *testing.T) {
 
 				var own stats
 
-				for i := shard; i < len(gens); i += shards {
-					a := gens[i]
-					for _, b := range gens[i+1:] {
-						if a.out == b.out && (a.whole || b.whole) {
-							continue // two writers of one file whole: the conflicts check refuses them
-						}
-
-						if a.client|b.client != 0 {
-							continue
-						}
-
-						if err := (system{files, []modelGen{a, b}}).check(&own); err != nil {
-							t.Fatal(err)
-						}
-					}
+				if err := checkPairs(files, gens, shard, shards, &own); err != nil {
+					t.Fatal(err)
 				}
 
 				mu.Lock()
