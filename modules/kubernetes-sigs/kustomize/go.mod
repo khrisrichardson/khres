@@ -10,6 +10,7 @@ require (
 	github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg v0.0.0-00010101000000-000000000000
 	github.com/kptdev/krm-functions-catalog/functions/go/apply-setters v0.3.2
 	github.com/stretchr/testify v1.12.1
+	go.uber.org/goleak v1.3.0
 	go.yaml.in/yaml/v3 v3.0.6
 	golang.org/x/mod v0.44.0
 	golang.org/x/sync v0.25.0
