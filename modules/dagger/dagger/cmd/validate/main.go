@@ -8,7 +8,7 @@ package main
 
 import (
 	"context"
-	"sort"
+	"slices"
 	"strings"
 
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
@@ -80,8 +80,7 @@ func judgeDirectories(run *sarif.Run, paths []string) {
 // emptyDirectories returns the directories among paths that contain nothing.
 // Directories end in a slash, as Directory.glob reports them.
 func emptyDirectories(paths []string) []string {
-	sorted := append([]string(nil), paths...)
-	sort.Strings(sorted)
+	sorted := slices.Sorted(slices.Values(paths))
 
 	var empty []string
 

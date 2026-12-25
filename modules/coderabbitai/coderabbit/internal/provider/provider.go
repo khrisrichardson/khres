@@ -14,7 +14,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"strings"
 	"time"
@@ -77,7 +76,7 @@ func (h *HTTP) List(ctx context.Context, r *v1alpha1.Release) ([]*Metadata, erro
 	base := cmp.Or(h.Releases, v1alpha1.Releases)
 	client := cmp.Or(h.Client, fetch.RetryClient)
 
-	latest, err := h.read(ctx, client, base+"/latest/VERSION")
+	latest, _, err := fetch.Get(ctx, client, base+"/latest/VERSION", nil, maxSize)
 	if err != nil {
 		return nil, err
 	}
@@ -87,7 +86,7 @@ func (h *HTTP) List(ctx context.Context, r *v1alpha1.Release) ([]*Metadata, erro
 		return nil, fmt.Errorf("%s/latest/VERSION names no version: %q", base, latest)
 	}
 
-	sums, err := h.read(ctx, client, base+"/"+tag+"/SHA256SUMS")
+	sums, _, err := fetch.Get(ctx, client, base+"/"+tag+"/SHA256SUMS", nil, maxSize)
 	if err != nil {
 		return nil, err
 	}
@@ -131,7 +130,7 @@ func (h *HTTP) Sum(
 		return "", "", false, err
 	}
 
-	sums, err := h.read(ctx, client, release+"/SHA256SUMS")
+	sums, _, err := fetch.Get(ctx, client, release+"/SHA256SUMS", nil, maxSize)
 	if err != nil {
 		return "", "", false, err
 	}
@@ -150,31 +149,10 @@ func validVersion(version string) bool {
 		!strings.ContainsAny(version, "/\\?#% \t\n")
 }
 
-// read returns the body of a GET of rawURL, failing on any status but 200 or a
-// body larger than maxSize.
-func (*HTTP) read(ctx context.Context, client *http.Client, rawURL string) ([]byte, error) {
-	resp, err := do(ctx, client, http.MethodGet, rawURL)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = resp.Body.Close() }()
-
-	body, err := io.ReadAll(io.LimitReader(resp.Body, maxSize+1))
-	if err != nil {
-		return nil, fmt.Errorf("read %s: %w", rawURL, err)
-	}
-
-	if len(body) > maxSize {
-		return nil, fmt.Errorf("%s is larger than %d bytes", rawURL, maxSize)
-	}
-
-	return body, nil
-}
-
 // lastModified returns when rawURL was last modified, from a HEAD's
 // Last-Modified, which the release-age floor reads as when it was published.
 func lastModified(ctx context.Context, client *http.Client, rawURL string) (time.Time, error) {
-	resp, err := do(ctx, client, http.MethodHead, rawURL)
+	resp, err := head(ctx, client, rawURL)
 	if err != nil {
 		return time.Time{}, err
 	}
@@ -189,22 +167,22 @@ func lastModified(ctx context.Context, client *http.Client, rawURL string) (time
 	return t, nil
 }
 
-// do sends a request with method to rawURL, failing on any status but 200.
-func do(ctx context.Context, client *http.Client, method, rawURL string) (*http.Response, error) {
-	req, err := http.NewRequestWithContext(ctx, method, rawURL, http.NoBody)
+// head sends a HEAD to rawURL, failing on any status but 200.
+func head(ctx context.Context, client *http.Client, rawURL string) (*http.Response, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodHead, rawURL, http.NoBody)
 	if err != nil {
 		return nil, err
 	}
 
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("%s %s: %w", method, rawURL, err)
+		return nil, fmt.Errorf("HEAD %s: %w", rawURL, err)
 	}
 
 	if resp.StatusCode != http.StatusOK {
 		_ = resp.Body.Close()
 
-		return nil, fmt.Errorf("%s %s: %s", method, rawURL, resp.Status)
+		return nil, fmt.Errorf("HEAD %s: %s", rawURL, resp.Status)
 	}
 
 	return resp, nil

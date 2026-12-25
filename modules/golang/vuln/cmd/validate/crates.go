@@ -180,7 +180,7 @@ const maxCrate = 64 << 20
 // cargoLock returns the crates.io packages the Cargo.lock published in c locks,
 // reading the .crate file with client and checking it against the index.
 func cargoLock(ctx context.Context, client *http.Client, c pinnedCrate) ([]osv.Package, error) {
-	index, err := get(ctx, client, cargo.Index+"/"+cargo.IndexPath(c.name))
+	index, _, err := fetch.Get(ctx, client, cargo.Index+"/"+cargo.IndexPath(c.name), nil, maxCrate)
 	if err != nil {
 		return nil, err
 	}
@@ -190,7 +190,7 @@ func cargoLock(ctx context.Context, client *http.Client, c pinnedCrate) ([]osv.P
 		return nil, err
 	}
 
-	file, err := get(ctx, client, cargo.DownloadURL(c.name, c.version))
+	file, _, err := fetch.Get(ctx, client, cargo.DownloadURL(c.name, c.version), nil, maxCrate)
 	if err != nil {
 		return nil, err
 	}
@@ -205,36 +205,6 @@ func cargoLock(ctx context.Context, client *http.Client, c pinnedCrate) ([]osv.P
 	}
 
 	return lockedPackages(lock)
-}
-
-// get returns the body of address, which must answer 200, read with client.
-func get(ctx context.Context, client *http.Client, address string) ([]byte, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, http.NoBody)
-	if err != nil {
-		return nil, err
-	}
-
-	resp, err := client.Do(req)
-	if err != nil {
-		return nil, err
-	}
-
-	defer func() { _ = resp.Body.Close() }()
-
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("GET %s: %s", address, resp.Status)
-	}
-
-	body, err := io.ReadAll(io.LimitReader(resp.Body, maxCrate+1))
-	if err != nil {
-		return nil, err
-	}
-
-	if len(body) > maxCrate {
-		return nil, fmt.Errorf("GET %s: more than %d bytes", address, maxCrate)
-	}
-
-	return body, nil
 }
 
 // checksum returns the SHA-256 of version's .crate file, from its line in
