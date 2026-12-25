@@ -11,6 +11,7 @@ import (
 	"io"
 	"os"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -189,6 +190,34 @@ func TestSmallSaysHow(t *testing.T) {
 	}
 }
 
+// Small keeps what each note says beside its ID, one that says nothing
+// included, and cuts a long one to its length in characters, not bytes.
+func TestSmallNotes(t *testing.T) {
+	long := strings.Repeat("é", noteLength)
+
+	run := clean()
+
+	for id, message := range []*sarif.Message{
+		sarif.NewTextMessage("said"), nil, sarif.NewTextMessage(long),
+		sarif.NewTextMessage(long + "é"),
+	} {
+		note := sarif.NewNotification().
+			WithDescriptor(sarif.NewReportingDescriptorReference().WithID(strconv.Itoa(id)))
+		note.Message = message
+		run.Invocations[0].AddToolExecutionNotification(note)
+	}
+
+	r := Small(run)
+	if want := []string{"0", "1", "2", "3"}; !slices.Equal(r.Notes, want) {
+		t.Errorf("Notes = %q, want %q", r.Notes, want)
+	}
+
+	cut := strings.Repeat("é", noteLength-1) + "…"
+	if want := []string{"said", "", long, cut}; !slices.Equal(r.NoteTexts, want) {
+		t.Errorf("NoteTexts = %q, want %q", r.NoteTexts, want)
+	}
+}
+
 // Small of no run at all could not run.
 func TestSmallNil(t *testing.T) {
 	if r := Small(nil); r.Outcome != CouldNotRun.String() || r.ExecutionSuccessful {
@@ -229,6 +258,10 @@ func TestReceiptString(t *testing.T) {
 		`shfmt 3.12.0: clean: examined 1 ["a\nb"], found 0, notes ["version-unprobed"]`: {
 			Tool: tool, Version: version, Outcome: Clean.String(), Examined: &one,
 			Artifacts: []string{"a\nb"}, Results: &none, Notes: []string{unprobedID},
+		},
+		`shfmt 3.12.0: clean: examined 0, found 0, notes ["a": "one\ntwo", "b"]`: {
+			Tool: tool, Version: version, Outcome: Clean.String(), Examined: &none,
+			Results: &none, Notes: []string{"a", "b"}, NoteTexts: []string{"one\ntwo", ""},
 		},
 	} {
 		if got := r.String(); got != want {

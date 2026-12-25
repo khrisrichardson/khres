@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
@@ -36,6 +37,10 @@ const linePrefix = "receipt: "
 // lists only how many.
 const fewArtifacts = 8
 
+// noteLength is how many characters a Receipt keeps of a note's text, for the
+// same reason.
+const noteLength = 240
+
 // Receipt is the small form of a run, for where size is capped, as a span's
 // attribute is: the tool and how the run ended, its exit code when known, the
 // counts of its inputs and of what it found, and the inputs' paths only when
@@ -51,7 +56,8 @@ const fewArtifacts = 8
 // Results is absent when the count is unknown, as when the run's results are
 // null: not zero, which says it found nothing. Notes are the IDs of the
 // notifications the run carries, such as a version that went unprobed, which
-// a clean run says nowhere else.
+// a clean run says nowhere else, and NoteTexts what each of them says, in the
+// same order, cut to noteLength characters.
 type Receipt struct {
 	Tool                string   `json:"tool"`
 	Version             string   `json:"version,omitempty"`
@@ -64,6 +70,7 @@ type Receipt struct {
 	Artifacts           []string `json:"artifacts,omitempty"`
 	GivenArtifacts      []string `json:"givenArtifacts,omitempty"`
 	Notes               []string `json:"notes,omitempty"`
+	NoteTexts           []string `json:"noteTexts,omitempty"`
 }
 
 // Small returns run's small form.
@@ -86,6 +93,7 @@ func Small(run *sarif.Run) Receipt {
 		for _, n := range invocation.ToolExecutionNotifications {
 			if n != nil && n.Descriptor != nil {
 				r.Notes = append(r.Notes, text(n.Descriptor.ID))
+				r.NoteTexts = append(r.NoteTexts, shortened(n.Message))
 			}
 		}
 	}
@@ -109,6 +117,21 @@ func Small(run *sarif.Run) Receipt {
 	return r
 }
 
+// shortened returns m's text, cut to noteLength characters, the last of them an
+// ellipsis when there was more.
+func shortened(m *sarif.Message) string {
+	if m == nil {
+		return ""
+	}
+
+	said := []rune(text(m.Text))
+	if len(said) <= noteLength {
+		return string(said)
+	}
+
+	return string(said[:noteLength-1]) + "…"
+}
+
 // marked returns the paths of run's artifacts whose Examined property is how,
 // sorted.
 func marked(run *sarif.Run, how string) []string {
@@ -129,8 +152,9 @@ func marked(run *sarif.Run, how string) []string {
 // String returns r on one line, for a log: the tool and its version, how the
 // run ended, how many inputs it examined and how many its tool was given, with
 // their paths when r lists them, and how many results it found. It says a count
-// is unknown rather than give it as zero. Paths are quoted, so one that holds a
-// newline can't start a line of its own.
+// is unknown rather than give it as zero. It ends with the run's notes, each
+// with what it says. Paths and notes are quoted, so one that holds a newline
+// can't start a line of its own.
 func (r Receipt) String() string {
 	var b strings.Builder
 
@@ -149,10 +173,26 @@ func (r Receipt) String() string {
 	}
 
 	if len(r.Notes) > 0 {
-		fmt.Fprintf(&b, ", notes %q", r.Notes)
+		b.WriteString(", notes " + noted(&r))
 	}
 
 	return b.String()
+}
+
+// noted returns r's notes, each with its text when it has one.
+func noted(r *Receipt) string {
+	notes := make([]string, 0, len(r.Notes))
+
+	for i, id := range r.Notes {
+		note := strconv.Quote(id)
+		if i < len(r.NoteTexts) && r.NoteTexts[i] != "" {
+			note += ": " + strconv.Quote(r.NoteTexts[i])
+		}
+
+		notes = append(notes, note)
+	}
+
+	return "[" + strings.Join(notes, ", ") + "]"
 }
 
 // inputs says how many inputs r's run examined and how many its tool was given.

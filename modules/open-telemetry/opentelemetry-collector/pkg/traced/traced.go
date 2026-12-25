@@ -3,7 +3,7 @@
 
 // Package traced summarizes where a job's commands spent their time, from the
 // spans an OpenTelemetry collector's file exporter wrote: one JSON object of
-// resource spans per line.
+// resource spans per line. It also lists what the job's checks noted.
 package traced
 
 import (
@@ -72,7 +72,8 @@ type Span struct {
 	// it, when it says. Metered says the span is of a process the engine
 	// measured, and CPU is the CPU time its cgroup used, in nanoseconds. Links
 	// is how many other spans it links to, and Waits the times its links say
-	// it waited on the work of the span linked to.
+	// it waited on the work of the span linked to. Notes are those of the
+	// receipt a check left on the span.
 	ID, Parent, Name string
 	Start, End       int64
 	Outcome          string
@@ -80,6 +81,7 @@ type Span struct {
 	CPU              int64
 	Links            int
 	Waits            []Wait
+	Notes            []Note
 }
 
 // Wait is a time a span waited on work traced under another span, from Start
@@ -180,6 +182,13 @@ func readSpan(s *otlpSpan) (Span, error) {
 		switch a.Key {
 		case outcomeKey:
 			read.Outcome = a.Value.StringValue
+		case receiptKey:
+			notes, err := readNotes(a.Value.StringValue)
+			if err != nil {
+				return Span{}, fmt.Errorf("span %s: %s: %w", s.SpanID, a.Key, err)
+			}
+
+			read.Notes = notes
 		case cpuUserKey, cpuSystemKey:
 			us, err := strconv.ParseInt(strings.Trim(string(a.Value.IntValue), `"`), 10, 64)
 			if err != nil {
@@ -345,7 +354,8 @@ type Name struct {
 //     nothing of what it ran.
 //
 // Row is the job's line of a Markdown table, under Header, the same for every
-// job.
+// job, and NoteRows are its lines of another, under NoteHeader: what its checks
+// noted, a line for each note of a check, none when they noted nothing.
 type Summary struct {
 	Job     string  `json:"job"`
 	Seconds float64 `json:"seconds"`
@@ -354,6 +364,9 @@ type Summary struct {
 	Top     []Name  `json:"top"`
 	Row     string  `json:"row"`
 	Header  string  `json:"header"`
+
+	NoteRows   []string `json:"noteRows"`
+	NoteHeader string   `json:"noteHeader"`
 }
 
 // Summarize returns job's summary of spans.
@@ -369,7 +382,10 @@ func Summarize(job string, spans []Span) Summary {
 
 	marks := marks(spans, children)
 
-	out := Summary{Job: job, Top: []Name{}, Header: header}
+	out := Summary{
+		Job: job, Top: []Name{}, Header: header,
+		NoteRows: noteRows(job, spans, byID), NoteHeader: noteHeader,
+	}
 
 	var roots []interval
 
@@ -511,7 +527,12 @@ func caller(byID map[string]*Span, p *Span) string {
 		return ""
 	}
 
-	for s := byID[made.Parent]; s != nil; s = byID[s.Parent] {
+	return calling(byID, made)
+}
+
+// calling returns the nearest call to a field of a type above s, or "" for none.
+func calling(byID map[string]*Span, s *Span) string {
+	for s = byID[s.Parent]; s != nil; s = byID[s.Parent] {
 		if m := callName.FindStringSubmatch(s.Name); m != nil {
 			return m[1]
 		}
