@@ -21,6 +21,7 @@ import (
 	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration/model"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
@@ -61,9 +62,7 @@ func Root(
 		return nil, nil, err
 	}
 
-	root, err := directory.Resolved(
-		ctx, ws, declaration.Files{Inputs: slices.Concat(f.Inputs, d.Within)},
-	)
+	root, err := directory.Resolved(ctx, ws, declaration.Files(d.Root(model.Files(f))))
 	if _, refused := errors.AsType[*discovery.ExaminedNothingError](err); refused {
 		return keys(nil), core.NewDirectory(), nil
 	}
@@ -106,8 +105,7 @@ func Source(
 }
 
 // reads returns the patterns of the files in root that the item key of the
-// collection f declares a check for each item of reads. A stand-in is no
-// pattern of a file, so one left among them would match none.
+// collection f declares a check for each item of reads. It refuses the key Nothing.
 func reads(
 	ctx context.Context, root tree.Tree, f declaration.Files, key string,
 ) ([]string, error) {
@@ -130,20 +128,5 @@ func reads(
 		return nil, fmt.Errorf("no item of %s is keyed %s", f.Collection, key)
 	}
 
-	found, err := discovery.Discover(ctx, root, f.Inputs)
-	if err != nil {
-		return nil, err
-	}
-
-	out := slices.Clone(own)
-
-	for _, input := range f.Inputs {
-		if patterns, ok := found[input]; ok {
-			out = append(out, patterns...)
-		} else {
-			out = append(out, input)
-		}
-	}
-
-	return out, nil
+	return discovery.ItemReads(ctx, root, model.Files(f), own)
 }

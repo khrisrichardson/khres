@@ -12,6 +12,8 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing/fstest"
@@ -31,6 +33,8 @@ import (
 type Advice struct {
 	// Check is the check's name.
 	Check string
+	// Item is the item of a collection it judged, and "" for a check of none.
+	Item string
 	// Outcome is how it ended.
 	Outcome outcome.Outcome
 	// Reason is why it could not run, and "" when it ran.
@@ -48,7 +52,13 @@ type Advice struct {
 func (a *Advice) String() string {
 	var b strings.Builder
 
-	fmt.Fprintf(&b, "%s: %s", a.Check, a.Outcome)
+	b.WriteString(a.Check)
+
+	if a.Item != "" {
+		b.WriteString(" of " + a.Item)
+	}
+
+	b.WriteString(": " + a.Outcome.String())
 
 	if a.Reason != "" {
 		b.WriteString(": " + a.Reason)
@@ -66,13 +76,14 @@ func (a *Advice) String() string {
 }
 
 // Run judges the working tree of the checkout whose root is dir by each of all, and
-// returns how each ended, in order. A check sees only the files its Files name, as
+// returns how each ended, in order: once for each item, by its key, of a check that
+// judges the items of a collection. A check sees only the files its Files name, as
 // under Dagger. runner runs the tools they ask for; when it is nil, a check that
 // asks for one could not run.
 //
 // A check that needs Dagger could not run, and says what it needs. So could, for
-// now, one that reads the workspace's history or its Dagger modules, or judges the
-// items of a collection.
+// now, one that reads the workspace's history or its Dagger modules. One of a
+// collection with no item could not run either.
 //
 // Its error is why it could not read the checkout.
 func Run(
@@ -90,20 +101,39 @@ func Run(
 
 	advice := make([]Advice, 0, len(all))
 	for _, c := range all {
-		advice = append(advice, judge(ctx, files, runner, c))
+		advice = append(advice, judge(ctx, files, runner, c)...)
 	}
 
 	return advice, nil
 }
 
-// judge returns how c ends on files.
+// judge returns how c ends on files: on each item, for a check of a collection's.
 func judge(
 	ctx context.Context, files fs.FS, runner command.Runner, c *checks.Check,
-) Advice {
-	watched := &watch{runner: runner}
+) []Advice {
+	places, err := placesOf(ctx, files, c)
+	if err != nil {
+		return []Advice{ended(c, "", nil, err)}
+	}
 
-	judgment, err := judgmentOf(ctx, files, watched, c)
+	advice := make([]Advice, 0, len(places))
 
+	for _, p := range places {
+		watched := &watch{runner: runner}
+		p.Runner = watched
+
+		judgment, err := c.JudgeIn(ctx, p)
+		a := ended(c, p.Item, judgment, err)
+		a.NetworkOpen = watched.open.Load()
+
+		advice = append(advice, a)
+	}
+
+	return advice
+}
+
+// ended returns how c ended on item: with judgment, or because of err.
+func ended(c *checks.Check, item string, judgment *checks.Judgment, err error) Advice {
 	// The rules of a receipt decide the outcome here too. It takes a version, which
 	// the host has none of, so this receipt goes no further.
 	run := outcome.NewRun(c.Name, "host")
@@ -113,7 +143,7 @@ func judge(
 		judgment.Record(run)
 	}
 
-	advice := Advice{Check: c.Name, Outcome: outcome.Of(run), NetworkOpen: watched.open.Load()}
+	advice := Advice{Check: c.Name, Item: item, Outcome: outcome.Of(run)}
 
 	switch {
 	case err != nil:
@@ -127,10 +157,10 @@ func judge(
 	return advice
 }
 
-// judgmentOf returns c's judgment of files, or why it could not run.
-func judgmentOf(
-	ctx context.Context, files fs.FS, runner command.Runner, c *checks.Check,
-) (*checks.Judgment, error) {
+// placesOf returns where c judges files: one place, or one for each item of the
+// collection it names, by its key. It fails when c can't run on the host, or has
+// nothing to judge.
+func placesOf(ctx context.Context, files fs.FS, c *checks.Check) ([]checks.Place, error) {
 	if err := c.Valid(); err != nil {
 		return nil, err
 	}
@@ -139,12 +169,57 @@ func judgmentOf(
 		return nil, fmt.Errorf("it needs %s: run it with Dagger", needs)
 	}
 
+	if c.Files.Collection != "" {
+		return itemsOf(ctx, files, c.Files)
+	}
+
 	declared, err := cut(ctx, files, c.Files)
 	if err != nil {
 		return nil, err
 	}
 
-	return c.JudgeIn(ctx, checks.Place{Tree: tree.FS{FS: declared}, Runner: runner})
+	return []checks.Place{{Tree: tree.FS{FS: declared}}}, nil
+}
+
+// itemsOf returns the place of each item of the collection f names, by its key, as
+// the engine's collection reads each. It refuses a collection with none.
+func itemsOf(ctx context.Context, files fs.FS, f model.Files) ([]checks.Place, error) {
+	d, err := discovery.Collection(f.Collection)
+	if err != nil {
+		return nil, err
+	}
+
+	root, err := cut(ctx, files, d.Root(f))
+	if err != nil {
+		return nil, err
+	}
+
+	items, err := d.Items(ctx, tree.FS{FS: root})
+	if err != nil {
+		return nil, fmt.Errorf("find the items of %s: %w", f.Collection, err)
+	}
+
+	if len(items) == 0 {
+		return nil, &discovery.ExaminedNothingError{StandIns: []string{f.Collection}}
+	}
+
+	places := make([]checks.Place, 0, len(items))
+
+	for _, key := range slices.Sorted(maps.Keys(items)) {
+		reads, err := discovery.ItemReads(ctx, tree.FS{FS: root}, f, items[key])
+		if err != nil {
+			return nil, err
+		}
+
+		own := fstest.MapFS{}
+		if err := add(ctx, own, root, reads); err != nil {
+			return nil, err
+		}
+
+		places = append(places, checks.Place{Item: key, Tree: tree.FS{FS: own}})
+	}
+
+	return places, nil
 }
 
 // lacks returns what c needs that Run does not give it, or "".
@@ -156,8 +231,6 @@ func lacks(c *checks.Check) string {
 		return "the workspace's Dagger modules"
 	case c.Files.History:
 		return "the Git history"
-	case c.Files.Collection != "":
-		return "each item of the collection " + c.Files.Collection
 	default:
 		return ""
 	}
@@ -180,27 +253,32 @@ func cut(ctx context.Context, from fs.FS, f model.Files) (fs.FS, error) {
 		out[name] = &fstest.MapFile{Data: []byte(contents), Mode: readable}
 	}
 
-	// No pattern at all would match every file.
-	reads := whole.Read()
-	if len(reads) == 0 {
-		return out, nil
+	return out, add(ctx, out, from, whole.Read())
+}
+
+// add adds to out the files of from that patterns match, which none does when there
+// are no patterns.
+func add(ctx context.Context, out fstest.MapFS, from fs.FS, patterns []string) error {
+	// To a tree, no pattern at all matches every file.
+	if len(patterns) == 0 {
+		return nil
 	}
 
-	names, err := tree.FS{FS: from}.Matching(ctx, reads)
+	names, err := tree.FS{FS: from}.Matching(ctx, patterns)
 	if err != nil {
-		return nil, fmt.Errorf("find the files it reads: %w", err)
+		return fmt.Errorf("find the files it reads: %w", err)
 	}
 
 	for _, name := range names {
 		file, err := fileOf(from, name)
 		if err != nil {
-			return nil, fmt.Errorf("read %s: %w", name, err)
+			return fmt.Errorf("read %s: %w", name, err)
 		}
 
 		out[name] = file
 	}
 
-	return out, nil
+	return nil
 }
 
 // readable is the mode of a file of which a check holds a part.

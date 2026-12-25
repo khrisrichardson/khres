@@ -42,6 +42,10 @@ func TestBadPattern(t *testing.T) {
 	if _, err := files.Matching(t.Context(), []string{"["}); err == nil {
 		t.Error("Matching with a malformed pattern = nil error, want one")
 	}
+
+	if _, err := (tree.Files{}).Matching(t.Context(), []string{"["}); err == nil {
+		t.Error("Matching no file with a malformed pattern = nil error, want one")
+	}
 }
 
 func TestBeforeAfter(t *testing.T) {
