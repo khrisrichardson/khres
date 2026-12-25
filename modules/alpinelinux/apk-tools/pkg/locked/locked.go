@@ -5,10 +5,11 @@
 // apk and nothing installed, so a program can take a tool out of the package a
 // module installs it from.
 //
-// A lock names each package by its URL and checksum. Open refuses one whose
-// bytes are not those the lock names, by the checks apk makes: the lock's
-// checksum is of the package's control section, which holds the checksum of its
-// data. The files are read from the bytes that were checked.
+// A lock names each package by its URL and checksum. Find returns what it holds
+// of one, and Open the package itself. Open refuses one whose bytes are not those
+// the lock names, by the checks apk makes: the lock's checksum is of the
+// package's control section, which holds the checksum of its data. The files
+// are read from the bytes that were checked.
 //
 // It rests on golang/go/pkg/fetch.
 package locked
@@ -44,9 +45,6 @@ const checksumPrefix = "Q1"
 type Package struct {
 	fs.FS
 
-	// Version is the package's version, as the lock names it.
-	Version string
-
 	expanded *expandapk.APKExpanded
 }
 
@@ -55,29 +53,20 @@ func (p *Package) Close() error {
 	return errors.Join(p.expanded.TarFS.Close(), p.expanded.Close())
 }
 
-// Open returns the package name for architecture, as apk names one, such as
-// x86_64, that contents, an apko lock file, holds. It downloads the package
-// with client, or fetch.RetryClient when nil. It fails when the lock holds no
-// such package, and when the package is not the one the lock names.
-func Open(
-	ctx context.Context, client *http.Client, contents, name, architecture string,
-) (*Package, error) {
-	held, err := find(contents, name, architecture)
-	if err != nil {
-		return nil, err
-	}
-
+// Open returns the package held names. It downloads it with client, or
+// fetch.RetryClient when nil, and fails when it is not the one held names.
+func Open(ctx context.Context, client *http.Client, held *lock.LockPkg) (*Package, error) {
 	body, _, err := fetch.Get(ctx, client, held.URL, nil, limit)
 	if err != nil {
-		return nil, fmt.Errorf("download the package %s: %w", name, err)
+		return nil, fmt.Errorf("download the package %s: %w", held.Name, err)
 	}
 
 	expanded, err := expandapk.ExpandApk(ctx, bytes.NewReader(body), "")
 	if err != nil {
-		return nil, fmt.Errorf("read the package %s: %w", name, err)
+		return nil, fmt.Errorf("read the package %s: %w", held.Name, err)
 	}
 
-	p := &Package{FS: expanded.TarFS, Version: held.Version, expanded: expanded}
+	p := &Package{FS: expanded.TarFS, expanded: expanded}
 
 	if err := matches(expanded, held.Checksum); err != nil {
 		return nil, errors.Join(
@@ -88,8 +77,9 @@ func Open(
 	return p, nil
 }
 
-// find returns the package name for architecture that contents, a lock, holds.
-func find(contents, name, architecture string) (*lock.LockPkg, error) {
+// Find returns what contents, an apko lock file, holds of the package name for
+// architecture, as apk names one, such as x86_64. It fails when it holds none.
+func Find(contents, name, architecture string) (*lock.LockPkg, error) {
 	var held lock.Lock
 	if err := json.Unmarshal([]byte(contents), &held); err != nil {
 		return nil, fmt.Errorf("parse the lock: %w", err)

@@ -15,9 +15,10 @@ distribution beneath it.
 
 <!-- BEGIN library -->
 
-| Package                    | What it does                                                                                                                                                       | Plain Go |
-| :------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
-| [`pkg/locked`](pkg/locked) | Reads the files of a package an apko lock file holds, with no apk and nothing installed, so a program can take a tool out of the package a module installs it from | yes      |
+| Package                                          | What it does                                                                                                                                                       | Plain Go |
+| :----------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| [`pkg/locked`](pkg/locked)                       | Reads the files of a package an apko lock file holds, with no apk and nothing installed, so a program can take a tool out of the package a module installs it from | yes      |
+| [`pkg/locked/lockedtest`](pkg/locked/lockedtest) | Makes packages in apk's format, and the locks that name them, for the tests of what reads them with locked                                                         | yes      |
 
 <details><summary>pkg/locked</summary>
 
@@ -25,10 +26,11 @@ Package locked reads the files of a package an apko lock file holds, with no apk
 and nothing installed, so a program can take a tool out of the package a module
 installs it from.
 
-A lock names each package by its URL and checksum. Open refuses one whose bytes
-are not those the lock names, by the checks apk makes: the lock's checksum is of
-the package's control section, which holds the checksum of its data. The files
-are read from the bytes that were checked.
+A lock names each package by its URL and checksum. Find returns what it holds of
+one, and Open the package itself. Open refuses one whose bytes are not those the
+lock names, by the checks apk makes: the lock's checksum is of the package's
+control section, which holds the checksum of its data. The files are read from
+the bytes that were checked.
 
 It rests on golang/go/pkg/fetch.
 

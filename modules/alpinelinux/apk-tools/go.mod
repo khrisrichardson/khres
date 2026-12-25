@@ -1,6 +1,6 @@
 module github.com/khrisrichardson/khres/modules/alpinelinux/apk-tools
 
-go 1.27.5
+go 1.27.0
 
 require (
 	chainguard.dev/apko v1.5.22
