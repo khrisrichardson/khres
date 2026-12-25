@@ -7,22 +7,27 @@ import (
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
+
+	"dagger/validate/finding"
 )
 
 // The files a check read are what it examined, and each finding is a result of
 // its rule at its file; a check that read no file could not run.
 func TestJudge(t *testing.T) {
-	const file = "m/tool/main.go"
+	const (
+		file = "m/tool/main.go"
+		rule = "tool-module-not-generated"
+	)
 
 	for name, c := range map[string]struct {
 		examined []string
-		found    []finding
+		found    []finding.Finding
 		want     outcome.Outcome
 	}{
 		"clean": {[]string{file}, nil, outcome.Clean},
 		"findings": {
 			[]string{file},
-			[]finding{{file, ruleNotGenerated, "written by hand"}},
+			[]finding.Finding{{URI: file, Rule: rule, Message: "written by hand"}},
 			outcome.Findings,
 		},
 		"no file": {nil, nil, outcome.CouldNotRun},
@@ -42,8 +47,8 @@ func TestJudge(t *testing.T) {
 
 		for _, r := range run.Results {
 			at := *r.Locations[0].PhysicalLocation.ArtifactLocation.URI
-			if *r.RuleID != ruleNotGenerated || at != file {
-				t.Errorf("%s: result %s at %s, want %s at %s", name, *r.RuleID, at, ruleNotGenerated, file)
+			if *r.RuleID != rule || at != file {
+				t.Errorf("%s: result %s at %s, want %s at %s", name, *r.RuleID, at, rule, file)
 			}
 		}
 	}

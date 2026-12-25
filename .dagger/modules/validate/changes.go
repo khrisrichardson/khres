@@ -16,6 +16,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
+	"dagger/validate/finding"
 	"dagger/validate/internal/dagger"
 	"dagger/validate/internal/dagger/clients/shfmt"
 )
@@ -64,7 +65,7 @@ func (*Validate) Changes(ctx context.Context) error {
 			},
 		}
 
-		wrong := make([][]finding, len(cases))
+		wrong := make([][]finding.Finding, len(cases))
 
 		// The group's context ends when Wait returns, so it is not the one the
 		// check goes on with.
@@ -97,14 +98,14 @@ func (*Validate) Changes(ctx context.Context) error {
 
 // changesFindings returns a finding when got, what shfmt run with args
 // changed, is not want.
-func changesFindings(args []string, got, want changedPaths) []finding {
+func changesFindings(args []string, got, want changedPaths) []finding.Finding {
 	if got.equal(want) {
 		return nil
 	}
 
-	return []finding{{
-		link("Shfmt", "changes"), "changes-differ",
-		fmt.Sprintf("shfmt %s changed %+v; want %+v", strings.Join(args, " "), got, want),
+	return []finding.Finding{{
+		URI: link("Shfmt", "changes"), Rule: "changes-differ",
+		Message: fmt.Sprintf("shfmt %s changed %+v; want %+v", strings.Join(args, " "), got, want),
 	}}
 }
 

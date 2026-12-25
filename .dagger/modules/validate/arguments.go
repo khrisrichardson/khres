@@ -15,6 +15,7 @@ import (
 
 	"dagger.io/dagger/core"
 
+	"dagger/validate/finding"
 	"dagger/validate/internal/dagger/clients/shfmt"
 	"dagger/validate/internal/dagger/clients/syft"
 )
@@ -144,7 +145,9 @@ type argumentsCase struct {
 // for each case whose output differs from what it should be: flag, what shfmt -l
 // was given, scan, what syft scan was given, and formatted and piped, what shfmt
 // printed of the unformatted script passed by its path and as its standard input.
-func argumentsFindings(flag, scan, formatted, piped string) (called []string, found []finding) {
+func argumentsFindings(
+	flag, scan, formatted, piped string,
+) (called []string, found []finding.Finding) {
 	const script = "if true; then\n\techo a\nfi\n"
 
 	wantFlag := passedArguments("-l")
@@ -183,7 +186,9 @@ func argumentsFindings(flag, scan, formatted, piped string) (called []string, fo
 		called = append(called, c.called...)
 
 		if c.got != c.want {
-			found = append(found, finding{c.at, ruleArguments, c.message})
+			found = append(found, finding.Finding{
+				URI: c.at, Rule: ruleArguments, Message: c.message,
+			})
 		}
 	}
 

@@ -15,6 +15,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	record "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
 
+	"dagger/validate/finding"
 	"dagger/validate/internal/dagger"
 	"dagger/validate/internal/dagger/clients/generate"
 )
@@ -71,13 +72,13 @@ func frameworks(ctx context.Context, src *dagger.Directory, run *sarif.Run) erro
 		return err
 	}
 
-	var found []finding
+	var found []finding.Finding
 
 	for i, msg := range wrong {
 		if msg != "" {
-			found = append(found, finding{
-				files[i], "framework-differs",
-				msg + ": write the module again with generate tool",
+			found = append(found, finding.Finding{
+				URI: files[i], Rule: "framework-differs",
+				Message: msg + ": write the module again with generate tool",
 			})
 		}
 	}

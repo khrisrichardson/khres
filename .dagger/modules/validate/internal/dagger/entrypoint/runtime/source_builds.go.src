@@ -20,6 +20,7 @@ import (
 	// Registers sourceBuilds, the collection, with the engine's discovery.
 	_ "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/builds"
 
+	"dagger/validate/finding"
 	"dagger/validate/internal/dagger"
 	"dagger/validate/internal/dagger/clients/generate"
 	vulnvalidate "dagger/validate/internal/dagger/clients/vuln-validate"
@@ -161,15 +162,19 @@ func fixesOf(ctx context.Context, binary *dagger.File) ([]fix, error) {
 func judgeBuild(run *sarif.Run, file string, fixes []fix, unfixed []string) {
 	const rule = "source-build-reaches-vulnerability"
 
-	found := make([]finding, 0, len(fixes)+len(unfixed))
+	found := make([]finding.Finding, 0, len(fixes)+len(unfixed))
 	for i := range fixes {
-		found = append(found, finding{file, rule, fixes[i].message()})
+		found = append(found, finding.Finding{
+			URI: file, Rule: rule, Message: fixes[i].message(),
+		})
 	}
 
 	for _, id := range unfixed {
-		found = append(found, finding{file, rule, fmt.Sprintf("the CLI built from source "+
-			"reaches %s, which no tagged release fixes, so there is no version to raise and no way "+
-			"to accept it yet: install another form of the CLI, or remove it", id)})
+		found = append(found, finding.Finding{
+			URI: file, Rule: rule, Message: fmt.Sprintf("the CLI built from source "+
+				"reaches %s, which no tagged release fixes, so there is no version to raise and no way "+
+				"to accept it yet: install another form of the CLI, or remove it", id),
+		})
 	}
 
 	// Another module builds what the record names, and says nothing of the record.
