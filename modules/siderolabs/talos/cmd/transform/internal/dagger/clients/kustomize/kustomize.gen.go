@@ -605,7 +605,7 @@ func (r *Kustomize) PublishAll(ctx context.Context, ws *Workspace, registry stri
 // and needs nothing else to run: CA certificates, from the pinned Wolfi
 // image, a /tmp, and HOME and PATH. It has no shell and no package manager,
 // so a scan of its image finds only the Go binaries put into it.
-func (r *Kustomize) StaticRuntime() *Container { // kustomize (../../function.go:341:1)
+func (r *Kustomize) StaticRuntime() *Container { // kustomize (../../function.go:260:1)
 	q := r.query.Select("staticRuntime")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -716,7 +716,7 @@ func (r *Kustomize) AsNode() Node {
 
 // Builds are the digests of a function's two builds, its ordinary one and one
 // from scratch, as Builds gives them.
-type KustomizeBuilds struct { // kustomize (../../function.go:154:6)
+type KustomizeBuilds struct { // kustomize (../../function.go:105:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -736,7 +736,7 @@ func (r *KustomizeBuilds) WithGraphQLQuery(q *querybuilder.Selection) *Kustomize
 }
 
 // The binary each build gave, the ordinary build's first.
-func (r *KustomizeBuilds) Binaries(ctx context.Context) ([]string, error) { // kustomize (../../function.go:156:2)
+func (r *KustomizeBuilds) Binaries(ctx context.Context) ([]string, error) { // kustomize (../../function.go:107:2)
 	q := r.query.Select("binaries")
 
 	var response []string
@@ -802,7 +802,7 @@ func (r *KustomizeBuilds) UnmarshalJSON(bs []byte) error {
 
 // The image each build gave, with the same runtime, in the canonical form
 // Digest and Publish give it, the ordinary build's first.
-func (r *KustomizeBuilds) Images(ctx context.Context) ([]string, error) { // kustomize (../../function.go:159:2)
+func (r *KustomizeBuilds) Images(ctx context.Context) ([]string, error) { // kustomize (../../function.go:110:2)
 	q := r.query.Select("images")
 
 	var response []string
@@ -2631,7 +2631,7 @@ type KustomizeKrmFunctionBuildsOpts struct {
 	//
 	// The container the function runs in.
 	//
-	Runtime *Container // kustomize (../../function.go:171:2)
+	Runtime *Container // kustomize (../../function.go:122:2)
 }
 
 // Builds builds the function twice and returns the digests of what each build
@@ -2639,7 +2639,7 @@ type KustomizeKrmFunctionBuildsOpts struct {
 // Go's cache, built at another time and in another run, and a build from
 // scratch, sharing no cached result with it. A function builds reproducibly
 // when the two binaries and the two images are the same; the caller judges.
-func (r *KustomizeKrmFunction) Builds(opts ...KustomizeKrmFunctionBuildsOpts) *KustomizeBuilds { // kustomize (../../function.go:167:1)
+func (r *KustomizeKrmFunction) Builds(opts ...KustomizeKrmFunctionBuildsOpts) *KustomizeBuilds { // kustomize (../../function.go:118:1)
 	q := r.query.Select("builds")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `runtime` optional argument
@@ -2751,7 +2751,7 @@ func (r *KustomizeKrmFunction) Changes(source *Directory, opts ...KustomizeKrmFu
 // A function that does not answer --claims, such as one that formats files and
 // pins nothing, claims none, and a line on standard error, in the trace, says
 // so.
-func (r *KustomizeKrmFunction) Claims(ctx context.Context, setters []string) ([]string, error) { // kustomize (../../function.go:269:1)
+func (r *KustomizeKrmFunction) Claims(ctx context.Context, setters []string) ([]string, error) { // kustomize (../../function.go:188:1)
 	q := r.query.Select("claims")
 	q = q.Arg("setters", setters)
 
@@ -2766,7 +2766,7 @@ type KustomizeKrmFunctionContainerOpts struct {
 	//
 	// The container to run the function in.
 	//
-	Runtime *Container // kustomize (../../function.go:320:2)
+	Runtime *Container // kustomize (../../function.go:239:2)
 }
 
 // Container returns runtime with the function as its entrypoint and no arguments: a KRM
@@ -2774,7 +2774,7 @@ type KustomizeKrmFunctionContainerOpts struct {
 // runtime is the container the function runs in, with any tools it calls. The image
 // carries the OCI annotations labels reads from the repository, as its labels.
 // Digest and Publish give it in its canonical form, as canonical gives it.
-func (r *KustomizeKrmFunction) Container(opts ...KustomizeKrmFunctionContainerOpts) *Container { // kustomize (../../function.go:316:1)
+func (r *KustomizeKrmFunction) Container(opts ...KustomizeKrmFunctionContainerOpts) *Container { // kustomize (../../function.go:235:1)
 	q := r.query.Select("container")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `runtime` optional argument
@@ -2791,14 +2791,14 @@ type KustomizeKrmFunctionDigestOpts struct {
 	//
 	// The container to run the function in.
 	//
-	Runtime *Container // kustomize (../../function.go:364:2)
+	Runtime *Container // kustomize (../../function.go:283:2)
 }
 
 // Digest returns the digest Publish pushes the function's image under, that of
 // its canonical form, as canonical gives it, so nothing is pushed. The build is
 // reproducible, so every build of the same source has this digest, and a
 // consumer can pin it before the image is published.
-func (r *KustomizeKrmFunction) Digest(ctx context.Context, opts ...KustomizeKrmFunctionDigestOpts) (string, error) { // kustomize (../../function.go:360:1)
+func (r *KustomizeKrmFunction) Digest(ctx context.Context, opts ...KustomizeKrmFunctionDigestOpts) (string, error) { // kustomize (../../function.go:279:1)
 	if r.digest != nil {
 		return *r.digest, nil
 	}
@@ -2820,7 +2820,7 @@ func (r *KustomizeKrmFunction) Digest(ctx context.Context, opts ...KustomizeKrmF
 // KRM function protocol (a ResourceList on stdin and stdout) rather than walk
 // the source themselves, and returns what changed, for review before it is
 // applied. runtime must provide kustomize, as the kustomize image does.
-func (r *KustomizeKrmFunction) Exec(runtime *Container, source *Directory) *Changeset { // kustomize (../../function.go:545:1)
+func (r *KustomizeKrmFunction) Exec(runtime *Container, source *Directory) *Changeset { // kustomize (../../function.go:464:1)
 	assertNotNil("runtime", runtime)
 	assertNotNil("source", source)
 	q := r.query.Select("exec")
@@ -3044,34 +3044,34 @@ type KustomizeKrmFunctionPublishOpts struct {
 	//
 	// The container to run the function in.
 	//
-	Runtime *Container // kustomize (../../function.go:453:2)
+	Runtime *Container // kustomize (../../function.go:372:2)
 	//
 	// A cosign private key, from cosign generate-key-pair, to sign the image with.
 	//
-	SigningKey *Secret // kustomize (../../function.go:458:2)
+	SigningKey *Secret // kustomize (../../function.go:377:2)
 	//
 	// The password of the signing key.
 	//
-	SigningPassword *Secret // kustomize (../../function.go:461:2)
+	SigningPassword *Secret // kustomize (../../function.go:380:2)
 	//
 	// An OIDC identity token to sign the image keyless with, such as GitHub Actions
 	// issues for the sigstore audience.
 	//
-	IdentityToken *Secret // kustomize (../../function.go:465:2)
+	IdentityToken *Secret // kustomize (../../function.go:384:2)
 	//
 	// The user to push the image and its signature as.
 	//
-	RegistryUsername string // kustomize (../../function.go:468:2)
+	RegistryUsername string // kustomize (../../function.go:387:2)
 	//
 	// The password or token of registryUsername.
 	//
-	RegistryPassword *Secret // kustomize (../../function.go:471:2)
+	RegistryPassword *Secret // kustomize (../../function.go:390:2)
 	//
 	// The version to give the workspace's modules the function is built from,
 	// which a build from a directory leaves unknown: a Go module version, such
 	// as the pseudo-version of the commit built.
 	//
-	Version string // kustomize (../../function.go:476:2)
+	Version string // kustomize (../../function.go:395:2)
 }
 
 // Publish pushes the function's container image to address, such as
@@ -3100,7 +3100,7 @@ type KustomizeKrmFunctionPublishOpts struct {
 // A keyless one is recorded in Sigstore's public log, with the certificate Fulcio
 // issued for the token's identity, so verify it by that identity, with
 // --certificate-identity and --certificate-oidc-issuer in place of the key.
-func (r *KustomizeKrmFunction) Publish(ctx context.Context, address string, opts ...KustomizeKrmFunctionPublishOpts) (string, error) { // kustomize (../../function.go:449:1)
+func (r *KustomizeKrmFunction) Publish(ctx context.Context, address string, opts ...KustomizeKrmFunctionPublishOpts) (string, error) { // kustomize (../../function.go:368:1)
 	if r.publish != nil {
 		return *r.publish, nil
 	}
@@ -3161,13 +3161,13 @@ type KustomizeKrmFunctionRunOpts struct {
 	//
 	// The container to run the function in.
 	//
-	Runtime *Container // kustomize (../../function.go:212:2)
+	Runtime *Container // kustomize (../../function.go:163:2)
 }
 
 // Run runs the function in runtime over source and returns what it changed,
 // for review before it is applied. runtime is the container the function runs
 // in, with any tools it calls. Run fails when the function reports errors.
-func (r *KustomizeKrmFunction) Run(source *Directory, opts ...KustomizeKrmFunctionRunOpts) *Changeset { // kustomize (../../function.go:208:1)
+func (r *KustomizeKrmFunction) Run(source *Directory, opts ...KustomizeKrmFunctionRunOpts) *Changeset { // kustomize (../../function.go:159:1)
 	assertNotNil("source", source)
 	q := r.query.Select("run")
 	for i := len(opts) - 1; i >= 0; i-- {
@@ -3186,20 +3186,20 @@ type KustomizeKrmFunctionSbomOpts struct {
 	//
 	// The container to run the function in.
 	//
-	Runtime *Container // kustomize (../../function.go:384:2)
+	Runtime *Container // kustomize (../../function.go:303:2)
 	//
 	// The version to give the workspace's modules the function is built from,
 	// which a build from a directory leaves unknown: a Go module version, such
 	// as the pseudo-version of the commit built.
 	//
-	Version string // kustomize (../../function.go:389:2)
+	Version string // kustomize (../../function.go:308:2)
 }
 
 // SBOM returns an SPDX software bill of materials of the function's container
 // image, every package in the runtime and every Go module in the function, as
 // syft reads them from the image itself. syft gives the workspace's own modules
 // no version, since the build sees no version control, so version names them.
-func (r *KustomizeKrmFunction) Sbom(opts ...KustomizeKrmFunctionSbomOpts) *File { // kustomize (../../function.go:380:1)
+func (r *KustomizeKrmFunction) Sbom(opts ...KustomizeKrmFunctionSbomOpts) *File { // kustomize (../../function.go:299:1)
 	q := r.query.Select("sbom")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `runtime` optional argument
@@ -3235,7 +3235,7 @@ func (r *KustomizeKrmFunction) AsNode() Node {
 }
 
 // Outcome is what a run of a function changed and what it reported.
-type KustomizeOutcome struct { // kustomize (../../function.go:225:6)
+type KustomizeOutcome struct { // kustomize (../../function.go:176:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -3255,7 +3255,7 @@ func (r *KustomizeOutcome) WithGraphQLQuery(q *querybuilder.Selection) *Kustomiz
 }
 
 // Changes is what the function changed of its source.
-func (r *KustomizeOutcome) Changes() *Changeset { // kustomize (../../function.go:227:2)
+func (r *KustomizeOutcome) Changes() *Changeset { // kustomize (../../function.go:178:2)
 	q := r.query.Select("changes")
 
 	return new(Changeset).WithGraphQLQuery(q)
@@ -3317,7 +3317,7 @@ func (r *KustomizeOutcome) UnmarshalJSON(bs []byte) error {
 }
 
 // Results are what it reported, such as why each pin it moved moved.
-func (r *KustomizeOutcome) Results(ctx context.Context) ([]KustomizeResult, error) { // kustomize (../../function.go:229:2)
+func (r *KustomizeOutcome) Results(ctx context.Context) ([]KustomizeResult, error) { // kustomize (../../function.go:180:2)
 	q := r.query.Select("results")
 
 	q = q.Select("id")

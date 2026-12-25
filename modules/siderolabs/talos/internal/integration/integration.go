@@ -135,6 +135,133 @@ func (s *Suite) TearDownSuite() {
 	}
 }
 
+// TestTimeSynced asserts every node's clock is in sync: the cluster's
+// time-sync patch names an NTS server, and Talos reports the clock synced
+// only once a server has answered.
+func (s *Suite) TestTimeSynced() {
+	for _, node := range s.nodes() {
+		ctx := client.WithNode(s.T().Context(), node)
+		s.EventuallyWithT(func(c *assert.CollectT) {
+			st, err := safe.ReaderGetByID[*timeres.Status](ctx, s.talos.COSI, timeres.StatusID)
+			if assert.NoError(c, err) {
+				assert.True(c, st.TypedSpec().Synced, "the clock is not synced")
+			}
+		}, settle, poll, "node %s", node)
+	}
+}
+
+// TestVolumes asserts every node's system volumes are ready, and that each
+// worker carries the build-cache volume the workers' patch declares. A node in
+// a container has no disk to provision it on, so its phase is not asserted.
+func (s *Suite) TestVolumes() {
+	for _, node := range s.nodes() {
+		ctx := client.WithNode(s.T().Context(), node)
+		for _, id := range []string{"EPHEMERAL", "STATE"} {
+			v, err := safe.ReaderGetByID[*block.VolumeStatus](ctx, s.talos.COSI, id)
+			if s.NoError(err, "node %s: volume %s", node, id) {
+				s.Equal(block.VolumePhaseReady, v.TypedSpec().Phase, "node %s: volume %s", node, id)
+			}
+		}
+	}
+
+	for _, node := range s.workers {
+		ctx := client.WithNode(s.T().Context(), node)
+		_, err := safe.ReaderGetByID[*block.VolumeStatus](ctx, s.talos.COSI, buildCache)
+		s.NoError(err, "worker %s has no %s volume", node, buildCache)
+	}
+}
+
+// TestKubeSpanEnabled asserts the cluster's KubeSpan patch reached every node:
+// each one's KubeSpan configuration is enabled.
+func (s *Suite) TestKubeSpanEnabled() {
+	for _, node := range s.nodes() {
+		ctx := client.WithNode(s.T().Context(), node)
+
+		cfg, err := safe.ReaderGetByID[*kubespan.Config](ctx, s.talos.COSI, kubespan.ConfigID)
+		if s.NoError(err, "node %s", node) {
+			s.True(cfg.TypedSpec().Enabled, "node %s: KubeSpan is not enabled", node)
+		}
+	}
+}
+
+// TestKubeSpanPeersUp asserts KubeSpan runs: every node has a WireGuard peer
+// for every other node, and each one is up.
+//
+// Talos derives a node's KubeSpan identity from the address of its first
+// physical link, and starts KubeSpan only once it has one. A node in a
+// container has only a veth link, which is not physical, so KubeSpan never
+// starts there, under Dagger or Docker alike. The test is skipped on such a
+// node, by Talos's own condition, so on a machine with a physical link a
+// KubeSpan that fails to start still fails it.
+func (s *Suite) TestKubeSpanPeersUp() {
+	nodes := s.nodes()
+	for _, node := range nodes {
+		ctx := client.WithNode(s.T().Context(), node)
+
+		_, err := safe.ReaderGetByID[*network.HardwareAddr](ctx, s.talos.COSI, network.FirstHardwareAddr)
+		if state.IsNotFoundError(err) {
+			s.T().Skipf("node %s has no physical link, so Talos does not start KubeSpan on it", node)
+		}
+
+		s.Require().NoError(err, "node %s", node)
+
+		ok := s.EventuallyWithT(func(c *assert.CollectT) {
+			peers, err := safe.ReaderListAll[*kubespan.PeerStatus](ctx, s.talos.COSI)
+			if !assert.NoError(c, err) {
+				return
+			}
+
+			assert.Equal(c, len(nodes)-1, peers.Len(), "peers")
+
+			for peer := range peers.All() {
+				assert.Equal(c, kubespan.PeerStateUp, peer.TypedSpec().State,
+					"peer %s", peer.TypedSpec().Label)
+			}
+		}, settle, poll, "node %s", node)
+		if !ok {
+			s.T().Log(s.kubespan(ctx))
+		}
+	}
+}
+
+// TestSystemPodsRunning asserts every kube-system pod is running. The
+// cluster's image-verification patch admits only images their publishers
+// signed, and every kube-system image comes from a registry it names, so a
+// pod runs only if its image's signature verified.
+func (s *Suite) TestSystemPodsRunning() {
+	s.EventuallyWithT(func(c *assert.CollectT) {
+		pods, err := s.kube.CoreV1().Pods(metav1.NamespaceSystem).
+			List(s.T().Context(), metav1.ListOptions{})
+		if !assert.NoError(c, err) {
+			return
+		}
+
+		assert.NotEmpty(c, pods.Items)
+
+		for i := range pods.Items {
+			p := &pods.Items[i]
+			assert.Equal(c, corev1.PodRunning, p.Status.Phase, "pod %s", p.Name)
+		}
+	}, settle, poll)
+}
+
+// TestNodesReady asserts Kubernetes has every node, and each is Ready.
+func (s *Suite) TestNodesReady() {
+	s.EventuallyWithT(func(c *assert.CollectT) {
+		nodes, err := s.kube.CoreV1().Nodes().List(s.T().Context(), metav1.ListOptions{})
+		if !assert.NoError(c, err) {
+			return
+		}
+
+		assert.Len(c, nodes.Items, len(s.nodes()))
+
+		for i := range nodes.Items {
+			n := &nodes.Items[i]
+			assert.True(c, ready(n), "node %s is not Ready", n.Name)
+		}
+	}, settle, poll)
+}
+
 // bootstrap bootstraps etcd, once the node accepts it: it refuses until its
 // etcd is waiting to join, and again once etcd has been bootstrapped.
 func (s *Suite) bootstrap(ctx context.Context) {
@@ -225,95 +352,6 @@ func (s *Suite) nodes() []string {
 	return append(append([]string{}, s.controlPlanes...), s.workers...)
 }
 
-// TestTimeSynced asserts every node's clock is in sync: the cluster's
-// time-sync patch names an NTS server, and Talos reports the clock synced
-// only once a server has answered.
-func (s *Suite) TestTimeSynced() {
-	for _, node := range s.nodes() {
-		ctx := client.WithNode(s.T().Context(), node)
-		s.EventuallyWithT(func(c *assert.CollectT) {
-			st, err := safe.ReaderGetByID[*timeres.Status](ctx, s.talos.COSI, timeres.StatusID)
-			if assert.NoError(c, err) {
-				assert.True(c, st.TypedSpec().Synced, "the clock is not synced")
-			}
-		}, settle, poll, "node %s", node)
-	}
-}
-
-// TestVolumes asserts every node's system volumes are ready, and that each
-// worker carries the build-cache volume the workers' patch declares. A node in
-// a container has no disk to provision it on, so its phase is not asserted.
-func (s *Suite) TestVolumes() {
-	for _, node := range s.nodes() {
-		ctx := client.WithNode(s.T().Context(), node)
-		for _, id := range []string{"EPHEMERAL", "STATE"} {
-			v, err := safe.ReaderGetByID[*block.VolumeStatus](ctx, s.talos.COSI, id)
-			if s.NoError(err, "node %s: volume %s", node, id) {
-				s.Equal(block.VolumePhaseReady, v.TypedSpec().Phase, "node %s: volume %s", node, id)
-			}
-		}
-	}
-
-	for _, node := range s.workers {
-		ctx := client.WithNode(s.T().Context(), node)
-		_, err := safe.ReaderGetByID[*block.VolumeStatus](ctx, s.talos.COSI, buildCache)
-		s.NoError(err, "worker %s has no %s volume", node, buildCache)
-	}
-}
-
-// TestKubeSpanEnabled asserts the cluster's KubeSpan patch reached every node:
-// each one's KubeSpan configuration is enabled.
-func (s *Suite) TestKubeSpanEnabled() {
-	for _, node := range s.nodes() {
-		ctx := client.WithNode(s.T().Context(), node)
-
-		cfg, err := safe.ReaderGetByID[*kubespan.Config](ctx, s.talos.COSI, kubespan.ConfigID)
-		if s.NoError(err, "node %s", node) {
-			s.True(cfg.TypedSpec().Enabled, "node %s: KubeSpan is not enabled", node)
-		}
-	}
-}
-
-// TestKubeSpanPeersUp asserts KubeSpan runs: every node has a WireGuard peer
-// for every other node, and each one is up.
-//
-// Talos derives a node's KubeSpan identity from the address of its first
-// physical link, and starts KubeSpan only once it has one. A node in a
-// container has only a veth link, which is not physical, so KubeSpan never
-// starts there, under Dagger or Docker alike. The test is skipped on such a
-// node, by Talos's own condition, so on a machine with a physical link a
-// KubeSpan that fails to start still fails it.
-func (s *Suite) TestKubeSpanPeersUp() {
-	nodes := s.nodes()
-	for _, node := range nodes {
-		ctx := client.WithNode(s.T().Context(), node)
-
-		_, err := safe.ReaderGetByID[*network.HardwareAddr](ctx, s.talos.COSI, network.FirstHardwareAddr)
-		if state.IsNotFoundError(err) {
-			s.T().Skipf("node %s has no physical link, so Talos does not start KubeSpan on it", node)
-		}
-
-		s.Require().NoError(err, "node %s", node)
-
-		ok := s.EventuallyWithT(func(c *assert.CollectT) {
-			peers, err := safe.ReaderListAll[*kubespan.PeerStatus](ctx, s.talos.COSI)
-			if !assert.NoError(c, err) {
-				return
-			}
-
-			assert.Equal(c, len(nodes)-1, peers.Len(), "peers")
-
-			for peer := range peers.All() {
-				assert.Equal(c, kubespan.PeerStateUp, peer.TypedSpec().State,
-					"peer %s", peer.TypedSpec().Label)
-			}
-		}, settle, poll, "node %s", node)
-		if !ok {
-			s.T().Log(s.kubespan(ctx))
-		}
-	}
-}
-
 // kubespan describes what a node knows that KubeSpan builds its peers from:
 // its own identity, its kubespan link, and each affiliate, merged and as each
 // registry reported it, with the KubeSpan details it carries.
@@ -354,44 +392,6 @@ func (s *Suite) kubespan(ctx context.Context) string {
 	}
 
 	return b.String()
-}
-
-// TestSystemPodsRunning asserts every kube-system pod is running. The
-// cluster's image-verification patch admits only images their publishers
-// signed, and every kube-system image comes from a registry it names, so a
-// pod runs only if its image's signature verified.
-func (s *Suite) TestSystemPodsRunning() {
-	s.EventuallyWithT(func(c *assert.CollectT) {
-		pods, err := s.kube.CoreV1().Pods(metav1.NamespaceSystem).
-			List(s.T().Context(), metav1.ListOptions{})
-		if !assert.NoError(c, err) {
-			return
-		}
-
-		assert.NotEmpty(c, pods.Items)
-
-		for i := range pods.Items {
-			p := &pods.Items[i]
-			assert.Equal(c, corev1.PodRunning, p.Status.Phase, "pod %s", p.Name)
-		}
-	}, settle, poll)
-}
-
-// TestNodesReady asserts Kubernetes has every node, and each is Ready.
-func (s *Suite) TestNodesReady() {
-	s.EventuallyWithT(func(c *assert.CollectT) {
-		nodes, err := s.kube.CoreV1().Nodes().List(s.T().Context(), metav1.ListOptions{})
-		if !assert.NoError(c, err) {
-			return
-		}
-
-		assert.Len(c, nodes.Items, len(s.nodes()))
-
-		for i := range nodes.Items {
-			n := &nodes.Items[i]
-			assert.True(c, ready(n), "node %s is not Ready", n.Name)
-		}
-	}, settle, poll)
 }
 
 // ready reports whether a node's Ready condition is true.

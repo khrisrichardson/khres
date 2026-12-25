@@ -585,16 +585,6 @@ func (f Files) Search(ctx context.Context, pattern string, globs []string) ([]Ma
 	return FS{FS: f}.Search(ctx, pattern, globs)
 }
 
-// fs returns f as an fs.FS, its directories implied by its files.
-func (f Files) fs() fstest.MapFS {
-	m := make(fstest.MapFS, len(f))
-	for name, contents := range f {
-		m[name] = &fstest.MapFile{Data: []byte(contents)}
-	}
-
-	return m
-}
-
 // open returns fsys to read, converting Files once rather than on every
 // file it opens.
 func open(fsys fs.FS) fs.FS {
@@ -615,4 +605,14 @@ func (f Files) String() string {
 	slices.Sort(keys)
 
 	return "{" + strings.Join(keys, " ") + "}"
+}
+
+// fs returns f as an fs.FS, its directories implied by its files.
+func (f Files) fs() fstest.MapFS {
+	m := make(fstest.MapFS, len(f))
+	for name, contents := range f {
+		m[name] = &fstest.MapFile{Data: []byte(contents)}
+	}
+
+	return m
 }

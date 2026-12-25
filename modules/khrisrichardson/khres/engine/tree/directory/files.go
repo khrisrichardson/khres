@@ -52,21 +52,6 @@ func NewFiles(ctx context.Context, d *core.Directory) *Files {
 	})}
 }
 
-// files returns the export, as an fs.FS.
-func (f *Files) files() (fs.ReadLinkFS, error) {
-	dir, err := f.export()
-	if err != nil {
-		return nil, err
-	}
-
-	files, ok := os.DirFS(dir).(fs.ReadLinkFS)
-	if !ok {
-		return nil, errors.New("the host's files say nothing of symbolic links")
-	}
-
-	return files, nil
-}
-
 // Open opens the file at name.
 func (f *Files) Open(name string) (fs.File, error) {
 	files, err := f.files()
@@ -108,4 +93,19 @@ func (f *Files) Close() error {
 	}
 
 	return nil
+}
+
+// files returns the export, as an fs.FS.
+func (f *Files) files() (fs.ReadLinkFS, error) {
+	dir, err := f.export()
+	if err != nil {
+		return nil, err
+	}
+
+	files, ok := os.DirFS(dir).(fs.ReadLinkFS)
+	if !ok {
+		return nil, errors.New("the host's files say nothing of symbolic links")
+	}
+
+	return files, nil
 }

@@ -197,34 +197,6 @@ func parseStamp(s string) (Stamp, error) {
 	return Stamp{Time: t, Commit: commit}, nil
 }
 
-// validate reports the first part of r the grammar refuses.
-func (r *Reference) validate() error {
-	if r.Repository != "" {
-		if err := checkRepository(r.Repository); err != nil {
-			return err
-		}
-	}
-
-	if r.Path == "" {
-		return fmt.Errorf("a %s reference needs a path after //", r.Kind)
-	}
-
-	if err := segments(strings.Split(r.Path, "/")); err != nil {
-		return fmt.Errorf("path %q: %w", r.Path, err)
-	}
-
-	if r.Kind == Decision && !record.MatchString(r.Path) {
-		return fmt.Errorf("decision %q: want the record's name, such as %s, not its file or number",
-			r.Path, "the-build-is-dagger-modules")
-	}
-
-	if r.Anchor != "" && (!anchor.MatchString(r.Anchor) || lineLike.MatchString(r.Anchor)) {
-		return fmt.Errorf("anchor %q: want a stable name, not a number or a line", r.Anchor)
-	}
-
-	return nil
-}
-
 // checkRepository reports what of name, a repository, the grammar refuses: no
 // host, no path after it, or a segment a reference can't carry.
 func checkRepository(name string) error {
@@ -290,6 +262,34 @@ func (r *Reference) String() string {
 	}
 
 	return b.String()
+}
+
+// validate reports the first part of r the grammar refuses.
+func (r *Reference) validate() error {
+	if r.Repository != "" {
+		if err := checkRepository(r.Repository); err != nil {
+			return err
+		}
+	}
+
+	if r.Path == "" {
+		return fmt.Errorf("a %s reference needs a path after //", r.Kind)
+	}
+
+	if err := segments(strings.Split(r.Path, "/")); err != nil {
+		return fmt.Errorf("path %q: %w", r.Path, err)
+	}
+
+	if r.Kind == Decision && !record.MatchString(r.Path) {
+		return fmt.Errorf("decision %q: want the record's name, such as %s, not its file or number",
+			r.Path, "the-build-is-dagger-modules")
+	}
+
+	if r.Anchor != "" && (!anchor.MatchString(r.Anchor) || lineLike.MatchString(r.Anchor)) {
+		return fmt.Errorf("anchor %q: want a stable name, not a number or a line", r.Anchor)
+	}
+
+	return nil
 }
 
 // inside are the characters that, just before a kind, put it inside a longer

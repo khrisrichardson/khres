@@ -89,23 +89,6 @@ func (idx *Index) SelectTargets(
 	return matched
 }
 
-// candidates returns the nodes worth testing against a selector, using the
-// narrowest available lookup table.
-func (idx *Index) candidates(ts *TargetSelector, allItems []*yaml.RNode) []*yaml.RNode {
-	if ts.Path != "" && ts.Gvk.Kind == "" && ts.Name == "" {
-		return idx.ByPath[ts.Path]
-	}
-
-	// By name rather than by apiVersion/kind/name: a selector may give a partial GVK, and
-	// resources sharing a GVK and name in different namespaces are all candidates.
-	if ts.Name != "" {
-		return idx.ByName[ts.Name]
-	}
-
-	// Selectors on labels, annotations or namespace need every item.
-	return allItems
-}
-
 // Get returns the resource with the given apiVersion, kind and name.
 func (idx *Index) Get(apiVersion, kind, name string) (*yaml.RNode, bool) {
 	key := fmt.Sprintf("%s/%s/%s", apiVersion, kind, name)
@@ -122,6 +105,23 @@ func (idx *Index) FindByName(name string) []*yaml.RNode {
 // FindByPath returns all resources in the file at path.
 func (idx *Index) FindByPath(path string) []*yaml.RNode {
 	return idx.ByPath[path]
+}
+
+// candidates returns the nodes worth testing against a selector, using the
+// narrowest available lookup table.
+func (idx *Index) candidates(ts *TargetSelector, allItems []*yaml.RNode) []*yaml.RNode {
+	if ts.Path != "" && ts.Gvk.Kind == "" && ts.Name == "" {
+		return idx.ByPath[ts.Path]
+	}
+
+	// By name rather than by apiVersion/kind/name: a selector may give a partial GVK, and
+	// resources sharing a GVK and name in different namespaces are all candidates.
+	if ts.Name != "" {
+		return idx.ByName[ts.Name]
+	}
+
+	// Selectors on labels, annotations or namespace need every item.
+	return allItems
 }
 
 // Path returns the file node was read from, as kyaml records it: by its

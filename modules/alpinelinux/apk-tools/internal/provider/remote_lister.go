@@ -67,12 +67,6 @@ func signingKeys(cfg *v1alpha1.ApkRepository) (map[string][]byte, error) {
 	return keys, nil
 }
 
-// NewRemoteLister returns a lister that reads Wolfi's index from under wolfi,
-// Alpine's from under alpine, and trusts only keys, by file name.
-func NewRemoteLister(wolfi, alpine string, keys map[string][]byte) *RemoteLister {
-	return &RemoteLister{wolfi: wolfi, alpine: alpine, keys: keys}
-}
-
 // RemoteLister lists the versions of an APK package in its repository's
 // index, which it reads and verifies with apko's implementation of APK, so it
 // needs no apk and no distribution to run in.
@@ -81,6 +75,12 @@ type RemoteLister struct {
 	// that sign them: empty, wolfiRepository, alpineMirror and signingKeys.
 	wolfi, alpine string
 	keys          map[string][]byte
+}
+
+// NewRemoteLister returns a lister that reads Wolfi's index from under wolfi,
+// Alpine's from under alpine, and trusts only keys, by file name.
+func NewRemoteLister(wolfi, alpine string, keys map[string][]byte) *RemoteLister {
+	return &RemoteLister{wolfi: wolfi, alpine: alpine, keys: keys}
 }
 
 // List returns every version of package cfg.Name in the index of its
