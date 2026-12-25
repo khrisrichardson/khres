@@ -138,3 +138,12 @@ func TestFormRefuses(t *testing.T) {
 		}
 	}
 }
+
+// TestRegistered checks that the form is registered by its name in a record.
+func TestRegistered(t *testing.T) {
+	t.Parallel()
+
+	if forms, _ := host.Forms(tree.Files{}); forms[cli.InstallWolfi] == nil {
+		t.Errorf("host.Forms holds no %s", cli.InstallWolfi)
+	}
+}

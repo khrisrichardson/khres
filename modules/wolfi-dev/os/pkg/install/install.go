@@ -29,6 +29,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/alpinelinux/apk-tools/pkg/locked"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/command"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/command/host"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
@@ -41,6 +42,13 @@ const LockFile = "apk.lock.json"
 
 // linux is the one operating system Wolfi's packages run on.
 const linux = "linux"
+
+//nolint:gochecknoinits // an owner registers its form in init, as a database/sql driver does
+func init() {
+	host.RegisterForm(cli.InstallWolfi, func(workspace tree.Tree) (host.Form, func() error) {
+		return Form(workspace, nil), func() error { return nil }
+	})
+}
 
 // Form returns Wolfi's install form for a host.Installer, by its name in a
 // record, cli.InstallWolfi. It reads the pins and locks of workspace, and

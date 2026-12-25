@@ -44,14 +44,17 @@ type Locked struct {
 func LockedGo(
 	ctx context.Context, workspace tree.Tree, client *http.Client, module string,
 ) (*Locked, error) {
-	held, err := wolfi.Locked(ctx, workspace, module, func(name string) bool {
-		return name == goPackage || strings.HasPrefix(name, goPackage+"-")
-	})
+	held, err := wolfi.Locked(ctx, workspace, module, isGo)
 	if err != nil {
 		return nil, fmt.Errorf("find Go: %w", err)
 	}
 
 	return &Locked{client: client, held: held}, nil
+}
+
+// isGo reports whether name is that of Wolfi's Go package.
+func isGo(name string) bool {
+	return name == goPackage || strings.HasPrefix(name, goPackage+"-")
 }
 
 // Toolchain returns l as what builds a Source, by the checksum of its package.
