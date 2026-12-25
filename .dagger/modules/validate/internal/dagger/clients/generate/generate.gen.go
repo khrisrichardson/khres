@@ -50,7 +50,7 @@ func (r *Generate) WithGraphQLQuery(q *querybuilder.Selection) *Generate {
 // inputs lack those setters. An upgrade is then one edit, to targetVersion. Dagger does not
 // sign the engine image or the CLI, so the digests fix them without proving who
 // built them. Its stale check fails when a pin names another release.
-func (r *Generate) Engine(ws *Workspace) *Generator { // generate (../../engine.go:128:1)
+func (r *Generate) Engine(ws *Workspace) *Generator { // generate (../../engine.go:52:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("engine")
 	q = q.Arg("ws", ws)

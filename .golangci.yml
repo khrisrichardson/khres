@@ -513,7 +513,7 @@ linters:
     # name this repository's conventions, so this entry is a standing
     # exception, not pending an issue; it grows only for such convention
     # generators.
-    - path: (^|/)\.dagger/modules/generate/(engine|framework|install|installs|main|npm|pins/pins|transformer)\.go$
+    - path: (^|/)\.dagger/modules/generate/(engine/engine|framework|install|installs|main|npm|pins/pins|transformer)\.go$
       text: reach it through the engine's registries
       linters:
       - forbidigo

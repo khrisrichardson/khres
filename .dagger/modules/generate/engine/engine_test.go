@@ -1,11 +1,17 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package main
+package engine
 
 import (
+	"context"
+	"errors"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration/model"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 )
 
 const (
@@ -28,7 +34,7 @@ const engineWorkflow = `name: check
 jobs:
   check:
     steps:
-    - uses: actions/checkout@abc # kpt-set: x
+    - uses: actions/checkout@abc # kpt-set: actions/checkout@${checkout}
       with:
         cli: keep-me
     - uses: ./.github/actions/dagger
@@ -37,12 +43,93 @@ jobs:
 ` + cliLine + engineLine + `    - run: dagger check
 `
 
-func TestPinEngine(t *testing.T) {
-	const file = ".github/workflows/check.yaml"
+// The release and the files of the tests' workspaces.
+const (
+	newVersion = "v1.0.0-beta.30"
+	// config is a dagger.toml that targets newVersion.
+	config = "[sdks.go]\nmodule = \"go-sdk\"\n" +
+		"[modules.go-sdk.settings]\ntargetVersion = \"" + newVersion + "\"\n"
+	workflow = ".github/workflows/check.yaml"
+)
 
-	values := map[string]string{
-		versionSetter: "v1.0.0-beta.30", digestSetter: "sha256:" + newSHA,
+// newRelease returns the values of a release's setters, as Release does.
+func newRelease(_ context.Context, version string) (map[string]string, error) {
+	return map[string]string{
+		versionSetter: version, digestSetter: "sha256:" + newSHA,
 		cliSetter + "linux/amd64": "sha256:" + newSHA, cliSetter + "linux/arm64": "sha256:" + newSHA,
+	}, nil
+}
+
+// Edits writes each file whose setters name dagger.toml, wherever it is, and
+// each workflow, whether it runs the Dagger action or not, and no other.
+func TestEdits(t *testing.T) {
+	const (
+		env   = "a/env.yaml"
+		other = "name: other\njobs: {}\n"
+	)
+
+	moved := strings.NewReplacer("v0.1.0@sha256:"+oldSHA, newVersion+"@sha256:"+newSHA)
+	cli := strings.TrimSpace(cliLine) + "\n"
+
+	edits, err := Edits(t.Context(), tree.Files{
+		model.Config: config, workflow: engineWorkflow, env: cli,
+		".github/workflows/other.yml": other,
+		"b/env.yaml": "GIT: 2.52.0-r0 " +
+			"# kpt-set: ${https://packages.wolfi.dev/os?name=git}\n",
+	}, newRelease)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := tree.Edits{
+		tree.Write(workflow, moved.Replace(engineWorkflow)),
+		tree.Write(".github/workflows/other.yml", other),
+		tree.Write(env, moved.Replace(cli)),
+	}
+	if !slices.Equal(edits, want) {
+		t.Errorf("Edits = %v, want %v", edits, want)
+	}
+}
+
+// Edits fails with no dagger.toml, on one that targets no release, on a release
+// it cannot read, and on a workflow that runs the Dagger action without its
+// pins, which it names.
+func TestEditsFails(t *testing.T) {
+	unread := errors.New("no such release")
+
+	for name, c := range map[string]struct {
+		files   tree.Files
+		release error
+		want    string
+	}{
+		"no dagger.toml": {tree.Files{workflow: engineWorkflow}, nil, "read dagger.toml"},
+		"no target":      {tree.Files{model.Config: ""}, nil, "targetVersion"},
+		"no release":     {tree.Files{model.Config: config}, unread, unread.Error()},
+		"no engine": {
+			tree.Files{
+				model.Config: config, workflow: strings.Replace(engineWorkflow, engineLine, "", 1),
+			},
+			nil, workflow + ": line 8: ./.github/actions/dagger needs with.engine",
+		},
+	} {
+		release := newRelease
+		if c.release != nil {
+			release = func(context.Context, string) (map[string]string, error) { return nil, c.release }
+		}
+
+		edits, err := Edits(t.Context(), c.files, release)
+		if err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s: Edits = %v, %v, want an error that says %q", name, edits, err, c.want)
+		}
+	}
+}
+
+func TestPinEngine(t *testing.T) {
+	const file = workflow
+
+	values, err := newRelease(t.Context(), newVersion)
+	if err != nil {
+		t.Fatal(err)
 	}
 
 	got, err := pinEngine(file, engineWorkflow, values)
@@ -51,7 +138,7 @@ func TestPinEngine(t *testing.T) {
 	}
 
 	want := strings.ReplaceAll(engineWorkflow, "v0.1.0@sha256:"+oldSHA,
-		"v1.0.0-beta.30@sha256:"+newSHA)
+		newVersion+"@sha256:"+newSHA)
 	if got != want {
 		t.Errorf("pinEngine =\n%s\nwant\n%s", got, want)
 	}
