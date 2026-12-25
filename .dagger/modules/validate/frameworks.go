@@ -11,11 +11,11 @@ import (
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 	"golang.org/x/sync/errgroup"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/checks"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	record "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
 
-	"dagger/validate/finding"
 	"dagger/validate/internal/dagger"
 	"dagger/validate/internal/dagger/clients/generate"
 )
@@ -72,11 +72,11 @@ func frameworks(ctx context.Context, src *dagger.Directory, run *sarif.Run) erro
 		return err
 	}
 
-	var found []finding.Finding
+	var found []checks.Finding
 
 	for i, msg := range wrong {
 		if msg != "" {
-			found = append(found, finding.Finding{
+			found = append(found, checks.Finding{
 				URI: files[i], Rule: "framework-differs",
 				Message: msg + ": write the module again with generate tool",
 			})

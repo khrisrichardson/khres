@@ -11,8 +11,7 @@ import (
 	"path"
 	"strings"
 
-	"dagger/validate/finding"
-
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/checks"
 	daggertoml "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/dagger/toml"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
@@ -25,7 +24,7 @@ import (
 // directories of source's KRM functions, each a project's.
 func Lacking(
 	ctx context.Context, source tree.Tree, functions []string,
-) (judged []string, found []finding.Finding, err error) {
+) (judged []string, found []checks.Finding, err error) {
 	contents, err := source.Glob(ctx, project.Dir("*/*/*"))
 	if err != nil {
 		return nil, nil, fmt.Errorf("find the projects: %w", err)
@@ -85,7 +84,7 @@ func holdingsOf(
 // the markers of a section the project can fill.
 func (h holdings) findings(
 	ctx context.Context, source tree.Tree, dir string,
-) ([]finding.Finding, error) {
+) ([]checks.Finding, error) {
 	file := path.Join(dir, "README.md")
 
 	exists, err := source.Exists(ctx, file)
@@ -94,7 +93,7 @@ func (h holdings) findings(
 	}
 
 	if !exists {
-		return []finding.Finding{{
+		return []checks.Finding{{
 			URI: dir, Rule: "readme-missing",
 			Message: "no README.md; write one saying what the project is for here",
 		}}, nil
@@ -117,13 +116,13 @@ func (h holdings) findings(
 
 // missingSections returns a finding for each of sections whose BEGIN or END
 // marker readme, the contents of file, lacks, at file.
-func missingSections(file, readme string, sections []string) []finding.Finding {
-	var out []finding.Finding
+func missingSections(file, readme string, sections []string) []checks.Finding {
+	var out []checks.Finding
 
 	for _, s := range sections {
 		begin, end := "<!-- BEGIN "+s+" -->", "<!-- END "+s+" -->"
 		if !strings.Contains(readme, begin) || !strings.Contains(readme, end) {
-			out = append(out, finding.Finding{
+			out = append(out, checks.Finding{
 				URI: file, Rule: "readme-lacks-section",
 				Message: fmt.Sprintf("no %s section; add %s and %s where it goes", s, begin, end),
 			})

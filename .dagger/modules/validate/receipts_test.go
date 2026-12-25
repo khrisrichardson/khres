@@ -6,9 +6,8 @@ package main
 import (
 	"testing"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/checks"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
-
-	"dagger/validate/finding"
 )
 
 // The files a check read are what it examined, and each finding is a result of
@@ -21,13 +20,13 @@ func TestJudge(t *testing.T) {
 
 	for name, c := range map[string]struct {
 		examined []string
-		found    []finding.Finding
+		found    []checks.Finding
 		want     outcome.Outcome
 	}{
 		"clean": {[]string{file}, nil, outcome.Clean},
 		"findings": {
 			[]string{file},
-			[]finding.Finding{{URI: file, Rule: rule, Message: "written by hand"}},
+			[]checks.Finding{{URI: file, Rule: rule, Message: "written by hand"}},
 			outcome.Findings,
 		},
 		"no file": {nil, nil, outcome.CouldNotRun},

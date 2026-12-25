@@ -17,6 +17,7 @@ import (
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 	"golang.org/x/sync/errgroup"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/checks"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/collection"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
@@ -29,7 +30,6 @@ import (
 	_ "github.com/khrisrichardson/khres/modules/golang/go/pkg/install"
 	_ "github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/install"
 
-	"dagger/validate/finding"
 	"dagger/validate/internal/dagger"
 	"dagger/validate/internal/dagger/clients/generate"
 )
@@ -125,12 +125,12 @@ func (h *HostInstall) Same(ctx context.Context) error {
 
 // sameBinaries returns the finding of file, the record of a tool, when the SHA-256
 // of the host's binary is not that of the module's.
-func sameBinaries(file, onHost, inContainer string) []finding.Finding {
+func sameBinaries(file, onHost, inContainer string) []checks.Finding {
 	if onHost == inContainer {
 		return nil
 	}
 
-	return []finding.Finding{{
+	return []checks.Finding{{
 		URI: file, Rule: "host-installs-another-binary",
 		Message: fmt.Sprintf("the host installs a binary with the SHA-256 %s, and the module's "+
 			"container runs one with %s: make the install form give the one the module does",

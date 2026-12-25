@@ -9,10 +9,12 @@ import (
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/checks"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
-	"dagger/validate/finding"
+	"dagger/validate/internal/dagger"
 )
 
 // keep returns the error of the receipt of check, which judges by this
@@ -37,18 +39,25 @@ func keep(ctx context.Context, check string, fill func(run *sarif.Run) error) er
 }
 
 // judge fills run with found, what a check found, a result each, at its uri.
-func judge(run *sarif.Run, found []finding.Finding) {
-	run.Results = []*sarif.Result{}
+func judge(run *sarif.Run, found []checks.Finding) {
+	(&checks.Judgment{Found: found}).Record(run)
+}
 
-	for _, f := range found {
-		run.Results = append(run.Results, sarif.NewRuleResult(f.Rule).
-			WithMessage(sarif.NewTextMessage(f.Message)).
-			WithLocations([]*sarif.Location{sarif.NewLocationWithPhysicalLocation(
-				sarif.NewPhysicalLocation().
-					WithArtifactLocation(sarif.NewSimpleArtifactLocation(f.URI)))}))
-	}
+// verdict returns the error of the receipt of check's judgment of src, the files it
+// declares.
+func verdict(ctx context.Context, check *checks.Check, src *dagger.Directory) error {
+	return keep(ctx, check.Name, func(run *sarif.Run) error {
+		judgment, err := check.Judge(ctx, checks.Place{
+			Tree: treedirectory.Tree{Directory: src},
+		})
+		if err != nil {
+			return err
+		}
 
-	run.Invocations[0].WithExecutionSuccessful(true)
+		judgment.Record(run)
+
+		return nil
+	})
 }
 
 // link returns the DAG link of function of the Dagger object typ, as Dagger

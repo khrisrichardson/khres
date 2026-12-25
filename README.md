@@ -159,6 +159,7 @@ Each builds and tests with a Go toolchain alone, as `go list` finds them:
 | [`modules/golangci/golangci-lint/cmd/golangci-lint/linters`](modules/golangci/golangci-lint/cmd/golangci-lint/linters) |
 | [`modules/google/go-containerregistry`](modules/google/go-containerregistry)                                           |
 | [`modules/google/osv.dev/pkg`](modules/google/osv.dev/pkg)                                                             |
+| [`modules/khrisrichardson/khres/checks`](modules/khrisrichardson/khres/checks)                                         |
 | [`modules/khrisrichardson/khres/outcome`](modules/khrisrichardson/khres/outcome)                                       |
 | [`modules/kptdev/krm-functions-catalog/pkg`](modules/kptdev/krm-functions-catalog/pkg)                                 |
 | [`modules/mrlesk/backlog/pkg`](modules/mrlesk/backlog/pkg)                                                             |

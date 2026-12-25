@@ -16,11 +16,11 @@ import (
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 	"golang.org/x/sync/errgroup"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/checks"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/treetest"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
-	"dagger/validate/finding"
 	"dagger/validate/internal/dagger/clients/shfmt"
 )
 
@@ -72,10 +72,10 @@ func (*Validate) Trees(ctx context.Context) error {
 }
 
 // treesFindings returns a finding for each of wrong, what differs.
-func treesFindings(wrong []string) []finding.Finding {
-	found := make([]finding.Finding, 0, len(wrong))
+func treesFindings(wrong []string) []checks.Finding {
+	found := make([]checks.Finding, 0, len(wrong))
 	for _, message := range wrong {
-		found = append(found, finding.Finding{
+		found = append(found, checks.Finding{
 			URI: treesPackage, Rule: ruleTreesDiffer, Message: message,
 		})
 	}

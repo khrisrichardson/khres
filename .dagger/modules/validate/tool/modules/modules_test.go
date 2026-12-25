@@ -8,8 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"dagger/validate/finding"
-
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/checks"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 )
 
@@ -106,16 +105,16 @@ func TestNotGenerated(t *testing.T) {
 		t.Errorf("examined %q, want %q", examined, want)
 	}
 
-	at := make([]finding.Finding, 0, len(found))
+	at := make([]checks.Finding, 0, len(found))
 	for _, f := range found {
 		if f.Message == "" {
 			t.Errorf("%s: a finding says nothing", f.URI)
 		}
 
-		at = append(at, finding.Finding{URI: f.URI, Rule: f.Rule})
+		at = append(at, checks.Finding{URI: f.URI, Rule: f.Rule})
 	}
 
-	if want := []finding.Finding{
+	if want := []checks.Finding{
 		{URI: lost, Rule: RuleNoRecord}, {URI: toolHand, Rule: RuleNotGenerated},
 	}; !slices.Equal(at, want) {
 		t.Errorf("found %v, want %v", at, want)
