@@ -50,6 +50,7 @@ var functions = []functionSpec{
 	{Name: "pins", Receiver: "Validate", FnName: "Pins", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "sourceBuilds", Receiver: "Validate", FnName: "SourceBuilds", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "toolModulesGenerated", Receiver: "Validate", FnName: "ToolModulesGenerated", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "trees", Receiver: "Validate", FnName: "Trees", Args: map[string]argumentSpec{}},
 	{Name: "sourceBuilds", Receiver: "SourceBuilds", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "sourceBuild", Receiver: "SourceBuilds", FnName: "SourceBuild", Args: map[string]argumentSpec{"dir": {Required: true, Default: "", Encoding: "string"}}},
 	{Name: "sourceBuild", Receiver: "SourceBuild", FnName: "", Args: map[string]argumentSpec{}},

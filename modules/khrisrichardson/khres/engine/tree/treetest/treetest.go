@@ -3,13 +3,16 @@
 
 // Package treetest holds every implementation of the tree package's ports to
 // the same results, so a tree held in memory can stand in for Dagger's in a
-// test only as far as the two agree. Run it against each implementation.
+// test only as far as the two agree. Run holds one that a Go test can make to
+// them, with Judge, which a check of Dagger's own trees calls.
 //
 // It rests on tree.
 package treetest
 
 import (
 	"context"
+	"fmt"
+	"maps"
 	"slices"
 	"testing"
 
@@ -27,8 +30,14 @@ const (
 	source      = "a/b/c.go"
 	edited      = "edit.txt"
 	generated   = "m/internal/dagger/dagger.gen.go"
+	newTop      = "new"
 	newDir      = "new/dir/"
 	added       = "new/dir/y.txt"
+	gone        = "gone/"
+	goneFile    = "gone/x.txt"
+	goneDeep    = "gone/a [b]/"
+	goneDeeper  = "gone/a [b]/y.txt"
+	beside      = "m/fresh.txt"
 )
 
 // goModLines, nestedGoModLines and sourceLines are what goMod, nestedGoMod
@@ -39,111 +48,129 @@ const (
 	sourceLines      = "package b\n"
 )
 
-// from and to are the trees every case reads.
+// from and to are the trees the change is between.
 var (
 	from = map[string]string{
 		goMod: goModLines, nestedGoMod: nestedGoModLines, source: sourceLines,
-		"keep.txt": "1", edited: "1", "gone/x.txt": "1", "m/x.go": "1",
+		"keep.txt": "1", edited: "1", goneFile: "1", goneDeeper: "1", "m/x.go": "1",
 	}
 	to = map[string]string{
 		goMod: goModLines, nestedGoMod: nestedGoModLines, source: sourceLines,
 		"keep.txt": "1", edited: "2", added: "1", "m/x.go": "1",
-		generated: "1",
+		generated: "1", beside: "1",
 	}
 )
 
-// Run runs every case against the implementation build makes.
+// Run checks the implementation build makes, and fails t for each thing wrong.
 func Run(t *testing.T, build Build) {
 	t.Helper()
 
-	changes := build(t, from, to)
-	ctx := t.Context()
-
-	t.Run("exists", func(t *testing.T) {
-		for name, want := range map[string]bool{
-			source: true, "a/b": true, "a": true, "x": false, "a/x.go": false,
-		} {
-			got, err := changes.After().Exists(ctx, name)
-			if err != nil || got != want {
-				t.Errorf("Exists(%q) = %v, %v; want %v", name, got, err, want)
-			}
-		}
-	})
-
-	t.Run("contents", func(t *testing.T) {
-		got, err := changes.After().Contents(ctx, edited)
-		if err != nil || got != "2" {
-			t.Errorf("Contents(edit.txt) = %q, %v; want 2", got, err)
-		}
-	})
-
-	t.Run("glob", func(t *testing.T) {
-		for pattern, want := range map[string][]string{
-			"**/go.mod": {nestedGoMod, goMod},
-			"a/*":       {"a/b/", nestedGoMod},
-			"*.md":      nil,
-			"new/**":    {newDir, added},
-		} {
-			equal(t, "Glob("+pattern+")", want)(changes.After().Glob(ctx, pattern))
-		}
-	})
-
-	t.Run("matching", func(t *testing.T) {
-		equal(t, "Matching(a)", []string{source, nestedGoMod})(
-			changes.After().Matching(ctx, []string{"a"}))
-	})
-
-	t.Run("search", func(t *testing.T) {
-		for _, c := range []struct {
-			pattern string
-			globs   []string
-			want    []tree.Match
-		}{
-			{"^module ", []string{"**/go.mod"}, []tree.Match{
-				{File: nestedGoMod, Lines: nestedGoModLines}, {File: goMod, Lines: goModLines},
-			}},
-			{"b$", nil, []tree.Match{{File: source, Lines: sourceLines}}},
-			{"^2", []string{"*.txt"}, []tree.Match{{File: edited, Lines: "2\n"}}},
-			{"^x", nil, nil},
-		} {
-			got, err := changes.After().Search(ctx, c.pattern, c.globs)
-			if err != nil || !slices.Equal(got, c.want) {
-				t.Errorf("Search(%q, %q) = %v, %v; want %v", c.pattern, c.globs, got, err, c.want)
-			}
-		}
-	})
-
-	t.Run("changed", func(t *testing.T) {
-		changed(ctx, t, changes)
-	})
+	for _, wrong := range Judge(t.Context(), build(t, from, to)) {
+		t.Error(wrong)
+	}
 }
 
-func changed(ctx context.Context, t *testing.T, changes tree.Changes) {
-	t.Helper()
+// Trees returns the files of the two trees Judge reads the change between, for
+// an implementation that no Go test can make.
+func Trees() (before, after map[string]string) { return maps.Clone(from), maps.Clone(to) }
 
-	equal(t, "Changed(everything)", []string{
-		edited, "gone/", "gone/x.txt", "m/internal/", "m/internal/dagger/",
+// Judge returns what is wrong with changes, an implementation's change between
+// the files Trees returns, or nothing.
+func Judge(ctx context.Context, changes tree.Changes) []string {
+	var j judge
+
+	after := changes.After()
+
+	for name, want := range map[string]bool{
+		source: true, "a/b": true, "a": true, "x": false, "a/x.go": false,
+	} {
+		if got, err := after.Exists(ctx, name); err != nil || got != want {
+			j.wrongf("Exists(%q) = %v, %v; want %v", name, got, err, want)
+		}
+	}
+
+	if got, err := after.Contents(ctx, edited); err != nil || got != "2" {
+		j.wrongf("Contents(%s) = %q, %v; want 2", edited, got, err)
+	}
+
+	for pattern, want := range map[string][]string{
+		"**/go.mod": {nestedGoMod, goMod},
+		"a/*":       {"a/b/", nestedGoMod},
+		"*.md":      nil,
+		"new/**":    {newDir, added},
+	} {
+		j.equal("Glob("+pattern+")", want)(after.Glob(ctx, pattern))
+	}
+
+	j.equal("Matching(a)", []string{source, nestedGoMod})(after.Matching(ctx, []string{"a"}))
+	j.search(ctx, after)
+	j.changed(ctx, changes)
+
+	slices.Sort(j)
+
+	return j
+}
+
+// judge is what is wrong with an implementation, so far.
+type judge []string
+
+// wrongf adds what is wrong, as fmt.Sprintf formats it.
+func (j *judge) wrongf(format string, args ...any) { *j = append(*j, fmt.Sprintf(format, args...)) }
+
+func (j *judge) search(ctx context.Context, after tree.Tree) {
+	for _, c := range []struct {
+		pattern string
+		globs   []string
+		want    []tree.Match
+	}{
+		{"^module ", []string{"**/go.mod"}, []tree.Match{
+			{File: nestedGoMod, Lines: nestedGoModLines}, {File: goMod, Lines: goModLines},
+		}},
+		{"b$", nil, []tree.Match{{File: source, Lines: sourceLines}}},
+		{"^2", []string{"*.txt"}, []tree.Match{{File: edited, Lines: "2\n"}}},
+		{"^x", nil, nil},
+	} {
+		got, err := after.Search(ctx, c.pattern, c.globs)
+		if err != nil || !slices.Equal(got, c.want) {
+			j.wrongf("Search(%q, %q) = %v, %v; want %v", c.pattern, c.globs, got, err, c.want)
+		}
+	}
+}
+
+func (j *judge) changed(ctx context.Context, changes tree.Changes) {
+	j.equal("Changed(everything)", []string{
+		edited, gone, goneDeep, goneDeeper, goneFile, beside,
+		"m/internal/", "m/internal/dagger/",
 		generated, "new/", newDir, added,
 	})(changes.Changed(ctx, nil, nil))
 
 	// An excluded file leaves the directories that held it.
-	equal(t, "Changed(excluding)", []string{"m/internal/", "m/internal/dagger/"})(
-		changes.Changed(ctx, nil, []string{generated, "new", "gone", edited}))
+	j.equal("Changed(excluding)", []string{"m/internal/", "m/internal/dagger/"})(
+		changes.Changed(ctx, nil, []string{generated, beside, newTop, "gone", edited}))
+
+	// A directory removed whole brings what it held, but what is excluded.
+	j.equal("Changed(excluding a removed file)", []string{gone, goneDeep, goneDeeper})(
+		changes.Changed(ctx, nil, []string{"m", generated, newTop, goneFile, edited}))
+	j.equal("Changed(including a removed file)", []string{gone, goneFile})(
+		changes.Changed(ctx, []string{goneFile}, nil))
+	j.equal("Changed(excluding all a removed directory held)", []string{gone, goneDeep})(
+		changes.Changed(ctx, nil, []string{"m", newTop, goneFile, "**/y.txt", edited}))
+
+	// A directory in both trees is no change, whichever of its files is kept.
+	j.equal("Changed(including one beside another)", []string{beside})(
+		changes.Changed(ctx, []string{beside}, nil))
 
 	// Included files bring the directories that hold them.
-	equal(t, "Changed(including)", []string{"new/", newDir, added})(
+	j.equal("Changed(including)", []string{"new/", newDir, added})(
 		changes.Changed(ctx, []string{added}, nil))
 }
 
-// equal returns a function that fails t unless it is given want and no error.
-func equal(t *testing.T, call string, want []string) func([]string, error) {
-	t.Helper()
-
+// equal returns a function that finds what call returned wrong unless it is
+// want and no error.
+func (j *judge) equal(call string, want []string) func([]string, error) {
 	return func(got []string, err error) {
-		t.Helper()
-
 		if err != nil || !slices.Equal(got, want) {
-			t.Errorf("%s = %q, %v; want %q", call, got, err, want)
+			j.wrongf("%s = %q, %v; want %q", call, got, err, want)
 		}
 	}
 }

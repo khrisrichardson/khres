@@ -311,7 +311,8 @@ It rests on tree.
 
 Package treetest holds every implementation of the tree package's ports to the
 same results, so a tree held in memory can stand in for Dagger's in a test only
-as far as the two agree. Run it against each implementation.
+as far as the two agree. Run holds one that a Go test can make to them, with
+Judge, which a check of Dagger's own trees calls.
 
 It rests on tree.
 

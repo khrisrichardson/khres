@@ -35,6 +35,10 @@ func TestBadPattern(t *testing.T) {
 		t.Error("Changed with a malformed pattern = nil error, want one")
 	}
 
+	if _, err := diff.Changed(t.Context(), nil, []string{"["}); err == nil {
+		t.Error("Changed excluding a malformed pattern = nil error, want one")
+	}
+
 	if _, err := files.Matching(t.Context(), []string{"["}); err == nil {
 		t.Error("Matching with a malformed pattern = nil error, want one")
 	}

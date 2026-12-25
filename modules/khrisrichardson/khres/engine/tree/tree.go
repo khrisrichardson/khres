@@ -63,7 +63,7 @@ type Changes interface {
 	// Changed returns the paths the change adds, modifies or removes, sorted,
 	// of the files include matches (every file when include is empty) and
 	// exclude does not. A directory the change adds or removes whole is listed
-	// too, with a trailing slash, as Dagger lists it.
+	// too, with a trailing slash and beside what it holds, as Select keeps it.
 	Changed(ctx context.Context, include, exclude []string) ([]string, error)
 }
 
@@ -148,7 +148,7 @@ func (t FS) Glob(_ context.Context, pattern string) ([]string, error) {
 
 // Matching returns the files that patterns match as include patterns, sorted.
 func (t FS) Matching(_ context.Context, patterns []string) ([]string, error) {
-	kept, _, err := filter(open(t.FS), patterns, nil)
+	kept, err := matching(open(t.FS), patterns)
 	if err != nil {
 		return nil, err
 	}
@@ -220,61 +220,28 @@ func entries(fsys fs.FS) (files []string, dirs map[string]bool, err error) {
 	return files, dirs, nil
 }
 
-// filter returns the files of fsys that include matches (all when it is
-// empty) and exclude does not, a file matching where it or a directory above
-// it does, and the directories that remain: those exclude does not match that
-// include matches, or that hold a file kept. Dagger's filter keeps a directory
-// whose files it drops, so a change that adds one lists it.
-func filter(
-	fsys fs.FS, include, exclude []string,
-) (kept []string, remain map[string]bool, err error) {
-	files, dirs, err := entries(fsys)
+// matching returns the files of fsys that include matches, each where it or a
+// directory above it does, or all of them when it is empty.
+func matching(fsys fs.FS, include []string) ([]string, error) {
+	files, _, err := entries(fsys)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 
-	held := map[string]bool{}
+	var kept []string
 
 	for _, name := range files {
-		ok, err := keeps(name, include, exclude)
+		ok, err := matches(name, include, true)
 		if err != nil {
-			return nil, nil, err
-		}
-
-		if !ok {
-			continue
-		}
-
-		kept = append(kept, name)
-
-		for dir := path.Dir(name); dir != "."; dir = path.Dir(dir) {
-			held[dir] = true
-		}
-	}
-
-	remain = map[string]bool{}
-
-	for dir := range dirs {
-		ok, err := keeps(dir, include, exclude)
-		if err != nil {
-			return nil, nil, err
-		}
-
-		if held[dir] {
-			out, err := matches(dir, exclude, false)
-			if err != nil {
-				return nil, nil, err
-			}
-
-			ok = !out
+			return nil, err
 		}
 
 		if ok {
-			remain[dir] = true
+			kept = append(kept, name)
 		}
 	}
 
-	return kept, remain, nil
+	return kept, nil
 }
 
 // keeps reports whether include matches name (always, when it is empty) and
@@ -336,14 +303,25 @@ func (d Diff) After() Tree { return FS{FS: d.To} }
 
 // Changed returns what the change adds, modifies or removes, as Changes says.
 func (d Diff) Changed(_ context.Context, include, exclude []string) ([]string, error) {
-	from, to := open(d.From), open(d.To)
-
-	fromFiles, fromDirs, err := filter(from, include, exclude)
+	all, err := d.paths()
 	if err != nil {
 		return nil, err
 	}
 
-	toFiles, toDirs, err := filter(to, include, exclude)
+	return Select(all, include, exclude)
+}
+
+// paths returns every path the change adds, modifies or removes, each
+// directory with a trailing slash.
+func (d Diff) paths() ([]string, error) {
+	from, to := open(d.From), open(d.To)
+
+	fromFiles, fromDirs, err := entries(from)
+	if err != nil {
+		return nil, err
+	}
+
+	toFiles, toDirs, err := entries(to)
 	if err != nil {
 		return nil, err
 	}
@@ -390,9 +368,68 @@ func (d Diff) Changed(_ context.Context, include, exclude []string) ([]string, e
 		}
 	}
 
-	slices.Sort(changed)
+	return changed, nil
+}
 
-	return slices.Compact(changed), nil
+// Select returns those of changed, every path a change adds, modifies or
+// removes, each directory with a trailing slash, that Changes.Changed keeps for
+// include and exclude, sorted: each file include matches, or all when it is
+// empty, that exclude does not, and each directory exclude does not match that
+// include matches or that holds such a file. A directory whose files exclude
+// drops stays.
+func Select(changed, include, exclude []string) ([]string, error) {
+	// A malformed pattern is an error, though nothing changed.
+	if _, err := keeps(".", include, exclude); err != nil {
+		return nil, err
+	}
+
+	var kept, dirs []string
+
+	held := map[string]bool{}
+
+	for _, name := range changed {
+		if dir, isDir := strings.CutSuffix(name, "/"); isDir {
+			dirs = append(dirs, dir)
+
+			continue
+		}
+
+		ok, err := keeps(name, include, exclude)
+		if err != nil {
+			return nil, err
+		}
+
+		if !ok {
+			continue
+		}
+
+		kept = append(kept, name)
+
+		for dir := path.Dir(name); dir != "."; dir = path.Dir(dir) {
+			held[dir] = true
+		}
+	}
+
+	for _, dir := range dirs {
+		// One that holds a file kept is included as that file is.
+		of := include
+		if held[dir] {
+			of = nil
+		}
+
+		ok, err := keeps(dir, of, exclude)
+		if err != nil {
+			return nil, err
+		}
+
+		if ok {
+			kept = append(kept, dir+"/")
+		}
+	}
+
+	slices.Sort(kept)
+
+	return slices.Compact(kept), nil
 }
 
 // executable is the bits of a file's mode any of which lets it be run.
