@@ -13,19 +13,14 @@ import (
 	_ "embed"
 	"errors"
 	"fmt"
-	"io"
 	"path"
 	"slices"
 	"strings"
 
-	"go.yaml.in/yaml/v3"
-
-	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/manifest"
 	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
-	record "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
 
 	"golang.org/x/mod/modfile"
 	"golang.org/x/mod/semver"
@@ -34,15 +29,8 @@ import (
 
 	"dagger/generate/internal/dagger"
 	gotool "dagger/generate/internal/dagger/clients/golang"
+	"dagger/generate/tool"
 	"dagger/generate/tools"
-)
-
-// Command-line frameworks Tool writes modules for: two whose subcommands it
-// walks, and plain flag-based CLIs, which have none.
-const (
-	frameworkCobra   = record.Cobra
-	frameworkKingpin = record.Kingpin
-	frameworkFlag    = record.Flag
 )
 
 // goMod is this module's own go.mod. A generated module gets the same go
@@ -203,214 +191,53 @@ func (m *Generate) Tool(
 	// +optional
 	flagTypes []string,
 ) (*dagger.Changeset, error) {
-	install, err := refInstall(tag, branch, install)
-	if err != nil {
-		return nil, err
-	}
-
-	err = npmInstall(tag, install, npmPackage)
-	if err != nil {
-		return nil, err
-	}
-
-	if install == installNpm && name == "" {
-		name = tools.NpmBin(npmPackage)
-	}
-
-	t, err := tools.Describe(repo, pkg, name, project)
-	if err != nil {
-		return nil, err
-	}
-
-	t.About, t.Branch = about, branch
-	t.Depth, t.SilentWhenClean, t.Args = depth, silentWhenClean, args
-	t.FindingsExitCodes = findingsExitCodes
-	t.FindingsExitCodesDocumentation = findingsExitCodesDocumentation
-
-	flag := record.FlagCLI{
-		SilentWhenClean: silentWhenClean,
-		ExitCodes: record.ExitCodes{
-			Findings: findingsExitCodes, Documentation: findingsExitCodesDocumentation,
-		},
-	}
-
-	var typesErr error
-
-	t.FlagTypes, typesErr = record.ParseFlagTypes(flagTypes)
-
-	err = errors.Join(flag.Valid(), typesErr)
-	if err != nil {
-		return nil, err
-	}
-
-	err = withRuntime(t, goRuntime, packages, environment)
-	if err != nil {
-		return nil, err
-	}
-
 	target, err := sdk()
 	if err != nil {
 		return nil, err
 	}
 
-	t.Go, t.SDK = target.Go, target.Version
-
 	base := declaration.Sources(ws)
 
-	err = unclaimed(ctx, base, t)
+	edits, err := tool.Edits(ctx, treedirectory.Tree{Directory: base}, target, &tool.Request{
+		Repo: repo, Package: pkg, Tag: tag, Branch: branch, Project: project, Name: name,
+		About: about, Framework: framework, Depth: depth, SilentWhenClean: silentWhenClean,
+		FindingsExitCodes:              findingsExitCodes,
+		FindingsExitCodesDocumentation: findingsExitCodesDocumentation,
+		Args:                           args, GoRuntime: goRuntime, Packages: packages, Install: install,
+		NpmPackage: npmPackage, Environment: environment, TransformerFile: transformerFile,
+		FlagTypes: flagTypes,
+	}, m.answers())
 	if err != nil {
 		return nil, err
 	}
 
-	if install == installNpm {
-		err = withNpm(ctx, t, framework, npmPackage, packages)
-	} else {
-		err = withGo(ctx, t, tag, branch, pkg, framework, install, packages, m.GitHubToken)
-	}
-
+	changes, err := treedirectory.Edit(ctx, base, edits)
 	if err != nil {
 		return nil, err
 	}
 
-	out, err := withRecord(base, t, tools.RecordOf(t, pkg, name, install != installAuto))
-	if err != nil {
-		return nil, err
-	}
-
-	if out, err = withBranchTransformer(ctx, out, t, transformerFile); err != nil {
-		return nil, err
-	}
-
-	changes := out.Changes(base)
-	if _, err = changes.Sync(ctx); err != nil {
-		return nil, err
-	}
-
-	return changes, nil
+	return changes.Sync(ctx)
 }
 
-// withGo fills in t for a Go CLI built from tag or branch of its repository at
-// pkg, with the framework it reads its commands with, how it is installed, and
-// the Wolfi packages it runs with. token authenticates its release lookup.
-func withGo(
-	ctx context.Context, t *tools.Tool, tag, branch, pkg, framework, install string,
-	packages []string, token *dagger.Secret,
-) error {
-	var err error
-	if t.Ref, t.Commit, t.Module, t.Pkg, err = resolve(ctx, t.Repo, tag, branch, pkg); err != nil {
-		return err
-	}
+// answers returns what answers Tool: Git, Wolfi, GitHub's releases and npm's
+// registry, each as it stands now.
+func (m *Generate) answers() *tool.Answers {
+	return &tool.Answers{
+		Source: func(ctx context.Context, t *tools.Tool, tag, branch, pkg string) (err error) {
+			t.Ref, t.Commit, t.Module, t.Pkg, err = resolve(ctx, t.Repo, tag, branch, pkg)
 
-	err = withFramework(ctx, t, framework)
-	if err != nil {
-		return err
-	}
-
-	err = choose(ctx, t, install, token)
-	if err != nil {
-		return err
-	}
-
-	t.Runtime, err = runtimePins(ctx, packages, t.Apk, wolfiLatest)
-
-	return err
-}
-
-// refInstall returns how a module built from tag or branch installs its CLI,
-// given install: a branch is built from source, so it excludes a tag and an
-// install form that takes a release.
-func refInstall(tag, branch, install string) (string, error) {
-	if branch == "" {
-		return install, nil
-	}
-
-	if tag != "" {
-		return "", errors.New("tag and branch are exclusive: a module is built from one ref")
-	}
-
-	if install != installAuto && install != installSource {
-		return "", fmt.Errorf("install %s: a branch is built from source, "+
-			"and the other forms install releases", install)
-	}
-
-	return installSource, nil
-}
-
-// withFramework sets t's framework, the one its CLI's packages import unless
-// framework names one, and the generator that writes its bindings, which must
-// read t's flags' types.
-func withFramework(ctx context.Context, t *tools.Tool, framework string) error {
-	var err error
-	if framework == "" {
-		if framework, err = discoverFramework(ctx, t); err != nil {
 			return err
-		}
+		},
+		Framework: discoverFramework,
+		Qualify: map[string]func(context.Context, *tools.Tool) error{
+			installWolfi: fromWolfi,
+			installRelease: func(ctx context.Context, t *tools.Tool) error {
+				return fromRelease(ctx, t, m.GitHubToken, latestRelease)
+			},
+		},
+		WolfiLatest: wolfiLatest,
+		NpmLatest:   npmLatest,
 	}
-
-	if t.Generator, err = tools.FrameworkGenerator(framework, t.Depth, t.SilentWhenClean); err != nil {
-		return err
-	}
-
-	t.Framework = framework
-
-	return tools.FlagTypesRead(framework, t.FlagTypes)
-}
-
-// withDocument returns existing, a YAML stream, with document, the resource
-// named name, added as its last document. It fails when existing already
-// holds a resource of that name.
-func withDocument(existing, name, document string) (string, error) {
-	// Lenient: each document is a whole resource, of which this reads only the name.
-	dec := yaml.NewDecoder(strings.NewReader(existing))
-
-	for {
-		var doc struct {
-			Metadata struct {
-				Name string `yaml:"name"`
-			} `yaml:"metadata"`
-		}
-
-		err := dec.Decode(&doc)
-		if errors.Is(err, io.EOF) {
-			break
-		}
-
-		if err != nil {
-			return "", err
-		}
-
-		if doc.Metadata.Name == name {
-			return "", fmt.Errorf("a Transformer of %s is already declared", name)
-		}
-	}
-
-	return strings.TrimRight(existing, "\n") + "\n---\n" + document, nil
-}
-
-// unclaimed fails when t's directory or module name is already taken.
-func unclaimed(ctx context.Context, base *dagger.Directory, t *tools.Tool) error {
-	exists, err := base.Exists(ctx, t.Dir)
-	if err != nil {
-		return fmt.Errorf("check %s: %w", t.Dir, err)
-	}
-
-	if exists {
-		return fmt.Errorf("%s already exists", t.Dir)
-	}
-	// Only the names: a module may already import the new one's client, which
-	// discover would reject until the module exists.
-	names, err := manifest.Names(ctx, treedirectory.Tree{Directory: base})
-	if err != nil {
-		return err
-	}
-
-	for dir, name := range names {
-		if name == t.Name {
-			return fmt.Errorf("%s is already named %s", dir, t.Name)
-		}
-	}
-
-	return nil
 }
 
 // resolve returns the ref to pin, branch when set, else tag, else the newest
@@ -449,28 +276,6 @@ func resolve(
 	}
 
 	return pinned, commit, mod, mainPkg, nil
-}
-
-// withRecord returns base with t's record r and its env.yaml, the pins of
-// what it installs, in its module's directory: what Tool alone can write,
-// since only it resolves them. Tools writes the rest of the module from
-// the record.
-func withRecord(
-	base *dagger.Directory, t *tools.Tool, r *record.Record,
-) (*dagger.Directory, error) {
-	rec, err := record.Marshal(r)
-	if err != nil {
-		return nil, err
-	}
-
-	env, err := tools.Render("env.yaml.tmpl", t)
-	if err != nil {
-		return nil, err
-	}
-
-	return base.
-		WithNewFile(path.Join(t.Dir, record.File), record.Header+rec).
-		WithNewFile(path.Join(t.Dir, "env.yaml"), env), nil
 }
 
 // latest returns the newest release tag of repo: the highest SemVer tag with no
@@ -598,41 +403,4 @@ func startOf(ctx context.Context, module tree.Tree, dir string) (tree.Edits, err
 	}
 
 	return append(edits, tree.Write(path.Join(dir, goSumFile), sums)), nil
-}
-
-// withRuntime sets what t runs in: the Go toolchain when goRuntime is set,
-// which takes no packages, and the environment env, a list of KEY=VALUE.
-func withRuntime(t *tools.Tool, goRuntime bool, packages, env []string) error {
-	if goRuntime && len(packages) > 0 {
-		return errors.New("packages: a go-runtime CLI runs in the Go toolchain, " +
-			"not the Wolfi container they are installed in")
-	}
-
-	vars, err := parseEnv(env)
-	if err != nil {
-		return err
-	}
-
-	t.GoRuntime, t.Env = goRuntime, vars
-
-	return nil
-}
-
-// parseEnv returns env, a list of KEY=VALUE, as a map.
-func parseEnv(env []string) (map[string]string, error) {
-	m := make(map[string]string, len(env))
-	for _, kv := range env {
-		k, v, ok := strings.Cut(kv, "=")
-		if !ok || k == "" {
-			return nil, fmt.Errorf("env %q: want KEY=VALUE", kv)
-		}
-
-		if _, dup := m[k]; dup {
-			return nil, fmt.Errorf("env: %s is set twice", k)
-		}
-
-		m[k] = v
-	}
-
-	return m, nil
 }

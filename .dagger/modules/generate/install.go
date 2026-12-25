@@ -5,7 +5,6 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"go/version"
 	"net/http"
@@ -30,67 +29,12 @@ import (
 	"dagger/generate/tools"
 )
 
-// Ways a tool module installs its CLI: auto, the first of the next three
-// that qualifies, from the most preferred, and npm, which is only ever asked
-// for by name.
+// Ways a tool module installs its CLI that this module qualifies, or builds.
 const (
-	installAuto    = "auto"
 	installWolfi   = record.InstallWolfi
 	installRelease = record.InstallRelease
 	installSource  = record.InstallSource
-	installNpm     = record.InstallNpm
 )
-
-// choose fills in how t installs its CLI. Auto takes the first form that qualifies:
-// a Wolfi package of the release, then a signed GitHub release asset, then a build
-// from source. A form asked for by name must qualify, or Tool fails, saying why.
-// token authenticates the release lookup.
-func choose(ctx context.Context, t *tools.Tool, install string, token *dagger.Secret) error {
-	forms := map[string]func(context.Context, *tools.Tool) error{
-		installWolfi: fromWolfi,
-		installRelease: func(ctx context.Context, t *tools.Tool) error {
-			return fromRelease(ctx, t, token, latestRelease)
-		},
-	}
-
-	switch install {
-	case installSource:
-		t.Install = installSource
-
-		return nil
-	case installWolfi, installRelease:
-		if err := forms[install](ctx, t); err != nil {
-			return fmt.Errorf("install %s: %w", install, err)
-		}
-
-		t.Install = install
-
-		return nil
-	case installAuto:
-		// A form that does not qualify gives way to the next; one that cannot be
-		// checked, such as when the network fails, fails the run rather than
-		// quietly falling back to a build from source.
-		for _, form := range []string{installWolfi, installRelease} {
-			err := forms[form](ctx, t)
-			if err == nil {
-				t.Install = form
-
-				return nil
-			}
-
-			if !errors.Is(err, installs.ErrUnqualified) {
-				return fmt.Errorf("install %s: %w", form, err)
-			}
-		}
-
-		t.Install = installSource
-
-		return nil
-	}
-
-	return fmt.Errorf("install %q: want %q, %q, %q or %q",
-		install, installAuto, installWolfi, installRelease, installSource)
-}
 
 // unqualified returns an error saying why an install form does not qualify.
 func unqualified(format string, a ...any) error {
@@ -119,37 +63,6 @@ func fromWolfi(ctx context.Context, t *tools.Tool) error {
 	}
 
 	return unqualified("%s", strings.Join(reasons, "; "))
-}
-
-// runtimePins returns the packages names, each at the latest version latest
-// reads, for a CLI to run with besides itself, sorted by name. cli, the
-// package that provides the CLI when it has one, must not be among them.
-func runtimePins(
-	ctx context.Context, names []string, cli string,
-	latest func(context.Context, string) (string, error),
-) ([]tools.Pin, error) {
-	var pins []tools.Pin
-
-	for _, name := range names {
-		if name == cli {
-			return nil, fmt.Errorf("packages: %s already provides the CLI", name)
-		}
-
-		if slices.ContainsFunc(pins, func(p tools.Pin) bool { return p.Name == name }) {
-			return nil, fmt.Errorf("packages: %s is named twice", name)
-		}
-
-		pinned, err := latest(ctx, name)
-		if err != nil {
-			return nil, fmt.Errorf("packages: %w", err)
-		}
-
-		pins = append(pins, tools.Pin{Name: name, Version: pinned})
-	}
-
-	slices.SortFunc(pins, func(a, b tools.Pin) int { return strings.Compare(a.Name, b.Name) })
-
-	return pins, nil
 }
 
 // wolfiLatest returns the latest version of the Wolfi package name.
@@ -423,6 +336,3 @@ func signedByCI(
 
 	return nil
 }
-
-// sourceSetter returns the setter of the tag of the Git repository at URL repo.
-func sourceSetter(repo string) string { return record.SourceSetter(repo) }
