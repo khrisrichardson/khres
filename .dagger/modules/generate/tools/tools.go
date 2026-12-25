@@ -10,12 +10,15 @@ package tools
 import (
 	"context"
 	"fmt"
+	"io/fs"
 	"maps"
 	"path"
 	"path/filepath"
 	"slices"
 	"strings"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/checks"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration/model"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	record "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
@@ -24,6 +27,10 @@ import (
 // goModFile is the name of a Go module's manifest.
 const goModFile = "go.mod"
 
+// goSumFile is the name of the file with the checksums of what a Go module
+// requires.
+const goSumFile = "go.sum"
+
 // ModuleManifest is a Dagger module's manifest, which go-sdk/generate fills in
 // once Tools has written it.
 const ModuleManifest = "dagger-module.toml"
@@ -31,6 +38,74 @@ const ModuleManifest = "dagger-module.toml"
 // ProjectReadme is the README of a tool module's project, relative to its
 // module's directory.
 const ProjectReadme = "../../README.md"
+
+// packages stands for the workspace's Go modules, each read as loading its
+// packages reads it: its Go files, go.mod and go.sum, what they embed, and
+// the modules its go.mod replaces with a directory. The Go module package
+// registers it, and finds what it holds.
+const packages = "go:module-packages"
+
+// Files is what Generator reads, each module's record and, to tidy a
+// new module, the Go packages it builds with, and writes: the files the
+// templates own, beside each record; the record's layout, as it marshals the
+// record again, whose install form Installs owns; those a new module starts
+// from, which others own once written; and the bindings generator's output in
+// a flag CLI, which has none, and the version generator's in any other, which
+// has no Check to probe for, so it removes them.
+var Files = declaration.Files{
+	Inputs: []string{packages},
+	Outputs: []declaration.Output{
+		{
+			Kind: declaration.Exclusive, Beside: "**/" + record.File,
+			Paths: []string{
+				AttributesFile, ".gitignore", "main.go", "command.go", "bindings.go",
+			},
+		},
+		{
+			Kind: declaration.Shared, Beside: "**/" + record.File,
+			Paths: []string{record.File}, Part: declaration.Layout(),
+		},
+		{
+			Kind: declaration.Shared, Beside: "**/" + record.File,
+			Paths: []string{BindingsFile, VersionFile}, Part: declaration.Cleanup(),
+		},
+		{
+			Kind: declaration.Shared, Beside: "**/" + record.File,
+			Paths: []string{ModuleManifest, goModFile, goSumFile, ProjectReadme},
+			Part:  declaration.Seed(),
+		},
+	},
+}
+
+// Own is the directory of the module that writes the tool modules, this one, which
+// each project's README links to.
+const Own = ".dagger/modules/generate"
+
+// Edited returns the workspace with edits made, for a tool to run over.
+type Edited func(ctx context.Context, edits tree.Edits) (fs.FS, error)
+
+// Generator returns the generator of the workspace's tool modules, which gets the
+// workspace with a new module in it, to tidy, from edited, or when that is nil, from
+// the tree it is given. The modules are written for the SDK this module uses.
+func Generator(edited Edited) *checks.Generator {
+	return &checks.Generator{
+		Name:  "generate/tools",
+		Files: model.Files(Files),
+		Edits: func(ctx context.Context, place checks.Place) (tree.Edits, error) {
+			mod, err := place.Tree.Contents(ctx, path.Join(Own, goModFile))
+			if err != nil {
+				return nil, err
+			}
+
+			sdk, err := SDKOf(mod)
+			if err != nil {
+				return nil, fmt.Errorf("%s: %w", Own, err)
+			}
+
+			return Edits(ctx, place.Tree, sdk, Own, tidying(place, edited))
+		},
+	}
+}
 
 // Edits returns the edits that write again what the templates own of each tool
 // module t records in a tool.yaml, and that write what a new one starts from

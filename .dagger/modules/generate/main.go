@@ -17,18 +17,14 @@ import (
 	"slices"
 	"strings"
 
-	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 
-	"golang.org/x/mod/modfile"
 	"golang.org/x/mod/semver"
 
 	"dagger.io/dagger/core"
 
 	"dagger/generate/internal/dagger"
-	gotool "dagger/generate/internal/dagger/clients/golang"
 	"dagger/generate/tool"
 	"dagger/generate/tools"
 )
@@ -39,15 +35,8 @@ import (
 //go:embed go.mod
 var goMod []byte
 
-// sdkModule is the module path of the Dagger Go SDK.
-const sdkModule = "dagger.io/dagger"
-
 // goModFile is the name of a Go module's manifest.
 const goModFile = "go.mod"
-
-// goSumFile is the name of the file with the checksums of what a Go module
-// requires.
-const goSumFile = "go.sum"
 
 // Generate writes Dagger modules for this repository.
 type Generate struct {
@@ -330,77 +319,4 @@ func module(ctx context.Context, source *dagger.Directory, pkg string) (string, 
 }
 
 // sdk returns the go directive and dagger.io/dagger version of this module.
-func sdk() (tools.SDK, error) {
-	f, err := modfile.ParseLax(goModFile, goMod, nil)
-	if err != nil {
-		return tools.SDK{}, fmt.Errorf("parse go.mod: %w", err)
-	}
-
-	if f.Go == nil {
-		return tools.SDK{}, errors.New("go.mod has no go directive")
-	}
-
-	for _, req := range f.Require {
-		if req.Mod.Path == sdkModule {
-			return tools.SDK{Go: f.Go.Version, Version: req.Mod.Version}, nil
-		}
-	}
-
-	return tools.SDK{}, errors.New("go.mod does not require " + sdkModule)
-}
-
-// tidyIn returns how go mod tidy leaves the go.mod and go.sum of a new module in
-// src, the workspace, as gomodule.WithGoMod writes them.
-func tidyIn(src *dagger.Directory) tools.Tidy {
-	return func(ctx context.Context, edits tree.Edits, dir, mod string) (tree.Edits, error) {
-		cs, err := treedirectory.Edit(ctx, src, edits)
-		if err != nil {
-			return nil, err
-		}
-
-		base := cs.After()
-
-		module, err := gomodule.WithGoMod(ctx, base, base.Directory(dir), dir, mod,
-			func(source *dagger.Directory) *dagger.Changeset {
-				return gotool.New(gotool.GolangOpts{Source: source}).
-					WithWorkDir(dir).
-					WithEnv("GOWORK", "off").
-					Mod().
-					Tidy().
-					WithExec([]string{"-e"}).
-					Changes()
-			})
-		if err != nil {
-			return nil, err
-		}
-
-		return startOf(ctx, treedirectory.Tree{Directory: module}, dir)
-	}
-}
-
-// startOf returns the edits that write the go.mod of module, the files of the
-// module at dir, and its go.sum, or that remove one it does not need.
-func startOf(ctx context.Context, module tree.Tree, dir string) (tree.Edits, error) {
-	mod, err := module.Contents(ctx, goModFile)
-	if err != nil {
-		return nil, fmt.Errorf("tidy %s: %w", dir, err)
-	}
-
-	edits := tree.Edits{tree.Write(path.Join(dir, goModFile), mod)}
-
-	exists, err := module.Exists(ctx, goSumFile)
-	if err != nil {
-		return nil, fmt.Errorf("tidy %s: %w", dir, err)
-	}
-
-	if !exists {
-		return append(edits, tree.Remove(path.Join(dir, goSumFile))), nil
-	}
-
-	sums, err := module.Contents(ctx, goSumFile)
-	if err != nil {
-		return nil, fmt.Errorf("tidy %s: %w", dir, err)
-	}
-
-	return append(edits, tree.Write(path.Join(dir, goSumFile), sums)), nil
-}
+func sdk() (tools.SDK, error) { return tools.SDKOf(string(goMod)) }

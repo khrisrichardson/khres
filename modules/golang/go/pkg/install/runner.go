@@ -15,7 +15,8 @@ import (
 
 // Runner returns what runs, on the host, the Go that workspace pins, and no other
 // tool, as the module that pins it runs it in its container. Go keeps its caches
-// below cache, an absolute path. The caller calls release once it runs no more.
+// below cache, an absolute path, with the checksum database's among them: Go checks
+// no new download without a place for it. The caller calls release once it runs no more.
 func Runner(workspace tree.Tree, cache string) (runner command.Runner, release func() error) {
 	w := &workspaceGo{workspace: workspace}
 
@@ -24,6 +25,7 @@ func Runner(workspace tree.Tree, cache string) (runner command.Runner, release f
 		Places: map[string]string{
 			"GOCACHE":    filepath.Join(cache, "build"),
 			"GOMODCACHE": filepath.Join(cache, "mod"),
+			"GOPATH":     filepath.Join(cache, "path"),
 		},
 	}, w.close
 }

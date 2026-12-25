@@ -33,7 +33,7 @@ func TestRunner(t *testing.T) {
 	// The tests' Go is a file that holds its package's name: a script, here.
 	const (
 		name   = "go-1.27"
-		script = "#!/bin/sh\necho $GOCACHE $GOMODCACHE $*\n"
+		script = "#!/bin/sh\necho $GOCACHE $GOMODCACHE $GOPATH $*\n"
 	)
 
 	workspace := goWorkspaceOf(t, []string{name}, map[string]string{name: script})
@@ -43,7 +43,9 @@ func TestRunner(t *testing.T) {
 	runner, release := install.Runner(workspace, cache)
 
 	got, err := runner.Run(t.Context(), goRequest(goModule, goTool))
-	if want := cache + "/build " + cache + "/mod a b\n"; err != nil || got.Stdout != want {
+
+	want := cache + "/build " + cache + "/mod " + cache + "/path a b\n"
+	if err != nil || got.Stdout != want {
 		t.Errorf("got %+v, %v; want it to print %q", got, err, want)
 	}
 

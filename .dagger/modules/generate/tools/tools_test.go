@@ -21,11 +21,11 @@ const (
 	project  = "modules/example/widget"
 	flagDir  = project + "/cmd/lint"
 	cobraDir = project + "/cmd/widget"
-	ownDir   = ".dagger/modules/generate"
+	ownDir   = Own
 )
 
 // target is what the modules of the tests are written for.
-var target = SDK{Go: "1.27.4", Version: sdkVersion}
+var target = SDK{Go: goVersion, Version: sdkVersion}
 
 // recorded returns the tool.yaml of the module named name of project, of
 // framework.
