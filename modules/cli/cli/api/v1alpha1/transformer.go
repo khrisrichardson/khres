@@ -4,6 +4,7 @@
 package v1alpha1
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 
@@ -35,20 +36,10 @@ func (t *Transformer) Default() error {
 		r.URL = t.Name
 	}
 
-	if r.Owner == "" || r.Repo == "" || r.Asset == "" {
-		if owner, repo, asset, err := ParseURL(r.URL); err == nil {
-			if r.Owner == "" {
-				r.Owner = owner
-			}
-
-			if r.Repo == "" {
-				r.Repo = repo
-			}
-
-			if r.Asset == "" {
-				r.Asset = asset
-			}
-		}
+	if owner, repo, asset, err := ParseURL(r.URL); err == nil {
+		r.Owner = cmp.Or(r.Owner, owner)
+		r.Repo = cmp.Or(r.Repo, repo)
+		r.Asset = cmp.Or(r.Asset, asset)
 	}
 
 	t.Spec.Policy.Default()

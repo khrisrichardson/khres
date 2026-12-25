@@ -60,7 +60,6 @@ linters:
   - funcorder
   - gocognit
   - ireturn
-  - nestif
   - paralleltest
   - recvcheck
   - tagliatelle
