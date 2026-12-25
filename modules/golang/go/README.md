@@ -125,6 +125,7 @@ what it prints, which go test only compiles.
 | Package                                  | What it does                                                                                                                                                                                                                                                                                                                                                                         | Plain Go |
 | :--------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
 | [`pkg/build`](pkg/build)                 | Builds a Go command from another project's source                                                                                                                                                                                                                                                                                                                                    | no       |
+| [`pkg/build/steps`](pkg/build/steps)     | Says which go commands build a Go command from source, for whatever runs them                                                                                                                                                                                                                                                                                                        | yes      |
 | [`pkg/cbom`](pkg/cbom)                   | Writes a cryptography bill of materials (CBOM) of a Go executable: the cryptographic algorithms and protocols it can run, as CycloneDX 1.6 cryptographic-asset components, each provided by the Go module that implements it                                                                                                                                                         | yes      |
 | [`pkg/directive`](pkg/directive)         | Checks the go directives of a repository's Go modules against `decision://a-library-names-the-oldest-go-its-dependencies-allow`: a library module, one another module of the repository requires, names the oldest Go its dependencies allow, and no older than the oldest supported Go release at its first patch, so a consumer on any Go that its dependencies admit can build it | yes      |
 | [`pkg/fetch`](pkg/fetch)                 | Reads over Go's net/http, sending a GET or HEAD again, with backoff, when it fails on the way, so a read survives a dropped connection or a busy server                                                                                                                                                                                                                              | yes      |
@@ -140,6 +141,14 @@ Package build builds a Go command from another project's source.
 It is a Go package, not a function of the golang module, so the modules that
 call it hold the one build between them and no other module's bindings change
 with it.
+
+</details>
+
+<details><summary>pkg/build/steps</summary>
+
+Package steps says which go commands build a Go command from source, for
+whatever runs them. What runs them in different places from one definition
+builds the same binary.
 
 </details>
 
