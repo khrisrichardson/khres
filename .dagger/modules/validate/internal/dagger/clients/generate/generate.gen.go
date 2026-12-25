@@ -199,7 +199,7 @@ func (r *Generate) Installs(ws *Workspace) *Generator { // generate (../../insta
 // two digests of one version, and on a module dagger.toml installs that is not
 // at a full commit. Its stale check fails when a pin moved and pins.json did
 // not.
-func (r *Generate) Inventory(ws *Workspace) *Generator { // generate (../../inventory.go:50:1)
+func (r *Generate) Inventory(ws *Workspace) *Generator { // generate (../../inventory.go:41:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("inventory")
 	q = q.Arg("ws", ws)
@@ -223,7 +223,7 @@ func (r *Generate) Inventory(ws *Workspace) *Generator { // generate (../../inve
 // when env.yaml pins Wolfi packages, the module's WolfiLock generator, which
 // writes that lock; with none, wolfiLock returns no lock. A module whose
 // env.yaml pins wolfi-base provides the image, and locks its own packages.
-func (r *Generate) Pins(ws *Workspace) *Generator { // generate (../../pins.go:61:1)
+func (r *Generate) Pins(ws *Workspace) *Generator { // generate (../../pins.go:46:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("pins")
 	q = q.Arg("ws", ws)

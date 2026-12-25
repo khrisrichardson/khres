@@ -77,16 +77,16 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Inventory", typeDef.withObject("Changeset"))
             .withDescription("Inventory writes pins.json, a CycloneDX bill of materials of every pin.\n\nIts components are the packages the workspace pins by a marked value,\n# pin: <purl>, in a YAML or Go file, and the modules dagger.toml installs\nfrom elsewhere, such as the Go SDK. Each is one package at one version, with\nwhat fixes its content and the files and keys that pin it, so a scanner that\nreads CycloneDX can match it to an advisory. It leaves out what a go.mod or a\nlockfile records, and says so in the file. It fails on a pin whose setter\nnames a source and that has no marker, since the bill would leave it out, on\ntwo digests of one version, and on a module dagger.toml installs that is not\nat a full commit. Its stale check fails when a pin moved and pins.json did\nnot.")
-            .withSourceMap(sourceMap("inventory.go", 50, 1))
+            .withSourceMap(sourceMap("inventory.go", 41, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("inventory.go", 51, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("inventory.go", 42, 23))
         )
         .withFunction(
           function("Pins", typeDef.withObject("Changeset"))
             .withDescription("Pins writes each module's pins as Go, from its env.yaml.\n\nA module reads what its env.yaml pins, such as the version of the tool it\ninstalls, from the pins.gen.go Pins writes beside it, not by parsing env.yaml\nwhen it runs: pinned returns what a setter writes, pinnedDigest the tag and\ndigest of a release asset or an image, pinnedCommit the tag and commit of a\nGit pin, and wolfiPackages the Wolfi packages, as apk add takes them. So a\nmodule imports no package to read its own pins. The pin transformers move\nenv.yaml, and Pins writes the file again in the same reconcile; its stale\ncheck fails when a pin moved and the file did not.\n\nBeside the env.yaml of each Dagger module, it writes lock.gen.go, with\nwolfiLock, the lock for the wolfi module to install wolfiPackages from, and,\nwhen env.yaml pins Wolfi packages, the module's WolfiLock generator, which\nwrites that lock; with none, wolfiLock returns no lock. A module whose\nenv.yaml pins wolfi-base provides the image, and locks its own packages.")
-            .withSourceMap(sourceMap("pins.go", 61, 1))
+            .withSourceMap(sourceMap("pins.go", 46, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("pins.go", 62, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("pins.go", 47, 23))
         )
         .withFunction(
           function("SourceBinary", typeDef.withObject("File"))

@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package main
+package pins
 
 import (
 	"go/parser"
@@ -10,6 +10,17 @@ import (
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/manifest"
+)
+
+// The Talos release pinsEnv pins, and pins of its source and of a Wolfi package.
+const (
+	talosCommit = "e3d06c54ff647f9d532478881b710e6d02f25853"
+	talosRef    = "v1.14.8"
+	sourcePin   = "GITHUB_COM_SIDEROLABS_TALOS_GIT: " + talosRef + "@sha1:" + talosCommit +
+		" # pin: pkg:github/siderolabs/talos" +
+		" # kpt-set: ${https://github.com/siderolabs/talos.git}@sha1:" +
+		"${https://github.com/siderolabs/talos.git?ref/hash/string}"
+	gitPin = "GIT: 2.52.0-r0 # kpt-set: ${https://packages.wolfi.dev/os?name=git}"
 )
 
 // assetDigest is the SHA-256 digest a release asset of pinsEnv is pinned by.
@@ -40,7 +51,7 @@ func TestPinsCode(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := parser.ParseFile(token.NewFileSet(), pinsFile, code, 0); err != nil {
+	if _, err := parser.ParseFile(token.NewFileSet(), File, code, 0); err != nil {
 		t.Fatalf("pins.gen.go does not parse: %v\n%s", err, code)
 	}
 
@@ -116,7 +127,7 @@ func TestLockCode(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := parser.ParseFile(token.NewFileSet(), lockFile, code, 0); err != nil {
+	if _, err := parser.ParseFile(token.NewFileSet(), LockFile, code, 0); err != nil {
 		t.Fatalf("lock.gen.go does not parse: %v\n%s", err, code)
 	}
 
@@ -151,7 +162,7 @@ func TestLockCodeNone(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, parseErr := parser.ParseFile(token.NewFileSet(), lockFile, code, 0); parseErr != nil {
+	if _, parseErr := parser.ParseFile(token.NewFileSet(), LockFile, code, 0); parseErr != nil {
 		t.Fatalf("lock.gen.go does not parse: %v\n%s", parseErr, code)
 	}
 
