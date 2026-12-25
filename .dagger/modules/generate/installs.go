@@ -37,6 +37,10 @@ import (
 // envFile is a tool module's pins, beside its record.
 const envFile = "env.yaml"
 
+// wolfiLockFile is the lock of the Wolfi packages a tool module pins, beside
+// its pins.
+const wolfiLockFile = "apk.lock.json"
+
 // builtFromSource heads the comment above a source pin that says why the CLI
 // is built from source, which docs/gaps.md is generated from.
 const builtFromSource = "# Built from source: "
@@ -172,7 +176,46 @@ func (*Generate) SourceBinary(
 		return nil, fmt.Errorf("%s: %w", file, err)
 	}
 
-	return sourceBinary(t), nil
+	return sourceBinary(t, true), nil
+}
+
+// InstalledBinary returns the CLI of the tool module at module in source, as the
+// module installs it from a Wolfi package or a build from source: the binary its
+// container runs, for a check to compare with another way of installing it.
+func (*Generate) InstalledBinary(
+	ctx context.Context,
+	// The workspace's files, of which it reads the module's tool.yaml, its
+	// env.yaml and, for a Wolfi package, its apk.lock.json.
+	source *dagger.Directory,
+	// The tool module's directory in source.
+	module string,
+) (*dagger.File, error) {
+	file := path.Join(module, record.File)
+
+	r, err := tools.ReadRecord(ctx, treedirectory.Tree{Directory: source}, file)
+	if err != nil {
+		return nil, err
+	}
+
+	form, err := r.Install.Name()
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", file, err)
+	}
+
+	if form != installWolfi && form != installSource {
+		return nil, fmt.Errorf("%s installs its CLI from neither a Wolfi package nor source", file)
+	}
+
+	t, _, err := pinnedTool(ctx, source, r, file)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", file, err)
+	}
+
+	if form == installSource {
+		return sourceBinary(t, false), nil
+	}
+
+	return wolfiBinary(t, source.File(path.Join(module, wolfiLockFile))), nil
 }
 
 // reinstall returns src with the tool module recorded at file installing its CLI
@@ -513,9 +556,9 @@ func binaryFixes(ctx context.Context, t *tools.Tool, form string) ([]fix, error)
 
 	switch form {
 	case installWolfi:
-		bin = wolfiBinary(t)
+		bin = wolfiBinary(t, nil)
 	case installSource:
-		bin = sourceBinary(t)
+		bin = sourceBinary(t, true)
 	default:
 		a := t.Assets[0]
 		tag, digest, _ := strings.Cut(a.Value, "@")
@@ -549,12 +592,11 @@ func binaryFixes(ctx context.Context, t *tools.Tool, form string) ([]fix, error)
 }
 
 // sourceBinary returns t's CLI built from source, with what it raises, as the
-// module generate/tools writes for it builds it, but for its symbols. Keep that
-// one difference: govulncheck reads which functions a binary holds from its
-// symbol table, and of the binary the module installs, which has none, it
-// reports vulnerabilities that binary does not reach. The code of the two is
-// the same.
-func sourceBinary(t *tools.Tool) *dagger.File {
+// module generate/tools writes for it builds it. With symbols, that is its one
+// difference: govulncheck reads which functions a binary holds from its symbol
+// table, and of the binary the module installs, which has none, it reports
+// vulnerabilities that binary does not reach. The code of the two is the same.
+func sourceBinary(t *tools.Tool, symbols bool) *dagger.File {
 	files := make(map[string]string, len(t.Files))
 	for name, contents := range t.Files {
 		files[name] = record.SourceFile(contents, t.Ref, t.Commit)
@@ -562,7 +604,7 @@ func sourceBinary(t *tools.Tool) *dagger.File {
 
 	command := build.Command{
 		Repo: t.Repo, Commit: t.Commit, Module: t.Module, Package: t.Pkg,
-		Files: files, Floors: t.Raised(), Symbols: true,
+		Files: files, Floors: t.Raised(), Symbols: symbols,
 	}
 
 	return command.Binary(func(tree *core.Directory) *core.Container {
