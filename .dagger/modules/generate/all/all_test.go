@@ -113,8 +113,8 @@ func TestCheckout(t *testing.T) {
 }
 
 // TestGenerators checks what each generator would change on the host: those that need
-// Dagger could not run, nor could Engine and Flags where nothing names a release, and
-// the others write their files.
+// Dagger could not run, nor could Engine, Flags and Tools, where nothing names a
+// release, and the others write their files.
 func TestGenerators(t *testing.T) {
 	want := map[string][]string{
 		"generate/engine": nil, "generate/flags": nil, "generate/installs": nil,

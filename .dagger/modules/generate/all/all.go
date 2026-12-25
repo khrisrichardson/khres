@@ -17,6 +17,7 @@ import (
 	"dagger/generate/flags"
 	"dagger/generate/inventory"
 	"dagger/generate/pins"
+	"dagger/generate/tools"
 )
 
 // Generators returns each generator.
@@ -27,7 +28,7 @@ func Generators() []*checks.Generator {
 		{Name: "generate/installs", Needs: "Dagger's containers, which build the CLIs it scans"},
 		inventory.Generator,
 		pins.Generator,
-		{Name: "generate/tools", Needs: "Dagger's containers, which tidy a new module"},
+		tools.Generator(nil),
 	}
 }
 

@@ -10,7 +10,7 @@ import (
 )
 
 // Generate writes Dagger modules for this repository.
-type Generate struct { // generate (../../main.go:53:6)
+type Generate struct { // generate (../../main.go:42:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -262,63 +262,63 @@ type GenerateToolOpts struct {
 	//
 	// Tag to pin; the newest release tag (SemVer, no prerelease) when unset.
 	//
-	Tag string // generate (../../main.go:108:2)
+	Tag string // generate (../../main.go:97:2)
 	//
 	// Branch to pin in place of a tag, for a CLI that needs changes no release
 	// has yet: the commit at its head, which the git pin transformer moves as
 	// the branch moves. A branch is built from source, and excludes tag.
 	//
-	Branch string // generate (../../main.go:113:2)
+	Branch string // generate (../../main.go:102:2)
 	//
 	// Binary and module name; the last element of pkg when unset, or for an
 	// npm CLI, the name of its package less any @scope/. An npm CLI's binary is
 	// named for its package whatever the module is named.
 	//
-	Name string // generate (../../main.go:122:2)
+	Name string // generate (../../main.go:111:2)
 	//
 	// What the CLI is, as a phrase after its name in the module's description,
 	// e.g. "the widget CLI".
 	//
-	About string // generate (../../main.go:126:2)
+	About string // generate (../../main.go:115:2)
 	//
 	// Command-line framework the CLI uses: "cobra" or "kingpin", whose
 	// subcommands become bindings, or "flag" for a CLI with none. When unset,
 	// the one the CLI's own packages import, or "flag" when they import
 	// neither. An npm CLI is a "flag" CLI.
 	//
-	Framework string // generate (../../main.go:132:2)
+	Framework string // generate (../../main.go:121:2)
 	//
 	// How many verbs deep the bindings generator walks the CLI's subcommands.
 	//
 	//
 	// Default: 3
-	Depth int // generate (../../main.go:136:2)
+	Depth int // generate (../../main.go:125:2)
 	//
 	// For a flag CLI that exits zero even when it has findings, such as a
 	// formatter listing files: Check fails when the CLI prints anything.
 	//
-	SilentWhenClean bool // generate (../../main.go:140:2)
+	SilentWhenClean bool // generate (../../main.go:129:2)
 	//
 	// The statuses a flag CLI exits with when it ran and found something, as
 	// its own documentation gives them, such as [1]. Check takes any other
 	// status but 0 to mean the CLI could not run.
 	//
-	FindingsExitCodes []int // generate (../../main.go:145:2)
+	FindingsExitCodes []int // generate (../../main.go:134:2)
 	//
 	// The https URL of the CLI's own documentation of findings-exit-codes,
 	// required with them, so a reader can verify each.
 	//
-	FindingsExitCodesDocumentation string // generate (../../main.go:149:2)
+	FindingsExitCodesDocumentation string // generate (../../main.go:138:2)
 	//
 	// A flag CLI's default arguments, such as ["./..."], when it is called with
 	// none.
 	//
-	Args []string // generate (../../main.go:153:2)
+	Args []string // generate (../../main.go:142:2)
 	//
 	// For a flag CLI that reads Go code, such as a linter: it runs in the Go
 	// toolchain, which it needs to load packages.
 	//
-	GoRuntime bool // generate (../../main.go:157:2)
+	GoRuntime bool // generate (../../main.go:146:2)
 	//
 	// Packages the CLI runs with besides itself: Wolfi packages, such as git
 	// for a CLI that reads a repository's history, or for an npm CLI, npm
@@ -326,7 +326,7 @@ type GenerateToolOpts struct {
 	// its latest version, beside the CLI, and the module installs every package
 	// of its kind env.yaml pins, so one added there later is installed too.
 	//
-	Packages []string // generate (../../main.go:164:2)
+	Packages []string // generate (../../main.go:153:2)
 	//
 	// How the module installs the CLI: "auto", the first of "wolfi", "release"
 	// and "source" that qualifies; one of those, which must qualify; or "npm",
@@ -334,24 +334,24 @@ type GenerateToolOpts struct {
 	//
 	//
 	// Default: "auto"
-	Install string // generate (../../main.go:170:2)
+	Install string // generate (../../main.go:159:2)
 	//
 	// The npm package that publishes the CLI, for install "npm": an executable
 	// of the same name, less any @scope/, is the CLI.
 	//
-	NpmPackage string // generate (../../main.go:174:2)
+	NpmPackage string // generate (../../main.go:163:2)
 	//
 	// Environment variables the CLI runs with, each KEY=VALUE, such as one that
 	// turns off its check for a newer release.
 	//
-	Environment []string // generate (../../main.go:178:2)
+	Environment []string // generate (../../main.go:167:2)
 	//
 	// For a branch: the YAML file, relative to project, that the Transformer
 	// moving the pin along the branch is written to when no hand-written YAML
 	// file of the project holds a Transformer of its apiVersion and kind, such
 	// as "transformers.yaml". Where one does, the Transformer is added to it.
 	//
-	TransformerFile string // generate (../../main.go:184:2)
+	TransformerFile string // generate (../../main.go:173:2)
 	//
 	// The Dagger types of flags whose type the CLI does not declare, or
 	// declares wrong, each "[verbs ]--flag=Type[:ENV SOURCE]", Type one of
@@ -360,7 +360,7 @@ type GenerateToolOpts struct {
 	// for a private key, which is mounted as a file. Read only for a Cobra CLI
 	// so far.
 	//
-	FlagTypes []string // generate (../../main.go:192:2)
+	FlagTypes []string // generate (../../main.go:181:2)
 }
 
 // Tool starts a tool module for a CLI: it writes the module's
@@ -390,7 +390,7 @@ type GenerateToolOpts struct {
 //
 //	dagger call generate tool --repo=github.com/example/widget \
 //	  --pkg=. --install=npm --npm-package=widget -y
-func (r *Generate) Tool(ws *Workspace, repo string, pkg string, project string, opts ...GenerateToolOpts) *Changeset { // generate (../../main.go:95:1)
+func (r *Generate) Tool(ws *Workspace, repo string, pkg string, project string, opts ...GenerateToolOpts) *Changeset { // generate (../../main.go:84:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("tool")
 	for i := len(opts) - 1; i >= 0; i-- {
@@ -485,7 +485,7 @@ func (r *Generate) Tool(ws *Workspace, repo string, pkg string, project string, 
 // package.json and package-lock.json, which its module's Lock writes, and
 // overrides.json, which its Overrides writes. Its stale check fails when a
 // module has drifted from its templates.
-func (r *Generate) Tools(ws *Workspace) *Generator { // generate (../../tools.go:72:1)
+func (r *Generate) Tools(ws *Workspace) *Generator { // generate (../../tools.go:38:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("tools")
 	q = q.Arg("ws", ws)
@@ -505,11 +505,11 @@ type GenerateOpts struct {
 	// GitHub token for GitHub's API, which limits unauthenticated reads to 60 an
 	// hour; Tool and Installs need it when they look up a release.
 	//
-	GitHubToken *Secret // generate (../../main.go:63:2)
+	GitHubToken *Secret // generate (../../main.go:52:2)
 }
 
 // New takes the token the release lookups send to GitHub.
-func (r *Query) Generate(opts ...GenerateOpts) *Generate { // generate (../../main.go:59:1)
+func (r *Query) Generate(opts ...GenerateOpts) *Generate { // generate (../../main.go:48:1)
 	q := r.query.Select("generate")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `githubToken` optional argument

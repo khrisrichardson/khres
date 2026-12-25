@@ -101,7 +101,7 @@ func goRunner(ctx context.Context) (command.Runner, error) {
 	ctr := gotool.New().Ctr()
 	places := map[string]string{}
 
-	for _, name := range []string{"GOCACHE", "GOMODCACHE"} {
+	for _, name := range []string{"GOCACHE", "GOMODCACHE", "GOPATH"} {
 		place, err := ctr.EnvVariable(ctx, name)
 		if err != nil {
 			return nil, fmt.Errorf("find Go's %s: %w", name, err)

@@ -18,6 +18,9 @@ import (
 // sdkVersion is a Dagger SDK release the tests write into a tool module.
 const sdkVersion = "v1.0.0"
 
+// goVersion is the go directive the tests write into one.
+const goVersion = "1.27.4"
+
 // The templates the tests render by name.
 const (
 	envTmpl     = "env.yaml.tmpl"
@@ -237,7 +240,7 @@ func renderable(t *testing.T, framework string, silent bool, install string) *To
 	}
 
 	tc.Framework, tc.Depth, tc.SilentWhenClean, tc.Install = framework, 3, silent, install
-	tc.Ref, tc.Module, tc.Pkg, tc.Go, tc.SDK = "v1.14.7", ".", "./cmd/widget", "1.27.4", sdkVersion
+	tc.Ref, tc.Module, tc.Pkg, tc.Go, tc.SDK = "v1.14.7", ".", "./cmd/widget", goVersion, sdkVersion
 	tc.Commit = testCommit
 	tc.Apk, tc.ApkVersion, tc.BinPath = widget, "1.14.7-r0", "/usr/bin/widget"
 	tc.Release = ReleaseOf(tc)

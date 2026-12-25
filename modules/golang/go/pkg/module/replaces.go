@@ -17,6 +17,8 @@ import (
 	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 )
 
 // WorkspaceReplaces is a go.mod's replaces of another module of the repository
@@ -59,19 +61,22 @@ func LocalReplaces(file, contents string) ([]string, error) {
 // GoModContents returns the contents of each go.mod of dir, by the directory of
 // its module.
 func GoModContents(ctx context.Context, dir *core.Directory) (map[string]string, error) {
-	files, err := dir.Glob(ctx, GoMods)
+	return GoModContentsIn(ctx, treedirectory.Tree{Directory: dir})
+}
+
+// GoModContentsIn returns those of source as GoModContents returns those of a
+// directory.
+func GoModContentsIn(ctx context.Context, source tree.Tree) (map[string]string, error) {
+	files, err := source.Glob(ctx, GoMods)
 	if err != nil {
 		return nil, fmt.Errorf("find %s: %w", GoMods, err)
 	}
 
 	out := make(map[string]string, len(files))
 	for _, f := range files {
-		contents, err := dir.File(f).Contents(ctx)
-		if err != nil {
-			return nil, fmt.Errorf("read %s: %w", f, err)
+		if out[path.Dir(f)], err = source.Contents(ctx, f); err != nil {
+			return nil, err
 		}
-
-		out[path.Dir(f)] = contents
 	}
 
 	return out, nil
