@@ -1,10 +1,10 @@
-// Package main is a Dagger module for golangci-lint, from the Wolfi package
-// pinned in env.yaml, rebuilt with the workspace's linters and Go toolchain,
-// with a cache volume and one method per subcommand. It takes golangci-lint
-// from Wolfi's package, at the version pinned in env.yaml, rebuilds it with
-// this repository's own linters and Go toolchain, and runs it there, with a
-// cache volume for its analysis cache, one per release, set of linters and
-// configuration, so nothing but dagger is needed on the host.
+// Package main is a Dagger module for golangci-lint, built from source at the
+// commit of the tag pinned in env.yaml, with the workspace's linters and Go
+// toolchain, with a cache volume and one method per subcommand. It builds
+// golangci-lint at that commit, has it rebuild itself from the same commit with
+// this repository's own linters, and runs it in this repository's Go toolchain,
+// with a cache volume for its analysis cache, one per commit, set of linters
+// and configuration, so nothing but dagger is needed on the host.
 package main
 
 // Copyright 2026 Khris Richardson
@@ -19,17 +19,23 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/build"
 
 	"dagger/golangci-lint/internal/dagger"
 	gotool "dagger/golangci-lint/internal/dagger/clients/golang"
-	"dagger/golangci-lint/internal/dagger/clients/wolfi"
 
 	"dagger.io/dagger/core"
 	"go.yaml.in/yaml/v3"
 )
 
 const (
+	// repo is the Git repository golangci-lint is built from, by the URL that
+	// golangci-lint custom clones, which is also the setter of its pin in
+	// env.yaml.
+	repo = "https://github.com/golangci/golangci-lint.git"
+	// clone is where the pinned commit of repo is for golangci-lint custom to
+	// clone.
+	clone = "/source"
 	// mount is where the source directory is mounted.
 	mount = "/mnt"
 	// binName is the name of golangci-lint's executable and command, and the
@@ -56,26 +62,21 @@ func New(
 	// +default="."
 	path string,
 ) (*GolangciLint, error) {
-	// The one package is golangci-lint's, whose version names the release that
-	// golangci-lint custom rebuilds; a second would leave unclear which it is.
-	if len(wolfiPackages) != 1 {
-		return nil, fmt.Errorf("env.yaml pins %q: want golangci-lint's Wolfi package alone",
-			wolfiPackages)
-	}
-
-	_, version, _ := strings.Cut(wolfiPackages[0], "=")
-
-	tag, err := wolfios.ReleaseTag(version)
+	tag, commit, err := pinnedCommit(repo)
 	if err != nil {
-		return nil, fmt.Errorf("env.yaml: %s: %w", wolfiPackages[0], err)
+		return nil, err
 	}
 
-	stock := wolfi.New().Container(wolfi.WolfiContainerOpts{
-		Packages: wolfiPackages, Lock: wolfiLock(),
-	}).
-		File("/usr/bin/golangci-lint")
+	command := build.Command{
+		// Not the tag, which can be moved: the git pin transformer fails on a
+		// tag that names another commit than the one pinned.
+		Repo: repo, Commit: commit, Module: ".", Package: "./cmd/" + binName,
+	}
+	stock := command.Binary(func(tree *core.Directory) *core.Container {
+		return gotool.New(gotool.GolangOpts{Source: tree}).Ctr()
+	})
 
-	// Rebuilt by golangci-lint custom, from the same release, with this
+	// Rebuilt by golangci-lint custom, from the same commit, with this
 	// repository's own linters, module plugins in linters/, as Talos builds its
 	// loglinter. The rebuild uses the project's own Go toolchain: a linter can
 	// only load packages whose go directive is no newer than the Go it was
@@ -92,20 +93,30 @@ func New(
 		return nil, err
 	}
 
+	// golangci-lint custom clones repo from GitHub at the tag, whatever commit
+	// that names by then. Git's insteadOf has it clone the pinned commit from
+	// the container instead, by the same tag, and git may use no other
+	// protocol, so a clone from another URL fails.
 	bin := gotool.New().Ctr().
 		WithFile("/usr/local/bin/"+binName, stock).
+		WithDirectory(clone, core.Git(repo).Commit(commit).Tree()).
+		WithExec([]string{"git", "-C", clone, "tag", "--force", tag, commit}).
+		WithEnvVariable("GIT_ALLOW_PROTOCOL", "file").
+		WithEnvVariable("GIT_CONFIG_COUNT", "1").
+		WithEnvVariable("GIT_CONFIG_KEY_0", "url.file://"+clone+".insteadOf").
+		WithEnvVariable("GIT_CONFIG_VALUE_0", repo).
 		WithDirectory("/build/linters", linters).
 		WithNewFile("/build/.custom-gcl.yml", config).
 		WithWorkdir("/build").
 		WithExec([]string{binName, "custom"}).
 		File("/build/out/golangci-lint")
-	// The analysis cache is one per release, set of linters and configuration:
+	// The analysis cache is one per commit, set of linters and configuration:
 	// a cache that a build with other linters filled replayed their findings.
 	// It is named for what the build is made from, not for the binary, since
 	// golangci-lint custom stamps the time it ran into the binary: each rebuild
 	// would start an empty cache, and on a fresh engine, such as CI's, every
 	// run rebuilds.
-	key, err := buildKey(ctx, stock, linters, config)
+	key, err := buildKey(ctx, commit, linters, config)
 	if err != nil {
 		return nil, err
 	}
@@ -123,23 +134,18 @@ func New(
 	return &GolangciLint{Ctr: ctr}, nil
 }
 
-// buildKey returns a hex digest of what golangci-lint custom builds from: the
-// stock binary, the linters and the build's configuration.
+// buildKey returns a hex digest of what golangci-lint custom builds from:
+// golangci-lint's commit, the linters and the build's configuration.
 func buildKey(
-	ctx context.Context, stock *core.File, linters *core.Directory, config string,
+	ctx context.Context, commit string, linters *core.Directory, config string,
 ) (string, error) {
-	stockDigest, err := stock.Digest(ctx)
-	if err != nil {
-		return "", fmt.Errorf("golangci-lint: %w", err)
-	}
-
 	lintersDigest, err := linters.Digest(ctx)
 	if err != nil {
 		return "", fmt.Errorf("linters: %w", err)
 	}
 
 	h := sha256.New()
-	for _, part := range []string{stockDigest, lintersDigest, config} {
+	for _, part := range []string{commit, lintersDigest, config} {
 		h.Write([]byte(part))
 		h.Write([]byte{0})
 	}
@@ -147,11 +153,12 @@ func buildKey(
 	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
-// Pinned returns the version of Wolfi's golangci-lint package pinned in
-// env.yaml, whose release golangci-lint custom rebuilds, for a module that must
-// build against the same one.
+// Pinned returns the tag of golangci-lint pinned in env.yaml, for a module that
+// must build against the same one.
 func (*GolangciLint) Pinned() (string, error) {
-	return pinned(wolfios.Setter(binName))
+	tag, _, err := pinnedCommit(repo)
+
+	return tag, err
 }
 
 // WithCtr returns a GolangciLint running in ctr.

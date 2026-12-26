@@ -3,78 +3,10 @@
 
 package main
 
-import (
-	"context"
-	pathpkg "path"
+import "dagger.io/dagger/core"
 
-	"dagger.io/dagger/core"
-
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
-
-	"dagger/golangci-lint/internal/dagger"
-	"dagger/golangci-lint/internal/dagger/clients/wolfi"
-)
-
-// wolfiLockFile is the lock of the Wolfi packages env.yaml pins, wolfiPackages,
-// in apko's lock format: their closure on the pinned wolfi-base, by
-// architecture, each package with its version and checksum.
-const wolfiLockFile = "apk.lock.json"
-
-// wolfiLockFiles is what WolfiLock reads, the wolfi module's env.yaml and
-// lock, which pin wolfi-base and the build base the lock is resolved on, and
-// writes, the lock, which it derives from them, wolfiPackages and the lock it
-// wrote before.
-var wolfiLockFiles = declaration.Files{
-	Inputs: []string{
-		"modules/wolfi-dev/os/cmd/wolfi/env.yaml",
-		"modules/wolfi-dev/os/cmd/wolfi/apk.lock.json",
-	},
-	Outputs: []declaration.Output{
-		{Kind: declaration.Exclusive, InModule: true, Paths: []string{wolfiLockFile}},
-	},
-}
-
-// WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,
-// as the wolfi module's PackageLock resolves it from the wolfi module's
-// env.yaml and lock as the workspace holds them.
-//
-// The module installs exactly what the lock holds, every package at its locked
-// version, by passing wolfiLock to the wolfi module, so no dependency is
-// resolved from the index as it is at build time. The lock keeps every version
-// it already holds that the pins still allow, and its stale check fails when a
-// pin, wolfi-base or the build base moved and the lock did not.
-// +generate
-func (*GolangciLint) WolfiLock(ctx context.Context, ws *dagger.Workspace) (cs *dagger.Changeset, err error) {
-	defer hold.Changes(ctx, wolfiLockFiles, &cs, &err)
-
-	dir, err := declaration.DaggerModuleDir(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	src, file := wolfiLockFiles.Source(ws), pathpkg.Join(dir, wolfiLockFile)
-
-	exists, err := src.Exists(ctx, file)
-	if err != nil {
-		return nil, err
-	}
-
-	opts := wolfi.WolfiPackageLockOpts{
-		BasePins: src.File("modules/wolfi-dev/os/cmd/wolfi/env.yaml"),
-		BaseLock: src.File("modules/wolfi-dev/os/cmd/wolfi/apk.lock.json"),
-	}
-	if exists {
-		opts.Previous = src.File(file)
-	}
-
-	lock := wolfi.New().PackageLock(wolfiPackages, opts)
-
-	return wolfiLockFiles.WithDaggerModuleFile(ctx, ws, wolfiLockFile, lock)
-}
-
-// wolfiLock returns the lock WolfiLock writes, for the wolfi module to install
-// wolfiPackages from.
+// wolfiLock returns no lock, for the wolfi module to install wolfiPackages
+// from: env.yaml pins no Wolfi package, so there is nothing to lock.
 func wolfiLock() *core.File {
-	return core.NewCurrentModule().Source().File(wolfiLockFile)
+	return nil
 }

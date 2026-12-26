@@ -35,17 +35,18 @@ check covers, each with the reason and what stands in for it.
 
 <!-- BEGIN sources -->
 
-| Tool                                                                  | Why it is built from source                                                                                              |
-| :-------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------- |
-| [`apidiff`](../modules/golang/exp/cmd/apidiff)                        | x/exp publishes no binaries, and has no tag, so its pin follows the head of master                                       |
-| [`betterleaks`](../modules/betterleaks/betterleaks/cmd/betterleaks)   | it signs only a checksums file for its archives                                                                          |
-| [`cbomkit-theia`](../modules/cbomkit/cbomkit-theia/cmd/cbomkit-theia) | it publishes no binaries                                                                                                 |
-| [`deadcode`](../modules/golang/tools/cmd/deadcode)                    | x/tools publishes no binaries, and Wolfi packages only goimports and gonew from it                                       |
-| [`importvet`](../modules/siderolabs/importvet/cmd/importvet)          | it has tags but no releases                                                                                              |
-| [`omnictl`](../modules/siderolabs/omni/cmd/omnictl)                   | Omni's release binaries carry checksum files alone, unsigned                                                             |
-| [`protolint`](../modules/yoheimuta/protolint/cmd/protolint)           | its releases carry a checksums file alone, unsigned                                                                      |
-| [`validate`](../modules/siderolabs/talos/cmd/validate)                | it is the next release's talosctl, which no pin holds as a binary, and only the clusters' and fleets' next checks run it |
-| [`zot`](../modules/project-zot/zot/cmd/zot)                           | it publishes no signed binary or image                                                                                   |
+| Tool                                                                   | Why it is built from source                                                                                              |
+| :--------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------- |
+| [`apidiff`](../modules/golang/exp/cmd/apidiff)                         | x/exp publishes no binaries, and has no tag, so its pin follows the head of master                                       |
+| [`betterleaks`](../modules/betterleaks/betterleaks/cmd/betterleaks)    | it signs only a checksums file for its archives                                                                          |
+| [`cbomkit-theia`](../modules/cbomkit/cbomkit-theia/cmd/cbomkit-theia)  | it publishes no binaries                                                                                                 |
+| [`deadcode`](../modules/golang/tools/cmd/deadcode)                     | x/tools publishes no binaries, and Wolfi packages only goimports and gonew from it                                       |
+| [`golangci-lint`](../modules/golangci/golangci-lint/cmd/golangci-lint) | it is rebuilt with this repository's own linters, which no published binary holds                                        |
+| [`importvet`](../modules/siderolabs/importvet/cmd/importvet)           | it has tags but no releases                                                                                              |
+| [`omnictl`](../modules/siderolabs/omni/cmd/omnictl)                    | Omni's release binaries carry checksum files alone, unsigned                                                             |
+| [`protolint`](../modules/yoheimuta/protolint/cmd/protolint)            | its releases carry a checksums file alone, unsigned                                                                      |
+| [`validate`](../modules/siderolabs/talos/cmd/validate)                 | it is the next release's talosctl, which no pin holds as a binary, and only the clusters' and fleets' next checks run it |
+| [`zot`](../modules/project-zot/zot/cmd/zot)                            | it publishes no signed binary or image                                                                                   |
 
 <!-- END sources -->
 
@@ -55,6 +56,10 @@ check covers, each with the reason and what stands in for it.
   `tool.yaml`, and this one has none. Only those checks run it, on the
   workspace's own machine configs, and it is never installed or published. This
   workspace has no cluster, so it skips the checks.
+- No check scans golangci-lint for vulnerabilities, for the same reason: its
+  module has no `tool.yaml`, and `vuln-validate/binaries` reads prebuilt
+  binaries alone. It runs only in a container, on the code being linted, and is
+  never installed or published.
 - A function's binary records its own module, and the repository's modules it
   builds with, as `(devel)`: Go reads a main module's version from version
   control, and the function is built from the workspace, which holds no `.git`.

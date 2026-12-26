@@ -7,7 +7,8 @@ import "fmt"
 
 // pinnedValues is what each setter of env.yaml writes, by setter.
 var pinnedValues = map[string]string{
-	"https://packages.wolfi.dev/os?name=golangci-lint": "2.16.0-r0",
+	"https://github.com/golangci/golangci-lint.git":                 "v2.16.0",
+	"https://github.com/golangci/golangci-lint.git?ref/hash/string": "4142a21e995c290ebc506d2009f7d12be660f01d",
 }
 
 // pinned returns what setter writes in env.yaml, and fails when env.yaml pins
@@ -21,8 +22,25 @@ func pinned(setter string) (string, error) {
 	return value, nil
 }
 
-// wolfiPackages are the Wolfi packages env.yaml pins, as apk add takes them,
-// name=version, sorted by name.
-var wolfiPackages = []string{
-	"golangci-lint=2.16.0-r0",
+// pinnedCommits is the tag and the commit of each Git setter of env.yaml, by
+// setter.
+var pinnedCommits = map[string]struct{ tag, commit string }{
+	"https://github.com/golangci/golangci-lint.git": {tag: "v2.16.0", commit: "4142a21e995c290ebc506d2009f7d12be660f01d"},
 }
+
+// pinnedCommit returns the tag and the commit that setter, a Git setter, pins
+// in env.yaml: the tag a build is of, and the object ID of the commit it checks
+// out, without its algorithm, as git and Dagger take one. It fails when
+// env.yaml pins none by it.
+func pinnedCommit(setter string) (tag, commit string, err error) {
+	pin, ok := pinnedCommits[setter]
+	if !ok {
+		return "", "", fmt.Errorf("modules/golangci/golangci-lint/cmd/golangci-lint/env.yaml pins no tag and commit by ${%s}", setter)
+	}
+
+	return pin.tag, pin.commit, nil
+}
+
+// wolfiPackages are the Wolfi packages env.yaml pins, as apk add takes them,
+// name=version, sorted by name: none.
+var wolfiPackages []string

@@ -97,7 +97,6 @@ name = "golangci-lint"
 clients = [
   "./modules/golang/go/cmd/golang",
   "./modules/spf13/cobra/cmd/generate",
-  "./modules/wolfi-dev/os/cmd/wolfi",
 ]
 
 [modules.golangci-lint-transform]

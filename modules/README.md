@@ -209,7 +209,7 @@ generator's stale check is the check.
 
 <!-- BEGIN checks -->
 
-<details><summary>123 checks</summary>
+<details><summary>122 checks</summary>
 
 | Check                                                                                                                               | What it does                                                                                   |
 | :---------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
@@ -273,7 +273,7 @@ generator's stale check is the check.
 
 <!-- BEGIN generators -->
 
-<details><summary>75 generators</summary>
+<details><summary>74 generators</summary>
 
 | Generator                                                                                         | What it does                                                                                     |
 | :------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------- |
@@ -314,7 +314,6 @@ generator's stale check is the check.
 | `golang/wolfi-lock`                                                                               | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
 | [`golangci-lint-transform/format`](golangci/golangci-lint/cmd/transform/main.go#L51)              | Format runs golangci-lint's formatters on every hand-written Go file                             |
 | [`golangci-lint/bindings`](golangci/golangci-lint/cmd/golangci-lint/bindings.go#L32)              | Bindings regenerates commands.gen.go from the pinned golangci-lint                               |
-| `golangci-lint/wolfi-lock`                                                                        | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
 | [`govulncheck/version`](golang/vuln/cmd/govulncheck/main.go#L404)                                 | Version writes version.json: the first of --version, -version and version                        |
 | `govulncheck/wolfi-lock`                                                                          | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
 | [`grype/bindings`](anchore/grype/cmd/grype/bindings.go#L39)                                       | Bindings regenerates commands.gen.go from the pinned grype                                       |
@@ -426,7 +425,7 @@ calls, drawn from the clients `dagger.toml` records, which
 
 <!-- BEGIN dependencies -->
 
-<details><summary>73 dependencies</summary>
+<details><summary>72 dependencies</summary>
 
 ```mermaid
 flowchart LR
@@ -462,7 +461,6 @@ flowchart LR
   golang_vuln[golang/vuln] --> wolfi_dev_os[wolfi-dev/os]
   golangci_golangci_lint[golangci/golangci-lint] --> golang_go[golang/go]
   golangci_golangci_lint[golangci/golangci-lint] --> spf13_cobra[spf13/cobra]
-  golangci_golangci_lint[golangci/golangci-lint] --> wolfi_dev_os[wolfi-dev/os]
   koalaman_shellcheck[koalaman/shellcheck] --> mvdan_sh[mvdan/sh]
   koalaman_shellcheck[koalaman/shellcheck] --> wolfi_dev_os[wolfi-dev/os]
   kubernetes_sigs_controller_tools[kubernetes-sigs/controller-tools] --> golang_go[golang/go]

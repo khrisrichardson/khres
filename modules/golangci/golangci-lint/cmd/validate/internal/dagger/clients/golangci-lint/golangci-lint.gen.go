@@ -10,7 +10,7 @@ import (
 )
 
 // GolangciLint runs golangci-lint against a source directory.
-type GolangciLint struct { // golangci-lint (../../main.go:41:6)
+type GolangciLint struct { // golangci-lint (../../main.go:47:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -71,7 +71,7 @@ func (r *GolangciLint) Config() *GolangciLintConfig { // golangci-lint (../../co
 }
 
 // The container with golangci-lint as its entrypoint.
-func (r *GolangciLint) Ctr() *Container { // golangci-lint (../../main.go:43:2)
+func (r *GolangciLint) Ctr() *Container { // golangci-lint (../../main.go:49:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -419,10 +419,9 @@ func (r *GolangciLint) Migrate(opts ...GolangciLintMigrateOpts) *GolangciLintCom
 	}
 }
 
-// Pinned returns the version of Wolfi's golangci-lint package pinned in
-// env.yaml, whose release golangci-lint custom rebuilds, for a module that must
-// build against the same one.
-func (r *GolangciLint) Pinned(ctx context.Context) (string, error) { // golangci-lint (../../main.go:153:1)
+// Pinned returns the tag of golangci-lint pinned in env.yaml, for a module that
+// must build against the same one.
+func (r *GolangciLint) Pinned(ctx context.Context) (string, error) { // golangci-lint (../../main.go:158:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -836,7 +835,7 @@ func (r *GolangciLint) Run(opts ...GolangciLintRunOpts) *GolangciLintCommand { /
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *GolangciLint) Terminal() *Container { // golangci-lint (../../main.go:168:1)
+func (r *GolangciLint) Terminal() *Container { // golangci-lint (../../main.go:175:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -884,7 +883,7 @@ func (r *GolangciLint) Version(opts ...GolangciLintVersionOpts) *GolangciLintCom
 }
 
 // WithCtr returns a GolangciLint running in ctr.
-func (r *GolangciLint) WithCtr(ctr *Container) *GolangciLint { // golangci-lint (../../main.go:158:1)
+func (r *GolangciLint) WithCtr(ctr *Container) *GolangciLint { // golangci-lint (../../main.go:165:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -896,7 +895,7 @@ func (r *GolangciLint) WithCtr(ctr *Container) *GolangciLint { // golangci-lint 
 }
 
 // WithExec runs golangci-lint with args and returns the GolangciLint left after it.
-func (r *GolangciLint) WithExec(args []string) *GolangciLint { // golangci-lint (../../main.go:163:1)
+func (r *GolangciLint) WithExec(args []string) *GolangciLint { // golangci-lint (../../main.go:170:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 
@@ -904,23 +903,6 @@ func (r *GolangciLint) WithExec(args []string) *GolangciLint { // golangci-lint 
 		query:     q,
 		refetchID: r.refetchID,
 	}
-}
-
-// WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,
-// as the wolfi module's PackageLock resolves it from the wolfi module's
-// env.yaml and lock as the workspace holds them.
-//
-// The module installs exactly what the lock holds, every package at its locked
-// version, by passing wolfiLock to the wolfi module, so no dependency is
-// resolved from the index as it is at build time. The lock keeps every version
-// it already holds that the pins still allow, and its stale check fails when a
-// pin, wolfi-base or the build base moved and the lock did not.
-func (r *GolangciLint) WolfiLock(ws *Workspace) *Generator { // golangci-lint (../../lock.gen.go:48:1)
-	assertNotNil("ws", ws)
-	q := r.query.Select("wolfiLock")
-	q = q.Arg("ws", ws)
-
-	return new(Generator).WithGraphQLQuery(q)
 }
 
 // AsNode returns this GolangciLint as a Node.
@@ -1364,19 +1346,19 @@ type GolangciLintOpts struct {
 	//
 	// The source directory, usually the repository root.
 	//
-	Source *Directory // golangci-lint (../../main.go:52:2)
+	Source *Directory // golangci-lint (../../main.go:58:2)
 	//
 	// Directory inside source to lint from, such as one Go module of a
 	// repository whose modules depend on each other by relative path.
 	//
 	//
 	// Default: "."
-	Path string // golangci-lint (../../main.go:57:2)
+	Path string // golangci-lint (../../main.go:63:2)
 }
 
 // New builds golangci-lint with this repository's linters and, when source is
 // given, mounts it with the working directory set to path inside it.
-func (r *Query) GolangciLint(opts ...GolangciLintOpts) *GolangciLint { // golangci-lint (../../main.go:48:1)
+func (r *Query) GolangciLint(opts ...GolangciLintOpts) *GolangciLint { // golangci-lint (../../main.go:54:1)
 	q := r.query.Select("golangciLint")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument
