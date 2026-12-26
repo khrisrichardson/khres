@@ -183,6 +183,8 @@ jobs:
         # .commitlintrc.yaml asks every commit for a DCO. A runner has no key to
         # sign the commit with, so push-signed.sh points the branch at a copy
         # GitHub's API makes as the App, which GitHub signs.
+        # A generator that failed and ran again is listed without its error, which
+        # is one long line, and commitlint takes at most 100 characters of a line.
         id=$(gh api "users/$APP%5Bbot%5D" --jq .id)
         git switch -C upgrades
         git add -A
@@ -195,7 +197,7 @@ jobs:
           -m "$(awk 'function flush() { for (i = 0; i < n; i++) print line[i]; n = 0 }
             FNR == 1 { flush() } /^::warning::.* failed on the network, attempt [0-9]+ of 3/ { n = 0; next } { line[n++] = $0 }
             END { flush() }' "$RUNNER_TEMP"/reconcile-*.log |
-            grep -E '\| [a-z0-9-]+/[a-z0-9-]+: (changed the workspace|failed)' | sed 's/^.*| //')"
+            grep -E '\| [a-z0-9-]+/[a-z0-9-]+: (changed the workspace|failed)' | sed -E 's/(: failed), .*/\1, and ran again/; s/^.*\| //')"
         bash .github/push-signed.sh upgrades
         # A Markdown code fence, from octal escapes: backticks in a single-quoted
         # string read as a command substitution that never runs.
