@@ -10,9 +10,9 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 )
 
-// problems is what the pinned actionlint printed, with -format '{{json .}}',
-// for a workflow with a pull request's title in a script, on line 6, and an
-// undefined property of matrix, on line 7.
+// problems is what actionlint 1.7.12 printed, with -format '{{json .}}', for a
+// workflow with a pull request's title in a script, on line 6, and an undefined
+// property of matrix, on line 7.
 //
 //go:embed testdata/problems.json
 var problems string
