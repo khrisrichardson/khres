@@ -349,8 +349,8 @@ func Layout() Part {
 // TOMLKeys is the values of the TOML keys at paths, each a dotted key in which
 // an asterisk stands for any one element, such as `modules.*.source`. A
 // table's header holds no value, so the owner of a table's keys may add,
-// remove and order the table, but every other line of the file stays in its
-// table, in its order.
+// remove and order the table, but every other line of the file, and a comment
+// after a header, stays in its table, in its order.
 func TOMLKeys(paths ...string) Part {
 	return tomlKeys.Part(paths...)
 }
@@ -445,9 +445,9 @@ func (p Part) Mask(contents string) (Masked, error) {
 
 // maskTOMLKeys masks the values of the keys at paths: the lines that set them
 // are left out, as are table headers and blank lines, and every other line is
-// kept with the table it is in. A comment right above a header is the header's
-// table's. The values are read as TOML reads them, so a value laid out again
-// is the same value.
+// kept with the table it is in. A comment right above a header, or after it on
+// its line, is the header's table's. The values are read as TOML reads them, so
+// a value laid out again is the same value.
 func maskTOMLKeys(contents string, paths []string) (Masked, error) {
 	var table map[string]any
 	if err := toml.Unmarshal([]byte(contents), &table); err != nil {
@@ -494,12 +494,13 @@ func tomlOwns(paths []string) func(key []string) bool {
 }
 
 // tomlRemainder returns each line of contents that sets no key owns reports
-// true for, but table headers and blank lines, after the table it is in: a
-// comment right above a header is the header's table's. Which lines set a key is
-// what the TOML parser says, whatever a value of several lines holds. It returns too
-// where the value of each statement it leaves out is, with what follows it on its line,
-// so what an owner may change and what is said to be its own are one decision. A key
-// that an asterisk stands for is not in a range, though its owner may rename it.
+// true for, but table headers and blank lines, after the table it is in: a comment
+// right above a header, or after it on its line, is the header's table's. Which lines
+// set a key is what the TOML parser says, whatever a value of several lines holds. It
+// returns too where the value of each statement it leaves out is, with what follows it
+// on its line, so what an owner may change and what is said to be its own are one
+// decision. A key that an asterisk stands for is not in a range, though its owner may
+// rename it.
 func tomlRemainder(
 	contents string, owns func(key []string) bool,
 ) (text string, ranges []Range, err error) {
@@ -531,6 +532,10 @@ func tomlRemainder(
 
 		if node.Kind == unstable.Table || node.Kind == unstable.ArrayTable {
 			table = tomlNodeKey(node)
+
+			if after := node.Next(); after != nil {
+				comments = append(comments, string(after.Data))
+			}
 		}
 
 		keep(comments...)
