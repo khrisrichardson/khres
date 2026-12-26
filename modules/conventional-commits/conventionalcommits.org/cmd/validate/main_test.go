@@ -62,6 +62,42 @@ func TestDecisionChanged(t *testing.T) {
 	}
 }
 
+// The decision section opens at its heading in every form CommonMark gives one,
+// and only a heading of its level or the title's closes it.
+func TestDecisionHeadings(t *testing.T) {
+	const decided = "## Decision\n"
+
+	for name, tc := range map[string]struct {
+		heading, below string
+		changed        bool
+	}{
+		"closed":                {"## Decision ##\n", "", true},
+		"indented":              {"   ## Decision\n", "", true},
+		"after a tab":           {"##\tDecision\n", "", true},
+		"underlined":            {"Decision\n---\n", "", true},
+		"at a line's other end": {"## Decision\r\n", "", true},
+		"of a title's level":    {"# Decision\n", "", false},
+		"in a code block":       {"    ## Decision\n", "", false},
+		"in a comment":          {"<!--\n## Decision\n-->\n", "", false},
+		"in a quote":            {"> ## Decision\n", "", false},
+		"above a longer fence":  {decided, "````md\n```\n## Not one\n````\n", true},
+		"above a comment":       {decided, "<!--\n## Not one\n-->\n", true},
+		"above a subsection":    {decided, "### Part\n", true},
+		"above another":         {decided + "\nWhat.\n\n" + decided, "", true},
+		"above another, closed": {decided + "\nWhat.\n\n" + decided, "More.\n\n## Other\n", true},
+		"above a section":       {decided, "Other\n---\n", false},
+		"above an empty one":    {decided, "##\n", false},
+		"above a title":         {decided, "Title\n===\n", false},
+	} {
+		before := "# 1. A title\n\n## Context\n\nWhy.\n\n" + tc.heading + "\n" + tc.below + "\nWhat.\n"
+		after := strings.Replace(before, "What.", "What else.", 1)
+
+		if got := decisionChanged(before, after); got != tc.changed {
+			t.Errorf("a decision heading %s: changed = %v, want %v", name, got, tc.changed)
+		}
+	}
+}
+
 // changedDecisions reads every modified Markdown file, as markdownFiles
 // includes them, and its name decides nothing: a record named by a date or an
 // ADR number needs a reason for a changed decision, a numbered file of notes
