@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"path"
+	"time"
 
 	"github.com/google/go-containerregistry/pkg/name"
 	packageurl "github.com/package-url/packageurl-go"
@@ -25,6 +26,10 @@ import (
 // reachable in it. Each statement names the image, as a pkg:oci purl, and the
 // author is the image's repository: whoever publishes there makes the
 // statements, and signs them.
+//
+// It runs once a session, and scans again each day, since the vulnerability
+// database changes with no change here.
+// +cache="session"
 func (f *KrmFunction) VEX(
 	ctx context.Context,
 	// The image the binary ships in, by digest.
@@ -45,7 +50,7 @@ func (f *KrmFunction) VEX(
 		return nil, fmt.Errorf("%q is not an image by digest: %w", ref, err)
 	}
 
-	return binaryVEX(ctx, bin, purl, digest.Context().Name())
+	return binaryVEX(ctx, bin, purl, digest.Context().Name(), time.Now())
 }
 
 // binaryVEX returns an OpenVEX document of binary, a Go executable, as product
@@ -55,9 +60,11 @@ func (f *KrmFunction) VEX(
 // vulnerable_code_not_in_execute_path, which a scanner that reads only an
 // SBOM's versions cannot tell. govulncheck reads the binary itself and names
 // its product as unknown, so each statement names product instead, and the
-// document names author as the one who makes the statements.
+// document names author as the one who makes the statements. govulncheck is
+// given now's day, in UTC, so it runs again on another day: the vulnerability
+// database changes with no change here.
 func binaryVEX(
-	ctx context.Context, binary *dagger.File, product, author string,
+	ctx context.Context, binary *dagger.File, product, author string, now time.Time,
 ) (*dagger.File, error) {
 	const (
 		bin = "/binary"
@@ -67,6 +74,7 @@ func binaryVEX(
 
 	out, err := govulncheck.New().Ctr().
 		WithMountedFile(bin, binary).
+		WithEnvVariable("SCANNED_ON", now.UTC().Format(time.DateOnly)).
 		WithExec([]string{"-mode", mode, "-format", "openvex", bin},
 			dagger.ContainerWithExecOpts{UseEntrypoint: true}).
 		Stdout(ctx)

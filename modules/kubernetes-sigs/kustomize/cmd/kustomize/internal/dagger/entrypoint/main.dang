@@ -647,9 +647,10 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("VEX", typeDef.withObject("File"))
-            .withDescription("VEX returns an OpenVEX document of the function's binary as it ships in the\nimage at ref, such as ghcr.io/org/fn@sha256:...: govulncheck's statements of\nwhether each known vulnerability of a module the binary includes is\nreachable in it. Each statement names the image, as a pkg:oci purl, and the\nauthor is the image's repository: whoever publishes there makes the\nstatements, and signs them.")
-            .withSourceMap(sourceMap("vex.go", 28, 1))
-            .withArg("ref", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The image the binary ships in, by digest.", sourceMap: sourceMap("vex.go", 31, 2))
+            .withDescription("VEX returns an OpenVEX document of the function's binary as it ships in the\nimage at ref, such as ghcr.io/org/fn@sha256:...: govulncheck's statements of\nwhether each known vulnerability of a module the binary includes is\nreachable in it. Each statement names the image, as a pkg:oci purl, and the\nauthor is the image's repository: whoever publishes there makes the\nstatements, and signs them.\n\nIt runs once a session, and scans again each day, since the vulnerability\ndatabase changes with no change here.")
+            .withCachePolicy(FunctionCachePolicy.PER_SESSION)
+            .withSourceMap(sourceMap("vex.go", 33, 1))
+            .withArg("ref", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The image the binary ships in, by digest.", sourceMap: sourceMap("vex.go", 36, 2))
         )
         .withField("Name", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Name is the path of the function's Go module, its identity, such as\nexample.com/tools/git.", sourceMap: sourceMap("function.go", 39, 2))
         .withField("Modules", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "The repository paths of the function's own module, then the modules it\ndepends on through replace directives: every module of this workspace it\nis built from.", sourceMap: sourceMap("function.go", 54, 2))
