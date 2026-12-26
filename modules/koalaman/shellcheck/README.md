@@ -23,8 +23,10 @@ at its line of the Markdown file.
 
 `shellcheck-validate/scripts/suppressions` holds each `# shellcheck disable=` in
 a script to three rules: it names each rule it silences, gives its reason after
-a `#` on the same line, and hides a finding ShellCheck would otherwise have. It
-reads no directive in a workflow's `run:` step or in Markdown.
+a `#` on the same line, and hides a finding ShellCheck would otherwise have.
+[`actionlint-validate`](../../rhysd/actionlint) holds those in the `run:` steps
+of workflows and composite actions to the same rules, with the same package,
+[`pkg/directive`](pkg/directive). Nothing holds one in Markdown to them.
 
 ShellCheck ignores a key it does not know in a `.shellcheckrc` without a word,
 and so a value it does not know, such as a shell's. The check asks it about each
@@ -57,6 +59,28 @@ dagger check shellcheck-validate/documents --shellcheck-validate-document=README
 dagger call shellcheck --source=. with-exec --args=scripts/example.sh ctr stdout
 ```
 
+## Library
+
+<!-- BEGIN library -->
+
+| Package                          | What it does                                                                                                      | Plain Go |
+| :------------------------------- | :---------------------------------------------------------------------------------------------------------------- | :------- |
+| [`pkg/directive`](pkg/directive) | Judges the directives that silence ShellCheck, # shellcheck disable=, in a script or in a file that holds scripts | yes      |
+
+<details><summary>pkg/directive</summary>
+
+Package directive judges the directives that silence ShellCheck, # shellcheck
+disable=, in a script or in a file that holds scripts.
+
+Each must name the rules it silences, say why on its own line, and hide a
+finding. Whether a line is a directive, and whether it hides anything, is
+ShellCheck's to say, so a caller runs it on what this package writes: Probe and
+Probes, for the first, and Trials, for the second.
+
+</details>
+
+<!-- END library -->
+
 ## Running it
 
 <!-- BEGIN running -->
@@ -67,7 +91,7 @@ dagger call shellcheck --source=. with-exec --args=scripts/example.sh ctr stdout
 | [`dagger call shellcheck-validate --help`](cmd/validate)                                    | lists the functions of `shellcheck-validate`                                |
 | [`dagger check shellcheck-validate/documents/shell-blocks`](cmd/validate/documents.go#L83)  | fails when ShellCheck finds a problem in a shell block of the Markdown file |
 | [`dagger check shellcheck-validate/scripts/lint`](cmd/validate/main.go#L91)                 | fails when ShellCheck finds a problem in the script or cannot check it      |
-| [`dagger check shellcheck-validate/scripts/suppressions`](cmd/validate/suppressions.go#L66) | fails when a ShellCheck directive has no rule, no reason or nothing to hide |
+| [`dagger check shellcheck-validate/scripts/suppressions`](cmd/validate/suppressions.go#L46) | fails when a ShellCheck directive has no rule, no reason or nothing to hide |
 
 | Package                                                                      | Pinned by | Verified by                                                         | Value                                                                             |
 | :--------------------------------------------------------------------------- | :-------- | :------------------------------------------------------------------ | :-------------------------------------------------------------------------------- |

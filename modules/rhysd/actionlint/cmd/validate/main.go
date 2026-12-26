@@ -93,7 +93,10 @@ type Workflow struct {
 // gives it, read from actionlint's own JSON.
 // +check
 func (w *Workflow) Lint(ctx context.Context) error {
-	return lint(ctx, w.Path, func() (*examined, error) {
-		return &examined{source: w.Source, path: w.Path}, nil
-	})
+	return receipt(ctx, w.Path, w.present, (*examined).examine)
+}
+
+// present returns the workflow for actionlint to read, as it is.
+func (w *Workflow) present(context.Context) (*examined, error) {
+	return &examined{source: w.Source, path: w.Path}, nil
 }

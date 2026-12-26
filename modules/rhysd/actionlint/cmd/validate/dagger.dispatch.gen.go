@@ -51,8 +51,10 @@ var functions = []functionSpec{
 	{Name: "workflow", Receiver: "Workflows", FnName: "Workflow", Args: map[string]argumentSpec{"path": {Required: true, Default: "", Encoding: "string"}}},
 	{Name: "compositeAction", Receiver: "CompositeAction", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "lint", Receiver: "CompositeAction", FnName: "Lint", Args: map[string]argumentSpec{}},
+	{Name: "suppressions", Receiver: "CompositeAction", FnName: "Suppressions", Args: map[string]argumentSpec{}},
 	{Name: "workflow", Receiver: "Workflow", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "lint", Receiver: "Workflow", FnName: "Lint", Args: map[string]argumentSpec{}},
+	{Name: "suppressions", Receiver: "Workflow", FnName: "Suppressions", Args: map[string]argumentSpec{}},
 }
 
 func main() {

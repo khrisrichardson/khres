@@ -38,6 +38,12 @@ sequence, each step on lines of its own. The check does not find what a
 workflow's step may do and an action's may not, such as leave out its `shell` or
 read a secret.
 
+Both hold each `# shellcheck disable=` in a `run:` step to three rules, by a
+check named `suppressions`: it names each rule it silences, gives its reason
+after a `#` on the same line, and hides a finding actionlint would otherwise
+report. A script with such a directive has to be a literal block, `run: |`, as
+only then is each of its lines a line of the file.
+
 ```bash
 dagger check actionlint-validate/workflows
 dagger check actionlint-validate/workflows --actionlint-validate-workflow=.github/workflows/check.yaml
@@ -94,7 +100,9 @@ with no Dagger in it.
 | [`dagger call actionlint --help`](cmd/actionlint)                                  | lists the functions of `actionlint`                                              |
 | [`dagger call actionlint-validate --help`](cmd/validate)                           | lists the functions of `actionlint-validate`                                     |
 | `dagger check actionlint-validate/composite-actions/lint`                          | fails when actionlint finds a problem in the action's steps or cannot check them |
+| `dagger check actionlint-validate/composite-actions/suppressions`                  | fails when a ShellCheck directive has no rule, no reason or nothing to hide      |
 | `dagger check actionlint-validate/workflows/lint`                                  | fails when actionlint finds a problem in the workflow or cannot check it         |
+| `dagger check actionlint-validate/workflows/suppressions`                          | fails when a ShellCheck directive has no rule, no reason or nothing to hide      |
 | [`dagger generate --generator=actionlint/version -y`](cmd/actionlint/main.go#L400) | writes version.json: the first of --version, -version and version                |
 | `dagger generate --generator=actionlint/wolfi-lock -y`                             | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,              |
 
