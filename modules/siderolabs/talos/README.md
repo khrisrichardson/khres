@@ -46,8 +46,8 @@ they run:
 | Check                                                     | What it does                                                                                   |
 | :-------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
 | [`talos-validate/patches`](cmd/validate/main.go#L317)     | Patches fails when a Talos config patch is not a single typed document                         |
-| [`talos-validate/ports`](cmd/validate/ports.go#L46)       | Ports fails when Talos has changed a file a port copies since the release it was compared with |
-| [`talos-validate/releases`](cmd/validate/releases.go#L48) | Releases fails when talosctl or the boot image is not the clusters' newest Talos               |
+| [`talos-validate/ports`](cmd/validate/ports.go#L45)       | Ports fails when Talos has changed a file a port copies since the release it was compared with |
+| [`talos-validate/releases`](cmd/validate/releases.go#L47) | Releases fails when talosctl or the boot image is not the clusters' newest Talos               |
 | `<generator>/stale`                                       | Fails when the generator would change a committed file                                         |
 
 </details>
@@ -327,10 +327,10 @@ with what those files hold at a newer release.
 | [`dagger call talos-validate --help`](cmd/validate)                                                | lists the functions of `talos-validate`                                                  |
 | [`dagger call talosctl --help`](cmd/talosctl)                                                      | lists the functions of `talosctl`                                                        |
 | [`dagger check talos-validate/patches`](cmd/validate/main.go#L317)                                 | fails when a Talos config patch is not a single typed document                           |
-| [`dagger check talos-validate/ports`](cmd/validate/ports.go#L46)                                   | fails when Talos has changed a file a port copies since the release it was compared with |
-| [`dagger check talos-validate/releases`](cmd/validate/releases.go#L48)                             | fails when talosctl or the boot image is not the clusters' newest Talos                  |
+| [`dagger check talos-validate/ports`](cmd/validate/ports.go#L45)                                   | fails when Talos has changed a file a port copies since the release it was compared with |
+| [`dagger check talos-validate/releases`](cmd/validate/releases.go#L47)                             | fails when talosctl or the boot image is not the clusters' newest Talos                  |
 | [`dagger generate --generator=talos-transform/built-elsewhere -y`](cmd/transform/elsewhere.go#L54) | writes the Talos fleets' directories into kustomize-validate's setting                   |
-| [`dagger generate --generator=talos-transform/kubernetes -y`](cmd/transform/kubernetes.go#L89)     | caps each Kubernetes Transformer, and the images following it, at what Talos supports    |
+| [`dagger generate --generator=talos-transform/kubernetes -y`](cmd/transform/kubernetes.go#L90)     | caps each Kubernetes Transformer, and the images following it, at what Talos supports    |
 | [`dagger generate --generator=talos-transform/port -y`](cmd/transform/port.go#L63)                 | holds each module that ports Talos code at the versions Talos builds with                |
 | [`dagger generate --generator=talos-transform/render -y`](cmd/transform/main.go#L68)               | writes each node's configuration for every Talos fleet in the workspace                  |
 | [`dagger generate --generator=talos-transform/schematic -y`](cmd/transform/schematic.go#L73)       | writes each Image Factory schematic's ID into its images' setters                        |

@@ -35,6 +35,8 @@ const (
 	image    = "GHCR_IO_SIDEROLABS_TALOS: %s" + digest + " # kpt-set: ${ghcr.io/siderolabs/talos}"
 	ctlAsset = "TALOSCTL: %s" + digest + " # kpt-set: " +
 		"${https://github.com/siderolabs/talos/releases/latest/download/talosctl-linux-amd64}"
+	ctlPackage = "PACKAGES_WOLFI_DEV_OS_NAME_TALOSCTL: %s # kpt-set: " +
+		"${https://packages.wolfi.dev/os?name=talosctl}"
 	next = "NEXT: v1.15.0-beta.1@sha1:0589c17680e5eeec00006e2f441222b0f18c7ee9 # kpt-set: " +
 		"${https://github.com/siderolabs/talos.git?next}@sha1:" +
 		"${https://github.com/siderolabs/talos.git?next?ref/hash/string}"
@@ -86,5 +88,39 @@ func TestBehind(t *testing.T) {
 
 	if _, _, err := behind(pins(t, at(cluster, "main"))); err == nil {
 		t.Error("behind with no cluster release but a branch: no error")
+	}
+}
+
+// talosctl's binary follows the clusters' release, and stands in for it where no
+// pin names the Talos repository.
+func TestBehindTalosctl(t *testing.T) {
+	for name, tt := range map[string]struct {
+		pins []khrespins.Pin
+		want []string
+	}{
+		"a package alone":      {pins(t, at(ctlPackage, "1.15.0-r0")), nil},
+		"a release file alone": {pins(t, at(ctlAsset, "v1.15.0")), nil},
+		"a package with an image of its release": {
+			pins(t, at(ctlPackage, "1.15.0-r2"), at(image, "v1.15.0")), nil,
+		},
+		"a package with an image behind it": {
+			pins(t, at(image, "v1.14.8"), at(ctlPackage, "1.15.0-r0")),
+			[]string{
+				"release-behind: GHCR_IO_SIDEROLABS_TALOS pins Talos v1.14.8, not v1.15.0" + newestPinned,
+			},
+		},
+		"a package behind a cluster": {
+			pins(t, at(ctlPackage, "1.14.8-r0"), at(cluster, "v1.15.0")),
+			[]string{
+				"release-behind: PACKAGES_WOLFI_DEV_OS_NAME_TALOSCTL pins Talos v1.14.8, not v1.15.0" +
+					newestPinned,
+			},
+		},
+	} {
+		examined, found, err := behind(tt.pins)
+		if err != nil || len(examined) != len(tt.pins) || !slices.Equal(rules(found), tt.want) {
+			t.Errorf("%s: behind = %v, %q, %v; want every pin examined and %q",
+				name, examined, rules(found), err, tt.want)
+		}
 	}
 }

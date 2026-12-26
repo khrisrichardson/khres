@@ -7,7 +7,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
 
 	"dagger.io/dagger/core"
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
@@ -102,17 +101,13 @@ func ports(ctx context.Context, src *dagger.Directory, run *sarif.Run) error {
 
 // talosTags returns the Talos releases pins name, sorted.
 func talosTags(pins []khrespins.Pin) []string {
-	var tags []string
-
-	for i := range pins {
-		if pins[i].Setter == compat.Repo+".git" {
-			tags = append(tags, pins[i].Tag())
+	return compat.Releases(func(yield func(setter, version string) bool) {
+		for i := range pins {
+			if !yield(pins[i].Setter, pins[i].Tag()) {
+				return
+			}
 		}
-	}
-
-	slices.Sort(tags)
-
-	return slices.Compact(tags)
+	})
 }
 
 // unchanged returns no finding when no Talos file p ports differs at release

@@ -4,6 +4,7 @@
 package compat
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -24,5 +25,44 @@ func TestKubernetesProgram(t *testing.T) {
 
 	if _, err := KubernetesProgram("latest"); err == nil {
 		t.Error("a tag that is not SemVer was accepted")
+	}
+}
+
+func TestReleases(t *testing.T) {
+	const (
+		git   = Repo + ".git"
+		file  = Repo + "/releases/latest/download/talosctl-linux-"
+		older = "v1.14.8"
+		newer = "v1.15.0"
+	)
+
+	for name, tt := range map[string]struct{ pins, want []string }{
+		"clusters, each once": {
+			[]string{git, newer, git, older, git, newer},
+			[]string{older, newer},
+		},
+		"the talosctl package": {
+			[]string{talosctlPackage, "1.15.0-r1"}, []string{newer},
+		},
+		"the files of a talosctl release": {
+			[]string{file + "amd64", newer, file + "arm64", newer}, []string{newer},
+		},
+		"clusters before the package": {
+			[]string{talosctlPackage, "1.15.0-r0", git, older}, []string{older},
+		},
+		"no Talos": {
+			[]string{"https://packages.wolfi.dev/os?name=git", "2.56.1-r3"}, nil,
+		},
+	} {
+		got := Releases(func(yield func(setter, version string) bool) {
+			for pin := range slices.Chunk(tt.pins, 2) {
+				if !yield(pin[0], pin[1]) {
+					return
+				}
+			}
+		})
+		if !slices.Equal(got, tt.want) {
+			t.Errorf("%s: Releases = %q, want %q", name, got, tt.want)
+		}
 	}
 }
