@@ -365,6 +365,10 @@ func checkPublish(
 // A keyless one is recorded in Sigstore's public log, with the certificate Fulcio
 // issued for the token's identity, so verify it by that identity, with
 // --certificate-identity and --certificate-oidc-issuer in place of the key.
+//
+// It runs on every call: the registry may have lost what an earlier call with
+// the same arguments pushed, as when a tag expires.
+// +cache="never"
 func (f *KrmFunction) Publish(
 	ctx context.Context,
 	// The container to run the function in.
