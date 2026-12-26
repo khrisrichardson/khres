@@ -438,7 +438,10 @@ jobs:
       continue-on-error: true
       env:
         GH_TOKEN: ${{ github.token }}
-      run: bash .github/cache-volumes.sh clean "ghcr.io/$GITHUB_REPOSITORY/cache-volumes" >>"$GITHUB_STEP_SUMMARY"
+      # Named, so that the step fails when the script does. To the log too, since
+      # GitHub's API gives no summary.
+      shell: bash
+      run: bash .github/cache-volumes.sh clean "ghcr.io/$GITHUB_REPOSITORY/cache-volumes" | tee -a "$GITHUB_STEP_SUMMARY"
     - env:
         GH_TOKEN: ${{ github.token }}
       run: bash .github/cache-volumes.sh publish "$RUNNER_TEMP/cache-volumes" "ghcr.io/$GITHUB_REPOSITORY/cache-volumes" >>"$GITHUB_STEP_SUMMARY"
