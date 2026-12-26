@@ -262,10 +262,18 @@ func lockFile(crate []byte, path string) ([]byte, error) {
 // cratesRegistry is the source a Cargo.lock gives a package from crates.io.
 const cratesRegistry = "registry+https://github.com/rust-lang/crates.io-index"
 
+// cargoLockVersions are the versions of a Cargo.lock whose packages
+// lockedPackages reads. Cargo writes none in one of version 1 or 2, which reads
+// as 0.
+var cargoLockVersions = []int{0, 3, 4}
+
 // lockedPackages returns the crates.io packages lock, a Cargo.lock, locks,
-// leaving out the crate itself and any from another source, such as git.
+// leaving out the crate itself and any from another source, such as git. One of
+// a version not in cargoLockVersions is an error, since what it reads there may
+// not be all the crate locks.
 func lockedPackages(lock []byte) ([]osv.Package, error) {
 	var file struct {
+		Version int `toml:"version"`
 		Package []struct {
 			Name    string `toml:"name"`
 			Version string `toml:"version"`
@@ -274,6 +282,11 @@ func lockedPackages(lock []byte) ([]osv.Package, error) {
 	}
 	if err := toml.Unmarshal(lock, &file); err != nil {
 		return nil, fmt.Errorf("the crate's Cargo.lock: %w", err)
+	}
+
+	if !slices.Contains(cargoLockVersions, file.Version) {
+		return nil, fmt.Errorf("the crate's Cargo.lock is of version %d, and only 1 to 4 are known",
+			file.Version)
 	}
 
 	var out []osv.Package

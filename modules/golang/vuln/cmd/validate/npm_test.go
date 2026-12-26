@@ -53,10 +53,26 @@ func TestNpmPackages(t *testing.T) {
 	if !slices.Equal(got, want) {
 		t.Errorf("npmPackages = %+v, want %+v", got, want)
 	}
+}
 
-	if _, err = npmPackages([]byte(`{"lockfileVersion": 1, "dependencies": {}}`)); err == nil ||
-		!strings.Contains(err.Error(), "npm 7") {
-		t.Errorf("npmPackages of a version 1 lock = %v, want an error naming npm 7", err)
+// npmPackages refuses a lock of a version it does not know by its version, though
+// its packages look the same.
+func TestNpmPackages_Version(t *testing.T) {
+	const packages = `"packages": {"node_modules/a": {"version": "1.0.0"}}}`
+
+	for _, version := range []string{"2", "3"} {
+		got, err := npmPackages([]byte(`{"lockfileVersion": ` + version + `, ` + packages))
+		if err != nil || len(got) != 1 {
+			t.Errorf("npmPackages of version %s = %+v, %v; want one package", version, got, err)
+		}
+	}
+
+	for _, version := range []string{"1", "4"} {
+		_, err := npmPackages([]byte(`{"lockfileVersion": ` + version + `, ` + packages))
+		if err == nil || !strings.Contains(err.Error(), "version "+version+", and only [2 3]") {
+			t.Errorf("npmPackages of version %s = %v, want an error naming it and those known",
+				version, err)
+		}
 	}
 }
 

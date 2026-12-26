@@ -75,11 +75,19 @@ func (m *Npm) Overrides(
 	return core.NewDirectory().WithNewFile(overridesFile, string(data)+"\n").File(overridesFile), nil
 }
 
+// lockVersions are the lockfile versions of a package-lock.json that lockPackages
+// reads: those with a packages section, which npm 7 and later write.
+var lockVersions = []int{2, 3}
+
 // lockPackages returns each package version lock, a package-lock.json, installs,
 // once each, in name and version order: the root package and links to local
-// directories are not installed from the registry, and are left out.
+// directories are not installed from the registry, and are left out. A lock of a
+// version not in lockVersions is an error, since reading no package there would
+// read as none to override.
 func lockPackages(lock []byte) ([]osv.Package, error) {
 	var l struct {
+		LockfileVersion int `json:"lockfileVersion"`
+
 		Packages map[string]struct {
 			Name    string `json:"name"`
 			Version string `json:"version"`
@@ -88,6 +96,11 @@ func lockPackages(lock []byte) ([]osv.Package, error) {
 	}
 	if err := json.Unmarshal(lock, &l); err != nil {
 		return nil, fmt.Errorf("parse package-lock.json: %w", err)
+	}
+
+	if !slices.Contains(lockVersions, l.LockfileVersion) {
+		return nil, fmt.Errorf("package-lock.json is of lockfile version %d, and only %v are known, "+
+			"which npm 7 and later write", l.LockfileVersion, lockVersions)
 	}
 
 	seen := map[osv.Package]bool{}

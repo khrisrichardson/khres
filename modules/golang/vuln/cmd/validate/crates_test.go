@@ -127,6 +127,28 @@ source = "git+https://example.com/forked#abc"
 	}
 }
 
+// A Cargo.lock of each version cargo writes is read, and one of another is refused
+// by its version, though its packages look the same.
+func TestLockedPackagesVersion(t *testing.T) {
+	const locked = `
+[[package]]
+name = "openssl"
+version = "0.10.66"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+`
+
+	for _, version := range []string{"", "version = 3\n", "version = 4\n"} {
+		if got, err := lockedPackages([]byte(version + locked)); err != nil || len(got) != 1 {
+			t.Errorf("lockedPackages with %q = %+v, %v; want one package", version, got, err)
+		}
+	}
+
+	_, err := lockedPackages([]byte("version = 5\n" + locked))
+	if err == nil || !strings.Contains(err.Error(), "version 5, and only 1 to 4") {
+		t.Errorf("lockedPackages of version 5 = %v, want an error naming it and those known", err)
+	}
+}
+
 // crateFindings keeps a vulnerability a version above the locked one fixes,
 // compared as semantic versions, and leaves out one with no fix or a fix below.
 func TestCrateFindings(t *testing.T) {
