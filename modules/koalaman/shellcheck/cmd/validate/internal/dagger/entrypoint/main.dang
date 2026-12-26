@@ -112,6 +112,12 @@ type Entrypoint implements ModuleEntrypoint {
             .withSourceMap(sourceMap("main.go", 105, 1))
             .withArg("nonce", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A value made for this one run. ShellCheck runs again for a new one, and the\nreport repeats it, as the nonce of its run's properties, so a report\nthat does is not an earlier run's.", sourceMap: sourceMap("main.go", 111, 2))
         )
+        .withFunction(
+          function("Suppressions", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
+            .withDescription("Suppressions fails when a ShellCheck directive has no rule, no reason or nothing to hide.\n\nA directive that silences ShellCheck, # shellcheck disable=, must name each\nrule it silences, not all of them or a range, say why after a # on its own\nline, and silence a finding ShellCheck would otherwise have. One that silences\nnothing hides the next problem at its place.\n\nShellCheck itself says which lines are directives, so one quoted in a\nhere-document is none, and what each hides: it checks the script again\nwithout each rule a directive names, and that rule must then find more. The\nsame .shellcheckrc governs both, so a rule turned off there is not hidden\nhere. A directive hides nothing too when a wider one covers it: ShellCheck\napplies one above the script's first command to the whole script, and one\nabove a pipeline or a loop to all of it.\n\nIts receipt examines the script and finds each fault at its line, and its\nsuppressions property is how many directives there are. A script with none\npasses, and one shfmt does not take for a script could not run, as Lint could\nnot.")
+            .withSourceMap(sourceMap("suppressions.go", 66, 1))
+            .withCheck
+        )
         .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the script's path, relative to the workspace.", sourceMap: sourceMap("main.go", 73, 2))
         .withField("Source", typeDef.withObject("Directory"), description: "Source holds the script and ShellCheck's configuration.", sourceMap: sourceMap("main.go", 75, 2))
     ]

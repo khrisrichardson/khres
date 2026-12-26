@@ -25,7 +25,7 @@ func TestResults(t *testing.T) {
 	}
 
 	where := got[0].Locations[0].PhysicalLocation
-	if *got[0].RuleID != "SC2086" || *where.ArtifactLocation.URI != "planted.sh" ||
+	if *got[0].RuleID != quoting || *where.ArtifactLocation.URI != planted ||
 		*where.Region.StartLine != 2 || *got[0].Message.Text == "" {
 		t.Errorf("results = %+v, want SC2086 at planted.sh:2 with its message", got[0])
 	}

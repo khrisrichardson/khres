@@ -209,7 +209,7 @@ generator's stale check is the check.
 
 <!-- BEGIN checks -->
 
-<details><summary>120 checks</summary>
+<details><summary>121 checks</summary>
 
 | Check                                                                                                                               | What it does                                                                                   |
 | :---------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
@@ -249,6 +249,7 @@ generator's stale check is the check.
 | [`omni-validate/templates`](siderolabs/omni/cmd/validate/main.go#L45)                                                               | Templates fails when an Omni cluster template breaks Omni's rules                              |
 | [`shellcheck-validate/documents/shell-blocks`](koalaman/shellcheck/cmd/validate/documents.go#L83)                                   | ShellBlocks fails when ShellCheck finds a problem in a shell block of the Markdown file        |
 | [`shellcheck-validate/scripts/lint`](koalaman/shellcheck/cmd/validate/main.go#L91)                                                  | Lint fails when ShellCheck finds a problem in the script or cannot check it                    |
+| [`shellcheck-validate/scripts/suppressions`](koalaman/shellcheck/cmd/validate/suppressions.go#L66)                                  | Suppressions fails when a ShellCheck directive has no rule, no reason or nothing to hide       |
 | [`talos-validate/patches`](siderolabs/talos/cmd/validate/main.go#L317)                                                              | Patches fails when a Talos config patch is not a single typed document                         |
 | [`talos-validate/ports`](siderolabs/talos/cmd/validate/ports.go#L45)                                                                | Ports fails when Talos has changed a file a port copies since the release it was compared with |
 | [`talos-validate/releases`](siderolabs/talos/cmd/validate/releases.go#L47)                                                          | Releases fails when talosctl or the boot image is not the clusters' newest Talos               |

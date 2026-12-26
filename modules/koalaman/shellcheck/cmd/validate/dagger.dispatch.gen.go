@@ -54,6 +54,7 @@ var functions = []functionSpec{
 	{Name: "script", Receiver: "Script", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "lint", Receiver: "Script", FnName: "Lint", Args: map[string]argumentSpec{}},
 	{Name: "lintReport", Receiver: "Script", FnName: "LintReport", Args: map[string]argumentSpec{"nonce": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "suppressions", Receiver: "Script", FnName: "Suppressions", Args: map[string]argumentSpec{}},
 }
 
 func main() {

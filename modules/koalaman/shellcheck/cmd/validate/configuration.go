@@ -48,7 +48,7 @@ func configured(ctx context.Context, source *dagger.Directory, script string) er
 		}
 
 		stdout, err := shellcheck.New().Ctr().WithNewFile(probeFile, probe(config)).WithExec(
-			[]string{"--norc", "--format=json1", probeFile},
+			[]string{"--norc", formatFlag, probeFile},
 			core.ContainerWithExecOpts{UseEntrypoint: true, Expect: core.ReturnTypeAny},
 		).Stdout(ctx)
 		if err != nil {
