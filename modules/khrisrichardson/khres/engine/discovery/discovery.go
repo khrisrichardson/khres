@@ -253,11 +253,34 @@ func Discover(
 	return found, nil
 }
 
+// once returns patterns, each once, where it comes last: the last pattern to match a
+// file decides whether it is read, so their order holds, and an earlier one that is
+// repeated decides nothing.
+func once(patterns []string) []string {
+	out := make([]string, 0, len(patterns))
+	seen := map[string]bool{}
+
+	for _, p := range slices.Backward(patterns) {
+		if !seen[p] {
+			seen[p] = true
+
+			out = append(out, p)
+		}
+	}
+
+	slices.Reverse(out)
+
+	return out
+}
+
 // WithDiscovered returns f with each pattern it reads that found holds
-// replaced by what found holds for it, as Discover returns it, and by the
+// replaced by what found holds for it, as Discover returns it, and with the
 // patterns of the files its Discovery reads to find them: a change to those,
-// such as a kustomization removed, changes what is found.
+// such as a kustomization removed, changes what is found. Those come first, so
+// a pattern of f that leaves files out leaves them out of those too.
 func WithDiscovered(f model.Files, found map[string][]string) model.Files {
+	var from []string
+
 	reads := make([]string, 0, len(f.Inputs))
 	for _, r := range f.Inputs {
 		patterns, ok := found[r]
@@ -270,12 +293,11 @@ func WithDiscovered(f model.Files, found map[string][]string) model.Files {
 		reads = append(reads, patterns...)
 
 		if d, ok := lookup(r); ok {
-			reads = append(reads, d.From...)
+			from = append(from, d.From...)
 		}
 	}
 
-	slices.Sort(reads)
-	f.Inputs = slices.Compact(reads)
+	f.Inputs = once(slices.Concat(from, reads))
 
 	return f
 }
@@ -303,8 +325,7 @@ func WithFound(f model.Files, found ...map[string][]string) model.Files {
 		}
 	}
 
-	slices.Sort(reads)
-	f.Inputs = slices.Compact(reads)
+	f.Inputs = once(reads)
 
 	return f
 }

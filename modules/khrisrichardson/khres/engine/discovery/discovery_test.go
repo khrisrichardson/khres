@@ -31,10 +31,8 @@ func TestWithDiscovered(t *testing.T) {
 	reads := []string{goSources, marked, modules}
 	f := WithDiscovered(model.Files{Inputs: reads}, found)
 	want := slices.Concat(
-		[]string{goSources, goMods, "a/env.yaml", "k/**"}, model.YAMLFiles,
+		model.YAMLFiles, []string{goMods, goSources, "a/env.yaml", "k/**"},
 	)
-	slices.Sort(want)
-	want = slices.Compact(want)
 
 	if !slices.Equal(f.Inputs, want) {
 		t.Errorf("Inputs = %q, want %q", f.Inputs, want)
@@ -47,6 +45,35 @@ func TestWithDiscovered(t *testing.T) {
 
 	if want := []string{goSources, marked, modules}; !slices.Equal(reads, want) {
 		t.Error("WithDiscovered changed what it was given")
+	}
+}
+
+// The patterns a Files reads hold their order, whatever its Discoveries find among them,
+// so one that leaves files out leaves them out, and one after it takes them in again.
+func TestFoundInOrder(t *testing.T) {
+	withModules(t)
+
+	const (
+		kept = "c/kept.yaml"
+		root = "d.yaml"
+	)
+
+	files := []string{"c/go.mod", moduleFile, "c/b.yaml", kept, root}
+	f := model.Files{Inputs: []string{root, modules, "!c/*", kept}}
+	found := map[string][]string{modules: {"c/*.yaml"}}
+
+	for name, got := range map[string]model.Files{
+		"WithDiscovered": WithDiscovered(f, found),
+		"WithFound":      WithFound(f, found, found),
+	} {
+		read, err := tree.Select(files, got.Read(), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if want := []string{kept, root}; !slices.Equal(read, want) {
+			t.Errorf("%s: %q read %q, want %q", name, got.Inputs, read, want)
+		}
 	}
 }
 
@@ -70,7 +97,7 @@ func TestWithFound(t *testing.T) {
 	reads := []string{modules, model.Attributes}
 	f := WithFound(model.Files{Inputs: reads}, before, after)
 
-	want := []string{model.Attributes, moduleFile, "c/p.yaml", "c/q.yaml"}
+	want := []string{"c/p.yaml", moduleFile, "c/q.yaml", model.Attributes}
 	if !slices.Equal(f.Inputs, want) {
 		t.Errorf("Inputs = %q, want %q", f.Inputs, want)
 	}

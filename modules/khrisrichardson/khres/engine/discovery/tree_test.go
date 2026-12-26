@@ -194,7 +194,7 @@ func TestResolve(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	want := slices.Sorted(slices.Values([]string{goMods, model.Attributes, moduleFiles}))
+	want := []string{goMods, moduleFiles, model.Attributes}
 	if !slices.Equal(whole.Inputs, want) {
 		t.Errorf("Inputs = %q, want %q", whole.Inputs, want)
 	}
@@ -298,7 +298,7 @@ func TestResolveOptional(t *testing.T) {
 	}
 
 	// What finding one reads stays read, so a change that adds one wakes it.
-	if want := []string{goSources, goMods, moduleFiles}; !slices.Equal(whole.Inputs, want) {
+	if want := []string{goMods, goSources, moduleFiles}; !slices.Equal(whole.Inputs, want) {
 		t.Errorf("Inputs = %q, want %q", whole.Inputs, want)
 	}
 
