@@ -2,10 +2,10 @@
 
 <!-- BEGIN modules -->
 
-| Module                | Path                               | What it is                                                                                                                |
-| :-------------------- | :--------------------------------- | :------------------------------------------------------------------------------------------------------------------------ |
-| `shellcheck`          | [`cmd/shellcheck`](cmd/shellcheck) | A Dagger module for ShellCheck, the shell script linter, from the static binary of its GitHub release, pinned in env.yaml |
-| `shellcheck-validate` | [`cmd/validate`](cmd/validate)     | A Dagger module that checks every hand-written shell script of the workspace with ShellCheck                              |
+| Module                | Path                               | What it is                                                                                                                          |
+| :-------------------- | :--------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------- |
+| `shellcheck`          | [`cmd/shellcheck`](cmd/shellcheck) | A Dagger module for ShellCheck, the shell script linter, from the static binary of its GitHub release, pinned in env.yaml           |
+| `shellcheck-validate` | [`cmd/validate`](cmd/validate)     | A Dagger module that checks every hand-written shell script of the workspace, and the shell blocks of its Markdown, with ShellCheck |
 
 <!-- END modules -->
 
@@ -15,6 +15,11 @@ own, keyed by its path, which holds only the script and ShellCheck's
 configuration, so a caller that checks only what a change touched selects those
 scripts, with `--shellcheck-validate-script=<path>`, and a script's check runs
 again only when the script changes.
+
+`shellcheck-validate/documents` checks the shell blocks of each hand-written
+Markdown file, which a reader pastes as they are: every fenced block whose
+language is `bash`, `sh` or `shell`, each as a script of its own. A finding is
+at its line of the Markdown file.
 
 ShellCheck ignores a key it does not know in a `.shellcheckrc` without a word,
 and so a value it does not know, such as a shell's. The check asks it about each
@@ -43,6 +48,7 @@ and says so.
 ```bash
 dagger check shellcheck-validate/scripts
 dagger check shellcheck-validate/scripts --shellcheck-validate-script=scripts/example.sh
+dagger check shellcheck-validate/documents --shellcheck-validate-document=README.md
 dagger call shellcheck --source=. with-exec --args=scripts/example.sh ctr stdout
 ```
 
@@ -50,11 +56,12 @@ dagger call shellcheck --source=. with-exec --args=scripts/example.sh ctr stdout
 
 <!-- BEGIN running -->
 
-| Command                                                                     | What it does                                                           |
-| :-------------------------------------------------------------------------- | :--------------------------------------------------------------------- |
-| [`dagger call shellcheck --help`](cmd/shellcheck)                           | lists the functions of `shellcheck`                                    |
-| [`dagger call shellcheck-validate --help`](cmd/validate)                    | lists the functions of `shellcheck-validate`                           |
-| [`dagger check shellcheck-validate/scripts/lint`](cmd/validate/main.go#L90) | fails when ShellCheck finds a problem in the script or cannot check it |
+| Command                                                                                    | What it does                                                                |
+| :----------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------- |
+| [`dagger call shellcheck --help`](cmd/shellcheck)                                          | lists the functions of `shellcheck`                                         |
+| [`dagger call shellcheck-validate --help`](cmd/validate)                                   | lists the functions of `shellcheck-validate`                                |
+| [`dagger check shellcheck-validate/documents/shell-blocks`](cmd/validate/documents.go#L84) | fails when ShellCheck finds a problem in a shell block of the Markdown file |
+| [`dagger check shellcheck-validate/scripts/lint`](cmd/validate/main.go#L91)                | fails when ShellCheck finds a problem in the script or cannot check it      |
 
 | Package                                                                      | Pinned by | Verified by                                                         | Value                                                                             |
 | :--------------------------------------------------------------------------- | :-------- | :------------------------------------------------------------------ | :-------------------------------------------------------------------------------- |

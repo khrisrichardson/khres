@@ -5,7 +5,7 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
-        include: ["khrisrichardson/khres/engine/collection/*.go", "khrisrichardson/khres/engine/collection/*.h", "khrisrichardson/khres/engine/collection/*.s", "khrisrichardson/khres/engine/collection/*.syso", "khrisrichardson/khres/engine/declaration/*.go", "khrisrichardson/khres/engine/declaration/*.h", "khrisrichardson/khres/engine/declaration/*.s", "khrisrichardson/khres/engine/declaration/*.syso", "khrisrichardson/khres/engine/declaration/model/*.go", "khrisrichardson/khres/engine/declaration/model/*.h", "khrisrichardson/khres/engine/declaration/model/*.s", "khrisrichardson/khres/engine/declaration/model/*.syso", "khrisrichardson/khres/engine/discovery/*.go", "khrisrichardson/khres/engine/discovery/*.h", "khrisrichardson/khres/engine/discovery/*.s", "khrisrichardson/khres/engine/discovery/*.syso", "khrisrichardson/khres/engine/discovery/directory/*.go", "khrisrichardson/khres/engine/discovery/directory/*.h", "khrisrichardson/khres/engine/discovery/directory/*.s", "khrisrichardson/khres/engine/discovery/directory/*.syso", "khrisrichardson/khres/engine/git/attributes/*.go", "khrisrichardson/khres/engine/git/attributes/*.h", "khrisrichardson/khres/engine/git/attributes/*.s", "khrisrichardson/khres/engine/git/attributes/*.syso", "khrisrichardson/khres/engine/git/pattern/*.go", "khrisrichardson/khres/engine/git/pattern/*.h", "khrisrichardson/khres/engine/git/pattern/*.s", "khrisrichardson/khres/engine/git/pattern/*.syso", "khrisrichardson/khres/engine/go.mod", "khrisrichardson/khres/engine/tree/*.go", "khrisrichardson/khres/engine/tree/*.h", "khrisrichardson/khres/engine/tree/*.s", "khrisrichardson/khres/engine/tree/*.syso", "khrisrichardson/khres/engine/tree/directory/*.go", "khrisrichardson/khres/engine/tree/directory/*.h", "khrisrichardson/khres/engine/tree/directory/*.s", "khrisrichardson/khres/engine/tree/directory/*.syso", "khrisrichardson/khres/outcome/*.go", "khrisrichardson/khres/outcome/*.h", "khrisrichardson/khres/outcome/*.s", "khrisrichardson/khres/outcome/*.syso", "khrisrichardson/khres/outcome/go.mod", "mvdan/sh/pkg/go.mod", "mvdan/sh/pkg/script/*.go", "mvdan/sh/pkg/script/*.h", "mvdan/sh/pkg/script/*.s", "mvdan/sh/pkg/script/*.syso"],
+        include: ["davidanson/markdownlint-cli2/pkg/go.mod", "davidanson/markdownlint-cli2/pkg/markdown/*.go", "davidanson/markdownlint-cli2/pkg/markdown/*.h", "davidanson/markdownlint-cli2/pkg/markdown/*.s", "davidanson/markdownlint-cli2/pkg/markdown/*.syso", "davidanson/markdownlint-cli2/pkg/markdown/fenced/*.go", "davidanson/markdownlint-cli2/pkg/markdown/fenced/*.h", "davidanson/markdownlint-cli2/pkg/markdown/fenced/*.s", "davidanson/markdownlint-cli2/pkg/markdown/fenced/*.syso", "khrisrichardson/khres/engine/collection/*.go", "khrisrichardson/khres/engine/collection/*.h", "khrisrichardson/khres/engine/collection/*.s", "khrisrichardson/khres/engine/collection/*.syso", "khrisrichardson/khres/engine/declaration/*.go", "khrisrichardson/khres/engine/declaration/*.h", "khrisrichardson/khres/engine/declaration/*.s", "khrisrichardson/khres/engine/declaration/*.syso", "khrisrichardson/khres/engine/declaration/model/*.go", "khrisrichardson/khres/engine/declaration/model/*.h", "khrisrichardson/khres/engine/declaration/model/*.s", "khrisrichardson/khres/engine/declaration/model/*.syso", "khrisrichardson/khres/engine/discovery/*.go", "khrisrichardson/khres/engine/discovery/*.h", "khrisrichardson/khres/engine/discovery/*.s", "khrisrichardson/khres/engine/discovery/*.syso", "khrisrichardson/khres/engine/discovery/directory/*.go", "khrisrichardson/khres/engine/discovery/directory/*.h", "khrisrichardson/khres/engine/discovery/directory/*.s", "khrisrichardson/khres/engine/discovery/directory/*.syso", "khrisrichardson/khres/engine/git/attributes/*.go", "khrisrichardson/khres/engine/git/attributes/*.h", "khrisrichardson/khres/engine/git/attributes/*.s", "khrisrichardson/khres/engine/git/attributes/*.syso", "khrisrichardson/khres/engine/git/pattern/*.go", "khrisrichardson/khres/engine/git/pattern/*.h", "khrisrichardson/khres/engine/git/pattern/*.s", "khrisrichardson/khres/engine/git/pattern/*.syso", "khrisrichardson/khres/engine/go.mod", "khrisrichardson/khres/engine/tree/*.go", "khrisrichardson/khres/engine/tree/*.h", "khrisrichardson/khres/engine/tree/*.s", "khrisrichardson/khres/engine/tree/*.syso", "khrisrichardson/khres/engine/tree/directory/*.go", "khrisrichardson/khres/engine/tree/directory/*.h", "khrisrichardson/khres/engine/tree/directory/*.s", "khrisrichardson/khres/engine/tree/directory/*.syso", "khrisrichardson/khres/outcome/*.go", "khrisrichardson/khres/outcome/*.h", "khrisrichardson/khres/outcome/*.s", "khrisrichardson/khres/outcome/*.syso", "khrisrichardson/khres/outcome/go.mod", "mvdan/sh/pkg/go.mod", "mvdan/sh/pkg/script/*.go", "mvdan/sh/pkg/script/*.h", "mvdan/sh/pkg/script/*.s", "mvdan/sh/pkg/script/*.syso"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))
@@ -15,6 +15,7 @@ type Entrypoint implements ModuleEntrypoint {
   let collectionContext: Directory! {
     currentModule.contextDirectory
       .withFile(currentModule.sourceSubpath + "/dagger.gen.go", currentModule.contextDirectory.file(currentModule.sourceSubpath + "/internal/dagger/entrypoint/runtime/dagger.gen.go.src"))
+      .withFile(currentModule.sourceSubpath + "/documents.go", currentModule.contextDirectory.file(currentModule.sourceSubpath + "/internal/dagger/entrypoint/runtime/documents.go.src"))
       .withFile(currentModule.sourceSubpath + "/main.go", currentModule.contextDirectory.file(currentModule.sourceSubpath + "/internal/dagger/entrypoint/runtime/main.go.src"))
   }
 
@@ -46,46 +47,73 @@ type Entrypoint implements ModuleEntrypoint {
   }
 
   pub description: String! {
-    "Package main is a Dagger module that checks every hand-written shell script\nof the workspace with ShellCheck."
+    "Package main is a Dagger module that checks every hand-written shell script\nof the workspace, and the shell blocks of its Markdown, with ShellCheck."
   }
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("ShellcheckValidate", description: "ShellcheckValidate checks the workspace's shell scripts with ShellCheck.", sourceMap: sourceMap("main.go", 28, 6))
+      typeDef.withObject("ShellcheckValidate", description: "ShellcheckValidate checks the workspace's shell scripts, and the shell blocks\nof its Markdown, with ShellCheck.", sourceMap: sourceMap("main.go", 29, 6))
+        .withFunction(
+          function("Documents", typeDef.withObject("Documents"))
+            .withDescription("Documents returns the workspace's hand-written Markdown, each file checked\nby a check of its own that holds only the file and ShellCheck's configuration.")
+            .withSourceMap(sourceMap("documents.go", 35, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("documents.go", 36, 23))
+        )
         .withFunction(
           function("Scripts", typeDef.withObject("Scripts"))
             .withDescription("Scripts returns the workspace's hand-written shell scripts, each checked by\na check of its own that holds only the script.")
-            .withSourceMap(sourceMap("main.go", 39, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 39, 57))
+            .withSourceMap(sourceMap("main.go", 40, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 40, 57))
         )
         .withConstructor(function("", typeDef.withObject("ShellcheckValidate"))),
-      typeDef.withObject("Scripts", description: "Scripts are the workspace's hand-written shell scripts, keyed by path.", sourceMap: sourceMap("main.go", 50, 6))
+      typeDef.withObject("Documents", description: "Documents are the workspace's hand-written Markdown files, keyed by path.", sourceMap: sourceMap("documents.go", 48, 6))
+        .withCollection
+        .withFunction(
+          function("Document", typeDef.withObject("Document"))
+            .withDescription("Document returns the Markdown file at path.")
+            .withSourceMap(sourceMap("documents.go", 58, 1))
+            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("documents.go", 58, 51))
+        )
+        .withCollectionGet("Document")
+        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the files' paths, relative to the workspace.", sourceMap: sourceMap("documents.go", 51, 2))
+        .withCollectionKeys("Paths")
+        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any file's check may read.", sourceMap: sourceMap("documents.go", 53, 2)),
+      typeDef.withObject("Scripts", description: "Scripts are the workspace's hand-written shell scripts, keyed by path.", sourceMap: sourceMap("main.go", 51, 6))
         .withCollection
         .withFunction(
           function("Script", typeDef.withObject("Script"))
             .withDescription("Script returns the shell script at path.")
-            .withSourceMap(sourceMap("main.go", 60, 1))
-            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 60, 47))
+            .withSourceMap(sourceMap("main.go", 61, 1))
+            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 61, 47))
         )
         .withCollectionGet("Script")
-        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the scripts' paths, relative to the workspace.", sourceMap: sourceMap("main.go", 53, 2))
+        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the scripts' paths, relative to the workspace.", sourceMap: sourceMap("main.go", 54, 2))
         .withCollectionKeys("Paths")
-        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any script's check may read.", sourceMap: sourceMap("main.go", 55, 2)),
-      typeDef.withObject("Script", description: "Script is one shell script.", sourceMap: sourceMap("main.go", 70, 6))
+        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any script's check may read.", sourceMap: sourceMap("main.go", 56, 2)),
+      typeDef.withObject("Document", description: "Document is one hand-written Markdown file.", sourceMap: sourceMap("documents.go", 68, 6))
+        .withFunction(
+          function("ShellBlocks", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
+            .withDescription("ShellBlocks fails when ShellCheck finds a problem in a shell block of the Markdown file.\n\nA reader pastes such a block as it is, so it is held to what a script is. Each\nis a script of its own, in the shell its fence names, bash for one that says\nonly shell, under the .shellcheckrc that governs the Markdown file. The check\ncould not run when that holds what ShellCheck does not know, as the check of\na script could not. A file with no shell block passes. Its receipt examines\nthe file, and finds each problem at its line there.")
+            .withSourceMap(sourceMap("documents.go", 84, 1))
+            .withCheck
+        )
+        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the file's path, relative to the workspace.", sourceMap: sourceMap("documents.go", 70, 2))
+        .withField("Source", typeDef.withObject("Directory"), description: "Source holds the file and ShellCheck's configuration.", sourceMap: sourceMap("documents.go", 72, 2)),
+      typeDef.withObject("Script", description: "Script is one shell script.", sourceMap: sourceMap("main.go", 71, 6))
         .withFunction(
           function("Lint", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Lint fails when ShellCheck finds a problem in the script or cannot check it.\n\nIt cannot when the .shellcheckrc that governs the script holds a key or a\nvalue ShellCheck does not know, which ShellCheck itself says nothing of: a\nmisspelled one would leave the script held to other rules than its workspace\nasked for.\n\nThe script is checked only when shfmt takes it for one, by its extension or\nby a shebang on its first line that names a shell; one it does not take\nexamined nothing, so it could not run. Its receipt names ShellCheck's\nrelease and what it found, on the error when the check fails and in the\ntrace either way.")
-            .withSourceMap(sourceMap("main.go", 90, 1))
+            .withSourceMap(sourceMap("main.go", 91, 1))
             .withCheck
         )
         .withFunction(
           function("LintReport", typeDef.withObject("File"))
             .withDescription("LintReport returns the SARIF 2.1.0 log of the run Lint judges, however it\nended: clean, with findings, or could not run, which only its invocation's\nexecutionSuccessful tells apart. A check that passes returns nothing, so this\nis where a caller reads what a clean one examined.\n\nShellCheck does not say which files it read, so the script is listed as one\nit was given, never as one it reported.")
-            .withSourceMap(sourceMap("main.go", 104, 1))
-            .withArg("nonce", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A value made for this one run. ShellCheck runs again for a new one, and the\nreport repeats it, as the nonce of its run's properties, so a report\nthat does is not an earlier run's.", sourceMap: sourceMap("main.go", 110, 2))
+            .withSourceMap(sourceMap("main.go", 105, 1))
+            .withArg("nonce", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A value made for this one run. ShellCheck runs again for a new one, and the\nreport repeats it, as the nonce of its run's properties, so a report\nthat does is not an earlier run's.", sourceMap: sourceMap("main.go", 111, 2))
         )
-        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the script's path, relative to the workspace.", sourceMap: sourceMap("main.go", 72, 2))
-        .withField("Source", typeDef.withObject("Directory"), description: "Source holds the script and ShellCheck's configuration.", sourceMap: sourceMap("main.go", 74, 2))
+        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the script's path, relative to the workspace.", sourceMap: sourceMap("main.go", 73, 2))
+        .withField("Source", typeDef.withObject("Directory"), description: "Source holds the script and ShellCheck's configuration.", sourceMap: sourceMap("main.go", 75, 2))
     ]
   }
 
