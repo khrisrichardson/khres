@@ -31,8 +31,11 @@ fail.
   #127).
 - **Two controls per findings check.** Each check that reports findings runs on
   a planted finding it must report, the positive control, and on an input it
-  must not report, the negative control. A parser of a tool's output is tested
-  against a real capture of the pinned tool's output (#128, #200).
+  must not report, the negative control (#128).
+- **Unknown output is never clean.** A reader whose verdict rests on a tool's
+  output either fails on output it does not know, or has a control that runs the
+  pinned tool. A capture of a tool's output names the release that wrote it
+  (#200).
 - **A release ships only if it catches its corpus.** The positive controls form
   a corpus of planted violations. A release of a check is published only if it
   reports every one. An adopter has no other protection against a check that
@@ -58,8 +61,8 @@ fail.
 
 - **A receipt per check.** Each check records what it ran and how much it
   examined.
-- **Two fixtures per findings check**, and a capture of each tool's real output
-  that moves when the tool's pin does.
+- **Two fixtures per findings check**, and a run of the tool for each reader
+  that cannot tell output it does not know.
 - **A broken check blocks.** A flaky tool or a missing database blocks a change
   until it is fixed, rather than letting it through.
 

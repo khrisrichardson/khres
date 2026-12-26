@@ -15,7 +15,8 @@ import (
 // bad is the file the reports are of.
 const bad = "bad.md"
 
-// What lint.mjs printed with the pinned markdownlint-cli2.
+// What lint.mjs printed with markdownlint-cli2 0.25.0 and its SARIF formatter
+// 0.0.5.
 var (
 	// problems is for a file with a broken relative link, on line 3, and fenced
 	// code without a language, on line 5.

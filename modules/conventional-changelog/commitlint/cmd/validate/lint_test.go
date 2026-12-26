@@ -13,7 +13,7 @@ import (
 // commit is where a message under test is.
 const commit = "git:0123456789abcdef"
 
-// What the pinned commitlint printed, with formatter: for a message that breaks
+// What commitlint 21.3.0 printed, with formatter: for a message that breaks
 // no rule, one that breaks five, one that breaks a rule the configuration makes
 // a warning, and one read with a configuration with no rules.
 var (
