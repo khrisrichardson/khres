@@ -17,8 +17,6 @@ import (
 
 // A Woke is what the change of one commit woke.
 type Woke struct {
-	// Commit is the commit's hash.
-	Commit string
 	// Generators and Checks hold, for each generator and check the change
 	// woke, the paths of the change that woke it.
 	Generators map[string][]string
@@ -73,7 +71,7 @@ func replay(
 		return Woke{}, fmt.Errorf("%s: %w", sha, err)
 	}
 
-	w := Woke{Commit: sha, Generators: r.Why, Checks: make(map[string][]string, len(planned))}
+	w := Woke{Generators: r.Why, Checks: make(map[string][]string, len(planned))}
 	for _, p := range planned {
 		w.Checks[p.Name] = p.Why
 	}

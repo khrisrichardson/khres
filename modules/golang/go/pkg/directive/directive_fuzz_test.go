@@ -58,7 +58,7 @@ func naming(t *testing.T, contents []byte, v Violation) []byte {
 	}
 
 	if err = file.AddGoStmt(v.Want); err != nil {
-		t.Fatalf("%s: no go.mod can name it: %v", v, err)
+		t.Fatalf("%s: no go.mod can name %q: %v", v.Dir, v.Want, err)
 	}
 
 	fixed, err := file.Format()
