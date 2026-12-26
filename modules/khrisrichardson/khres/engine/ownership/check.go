@@ -40,6 +40,9 @@ const (
 // output of its own names, and, for a file it shares, to what it owns of it. It
 // takes g to hold every generator's declaration, so a floor may raise only a
 // value another output of g owns.
+//
+// It fails too, whatever cs changes, for a generator that claims a file by
+// several parts, as Conflicts says.
 func (g Declarations) Check(ctx context.Context, generator string, cs tree.Changes) error {
 	return g.checkIn(ctx, generator, cs, every)
 }
@@ -61,6 +64,17 @@ func (g Declarations) checkIn(
 	f, ok := g[generator]
 	if !ok {
 		return fmt.Errorf("%s declares no Files", generator)
+	}
+
+	for _, source := range []tree.Tree{cs.Before(), cs.After()} {
+		several, err := severalParts(ctx, generator, f, source)
+		if err != nil {
+			return err
+		}
+
+		if len(several) > 0 {
+			return several[0]
+		}
 	}
 
 	writes, err := Resolve(ctx, f.Outputs, cs.Before(), cs.After())
