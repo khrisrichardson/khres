@@ -61,7 +61,6 @@ linters:
   - cyclop
   - err113
   - funcorder
-  - gocognit
   - ireturn
   - paralleltest
   - recvcheck

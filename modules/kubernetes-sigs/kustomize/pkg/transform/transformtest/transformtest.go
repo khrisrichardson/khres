@@ -108,25 +108,7 @@ func API[T any, PT transform.Transformer[T]](
 			}
 
 			s := holds(t, field(t, v, "spec"), url)
-			for where, extra := range map[string]string{
-				"top":    "bogus: 1\n",
-				"spec":   "  bogus: 1\n",
-				"source": "    bogus: 1\n",
-			} {
-				if _, err := load[T, PT](t, crd, s.explicit(apiVersion, name, url, extra)); err == nil {
-					t.Errorf("a field the type does not have, in %s, loaded", where)
-				}
-			}
-
-			_, err := load[T, PT](t, crd, s.explicit(apiVersion, name, url, unchecked))
-			if err == nil || !strings.Contains(err.Error(), refusal) {
-				t.Errorf("a Transformer the schema refuses: error %v, want one with %q", err, refusal)
-			}
-
-			_, err = load[T, PT](t, "", s.explicit(apiVersion, name, url, ""))
-			if err == nil {
-				t.Error("a Transformer loaded without its CustomResourceDefinition")
-			}
+			refuses[T, PT](t, crd, apiVersion, url, s)
 
 			explicit, err := load[T, PT](t, crd, s.explicit(apiVersion, name, url, ""))
 			if err != nil {
@@ -151,6 +133,34 @@ func API[T any, PT transform.Transformer[T]](
 				t.Errorf("defaulting twice changed the spec:\nonce  %s\ntwice %s", once, again)
 			}
 		})
+	}
+}
+
+// refuses checks what of url's Transformer, whose source and field are s, does not load:
+// one with a field the type does not have, one that only crd refuses, and any without crd.
+func refuses[T any, PT transform.Transformer[T]](
+	t *testing.T, crd, apiVersion, url string, s Spec,
+) {
+	t.Helper()
+
+	for where, extra := range map[string]string{
+		"top":    "bogus: 1\n",
+		"spec":   "  bogus: 1\n",
+		"source": "    bogus: 1\n",
+	} {
+		if _, err := load[T, PT](t, crd, s.explicit(apiVersion, name, url, extra)); err == nil {
+			t.Errorf("a field the type does not have, in %s, loaded", where)
+		}
+	}
+
+	_, err := load[T, PT](t, crd, s.explicit(apiVersion, name, url, unchecked))
+	if err == nil || !strings.Contains(err.Error(), refusal) {
+		t.Errorf("a Transformer the schema refuses: error %v, want one with %q", err, refusal)
+	}
+
+	_, err = load[T, PT](t, "", s.explicit(apiVersion, name, url, ""))
+	if err == nil {
+		t.Error("a Transformer loaded without its CustomResourceDefinition")
 	}
 }
 
