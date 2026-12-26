@@ -103,6 +103,90 @@ func TestPartsMoved(t *testing.T) {
 	}
 }
 
+// TestReformed checks that a tool pinned in another form, from source to its
+// release's files or back, still moves the defaults that hold its version, and
+// no others, and that pins which do not tell what moved excuse nothing.
+func TestReformed(t *testing.T) {
+	a, b := strings.Repeat("a", 64), strings.Repeat("b", 64)
+	source := func(version string) string {
+		return "TOOL_GIT: " + version + "@sha1:" + a[:40] + " # pin: pkg:github/example/tool\n"
+	}
+	file := func(arch, version string) string {
+		return "TOOL_" + arch + ": " + version + "@sha256:" + b +
+			" # pin: pkg:github/example/tool?file_name=tool-" + arch + "\n"
+	}
+	image := func(key, repository, version string) string {
+		return key + ": " + version + " # pin: pkg:oci/t?repository_url=ghcr.io/" + repository + "\n"
+	}
+	files := func(version string) string { return file("amd64", version) + file("arm64", version) }
+
+	for name, c := range map[string]struct {
+		then, now, was, is string
+		want               bool
+	}{
+		"source to files": {source(pinnedThen), files(pinnedNow), pinnedThen, pinnedNow, true},
+		"files to source": {files(pinnedThen), source(pinnedNow), pinnedThen, pinnedNow, true},
+		"inside a default": {
+			source(pinnedThen), files(pinnedNow),
+			`"ghcr.io/example/tool:` + pinnedThen + `"`, `"ghcr.io/example/tool:` + pinnedNow + `"`, true,
+		},
+		"another version": {source(pinnedThen), files(pinnedNow), pinnedThen, "v1.4.0", false},
+		"another default": {source(pinnedThen), files(pinnedNow), "v3.7.4", "v3.7.5", false},
+		"the digest":      {source(pinnedThen), files(pinnedNow), a[:40], b, false},
+		"two versions now": {
+			source(pinnedThen), file("amd64", "v1.4.0") + file("arm64", pinnedNow),
+			pinnedThen, pinnedNow, false,
+		},
+		"two versions then": {
+			file("amd64", "v1.2.2") + file("arm64", pinnedThen), source(pinnedNow),
+			pinnedThen, pinnedNow, false,
+		},
+		"a pin that stays beside a new one": {
+			file("amd64", pinnedThen), file("amd64", pinnedThen) + file("arm64", pinnedNow),
+			pinnedThen, pinnedNow, false,
+		},
+		"an image of another repository": {
+			image("A", "o/one", pinnedThen), image("B", "o/two", pinnedNow),
+			pinnedThen, pinnedNow, false,
+		},
+		"two packages at one version": {
+			source(pinnedThen) + strings.ReplaceAll(source(pinnedThen), "tool", "other"),
+			files(pinnedNow) + strings.ReplaceAll(file("amd64", "v1.4.0"), "/tool", "/other"),
+			pinnedThen, pinnedNow, false,
+		},
+		"two packages at one version, the other": {
+			source(pinnedThen) + strings.ReplaceAll(source(pinnedThen), "tool", "other"),
+			files(pinnedNow) + strings.ReplaceAll(file("amd64", "v1.4.0"), "/tool", "/other"),
+			pinnedThen, "v1.4.0", false,
+		},
+		"a package no longer pinned": {source(pinnedThen), "", pinnedThen, pinnedNow, false},
+	} {
+		read := func(dir, contents string) []marker.Pin {
+			ps, err := marker.Read(dir+"/env.yaml", contents)
+			if err != nil {
+				t.Fatalf("%s: %v", name, err)
+			}
+
+			return ps
+		}
+
+		moved := setterMoved(read(tool, c.then), read(tool, c.now))
+		if got := moved(tool, c.was, c.is); got != c.want {
+			t.Errorf("%s: moved(%s, %s) = %v, want %v", name, c.was, c.is, got, c.want)
+		}
+
+		// Of another module, then or now, the pins tell nothing of this one.
+		for _, moved := range []compatibility.SetterMoved{
+			setterMoved(read("modules/other", c.then), read(tool, c.now)),
+			setterMoved(read(tool, c.then), read("modules/other", c.now)),
+		} {
+			if moved(tool, c.was, c.is) {
+				t.Errorf("%s: the pins of another module excused a default", name)
+			}
+		}
+	}
+}
+
 // TestJudge checks the controls end to end: a removed argument, or a changed
 // default no setter wrote, fails unless HEAD's message is marked breaking; a
 // new optional argument, or a moved pin, passes unmarked; and a break HEAD's

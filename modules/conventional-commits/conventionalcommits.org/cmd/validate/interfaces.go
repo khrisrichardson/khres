@@ -13,6 +13,7 @@ import (
 
 	"dagger.io/dagger/core"
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
+	"github.com/package-url/packageurl-go"
 
 	"github.com/khrisrichardson/khres/modules/conventional-commits/conventionalcommits.org/pkg/breaking"
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/compatibility"
@@ -54,8 +55,10 @@ var daggerInterfacesFiles = declaration.Files{
 // changed argument or return type; an optional argument made required, or a
 // new required argument; or a changed default. A default that holds a pin
 // passes when it moves: one whose change is what the moves of the marked pins
-// in its module's directory since that release make of it. A release older than
-// the markers has none, so against it no default is excused.
+// in its module's directory since that release make of it. A tool that is now
+// installed in another form, its release's binary where it was built from source,
+// say, is still the same pin, and moves its version. A release older than the
+// markers has none, so against it no default is excused.
 //
 // Its receipt names the release it compared against and the modules it
 // compared. The newest release is the newest tag matching refs/tags/v*, as the
@@ -171,7 +174,8 @@ func (s *state) breaks(then *state) []compatibility.Break {
 // default's old value, what each pin in the module's directory held then with
 // what it holds now gives the new value. A pin is the same one when its package
 // and the last key that names it are, so two versions of one package, each
-// under a key of its own, move apart.
+// under a key of its own, move apart. One that has no such pin now may have
+// changed form, as reformed tells.
 func setterMoved(were, are []marker.Pin) compatibility.SetterMoved {
 	then := make(map[[2]string]*marker.Pin, len(were))
 	for i := range were {
@@ -179,7 +183,7 @@ func setterMoved(were, are []marker.Pin) compatibility.SetterMoved {
 	}
 
 	return func(dir, was, is string) bool {
-		moves := map[string]string{}
+		moves := reformed(within(dir, were), within(dir, are))
 
 		for i := range are {
 			now := &are[i]
@@ -200,6 +204,79 @@ func setterMoved(were, are []marker.Pin) compatibility.SetterMoved {
 
 		return moved != was && moved == is
 	}
+}
+
+// within returns those of ps in the directory dir.
+func within(dir string, ps []marker.Pin) []marker.Pin {
+	return slices.DeleteFunc(slices.Clone(ps), func(p marker.Pin) bool {
+		return !strings.HasPrefix(p.File, dir+"/")
+	})
+}
+
+// reformed returns the version each package pinned in one module moved from and
+// the one it moved to, given the module's pins then and now, in whatever form it
+// is pinned: its source, say, where it was a file of its release. Another form
+// changes the purl and the key of a pin, so it is not the same one, and its digest
+// is of another artifact, so only the version moves.
+//
+// Where the pins do not tell which version moved to which, as when a package has
+// more than one, or two packages moved from one version to different ones, one of
+// the two is empty, which moves nothing.
+func reformed(were, are []marker.Pin) map[string]string {
+	moves := map[string]string{}
+	now := packages(are)
+
+	for name, then := range packages(were) {
+		was, became := version(then), version(now[name])
+
+		if other, told := moves[was]; told && other != became {
+			// Two packages held one version, and a default does not say whose.
+			became = ""
+		}
+
+		moves[was] = became
+	}
+
+	return moves
+}
+
+// fileName is the qualifier of a purl that names a file of the package. Any other,
+// such as an image's repository_url, tells which package it is.
+const fileName = "file_name"
+
+// packages returns ps by the package each is of, whichever file of it that is.
+func packages(ps []marker.Pin) map[string][]marker.Pin {
+	out := map[string][]marker.Pin{}
+
+	for _, p := range ps {
+		name := p.Purl
+
+		if of, err := packageurl.FromString(p.Purl); err == nil {
+			of.Qualifiers = slices.DeleteFunc(of.Qualifiers, func(q packageurl.Qualifier) bool {
+				return q.Key == fileName
+			})
+			name = of.ToString()
+		}
+
+		out[name] = append(out[name], p)
+	}
+
+	return out
+}
+
+// version returns the version that ps, pins of one package, all hold, or none.
+func version(ps []marker.Pin) string {
+	held := ""
+
+	for i, p := range ps {
+		if i > 0 && p.Version != held {
+			return ""
+		}
+
+		held = p.Version
+	}
+
+	return held
 }
 
 // identity returns what tells p from every other pin of its module: its

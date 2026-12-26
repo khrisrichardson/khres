@@ -15,6 +15,7 @@ require (
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg v0.0.0-20261217200849-3aa3a439e3ef
 	github.com/khrisrichardson/khres/modules/mrlesk/backlog/pkg v0.0.0-00010101000000-000000000000
 	github.com/owenrumney/go-sarif/v3 v3.3.2
+	github.com/package-url/packageurl-go v0.1.7
 	github.com/vektah/gqlparser/v2 v2.5.67
 	github.com/yuin/goldmark v1.8.8
 	go.opentelemetry.io/otel v1.48.0
@@ -40,7 +41,6 @@ require (
 	github.com/mitchellh/go-homedir v1.1.0 // indirect
 	github.com/moby/patternmatcher v0.6.1 // indirect
 	github.com/monochromegane/go-gitignore v0.0.0-20200626010858-205db1a8cc00 // indirect
-	github.com/package-url/packageurl-go v0.1.7 // indirect
 	github.com/pelletier/go-toml/v2 v2.4.3 // indirect
 	github.com/sosodev/duration v1.4.0 // indirect
 	github.com/xeipuuv/gojsonpointer v0.0.0-20180127040702-4e3ac2762d5f // indirect
