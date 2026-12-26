@@ -141,12 +141,12 @@
       }
     },
     {
-      "bom-ref": "pkg:apk/wolfi/git@2.56.1-r4",
+      "bom-ref": "pkg:apk/wolfi/git@2.98.0-r0",
       "type": "application",
       "group": "wolfi",
       "name": "git",
-      "version": "2.56.1-r4",
-      "purl": "pkg:apk/wolfi/git@2.56.1-r4",
+      "version": "2.98.0-r0",
+      "purl": "pkg:apk/wolfi/git@2.98.0-r0",
       "evidence": {
         "occurrences": [
           {
@@ -396,17 +396,17 @@
       }
     },
     {
-      "bom-ref": "pkg:generic/coderabbit-linux-arm64.zip@0.9.9?download_url=https:%2F%2Fcli.coderabbit.ai%2Freleases%2Flatest%2Fcoderabbit-linux-arm64.zip",
+      "bom-ref": "pkg:generic/coderabbit-linux-arm64.zip@1.20261221.1?download_url=https:%2F%2Fcli.coderabbit.ai%2Freleases%2Flatest%2Fcoderabbit-linux-arm64.zip",
       "type": "file",
       "name": "coderabbit-linux-arm64.zip",
-      "version": "0.9.9",
+      "version": "1.20261221.1",
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "3e0118d8d73710e5f287ae81e6be38448d79e2dc7c3c5521a2f1d11f708cb03e"
+          "content": "ce4b2f85f30c948e620c1ab7539ef0094b474073136bc158ad99f3a6950cdfcf"
         }
       ],
-      "purl": "pkg:generic/coderabbit-linux-arm64.zip@0.9.9?download_url=https:%2F%2Fcli.coderabbit.ai%2Freleases%2Flatest%2Fcoderabbit-linux-arm64.zip",
+      "purl": "pkg:generic/coderabbit-linux-arm64.zip@1.20261221.1?download_url=https:%2F%2Fcli.coderabbit.ai%2Freleases%2Flatest%2Fcoderabbit-linux-arm64.zip",
       "evidence": {
         "occurrences": [
           {
@@ -417,17 +417,17 @@
       }
     },
     {
-      "bom-ref": "pkg:generic/coderabbit-linux-x64.zip@0.9.9?download_url=https:%2F%2Fcli.coderabbit.ai%2Freleases%2Flatest%2Fcoderabbit-linux-x64.zip",
+      "bom-ref": "pkg:generic/coderabbit-linux-x64.zip@1.20261221.1?download_url=https:%2F%2Fcli.coderabbit.ai%2Freleases%2Flatest%2Fcoderabbit-linux-x64.zip",
       "type": "file",
       "name": "coderabbit-linux-x64.zip",
-      "version": "0.9.9",
+      "version": "1.20261221.1",
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "c3ad77b04571e74ae76649bbd861fb5f74a0167f567365f39ff13f7df09c0e2d"
+          "content": "a0dcae953eda9c555f9ceba8fc97f2096b51a3bb47d7a8021de07b96867d2dad"
         }
       ],
-      "purl": "pkg:generic/coderabbit-linux-x64.zip@0.9.9?download_url=https:%2F%2Fcli.coderabbit.ai%2Freleases%2Flatest%2Fcoderabbit-linux-x64.zip",
+      "purl": "pkg:generic/coderabbit-linux-x64.zip@1.20261221.1?download_url=https:%2F%2Fcli.coderabbit.ai%2Freleases%2Flatest%2Fcoderabbit-linux-x64.zip",
       "evidence": {
         "occurrences": [
           {
@@ -878,17 +878,45 @@
       }
     },
     {
-      "bom-ref": "pkg:github/siderolabs/talos@v1.14.8?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fsiderolabs%2Ftalos%40e3d06c54ff647f9d532478881b710e6d02f25853",
-      "type": "application",
+      "bom-ref": "pkg:github/siderolabs/talos@v1.14.9?file_name=talosctl-linux-amd64",
+      "type": "file",
       "group": "siderolabs",
       "name": "talos",
-      "version": "v1.14.8",
-      "purl": "pkg:github/siderolabs/talos@v1.14.8?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fsiderolabs%2Ftalos%40e3d06c54ff647f9d532478881b710e6d02f25853",
+      "version": "v1.14.9",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "08a909d44f01b9e808734cef4d06c8968b98c4518af2a26f98bcbd21c7e112f8"
+        }
+      ],
+      "purl": "pkg:github/siderolabs/talos@v1.14.9?file_name=talosctl-linux-amd64",
       "evidence": {
         "occurrences": [
           {
             "location": "modules/siderolabs/talos/cmd/talosctl/env.yaml",
-            "symbol": "GITHUB_COM_SIDEROLABS_TALOS_GIT"
+            "symbol": "GITHUB_COM_SIDEROLABS_TALOS_RELEASES_LATEST_DOWNLOAD_TALOSCTL_LINUX_AMD64"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:github/siderolabs/talos@v1.14.9?file_name=talosctl-linux-arm64",
+      "type": "file",
+      "group": "siderolabs",
+      "name": "talos",
+      "version": "v1.14.9",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e75450661b8c3a814272feebb73c206abe6c35a6a14e7ae2411ba0acef835129"
+        }
+      ],
+      "purl": "pkg:github/siderolabs/talos@v1.14.9?file_name=talosctl-linux-arm64",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/siderolabs/talos/cmd/talosctl/env.yaml",
+            "symbol": "GITHUB_COM_SIDEROLABS_TALOS_RELEASES_LATEST_DOWNLOAD_TALOSCTL_LINUX_ARM64"
           }
         ]
       }
@@ -1135,11 +1163,11 @@
       }
     },
     {
-      "bom-ref": "pkg:oci/talos@sha256:3d5d3cc018e576651eeaa7e8175bce485baa96d522d17676510d3ec17b8d87b5?repository_url=ghcr.io%2Fsiderolabs%2Ftalos&tag=v1.14.8",
+      "bom-ref": "pkg:oci/talos@sha256:bc3380400bdb09415e2b652ec3ccd95bedad49bad7e36baca8df09c315e5f4ad?repository_url=ghcr.io%2Fsiderolabs%2Ftalos&tag=v1.14.9",
       "type": "container",
       "name": "talos",
-      "version": "v1.14.8",
-      "purl": "pkg:oci/talos@sha256:3d5d3cc018e576651eeaa7e8175bce485baa96d522d17676510d3ec17b8d87b5?repository_url=ghcr.io%2Fsiderolabs%2Ftalos&tag=v1.14.8",
+      "version": "v1.14.9",
+      "purl": "pkg:oci/talos@sha256:bc3380400bdb09415e2b652ec3ccd95bedad49bad7e36baca8df09c315e5f4ad?repository_url=ghcr.io%2Fsiderolabs%2Ftalos&tag=v1.14.9",
       "evidence": {
         "occurrences": [
           {

@@ -7,9 +7,9 @@ import "fmt"
 
 // pinnedValues is what each setter of env.yaml writes, by setter.
 var pinnedValues = map[string]string{
-	"https://cli.coderabbit.ai/releases/latest/coderabbit-linux-arm64.zip": "0.9.9@sha256:3e0118d8d73710e5f287ae81e6be38448d79e2dc7c3c5521a2f1d11f708cb03e",
-	"https://cli.coderabbit.ai/releases/latest/coderabbit-linux-x64.zip":   "0.9.9@sha256:c3ad77b04571e74ae76649bbd861fb5f74a0167f567365f39ff13f7df09c0e2d",
-	"https://packages.wolfi.dev/os?name=git":                               "2.56.1-r4",
+	"https://cli.coderabbit.ai/releases/latest/coderabbit-linux-arm64.zip": "1.20261221.1@sha256:ce4b2f85f30c948e620c1ab7539ef0094b474073136bc158ad99f3a6950cdfcf",
+	"https://cli.coderabbit.ai/releases/latest/coderabbit-linux-x64.zip":   "1.20261221.1@sha256:a0dcae953eda9c555f9ceba8fc97f2096b51a3bb47d7a8021de07b96867d2dad",
+	"https://packages.wolfi.dev/os?name=git":                               "2.98.0-r0",
 }
 
 // pinned returns what setter writes in env.yaml, and fails when env.yaml pins
@@ -26,8 +26,8 @@ func pinned(setter string) (string, error) {
 // pinnedDigests is the tag and the digest, <algorithm>:<hex>, of each setter
 // of env.yaml that pins one as tag@<algorithm>:<hex>, by setter.
 var pinnedDigests = map[string]struct{ tag, digest string }{
-	"https://cli.coderabbit.ai/releases/latest/coderabbit-linux-arm64.zip": {tag: "0.9.9", digest: "sha256:3e0118d8d73710e5f287ae81e6be38448d79e2dc7c3c5521a2f1d11f708cb03e"},
-	"https://cli.coderabbit.ai/releases/latest/coderabbit-linux-x64.zip":   {tag: "0.9.9", digest: "sha256:c3ad77b04571e74ae76649bbd861fb5f74a0167f567365f39ff13f7df09c0e2d"},
+	"https://cli.coderabbit.ai/releases/latest/coderabbit-linux-arm64.zip": {tag: "1.20261221.1", digest: "sha256:ce4b2f85f30c948e620c1ab7539ef0094b474073136bc158ad99f3a6950cdfcf"},
+	"https://cli.coderabbit.ai/releases/latest/coderabbit-linux-x64.zip":   {tag: "1.20261221.1", digest: "sha256:a0dcae953eda9c555f9ceba8fc97f2096b51a3bb47d7a8021de07b96867d2dad"},
 }
 
 // pinnedDigest returns the tag and the digest that setter pins in env.yaml as
@@ -45,5 +45,5 @@ func pinnedDigest(setter string) (tag, digest string, err error) {
 // wolfiPackages are the Wolfi packages env.yaml pins, as apk add takes them,
 // name=version, sorted by name.
 var wolfiPackages = []string{
-	"git=2.56.1-r4",
+	"git=2.98.0-r0",
 }

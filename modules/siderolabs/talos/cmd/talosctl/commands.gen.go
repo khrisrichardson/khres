@@ -48,7 +48,7 @@ func (n *Cluster) CreateDev(
 	cniBinPath []string,
 	// --cni-bundle-url: URL to download CNI bundle from
 	// +optional
-	// +default="https://github.com/siderolabs/talos/releases/download/v1.14.8/talosctl-cni-bundle-${ARCH}.tar.gz"
+	// +default="https://github.com/siderolabs/talos/releases/download/v1.14.9/talosctl-cni-bundle-${ARCH}.tar.gz"
 	cniBundleUrl string,
 	// --cni-cache-dir: CNI cache directory path
 	// +optional
@@ -178,7 +178,7 @@ func (n *Cluster) CreateDev(
 	initrdPath string,
 	// --install-image: the installer image to use
 	// +optional
-	// +default="factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.8"
+	// +default="factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.9"
 	installImage string,
 	// --ipv4: enable IPv4 network in the cluster
 	// +optional
@@ -252,7 +252,7 @@ func (n *Cluster) CreateDev(
 	skipUnattendedInstallConfig bool,
 	// --talos-version: the desired Talos version to generate config for
 	// +optional
-	// +default="v1.14.8"
+	// +default="v1.14.9"
 	talosVersion string,
 	// --talosconfig: The location to save the generated Talos configuration file to. Defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order.
 	// +optional
@@ -378,7 +378,7 @@ func (n *Cluster) CreateDev(
 	for _, v := range cniBinPath {
 		cmd = cmd.WithExec([]string{"--cni-bin-path=" + v})
 	}
-	if cniBundleUrl != "https://github.com/siderolabs/talos/releases/download/v1.14.8/talosctl-cni-bundle-${ARCH}.tar.gz" {
+	if cniBundleUrl != "https://github.com/siderolabs/talos/releases/download/v1.14.9/talosctl-cni-bundle-${ARCH}.tar.gz" {
 		cmd = cmd.WithExec([]string{"--cni-bundle-url=" + cniBundleUrl})
 	}
 	if cniCacheDir != "/root/.talos/cni/cache" {
@@ -492,7 +492,7 @@ func (n *Cluster) CreateDev(
 	if initrdPath != "_out/initramfs-${ARCH}.xz" {
 		cmd = cmd.WithExec([]string{"--initrd-path=" + initrdPath})
 	}
-	if installImage != "factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.8" {
+	if installImage != "factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.9" {
 		cmd = cmd.WithExec([]string{"--install-image=" + installImage})
 	}
 	if !ipv4 {
@@ -558,7 +558,7 @@ func (n *Cluster) CreateDev(
 	if skipUnattendedInstallConfig {
 		cmd = cmd.WithExec([]string{"--skip-unattended-install-config"})
 	}
-	if talosVersion != "v1.14.8" {
+	if talosVersion != "v1.14.9" {
 		cmd = cmd.WithExec([]string{"--talos-version=" + talosVersion})
 	}
 	if talosconfig != "" {
@@ -693,7 +693,7 @@ func (n *Cluster) CreateDocker(
 	hostIp string,
 	// --image: the talos image to run
 	// +optional
-	// +default="ghcr.io/siderolabs/talos:v1.14.8"
+	// +default="ghcr.io/siderolabs/talos:v1.14.9"
 	image string,
 	// --kubernetes-version: desired kubernetes version to run
 	// +optional
@@ -744,7 +744,7 @@ func (n *Cluster) CreateDocker(
 	if hostIp != "0.0.0.0" {
 		cmd = cmd.WithExec([]string{"--host-ip=" + hostIp})
 	}
-	if image != "ghcr.io/siderolabs/talos:v1.14.8" {
+	if image != "ghcr.io/siderolabs/talos:v1.14.9" {
 		cmd = cmd.WithExec([]string{"--image=" + image})
 	}
 	if kubernetesVersion != "1.37.1" {
@@ -834,7 +834,7 @@ func (n *Cluster) CreateQemu(
 	schematicId string,
 	// --talos-version: the desired talos version
 	// +optional
-	// +default="v1.14.8"
+	// +default="v1.14.9"
 	talosVersion string,
 	// --talosconfig-destination: The location to save the generated Talos configuration file to. Defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order.
 	// +optional
@@ -890,7 +890,7 @@ func (n *Cluster) CreateQemu(
 	if schematicId != "" {
 		cmd = cmd.WithExec([]string{"--schematic-id=" + schematicId})
 	}
-	if talosVersion != "v1.14.8" {
+	if talosVersion != "v1.14.9" {
 		cmd = cmd.WithExec([]string{"--talos-version=" + talosVersion})
 	}
 	if talosconfigDestination != "" {
@@ -1298,7 +1298,7 @@ func (n *Gen) Config(
 	installDisk string,
 	// --install-image: the image used to perform an installation
 	// +optional
-	// +default="factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.8"
+	// +default="factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.9"
 	installImage string,
 	// --kubernetes-version: desired kubernetes version to run
 	// +optional
@@ -1358,7 +1358,7 @@ func (n *Gen) Config(
 	if installDisk != "/dev/sda" {
 		cmd = cmd.WithExec([]string{"--install-disk=" + installDisk})
 	}
-	if installImage != "factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.8" {
+	if installImage != "factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.9" {
 		cmd = cmd.WithExec([]string{"--install-image=" + installImage})
 	}
 	if kubernetesVersion != "1.37.1" {
@@ -1768,7 +1768,7 @@ func (n *Image) K8SBundle(
 	corednsVersion string,
 	// --etcd-version: ETCD semantic version
 	// +optional
-	// +default="v3.7.4"
+	// +default="v3.7.5"
 	etcdVersion string,
 	// --flannel-version: Flannel CNI semantic version
 	// +optional
@@ -1787,7 +1787,7 @@ func (n *Image) K8SBundle(
 	if corednsVersion != "v1.14.7" {
 		cmd = cmd.WithExec([]string{"--coredns-version=" + corednsVersion})
 	}
-	if etcdVersion != "v3.7.4" {
+	if etcdVersion != "v3.7.5" {
 		cmd = cmd.WithExec([]string{"--etcd-version=" + etcdVersion})
 	}
 	if flannelVersion != "v0.28.11" {
@@ -4331,7 +4331,7 @@ func (m *Talosctl) Upgrade(
 	endpoints []string,
 	// --image: the container image to use for performing the install
 	// +optional
-	// +default="factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.8"
+	// +default="factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.9"
 	image string,
 	// --legacy: force use of legacy upgrade method
 	// +optional
@@ -4388,7 +4388,7 @@ func (m *Talosctl) Upgrade(
 	for _, v := range endpoints {
 		cmd = cmd.WithExec([]string{"--endpoints=" + v})
 	}
-	if image != "factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.8" {
+	if image != "factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.9" {
 		cmd = cmd.WithExec([]string{"--image=" + image})
 	}
 	if legacy {

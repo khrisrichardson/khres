@@ -29,6 +29,7 @@
 ["","git-sha",["github.com/siderolabs/talemu","refs/heads/main"],"389d2e44f7e1b27086394a3824ec65c4e7897d10"]
 ["","git-sha",["github.com/siderolabs/talos","refs/tags/v1.14.7"],"55021d7c274f6bc207bf18efa2a684a31a35cd9f"]
 ["","git-sha",["github.com/siderolabs/talos","refs/tags/v1.14.8"],"e3d06c54ff647f9d532478881b710e6d02f25853"]
+["","git-sha",["github.com/siderolabs/talos","refs/tags/v1.14.9"],"94a941e8d4bb48e89d341b82d9591d31f8db7790"]
 ["","git-sha",["github.com/siderolabs/talos","refs/tags/v1.15.0-beta.1"],"1cdb3b82b8ac0a56e9c191788a870cdea5257cf5"]
 ["","git-sha",["github.com/siderolabs/talos","refs/tags/v1.15.0-rc.0"],"0589c17680e5eeec00006e2f441222b0f18c7ee9"]
 ["","git-sha",["github.com/sigstore/cosign","refs/tags/v3.1.6"],"252f10a80ba871152a12e5ee324ad1e02c85d079"]

@@ -266,7 +266,6 @@ source = "modules/siderolabs/talos/cmd/talosctl"
 is-module = true
 name = "talosctl"
 clients = [
-  "./modules/golang/go/cmd/golang",
   "./modules/spf13/cobra/cmd/generate",
   "./modules/wolfi-dev/os/cmd/wolfi",
 ]
