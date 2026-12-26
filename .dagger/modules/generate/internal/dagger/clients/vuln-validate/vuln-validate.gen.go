@@ -160,7 +160,10 @@ func (r *VulnValidate) Database() *Directory { // vuln-validate (../../main.go:2
 // Binaries reads a pinned binary: from its symbol table, with govulncheck. A
 // binary built with that version of each module, and of Go, reaches none of
 // them.
-func (r *VulnValidate) Fixes(ctx context.Context, binary *File) ([]VulnValidateFix, error) { // vuln-validate (../../fixes.go:37:1)
+//
+// It runs once a session, since the vulnerability database changes with no
+// change here.
+func (r *VulnValidate) Fixes(ctx context.Context, binary *File) ([]VulnValidateFix, error) { // vuln-validate (../../fixes.go:41:1)
 	assertNotNil("binary", binary)
 	q := r.query.Select("fixes")
 	q = q.Arg("binary", binary)
@@ -322,7 +325,10 @@ func (r *VulnValidate) Packages(ws *Workspace) *Check { // vuln-validate (../../
 // same scans the checks of Binaries, Crates and Npm do, so they agree. It only drops: a
 // statement is made by a person, with why. A document it drops nothing from
 // is left as it is.
-func (r *VulnValidate) Pruned(source *Directory) *Changeset { // vuln-validate (../../prune.go:30:1)
+//
+// It runs once a session, since the vulnerability databases change with no
+// change here.
+func (r *VulnValidate) Pruned(source *Directory) *Changeset { // vuln-validate (../../prune.go:34:1)
 	assertNotNil("source", source)
 	q := r.query.Select("pruned")
 	q = q.Arg("source", source)
@@ -332,7 +338,9 @@ func (r *VulnValidate) Pruned(source *Directory) *Changeset { // vuln-validate (
 
 // Unfixed returns the IDs of the vulnerabilities binary, a Go executable,
 // reaches that no tagged release fixes, sorted: those Fixes leaves out.
-func (r *VulnValidate) Unfixed(ctx context.Context, binary *File) ([]string, error) { // vuln-validate (../../fixes.go:48:1)
+//
+// It runs once a session, as Fixes does.
+func (r *VulnValidate) Unfixed(ctx context.Context, binary *File) ([]string, error) { // vuln-validate (../../fixes.go:55:1)
 	assertNotNil("binary", binary)
 	q := r.query.Select("unfixed")
 	q = q.Arg("binary", binary)

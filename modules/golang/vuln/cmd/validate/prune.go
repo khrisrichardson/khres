@@ -27,6 +27,10 @@ import (
 // same scans the checks of Binaries, Crates and Npm do, so they agree. It only drops: a
 // statement is made by a person, with why. A document it drops nothing from
 // is left as it is.
+//
+// It runs once a session, since the vulnerability databases change with no
+// change here.
+// +cache="session"
 func (v *VulnValidate) Pruned(
 	ctx context.Context, source *dagger.Directory,
 ) (*dagger.Changeset, error) {
