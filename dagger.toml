@@ -58,12 +58,20 @@ name = "kustomize"
 clients = [
   "./modules/anchore/syft/cmd/syft",
   "./modules/cbomkit/cbomkit-theia/cmd/cbomkit-theia",
+  "./modules/docker/cli/cmd/docker-config",
   "./modules/golang/go/cmd/golang",
   "./modules/golang/vuln/cmd/govulncheck",
   "./modules/sigstore/cosign/cmd/cosign",
   "./modules/spf13/cobra/cmd/generate",
   "./modules/wolfi-dev/os/cmd/wolfi",
 ]
+
+[modules.docker-config]
+source = "modules/docker/cli/cmd/docker-config"
+
+[sdks.go.scopes."modules/docker/cli/cmd/docker-config"]
+is-module = true
+name = "docker-config"
 
 [modules.cobra-generate]
 source = "modules/spf13/cobra/cmd/generate"

@@ -1,0 +1,5 @@
+name = "docker-config"
+
+[entrypoint]
+kind = "dang"
+source = "./internal/dagger/entrypoint"

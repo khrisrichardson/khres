@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "files": {
+    "dagger.gen.go": "fe4752e182ec1f28c7d3f3280b2f5b30c56e55dcda1a63eb12766fbf06f69754",
+    "docker-config.gen.go": "df5f853bb07966906faaee5de8e18df47f26b1a6beb7290c93362aed7f937af9"
+  }
+}
