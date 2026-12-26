@@ -7,7 +7,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -140,30 +139,21 @@ func (d *Document) examine(ctx context.Context, run *sarif.Run) error {
 	return nil
 }
 
-// shellBlock is a fenced shell block in Markdown.
-var shellBlock = fenced.Block(script.ShellBlockLanguages...)
-
 // scripts returns the shell blocks of contents, a Markdown file, each as a
 // script whose lines have the numbers they have in the file: a first line that
 // tells ShellCheck the shell, then empty ones up to the block's own. A fence
 // takes a line above its block, so there is always room for the first.
 func scripts(contents string) []string {
-	var out []string
+	blocks := fenced.Blocks(contents, script.ShellBlockLanguages...)
+	out := make([]string, 0, len(blocks))
 
-	for _, m := range shellBlock.FindAllStringSubmatchIndex(contents, -1) {
-		words := strings.Fields(strings.TrimLeft(contents[m[2]:m[3]], "`"))
-		if !slices.Contains(script.ShellBlockLanguages, words[0]) {
-			// Another language whose name starts with a shell's, as shellsession.
-			continue
-		}
-
-		shell := words[0]
+	for _, b := range blocks {
+		shell := b.Language
 		if shell == "shell" {
 			shell = "bash"
 		}
 
-		out = append(out, "# shellcheck shell="+shell+
-			strings.Repeat("\n", strings.Count(contents[:m[4]], "\n"))+contents[m[4]:m[5]])
+		out = append(out, "# shellcheck shell="+shell+strings.Repeat("\n", b.Line-1)+b.Body)
 	}
 
 	return out

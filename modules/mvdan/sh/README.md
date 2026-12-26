@@ -82,7 +82,7 @@ packages, and its finders read a tree.Tree, with no Dagger in it.
 | [`dagger call shfmt --help`](cmd/shfmt)                                                    | lists the functions of `shfmt`                                      |
 | [`dagger call shfmt-transform --help`](cmd/transform)                                      | lists the functions of `shfmt-transform`                            |
 | [`dagger generate --generator=shfmt-transform/format -y`](cmd/transform/main.go#L43)       | formats every hand-written shell script with shfmt                  |
-| [`dagger generate --generator=shfmt-transform/markdown -y`](cmd/transform/markdown.go#L55) | formats the shell blocks of every hand-written Markdown file        |
+| [`dagger generate --generator=shfmt-transform/markdown -y`](cmd/transform/markdown.go#L51) | formats the shell blocks of every hand-written Markdown file        |
 | [`dagger generate --generator=shfmt/version -y`](cmd/shfmt/main.go#L400)                   | writes version.json: the first of --version, -version and version   |
 | `dagger generate --generator=shfmt/wolfi-lock -y`                                          | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins, |
 

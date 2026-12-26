@@ -56,9 +56,9 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Markdown", typeDef.withObject("Changeset"))
             .withDescription("Markdown formats the shell blocks of every hand-written Markdown file.\n\nshfmt formats each block as it formats a script, so their comments align as\na script's do. Markdown leaves the rest of the file to the formatters of what\nit holds. It fails naming the file and line of what does not parse, and when\nit finds no block. Its stale check fails when a block is not formatted.")
-            .withSourceMap(sourceMap("markdown.go", 55, 1))
+            .withSourceMap(sourceMap("markdown.go", 51, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("markdown.go", 56, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("markdown.go", 52, 23))
         )
         .withConstructor(function("", typeDef.withObject("ShfmtTransform")))
     ]

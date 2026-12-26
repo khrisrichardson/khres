@@ -56,7 +56,7 @@ func TestScripts(t *testing.T) {
 
 // TestScriptsNone checks that a file with no shell block has no script.
 func TestScriptsNone(t *testing.T) {
-	if got := scripts("# Title\n\n```go\nfunc f() {}\n```\n"); got != nil {
+	if got := scripts("# Title\n\n```go\nfunc f() {}\n```\n"); len(got) > 0 {
 		t.Errorf("scripts = %q, want none", got)
 	}
 }
