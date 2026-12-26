@@ -65,7 +65,6 @@ linters:
   - cyclop
   - err113
   - paralleltest
-  - recvcheck
   - testpackage
   - wrapcheck
   settings:
@@ -424,6 +423,11 @@ linters:
       require-explanation: true
       require-specific: true
       allow-unused: false
+    recvcheck:
+      exclusions:
+      # Dagger generates it on the value, for each object, whose other methods
+      # are on the pointer.
+      - "*.MarshalJSON"
     revive:
       rules:
       - name: blank-imports
