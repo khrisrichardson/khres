@@ -205,22 +205,6 @@
       }
     },
     {
-      "bom-ref": "pkg:apk/wolfi/golangci-lint@2.16.0-r0",
-      "type": "application",
-      "group": "wolfi",
-      "name": "golangci-lint",
-      "version": "2.16.0-r0",
-      "purl": "pkg:apk/wolfi/golangci-lint@2.16.0-r0",
-      "evidence": {
-        "occurrences": [
-          {
-            "location": "modules/golangci/golangci-lint/cmd/golangci-lint/env.yaml",
-            "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_GOLANGCI_LINT"
-          }
-        ]
-      }
-    },
-    {
       "bom-ref": "pkg:apk/wolfi/govulncheck@1.11.0-r0",
       "type": "application",
       "group": "wolfi",
@@ -765,6 +749,22 @@
           {
             "location": "modules/golang/tools/cmd/deadcode/env.yaml",
             "symbol": "GITHUB_COM_GOLANG_TOOLS_GIT"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:github/golangci/golangci-lint@v2.16.0?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fgolangci%2Fgolangci-lint%404142a21e995c290ebc506d2009f7d12be660f01d",
+      "type": "application",
+      "group": "golangci",
+      "name": "golangci-lint",
+      "version": "v2.16.0",
+      "purl": "pkg:github/golangci/golangci-lint@v2.16.0?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fgolangci%2Fgolangci-lint%404142a21e995c290ebc506d2009f7d12be660f01d",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/golangci/golangci-lint/cmd/golangci-lint/env.yaml",
+            "symbol": "GITHUB_COM_GOLANGCI_GOLANGCI_LINT_GIT"
           }
         ]
       }

@@ -2,11 +2,11 @@
 
 <!-- BEGIN modules -->
 
-| Module                    | Path                                     | What it is                                                                                                                                                                             |
-| :------------------------ | :--------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `golangci-lint`           | [`cmd/golangci-lint`](cmd/golangci-lint) | A Dagger module for golangci-lint, from the Wolfi package pinned in env.yaml, rebuilt with the workspace's linters and Go toolchain, with a cache volume and one method per subcommand |
-| `golangci-lint-transform` | [`cmd/transform`](cmd/transform)         | A Dagger module that formats the workspace's Go with the formatters its golangci-lint configuration enables                                                                            |
-| `golangci-lint-validate`  | [`cmd/validate`](cmd/validate)           | A Dagger module that runs golangci-lint in every Go module of the workspace, with the workspace's configuration                                                                        |
+| Module                    | Path                                     | What it is                                                                                                                                                                                         |
+| :------------------------ | :--------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `golangci-lint`           | [`cmd/golangci-lint`](cmd/golangci-lint) | A Dagger module for golangci-lint, built from source at the commit of the tag pinned in env.yaml, with the workspace's linters and Go toolchain, with a cache volume and one method per subcommand |
+| `golangci-lint-transform` | [`cmd/transform`](cmd/transform)         | A Dagger module that formats the workspace's Go with the formatters its golangci-lint configuration enables                                                                                        |
+| `golangci-lint-validate`  | [`cmd/validate`](cmd/validate)           | A Dagger module that runs golangci-lint in every Go module of the workspace, with the workspace's configuration                                                                                    |
 
 <!-- END modules -->
 
@@ -98,10 +98,9 @@ another repository's configuration runs without them:
 | [`dagger check golangci-lint-validate/modules/lint`](cmd/validate/main.go#L91)               | fails when golangci-lint reports anything in the module, or cannot run |
 | [`dagger generate --generator=golangci-lint-transform/format -y`](cmd/transform/main.go#L51) | runs golangci-lint's formatters on every hand-written Go file          |
 | [`dagger generate --generator=golangci-lint/bindings -y`](cmd/golangci-lint/bindings.go#L32) | regenerates commands.gen.go from the pinned golangci-lint              |
-| `dagger generate --generator=golangci-lint/wolfi-lock -y`                                    | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,    |
 
-| Package                       | Pinned by               | Verified by                                    | Value       |
-| :---------------------------- | :---------------------- | :--------------------------------------------- | :---------- |
-| `pkg:apk/wolfi/golangci-lint` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `2.16.0-r0` |
+| Package                             | Pinned by            | Verified by                                   | Value                                                   |
+| :---------------------------------- | :------------------- | :-------------------------------------------- | :------------------------------------------------------ |
+| `pkg:github/golangci/golangci-lint` | `git/git`, by commit | the commit it names, which a build checks out | `v2.16.0@sha1:4142a21e995c290ebc506d2009f7d12be660f01d` |
 
 <!-- END running -->
