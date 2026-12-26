@@ -6,6 +6,9 @@
 # or that refused it with a 403, as GitHub at times does a public repository's
 # fetch, or a package its repository refused apk, which apk calls "Permission
 # denied": each is pinned to one that repository serves to anyone.
+# A status counts only where the text says it is one, as "status code 429",
+# "HTTP 502" or "503 Service Unavailable" does, since a bare number is as well a
+# line of Dagger's plain progress, a duration or part of a commit.
 # GitHub's runners share their addresses, so proxy.golang.org, sum.golang.org
 # and the registries limit and drop them more than they do a laptop. A retry
 # runs on the engine the failed attempt warmed, so what passed comes from its
@@ -14,7 +17,10 @@
 # standard output, which a step may read, is the last attempt's alone, once it
 # ends.
 set -uo pipefail
-transient='(^|[^0-9])(429|502|503|504)([^0-9]|$)|Too Many Requests|toomanyrequests|stream error|connection reset|connection refused|unexpected EOF|: EOF$|invalid response status 403|i/o timeout|TLS handshake timeout|Client.Timeout exceeded|no such host|cannot connect to git repository|ERROR: [^ ]+-r[0-9]+: Permission denied'
+status='429|502|503|504'
+transient="(status|code|error|HTTP(/[0-9.]+)?)[:=]? ?E?($status)([^0-9]|\$)"
+transient+="|(^|[^0-9])($status) (Too Many|Bad Gateway|Service (Temporarily )?Unavailable|Gateway Time)"
+transient+='|Too Many Requests|toomanyrequests|stream error|connection reset|connection refused|unexpected EOF|: EOF$|invalid response status 403|i/o timeout|TLS handshake timeout|Client.Timeout exceeded|no such host|cannot connect to git repository|ERROR: [^ ]+-r[0-9]+: Permission denied'
 log=$(mktemp)
 out=$(mktemp)
 trap 'rm -f "$log" "$out"' EXIT
