@@ -12,6 +12,8 @@ package compat
 
 import (
 	"fmt"
+	"iter"
+	"slices"
 	"strings"
 
 	"golang.org/x/mod/semver"
@@ -24,7 +26,51 @@ const (
 	Machinery = "pkg/machinery"
 	// Dir is where a program is written inside Machinery to be built.
 	Dir = "cmd/kubernetes-compat"
+	// talosctlPackage is the setter of talosctl's Wolfi package, whose versions
+	// are Talos's own.
+	talosctlPackage = "https://packages.wolfi.dev/os?name=talosctl"
 )
+
+// Releases returns the Talos releases that pins, each a setter and the version
+// it pins, name, sorted and each once: the tags of the Talos repository, as
+// clusters and a talosctl built from source pin it, or, where there are none,
+// the release of the talosctl binary they pin. So the releases stay known when
+// talosctl moves between a binary and a build from source.
+func Releases(pins iter.Seq2[string, string]) []string {
+	var tags, binaries []string
+
+	for setter, version := range pins {
+		if setter == Repo+".git" {
+			tags = append(tags, version)
+		} else if release, ok := Talosctl(setter, version); ok {
+			binaries = append(binaries, release)
+		}
+	}
+
+	if len(tags) == 0 {
+		tags = binaries
+	}
+
+	slices.Sort(tags)
+
+	return slices.Compact(tags)
+}
+
+// Talosctl returns the Talos release of the talosctl binary that setter pins at
+// version: a file of the Talos repository's releases, or Wolfi's package, whose
+// 1.14.8-r0 is v1.14.8. It is false for any other setter.
+func Talosctl(setter, version string) (release string, ok bool) {
+	switch {
+	case strings.HasPrefix(setter, Repo+"/releases/"):
+		return version, true
+	case setter == talosctlPackage:
+		upstream, _, _ := strings.Cut(version, "-r")
+
+		return "v" + upstream, true
+	default:
+		return "", false
+	}
+}
 
 // CheckProgram exits non-zero, with Talos's own explanation, when Kubernetes
 // version os.Args[2] is not supported by Talos version os.Args[1].

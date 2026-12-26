@@ -6,7 +6,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"strings"
 
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 	"golang.org/x/mod/semver"
@@ -69,15 +68,31 @@ func (*TalosValidate) Releases(ctx context.Context, ws *dagger.Workspace) error 
 	})
 }
 
+// follows returns the Talos release p pins, for a pin that follows the
+// clusters': talosctl's binary, or the Talos image. It is false for any other
+// pin.
+func follows(p *khrespins.Pin) (release string, ok bool) {
+	if p.Setter == talosImage {
+		return p.Tag(), true
+	}
+
+	return compat.Talosctl(p.Setter, p.Tag())
+}
+
 // behind returns the files of the pins of the Talos repository, talosctl and
 // the Talos image, and a finding for each that names no release or another
-// release than the newest of the Talos repository's pins. It could not run when
-// none of those pins names a release.
+// release than the newest of the Talos repository's pins, or, where there are
+// none, than the newest of talosctl's. It could not run when none of those pins
+// names a release.
 func behind(pins []khrespins.Pin) (examined []string, found []finding, err error) {
-	newest := ""
+	newest, ctl := "", ""
 
 	for i := range pins {
 		p := &pins[i]
+		if release, ok := compat.Talosctl(p.Setter, p.Tag()); ok {
+			ctl = newer(ctl, release)
+		}
+
 		if p.Setter != compat.Repo+".git" {
 			continue
 		}
@@ -94,25 +109,29 @@ func behind(pins []khrespins.Pin) (examined []string, found []finding, err error
 			continue
 		}
 
-		if newest == "" || semver.Compare(tag, newest) > 0 {
-			newest = tag
-		}
+		newest = newer(newest, tag)
+	}
+
+	if len(examined) == 0 {
+		newest = ctl
 	}
 
 	if newest == "" {
-		return nil, nil, fmt.Errorf("no pin names a release of %s.git, the Talos the clusters run",
-			compat.Repo)
+		return nil, nil, fmt.Errorf("no pin names a release of %s.git, the Talos the clusters run, "+
+			"or of talosctl", compat.Repo)
 	}
 
 	for i := range pins {
 		p := &pins[i]
-		if p.Setter != talosImage && !strings.HasPrefix(p.Setter, compat.Repo+"/releases/") {
+
+		tag, ok := follows(p)
+		if !ok {
 			continue
 		}
 
 		examined = append(examined, p.File)
 
-		if tag := p.Tag(); tag != newest {
+		if tag != newest {
 			found = append(found, finding{
 				p.File, ruleReleaseBehind,
 				fmt.Sprintf("%s pins Talos %s, not %s, the newest the clusters pin", p.Key, tag, newest),
@@ -121,4 +140,13 @@ func behind(pins []khrespins.Pin) (examined []string, found []finding, err error
 	}
 
 	return examined, found, nil
+}
+
+// newer returns the newer of a and b, releases, of which a may be empty.
+func newer(a, b string) string {
+	if a == "" || semver.Compare(b, a) > 0 {
+		return b
+	}
+
+	return a
 }

@@ -72,9 +72,10 @@ var kubernetesFiles = declaration.Files{
 // Kubernetes caps each Kubernetes Transformer, and the images following it, at what Talos supports.
 //
 // The pinned Talos releases are the values of the pins whose setter names the
-// Talos repository; each release's own compatibility package says which
-// Kubernetes versions it supports (see talos/pkg/compat). Every Git Transformer
-// of kubernetes/kubernetes gets the versions all of them support as its SemVer
+// Talos repository, or, where there are none, the release of the talosctl
+// binary they pin. Each release's own compatibility package says which Kubernetes
+// versions it supports (see talos/pkg/compat). Every Git Transformer of
+// kubernetes/kubernetes gets the versions all of them support as its SemVer
 // constraint, written in place, so a Talos upgrade moves the cap with it and
 // nobody copies Talos's table by hand.
 //
@@ -180,16 +181,13 @@ func talosTags(ctx context.Context, src *dagger.Directory) ([]string, error) {
 		return nil, err
 	}
 
-	var tags []string
-	for i := range pins {
-		if pins[i].Setter == compat.Repo+".git" && !slices.Contains(tags, pins[i].Pinned()) {
-			tags = append(tags, pins[i].Pinned())
+	return compat.Releases(func(yield func(setter, version string) bool) {
+		for i := range pins {
+			if !yield(pins[i].Setter, pins[i].Tag()) {
+				return
+			}
 		}
-	}
-
-	slices.Sort(tags)
-
-	return tags, nil
+	}), nil
 }
 
 // supported returns the SemVer constraint of the Kubernetes versions every Talos

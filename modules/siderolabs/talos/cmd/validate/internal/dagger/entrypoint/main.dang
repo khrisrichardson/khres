@@ -74,16 +74,16 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Ports", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Ports fails when Talos has changed a file a port copies since the release it was compared with.\n\nA Go file that ports Talos code names, in its mark, the Talos release it was\ncompared with and the Talos files it ports. When the pins name another\nrelease, each file is compared at the two, and any that differs fails the\ncheck with Talos's own change to it: compare the port with it, bring the\nport up to date, then name the pinned release in the mark. A release that\nchanged none of them passes. Its receipt examines each port, and finds each\nwhose files Talos changed, and each whose mark names a file its release\nlacks. A workspace with no port, or pins that name no Talos release,\nexamined nothing, which could not run.")
-            .withSourceMap(sourceMap("ports.go", 46, 1))
+            .withSourceMap(sourceMap("ports.go", 45, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("ports.go", 46, 50))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("ports.go", 45, 50))
         )
         .withFunction(
           function("Releases", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Releases fails when talosctl or the boot image is not the clusters' newest Talos.\n\nThe boot image is the Talos image a cluster boots from inside Dagger. The\nclusters may run different Talos releases, each pinned by the Talos\nrepository's tags; talosctl and the boot image follow the newest of them,\nsince talosctl manages older releases and the boot image is what that release\nis tested on. Each is pinned by its own setter, so a release that moves one\nbefore the others fails here rather than in a boot. Its receipt examines the\nfile of each such pin, and finds each pin of the Talos repository that names\nno release, and each pin of talosctl or the image that is behind or ahead of\nthe newest. Pins that name no Talos release could not run.")
-            .withSourceMap(sourceMap("releases.go", 48, 1))
+            .withSourceMap(sourceMap("releases.go", 47, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("releases.go", 48, 53))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("releases.go", 47, 53))
         )
         .withConstructor(function("", typeDef.withObject("TalosValidate"))),
       typeDef.withObject("Clusters", description: "Clusters are the workspace's Omni cluster templates, keyed by path.", sourceMap: sourceMap("main.go", 81, 6))
