@@ -123,6 +123,42 @@ spec:
 	})
 }
 
+// A comment is in a field's value when a line of the value follows it, wherever on its
+// line it is, so the field's owner may change that line, and the comment. One that only
+// the next key follows is not.
+func TestFieldAroundComments(t *testing.T) {
+	const before = "rules:\n# one\n- 1\n# two\n- 2\n# next\nnext: 3\n"
+
+	rules := []model.Output{{
+		Kind: model.Shared, Paths: []string{ownedYAML}, Part: model.Field("rules"),
+	}}
+	edited := func(from, to string) string { return strings.Replace(before, from, to, 1) }
+
+	checkChanges(t, ownedYAML, before, []change{
+		{"rules changes an item", edited("- 2", "- 4"), rules, nil, true},
+		{"rules drops an item with its comment", edited("# one\n- 1\n", ""), rules, nil, true},
+		{"rules drops the last item with its comment", edited("# two\n- 2\n", ""), rules, nil, true},
+		{"rules drops every item", edited("\n# one\n- 1\n# two\n- 2\n", " []\n"), rules, nil, true},
+		{"rules changes the next key's comment", edited("# next", "# last"), rules, nil, false},
+		{"rules drops the next key's comment", edited("# next\n", ""), rules, nil, false},
+		{"rules changes the next key", edited("next: 3", "next: 4"), rules, nil, false},
+	})
+}
+
+// A comment after the last line of a field that is the file's last is not the field's.
+func TestFieldAboveLastComment(t *testing.T) {
+	const before = "rules:\n- 1\n# two\n- 2\n# end\n"
+
+	rules := []model.Output{{
+		Kind: model.Shared, Paths: []string{ownedYAML}, Part: model.Field("rules"),
+	}}
+
+	checkChanges(t, ownedYAML, before, []change{
+		{"rules drops the last item", "rules:\n- 1\n# end\n", rules, nil, true},
+		{"rules drops the last comment", "rules:\n- 1\n# two\n- 2\n", rules, nil, false},
+	})
+}
+
 // A formatter may not touch a file another generator writes whole.
 func TestLayoutYieldsToExclusive(t *testing.T) {
 	crds := []model.Output{

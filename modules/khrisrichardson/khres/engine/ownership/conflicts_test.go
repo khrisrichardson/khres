@@ -170,6 +170,10 @@ func TestConflictsWhereClaimsMeet(t *testing.T) {
 			nested + "---\n" + nested, model.Field("a"), model.Field("a", "b"),
 			"one owns the field a of f, and two the field a.b, which is inside it, at line 2",
 		},
+		"a field in a field, below a comment": {
+			"a:\n  b: 1\n# two\n  c: 2\n", model.Field("a"), model.Field("a", "c"),
+			"one owns the field a of f, and two the field a.c, which is inside it, at line 4",
+		},
 		"fields side by side": {nested, model.Field("a", "b"), model.Field("a", "c"), ""},
 		"a field in a region": {
 			marked, line, model.Field("a"),
