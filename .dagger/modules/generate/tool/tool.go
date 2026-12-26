@@ -42,6 +42,7 @@ type Request struct {
 
 	TransformerFile string
 	FlagTypes       []string
+	DockerConfig    bool
 }
 
 // Answers is what Edits asks of a CLI's repository and of what publishes it.
@@ -126,6 +127,7 @@ func described(r *Request, install string) (*tools.Tool, string, error) {
 	}
 
 	t.About, t.Branch = r.About, r.Branch
+	t.DockerConfig = r.DockerConfig
 	t.Depth, t.SilentWhenClean, t.Args = r.Depth, r.SilentWhenClean, r.Args
 	t.FindingsExitCodes = r.FindingsExitCodes
 	t.FindingsExitCodesDocumentation = r.FindingsExitCodesDocumentation

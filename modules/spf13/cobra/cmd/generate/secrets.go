@@ -26,9 +26,10 @@ var secretWords = []string{"auth", "credentials", "passphrase", "password", "sec
 // typeSecret makes f a secret when it takes text that its usage says the tool
 // also reads from an environment variable, and says no file may hold it
 // instead. Text it does not make a secret, under a name that ends in a secret's
-// word, is unresolved: it may take a secret on the command line, which the
-// tool's record decides, as a name alone cannot. Its usage does not say so
-// either: "namespace of the secret" takes none.
+// word, is left out of the bindings: it may take a secret on the command line,
+// and a caller must not learn that from a leak. The tool's record says
+// otherwise for one that takes none, as a name alone cannot. Its usage does not
+// say so either: "namespace of the secret" takes none.
 func typeSecret(f *flag) {
 	if f.Kind != kindString && f.Kind != kindStrings {
 		return
@@ -43,5 +44,5 @@ func typeSecret(f *flag) {
 	}
 
 	words := strings.Split(f.Name, "-")
-	f.Unresolved = slices.Contains(secretWords, words[len(words)-1])
+	f.LeftOut = slices.Contains(secretWords, words[len(words)-1])
 }

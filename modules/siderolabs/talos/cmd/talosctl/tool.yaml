@@ -9,6 +9,9 @@ cli:
     pkg/machinery/gendata/data/tag: '{tag}'
     pkg/machinery/gendata/data/username: siderolabs
   flags:
+  - command: gen secureboot database
+    name: signing-key
+    type: Secret
   - command: cluster create dev
     name: image-cache-tls-key-file
     type: Secret

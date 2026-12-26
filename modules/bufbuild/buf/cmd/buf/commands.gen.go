@@ -177,9 +177,10 @@ func (n *Beta) StudioAgent(
 	// --client-cert: The cert to be used in the client TLS configuration
 	// +optional
 	clientCert string,
+	// Mounted as a file, whose path it takes.
 	// --client-key: The key to be used in the client TLS configuration
 	// +optional
-	clientKey string,
+	clientKey *dagger.Secret,
 	// --disallowed-header: The header names that are disallowed by this agent. When the agent receives an enveloped request with these headers set, it will return an error rather than forward the request to the target server. Multiple headers are appended if specified multiple times
 	// +optional
 	disallowedHeader []string,
@@ -200,9 +201,10 @@ func (n *Beta) StudioAgent(
 	// --server-cert: The cert to be used in the server TLS configuration
 	// +optional
 	serverCert string,
+	// Mounted as a file, whose path it takes.
 	// --server-key: The key to be used in the server TLS configuration
 	// +optional
-	serverKey string,
+	serverKey *dagger.Secret,
 ) *BufCommand {
 	cmd := NewBufCommand(n.M, "beta").WithExec([]string{"studio-agent"})
 	if bind != "127.0.0.1" {
@@ -214,8 +216,8 @@ func (n *Beta) StudioAgent(
 	if clientCert != "" {
 		cmd = cmd.WithExec([]string{"--client-cert=" + clientCert})
 	}
-	if clientKey != "" {
-		cmd = cmd.WithExec([]string{"--client-key=" + clientKey})
+	if clientKey != nil {
+		cmd = cmd.WithSecretFile("--client-key", clientKey)
 	}
 	for _, v := range disallowedHeader {
 		cmd = cmd.WithExec([]string{"--disallowed-header=" + v})
@@ -235,8 +237,8 @@ func (n *Beta) StudioAgent(
 	if serverCert != "" {
 		cmd = cmd.WithExec([]string{"--server-cert=" + serverCert})
 	}
-	if serverKey != "" {
-		cmd = cmd.WithExec([]string{"--server-key=" + serverKey})
+	if serverKey != nil {
+		cmd = cmd.WithSecretFile("--server-key", serverKey)
 	}
 
 	return cmd
@@ -1473,6 +1475,9 @@ func (m *Buf) Convert(
 
 // Curl prepares the "buf curl" command.
 // Invoke an RPC endpoint, a la 'cURL'
+//
+// It has no argument for --user, which buf takes only on
+// the command line, where a secret would be recorded.
 func (m *Buf) Curl(
 	// --cacert: Path to a PEM-encoded X509 certificate pool file that contains the set of trusted
 	// +optional
@@ -1518,9 +1523,10 @@ func (m *Buf) Curl(
 	// --netrc: If true, a file named .netrc in the user's home directory will be examined to find
 	// +optional
 	netrc string,
+	// Mounted as a file, whose path it takes.
 	// --netrc-file: This is just like use --netrc or -n, except that the named file is used instead of
 	// +optional
-	netrcFile string,
+	netrcFile *dagger.Secret,
 	// --no-keepalive: By default, connections are created using TCP keepalive. If this flag is present, they
 	// +optional
 	noKeepalive string,
@@ -1552,9 +1558,6 @@ func (m *Buf) Curl(
 	// --unix-socket: The path to a unix socket that will be used instead of opening a TCP socket to the host
 	// +optional
 	unixSocket string,
-	// --user: The user credentials to send, via a basic authorization header. The value should be
-	// +optional
-	user string,
 	// --user-agent: The user agent string to send. This is ignored if a --header or -H flag is provided
 	// +optional
 	userAgent string,
@@ -1605,8 +1608,8 @@ func (m *Buf) Curl(
 	if netrc != "" {
 		cmd = cmd.WithExec([]string{"--netrc=" + netrc})
 	}
-	if netrcFile != "" {
-		cmd = cmd.WithExec([]string{"--netrc-file=" + netrcFile})
+	if netrcFile != nil {
+		cmd = cmd.WithSecretFile("--netrc-file", netrcFile)
 	}
 	if noKeepalive != "" {
 		cmd = cmd.WithExec([]string{"--no-keepalive=" + noKeepalive})
@@ -1634,9 +1637,6 @@ func (m *Buf) Curl(
 	}
 	if unixSocket != "" {
 		cmd = cmd.WithExec([]string{"--unix-socket=" + unixSocket})
-	}
-	if user != "" {
-		cmd = cmd.WithExec([]string{"--user=" + user})
 	}
 	if userAgent != "" {
 		cmd = cmd.WithExec([]string{"--user-agent=" + userAgent})

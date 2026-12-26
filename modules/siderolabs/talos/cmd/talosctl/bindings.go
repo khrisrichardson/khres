@@ -26,6 +26,7 @@ const bindingsDepth = 3
 // bindingsTypes are the Dagger types tool.yaml sets for flags whose type
 // talosctl does not declare, or declares wrong.
 var bindingsTypes = []string{
+	"gen secureboot database --signing-key=Secret",
 	"cluster create dev --image-cache-tls-key-file=Secret",
 	"config add --key=Secret",
 	"gen csr --key=Secret",

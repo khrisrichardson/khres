@@ -282,7 +282,7 @@ generator's stale check is the check.
 | [`apidiff/version`](golang/exp/cmd/apidiff/main.go#L431)                                          | Version writes version.json: the first of --version, -version and version                        |
 | [`betterleaks/bindings`](betterleaks/betterleaks/cmd/betterleaks/bindings.go#L39)                 | Bindings regenerates commands.gen.go from the pinned betterleaks                                 |
 | `betterleaks/wolfi-lock`                                                                          | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
-| [`buf/bindings`](bufbuild/buf/cmd/buf/bindings.go#L45)                                            | Bindings regenerates commands.gen.go from the pinned buf                                         |
+| [`buf/bindings`](bufbuild/buf/cmd/buf/bindings.go#L49)                                            | Bindings regenerates commands.gen.go from the pinned buf                                         |
 | `buf/wolfi-lock`                                                                                  | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
 | `cargo/wolfi-lock`                                                                                | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
 | [`cbomkit-theia/bindings`](cbomkit/cbomkit-theia/cmd/cbomkit-theia/bindings.go#L39)               | Bindings regenerates commands.gen.go from the pinned cbomkit-theia                               |
@@ -330,7 +330,7 @@ generator's stale check is the check.
 | [`markdownlint/overrides`](davidanson/markdownlint-cli2/cmd/markdownlint/main.go#L191)            | Overrides writes overrides.json, the fix of each vulnerable package version                      |
 | [`markdownlint/version`](davidanson/markdownlint-cli2/cmd/markdownlint/main.go#L453)              | Version writes version.json: the first of --version, -version and version                        |
 | `npm/wolfi-lock`                                                                                  | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
-| [`omnictl/bindings`](siderolabs/omni/cmd/omnictl/bindings.go#L39)                                 | Bindings regenerates commands.gen.go from the pinned omnictl                                     |
+| [`omnictl/bindings`](siderolabs/omni/cmd/omnictl/bindings.go#L45)                                 | Bindings regenerates commands.gen.go from the pinned omnictl                                     |
 | [`prettier-transform/format`](prettier/prettier/cmd/transform/main.go#L51)                        | Format formats every hand-written Markdown file with Prettier                                    |
 | [`prettier/lock`](prettier/prettier/cmd/prettier/main.go#L143)                                    | Lock writes the lockfile for the npm packages env.yaml pins                                      |
 | [`prettier/overrides`](prettier/prettier/cmd/prettier/main.go#L191)                               | Overrides writes overrides.json, the fix of each vulnerable package version                      |
@@ -340,14 +340,14 @@ generator's stale check is the check.
 | [`shfmt-transform/markdown`](mvdan/sh/cmd/transform/markdown.go#L51)                              | Markdown formats the shell blocks of every hand-written Markdown file                            |
 | [`shfmt/version`](mvdan/sh/cmd/shfmt/main.go#L400)                                                | Version writes version.json: the first of --version, -version and version                        |
 | `shfmt/wolfi-lock`                                                                                | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
-| [`syft/bindings`](anchore/syft/cmd/syft/bindings.go#L39)                                          | Bindings regenerates commands.gen.go from the pinned syft                                        |
+| [`syft/bindings`](anchore/syft/cmd/syft/bindings.go#L45)                                          | Bindings regenerates commands.gen.go from the pinned syft                                        |
 | `syft/wolfi-lock`                                                                                 | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
 | [`talos-transform/built-elsewhere`](siderolabs/talos/cmd/transform/elsewhere.go#L54)              | BuiltElsewhere writes the Talos fleets' directories into kustomize-validate's setting            |
 | [`talos-transform/kubernetes`](siderolabs/talos/cmd/transform/kubernetes.go#L90)                  | Kubernetes caps each Kubernetes Transformer, and the images following it, at what Talos supports |
 | [`talos-transform/port`](siderolabs/talos/cmd/transform/port.go#L63)                              | Port holds each module that ports Talos code at the versions Talos builds with                   |
 | [`talos-transform/render`](siderolabs/talos/cmd/transform/main.go#L68)                            | Render writes each node's configuration for every Talos fleet in the workspace                   |
 | [`talos-transform/schematic`](siderolabs/talos/cmd/transform/schematic.go#L73)                    | Schematic writes each Image Factory schematic's ID into its images' setters                      |
-| [`talosctl/bindings`](siderolabs/talos/cmd/talosctl/bindings.go#L48)                              | Bindings regenerates commands.gen.go from the pinned talosctl                                    |
+| [`talosctl/bindings`](siderolabs/talos/cmd/talosctl/bindings.go#L49)                              | Bindings regenerates commands.gen.go from the pinned talosctl                                    |
 | [`taplo-transform/format`](tamasfe/taplo/cmd/transform/main.go#L39)                               | Format formats every hand-written TOML file with taplo                                           |
 | [`vuln-transform/accepted`](golang/vuln/cmd/transform/accepted.go#L47)                            | Accepted drops from the OpenVEX documents what no longer needs accepting                         |
 | [`wolfi/lock`](wolfi-dev/os/cmd/wolfi/lock.go#L76)                                                | Lock writes apk.lock.json, the closure of the build base's pinned packages                       |

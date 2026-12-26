@@ -774,6 +774,9 @@ func (n *Cluster) CreateDocker(
 
 // CreateQemu prepares the "talosctl cluster create qemu" command.
 // Create a local QEMU based Talos cluster.
+//
+// It has no argument for --image-factory-auth, which talosctl takes only on
+// the command line, where a secret would be recorded.
 func (n *Cluster) CreateQemu(
 	// --cidr: CIDR of the cluster network
 	// +optional
@@ -804,10 +807,6 @@ func (n *Cluster) CreateQemu(
 	// +optional
 	// +default="virtio:10GiB,virtio:6GiB"
 	disks string,
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --image-factory-auth: username:password for authenticating with the Image Factory
-	// +optional
-	imageFactoryAuth string,
 	// --image-factory-url: Image Factory url
 	// +optional
 	// +default="https://factory.talos.dev/"
@@ -869,9 +868,6 @@ func (n *Cluster) CreateQemu(
 	}
 	if disks != "virtio:10GiB,virtio:6GiB" {
 		cmd = cmd.WithExec([]string{"--disks=" + disks})
-	}
-	if imageFactoryAuth != "" {
-		cmd = cmd.WithExec([]string{"--image-factory-auth=" + imageFactoryAuth})
 	}
 	if imageFactoryUrl != "https://factory.talos.dev/" {
 		cmd = cmd.WithExec([]string{"--image-factory-url=" + imageFactoryUrl})
@@ -1502,6 +1498,9 @@ func (n *Gen) Keypair(
 
 // Secrets prepares the "talosctl gen secrets" command.
 // Generates a secrets bundle file which can later be used to generate a config
+//
+// It has no argument for --kubernetes-bootstrap-token, which talosctl takes only on
+// the command line, where a secret would be recorded.
 func (n *Gen) Secrets(
 	// --from-controlplane-config: use the provided controlplane Talos machine configuration as input
 	// +optional
@@ -1509,10 +1508,6 @@ func (n *Gen) Secrets(
 	// --from-kubernetes-pki: use a Kubernetes PKI directory (e.g. /etc/kubernetes/pki) as input
 	// +optional
 	fromKubernetesPki string,
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --kubernetes-bootstrap-token: use the provided bootstrap token as input
-	// +optional
-	kubernetesBootstrapToken string,
 	// --output-file: path of the output file, or "-" for stdout
 	// +optional
 	// +default="secrets.yaml"
@@ -1527,9 +1522,6 @@ func (n *Gen) Secrets(
 	}
 	if fromKubernetesPki != "" {
 		cmd = cmd.WithExec([]string{"--from-kubernetes-pki=" + fromKubernetesPki})
-	}
-	if kubernetesBootstrapToken != "" {
-		cmd = cmd.WithExec([]string{"--kubernetes-bootstrap-token=" + kubernetesBootstrapToken})
 	}
 	if outputFile != "secrets.yaml" {
 		cmd = cmd.WithExec([]string{"--output-file=" + outputFile})
@@ -1571,10 +1563,10 @@ func (n *Gen) SecurebootDatabase(
 	// +optional
 	// +default="_out/uki-signing-cert.pem"
 	signingCertificate string,
+	// Mounted as a file, whose path it takes.
 	// --signing-key: path to the key used to sign the database
 	// +optional
-	// +default="_out/uki-signing-key.pem"
-	signingKey string,
+	signingKey *dagger.Secret,
 ) *TalosctlCommand {
 	cmd := NewTalosctlCommand(n.M, "gen").WithExec([]string{"secureboot", "database"})
 	if enrolledCertificate != "_out/uki-signing-cert.pem" {
@@ -1586,8 +1578,8 @@ func (n *Gen) SecurebootDatabase(
 	if signingCertificate != "_out/uki-signing-cert.pem" {
 		cmd = cmd.WithExec([]string{"--signing-certificate=" + signingCertificate})
 	}
-	if signingKey != "_out/uki-signing-key.pem" {
-		cmd = cmd.WithExec([]string{"--signing-key=" + signingKey})
+	if signingKey != nil {
+		cmd = cmd.WithSecretFile("--signing-key", signingKey)
 	}
 
 	return cmd

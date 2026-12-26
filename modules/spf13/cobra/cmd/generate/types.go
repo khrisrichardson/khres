@@ -12,9 +12,10 @@ import (
 
 // typeBinding matches a type the tool's record sets for a flag: the command's
 // verbs, if any, then --name=Type, and :ENV for a Secret set in a variable,
-// such as "sign --key=Secret" or "--token=Secret:GITHUB_TOKEN".
+// such as "sign --key=Secret" or "--token=Secret:GITHUB_TOKEN". None is no type:
+// the bindings leave the flag out.
 var typeBinding = regexp.MustCompile(
-	`^(?:(\S+(?: \S+)*) )?--(\w[\w.-]*)=(String|File|Directory|Secret)(?::(\w+))?$`)
+	`^(?:(\S+(?: \S+)*) )?--(\w[\w.-]*)=(String|File|Directory|Secret|None)(?::(\w+))?$`)
 
 // The types a tool's record sets for a flag, by their Dagger names.
 const (
@@ -22,6 +23,7 @@ const (
 	typeFile      = "File"
 	typeDirectory = "Directory"
 	typeSecretSet = "Secret"
+	typeNone      = "None"
 )
 
 // A typeSet is a type the tool's record sets for the flag Name of the command
@@ -37,7 +39,7 @@ func parseTypes(bindings []string) ([]typeSet, error) {
 	for _, b := range bindings {
 		m := typeBinding.FindStringSubmatch(b)
 		if m == nil {
-			return nil, fmt.Errorf("type %q: want [verbs ]--flag=String|File|Directory|Secret[:ENV]", b)
+			return nil, fmt.Errorf("type %q: want [verbs ]--flag=String|File|Directory|Secret|None[:ENV]", b)
 		}
 
 		if m[4] != "" && m[3] != typeSecretSet {
@@ -88,13 +90,15 @@ func applyTypes(bin string, cmds []command, sets []typeSet) error {
 	return errors.Join(errs...)
 }
 
-// setType sets f to the type s sets: text, a File, a Directory, or a Secret
-// set in a variable or, with none, mounted as a file whose path the flag
-// takes. A list of secrets is refused, since one variable holds one.
+// setType sets f to the type s sets: text, a File, a Directory, a Secret set in
+// a variable or, with none, mounted as a file whose path the flag takes, or
+// None, which leaves the flag out. A list of secrets is refused, since one variable holds one.
 func setType(f *flag, s typeSet) error {
-	f.Unresolved, f.Env = false, ""
+	f.LeftOut, f.Env = false, ""
 
 	switch s.Type {
+	case typeNone:
+		f.LeftOut = true
 	case typeString:
 		if f.Kind != kindString && f.Kind != kindStrings {
 			f.Default, f.Values = "", nil

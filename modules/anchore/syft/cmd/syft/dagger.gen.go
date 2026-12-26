@@ -260,7 +260,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg from", err))
 				}
 			}
-			var key string
+			var key *core.Secret
 			if inputArgs["key"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["key"]), &key)
 				if err != nil {
@@ -400,13 +400,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			var password string
-			if inputArgs["password"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["password"]), &password)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg password", err))
-				}
-			}
 			var passwordStdin bool
 			if inputArgs["passwordStdin"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["passwordStdin"]), &passwordStdin)
@@ -421,7 +414,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg username", err))
 				}
 			}
-			return (*Syft).Login(&parent, password, passwordStdin, username), nil
+			return (*Syft).Login(&parent, passwordStdin, username), nil
 		case "Pinned":
 			var parent Syft
 			err = json.Unmarshal(parentJSON, &parent)
@@ -576,6 +569,20 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*Syft).WithCtr(&parent, ctr), nil
+		case "WithDockerConfig":
+			var parent Syft
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var config *core.Secret
+			if inputArgs["config"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["config"]), &config)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg config", err))
+				}
+			}
+			return (*Syft).WithDockerConfig(&parent, config), nil
 		case "WithExec":
 			var parent Syft
 			err = json.Unmarshal(parentJSON, &parent)

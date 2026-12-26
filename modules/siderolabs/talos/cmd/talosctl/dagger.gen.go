@@ -1247,13 +1247,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg disks", err))
 				}
 			}
-			var imageFactoryAuth string
-			if inputArgs["imageFactoryAuth"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["imageFactoryAuth"]), &imageFactoryAuth)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg imageFactoryAuth", err))
-				}
-			}
 			var imageFactoryUrl string
 			if inputArgs["imageFactoryUrl"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["imageFactoryUrl"]), &imageFactoryUrl)
@@ -1324,7 +1317,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg workers", err))
 				}
 			}
-			return (*Cluster).CreateQemu(&parent, cidr, configPatch, configPatchControlplanes, configPatchWorkers, controlplanes, cpusControlplanes, cpusWorkers, disks, imageFactoryAuth, imageFactoryUrl, kubernetesVersion, memoryControlplanes, memoryWorkers, omniApiEndpoint, presets, schematicId, talosVersion, talosconfigDestination, workers), nil
+			return (*Cluster).CreateQemu(&parent, cidr, configPatch, configPatchControlplanes, configPatchWorkers, controlplanes, cpusControlplanes, cpusWorkers, disks, imageFactoryUrl, kubernetesVersion, memoryControlplanes, memoryWorkers, omniApiEndpoint, presets, schematicId, talosVersion, talosconfigDestination, workers), nil
 		case "Destroy":
 			var parent Cluster
 			err = json.Unmarshal(parentJSON, &parent)
@@ -1959,13 +1952,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg fromKubernetesPki", err))
 				}
 			}
-			var kubernetesBootstrapToken string
-			if inputArgs["kubernetesBootstrapToken"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["kubernetesBootstrapToken"]), &kubernetesBootstrapToken)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg kubernetesBootstrapToken", err))
-				}
-			}
 			var outputFile string
 			if inputArgs["outputFile"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["outputFile"]), &outputFile)
@@ -1980,7 +1966,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg talosVersion", err))
 				}
 			}
-			return (*Gen).Secrets(&parent, fromControlplaneConfig, fromKubernetesPki, kubernetesBootstrapToken, outputFile, talosVersion), nil
+			return (*Gen).Secrets(&parent, fromControlplaneConfig, fromKubernetesPki, outputFile, talosVersion), nil
 		case "Secureboot":
 			var parent Gen
 			err = json.Unmarshal(parentJSON, &parent)
@@ -2022,7 +2008,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg signingCertificate", err))
 				}
 			}
-			var signingKey string
+			var signingKey *core.Secret
 			if inputArgs["signingKey"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["signingKey"]), &signingKey)
 				if err != nil {

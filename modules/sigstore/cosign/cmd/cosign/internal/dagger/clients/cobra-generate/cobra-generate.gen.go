@@ -36,20 +36,21 @@ type CobraGenerateCommandsOpts struct {
 	//
 	//
 	// Default: 3
-	Depth int // cobra-generate (../../main.go:66:2)
+	Depth int // cobra-generate (../../main.go:67:2)
 	//
 	// The Dagger module's name, e.g. "kustomize", which the bindings import
 	// its generated dagger package by when a flag takes a file or directory.
 	//
-	Module string // cobra-generate (../../main.go:70:2)
+	Module string // cobra-generate (../../main.go:71:2)
 	//
 	// The types the tool's record sets for flags whose type the CLI does not
 	// declare, or declares wrong, each "[verbs ]--flag=Type[:ENV]", Type one
-	// of String, File, Directory or Secret, and ENV the variable a Secret is
-	// set in, such as "sign --key=Secret": a Secret with none is mounted as a
-	// file whose path the flag takes.
+	// of String, File, Directory, Secret or None, and ENV the variable a Secret
+	// is set in, such as "sign --key=Secret": a Secret with none is mounted as a
+	// file whose path the flag takes, and None leaves the flag out, as one that
+	// takes a secret only on the command line.
 	//
-	Types []string // cobra-generate (../../main.go:77:2)
+	Types []string // cobra-generate (../../main.go:79:2)
 }
 
 // Commands walks a Cobra CLI and returns commands.gen.go for its Dagger module.
@@ -58,7 +59,7 @@ type CobraGenerateCommandsOpts struct {
 //
 //	dagger call commands --ctr=registry.k8s.io/kustomize/kustomize:v5.8.3 \
 //	  --bin=kustomize --type=Kustomize export --path=commands.gen.go
-func (r *CobraGenerate) Commands(ctr *Container, bin string, typeName string, opts ...CobraGenerateCommandsOpts) *File { // cobra-generate (../../main.go:53:1)
+func (r *CobraGenerate) Commands(ctr *Container, bin string, typeName string, opts ...CobraGenerateCommandsOpts) *File { // cobra-generate (../../main.go:54:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("commands")
 	for i := len(opts) - 1; i >= 0; i-- {
@@ -144,13 +145,13 @@ type CobraGenerateRenderOpts struct {
 	//
 	//
 	// Default: "cobra-generate/render"
-	Generator string // cobra-generate (../../main.go:120:2)
+	Generator string // cobra-generate (../../main.go:122:2)
 }
 
 // Render returns commands.gen.go for a CLI whose command tree was walked
 // elsewhere, such as by alecthomas/kingpin/cmd/generate, so every generator
 // shares one template.
-func (r *CobraGenerate) Render(bin string, typeName string, commands []string, opts ...CobraGenerateRenderOpts) *File { // cobra-generate (../../main.go:109:1)
+func (r *CobraGenerate) Render(bin string, typeName string, commands []string, opts ...CobraGenerateRenderOpts) *File { // cobra-generate (../../main.go:111:1)
 	q := r.query.Select("render")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `generator` optional argument

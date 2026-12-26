@@ -4,6 +4,10 @@ cli:
   repo: github.com/siderolabs/omni
   pkg: cmd/omnictl
   about: the Omni CLI
+  flags:
+  - command: configure machine
+    name: reset-node-unique-token
+    type: String
 framework:
   cobra:
     depth: 3

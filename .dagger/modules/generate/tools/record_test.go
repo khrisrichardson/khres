@@ -37,7 +37,7 @@ func TestRecordRoundTrip(t *testing.T) {
 			}
 
 			if framework == record.Cobra {
-				first.FlagTypes = signingKeys
+				first.FlagTypes, first.DockerConfig = signingKeys, true
 			}
 
 			out, err := record.Marshal(RecordOf(first, pkg, name, true))
@@ -124,5 +124,37 @@ func TestFlagTypes(t *testing.T) {
 		if _, err := FromRecord(r, project, target); err == nil {
 			t.Errorf("%s: fromRecord accepted flag types %+v", name, flags)
 		}
+	}
+}
+
+// A module whose record says its CLI reads a Docker configuration takes one, any
+// other does not, and a record that says so of a CLI with no subcommands, whose
+// module would ignore it, is refused.
+func TestDockerConfig(t *testing.T) {
+	cobra := renderable(t, record.Cobra, false, record.InstallWolfi)
+
+	for _, takes := range []bool{false, true} {
+		cobra.DockerConfig = takes
+
+		got, err := Render(mainTmpl, cobra)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		for _, part := range []string{
+			") WithDockerConfig(", `WithMountedSecret(dockerConfig+"/config.json", config)`,
+			`WithEnvVariable("DOCKER_CONFIG", dockerConfig)`,
+		} {
+			if strings.Contains(got, part) != takes {
+				t.Errorf("DockerConfig %t: main.go has %q is %t:\n%s", takes, part, !takes, got)
+			}
+		}
+	}
+
+	r := RecordOf(renderable(t, record.Flag, true, record.InstallWolfi), widgetPkg, "", true)
+	r.CLI.DockerConfig = true
+
+	if _, err := FromRecord(r, project, target); err == nil {
+		t.Error("FromRecord accepted a Docker configuration for a CLI with no subcommands")
 	}
 }

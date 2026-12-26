@@ -10,7 +10,7 @@ import (
 )
 
 // Cosign runs cosign in a container.
-type Cosign struct { // cosign (../../main.go:33:6)
+type Cosign struct { // cosign (../../main.go:35:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -43,155 +43,148 @@ type CosignAttestOpts struct {
 	//
 	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
 	//
-	AllowHTTPRegistry bool // cosign (../../commands.gen.go:726:2)
+	AllowHTTPRegistry bool // cosign (../../commands.gen.go:685:2)
 	//
 	// --allow-insecure-registry: whether to allow insecure connections to registries (e.g., with expired or self-signed TLS certificates). Don't use this for anything but testing
 	//
-	AllowInsecureRegistry bool // cosign (../../commands.gen.go:729:2)
+	AllowInsecureRegistry bool // cosign (../../commands.gen.go:688:2)
 	//
 	// --bundle: write everything required to verify the blob to a FILE
 	//
-	Bundle *File // cosign (../../commands.gen.go:732:2)
+	Bundle *File // cosign (../../commands.gen.go:691:2)
 	//
 	// --certificate: path to the X.509 certificate in PEM format to include in the OCI Signature
 	//
-	Certificate *File // cosign (../../commands.gen.go:735:2)
+	Certificate *File // cosign (../../commands.gen.go:694:2)
 	//
 	// --certificate-chain: path to a list of CA X.509 certificates in PEM format which will be needed when building the certificate chain for the signing certificate. Must start with the parent intermediate CA certificate of the signing certificate and end with the root certificate. Included in the OCI Signature
 	//
-	CertificateChain *File // cosign (../../commands.gen.go:738:2)
+	CertificateChain *File // cosign (../../commands.gen.go:697:2)
 	//
 	// --fulcio-auth-flow: fulcio interactive oauth2 flow to use for certificate from fulcio. Defaults to determining the flow based on the runtime environment. (options) normal|device|token|client_credentials
 	//
-	FulcioAuthFlow string // cosign (../../commands.gen.go:741:2)
+	FulcioAuthFlow string // cosign (../../commands.gen.go:700:2)
 	//
 	// Set in SIGSTORE_ID_TOKEN, never on the command line.
 	// --identity-token: identity token to use for certificate from fulcio. the token or a path to a file containing the token is accepted.
 	//
-	IdentityToken *Secret // cosign (../../commands.gen.go:745:2)
+	IdentityToken *Secret // cosign (../../commands.gen.go:704:2)
 	//
 	// --k8s-keychain: whether to use the kubernetes keychain instead of the default keychain (supports workload identity).
 	//
-	K8sKeychain bool // cosign (../../commands.gen.go:748:2)
+	K8sKeychain bool // cosign (../../commands.gen.go:707:2)
 	//
 	// Mounted as a file, whose path it takes.
 	// --key: path to the private key file, KMS URI or Kubernetes Secret
 	//
-	Key *Secret // cosign (../../commands.gen.go:752:2)
+	Key *Secret // cosign (../../commands.gen.go:711:2)
 	//
 	// --no-upload: do not upload the generated attestation, but send the attestation output to STDOUT
 	//
-	NoUpload bool // cosign (../../commands.gen.go:755:2)
+	NoUpload bool // cosign (../../commands.gen.go:714:2)
 	//
 	// --oidc-client-id: OIDC client ID for application
 	//
 	//
 	// Default: "sigstore"
-	OidcClientID string // cosign (../../commands.gen.go:759:2)
+	OidcClientID string // cosign (../../commands.gen.go:718:2)
 	//
 	// --oidc-client-secret-file: Path to file containing OIDC client secret for application
 	//
-	OidcClientSecretFile string // cosign (../../commands.gen.go:762:2)
+	OidcClientSecretFile string // cosign (../../commands.gen.go:721:2)
 	//
 	// --oidc-disable-ambient-providers: Disable ambient OIDC providers. When true, ambient credentials will not be read
 	//
-	OidcDisableAmbientProviders bool // cosign (../../commands.gen.go:765:2)
+	OidcDisableAmbientProviders bool // cosign (../../commands.gen.go:724:2)
 	//
 	// --oidc-provider: Specify the provider to get the OIDC token from (Optional). If unset, all options will be tried. Options include: [spiffe, google, github-actions, filesystem, buildkite-agent]
 	//
-	OidcProvider string // cosign (../../commands.gen.go:768:2)
+	OidcProvider string // cosign (../../commands.gen.go:727:2)
 	//
 	// --oidc-redirect-url: OIDC redirect URL (Optional). The default oidc-redirect-url is 'http://localhost:0/auth/callback'.
 	//
-	OidcRedirectURL string // cosign (../../commands.gen.go:771:2)
+	OidcRedirectURL string // cosign (../../commands.gen.go:730:2)
 	//
 	// --predicate: path to the predicate file.
 	//
-	Predicate string // cosign (../../commands.gen.go:774:2)
+	Predicate string // cosign (../../commands.gen.go:733:2)
 	//
 	// --registry-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the registry
 	//
-	RegistryCacert *File // cosign (../../commands.gen.go:777:2)
+	RegistryCacert *File // cosign (../../commands.gen.go:736:2)
 	//
 	// --registry-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the registry
 	//
-	RegistryClientCert *File // cosign (../../commands.gen.go:780:2)
+	RegistryClientCert *File // cosign (../../commands.gen.go:739:2)
 	//
 	// Mounted as a file, whose path it takes.
 	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
 	//
-	RegistryClientKey *Secret // cosign (../../commands.gen.go:784:2)
-	//
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-password: registry basic auth password
-	//
-	RegistryPassword string // cosign (../../commands.gen.go:788:2)
+	RegistryClientKey *Secret // cosign (../../commands.gen.go:743:2)
 	//
 	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
 	//
-	RegistryServerName string // cosign (../../commands.gen.go:791:2)
-	//
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-token: registry bearer auth token
-	//
-	RegistryToken string // cosign (../../commands.gen.go:795:2)
+	RegistryServerName string // cosign (../../commands.gen.go:746:2)
 	//
 	// --registry-username: registry basic auth username
 	//
-	RegistryUsername string // cosign (../../commands.gen.go:798:2)
+	RegistryUsername string // cosign (../../commands.gen.go:749:2)
 	//
 	// --signing-config: path to a signing config file
 	//
-	SigningConfig string // cosign (../../commands.gen.go:801:2)
+	SigningConfig string // cosign (../../commands.gen.go:752:2)
 	//
 	// --sk: whether to use a hardware security key
 	//
-	Sk bool // cosign (../../commands.gen.go:804:2)
+	Sk bool // cosign (../../commands.gen.go:755:2)
 	//
 	// --slot: security key slot to use for generated key (default: signature) (authentication|signature|card-authentication|key-management)
 	// One of: authentication, signature, card-authentication, key-management.
 	//
-	Slot string // cosign (../../commands.gen.go:808:2)
+	Slot string // cosign (../../commands.gen.go:759:2)
 	//
 	// --statement: path to the statement file.
 	//
-	Statement string // cosign (../../commands.gen.go:811:2)
+	Statement string // cosign (../../commands.gen.go:762:2)
 	//
 	// --timestamp-client-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the TSA Server
 	//
-	TimestampClientCacert string // cosign (../../commands.gen.go:814:2)
+	TimestampClientCacert string // cosign (../../commands.gen.go:765:2)
 	//
 	// --timestamp-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the TSA Server
 	//
-	TimestampClientCert string // cosign (../../commands.gen.go:817:2)
+	TimestampClientCert string // cosign (../../commands.gen.go:768:2)
 	//
 	// Mounted as a file, whose path it takes.
 	// --timestamp-client-key: path to the X.509 private key file in PEM format to be used, together with the 'timestamp-client-cert' value, for the connection to the TSA Server
 	//
-	TimestampClientKey *Secret // cosign (../../commands.gen.go:821:2)
+	TimestampClientKey *Secret // cosign (../../commands.gen.go:772:2)
 	//
 	// --timestamp-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the TSA Server
 	//
-	TimestampServerName string // cosign (../../commands.gen.go:824:2)
+	TimestampServerName string // cosign (../../commands.gen.go:775:2)
 	//
 	// --trusted-root: optional path to a TrustedRoot JSON file to verify a signature after signing
 	//
-	TrustedRoot string // cosign (../../commands.gen.go:827:2)
+	TrustedRoot string // cosign (../../commands.gen.go:778:2)
 	//
 	// --type: specify a predicate type (slsaprovenance|slsaprovenance02|slsaprovenance1|link|spdx|spdxjson|cyclonedx|vuln|openvex|custom) or an URI
 	//
 	//
 	// Default: "custom"
-	TypeFlag string // cosign (../../commands.gen.go:831:2)
+	TypeFlag string // cosign (../../commands.gen.go:782:2)
 	//
 	// --yes: skip confirmation prompts for non-destructive operations
 	//
-	Yes bool // cosign (../../commands.gen.go:834:2)
+	Yes bool // cosign (../../commands.gen.go:785:2)
 }
 
 // Attest prepares the "cosign attest" command.
 // Attest the supplied container image
-func (r *Cosign) Attest(opts ...CosignAttestOpts) *CosignCommand { // cosign (../../commands.gen.go:722:1)
+//
+// It has no argument for --registry-password or --registry-token, which cosign takes only on
+// the command line, where a secret would be recorded.
+func (r *Cosign) Attest(opts ...CosignAttestOpts) *CosignCommand { // cosign (../../commands.gen.go:681:1)
 	q := r.query.Select("attest")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `allowHttpRegistry` optional argument
@@ -270,17 +263,9 @@ func (r *Cosign) Attest(opts ...CosignAttestOpts) *CosignCommand { // cosign (..
 		if !querybuilder.IsZeroValue(opts[i].RegistryClientKey) {
 			q = q.Arg("registryClientKey", opts[i].RegistryClientKey)
 		}
-		// `registryPassword` optional argument
-		if !querybuilder.IsZeroValue(opts[i].RegistryPassword) {
-			q = q.Arg("registryPassword", opts[i].RegistryPassword)
-		}
 		// `registryServerName` optional argument
 		if !querybuilder.IsZeroValue(opts[i].RegistryServerName) {
 			q = q.Arg("registryServerName", opts[i].RegistryServerName)
-		}
-		// `registryToken` optional argument
-		if !querybuilder.IsZeroValue(opts[i].RegistryToken) {
-			q = q.Arg("registryToken", opts[i].RegistryToken)
 		}
 		// `registryUsername` optional argument
 		if !querybuilder.IsZeroValue(opts[i].RegistryUsername) {
@@ -343,112 +328,112 @@ type CosignAttestBlobOpts struct {
 	//
 	// --bundle: write everything required to verify the blob to a FILE
 	//
-	Bundle *File // cosign (../../commands.gen.go:964:2)
+	Bundle *File // cosign (../../commands.gen.go:909:2)
 	//
 	// --certificate: path to the X.509 certificate for signing attestation
 	//
-	Certificate *File // cosign (../../commands.gen.go:967:2)
+	Certificate *File // cosign (../../commands.gen.go:912:2)
 	//
 	// --certificate-chain: path to a list of CA X.509 certificates in PEM format which will be needed when building the certificate chain for the signed attestation. Must start with the parent intermediate CA certificate of the signing certificate and end with the root certificate.
 	//
-	CertificateChain *File // cosign (../../commands.gen.go:970:2)
+	CertificateChain *File // cosign (../../commands.gen.go:915:2)
 	//
 	// --fulcio-auth-flow: fulcio interactive oauth2 flow to use for certificate from fulcio. Defaults to determining the flow based on the runtime environment. (options) normal|device|token|client_credentials
 	//
-	FulcioAuthFlow string // cosign (../../commands.gen.go:973:2)
+	FulcioAuthFlow string // cosign (../../commands.gen.go:918:2)
 	//
 	// --hash: hash of blob in hexadecimal (base16). Used if you want to sign an artifact stored elsewhere and have the hash
 	//
-	Hash string // cosign (../../commands.gen.go:976:2)
+	Hash string // cosign (../../commands.gen.go:921:2)
 	//
 	// Set in SIGSTORE_ID_TOKEN, never on the command line.
 	// --identity-token: identity token to use for certificate from fulcio. the token or a path to a file containing the token is accepted.
 	//
-	IdentityToken *Secret // cosign (../../commands.gen.go:980:2)
+	IdentityToken *Secret // cosign (../../commands.gen.go:925:2)
 	//
 	// Mounted as a file, whose path it takes.
 	// --key: path to the private key file, KMS URI or Kubernetes Secret
 	//
-	Key *Secret // cosign (../../commands.gen.go:984:2)
+	Key *Secret // cosign (../../commands.gen.go:929:2)
 	//
 	// --oidc-client-id: OIDC client ID for application
 	//
 	//
 	// Default: "sigstore"
-	OidcClientID string // cosign (../../commands.gen.go:988:2)
+	OidcClientID string // cosign (../../commands.gen.go:933:2)
 	//
 	// --oidc-client-secret-file: Path to file containing OIDC client secret for application
 	//
-	OidcClientSecretFile string // cosign (../../commands.gen.go:991:2)
+	OidcClientSecretFile string // cosign (../../commands.gen.go:936:2)
 	//
 	// --oidc-disable-ambient-providers: Disable ambient OIDC providers. When true, ambient credentials will not be read
 	//
-	OidcDisableAmbientProviders bool // cosign (../../commands.gen.go:994:2)
+	OidcDisableAmbientProviders bool // cosign (../../commands.gen.go:939:2)
 	//
 	// --oidc-provider: Specify the provider to get the OIDC token from (Optional). If unset, all options will be tried. Options include: [spiffe, google, github-actions, filesystem, buildkite-agent]
 	//
-	OidcProvider string // cosign (../../commands.gen.go:997:2)
+	OidcProvider string // cosign (../../commands.gen.go:942:2)
 	//
 	// --oidc-redirect-url: OIDC redirect URL (Optional). The default oidc-redirect-url is 'http://localhost:0/auth/callback'.
 	//
-	OidcRedirectURL string // cosign (../../commands.gen.go:1000:2)
+	OidcRedirectURL string // cosign (../../commands.gen.go:945:2)
 	//
 	// --predicate: path to the predicate file.
 	//
-	Predicate string // cosign (../../commands.gen.go:1003:2)
+	Predicate string // cosign (../../commands.gen.go:948:2)
 	//
 	// --signing-config: path to a signing config file. Must provide --bundle, which will output verification material in the new format
 	//
-	SigningConfig string // cosign (../../commands.gen.go:1006:2)
+	SigningConfig string // cosign (../../commands.gen.go:951:2)
 	//
 	// --sk: whether to use a hardware security key
 	//
-	Sk bool // cosign (../../commands.gen.go:1009:2)
+	Sk bool // cosign (../../commands.gen.go:954:2)
 	//
 	// --slot: security key slot to use for generated key (default: signature) (authentication|signature|card-authentication|key-management)
 	// One of: authentication, signature, card-authentication, key-management.
 	//
-	Slot string // cosign (../../commands.gen.go:1013:2)
+	Slot string // cosign (../../commands.gen.go:958:2)
 	//
 	// --statement: path to the statement file.
 	//
-	Statement string // cosign (../../commands.gen.go:1016:2)
+	Statement string // cosign (../../commands.gen.go:961:2)
 	//
 	// --timestamp-client-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the TSA Server
 	//
-	TimestampClientCacert string // cosign (../../commands.gen.go:1019:2)
+	TimestampClientCacert string // cosign (../../commands.gen.go:964:2)
 	//
 	// --timestamp-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the TSA Server
 	//
-	TimestampClientCert string // cosign (../../commands.gen.go:1022:2)
+	TimestampClientCert string // cosign (../../commands.gen.go:967:2)
 	//
 	// Mounted as a file, whose path it takes.
 	// --timestamp-client-key: path to the X.509 private key file in PEM format to be used, together with the 'timestamp-client-cert' value, for the connection to the TSA Server
 	//
-	TimestampClientKey *Secret // cosign (../../commands.gen.go:1026:2)
+	TimestampClientKey *Secret // cosign (../../commands.gen.go:971:2)
 	//
 	// --timestamp-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the TSA Server
 	//
-	TimestampServerName string // cosign (../../commands.gen.go:1029:2)
+	TimestampServerName string // cosign (../../commands.gen.go:974:2)
 	//
 	// --trusted-root: optional path to a TrustedRoot JSON file to verify a signature after signing
 	//
-	TrustedRoot string // cosign (../../commands.gen.go:1032:2)
+	TrustedRoot string // cosign (../../commands.gen.go:977:2)
 	//
 	// --type: specify a predicate type (slsaprovenance|slsaprovenance02|slsaprovenance1|link|spdx|spdxjson|cyclonedx|vuln|openvex|custom) or an URI
 	//
 	//
 	// Default: "custom"
-	TypeFlag string // cosign (../../commands.gen.go:1036:2)
+	TypeFlag string // cosign (../../commands.gen.go:981:2)
 	//
 	// --yes: skip confirmation prompts for non-destructive operations
 	//
-	Yes bool // cosign (../../commands.gen.go:1039:2)
+	Yes bool // cosign (../../commands.gen.go:984:2)
 }
 
 // AttestBlob prepares the "cosign attest-blob" command.
 // Attest the supplied blob
-func (r *Cosign) AttestBlob(opts ...CosignAttestBlobOpts) *CosignCommand { // cosign (../../commands.gen.go:960:1)
+func (r *Cosign) AttestBlob(opts ...CosignAttestBlobOpts) *CosignCommand { // cosign (../../commands.gen.go:905:1)
 	q := r.query.Select("attestBlob")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `bundle` optional argument
@@ -557,7 +542,7 @@ func (r *Cosign) AttestBlob(opts ...CosignAttestBlobOpts) *CosignCommand { // co
 
 // Binary returns cosign itself, for another module to install in its own
 // container.
-func (r *Cosign) Binary() *File { // cosign (../../main.go:58:1)
+func (r *Cosign) Binary() *File { // cosign (../../main.go:60:1)
 	q := r.query.Select("binary")
 
 	return new(File).WithGraphQLQuery(q)
@@ -590,61 +575,54 @@ type CosignCleanOpts struct {
 	//
 	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
 	//
-	AllowHTTPRegistry bool // cosign (../../commands.gen.go:1133:2)
+	AllowHTTPRegistry bool // cosign (../../commands.gen.go:1081:2)
 	//
 	// --allow-insecure-registry: whether to allow insecure connections to registries (e.g., with expired or self-signed TLS certificates). Don't use this for anything but testing
 	//
-	AllowInsecureRegistry bool // cosign (../../commands.gen.go:1136:2)
+	AllowInsecureRegistry bool // cosign (../../commands.gen.go:1084:2)
 	//
 	// --force: do not prompt for confirmation
 	//
-	Force bool // cosign (../../commands.gen.go:1139:2)
+	Force bool // cosign (../../commands.gen.go:1087:2)
 	//
 	// --k8s-keychain: whether to use the kubernetes keychain instead of the default keychain (supports workload identity).
 	//
-	K8sKeychain bool // cosign (../../commands.gen.go:1142:2)
+	K8sKeychain bool // cosign (../../commands.gen.go:1090:2)
 	//
 	// --registry-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the registry
 	//
-	RegistryCacert *File // cosign (../../commands.gen.go:1145:2)
+	RegistryCacert *File // cosign (../../commands.gen.go:1093:2)
 	//
 	// --registry-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the registry
 	//
-	RegistryClientCert *File // cosign (../../commands.gen.go:1148:2)
+	RegistryClientCert *File // cosign (../../commands.gen.go:1096:2)
 	//
 	// Mounted as a file, whose path it takes.
 	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
 	//
-	RegistryClientKey *Secret // cosign (../../commands.gen.go:1152:2)
-	//
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-password: registry basic auth password
-	//
-	RegistryPassword string // cosign (../../commands.gen.go:1156:2)
+	RegistryClientKey *Secret // cosign (../../commands.gen.go:1100:2)
 	//
 	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
 	//
-	RegistryServerName string // cosign (../../commands.gen.go:1159:2)
-	//
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-token: registry bearer auth token
-	//
-	RegistryToken string // cosign (../../commands.gen.go:1163:2)
+	RegistryServerName string // cosign (../../commands.gen.go:1103:2)
 	//
 	// --registry-username: registry basic auth username
 	//
-	RegistryUsername string // cosign (../../commands.gen.go:1166:2)
+	RegistryUsername string // cosign (../../commands.gen.go:1106:2)
 	//
 	// --type: a type of clean: <signature|attestation|referrer|sbom|all> (sbom is deprecated)
 	//
 	//
 	// Default: "all"
-	TypeFlag string // cosign (../../commands.gen.go:1170:2)
+	TypeFlag string // cosign (../../commands.gen.go:1110:2)
 }
 
 // Clean prepares the "cosign clean" command.
 // Remove all signatures from an image
-func (r *Cosign) Clean(opts ...CosignCleanOpts) *CosignCommand { // cosign (../../commands.gen.go:1129:1)
+//
+// It has no argument for --registry-password or --registry-token, which cosign takes only on
+// the command line, where a secret would be recorded.
+func (r *Cosign) Clean(opts ...CosignCleanOpts) *CosignCommand { // cosign (../../commands.gen.go:1077:1)
 	q := r.query.Select("clean")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `allowHttpRegistry` optional argument
@@ -675,17 +653,9 @@ func (r *Cosign) Clean(opts ...CosignCleanOpts) *CosignCommand { // cosign (../.
 		if !querybuilder.IsZeroValue(opts[i].RegistryClientKey) {
 			q = q.Arg("registryClientKey", opts[i].RegistryClientKey)
 		}
-		// `registryPassword` optional argument
-		if !querybuilder.IsZeroValue(opts[i].RegistryPassword) {
-			q = q.Arg("registryPassword", opts[i].RegistryPassword)
-		}
 		// `registryServerName` optional argument
 		if !querybuilder.IsZeroValue(opts[i].RegistryServerName) {
 			q = q.Arg("registryServerName", opts[i].RegistryServerName)
-		}
-		// `registryToken` optional argument
-		if !querybuilder.IsZeroValue(opts[i].RegistryToken) {
-			q = q.Arg("registryToken", opts[i].RegistryToken)
 		}
 		// `registryUsername` optional argument
 		if !querybuilder.IsZeroValue(opts[i].RegistryUsername) {
@@ -704,14 +674,14 @@ func (r *Cosign) Clean(opts ...CosignCleanOpts) *CosignCommand { // cosign (../.
 }
 
 // The container with cosign as its entrypoint.
-func (r *Cosign) Ctr() *Container { // cosign (../../main.go:35:2)
+func (r *Cosign) Ctr() *Container { // cosign (../../main.go:37:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // Download returns the "cosign download" subcommands.
-func (r *Cosign) Download() *CosignDownload { // cosign (../../commands.gen.go:277:1)
+func (r *Cosign) Download() *CosignDownload { // cosign (../../commands.gen.go:266:1)
 	q := r.query.Select("download")
 
 	return &CosignDownload{
@@ -727,16 +697,16 @@ type CosignEnvOpts struct {
 	//
 	//
 	// Default: true
-	ShowDescriptions bool // cosign (../../commands.gen.go:1225:2)
+	ShowDescriptions bool // cosign (../../commands.gen.go:1159:2)
 	//
 	// --show-sensitive-values: show values of sensitive environment variables
 	//
-	ShowSensitiveValues bool // cosign (../../commands.gen.go:1228:2)
+	ShowSensitiveValues bool // cosign (../../commands.gen.go:1162:2)
 }
 
 // Env prepares the "cosign env" command.
 // Prints Cosign environment variables
-func (r *Cosign) Env(opts ...CosignEnvOpts) *CosignCommand { // cosign (../../commands.gen.go:1221:1)
+func (r *Cosign) Env(opts ...CosignEnvOpts) *CosignCommand { // cosign (../../commands.gen.go:1155:1)
 	q := r.query.Select("env")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `showDescriptions` optional argument
@@ -760,18 +730,18 @@ type CosignGenerateKeyPairOpts struct {
 	//
 	// --kms: create key pair in KMS service to use for signing
 	//
-	Kms string // cosign (../../commands.gen.go:1246:2)
+	Kms string // cosign (../../commands.gen.go:1180:2)
 	//
 	// --output-key-prefix: name used for generated .pub and .key files (defaults to `cosign`)
 	//
 	//
 	// Default: "cosign"
-	OutputKeyPrefix string // cosign (../../commands.gen.go:1250:2)
+	OutputKeyPrefix string // cosign (../../commands.gen.go:1184:2)
 }
 
 // GenerateKeyPair prepares the "cosign generate-key-pair" command.
 // Generates a key-pair
-func (r *Cosign) GenerateKeyPair(opts ...CosignGenerateKeyPairOpts) *CosignCommand { // cosign (../../commands.gen.go:1243:1)
+func (r *Cosign) GenerateKeyPair(opts ...CosignGenerateKeyPairOpts) *CosignCommand { // cosign (../../commands.gen.go:1177:1)
 	q := r.query.Select("generateKeyPair")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `kms` optional argument
@@ -851,22 +821,22 @@ type CosignImportKeyPairOpts struct {
 	// Mounted as a file, whose path it takes.
 	// --key: import key pair to use for signing
 	//
-	Key *Secret // cosign (../../commands.gen.go:1269:2)
+	Key *Secret // cosign (../../commands.gen.go:1203:2)
 	//
 	// --output-key-prefix: name used for outputted key pairs
 	//
 	//
 	// Default: "import-cosign"
-	OutputKeyPrefix string // cosign (../../commands.gen.go:1273:2)
+	OutputKeyPrefix string // cosign (../../commands.gen.go:1207:2)
 	//
 	// --yes: skip confirmation prompts for overwriting existing key
 	//
-	Yes bool // cosign (../../commands.gen.go:1276:2)
+	Yes bool // cosign (../../commands.gen.go:1210:2)
 }
 
 // ImportKeyPair prepares the "cosign import-key-pair" command.
 // Imports a PEM-encoded RSA or EC private key
-func (r *Cosign) ImportKeyPair(opts ...CosignImportKeyPairOpts) *CosignCommand { // cosign (../../commands.gen.go:1265:1)
+func (r *Cosign) ImportKeyPair(opts ...CosignImportKeyPairOpts) *CosignCommand { // cosign (../../commands.gen.go:1199:1)
 	q := r.query.Select("importKeyPair")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `key` optional argument
@@ -896,24 +866,24 @@ type CosignInitializeOpts struct {
 	//
 	//
 	// Default: "https://tuf-repo-cdn.sigstore.dev"
-	Mirror string // cosign (../../commands.gen.go:1298:2)
+	Mirror string // cosign (../../commands.gen.go:1232:2)
 	//
 	// --root: path to trusted initial root. defaults to embedded root
 	//
-	Root *Directory // cosign (../../commands.gen.go:1301:2)
+	Root *Directory // cosign (../../commands.gen.go:1235:2)
 	//
 	// --root-checksum: checksum of the initial root, required if root is downloaded via http(s). expects sha256 by default, can be changed to sha512 by providing sha512:<checksum>
 	//
-	RootChecksum string // cosign (../../commands.gen.go:1304:2)
+	RootChecksum string // cosign (../../commands.gen.go:1238:2)
 	//
 	// --staging: use the staging TUF repository
 	//
-	Staging bool // cosign (../../commands.gen.go:1307:2)
+	Staging bool // cosign (../../commands.gen.go:1241:2)
 }
 
 // Initialize prepares the "cosign initialize" command.
 // Initializes SigStore root to retrieve trusted certificate and key targets for verification
-func (r *Cosign) Initialize(opts ...CosignInitializeOpts) *CosignCommand { // cosign (../../commands.gen.go:1294:1)
+func (r *Cosign) Initialize(opts ...CosignInitializeOpts) *CosignCommand { // cosign (../../commands.gen.go:1228:1)
 	q := r.query.Select("initialize")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `mirror` optional argument
@@ -945,55 +915,48 @@ type CosignLoadOpts struct {
 	//
 	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
 	//
-	AllowHTTPRegistry bool // cosign (../../commands.gen.go:1332:2)
+	AllowHTTPRegistry bool // cosign (../../commands.gen.go:1269:2)
 	//
 	// --allow-insecure-registry: whether to allow insecure connections to registries (e.g., with expired or self-signed TLS certificates). Don't use this for anything but testing
 	//
-	AllowInsecureRegistry bool // cosign (../../commands.gen.go:1335:2)
+	AllowInsecureRegistry bool // cosign (../../commands.gen.go:1272:2)
 	//
 	// --dir: path to directory where the signed image is stored on disk
 	//
-	Dir *Directory // cosign (../../commands.gen.go:1338:2)
+	Dir *Directory // cosign (../../commands.gen.go:1275:2)
 	//
 	// --k8s-keychain: whether to use the kubernetes keychain instead of the default keychain (supports workload identity).
 	//
-	K8sKeychain bool // cosign (../../commands.gen.go:1341:2)
+	K8sKeychain bool // cosign (../../commands.gen.go:1278:2)
 	//
 	// --registry-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the registry
 	//
-	RegistryCacert *File // cosign (../../commands.gen.go:1344:2)
+	RegistryCacert *File // cosign (../../commands.gen.go:1281:2)
 	//
 	// --registry-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the registry
 	//
-	RegistryClientCert *File // cosign (../../commands.gen.go:1347:2)
+	RegistryClientCert *File // cosign (../../commands.gen.go:1284:2)
 	//
 	// Mounted as a file, whose path it takes.
 	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
 	//
-	RegistryClientKey *Secret // cosign (../../commands.gen.go:1351:2)
-	//
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-password: registry basic auth password
-	//
-	RegistryPassword string // cosign (../../commands.gen.go:1355:2)
+	RegistryClientKey *Secret // cosign (../../commands.gen.go:1288:2)
 	//
 	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
 	//
-	RegistryServerName string // cosign (../../commands.gen.go:1358:2)
-	//
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-token: registry bearer auth token
-	//
-	RegistryToken string // cosign (../../commands.gen.go:1362:2)
+	RegistryServerName string // cosign (../../commands.gen.go:1291:2)
 	//
 	// --registry-username: registry basic auth username
 	//
-	RegistryUsername string // cosign (../../commands.gen.go:1365:2)
+	RegistryUsername string // cosign (../../commands.gen.go:1294:2)
 }
 
 // Load prepares the "cosign load" command.
 // Load a signed image on disk to a remote registry
-func (r *Cosign) Load(opts ...CosignLoadOpts) *CosignCommand { // cosign (../../commands.gen.go:1328:1)
+//
+// It has no argument for --registry-password or --registry-token, which cosign takes only on
+// the command line, where a secret would be recorded.
+func (r *Cosign) Load(opts ...CosignLoadOpts) *CosignCommand { // cosign (../../commands.gen.go:1265:1)
 	q := r.query.Select("load")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `allowHttpRegistry` optional argument
@@ -1024,17 +987,9 @@ func (r *Cosign) Load(opts ...CosignLoadOpts) *CosignCommand { // cosign (../../
 		if !querybuilder.IsZeroValue(opts[i].RegistryClientKey) {
 			q = q.Arg("registryClientKey", opts[i].RegistryClientKey)
 		}
-		// `registryPassword` optional argument
-		if !querybuilder.IsZeroValue(opts[i].RegistryPassword) {
-			q = q.Arg("registryPassword", opts[i].RegistryPassword)
-		}
 		// `registryServerName` optional argument
 		if !querybuilder.IsZeroValue(opts[i].RegistryServerName) {
 			q = q.Arg("registryServerName", opts[i].RegistryServerName)
-		}
-		// `registryToken` optional argument
-		if !querybuilder.IsZeroValue(opts[i].RegistryToken) {
-			q = q.Arg("registryToken", opts[i].RegistryToken)
 		}
 		// `registryUsername` optional argument
 		if !querybuilder.IsZeroValue(opts[i].RegistryUsername) {
@@ -1051,29 +1006,23 @@ func (r *Cosign) Load(opts ...CosignLoadOpts) *CosignCommand { // cosign (../../
 // CosignLoginOpts contains options for Cosign.Login
 type CosignLoginOpts struct {
 	//
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --password: Password
-	//
-	Password string // cosign (../../commands.gen.go:1417:2)
-	//
 	// --password-stdin: Take the password from stdin
 	//
-	PasswordStdin bool // cosign (../../commands.gen.go:1420:2)
+	PasswordStdin bool // cosign (../../commands.gen.go:1342:2)
 	//
 	// --username: Username
 	//
-	Username string // cosign (../../commands.gen.go:1423:2)
+	Username string // cosign (../../commands.gen.go:1345:2)
 }
 
 // Login prepares the "cosign login" command.
 // Log in to a registry
-func (r *Cosign) Login(opts ...CosignLoginOpts) *CosignCommand { // cosign (../../commands.gen.go:1413:1)
+//
+// It has no argument for --password, which cosign takes only on
+// the command line, where a secret would be recorded.
+func (r *Cosign) Login(opts ...CosignLoginOpts) *CosignCommand { // cosign (../../commands.gen.go:1339:1)
 	q := r.query.Select("login")
 	for i := len(opts) - 1; i >= 0; i-- {
-		// `password` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Password) {
-			q = q.Arg("password", opts[i].Password)
-		}
 		// `passwordStdin` optional argument
 		if !querybuilder.IsZeroValue(opts[i].PasswordStdin) {
 			q = q.Arg("passwordStdin", opts[i].PasswordStdin)
@@ -1092,7 +1041,7 @@ func (r *Cosign) Login(opts ...CosignLoginOpts) *CosignCommand { // cosign (../.
 
 // Pinned returns the version of cosign pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *Cosign) Pinned(ctx context.Context) (string, error) { // cosign (../../main.go:64:1)
+func (r *Cosign) Pinned(ctx context.Context) (string, error) { // cosign (../../main.go:66:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -1110,25 +1059,25 @@ type CosignPublicKeyOpts struct {
 	// Mounted as a file, whose path it takes.
 	// --key: path to the private key file, KMS URI or Kubernetes Secret
 	//
-	Key *Secret // cosign (../../commands.gen.go:1446:2)
+	Key *Secret // cosign (../../commands.gen.go:1365:2)
 	//
 	// --outfile: path to a payload file to use rather than generating one
 	//
-	Outfile *File // cosign (../../commands.gen.go:1449:2)
+	Outfile *File // cosign (../../commands.gen.go:1368:2)
 	//
 	// --sk: whether to use a hardware security key
 	//
-	Sk bool // cosign (../../commands.gen.go:1452:2)
+	Sk bool // cosign (../../commands.gen.go:1371:2)
 	//
 	// --slot: security key slot to use for generated key (default: signature) (authentication|signature|card-authentication|key-management)
 	// One of: authentication, signature, card-authentication, key-management.
 	//
-	Slot string // cosign (../../commands.gen.go:1456:2)
+	Slot string // cosign (../../commands.gen.go:1375:2)
 }
 
 // PublicKey prepares the "cosign public-key" command.
 // Gets a public key from the key-pair
-func (r *Cosign) PublicKey(opts ...CosignPublicKeyOpts) *CosignCommand { // cosign (../../commands.gen.go:1441:1)
+func (r *Cosign) PublicKey(opts ...CosignPublicKeyOpts) *CosignCommand { // cosign (../../commands.gen.go:1360:1)
 	q := r.query.Select("publicKey")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `key` optional argument
@@ -1160,55 +1109,48 @@ type CosignSaveOpts struct {
 	//
 	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
 	//
-	AllowHTTPRegistry bool // cosign (../../commands.gen.go:1484:2)
+	AllowHTTPRegistry bool // cosign (../../commands.gen.go:1406:2)
 	//
 	// --allow-insecure-registry: whether to allow insecure connections to registries (e.g., with expired or self-signed TLS certificates). Don't use this for anything but testing
 	//
-	AllowInsecureRegistry bool // cosign (../../commands.gen.go:1487:2)
+	AllowInsecureRegistry bool // cosign (../../commands.gen.go:1409:2)
 	//
 	// --dir: path to dir where the signed image should be stored on disk
 	//
-	Dir *Directory // cosign (../../commands.gen.go:1490:2)
+	Dir *Directory // cosign (../../commands.gen.go:1412:2)
 	//
 	// --k8s-keychain: whether to use the kubernetes keychain instead of the default keychain (supports workload identity).
 	//
-	K8sKeychain bool // cosign (../../commands.gen.go:1493:2)
+	K8sKeychain bool // cosign (../../commands.gen.go:1415:2)
 	//
 	// --registry-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the registry
 	//
-	RegistryCacert *File // cosign (../../commands.gen.go:1496:2)
+	RegistryCacert *File // cosign (../../commands.gen.go:1418:2)
 	//
 	// --registry-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the registry
 	//
-	RegistryClientCert *File // cosign (../../commands.gen.go:1499:2)
+	RegistryClientCert *File // cosign (../../commands.gen.go:1421:2)
 	//
 	// Mounted as a file, whose path it takes.
 	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
 	//
-	RegistryClientKey *Secret // cosign (../../commands.gen.go:1503:2)
-	//
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-password: registry basic auth password
-	//
-	RegistryPassword string // cosign (../../commands.gen.go:1507:2)
+	RegistryClientKey *Secret // cosign (../../commands.gen.go:1425:2)
 	//
 	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
 	//
-	RegistryServerName string // cosign (../../commands.gen.go:1510:2)
-	//
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-token: registry bearer auth token
-	//
-	RegistryToken string // cosign (../../commands.gen.go:1514:2)
+	RegistryServerName string // cosign (../../commands.gen.go:1428:2)
 	//
 	// --registry-username: registry basic auth username
 	//
-	RegistryUsername string // cosign (../../commands.gen.go:1517:2)
+	RegistryUsername string // cosign (../../commands.gen.go:1431:2)
 }
 
 // Save prepares the "cosign save" command.
 // Save the container image and associated signatures to disk at the specified directory
-func (r *Cosign) Save(opts ...CosignSaveOpts) *CosignCommand { // cosign (../../commands.gen.go:1480:1)
+//
+// It has no argument for --registry-password or --registry-token, which cosign takes only on
+// the command line, where a secret would be recorded.
+func (r *Cosign) Save(opts ...CosignSaveOpts) *CosignCommand { // cosign (../../commands.gen.go:1402:1)
 	q := r.query.Select("save")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `allowHttpRegistry` optional argument
@@ -1239,17 +1181,9 @@ func (r *Cosign) Save(opts ...CosignSaveOpts) *CosignCommand { // cosign (../../
 		if !querybuilder.IsZeroValue(opts[i].RegistryClientKey) {
 			q = q.Arg("registryClientKey", opts[i].RegistryClientKey)
 		}
-		// `registryPassword` optional argument
-		if !querybuilder.IsZeroValue(opts[i].RegistryPassword) {
-			q = q.Arg("registryPassword", opts[i].RegistryPassword)
-		}
 		// `registryServerName` optional argument
 		if !querybuilder.IsZeroValue(opts[i].RegistryServerName) {
 			q = q.Arg("registryServerName", opts[i].RegistryServerName)
-		}
-		// `registryToken` optional argument
-		if !querybuilder.IsZeroValue(opts[i].RegistryToken) {
-			q = q.Arg("registryToken", opts[i].RegistryToken)
 		}
 		// `registryUsername` optional argument
 		if !querybuilder.IsZeroValue(opts[i].RegistryUsername) {
@@ -1268,155 +1202,148 @@ type CosignSignOpts struct {
 	//
 	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
 	//
-	AllowHTTPRegistry bool // cosign (../../commands.gen.go:1569:2)
+	AllowHTTPRegistry bool // cosign (../../commands.gen.go:1480:2)
 	//
 	// --allow-insecure-registry: whether to allow insecure connections to registries (e.g., with expired or self-signed TLS certificates). Don't use this for anything but testing
 	//
-	AllowInsecureRegistry bool // cosign (../../commands.gen.go:1572:2)
+	AllowInsecureRegistry bool // cosign (../../commands.gen.go:1483:2)
 	//
 	// --annotations: extra key=value pairs to sign
 	//
-	Annotations []string // cosign (../../commands.gen.go:1575:2)
+	Annotations []string // cosign (../../commands.gen.go:1486:2)
 	//
 	// --bundle: write everything required to verify the image to FILE
 	//
-	Bundle *File // cosign (../../commands.gen.go:1578:2)
+	Bundle *File // cosign (../../commands.gen.go:1489:2)
 	//
 	// --certificate: path to the X.509 certificate in PEM format to include in the OCI Signature
 	//
-	Certificate *File // cosign (../../commands.gen.go:1581:2)
+	Certificate *File // cosign (../../commands.gen.go:1492:2)
 	//
 	// --certificate-chain: path to a list of CA X.509 certificates in PEM format which will be needed when building the certificate chain for the signing certificate. Must start with the parent intermediate CA certificate of the signing certificate and end with the root certificate. Included in the OCI Signature
 	//
-	CertificateChain *File // cosign (../../commands.gen.go:1584:2)
+	CertificateChain *File // cosign (../../commands.gen.go:1495:2)
 	//
 	// --fulcio-auth-flow: fulcio interactive oauth2 flow to use for certificate from fulcio. Defaults to determining the flow based on the runtime environment. (options) normal|device|token|client_credentials
 	//
-	FulcioAuthFlow string // cosign (../../commands.gen.go:1587:2)
+	FulcioAuthFlow string // cosign (../../commands.gen.go:1498:2)
 	//
 	// Set in SIGSTORE_ID_TOKEN, never on the command line.
 	// --identity-token: identity token to use for certificate from fulcio. the token or a path to a file containing the token is accepted.
 	//
-	IdentityToken *Secret // cosign (../../commands.gen.go:1591:2)
+	IdentityToken *Secret // cosign (../../commands.gen.go:1502:2)
 	//
 	// --k8s-keychain: whether to use the kubernetes keychain instead of the default keychain (supports workload identity).
 	//
-	K8sKeychain bool // cosign (../../commands.gen.go:1594:2)
+	K8sKeychain bool // cosign (../../commands.gen.go:1505:2)
 	//
 	// Mounted as a file, whose path it takes.
 	// --key: path to the private key file, KMS URI or Kubernetes Secret
 	//
-	Key *Secret // cosign (../../commands.gen.go:1598:2)
+	Key *Secret // cosign (../../commands.gen.go:1509:2)
 	//
 	// --oidc-client-id: OIDC client ID for application
 	//
 	//
 	// Default: "sigstore"
-	OidcClientID string // cosign (../../commands.gen.go:1602:2)
+	OidcClientID string // cosign (../../commands.gen.go:1513:2)
 	//
 	// --oidc-client-secret-file: Path to file containing OIDC client secret for application
 	//
-	OidcClientSecretFile string // cosign (../../commands.gen.go:1605:2)
+	OidcClientSecretFile string // cosign (../../commands.gen.go:1516:2)
 	//
 	// --oidc-disable-ambient-providers: Disable ambient OIDC providers. When true, ambient credentials will not be read
 	//
-	OidcDisableAmbientProviders bool // cosign (../../commands.gen.go:1608:2)
+	OidcDisableAmbientProviders bool // cosign (../../commands.gen.go:1519:2)
 	//
 	// --oidc-provider: Specify the provider to get the OIDC token from (Optional). If unset, all options will be tried. Options include: [spiffe, google, github-actions, filesystem, buildkite-agent]
 	//
-	OidcProvider string // cosign (../../commands.gen.go:1611:2)
+	OidcProvider string // cosign (../../commands.gen.go:1522:2)
 	//
 	// --oidc-redirect-url: OIDC redirect URL (Optional). The default oidc-redirect-url is 'http://localhost:0/auth/callback'.
 	//
-	OidcRedirectURL string // cosign (../../commands.gen.go:1614:2)
+	OidcRedirectURL string // cosign (../../commands.gen.go:1525:2)
 	//
 	// --recursive: if a multi-arch image is specified, additionally sign each discrete image
 	//
-	Recursive bool // cosign (../../commands.gen.go:1617:2)
+	Recursive bool // cosign (../../commands.gen.go:1528:2)
 	//
 	// --registry-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the registry
 	//
-	RegistryCacert *File // cosign (../../commands.gen.go:1620:2)
+	RegistryCacert *File // cosign (../../commands.gen.go:1531:2)
 	//
 	// --registry-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the registry
 	//
-	RegistryClientCert *File // cosign (../../commands.gen.go:1623:2)
+	RegistryClientCert *File // cosign (../../commands.gen.go:1534:2)
 	//
 	// Mounted as a file, whose path it takes.
 	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
 	//
-	RegistryClientKey *Secret // cosign (../../commands.gen.go:1627:2)
-	//
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-password: registry basic auth password
-	//
-	RegistryPassword string // cosign (../../commands.gen.go:1631:2)
+	RegistryClientKey *Secret // cosign (../../commands.gen.go:1538:2)
 	//
 	// --registry-referrers-mode: mode for fetching references from the registry. allowed: legacy, oci-1-1
 	//
-	RegistryReferrersMode string // cosign (../../commands.gen.go:1634:2)
+	RegistryReferrersMode string // cosign (../../commands.gen.go:1541:2)
 	//
 	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
 	//
-	RegistryServerName string // cosign (../../commands.gen.go:1637:2)
-	//
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-token: registry bearer auth token
-	//
-	RegistryToken string // cosign (../../commands.gen.go:1641:2)
+	RegistryServerName string // cosign (../../commands.gen.go:1544:2)
 	//
 	// --registry-username: registry basic auth username
 	//
-	RegistryUsername string // cosign (../../commands.gen.go:1644:2)
+	RegistryUsername string // cosign (../../commands.gen.go:1547:2)
 	//
 	// --signing-config: path to a signing config file
 	//
-	SigningConfig string // cosign (../../commands.gen.go:1647:2)
+	SigningConfig string // cosign (../../commands.gen.go:1550:2)
 	//
 	// --sk: whether to use a hardware security key
 	//
-	Sk bool // cosign (../../commands.gen.go:1650:2)
+	Sk bool // cosign (../../commands.gen.go:1553:2)
 	//
 	// --slot: security key slot to use for generated key (default: signature) (authentication|signature|card-authentication|key-management)
 	// One of: authentication, signature, card-authentication, key-management.
 	//
-	Slot string // cosign (../../commands.gen.go:1654:2)
+	Slot string // cosign (../../commands.gen.go:1557:2)
 	//
 	// --timestamp-client-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the TSA Server
 	//
-	TimestampClientCacert *File // cosign (../../commands.gen.go:1657:2)
+	TimestampClientCacert *File // cosign (../../commands.gen.go:1560:2)
 	//
 	// --timestamp-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the TSA Server
 	//
-	TimestampClientCert *File // cosign (../../commands.gen.go:1660:2)
+	TimestampClientCert *File // cosign (../../commands.gen.go:1563:2)
 	//
 	// Mounted as a file, whose path it takes.
 	// --timestamp-client-key: path to the X.509 private key file in PEM format to be used, together with the 'timestamp-client-cert' value, for the connection to the TSA Server
 	//
-	TimestampClientKey *Secret // cosign (../../commands.gen.go:1664:2)
+	TimestampClientKey *Secret // cosign (../../commands.gen.go:1567:2)
 	//
 	// --timestamp-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the TSA Server
 	//
-	TimestampServerName string // cosign (../../commands.gen.go:1667:2)
+	TimestampServerName string // cosign (../../commands.gen.go:1570:2)
 	//
 	// --trusted-root: optional path to a TrustedRoot JSON file to verify a signature after signing
 	//
-	TrustedRoot string // cosign (../../commands.gen.go:1670:2)
+	TrustedRoot string // cosign (../../commands.gen.go:1573:2)
 	//
 	// --upload: whether to upload the signature
 	//
 	//
 	// Default: true
-	Upload bool // cosign (../../commands.gen.go:1674:2)
+	Upload bool // cosign (../../commands.gen.go:1577:2)
 	//
 	// --yes: skip confirmation prompts for non-destructive operations
 	//
-	Yes bool // cosign (../../commands.gen.go:1677:2)
+	Yes bool // cosign (../../commands.gen.go:1580:2)
 }
 
 // Sign prepares the "cosign sign" command.
 // Sign the supplied container image
-func (r *Cosign) Sign(opts ...CosignSignOpts) *CosignCommand { // cosign (../../commands.gen.go:1565:1)
+//
+// It has no argument for --registry-password or --registry-token, which cosign takes only on
+// the command line, where a secret would be recorded.
+func (r *Cosign) Sign(opts ...CosignSignOpts) *CosignCommand { // cosign (../../commands.gen.go:1476:1)
 	q := r.query.Select("sign")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `allowHttpRegistry` optional argument
@@ -1495,10 +1422,6 @@ func (r *Cosign) Sign(opts ...CosignSignOpts) *CosignCommand { // cosign (../../
 		if !querybuilder.IsZeroValue(opts[i].RegistryClientKey) {
 			q = q.Arg("registryClientKey", opts[i].RegistryClientKey)
 		}
-		// `registryPassword` optional argument
-		if !querybuilder.IsZeroValue(opts[i].RegistryPassword) {
-			q = q.Arg("registryPassword", opts[i].RegistryPassword)
-		}
 		// `registryReferrersMode` optional argument
 		if !querybuilder.IsZeroValue(opts[i].RegistryReferrersMode) {
 			q = q.Arg("registryReferrersMode", opts[i].RegistryReferrersMode)
@@ -1506,10 +1429,6 @@ func (r *Cosign) Sign(opts ...CosignSignOpts) *CosignCommand { // cosign (../../
 		// `registryServerName` optional argument
 		if !querybuilder.IsZeroValue(opts[i].RegistryServerName) {
 			q = q.Arg("registryServerName", opts[i].RegistryServerName)
-		}
-		// `registryToken` optional argument
-		if !querybuilder.IsZeroValue(opts[i].RegistryToken) {
-			q = q.Arg("registryToken", opts[i].RegistryToken)
 		}
 		// `registryUsername` optional argument
 		if !querybuilder.IsZeroValue(opts[i].RegistryUsername) {
@@ -1568,100 +1487,100 @@ type CosignSignBlobOpts struct {
 	//
 	// --bundle: write everything required to verify the blob to a FILE
 	//
-	Bundle *File // cosign (../../commands.gen.go:1813:2)
+	Bundle *File // cosign (../../commands.gen.go:1710:2)
 	//
 	// --certificate: path to the X.509 certificate for signing attestation
 	//
-	Certificate *File // cosign (../../commands.gen.go:1816:2)
+	Certificate *File // cosign (../../commands.gen.go:1713:2)
 	//
 	// --certificate-chain: path to a list of CA X.509 certificates in PEM format which will be needed when building the certificate chain for the signed attestation. Must start with the parent intermediate CA certificate of the signing certificate and end with the root certificate.
 	//
-	CertificateChain *File // cosign (../../commands.gen.go:1819:2)
+	CertificateChain *File // cosign (../../commands.gen.go:1716:2)
 	//
 	// --fulcio-auth-flow: fulcio interactive oauth2 flow to use for certificate from fulcio. Defaults to determining the flow based on the runtime environment. (options) normal|device|token|client_credentials
 	//
-	FulcioAuthFlow string // cosign (../../commands.gen.go:1822:2)
+	FulcioAuthFlow string // cosign (../../commands.gen.go:1719:2)
 	//
 	// Set in SIGSTORE_ID_TOKEN, never on the command line.
 	// --identity-token: identity token to use for certificate from fulcio. the token or a path to a file containing the token is accepted.
 	//
-	IdentityToken *Secret // cosign (../../commands.gen.go:1826:2)
+	IdentityToken *Secret // cosign (../../commands.gen.go:1723:2)
 	//
 	// Mounted as a file, whose path it takes.
 	// --key: path to the private key file, KMS URI or Kubernetes Secret
 	//
-	Key *Secret // cosign (../../commands.gen.go:1830:2)
+	Key *Secret // cosign (../../commands.gen.go:1727:2)
 	//
 	// --oidc-client-id: OIDC client ID for application
 	//
 	//
 	// Default: "sigstore"
-	OidcClientID string // cosign (../../commands.gen.go:1834:2)
+	OidcClientID string // cosign (../../commands.gen.go:1731:2)
 	//
 	// --oidc-client-secret-file: Path to file containing OIDC client secret for application
 	//
-	OidcClientSecretFile string // cosign (../../commands.gen.go:1837:2)
+	OidcClientSecretFile string // cosign (../../commands.gen.go:1734:2)
 	//
 	// --oidc-disable-ambient-providers: Disable ambient OIDC providers. When true, ambient credentials will not be read
 	//
-	OidcDisableAmbientProviders bool // cosign (../../commands.gen.go:1840:2)
+	OidcDisableAmbientProviders bool // cosign (../../commands.gen.go:1737:2)
 	//
 	// --oidc-provider: Specify the provider to get the OIDC token from (Optional). If unset, all options will be tried. Options include: [spiffe, google, github-actions, filesystem, buildkite-agent]
 	//
-	OidcProvider string // cosign (../../commands.gen.go:1843:2)
+	OidcProvider string // cosign (../../commands.gen.go:1740:2)
 	//
 	// --oidc-redirect-url: OIDC redirect URL (Optional). The default oidc-redirect-url is 'http://localhost:0/auth/callback'.
 	//
-	OidcRedirectURL string // cosign (../../commands.gen.go:1846:2)
+	OidcRedirectURL string // cosign (../../commands.gen.go:1743:2)
 	//
 	// --signing-algorithm: signing algorithm to use for signing/hashing (allowed ecdsa-sha2-256-nistp256, ecdsa-sha2-384-nistp384, ecdsa-sha2-512-nistp521, rsa-sign-pkcs1-2048-sha256, rsa-sign-pkcs1-3072-sha256, rsa-sign-pkcs1-4096-sha256)
 	//
 	//
 	// Default: "ecdsa-sha2-256-nistp256"
-	SigningAlgorithm string // cosign (../../commands.gen.go:1850:2)
+	SigningAlgorithm string // cosign (../../commands.gen.go:1747:2)
 	//
 	// --signing-config: path to a signing config file. Must provide --bundle, which will output verification material in the new format
 	//
-	SigningConfig string // cosign (../../commands.gen.go:1853:2)
+	SigningConfig string // cosign (../../commands.gen.go:1750:2)
 	//
 	// --sk: whether to use a hardware security key
 	//
-	Sk bool // cosign (../../commands.gen.go:1856:2)
+	Sk bool // cosign (../../commands.gen.go:1753:2)
 	//
 	// --slot: security key slot to use for generated key (default: signature) (authentication|signature|card-authentication|key-management)
 	// One of: authentication, signature, card-authentication, key-management.
 	//
-	Slot string // cosign (../../commands.gen.go:1860:2)
+	Slot string // cosign (../../commands.gen.go:1757:2)
 	//
 	// --timestamp-client-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the TSA Server
 	//
-	TimestampClientCacert *File // cosign (../../commands.gen.go:1863:2)
+	TimestampClientCacert *File // cosign (../../commands.gen.go:1760:2)
 	//
 	// --timestamp-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the TSA Server
 	//
-	TimestampClientCert *File // cosign (../../commands.gen.go:1866:2)
+	TimestampClientCert *File // cosign (../../commands.gen.go:1763:2)
 	//
 	// Mounted as a file, whose path it takes.
 	// --timestamp-client-key: path to the X.509 private key file in PEM format to be used, together with the 'timestamp-client-cert' value, for the connection to the TSA Server
 	//
-	TimestampClientKey *Secret // cosign (../../commands.gen.go:1870:2)
+	TimestampClientKey *Secret // cosign (../../commands.gen.go:1767:2)
 	//
 	// --timestamp-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the TSA Server
 	//
-	TimestampServerName string // cosign (../../commands.gen.go:1873:2)
+	TimestampServerName string // cosign (../../commands.gen.go:1770:2)
 	//
 	// --trusted-root: optional path to a TrustedRoot JSON file to verify a signature after signing
 	//
-	TrustedRoot string // cosign (../../commands.gen.go:1876:2)
+	TrustedRoot string // cosign (../../commands.gen.go:1773:2)
 	//
 	// --yes: skip confirmation prompts for non-destructive operations
 	//
-	Yes bool // cosign (../../commands.gen.go:1879:2)
+	Yes bool // cosign (../../commands.gen.go:1776:2)
 }
 
 // SignBlob prepares the "cosign sign-blob" command.
 // Sign the supplied blob, outputting the base64-encoded signature to stdout
-func (r *Cosign) SignBlob(opts ...CosignSignBlobOpts) *CosignCommand { // cosign (../../commands.gen.go:1809:1)
+func (r *Cosign) SignBlob(opts ...CosignSignBlobOpts) *CosignCommand { // cosign (../../commands.gen.go:1706:1)
 	q := r.query.Select("signBlob")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `bundle` optional argument
@@ -1757,7 +1676,7 @@ func (r *Cosign) SignBlob(opts ...CosignSignBlobOpts) *CosignCommand { // cosign
 }
 
 // SigningConfig returns the "cosign signing-config" subcommands.
-func (r *Cosign) SigningConfig() *CosignSigningConfig { // cosign (../../commands.gen.go:542:1)
+func (r *Cosign) SigningConfig() *CosignSigningConfig { // cosign (../../commands.gen.go:498:1)
 	q := r.query.Select("signingConfig")
 
 	return &CosignSigningConfig{
@@ -1767,7 +1686,7 @@ func (r *Cosign) SigningConfig() *CosignSigningConfig { // cosign (../../command
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *Cosign) Terminal() *Container { // cosign (../../main.go:81:1)
+func (r *Cosign) Terminal() *Container { // cosign (../../main.go:95:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -1778,55 +1697,48 @@ type CosignTreeOpts struct {
 	//
 	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
 	//
-	AllowHTTPRegistry bool // cosign (../../commands.gen.go:1970:2)
+	AllowHTTPRegistry bool // cosign (../../commands.gen.go:1870:2)
 	//
 	// --allow-insecure-registry: whether to allow insecure connections to registries (e.g., with expired or self-signed TLS certificates). Don't use this for anything but testing
 	//
-	AllowInsecureRegistry bool // cosign (../../commands.gen.go:1973:2)
+	AllowInsecureRegistry bool // cosign (../../commands.gen.go:1873:2)
 	//
 	// --k8s-keychain: whether to use the kubernetes keychain instead of the default keychain (supports workload identity).
 	//
-	K8sKeychain bool // cosign (../../commands.gen.go:1976:2)
+	K8sKeychain bool // cosign (../../commands.gen.go:1876:2)
 	//
 	// --registry-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the registry
 	//
-	RegistryCacert *File // cosign (../../commands.gen.go:1979:2)
+	RegistryCacert *File // cosign (../../commands.gen.go:1879:2)
 	//
 	// --registry-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the registry
 	//
-	RegistryClientCert *File // cosign (../../commands.gen.go:1982:2)
+	RegistryClientCert *File // cosign (../../commands.gen.go:1882:2)
 	//
 	// Mounted as a file, whose path it takes.
 	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
 	//
-	RegistryClientKey *Secret // cosign (../../commands.gen.go:1986:2)
-	//
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-password: registry basic auth password
-	//
-	RegistryPassword string // cosign (../../commands.gen.go:1990:2)
+	RegistryClientKey *Secret // cosign (../../commands.gen.go:1886:2)
 	//
 	// --registry-referrers-mode: mode for fetching references from the registry. allowed: legacy, oci-1-1
 	//
-	RegistryReferrersMode string // cosign (../../commands.gen.go:1993:2)
+	RegistryReferrersMode string // cosign (../../commands.gen.go:1889:2)
 	//
 	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
 	//
-	RegistryServerName string // cosign (../../commands.gen.go:1996:2)
-	//
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-token: registry bearer auth token
-	//
-	RegistryToken string // cosign (../../commands.gen.go:2000:2)
+	RegistryServerName string // cosign (../../commands.gen.go:1892:2)
 	//
 	// --registry-username: registry basic auth username
 	//
-	RegistryUsername string // cosign (../../commands.gen.go:2003:2)
+	RegistryUsername string // cosign (../../commands.gen.go:1895:2)
 }
 
 // Tree prepares the "cosign tree" command.
 // Display supply chain security related artifacts for an image such as signatures, SBOMs and attestations
-func (r *Cosign) Tree(opts ...CosignTreeOpts) *CosignCommand { // cosign (../../commands.gen.go:1966:1)
+//
+// It has no argument for --registry-password or --registry-token, which cosign takes only on
+// the command line, where a secret would be recorded.
+func (r *Cosign) Tree(opts ...CosignTreeOpts) *CosignCommand { // cosign (../../commands.gen.go:1866:1)
 	q := r.query.Select("tree")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `allowHttpRegistry` optional argument
@@ -1853,10 +1765,6 @@ func (r *Cosign) Tree(opts ...CosignTreeOpts) *CosignCommand { // cosign (../../
 		if !querybuilder.IsZeroValue(opts[i].RegistryClientKey) {
 			q = q.Arg("registryClientKey", opts[i].RegistryClientKey)
 		}
-		// `registryPassword` optional argument
-		if !querybuilder.IsZeroValue(opts[i].RegistryPassword) {
-			q = q.Arg("registryPassword", opts[i].RegistryPassword)
-		}
 		// `registryReferrersMode` optional argument
 		if !querybuilder.IsZeroValue(opts[i].RegistryReferrersMode) {
 			q = q.Arg("registryReferrersMode", opts[i].RegistryReferrersMode)
@@ -1864,10 +1772,6 @@ func (r *Cosign) Tree(opts ...CosignTreeOpts) *CosignCommand { // cosign (../../
 		// `registryServerName` optional argument
 		if !querybuilder.IsZeroValue(opts[i].RegistryServerName) {
 			q = q.Arg("registryServerName", opts[i].RegistryServerName)
-		}
-		// `registryToken` optional argument
-		if !querybuilder.IsZeroValue(opts[i].RegistryToken) {
-			q = q.Arg("registryToken", opts[i].RegistryToken)
 		}
 		// `registryUsername` optional argument
 		if !querybuilder.IsZeroValue(opts[i].RegistryUsername) {
@@ -1882,7 +1786,7 @@ func (r *Cosign) Tree(opts ...CosignTreeOpts) *CosignCommand { // cosign (../../
 }
 
 // TrustedRoot returns the "cosign trusted-root" subcommands.
-func (r *Cosign) TrustedRoot() *CosignTrustedRoot { // cosign (../../commands.gen.go:645:1)
+func (r *Cosign) TrustedRoot() *CosignTrustedRoot { // cosign (../../commands.gen.go:601:1)
 	q := r.query.Select("trustedRoot")
 
 	return &CosignTrustedRoot{
@@ -1896,151 +1800,144 @@ type CosignVerifyOpts struct {
 	//
 	// --allow-certificate-chain: allow X.509 certificate chains in bundle verification material for v0.3
 	//
-	AllowCertificateChain bool // cosign (../../commands.gen.go:2055:2)
+	AllowCertificateChain bool // cosign (../../commands.gen.go:1944:2)
 	//
 	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
 	//
-	AllowHTTPRegistry bool // cosign (../../commands.gen.go:2058:2)
+	AllowHTTPRegistry bool // cosign (../../commands.gen.go:1947:2)
 	//
 	// --allow-insecure-registry: whether to allow insecure connections to registries (e.g., with expired or self-signed TLS certificates). Don't use this for anything but testing
 	//
-	AllowInsecureRegistry bool // cosign (../../commands.gen.go:2061:2)
+	AllowInsecureRegistry bool // cosign (../../commands.gen.go:1950:2)
 	//
 	// --annotations: extra key=value pairs to sign
 	//
-	Annotations []string // cosign (../../commands.gen.go:2064:2)
+	Annotations []string // cosign (../../commands.gen.go:1953:2)
 	//
 	// --certificate-github-workflow-name: contains the workflow claim from the GitHub OIDC Identity token that contains the name of the executed workflow.
 	//
-	CertificateGitHubWorkflowName string // cosign (../../commands.gen.go:2067:2)
+	CertificateGitHubWorkflowName string // cosign (../../commands.gen.go:1956:2)
 	//
 	// --certificate-github-workflow-ref: contains the ref claim from the GitHub OIDC Identity token that contains the git ref that the workflow run was based upon.
 	//
-	CertificateGitHubWorkflowRef string // cosign (../../commands.gen.go:2070:2)
+	CertificateGitHubWorkflowRef string // cosign (../../commands.gen.go:1959:2)
 	//
 	// --certificate-github-workflow-repository: contains the repository claim from the GitHub OIDC Identity token that contains the repository that the workflow run was based upon
 	//
-	CertificateGitHubWorkflowRepository string // cosign (../../commands.gen.go:2073:2)
+	CertificateGitHubWorkflowRepository string // cosign (../../commands.gen.go:1962:2)
 	//
 	// --certificate-github-workflow-sha: contains the sha claim from the GitHub OIDC Identity token that contains the commit SHA that the workflow run was based upon.
 	//
-	CertificateGitHubWorkflowSHA string // cosign (../../commands.gen.go:2076:2)
+	CertificateGitHubWorkflowSHA string // cosign (../../commands.gen.go:1965:2)
 	//
 	// --certificate-github-workflow-trigger: contains the event_name claim from the GitHub OIDC Identity token that contains the name of the event that triggered the workflow run
 	//
-	CertificateGitHubWorkflowTrigger string // cosign (../../commands.gen.go:2079:2)
+	CertificateGitHubWorkflowTrigger string // cosign (../../commands.gen.go:1968:2)
 	//
 	// --certificate-identity: The identity expected in a valid Fulcio certificate. Valid values include email address, DNS names, IP addresses, and URIs. Either --certificate-identity or --certificate-identity-regexp must be set for keyless flows.
 	//
-	CertificateIdentity string // cosign (../../commands.gen.go:2082:2)
+	CertificateIdentity string // cosign (../../commands.gen.go:1971:2)
 	//
 	// --certificate-identity-regexp: A regular expression alternative to --certificate-identity. Accepts the Go regular expression syntax described at https://golang.org/s/re2syntax. Either --certificate-identity or --certificate-identity-regexp must be set for keyless flows.
 	//
-	CertificateIdentityRegexp string // cosign (../../commands.gen.go:2085:2)
+	CertificateIdentityRegexp string // cosign (../../commands.gen.go:1974:2)
 	//
 	// --certificate-oidc-issuer: The OIDC issuer expected in a valid Fulcio certificate, e.g. https://token.actions.githubusercontent.com or https://oauth2.sigstore.dev/auth. Either --certificate-oidc-issuer or --certificate-oidc-issuer-regexp must be set for keyless flows.
 	//
-	CertificateOidcIssuer string // cosign (../../commands.gen.go:2088:2)
+	CertificateOidcIssuer string // cosign (../../commands.gen.go:1977:2)
 	//
 	// --certificate-oidc-issuer-regexp: A regular expression alternative to --certificate-oidc-issuer. Accepts the Go regular expression syntax described at https://golang.org/s/re2syntax. Either --certificate-oidc-issuer or --certificate-oidc-issuer-regexp must be set for keyless flows.
 	//
-	CertificateOidcIssuerRegexp string // cosign (../../commands.gen.go:2091:2)
+	CertificateOidcIssuerRegexp string // cosign (../../commands.gen.go:1980:2)
 	//
 	// --check-claims: whether to check the claims found
 	//
 	//
 	// Default: true
-	CheckClaims bool // cosign (../../commands.gen.go:2095:2)
+	CheckClaims bool // cosign (../../commands.gen.go:1984:2)
 	//
 	// --insecure-ignore-sct: when set, verification will not check that a certificate contains an embedded SCT, a proof of inclusion in a certificate transparency log
 	//
-	InsecureIgnoreSct bool // cosign (../../commands.gen.go:2098:2)
+	InsecureIgnoreSct bool // cosign (../../commands.gen.go:1987:2)
 	//
 	// --k8s-keychain: whether to use the kubernetes keychain instead of the default keychain (supports workload identity).
 	//
-	K8sKeychain bool // cosign (../../commands.gen.go:2101:2)
+	K8sKeychain bool // cosign (../../commands.gen.go:1990:2)
 	//
 	// --key: path to the public key file, KMS URI or Kubernetes Secret
 	//
-	Key *File // cosign (../../commands.gen.go:2104:2)
+	Key *File // cosign (../../commands.gen.go:1993:2)
 	//
 	// --local-image: whether the specified image is a path to an image saved locally via 'cosign save'
 	//
-	LocalImage bool // cosign (../../commands.gen.go:2107:2)
+	LocalImage bool // cosign (../../commands.gen.go:1996:2)
 	//
 	// --max-workers: the amount of maximum workers for parallel executions
 	//
 	//
 	// Default: 10
-	MaxWorkers int // cosign (../../commands.gen.go:2111:2)
+	MaxWorkers int // cosign (../../commands.gen.go:2000:2)
 	//
 	// --output: output format for the signing image information (json|text)
 	// One of: json, text.
 	//
 	//
 	// Default: "json"
-	OutputFlag string // cosign (../../commands.gen.go:2116:2)
+	OutputFlag string // cosign (../../commands.gen.go:2005:2)
 	//
 	// --registry-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the registry
 	//
-	RegistryCacert *File // cosign (../../commands.gen.go:2119:2)
+	RegistryCacert *File // cosign (../../commands.gen.go:2008:2)
 	//
 	// --registry-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the registry
 	//
-	RegistryClientCert *File // cosign (../../commands.gen.go:2122:2)
+	RegistryClientCert *File // cosign (../../commands.gen.go:2011:2)
 	//
 	// Mounted as a file, whose path it takes.
 	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
 	//
-	RegistryClientKey *Secret // cosign (../../commands.gen.go:2126:2)
-	//
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-password: registry basic auth password
-	//
-	RegistryPassword string // cosign (../../commands.gen.go:2130:2)
+	RegistryClientKey *Secret // cosign (../../commands.gen.go:2015:2)
 	//
 	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
 	//
-	RegistryServerName string // cosign (../../commands.gen.go:2133:2)
-	//
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-token: registry bearer auth token
-	//
-	RegistryToken string // cosign (../../commands.gen.go:2137:2)
+	RegistryServerName string // cosign (../../commands.gen.go:2018:2)
 	//
 	// --registry-username: registry basic auth username
 	//
-	RegistryUsername string // cosign (../../commands.gen.go:2140:2)
+	RegistryUsername string // cosign (../../commands.gen.go:2021:2)
 	//
 	// --rekor-threshold: minimum number of verified transparency log entries. Set to 0 to skip transparency log verification, to be used when an artifact signature has not been uploaded to the transparency log. Artifacts cannot be publicly verified when not included in a log
 	//
 	//
 	// Default: 1
-	RekorThreshold int // cosign (../../commands.gen.go:2144:2)
+	RekorThreshold int // cosign (../../commands.gen.go:2025:2)
 	//
 	// --sk: whether to use a hardware security key
 	//
-	Sk bool // cosign (../../commands.gen.go:2147:2)
+	Sk bool // cosign (../../commands.gen.go:2028:2)
 	//
 	// --slot: security key slot to use for generated key (default: signature) (authentication|signature|card-authentication|key-management)
 	// One of: authentication, signature, card-authentication, key-management.
 	//
-	Slot string // cosign (../../commands.gen.go:2151:2)
+	Slot string // cosign (../../commands.gen.go:2032:2)
 	//
 	// --timestamp-threshold: minimum number of verified RFC3161 signed timestamps. When not set explicitly, signed timestamps are required only for bundles with Rekor v2 entries and no Rekor v1 entries. Set to 0 to not require signed timestamps, except for certificate-signed bundles with only Rekor v2 entries, which still require one unless --rekor-threshold=0 because they have no other trusted time. With both thresholds set to 0, certificates are checked against the current time
 	//
 	//
 	// Default: 1
-	TimestampThreshold int // cosign (../../commands.gen.go:2155:2)
+	TimestampThreshold int // cosign (../../commands.gen.go:2036:2)
 	//
 	// --trusted-root: Path to a Sigstore TrustedRoot JSON file
 	//
-	TrustedRoot *File // cosign (../../commands.gen.go:2158:2)
+	TrustedRoot *File // cosign (../../commands.gen.go:2039:2)
 }
 
 // Verify prepares the "cosign verify" command.
 // Verify a signature on the supplied container image
-func (r *Cosign) Verify(opts ...CosignVerifyOpts) *CosignCommand { // cosign (../../commands.gen.go:2051:1)
+//
+// It has no argument for --registry-password or --registry-token, which cosign takes only on
+// the command line, where a secret would be recorded.
+func (r *Cosign) Verify(opts ...CosignVerifyOpts) *CosignCommand { // cosign (../../commands.gen.go:1940:1)
 	q := r.query.Select("verify")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `allowCertificateChain` optional argument
@@ -2135,17 +2032,9 @@ func (r *Cosign) Verify(opts ...CosignVerifyOpts) *CosignCommand { // cosign (..
 		if !querybuilder.IsZeroValue(opts[i].RegistryClientKey) {
 			q = q.Arg("registryClientKey", opts[i].RegistryClientKey)
 		}
-		// `registryPassword` optional argument
-		if !querybuilder.IsZeroValue(opts[i].RegistryPassword) {
-			q = q.Arg("registryPassword", opts[i].RegistryPassword)
-		}
 		// `registryServerName` optional argument
 		if !querybuilder.IsZeroValue(opts[i].RegistryServerName) {
 			q = q.Arg("registryServerName", opts[i].RegistryServerName)
-		}
-		// `registryToken` optional argument
-		if !querybuilder.IsZeroValue(opts[i].RegistryToken) {
-			q = q.Arg("registryToken", opts[i].RegistryToken)
 		}
 		// `registryUsername` optional argument
 		if !querybuilder.IsZeroValue(opts[i].RegistryUsername) {
@@ -2184,157 +2073,150 @@ type CosignVerifyAttestationOpts struct {
 	//
 	// --allow-certificate-chain: allow X.509 certificate chains in bundle verification material for v0.3
 	//
-	AllowCertificateChain bool // cosign (../../commands.gen.go:2279:2)
+	AllowCertificateChain bool // cosign (../../commands.gen.go:2157:2)
 	//
 	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
 	//
-	AllowHTTPRegistry bool // cosign (../../commands.gen.go:2282:2)
+	AllowHTTPRegistry bool // cosign (../../commands.gen.go:2160:2)
 	//
 	// --allow-insecure-registry: whether to allow insecure connections to registries (e.g., with expired or self-signed TLS certificates). Don't use this for anything but testing
 	//
-	AllowInsecureRegistry bool // cosign (../../commands.gen.go:2285:2)
+	AllowInsecureRegistry bool // cosign (../../commands.gen.go:2163:2)
 	//
 	// --certificate-github-workflow-name: contains the workflow claim from the GitHub OIDC Identity token that contains the name of the executed workflow.
 	//
-	CertificateGitHubWorkflowName string // cosign (../../commands.gen.go:2288:2)
+	CertificateGitHubWorkflowName string // cosign (../../commands.gen.go:2166:2)
 	//
 	// --certificate-github-workflow-ref: contains the ref claim from the GitHub OIDC Identity token that contains the git ref that the workflow run was based upon.
 	//
-	CertificateGitHubWorkflowRef string // cosign (../../commands.gen.go:2291:2)
+	CertificateGitHubWorkflowRef string // cosign (../../commands.gen.go:2169:2)
 	//
 	// --certificate-github-workflow-repository: contains the repository claim from the GitHub OIDC Identity token that contains the repository that the workflow run was based upon
 	//
-	CertificateGitHubWorkflowRepository string // cosign (../../commands.gen.go:2294:2)
+	CertificateGitHubWorkflowRepository string // cosign (../../commands.gen.go:2172:2)
 	//
 	// --certificate-github-workflow-sha: contains the sha claim from the GitHub OIDC Identity token that contains the commit SHA that the workflow run was based upon.
 	//
-	CertificateGitHubWorkflowSHA string // cosign (../../commands.gen.go:2297:2)
+	CertificateGitHubWorkflowSHA string // cosign (../../commands.gen.go:2175:2)
 	//
 	// --certificate-github-workflow-trigger: contains the event_name claim from the GitHub OIDC Identity token that contains the name of the event that triggered the workflow run
 	//
-	CertificateGitHubWorkflowTrigger string // cosign (../../commands.gen.go:2300:2)
+	CertificateGitHubWorkflowTrigger string // cosign (../../commands.gen.go:2178:2)
 	//
 	// --certificate-identity: The identity expected in a valid Fulcio certificate. Valid values include email address, DNS names, IP addresses, and URIs. Either --certificate-identity or --certificate-identity-regexp must be set for keyless flows.
 	//
-	CertificateIdentity string // cosign (../../commands.gen.go:2303:2)
+	CertificateIdentity string // cosign (../../commands.gen.go:2181:2)
 	//
 	// --certificate-identity-regexp: A regular expression alternative to --certificate-identity. Accepts the Go regular expression syntax described at https://golang.org/s/re2syntax. Either --certificate-identity or --certificate-identity-regexp must be set for keyless flows.
 	//
-	CertificateIdentityRegexp string // cosign (../../commands.gen.go:2306:2)
+	CertificateIdentityRegexp string // cosign (../../commands.gen.go:2184:2)
 	//
 	// --certificate-oidc-issuer: The OIDC issuer expected in a valid Fulcio certificate, e.g. https://token.actions.githubusercontent.com or https://oauth2.sigstore.dev/auth. Either --certificate-oidc-issuer or --certificate-oidc-issuer-regexp must be set for keyless flows.
 	//
-	CertificateOidcIssuer string // cosign (../../commands.gen.go:2309:2)
+	CertificateOidcIssuer string // cosign (../../commands.gen.go:2187:2)
 	//
 	// --certificate-oidc-issuer-regexp: A regular expression alternative to --certificate-oidc-issuer. Accepts the Go regular expression syntax described at https://golang.org/s/re2syntax. Either --certificate-oidc-issuer or --certificate-oidc-issuer-regexp must be set for keyless flows.
 	//
-	CertificateOidcIssuerRegexp string // cosign (../../commands.gen.go:2312:2)
+	CertificateOidcIssuerRegexp string // cosign (../../commands.gen.go:2190:2)
 	//
 	// --check-claims: whether to check the claims found
 	//
 	//
 	// Default: true
-	CheckClaims bool // cosign (../../commands.gen.go:2316:2)
+	CheckClaims bool // cosign (../../commands.gen.go:2194:2)
 	//
 	// --insecure-ignore-sct: when set, verification will not check that a certificate contains an embedded SCT, a proof of inclusion in a certificate transparency log
 	//
-	InsecureIgnoreSct bool // cosign (../../commands.gen.go:2319:2)
+	InsecureIgnoreSct bool // cosign (../../commands.gen.go:2197:2)
 	//
 	// --k8s-keychain: whether to use the kubernetes keychain instead of the default keychain (supports workload identity).
 	//
-	K8sKeychain bool // cosign (../../commands.gen.go:2322:2)
+	K8sKeychain bool // cosign (../../commands.gen.go:2200:2)
 	//
 	// --key: path to the public key file, KMS URI or Kubernetes Secret
 	//
-	Key *File // cosign (../../commands.gen.go:2325:2)
+	Key *File // cosign (../../commands.gen.go:2203:2)
 	//
 	// --local-image: whether the specified image is a path to an image saved locally via 'cosign save'
 	//
-	LocalImage bool // cosign (../../commands.gen.go:2328:2)
+	LocalImage bool // cosign (../../commands.gen.go:2206:2)
 	//
 	// --max-workers: the amount of maximum workers for parallel executions
 	//
 	//
 	// Default: 10
-	MaxWorkers int // cosign (../../commands.gen.go:2332:2)
+	MaxWorkers int // cosign (../../commands.gen.go:2210:2)
 	//
 	// --output: output format for the signing image information (json|text)
 	// One of: json, text.
 	//
 	//
 	// Default: "json"
-	OutputFlag string // cosign (../../commands.gen.go:2337:2)
+	OutputFlag string // cosign (../../commands.gen.go:2215:2)
 	//
 	// --policy: specify CUE or Rego files with policies to be used for validation
 	//
-	Policy []*File // cosign (../../commands.gen.go:2340:2)
+	Policy []*File // cosign (../../commands.gen.go:2218:2)
 	//
 	// --registry-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the registry
 	//
-	RegistryCacert *File // cosign (../../commands.gen.go:2343:2)
+	RegistryCacert *File // cosign (../../commands.gen.go:2221:2)
 	//
 	// --registry-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the registry
 	//
-	RegistryClientCert *File // cosign (../../commands.gen.go:2346:2)
+	RegistryClientCert *File // cosign (../../commands.gen.go:2224:2)
 	//
 	// Mounted as a file, whose path it takes.
 	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
 	//
-	RegistryClientKey *Secret // cosign (../../commands.gen.go:2350:2)
-	//
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-password: registry basic auth password
-	//
-	RegistryPassword string // cosign (../../commands.gen.go:2354:2)
+	RegistryClientKey *Secret // cosign (../../commands.gen.go:2228:2)
 	//
 	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
 	//
-	RegistryServerName string // cosign (../../commands.gen.go:2357:2)
-	//
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-token: registry bearer auth token
-	//
-	RegistryToken string // cosign (../../commands.gen.go:2361:2)
+	RegistryServerName string // cosign (../../commands.gen.go:2231:2)
 	//
 	// --registry-username: registry basic auth username
 	//
-	RegistryUsername string // cosign (../../commands.gen.go:2364:2)
+	RegistryUsername string // cosign (../../commands.gen.go:2234:2)
 	//
 	// --rekor-threshold: minimum number of verified transparency log entries. Set to 0 to skip transparency log verification, to be used when an artifact signature has not been uploaded to the transparency log. Artifacts cannot be publicly verified when not included in a log
 	//
 	//
 	// Default: 1
-	RekorThreshold int // cosign (../../commands.gen.go:2368:2)
+	RekorThreshold int // cosign (../../commands.gen.go:2238:2)
 	//
 	// --sk: whether to use a hardware security key
 	//
-	Sk bool // cosign (../../commands.gen.go:2371:2)
+	Sk bool // cosign (../../commands.gen.go:2241:2)
 	//
 	// --slot: security key slot to use for generated key (default: signature) (authentication|signature|card-authentication|key-management)
 	// One of: authentication, signature, card-authentication, key-management.
 	//
-	Slot string // cosign (../../commands.gen.go:2375:2)
+	Slot string // cosign (../../commands.gen.go:2245:2)
 	//
 	// --timestamp-threshold: minimum number of verified RFC3161 signed timestamps. When not set explicitly, signed timestamps are required only for bundles with Rekor v2 entries and no Rekor v1 entries. Set to 0 to not require signed timestamps, except for certificate-signed bundles with only Rekor v2 entries, which still require one unless --rekor-threshold=0 because they have no other trusted time. With both thresholds set to 0, certificates are checked against the current time
 	//
 	//
 	// Default: 1
-	TimestampThreshold int // cosign (../../commands.gen.go:2379:2)
+	TimestampThreshold int // cosign (../../commands.gen.go:2249:2)
 	//
 	// --trusted-root: Path to a Sigstore TrustedRoot JSON file
 	//
-	TrustedRoot *File // cosign (../../commands.gen.go:2382:2)
+	TrustedRoot *File // cosign (../../commands.gen.go:2252:2)
 	//
 	// --type: specify a predicate type (slsaprovenance|slsaprovenance02|slsaprovenance1|link|spdx|spdxjson|cyclonedx|vuln|openvex|custom) or an URI
 	//
 	//
 	// Default: "custom"
-	TypeFlag string // cosign (../../commands.gen.go:2386:2)
+	TypeFlag string // cosign (../../commands.gen.go:2256:2)
 }
 
 // VerifyAttestation prepares the "cosign verify-attestation" command.
 // Verify an attestation on the supplied container image
-func (r *Cosign) VerifyAttestation(opts ...CosignVerifyAttestationOpts) *CosignCommand { // cosign (../../commands.gen.go:2275:1)
+//
+// It has no argument for --registry-password or --registry-token, which cosign takes only on
+// the command line, where a secret would be recorded.
+func (r *Cosign) VerifyAttestation(opts ...CosignVerifyAttestationOpts) *CosignCommand { // cosign (../../commands.gen.go:2153:1)
 	q := r.query.Select("verifyAttestation")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `allowCertificateChain` optional argument
@@ -2429,17 +2311,9 @@ func (r *Cosign) VerifyAttestation(opts ...CosignVerifyAttestationOpts) *CosignC
 		if !querybuilder.IsZeroValue(opts[i].RegistryClientKey) {
 			q = q.Arg("registryClientKey", opts[i].RegistryClientKey)
 		}
-		// `registryPassword` optional argument
-		if !querybuilder.IsZeroValue(opts[i].RegistryPassword) {
-			q = q.Arg("registryPassword", opts[i].RegistryPassword)
-		}
 		// `registryServerName` optional argument
 		if !querybuilder.IsZeroValue(opts[i].RegistryServerName) {
 			q = q.Arg("registryServerName", opts[i].RegistryServerName)
-		}
-		// `registryToken` optional argument
-		if !querybuilder.IsZeroValue(opts[i].RegistryToken) {
-			q = q.Arg("registryToken", opts[i].RegistryToken)
 		}
 		// `registryUsername` optional argument
 		if !querybuilder.IsZeroValue(opts[i].RegistryUsername) {
@@ -2482,91 +2356,91 @@ type CosignVerifyBlobOpts struct {
 	//
 	// --allow-certificate-chain: allow X.509 certificate chains in bundle verification material for v0.3
 	//
-	AllowCertificateChain bool // cosign (../../commands.gen.go:2515:2)
+	AllowCertificateChain bool // cosign (../../commands.gen.go:2379:2)
 	//
 	// --bundle: path to bundle FILE
 	//
-	Bundle *File // cosign (../../commands.gen.go:2518:2)
+	Bundle *File // cosign (../../commands.gen.go:2382:2)
 	//
 	// --certificate-github-workflow-name: contains the workflow claim from the GitHub OIDC Identity token that contains the name of the executed workflow.
 	//
-	CertificateGitHubWorkflowName string // cosign (../../commands.gen.go:2521:2)
+	CertificateGitHubWorkflowName string // cosign (../../commands.gen.go:2385:2)
 	//
 	// --certificate-github-workflow-ref: contains the ref claim from the GitHub OIDC Identity token that contains the git ref that the workflow run was based upon.
 	//
-	CertificateGitHubWorkflowRef string // cosign (../../commands.gen.go:2524:2)
+	CertificateGitHubWorkflowRef string // cosign (../../commands.gen.go:2388:2)
 	//
 	// --certificate-github-workflow-repository: contains the repository claim from the GitHub OIDC Identity token that contains the repository that the workflow run was based upon
 	//
-	CertificateGitHubWorkflowRepository string // cosign (../../commands.gen.go:2527:2)
+	CertificateGitHubWorkflowRepository string // cosign (../../commands.gen.go:2391:2)
 	//
 	// --certificate-github-workflow-sha: contains the sha claim from the GitHub OIDC Identity token that contains the commit SHA that the workflow run was based upon.
 	//
-	CertificateGitHubWorkflowSHA string // cosign (../../commands.gen.go:2530:2)
+	CertificateGitHubWorkflowSHA string // cosign (../../commands.gen.go:2394:2)
 	//
 	// --certificate-github-workflow-trigger: contains the event_name claim from the GitHub OIDC Identity token that contains the name of the event that triggered the workflow run
 	//
-	CertificateGitHubWorkflowTrigger string // cosign (../../commands.gen.go:2533:2)
+	CertificateGitHubWorkflowTrigger string // cosign (../../commands.gen.go:2397:2)
 	//
 	// --certificate-identity: The identity expected in a valid Fulcio certificate. Valid values include email address, DNS names, IP addresses, and URIs. Either --certificate-identity or --certificate-identity-regexp must be set for keyless flows.
 	//
-	CertificateIdentity string // cosign (../../commands.gen.go:2536:2)
+	CertificateIdentity string // cosign (../../commands.gen.go:2400:2)
 	//
 	// --certificate-identity-regexp: A regular expression alternative to --certificate-identity. Accepts the Go regular expression syntax described at https://golang.org/s/re2syntax. Either --certificate-identity or --certificate-identity-regexp must be set for keyless flows.
 	//
-	CertificateIdentityRegexp string // cosign (../../commands.gen.go:2539:2)
+	CertificateIdentityRegexp string // cosign (../../commands.gen.go:2403:2)
 	//
 	// --certificate-oidc-issuer: The OIDC issuer expected in a valid Fulcio certificate, e.g. https://token.actions.githubusercontent.com or https://oauth2.sigstore.dev/auth. Either --certificate-oidc-issuer or --certificate-oidc-issuer-regexp must be set for keyless flows.
 	//
-	CertificateOidcIssuer string // cosign (../../commands.gen.go:2542:2)
+	CertificateOidcIssuer string // cosign (../../commands.gen.go:2406:2)
 	//
 	// --certificate-oidc-issuer-regexp: A regular expression alternative to --certificate-oidc-issuer. Accepts the Go regular expression syntax described at https://golang.org/s/re2syntax. Either --certificate-oidc-issuer or --certificate-oidc-issuer-regexp must be set for keyless flows.
 	//
-	CertificateOidcIssuerRegexp string // cosign (../../commands.gen.go:2545:2)
+	CertificateOidcIssuerRegexp string // cosign (../../commands.gen.go:2409:2)
 	//
 	// --insecure-ignore-sct: when set, verification will not check that a certificate contains an embedded SCT, a proof of inclusion in a certificate transparency log
 	//
-	InsecureIgnoreSct bool // cosign (../../commands.gen.go:2548:2)
+	InsecureIgnoreSct bool // cosign (../../commands.gen.go:2412:2)
 	//
 	// --key: path to the public key file, KMS URI or Kubernetes Secret
 	//
-	Key *File // cosign (../../commands.gen.go:2551:2)
+	Key *File // cosign (../../commands.gen.go:2415:2)
 	//
 	// --max-workers: the amount of maximum workers for parallel executions
 	//
 	//
 	// Default: 10
-	MaxWorkers int // cosign (../../commands.gen.go:2555:2)
+	MaxWorkers int // cosign (../../commands.gen.go:2419:2)
 	//
 	// --rekor-threshold: minimum number of verified transparency log entries. Set to 0 to skip transparency log verification, to be used when an artifact signature has not been uploaded to the transparency log. Artifacts cannot be publicly verified when not included in a log
 	//
 	//
 	// Default: 1
-	RekorThreshold int // cosign (../../commands.gen.go:2559:2)
+	RekorThreshold int // cosign (../../commands.gen.go:2423:2)
 	//
 	// --sk: whether to use a hardware security key
 	//
-	Sk bool // cosign (../../commands.gen.go:2562:2)
+	Sk bool // cosign (../../commands.gen.go:2426:2)
 	//
 	// --slot: security key slot to use for generated key (default: signature) (authentication|signature|card-authentication|key-management)
 	// One of: authentication, signature, card-authentication, key-management.
 	//
-	Slot string // cosign (../../commands.gen.go:2566:2)
+	Slot string // cosign (../../commands.gen.go:2430:2)
 	//
 	// --timestamp-threshold: minimum number of verified RFC3161 signed timestamps. When not set explicitly, signed timestamps are required only for bundles with Rekor v2 entries and no Rekor v1 entries. Set to 0 to not require signed timestamps, except for certificate-signed bundles with only Rekor v2 entries, which still require one unless --rekor-threshold=0 because they have no other trusted time. With both thresholds set to 0, certificates are checked against the current time
 	//
 	//
 	// Default: 1
-	TimestampThreshold int // cosign (../../commands.gen.go:2570:2)
+	TimestampThreshold int // cosign (../../commands.gen.go:2434:2)
 	//
 	// --trusted-root: Path to a Sigstore TrustedRoot JSON file
 	//
-	TrustedRoot *File // cosign (../../commands.gen.go:2573:2)
+	TrustedRoot *File // cosign (../../commands.gen.go:2437:2)
 }
 
 // VerifyBlob prepares the "cosign verify-blob" command.
 // Verify a signature on the supplied blob
-func (r *Cosign) VerifyBlob(opts ...CosignVerifyBlobOpts) *CosignCommand { // cosign (../../commands.gen.go:2511:1)
+func (r *Cosign) VerifyBlob(opts ...CosignVerifyBlobOpts) *CosignCommand { // cosign (../../commands.gen.go:2375:1)
 	q := r.query.Select("verifyBlob")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `allowCertificateChain` optional argument
@@ -2658,112 +2532,112 @@ type CosignVerifyBlobAttestationOpts struct {
 	//
 	// --allow-certificate-chain: allow X.509 certificate chains in bundle verification material for v0.3
 	//
-	AllowCertificateChain bool // cosign (../../commands.gen.go:2652:2)
+	AllowCertificateChain bool // cosign (../../commands.gen.go:2516:2)
 	//
 	// --bundle: path to bundle FILE
 	//
-	Bundle *File // cosign (../../commands.gen.go:2655:2)
+	Bundle *File // cosign (../../commands.gen.go:2519:2)
 	//
 	// --certificate-github-workflow-name: contains the workflow claim from the GitHub OIDC Identity token that contains the name of the executed workflow.
 	//
-	CertificateGitHubWorkflowName string // cosign (../../commands.gen.go:2658:2)
+	CertificateGitHubWorkflowName string // cosign (../../commands.gen.go:2522:2)
 	//
 	// --certificate-github-workflow-ref: contains the ref claim from the GitHub OIDC Identity token that contains the git ref that the workflow run was based upon.
 	//
-	CertificateGitHubWorkflowRef string // cosign (../../commands.gen.go:2661:2)
+	CertificateGitHubWorkflowRef string // cosign (../../commands.gen.go:2525:2)
 	//
 	// --certificate-github-workflow-repository: contains the repository claim from the GitHub OIDC Identity token that contains the repository that the workflow run was based upon
 	//
-	CertificateGitHubWorkflowRepository string // cosign (../../commands.gen.go:2664:2)
+	CertificateGitHubWorkflowRepository string // cosign (../../commands.gen.go:2528:2)
 	//
 	// --certificate-github-workflow-sha: contains the sha claim from the GitHub OIDC Identity token that contains the commit SHA that the workflow run was based upon.
 	//
-	CertificateGitHubWorkflowSHA string // cosign (../../commands.gen.go:2667:2)
+	CertificateGitHubWorkflowSHA string // cosign (../../commands.gen.go:2531:2)
 	//
 	// --certificate-github-workflow-trigger: contains the event_name claim from the GitHub OIDC Identity token that contains the name of the event that triggered the workflow run
 	//
-	CertificateGitHubWorkflowTrigger string // cosign (../../commands.gen.go:2670:2)
+	CertificateGitHubWorkflowTrigger string // cosign (../../commands.gen.go:2534:2)
 	//
 	// --certificate-identity: The identity expected in a valid Fulcio certificate. Valid values include email address, DNS names, IP addresses, and URIs. Either --certificate-identity or --certificate-identity-regexp must be set for keyless flows.
 	//
-	CertificateIdentity string // cosign (../../commands.gen.go:2673:2)
+	CertificateIdentity string // cosign (../../commands.gen.go:2537:2)
 	//
 	// --certificate-identity-regexp: A regular expression alternative to --certificate-identity. Accepts the Go regular expression syntax described at https://golang.org/s/re2syntax. Either --certificate-identity or --certificate-identity-regexp must be set for keyless flows.
 	//
-	CertificateIdentityRegexp string // cosign (../../commands.gen.go:2676:2)
+	CertificateIdentityRegexp string // cosign (../../commands.gen.go:2540:2)
 	//
 	// --certificate-oidc-issuer: The OIDC issuer expected in a valid Fulcio certificate, e.g. https://token.actions.githubusercontent.com or https://oauth2.sigstore.dev/auth. Either --certificate-oidc-issuer or --certificate-oidc-issuer-regexp must be set for keyless flows.
 	//
-	CertificateOidcIssuer string // cosign (../../commands.gen.go:2679:2)
+	CertificateOidcIssuer string // cosign (../../commands.gen.go:2543:2)
 	//
 	// --certificate-oidc-issuer-regexp: A regular expression alternative to --certificate-oidc-issuer. Accepts the Go regular expression syntax described at https://golang.org/s/re2syntax. Either --certificate-oidc-issuer or --certificate-oidc-issuer-regexp must be set for keyless flows.
 	//
-	CertificateOidcIssuerRegexp string // cosign (../../commands.gen.go:2682:2)
+	CertificateOidcIssuerRegexp string // cosign (../../commands.gen.go:2546:2)
 	//
 	// --check-claims: if true, verifies the digest exists in the in-toto subject (using either the provided digest and digest algorithm or the provided blob's sha256 digest). If false, only the DSSE envelope is verified.
 	//
 	//
 	// Default: true
-	CheckClaims bool // cosign (../../commands.gen.go:2686:2)
+	CheckClaims bool // cosign (../../commands.gen.go:2550:2)
 	//
 	// --digest: Digest to use for verifying in-toto subject (instead of providing a blob)
 	//
-	Digest string // cosign (../../commands.gen.go:2689:2)
+	Digest string // cosign (../../commands.gen.go:2553:2)
 	//
 	// --digestAlg: Digest algorithm to use for verifying in-toto subject (instead of providing a blob)
 	// One of: sha256, sha384, sha512.
 	//
-	DigestAlg string // cosign (../../commands.gen.go:2693:2)
+	DigestAlg string // cosign (../../commands.gen.go:2557:2)
 	//
 	// --insecure-ignore-sct: when set, verification will not check that a certificate contains an embedded SCT, a proof of inclusion in a certificate transparency log
 	//
-	InsecureIgnoreSct bool // cosign (../../commands.gen.go:2696:2)
+	InsecureIgnoreSct bool // cosign (../../commands.gen.go:2560:2)
 	//
 	// --key: path to the public key file, KMS URI or Kubernetes Secret
 	//
-	Key *File // cosign (../../commands.gen.go:2699:2)
+	Key *File // cosign (../../commands.gen.go:2563:2)
 	//
 	// --max-workers: the amount of maximum workers for parallel executions
 	//
 	//
 	// Default: 10
-	MaxWorkers int // cosign (../../commands.gen.go:2703:2)
+	MaxWorkers int // cosign (../../commands.gen.go:2567:2)
 	//
 	// --rekor-threshold: minimum number of verified transparency log entries. Set to 0 to skip transparency log verification, to be used when an artifact signature has not been uploaded to the transparency log. Artifacts cannot be publicly verified when not included in a log
 	//
 	//
 	// Default: 1
-	RekorThreshold int // cosign (../../commands.gen.go:2707:2)
+	RekorThreshold int // cosign (../../commands.gen.go:2571:2)
 	//
 	// --sk: whether to use a hardware security key
 	//
-	Sk bool // cosign (../../commands.gen.go:2710:2)
+	Sk bool // cosign (../../commands.gen.go:2574:2)
 	//
 	// --slot: security key slot to use for generated key (default: signature) (authentication|signature|card-authentication|key-management)
 	// One of: authentication, signature, card-authentication, key-management.
 	//
-	Slot string // cosign (../../commands.gen.go:2714:2)
+	Slot string // cosign (../../commands.gen.go:2578:2)
 	//
 	// --timestamp-threshold: minimum number of verified RFC3161 signed timestamps. When not set explicitly, signed timestamps are required only for bundles with Rekor v2 entries and no Rekor v1 entries. Set to 0 to not require signed timestamps, except for certificate-signed bundles with only Rekor v2 entries, which still require one unless --rekor-threshold=0 because they have no other trusted time. With both thresholds set to 0, certificates are checked against the current time
 	//
 	//
 	// Default: 1
-	TimestampThreshold int // cosign (../../commands.gen.go:2718:2)
+	TimestampThreshold int // cosign (../../commands.gen.go:2582:2)
 	//
 	// --trusted-root: Path to a Sigstore TrustedRoot JSON file
 	//
-	TrustedRoot *File // cosign (../../commands.gen.go:2721:2)
+	TrustedRoot *File // cosign (../../commands.gen.go:2585:2)
 	//
 	// --type: specify a predicate type (slsaprovenance|slsaprovenance02|slsaprovenance1|link|spdx|spdxjson|cyclonedx|vuln|openvex|custom) or an URI
 	//
 	//
 	// Default: "custom"
-	TypeFlag string // cosign (../../commands.gen.go:2725:2)
+	TypeFlag string // cosign (../../commands.gen.go:2589:2)
 }
 
 // VerifyBlobAttestation prepares the "cosign verify-blob-attestation" command.
 // Verify an attestation on the supplied blob
-func (r *Cosign) VerifyBlobAttestation(opts ...CosignVerifyBlobAttestationOpts) *CosignCommand { // cosign (../../commands.gen.go:2648:1)
+func (r *Cosign) VerifyBlobAttestation(opts ...CosignVerifyBlobAttestationOpts) *CosignCommand { // cosign (../../commands.gen.go:2512:1)
 	q := r.query.Select("verifyBlobAttestation")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `allowCertificateChain` optional argument
@@ -2871,12 +2745,12 @@ type CosignVersionOpts struct {
 	//
 	// --json: print JSON instead of text
 	//
-	JSONFlag bool // cosign (../../commands.gen.go:2815:2)
+	JSONFlag bool // cosign (../../commands.gen.go:2679:2)
 }
 
 // Version prepares the "cosign version" command.
 // Prints the version
-func (r *Cosign) Version(opts ...CosignVersionOpts) *CosignCommand { // cosign (../../commands.gen.go:2812:1)
+func (r *Cosign) Version(opts ...CosignVersionOpts) *CosignCommand { // cosign (../../commands.gen.go:2676:1)
 	q := r.query.Select("version")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `jsonFlag` optional argument
@@ -2892,7 +2766,7 @@ func (r *Cosign) Version(opts ...CosignVersionOpts) *CosignCommand { // cosign (
 }
 
 // WithCtr returns a Cosign running in ctr.
-func (r *Cosign) WithCtr(ctr *Container) *Cosign { // cosign (../../main.go:69:1)
+func (r *Cosign) WithCtr(ctr *Container) *Cosign { // cosign (../../main.go:71:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -2903,8 +2777,22 @@ func (r *Cosign) WithCtr(ctr *Container) *Cosign { // cosign (../../main.go:69:1
 	}
 }
 
+// WithDockerConfig returns a Cosign that logs in to registries with config,
+// a config.json as docker login writes it: it mounts config, and names its
+// directory in DOCKER_CONFIG, which cosign reads.
+func (r *Cosign) WithDockerConfig(config *Secret) *Cosign { // cosign (../../main.go:78:1)
+	assertNotNil("config", config)
+	q := r.query.Select("withDockerConfig")
+	q = q.Arg("config", config)
+
+	return &Cosign{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
 // WithExec runs cosign with args and returns the Cosign left after it.
-func (r *Cosign) WithExec(args []string) *Cosign { // cosign (../../main.go:74:1)
+func (r *Cosign) WithExec(args []string) *Cosign { // cosign (../../main.go:88:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 
@@ -3080,76 +2968,69 @@ type CosignBundleCreateFromContainerOpts struct {
 	//
 	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
 	//
-	AllowHTTPRegistry bool // cosign (../../commands.gen.go:130:2)
+	AllowHTTPRegistry bool // cosign (../../commands.gen.go:133:2)
 	//
 	// --allow-insecure-registry: whether to allow insecure connections to registries (e.g., with expired or self-signed TLS certificates). Don't use this for anything but testing
 	//
-	AllowInsecureRegistry bool // cosign (../../commands.gen.go:133:2)
+	AllowInsecureRegistry bool // cosign (../../commands.gen.go:136:2)
 	//
 	// --ignore-tlog: ignore transparency log verification, to be used when an artifact signature has not been uploaded to the transparency log.
 	//
-	IgnoreTlog bool // cosign (../../commands.gen.go:136:2)
+	IgnoreTlog bool // cosign (../../commands.gen.go:139:2)
 	//
 	// --k8s-keychain: whether to use the kubernetes keychain instead of the default keychain (supports workload identity).
 	//
-	K8sKeychain bool // cosign (../../commands.gen.go:139:2)
+	K8sKeychain bool // cosign (../../commands.gen.go:142:2)
 	//
 	// --key: path to the public key file, KMS URI or Kubernetes Secret
 	//
-	Key *File // cosign (../../commands.gen.go:142:2)
+	Key *File // cosign (../../commands.gen.go:145:2)
 	//
 	// --registry-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the registry
 	//
-	RegistryCacert *File // cosign (../../commands.gen.go:145:2)
+	RegistryCacert *File // cosign (../../commands.gen.go:148:2)
 	//
 	// --registry-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the registry
 	//
-	RegistryClientCert *File // cosign (../../commands.gen.go:148:2)
+	RegistryClientCert *File // cosign (../../commands.gen.go:151:2)
 	//
 	// Mounted as a file, whose path it takes.
 	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
 	//
-	RegistryClientKey *Secret // cosign (../../commands.gen.go:152:2)
-	//
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-password: registry basic auth password
-	//
-	RegistryPassword string // cosign (../../commands.gen.go:156:2)
+	RegistryClientKey *Secret // cosign (../../commands.gen.go:155:2)
 	//
 	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
 	//
-	RegistryServerName string // cosign (../../commands.gen.go:159:2)
-	//
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-token: registry bearer auth token
-	//
-	RegistryToken string // cosign (../../commands.gen.go:163:2)
+	RegistryServerName string // cosign (../../commands.gen.go:158:2)
 	//
 	// --registry-username: registry basic auth username
 	//
-	RegistryUsername string // cosign (../../commands.gen.go:166:2)
+	RegistryUsername string // cosign (../../commands.gen.go:161:2)
 	//
 	// --rekor-url: address of rekor STL server
 	//
 	//
 	// Default: "https://rekor.sigstore.dev"
-	RekorURL string // cosign (../../commands.gen.go:170:2)
+	RekorURL string // cosign (../../commands.gen.go:165:2)
 	//
 	// --sk: whether to use a hardware security key
 	//
-	Sk bool // cosign (../../commands.gen.go:173:2)
+	Sk bool // cosign (../../commands.gen.go:168:2)
 	//
 	// --slot: security key slot to use for generated key (authentication|signature|card-authentication|key-management)
 	// One of: authentication, signature, card-authentication, key-management.
 	//
 	//
 	// Default: "signature"
-	Slot string // cosign (../../commands.gen.go:178:2)
+	Slot string // cosign (../../commands.gen.go:173:2)
 }
 
 // CreateFromContainer prepares the "cosign bundle create-from-container" command.
 // Create Sigstore protobuf bundles from legacy container attestations
-func (r *CosignBundle) CreateFromContainer(opts ...CosignBundleCreateFromContainerOpts) *CosignCommand { // cosign (../../commands.gen.go:126:1)
+//
+// It has no argument for --registry-password or --registry-token, which cosign takes only on
+// the command line, where a secret would be recorded.
+func (r *CosignBundle) CreateFromContainer(opts ...CosignBundleCreateFromContainerOpts) *CosignCommand { // cosign (../../commands.gen.go:129:1)
 	q := r.query.Select("createFromContainer")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `allowHttpRegistry` optional argument
@@ -3184,17 +3065,9 @@ func (r *CosignBundle) CreateFromContainer(opts ...CosignBundleCreateFromContain
 		if !querybuilder.IsZeroValue(opts[i].RegistryClientKey) {
 			q = q.Arg("registryClientKey", opts[i].RegistryClientKey)
 		}
-		// `registryPassword` optional argument
-		if !querybuilder.IsZeroValue(opts[i].RegistryPassword) {
-			q = q.Arg("registryPassword", opts[i].RegistryPassword)
-		}
 		// `registryServerName` optional argument
 		if !querybuilder.IsZeroValue(opts[i].RegistryServerName) {
 			q = q.Arg("registryServerName", opts[i].RegistryServerName)
-		}
-		// `registryToken` optional argument
-		if !querybuilder.IsZeroValue(opts[i].RegistryToken) {
-			q = q.Arg("registryToken", opts[i].RegistryToken)
 		}
 		// `registryUsername` optional argument
 		if !querybuilder.IsZeroValue(opts[i].RegistryUsername) {
@@ -3277,7 +3150,7 @@ func (r *CosignBundle) UnmarshalJSON(bs []byte) error {
 
 // Inspect prepares the "cosign bundle inspect" command.
 // Inspect a Sigstore protobuf bundle
-func (r *CosignBundle) Inspect() *CosignCommand { // cosign (../../commands.gen.go:241:1)
+func (r *CosignBundle) Inspect() *CosignCommand { // cosign (../../commands.gen.go:230:1)
 	q := r.query.Select("inspect")
 
 	return &CosignCommand{
@@ -3300,18 +3173,18 @@ type CosignBundleUpgradeOpts struct {
 	//
 	// --out: path to the output upgraded bundle file
 	//
-	Out *File // cosign (../../commands.gen.go:251:2)
+	Out *File // cosign (../../commands.gen.go:240:2)
 	//
 	// --rekor-url: URL of the transparency log
 	//
 	//
 	// Default: "https://rekor.sigstore.dev"
-	RekorURL string // cosign (../../commands.gen.go:255:2)
+	RekorURL string // cosign (../../commands.gen.go:244:2)
 }
 
 // Upgrade prepares the "cosign bundle upgrade" command.
 // Upgrade a Sigstore protobuf bundle
-func (r *CosignBundle) Upgrade(opts ...CosignBundleUpgradeOpts) *CosignCommand { // cosign (../../commands.gen.go:247:1)
+func (r *CosignBundle) Upgrade(opts ...CosignBundleUpgradeOpts) *CosignCommand { // cosign (../../commands.gen.go:236:1)
 	q := r.query.Select("upgrade")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `out` optional argument
@@ -3590,7 +3463,7 @@ func (r *CosignCommand) AsNode() Node {
 }
 
 // Download groups the "cosign download" subcommands.
-type CosignDownload struct { // cosign (../../commands.gen.go:272:6)
+type CosignDownload struct { // cosign (../../commands.gen.go:261:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -3614,59 +3487,52 @@ type CosignDownloadAttestationOpts struct {
 	//
 	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
 	//
-	AllowHTTPRegistry bool // cosign (../../commands.gen.go:287:2)
+	AllowHTTPRegistry bool // cosign (../../commands.gen.go:279:2)
 	//
 	// --allow-insecure-registry: whether to allow insecure connections to registries (e.g., with expired or self-signed TLS certificates). Don't use this for anything but testing
 	//
-	AllowInsecureRegistry bool // cosign (../../commands.gen.go:290:2)
+	AllowInsecureRegistry bool // cosign (../../commands.gen.go:282:2)
 	//
 	// --k8s-keychain: whether to use the kubernetes keychain instead of the default keychain (supports workload identity).
 	//
-	K8sKeychain bool // cosign (../../commands.gen.go:293:2)
+	K8sKeychain bool // cosign (../../commands.gen.go:285:2)
 	//
 	// --platform: download attestation for a specific platform image
 	//
-	Platform string // cosign (../../commands.gen.go:296:2)
+	Platform string // cosign (../../commands.gen.go:288:2)
 	//
 	// --predicate-type: download attestation with matching predicateType
 	//
-	PredicateType string // cosign (../../commands.gen.go:299:2)
+	PredicateType string // cosign (../../commands.gen.go:291:2)
 	//
 	// --registry-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the registry
 	//
-	RegistryCacert *File // cosign (../../commands.gen.go:302:2)
+	RegistryCacert *File // cosign (../../commands.gen.go:294:2)
 	//
 	// --registry-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the registry
 	//
-	RegistryClientCert *File // cosign (../../commands.gen.go:305:2)
+	RegistryClientCert *File // cosign (../../commands.gen.go:297:2)
 	//
 	// Mounted as a file, whose path it takes.
 	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
 	//
-	RegistryClientKey *Secret // cosign (../../commands.gen.go:309:2)
-	//
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-password: registry basic auth password
-	//
-	RegistryPassword string // cosign (../../commands.gen.go:313:2)
+	RegistryClientKey *Secret // cosign (../../commands.gen.go:301:2)
 	//
 	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
 	//
-	RegistryServerName string // cosign (../../commands.gen.go:316:2)
-	//
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-token: registry bearer auth token
-	//
-	RegistryToken string // cosign (../../commands.gen.go:320:2)
+	RegistryServerName string // cosign (../../commands.gen.go:304:2)
 	//
 	// --registry-username: registry basic auth username
 	//
-	RegistryUsername string // cosign (../../commands.gen.go:323:2)
+	RegistryUsername string // cosign (../../commands.gen.go:307:2)
 }
 
 // Attestation prepares the "cosign download attestation" command.
 // Download in-toto attestations from the supplied container image
-func (r *CosignDownload) Attestation(opts ...CosignDownloadAttestationOpts) *CosignCommand { // cosign (../../commands.gen.go:283:1)
+//
+// It has no argument for --registry-password or --registry-token, which cosign takes only on
+// the command line, where a secret would be recorded.
+func (r *CosignDownload) Attestation(opts ...CosignDownloadAttestationOpts) *CosignCommand { // cosign (../../commands.gen.go:275:1)
 	q := r.query.Select("attestation")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `allowHttpRegistry` optional argument
@@ -3701,17 +3567,9 @@ func (r *CosignDownload) Attestation(opts ...CosignDownloadAttestationOpts) *Cos
 		if !querybuilder.IsZeroValue(opts[i].RegistryClientKey) {
 			q = q.Arg("registryClientKey", opts[i].RegistryClientKey)
 		}
-		// `registryPassword` optional argument
-		if !querybuilder.IsZeroValue(opts[i].RegistryPassword) {
-			q = q.Arg("registryPassword", opts[i].RegistryPassword)
-		}
 		// `registryServerName` optional argument
 		if !querybuilder.IsZeroValue(opts[i].RegistryServerName) {
 			q = q.Arg("registryServerName", opts[i].RegistryServerName)
-		}
-		// `registryToken` optional argument
-		if !querybuilder.IsZeroValue(opts[i].RegistryToken) {
-			q = q.Arg("registryToken", opts[i].RegistryToken)
 		}
 		// `registryUsername` optional argument
 		if !querybuilder.IsZeroValue(opts[i].RegistryUsername) {
@@ -3780,7 +3638,7 @@ func (r *CosignDownload) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
-func (r *CosignDownload) M() *Cosign { // cosign (../../commands.gen.go:273:2)
+func (r *CosignDownload) M() *Cosign { // cosign (../../commands.gen.go:262:2)
 	q := r.query.Select("m")
 
 	return &Cosign{
@@ -3794,55 +3652,48 @@ type CosignDownloadSbomOpts struct {
 	//
 	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
 	//
-	AllowHTTPRegistry bool // cosign (../../commands.gen.go:378:2)
+	AllowHTTPRegistry bool // cosign (../../commands.gen.go:359:2)
 	//
 	// --allow-insecure-registry: whether to allow insecure connections to registries (e.g., with expired or self-signed TLS certificates). Don't use this for anything but testing
 	//
-	AllowInsecureRegistry bool // cosign (../../commands.gen.go:381:2)
+	AllowInsecureRegistry bool // cosign (../../commands.gen.go:362:2)
 	//
 	// --k8s-keychain: whether to use the kubernetes keychain instead of the default keychain (supports workload identity).
 	//
-	K8sKeychain bool // cosign (../../commands.gen.go:384:2)
+	K8sKeychain bool // cosign (../../commands.gen.go:365:2)
 	//
 	// --platform: download SBOM for a specific platform image
 	//
-	Platform string // cosign (../../commands.gen.go:387:2)
+	Platform string // cosign (../../commands.gen.go:368:2)
 	//
 	// --registry-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the registry
 	//
-	RegistryCacert *File // cosign (../../commands.gen.go:390:2)
+	RegistryCacert *File // cosign (../../commands.gen.go:371:2)
 	//
 	// --registry-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the registry
 	//
-	RegistryClientCert *File // cosign (../../commands.gen.go:393:2)
+	RegistryClientCert *File // cosign (../../commands.gen.go:374:2)
 	//
 	// Mounted as a file, whose path it takes.
 	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
 	//
-	RegistryClientKey *Secret // cosign (../../commands.gen.go:397:2)
-	//
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-password: registry basic auth password
-	//
-	RegistryPassword string // cosign (../../commands.gen.go:401:2)
+	RegistryClientKey *Secret // cosign (../../commands.gen.go:378:2)
 	//
 	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
 	//
-	RegistryServerName string // cosign (../../commands.gen.go:404:2)
-	//
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-token: registry bearer auth token
-	//
-	RegistryToken string // cosign (../../commands.gen.go:408:2)
+	RegistryServerName string // cosign (../../commands.gen.go:381:2)
 	//
 	// --registry-username: registry basic auth username
 	//
-	RegistryUsername string // cosign (../../commands.gen.go:411:2)
+	RegistryUsername string // cosign (../../commands.gen.go:384:2)
 }
 
 // Sbom prepares the "cosign download sbom" command.
 // DEPRECATED: Download SBOMs from the supplied container image
-func (r *CosignDownload) Sbom(opts ...CosignDownloadSbomOpts) *CosignCommand { // cosign (../../commands.gen.go:374:1)
+//
+// It has no argument for --registry-password or --registry-token, which cosign takes only on
+// the command line, where a secret would be recorded.
+func (r *CosignDownload) Sbom(opts ...CosignDownloadSbomOpts) *CosignCommand { // cosign (../../commands.gen.go:355:1)
 	q := r.query.Select("sbom")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `allowHttpRegistry` optional argument
@@ -3873,17 +3724,9 @@ func (r *CosignDownload) Sbom(opts ...CosignDownloadSbomOpts) *CosignCommand { /
 		if !querybuilder.IsZeroValue(opts[i].RegistryClientKey) {
 			q = q.Arg("registryClientKey", opts[i].RegistryClientKey)
 		}
-		// `registryPassword` optional argument
-		if !querybuilder.IsZeroValue(opts[i].RegistryPassword) {
-			q = q.Arg("registryPassword", opts[i].RegistryPassword)
-		}
 		// `registryServerName` optional argument
 		if !querybuilder.IsZeroValue(opts[i].RegistryServerName) {
 			q = q.Arg("registryServerName", opts[i].RegistryServerName)
-		}
-		// `registryToken` optional argument
-		if !querybuilder.IsZeroValue(opts[i].RegistryToken) {
-			q = q.Arg("registryToken", opts[i].RegistryToken)
 		}
 		// `registryUsername` optional argument
 		if !querybuilder.IsZeroValue(opts[i].RegistryUsername) {
@@ -3902,51 +3745,44 @@ type CosignDownloadSignatureOpts struct {
 	//
 	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
 	//
-	AllowHTTPRegistry bool // cosign (../../commands.gen.go:463:2)
+	AllowHTTPRegistry bool // cosign (../../commands.gen.go:433:2)
 	//
 	// --allow-insecure-registry: whether to allow insecure connections to registries (e.g., with expired or self-signed TLS certificates). Don't use this for anything but testing
 	//
-	AllowInsecureRegistry bool // cosign (../../commands.gen.go:466:2)
+	AllowInsecureRegistry bool // cosign (../../commands.gen.go:436:2)
 	//
 	// --k8s-keychain: whether to use the kubernetes keychain instead of the default keychain (supports workload identity).
 	//
-	K8sKeychain bool // cosign (../../commands.gen.go:469:2)
+	K8sKeychain bool // cosign (../../commands.gen.go:439:2)
 	//
 	// --registry-cacert: path to the X.509 CA certificate file in PEM format to be used for the connection to the registry
 	//
-	RegistryCacert *File // cosign (../../commands.gen.go:472:2)
+	RegistryCacert *File // cosign (../../commands.gen.go:442:2)
 	//
 	// --registry-client-cert: path to the X.509 certificate file in PEM format to be used for the connection to the registry
 	//
-	RegistryClientCert *File // cosign (../../commands.gen.go:475:2)
+	RegistryClientCert *File // cosign (../../commands.gen.go:445:2)
 	//
 	// Mounted as a file, whose path it takes.
 	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
 	//
-	RegistryClientKey *Secret // cosign (../../commands.gen.go:479:2)
-	//
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-password: registry basic auth password
-	//
-	RegistryPassword string // cosign (../../commands.gen.go:483:2)
+	RegistryClientKey *Secret // cosign (../../commands.gen.go:449:2)
 	//
 	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
 	//
-	RegistryServerName string // cosign (../../commands.gen.go:486:2)
-	//
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-token: registry bearer auth token
-	//
-	RegistryToken string // cosign (../../commands.gen.go:490:2)
+	RegistryServerName string // cosign (../../commands.gen.go:452:2)
 	//
 	// --registry-username: registry basic auth username
 	//
-	RegistryUsername string // cosign (../../commands.gen.go:493:2)
+	RegistryUsername string // cosign (../../commands.gen.go:455:2)
 }
 
 // Signature prepares the "cosign download signature" command.
 // Download signatures from the supplied container image
-func (r *CosignDownload) Signature(opts ...CosignDownloadSignatureOpts) *CosignCommand { // cosign (../../commands.gen.go:459:1)
+//
+// It has no argument for --registry-password or --registry-token, which cosign takes only on
+// the command line, where a secret would be recorded.
+func (r *CosignDownload) Signature(opts ...CosignDownloadSignatureOpts) *CosignCommand { // cosign (../../commands.gen.go:429:1)
 	q := r.query.Select("signature")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `allowHttpRegistry` optional argument
@@ -3973,17 +3809,9 @@ func (r *CosignDownload) Signature(opts ...CosignDownloadSignatureOpts) *CosignC
 		if !querybuilder.IsZeroValue(opts[i].RegistryClientKey) {
 			q = q.Arg("registryClientKey", opts[i].RegistryClientKey)
 		}
-		// `registryPassword` optional argument
-		if !querybuilder.IsZeroValue(opts[i].RegistryPassword) {
-			q = q.Arg("registryPassword", opts[i].RegistryPassword)
-		}
 		// `registryServerName` optional argument
 		if !querybuilder.IsZeroValue(opts[i].RegistryServerName) {
 			q = q.Arg("registryServerName", opts[i].RegistryServerName)
-		}
-		// `registryToken` optional argument
-		if !querybuilder.IsZeroValue(opts[i].RegistryToken) {
-			q = q.Arg("registryToken", opts[i].RegistryToken)
 		}
 		// `registryUsername` optional argument
 		if !querybuilder.IsZeroValue(opts[i].RegistryUsername) {
@@ -4004,7 +3832,7 @@ func (r *CosignDownload) AsNode() Node {
 }
 
 // SigningConfig groups the "cosign signing-config" subcommands.
-type CosignSigningConfig struct { // cosign (../../commands.gen.go:537:6)
+type CosignSigningConfig struct { // cosign (../../commands.gen.go:493:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -4028,64 +3856,64 @@ type CosignSigningConfigCreateOpts struct {
 	//
 	// --base-config: path to base signing config file to use as starting point. Service flags will replace services from the base config.
 	//
-	BaseConfig string // cosign (../../commands.gen.go:551:2)
+	BaseConfig string // cosign (../../commands.gen.go:507:2)
 	//
 	// --fulcio: fulcio service specification, as a comma-separated key-value list. Required keys: url, api-version (integer), start-time, operator. Optional keys: end-time.
 	//
-	Fulcio []string // cosign (../../commands.gen.go:554:2)
+	Fulcio []string // cosign (../../commands.gen.go:510:2)
 	//
 	// --no-default-fulcio: removes the default Fulcio URLs from the signing config.
 	//
-	NoDefaultFulcio bool // cosign (../../commands.gen.go:557:2)
+	NoDefaultFulcio bool // cosign (../../commands.gen.go:513:2)
 	//
 	// --no-default-oidc: removes the default OIDC provider URLs from the signing config.
 	//
-	NoDefaultOidc bool // cosign (../../commands.gen.go:560:2)
+	NoDefaultOidc bool // cosign (../../commands.gen.go:516:2)
 	//
 	// --no-default-rekor: removes the default Rekor URLs from the signing config.
 	//
-	NoDefaultRekor bool // cosign (../../commands.gen.go:563:2)
+	NoDefaultRekor bool // cosign (../../commands.gen.go:519:2)
 	//
 	// --no-default-tsa: removes the default TSA URLs from the signing config.
 	//
-	NoDefaultTsa bool // cosign (../../commands.gen.go:566:2)
+	NoDefaultTsa bool // cosign (../../commands.gen.go:522:2)
 	//
 	// --oidc-provider: oidc provider specification, as a comma-separated key-value list. Required keys: url, api-version (integer), start-time, operator. Optional keys: end-time.
 	//
-	OidcProvider []string // cosign (../../commands.gen.go:569:2)
+	OidcProvider []string // cosign (../../commands.gen.go:525:2)
 	//
 	// --out: path to output signing config
 	//
-	Out string // cosign (../../commands.gen.go:572:2)
+	Out string // cosign (../../commands.gen.go:528:2)
 	//
 	// --rekor: rekor service specification, as a comma-separated key-value list. Required keys: url, api-version (integer), start-time, operator. Optional keys: end-time.
 	//
-	Rekor []string // cosign (../../commands.gen.go:575:2)
+	Rekor []string // cosign (../../commands.gen.go:531:2)
 	//
 	// --rekor-config: rekor configuration. Required if --rekor is provided. One of: ANY, ALL, EXACT:<count>
 	//
-	RekorConfig string // cosign (../../commands.gen.go:578:2)
+	RekorConfig string // cosign (../../commands.gen.go:534:2)
 	//
 	// --tsa: timestamping authority specification, as a comma-separated key-value list. Required keys: url, api-version (integer), start-time, operator. Optional keys: end-time.
 	//
-	Tsa []string // cosign (../../commands.gen.go:581:2)
+	Tsa []string // cosign (../../commands.gen.go:537:2)
 	//
 	// --tsa-config: timestamping authority configuration. Required if --tsa is provided. One of: ANY, ALL, EXACT:<count>
 	//
-	TsaConfig string // cosign (../../commands.gen.go:584:2)
+	TsaConfig string // cosign (../../commands.gen.go:540:2)
 	//
 	// --with-default-rekor-v2: use the Sigstore TUF root, with the Rekor v2 service, as default values to populate the signing config. Specifying the other service flags will override the default values.
 	//
-	WithDefaultRekorV2 bool // cosign (../../commands.gen.go:587:2)
+	WithDefaultRekorV2 bool // cosign (../../commands.gen.go:543:2)
 	//
 	// --with-default-services: use the Sigstore TUF root as default values to populate the signing config. Specifying the other service flags will override the default values.
 	//
-	WithDefaultServices bool // cosign (../../commands.gen.go:590:2)
+	WithDefaultServices bool // cosign (../../commands.gen.go:546:2)
 }
 
 // Create prepares the "cosign signing-config create" command.
 // Create a Sigstore protobuf signing config
-func (r *CosignSigningConfig) Create(opts ...CosignSigningConfigCreateOpts) *CosignCommand { // cosign (../../commands.gen.go:548:1)
+func (r *CosignSigningConfig) Create(opts ...CosignSigningConfigCreateOpts) *CosignCommand { // cosign (../../commands.gen.go:504:1)
 	q := r.query.Select("create")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `baseConfig` optional argument
@@ -4207,7 +4035,7 @@ func (r *CosignSigningConfig) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
-func (r *CosignSigningConfig) M() *Cosign { // cosign (../../commands.gen.go:538:2)
+func (r *CosignSigningConfig) M() *Cosign { // cosign (../../commands.gen.go:494:2)
 	q := r.query.Select("m")
 
 	return &Cosign{
@@ -4223,7 +4051,7 @@ func (r *CosignSigningConfig) AsNode() Node {
 }
 
 // TrustedRoot groups the "cosign trusted-root" subcommands.
-type CosignTrustedRoot struct { // cosign (../../commands.gen.go:640:6)
+type CosignTrustedRoot struct { // cosign (../../commands.gen.go:596:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -4247,48 +4075,48 @@ type CosignTrustedRootCreateOpts struct {
 	//
 	// --ctfe: ctfe service specification, as a comma-separated key-value list. Required keys: url, public-key (path to PEM-encoded public key), start-time. Optional keys: end-time, origin.
 	//
-	Ctfe []string // cosign (../../commands.gen.go:654:2)
+	Ctfe []string // cosign (../../commands.gen.go:610:2)
 	//
 	// --fulcio: fulcio service specification, as a comma-separated key-value list. Required keys: url, certificate-chain (path to PEM-encoded certificate chain). Optional keys: start-time, end-time.
 	//
-	Fulcio []string // cosign (../../commands.gen.go:657:2)
+	Fulcio []string // cosign (../../commands.gen.go:613:2)
 	//
 	// --no-default-ctfe: removes the default CTFE URLs from the trusted root.
 	//
-	NoDefaultCtfe bool // cosign (../../commands.gen.go:660:2)
+	NoDefaultCtfe bool // cosign (../../commands.gen.go:616:2)
 	//
 	// --no-default-fulcio: removes the default Fulcio URLs from the trusted root.
 	//
-	NoDefaultFulcio bool // cosign (../../commands.gen.go:663:2)
+	NoDefaultFulcio bool // cosign (../../commands.gen.go:619:2)
 	//
 	// --no-default-rekor: removes the default Rekor URLs from the trusted root.
 	//
-	NoDefaultRekor bool // cosign (../../commands.gen.go:666:2)
+	NoDefaultRekor bool // cosign (../../commands.gen.go:622:2)
 	//
 	// --no-default-tsa: removes the default TSA URLs from the trusted root.
 	//
-	NoDefaultTsa bool // cosign (../../commands.gen.go:669:2)
+	NoDefaultTsa bool // cosign (../../commands.gen.go:625:2)
 	//
 	// --out: path to output trusted root
 	//
-	Out string // cosign (../../commands.gen.go:672:2)
+	Out string // cosign (../../commands.gen.go:628:2)
 	//
 	// --rekor: rekor service specification, as a comma-separated key-value list. Required keys: url, public-key (path to PEM-encoded public key), start-time. Optional keys: end-time, origin.
 	//
-	Rekor []string // cosign (../../commands.gen.go:675:2)
+	Rekor []string // cosign (../../commands.gen.go:631:2)
 	//
 	// --tsa: timestamping authority specification, as a comma-separated key-value list. Required keys: url, certificate-chain (path to PEM-encoded certificate chain). Optional keys: start-time, end-time.
 	//
-	Tsa []string // cosign (../../commands.gen.go:678:2)
+	Tsa []string // cosign (../../commands.gen.go:634:2)
 	//
 	// --with-default-services: use the Sigstore TUF root as default values to populate the trusted root. Specifying the other service flags will override the default values.
 	//
-	WithDefaultServices bool // cosign (../../commands.gen.go:681:2)
+	WithDefaultServices bool // cosign (../../commands.gen.go:637:2)
 }
 
 // Create prepares the "cosign trusted-root create" command.
 // Create a Sigstore protobuf trusted root
-func (r *CosignTrustedRoot) Create(opts ...CosignTrustedRootCreateOpts) *CosignCommand { // cosign (../../commands.gen.go:651:1)
+func (r *CosignTrustedRoot) Create(opts ...CosignTrustedRootCreateOpts) *CosignCommand { // cosign (../../commands.gen.go:607:1)
 	q := r.query.Select("create")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `ctfe` optional argument
@@ -4394,7 +4222,7 @@ func (r *CosignTrustedRoot) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
-func (r *CosignTrustedRoot) M() *Cosign { // cosign (../../commands.gen.go:641:2)
+func (r *CosignTrustedRoot) M() *Cosign { // cosign (../../commands.gen.go:597:2)
 	q := r.query.Select("m")
 
 	return &Cosign{
@@ -4414,12 +4242,12 @@ type CosignOpts struct {
 	//
 	// A directory for cosign to work in.
 	//
-	Source *Directory // cosign (../../main.go:43:2)
+	Source *Directory // cosign (../../main.go:45:2)
 }
 
 // New installs cosign at the version pinned in env.yaml, with source
 // mounted at /mnt as the working directory when given.
-func (r *Query) Cosign(opts ...CosignOpts) *Cosign { // cosign (../../main.go:40:1)
+func (r *Query) Cosign(opts ...CosignOpts) *Cosign { // cosign (../../main.go:42:1)
 	q := r.query.Select("cosign")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument

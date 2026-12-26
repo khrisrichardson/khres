@@ -58,8 +58,9 @@ type flag struct {
 	// Env is the environment variable a secret flag is set in, "" when it is
 	// mounted as a file.
 	Env string
-	// Unresolved is whether it may take a secret only on the command line.
-	Unresolved bool
+	// LeftOut is whether the bindings leave it out, as one that may take a
+	// secret only on the command line, which Dagger records.
+	LeftOut bool
 }
 
 // numberTypes are pflag's type words for whole numbers.

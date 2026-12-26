@@ -358,25 +358,11 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientKey", err))
 				}
 			}
-			var registryPassword string
-			if inputArgs["registryPassword"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["registryPassword"]), &registryPassword)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryPassword", err))
-				}
-			}
 			var registryServerName string
 			if inputArgs["registryServerName"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["registryServerName"]), &registryServerName)
 				if err != nil {
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryServerName", err))
-				}
-			}
-			var registryToken string
-			if inputArgs["registryToken"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["registryToken"]), &registryToken)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryToken", err))
 				}
 			}
 			var registryUsername string
@@ -407,7 +393,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg slot", err))
 				}
 			}
-			return (*Bundle).CreateFromContainer(&parent, ctx, allowHttpRegistry, allowInsecureRegistry, ignoreTlog, k8Skeychain, key, registryCacert, registryClientCert, registryClientKey, registryPassword, registryServerName, registryToken, registryUsername, rekorUrl, sk, slot)
+			return (*Bundle).CreateFromContainer(&parent, ctx, allowHttpRegistry, allowInsecureRegistry, ignoreTlog, k8Skeychain, key, registryCacert, registryClientCert, registryClientKey, registryServerName, registryUsername, rekorUrl, sk, slot)
 		case "Inspect":
 			var parent Bundle
 			err = json.Unmarshal(parentJSON, &parent)
@@ -583,25 +569,11 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientKey", err))
 				}
 			}
-			var registryPassword string
-			if inputArgs["registryPassword"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["registryPassword"]), &registryPassword)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryPassword", err))
-				}
-			}
 			var registryServerName string
 			if inputArgs["registryServerName"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["registryServerName"]), &registryServerName)
 				if err != nil {
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryServerName", err))
-				}
-			}
-			var registryToken string
-			if inputArgs["registryToken"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["registryToken"]), &registryToken)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryToken", err))
 				}
 			}
 			var registryUsername string
@@ -688,7 +660,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg yes", err))
 				}
 			}
-			return (*Cosign).Attest(&parent, ctx, allowHttpRegistry, allowInsecureRegistry, bundle, certificate, certificateChain, fulcioAuthFlow, identityToken, k8Skeychain, key, noUpload, oidcClientId, oidcClientSecretFile, oidcDisableAmbientProviders, oidcProvider, oidcRedirectUrl, predicate, registryCacert, registryClientCert, registryClientKey, registryPassword, registryServerName, registryToken, registryUsername, signingConfig, sk, slot, statement, timestampClientCacert, timestampClientCert, timestampClientKey, timestampServerName, trustedRoot, typeFlag, yes)
+			return (*Cosign).Attest(&parent, ctx, allowHttpRegistry, allowInsecureRegistry, bundle, certificate, certificateChain, fulcioAuthFlow, identityToken, k8Skeychain, key, noUpload, oidcClientId, oidcClientSecretFile, oidcDisableAmbientProviders, oidcProvider, oidcRedirectUrl, predicate, registryCacert, registryClientCert, registryClientKey, registryServerName, registryUsername, signingConfig, sk, slot, statement, timestampClientCacert, timestampClientCert, timestampClientKey, timestampServerName, trustedRoot, typeFlag, yes)
 		case "AttestBlob":
 			var parent Cosign
 			err = json.Unmarshal(parentJSON, &parent)
@@ -947,25 +919,11 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientKey", err))
 				}
 			}
-			var registryPassword string
-			if inputArgs["registryPassword"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["registryPassword"]), &registryPassword)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryPassword", err))
-				}
-			}
 			var registryServerName string
 			if inputArgs["registryServerName"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["registryServerName"]), &registryServerName)
 				if err != nil {
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryServerName", err))
-				}
-			}
-			var registryToken string
-			if inputArgs["registryToken"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["registryToken"]), &registryToken)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryToken", err))
 				}
 			}
 			var registryUsername string
@@ -982,7 +940,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg typeFlag", err))
 				}
 			}
-			return (*Cosign).Clean(&parent, ctx, allowHttpRegistry, allowInsecureRegistry, force, k8Skeychain, registryCacert, registryClientCert, registryClientKey, registryPassword, registryServerName, registryToken, registryUsername, typeFlag)
+			return (*Cosign).Clean(&parent, ctx, allowHttpRegistry, allowInsecureRegistry, force, k8Skeychain, registryCacert, registryClientCert, registryClientKey, registryServerName, registryUsername, typeFlag)
 		case "Download":
 			var parent Cosign
 			err = json.Unmarshal(parentJSON, &parent)
@@ -1150,25 +1108,11 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientKey", err))
 				}
 			}
-			var registryPassword string
-			if inputArgs["registryPassword"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["registryPassword"]), &registryPassword)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryPassword", err))
-				}
-			}
 			var registryServerName string
 			if inputArgs["registryServerName"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["registryServerName"]), &registryServerName)
 				if err != nil {
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryServerName", err))
-				}
-			}
-			var registryToken string
-			if inputArgs["registryToken"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["registryToken"]), &registryToken)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryToken", err))
 				}
 			}
 			var registryUsername string
@@ -1178,19 +1122,12 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryUsername", err))
 				}
 			}
-			return (*Cosign).Load(&parent, ctx, allowHttpRegistry, allowInsecureRegistry, dir, k8Skeychain, registryCacert, registryClientCert, registryClientKey, registryPassword, registryServerName, registryToken, registryUsername)
+			return (*Cosign).Load(&parent, ctx, allowHttpRegistry, allowInsecureRegistry, dir, k8Skeychain, registryCacert, registryClientCert, registryClientKey, registryServerName, registryUsername)
 		case "Login":
 			var parent Cosign
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			var password string
-			if inputArgs["password"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["password"]), &password)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg password", err))
-				}
 			}
 			var passwordStdin bool
 			if inputArgs["passwordStdin"] != nil {
@@ -1206,7 +1143,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg username", err))
 				}
 			}
-			return (*Cosign).Login(&parent, password, passwordStdin, username), nil
+			return (*Cosign).Login(&parent, passwordStdin, username), nil
 		case "Pinned":
 			var parent Cosign
 			err = json.Unmarshal(parentJSON, &parent)
@@ -1304,25 +1241,11 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientKey", err))
 				}
 			}
-			var registryPassword string
-			if inputArgs["registryPassword"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["registryPassword"]), &registryPassword)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryPassword", err))
-				}
-			}
 			var registryServerName string
 			if inputArgs["registryServerName"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["registryServerName"]), &registryServerName)
 				if err != nil {
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryServerName", err))
-				}
-			}
-			var registryToken string
-			if inputArgs["registryToken"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["registryToken"]), &registryToken)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryToken", err))
 				}
 			}
 			var registryUsername string
@@ -1332,7 +1255,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryUsername", err))
 				}
 			}
-			return (*Cosign).Save(&parent, ctx, allowHttpRegistry, allowInsecureRegistry, dir, k8Skeychain, registryCacert, registryClientCert, registryClientKey, registryPassword, registryServerName, registryToken, registryUsername)
+			return (*Cosign).Save(&parent, ctx, allowHttpRegistry, allowInsecureRegistry, dir, k8Skeychain, registryCacert, registryClientCert, registryClientKey, registryServerName, registryUsername)
 		case "Sign":
 			var parent Cosign
 			err = json.Unmarshal(parentJSON, &parent)
@@ -1472,13 +1395,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientKey", err))
 				}
 			}
-			var registryPassword string
-			if inputArgs["registryPassword"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["registryPassword"]), &registryPassword)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryPassword", err))
-				}
-			}
 			var registryReferrersMode string
 			if inputArgs["registryReferrersMode"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["registryReferrersMode"]), &registryReferrersMode)
@@ -1491,13 +1407,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				err = json.Unmarshal([]byte(inputArgs["registryServerName"]), &registryServerName)
 				if err != nil {
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryServerName", err))
-				}
-			}
-			var registryToken string
-			if inputArgs["registryToken"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["registryToken"]), &registryToken)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryToken", err))
 				}
 			}
 			var registryUsername string
@@ -1577,7 +1486,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg yes", err))
 				}
 			}
-			return (*Cosign).Sign(&parent, ctx, allowHttpRegistry, allowInsecureRegistry, annotations, bundle, certificate, certificateChain, fulcioAuthFlow, identityToken, k8Skeychain, key, oidcClientId, oidcClientSecretFile, oidcDisableAmbientProviders, oidcProvider, oidcRedirectUrl, recursive, registryCacert, registryClientCert, registryClientKey, registryPassword, registryReferrersMode, registryServerName, registryToken, registryUsername, signingConfig, sk, slot, timestampClientCacert, timestampClientCert, timestampClientKey, timestampServerName, trustedRoot, upload, yes)
+			return (*Cosign).Sign(&parent, ctx, allowHttpRegistry, allowInsecureRegistry, annotations, bundle, certificate, certificateChain, fulcioAuthFlow, identityToken, k8Skeychain, key, oidcClientId, oidcClientSecretFile, oidcDisableAmbientProviders, oidcProvider, oidcRedirectUrl, recursive, registryCacert, registryClientCert, registryClientKey, registryReferrersMode, registryServerName, registryUsername, signingConfig, sk, slot, timestampClientCacert, timestampClientCert, timestampClientKey, timestampServerName, trustedRoot, upload, yes)
 		case "SignBlob":
 			var parent Cosign
 			err = json.Unmarshal(parentJSON, &parent)
@@ -1794,13 +1703,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientKey", err))
 				}
 			}
-			var registryPassword string
-			if inputArgs["registryPassword"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["registryPassword"]), &registryPassword)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryPassword", err))
-				}
-			}
 			var registryReferrersMode string
 			if inputArgs["registryReferrersMode"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["registryReferrersMode"]), &registryReferrersMode)
@@ -1815,13 +1717,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryServerName", err))
 				}
 			}
-			var registryToken string
-			if inputArgs["registryToken"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["registryToken"]), &registryToken)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryToken", err))
-				}
-			}
 			var registryUsername string
 			if inputArgs["registryUsername"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["registryUsername"]), &registryUsername)
@@ -1829,7 +1724,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryUsername", err))
 				}
 			}
-			return (*Cosign).Tree(&parent, ctx, allowHttpRegistry, allowInsecureRegistry, k8Skeychain, registryCacert, registryClientCert, registryClientKey, registryPassword, registryReferrersMode, registryServerName, registryToken, registryUsername)
+			return (*Cosign).Tree(&parent, ctx, allowHttpRegistry, allowInsecureRegistry, k8Skeychain, registryCacert, registryClientCert, registryClientKey, registryReferrersMode, registryServerName, registryUsername)
 		case "TrustedRoot":
 			var parent Cosign
 			err = json.Unmarshal(parentJSON, &parent)
@@ -2004,25 +1899,11 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientKey", err))
 				}
 			}
-			var registryPassword string
-			if inputArgs["registryPassword"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["registryPassword"]), &registryPassword)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryPassword", err))
-				}
-			}
 			var registryServerName string
 			if inputArgs["registryServerName"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["registryServerName"]), &registryServerName)
 				if err != nil {
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryServerName", err))
-				}
-			}
-			var registryToken string
-			if inputArgs["registryToken"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["registryToken"]), &registryToken)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryToken", err))
 				}
 			}
 			var registryUsername string
@@ -2067,7 +1948,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg trustedRoot", err))
 				}
 			}
-			return (*Cosign).Verify(&parent, ctx, allowCertificateChain, allowHttpRegistry, allowInsecureRegistry, annotations, certificateGithubWorkflowName, certificateGithubWorkflowRef, certificateGithubWorkflowRepository, certificateGithubWorkflowSha, certificateGithubWorkflowTrigger, certificateIdentity, certificateIdentityRegexp, certificateOidcIssuer, certificateOidcIssuerRegexp, checkClaims, insecureIgnoreSct, k8Skeychain, key, localImage, maxWorkers, outputFlag, registryCacert, registryClientCert, registryClientKey, registryPassword, registryServerName, registryToken, registryUsername, rekorThreshold, sk, slot, timestampThreshold, trustedRoot)
+			return (*Cosign).Verify(&parent, ctx, allowCertificateChain, allowHttpRegistry, allowInsecureRegistry, annotations, certificateGithubWorkflowName, certificateGithubWorkflowRef, certificateGithubWorkflowRepository, certificateGithubWorkflowSha, certificateGithubWorkflowTrigger, certificateIdentity, certificateIdentityRegexp, certificateOidcIssuer, certificateOidcIssuerRegexp, checkClaims, insecureIgnoreSct, k8Skeychain, key, localImage, maxWorkers, outputFlag, registryCacert, registryClientCert, registryClientKey, registryServerName, registryUsername, rekorThreshold, sk, slot, timestampThreshold, trustedRoot)
 		case "VerifyAttestation":
 			var parent Cosign
 			err = json.Unmarshal(parentJSON, &parent)
@@ -2235,25 +2116,11 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientKey", err))
 				}
 			}
-			var registryPassword string
-			if inputArgs["registryPassword"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["registryPassword"]), &registryPassword)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryPassword", err))
-				}
-			}
 			var registryServerName string
 			if inputArgs["registryServerName"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["registryServerName"]), &registryServerName)
 				if err != nil {
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryServerName", err))
-				}
-			}
-			var registryToken string
-			if inputArgs["registryToken"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["registryToken"]), &registryToken)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryToken", err))
 				}
 			}
 			var registryUsername string
@@ -2305,7 +2172,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg typeFlag", err))
 				}
 			}
-			return (*Cosign).VerifyAttestation(&parent, ctx, allowCertificateChain, allowHttpRegistry, allowInsecureRegistry, certificateGithubWorkflowName, certificateGithubWorkflowRef, certificateGithubWorkflowRepository, certificateGithubWorkflowSha, certificateGithubWorkflowTrigger, certificateIdentity, certificateIdentityRegexp, certificateOidcIssuer, certificateOidcIssuerRegexp, checkClaims, insecureIgnoreSct, k8Skeychain, key, localImage, maxWorkers, outputFlag, policy, registryCacert, registryClientCert, registryClientKey, registryPassword, registryServerName, registryToken, registryUsername, rekorThreshold, sk, slot, timestampThreshold, trustedRoot, typeFlag)
+			return (*Cosign).VerifyAttestation(&parent, ctx, allowCertificateChain, allowHttpRegistry, allowInsecureRegistry, certificateGithubWorkflowName, certificateGithubWorkflowRef, certificateGithubWorkflowRepository, certificateGithubWorkflowSha, certificateGithubWorkflowTrigger, certificateIdentity, certificateIdentityRegexp, certificateOidcIssuer, certificateOidcIssuerRegexp, checkClaims, insecureIgnoreSct, k8Skeychain, key, localImage, maxWorkers, outputFlag, policy, registryCacert, registryClientCert, registryClientKey, registryServerName, registryUsername, rekorThreshold, sk, slot, timestampThreshold, trustedRoot, typeFlag)
 		case "VerifyBlob":
 			var parent Cosign
 			err = json.Unmarshal(parentJSON, &parent)
@@ -2642,6 +2509,20 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*Cosign).WithCtr(&parent, ctr), nil
+		case "WithDockerConfig":
+			var parent Cosign
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var config *core.Secret
+			if inputArgs["config"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["config"]), &config)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg config", err))
+				}
+			}
+			return (*Cosign).WithDockerConfig(&parent, config), nil
 		case "WithExec":
 			var parent Cosign
 			err = json.Unmarshal(parentJSON, &parent)
@@ -2906,25 +2787,11 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientKey", err))
 				}
 			}
-			var registryPassword string
-			if inputArgs["registryPassword"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["registryPassword"]), &registryPassword)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryPassword", err))
-				}
-			}
 			var registryServerName string
 			if inputArgs["registryServerName"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["registryServerName"]), &registryServerName)
 				if err != nil {
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryServerName", err))
-				}
-			}
-			var registryToken string
-			if inputArgs["registryToken"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["registryToken"]), &registryToken)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryToken", err))
 				}
 			}
 			var registryUsername string
@@ -2934,7 +2801,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryUsername", err))
 				}
 			}
-			return (*Download).Attestation(&parent, ctx, allowHttpRegistry, allowInsecureRegistry, k8Skeychain, platform, predicateType, registryCacert, registryClientCert, registryClientKey, registryPassword, registryServerName, registryToken, registryUsername)
+			return (*Download).Attestation(&parent, ctx, allowHttpRegistry, allowInsecureRegistry, k8Skeychain, platform, predicateType, registryCacert, registryClientCert, registryClientKey, registryServerName, registryUsername)
 		case "Sbom":
 			var parent Download
 			err = json.Unmarshal(parentJSON, &parent)
@@ -2990,25 +2857,11 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientKey", err))
 				}
 			}
-			var registryPassword string
-			if inputArgs["registryPassword"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["registryPassword"]), &registryPassword)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryPassword", err))
-				}
-			}
 			var registryServerName string
 			if inputArgs["registryServerName"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["registryServerName"]), &registryServerName)
 				if err != nil {
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryServerName", err))
-				}
-			}
-			var registryToken string
-			if inputArgs["registryToken"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["registryToken"]), &registryToken)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryToken", err))
 				}
 			}
 			var registryUsername string
@@ -3018,7 +2871,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryUsername", err))
 				}
 			}
-			return (*Download).Sbom(&parent, ctx, allowHttpRegistry, allowInsecureRegistry, k8Skeychain, platform, registryCacert, registryClientCert, registryClientKey, registryPassword, registryServerName, registryToken, registryUsername)
+			return (*Download).Sbom(&parent, ctx, allowHttpRegistry, allowInsecureRegistry, k8Skeychain, platform, registryCacert, registryClientCert, registryClientKey, registryServerName, registryUsername)
 		case "Signature":
 			var parent Download
 			err = json.Unmarshal(parentJSON, &parent)
@@ -3067,25 +2920,11 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryClientKey", err))
 				}
 			}
-			var registryPassword string
-			if inputArgs["registryPassword"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["registryPassword"]), &registryPassword)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryPassword", err))
-				}
-			}
 			var registryServerName string
 			if inputArgs["registryServerName"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["registryServerName"]), &registryServerName)
 				if err != nil {
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryServerName", err))
-				}
-			}
-			var registryToken string
-			if inputArgs["registryToken"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["registryToken"]), &registryToken)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryToken", err))
 				}
 			}
 			var registryUsername string
@@ -3095,7 +2934,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryUsername", err))
 				}
 			}
-			return (*Download).Signature(&parent, ctx, allowHttpRegistry, allowInsecureRegistry, k8Skeychain, registryCacert, registryClientCert, registryClientKey, registryPassword, registryServerName, registryToken, registryUsername)
+			return (*Download).Signature(&parent, ctx, allowHttpRegistry, allowInsecureRegistry, k8Skeychain, registryCacert, registryClientCert, registryClientKey, registryServerName, registryUsername)
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}
