@@ -11,6 +11,9 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 )
 
+// errcheck is the linter that reports anIssue.
+const errcheck = "errcheck"
+
 // The SARIF golangci-lint writes for a run with nothing found, and for one
 // with an issue, as its printer writes them.
 const (
@@ -64,7 +67,7 @@ func TestJudge(t *testing.T) {
 	}
 
 	r := run.Results[0]
-	if *r.RuleID != "errcheck" || len(run.Artifacts) != len(packages) {
+	if *r.RuleID != errcheck || len(run.Artifacts) != len(packages) {
 		t.Errorf("result rule %q over %d artifacts, want errcheck over %d",
 			*r.RuleID, len(run.Artifacts), len(packages))
 	}

@@ -10,6 +10,7 @@ import (
 	"path"
 	"strings"
 
+	"dagger.io/dagger/core"
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/golist"
@@ -40,10 +41,9 @@ const sarifReport = "/tmp/golangci-lint.sarif"
 func (m *GoModule) examine(
 	ctx context.Context, lint *golangcilint.GolangciLint, run *sarif.Run, nonce string,
 ) error {
-	g := gotool.New(gotool.GolangOpts{Source: m.Source}).WithWorkDir(m.Path)
-	modules := g.Modules()
+	g, ctr := m.toolchain(lint, nonce)
 
-	listed, err := g.WithModules(modules).List().Stdout(ctx)
+	listed, err := g.List().Stdout(ctx)
 	if err != nil {
 		return fmt.Errorf("list the module's packages: %w", err)
 	}
@@ -52,10 +52,6 @@ func (m *GoModule) examine(
 	if err != nil {
 		return err
 	}
-
-	// golangci-lint runs in the Go toolchain's container, which is given the
-	// modules, so it downloads none.
-	ctr := declaration.WithNonce(g.WithCtr(lint.Ctr()).WithModules(modules).Ctr(), nonce)
 
 	workdir, err := ctr.Workdir(ctx)
 	if err != nil {
@@ -95,6 +91,19 @@ func (m *GoModule) examine(
 	relocate(run.Results, sourceRoot(workdir, m.Path))
 
 	return nil
+}
+
+// toolchain returns the Go toolchain in the module, and the container lint runs
+// in: the toolchain's, which is given the module's dependencies, so
+// golangci-lint downloads none.
+func (m *GoModule) toolchain(
+	lint *golangcilint.GolangciLint, nonce string,
+) (*gotool.Golang, *core.Container) {
+	g := gotool.New(gotool.GolangOpts{Source: m.Source}).WithWorkDir(m.Path)
+	modules := g.Modules()
+
+	return g.WithModules(modules),
+		declaration.WithNonce(g.WithCtr(lint.Ctr()).WithModules(modules).Ctr(), nonce)
 }
 
 // sourceRoot returns where the workspace is in a container whose working

@@ -12,6 +12,12 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 )
 
+// Configurations at the root of a workspace.
+const (
+	rootConfig = ".golangci.yml"
+	tomlName   = ".golangci.toml"
+)
+
 // configFile is the configuration the tests name.
 const configFile = "a/.golangci.yaml"
 
@@ -141,10 +147,10 @@ func TestUnconfiguredRefusesWhatItCannotJudge(t *testing.T) {
 // an empty mapping is none, and another format is refused, not read as none.
 func TestSettingsOf(t *testing.T) {
 	for config, contents := range map[string]string{
-		".golangci.yml":    "linters:\n  settings:\n    goheader: {template: x}\n    grouper: {}\n",
+		rootConfig:         "linters:\n  settings:\n    goheader: {template: x}\n    grouper: {}\n",
 		"a/.golangci.yaml": "linters:\n  settings:\n    goheader: {template: x}\n",
 		".golangci.json":   `{"linters": {"settings": {"goheader": {"template": "x"}}}}`,
-		".golangci.toml":   "[linters.settings.goheader]\ntemplate = \"x\"\n",
+		tomlName:           "[linters.settings.goheader]\ntemplate = \"x\"\n",
 	} {
 		settings, err := settingsOf(config, []byte(contents))
 		if err != nil || len(settings["goheader"]) != 1 || len(settings["grouper"]) != 0 {
@@ -152,7 +158,7 @@ func TestSettingsOf(t *testing.T) {
 		}
 	}
 
-	for _, config := range []string{".golangci.ini", ".golangci.toml"} {
+	for _, config := range []string{".golangci.ini", tomlName} {
 		if settings, err := settingsOf(config, []byte("[linters")); err == nil {
 			t.Errorf("settingsOf(%s) = %v, want an error", config, settings)
 		}
@@ -164,7 +170,7 @@ func TestSettingsOf(t *testing.T) {
 func TestUsedConfig(t *testing.T) {
 	for printed, want := range map[string]string{
 		`{"absolutePath":"/src/a/.golangci.toml","path":".golangci.toml"}`: "a/.golangci.toml",
-		`{"absolutePath":"/src/.golangci.yml","path":"../.golangci.yml"}`:  ".golangci.yml",
+		`{"absolutePath":"/src/.golangci.yml","path":"../.golangci.yml"}`:  rootConfig,
 		`{"absolutePath":"/src/a","path":""}`:                              "",
 	} {
 		if got, err := usedConfig("a", printed); err != nil || got != want {

@@ -18,9 +18,6 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
-	"github.com/pelletier/go-toml/v2"
-	"go.yaml.in/yaml/v3"
-
 	"dagger/golangci-lint-validate/internal/dagger"
 	golangcilint "dagger/golangci-lint-validate/internal/dagger/clients/golangci-lint"
 )
@@ -213,19 +210,8 @@ func settingsOf(config string, contents []byte) (map[string]map[string]any, erro
 		} `toml:"linters" yaml:"linters"`
 	}
 
-	var err error
-
-	switch extension := path.Ext(config); extension {
-	case ".yml", ".yaml", ".json":
-		err = yaml.Unmarshal(contents, &parsed)
-	case ".toml":
-		err = toml.Unmarshal(contents, &parsed)
-	default:
-		err = fmt.Errorf("this check reads YAML, JSON and TOML, not %s", extension)
-	}
-
-	if err != nil {
-		return nil, fmt.Errorf("read the configuration: %w", err)
+	if err := decode(config, contents, &parsed); err != nil {
+		return nil, err
 	}
 
 	return parsed.Linters.Settings, nil
