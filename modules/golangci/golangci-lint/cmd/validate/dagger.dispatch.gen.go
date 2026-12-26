@@ -45,6 +45,7 @@ var functions = []functionSpec{
 	{Name: "golangciLintValidate", Receiver: "GolangciLintValidate", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "configured", Receiver: "GolangciLintValidate", FnName: "Configured", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "modules", Receiver: "GolangciLintValidate", FnName: "Modules", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "unusedExclusions", Receiver: "GolangciLintValidate", FnName: "UnusedExclusions", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "modules": {Required: false, Default: "", Encoding: "json"}, "nonce": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "goModules", Receiver: "GoModules", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "module", Receiver: "GoModules", FnName: "Module", Args: map[string]argumentSpec{"path": {Required: true, Default: "", Encoding: "string"}}},
 	{Name: "goModule", Receiver: "GoModule", FnName: "", Args: map[string]argumentSpec{}},

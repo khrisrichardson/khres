@@ -94,7 +94,7 @@ another repository's configuration runs without them:
 | [`dagger call golangci-lint --help`](cmd/golangci-lint)                                      | lists the functions of `golangci-lint`                                 |
 | [`dagger call golangci-lint-transform --help`](cmd/transform)                                | lists the functions of `golangci-lint-transform`                       |
 | [`dagger call golangci-lint-validate --help`](cmd/validate)                                  | lists the functions of `golangci-lint-validate`                        |
-| [`dagger check golangci-lint-validate/configured`](cmd/validate/configured.go#L70)           | fails when a linter that needs settings is on without them             |
+| [`dagger check golangci-lint-validate/configured`](cmd/validate/configured.go#L67)           | fails when a linter that needs settings is on without them             |
 | [`dagger check golangci-lint-validate/modules/lint`](cmd/validate/main.go#L91)               | fails when golangci-lint reports anything in the module, or cannot run |
 | [`dagger generate --generator=golangci-lint-transform/format -y`](cmd/transform/main.go#L51) | runs golangci-lint's formatters on every hand-written Go file          |
 | [`dagger generate --generator=golangci-lint/bindings -y`](cmd/golangci-lint/bindings.go#L32) | regenerates commands.gen.go from the pinned golangci-lint              |

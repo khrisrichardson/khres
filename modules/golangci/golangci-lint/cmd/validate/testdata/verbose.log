@@ -1,0 +1,8 @@
+level=info msg="golangci-lint has version v2.16.0-custom-gcl-nboCFwxVRFzpny7XKUk4x48vZVuFk0KMizgXA7ewldM built with go1.27.5 from ? on 2026-12-26 07:01:23.143340734 +0000 UTC"
+level=info msg="[config_reader] Used config file ../.golangci.yml"
+level=info msg="[lintersdb] Active 2 linters: [godot mnd]"
+level=info msg="[runner/exclusion_paths] Skipped 0 issues by pattern \"zzz\""
+level=info msg="[runner/exclusion_rules] Skipped 0 issues by rules: [Text: \"x\\\"y\", Path: \"(^|/)[ab]\\\\.go$\", Linters: \"mnd\"]"
+level=info msg="[runner/exclusion_rules] Skipped 1 issues by rules: [Source: \"^//\", Path Except: \"^c/\", Linters: \"godot\"]"
+level=info msg="[runner/exclusion_rules] Skipped 2 issues by rules: [Text: \"^Magic number: \", Linters: \"mnd\"]"
+level=info msg="[runner] Issues before processing: 3, after processing: 0"

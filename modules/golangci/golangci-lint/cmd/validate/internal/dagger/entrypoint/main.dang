@@ -55,15 +55,23 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Configured", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Configured fails when a linter that needs settings is on without them.\n\nA linter that reports nothing until configured counts as on while it checks\nnothing, as goheader does with no template. Which linters are on comes from\nthe pinned golangci-lint itself, run with each configuration of the\nworkspace. Its receipt, judged by this module's own list of such linters,\nexamines each configuration golangci-lint uses and finds each linter on there\nwithout its settings. A workspace with no configuration, one that turns no\nlinter on, and a list that names a linter golangci-lint does not have, could\nnot run. A workspace that means to lint with golangci-lint's defaults leaves\nthis check out, and Lint runs with them.")
-            .withSourceMap(sourceMap("configured.go", 70, 1))
+            .withSourceMap(sourceMap("configured.go", 67, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("configured.go", 70, 62))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("configured.go", 67, 62))
         )
         .withFunction(
           function("Modules", typeDef.withObject("GoModules"))
             .withDescription("Modules returns the workspace's Go modules, each linted by a check of its\nown that holds the files it lints.")
             .withSourceMap(sourceMap("main.go", 36, 1))
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 37, 23))
+        )
+        .withFunction(
+          function("UnusedExclusions", typeDef.withKind(TypeDefKind.STRING_KIND))
+            .withDescription("UnusedExclusions lists each exclusion rule of the workspace's golangci-lint\nconfigurations that suppresses nothing in any Go module, with its file and\nline, under how many modules it was counted in.\n\nThe counts are golangci-lint's own. It lints each module with the\nconfiguration it uses there, in which each linter of a rule, and each\nalternative its path lists, is a rule of its own, so one file of a list is\ncounted apart from the others. It takes the first rule that matches a\nfinding, so one that an earlier rule always answers for suppresses nothing.\n\nIt is a list to read, not a check: a rule may be unused because it is for\na file of another platform or build tag, which this run did not lint. A\nmodule that does not lint or compile is an error, since what its exclusions\nsuppress is then not known. Entries that exclude by path alone, those of\nlinters.exclusions.paths and paths-except, are not rules: it says how many\nthere are, and counts none.")
+            .withSourceMap(sourceMap("unused.go", 52, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("unused.go", 54, 2))
+            .withArg("modules", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), description: "The directories of the Go modules to count in, or all when none is\ngiven. An exclusion unused in some may be used in the others.", sourceMap: sourceMap("unused.go", 58, 2))
+            .withArg("nonce", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A value made for this one run. golangci-lint runs again for a new one.", sourceMap: sourceMap("unused.go", 61, 2))
         )
         .withConstructor(function("", typeDef.withObject("GolangciLintValidate"))),
       typeDef.withObject("GoModules", description: "GoModules are the workspace's Go modules, keyed by directory.", sourceMap: sourceMap("main.go", 49, 6))
