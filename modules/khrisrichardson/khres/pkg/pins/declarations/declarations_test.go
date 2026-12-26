@@ -165,7 +165,7 @@ func TestSettersConflict(t *testing.T) {
 		{
 			"the same setter",
 			ownership.Declarations{pinsGenerator: sources, otherGenerator: sources},
-			"other and pins both own the setter https://github.com/a/a.git of a.yaml",
+			"other and pins both own the setter https://github.com/a/a.git of a.yaml, at line 1",
 		},
 		{
 			"whole and part",

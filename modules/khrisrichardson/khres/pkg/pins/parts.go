@@ -5,6 +5,7 @@ package pins
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"unicode"
@@ -127,11 +128,15 @@ func orderValues(setter, a, b string) (int, error) {
 // maskSetters masks the values of the setters mine reports true for.
 func maskSetters(contents string, mine func(setter string) bool) (declaration.Masked, error) {
 	var (
-		b     strings.Builder
-		names []declaration.Value
+		b      strings.Builder
+		masked declaration.Masked
+		next   int
 	)
 
 	for line := range strings.Lines(contents) {
+		start := next
+		next += len(line)
+
 		pins, ok := Parse(line)
 		if !ok {
 			b.WriteString(line)
@@ -141,14 +146,25 @@ func maskSetters(contents string, mine func(setter string) bool) (declaration.Ma
 
 		p := pins[0]
 		values, _ := setters.Values(p.Template, p.Value)
+		written := maps.Clone(values)
+		_, scalar, _ := pinNode(line)
 		hit := false
 
 		for _, pin := range pins {
-			if mine(pin.Setter) {
-				names = append(names, declaration.Value{Name: pin.Setter, Content: values[pin.Setter]})
-				values[pin.Setter] = declaration.Owned
-				hit = true
+			if !mine(pin.Setter) {
+				continue
 			}
+
+			content := values[pin.Setter]
+			masked.Values = append(masked.Values, declaration.Value{Name: pin.Setter, Content: content})
+
+			for _, r := range setterRanges(line, scalar, p.Template, pin.Setter, written) {
+				r.From, r.To = start+r.From, start+r.To
+				masked.Ranges = append(masked.Ranges, r)
+			}
+
+			values[pin.Setter] = declaration.Owned
+			hit = true
 		}
 
 		if !hit {
@@ -164,19 +180,58 @@ func maskSetters(contents string, mine func(setter string) bool) (declaration.Ma
 
 		// Whoever owns the value owns none of the line's comments, and nothing
 		// before it, which stays as written: a key may be quoted.
-		_, scalar, _ := pinNode(line)
 		fmt.Fprintf(&b, "%s %s %s\n", beforeValue(line, scalar), value, scalar.LineComment)
 	}
 
-	return declaration.Masked{Text: b.String(), Values: names}, nil
+	masked.Text = b.String()
+
+	return masked, nil
+}
+
+// setterRanges returns where in line, whose value pinNode reads as scalar, is each part
+// that setter writes of it, as template says, given what each setter writes, values: the
+// whole value where it is not written as it reads, such as one with an escape.
+func setterRanges(
+	line string, scalar *yaml.Node, template, setter string, values map[string]string,
+) []declaration.Range {
+	at := valueAt(line, scalar)
+	if scalar.Style&(yaml.SingleQuotedStyle|yaml.DoubleQuotedStyle) != 0 {
+		at++
+	}
+
+	if !strings.HasPrefix(line[at:], scalar.Value) {
+		return []declaration.Range{{
+			Name: setter, From: at, To: strings.LastIndex(line, scalar.LineComment),
+		}}
+	}
+
+	content := values[setter]
+	marked := maps.Clone(values)
+	marked[setter] = declaration.Owned
+	rendered, _ := setters.Render(template, marked)
+	pieces := strings.Split(rendered, declaration.Owned)
+
+	ranges := make([]declaration.Range, 0, len(pieces)-1)
+
+	for _, piece := range pieces[:len(pieces)-1] {
+		at += len(piece)
+		ranges = append(ranges, declaration.Range{Name: setter, From: at, To: at + len(content)})
+		at += len(content)
+	}
+
+	return ranges
 }
 
 // beforeValue returns what line, whose value pinNode reads as value, holds
 // before it, without the space between: its indentation and its key, as written.
 func beforeValue(line string, value *yaml.Node) string {
+	return strings.TrimRight(line[:valueAt(line, value)], " \t")
+}
+
+// valueAt returns where in line, whose value pinNode reads as value, the value begins.
+func valueAt(line string, value *yaml.Node) int {
 	text := strings.TrimLeftFunc(line, unicode.IsSpace)
-	indent := line[:len(line)-len(text)]
 
 	// A column counts characters, from 1.
-	return indent + strings.TrimRight(string([]rune(text)[:value.Column-1]), " \t")
+	return len(line) - len(text) + len(string([]rune(text)[:value.Column-1]))
 }

@@ -7,9 +7,11 @@ import (
 	"errors"
 	"fmt"
 	"go/token"
+	"maps"
 	"net/url"
 	"reflect"
 	"runtime"
+	"slices"
 	"strings"
 )
 
@@ -136,6 +138,13 @@ func RegisteredPart(key PartKey) (reflect.Value, bool) {
 	fn, ok := parts[key]
 
 	return fn, ok
+}
+
+// RegisteredParts returns the key of each registered Part constructor, sorted.
+func RegisteredParts() []PartKey {
+	return slices.SortedFunc(maps.Keys(parts), func(a, b PartKey) int {
+		return strings.Compare(a.String(), b.String())
+	})
 }
 
 // RefusedParts returns an error naming each registration RegisterPart

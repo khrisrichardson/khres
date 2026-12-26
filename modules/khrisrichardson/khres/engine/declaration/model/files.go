@@ -401,6 +401,30 @@ func (p Part) String() string {
 type Masked struct {
 	Text   string
 	Values []Value
+	// Ranges are where in the file's own contents, not in Text, each of Values
+	// is: every byte of it its owner may change. Two generators may not own the same
+	// bytes, whatever kinds of part they own them by. A value its owner may not change
+	// where it is, such as a TOML table its owner names whole, has none. One with none
+	// is held to one owner by its name alone, so a kind that leaves out the range of a
+	// value its owner may change hides what else owns it by another name.
+	Ranges []Range
+}
+
+// Range is where in a file's contents a value a part owns is, or a piece of it:
+// from the byte From up to the byte To. One that holds nothing yet, such as an
+// empty region, has From equal to To.
+type Range struct {
+	// Name is the Name of the Value, or what it would be for one that Values leaves
+	// out, such as a key in an array of tables.
+	Name     string
+	From, To int
+}
+
+// Meets reports whether r and o share a byte, or a place where one of them holds
+// nothing: one inside the other, or both at the same place. Two where one ends as the
+// other begins do not meet.
+func (r Range) Meets(o Range) bool {
+	return r.From < o.To && o.From < r.To || r.From == o.From && r.To == o.To
 }
 
 // Value is one thing a part owns of a file, such as a setter or a region, by
@@ -444,9 +468,9 @@ func maskTOMLKeys(contents string, paths []string) (Masked, error) {
 
 	slices.SortFunc(found, func(a, b Value) int { return strings.Compare(a.Name, b.Name) })
 
-	text, err := tomlRemainder(contents, owns)
+	text, ranges, err := tomlRemainder(contents, owns)
 
-	return Masked{text, found}, err
+	return Masked{Text: text, Values: found, Ranges: ranges}, err
 }
 
 // tomlOwns returns whether a key is at one of paths, each a dotted key whose *
@@ -477,8 +501,13 @@ func tomlOwns(paths []string) func(key []string) bool {
 // tomlRemainder returns each line of contents that sets no key owns reports
 // true for, but table headers and blank lines, after the table it is in: a
 // comment right above a header is the header's table's. Which lines set a key is
-// what the TOML parser says, whatever a value of several lines holds.
-func tomlRemainder(contents string, owns func(key []string) bool) (string, error) {
+// what the TOML parser says, whatever a value of several lines holds. It returns too
+// where the value of each statement it leaves out is, with what follows it on its line,
+// so what an owner may change and what is said to be its own are one decision. A key
+// that an asterisk stands for is not in a range, though its owner may rename it.
+func tomlRemainder(
+	contents string, owns func(key []string) bool,
+) (text string, ranges []Range, err error) {
 	var (
 		b               strings.Builder
 		table, comments []string
@@ -512,12 +541,37 @@ func tomlRemainder(contents string, owns func(key []string) bool) (string, error
 		keep(comments...)
 		comments = nil
 
-		if node.Kind == unstable.KeyValue && !owns(slices.Concat(table, tomlNodeKey(node))) {
-			keep(strings.Split(tomlLines(contents, node.Raw), "\n")...)
+		if node.Kind != unstable.KeyValue {
+			continue
 		}
+
+		key, lines := slices.Concat(table, tomlNodeKey(node)), tomlLines(contents, node.Raw)
+		if !owns(key) {
+			keep(strings.Split(lines, "\n")...)
+
+			continue
+		}
+
+		ranges = append(ranges, Range{
+			Name: strings.Join(key, "."),
+			From: tomlValueAt(contents, node), To: int(node.Raw.Offset) + len(lines),
+		})
 	}
 
-	return b.String(), p.Error()
+	return b.String(), ranges, p.Error()
+}
+
+// tomlValueAt returns where in contents the value that node, a statement, sets
+// begins: after its key and the = after it.
+func tomlValueAt(contents string, node *unstable.Node) int {
+	end := 0
+
+	for it := node.Key(); it.Next(); {
+		element := it.Node().Raw
+		end = int(element.Offset + element.Length)
+	}
+
+	return end + strings.Index(contents[end:], "=") + 1
 }
 
 // tomlNodeKey returns the elements of the key of node, a table header or a
@@ -626,18 +680,18 @@ func maskLineCommentRegions(contents string, args []string) (Masked, error) {
 }
 
 // maskMarked masks each region of names, or every region without names, whose
-// markers m matches: BEGIN or END, and the region's name.
-func maskMarked(contents string, names []string, m *regexp.Regexp) (Masked, error) {
+// markers marks matches: BEGIN or END, and the region's name.
+func maskMarked(contents string, names []string, marks *regexp.Regexp) (Masked, error) {
 	var (
 		b, inner strings.Builder
-		found    []Value
+		m        Masked
 	)
 
-	open := ""
+	open, at := "", 0
 
 	for line := range strings.Lines(contents) {
 		verb, name := "", ""
-		if sub := m.FindStringSubmatch(strings.TrimRight(line, "\n")); sub != nil {
+		if sub := marks.FindStringSubmatch(strings.TrimRight(line, "\n")); sub != nil {
 			verb, name = sub[1], sub[2]
 		}
 
@@ -648,20 +702,25 @@ func maskMarked(contents string, names []string, m *regexp.Regexp) (Masked, erro
 			inner.Reset()
 			b.WriteString(Owned + " " + open + "\n")
 		case verb == "END" && name == open:
-			found = append(found, Value{open, inner.String()})
+			m.Values = append(m.Values, Value{open, inner.String()})
+			m.Ranges = append(m.Ranges, Range{Name: open, From: at - inner.Len(), To: at})
 			open = ""
 		case open == "":
 			b.WriteString(line)
 		default:
 			inner.WriteString(line)
 		}
+
+		at += len(line)
 	}
 
 	if open != "" {
 		return Masked{}, fmt.Errorf("region %s has no END marker", open)
 	}
 
-	return Masked{b.String(), found}, nil
+	m.Text = b.String()
+
+	return m, nil
 }
 
 // maskField masks the value of the field at keys in each YAML document: its
@@ -670,7 +729,13 @@ func maskField(contents string, keys []string) (Masked, error) {
 	lines := strings.SplitAfter(contents, "\n")
 	dec := yaml.NewDecoder(strings.NewReader(contents))
 
-	var found []Value
+	// starts holds where each line begins.
+	starts := make([]int, len(lines)+1)
+	for i, line := range lines {
+		starts[i+1] = starts[i] + len(line)
+	}
+
+	var m Masked
 
 	for {
 		var doc yaml.Node
@@ -692,8 +757,11 @@ func maskField(contents string, keys []string) (Masked, error) {
 			return Masked{}, err
 		}
 
-		found = append(found, Value{strings.Join(keys, "."), string(b)})
+		name := strings.Join(keys, ".")
+		m.Values = append(m.Values, Value{name, string(b)})
 		first := key.Line - 1
+		at := fieldValueAt(lines[first], key)
+		last := first + 1
 
 		lines[first] = lines[first][:key.Column-1] + key.Value + ": " + Owned + "\n"
 		for i := first + 1; i < len(lines); i++ {
@@ -703,10 +771,28 @@ func maskField(contents string, keys []string) (Masked, error) {
 			}
 
 			lines[i] = ""
+			last = i + 1
 		}
+
+		m.Ranges = append(m.Ranges, Range{Name: name, From: starts[first] + at, To: starts[last]})
 	}
 
-	return Masked{strings.Join(lines, ""), found}, nil
+	m.Text = strings.Join(lines, "")
+
+	return m, nil
+}
+
+// fieldValueAt returns where in line what follows key, a key on it, begins: after the
+// colon that ends it, past any colon a quoted key holds.
+func fieldValueAt(line string, key *yaml.Node) int {
+	at := key.Column - 1
+	if key.Style&(yaml.SingleQuotedStyle|yaml.DoubleQuotedStyle) == 0 {
+		at += len(key.Value)
+	} else {
+		at += 1 + strings.IndexByte(line[at+1:], line[at]) + 1
+	}
+
+	return at + strings.Index(line[at:], ":") + 1
 }
 
 // lookup returns the key and value nodes of the field at keys in doc, or nils.

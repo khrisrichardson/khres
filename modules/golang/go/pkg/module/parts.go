@@ -92,11 +92,11 @@ var heldReplace = regexp.MustCompile(`^(\S+) => (\S+) (v\S+)$`)
 // its path and its version.
 func maskGoLines(contents, directive string, entry *regexp.Regexp) (declaration.Masked, error) {
 	var (
-		b     strings.Builder
-		found []declaration.Value
+		b      strings.Builder
+		masked declaration.Masked
 	)
 
-	inBlock := false
+	inBlock, at := false, 0
 
 	for line := range strings.Lines(contents) {
 		text := strings.TrimSpace(line)
@@ -113,12 +113,26 @@ func maskGoLines(contents, directive string, entry *regexp.Regexp) (declaration.
 				break
 			}
 
-			found = append(found, declaration.Value{Name: m[1], Content: m[len(m)-1]})
-			line = declaration.Owned + " " + m[1] + "\n"
+			version := m[len(m)-1]
+			from := at + strings.LastIndex(line, version)
+			masked.Values = append(masked.Values, declaration.Value{Name: m[1], Content: version})
+			masked.Ranges = append(masked.Ranges, declaration.Range{
+				Name: m[1], From: from, To: from + len(version),
+			})
+
+			b.WriteString(declaration.Owned + " " + m[1] + "\n")
+
+			at += len(line)
+
+			continue
 		}
 
 		b.WriteString(line)
+
+		at += len(line)
 	}
 
-	return declaration.Masked{Text: b.String(), Values: found}, nil
+	masked.Text = b.String()
+
+	return masked, nil
 }

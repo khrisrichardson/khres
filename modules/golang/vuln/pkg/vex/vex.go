@@ -198,6 +198,38 @@ func maskStatements(contents string, _ []string) (declaration.Masked, error) {
 	// The fields it holds are left out, not replaced by Owned, so a
 	// last_updated that comes or goes leaves the text as it was.
 	masked.Text = string(text)
+	masked.Ranges, err = fieldRanges(contents)
 
-	return masked, nil
+	return masked, err
+}
+
+// fieldRanges returns where in contents, a JSON object, the value of each of
+// documentFields is.
+func fieldRanges(contents string) ([]declaration.Range, error) {
+	dec := json.NewDecoder(strings.NewReader(contents))
+	// The brace that opens the object.
+	if _, err := dec.Token(); err != nil {
+		return nil, err
+	}
+
+	var ranges []declaration.Range
+
+	for dec.More() {
+		key, err := dec.Token()
+		if err != nil {
+			return nil, err
+		}
+
+		var value json.RawMessage
+		if err := dec.Decode(&value); err != nil {
+			return nil, err
+		}
+
+		if name, ok := key.(string); ok && slices.Contains(documentFields, name) {
+			end := int(dec.InputOffset())
+			ranges = append(ranges, declaration.Range{Name: name, From: end - len(value), To: end})
+		}
+	}
+
+	return ranges, nil
 }
