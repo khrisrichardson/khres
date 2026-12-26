@@ -671,12 +671,12 @@ type KustomizeWithSSHPrivateKeyOpts struct {
 	//
 	// The private key.
 	//
-	Key *Secret // kustomize (../../function.go:573:2)
+	Key *Secret // kustomize (../../function.go:577:2)
 }
 
 // WithSSHPrivateKey mounts key as root's SSH key, for functions that reach
 // private Git remotes over SSH. With no key it changes nothing.
-func (r *Kustomize) WithSSHPrivateKey(opts ...KustomizeWithSSHPrivateKeyOpts) *Kustomize { // kustomize (../../function.go:570:1)
+func (r *Kustomize) WithSSHPrivateKey(opts ...KustomizeWithSSHPrivateKeyOpts) *Kustomize { // kustomize (../../function.go:574:1)
 	q := r.query.Select("withSshPrivateKey")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `key` optional argument
@@ -2820,7 +2820,7 @@ func (r *KustomizeKrmFunction) Digest(ctx context.Context, opts ...KustomizeKrmF
 // KRM function protocol (a ResourceList on stdin and stdout) rather than walk
 // the source themselves, and returns what changed, for review before it is
 // applied. runtime must provide kustomize, as the kustomize image does.
-func (r *KustomizeKrmFunction) Exec(runtime *Container, source *Directory) *Changeset { // kustomize (../../function.go:464:1)
+func (r *KustomizeKrmFunction) Exec(runtime *Container, source *Directory) *Changeset { // kustomize (../../function.go:468:1)
 	assertNotNil("runtime", runtime)
 	assertNotNil("source", source)
 	q := r.query.Select("exec")
@@ -3044,34 +3044,34 @@ type KustomizeKrmFunctionPublishOpts struct {
 	//
 	// The container to run the function in.
 	//
-	Runtime *Container // kustomize (../../function.go:372:2)
+	Runtime *Container // kustomize (../../function.go:376:2)
 	//
 	// A cosign private key, from cosign generate-key-pair, to sign the image with.
 	//
-	SigningKey *Secret // kustomize (../../function.go:377:2)
+	SigningKey *Secret // kustomize (../../function.go:381:2)
 	//
 	// The password of the signing key.
 	//
-	SigningPassword *Secret // kustomize (../../function.go:380:2)
+	SigningPassword *Secret // kustomize (../../function.go:384:2)
 	//
 	// An OIDC identity token to sign the image keyless with, such as GitHub Actions
 	// issues for the sigstore audience.
 	//
-	IdentityToken *Secret // kustomize (../../function.go:384:2)
+	IdentityToken *Secret // kustomize (../../function.go:388:2)
 	//
 	// The user to push the image and its signature as.
 	//
-	RegistryUsername string // kustomize (../../function.go:387:2)
+	RegistryUsername string // kustomize (../../function.go:391:2)
 	//
 	// The password or token of registryUsername.
 	//
-	RegistryPassword *Secret // kustomize (../../function.go:390:2)
+	RegistryPassword *Secret // kustomize (../../function.go:394:2)
 	//
 	// The version to give the workspace's modules the function is built from,
 	// which a build from a directory leaves unknown: a Go module version, such
 	// as the pseudo-version of the commit built.
 	//
-	Version string // kustomize (../../function.go:395:2)
+	Version string // kustomize (../../function.go:399:2)
 }
 
 // Publish pushes the function's container image to address, such as
@@ -3100,7 +3100,10 @@ type KustomizeKrmFunctionPublishOpts struct {
 // A keyless one is recorded in Sigstore's public log, with the certificate Fulcio
 // issued for the token's identity, so verify it by that identity, with
 // --certificate-identity and --certificate-oidc-issuer in place of the key.
-func (r *KustomizeKrmFunction) Publish(ctx context.Context, address string, opts ...KustomizeKrmFunctionPublishOpts) (string, error) { // kustomize (../../function.go:368:1)
+//
+// It runs on every call: the registry may have lost what an earlier call with
+// the same arguments pushed, as when a tag expires.
+func (r *KustomizeKrmFunction) Publish(ctx context.Context, address string, opts ...KustomizeKrmFunctionPublishOpts) (string, error) { // kustomize (../../function.go:372:1)
 	if r.publish != nil {
 		return *r.publish, nil
 	}
