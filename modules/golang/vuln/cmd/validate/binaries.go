@@ -317,11 +317,7 @@ func scanPinned(
 				return err
 			}
 
-			outputs[i], err = ctr.
-				WithMountedDirectory("/target", t.root).
-				WithNewFile("/target.list", strings.Join(t.paths, "\n")+"\n").
-				WithExec(append([]string{"sh", "-c", scan, "scan"}, args...)).
-				Stdout(gctx)
+			outputs[i], err = scanTarget(gctx, ctr, args, t)
 			if err != nil {
 				return fmt.Errorf("scan %s: %w", pin, err)
 			}
@@ -356,6 +352,17 @@ func scanPinned(
 	slices.Sort(scanned)
 
 	return slices.Compact(scanned), dedupe(found), nil
+}
+
+// scanTarget returns what scan prints of t. ctr runs govulncheck with args.
+func scanTarget(
+	ctx context.Context, ctr *core.Container, args []string, t target,
+) (string, error) {
+	return ctr.
+		WithMountedDirectory("/target", t.root).
+		WithNewFile("/target.list", strings.Join(t.paths, "\n")+"\n").
+		WithExec(append([]string{"sh", "-c", scan, "scan"}, args...)).
+		Stdout(ctx)
 }
 
 // scan runs govulncheck on every Go binary among the listed paths, under a ### line

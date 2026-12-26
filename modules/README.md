@@ -209,7 +209,7 @@ generator's stale check is the check.
 
 <!-- BEGIN checks -->
 
-<details><summary>119 checks</summary>
+<details><summary>120 checks</summary>
 
 | Check                                                                                                                               | What it does                                                                                   |
 | :---------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
@@ -259,6 +259,7 @@ generator's stale check is the check.
 | `vuln-validate/modules/vulnerabilities`                                                                                             | Vulnerabilities fails when the module's code reaches a known vulnerability                     |
 | [`vuln-validate/npm`](golang/vuln/cmd/validate/npm.go#L66)                                                                          | Npm fails when an npm tool locks a package version that a later version fixes                  |
 | [`vuln-validate/packages`](golang/vuln/cmd/validate/packages.go#L50)                                                                | Packages fails when a pinned Wolfi package has a vulnerability a later version fixes           |
+| [`vuln-validate/planted`](golang/vuln/cmd/validate/planted.go#L73)                                                                  | Planted fails when a reader of govulncheck's output misses a planted vulnerability             |
 | `<generator>/stale`                                                                                                                 | Fails when the generator would change a committed file                                         |
 
 </details>

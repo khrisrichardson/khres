@@ -157,7 +157,7 @@ func TestPackageFiles(t *testing.T) {
 }
 
 func TestSections(t *testing.T) {
-	out := "### a\n" + stream + "### b\n" + `{"config":{}}` + "\n" +
+	out := "### a\n" + stream + "### b\n" + `{"config":{"protocol_version":"v1.0.0"}}` + "\n" +
 		`{"finding":{"osv":"GO-9","trace":[{"function":"F"}]}}` + "\n"
 
 	names, got, err := sections(out)

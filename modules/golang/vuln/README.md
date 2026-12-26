@@ -70,6 +70,18 @@ takes the same setting: give it the same database, so what it drops is what the
 checks no longer need accepted. The checks of packages, crates and npm tools ask
 osv.dev either way.
 
+## The planted vulnerability
+
+A release of govulncheck that renames what a reader of its output looks for
+would have that reader find nothing, which reads as code with no vulnerability.
+So `vuln-validate/planted` runs the pinned govulncheck over a program that calls
+a function one advisory of a planted database names, and not the function
+another names. It fails unless the SARIF, JSON and OpenVEX readers each tell the
+two apart. The advisories are `GO-0000-0001` and `GO-0000-0002`, of a year no Go
+advisory has. The program and the database are made as the check runs, so no
+scanner of the repository meets them. The JSON reader also refuses a stream of a
+protocol version it does not know.
+
 ## Wolfi packages
 
 `vuln-validate/packages` asks [osv.dev](https://osv.dev), in one query, which
@@ -181,6 +193,7 @@ in it, and Restates tells whether an attested document already states the same.
 | `dagger check vuln-validate/modules/vulnerabilities`                                      | fails when the module's code reaches a known vulnerability                   |
 | [`dagger check vuln-validate/npm`](cmd/validate/npm.go#L66)                               | fails when an npm tool locks a package version that a later version fixes    |
 | [`dagger check vuln-validate/packages`](cmd/validate/packages.go#L50)                     | fails when a pinned Wolfi package has a vulnerability a later version fixes  |
+| [`dagger check vuln-validate/planted`](cmd/validate/planted.go#L73)                       | fails when a reader of govulncheck's output misses a planted vulnerability   |
 | [`dagger generate --generator=govulncheck/version -y`](cmd/govulncheck/main.go#L404)      | writes version.json: the first of --version, -version and version            |
 | `dagger generate --generator=govulncheck/wolfi-lock -y`                                   | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,          |
 | [`dagger generate --generator=vuln-transform/accepted -y`](cmd/transform/accepted.go#L47) | drops from the OpenVEX documents what no longer needs accepting              |

@@ -111,6 +111,12 @@ type Entrypoint implements ModuleEntrypoint {
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("packages.go", 50, 52))
         )
         .withFunction(
+          function("Planted", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
+            .withDescription("Planted fails when a reader of govulncheck's output misses a planted vulnerability.\n\nIt fails too when a reader reports one the planted program does not reach.\n\ngovulncheck writes SARIF, JSON and OpenVEX, and a release that renames what a\nreader looks for would have it find nothing, which reads as a program with no\nvulnerability. So this runs the pinned govulncheck, through what the other\nchecks run it with, over a program that reaches one advisory of a planted\ndatabase and not the other. It reads neither the workspace nor vuln.go.dev, so\nits verdict moves only with the pins and the readers.\n\nIts receipt examines the Go package that reads each format, and finds each\nthat does not read what it must.")
+            .withSourceMap(sourceMap("planted.go", 73, 1))
+            .withCheck
+        )
+        .withFunction(
           function("Pruned", typeDef.withObject("Changeset"))
             .withDescription("Pruned returns the changes that drop from the OpenVEX documents of source\nwhat no longer holds: a binary from a statement that accepts a vulnerability\nfor it once no pinned binary of its name reaches the vulnerability, or a\ntagged release fixes it, and a crate or npm tool once its locked\ndependencies no longer have the vulnerability, with the statement once it\nnames no product. A document it drops from takes its next version, as of\nnow, as the OpenVEX specification asks of a changed document. It reads the\nsame scans the checks of Binaries, Crates and Npm do, so they agree. It only drops: a\nstatement is made by a person, with why. A document it drops nothing from\nis left as it is.\n\nIt runs once a session, since the vulnerability databases change with no\nchange here.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)

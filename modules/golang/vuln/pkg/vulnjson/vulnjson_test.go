@@ -50,6 +50,22 @@ func TestFindingsUnscanned(t *testing.T) {
 	}
 }
 
+// A stream of a protocol this package does not know is refused by its version,
+// since what it finds in one may not be all there is.
+func TestFindingsUnknownProtocol(t *testing.T) {
+	for config, version := range map[string]string{
+		`{"config":{"protocol_version":"v2.0.0"}}`: `"v2.0.0"`,
+		`{"config":{}}`: `""`,
+	} {
+		_, err := Findings(strings.NewReader(config))
+		if err == nil || !strings.Contains(err.Error(), version) ||
+			!strings.Contains(err.Error(), protocolVersion) {
+			t.Errorf("Findings of %s = %v; want an error naming %s and %s",
+				config, err, version, protocolVersion)
+		}
+	}
+}
+
 // A fix is tagged when its version is a release, not a pseudo-version.
 func TestTagged(t *testing.T) {
 	for version, want := range map[string]bool{
