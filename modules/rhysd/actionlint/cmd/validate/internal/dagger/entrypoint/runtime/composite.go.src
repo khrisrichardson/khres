@@ -88,26 +88,30 @@ type CompositeAction struct {
 // action, and finds each problem at its line and column of the action's file.
 // +check
 func (c *CompositeAction) Lint(ctx context.Context) error {
-	return lint(ctx, c.Path, func() (*examined, error) {
-		contents, err := c.Source.File(c.Path).Contents(ctx)
-		if err != nil {
-			return nil, err
-		}
+	return receipt(ctx, c.Path, c.present, (*examined).examine)
+}
 
-		steps, err := action.Read(contents)
-		if err != nil {
-			return nil, err
-		}
+// present returns the workflow of one job that has the action's steps, for
+// actionlint to read, with where in the action's file a problem of it is.
+func (c *CompositeAction) present(ctx context.Context) (*examined, error) {
+	contents, err := c.Source.File(c.Path).Contents(ctx)
+	if err != nil {
+		return nil, err
+	}
 
-		return &examined{
-			source: c.Source.WithNewFile(presented, steps.Contents),
-			path:   presented,
-			place: func(p problem) problem {
-				p.Path = c.Path
-				p.Line, p.Column = steps.Place(p.Line, p.Column)
+	steps, err := action.Read(contents)
+	if err != nil {
+		return nil, err
+	}
 
-				return p
-			},
-		}, nil
-	})
+	return &examined{
+		source: c.Source.WithNewFile(presented, steps.Contents),
+		path:   presented,
+		place: func(p problem) problem {
+			p.Path = c.Path
+			p.Line, p.Column = steps.Place(p.Line, p.Column)
+
+			return p
+		},
+	}, nil
 }

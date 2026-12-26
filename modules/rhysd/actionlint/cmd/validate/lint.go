@@ -28,6 +28,9 @@ import (
 // documents: any other but 0 is a run that failed.
 const problemsFound = 1
 
+// jsonFormat is the -format template that prints the problems as JSON.
+const jsonFormat = "{{json .}}"
+
 // problem is one problem actionlint found, as its -format template is given it:
 // https://github.com/rhysd/actionlint/blob/main/docs/usage.md#format-error-messages
 type problem struct {
@@ -49,21 +52,25 @@ type examined struct {
 	place func(problem) problem
 }
 
-// lint judges the file of the workspace at path by a run of actionlint on what
-// present returns for it, and records the receipt. It fails when actionlint
-// finds a problem or cannot run.
-func lint(ctx context.Context, path string, present func() (*examined, error)) error {
+// receipt judges the file of the workspace at path by examine, on what present
+// returns for it, and records the receipt. It fails when examine finds a problem
+// or cannot run.
+func receipt(
+	ctx context.Context, path string,
+	present func(context.Context) (*examined, error),
+	examine func(*examined, context.Context, string, *sarif.Run) error,
+) error {
 	version, err := actionlint.New().Pinned(ctx)
 	run := outcome.NewRun("actionlint", version)
 
 	var e *examined
 
 	if err == nil {
-		e, err = present()
+		e, err = present(ctx)
 	}
 
 	if err == nil {
-		err = e.examine(ctx, path, run)
+		err = examine(e, ctx, path, run)
 	}
 
 	if err != nil {
@@ -77,6 +84,14 @@ func lint(ctx context.Context, path string, present func() (*examined, error)) e
 	return outcome.Err(run)
 }
 
+// ctr returns a container that runs actionlint in the source, with the ShellCheck
+// it checks a run: step's shell with.
+func (e *examined) ctr() *core.Container {
+	lint := actionlint.New(actionlint.ActionlintOpts{Source: e.source.WithNewFile(gitFile, "")})
+
+	return shellcheck.New().Install(lint.Ctr())
+}
+
 // examine runs actionlint on the workflow and fills run with the file at path,
 // which it was given, the other files of its source, which it may read, and
 // each problem it found, and returns why it could not run, if it could not.
@@ -86,11 +101,8 @@ func (e *examined) examine(ctx context.Context, path string, run *sarif.Run) err
 		return fmt.Errorf("list the files actionlint reads: %w", err)
 	}
 
-	lint := actionlint.New(actionlint.ActionlintOpts{Source: e.source.WithNewFile(gitFile, "")})
-	lint = lint.WithCtr(shellcheck.New().Install(lint.Ctr()))
-
 	// Any status but 0 is an error here, since Dagger caches a run it accepts.
-	report, err := lint.Ctr().WithExec([]string{"-format", "{{json .}}", e.path},
+	report, err := e.ctr().WithExec([]string{"-format", jsonFormat, e.path},
 		core.ContainerWithExecOpts{UseEntrypoint: true}).Stdout(ctx)
 
 	var (
@@ -117,10 +129,7 @@ func (e *examined) examine(ctx context.Context, path string, run *sarif.Run) err
 // judge fills run from one actionlint run, which exited with code, printed
 // report, its problems as JSON, and stderr, over files, and returns why it could
 // not run, if it could not. place, unless it is nil, says where in the workspace
-// a problem is. actionlint exits problemsFound when it reports a
-// problem, so 0 with none is clean, problemsFound with some is findings, and
-// anything else could not run: any other status, a status that disagrees with
-// the report, and a report that does not read.
+// a problem is.
 func judge(
 	run *sarif.Run, code int, report, stderr string, files []string, place func(problem) problem,
 ) error {
@@ -133,22 +142,9 @@ func judge(
 		}
 	}
 
-	if code != 0 && code != problemsFound {
-		return fmt.Errorf("actionlint exited %d: %s", code, strings.TrimSpace(stderr))
-	}
-
-	var problems []problem
-	if err := json.Unmarshal([]byte(report), &problems); err != nil {
-		return fmt.Errorf("read actionlint's JSON: %w: %s", err, strings.TrimSpace(stderr))
-	}
-
-	switch {
-	case problems == nil:
-		return errors.New("actionlint's JSON is null, not a list of problems")
-	case code == problemsFound && len(problems) == 0:
-		return fmt.Errorf("actionlint exited %d with no problem", code)
-	case code == 0 && len(problems) > 0:
-		return fmt.Errorf("actionlint exited 0 with %d problems", len(problems))
+	problems, err := parse(code, report, stderr)
+	if err != nil {
+		return err
 	}
 
 	run.Results = make([]*sarif.Result, 0, len(problems))
@@ -168,4 +164,31 @@ func judge(
 	invocation.WithExecutionSuccessful(true)
 
 	return nil
+}
+
+// parse returns the problems of report, which actionlint printed as JSON, with
+// stderr, before it exited with code. It exits problemsFound when it reports a
+// problem, so 0 with none is clean, problemsFound with some is findings, and
+// anything else could not run: any other status, a status that disagrees with
+// the report, and a report that does not read.
+func parse(code int, report, stderr string) ([]problem, error) {
+	if code != 0 && code != problemsFound {
+		return nil, fmt.Errorf("actionlint exited %d: %s", code, strings.TrimSpace(stderr))
+	}
+
+	var problems []problem
+	if err := json.Unmarshal([]byte(report), &problems); err != nil {
+		return nil, fmt.Errorf("read actionlint's JSON: %w: %s", err, strings.TrimSpace(stderr))
+	}
+
+	switch {
+	case problems == nil:
+		return nil, errors.New("actionlint's JSON is null, not a list of problems")
+	case code == problemsFound && len(problems) == 0:
+		return nil, fmt.Errorf("actionlint exited %d with no problem", code)
+	case code == 0 && len(problems) > 0:
+		return nil, fmt.Errorf("actionlint exited 0 with %d problems", len(problems))
+	}
+
+	return problems, nil
 }

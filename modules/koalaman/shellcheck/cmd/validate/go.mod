@@ -10,6 +10,7 @@ require (
 	github.com/khrisrichardson/khres/modules/davidanson/markdownlint-cli2/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome v0.0.0-00010101000000-000000000000
+	github.com/khrisrichardson/khres/modules/koalaman/shellcheck/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/mvdan/sh/pkg v0.0.0-00010101000000-000000000000
 	github.com/owenrumney/go-sarif/v3 v3.3.2
 	github.com/vektah/gqlparser/v2 v2.5.67
@@ -56,5 +57,6 @@ replace (
 	github.com/khrisrichardson/khres/modules/davidanson/markdownlint-cli2/pkg => ../../../../davidanson/markdownlint-cli2/pkg
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine => ../../../../khrisrichardson/khres/engine
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome => ../../../../khrisrichardson/khres/outcome
+	github.com/khrisrichardson/khres/modules/koalaman/shellcheck/pkg => ../../pkg
 	github.com/khrisrichardson/khres/modules/mvdan/sh/pkg => ../../../../mvdan/sh/pkg
 )
