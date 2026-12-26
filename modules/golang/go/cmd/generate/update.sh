@@ -88,8 +88,7 @@ young() {
 # newer than the one required now.
 aged() {
 	[ -n "$1" ] || return 0
-	# One argument per requirement.
-	# shellcheck disable=SC2046
+	# shellcheck disable=SC2046 # one argument per requirement
 	go list -m -f "{{.Path}} $published" $(printf '%s\n' "$1" | sed 's/ .*/@upgrade/') |
 		while read -r path target at; do
 			version=$(printf '%s\n' "$1" | awk -v p="$path" '$1 == p { print $2 }')
@@ -103,7 +102,6 @@ aged() {
 					break
 				fi
 				# The query prints two words.
-				# shellcheck disable=SC2046
 				set -- $(go list -m -f "$published" "$path@<$target")
 				target=$1 at=$2
 			done
@@ -125,8 +123,7 @@ upgrade() {
 		moves="$moves dagger.io/dagger@$sdk"
 	fi
 	if [ -n "$moves" ]; then
-		# One argument per module.
-		# shellcheck disable=SC2086
+		# shellcheck disable=SC2086 # one argument per module
 		go get $moves
 	fi
 	go mod edit -go="$directive"
