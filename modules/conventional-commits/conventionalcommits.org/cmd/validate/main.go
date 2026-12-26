@@ -14,6 +14,9 @@ import (
 	"strings"
 
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
+	"github.com/yuin/goldmark"
+	"github.com/yuin/goldmark/ast"
+	"github.com/yuin/goldmark/text"
 
 	"dagger.io/dagger/core"
 
@@ -319,52 +322,60 @@ func decisionChanged(before, after string) bool {
 }
 
 // decision returns the decision section of document, a Markdown file, and
-// whether it is a decision record: whether its top-level sections, those its
-// level-two headings open, include every section of one of templates. The
-// section is the lines from the heading of that template's decision to the
-// next level-two heading or the end, its subsections included. A heading is
-// matched as it is written, case aside, and a line in a fenced code block is
-// no heading.
+// whether it is a decision record: whether its top-level sections include every
+// section of one of templates, case aside.
 func decision(document string) (string, bool) {
-	sections := map[string][]string{}
-
-	var (
-		current string
-		fence   string
-	)
-
-	for line := range strings.SplitSeq(document, "\n") {
-		trimmed := strings.TrimSpace(line)
-
-		switch {
-		case fence != "":
-			if strings.HasPrefix(trimmed, fence) {
-				fence = ""
-			}
-		case strings.HasPrefix(trimmed, "```"), strings.HasPrefix(trimmed, "~~~"):
-			fence = trimmed[:3]
-		case strings.HasPrefix(line, "## "):
-			current = strings.ToLower(strings.TrimSpace(strings.TrimPrefix(line, "## ")))
-		case strings.HasPrefix(line, "# "):
-			current = ""
-		}
-
-		if current != "" {
-			sections[current] = append(sections[current], line)
-		}
-	}
+	found := sections(document)
 
 	for _, t := range templates {
 		if !slices.ContainsFunc(t.sections, func(name string) bool {
-			_, ok := sections[strings.ToLower(name)]
+			_, ok := found[strings.ToLower(name)]
 
 			return !ok
 		}) {
-			return strings.Join(sections[strings.ToLower(t.decision)], "\n"), true
+			return found[strings.ToLower(t.decision)], true
 		}
 	}
 
 	return "", false
+}
+
+// sectionLevel is the level of the headings that open a record's top-level sections,
+// below its title's.
+const sectionLevel = 2
+
+// sections returns the top-level sections of document, a Markdown file, by the text of
+// their headings as it is written, in lower case. Each is what document holds from its
+// heading to the next of that level or its title's, its subsections included. A
+// heading is what CommonMark says one is, so a line of a code block or a comment is
+// none, nor is one in a list or a quote, which divides only that.
+func sections(document string) map[string]string {
+	var (
+		found  = map[string]string{}
+		source = []byte(document)
+		name   string
+		start  int
+	)
+
+	parsed := goldmark.DefaultParser().Parse(text.NewReader(source))
+	for node := parsed.FirstChild(); node != nil; node = node.NextSibling() {
+		heading, ok := node.(*ast.Heading)
+		if !ok || heading.Level > sectionLevel {
+			continue
+		}
+
+		found[name] += document[start:heading.Pos()]
+		start = heading.Pos()
+		name = ""
+
+		if heading.Level == sectionLevel {
+			name = strings.ToLower(string(heading.Lines().Value(source)))
+		}
+	}
+
+	found[name] += document[start:]
+
+	return found
 }
 
 // mergedCommits returns how many commits, up to two, the last parent of the

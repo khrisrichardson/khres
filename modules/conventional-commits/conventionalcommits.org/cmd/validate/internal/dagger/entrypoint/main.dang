@@ -45,13 +45,13 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("ConventionalcommitsOrgValidate", description: "ConventionalcommitsOrgValidate checks the repository's commits with the\ngrammar releases read them by, and that a release announces each break of a\nDagger interface.", sourceMap: sourceMap("main.go", 36, 6))
+      typeDef.withObject("ConventionalcommitsOrgValidate", description: "ConventionalcommitsOrgValidate checks the repository's commits with the\ngrammar releases read them by, and that a release announces each break of a\nDagger interface.", sourceMap: sourceMap("main.go", 39, 6))
         .withFunction(
           function("Commits", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Commits fails when HEAD's message breaks the grammar releases read it by.\n\nIt fails too when it could not read what it judges.\n\nIt fails when HEAD's header is not one a release counts, when git reads a\ntrailer the grammar does not know or misses one, or when HEAD changes a\ndecision without saying why.\n\nA release counts a Conventional Commits header that release.Parse reads, with\na lower-case scope if it has one.\nReleases read every commit with that grammar to decide the version and the\nnotes, so a header it misreads drops its change from both. It reads HEAD's\nmessage as its author wrote it, without the suffix a squash merge appends;\nof a merge, such as the one a forge checks a pull request at, the last\nparent's, the commit merged in.\n\nIts trailers are read with git interpret-trailers --parse, so they are the\nones git and every tool on it read, and held to release.CheckTrailers. A\ncommit that changes a decision record's decision section says why in its body\nand names the issue that decided it in a trailer, such as Refs: #276, as\nrelease.CheckDecisionReason holds. A repository that keeps its issues as\nBacklog.md's tasks names one by its ID, such as Refs: PROJ-12, which must be\na task the commit's own files hold, open or completed; an ID with another\nprefix could not run, since nothing here says where that repository is. The\nchange is HEAD's against its first\nparent: of a merge, everything the merge brings in.\n\nOf a merge, it also fails when the commit merged in brings more than one\ncommit onto the first parent: a pull request, checked at the merge a forge\nmakes of it, must hold one commit, so that a squash merge lands that\ncommit's message, the one these checks read, rather than the pull request's\ntitle, which none reads. A commit with one parent, such as a push to main,\nhas no base to count from, and passes.\n\nIts receipt examines HEAD's commit, the one merged in of a merge, and finds\neach rule broken, one result each. Reading HEAD, its trailers or its changes\nfailing could not run, never a pass.")
-            .withSourceMap(sourceMap("main.go", 110, 1))
+            .withSourceMap(sourceMap("main.go", 113, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 110, 69))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 113, 69))
         )
         .withFunction(
           function("DaggerInterfaces", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
