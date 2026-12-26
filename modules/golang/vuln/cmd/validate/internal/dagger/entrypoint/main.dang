@@ -83,9 +83,10 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Fixes", typeDef.withListOf(typeDef.withObject("Fix")))
-            .withDescription("Fixes returns the vulnerabilities binary, a Go executable, reaches that a\ntagged release fixes, each with the module and version that fix it, as\nBinaries reads a pinned binary: from its symbol table, with govulncheck. A\nbinary built with that version of each module, and of Go, reaches none of\nthem.")
-            .withSourceMap(sourceMap("fixes.go", 37, 1))
-            .withArg("binary", typeDef.withObject("File"), sourceMap: sourceMap("fixes.go", 37, 51))
+            .withDescription("Fixes returns the vulnerabilities binary, a Go executable, reaches that a\ntagged release fixes, each with the module and version that fix it, as\nBinaries reads a pinned binary: from its symbol table, with govulncheck. A\nbinary built with that version of each module, and of Go, reaches none of\nthem.\n\nIt runs once a session, since the vulnerability database changes with no\nchange here.")
+            .withCachePolicy(FunctionCachePolicy.PER_SESSION)
+            .withSourceMap(sourceMap("fixes.go", 41, 1))
+            .withArg("binary", typeDef.withObject("File"), sourceMap: sourceMap("fixes.go", 41, 51))
         )
         .withFunction(
           function("Modules", typeDef.withObject("GoModules"))
@@ -111,15 +112,17 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Pruned", typeDef.withObject("Changeset"))
-            .withDescription("Pruned returns the changes that drop from the OpenVEX documents of source\nwhat no longer holds: a binary from a statement that accepts a vulnerability\nfor it once no pinned binary of its name reaches the vulnerability, or a\ntagged release fixes it, and a crate or npm tool once its locked\ndependencies no longer have the vulnerability, with the statement once it\nnames no product. A document it drops from takes its next version, as of\nnow, as the OpenVEX specification asks of a changed document. It reads the\nsame scans the checks of Binaries, Crates and Npm do, so they agree. It only drops: a\nstatement is made by a person, with why. A document it drops nothing from\nis left as it is.")
-            .withSourceMap(sourceMap("prune.go", 30, 1))
-            .withArg("source", typeDef.withObject("Directory"), sourceMap: sourceMap("prune.go", 31, 23))
+            .withDescription("Pruned returns the changes that drop from the OpenVEX documents of source\nwhat no longer holds: a binary from a statement that accepts a vulnerability\nfor it once no pinned binary of its name reaches the vulnerability, or a\ntagged release fixes it, and a crate or npm tool once its locked\ndependencies no longer have the vulnerability, with the statement once it\nnames no product. A document it drops from takes its next version, as of\nnow, as the OpenVEX specification asks of a changed document. It reads the\nsame scans the checks of Binaries, Crates and Npm do, so they agree. It only drops: a\nstatement is made by a person, with why. A document it drops nothing from\nis left as it is.\n\nIt runs once a session, since the vulnerability databases change with no\nchange here.")
+            .withCachePolicy(FunctionCachePolicy.PER_SESSION)
+            .withSourceMap(sourceMap("prune.go", 34, 1))
+            .withArg("source", typeDef.withObject("Directory"), sourceMap: sourceMap("prune.go", 35, 23))
         )
         .withFunction(
           function("Unfixed", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)))
-            .withDescription("Unfixed returns the IDs of the vulnerabilities binary, a Go executable,\nreaches that no tagged release fixes, sorted: those Fixes leaves out.")
-            .withSourceMap(sourceMap("fixes.go", 48, 1))
-            .withArg("binary", typeDef.withObject("File"), sourceMap: sourceMap("fixes.go", 48, 53))
+            .withDescription("Unfixed returns the IDs of the vulnerabilities binary, a Go executable,\nreaches that no tagged release fixes, sorted: those Fixes leaves out.\n\nIt runs once a session, as Fixes does.")
+            .withCachePolicy(FunctionCachePolicy.PER_SESSION)
+            .withSourceMap(sourceMap("fixes.go", 55, 1))
+            .withArg("binary", typeDef.withObject("File"), sourceMap: sourceMap("fixes.go", 55, 53))
         )
         .withField("Database", typeDef.withObject("Directory"), description: "Database is the vulnerability database the caller gives, if any.", sourceMap: sourceMap("main.go", 28, 2))
         .withConstructor(

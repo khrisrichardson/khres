@@ -34,6 +34,10 @@ type Fix struct {
 // Binaries reads a pinned binary: from its symbol table, with govulncheck. A
 // binary built with that version of each module, and of Go, reaches none of
 // them.
+//
+// It runs once a session, since the vulnerability database changes with no
+// change here.
+// +cache="session"
 func (v *VulnValidate) Fixes(ctx context.Context, binary *dagger.File) ([]Fix, error) {
 	out, err := v.scanBinary(ctx, binary)
 	if err != nil {
@@ -45,6 +49,9 @@ func (v *VulnValidate) Fixes(ctx context.Context, binary *dagger.File) ([]Fix, e
 
 // Unfixed returns the IDs of the vulnerabilities binary, a Go executable,
 // reaches that no tagged release fixes, sorted: those Fixes leaves out.
+//
+// It runs once a session, as Fixes does.
+// +cache="session"
 func (v *VulnValidate) Unfixed(ctx context.Context, binary *dagger.File) ([]string, error) {
 	out, err := v.scanBinary(ctx, binary)
 	if err != nil {
