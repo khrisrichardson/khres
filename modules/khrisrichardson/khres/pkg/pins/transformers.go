@@ -38,18 +38,22 @@ const FunctionSources = "pins:function-sources"
 // built from, reads.
 var from = slices.Concat(krmfunction.Inputs, []string{declaration.Config})
 
+// within are the patterns of what a function may be built from, which finding what each
+// is built from reads too.
+var within = slices.Concat(from, gomodule.PackageFiles, gomodule.CompiledSources)
+
 //nolint:gochecknoinits // an owner registers its stand-in in init, as a database/sql driver does
 func init() {
 	discovery.Register(&discovery.Discovery{
 		StandsIn: Transformers,
 		From:     from,
-		Within:   slices.Concat(from, gomodule.PackageFiles),
+		Within:   within,
 		Items:    transformers,
 	})
 	discovery.Register(&discovery.Discovery{
 		StandsIn: FunctionSources,
 		From:     from,
-		Within:   slices.Concat(from, gomodule.PackageFiles),
+		Within:   within,
 		Find:     functionSources,
 		Optional: true,
 	})
@@ -69,15 +73,16 @@ func functionSources(ctx context.Context, source tree.Tree) ([]string, error) {
 // transformers returns the KRM functions of source, each keyed by its Go
 // module's directory, with the patterns of what it is built from: the Go
 // packages of its module, and of each directory its go.mod replaces, with what
-// they embed. Go reads only the replaces of the module it builds, so those of
-// the directories it replaces add nothing.
+// they embed and are built from beside their Go files. Go reads only the
+// replaces of the module it builds, so those of the directories it replaces add
+// nothing.
 func transformers(ctx context.Context, source tree.Tree) (map[string][]string, error) {
 	functions, err := krmfunction.Find(ctx, source)
 	if err != nil {
 		return nil, err
 	}
 
-	embedded, err := gomodule.Embedded(ctx, source)
+	beside, err := gomodule.Beside(ctx, source)
 	if err != nil {
 		return nil, err
 	}
@@ -95,7 +100,7 @@ func transformers(ctx context.Context, source tree.Tree) (map[string][]string, e
 			return nil, err
 		}
 
-		out[functions[i].Module] = gomodule.GoPackagesBelow(built, embedded, goLayout)
+		out[functions[i].Module] = gomodule.GoPackagesBelow(built, beside, goLayout)
 	}
 
 	return out, nil

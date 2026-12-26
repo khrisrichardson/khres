@@ -20,6 +20,7 @@ import (
 var functionsTree = tree.Files{
 	"lib/go.mod":   "module example.com/lib\n",
 	"lib/fn/fn.go": "package fn\n\nimport _ \"" + krmfunction.Framework + "\"\n",
+	"lib/fn/fn.s":  "",
 
 	"tools/pin/go.mod":          "module example.com/pin\n\nreplace example.com/lib => ../../lib\n",
 	"tools/pin/config/types.go": "package config\n\n//go:embed crd.yaml\nvar crd string\n",
@@ -47,7 +48,7 @@ func TestTransformersFollowTheFunctions(t *testing.T) {
 	want := map[string][]string{
 		"format": {"format/**/*.go", "format/**/go.mod", "format/**/go.sum"},
 		"tools/pin": {
-			"lib/**/*.go", "lib/**/go.mod", "lib/**/go.sum",
+			"lib/**/*.go", "lib/**/go.mod", "lib/**/go.sum", "lib/fn/fn.s",
 			"tools/pin/**/*.go", "tools/pin/**/go.mod", "tools/pin/**/go.sum",
 			"tools/pin/config/crd.yaml", "tools/pin/config/crd.yaml/**",
 		},
@@ -124,6 +125,36 @@ func TestFunctionSources(t *testing.T) {
 		_, _, err := discovery.Resolve(t.Context(), model.Files{Inputs: []string{standIn}}, none)
 		if (err != nil) != refused {
 			t.Errorf("Resolve of %s with no function = %v, want refused %t", standIn, err, refused)
+		}
+	}
+}
+
+// A reader of either stand-in finds what the functions are built from in only the
+// files the stand-in says it reads, as the engine gives them, the assembly of the
+// library among them.
+func TestTransformersReadOnlyWhatTheySay(t *testing.T) {
+	only := func(reads model.Files) tree.Tree {
+		files, err := functionsTree.Matching(t.Context(), reads.Inputs)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		held := tree.Files{}
+		for _, f := range files {
+			held[f] = functionsTree[f]
+		}
+
+		return held
+	}
+
+	for _, standIn := range []string{Transformers, FunctionSources} {
+		files, _, err := discovery.Resolve(t.Context(), model.Files{Inputs: []string{standIn}}, only)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if !slices.Contains(files.Inputs, "lib/fn/fn.s") {
+			t.Errorf("%s reads %q, want lib/fn/fn.s among them", standIn, files.Inputs)
 		}
 	}
 }

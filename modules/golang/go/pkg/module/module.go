@@ -10,16 +10,17 @@
 // It states the workspace's Go modules as collections, each module an item a
 // check runs for on its own, and registers them with the engine's discovery:
 // Packages, each module as loading its packages reads it, and Tests, each with
-// a test, as its tests read it. It registers too the stand-ins for the files Go's own rules
-// name, Embeds, the files the Go packages embed, and Files, every file of the
-// Go modules, and states PackageFiles, what loading the workspace's Go
-// packages reads. It holds too the parts of a go.mod and go.sum a generator
-// may own, GoRequires, GoReplaces, Tidy and WorkspaceReplaces, the replaces of
-// the repository's own modules by their directories, and registers their
+// a test, as its tests read it. It registers too the stand-ins for the files
+// Go's own rules name, Embeds, the files the Go packages embed, Compiled, what
+// they are built from beside their Go files, and Files, every file of the Go
+// modules, and states PackageFiles, what loading the workspace's Go packages
+// reads. It holds too the parts of a go.mod and go.sum a generator may own,
+// GoRequires, GoReplaces, Tidy and WorkspaceReplaces, the replaces of the
+// repository's own modules by their directories, and registers their
 // constructors with the declaration package, so a declaration may name them;
-// and GoSDK, what the generator of Dagger's Go SDK declares, which it
-// registers with the declarations package, since the SDK has no source in the
-// workspace to declare it.
+// and GoSDK, what the generator of Dagger's Go SDK declares, which it registers
+// with the declarations package, since the SDK has no source in the workspace
+// to declare it.
 //
 // It rests on the engine's declaration, declarations, discovery, tree and
 // dagger/toml packages. Its finders read a tree.Tree; declaration brings in
@@ -69,8 +70,8 @@ const (
 var GoModFiles = []string{GoMods, GoSums}
 
 // PackageFiles are what loading the workspace's Go packages reads: their Go
-// files and modules, and the files they embed.
-var PackageFiles = []string{GoSources, GoMods, GoSums, Embeds}
+// files and modules, what else they are built from, and the files they embed.
+var PackageFiles = []string{GoSources, GoMods, GoSums, Compiled, Embeds}
 
 // from are the patterns of the files finding either collection's items reads.
 var from = []string{GoMods, GoSources, declaration.Config}
@@ -78,7 +79,7 @@ var from = []string{GoMods, GoSources, declaration.Config}
 // holds are the patterns of the files an item of either collection may read:
 // what loading packages reads, and what finding the items reads, dagger.toml
 // among it, since each check finds its item again in these files alone.
-var holds = slices.Concat(PackageFiles, from)
+var holds = slices.Concat(PackageFiles, CompiledSources, from)
 
 //nolint:gochecknoinits // an owner registers its discoveries in init, as a database/sql driver does
 func init() {
@@ -86,6 +87,13 @@ func init() {
 		StandsIn: Embeds,
 		From:     []string{GoSources},
 		Find:     Embedded,
+		Optional: true,
+	})
+	discovery.Register(&discovery.Discovery{
+		StandsIn: Compiled,
+		From:     []string{GoSources},
+		Within:   CompiledSources,
+		Find:     CompiledFiles,
 		Optional: true,
 	})
 	discovery.Register(&discovery.Discovery{
@@ -128,14 +136,14 @@ func files(ctx context.Context, source tree.Tree) ([]string, error) {
 // PackagesIn returns the Go modules of source, by directory, each with the
 // patterns of what loading its packages reads: the Go files, go.mod, go.sum and
 // embedded files of its own directory and of the directories its replaces
-// reach.
+// reach, and what else their packages are built from.
 func PackagesIn(ctx context.Context, source tree.Tree) (map[string][]string, error) {
 	mods, err := GoModulesIn(ctx, source)
 	if err != nil {
 		return nil, err
 	}
 
-	embedded, err := Embedded(ctx, source)
+	beside, err := Beside(ctx, source)
 	if err != nil {
 		return nil, err
 	}
@@ -161,7 +169,7 @@ func PackagesIn(ctx context.Context, source tree.Tree) (map[string][]string, err
 
 	out := make(map[string][]string, len(mods))
 	for _, m := range mods {
-		out[m.Path] = GoPackagesBelow(reached(m.Path, replaces), embedded, layout)
+		out[m.Path] = GoPackagesBelow(reached(m.Path, replaces), beside, layout)
 	}
 
 	return out, nil
