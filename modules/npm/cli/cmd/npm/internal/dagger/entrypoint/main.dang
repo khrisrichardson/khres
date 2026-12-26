@@ -60,9 +60,10 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Overrides", typeDef.withObject("File"))
-            .withDescription("Overrides returns an overrides.json for the npm packages envFile, a tool\nmodule's env.yaml, pins: for each version of a package in the lock npm\nresolves for them, without overrides, that a known vulnerability affects, the\nsmallest version osv.dev knows fixes it, keyed by the vulnerable version, as\nin {\"katex@0.16.47\": \"0.18.2\"}. Package writes it into package.json's\noverrides, which replace only that version, wherever the lock has it.\n\nIts answer follows osv.dev rather than envFile, so a tool module's generator\nthat writes it runs only when asked to, as the weekly update does.")
-            .withSourceMap(sourceMap("overrides.go", 40, 1))
-            .withArg("envFile", typeDef.withObject("File"), description: "The tool module's env.yaml, whose ${https://www.npmjs.com/package/<name>}\nsetters name the packages.", sourceMap: sourceMap("overrides.go", 44, 2))
+            .withDescription("Overrides returns an overrides.json for the npm packages envFile, a tool\nmodule's env.yaml, pins: for each version of a package in the lock npm\nresolves for them, without overrides, that a known vulnerability affects, the\nsmallest version osv.dev knows fixes it, keyed by the vulnerable version, as\nin {\"katex@0.16.47\": \"0.18.2\"}. Package writes it into package.json's\noverrides, which replace only that version, wherever the lock has it.\n\nIts answer follows osv.dev rather than envFile, so a tool module's generator\nthat writes it runs only when asked to, as the weekly update does. For the\nsame reason it runs once a session.")
+            .withCachePolicy(FunctionCachePolicy.PER_SESSION)
+            .withSourceMap(sourceMap("overrides.go", 42, 1))
+            .withArg("envFile", typeDef.withObject("File"), description: "The tool module's env.yaml, whose ${https://www.npmjs.com/package/<name>}\nsetters name the packages.", sourceMap: sourceMap("overrides.go", 46, 2))
         )
         .withFunction(
           function("Package", typeDef.withObject("Directory"))
