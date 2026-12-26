@@ -146,12 +146,10 @@ func (s *Script) examine(ctx context.Context, nonce string) (*sarif.Run, error) 
 		return run, err
 	}
 
-	out, err := shfmt.New(shfmt.ShfmtOpts{Source: s.Source, Args: script.Find()}).Run(ctx)
+	files, err := s.taken(ctx)
 	if err != nil {
-		return run, fmt.Errorf("find shell scripts: %w", err)
+		return run, err
 	}
-
-	files := script.Listed(out)
 
 	outcome.Given(run, outcome.KindFile, files...)
 
@@ -162,6 +160,17 @@ func (s *Script) examine(ctx context.Context, nonce string) (*sarif.Run, error) 
 	}
 
 	return run, check(ctx, run, s.Source, nonce, files)
+}
+
+// taken returns the script's path when shfmt takes it for one, and nothing
+// otherwise.
+func (s *Script) taken(ctx context.Context) ([]string, error) {
+	out, err := shfmt.New(shfmt.ShfmtOpts{Source: s.Source, Args: script.Find()}).Run(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("find shell scripts: %w", err)
+	}
+
+	return script.Listed(out), nil
 }
 
 // check runs ShellCheck on files, the scripts of source, which one directory
@@ -176,7 +185,7 @@ func check(
 
 	ctr := shellcheck.New(shellcheck.ShellcheckOpts{Source: source}).Ctr()
 	ran := declaration.WithNonce(ctr, nonce).WithExec(
-		append([]string{"--format=json1"}, files...),
+		append([]string{formatFlag}, files...),
 		core.ContainerWithExecOpts{UseEntrypoint: true, Expect: core.ReturnTypeAny},
 	)
 
@@ -210,6 +219,9 @@ func check(
 
 	return nil
 }
+
+// formatFlag has ShellCheck print its comments as JSON, which parse reads.
+const formatFlag = "--format=json1"
 
 // findingsExitCode is the status ShellCheck exits with when it found
 // problems; 0 is none, and any other status says it could not check every

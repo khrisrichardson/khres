@@ -21,6 +21,11 @@ Markdown file, which a reader pastes as they are: every fenced block whose
 language is `bash`, `sh` or `shell`, each as a script of its own. A finding is
 at its line of the Markdown file.
 
+`shellcheck-validate/scripts/suppressions` holds each `# shellcheck disable=` in
+a script to three rules: it names each rule it silences, gives its reason after
+a `#` on the same line, and hides a finding ShellCheck would otherwise have. It
+reads no directive in a workflow's `run:` step or in Markdown.
+
 ShellCheck ignores a key it does not know in a `.shellcheckrc` without a word,
 and so a value it does not know, such as a shell's. The check asks it about each
 line of the file that governs the script, as a directive in a script of its own,
@@ -56,12 +61,13 @@ dagger call shellcheck --source=. with-exec --args=scripts/example.sh ctr stdout
 
 <!-- BEGIN running -->
 
-| Command                                                                                    | What it does                                                                |
-| :----------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------- |
-| [`dagger call shellcheck --help`](cmd/shellcheck)                                          | lists the functions of `shellcheck`                                         |
-| [`dagger call shellcheck-validate --help`](cmd/validate)                                   | lists the functions of `shellcheck-validate`                                |
-| [`dagger check shellcheck-validate/documents/shell-blocks`](cmd/validate/documents.go#L83) | fails when ShellCheck finds a problem in a shell block of the Markdown file |
-| [`dagger check shellcheck-validate/scripts/lint`](cmd/validate/main.go#L91)                | fails when ShellCheck finds a problem in the script or cannot check it      |
+| Command                                                                                     | What it does                                                                |
+| :------------------------------------------------------------------------------------------ | :-------------------------------------------------------------------------- |
+| [`dagger call shellcheck --help`](cmd/shellcheck)                                           | lists the functions of `shellcheck`                                         |
+| [`dagger call shellcheck-validate --help`](cmd/validate)                                    | lists the functions of `shellcheck-validate`                                |
+| [`dagger check shellcheck-validate/documents/shell-blocks`](cmd/validate/documents.go#L83)  | fails when ShellCheck finds a problem in a shell block of the Markdown file |
+| [`dagger check shellcheck-validate/scripts/lint`](cmd/validate/main.go#L91)                 | fails when ShellCheck finds a problem in the script or cannot check it      |
+| [`dagger check shellcheck-validate/scripts/suppressions`](cmd/validate/suppressions.go#L66) | fails when a ShellCheck directive has no rule, no reason or nothing to hide |
 
 | Package                                                                      | Pinned by | Verified by                                                         | Value                                                                             |
 | :--------------------------------------------------------------------------- | :-------- | :------------------------------------------------------------------ | :-------------------------------------------------------------------------------- |
