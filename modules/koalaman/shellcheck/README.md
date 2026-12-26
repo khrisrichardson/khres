@@ -28,6 +28,17 @@ a `#` on the same line, and hides a finding ShellCheck would otherwise have.
 of workflows and composite actions to the same rules, with the same package,
 [`pkg/directive`](pkg/directive). Nothing holds one in Markdown to them.
 
+A directive meant to be removed later says so in its reason, by any of
+`pending:`, `owner:` and `exp:`, and must then have all three. It fails after
+its date:
+
+```bash
+# shellcheck disable=SC2086 # pending: #123 owner:name exp:2027-03-01
+```
+
+A reason with none of them stands for good, as nothing can tell that it is of a
+temporary directive.
+
 ShellCheck ignores a key it does not know in a `.shellcheckrc` without a word,
 and so a value it does not know, such as a shell's. The check asks it about each
 line of the file that governs the script, as a directive in a script of its own,
@@ -73,9 +84,11 @@ Package directive judges the directives that silence ShellCheck, # shellcheck
 disable=, in a script or in a file that holds scripts.
 
 Each must name the rules it silences, say why on its own line, and hide a
-finding. Whether a line is a directive, and whether it hides anything, is
-ShellCheck's to say, so a caller runs it on what this package writes: Probe and
-Probes, for the first, and Trials, for the second.
+finding. A temporary one, which says any of pending:, owner: or exp:, must say
+all three, and expires after its date. Whether a line is a directive, and
+whether it hides anything, is ShellCheck's to say, so a caller runs it on what
+this package writes: Probe and Probes, for the first, and Trials, for the
+second.
 
 </details>
 
@@ -91,7 +104,7 @@ Probes, for the first, and Trials, for the second.
 | [`dagger call shellcheck-validate --help`](cmd/validate)                                    | lists the functions of `shellcheck-validate`                                |
 | [`dagger check shellcheck-validate/documents/shell-blocks`](cmd/validate/documents.go#L83)  | fails when ShellCheck finds a problem in a shell block of the Markdown file |
 | [`dagger check shellcheck-validate/scripts/lint`](cmd/validate/main.go#L91)                 | fails when ShellCheck finds a problem in the script or cannot check it      |
-| [`dagger check shellcheck-validate/scripts/suppressions`](cmd/validate/suppressions.go#L46) | fails when a ShellCheck directive has no rule, no reason or nothing to hide |
+| [`dagger check shellcheck-validate/scripts/suppressions`](cmd/validate/suppressions.go#L54) | fails when a ShellCheck directive has no rule, no reason or nothing to hide |
 
 | Package                                                                      | Pinned by | Verified by                                                         | Value                                                                             |
 | :--------------------------------------------------------------------------- | :-------- | :------------------------------------------------------------------ | :-------------------------------------------------------------------------------- |

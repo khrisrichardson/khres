@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 )
 
 const (
@@ -50,17 +51,19 @@ func TestFaults(t *testing.T) {
 	t.Parallel()
 
 	for written, want := range map[string][]string{
-		"disable=SC2086 # why":             nil,
-		"disable=SC2086":                   {GivesNoReason},
-		"disable=SC2086 #":                 {GivesNoReason},
-		"disable=all # why":                {NamesNoRule},
-		"disable=SC2086,SC1000-SC2000 # w": {NamesNoRule},
-		"disable=all":                      {NamesNoRule, GivesNoReason},
+		"disable=SC2086 # why":                           nil,
+		"disable=SC2086":                                 {GivesNoReason},
+		"disable=SC2086 #":                               {GivesNoReason},
+		"disable=all # why":                              {NamesNoRule},
+		"disable=SC2086,SC1000-SC2000 # w":               {NamesNoRule},
+		"disable=all":                                    {NamesNoRule, GivesNoReason},
+		"disable=SC1 # owner:x exp:2027-03-01 pending:y": {Expired},
+		"disable=SC1 # exp:2027-03-02":                   {PendingUnstated},
 	} {
 		var got []string
 
 		for _, d := range Written("# shellcheck " + written) {
-			for _, f := range d.Faults() {
+			for _, f := range d.Faults(time.Date(2027, time.March, 2, 0, 0, 0, 0, time.UTC)) {
 				got = append(got, f.Rule)
 
 				if f.Line != 1 || f.Message == "" {

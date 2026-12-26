@@ -42,7 +42,8 @@ Both hold each `# shellcheck disable=` in a `run:` step to three rules, by a
 check named `suppressions`: it names each rule it silences, gives its reason
 after a `#` on the same line, and hides a finding actionlint would otherwise
 report. A script with such a directive has to be a literal block, `run: |`, as
-only then is each of its lines a line of the file.
+only then is each of its lines a line of the file. A temporary one has an owner
+and a date, as [in a script](../../koalaman/shellcheck).
 
 ```bash
 dagger check actionlint-validate/workflows

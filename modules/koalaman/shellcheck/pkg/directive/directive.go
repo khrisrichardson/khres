@@ -5,9 +5,11 @@
 // # shellcheck disable=, in a script or in a file that holds scripts.
 //
 // Each must name the rules it silences, say why on its own line, and hide a
-// finding. Whether a line is a directive, and whether it hides anything, is
-// ShellCheck's to say, so a caller runs it on what this package writes: Probe
-// and Probes, for the first, and Trials, for the second.
+// finding. A temporary one, which says any of pending:, owner: or exp:, must say
+// all three, and expires after its date. Whether a line is a directive, and
+// whether it hides anything, is ShellCheck's to say, so a caller runs it on what
+// this package writes: Probe and Probes, for the first, and Trials, for the
+// second.
 package directive
 
 import (
@@ -17,6 +19,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // The rules of what is wrong with a directive.
@@ -24,6 +27,11 @@ const (
 	NamesNoRule   = "suppression-names-no-rule"
 	GivesNoReason = "suppression-gives-no-reason"
 	HidesNothing  = "suppression-hides-nothing"
+	// PendingUnstated is a temporary directive that does not say what it waits
+	// for, who removes it or by when.
+	PendingUnstated = "suppression-pending-unstated"
+	// Expired is a temporary directive past its date.
+	Expired = "suppression-expired"
 )
 
 const (
@@ -153,9 +161,11 @@ func code(rule string) (int, bool) {
 	return n, err == nil
 }
 
-// Faults returns each fault d shows as it is written: a name that is not one
-// rule's, and no reason.
-func (d Directive) Faults() []Fault {
+// Faults returns each fault d shows as it is written, on today: a name that is
+// not one rule's, no reason, and a temporary one past its date or that lacks what
+// it must say. It cannot tell that a reason with none of that is of a temporary
+// one.
+func (d Directive) Faults(today time.Time) []Fault {
 	var out []Fault
 
 	for _, rule := range d.Rules {
@@ -170,6 +180,10 @@ func (d Directive) Faults() []Fault {
 			d.Line, GivesNoReason,
 			"this directive gives no reason: add it after a # on the same line",
 		})
+	}
+
+	if rule, message, faulty := pendingFault(d.Reason, today); faulty {
+		out = append(out, Fault{d.Line, rule, message})
 	}
 
 	return out

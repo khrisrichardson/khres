@@ -100,7 +100,8 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Suppressions", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Suppressions fails when a ShellCheck directive has no rule, no reason or nothing to hide.\n\nIt holds the directives of the action's run: steps to what a workflow's are\nheld to, in the workflow Lint gives actionlint, and finds each fault at its\nline of the action's file.")
-            .withSourceMap(sourceMap("suppressions.go", 73, 1))
+            .withCachePolicy(FunctionCachePolicy.DEFAULT, timeToLive: "24h")
+            .withSourceMap(sourceMap("suppressions.go", 82, 1))
             .withCheck
         )
         .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the path of the action's metadata file, relative to the workspace.", sourceMap: sourceMap("composite.go", 71, 2))
@@ -114,8 +115,9 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Suppressions", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Suppressions fails when a ShellCheck directive has no rule, no reason or nothing to hide.\n\nA directive that silences ShellCheck in a run: step, # shellcheck disable=,\nmust name each rule it silences, not all of them or a range, say why after a #\non its own line, and silence a finding actionlint would otherwise report. One\nthat silences nothing hides the next problem at its place.\n\nShellCheck itself says which lines are directives, as actionlint runs it, so a\ncomment of the workflow's own is none, and what each hides: actionlint checks\nthe workflow again without each rule a directive names, and that rule must\nthen find more. The workspace's actionlint.yaml governs that, so a finding it\nignores is not hidden here, nor is one of a rule actionlint turns off.\n\nIts receipt examines the workflow and finds each fault at its line, and its\nsuppressions property is how many directives there are. A workflow with none\npasses. One with a directive in a quoted or folded script, which has no line\nof its own, could not run.")
-            .withSourceMap(sourceMap("suppressions.go", 63, 1))
+            .withDescription("Suppressions fails when a ShellCheck directive has no rule, no reason or nothing to hide.\n\nA directive that silences ShellCheck in a run: step, # shellcheck disable=,\nmust name each rule it silences, not all of them or a range, say why after a #\non its own line, and silence a finding actionlint would otherwise report. One\nthat silences nothing hides the next problem at its place.\n\nShellCheck itself says which lines are directives, as actionlint runs it, so a\ncomment of the workflow's own is none, and what each hides: actionlint checks\nthe workflow again without each rule a directive names, and that rule must\nthen find more. The workspace's actionlint.yaml governs that, so a finding it\nignores is not hidden here, nor is one of a rule actionlint turns off.\n\nA temporary directive says so in its reason, by any of pending:, owner: and\nexp:, and must say all three, as in pending: #123 owner:name exp:2027-03-01.\nIt fails after that date, in UTC. The check cannot tell that a reason with none\nof them is of a temporary one. As the date passes with no change to a file, the\ncheck runs again each day.\n\nIts receipt examines the workflow and finds each fault at its line, and its\nsuppressions property is how many directives there are. A workflow with none\npasses. One with a directive in a quoted or folded script, which has no line\nof its own, could not run.")
+            .withCachePolicy(FunctionCachePolicy.DEFAULT, timeToLive: "24h")
+            .withSourceMap(sourceMap("suppressions.go", 71, 1))
             .withCheck
         )
         .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the workflow's path, relative to the workspace.", sourceMap: sourceMap("main.go", 74, 2))

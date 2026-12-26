@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"path"
+	"time"
 
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
@@ -38,11 +39,18 @@ const suppressionsProperty = "suppressions"
 // applies one above the script's first command to the whole script, and one
 // above a pipeline or a loop to all of it.
 //
+// A temporary directive says so in its reason, by any of pending:, owner: and
+// exp:, and must say all three, as in pending: #123 owner:name exp:2027-03-01.
+// It fails after that date, in UTC. The check cannot tell that a reason with none
+// of them is of a temporary one. As the date passes with no change to a file, the
+// check runs again each day.
+//
 // Its receipt examines the script and finds each fault at its line, and its
 // suppressions property is how many directives there are. A script with none
 // passes, and one shfmt does not take for a script could not run, as Lint could
 // not.
 // +check
+// +cache="24h"
 func (s *Script) Suppressions(ctx context.Context) error {
 	version, err := shellcheck.New().Pinned(ctx)
 	run := outcome.NewRun("shellcheck", version)
@@ -130,7 +138,7 @@ func (s *Script) judgeDirectives(
 	var faults []directive.Fault
 
 	for _, d := range found {
-		faults = append(faults, d.Faults()...)
+		faults = append(faults, d.Faults(time.Now())...)
 	}
 
 	trials := directive.Trials(contents, found)

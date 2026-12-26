@@ -4,7 +4,7 @@
     "dagger.dispatch.gen.go": "978da0c0ecf720e125ac9765f40b1eeab2e7b078ab4a791950cdbeb0e82d1efc",
     "dagger.gen.go": "fc17ba59c22f7e4e53785fd3281d9e68247205a5e4bbe27064d8996c8a6b2979",
     "internal/dagger/dagger.gen.go": "e60c4a78d0b082d4d171c419edc85265e59c2f25a3d08ec9c3642405884c8027",
-    "internal/dagger/entrypoint/main.dang": "84908250ad69aec6d7428fc5895859dfb67f6b76006cf027de1665e6fc11025e",
+    "internal/dagger/entrypoint/main.dang": "0ad51dd01baa9c19fc98994980a4355ec20932a6b4b30dd598ea32af63fcdd02",
     "internal/dagger/entrypoint/runtime/composite.go.src": "d53a759cf3486abcf717f0cd8b684b29b206df7f8b909aeaf5c4bb398221b899",
     "internal/dagger/entrypoint/runtime/dagger.gen.go.src": "2d4df385a9ae50c5af6ec66296708dd9f53a5f9e33fb9c790a444afdd2ce200b",
     "internal/dagger/entrypoint/runtime/main.go.src": "9a7994c37c9dd5d8ee985710a3206719e719ad643a11f703cf038bd5d8b8225f"
