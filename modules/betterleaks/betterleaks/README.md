@@ -67,7 +67,7 @@ its command line with kong, which no generator reads yet
 
 | Package                              | Pinned by               | Verified by                                    | Value                                                   |
 | :----------------------------------- | :---------------------- | :--------------------------------------------- | :------------------------------------------------------ |
-| `pkg:apk/wolfi/git`                  | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `2.56.1-r4`                                             |
+| `pkg:apk/wolfi/git`                  | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `2.98.0-r0`                                             |
 | `pkg:github/betterleaks/betterleaks` | `git/git`, by commit    | the commit it names, which a build checks out  | `v1.10.1@sha1:39d5bdcf34db54e944facac5cf6e8b03db5e2b99` |
 
 <!-- END running -->

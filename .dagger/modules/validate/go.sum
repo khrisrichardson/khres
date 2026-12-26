@@ -1,5 +1,5 @@
-chainguard.dev/apko v1.5.22 h1:Sr8DDW3t1m9321vHVynqbBoFNqwBH5ViTO5XmhM8/yM=
-chainguard.dev/apko v1.5.22/go.mod h1:7F5wQfgF7FLR2wxnpQ7FVm99qrSaE5e8AHY9uthhKdY=
+chainguard.dev/apko v1.5.24 h1:iQ4pBoCQ7cMnNwRbRqsjG1dJkj8+LloTJ8deWh4D9t4=
+chainguard.dev/apko v1.5.24/go.mod h1:fx77p3U6dJ/ed68jElztCHEPgmI5s1S/HgD5d5XQppk=
 dagger.io/dagger v1.0.0 h1:lPznJlZYt9vJpcEbfptTqDEU6sxhVm6OBVm9ViL2N6s=
 dagger.io/dagger v1.0.0/go.mod h1:Ejo6HAa58ekthWhG745QSevNGIIJ745mUpagMzvdTlM=
 dario.cat/mergo v1.0.2 h1:85+piFYR1tMbRrLcDwR18y4UKJ3aH1Tbzi24VRW1TK8=

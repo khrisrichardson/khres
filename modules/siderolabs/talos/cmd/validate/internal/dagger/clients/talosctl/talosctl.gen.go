@@ -14,12 +14,12 @@ type TalosctlOpts struct {
 	//
 	// A directory for talosctl to work in.
 	//
-	Source *Directory // talosctl (../../main.go:57:2)
+	Source *Directory // talosctl (../../main.go:53:2)
 }
 
-// New builds talosctl at the tag pinned in env.yaml, with source
+// New installs talosctl at the release pinned in env.yaml, with source
 // mounted at /mnt as the working directory when given.
-func (r *Query) Talosctl(opts ...TalosctlOpts) *Talosctl { // talosctl (../../main.go:54:1)
+func (r *Query) Talosctl(opts ...TalosctlOpts) *Talosctl { // talosctl (../../main.go:49:1)
 	q := r.query.Select("talosctl")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument
@@ -37,14 +37,14 @@ func (r *Query) Talosctl(opts ...TalosctlOpts) *Talosctl { // talosctl (../../ma
 // New calls Talosctl on the default connection.
 // Use Connect(connection).Talosctl to call it on an explicit connection.
 //
-// New builds talosctl at the tag pinned in env.yaml, with source
+// New installs talosctl at the release pinned in env.yaml, with source
 // mounted at /mnt as the working directory when given.
 func New(opts ...TalosctlOpts) *Talosctl {
 	return Connect().Talosctl(opts...)
 }
 
 // Talosctl runs talosctl in a container.
-type Talosctl struct { // talosctl (../../main.go:47:6)
+type Talosctl struct { // talosctl (../../main.go:42:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -189,7 +189,7 @@ func (r *Talosctl) ApplyConfig(opts ...TalosctlApplyConfigOpts) *TalosctlCommand
 
 // Binary returns talosctl itself, for another module to install in its own
 // container.
-func (r *Talosctl) Binary() *File { // talosctl (../../main.go:103:1)
+func (r *Talosctl) Binary() *File { // talosctl (../../main.go:85:1)
 	q := r.query.Select("binary")
 
 	return new(File).WithGraphQLQuery(q)
@@ -549,7 +549,7 @@ func (r *Talosctl) Copy(opts ...TalosctlCopyOpts) *TalosctlCommand { // talosctl
 }
 
 // The container with talosctl as its entrypoint.
-func (r *Talosctl) Ctr() *Container { // talosctl (../../main.go:49:2)
+func (r *Talosctl) Ctr() *Container { // talosctl (../../main.go:44:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -2208,9 +2208,9 @@ func (r *Talosctl) Pcap(opts ...TalosctlPcapOpts) *TalosctlCommand { // talosctl
 	}
 }
 
-// Pinned returns the tag of talosctl pinned in env.yaml, for a
+// Pinned returns the release of talosctl pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *Talosctl) Pinned(ctx context.Context) (string, error) { // talosctl (../../main.go:109:1)
+func (r *Talosctl) Pinned(ctx context.Context) (string, error) { // talosctl (../../main.go:91:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -3343,7 +3343,7 @@ func (r *Talosctl) Support(opts ...TalosctlSupportOpts) *TalosctlCommand { // ta
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *Talosctl) Terminal() *Container { // talosctl (../../main.go:131:1)
+func (r *Talosctl) Terminal() *Container { // talosctl (../../main.go:114:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -3456,7 +3456,7 @@ type TalosctlUpgradeOpts struct {
 	// --image: the container image to use for performing the install
 	//
 	//
-	// Default: "factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.8"
+	// Default: "factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.9"
 	Image string // talosctl (../../commands.gen.go:4343:2)
 	//
 	// --legacy: force use of legacy upgrade method
@@ -4062,7 +4062,7 @@ func (r *Talosctl) Wipe() *TalosctlWipe { // talosctl (../../commands.gen.go:197
 }
 
 // WithCtr returns a Talosctl running in ctr.
-func (r *Talosctl) WithCtr(ctr *Container) *Talosctl { // talosctl (../../main.go:119:1)
+func (r *Talosctl) WithCtr(ctr *Container) *Talosctl { // talosctl (../../main.go:102:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -4074,7 +4074,7 @@ func (r *Talosctl) WithCtr(ctr *Container) *Talosctl { // talosctl (../../main.g
 }
 
 // WithExec runs talosctl with args and returns the Talosctl left after it.
-func (r *Talosctl) WithExec(args []string) *Talosctl { // talosctl (../../main.go:124:1)
+func (r *Talosctl) WithExec(args []string) *Talosctl { // talosctl (../../main.go:107:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 
@@ -4151,7 +4151,7 @@ type TalosctlClusterCreateDevOpts struct {
 	// --cni-bundle-url: URL to download CNI bundle from
 	//
 	//
-	// Default: "https://github.com/siderolabs/talos/releases/download/v1.14.8/talosctl-cni-bundle-${ARCH}.tar.gz"
+	// Default: "https://github.com/siderolabs/talos/releases/download/v1.14.9/talosctl-cni-bundle-${ARCH}.tar.gz"
 	CniBundleURL string // talosctl (../../commands.gen.go:52:2)
 	//
 	// --cni-cache-dir: CNI cache directory path
@@ -4334,7 +4334,7 @@ type TalosctlClusterCreateDevOpts struct {
 	// --install-image: the installer image to use
 	//
 	//
-	// Default: "factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.8"
+	// Default: "factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.9"
 	InstallImage string // talosctl (../../commands.gen.go:182:2)
 	//
 	// --ipv4: enable IPv4 network in the cluster
@@ -4438,7 +4438,7 @@ type TalosctlClusterCreateDevOpts struct {
 	// --talos-version: the desired Talos version to generate config for
 	//
 	//
-	// Default: "v1.14.8"
+	// Default: "v1.14.9"
 	TalosVersion string // talosctl (../../commands.gen.go:256:2)
 	//
 	// --talosconfig: The location to save the generated Talos configuration file to. Defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order.
@@ -5039,7 +5039,7 @@ type TalosctlClusterCreateDockerOpts struct {
 	// --image: the talos image to run
 	//
 	//
-	// Default: "ghcr.io/siderolabs/talos:v1.14.8"
+	// Default: "ghcr.io/siderolabs/talos:v1.14.9"
 	Image string // talosctl (../../commands.gen.go:697:2)
 	//
 	// --kubernetes-version: desired kubernetes version to run
@@ -5243,7 +5243,7 @@ type TalosctlClusterCreateQemuOpts struct {
 	// --talos-version: the desired talos version
 	//
 	//
-	// Default: "v1.14.8"
+	// Default: "v1.14.9"
 	TalosVersion string // talosctl (../../commands.gen.go:839:2)
 	//
 	// --talosconfig-destination: The location to save the generated Talos configuration file to. Defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order.
@@ -6549,7 +6549,7 @@ type TalosctlGenConfigOpts struct {
 	// --install-image: the image used to perform an installation
 	//
 	//
-	// Default: "factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.8"
+	// Default: "factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.9"
 	InstallImage string // talosctl (../../commands.gen.go:1306:2)
 	//
 	// --kubernetes-version: desired kubernetes version to run
@@ -7388,7 +7388,7 @@ type TalosctlImageK8sBundleOpts struct {
 	// --etcd-version: ETCD semantic version
 	//
 	//
-	// Default: "v3.7.4"
+	// Default: "v3.7.5"
 	EtcdVersion string // talosctl (../../commands.gen.go:1780:2)
 	//
 	// --flannel-version: Flannel CNI semantic version

@@ -9,7 +9,7 @@ import "fmt"
 var pinnedValues = map[string]string{
 	"https://github.com/betterleaks/betterleaks.git":                 "v1.10.1",
 	"https://github.com/betterleaks/betterleaks.git?ref/hash/string": "39d5bdcf34db54e944facac5cf6e8b03db5e2b99",
-	"https://packages.wolfi.dev/os?name=git":                         "2.56.1-r4",
+	"https://packages.wolfi.dev/os?name=git":                         "2.98.0-r0",
 }
 
 // pinned returns what setter writes in env.yaml, and fails when env.yaml pins
@@ -45,5 +45,5 @@ func pinnedCommit(setter string) (tag, commit string, err error) {
 // wolfiPackages are the Wolfi packages env.yaml pins, as apk add takes them,
 // name=version, sorted by name.
 var wolfiPackages = []string{
-	"git=2.56.1-r4",
+	"git=2.98.0-r0",
 }

@@ -7,8 +7,8 @@ import "fmt"
 
 // pinnedValues is what each setter of env.yaml writes, by setter.
 var pinnedValues = map[string]string{
-	"https://github.com/siderolabs/talos.git":                 "v1.14.8",
-	"https://github.com/siderolabs/talos.git?ref/hash/string": "e3d06c54ff647f9d532478881b710e6d02f25853",
+	"https://github.com/siderolabs/talos/releases/latest/download/talosctl-linux-amd64": "v1.14.9@sha256:08a909d44f01b9e808734cef4d06c8968b98c4518af2a26f98bcbd21c7e112f8",
+	"https://github.com/siderolabs/talos/releases/latest/download/talosctl-linux-arm64": "v1.14.9@sha256:e75450661b8c3a814272feebb73c206abe6c35a6a14e7ae2411ba0acef835129",
 }
 
 // pinned returns what setter writes in env.yaml, and fails when env.yaml pins
@@ -22,23 +22,23 @@ func pinned(setter string) (string, error) {
 	return value, nil
 }
 
-// pinnedCommits is the tag and the commit of each Git setter of env.yaml, by
-// setter.
-var pinnedCommits = map[string]struct{ tag, commit string }{
-	"https://github.com/siderolabs/talos.git": {tag: "v1.14.8", commit: "e3d06c54ff647f9d532478881b710e6d02f25853"},
+// pinnedDigests is the tag and the digest, <algorithm>:<hex>, of each setter
+// of env.yaml that pins one as tag@<algorithm>:<hex>, by setter.
+var pinnedDigests = map[string]struct{ tag, digest string }{
+	"https://github.com/siderolabs/talos/releases/latest/download/talosctl-linux-amd64": {tag: "v1.14.9", digest: "sha256:08a909d44f01b9e808734cef4d06c8968b98c4518af2a26f98bcbd21c7e112f8"},
+	"https://github.com/siderolabs/talos/releases/latest/download/talosctl-linux-arm64": {tag: "v1.14.9", digest: "sha256:e75450661b8c3a814272feebb73c206abe6c35a6a14e7ae2411ba0acef835129"},
 }
 
-// pinnedCommit returns the tag and the commit that setter, a Git setter, pins
-// in env.yaml: the tag a build is of, and the object ID of the commit it checks
-// out, without its algorithm, as git and Dagger take one. It fails when
-// env.yaml pins none by it.
-func pinnedCommit(setter string) (tag, commit string, err error) {
-	pin, ok := pinnedCommits[setter]
+// pinnedDigest returns the tag and the digest that setter pins in env.yaml as
+// tag@<algorithm>:<hex>, as a release asset is pinned by its release and the
+// SHA-256 of its content, and fails when env.yaml pins none by it.
+func pinnedDigest(setter string) (tag, digest string, err error) {
+	pin, ok := pinnedDigests[setter]
 	if !ok {
-		return "", "", fmt.Errorf("modules/siderolabs/talos/cmd/talosctl/env.yaml pins no tag and commit by ${%s}", setter)
+		return "", "", fmt.Errorf("modules/siderolabs/talos/cmd/talosctl/env.yaml pins no tag@<algorithm>:<hex> by ${%s}", setter)
 	}
 
-	return pin.tag, pin.commit, nil
+	return pin.tag, pin.digest, nil
 }
 
 // wolfiPackages are the Wolfi packages env.yaml pins, as apk add takes them,

@@ -355,7 +355,7 @@ on tree for the files, and on nothing else of the workspace.
 
 | Package                 | Pinned by               | Verified by                                    | Value       |
 | :---------------------- | :---------------------- | :--------------------------------------------- | :---------- |
-| `pkg:apk/wolfi/git`     | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `2.56.1-r4` |
+| `pkg:apk/wolfi/git`     | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `2.98.0-r0` |
 | `pkg:apk/wolfi/go-1.27` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `1.27.5-r0` |
 
 <!-- END running -->

@@ -3,7 +3,7 @@ module github.com/khrisrichardson/khres/modules/alpinelinux/apk-tools
 go 1.27.0
 
 require (
-	chainguard.dev/apko v1.5.22
+	chainguard.dev/apko v1.5.24
 	github.com/Masterminds/semver/v3 v3.5.0
 	github.com/khrisrichardson/khres/modules/git/git v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/golang/go/pkg v0.0.0-00010101000000-000000000000
@@ -17,7 +17,7 @@ require (
 
 require (
 	chainguard.dev/go-grpc-kit v0.20.0 // indirect
-	chainguard.dev/sdk v0.5.114 // indirect
+	chainguard.dev/sdk v0.5.121 // indirect
 	cloud.google.com/go/auth v0.24.1-0.20261001053825-dbc26066f70a // indirect
 	cloud.google.com/go/auth/oauth2adapt v0.3.1 // indirect
 	cloud.google.com/go/compute/metadata v0.10.0 // indirect

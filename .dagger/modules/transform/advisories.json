@@ -3410,6 +3410,31 @@
         ]
       },
       {
+        "id": "GO-2026-5320",
+        "modified": "2026-07-22T20:59:36.886153285Z",
+        "affected": [
+          {
+            "package": {
+              "ecosystem": "Go",
+              "name": "github.com/yuin/goldmark"
+            },
+            "ranges": [
+              {
+                "type": "SEMVER",
+                "events": [
+                  {
+                    "introduced": "0"
+                  },
+                  {
+                    "fixed": "1.7.17"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
         "id": "GO-2026-5336",
         "modified": "2026-08-08T21:41:52.896449117Z",
         "affected": [
@@ -5032,7 +5057,7 @@
     "releases": {}
   },
   "wolfi": {
-    "modified": "Thu, 24 Dec 2026 13:17:42 GMT",
+    "modified": "Sat, 26 Dec 2026 19:16:42 GMT",
     "packages": {
       "buf": {
         "1.29.0-r0": [
