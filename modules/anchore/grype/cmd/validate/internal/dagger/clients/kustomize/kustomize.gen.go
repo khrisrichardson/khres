@@ -3224,7 +3224,10 @@ func (r *KustomizeKrmFunction) Sbom(opts ...KustomizeKrmFunctionSbomOpts) *File 
 // reachable in it. Each statement names the image, as a pkg:oci purl, and the
 // author is the image's repository: whoever publishes there makes the
 // statements, and signs them.
-func (r *KustomizeKrmFunction) Vex(ref string) *File { // kustomize (../../vex.go:28:1)
+//
+// It runs once a session, and scans again each day, since the vulnerability
+// database changes with no change here.
+func (r *KustomizeKrmFunction) Vex(ref string) *File { // kustomize (../../vex.go:33:1)
 	q := r.query.Select("vex")
 	q = q.Arg("ref", ref)
 
