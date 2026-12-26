@@ -8,9 +8,11 @@ import (
 	"errors"
 	"fmt"
 	"go/ast"
+	"go/build"
 	"go/parser"
 	"go/token"
 	"go/types"
+	"io"
 	"maps"
 	"path"
 	"reflect"
@@ -73,6 +75,10 @@ func goFiles(ctx context.Context, source tree.Tree, dir string) ([]string, error
 // variable, fooFiles, of its module's package; one that declares none is left
 // out. Its outputs in its module are joined to the module's directory.
 //
+// It reads the files the engine builds the module from, as built returns them. One
+// that declares its Files only in a file that build leaves out is an error, since
+// what it reads and writes would otherwise have no owner, and nothing would say so.
+//
 // A declaration is read from source, not run, so it is known before anything
 // is built: it may use literals, constants and package-level variables, of
 // its own package or another of the workspace, joined with +, append and
@@ -116,6 +122,11 @@ func declared(
 		}
 
 		v, ok := p.vars[filesVar(fn)]
+		if file, leftOut := p.leftOut[filesVar(fn)]; !ok && leftOut {
+			return nil, fmt.Errorf("%s: %s declares %s, but the engine's build of the module "+
+				"leaves that file out", name, file, filesVar(fn))
+		}
+
 		if !ok {
 			continue
 		}
@@ -181,14 +192,17 @@ type evaluator struct {
 }
 
 // pkg is a package's top-level constants and variables, by name, and the
-// names of the functions it declares that return a Part. self is whether it
-// is the declaration package, whose output kinds are its own.
+// names of the functions it declares that return a Part, of the files its build
+// includes. leftOut is the file of each constant and variable that a file the build
+// leaves out declares. self is whether it is the declaration package, whose
+// output kinds are its own.
 type pkg struct {
 	dir        string
 	importPath string
 	self       bool
 	vars       map[string]spec
 	parts      map[string]bool
+	leftOut    map[string]string
 }
 
 // spec is the expression a constant or variable is declared with, in file.
@@ -225,6 +239,21 @@ var outputKinds = map[string]model.OutputKind{
 	"Shared":    model.Shared,
 }
 
+// built reports whether the build of a module includes file, a Go file with contents,
+// by its name and its build constraint, as go/build reads them. The build is the one
+// the engine runs a module from: for Linux, on the architecture this process runs on,
+// without cgo and with no tags of its own.
+func built(file, contents string) (bool, error) {
+	engine := build.Default
+	engine.GOOS = "linux"
+	engine.CgoEnabled = false
+	engine.OpenFile = func(string) (io.ReadCloser, error) {
+		return io.NopCloser(strings.NewReader(contents)), nil
+	}
+
+	return engine.MatchFile(path.Split(file))
+}
+
 // load returns the package in dir, parsed once.
 func (e *evaluator) load(dir string) (*pkg, error) {
 	if p, ok := e.pkgs[dir]; ok {
@@ -239,8 +268,11 @@ func (e *evaluator) load(dir string) (*pkg, error) {
 	importPath := e.importPathOf(dir)
 	p := &pkg{
 		dir: dir, importPath: importPath, self: importPath == self,
-		vars: map[string]spec{}, parts: map[string]bool{},
+		vars: map[string]spec{}, parts: map[string]bool{}, leftOut: map[string]string{},
 	}
+
+	// others are the constants and variables of the files the build leaves out.
+	others := &pkg{vars: map[string]spec{}, parts: map[string]bool{}}
 
 	for _, f := range files {
 		if strings.HasSuffix(f, "_test.go") {
@@ -254,12 +286,26 @@ func (e *evaluator) load(dir string) (*pkg, error) {
 			return nil, err
 		}
 
-		parsed, err := parser.ParseFile(e.fset, file, contents, parser.SkipObjectResolution)
+		included, err := built(file, contents)
 		if err != nil {
-			return nil, fmt.Errorf("parse %s: %w", file, err)
+			return nil, fmt.Errorf("read the build constraint of %s: %w", file, err)
 		}
 
-		addSpecs(p, parsed)
+		parsed, err := parser.ParseFile(e.fset, file, contents, parser.SkipObjectResolution)
+
+		switch {
+		case included && err != nil:
+			return nil, fmt.Errorf("parse %s: %w", file, err)
+		case included:
+			addSpecs(p, parsed)
+		case err == nil:
+			// A file left out need not parse, since nothing builds it.
+			addSpecs(others, parsed)
+		}
+	}
+
+	for name, s := range others.vars {
+		p.leftOut[name] = e.fset.Position(s.file.Package).Filename
 	}
 
 	e.pkgs[dir] = p
@@ -554,6 +600,11 @@ func (e *evaluator) ident(p *pkg, name string) (reflect.Value, error) {
 	}
 
 	s, ok := p.vars[name]
+	if file, leftOut := p.leftOut[name]; !ok && leftOut {
+		return reflect.Value{}, fmt.Errorf("%s declares %s, but the engine's build "+
+			"leaves that file out", file, name)
+	}
+
 	if !ok {
 		return reflect.Value{}, fmt.Errorf("%s declares no constant or variable %s", p.dir, name)
 	}

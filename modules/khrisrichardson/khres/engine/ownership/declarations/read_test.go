@@ -9,9 +9,11 @@ import (
 	"go/parser"
 	"go/token"
 	"io/fs"
+	"maps"
 	"os"
 	"path"
 	"reflect"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -24,13 +26,16 @@ import (
 // libraryDir is the declaration package's directory in the workspace.
 const libraryDir = "modules/khrisrichardson/khres/engine/declaration"
 
+// xMod is the go.mod of the module that holds xDir.
+const xMod = "cmd/x/go.mod"
+
 // pkgDir is the directory of the library's Go module, from this package's.
 const pkgDir = "../.."
 
 // declaring is a module whose generators declare their Files every way
 // Declared reads, and one way it does not.
 var declaring = map[string]string{
-	"cmd/x/go.mod": "module example.com/x\n",
+	xMod: "module example.com/x\n",
 	"cmd/x/main.go": `package main
 
 import (
@@ -148,7 +153,7 @@ func declaringList(dir string) ([]string, error) {
 	return names, nil
 }
 
-var declaringMods = []string{"cmd/x/go.mod", path.Join(path.Dir(libraryDir), "go.mod")}
+var declaringMods = []string{xMod, path.Join(path.Dir(libraryDir), "go.mod")}
 
 // declared reads each generator's Files from source: constants, variables of
 // its package and of others, joined, and its outputs in its module placed. The
@@ -224,6 +229,109 @@ func TestDeclaredRefuses(t *testing.T) {
 	}, declaringMods, map[string]string{xPins: xDir})
 	if !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("declared = %v, want the listing's error", err)
+	}
+}
+
+// zFile is a file whose name says nothing of a build.
+const zFile = "z.go"
+
+// buildFiles is a module whose generator declares its Files in main.go, with inputs of
+// another file, or in that file itself.
+func buildFiles(declares, file, other string) map[string]string {
+	return map[string]string{
+		xMod:                       "module example.com/x\n",
+		path.Join(xDir, "main.go"): "package main\n\nimport \"" + self + "\"\n\n" + declares,
+		path.Join(xDir, file):      other,
+	}
+}
+
+// declaredIn is declared of the generator pins over files alone.
+func declaredIn(files map[string]string) (ownership.Declarations, error) {
+	read := func(file string) (string, error) {
+		contents, ok := files[file]
+		if !ok {
+			return "", fs.ErrNotExist
+		}
+
+		return contents, nil
+	}
+	list := func(dir string) ([]string, error) {
+		var names []string
+
+		for _, file := range slices.Sorted(maps.Keys(files)) {
+			if path.Dir(file) == dir && path.Ext(file) == ".go" {
+				names = append(names, path.Base(file))
+			}
+		}
+
+		return names, nil
+	}
+
+	return declared(read, list, []string{xMod}, map[string]string{xPins: xDir})
+}
+
+// declared reads only the files the engine's build includes: a variable of the same
+// name in a file it leaves out, whatever its name sorts after, changes nothing, and
+// that file need not parse.
+func TestDeclaredBuild(t *testing.T) {
+	const (
+		declares = "var inputs = []string{\"a\"}\n\n" +
+			"var pinsFiles = declaration.Files{Inputs: inputs}\n"
+		uses  = "var pinsFiles = declaration.Files{Inputs: inputs}\n"
+		other = "package main\n\nvar inputs = []string{\"b\"}\n"
+	)
+
+	for name, tc := range map[string]struct {
+		declares, file, other string
+		want                  string
+	}{
+		"a file no build includes":   {declares, zFile, "//go:build ignore\n\n" + other, "a"},
+		"a file for another system":  {declares, "z_windows.go", other, "a"},
+		"a file for cgo":             {declares, zFile, "//go:build cgo\n\n" + other, "a"},
+		"a file behind a tag":        {declares, zFile, "//go:build mine\n\n" + other, "a"},
+		"a file the command ignores": {declares, "_z.go", other, "a"},
+		"a file left out that doesn't parse": {
+			declares, zFile, "//go:build ignore\n\npackage main\n\nvar =\n", "a",
+		},
+		"a file for Linux":       {uses, "z_linux.go", other, "b"},
+		"a file for this system": {uses, "z_" + runtime.GOARCH + ".go", other, "b"},
+	} {
+		got, err := declaredIn(buildFiles(tc.declares, tc.file, tc.other))
+
+		want := ownership.Declarations{xPins: {Inputs: []string{tc.want}}}
+		if err != nil || !reflect.DeepEqual(got, want) {
+			t.Errorf("%s: declared = %#v, %v, want %#v", name, got, err, want)
+		}
+	}
+}
+
+// declared refuses a declaration that rests on a file the engine's build leaves out,
+// naming the file, rather than find nothing declared.
+func TestDeclaredLeftOut(t *testing.T) {
+	const declares = "var pinsFiles = declaration.Files{Inputs: inputs}\n"
+
+	for name, tc := range map[string]struct {
+		files map[string]string
+		want  string
+	}{
+		"the declaration": {
+			buildFiles("", "z_windows.go", "package main\n\nimport \""+self+"\"\n\n"+
+				"var pinsFiles = declaration.Files{}\n"),
+			"x/pins: cmd/x/z_windows.go declares pinsFiles, but the engine's build",
+		},
+		"what it uses": {
+			buildFiles(declares, "z_windows.go", "package main\n\nvar inputs []string\n"),
+			"cmd/x/z_windows.go declares inputs, but the engine's build",
+		},
+		"a constraint that doesn't parse": {
+			buildFiles(declares, zFile, "//go:build (\n\npackage main\n"),
+			"read the build constraint of cmd/x/z.go",
+		},
+	} {
+		got, err := declaredIn(tc.files)
+		if err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%s: declared = %v, %v, want the error %q", name, got, err, tc.want)
+		}
 	}
 }
 
