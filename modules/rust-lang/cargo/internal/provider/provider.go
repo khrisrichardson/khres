@@ -56,8 +56,6 @@ type Lister interface {
 type Index struct {
 	// URL is the sparse index, DefaultIndex when empty.
 	URL string
-	// Client sends the requests, fetch.RetryClient when nil.
-	Client *http.Client
 }
 
 // entry is the part of an index line the lister reads.
@@ -122,7 +120,7 @@ func (x *Index) entries(ctx context.Context, name string) ([]entry, error) {
 		header.Set("User-Agent", agent)
 	}
 
-	body, _, err := fetch.Get(ctx, x.Client, target, header, maxIndexFile)
+	body, _, err := fetch.Get(ctx, fetch.RetryClient, target, header, maxIndexFile)
 	if errors.Is(err, fetch.ErrNotFound) {
 		return nil, fmt.Errorf("crates.io index: no crate %s: %w", name, err)
 	}
