@@ -28,6 +28,9 @@ func FuzzRead(f *testing.F) {
 		`{"spanId":"b","parentSpanId":"c","startTimeUnixNano":"0","endTimeUnixNano":"5","attributes":[` +
 		`{"key":"wcprof.usage.exec_cgroup.cpu_user_us","value":{"intValue":"3"}}]},` +
 		`{"spanId":"c","parentSpanId":"b","startTimeUnixNano":"9","endTimeUnixNano":"5"}]}]}]}`)
+	// One at the top that ends before it starts.
+	f.Add(`{"resourceSpans":[{"scopeSpans":[{"spans":[` +
+		`{"spanId":"r","startTimeUnixNano":"9","endTimeUnixNano":"5"}]}]}]}`)
 
 	f.Fuzz(func(t *testing.T, file string) {
 		spans, err := Read(strings.NewReader(file))

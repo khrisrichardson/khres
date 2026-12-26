@@ -125,6 +125,41 @@ func TestReadSpans(t *testing.T) {
 	}
 }
 
+// Read takes a span and a wait that end before they start to have taken no
+// time, so a summary counts none for them.
+func TestReadSpansEndBeforeStart(t *testing.T) {
+	const file = `{"resourceSpans":[{"scopeSpans":[{"spans":[` +
+		`{"spanId":"r","name":"dagger call x","startTimeUnixNano":"9","endTimeUnixNano":"5",` +
+		`"links":[{"attributes":[` +
+		`{"key":"dagger.io/link.purpose","value":{"stringValue":"wait"}},` +
+		`{"key":"wcprof.wait.start_unix_ns","value":{"stringValue":"8"}},` +
+		`{"key":"wcprof.wait.end_unix_ns","value":{"stringValue":"6"}}]}]}]}]}]}`
+
+	spans, err := Read(strings.NewReader(file))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := []Span{{ID: "r", Name: cli, Start: 9, End: 9, Links: 1, Waits: []Wait{{8, 8}}}}
+	if !reflect.DeepEqual(spans, want) {
+		t.Errorf("Read = %+v, want %+v", spans, want)
+	}
+
+	if got := Summarize("job", spans); got.Seconds != 0 || len(got.Top) != 0 {
+		t.Errorf("Summarize = %+v, want no time", got)
+	}
+}
+
+// Read refuses a time before the epoch, which OTLP cannot state.
+func TestReadSpansBeforeEpoch(t *testing.T) {
+	const file = `{"resourceSpans":[{"scopeSpans":[{"spans":[` +
+		`{"spanId":"r","startTimeUnixNano":"-1","endTimeUnixNano":"5"}]}]}]}`
+
+	if spans, err := Read(strings.NewReader(file)); err == nil {
+		t.Errorf("Read = %+v, want an error", spans)
+	}
+}
+
 // A wrapper's time goes to the child it waits on, and a step that runs with
 // no child keeps its own; a name with no time of its own is left out.
 func TestSummarize(t *testing.T) {

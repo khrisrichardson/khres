@@ -68,12 +68,12 @@ const header = "**Traced:** where each job's Dagger commands spent their time. A
 type Span struct {
 	// ID and Parent identify the span and the span it ran under, Name is its
 	// name up to its first space or parenthesis, Start and End its times in
-	// nanoseconds since the epoch, and Outcome how the engine's cache answered
-	// it, when it says. Metered says the span is of a process the engine
-	// measured, and CPU is the CPU time its cgroup used, in nanoseconds. Links
-	// is how many other spans it links to, and Waits the times its links say
-	// it waited on the work of the span linked to. Notes are those of the
-	// receipt a check left on the span.
+	// nanoseconds since the epoch, End none before Start, and Outcome how the
+	// engine's cache answered it, when it says. Metered says the span is of a
+	// process the engine measured, and CPU is the CPU time its cgroup used, in
+	// nanoseconds. Links is how many other spans it links to, and Waits the
+	// times its links say it waited on the work of the span linked to. Notes
+	// are those of the receipt a check left on the span.
 	ID, Parent, Name string
 	Start, End       int64
 	Outcome          string
@@ -85,7 +85,7 @@ type Span struct {
 }
 
 // Wait is a time a span waited on work traced under another span, from Start
-// to End in nanoseconds since the epoch.
+// to End in nanoseconds since the epoch, End none before Start.
 type Wait struct{ Start, End int64 }
 
 // otlpSpans is a line of a collector's file of spans, as much as Read reads
@@ -170,12 +170,8 @@ func readSpan(s *otlpSpan) (Span, error) {
 	}
 
 	var err error
-	if read.Start, err = strconv.ParseInt(s.Start, 10, 64); err != nil {
-		return Span{}, fmt.Errorf("span %s: start: %w", s.SpanID, err)
-	}
-
-	if read.End, err = strconv.ParseInt(s.End, 10, 64); err != nil {
-		return Span{}, fmt.Errorf("span %s: end: %w", s.SpanID, err)
+	if read.Start, read.End, err = times(s.Start, s.End); err != nil {
+		return Span{}, fmt.Errorf("span %s: %w", s.SpanID, err)
 	}
 
 	for _, a := range s.Attributes {
@@ -243,15 +239,41 @@ func wait(attributes []otlpAttribute) (Wait, bool, error) {
 		err error
 	)
 
-	if w.Start, err = strconv.ParseInt(start, 10, 64); err != nil {
-		return Wait{}, false, fmt.Errorf("%s: %w", waitStartKey, err)
-	}
-
-	if w.End, err = strconv.ParseInt(end, 10, 64); err != nil {
-		return Wait{}, false, fmt.Errorf("%s: %w", waitEndKey, err)
+	if w.Start, w.End, err = times(start, end); err != nil {
+		return Wait{}, false, fmt.Errorf("wait: %w", err)
 	}
 
 	return w, true, nil
+}
+
+// times reads when something started and ended, in nanoseconds since the
+// epoch. What ends before it starts, as a clock set back while it ran makes
+// it, took no time: it ends when it starts.
+func times(start, end string) (from, to int64, err error) {
+	if from, err = nanoseconds(start); err != nil {
+		return 0, 0, fmt.Errorf("start: %w", err)
+	}
+
+	if to, err = nanoseconds(end); err != nil {
+		return 0, 0, fmt.Errorf("end: %w", err)
+	}
+
+	return from, max(from, to), nil
+}
+
+// nanoseconds reads a time in nanoseconds since the epoch, none before it, so
+// that no two are too far apart to subtract.
+func nanoseconds(s string) (int64, error) {
+	n, err := strconv.ParseInt(s, 10, 64)
+	if err != nil {
+		return 0, err
+	}
+
+	if n < 0 {
+		return 0, fmt.Errorf("%s is before the epoch", s)
+	}
+
+	return n, nil
 }
 
 // spanName is a span's name up to its first space or parenthesis: the call or
