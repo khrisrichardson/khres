@@ -2,10 +2,10 @@
 
 <!-- BEGIN modules -->
 
-| Module                | Path                               | What it is                                                                           |
-| :-------------------- | :--------------------------------- | :----------------------------------------------------------------------------------- |
-| `actionlint`          | [`cmd/actionlint`](cmd/actionlint) | A Dagger module for actionlint, from the Wolfi package actionlint pinned in env.yaml |
-| `actionlint-validate` | [`cmd/validate`](cmd/validate)     | A Dagger module that checks every workflow in .github/workflows with actionlint      |
+| Module                | Path                               | What it is                                                                                                                |
+| :-------------------- | :--------------------------------- | :------------------------------------------------------------------------------------------------------------------------ |
+| `actionlint`          | [`cmd/actionlint`](cmd/actionlint) | A Dagger module for actionlint, from the Wolfi package actionlint pinned in env.yaml                                      |
+| `actionlint-validate` | [`cmd/validate`](cmd/validate)     | A Dagger module that checks every workflow in .github/workflows, and the steps of every composite action, with actionlint |
 
 <!-- END modules -->
 
@@ -29,9 +29,19 @@ not. So each workflow's check puts the
 [pinned ShellCheck](../../koalaman/shellcheck) there, and `rm -rf $DIR/*` in a
 step fails it.
 
+actionlint checks no step of a composite action, so
+`actionlint-validate/composite-actions` gives it a workflow of one job that has
+the action's steps, and places each problem where it is in the action. It
+examines every `action.yml` and `action.yaml` of the workspace that runs using
+`composite`, each a check of its own. An action's steps have to be a block
+sequence, each step on lines of its own. The check does not find what a
+workflow's step may do and an action's may not, such as leave out its `shell` or
+read a secret.
+
 ```bash
 dagger check actionlint-validate/workflows
 dagger check actionlint-validate/workflows --actionlint-validate-workflow=.github/workflows/check.yaml
+dagger check actionlint-validate/composite-actions
 ```
 
 ## Library
@@ -40,7 +50,25 @@ dagger check actionlint-validate/workflows --actionlint-validate-workflow=.githu
 
 | Package                        | What it does                                                   | Plain Go |
 | :----------------------------- | :------------------------------------------------------------- | :------- |
+| [`pkg/action`](pkg/action)     | Presents a composite GitHub action to actionlint               | yes      |
 | [`pkg/workflow`](pkg/workflow) | Registers GitHub Actions workflows with the engine's discovery | yes      |
+
+<details><summary>pkg/action</summary>
+
+Package action presents a composite GitHub action to actionlint.
+
+actionlint reads workflows, and of an action only its inputs and outputs, so it
+checks no step of a composite action. Read returns a workflow of one job that
+has the action's steps, which actionlint checks as any other's, and that says
+where in the action's file a place in that workflow is.
+
+It registers the composite actions of the workspace with the engine's discovery
+too, as Files, a collection, each action an item a check runs for on its own.
+
+It rests on the engine's discovery and tree packages, and reads a tree.Tree,
+with no Dagger in it.
+
+</details>
 
 <details><summary>pkg/workflow</summary>
 
@@ -61,13 +89,14 @@ with no Dagger in it.
 
 <!-- BEGIN running -->
 
-| Command                                                                            | What it does                                                             |
-| :--------------------------------------------------------------------------------- | :----------------------------------------------------------------------- |
-| [`dagger call actionlint --help`](cmd/actionlint)                                  | lists the functions of `actionlint`                                      |
-| [`dagger call actionlint-validate --help`](cmd/validate)                           | lists the functions of `actionlint-validate`                             |
-| [`dagger check actionlint-validate/workflows/lint`](cmd/validate/main.go#L98)      | fails when actionlint finds a problem in the workflow or cannot check it |
-| [`dagger generate --generator=actionlint/version -y`](cmd/actionlint/main.go#L400) | writes version.json: the first of --version, -version and version        |
-| `dagger generate --generator=actionlint/wolfi-lock -y`                             | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,      |
+| Command                                                                            | What it does                                                                     |
+| :--------------------------------------------------------------------------------- | :------------------------------------------------------------------------------- |
+| [`dagger call actionlint --help`](cmd/actionlint)                                  | lists the functions of `actionlint`                                              |
+| [`dagger call actionlint-validate --help`](cmd/validate)                           | lists the functions of `actionlint-validate`                                     |
+| `dagger check actionlint-validate/composite-actions/lint`                          | fails when actionlint finds a problem in the action's steps or cannot check them |
+| `dagger check actionlint-validate/workflows/lint`                                  | fails when actionlint finds a problem in the workflow or cannot check it         |
+| [`dagger generate --generator=actionlint/version -y`](cmd/actionlint/main.go#L400) | writes version.json: the first of --version, -version and version                |
+| `dagger generate --generator=actionlint/wolfi-lock -y`                             | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,              |
 
 | Package                    | Pinned by               | Verified by                                    | Value        |
 | :------------------------- | :---------------------- | :--------------------------------------------- | :----------- |
