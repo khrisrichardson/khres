@@ -260,6 +260,33 @@ name = "cosign"
 	})
 }
 
+// A comment after a table's header is not its keys' owner's, as one above it is not:
+// the owner may write its keys, and may not touch the comment, nor drop the table with it.
+func TestTOMLHeaderComment(t *testing.T) {
+	const above = "[t]\nx = 1\n\n"
+
+	for _, header := range []string{"[a]", "[[a]]"} {
+		was := above + header + " # why\nb = 1\n"
+		owner := []model.Output{{
+			Kind: model.Shared, Paths: []string{"a.toml"}, Part: model.TOMLKeys("a.b"),
+		}}
+
+		checkChanges(t, "a.toml", was, []change{
+			{header + " writes its key", above + header + " # why\nb = 2\n", owner, nil, true},
+			{header + " drops its key", above + header + " # why\n", owner, nil, true},
+			{header + " drops the comment", above + header + "\nb = 1\n", owner, nil, false},
+			{header + " changes the comment", above + header + " # how\nb = 1\n", owner, nil, false},
+			{header + " drops the table", above, owner, nil, false},
+			{header + " moves the table", header + " # why\nb = 1\n" + above, owner, nil, false},
+		})
+
+		checkChanges(t, "a.toml", above+header+"\nb = 1\n", []change{
+			{header + " adds a comment", was, owner, nil, false},
+			{header + " drops a table with none", above, owner, nil, true},
+		})
+	}
+}
+
 // A cleanup may remove a file whatever else claims it, and a seed may create
 // one, and neither may do anything else to it; neither owns anything a
 // formatter must leave alone.

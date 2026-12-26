@@ -33,8 +33,15 @@ func TestTOMLKeysRemainder(t *testing.T) {
 		"comments": {
 			"# file\n\n# of m\n[m] # header\n# above\nname = 1 # why\n# below\n\n" +
 				"# of x\n[x]\n  a = 1 # why\n# end",
-			"\t# file\nm\t# of m\n" + "m\t# above\n" + "m\t# below\n" +
+			"\t# file\nm\t# of m\n" + "m\t# header\n" + "m\t# above\n" + "m\t# below\n" +
 				"x\t# of x\n" + "x\ta = 1 # why\n" + "x\t# end\n",
+		},
+		"a comment after a header": {
+			"[m]# header\nname = 1\n[[x]] # each\n[[x]]\n[\"a # b\"]\nc = 1\n[m.sub]\t# last",
+			"m\t# header\nx\t# each\na # b\tc = 1\nm.sub\t# last\n",
+		},
+		"a comment after a header, with carriage returns": {
+			"[m] # header\r\nname = 1\r\n", "m\t# header\n",
 		},
 		"carriage returns": {"[m]\r\nname = 1\r\nother = 1\r\nlast = 2\r\n", kept},
 	} {
