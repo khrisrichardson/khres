@@ -58,9 +58,8 @@ runs:
       if [ -n "$GROWN" ]; then
         restored=("$RUNNER_TEMP/dagger-cache-restored" "$GROWN" "$KEEP")
       fi
-      # The summary is this step's own to write, not root's.
-      # shellcheck disable=SC2024
-      sudo STARTED_FILE="$STARTED_FILE" TRIM="$TRIM" SAVER="$SAVER" bash "$GITHUB_ACTION_PATH/../../../cache-volumes.sh" save "$VOLUMES" "$OUT" "$RUNNER_TEMP/dagger-cache-own" "${restored[@]}" >>"$GITHUB_STEP_SUMMARY"
+      # To the log too, since GitHub's API gives no summary.
+      sudo STARTED_FILE="$STARTED_FILE" TRIM="$TRIM" SAVER="$SAVER" bash "$GITHUB_ACTION_PATH/../../../cache-volumes.sh" save "$VOLUMES" "$OUT" "$RUNNER_TEMP/dagger-cache-own" "${restored[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
       if [ -s "$OUT/slugs" ]; then
         echo "kept=true" >>"$GITHUB_OUTPUT"
       fi
