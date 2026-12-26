@@ -32,7 +32,7 @@ returns the CLI's review as NDJSON, one finding per line, for an agent to read:
 ```bash
 dagger call coderabbit review --api-key=env:CODERABBIT_API_KEY
 dagger call coderabbit review --api-key=env:CODERABBIT_API_KEY \
-	--base=$(git merge-base origin/main HEAD)
+	--base="$(git merge-base origin/main HEAD)"
 ```
 
 It mounts the workspace beside a copy of the repository's Git history, which the

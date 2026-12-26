@@ -43,9 +43,14 @@ type functionSpec struct {
 
 var functions = []functionSpec{
 	{Name: "shellcheckValidate", Receiver: "ShellcheckValidate", FnName: "", Args: map[string]argumentSpec{}},
+	{Name: "documents", Receiver: "ShellcheckValidate", FnName: "Documents", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "scripts", Receiver: "ShellcheckValidate", FnName: "Scripts", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "documents", Receiver: "Documents", FnName: "", Args: map[string]argumentSpec{}},
+	{Name: "document", Receiver: "Documents", FnName: "Document", Args: map[string]argumentSpec{"path": {Required: true, Default: "", Encoding: "string"}}},
 	{Name: "scripts", Receiver: "Scripts", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "script", Receiver: "Scripts", FnName: "Script", Args: map[string]argumentSpec{"path": {Required: true, Default: "", Encoding: "string"}}},
+	{Name: "document", Receiver: "Document", FnName: "", Args: map[string]argumentSpec{}},
+	{Name: "shellBlocks", Receiver: "Document", FnName: "ShellBlocks", Args: map[string]argumentSpec{}},
 	{Name: "script", Receiver: "Script", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "lint", Receiver: "Script", FnName: "Lint", Args: map[string]argumentSpec{}},
 	{Name: "lintReport", Receiver: "Script", FnName: "LintReport", Args: map[string]argumentSpec{"nonce": {Required: false, Default: "", Encoding: "string"}}},

@@ -209,7 +209,7 @@ generator's stale check is the check.
 
 <!-- BEGIN checks -->
 
-<details><summary>117 checks</summary>
+<details><summary>118 checks</summary>
 
 | Check                                                                                                                               | What it does                                                                                   |
 | :---------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
@@ -246,7 +246,8 @@ generator's stale check is the check.
 | [`markdownlint-cli2-validate/documents/shell-width`](davidanson/markdownlint-cli2/cmd/validate/width.go#L98)                        | ShellWidth fails when a shell block in the Markdown file has a line past Prettier's width      |
 | [`markdownlint-cli2-validate/lint`](davidanson/markdownlint-cli2/cmd/validate/main.go#L40)                                          | Lint fails when markdownlint reports a problem in the Markdown, or there is none               |
 | [`omni-validate/templates`](siderolabs/omni/cmd/validate/main.go#L45)                                                               | Templates fails when an Omni cluster template breaks Omni's rules                              |
-| [`shellcheck-validate/scripts/lint`](koalaman/shellcheck/cmd/validate/main.go#L90)                                                  | Lint fails when ShellCheck finds a problem in the script or cannot check it                    |
+| [`shellcheck-validate/documents/shell-blocks`](koalaman/shellcheck/cmd/validate/documents.go#L84)                                   | ShellBlocks fails when ShellCheck finds a problem in a shell block of the Markdown file        |
+| [`shellcheck-validate/scripts/lint`](koalaman/shellcheck/cmd/validate/main.go#L91)                                                  | Lint fails when ShellCheck finds a problem in the script or cannot check it                    |
 | [`talos-validate/patches`](siderolabs/talos/cmd/validate/main.go#L317)                                                              | Patches fails when a Talos config patch is not a single typed document                         |
 | [`talos-validate/ports`](siderolabs/talos/cmd/validate/ports.go#L46)                                                                | Ports fails when Talos has changed a file a port copies since the release it was compared with |
 | [`talos-validate/releases`](siderolabs/talos/cmd/validate/releases.go#L48)                                                          | Releases fails when talosctl or the boot image is not the clusters' newest Talos               |

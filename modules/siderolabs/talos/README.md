@@ -252,8 +252,7 @@ still builds it. Against any other cluster, such as one
 config:
 
 ```bash
-cd internal/integration
-go test -v ./... -args -talos.endpoint="$ENDPOINT" \
+go -C internal/integration test -v ./... -args -talos.endpoint="$ENDPOINT" \
 	-talos.controlplanes="$CONTROL_PLANES" -talos.workers="$WORKERS"
 ```
 

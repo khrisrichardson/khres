@@ -24,7 +24,7 @@ dagger call cosign ctr \
 	directory --path=/keys export --path=.
 
 dagger call cosign --source=. verify \
-	with-exec --args=--key,cosign.pub,--insecure-ignore-tlog,$REF stdout
+	with-exec --args=--key,cosign.pub,--insecure-ignore-tlog,"$REF" stdout
 ```
 
 ## cosign-validate

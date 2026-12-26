@@ -12,6 +12,7 @@ import (
 
 	"dagger.io/dagger/core"
 
+	"dagger/shellcheck-validate/internal/dagger"
 	"dagger/shellcheck-validate/internal/dagger/clients/shellcheck"
 )
 
@@ -25,14 +26,14 @@ const (
 	probeFile = "/probe.sh"
 )
 
-// configured returns an error naming each line of the script's configuration
-// that ShellCheck does not know. ShellCheck ignores such a line of a
-// .shellcheckrc without a word, but comments on the same line as a directive
-// in a script, so it is asked about each there: what it knows is its own to
-// say, and no list of its keys is kept here.
-func (s *Script) configured(ctx context.Context) error {
-	for _, file := range configs(s.Path) {
-		ok, err := s.Source.Exists(ctx, file)
+// configured returns an error naming each line of the configuration of script,
+// the path of a file of source, that ShellCheck does not know. ShellCheck
+// ignores such a line of a .shellcheckrc without a word, but comments on the
+// same line as a directive in a script, so it is asked about each there: what
+// it knows is its own to say, and no list of its keys is kept here.
+func configured(ctx context.Context, source *dagger.Directory, script string) error {
+	for _, file := range configs(script) {
+		ok, err := source.Exists(ctx, file)
 		if err != nil {
 			return err
 		}
@@ -41,7 +42,7 @@ func (s *Script) configured(ctx context.Context) error {
 			continue
 		}
 
-		config, err := s.Source.File(file).Contents(ctx)
+		config, err := source.File(file).Contents(ctx)
 		if err != nil {
 			return fmt.Errorf("read %s: %w", file, err)
 		}

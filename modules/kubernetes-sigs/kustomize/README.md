@@ -410,13 +410,13 @@ type:
 
 ```bash
 dagger call cosign --source=. verify-attestation with-exec \
-	--args=--key,cosign.pub,--insecure-ignore-tlog,--type,spdxjson,$REF \
+	--args=--key,cosign.pub,--insecure-ignore-tlog,--type,spdxjson,"$REF" \
 	stdout
 dagger call cosign --source=. verify-attestation with-exec \
-	--args=--key,cosign.pub,--insecure-ignore-tlog,--type,cyclonedx,$REF \
+	--args=--key,cosign.pub,--insecure-ignore-tlog,--type,cyclonedx,"$REF" \
 	stdout
 dagger call cosign --source=. verify-attestation with-exec \
-	--args=--key,cosign.pub,--insecure-ignore-tlog,--type,openvex,$REF \
+	--args=--key,cosign.pub,--insecure-ignore-tlog,--type,openvex,"$REF" \
 	stdout
 ```
 
