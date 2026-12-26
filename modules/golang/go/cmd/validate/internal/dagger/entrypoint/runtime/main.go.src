@@ -2,8 +2,9 @@
 // Package main is a Dagger module that checks the workspace's Go modules
 // with the Go toolchain: their tests, with the race detector, a reason
 // beside every replace directive, the go directive of each library module,
-// and that no commit builds from a directory outside the repository. It
-// fuzzes their fuzz targets too, when it is asked to.
+// that no commit builds from a directory outside the repository, and that a
+// build the checks run includes each Go file. It fuzzes their fuzz targets
+// too, when it is asked to.
 package main
 
 // Copyright 2026 Khris Richardson
@@ -34,6 +35,8 @@ type GoValidate struct {
 	EveryTest bool
 	// MaySkip are the tests that may skip all the same.
 	MaySkip []string
+	// Builds are the builds of the workspace's Go code that no check runs.
+	Builds []string
 }
 
 // New returns the checks.
@@ -48,8 +51,14 @@ func New(
 	// that no longer skips is a finding.
 	// +optional
 	maySkip []string,
+	// The other builds the workspace's Go code has, for build-constraints, each as a
+	// platform, the go command's flag for tags, or both, such as windows/amd64 or
+	// darwin/arm64 -tags=integration,e2e. The platform is the engine's when it names
+	// none. One that includes no file the checks leave out is a finding.
+	// +optional
+	builds []string,
 ) *GoValidate {
-	return &GoValidate{EveryTest: everyTest, MaySkip: maySkip}
+	return &GoValidate{EveryTest: everyTest, MaySkip: maySkip, Builds: builds}
 }
 
 // modulesFiles is what the tests of each Go module with a test read: the module's Go

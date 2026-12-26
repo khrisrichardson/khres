@@ -209,7 +209,7 @@ generator's stale check is the check.
 
 <!-- BEGIN checks -->
 
-<details><summary>118 checks</summary>
+<details><summary>119 checks</summary>
 
 | Check                                                                                                                               | What it does                                                                                   |
 | :---------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
@@ -228,10 +228,11 @@ generator's stale check is the check.
 | [`exp-validate/exported-api`](golang/exp/cmd/validate/main.go#L64)                                                                  | ExportedAPI fails when HEAD breaks a Go library's exported API unmarked                        |
 | [`git-validate/conflict-markers`](git/git/cmd/validate/main.go#L43)                                                                 | ConflictMarkers fails when a file holds a conflict marker Git left                             |
 | [`git-validate/executables`](git/git/cmd/validate/main.go#L99)                                                                      | Executables fails when the workspace holds an executable binary                                |
+| [`go-validate/build-constraints`](golang/go/cmd/validate/build_constraints.go#L75)                                                  | BuildConstraints fails when no build the checks run includes a Go file                         |
 | [`go-validate/changes`](golang/go/cmd/validate/changes.go#L45)                                                                      | Changes fails when go fmt's changes hold more or less than it wrote                            |
 | [`go-validate/directives`](golang/go/cmd/validate/directives.go#L49)                                                                | Directives fails when a Go module's go directive is not the one its kind calls for             |
 | [`go-validate/local-paths`](golang/go/cmd/validate/local_paths.go#L49)                                                              | LocalPaths fails when HEAD's commit builds from a directory outside the repository             |
-| [`go-validate/modules/test`](golang/go/cmd/validate/main.go#L139)                                                                   | Test fails when a test fails in the Go module, or its tests could not run                      |
+| [`go-validate/modules/test`](golang/go/cmd/validate/main.go#L148)                                                                   | Test fails when a test fails in the Go module, or its tests could not run                      |
 | [`go-validate/replaces`](golang/go/cmd/validate/replaces.go#L36)                                                                    | Replaces fails when a replace directive in any go.mod has no reason                            |
 | [`golangci-lint-validate/configured`](golangci/golangci-lint/cmd/validate/configured.go#L70)                                        | Configured fails when a linter that needs settings is on without them                          |
 | [`golangci-lint-validate/modules/lint`](golangci/golangci-lint/cmd/validate/main.go#L91)                                            | Lint fails when golangci-lint reports anything in the module, or cannot run                    |
