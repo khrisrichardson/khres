@@ -62,7 +62,6 @@ linters:
   - wsl
   # pending: https://github.com/khrisrichardson/khres/issues/107, which turns
   # each of these on with its findings fixed, one pull request per linter.
-  - cyclop
   - err113
   - paralleltest
   - testpackage
@@ -125,6 +124,9 @@ linters:
             reason: "upstream: ShellCheck's own name for its CLI"
           - term: workspace
             reason: "upstream: Go's and Dagger's own name for a checkout's set of modules"
+    cyclop:
+      # gocyclo's limit. This one counts a switch's default case too.
+      max-complexity: 15
     depguard:
       rules:
         # The engine every check and generator is built on depends on no

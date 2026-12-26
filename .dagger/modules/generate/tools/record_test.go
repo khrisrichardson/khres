@@ -55,17 +55,21 @@ func TestRecordRoundTrip(t *testing.T) {
 				t.Fatalf("%s/%s: %v", install, framework, err)
 			}
 
-			for _, name := range []string{
-				mainTmpl, flagTmpl, commandTmpl, "bindings.go.tmpl",
-			} {
-				want, werr := Render(name, first)
+			rendersAlike(t, install+"/"+framework, first, again)
+		}
+	}
+}
 
-				got, gerr := Render(name, again)
-				if werr != nil || gerr != nil || got != want {
-					t.Errorf("%s/%s: %s renders differently from its record: %v %v",
-						install, framework, name, werr, gerr)
-				}
-			}
+// rendersAlike checks that again, first written again from its record, renders as first does.
+func rendersAlike(t *testing.T, module string, first, again *Tool) {
+	t.Helper()
+
+	for _, name := range []string{mainTmpl, flagTmpl, commandTmpl, "bindings.go.tmpl"} {
+		want, werr := Render(name, first)
+
+		got, gerr := Render(name, again)
+		if werr != nil || gerr != nil || got != want {
+			t.Errorf("%s: %s renders differently from its record: %v %v", module, name, werr, gerr)
 		}
 	}
 }
