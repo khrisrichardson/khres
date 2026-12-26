@@ -315,6 +315,25 @@ func (r *VulnValidate) Packages(ws *Workspace) *Check { // vuln-validate (../../
 	return new(Check).WithGraphQLQuery(q)
 }
 
+// Planted fails when a reader of govulncheck's output misses a planted vulnerability.
+//
+// It fails too when a reader reports one the planted program does not reach.
+//
+// govulncheck writes SARIF, JSON and OpenVEX, and a release that renames what a
+// reader looks for would have it find nothing, which reads as a program with no
+// vulnerability. So this runs the pinned govulncheck, through what the other
+// checks run it with, over a program that reaches one advisory of a planted
+// database and not the other. It reads neither the workspace nor vuln.go.dev, so
+// its verdict moves only with the pins and the readers.
+//
+// Its receipt examines the Go package that reads each format, and finds each
+// that does not read what it must.
+func (r *VulnValidate) Planted() *Check { // vuln-validate (../../planted.go:73:1)
+	q := r.query.Select("planted")
+
+	return new(Check).WithGraphQLQuery(q)
+}
+
 // Pruned returns the changes that drop from the OpenVEX documents of source
 // what no longer holds: a binary from a statement that accepts a vulnerability
 // for it once no pinned binary of its name reaches the vulnerability, or a

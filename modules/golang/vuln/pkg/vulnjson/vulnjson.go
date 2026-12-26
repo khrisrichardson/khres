@@ -33,11 +33,17 @@ type Frame struct {
 	Function string `json:"function"`
 }
 
-// message is one object of the stream, of which only a finding is read, and
-// whether it is the config every scan starts with.
+// protocolVersion is the version of govulncheck's JSON messages this package
+// knows. govulncheck gives a new one to messages that mean something else.
+const protocolVersion = "v1.0.0"
+
+// message is one object of the stream, of which only a finding is read, and the
+// config every scan starts with, which says how the rest is written.
 type message struct {
-	Config  *struct{} `json:"config"`
-	Finding *Finding  `json:"finding"`
+	Config *struct {
+		ProtocolVersion string `json:"protocol_version"`
+	} `json:"config"`
+	Finding *Finding `json:"finding"`
 }
 
 // Reached reports whether the code reaches f's vulnerable function, not only
@@ -81,7 +87,14 @@ func Findings(stream io.Reader) ([]Finding, error) {
 			return nil, fmt.Errorf("read the govulncheck JSON stream: %w", err)
 		}
 
-		scanned = scanned || m.Config != nil
+		if m.Config != nil {
+			if m.Config.ProtocolVersion != protocolVersion {
+				return nil, fmt.Errorf("read the govulncheck JSON stream: it has protocol version %q, "+
+					"and only %s is known", m.Config.ProtocolVersion, protocolVersion)
+			}
+
+			scanned = true
+		}
 
 		if m.Finding != nil {
 			found = append(found, *m.Finding)
