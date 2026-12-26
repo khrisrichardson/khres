@@ -384,6 +384,13 @@ func (p Part) Lifecycle() bool {
 	return p.partKind().Allows != nil
 }
 
+// Marked reports whether p is regions that markers of their own set apart, as Regions
+// and LineCommentRegions are. Such a part is found line by line, whatever format the
+// file is in, so what another marked part owns may be taken out of the file first.
+func (p Part) Marked() bool {
+	return p.kind == regions || p.kind == lineCommentRegions
+}
+
 // String returns the part as it is declared.
 func (p Part) String() string {
 	return p.partKind().Name + "(" + strings.Join(p.args, ", ") + ")"

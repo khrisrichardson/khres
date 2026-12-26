@@ -13,8 +13,8 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 )
 
-// A ConflictError is two claims on the same of File, or a floor's on a value
-// of it no output owns, as Message says.
+// A ConflictError is two claims on the same of File, a floor's on a value of it
+// no output owns, or parts one generator may not claim it by together, as Message says.
 type ConflictError struct {
 	File, Message string
 }
@@ -32,9 +32,18 @@ func (c ConflictError) Error() string { return c.Message }
 // yet owns nothing, so it conflicts with none until the tree holds it. A
 // claim that yields to every other, a normalizer's or a Cleanup, conflicts
 // with none. A floor owns nothing, so it conflicts with no owner, but each
-// value it floors must have one. Check holds each generator to its claims
-// as it runs; Conflicts holds the claims to one another before any runs.
-// Its error is why it could not judge them.
+// value it floors must have one.
+//
+// It returns one too for each file a generator claims by several parts, floors
+// among them, unless markers set every one of them apart. Check takes out of a
+// file what each part claims in turn, and what is left of one that is not
+// marked is not always a file the next part can read. So a generator claims a
+// file by one part, such as one TOMLKeys that names several keys, or by marked
+// regions alone. One it writes whole or normalizes, Check holds in another way.
+//
+// Check holds each generator to its claims as it runs; Conflicts holds the
+// claims to one another before any runs. Its error is why it could not judge
+// them.
 func (g Declarations) Conflicts(
 	ctx context.Context, source tree.Tree,
 ) (claimed []string, found []ConflictError, err error) {
@@ -51,16 +60,109 @@ func (g Declarations) Conflicts(
 				byFile[file] = append(byFile[file], claim{name, o.Output})
 			}
 		}
+
+		several, severalErr := severalParts(ctx, name, g[name], source)
+		if severalErr != nil {
+			return nil, nil, fmt.Errorf("%s: %w", name, severalErr)
+		}
+
+		found = append(found, several...)
 	}
 
-	found, err = conflicts(byFile, func(file string) (string, error) {
+	among, err := conflicts(byFile, func(file string) (string, error) {
 		return source.Contents(ctx, file)
 	})
 	if err != nil {
 		return nil, nil, err
 	}
 
-	return sortedKeys(byFile), found, nil
+	return sortedKeys(byFile), append(found, among...), nil
+}
+
+// severalParts returns a conflict for each file of source that generator, which declares
+// f, would be held to by several parts taken out of it in turn, as checkChange does, of
+// which one is not marked. A file it writes whole, or normalizes, is held otherwise.
+func severalParts(
+	ctx context.Context, generator string, f model.Files, source tree.Tree,
+) ([]ConflictError, error) {
+	// Most generators have one part at most, and need no file looked for.
+	if !readsFormat(f.Outputs) || len(f.Outputs) == 1 {
+		return nil, nil
+	}
+
+	outputs, err := Resolve(ctx, f.Outputs, source)
+	if err != nil {
+		return nil, err
+	}
+
+	byFile := map[string][]model.Output{}
+
+	for _, o := range outputs {
+		if len(o.Paths) == 0 {
+			continue
+		}
+
+		files, matchErr := source.Matching(ctx, o.Paths)
+		if matchErr != nil {
+			return nil, matchErr
+		}
+
+		for _, file := range files {
+			byFile[file] = append(byFile[file], o)
+		}
+	}
+
+	var found []ConflictError
+
+	for _, file := range sortedKeys(byFile) {
+		parts := inTurn(byFile[file])
+		if len(parts) < 2 || !readsFormat(parts) {
+			continue
+		}
+
+		named := make([]string, 0, len(parts))
+		for _, o := range parts {
+			named = append(named, o.Part.String())
+		}
+
+		found = append(found, ConflictError{file, fmt.Sprintf(
+			"%s claims %s by several parts, %s: declare one part of it, such as one "+
+				"TOMLKeys that names several keys, or marked regions alone",
+			generator, file, strings.Join(named, " and "))})
+	}
+
+	return found, nil
+}
+
+// inTurn returns those of outputs, one generator's that name a file, whose parts
+// checkChange takes out of the file in turn: none, when one of them writes the file whole
+// or normalizes it.
+func inTurn(outputs []model.Output) []model.Output {
+	var parts []model.Output
+
+	for _, o := range outputs {
+		switch {
+		case o.Kind == model.Exclusive || o.Part.Normalizes():
+			return nil
+		case !o.Part.Lifecycle():
+			parts = append(parts, o)
+		}
+	}
+
+	return parts
+}
+
+// readsFormat reports whether one of outputs claims a part of a file that no markers set
+// apart, which is found by reading the file in its format.
+func readsFormat(outputs []model.Output) bool {
+	for i := range outputs {
+		p := outputs[i].Part
+		if outputs[i].Kind == model.Shared && !p.Normalizes() && !p.Lifecycle() && !p.Marked() {
+			return true
+		}
+	}
+
+	return false
 }
 
 // Write is a file a generator writes: whole, or a part of it.
