@@ -13,6 +13,7 @@ require (
 	github.com/khrisrichardson/khres/modules/golangci/golangci-lint/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome v0.0.0-00010101000000-000000000000
+	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/suppression v0.0.0-00010101000000-000000000000
 	github.com/owenrumney/go-sarif/v3 v3.3.2
 	github.com/vektah/gqlparser/v2 v2.5.67
 	go.opentelemetry.io/otel v1.48.0
@@ -63,6 +64,7 @@ replace (
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine => ../../../../khrisrichardson/khres/engine
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome => ../../../../khrisrichardson/khres/outcome
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg => ../../../../khrisrichardson/khres/pkg
+	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/suppression => ../../../../khrisrichardson/khres/suppression
 	github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg => ../../../../kptdev/krm-functions-catalog/pkg
 	github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize => ../../../../kubernetes-sigs/kustomize
 	github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg => ../../../../yaml/go-yaml/pkg

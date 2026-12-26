@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/suppression"
 )
 
 const (
@@ -57,8 +59,8 @@ func TestFaults(t *testing.T) {
 		"disable=all # why":                              {NamesNoRule},
 		"disable=SC2086,SC1000-SC2000 # w":               {NamesNoRule},
 		"disable=all":                                    {NamesNoRule, GivesNoReason},
-		"disable=SC1 # owner:x exp:2027-03-01 pending:y": {Expired},
-		"disable=SC1 # exp:2027-03-02":                   {PendingUnstated},
+		"disable=SC1 # owner:x exp:2027-03-01 pending:y": {suppression.Expired},
+		"disable=SC1 # exp:2027-03-02":                   {suppression.PendingUnstated},
 	} {
 		var got []string
 

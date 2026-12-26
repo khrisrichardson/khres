@@ -162,6 +162,7 @@ Each builds and tests with a Go toolchain alone, as `go list` finds them:
 | [`modules/google/osv.dev/pkg`](modules/google/osv.dev/pkg)                                                             |
 | [`modules/khrisrichardson/khres/checks`](modules/khrisrichardson/khres/checks)                                         |
 | [`modules/khrisrichardson/khres/outcome`](modules/khrisrichardson/khres/outcome)                                       |
+| [`modules/khrisrichardson/khres/suppression`](modules/khrisrichardson/khres/suppression)                               |
 | [`modules/koalaman/shellcheck/pkg`](modules/koalaman/shellcheck/pkg)                                                   |
 | [`modules/kptdev/krm-functions-catalog/pkg`](modules/kptdev/krm-functions-catalog/pkg)                                 |
 | [`modules/mrlesk/backlog/pkg`](modules/mrlesk/backlog/pkg)                                                             |

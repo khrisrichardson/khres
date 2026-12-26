@@ -20,6 +20,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/suppression"
 )
 
 // The rules of what is wrong with a directive.
@@ -27,11 +29,6 @@ const (
 	NamesNoRule   = "suppression-names-no-rule"
 	GivesNoReason = "suppression-gives-no-reason"
 	HidesNothing  = "suppression-hides-nothing"
-	// PendingUnstated is a temporary directive that does not say what it waits
-	// for, who removes it or by when.
-	PendingUnstated = "suppression-pending-unstated"
-	// Expired is a temporary directive past its date.
-	Expired = "suppression-expired"
 )
 
 const (
@@ -182,7 +179,7 @@ func (d Directive) Faults(today time.Time) []Fault {
 		})
 	}
 
-	if rule, message, faulty := pendingFault(d.Reason, today); faulty {
+	if rule, message, faulty := suppression.Fault(d.Reason, today); faulty {
 		out = append(out, Fault{d.Line, rule, message})
 	}
 

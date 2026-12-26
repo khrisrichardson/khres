@@ -191,7 +191,7 @@ func tests(ctx context.Context, source tree.Tree) (map[string][]string, error) {
 	tested := map[string]bool{}
 
 	for _, file := range files {
-		if dir, ok := testOf(file, out); ok {
+		if dir, ok := Of(file, out); ok {
 			tested[dir] = true
 		}
 	}
@@ -211,12 +211,12 @@ func tests(ctx context.Context, source tree.Tree) (map[string][]string, error) {
 	return out, nil
 }
 
-// testOf returns the directory of the module of mods whose ./... has file, a
-// test file: the nearest one at or above it. It returns false when there is
-// none, and when Go ignores the file: one whose name, or a directory of whose
-// path below the module, starts with a dot or an underscore, and one in a
-// testdata or vendor directory.
-func testOf(file string, mods map[string][]string) (string, bool) {
+// Of returns the directory of the module of mods, which its directory keys,
+// whose ./... has file, a Go file: the nearest one at or above it. It
+// returns false when there is none, and when Go ignores the file: one whose
+// name, or a directory of whose path below the module, starts with a dot or an
+// underscore, and one in a testdata or vendor directory.
+func Of[V any](file string, mods map[string]V) (string, bool) {
 	ignored := func(name string) bool {
 		return strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_") ||
 			name == "testdata" || name == vendorDirectory
