@@ -12,6 +12,7 @@ import (
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
+	"github.com/khrisrichardson/khres/modules/golangci/golangci-lint/pkg/configuration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/collection"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
@@ -27,7 +28,7 @@ type GolangciLintValidate struct{}
 // configurations, and the module's Go packages and those of the modules it
 // replaces, which module.Packages finds.
 var modulesFiles = declaration.Files{
-	Inputs:     []string{configFiles},
+	Inputs:     []string{configuration.Files},
 	Collection: module.Packages,
 }
 
@@ -78,10 +79,10 @@ type GoModule struct {
 // Lint fails when golangci-lint reports anything in the module, or cannot run.
 //
 // It runs with the configuration golangci-lint finds, .golangci.yml or another
-// name it reads, in the module's directory or the nearest one above it, and
-// with golangci-lint's defaults where there is none, which Configured refuses.
-// Nothing is capped. Its
-// receipt is golangci-lint's own: what it found is the results of the SARIF
+// name it reads, in the module's directory or the nearest one above it. With
+// none, or one that sets nothing and gives no reason in a comment, it could not
+// run, as golangci-lint would then use its defaults without a word. Nothing is
+// capped. Its receipt is golangci-lint's own: what it found is the results of the SARIF
 // golangci-lint writes, and what it examined is the module's packages, as go
 // list names them, since golangci-lint loads packages and names no file it
 // read. golangci-lint exits 1 when it reports an issue, so any other non-zero

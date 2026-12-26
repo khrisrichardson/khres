@@ -14,6 +14,7 @@ import (
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/golist"
+	"github.com/khrisrichardson/khres/modules/golangci/golangci-lint/pkg/configuration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
@@ -41,6 +42,10 @@ const sarifReport = "/tmp/golangci-lint.sarif"
 func (m *GoModule) examine(
 	ctx context.Context, lint *golangcilint.GolangciLint, run *sarif.Run, nonce string,
 ) error {
+	if err := m.configured(ctx, lint); err != nil {
+		return err
+	}
+
 	g, ctr := m.toolchain(lint, nonce)
 
 	listed, err := g.List().Stdout(ctx)
@@ -89,6 +94,36 @@ func (m *GoModule) examine(
 	}
 
 	relocate(run.Results, sourceRoot(workdir, m.Path))
+
+	return nil
+}
+
+// configured returns an error unless the workspace chose what lint, golangci-lint
+// in the module, checks there.
+func (m *GoModule) configured(ctx context.Context, lint *golangcilint.GolangciLint) error {
+	printed, err := lint.Config().
+		Path(golangcilint.GolangciLintConfigPathOpts{JSONFlag: "true"}).Stdout(ctx)
+	if err != nil {
+		return fmt.Errorf("find the configuration golangci-lint uses: %w", err)
+	}
+
+	config, err := configuration.Used(m.Path, printed)
+	if err != nil {
+		return err
+	}
+
+	if config == "" {
+		return configuration.Missing(m.Path)
+	}
+
+	contents, err := m.Source.File(config).Contents(ctx)
+	if err != nil {
+		return fmt.Errorf("read %s: %w", config, err)
+	}
+
+	if err := configuration.Chosen(config, []byte(contents)); err != nil {
+		return fmt.Errorf("%s: %w", config, err)
+	}
 
 	return nil
 }

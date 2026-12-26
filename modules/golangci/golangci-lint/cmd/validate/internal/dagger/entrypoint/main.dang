@@ -5,7 +5,7 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
-        include: ["dagger/dagger/pkg/dagger/module/*.go", "dagger/dagger/pkg/dagger/module/*.h", "dagger/dagger/pkg/dagger/module/*.s", "dagger/dagger/pkg/dagger/module/*.syso", "dagger/dagger/pkg/go.mod", "golang/go/pkg/go.mod", "golang/go/pkg/golist/*.go", "golang/go/pkg/golist/*.h", "golang/go/pkg/golist/*.s", "golang/go/pkg/golist/*.syso", "golang/go/pkg/module/*.go", "golang/go/pkg/module/*.h", "golang/go/pkg/module/*.s", "golang/go/pkg/module/*.syso", "khrisrichardson/khres/engine/collection/*.go", "khrisrichardson/khres/engine/collection/*.h", "khrisrichardson/khres/engine/collection/*.s", "khrisrichardson/khres/engine/collection/*.syso", "khrisrichardson/khres/engine/dagger/toml/*.go", "khrisrichardson/khres/engine/dagger/toml/*.h", "khrisrichardson/khres/engine/dagger/toml/*.s", "khrisrichardson/khres/engine/dagger/toml/*.syso", "khrisrichardson/khres/engine/declaration/*.go", "khrisrichardson/khres/engine/declaration/*.h", "khrisrichardson/khres/engine/declaration/*.s", "khrisrichardson/khres/engine/declaration/*.syso", "khrisrichardson/khres/engine/declaration/model/*.go", "khrisrichardson/khres/engine/declaration/model/*.h", "khrisrichardson/khres/engine/declaration/model/*.s", "khrisrichardson/khres/engine/declaration/model/*.syso", "khrisrichardson/khres/engine/discovery/*.go", "khrisrichardson/khres/engine/discovery/*.h", "khrisrichardson/khres/engine/discovery/*.s", "khrisrichardson/khres/engine/discovery/*.syso", "khrisrichardson/khres/engine/discovery/directory/*.go", "khrisrichardson/khres/engine/discovery/directory/*.h", "khrisrichardson/khres/engine/discovery/directory/*.s", "khrisrichardson/khres/engine/discovery/directory/*.syso", "khrisrichardson/khres/engine/go.mod", "khrisrichardson/khres/engine/ownership/*.go", "khrisrichardson/khres/engine/ownership/*.h", "khrisrichardson/khres/engine/ownership/*.s", "khrisrichardson/khres/engine/ownership/*.syso", "khrisrichardson/khres/engine/ownership/declarations/*.go", "khrisrichardson/khres/engine/ownership/declarations/*.h", "khrisrichardson/khres/engine/ownership/declarations/*.s", "khrisrichardson/khres/engine/ownership/declarations/*.syso", "khrisrichardson/khres/engine/tree/*.go", "khrisrichardson/khres/engine/tree/*.h", "khrisrichardson/khres/engine/tree/*.s", "khrisrichardson/khres/engine/tree/*.syso", "khrisrichardson/khres/engine/tree/directory/*.go", "khrisrichardson/khres/engine/tree/directory/*.h", "khrisrichardson/khres/engine/tree/directory/*.s", "khrisrichardson/khres/engine/tree/directory/*.syso", "khrisrichardson/khres/outcome/*.go", "khrisrichardson/khres/outcome/*.h", "khrisrichardson/khres/outcome/*.s", "khrisrichardson/khres/outcome/*.syso", "khrisrichardson/khres/outcome/go.mod"],
+        include: ["dagger/dagger/pkg/dagger/module/*.go", "dagger/dagger/pkg/dagger/module/*.h", "dagger/dagger/pkg/dagger/module/*.s", "dagger/dagger/pkg/dagger/module/*.syso", "dagger/dagger/pkg/go.mod", "golang/go/pkg/go.mod", "golang/go/pkg/golist/*.go", "golang/go/pkg/golist/*.h", "golang/go/pkg/golist/*.s", "golang/go/pkg/golist/*.syso", "golang/go/pkg/module/*.go", "golang/go/pkg/module/*.h", "golang/go/pkg/module/*.s", "golang/go/pkg/module/*.syso", "golangci/golangci-lint/pkg/configuration/*.go", "golangci/golangci-lint/pkg/configuration/*.h", "golangci/golangci-lint/pkg/configuration/*.s", "golangci/golangci-lint/pkg/configuration/*.syso", "golangci/golangci-lint/pkg/go.mod", "khrisrichardson/khres/engine/collection/*.go", "khrisrichardson/khres/engine/collection/*.h", "khrisrichardson/khres/engine/collection/*.s", "khrisrichardson/khres/engine/collection/*.syso", "khrisrichardson/khres/engine/dagger/toml/*.go", "khrisrichardson/khres/engine/dagger/toml/*.h", "khrisrichardson/khres/engine/dagger/toml/*.s", "khrisrichardson/khres/engine/dagger/toml/*.syso", "khrisrichardson/khres/engine/declaration/*.go", "khrisrichardson/khres/engine/declaration/*.h", "khrisrichardson/khres/engine/declaration/*.s", "khrisrichardson/khres/engine/declaration/*.syso", "khrisrichardson/khres/engine/declaration/model/*.go", "khrisrichardson/khres/engine/declaration/model/*.h", "khrisrichardson/khres/engine/declaration/model/*.s", "khrisrichardson/khres/engine/declaration/model/*.syso", "khrisrichardson/khres/engine/discovery/*.go", "khrisrichardson/khres/engine/discovery/*.h", "khrisrichardson/khres/engine/discovery/*.s", "khrisrichardson/khres/engine/discovery/*.syso", "khrisrichardson/khres/engine/discovery/directory/*.go", "khrisrichardson/khres/engine/discovery/directory/*.h", "khrisrichardson/khres/engine/discovery/directory/*.s", "khrisrichardson/khres/engine/discovery/directory/*.syso", "khrisrichardson/khres/engine/go.mod", "khrisrichardson/khres/engine/ownership/*.go", "khrisrichardson/khres/engine/ownership/*.h", "khrisrichardson/khres/engine/ownership/*.s", "khrisrichardson/khres/engine/ownership/*.syso", "khrisrichardson/khres/engine/ownership/declarations/*.go", "khrisrichardson/khres/engine/ownership/declarations/*.h", "khrisrichardson/khres/engine/ownership/declarations/*.s", "khrisrichardson/khres/engine/ownership/declarations/*.syso", "khrisrichardson/khres/engine/tree/*.go", "khrisrichardson/khres/engine/tree/*.h", "khrisrichardson/khres/engine/tree/*.s", "khrisrichardson/khres/engine/tree/*.syso", "khrisrichardson/khres/engine/tree/directory/*.go", "khrisrichardson/khres/engine/tree/directory/*.h", "khrisrichardson/khres/engine/tree/directory/*.s", "khrisrichardson/khres/engine/tree/directory/*.syso", "khrisrichardson/khres/outcome/*.go", "khrisrichardson/khres/outcome/*.h", "khrisrichardson/khres/outcome/*.s", "khrisrichardson/khres/outcome/*.syso", "khrisrichardson/khres/outcome/go.mod"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))
@@ -51,56 +51,56 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("GolangciLintValidate", description: "GolangciLintValidate lints the workspace's Go modules.", sourceMap: sourceMap("main.go", 24, 6))
+      typeDef.withObject("GolangciLintValidate", description: "GolangciLintValidate lints the workspace's Go modules.", sourceMap: sourceMap("main.go", 25, 6))
         .withFunction(
           function("Configured", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Configured fails when a linter that needs settings is on without them.\n\nA linter that reports nothing until configured counts as on while it checks\nnothing, as goheader does with no template. Which linters are on comes from\nthe pinned golangci-lint itself, run with each configuration of the\nworkspace. Its receipt, judged by this module's own list of such linters,\nexamines each configuration golangci-lint uses and finds each linter on there\nwithout its settings. A workspace with no configuration, one that turns no\nlinter on, and a list that names a linter golangci-lint does not have, could\nnot run. A workspace that means to lint with golangci-lint's defaults leaves\nthis check out, and Lint runs with them.")
-            .withSourceMap(sourceMap("configured.go", 67, 1))
+            .withDescription("Configured fails when a linter that needs settings is on without them.\n\nA linter that reports nothing until configured counts as on while it checks\nnothing, as goheader does with no template. Which linters are on comes from\nthe pinned golangci-lint itself, run with each configuration of the\nworkspace. Its receipt, judged by this module's own list of such linters,\nexamines each configuration golangci-lint uses and finds each linter on there\nwithout its settings. A workspace with no configuration, one that turns no\nlinter on, and a list that names a linter golangci-lint does not have, could\nnot run.")
+            .withSourceMap(sourceMap("configured.go", 60, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("configured.go", 67, 62))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("configured.go", 60, 62))
         )
         .withFunction(
           function("Modules", typeDef.withObject("GoModules"))
             .withDescription("Modules returns the workspace's Go modules, each linted by a check of its\nown that holds the files it lints.")
-            .withSourceMap(sourceMap("main.go", 36, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 37, 23))
+            .withSourceMap(sourceMap("main.go", 37, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 38, 23))
         )
         .withFunction(
           function("UnusedExclusions", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("UnusedExclusions lists each exclusion rule of the workspace's golangci-lint\nconfigurations that suppresses nothing in any Go module, with its file and\nline, under how many modules it was counted in.\n\nThe counts are golangci-lint's own. It lints each module with the\nconfiguration it uses there, in which each linter of a rule, and each\nalternative its path lists, is a rule of its own, so one file of a list is\ncounted apart from the others. It takes the first rule that matches a\nfinding, so one that an earlier rule always answers for suppresses nothing.\n\nIt is a list to read, not a check: a rule may be unused because it is for\na file of another platform or build tag, which this run did not lint. A\nmodule that does not lint or compile is an error, since what its exclusions\nsuppress is then not known. Entries that exclude by path alone, those of\nlinters.exclusions.paths and paths-except, are not rules: it says how many\nthere are, and counts none.")
-            .withSourceMap(sourceMap("unused.go", 52, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("unused.go", 54, 2))
-            .withArg("modules", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), description: "The directories of the Go modules to count in, or all when none is\ngiven. An exclusion unused in some may be used in the others.", sourceMap: sourceMap("unused.go", 58, 2))
-            .withArg("nonce", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A value made for this one run. golangci-lint runs again for a new one.", sourceMap: sourceMap("unused.go", 61, 2))
+            .withSourceMap(sourceMap("unused.go", 53, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("unused.go", 55, 2))
+            .withArg("modules", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), description: "The directories of the Go modules to count in, or all when none is\ngiven. An exclusion unused in some may be used in the others.", sourceMap: sourceMap("unused.go", 59, 2))
+            .withArg("nonce", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A value made for this one run. golangci-lint runs again for a new one.", sourceMap: sourceMap("unused.go", 62, 2))
         )
         .withConstructor(function("", typeDef.withObject("GolangciLintValidate"))),
-      typeDef.withObject("GoModules", description: "GoModules are the workspace's Go modules, keyed by directory.", sourceMap: sourceMap("main.go", 49, 6))
+      typeDef.withObject("GoModules", description: "GoModules are the workspace's Go modules, keyed by directory.", sourceMap: sourceMap("main.go", 50, 6))
         .withCollection
         .withFunction(
           function("Module", typeDef.withObject("GoModule"))
             .withDescription("Module returns the Go module at path.")
-            .withSourceMap(sourceMap("main.go", 59, 1))
-            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 59, 49))
+            .withSourceMap(sourceMap("main.go", 60, 1))
+            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 60, 49))
         )
         .withCollectionGet("Module")
-        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the modules' directories, relative to the workspace.", sourceMap: sourceMap("main.go", 52, 2))
+        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the modules' directories, relative to the workspace.", sourceMap: sourceMap("main.go", 53, 2))
         .withCollectionKeys("Paths")
-        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any module's lint may read.", sourceMap: sourceMap("main.go", 54, 2)),
-      typeDef.withObject("GoModule", description: "GoModule is one Go module, with the files its lint reads. It is not\nnamed Module, which is Dagger's own type.", sourceMap: sourceMap("main.go", 70, 6))
+        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any module's lint may read.", sourceMap: sourceMap("main.go", 55, 2)),
+      typeDef.withObject("GoModule", description: "GoModule is one Go module, with the files its lint reads. It is not\nnamed Module, which is Dagger's own type.", sourceMap: sourceMap("main.go", 71, 6))
         .withFunction(
           function("Lint", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Lint fails when golangci-lint reports anything in the module, or cannot run.\n\nIt runs with the configuration golangci-lint finds, .golangci.yml or another\nname it reads, in the module's directory or the nearest one above it, and\nwith golangci-lint's defaults where there is none, which Configured refuses.\nNothing is capped. Its\nreceipt is golangci-lint's own: what it found is the results of the SARIF\ngolangci-lint writes, and what it examined is the module's packages, as go\nlist names them, since golangci-lint loads packages and names no file it\nread. golangci-lint exits 1 when it reports an issue, so any other non-zero\nstatus, 1 with nothing found, or a report that does not read, is a run that\ncould not run, never a pass.")
-            .withSourceMap(sourceMap("main.go", 91, 1))
+            .withDescription("Lint fails when golangci-lint reports anything in the module, or cannot run.\n\nIt runs with the configuration golangci-lint finds, .golangci.yml or another\nname it reads, in the module's directory or the nearest one above it. With\nnone, or one that sets nothing and gives no reason in a comment, it could not\nrun, as golangci-lint would then use its defaults without a word. Nothing is\ncapped. Its receipt is golangci-lint's own: what it found is the results of the SARIF\ngolangci-lint writes, and what it examined is the module's packages, as go\nlist names them, since golangci-lint loads packages and names no file it\nread. golangci-lint exits 1 when it reports an issue, so any other non-zero\nstatus, 1 with nothing found, or a report that does not read, is a run that\ncould not run, never a pass.")
+            .withSourceMap(sourceMap("main.go", 92, 1))
             .withCheck
         )
         .withFunction(
           function("LintReport", typeDef.withObject("File"))
             .withDescription("LintReport returns the SARIF 2.1.0 log of the run Lint judges, however it\nended: clean, with findings, or could not run, which only its invocation's\nexecutionSuccessful tells apart. A check that passes returns nothing, so this\nis where a caller reads what a clean one examined: each package of the\nmodule, given, since golangci-lint does not say what it read.")
-            .withSourceMap(sourceMap("main.go", 103, 1))
-            .withArg("nonce", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A value made for this one run. golangci-lint runs again for a new one, and the\nreport repeats it, as the nonce of its run's properties, so a report\nthat does is not an earlier run's.", sourceMap: sourceMap("main.go", 109, 2))
+            .withSourceMap(sourceMap("main.go", 104, 1))
+            .withArg("nonce", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A value made for this one run. golangci-lint runs again for a new one, and the\nreport repeats it, as the nonce of its run's properties, so a report\nthat does is not an earlier run's.", sourceMap: sourceMap("main.go", 110, 2))
         )
-        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the module's directory, relative to the workspace.", sourceMap: sourceMap("main.go", 72, 2))
-        .withField("Source", typeDef.withObject("Directory"), description: "Source holds golangci-lint's configuration, and the module's Go packages\nand those of the modules it replaces.", sourceMap: sourceMap("main.go", 75, 2))
+        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the module's directory, relative to the workspace.", sourceMap: sourceMap("main.go", 73, 2))
+        .withField("Source", typeDef.withObject("Directory"), description: "Source holds golangci-lint's configuration, and the module's Go packages\nand those of the modules it replaces.", sourceMap: sourceMap("main.go", 76, 2))
     ]
   }
 

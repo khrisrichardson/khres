@@ -19,6 +19,20 @@ the check uses that repository's configuration:
 dagger check -W github.com/example/project -m ./modules/golangci/golangci-lint/cmd/validate
 ```
 
+A Go module with no configuration, in its directory or above it, could not run,
+in the lint check and in the formatter alike: golangci-lint would use its
+defaults without a word, and a pass would say little. To use the defaults, say
+so in golangci-lint's own file, one that sets nothing and gives the reason in a
+comment:
+
+```yaml
+# The standard linters are enough for these examples.
+version: "2"
+```
+
+JSON has no comments, so that file has to be YAML or TOML. The check cannot tell
+whether a comment is a reason.
+
 ## Formatting Go
 
 `golangci-lint-transform/format` runs `golangci-lint fmt`, the formatters the
@@ -29,6 +43,10 @@ file, and leaves alone the files a `.gitattributes`, at any depth, marks
 ```bash
 dagger generate --generator=golangci-lint-transform/format -y
 ```
+
+Each file is formatted with the configuration nearest it, as the lint check
+reads it, where `golangci-lint fmt` alone uses one for all the files it is
+given.
 
 `golangci-lint fmt` walks no directory whose name starts with a dot, such as
 `.dagger`, so the generator names every file. Leave gofumpt out of the
@@ -85,6 +103,28 @@ another repository's configuration runs without them:
   names that say nothing (`util`, `common`, `misc`), and any path element or
   identifier over 80 characters.
 
+## Library
+
+<!-- BEGIN library -->
+
+| Package                                  | What it does                                                                     | Plain Go |
+| :--------------------------------------- | :------------------------------------------------------------------------------- | :------- |
+| [`pkg/configuration`](pkg/configuration) | Tells which configuration golangci-lint uses, and whether a repository chose one | yes      |
+
+<details><summary>pkg/configuration</summary>
+
+Package configuration tells which configuration golangci-lint uses, and whether
+a repository chose one.
+
+With no configuration golangci-lint runs on its defaults without a word, so a
+check that passes then held the code to almost nothing. A repository that means
+to use the defaults says so in golangci-lint's own file: one that sets nothing,
+with a comment that gives the reason.
+
+</details>
+
+<!-- END library -->
+
 ## Running it
 
 <!-- BEGIN running -->
@@ -94,9 +134,9 @@ another repository's configuration runs without them:
 | [`dagger call golangci-lint --help`](cmd/golangci-lint)                                      | lists the functions of `golangci-lint`                                 |
 | [`dagger call golangci-lint-transform --help`](cmd/transform)                                | lists the functions of `golangci-lint-transform`                       |
 | [`dagger call golangci-lint-validate --help`](cmd/validate)                                  | lists the functions of `golangci-lint-validate`                        |
-| [`dagger check golangci-lint-validate/configured`](cmd/validate/configured.go#L67)           | fails when a linter that needs settings is on without them             |
-| [`dagger check golangci-lint-validate/modules/lint`](cmd/validate/main.go#L91)               | fails when golangci-lint reports anything in the module, or cannot run |
-| [`dagger generate --generator=golangci-lint-transform/format -y`](cmd/transform/main.go#L51) | runs golangci-lint's formatters on every hand-written Go file          |
+| [`dagger check golangci-lint-validate/configured`](cmd/validate/configured.go#L60)           | fails when a linter that needs settings is on without them             |
+| [`dagger check golangci-lint-validate/modules/lint`](cmd/validate/main.go#L92)               | fails when golangci-lint reports anything in the module, or cannot run |
+| [`dagger generate --generator=golangci-lint-transform/format -y`](cmd/transform/main.go#L57) | runs golangci-lint's formatters on every hand-written Go file          |
 | [`dagger generate --generator=golangci-lint/bindings -y`](cmd/golangci-lint/bindings.go#L32) | regenerates commands.gen.go from the pinned golangci-lint              |
 
 | Package                             | Pinned by            | Verified by                                   | Value                                                   |

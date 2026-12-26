@@ -10,24 +10,6 @@ import (
 	"github.com/google/go-cmp/cmp"
 )
 
-// The configuration of a module is the one in the nearest directory at or
-// above its own.
-func TestGoverning(t *testing.T) {
-	configs := []string{rootConfig, "a/b/" + tomlName}
-
-	for dir, want := range map[string]string{
-		".": configs[0], "a": configs[0], "a/bc": configs[0], "a/b": configs[1], "a/b/c/d": configs[1],
-	} {
-		if got := governing(dir, configs); got != want {
-			t.Errorf("%s: got %s, want %s", dir, got, want)
-		}
-	}
-
-	if got := governing("a", configs[1:]); got != "" {
-		t.Errorf("a module below no configuration: got %s, want none", got)
-	}
-}
-
 // A package that does not compile fails the count, and a finding does not.
 func TestCompiled(t *testing.T) {
 	for _, report := range []string{noIssues, anIssue} {
