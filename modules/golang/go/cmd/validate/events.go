@@ -173,22 +173,6 @@ func ended(action string) bool {
 	return action == actionPass || action == actionFail || action == actionSkip
 }
 
-// ends are the ways a package or a test ends, worst first but for skip, which
-// says nothing against another run in which it was not skipped.
-var ends = []string{actionFail, unfinished, actionPass, actionSkip}
-
-// combined returns how what ended a in one run and b in another ended in both,
-// where "" is a run it was not in: skipped only when neither ran it.
-func combined(a, b string) string {
-	for _, e := range ends {
-		if a == e || b == e {
-			return e
-		}
-	}
-
-	return ""
-}
-
 // results returns the results of a run's failing tests, failed, and its
 // failing packages, failures, each mapped to the build that failed it, if
 // one did, with each test's output and each build's.

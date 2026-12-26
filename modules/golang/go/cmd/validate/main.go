@@ -1,6 +1,6 @@
-// Package main is a Dagger module that checks the workspace's Go modules with
-// the Go toolchain: their tests, with the race detector but for long ones, a
-// reason beside every replace directive, and the go directive of each library
+// Package main is a Dagger module that checks the workspace's Go modules
+// with the Go toolchain: their tests, with the race detector, a reason
+// beside every replace directive, and the go directive of each library
 // module. It fuzzes their fuzz targets too, when it is asked to.
 package main
 
@@ -9,12 +9,10 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"maps"
 	"slices"
 	"strings"
-	"sync"
 
 	"dagger.io/dagger/core"
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
@@ -115,13 +113,9 @@ type GoModule struct {
 
 // Test fails when a test fails in the Go module, or its tests could not run.
 //
-// The tests run with the race detector and -short, and fuzz targets run their
-// seed inputs. A test that skips itself under -short is a long one, and the
-// race detector multiplies a long test's cost several times over, so each
-// package with one also runs whole, without the race detector, beside the
-// short run.
-//
-// Each run is a fresh one: go test never answers from its own cache.
+// Every test runs with the race detector, a long one too, and fuzz targets run
+// their seed inputs. The run is a fresh one: go test never answers from its own
+// cache.
 //
 // Each package's tests run in a random order, so one that needs another to have
 // run before it fails. The seed comes from the source, so the same source always
@@ -137,10 +131,9 @@ type GoModule struct {
 // neither. go test exits 1 when it finds something, so any other non-zero
 // status, or 1 with nothing found, is a run that could not run, never a pass.
 //
-// With everyTest it also finds each test that every run of its package skipped,
-// unless maySkip names it, each that maySkip names in vain, and each one a
-// package that passed declares and never started, as when its TestMain exits
-// early.
+// With everyTest it also finds each test that was skipped, unless maySkip
+// names it, each that maySkip names in vain, and each one a package that
+// passed declares and never started, as when its TestMain exits early.
 // +check
 func (m *GoModule) Test(ctx context.Context) error {
 	run := m.testRun(ctx, "")
@@ -156,12 +149,11 @@ func (m *GoModule) Test(ctx context.Context) error {
 // reported on, by its import path.
 //
 // A package passes when it ran none of its tests, so each says more in its
-// properties: ended is pass, fail or skip, which is one without test files, and
-// tests lists the tests that started, subtests too, by how each ended: pass,
-// fail, skip or unfinished. A test the short run skips and the long one runs
-// ended as it did in the long one. A test that never started is not listed.
-// With everyTest it is a result. The run's shuffle property is the seed of the
-// order the tests ran in.
+// properties: ended is pass, fail or skip, which is one without test files,
+// and tests lists the tests that started, subtests too, by how each ended:
+// pass, fail, skip or unfinished. A test that never started is not listed.
+// With everyTest it is a result. The run's shuffle property is the seed of
+// the order the tests ran in.
 func (m *GoModule) TestReport(
 	ctx context.Context,
 	// A value made for this one run. The tests run again for a new one, and the
@@ -210,16 +202,10 @@ func (m *GoModule) testRun(ctx context.Context, nonce string) *sarif.Run {
 // cache, which outlives a run here, and say so only in a line of output.
 const fresh = "-count=1"
 
-// tests runs the module's tests, the short run and the long one beside it,
-// into run: the packages they report on, what they find, and the highest
-// status either exits with. It returns why they could not run, if they could
-// not.
+// tests runs the module's tests into run: the packages they report on, what they
+// find, and the status they exit with. It returns why they could not run, if they
+// could not.
 func (m *GoModule) tests(ctx context.Context, g *gotool.Golang, run *sarif.Run) error {
-	long, err := longPackages(ctx, m.Source.Directory(m.Path))
-	if err != nil {
-		return err
-	}
-
 	proxy, err := g.Ctr().EnvVariable(ctx, "GOPROXY")
 	if err != nil {
 		return err
@@ -233,37 +219,19 @@ func (m *GoModule) tests(ctx context.Context, g *gotool.Golang, run *sarif.Run) 
 	order := seed(digest)
 	outcome.Property(run, shuffleProperty, order)
 
-	runs := [][]string{{fresh, shuffleFlag + order, "-short", "./..."}}
-	if len(long) > 0 {
-		runs = append(runs, append([]string{fresh, shuffleFlag + order, "-race=false"}, long...))
+	args := []string{fresh, shuffleFlag + order, "./..."}
+
+	code, r, err := goTest(ctx, tested(g, args), args)
+	if err == nil {
+		err = unfetched(r, proxy)
 	}
 
-	var (
-		codes   = make([]int, len(runs))
-		reports = make([]report, len(runs))
-		errs    = make([]error, len(runs))
-		wg      sync.WaitGroup
-	)
+	repeatable(r.Results, order)
 
-	for i, args := range runs {
-		wg.Go(func() {
-			codes[i], reports[i], errs[i] = goTest(ctx, tested(g, args), args)
+	invocation := run.Invocations[0].WithExitCode(code)
 
-			if errs[i] == nil {
-				errs[i] = unfetched(reports[i], proxy)
-			}
+	gather(run, r)
 
-			repeatable(reports[i].Results, order)
-		})
-	}
-
-	wg.Wait()
-
-	invocation := run.Invocations[0].WithExitCode(slices.Max(codes))
-
-	packages, tests := gather(run, reports)
-
-	err = errors.Join(errs...)
 	if err != nil {
 		return err
 	}
@@ -274,7 +242,7 @@ func (m *GoModule) tests(ctx context.Context, g *gotool.Golang, run *sarif.Run) 
 			return err
 		}
 
-		run.Results = append(run.Results, missed(declared, m.MaySkip, packages, tests, reports)...)
+		run.Results = append(run.Results, missed(declared, m.MaySkip, r)...)
 	}
 
 	invocation.WithExecutionSuccessful(true)
@@ -289,49 +257,30 @@ const (
 	testsProperty = "tests"
 )
 
-// gather records reports in run: each package they report on as an
-// artifact, with how it and its tests ended, and what each found. Once go
-// test's events are read in full its results are determined, so a run where
-// every test passes has an empty list of them, not a null one, which the
-// outcome package reads as not yet determined. It returns how each package and
-// each test ended in all the runs.
-func gather(
-	run *sarif.Run, reports []report,
-) (packages map[string]string, tests map[key]string) {
-	run.Results = []*sarif.Result{}
-	packages, tests = map[string]string{}, map[key]string{}
-
-	for _, r := range reports {
-		for p, how := range r.Ended {
-			packages[p] = combined(packages[p], how)
-		}
-
-		for t, how := range r.Tests {
-			tests[t] = combined(tests[t], how)
-		}
-
-		outcome.Reported(run, outcome.KindGoPackage, r.Packages...)
-		run.Results = append(run.Results, r.Results...)
-	}
+// gather records r in run: each package it reports on as an artifact, with how it
+// and its tests ended, and what it found. Once go test's events are read in full
+// its results are determined, so a run where every test passes has an empty list
+// of them, not a null one, which the outcome package reads as not yet determined.
+func gather(run *sarif.Run, r report) {
+	run.Results = append([]*sarif.Result{}, r.Results...)
+	outcome.Reported(run, outcome.KindGoPackage, r.Packages...)
 
 	listed := map[string]map[string][]string{}
 
-	for _, t := range slices.SortedFunc(maps.Keys(tests), key.compare) {
+	for _, t := range slices.SortedFunc(maps.Keys(r.Tests), key.compare) {
 		if listed[t.pkg] == nil {
 			listed[t.pkg] = map[string][]string{}
 		}
 
-		listed[t.pkg][tests[t]] = append(listed[t.pkg][tests[t]], t.test)
+		listed[t.pkg][r.Tests[t]] = append(listed[t.pkg][r.Tests[t]], t.test)
 	}
 
-	for p, how := range packages {
+	for p, how := range r.Ended {
 		properties := run.AddDistinctArtifact(p).Properties.Add(endedProperty, how)
 		if len(listed[p]) > 0 {
 			properties.Add(testsProperty, listed[p])
 		}
 	}
-
-	return packages, tests
 }
 
 // failingExitCode is the status go test exits with when a test fails or a

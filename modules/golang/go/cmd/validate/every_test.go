@@ -71,7 +71,7 @@ func TestTestFiles(t *testing.T) {
 	}
 }
 
-// TestMissed finds each test that did not run, and none that did in some run.
+// TestMissed finds each test that did not run, and none that did.
 func TestMissed(t *testing.T) {
 	t.Parallel()
 
@@ -79,37 +79,36 @@ func TestMissed(t *testing.T) {
 	ran := events("run TestA", "pass TestA", actionPass)
 
 	for name, c := range map[string]struct {
-		streams []string
+		stream  string
 		maySkip []string
 		want    []string
 	}{
-		"it ran":     {[]string{ran}, nil, nil},
-		"it skipped": {[]string{skipped}, nil, []string{ruleSkippedTest}},
+		"it ran":     {ran, nil, nil},
+		"it skipped": {skipped, nil, []string{ruleSkippedTest}},
 		"it may skip": {
-			[]string{skipped}, []string{examplePackage + "." + exampleTest}, nil,
+			skipped, []string{examplePackage + "." + exampleTest}, nil,
 		},
 		"it may skip and ran": {
-			[]string{ran},
+			ran,
 			[]string{examplePackage + "." + exampleTest},
 			[]string{ruleVainException},
 		},
 		"a test of another package may skip": {
-			[]string{skipped},
+			skipped,
 			[]string{examplePackage + "/other." + exampleTest},
 			[]string{ruleSkippedTest},
 		},
-		"it never started":              {[]string{events(actionPass)}, nil, []string{ruleUnstartedTest}},
-		"its package failed":            {[]string{events(actionFail)}, nil, nil},
-		"it skipped under -short alone": {[]string{skipped, ran}, nil, nil},
+		"it never started":   {events(actionPass), nil, []string{ruleUnstartedTest}},
+		"its package failed": {events(actionFail), nil, nil},
 		"a subtest skipped": {
-			[]string{events(
-				"run TestA", "run TestA/b", "skip TestA/b", "pass TestA", actionPass)},
+			events(
+				"run TestA", "run TestA/b", "skip TestA/b", "pass TestA", actionPass),
 			nil,
 			[]string{ruleSkippedTest},
 		},
 		"a fuzz target skipped a seed": {
-			[]string{events("run TestA", "pass TestA", "run FuzzA", "run FuzzA/seed#0",
-				"skip FuzzA/seed#0", "pass FuzzA", actionPass)},
+			events("run TestA", "pass TestA", "run FuzzA", "run FuzzA/seed#0",
+				"skip FuzzA/seed#0", "pass FuzzA", actionPass),
 			nil,
 			nil,
 		},
@@ -117,30 +116,16 @@ func TestMissed(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			packages, tests, reports := map[string]string{}, map[key]string{}, []report{}
-
-			for _, s := range c.streams {
-				r, err := read(s)
-				if err != nil {
-					t.Fatal(err)
-				}
-
-				reports = append(reports, r)
-
-				for p, how := range r.Ended {
-					packages[p] = combined(packages[p], how)
-				}
-
-				for k, how := range r.Tests {
-					tests[k] = combined(tests[k], how)
-				}
+			r, err := read(c.stream)
+			if err != nil {
+				t.Fatal(err)
 			}
 
 			var got []string
 
 			declared := []key{{examplePackage, exampleTest}}
-			for _, r := range missed(declared, c.maySkip, packages, tests, reports) {
-				got = append(got, *r.RuleID)
+			for _, m := range missed(declared, c.maySkip, r) {
+				got = append(got, *m.RuleID)
 			}
 
 			if !slices.Equal(got, c.want) {
