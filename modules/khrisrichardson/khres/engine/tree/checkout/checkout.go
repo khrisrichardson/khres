@@ -140,42 +140,6 @@ func (c *Checkout) Commit(revision string) (fs.FS, error) {
 	return out, nil
 }
 
-// committed adds to out the files of the tree with hash, in dir, which ends in
-// a slash, but at the root, where it is empty. It reads each tree itself, as
-// go-git's walk of them ends, with no error, at one the repository lacks, as a
-// partial clone may.
-func (c *Checkout) committed(out fstest.MapFS, hash plumbing.Hash, dir string) error {
-	directory, err := c.repository.TreeObject(hash)
-	if err != nil {
-		return fmt.Errorf("read the directory %q: %w", dir, err)
-	}
-
-	for _, e := range directory.Entries {
-		name := dir + e.Name
-
-		if e.Mode == filemode.Submodule {
-			continue
-		}
-
-		if e.Mode == filemode.Dir {
-			if err := c.committed(out, e.Hash, name+"/"); err != nil {
-				return err
-			}
-
-			continue
-		}
-
-		contents, err := c.blob(e.Hash)
-		if err != nil {
-			return fmt.Errorf("read %s: %w", name, err)
-		}
-
-		out[name] = &fstest.MapFile{Data: contents, Mode: mode(e.Mode)}
-	}
-
-	return nil
-}
-
 // mode returns the mode in a tree of a file whose mode in Git is m.
 func mode(m filemode.FileMode) fs.FileMode {
 	if m == filemode.Symlink {
@@ -187,38 +151,6 @@ func mode(m filemode.FileMode) fs.FileMode {
 	}
 
 	return regular
-}
-
-// resolve returns the commit revision names.
-func (c *Checkout) resolve(revision string) (*object.Commit, error) {
-	hash, err := c.repository.ResolveRevision(plumbing.Revision(revision))
-	if err != nil {
-		return nil, fmt.Errorf("find %s: %w", revision, err)
-	}
-
-	commit, err := c.repository.CommitObject(*hash)
-	if err != nil {
-		return nil, fmt.Errorf("read the commit %s: %w", revision, err)
-	}
-
-	return commit, nil
-}
-
-// blob returns the contents of the blob with hash.
-func (c *Checkout) blob(hash plumbing.Hash) (contents []byte, err error) {
-	b, err := c.repository.BlobObject(hash)
-	if err != nil {
-		return nil, err
-	}
-
-	r, err := b.Reader()
-	if err != nil {
-		return nil, err
-	}
-
-	defer func() { err = errors.Join(err, r.Close()) }()
-
-	return io.ReadAll(r)
 }
 
 // WorkingTree returns the files of the checkout as they stand: those Git
@@ -261,6 +193,74 @@ func (c *Checkout) WorkingTree() (fs.FS, error) {
 	}
 
 	return out, nil
+}
+
+// committed adds to out the files of the tree with hash, in dir, which ends in
+// a slash, but at the root, where it is empty. It reads each tree itself, as
+// go-git's walk of them ends, with no error, at one the repository lacks, as a
+// partial clone may.
+func (c *Checkout) committed(out fstest.MapFS, hash plumbing.Hash, dir string) error {
+	directory, err := c.repository.TreeObject(hash)
+	if err != nil {
+		return fmt.Errorf("read the directory %q: %w", dir, err)
+	}
+
+	for _, e := range directory.Entries {
+		name := dir + e.Name
+
+		if e.Mode == filemode.Submodule {
+			continue
+		}
+
+		if e.Mode == filemode.Dir {
+			if err := c.committed(out, e.Hash, name+"/"); err != nil {
+				return err
+			}
+
+			continue
+		}
+
+		contents, err := c.blob(e.Hash)
+		if err != nil {
+			return fmt.Errorf("read %s: %w", name, err)
+		}
+
+		out[name] = &fstest.MapFile{Data: contents, Mode: mode(e.Mode)}
+	}
+
+	return nil
+}
+
+// resolve returns the commit revision names.
+func (c *Checkout) resolve(revision string) (*object.Commit, error) {
+	hash, err := c.repository.ResolveRevision(plumbing.Revision(revision))
+	if err != nil {
+		return nil, fmt.Errorf("find %s: %w", revision, err)
+	}
+
+	commit, err := c.repository.CommitObject(*hash)
+	if err != nil {
+		return nil, fmt.Errorf("read the commit %s: %w", revision, err)
+	}
+
+	return commit, nil
+}
+
+// blob returns the contents of the blob with hash.
+func (c *Checkout) blob(hash plumbing.Hash) (contents []byte, err error) {
+	b, err := c.repository.BlobObject(hash)
+	if err != nil {
+		return nil, err
+	}
+
+	r, err := b.Reader()
+	if err != nil {
+		return nil, err
+	}
+
+	defer func() { err = errors.Join(err, r.Close()) }()
+
+	return io.ReadAll(r)
 }
 
 // untracked adds to out the files in dir, and below it, that rules, with those

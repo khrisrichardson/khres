@@ -81,55 +81,6 @@ func (f *KrmFunction) Binary() (*dagger.File, error) {
 	return f.build("")
 }
 
-// build builds the function. A non-empty salt, as Builds passes for its build
-// from scratch, gives this build a cache key of its own, so Dagger cannot reuse
-// another build's result, and compiles every package again with go build -a,
-// so Go cannot either: the build starts from the source alone.
-func (f *KrmFunction) build(salt string) (*dagger.File, error) {
-	root := f.Modules[0]
-
-	ctr := gotool.New().Ctr()
-
-	for _, mod := range f.Modules {
-		// Each module is mounted where it lies relative to the function's own
-		// module, so the relative replace directives between them resolve.
-		rel, err := filepath.Rel(root, mod)
-		if err != nil {
-			return nil, fmt.Errorf("place %s beside %s: %w", mod, root, err)
-		}
-		// Dagger module code never affects the function, so it does not
-		// invalidate the build.
-		ctr = ctr.WithDirectory(path.Join(f.Paths.SourceRoot, filepath.ToSlash(rel)),
-			f.Repo.Directory(mod), dagger.ContainerWithDirectoryOpts{Exclude: []string{"**/.dagger"}})
-	}
-
-	args := []string{"go", "build", "-C", f.Paths.BuildContext, "-o", f.Paths.ExecPath}
-
-	if salt != "" {
-		ctr = ctr.WithEnvVariable("KHRES_REPRODUCIBILITY_BUILD", salt)
-
-		args = append(args, "-a")
-	}
-
-	return ctr.
-		WithWorkdir(f.Paths.SourceRoot).
-		WithExec(args).
-		File(f.Paths.ExecPath), nil
-}
-
-// runtimeOr returns runtime, or, when it is nil, the function's own runtime, or else
-// the static runtime.
-func (f *KrmFunction) runtimeOr(runtime *dagger.Container) *dagger.Container {
-	switch {
-	case runtime != nil:
-		return runtime
-	case f.Runtime != nil:
-		return f.Runtime
-	}
-
-	return staticRuntime()
-}
-
 // image returns runtime with bin at execPath as its entrypoint and no arguments.
 // The binary's timestamps are fixed to sourceDateEpoch: otherwise the layer
 // records when the file was built, and two builds of the same binary give two
@@ -227,38 +178,6 @@ type Outcome struct {
 	Changes *dagger.Changeset
 	// Results are what it reported, such as why each pin it moved moved.
 	Results []Result
-}
-
-// runIn runs the function in runtime over source, as Run does, and returns
-// what it changed and what it reported.
-func (f *KrmFunction) runIn(
-	ctx context.Context, runtime *dagger.Container, source *dagger.Directory,
-) (*Outcome, error) {
-	runtime = f.runtimeOr(runtime)
-
-	bin, err := f.Binary()
-	if err != nil {
-		return nil, err
-	}
-
-	ctr := runtime.
-		WithFile(f.Paths.ExecPath, bin).
-		WithMountedDirectory(mount, source).
-		WithWorkdir(mount).
-		WithExec([]string{f.Paths.ExecPath, "--results-dir", resultsDir, "-v=4", "."})
-
-	summary, err := readResults(ctx, ctr, path.Join(resultsDir, "results.yaml"))
-	if err != nil {
-		return nil, err
-	}
-
-	summary.Log()
-
-	if summary.Errors > 0 {
-		return nil, fmt.Errorf("%s: %d errors", f.Paths.ExecPath, summary.Errors)
-	}
-
-	return &Outcome{Changes: ctr.Directory(mount).Changes(source), Results: summary.Results}, nil
 }
 
 // Claims returns those of setters the function pins: each that names a source
@@ -563,6 +482,87 @@ func (f *KrmFunction) Exec(
 		}).
 		Directory(mount).
 		Changes(source), nil
+}
+
+// build builds the function. A non-empty salt, as Builds passes for its build
+// from scratch, gives this build a cache key of its own, so Dagger cannot reuse
+// another build's result, and compiles every package again with go build -a,
+// so Go cannot either: the build starts from the source alone.
+func (f *KrmFunction) build(salt string) (*dagger.File, error) {
+	root := f.Modules[0]
+
+	ctr := gotool.New().Ctr()
+
+	for _, mod := range f.Modules {
+		// Each module is mounted where it lies relative to the function's own
+		// module, so the relative replace directives between them resolve.
+		rel, err := filepath.Rel(root, mod)
+		if err != nil {
+			return nil, fmt.Errorf("place %s beside %s: %w", mod, root, err)
+		}
+		// Dagger module code never affects the function, so it does not
+		// invalidate the build.
+		ctr = ctr.WithDirectory(path.Join(f.Paths.SourceRoot, filepath.ToSlash(rel)),
+			f.Repo.Directory(mod), dagger.ContainerWithDirectoryOpts{Exclude: []string{"**/.dagger"}})
+	}
+
+	args := []string{"go", "build", "-C", f.Paths.BuildContext, "-o", f.Paths.ExecPath}
+
+	if salt != "" {
+		ctr = ctr.WithEnvVariable("KHRES_REPRODUCIBILITY_BUILD", salt)
+
+		args = append(args, "-a")
+	}
+
+	return ctr.
+		WithWorkdir(f.Paths.SourceRoot).
+		WithExec(args).
+		File(f.Paths.ExecPath), nil
+}
+
+// runtimeOr returns runtime, or, when it is nil, the function's own runtime, or else
+// the static runtime.
+func (f *KrmFunction) runtimeOr(runtime *dagger.Container) *dagger.Container {
+	switch {
+	case runtime != nil:
+		return runtime
+	case f.Runtime != nil:
+		return f.Runtime
+	}
+
+	return staticRuntime()
+}
+
+// runIn runs the function in runtime over source, as Run does, and returns
+// what it changed and what it reported.
+func (f *KrmFunction) runIn(
+	ctx context.Context, runtime *dagger.Container, source *dagger.Directory,
+) (*Outcome, error) {
+	runtime = f.runtimeOr(runtime)
+
+	bin, err := f.Binary()
+	if err != nil {
+		return nil, err
+	}
+
+	ctr := runtime.
+		WithFile(f.Paths.ExecPath, bin).
+		WithMountedDirectory(mount, source).
+		WithWorkdir(mount).
+		WithExec([]string{f.Paths.ExecPath, "--results-dir", resultsDir, "-v=4", "."})
+
+	summary, err := readResults(ctx, ctr, path.Join(resultsDir, "results.yaml"))
+	if err != nil {
+		return nil, err
+	}
+
+	summary.Log()
+
+	if summary.Errors > 0 {
+		return nil, fmt.Errorf("%s: %d errors", f.Paths.ExecPath, summary.Errors)
+	}
+
+	return &Outcome{Changes: ctr.Directory(mount).Changes(source), Results: summary.Results}, nil
 }
 
 // WithSSHPrivateKey mounts key as root's SSH key, for functions that reach

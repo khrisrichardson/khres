@@ -270,15 +270,6 @@ func (k *PartKind) Part(args ...string) Part {
 // that owns nothing and allows nothing.
 var noKind PartKind
 
-// partKind returns the kind of p, or noKind for the zero Part.
-func (p Part) partKind() *PartKind {
-	if p.kind == nil {
-		return &noKind
-	}
-
-	return p.kind
-}
-
 // Normalizes reports whether p is a normalizer's claim, such as Layout:
 // all of a file that no other output owns, which yields to every
 // other claim, and which several generators may hold, since what a normalizer
@@ -934,6 +925,15 @@ func (p Part) Owns() string {
 	}
 
 	return p.String()
+}
+
+// partKind returns the kind of p, or noKind for the zero Part.
+func (p Part) partKind() *PartKind {
+	if p.kind == nil {
+		return &noKind
+	}
+
+	return p.kind
 }
 
 const (

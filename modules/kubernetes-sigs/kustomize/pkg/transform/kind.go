@@ -106,78 +106,6 @@ func (k *Kind) Process(ctx context.Context, rl *framework.ResourceList) error {
 	return nil
 }
 
-// explicit returns an engine for every valid Transformer of the kind in rl, in
-// order, each recorded in named under its resource name.
-func (k *Kind) explicit(
-	rl *framework.ResourceList, idx *krm.Index, named map[string]Engine,
-) []Engine {
-	var engines []Engine
-
-	for _, item := range rl.Items {
-		meta, _ := item.GetMeta()
-		if meta.APIVersion != k.APIVersion || meta.Kind != "Transformer" {
-			continue
-		}
-
-		e, ok := k.Explicit(rl, item, idx)
-		if !ok {
-			continue
-		}
-
-		named[meta.Name] = e
-		engines = append(engines, e)
-	}
-
-	return engines
-}
-
-// discovered targets each file's setters at their engine: the explicit Transformer
-// a setter names, or the engine of the source it names, created and returned the
-// first time a setter names that source.
-func (k *Kind) discovered(
-	items []*yaml.RNode, idx *krm.Index, named map[string]Engine,
-) ([]Engine, error) {
-	discovery := NewDiscovery(k.Hosts, k.Signature)
-	discovery.Bound = func(setter string) bool {
-		_, ok := boundTo(setter, named)
-
-		return ok
-	}
-	sources := map[string]Engine{}
-
-	var engines []Engine
-
-	for _, item := range items {
-		node := item.YNode()
-		if node == nil {
-			continue
-		}
-
-		path := krm.Path(item)
-		for name := range namedIn(item, named) {
-			named[name].Target(path)
-		}
-
-		for _, setterURL := range discovery.ScanAST(node) {
-			e, key, err := k.Discovered(setterURL, idx)
-			if err != nil {
-				return nil, fmt.Errorf("%s: setter ${%s}: %w; write %s", path, setterURL, err, k.Form)
-			}
-
-			if known, exists := sources[key]; exists {
-				e = known
-			} else {
-				sources[key] = e
-				engines = append(engines, e)
-			}
-
-			e.Target(path)
-		}
-	}
-
-	return engines, nil
-}
-
 // namedIn returns the names of the explicit Transformers that item has a setter for,
 // each setter bound as boundTo binds it. Such a setter is written wherever it is:
 // an explicit Transformer's targets need not include its file.
@@ -267,4 +195,76 @@ func (k *Kind) CheckSetters(items []*yaml.RNode) error {
 	}
 
 	return errors.Join(errs...)
+}
+
+// explicit returns an engine for every valid Transformer of the kind in rl, in
+// order, each recorded in named under its resource name.
+func (k *Kind) explicit(
+	rl *framework.ResourceList, idx *krm.Index, named map[string]Engine,
+) []Engine {
+	var engines []Engine
+
+	for _, item := range rl.Items {
+		meta, _ := item.GetMeta()
+		if meta.APIVersion != k.APIVersion || meta.Kind != "Transformer" {
+			continue
+		}
+
+		e, ok := k.Explicit(rl, item, idx)
+		if !ok {
+			continue
+		}
+
+		named[meta.Name] = e
+		engines = append(engines, e)
+	}
+
+	return engines
+}
+
+// discovered targets each file's setters at their engine: the explicit Transformer
+// a setter names, or the engine of the source it names, created and returned the
+// first time a setter names that source.
+func (k *Kind) discovered(
+	items []*yaml.RNode, idx *krm.Index, named map[string]Engine,
+) ([]Engine, error) {
+	discovery := NewDiscovery(k.Hosts, k.Signature)
+	discovery.Bound = func(setter string) bool {
+		_, ok := boundTo(setter, named)
+
+		return ok
+	}
+	sources := map[string]Engine{}
+
+	var engines []Engine
+
+	for _, item := range items {
+		node := item.YNode()
+		if node == nil {
+			continue
+		}
+
+		path := krm.Path(item)
+		for name := range namedIn(item, named) {
+			named[name].Target(path)
+		}
+
+		for _, setterURL := range discovery.ScanAST(node) {
+			e, key, err := k.Discovered(setterURL, idx)
+			if err != nil {
+				return nil, fmt.Errorf("%s: setter ${%s}: %w; write %s", path, setterURL, err, k.Form)
+			}
+
+			if known, exists := sources[key]; exists {
+				e = known
+			} else {
+				sources[key] = e
+				engines = append(engines, e)
+			}
+
+			e.Target(path)
+		}
+	}
+
+	return engines, nil
 }

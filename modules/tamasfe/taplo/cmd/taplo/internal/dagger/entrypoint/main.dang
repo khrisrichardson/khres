@@ -49,7 +49,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Changes", typeDef.withObject("Changeset"))
             .withDescription("Changes runs taplo with the configured arguments and returns what it changed\nin the source: the files it wrote, added or removed, and no other.")
-            .withSourceMap(sourceMap("main.go", 204, 1))
+            .withSourceMap(sourceMap("main.go", 132, 1))
         )
         .withFunction(
           function("Check", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
@@ -69,7 +69,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell where taplo would run.")
-            .withSourceMap(sourceMap("main.go", 212, 1))
+            .withSourceMap(sourceMap("main.go", 140, 1))
         )
         .withFunction(
           function("WithCtr", typeDef.withObject("Taplo"))

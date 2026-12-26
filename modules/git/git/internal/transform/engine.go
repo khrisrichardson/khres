@@ -202,6 +202,37 @@ func (e *GitEngine) CollectData(ctx context.Context) error {
 	})
 }
 
+// Apply implements ktransform.Engine: it writes the resolved version into the resources the
+// engine targets in items. FilterRe lets FormatVersion read the semver components of
+// structured tag names such as "kustomize/v5.8.1".
+func (e *GitEngine) Apply(items []*yaml.RNode) error {
+	return e.Base.Process(items, e.FilterRe)
+}
+
+// Results implements ktransform.Engine.
+func (e *GitEngine) Results() []*framework.Result {
+	return e.Base.Results()
+}
+
+// Target implements ktransform.Engine.
+func (e *GitEngine) Target(path string) {
+	e.Base.Selectors = append(e.Base.Selectors, krm.TargetSelector{Path: path})
+}
+
+// Versions returns the resolved and latest versions, each as its SemVer string when it parsed
+// as one and as its name otherwise, or "" when there is none.
+func (e *GitEngine) Versions() (resolved, latest string) {
+	if v := e.Base.Status.Resolved; v != nil {
+		resolved = semverString(v)
+	}
+
+	if v := e.Base.Status.Latest; v != nil {
+		latest = semverString(v)
+	}
+
+	return resolved, latest
+}
+
 // collectPinned resolves the reference the Transformer pins by name among candidates, a
 // branch held to the release-age floor.
 func (e *GitEngine) collectPinned(ctx context.Context, candidates []*provider.GitMetadata) error {
@@ -305,37 +336,6 @@ func (e *GitEngine) settle(winner *version.Version[*provider.GitMetadata], err e
 	e.Base.Status.Resolved = winner
 
 	return nil
-}
-
-// Apply implements ktransform.Engine: it writes the resolved version into the resources the
-// engine targets in items. FilterRe lets FormatVersion read the semver components of
-// structured tag names such as "kustomize/v5.8.1".
-func (e *GitEngine) Apply(items []*yaml.RNode) error {
-	return e.Base.Process(items, e.FilterRe)
-}
-
-// Results implements ktransform.Engine.
-func (e *GitEngine) Results() []*framework.Result {
-	return e.Base.Results()
-}
-
-// Target implements ktransform.Engine.
-func (e *GitEngine) Target(path string) {
-	e.Base.Selectors = append(e.Base.Selectors, krm.TargetSelector{Path: path})
-}
-
-// Versions returns the resolved and latest versions, each as its SemVer string when it parsed
-// as one and as its name otherwise, or "" when there is none.
-func (e *GitEngine) Versions() (resolved, latest string) {
-	if v := e.Base.Status.Resolved; v != nil {
-		resolved = semverString(v)
-	}
-
-	if v := e.Base.Status.Latest; v != nil {
-		latest = semverString(v)
-	}
-
-	return resolved, latest
 }
 
 // semverString returns the original semver string when v parsed as one, otherwise

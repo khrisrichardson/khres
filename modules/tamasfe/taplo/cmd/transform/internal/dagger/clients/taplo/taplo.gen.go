@@ -94,7 +94,7 @@ func (r *Taplo) WithGraphQLQuery(q *querybuilder.Selection) *Taplo {
 
 // Changes runs taplo with the configured arguments and returns what it changed
 // in the source: the files it wrote, added or removed, and no other.
-func (r *Taplo) Changes() *Changeset { // taplo (../../main.go:204:1)
+func (r *Taplo) Changes() *Changeset { // taplo (../../main.go:132:1)
 	q := r.query.Select("changes")
 
 	return new(Changeset).WithGraphQLQuery(q)
@@ -212,7 +212,7 @@ func (r *Taplo) Run(ctx context.Context) (string, error) { // taplo (../../main.
 }
 
 // Terminal opens an interactive shell where taplo would run.
-func (r *Taplo) Terminal() *Container { // taplo (../../main.go:212:1)
+func (r *Taplo) Terminal() *Container { // taplo (../../main.go:140:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)

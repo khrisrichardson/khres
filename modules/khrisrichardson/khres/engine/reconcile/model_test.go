@@ -54,6 +54,54 @@ func (g modelGen) step(state uint8) uint8 {
 	return state&^(1<<g.out) | g.output(state)<<g.out
 }
 
+// builtFrom reports whether g's own code is built from file, which orders it.
+func (g modelGen) builtFrom(file int) bool {
+	for i, in := range g.inputs {
+		if in == file && g.code>>i&1 == 1 && g.client>>i&1 == 0 {
+			return true
+		}
+	}
+
+	return false
+}
+
+// fileName is the name of a file of the model.
+func fileName(i int) string { return "f" + strconv.Itoa(i) }
+
+// stateOf returns the state of the fake workspace files.
+func stateOf(files map[string]string, n int) uint8 {
+	var s uint8
+
+	for i := range n {
+		if files[fileName(i)] == "1" {
+			s |= 1 << i
+		}
+	}
+
+	return s
+}
+
+// outcome is what one reconcile of the model gave.
+type outcome struct {
+	state uint8
+	err   error
+}
+
+// run reconciles sys from state, with start, the files changed to reach it,
+// or every generator with all.
+func (sys system) Run(state uint8, start []int, all, reverse bool) outcome {
+	f := sys.fakeOf(state)
+
+	d := delta{}
+	for _, i := range start {
+		d[fileName(i)] = f.files[fileName(i)]
+	}
+
+	err := Settle[delta](context.Background(), f, d, Options{All: all, Reverse: reverse})
+
+	return outcome{stateOf(f.files, sys.files), err}
+}
+
 // fixed reports whether no generator changes state.
 func (sys system) fixed(state uint8) bool {
 	for _, g := range sys.gens {
@@ -137,20 +185,6 @@ func (sys system) wholeLoop() bool {
 	return false
 }
 
-// builtFrom reports whether g's own code is built from file, which orders it.
-func (g modelGen) builtFrom(file int) bool {
-	for i, in := range g.inputs {
-		if in == file && g.code>>i&1 == 1 && g.client>>i&1 == 0 {
-			return true
-		}
-	}
-
-	return false
-}
-
-// fileName is the name of a file of the model.
-func fileName(i int) string { return "f" + strconv.Itoa(i) }
-
 // fakeOf returns sys at state as a fake workspace.
 func (sys system) fakeOf(state uint8) *fake {
 	files := map[string]string{}
@@ -189,40 +223,6 @@ func (sys system) fakeOf(state uint8) *fake {
 
 		return out
 	}}
-}
-
-// stateOf returns the state of the fake workspace files.
-func stateOf(files map[string]string, n int) uint8 {
-	var s uint8
-
-	for i := range n {
-		if files[fileName(i)] == "1" {
-			s |= 1 << i
-		}
-	}
-
-	return s
-}
-
-// outcome is what one reconcile of the model gave.
-type outcome struct {
-	state uint8
-	err   error
-}
-
-// run reconciles sys from state, with start, the files changed to reach it,
-// or every generator with all.
-func (sys system) Run(state uint8, start []int, all, reverse bool) outcome {
-	f := sys.fakeOf(state)
-
-	d := delta{}
-	for _, i := range start {
-		d[fileName(i)] = f.files[fileName(i)]
-	}
-
-	err := Settle[delta](context.Background(), f, d, Options{All: all, Reverse: reverse})
-
-	return outcome{stateOf(f.files, sys.files), err}
 }
 
 // stats counts what the model found, for the log.

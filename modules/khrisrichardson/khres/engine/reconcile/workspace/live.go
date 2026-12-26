@@ -66,10 +66,6 @@ type live struct {
 	entrypoints []string
 }
 
-func (l *live) source() *core.Directory {
-	return declaration.Sources(l.ws)
-}
-
 func (l *live) Generators(ctx context.Context) (map[string]reconcile.Generator, error) {
 	source := l.source()
 
@@ -198,4 +194,8 @@ func (l *live) Declares(ctx context.Context, c *core.Changeset) (bool, error) {
 	return slices.ContainsFunc(changed, func(name string) bool {
 		return !strings.HasSuffix(name, "/") && !rules.Generated(name)
 	}), nil
+}
+
+func (l *live) source() *core.Directory {
+	return declaration.Sources(l.ws)
 }

@@ -120,13 +120,13 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Config", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Config fails when the cluster template's Talos configuration is invalid.\n\nThe template's Talos version must support its Kubernetes version, which only\nthat Talos version's compatibility package can say: talosctl validate checks\nit only on a running node. Then talosctl gen config renders a control plane\nand a worker config at those versions, with the cluster, control plane and\nworker patches applied as Omni applies them, and talosctl validate checks\nboth for bare metal, warnings treated as errors. Its receipt examines the\ntemplate, and finds at it a Kubernetes version its Talos does not support,\na config that does not render, and each that talosctl validate refuses.")
-            .withSourceMap(sourceMap("main.go", 145, 1))
+            .withSourceMap(sourceMap("main.go", 130, 1))
             .withCheck
         )
         .withFunction(
           function("Next", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Next fails when the template's cluster would not survive the next Talos release.\n\nThe next release is the newest Talos tag of any kind, betas included, pinned\nin env.yaml with its commit and kept current by the git transformer. talosctl\nis built at that commit, and the template is validated with it as Config\nvalidates it with the pinned release, at that version: its Kubernetes\nsupport, and its machine configs, warnings treated as errors. So a\ndeprecation or a Kubernetes cap in a coming release fails here before the\nrelease ships. Its receipt examines the template, and finds at it what the\nnext release says is wrong with it.")
-            .withSourceMap(sourceMap("main.go", 176, 1))
+            .withSourceMap(sourceMap("main.go", 161, 1))
             .withCheck
         )
         .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the template's path, relative to the workspace.", sourceMap: sourceMap("main.go", 103, 2))

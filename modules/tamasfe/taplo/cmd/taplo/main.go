@@ -127,6 +127,20 @@ func (m *Taplo) Check(ctx context.Context) error {
 	return outcome.Err(run)
 }
 
+// Changes runs taplo with the configured arguments and returns what it changed
+// in the source: the files it wrote, added or removed, and no other.
+func (m *Taplo) Changes() *dagger.Changeset {
+	return m.Ctr.
+		WithExec(m.Args, dagger.ContainerWithExecOpts{UseEntrypoint: true}).
+		Directory(mount).
+		Changes(m.Ctr.Directory(mount))
+}
+
+// Terminal opens an interactive shell where taplo would run.
+func (m *Taplo) Terminal() *dagger.Container {
+	return m.Ctr.WithShell([]string{"/bin/sh"})
+}
+
 // examine runs taplo on the source and returns its receipt, and why it could
 // not, if it could not.
 func (m *Taplo) examine(ctx context.Context) (*sarif.Run, error) {
@@ -197,18 +211,4 @@ func (m *Taplo) examine(ctx context.Context) (*sarif.Run, error) {
 	invocation.WithExecutionSuccessful(true)
 
 	return run, nil
-}
-
-// Changes runs taplo with the configured arguments and returns what it changed
-// in the source: the files it wrote, added or removed, and no other.
-func (m *Taplo) Changes() *dagger.Changeset {
-	return m.Ctr.
-		WithExec(m.Args, dagger.ContainerWithExecOpts{UseEntrypoint: true}).
-		Directory(mount).
-		Changes(m.Ctr.Directory(mount))
-}
-
-// Terminal opens an interactive shell where taplo would run.
-func (m *Taplo) Terminal() *dagger.Container {
-	return m.Ctr.WithShell([]string{"/bin/sh"})
 }

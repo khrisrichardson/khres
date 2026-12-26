@@ -60,7 +60,6 @@ linters:
   # each of these on with its findings fixed, one pull request per linter.
   - cyclop
   - err113
-  - funcorder
   - ireturn
   - paralleltest
   - recvcheck

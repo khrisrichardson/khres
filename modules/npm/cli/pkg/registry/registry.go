@@ -74,12 +74,6 @@ type Version struct {
 	Bin map[string]string `json:"bin"`
 }
 
-// url is the registry r reads, resolved as URL documents.
-func (r *Registry) url() string {
-	return cmp.Or(r.URL, os.Getenv("npm_config_registry"), os.Getenv("NPM_CONFIG_REGISTRY"),
-		Default)
-}
-
 // Document reads the document of package name from the registry. Its error is
 // fetch.ErrNotFound when the registry has no such package.
 func (r *Registry) Document(ctx context.Context, name string) (*Document, error) {
@@ -114,6 +108,12 @@ func (r *Registry) Document(ctx context.Context, name string) (*Document, error)
 	}
 
 	return &doc, nil
+}
+
+// url is the registry r reads, resolved as URL documents.
+func (r *Registry) url() string {
+	return cmp.Or(r.URL, os.Getenv("npm_config_registry"), os.Getenv("NPM_CONFIG_REGISTRY"),
+		Default)
 }
 
 // Latest returns the version npm install takes, which must provide the

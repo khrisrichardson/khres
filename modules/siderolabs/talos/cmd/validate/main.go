@@ -106,21 +106,6 @@ type ClusterTemplate struct {
 	Source *dagger.Directory
 }
 
-// template returns the template, parsed.
-func (c *ClusterTemplate) template(ctx context.Context) (*template.Template, error) {
-	contents, err := c.Source.File(c.Path).Contents(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("read %s: %w", c.Path, err)
-	}
-
-	t, err := template.Parse(contents)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", c.Path, err)
-	}
-
-	return t, nil
-}
-
 // Rules of the receipts of the checks that render and validate machine configs.
 const (
 	ruleKubernetesUnsupported = "kubernetes-unsupported"
@@ -198,6 +183,21 @@ func (c *ClusterTemplate) Next(ctx context.Context) error {
 
 		return nil
 	})
+}
+
+// template returns the template, parsed.
+func (c *ClusterTemplate) template(ctx context.Context) (*template.Template, error) {
+	contents, err := c.Source.File(c.Path).Contents(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", c.Path, err)
+	}
+
+	t, err := template.Parse(contents)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", c.Path, err)
+	}
+
+	return t, nil
 }
 
 // atRelease returns found, each saying that it is so at Talos release talos.
