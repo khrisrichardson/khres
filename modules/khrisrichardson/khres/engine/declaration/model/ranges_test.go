@@ -49,8 +49,44 @@ func TestRangesHold(t *testing.T) {
 		"a region": {
 			Regions(), "<!-- BEGIN a -->\n1\n2\n<!-- END a -->\n3\n", []string{"1\n2\n"},
 		},
-		"a field":             {Field("a"), "a: 1 # one\nb: 2\n", []string{" 1 # one\n"}},
-		"a field of lines":    {Field("a"), "a:\n  b: 1\n\nc: 2\n", []string{"\n  b: 1\n\n"}},
+		"a field":          {Field("a"), "a: 1 # one\nb: 2\n", []string{" 1 # one\n"}},
+		"a field of lines": {Field("a"), "a:\n  b: 1\n\nc: 2\n", []string{"\n  b: 1\n\n"}},
+		"a field around a comment": {
+			Field("a"), "a:\n  b: 1\n# one\n\n# two\n  c: 2\nd: 3\n",
+			[]string{"\n  b: 1\n# one\n\n# two\n  c: 2\n"},
+		},
+		"a field above a comment": {
+			Field("a"), "a:\n  b: 1\n\n# one\n\nd: 3\n", []string{"\n  b: 1\n\n"},
+		},
+		"a field above a comment, last": {
+			Field("a"), "a:\n  b: 1\n# one\n", []string{"\n  b: 1\n"},
+		},
+		"a field in a field, above a comment": {
+			Field("a", "b"), "a:\n  b:\n    c: 1\n# one\n  d: 2\n", []string{"\n    c: 1\n"},
+		},
+		"a field in a field, around a comment": {
+			Field("a", "b"), "a:\n  b:\n    c: 1\n  # one\n    d: 2\n  e: 3\n",
+			[]string{"\n    c: 1\n  # one\n    d: 2\n"},
+		},
+		"a sequence at its key's indent, around a comment": {
+			Field("a"), "a:\n- 1\n# one\n- 2\n# two\nb: 3\n", []string{"\n- 1\n# one\n- 2\n"},
+		},
+		"a sequence at its key's indent, above a document": {
+			Field("a"), "a:\n- 1\n---\n- 2\n", []string{"\n- 1\n"},
+		},
+		"a scalar of lines that start with #": {
+			Field("a"), "a: |\n  # one\n  2\n  # three\n# four\nb: 5\n",
+			[]string{" |\n  # one\n  2\n  # three\n"},
+		},
+		"a mapping in braces": {
+			Field("a"), "a: {\n  b: 1\n# one\n} # two\nc: 3\n", []string{" {\n  b: 1\n# one\n} # two\n"},
+		},
+		"a sequence in brackets": {
+			Field("a"), "a: [\n  1\n]\nb: 2\n", []string{" [\n  1\n]\n"},
+		},
+		"a mapping in braces in another": {
+			Field("a", "b"), "a: {b: {\n      c: 1\n    }, d: 2}\n", []string{" {\n      c: 1\n"},
+		},
 		"a key with a colon":  {Field("a:b"), "\"a:b\" : 1\nb: 2\n", []string{" 1\n"}},
 		"a TOML key":          {TOMLKeys("a"), "a = 1 # one\nb = 2\n", []string{" 1 # one"}},
 		"a TOML key of lines": {TOMLKeys("a"), "a = [\n 1,\n]\nb = 2\n", []string{" [\n 1,\n]"}},

@@ -724,7 +724,7 @@ func maskMarked(contents string, names []string, marks *regexp.Regexp) (Masked, 
 }
 
 // maskField masks the value of the field at keys in each YAML document: its
-// line after the key, and every line after it indented deeper than the key.
+// line after the key, and every line after it that valueEnd says is the value's.
 func maskField(contents string, keys []string) (Masked, error) {
 	lines := strings.SplitAfter(contents, "\n")
 	dec := yaml.NewDecoder(strings.NewReader(contents))
@@ -761,18 +761,10 @@ func maskField(contents string, keys []string) (Masked, error) {
 		m.Values = append(m.Values, Value{name, string(b)})
 		first := key.Line - 1
 		at := fieldValueAt(lines[first], key)
-		last := first + 1
+		last := valueEnd(lines, first+1, key.Column, node)
 
 		lines[first] = lines[first][:key.Column-1] + key.Value + ": " + Owned + "\n"
-		for i := first + 1; i < len(lines); i++ {
-			text := strings.TrimRight(lines[i], "\n")
-			if strings.TrimSpace(text) != "" && !continues(text, key.Column, node) {
-				break
-			}
-
-			lines[i] = ""
-			last = i + 1
-		}
+		clear(lines[first+1 : last])
 
 		m.Ranges = append(m.Ranges, Range{Name: name, From: starts[first] + at, To: starts[last]})
 	}
@@ -832,19 +824,53 @@ func indent(line string) int {
 	return len(line) - len(strings.TrimLeft(line, " ")) + 1
 }
 
-// continues reports whether line, not blank, is part of the value of the key
-// at column: indented past the key, or, for a sequence, an item at the key's
-// own indent, as YAML allows and yaml.v3 writes it.
-func continues(line string, column int, value *yaml.Node) bool {
-	at := indent(line)
-	if at > column {
-		return true
+// valueEnd returns the index of the line after the last of value, that of the key at
+// column, whose lines after the key's begin at next: each line that continues it, and the
+// blank ones after those. A comment may be anywhere on its line, so one left of the
+// value's lines is in the value only when a line that continues it follows.
+func valueEnd(lines []string, next, column int, value *yaml.Node) int {
+	end := next
+
+	for i := next; i < len(lines); i++ {
+		text := strings.TrimSpace(lines[i])
+
+		switch {
+		case text == "":
+			if end == i {
+				end++
+			}
+		case continues(strings.TrimRight(lines[i], "\n"), column, value):
+			end = i + 1
+		case !strings.HasPrefix(text, "#"):
+			return end
+		}
 	}
 
-	item := strings.TrimLeft(line, " ")
+	return end
+}
 
-	return at == column && value.Kind == yaml.SequenceNode &&
-		(item == "-" || strings.HasPrefix(item, "- "))
+// continues reports whether line, not blank, is part of the value of the key at column: indented
+// past the key, or at the key's own indent, as YAML allows, an item of a sequence, which
+// yaml.v3 writes there, or the end of a value in braces or brackets, alone on its line.
+func continues(line string, column int, value *yaml.Node) bool {
+	item := strings.TrimLeft(line, " ")
+	if at := indent(line); at != column {
+		return at > column
+	}
+
+	if value.Style&yaml.FlowStyle != 0 {
+		end := "}"
+		if value.Kind == yaml.SequenceNode {
+			end = "]"
+		}
+
+		after, closes := strings.CutPrefix(item, end)
+		after = strings.TrimSpace(after)
+
+		return closes && (after == "" || strings.HasPrefix(after, "#"))
+	}
+
+	return value.Kind == yaml.SequenceNode && (item == "-" || strings.HasPrefix(item, "- "))
 }
 
 // Keeps reports whether a normalizer's change, from was to is, the values of p
