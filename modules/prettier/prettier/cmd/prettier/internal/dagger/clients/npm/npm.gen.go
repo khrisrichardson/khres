@@ -115,8 +115,9 @@ func (r *Npm) Install(source *Directory, bin string) *Container { // npm (../../
 // overrides, which replace only that version, wherever the lock has it.
 //
 // Its answer follows osv.dev rather than envFile, so a tool module's generator
-// that writes it runs only when asked to, as the weekly update does.
-func (r *Npm) Overrides(envFile *File) *File { // npm (../../overrides.go:40:1)
+// that writes it runs only when asked to, as the weekly update does. For the
+// same reason it runs once a session.
+func (r *Npm) Overrides(envFile *File) *File { // npm (../../overrides.go:42:1)
 	assertNotNil("envFile", envFile)
 	q := r.query.Select("overrides")
 	q = q.Arg("envFile", envFile)

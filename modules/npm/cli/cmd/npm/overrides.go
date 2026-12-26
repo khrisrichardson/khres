@@ -36,7 +36,9 @@ const osvTimeout = time.Minute
 // overrides, which replace only that version, wherever the lock has it.
 //
 // Its answer follows osv.dev rather than envFile, so a tool module's generator
-// that writes it runs only when asked to, as the weekly update does.
+// that writes it runs only when asked to, as the weekly update does. For the
+// same reason it runs once a session.
+// +cache="session"
 func (m *Npm) Overrides(
 	ctx context.Context,
 	// The tool module's env.yaml, whose ${https://www.npmjs.com/package/<name>}
