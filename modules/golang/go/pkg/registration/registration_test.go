@@ -4,10 +4,14 @@
 package registration
 
 import (
+	"context"
+	"errors"
 	"go/ast"
+	"io/fs"
 	"maps"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
@@ -182,6 +186,83 @@ func TestImporters(t *testing.T) {
 
 	if _, err := Importers(t.Context(), files, "example.com/elsewhere"); err == nil {
 		t.Error("Importers of a package outside the workspace succeeded")
+	}
+}
+
+// Importers finds an import in every form Go takes one, and none in a string. A file
+// the go command leaves out need not parse, but any other must.
+func TestImportersForms(t *testing.T) {
+	const (
+		reader = "example.com/engine/reader"
+		file   = "a.go"
+	)
+
+	for name, tc := range map[string]struct {
+		file, source string
+		imports      bool
+	}{
+		"a comment after":     {file, "import \"" + reader + "\" /* c */\n", true},
+		"a comment before":    {file, "import /* c */ \"" + reader + "\"\n", true},
+		"a comment's end":     {file, "import /*\n*/ \"" + reader + "\"\n", true},
+		"a raw string":        {file, "import `" + reader + "`\n", true},
+		"a block in a line":   {file, "import (\"fmt\"; \"" + reader + "\")\n", true},
+		"a name not in ASCII": {file, "import é \"" + reader + "\"\n", true},
+		"after another file":  {"b.go", "import \"" + reader + "\"\n", true},
+		"a string":            {file, "const s = `\nimport \"" + reader + "\"\n`\n", false},
+		"a comment":           {file, "/*\nimport \"" + reader + "\"\n*/\n", false},
+		"a file left out that doesn't parse": {
+			"testdata/a.go", "import \"" + reader + "\" x\n", false,
+		},
+	} {
+		got, err := Importers(t.Context(), tree.Files{
+			engineModule:              engineModuleFile,
+			"engine/reader/reader.go": "package reader\n",
+			toolsModule:               toolsModuleFile,
+			"tools/a.go":              "package tools\n\nconst s = \"" + reader + "\"\n",
+			"tools/" + tc.file:        "package tools\n\n" + tc.source,
+		}, reader)
+		if err != nil || got["tools"] != tc.imports || len(got) > 1 {
+			t.Errorf("%s: Importers = %v, %v, want tools %v", name, got, err, tc.imports)
+		}
+	}
+
+	_, err := Importers(t.Context(), tree.Files{
+		engineModule:  engineModuleFile,
+		"engine/a.go": "package engine\n\nimport \"" + reader + "\" x\n",
+	}, reader)
+	if err == nil || !strings.Contains(err.Error(), "parse engine/a.go") {
+		t.Errorf("Importers = %v, want the file that does not parse", err)
+	}
+}
+
+// unreadable is a tree with a file that lists and matches, but cannot be read.
+type unreadable struct {
+	tree.Files
+
+	file string
+}
+
+// Contents fails for the file.
+func (u unreadable) Contents(ctx context.Context, name string) (string, error) {
+	if name == u.file {
+		return "", fs.ErrPermission
+	}
+
+	return u.Files.Contents(ctx, name)
+}
+
+// Importers fails when it could not read a file, one the go command leaves out too.
+func TestImportersUnreadable(t *testing.T) {
+	const file = "engine/testdata/a.go"
+
+	files := tree.Files{
+		engineModule: engineModuleFile,
+		file:         "package a\n\nimport \"example.com/engine/reader\"\n",
+	}
+
+	_, err := Importers(t.Context(), unreadable{files, file}, "example.com/engine/reader")
+	if !errors.Is(err, fs.ErrPermission) {
+		t.Errorf("Importers = %v, want the error of reading the file", err)
 	}
 }
 
