@@ -45,7 +45,7 @@ func TestJudge(t *testing.T) {
 		"a fatal error":              {3, problems, files, outcome.CouldNotRun},
 	} {
 		run := outcome.NewRun("actionlint", "1.7.12")
-		if err := judge(run, tc.code, tc.report, "", tc.files); err != nil {
+		if err := judge(run, tc.code, tc.report, "", tc.files, nil); err != nil {
 			outcome.Failed(run, err)
 		}
 
@@ -60,7 +60,7 @@ func TestJudgeResults(t *testing.T) {
 	const file = ".github/workflows/bad.yaml"
 
 	run := outcome.NewRun("actionlint", "1.7.12")
-	if err := judge(run, problemsFound, problems, "", []string{file}); err != nil {
+	if err := judge(run, problemsFound, problems, "", []string{file}, nil); err != nil {
 		t.Fatal(err)
 	}
 
@@ -77,5 +77,27 @@ func TestJudgeResults(t *testing.T) {
 				*at.ArtifactLocation.URI, *at.Region.StartLine, *at.Region.StartColumn,
 				file, want[i][0], want[i][1])
 		}
+	}
+}
+
+// Each problem is placed where place says it is, when it says so.
+func TestJudgePlaces(t *testing.T) {
+	const file = "action.yml"
+
+	run := outcome.NewRun("actionlint", "1.7.12")
+
+	err := judge(run, problemsFound, problems, "", []string{file}, func(p problem) problem {
+		p.Path, p.Line, p.Column = file, p.Line+1, p.Column+2
+
+		return p
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	at := run.Results[0].Locations[0].PhysicalLocation
+	if *at.ArtifactLocation.URI != file || *at.Region.StartLine != 7 || *at.Region.StartColumn != 28 {
+		t.Errorf("the first problem is at %s:%d:%d, want %s:7:28", *at.ArtifactLocation.URI,
+			*at.Region.StartLine, *at.Region.StartColumn, file)
 	}
 }

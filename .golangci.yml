@@ -112,6 +112,8 @@ linters:
         description: Package names are whole words, and names stay within 80 characters
         settings:
           terms:
+          - term: actionlint
+            reason: "upstream: rhysd's own name for the tool"
           - term: coderabbit
             reason: "upstream: CodeRabbit's own name for its CLI"
           - term: importvet
