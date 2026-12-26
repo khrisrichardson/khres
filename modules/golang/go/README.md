@@ -2,11 +2,11 @@
 
 <!-- BEGIN modules -->
 
-| Module        | Path                           | What it is                                                                                                                                                                                                          |
-| :------------ | :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `go-generate` | [`cmd/generate`](cmd/generate) | A Dagger module of Go's generators for the workspace: the go.mod a new module starts from, what go mod tidy, go fix and the repository's own modules call for in each, and the newest releases of what they require |
-| `go-validate` | [`cmd/validate`](cmd/validate) | A Dagger module that checks the workspace's Go modules with the Go toolchain: their tests, with the race detector, a reason beside every replace directive, and the go directive of each library module             |
-| `golang`      | [`cmd/golang`](cmd/golang)     | A Dagger module for the Go toolchain, from pinned Wolfi packages on the wolfi module's build-base layer, with shared module and build caches and one method per go subcommand                                       |
+| Module        | Path                           | What it is                                                                                                                                                                                                                                                             |
+| :------------ | :----------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `go-generate` | [`cmd/generate`](cmd/generate) | A Dagger module of Go's generators for the workspace: the go.mod a new module starts from, what go mod tidy, go fix and the repository's own modules call for in each, and the newest releases of what they require                                                    |
+| `go-validate` | [`cmd/validate`](cmd/validate) | A Dagger module that checks the workspace's Go modules with the Go toolchain: their tests, with the race detector, a reason beside every replace directive, the go directive of each library module, and that no commit builds from a directory outside the repository |
+| `golang`      | [`cmd/golang`](cmd/golang)     | A Dagger module for the Go toolchain, from pinned Wolfi packages on the wolfi module's build-base layer, with shared module and build caches and one method per go subcommand                                                                                          |
 
 <!-- END modules -->
 
@@ -117,6 +117,25 @@ has a test file, the check refuses to run.
 The check runs every test, without `-short`. A seed input a fuzz target skips is
 not a skipped test, nor is a benchmark, or an example that does not say what it
 prints, which go test only compiles.
+
+## Local overrides
+
+To try a change to a dependency, a `go.mod` replaces it with a checkout beside
+this one, or a `go.work` uses both. That works on one machine, so committed, it
+breaks the build for everyone else. `go-validate/local-paths` fails when a
+`replace` or `use` directive in HEAD's commit names a directory outside the
+repository:
+
+```text
+replace example.com/lib => ../../lib // fails, from a go.mod one directory down
+replace example.com/lib => ../lib    // passes: a directory of this repository
+```
+
+It never reads the working tree, so an override passes there until it is
+committed. An absolute path fails wherever it leads.
+
+golangci-lint's `gomoddirectives` can refuse local replaces too, but only all of
+them, with those between a repository's own modules.
 
 ## Fuzzing
 
@@ -297,7 +316,8 @@ on tree for the files, and on nothing else of the workspace.
 | [`dagger call golang --help`](cmd/golang)                                             | lists the functions of `golang`                                         |
 | [`dagger check go-validate/changes`](cmd/validate/changes.go#L45)                     | fails when go fmt's changes hold more or less than it wrote             |
 | [`dagger check go-validate/directives`](cmd/validate/directives.go#L49)               | fails when a Go module's go directive is not the one its kind calls for |
-| [`dagger check go-validate/modules/test`](cmd/validate/main.go#L138)                  | fails when a test fails in the Go module, or its tests could not run    |
+| [`dagger check go-validate/local-paths`](cmd/validate/local_paths.go#L49)             | fails when HEAD's commit builds from a directory outside the repository |
+| [`dagger check go-validate/modules/test`](cmd/validate/main.go#L139)                  | fails when a test fails in the Go module, or its tests could not run    |
 | [`dagger check go-validate/replaces`](cmd/validate/replaces.go#L36)                   | fails when a replace directive in any go.mod has no reason              |
 | [`dagger generate --generator=go-generate/fix -y`](cmd/generate/fix.go#L36)           | runs go fix in every Go module                                          |
 | [`dagger generate --generator=go-generate/modules -y`](cmd/generate/main.go#L105)     | writes the go.mod and go.sum of each hand-written module that has none  |

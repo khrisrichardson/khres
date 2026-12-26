@@ -47,6 +47,8 @@ var functions = []functionSpec{
 	{Name: "directives", Receiver: "GoValidate", FnName: "Directives", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "directivesReport", Receiver: "GoValidate", FnName: "DirectivesReport", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "nonce": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "fuzz", Receiver: "GoValidate", FnName: "Fuzz", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "each": {Required: false, Default: "\"30s\"", Encoding: "string"}, "nonce": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "localPaths", Receiver: "GoValidate", FnName: "LocalPaths", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "localPathsReport", Receiver: "GoValidate", FnName: "LocalPathsReport", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "nonce": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "modules", Receiver: "GoValidate", FnName: "Modules", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "replaces", Receiver: "GoValidate", FnName: "Replaces", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "replacesReport", Receiver: "GoValidate", FnName: "ReplacesReport", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "nonce": {Required: false, Default: "", Encoding: "string"}}},
