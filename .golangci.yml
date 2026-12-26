@@ -41,6 +41,10 @@ linters:
   - gomodguard
   # unconfigured: the declarations to require grouped or single
   - grouper
+  # noise@2.16.0: 29. Each returns an interface on purpose: a library, a function
+  # type, an interface's method or a type parameter asks for it, or a caller is
+  # not to know which implementation it has.
+  - ireturn
   # style: if err := file.Chmod(0664); err != nil {
   # https://go.dev/doc/effective_go#if
   - noinlineerr
@@ -60,7 +64,6 @@ linters:
   # each of these on with its findings fixed, one pull request per linter.
   - cyclop
   - err113
-  - ireturn
   - paralleltest
   - recvcheck
   - testpackage
