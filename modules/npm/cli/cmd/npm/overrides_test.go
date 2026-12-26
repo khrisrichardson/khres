@@ -6,6 +6,7 @@ package main
 import (
 	"maps"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
@@ -42,6 +43,27 @@ func TestLockPackages(t *testing.T) {
 
 	if _, err := lockPackages([]byte("{")); err == nil {
 		t.Error("lockPackages of a broken lock succeeded")
+	}
+}
+
+// A lock of a version that is not known is refused by its version, though its
+// packages look the same.
+func TestLockPackagesVersion(t *testing.T) {
+	const packages = `"packages": {"node_modules/a": {"version": "1.0.0"}}}`
+
+	for _, version := range []string{"2", "3"} {
+		got, err := lockPackages([]byte(`{"lockfileVersion": ` + version + `, ` + packages))
+		if err != nil || len(got) != 1 {
+			t.Errorf("lockPackages of version %s = %v, %v; want one package", version, got, err)
+		}
+	}
+
+	for _, version := range []string{"1", "4"} {
+		_, err := lockPackages([]byte(`{"lockfileVersion": ` + version + `, ` + packages))
+		if err == nil || !strings.Contains(err.Error(), "version "+version+", and only [2 3]") {
+			t.Errorf("lockPackages of version %s = %v, want an error naming it and those known",
+				version, err)
+		}
 	}
 }
 

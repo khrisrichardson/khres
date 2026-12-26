@@ -175,8 +175,12 @@ func npmRoots(lock []byte) ([]string, error) {
 	return roots, nil
 }
 
-// npmPackages returns the packages lock, a package-lock.json of lockfile
-// version 2 or 3, locks, once each, in order: each entry under a node_modules/
+// npmLockVersions are the lockfile versions of a package-lock.json that
+// npmPackages reads: those with a packages section, which npm 7 and later write.
+var npmLockVersions = []int{2, 3}
+
+// npmPackages returns the packages lock, a package-lock.json of a version in
+// npmLockVersions, locks, once each, in order: each entry under a node_modules/
 // but a link, one resolved from npmElsewhere, and an optional one that is not
 // installed, which has no version. It is named by its name field, which npm
 // writes when a package's directory is an alias, and by its path after the last
@@ -197,9 +201,9 @@ func npmPackages(lock []byte) ([]osv.Package, error) {
 		return nil, err
 	}
 
-	if file.LockfileVersion < 2 {
-		return nil, fmt.Errorf("lockfile version %d has no packages section; lock it with npm 7 or later",
-			file.LockfileVersion)
+	if !slices.Contains(npmLockVersions, file.LockfileVersion) {
+		return nil, fmt.Errorf("the lock is of lockfile version %d, and only %v are known, "+
+			"which npm 7 and later write", file.LockfileVersion, npmLockVersions)
 	}
 
 	seen := map[osv.Package]bool{}
