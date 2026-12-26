@@ -10,6 +10,7 @@ import (
 	"path"
 	"regexp"
 	"strconv"
+	"time"
 
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
@@ -55,11 +56,18 @@ jobs:
 // then find more. The workspace's actionlint.yaml governs that, so a finding it
 // ignores is not hidden here, nor is one of a rule actionlint turns off.
 //
+// A temporary directive says so in its reason, by any of pending:, owner: and
+// exp:, and must say all three, as in pending: #123 owner:name exp:2027-03-01.
+// It fails after that date, in UTC. The check cannot tell that a reason with none
+// of them is of a temporary one. As the date passes with no change to a file, the
+// check runs again each day.
+//
 // Its receipt examines the workflow and finds each fault at its line, and its
 // suppressions property is how many directives there are. A workflow with none
 // passes. One with a directive in a quoted or folded script, which has no line
 // of its own, could not run.
 // +check
+// +cache="24h"
 func (w *Workflow) Suppressions(ctx context.Context) error {
 	return receipt(ctx, w.Path, w.present, (*examined).suppressions)
 }
@@ -70,6 +78,7 @@ func (w *Workflow) Suppressions(ctx context.Context) error {
 // held to, in the workflow Lint gives actionlint, and finds each fault at its
 // line of the action's file.
 // +check
+// +cache="24h"
 func (c *CompositeAction) Suppressions(ctx context.Context) error {
 	return receipt(ctx, c.Path, c.present, (*examined).suppressions)
 }
@@ -185,7 +194,7 @@ func (e *examined) faults(
 	var out []directive.Fault
 
 	for _, d := range found {
-		out = append(out, d.Faults()...)
+		out = append(out, d.Faults(time.Now())...)
 	}
 
 	trials := directive.Trials(contents, found)
