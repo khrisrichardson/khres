@@ -59,12 +59,13 @@ func GoLayoutOf(ctx context.Context, source tree.Tree) (GoLayout, error) {
 
 // GoPackagesBelow returns the patterns of what loading the Go packages of the
 // module at each of dirs reads, as layout lays them out: the Go files, go.mod
-// and go.sum below each, with the patterns of embedded that lie below one. A
+// and go.sum below each, with the patterns of beside, as Beside returns them, that
+// lie below one. A
 // Dagger module below a module is a Go module of its own, which nothing built
 // from the module above reads, so a module that holds one reads none of its
 // files: it reads the go.mod and go.sum of each other module from it down,
 // its own among them, and the Go files of each other package, by directory.
-func GoPackagesBelow(dirs, embedded []string, layout GoLayout) []string {
+func GoPackagesBelow(dirs, beside []string, layout GoLayout) []string {
 	var out []string
 
 	for _, dir := range dirs {
@@ -95,7 +96,7 @@ func GoPackagesBelow(dirs, embedded []string, layout GoLayout) []string {
 			}
 		}
 
-		for _, e := range embedded {
+		for _, e := range beside {
 			if inside(e) {
 				out = append(out, e)
 			}

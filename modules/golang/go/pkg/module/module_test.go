@@ -20,8 +20,11 @@ const (
 	lib = "lib"
 )
 
-// mainPackage is a Go file of a main package.
-const mainPackage = "package main\n"
+// mainPackage is a Go file of a main package, and libPackage one of lib.
+const (
+	mainPackage = "package main\n"
+	libPackage  = "package lib\n"
+)
 
 // The test files of app and lib, below the module's directory.
 const (
@@ -37,8 +40,8 @@ var modules = tree.Files{
 	app + "/env.yaml":  "name: env\n",
 	app + mainTest:     mainPackage,
 	lib + "/go.mod":    "module lib\n",
-	lib + "/lib.go":    "package lib\n",
-	lib + libTest:      "package lib\n",
+	lib + "/lib.go":    libPackage,
+	lib + libTest:      libPackage,
 	lib + "/data.json": "{}\n",
 }
 
@@ -73,6 +76,7 @@ var nested = tree.Files{
 	app + mainTest:       mainPackage,
 	"app/check/go.mod":   "module check\n",
 	"app/check/check.go": mainPackage,
+	app + "/add.s":       "",
 }
 
 // A check finds its item again in the files its collection holds alone, so it

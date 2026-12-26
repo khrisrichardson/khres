@@ -296,15 +296,15 @@ It states the workspace's Go modules as collections, each module an item a check
 runs for on its own, and registers them with the engine's discovery: Packages,
 each module as loading its packages reads it, and Tests, each with a test, as
 its tests read it. It registers too the stand-ins for the files Go's own rules
-name, Embeds, the files the Go packages embed, and Files, every file of the Go
-modules, and states PackageFiles, what loading the workspace's Go packages
-reads. It holds too the parts of a go.mod and go.sum a generator may own,
-GoRequires, GoReplaces, Tidy and WorkspaceReplaces, the replaces of the
-repository's own modules by their directories, and registers their constructors
-with the declaration package, so a declaration may name them; and GoSDK, what
-the generator of Dagger's Go SDK declares, which it registers with the
-declarations package, since the SDK has no source in the workspace to declare
-it.
+name, Embeds, the files the Go packages embed, Compiled, what they are built
+from beside their Go files, and Files, every file of the Go modules, and states
+PackageFiles, what loading the workspace's Go packages reads. It holds too the
+parts of a go.mod and go.sum a generator may own, GoRequires, GoReplaces, Tidy
+and WorkspaceReplaces, the replaces of the repository's own modules by their
+directories, and registers their constructors with the declaration package, so a
+declaration may name them; and GoSDK, what the generator of Dagger's Go SDK
+declares, which it registers with the declarations package, since the SDK has no
+source in the workspace to declare it.
 
 It rests on the engine's declaration, declarations, discovery, tree and
 dagger/toml packages. Its finders read a tree.Tree; declaration brings in the
