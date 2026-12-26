@@ -573,7 +573,10 @@ source = "modules/davidanson/markdownlint-cli2/cmd/validate"
 [sdks.go.scopes."modules/davidanson/markdownlint-cli2/cmd/validate"]
 is-module = true
 name = "markdownlint-cli2-validate"
-clients = ["./modules/davidanson/markdownlint-cli2/cmd/markdownlint"]
+clients = [
+  "./modules/davidanson/markdownlint-cli2/cmd/markdownlint",
+  "./modules/prettier/prettier/cmd/prettier",
+]
 
 [modules.importvet]
 source = "modules/siderolabs/importvet/cmd/importvet"

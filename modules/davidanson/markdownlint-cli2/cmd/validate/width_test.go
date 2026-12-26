@@ -4,6 +4,7 @@
 package main
 
 import (
+	"math"
 	"slices"
 	"strings"
 	"testing"
@@ -12,20 +13,21 @@ import (
 // fence opens and closes a fenced code block.
 const fence = "```"
 
-// printWidth reads Prettier's printWidth, and gives Prettier's default when
-// the configuration sets none.
+// printWidth reads the width Prettier gives, which may be none at all, and
+// refuses what is no width.
 func TestPrintWidth(t *testing.T) {
-	for config, want := range map[string]int{
-		"proseWrap: always\n":                  80,
-		"proseWrap: always\nprintWidth: 100\n": 100,
-	} {
-		if got, err := printWidth(config); err != nil || got != want {
-			t.Errorf("printWidth(%q) = %d, %v; want %d", config, got, err, want)
+	t.Parallel()
+
+	for printed, want := range map[string]int{"80": 80, "100": 100, "Infinity": math.MaxInt} {
+		if got, err := printWidth(printed); err != nil || got != want {
+			t.Errorf("printWidth(%q) = %d, %v; want %d", printed, got, err, want)
 		}
 	}
 
-	if _, err := printWidth("printWidth: [\n"); err == nil {
-		t.Error("printWidth read a configuration that does not parse")
+	for _, printed := range []string{"", "0", "-1", "wide", "80.5", "null"} {
+		if got, err := printWidth(printed); err == nil {
+			t.Errorf("printWidth(%q) = %d; want an error", printed, got)
+		}
 	}
 }
 

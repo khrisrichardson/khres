@@ -55,8 +55,8 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Documents", typeDef.withObject("Documents"))
             .withDescription("Documents returns the workspace's hand-written Markdown, each file checked\nby a check of its own that holds only the file and Prettier's configuration.")
-            .withSourceMap(sourceMap("width.go", 47, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("width.go", 48, 23))
+            .withSourceMap(sourceMap("width.go", 54, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("width.go", 55, 23))
         )
         .withFunction(
           function("Lint", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
@@ -73,27 +73,27 @@ type Entrypoint implements ModuleEntrypoint {
             .withArg("nonce", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A value made for this one run. markdownlint-cli2 runs again for a new one, and the\nreport repeats it, as the nonce of its run's properties, so a report\nthat does is not an earlier run's.", sourceMap: sourceMap("main.go", 59, 2))
         )
         .withConstructor(function("", typeDef.withObject("MarkdownlintCli2Validate"))),
-      typeDef.withObject("Documents", description: "Documents are the workspace's hand-written Markdown files, keyed by path.", sourceMap: sourceMap("width.go", 60, 6))
+      typeDef.withObject("Documents", description: "Documents are the workspace's hand-written Markdown files, keyed by path.", sourceMap: sourceMap("width.go", 67, 6))
         .withCollection
         .withFunction(
           function("Document", typeDef.withObject("Document"))
             .withDescription("Document returns the Markdown file at path.")
-            .withSourceMap(sourceMap("width.go", 70, 1))
-            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("width.go", 70, 51))
+            .withSourceMap(sourceMap("width.go", 77, 1))
+            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("width.go", 77, 51))
         )
         .withCollectionGet("Document")
-        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the files' paths, relative to the workspace.", sourceMap: sourceMap("width.go", 63, 2))
+        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the files' paths, relative to the workspace.", sourceMap: sourceMap("width.go", 70, 2))
         .withCollectionKeys("Paths")
-        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any file's check may read.", sourceMap: sourceMap("width.go", 65, 2)),
-      typeDef.withObject("Document", description: "Document is one hand-written Markdown file.", sourceMap: sourceMap("width.go", 80, 6))
+        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any file's check may read.", sourceMap: sourceMap("width.go", 72, 2)),
+      typeDef.withObject("Document", description: "Document is one hand-written Markdown file.", sourceMap: sourceMap("width.go", 87, 6))
         .withFunction(
           function("ShellWidth", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("ShellWidth fails when a shell block in the Markdown file has a line past Prettier's width.\n\nshfmt, which formats those blocks, keeps a script's lines as written and\nnever wraps one, so a long command runs off the page a reader sees it on.\nThe width is Prettier's printWidth, so code and prose share one, and\nPrettier's default without its configuration. As markdownlint's line-length\nrule allows, a line with no space past the width, such as one long URL,\npasses, since no line break can shorten it; any other breaks with a\nbackslash. Its source holds only the file and Prettier's configuration, so a\nchange to any other file of the workspace leaves the check as it was.")
-            .withSourceMap(sourceMap("width.go", 98, 1))
+            .withDescription("ShellWidth fails when a shell block in the Markdown file has a line past Prettier's width.\n\nshfmt, which formats those blocks, keeps a script's lines as written and\nnever wraps one, so a long command runs off the page a reader sees it on.\nThe width is the one Prettier formats the file with, so code and prose share\none: its printWidth, from any configuration Prettier reads, or its default\nwithout one. A configuration Prettier cannot read is why it could not run,\nsuch as one that imports a package, or a file the check does not hold. As\nmarkdownlint's line-length rule allows, a line with no space past the width,\nsuch as one long URL, passes, since no line break can shorten it; any other\nbreaks with a backslash. Its source holds only the file and Prettier's\nconfiguration, so a change to any other file of the workspace leaves the\ncheck as it was.")
+            .withSourceMap(sourceMap("width.go", 108, 1))
             .withCheck
         )
-        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the file's path, relative to the workspace.", sourceMap: sourceMap("width.go", 82, 2))
-        .withField("Source", typeDef.withObject("Directory"), description: "Source holds the file and Prettier's configuration.", sourceMap: sourceMap("width.go", 84, 2))
+        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the file's path, relative to the workspace.", sourceMap: sourceMap("width.go", 89, 2))
+        .withField("Source", typeDef.withObject("Directory"), description: "Source holds the file and Prettier's configuration.", sourceMap: sourceMap("width.go", 91, 2))
     ]
   }
 
