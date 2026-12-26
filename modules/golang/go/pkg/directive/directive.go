@@ -40,12 +40,6 @@ type Violation struct {
 	SetBy string
 }
 
-// String describes v, for a check's report: its module's directory, then its
-// Reason.
-func (v Violation) String() string {
-	return v.Dir + ": " + v.Reason()
-}
-
 // Reason says what is wrong with v's go directive, and why.
 func (v Violation) Reason() string {
 	named := "go " + v.Directive

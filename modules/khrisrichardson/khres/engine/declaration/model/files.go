@@ -44,11 +44,6 @@ type Files struct {
 	// change to the files it writes, and a part is written within its
 	// file.
 	Outputs []Output
-	// AnyInput is true for one that examines whatever any Discovery among
-	// Inputs finds, such as a check of two kinds of file in a workspace that may
-	// hold only one: it is refused for examining nothing only when all of them
-	// find nothing, not when one does.
-	AnyInput bool
 	// Network is true for a generator whose output follows the network, such as
 	// one that resolves the newest version of something: no change wakes it, so
 	// it runs only when asked to.

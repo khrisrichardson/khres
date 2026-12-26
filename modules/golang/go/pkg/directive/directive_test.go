@@ -119,19 +119,15 @@ func TestCheck(t *testing.T) {
 	const pinnedToolchain = "go 1.27.5, the pinned toolchain"
 
 	for i, parts := range [][]string{
-		{"lib: go 1.27.5", "go 1.27, the go directive of example.com/dep"},
-		{"low: go 1.25.0", "go 1.26.0, the oldest supported release"},
-		{"ahead: go 1.28.0", pinnedToolchain},
-		{"bare: no go directive, which Go reads as go 1.16", pinnedToolchain},
-		{"behind: go 1.26.0", pinnedToolchain},
+		{"go 1.27.5", "go 1.27, the go directive of example.com/dep"},
+		{"go 1.25.0", "go 1.26.0, the oldest supported release"},
+		{"go 1.28.0", pinnedToolchain},
+		{"no go directive, which Go reads as go 1.16", pinnedToolchain},
+		{"go 1.26.0", pinnedToolchain},
 	} {
-		s := got[i].String()
-		if !strings.Contains(s, parts[0]) || !strings.Contains(s, parts[1]) {
-			t.Errorf("String() = %q; want %q and %q", s, parts[0], parts[1])
-		}
-
-		if r := got[i].Reason(); strings.HasPrefix(r, got[i].Dir+":") || !strings.HasSuffix(s, r) {
-			t.Errorf("Reason() = %q; want String() %q without its directory", r, s)
+		r := got[i].Reason()
+		if !strings.HasPrefix(r, parts[0]+",") || !strings.Contains(r, parts[1]) {
+			t.Errorf("Reason() = %q; want %q first, and %q", r, parts[0], parts[1])
 		}
 	}
 }

@@ -419,17 +419,3 @@ func pruned(v any) any {
 		return v
 	}
 }
-
-// Nothing returns how a run of the tool named name at version ended when its
-// check had nothing for it to examine, and records it under ctx as Record
-// does: could not run, since it examined nothing. A check whose own inputs
-// hold no file for its tool returns it, rather than run the tool on none or
-// pass, so the workspace leaves the check out of what it runs.
-func Nothing(ctx context.Context, name, version string) error {
-	run := NewRun(name, version)
-	run.Invocations[0].WithExecutionSuccessful(true)
-
-	Record(ctx, run)
-
-	return Err(run)
-}

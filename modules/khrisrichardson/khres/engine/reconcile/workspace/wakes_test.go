@@ -20,7 +20,6 @@ const (
 func TestTally(t *testing.T) {
 	wakes := []Woke{
 		{
-			Commit:     "a",
 			Generators: map[string][]string{docs: {readme, readme}},
 			Checks: map[string][]string{
 				goTest:            {aGoFile},
@@ -29,11 +28,10 @@ func TestTally(t *testing.T) {
 			},
 		},
 		{
-			Commit:     "b",
 			Generators: map[string][]string{docs: {"docs/x.md", readme}},
 			Checks:     map[string][]string{gitLog: nil, goTest: {"pkg/b.go"}},
 		},
-		{Commit: "c", Checks: map[string][]string{gitLog: nil}},
+		{Checks: map[string][]string{gitLog: nil}},
 	}
 
 	want := "**Wakes:** 3 commits.\n" +

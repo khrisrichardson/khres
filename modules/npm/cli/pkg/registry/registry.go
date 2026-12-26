@@ -50,8 +50,6 @@ type Registry struct {
 	// Token, when set, authenticates to the registry, as an npm token does;
 	// NPM_TOKEN gives it when empty.
 	Token string
-	// Client sends the requests, fetch.RetryClient when nil.
-	Client *http.Client
 }
 
 // Document is the part of a package's document that is read.
@@ -89,7 +87,7 @@ func (r *Registry) Document(ctx context.Context, name string) (*Document, error)
 		header.Set("Authorization", "Bearer "+token)
 	}
 
-	body, _, err := fetch.Get(ctx, r.Client, target, header, maxDocument)
+	body, _, err := fetch.Get(ctx, fetch.RetryClient, target, header, maxDocument)
 	if errors.Is(err, fetch.ErrNotFound) {
 		return nil, fmt.Errorf("npm registry: no package %s: %w", name, err)
 	}

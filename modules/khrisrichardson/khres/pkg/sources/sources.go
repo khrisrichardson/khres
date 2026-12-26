@@ -8,7 +8,6 @@
 package sources
 
 import (
-	"fmt"
 	"path"
 	"strings"
 
@@ -40,19 +39,6 @@ func Cargo(name string) string {
 // its tags, commits and releases alike.
 func GitHub(owner, name string) string {
 	return packageurl.NewPackageURL(packageurl.TypeGithub, owner, name, "", nil, "").ToString()
-}
-
-// Repository returns the purl of the repository repo, a host and a path, as
-// github.com/owner/name. It fails for a host purl has no type for.
-func Repository(repo string) (string, error) {
-	host, rest, _ := strings.Cut(repo, "/")
-	owner, name, ok := strings.Cut(rest, "/")
-
-	if host != "github.com" || !ok || owner == "" || name == "" || strings.Contains(name, "/") {
-		return "", fmt.Errorf("repository %q: want github.com/<owner>/<name>", repo)
-	}
-
-	return GitHub(owner, name), nil
 }
 
 // Image returns the purl of the container image repository ref, its
