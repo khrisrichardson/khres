@@ -12,28 +12,32 @@ import (
 	"strings"
 )
 
-// The Dagger types a flag's argument may be set to.
+// The Dagger types a flag's argument may be set to, and TypeNone, which leaves
+// the flag out of the bindings.
 const (
 	TypeString    = "String"
 	TypeFile      = "File"
 	TypeDirectory = "Directory"
 	TypeSecret    = "Secret"
+	TypeNone      = "None"
 )
 
-// types are the Dagger types a flag's argument may be set to.
-var types = []string{TypeString, TypeFile, TypeDirectory, TypeSecret}
+// types are what a flag's type may be set to.
+var types = []string{TypeString, TypeFile, TypeDirectory, TypeSecret, TypeNone}
 
 // FlagType sets the Dagger type of one flag's argument, where what the CLI
 // declares of it does not say, or says wrong: a private key the CLI reads from
 // a file is a Secret, not a File, since a File's contents sit in the engine's
-// cache, and a flag named like a secret that takes none is a String.
+// cache, a flag named like a secret that takes none is a String, and one that
+// takes a secret only on the command line, where Dagger would record it, is None.
 type FlagType struct {
 	// Command is the subcommand, its verbs separated by spaces, such as "sign"
 	// or "image cache-serve"; empty for every subcommand with the flag.
 	Command string `yaml:"command,omitempty"`
 	// Name is the flag's name, without its dashes, such as "key".
 	Name string `yaml:"name"`
-	// Type is the argument's Dagger type: String, File, Directory or Secret.
+	// Type is the argument's Dagger type: String, File, Directory or Secret; or
+	// None, for no argument.
 	Type string `yaml:"type"`
 	// Env is the environment variable a Secret is set in, which the CLI reads
 	// it from; a Secret with none is mounted as a file, whose path the flag

@@ -42,6 +42,7 @@ type command struct {
 	Name      string   // Go method name
 	Namespace string   // Go type for the parent verb, when nested
 	Flags     []flag   // its own flags, one optional argument each
+	LeftOut   []string // the flags it has no argument for, with their dashes
 }
 
 // Commands walks a Cobra CLI and returns commands.gen.go for its Dagger module.
@@ -70,9 +71,10 @@ func (*CobraGenerate) Commands(
 	module string,
 	// The types the tool's record sets for flags whose type the CLI does not
 	// declare, or declares wrong, each "[verbs ]--flag=Type[:ENV]", Type one
-	// of String, File, Directory or Secret, and ENV the variable a Secret is
-	// set in, such as "sign --key=Secret": a Secret with none is mounted as a
-	// file whose path the flag takes.
+	// of String, File, Directory, Secret or None, and ENV the variable a Secret
+	// is set in, such as "sign --key=Secret": a Secret with none is mounted as a
+	// file whose path the flag takes, and None leaves the flag out, as one that
+	// takes a secret only on the command line.
 	// +optional
 	types []string,
 ) (*dagger.File, error) {
@@ -141,15 +143,18 @@ func render(bin, typeName, module, generator string, cmds []command) (*dagger.Fi
 // renderSource turns a walked command tree into gofmt-ed Go source. A command
 // with no path is the root command, bound as Root when there is no other.
 func renderSource(bin, typeName, module, generator string, cmds []command) (string, error) {
+	cmds = slices.Clone(cmds)
 	root := command{Name: "Root"}
 
-	for _, c := range cmds {
-		if len(c.Path) == 0 {
-			root.Flags = c.Flags
+	for i := range cmds {
+		leaveOut(&cmds[i])
+
+		if len(cmds[i].Path) == 0 {
+			root.Flags, root.LeftOut = cmds[i].Flags, cmds[i].LeftOut
 		}
 	}
 
-	cmds = slices.DeleteFunc(slices.Clone(cmds), func(c command) bool { return len(c.Path) == 0 })
+	cmds = slices.DeleteFunc(cmds, func(c command) bool { return len(c.Path) == 0 })
 
 	// A verb with children becomes a namespace; the rest are top-level methods.
 	parents := map[string]bool{}
@@ -390,7 +395,10 @@ func (m *{{$t}}) {{$ns}}() *{{$ns}} {
 }
 {{range index $.Groups $ns}}
 // {{.Name}} prepares the "{{$bin}} {{join .Path " "}}" command.{{if .Short}}
-// {{.Short}}{{end}}
+// {{.Short}}{{end}}{{if .LeftOut}}
+//
+// It has no argument for {{join .LeftOut " or "}}, which {{$bin}} takes only on
+// the command line, where a secret would be recorded.{{end}}
 func (n *{{$ns}}) {{.Name}}({{params .}}) {{results $t .}} {
 {{- if .Flags}}
 	cmd := New{{$t}}Command(n.{{$.Parent}}, "{{index .Path 0}}").WithExec([]string{ {{- /* wrap */ -}}
@@ -405,7 +413,10 @@ func (n *{{$ns}}) {{.Name}}({{params .}}) {{results $t .}} {
 {{end}}{{end}}
 // --- Top-Level Commands ---
 {{if .Root}}
-// Root prepares the "{{$bin}}" command itself, as {{$bin}} has no subcommands.
+// Root prepares the "{{$bin}}" command itself, as {{$bin}} has no subcommands.{{if .RootCmd.LeftOut}}
+//
+// It has no argument for {{join .RootCmd.LeftOut " or "}}, which {{$bin}} takes only on
+// the command line, where a secret would be recorded.{{end}}
 func (m *{{$t}}) Root({{params .RootCmd}}) {{results $t .RootCmd}} {
 {{- if .RootCmd.Flags}}
 	cmd := New{{$t}}Command(m, "")
@@ -417,7 +428,10 @@ func (m *{{$t}}) Root({{params .RootCmd}}) {{results $t .RootCmd}} {
 }
 {{end}}{{range .Leaves}}
 // {{.Name}} prepares the "{{$bin}} {{index .Path 0}}" command.{{if .Short}}
-// {{.Short}}{{end}}
+// {{.Short}}{{end}}{{if .LeftOut}}
+//
+// It has no argument for {{join .LeftOut " or "}}, which {{$bin}} takes only on
+// the command line, where a secret would be recorded.{{end}}
 func (m *{{$t}}) {{.Name}}({{params .}}) {{results $t .}} {
 {{- if .Flags}}
 	cmd := New{{$t}}Command(m, "{{index .Path 0}}")

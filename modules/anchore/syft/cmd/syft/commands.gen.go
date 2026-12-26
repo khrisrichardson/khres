@@ -4,6 +4,8 @@ package main
 
 import (
 	"strconv"
+
+	"dagger/syft/internal/dagger"
 )
 
 // --- Namespaces ---
@@ -93,9 +95,10 @@ func (m *Syft) Attest(
 	// --from: specify the source behavior to use (e.g. docker, registry, oci-dir, ...)
 	// +optional
 	from []string,
+	// Mounted as a file, whose path it takes.
 	// --key: the key to use for the attestation
 	// +optional
-	key string,
+	key *dagger.Secret,
 	// --output: report output format (<format>=<file> to output to a file), formats=[cyclonedx-json cyclonedx-xml github-json purls spdx-json spdx-tag-value syft-json syft-table syft-text template]
 	// +optional
 	outputFlag []string,
@@ -138,8 +141,8 @@ func (m *Syft) Attest(
 	for _, v := range from {
 		cmd = cmd.WithExec([]string{"--from=" + v})
 	}
-	if key != "" {
-		cmd = cmd.WithExec([]string{"--key=" + key})
+	if key != nil {
+		cmd = cmd.WithSecretFile("--key", key)
 	}
 	for _, v := range outputFlag {
 		cmd = cmd.WithExec([]string{"--output=" + v})
@@ -202,11 +205,10 @@ func (m *Syft) Convert(
 
 // Login prepares the "syft login" command.
 // Log in to a registry
+//
+// It has no argument for --password, which syft takes only on
+// the command line, where a secret would be recorded.
 func (m *Syft) Login(
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --password: Password
-	// +optional
-	password string,
 	// --password-stdin: Take the password from stdin
 	// +optional
 	passwordStdin bool,
@@ -215,9 +217,6 @@ func (m *Syft) Login(
 	username string,
 ) *SyftCommand {
 	cmd := NewSyftCommand(m, "login")
-	if password != "" {
-		cmd = cmd.WithExec([]string{"--password=" + password})
-	}
 	if passwordStdin {
 		cmd = cmd.WithExec([]string{"--password-stdin"})
 	}

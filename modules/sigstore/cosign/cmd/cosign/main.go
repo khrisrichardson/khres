@@ -27,6 +27,8 @@ const (
 	bin = "/usr/bin/cosign"
 	// mount is where a source directory is mounted.
 	mount = "/mnt"
+	// dockerConfig is the directory a Docker configuration is mounted in.
+	dockerConfig = "/run/secrets/docker"
 )
 
 // Cosign runs cosign in a container.
@@ -68,6 +70,18 @@ func (*Cosign) Pinned() (string, error) {
 // WithCtr returns a Cosign running in ctr.
 func (*Cosign) WithCtr(ctr *dagger.Container) *Cosign {
 	return &Cosign{Ctr: ctr}
+}
+
+// WithDockerConfig returns a Cosign that logs in to registries with config,
+// a config.json as docker login writes it: it mounts config, and names its
+// directory in DOCKER_CONFIG, which cosign reads.
+func (m *Cosign) WithDockerConfig(
+	// The config.json.
+	config *dagger.Secret,
+) *Cosign {
+	return m.WithCtr(m.Ctr.
+		WithMountedSecret(dockerConfig+"/config.json", config).
+		WithEnvVariable("DOCKER_CONFIG", dockerConfig))
 }
 
 // WithExec runs cosign with args and returns the Cosign left after it.

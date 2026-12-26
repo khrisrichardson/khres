@@ -29,6 +29,7 @@ const mountsKey = `cmd = cmd.WithSecretFile("--key", key)`
 func TestParseTypes(t *testing.T) {
 	got, err := parseTypes([]string{
 		"image cache-serve --tls-key-file=Secret", "--token=Secret:GITHUB_TOKEN", "--out=Directory",
+		"curl --user=None",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -38,6 +39,7 @@ func TestParseTypes(t *testing.T) {
 		{Command: "image cache-serve", Name: "tls-key-file", Type: typeSecretSet},
 		{Name: flagToken, Type: typeSecretSet, Env: "GITHUB_TOKEN"},
 		{Name: "out", Type: typeDirectory},
+		{Command: "curl", Name: "user", Type: typeNone},
 	}
 	if len(got) != len(want) {
 		t.Fatalf("parseTypes = %+v, want %+v", got, want)
@@ -49,7 +51,9 @@ func TestParseTypes(t *testing.T) {
 		}
 	}
 
-	for _, bad := range []string{"sign key=Secret", "--key=secret", "--key=File:KEY", "--key"} {
+	for _, bad := range []string{
+		"sign key=Secret", "--key=secret", "--key=File:KEY", "--key", "--key=None:KEY",
+	} {
 		if _, err := parseTypes([]string{bad}); err == nil {
 			t.Errorf("parseTypes(%q) gave no error", bad)
 		}
@@ -176,5 +180,51 @@ func TestRenderSourceVariableSecret(t *testing.T) {
 
 	if strings.Contains(src, `"--identity-token`) {
 		t.Errorf("generated code passes --identity-token:\n%s", src)
+	}
+}
+
+// None leaves a flag out of the command it is set for alone, and String keeps
+// one that its name would leave out. The root command says what it lacks too.
+func TestLeaveOut(t *testing.T) {
+	cmds := []command{
+		{Path: []string{verbSign}, Flags: []flag{
+			{Name: flagKey, Kind: kindString, Param: flagKey},
+			{Name: flagToken, Kind: kindString, Param: flagToken, LeftOut: true},
+		}},
+		{Path: []string{verbVerify}, Flags: []flag{{Name: flagKey, Kind: kindString, Param: flagKey}}},
+	}
+
+	err := applyTypes("tool", cmds, []typeSet{
+		{Command: verbSign, Name: flagKey, Type: typeNone},
+		{Command: verbSign, Name: flagToken, Type: typeString},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	src, err := renderSource("tool", "Tool", "tool", cobraGenerator, cmds)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	sign, verify, _ := strings.Cut(src, "// Verify prepares")
+	if strings.Contains(sign, "key string") || !strings.Contains(sign, "token string,") ||
+		!strings.Contains(sign, "// It has no argument for --key, which tool takes only on") {
+		t.Errorf("sign should lack --key alone, and say so:\n%s", sign)
+	}
+
+	if !strings.Contains(verify, "key string,") || strings.Contains(verify, "It has no argument") {
+		t.Errorf("verify should keep --key:\n%s", verify)
+	}
+
+	root := []command{{Flags: []flag{{Name: flagKey, Kind: kindString, LeftOut: true}}}}
+
+	src, err = renderSource("tool", "Tool", "tool", cobraGenerator, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !strings.Contains(src, "// It has no argument for --key,") || strings.Contains(src, `"--key`) {
+		t.Errorf("the root command should lack --key, and say so:\n%s", src)
 	}
 }

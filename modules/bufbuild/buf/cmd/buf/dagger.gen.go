@@ -441,7 +441,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg clientCert", err))
 				}
 			}
-			var clientKey string
+			var clientKey *core.Secret
 			if inputArgs["clientKey"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["clientKey"]), &clientKey)
 				if err != nil {
@@ -490,7 +490,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg serverCert", err))
 				}
 			}
-			var serverKey string
+			var serverKey *core.Secret
 			if inputArgs["serverKey"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["serverKey"]), &serverKey)
 				if err != nil {
@@ -855,7 +855,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg netrc", err))
 				}
 			}
-			var netrcFile string
+			var netrcFile *core.Secret
 			if inputArgs["netrcFile"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["netrcFile"]), &netrcFile)
 				if err != nil {
@@ -925,13 +925,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg unixSocket", err))
 				}
 			}
-			var user string
-			if inputArgs["user"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["user"]), &user)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg user", err))
-				}
-			}
 			var userAgent string
 			if inputArgs["userAgent"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["userAgent"]), &userAgent)
@@ -946,7 +939,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg verboseFlag", err))
 				}
 			}
-			return (*Buf).Curl(&parent, cacert, cert, connectTimeout, data, emitDefaults, header, http2PriorKnowledge, http3, insecure, keepaliveTime, key, listMethods, listServices, netrc, netrcFile, noKeepalive, outputFlag, protocol, reflect, reflectHeader, reflectProtocol, schema, servername, unixSocket, user, userAgent, verboseFlag), nil
+			return (*Buf).Curl(&parent, cacert, cert, connectTimeout, data, emitDefaults, header, http2PriorKnowledge, http3, insecure, keepaliveTime, key, listMethods, listServices, netrc, netrcFile, noKeepalive, outputFlag, protocol, reflect, reflectHeader, reflectProtocol, schema, servername, unixSocket, userAgent, verboseFlag), nil
 		case "Dep":
 			var parent Buf
 			err = json.Unmarshal(parentJSON, &parent)

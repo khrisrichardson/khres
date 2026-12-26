@@ -1284,13 +1284,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg initialLabels", err))
 				}
 			}
-			var joinToken string
-			if inputArgs["joinToken"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["joinToken"]), &joinToken)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg joinToken", err))
-				}
-			}
 			var outputFlag string
 			if inputArgs["outputFlag"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["outputFlag"]), &outputFlag)
@@ -1319,7 +1312,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg useSiderolinkGrpcTunnel", err))
 				}
 			}
-			return (*Media).Download(&parent, arch, embeddedMachineConfigFile, extensions, extraKernelArgs, format, initialLabels, joinToken, outputFlag, secureboot, talosVersion, useSiderolinkGrpcTunnel), nil
+			return (*Media).Download(&parent, arch, embeddedMachineConfigFile, extensions, extraKernelArgs, format, initialLabels, outputFlag, secureboot, talosVersion, useSiderolinkGrpcTunnel), nil
 		case "Preset":
 			var parent Media
 			err = json.Unmarshal(parentJSON, &parent)
@@ -1375,13 +1368,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg initialLabels", err))
 				}
 			}
-			var joinToken string
-			if inputArgs["joinToken"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["joinToken"]), &joinToken)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg joinToken", err))
-				}
-			}
 			var overlay string
 			if inputArgs["overlay"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["overlay"]), &overlay)
@@ -1424,7 +1410,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg useSiderolinkGrpcTunnel", err))
 				}
 			}
-			return (*Media).PresetCreate(&parent, arch, bootloader, embeddedMachineConfigFile, extensions, extraKernelArgs, initialLabels, joinToken, overlay, overlayOptions, platform, secureboot, talosVersion, useSiderolinkGrpcTunnel), nil
+			return (*Media).PresetCreate(&parent, arch, bootloader, embeddedMachineConfigFile, extensions, extraKernelArgs, initialLabels, overlay, overlayOptions, platform, secureboot, talosVersion, useSiderolinkGrpcTunnel), nil
 		case "PresetDelete":
 			var parent Media
 			err = json.Unmarshal(parentJSON, &parent)

@@ -49,6 +49,10 @@ type Tool struct {
 	// declare, or declares wrong, for its bindings.
 	FlagTypes []record.FlagType
 
+	// DockerConfig is whether the CLI logs in to registries with a Docker
+	// configuration, so that the module takes one.
+	DockerConfig bool
+
 	SilentWhenClean bool // a "flag" CLI prints nothing when it has no findings
 	// FindingsExitCodes are the statuses a "flag" CLI exits with when it found
 	// something, such as [1]; any other but 0 means it could not run.

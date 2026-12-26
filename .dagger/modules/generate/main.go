@@ -173,12 +173,17 @@ func (m *Generate) Tool(
 	transformerFile string,
 	// The Dagger types of flags whose type the CLI does not declare, or
 	// declares wrong, each "[verbs ]--flag=Type[:ENV SOURCE]", Type one of
-	// String, File, Directory or Secret, ENV the variable a Secret is set in,
-	// and SOURCE the http(s) URL that documents it, such as "sign --key=Secret"
-	// for a private key, which is mounted as a file. Read only for a Cobra CLI
-	// so far.
+	// String, File, Directory, Secret or None, ENV the variable a Secret is set
+	// in, and SOURCE the http(s) URL that documents it, such as
+	// "sign --key=Secret" for a private key, which is mounted as a file. None
+	// leaves the flag out, as one that takes a secret only on the command line.
+	// Read only for a Cobra CLI so far.
 	// +optional
 	flagTypes []string,
+	// For a CLI with subcommands that logs in to registries as Docker does: the
+	// module takes a Docker config.json as a secret.
+	// +optional
+	dockerConfig bool,
 ) (*dagger.Changeset, error) {
 	target, err := sdk()
 	if err != nil {
@@ -194,7 +199,7 @@ func (m *Generate) Tool(
 		FindingsExitCodesDocumentation: findingsExitCodesDocumentation,
 		Args:                           args, GoRuntime: goRuntime, Packages: packages, Install: install,
 		NpmPackage: npmPackage, Environment: environment, TransformerFile: transformerFile,
-		FlagTypes: flagTypes,
+		FlagTypes: flagTypes, DockerConfig: dockerConfig,
 	}, m.answers())
 	if err != nil {
 		return nil, err

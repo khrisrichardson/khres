@@ -38,6 +38,7 @@ func TestFlagTypeBinding(t *testing.T) {
 		},
 		{FlagType{Name: flagToken, Type: TypeSecret, Env: envToken}, "--token=Secret:GITHUB_TOKEN"},
 		{FlagType{Name: "node", Type: TypeString}, "--node=String"},
+		{FlagType{Command: "curl", Name: "user", Type: TypeNone}, "curl --user=None"},
 	} {
 		if got := c.flag.Binding(); got != c.want {
 			t.Errorf("Binding(%+v) = %q, want %q", c.flag, got, c.want)
@@ -65,6 +66,8 @@ func TestFlagTypeValid(t *testing.T) {
 		{FlagType{Command: " sign", Name: flagKey, Type: TypeSecret}, "single spaces"},
 		{FlagType{Name: flagKey, Type: "secret"}, "want one of"},
 		{FlagType{Name: flagKey, Type: TypeFile, Env: "KEY"}, "only a Secret"},
+		{FlagType{Name: flagKey, Type: TypeNone}, ""},
+		{FlagType{Name: flagKey, Type: TypeNone, Env: "KEY"}, "only a Secret"},
 		{FlagType{Name: flagKey, Type: TypeSecret, Env: "KEY=1", Source: source}, "variable's name"},
 	} {
 		err := c.flag.Valid()

@@ -77,58 +77,58 @@ type TalosctlApplyConfigOpts struct {
 	//
 	// --cert-fingerprint: list of server certificate fingerprints to accept (defaults to no check, only used with --insecure flag)
 	//
-	CertFingerprint []string // talosctl (../../commands.gen.go:2105:2)
+	CertFingerprint []string // talosctl (../../commands.gen.go:2097:2)
 	//
 	// --cluster: cluster to connect to if a proxy endpoint is used
 	//
-	Cluster string // talosctl (../../commands.gen.go:2108:2)
+	Cluster string // talosctl (../../commands.gen.go:2100:2)
 	//
 	// --config-patch: the list of config patches to apply to the local config file before sending it to the node
 	//
-	ConfigPatch []string // talosctl (../../commands.gen.go:2111:2)
+	ConfigPatch []string // talosctl (../../commands.gen.go:2103:2)
 	//
 	// --context: context to be used in command
 	//
-	ContextFlag string // talosctl (../../commands.gen.go:2114:2)
+	ContextFlag string // talosctl (../../commands.gen.go:2106:2)
 	//
 	// --dry-run: check how the config change will be applied in dry-run mode
 	//
-	DryRun bool // talosctl (../../commands.gen.go:2117:2)
+	DryRun bool // talosctl (../../commands.gen.go:2109:2)
 	//
 	// --endpoints: override default endpoints in Talos configuration
 	//
-	Endpoints []string // talosctl (../../commands.gen.go:2120:2)
+	Endpoints []string // talosctl (../../commands.gen.go:2112:2)
 	//
 	// --file: the filename of the updated configuration
 	//
-	File string // talosctl (../../commands.gen.go:2123:2)
+	File string // talosctl (../../commands.gen.go:2115:2)
 	//
 	// --insecure: use the insecure (encrypted with no auth) maintenance service
 	//
-	Insecure bool // talosctl (../../commands.gen.go:2126:2)
+	Insecure bool // talosctl (../../commands.gen.go:2118:2)
 	//
 	// --nodes: target the specified nodes
 	//
-	Nodes []string // talosctl (../../commands.gen.go:2129:2)
+	Nodes []string // talosctl (../../commands.gen.go:2121:2)
 	//
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	//
-	Siderov1KeysDir string // talosctl (../../commands.gen.go:2132:2)
+	Siderov1KeysDir string // talosctl (../../commands.gen.go:2124:2)
 	//
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	//
-	Talosconfig string // talosctl (../../commands.gen.go:2135:2)
+	Talosconfig string // talosctl (../../commands.gen.go:2127:2)
 	//
 	// --timeout: the config will be rolled back after specified timeout (if try mode is selected)
 	//
 	//
 	// Default: "1m0s"
-	Timeout string // talosctl (../../commands.gen.go:2139:2)
+	Timeout string // talosctl (../../commands.gen.go:2131:2)
 }
 
 // ApplyConfig prepares the "talosctl apply-config" command.
 // Apply a new configuration to a node
-func (r *Talosctl) ApplyConfig(opts ...TalosctlApplyConfigOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:2102:1)
+func (r *Talosctl) ApplyConfig(opts ...TalosctlApplyConfigOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:2094:1)
 	q := r.query.Select("applyConfig")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `certFingerprint` optional argument
@@ -199,7 +199,7 @@ func (r *Talosctl) Binary() *File { // talosctl (../../main.go:103:1)
 //
 // One method per subcommand. Its stale check fails when the pin moved and the
 // bindings were not regenerated.
-func (r *Talosctl) Bindings(ws *Workspace) *Generator { // talosctl (../../bindings.go:48:1)
+func (r *Talosctl) Bindings(ws *Workspace) *Generator { // talosctl (../../bindings.go:49:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("bindings")
 	q = q.Arg("ws", ws)
@@ -212,40 +212,40 @@ type TalosctlBootstrapOpts struct {
 	//
 	// --cluster: cluster to connect to if a proxy endpoint is used
 	//
-	Cluster string // talosctl (../../commands.gen.go:2187:2)
+	Cluster string // talosctl (../../commands.gen.go:2179:2)
 	//
 	// --context: context to be used in command
 	//
-	ContextFlag string // talosctl (../../commands.gen.go:2190:2)
+	ContextFlag string // talosctl (../../commands.gen.go:2182:2)
 	//
 	// --endpoints: override default endpoints in Talos configuration
 	//
-	Endpoints []string // talosctl (../../commands.gen.go:2193:2)
+	Endpoints []string // talosctl (../../commands.gen.go:2185:2)
 	//
 	// --nodes: target the specified nodes
 	//
-	Nodes []string // talosctl (../../commands.gen.go:2196:2)
+	Nodes []string // talosctl (../../commands.gen.go:2188:2)
 	//
 	// --recover-from: recover etcd cluster from the snapshot
 	//
-	RecoverFrom string // talosctl (../../commands.gen.go:2199:2)
+	RecoverFrom string // talosctl (../../commands.gen.go:2191:2)
 	//
 	// --recover-skip-hash-check: skip integrity check when recovering etcd (use when recovering from data directory copy)
 	//
-	RecoverSkipHashCheck bool // talosctl (../../commands.gen.go:2202:2)
+	RecoverSkipHashCheck bool // talosctl (../../commands.gen.go:2194:2)
 	//
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	//
-	Siderov1KeysDir string // talosctl (../../commands.gen.go:2205:2)
+	Siderov1KeysDir string // talosctl (../../commands.gen.go:2197:2)
 	//
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	//
-	Talosconfig string // talosctl (../../commands.gen.go:2208:2)
+	Talosconfig string // talosctl (../../commands.gen.go:2200:2)
 }
 
 // Bootstrap prepares the "talosctl bootstrap" command.
 // Bootstrap the etcd cluster on the specified node.
-func (r *Talosctl) Bootstrap(opts ...TalosctlBootstrapOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:2184:1)
+func (r *Talosctl) Bootstrap(opts ...TalosctlBootstrapOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:2176:1)
 	q := r.query.Select("bootstrap")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `cluster` optional argument
@@ -293,45 +293,45 @@ type TalosctlCgroupsOpts struct {
 	//
 	// --cluster: cluster to connect to if a proxy endpoint is used
 	//
-	Cluster string // talosctl (../../commands.gen.go:2244:2)
+	Cluster string // talosctl (../../commands.gen.go:2236:2)
 	//
 	// --context: context to be used in command
 	//
-	ContextFlag string // talosctl (../../commands.gen.go:2247:2)
+	ContextFlag string // talosctl (../../commands.gen.go:2239:2)
 	//
 	// --endpoints: override default endpoints in Talos configuration
 	//
-	Endpoints []string // talosctl (../../commands.gen.go:2250:2)
+	Endpoints []string // talosctl (../../commands.gen.go:2242:2)
 	//
 	// --nodes: target the specified nodes
 	//
-	Nodes []string // talosctl (../../commands.gen.go:2253:2)
+	Nodes []string // talosctl (../../commands.gen.go:2245:2)
 	//
 	// --preset: preset name (one of: [cpu cpuset io memory process psi swap])
 	// One of: cpu, cpuset, io, memory, process, psi, swap.
 	//
-	Preset string // talosctl (../../commands.gen.go:2257:2)
+	Preset string // talosctl (../../commands.gen.go:2249:2)
 	//
 	// --schema-file: path to the columns schema file
 	//
-	SchemaFile string // talosctl (../../commands.gen.go:2260:2)
+	SchemaFile string // talosctl (../../commands.gen.go:2252:2)
 	//
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	//
-	Siderov1KeysDir string // talosctl (../../commands.gen.go:2263:2)
+	Siderov1KeysDir string // talosctl (../../commands.gen.go:2255:2)
 	//
 	// --skip-cri-resolve: do not resolve cgroup names via a request to CRI
 	//
-	SkipCriResolve bool // talosctl (../../commands.gen.go:2266:2)
+	SkipCriResolve bool // talosctl (../../commands.gen.go:2258:2)
 	//
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	//
-	Talosconfig string // talosctl (../../commands.gen.go:2269:2)
+	Talosconfig string // talosctl (../../commands.gen.go:2261:2)
 }
 
 // Cgroups prepares the "talosctl cgroups" command.
 // Retrieve cgroups usage information
-func (r *Talosctl) Cgroups(opts ...TalosctlCgroupsOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:2241:1)
+func (r *Talosctl) Cgroups(opts ...TalosctlCgroupsOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:2233:1)
 	q := r.query.Select("cgroups")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `cluster` optional argument
@@ -389,7 +389,7 @@ func (r *Talosctl) Cluster() *TalosctlCluster { // talosctl (../../commands.gen.
 }
 
 // Config returns the "talosctl config" subcommands.
-func (r *Talosctl) Config() *TalosctlConfig { // talosctl (../../commands.gen.go:995:1)
+func (r *Talosctl) Config() *TalosctlConfig { // talosctl (../../commands.gen.go:991:1)
 	q := r.query.Select("config")
 
 	return &TalosctlConfig{
@@ -399,7 +399,7 @@ func (r *Talosctl) Config() *TalosctlConfig { // talosctl (../../commands.gen.go
 }
 
 // Conformance returns the "talosctl conformance" subcommands.
-func (r *Talosctl) Conformance() *TalosctlConformance { // talosctl (../../commands.gen.go:1128:1)
+func (r *Talosctl) Conformance() *TalosctlConformance { // talosctl (../../commands.gen.go:1124:1)
 	q := r.query.Select("conformance")
 
 	return &TalosctlConformance{
@@ -413,38 +413,38 @@ type TalosctlContainersOpts struct {
 	//
 	// --cluster: cluster to connect to if a proxy endpoint is used
 	//
-	Cluster string // talosctl (../../commands.gen.go:2308:2)
+	Cluster string // talosctl (../../commands.gen.go:2300:2)
 	//
 	// --context: context to be used in command
 	//
-	ContextFlag string // talosctl (../../commands.gen.go:2311:2)
+	ContextFlag string // talosctl (../../commands.gen.go:2303:2)
 	//
 	// --endpoints: override default endpoints in Talos configuration
 	//
-	Endpoints []string // talosctl (../../commands.gen.go:2314:2)
+	Endpoints []string // talosctl (../../commands.gen.go:2306:2)
 	//
 	// --namespace: namespace to use: "system" (default, Talos service containers), "cri" for Kubernetes workloads, "taloscontainers" for containers declared via ContainerConfig
 	//
 	//
 	// Default: "system"
-	Namespace string // talosctl (../../commands.gen.go:2318:2)
+	Namespace string // talosctl (../../commands.gen.go:2310:2)
 	//
 	// --nodes: target the specified nodes
 	//
-	Nodes []string // talosctl (../../commands.gen.go:2321:2)
+	Nodes []string // talosctl (../../commands.gen.go:2313:2)
 	//
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	//
-	Siderov1KeysDir string // talosctl (../../commands.gen.go:2324:2)
+	Siderov1KeysDir string // talosctl (../../commands.gen.go:2316:2)
 	//
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	//
-	Talosconfig string // talosctl (../../commands.gen.go:2327:2)
+	Talosconfig string // talosctl (../../commands.gen.go:2319:2)
 }
 
 // Containers prepares the "talosctl containers" command.
 // List containers
-func (r *Talosctl) Containers(opts ...TalosctlContainersOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:2305:1)
+func (r *Talosctl) Containers(opts ...TalosctlContainersOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:2297:1)
 	q := r.query.Select("containers")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `cluster` optional argument
@@ -488,32 +488,32 @@ type TalosctlCopyOpts struct {
 	//
 	// --cluster: cluster to connect to if a proxy endpoint is used
 	//
-	Cluster string // talosctl (../../commands.gen.go:2360:2)
+	Cluster string // talosctl (../../commands.gen.go:2352:2)
 	//
 	// --context: context to be used in command
 	//
-	ContextFlag string // talosctl (../../commands.gen.go:2363:2)
+	ContextFlag string // talosctl (../../commands.gen.go:2355:2)
 	//
 	// --endpoints: override default endpoints in Talos configuration
 	//
-	Endpoints []string // talosctl (../../commands.gen.go:2366:2)
+	Endpoints []string // talosctl (../../commands.gen.go:2358:2)
 	//
 	// --nodes: target the specified nodes
 	//
-	Nodes []string // talosctl (../../commands.gen.go:2369:2)
+	Nodes []string // talosctl (../../commands.gen.go:2361:2)
 	//
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	//
-	Siderov1KeysDir string // talosctl (../../commands.gen.go:2372:2)
+	Siderov1KeysDir string // talosctl (../../commands.gen.go:2364:2)
 	//
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	//
-	Talosconfig string // talosctl (../../commands.gen.go:2375:2)
+	Talosconfig string // talosctl (../../commands.gen.go:2367:2)
 }
 
 // Copy prepares the "talosctl copy" command.
 // Copy data out from the node
-func (r *Talosctl) Copy(opts ...TalosctlCopyOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:2357:1)
+func (r *Talosctl) Copy(opts ...TalosctlCopyOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:2349:1)
 	q := r.query.Select("copy")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `cluster` optional argument
@@ -560,38 +560,38 @@ type TalosctlDashboardOpts struct {
 	//
 	// --cluster: cluster to connect to if a proxy endpoint is used
 	//
-	Cluster string // talosctl (../../commands.gen.go:2405:2)
+	Cluster string // talosctl (../../commands.gen.go:2397:2)
 	//
 	// --context: context to be used in command
 	//
-	ContextFlag string // talosctl (../../commands.gen.go:2408:2)
+	ContextFlag string // talosctl (../../commands.gen.go:2400:2)
 	//
 	// --endpoints: override default endpoints in Talos configuration
 	//
-	Endpoints []string // talosctl (../../commands.gen.go:2411:2)
+	Endpoints []string // talosctl (../../commands.gen.go:2403:2)
 	//
 	// --nodes: target the specified nodes
 	//
-	Nodes []string // talosctl (../../commands.gen.go:2414:2)
+	Nodes []string // talosctl (../../commands.gen.go:2406:2)
 	//
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	//
-	Siderov1KeysDir string // talosctl (../../commands.gen.go:2417:2)
+	Siderov1KeysDir string // talosctl (../../commands.gen.go:2409:2)
 	//
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	//
-	Talosconfig string // talosctl (../../commands.gen.go:2420:2)
+	Talosconfig string // talosctl (../../commands.gen.go:2412:2)
 	//
 	// --update-interval: interval between updates
 	//
 	//
 	// Default: "3s"
-	UpdateInterval string // talosctl (../../commands.gen.go:2424:2)
+	UpdateInterval string // talosctl (../../commands.gen.go:2416:2)
 }
 
 // Dashboard prepares the "talosctl dashboard" command.
 // Cluster dashboard with node overview, logs and real-time metrics
-func (r *Talosctl) Dashboard(opts ...TalosctlDashboardOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:2402:1)
+func (r *Talosctl) Dashboard(opts ...TalosctlDashboardOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:2394:1)
 	q := r.query.Select("dashboard")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `cluster` optional argument
@@ -635,42 +635,42 @@ type TalosctlDebugOpts struct {
 	//
 	// --args: arguments to pass to the container
 	//
-	Args []string // talosctl (../../commands.gen.go:2457:2)
+	Args []string // talosctl (../../commands.gen.go:2449:2)
 	//
 	// --cluster: cluster to connect to if a proxy endpoint is used
 	//
-	Cluster string // talosctl (../../commands.gen.go:2460:2)
+	Cluster string // talosctl (../../commands.gen.go:2452:2)
 	//
 	// --context: context to be used in command
 	//
-	ContextFlag string // talosctl (../../commands.gen.go:2463:2)
+	ContextFlag string // talosctl (../../commands.gen.go:2455:2)
 	//
 	// --endpoints: override default endpoints in Talos configuration
 	//
-	Endpoints []string // talosctl (../../commands.gen.go:2466:2)
+	Endpoints []string // talosctl (../../commands.gen.go:2458:2)
 	//
 	// --namespace: namespace to use: system (CRI containerd) or `inmem` for in-memory containerd instance
 	//
 	//
 	// Default: "inmem"
-	Namespace string // talosctl (../../commands.gen.go:2470:2)
+	Namespace string // talosctl (../../commands.gen.go:2462:2)
 	//
 	// --nodes: target the specified nodes
 	//
-	Nodes []string // talosctl (../../commands.gen.go:2473:2)
+	Nodes []string // talosctl (../../commands.gen.go:2465:2)
 	//
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	//
-	Siderov1KeysDir string // talosctl (../../commands.gen.go:2476:2)
+	Siderov1KeysDir string // talosctl (../../commands.gen.go:2468:2)
 	//
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	//
-	Talosconfig string // talosctl (../../commands.gen.go:2479:2)
+	Talosconfig string // talosctl (../../commands.gen.go:2471:2)
 }
 
 // Debug prepares the "talosctl debug" command.
 // Run a debug container from an image archive or reference
-func (r *Talosctl) Debug(opts ...TalosctlDebugOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:2454:1)
+func (r *Talosctl) Debug(opts ...TalosctlDebugOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:2446:1)
 	q := r.query.Select("debug")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `args` optional argument
@@ -718,48 +718,48 @@ type TalosctlDmesgOpts struct {
 	//
 	// --cert-fingerprint: list of server certificate fingerprints to accept (defaults to no check, only used with --insecure flag)
 	//
-	CertFingerprint []string // talosctl (../../commands.gen.go:2515:2)
+	CertFingerprint []string // talosctl (../../commands.gen.go:2507:2)
 	//
 	// --cluster: cluster to connect to if a proxy endpoint is used
 	//
-	Cluster string // talosctl (../../commands.gen.go:2518:2)
+	Cluster string // talosctl (../../commands.gen.go:2510:2)
 	//
 	// --context: context to be used in command
 	//
-	ContextFlag string // talosctl (../../commands.gen.go:2521:2)
+	ContextFlag string // talosctl (../../commands.gen.go:2513:2)
 	//
 	// --endpoints: override default endpoints in Talos configuration
 	//
-	Endpoints []string // talosctl (../../commands.gen.go:2524:2)
+	Endpoints []string // talosctl (../../commands.gen.go:2516:2)
 	//
 	// --follow: specify if the kernel log should be streamed
 	//
-	Follow bool // talosctl (../../commands.gen.go:2527:2)
+	Follow bool // talosctl (../../commands.gen.go:2519:2)
 	//
 	// --insecure: use the insecure (encrypted with no auth) maintenance service
 	//
-	Insecure bool // talosctl (../../commands.gen.go:2530:2)
+	Insecure bool // talosctl (../../commands.gen.go:2522:2)
 	//
 	// --nodes: target the specified nodes
 	//
-	Nodes []string // talosctl (../../commands.gen.go:2533:2)
+	Nodes []string // talosctl (../../commands.gen.go:2525:2)
 	//
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	//
-	Siderov1KeysDir string // talosctl (../../commands.gen.go:2536:2)
+	Siderov1KeysDir string // talosctl (../../commands.gen.go:2528:2)
 	//
 	// --tail: specify if only new messages should be sent (makes sense only when combined with --follow)
 	//
-	Tail bool // talosctl (../../commands.gen.go:2539:2)
+	Tail bool // talosctl (../../commands.gen.go:2531:2)
 	//
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	//
-	Talosconfig string // talosctl (../../commands.gen.go:2542:2)
+	Talosconfig string // talosctl (../../commands.gen.go:2534:2)
 }
 
 // Dmesg prepares the "talosctl dmesg" command.
 // Retrieve kernel logs
-func (r *Talosctl) Dmesg(opts ...TalosctlDmesgOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:2512:1)
+func (r *Talosctl) Dmesg(opts ...TalosctlDmesgOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:2504:1)
 	q := r.query.Select("dmesg")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `certFingerprint` optional argument
@@ -815,48 +815,48 @@ type TalosctlEditOpts struct {
 	//
 	// --cluster: cluster to connect to if a proxy endpoint is used
 	//
-	Cluster string // talosctl (../../commands.gen.go:2584:2)
+	Cluster string // talosctl (../../commands.gen.go:2576:2)
 	//
 	// --context: context to be used in command
 	//
-	ContextFlag string // talosctl (../../commands.gen.go:2587:2)
+	ContextFlag string // talosctl (../../commands.gen.go:2579:2)
 	//
 	// --dry-run: do not apply the change after editing and print the change summary instead
 	//
-	DryRun bool // talosctl (../../commands.gen.go:2590:2)
+	DryRun bool // talosctl (../../commands.gen.go:2582:2)
 	//
 	// --endpoints: override default endpoints in Talos configuration
 	//
-	Endpoints []string // talosctl (../../commands.gen.go:2593:2)
+	Endpoints []string // talosctl (../../commands.gen.go:2585:2)
 	//
 	// --namespace: resource namespace
 	//
 	//
 	// Default: "is to use default namespace per resource"
-	Namespace string // talosctl (../../commands.gen.go:2597:2)
+	Namespace string // talosctl (../../commands.gen.go:2589:2)
 	//
 	// --nodes: target the specified nodes
 	//
-	Nodes []string // talosctl (../../commands.gen.go:2600:2)
+	Nodes []string // talosctl (../../commands.gen.go:2592:2)
 	//
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	//
-	Siderov1KeysDir string // talosctl (../../commands.gen.go:2603:2)
+	Siderov1KeysDir string // talosctl (../../commands.gen.go:2595:2)
 	//
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	//
-	Talosconfig string // talosctl (../../commands.gen.go:2606:2)
+	Talosconfig string // talosctl (../../commands.gen.go:2598:2)
 	//
 	// --timeout: the config will be rolled back after specified timeout (if try mode is selected)
 	//
 	//
 	// Default: "1m0s"
-	Timeout string // talosctl (../../commands.gen.go:2610:2)
+	Timeout string // talosctl (../../commands.gen.go:2602:2)
 }
 
 // Edit prepares the "talosctl edit" command.
 // Edit Talos node machine configuration with the default editor.
-func (r *Talosctl) Edit(opts ...TalosctlEditOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:2581:1)
+func (r *Talosctl) Edit(opts ...TalosctlEditOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:2573:1)
 	q := r.query.Select("edit")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `cluster` optional argument
@@ -904,7 +904,7 @@ func (r *Talosctl) Edit(opts ...TalosctlEditOpts) *TalosctlCommand { // talosctl
 }
 
 // Etcd returns the "talosctl etcd" subcommands.
-func (r *Talosctl) Etcd() *TalosctlEtcd { // talosctl (../../commands.gen.go:1154:1)
+func (r *Talosctl) Etcd() *TalosctlEtcd { // talosctl (../../commands.gen.go:1150:1)
 	q := r.query.Select("etcd")
 
 	return &TalosctlEtcd{
@@ -920,50 +920,50 @@ type TalosctlEventsOpts struct {
 	//
 	//
 	// Default: "is no filter"
-	ActorID string // talosctl (../../commands.gen.go:2650:2)
+	ActorID string // talosctl (../../commands.gen.go:2642:2)
 	//
 	// --cluster: cluster to connect to if a proxy endpoint is used
 	//
-	Cluster string // talosctl (../../commands.gen.go:2653:2)
+	Cluster string // talosctl (../../commands.gen.go:2645:2)
 	//
 	// --context: context to be used in command
 	//
-	ContextFlag string // talosctl (../../commands.gen.go:2656:2)
+	ContextFlag string // talosctl (../../commands.gen.go:2648:2)
 	//
 	// --duration: show events for the past duration interval (one second resolution, default is to show no history)
 	//
-	Duration string // talosctl (../../commands.gen.go:2659:2)
+	Duration string // talosctl (../../commands.gen.go:2651:2)
 	//
 	// --endpoints: override default endpoints in Talos configuration
 	//
-	Endpoints []string // talosctl (../../commands.gen.go:2662:2)
+	Endpoints []string // talosctl (../../commands.gen.go:2654:2)
 	//
 	// --nodes: target the specified nodes
 	//
-	Nodes []string // talosctl (../../commands.gen.go:2665:2)
+	Nodes []string // talosctl (../../commands.gen.go:2657:2)
 	//
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	//
-	Siderov1KeysDir string // talosctl (../../commands.gen.go:2668:2)
+	Siderov1KeysDir string // talosctl (../../commands.gen.go:2660:2)
 	//
 	// --since: show events after the specified event ID
 	//
 	//
 	// Default: "is to show no history"
-	Since string // talosctl (../../commands.gen.go:2672:2)
+	Since string // talosctl (../../commands.gen.go:2664:2)
 	//
 	// --tail: show specified number of past events (use -1 to show full history, default is to show no history)
 	//
-	Tail int // talosctl (../../commands.gen.go:2675:2)
+	Tail int // talosctl (../../commands.gen.go:2667:2)
 	//
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	//
-	Talosconfig string // talosctl (../../commands.gen.go:2678:2)
+	Talosconfig string // talosctl (../../commands.gen.go:2670:2)
 }
 
 // Events prepares the "talosctl events" command.
 // Stream runtime events
-func (r *Talosctl) Events(opts ...TalosctlEventsOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:2646:1)
+func (r *Talosctl) Events(opts ...TalosctlEventsOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:2638:1)
 	q := r.query.Select("events")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `actorId` optional argument
@@ -1015,7 +1015,7 @@ func (r *Talosctl) Events(opts ...TalosctlEventsOpts) *TalosctlCommand { // talo
 }
 
 // Gen returns the "talosctl gen" subcommands.
-func (r *Talosctl) Gen() *TalosctlGen { // talosctl (../../commands.gen.go:1248:1)
+func (r *Talosctl) Gen() *TalosctlGen { // talosctl (../../commands.gen.go:1244:1)
 	q := r.query.Select("gen")
 
 	return &TalosctlGen{
@@ -1029,57 +1029,57 @@ type TalosctlGetOpts struct {
 	//
 	// --cert-fingerprint: list of server certificate fingerprints to accept (defaults to no check, only used with --insecure flag)
 	//
-	CertFingerprint []string // talosctl (../../commands.gen.go:2720:2)
+	CertFingerprint []string // talosctl (../../commands.gen.go:2712:2)
 	//
 	// --cluster: cluster to connect to if a proxy endpoint is used
 	//
-	Cluster string // talosctl (../../commands.gen.go:2723:2)
+	Cluster string // talosctl (../../commands.gen.go:2715:2)
 	//
 	// --context: context to be used in command
 	//
-	ContextFlag string // talosctl (../../commands.gen.go:2726:2)
+	ContextFlag string // talosctl (../../commands.gen.go:2718:2)
 	//
 	// --endpoints: override default endpoints in Talos configuration
 	//
-	Endpoints []string // talosctl (../../commands.gen.go:2729:2)
+	Endpoints []string // talosctl (../../commands.gen.go:2721:2)
 	//
 	// --insecure: use the insecure (encrypted with no auth) maintenance service
 	//
-	Insecure bool // talosctl (../../commands.gen.go:2732:2)
+	Insecure bool // talosctl (../../commands.gen.go:2724:2)
 	//
 	// --namespace: resource namespace
 	//
 	//
 	// Default: "is to use default namespace per resource"
-	Namespace string // talosctl (../../commands.gen.go:2736:2)
+	Namespace string // talosctl (../../commands.gen.go:2728:2)
 	//
 	// --nodes: target the specified nodes
 	//
-	Nodes []string // talosctl (../../commands.gen.go:2739:2)
+	Nodes []string // talosctl (../../commands.gen.go:2731:2)
 	//
 	// --output: output mode (json, table, yaml, jsonpath)
 	// One of: json, table, yaml, jsonpath.
 	//
 	//
 	// Default: "table"
-	OutputFlag string // talosctl (../../commands.gen.go:2744:2)
+	OutputFlag string // talosctl (../../commands.gen.go:2736:2)
 	//
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	//
-	Siderov1KeysDir string // talosctl (../../commands.gen.go:2747:2)
+	Siderov1KeysDir string // talosctl (../../commands.gen.go:2739:2)
 	//
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	//
-	Talosconfig string // talosctl (../../commands.gen.go:2750:2)
+	Talosconfig string // talosctl (../../commands.gen.go:2742:2)
 	//
 	// --watch: watch resource changes
 	//
-	Watch bool // talosctl (../../commands.gen.go:2753:2)
+	Watch bool // talosctl (../../commands.gen.go:2745:2)
 }
 
 // Get prepares the "talosctl get" command.
 // Get a specific resource or list of resources (use 'talosctl get rd' to see all available resource types).
-func (r *Talosctl) Get(opts ...TalosctlGetOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:2717:1)
+func (r *Talosctl) Get(opts ...TalosctlGetOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:2709:1)
 	q := r.query.Select("get")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `certFingerprint` optional argument
@@ -1139,64 +1139,64 @@ type TalosctlHealthOpts struct {
 	//
 	// --cluster: cluster to connect to if a proxy endpoint is used
 	//
-	Cluster string // talosctl (../../commands.gen.go:2798:2)
+	Cluster string // talosctl (../../commands.gen.go:2790:2)
 	//
 	// --context: context to be used in command
 	//
-	ContextFlag string // talosctl (../../commands.gen.go:2801:2)
+	ContextFlag string // talosctl (../../commands.gen.go:2793:2)
 	//
 	// --control-plane-nodes: specify IPs of control plane nodes
 	//
-	ControlPlaneNodes []string // talosctl (../../commands.gen.go:2804:2)
+	ControlPlaneNodes []string // talosctl (../../commands.gen.go:2796:2)
 	//
 	// --endpoints: override default endpoints in Talos configuration
 	//
-	Endpoints []string // talosctl (../../commands.gen.go:2807:2)
+	Endpoints []string // talosctl (../../commands.gen.go:2799:2)
 	//
 	// --init-node: specify IPs of init node
 	//
-	InitNode string // talosctl (../../commands.gen.go:2810:2)
+	InitNode string // talosctl (../../commands.gen.go:2802:2)
 	//
 	// --k8s-endpoint: use endpoint instead of kubeconfig default
 	//
-	K8sEndpoint string // talosctl (../../commands.gen.go:2813:2)
+	K8sEndpoint string // talosctl (../../commands.gen.go:2805:2)
 	//
 	// --nodes: target the specified nodes
 	//
-	Nodes []string // talosctl (../../commands.gen.go:2816:2)
+	Nodes []string // talosctl (../../commands.gen.go:2808:2)
 	//
 	// --run-e2e: run Kubernetes e2e test
 	//
-	RunE2E bool // talosctl (../../commands.gen.go:2819:2)
+	RunE2E bool // talosctl (../../commands.gen.go:2811:2)
 	//
 	// --server: run server-side check
 	//
 	//
 	// Default: true
-	Server bool // talosctl (../../commands.gen.go:2823:2)
+	Server bool // talosctl (../../commands.gen.go:2815:2)
 	//
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	//
-	Siderov1KeysDir string // talosctl (../../commands.gen.go:2826:2)
+	Siderov1KeysDir string // talosctl (../../commands.gen.go:2818:2)
 	//
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	//
-	Talosconfig string // talosctl (../../commands.gen.go:2829:2)
+	Talosconfig string // talosctl (../../commands.gen.go:2821:2)
 	//
 	// --wait-timeout: timeout to wait for the cluster to be ready
 	//
 	//
 	// Default: "20m0s"
-	WaitTimeout string // talosctl (../../commands.gen.go:2833:2)
+	WaitTimeout string // talosctl (../../commands.gen.go:2825:2)
 	//
 	// --worker-nodes: specify IPs of worker nodes
 	//
-	WorkerNodes []string // talosctl (../../commands.gen.go:2836:2)
+	WorkerNodes []string // talosctl (../../commands.gen.go:2828:2)
 }
 
 // Health prepares the "talosctl health" command.
 // Check cluster health
-func (r *Talosctl) Health(opts ...TalosctlHealthOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:2795:1)
+func (r *Talosctl) Health(opts ...TalosctlHealthOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:2787:1)
 	q := r.query.Select("health")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `cluster` optional argument
@@ -1315,7 +1315,7 @@ func (r *Talosctl) UnmarshalJSON(bs []byte) error {
 }
 
 // Image returns the "talosctl image" subcommands.
-func (r *Talosctl) Image() *TalosctlImage { // talosctl (../../commands.gen.go:1624:1)
+func (r *Talosctl) Image() *TalosctlImage { // talosctl (../../commands.gen.go:1616:1)
 	q := r.query.Select("image")
 
 	return &TalosctlImage{
@@ -1325,7 +1325,7 @@ func (r *Talosctl) Image() *TalosctlImage { // talosctl (../../commands.gen.go:1
 }
 
 // Inject returns the "talosctl inject" subcommands.
-func (r *Talosctl) Inject() *TalosctlInject { // talosctl (../../commands.gen.go:1861:1)
+func (r *Talosctl) Inject() *TalosctlInject { // talosctl (../../commands.gen.go:1853:1)
 	q := r.query.Select("inject")
 
 	return &TalosctlInject{
@@ -1335,7 +1335,7 @@ func (r *Talosctl) Inject() *TalosctlInject { // talosctl (../../commands.gen.go
 }
 
 // Inspect returns the "talosctl inspect" subcommands.
-func (r *Talosctl) Inspect() *TalosctlInspect { // talosctl (../../commands.gen.go:1892:1)
+func (r *Talosctl) Inspect() *TalosctlInspect { // talosctl (../../commands.gen.go:1884:1)
 	q := r.query.Select("inspect")
 
 	return &TalosctlInspect{
@@ -1349,46 +1349,46 @@ type TalosctlKubeconfigOpts struct {
 	//
 	// --cluster: cluster to connect to if a proxy endpoint is used
 	//
-	Cluster string // talosctl (../../commands.gen.go:2887:2)
+	Cluster string // talosctl (../../commands.gen.go:2879:2)
 	//
 	// --context: context to be used in command
 	//
-	ContextFlag string // talosctl (../../commands.gen.go:2890:2)
+	ContextFlag string // talosctl (../../commands.gen.go:2882:2)
 	//
 	// --endpoints: override default endpoints in Talos configuration
 	//
-	Endpoints []string // talosctl (../../commands.gen.go:2893:2)
+	Endpoints []string // talosctl (../../commands.gen.go:2885:2)
 	//
 	// --force: Force overwrite of kubeconfig if already present, force overwrite on kubeconfig merge
 	//
-	Force bool // talosctl (../../commands.gen.go:2896:2)
+	Force bool // talosctl (../../commands.gen.go:2888:2)
 	//
 	// --force-context-name: Force context name for kubeconfig merge
 	//
-	ForceContextName string // talosctl (../../commands.gen.go:2899:2)
+	ForceContextName string // talosctl (../../commands.gen.go:2891:2)
 	//
 	// --merge: Merge with existing kubeconfig
 	//
 	//
 	// Default: true
-	Merge bool // talosctl (../../commands.gen.go:2903:2)
+	Merge bool // talosctl (../../commands.gen.go:2895:2)
 	//
 	// --nodes: target the specified nodes
 	//
-	Nodes []string // talosctl (../../commands.gen.go:2906:2)
+	Nodes []string // talosctl (../../commands.gen.go:2898:2)
 	//
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	//
-	Siderov1KeysDir string // talosctl (../../commands.gen.go:2909:2)
+	Siderov1KeysDir string // talosctl (../../commands.gen.go:2901:2)
 	//
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	//
-	Talosconfig string // talosctl (../../commands.gen.go:2912:2)
+	Talosconfig string // talosctl (../../commands.gen.go:2904:2)
 }
 
 // Kubeconfig prepares the "talosctl kubeconfig" command.
 // Download the admin kubeconfig from the node
-func (r *Talosctl) Kubeconfig(opts ...TalosctlKubeconfigOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:2884:1)
+func (r *Talosctl) Kubeconfig(opts ...TalosctlKubeconfigOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:2876:1)
 	q := r.query.Select("kubeconfig")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `cluster` optional argument
@@ -1440,54 +1440,54 @@ type TalosctlListOpts struct {
 	//
 	// --cluster: cluster to connect to if a proxy endpoint is used
 	//
-	Cluster string // talosctl (../../commands.gen.go:2951:2)
+	Cluster string // talosctl (../../commands.gen.go:2943:2)
 	//
 	// --context: context to be used in command
 	//
-	ContextFlag string // talosctl (../../commands.gen.go:2954:2)
+	ContextFlag string // talosctl (../../commands.gen.go:2946:2)
 	//
 	// --depth: maximum recursion depth
 	//
 	//
 	// Default: 1
-	Depth int // talosctl (../../commands.gen.go:2958:2)
+	Depth int // talosctl (../../commands.gen.go:2950:2)
 	//
 	// --endpoints: override default endpoints in Talos configuration
 	//
-	Endpoints []string // talosctl (../../commands.gen.go:2961:2)
+	Endpoints []string // talosctl (../../commands.gen.go:2953:2)
 	//
 	// --humanize: humanize size and time in the output
 	//
-	Humanize bool // talosctl (../../commands.gen.go:2964:2)
+	Humanize bool // talosctl (../../commands.gen.go:2956:2)
 	//
 	// --long: display additional file details
 	//
-	Long bool // talosctl (../../commands.gen.go:2967:2)
+	Long bool // talosctl (../../commands.gen.go:2959:2)
 	//
 	// --nodes: target the specified nodes
 	//
-	Nodes []string // talosctl (../../commands.gen.go:2970:2)
+	Nodes []string // talosctl (../../commands.gen.go:2962:2)
 	//
 	// --recurse: recurse into subdirectories
 	//
-	Recurse bool // talosctl (../../commands.gen.go:2973:2)
+	Recurse bool // talosctl (../../commands.gen.go:2965:2)
 	//
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	//
-	Siderov1KeysDir string // talosctl (../../commands.gen.go:2976:2)
+	Siderov1KeysDir string // talosctl (../../commands.gen.go:2968:2)
 	//
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	//
-	Talosconfig string // talosctl (../../commands.gen.go:2979:2)
+	Talosconfig string // talosctl (../../commands.gen.go:2971:2)
 	//
 	// --type: filter by specified types:
 	//
-	TypeFlag []string // talosctl (../../commands.gen.go:2982:2)
+	TypeFlag []string // talosctl (../../commands.gen.go:2974:2)
 }
 
 // List prepares the "talosctl list" command.
 // Retrieve a directory listing
-func (r *Talosctl) List(opts ...TalosctlListOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:2948:1)
+func (r *Talosctl) List(opts ...TalosctlListOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:2940:1)
 	q := r.query.Select("list")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `cluster` optional argument
@@ -1547,54 +1547,54 @@ type TalosctlLogsOpts struct {
 	//
 	// --cert-fingerprint: list of server certificate fingerprints to accept (defaults to no check, only used with --insecure flag)
 	//
-	CertFingerprint []string // talosctl (../../commands.gen.go:3027:2)
+	CertFingerprint []string // talosctl (../../commands.gen.go:3019:2)
 	//
 	// --cluster: cluster to connect to if a proxy endpoint is used
 	//
-	Cluster string // talosctl (../../commands.gen.go:3030:2)
+	Cluster string // talosctl (../../commands.gen.go:3022:2)
 	//
 	// --context: context to be used in command
 	//
-	ContextFlag string // talosctl (../../commands.gen.go:3033:2)
+	ContextFlag string // talosctl (../../commands.gen.go:3025:2)
 	//
 	// --endpoints: override default endpoints in Talos configuration
 	//
-	Endpoints []string // talosctl (../../commands.gen.go:3036:2)
+	Endpoints []string // talosctl (../../commands.gen.go:3028:2)
 	//
 	// --follow: specify if the logs should be streamed
 	//
-	Follow bool // talosctl (../../commands.gen.go:3039:2)
+	Follow bool // talosctl (../../commands.gen.go:3031:2)
 	//
 	// --insecure: use the insecure (encrypted with no auth) maintenance service
 	//
-	Insecure bool // talosctl (../../commands.gen.go:3042:2)
+	Insecure bool // talosctl (../../commands.gen.go:3034:2)
 	//
 	// --namespace: namespace to use: "system" (default, Talos service containers), "cri" for Kubernetes workloads, "taloscontainers" for containers declared via ContainerConfig
 	//
 	//
 	// Default: "system"
-	Namespace string // talosctl (../../commands.gen.go:3046:2)
+	Namespace string // talosctl (../../commands.gen.go:3038:2)
 	//
 	// --nodes: target the specified nodes
 	//
-	Nodes []string // talosctl (../../commands.gen.go:3049:2)
+	Nodes []string // talosctl (../../commands.gen.go:3041:2)
 	//
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	//
-	Siderov1KeysDir string // talosctl (../../commands.gen.go:3052:2)
+	Siderov1KeysDir string // talosctl (../../commands.gen.go:3044:2)
 	//
 	// --tail: lines of log file to display
 	//
-	Tail int // talosctl (../../commands.gen.go:3055:2)
+	Tail int // talosctl (../../commands.gen.go:3047:2)
 	//
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	//
-	Talosconfig string // talosctl (../../commands.gen.go:3058:2)
+	Talosconfig string // talosctl (../../commands.gen.go:3050:2)
 }
 
 // Logs prepares the "talosctl logs" command.
 // Retrieve logs for a service
-func (r *Talosctl) Logs(opts ...TalosctlLogsOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:3024:1)
+func (r *Talosctl) Logs(opts ...TalosctlLogsOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:3016:1)
 	q := r.query.Select("logs")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `certFingerprint` optional argument
@@ -1650,7 +1650,7 @@ func (r *Talosctl) Logs(opts ...TalosctlLogsOpts) *TalosctlCommand { // talosctl
 }
 
 // Machineconfig returns the "talosctl machineconfig" subcommands.
-func (r *Talosctl) Machineconfig() *TalosctlMachineconfig { // talosctl (../../commands.gen.go:1917:1)
+func (r *Talosctl) Machineconfig() *TalosctlMachineconfig { // talosctl (../../commands.gen.go:1909:1)
 	q := r.query.Select("machineconfig")
 
 	return &TalosctlMachineconfig{
@@ -1664,44 +1664,44 @@ type TalosctlMemoryOpts struct {
 	//
 	// --cert-fingerprint: list of server certificate fingerprints to accept (defaults to no check, only used with --insecure flag)
 	//
-	CertFingerprint []string // talosctl (../../commands.gen.go:3103:2)
+	CertFingerprint []string // talosctl (../../commands.gen.go:3095:2)
 	//
 	// --cluster: cluster to connect to if a proxy endpoint is used
 	//
-	Cluster string // talosctl (../../commands.gen.go:3106:2)
+	Cluster string // talosctl (../../commands.gen.go:3098:2)
 	//
 	// --context: context to be used in command
 	//
-	ContextFlag string // talosctl (../../commands.gen.go:3109:2)
+	ContextFlag string // talosctl (../../commands.gen.go:3101:2)
 	//
 	// --endpoints: override default endpoints in Talos configuration
 	//
-	Endpoints []string // talosctl (../../commands.gen.go:3112:2)
+	Endpoints []string // talosctl (../../commands.gen.go:3104:2)
 	//
 	// --insecure: use the insecure (encrypted with no auth) maintenance service
 	//
-	Insecure bool // talosctl (../../commands.gen.go:3115:2)
+	Insecure bool // talosctl (../../commands.gen.go:3107:2)
 	//
 	// --nodes: target the specified nodes
 	//
-	Nodes []string // talosctl (../../commands.gen.go:3118:2)
+	Nodes []string // talosctl (../../commands.gen.go:3110:2)
 	//
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	//
-	Siderov1KeysDir string // talosctl (../../commands.gen.go:3121:2)
+	Siderov1KeysDir string // talosctl (../../commands.gen.go:3113:2)
 	//
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	//
-	Talosconfig string // talosctl (../../commands.gen.go:3124:2)
+	Talosconfig string // talosctl (../../commands.gen.go:3116:2)
 	//
 	// --verbose: display extended memory statistics
 	//
-	VerboseFlag bool // talosctl (../../commands.gen.go:3127:2)
+	VerboseFlag bool // talosctl (../../commands.gen.go:3119:2)
 }
 
 // Memory prepares the "talosctl memory" command.
 // Show memory usage
-func (r *Talosctl) Memory(opts ...TalosctlMemoryOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:3100:1)
+func (r *Talosctl) Memory(opts ...TalosctlMemoryOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:3092:1)
 	q := r.query.Select("memory")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `certFingerprint` optional argument
@@ -1749,7 +1749,7 @@ func (r *Talosctl) Memory(opts ...TalosctlMemoryOpts) *TalosctlCommand { // talo
 }
 
 // Meta returns the "talosctl meta" subcommands.
-func (r *Talosctl) Meta() *TalosctlMeta { // talosctl (../../commands.gen.go:1954:1)
+func (r *Talosctl) Meta() *TalosctlMeta { // talosctl (../../commands.gen.go:1946:1)
 	q := r.query.Select("meta")
 
 	return &TalosctlMeta{
@@ -1763,32 +1763,32 @@ type TalosctlMountsOpts struct {
 	//
 	// --cluster: cluster to connect to if a proxy endpoint is used
 	//
-	Cluster string // talosctl (../../commands.gen.go:3166:2)
+	Cluster string // talosctl (../../commands.gen.go:3158:2)
 	//
 	// --context: context to be used in command
 	//
-	ContextFlag string // talosctl (../../commands.gen.go:3169:2)
+	ContextFlag string // talosctl (../../commands.gen.go:3161:2)
 	//
 	// --endpoints: override default endpoints in Talos configuration
 	//
-	Endpoints []string // talosctl (../../commands.gen.go:3172:2)
+	Endpoints []string // talosctl (../../commands.gen.go:3164:2)
 	//
 	// --nodes: target the specified nodes
 	//
-	Nodes []string // talosctl (../../commands.gen.go:3175:2)
+	Nodes []string // talosctl (../../commands.gen.go:3167:2)
 	//
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	//
-	Siderov1KeysDir string // talosctl (../../commands.gen.go:3178:2)
+	Siderov1KeysDir string // talosctl (../../commands.gen.go:3170:2)
 	//
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	//
-	Talosconfig string // talosctl (../../commands.gen.go:3181:2)
+	Talosconfig string // talosctl (../../commands.gen.go:3173:2)
 }
 
 // Mounts prepares the "talosctl mounts" command.
 // List mounts
-func (r *Talosctl) Mounts(opts ...TalosctlMountsOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:3163:1)
+func (r *Talosctl) Mounts(opts ...TalosctlMountsOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:3155:1)
 	q := r.query.Select("mounts")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `cluster` optional argument
@@ -1828,84 +1828,84 @@ type TalosctlNetstatOpts struct {
 	//
 	// --all: display all sockets states (default: connected)
 	//
-	All bool // talosctl (../../commands.gen.go:3211:2)
+	All bool // talosctl (../../commands.gen.go:3203:2)
 	//
 	// --cluster: cluster to connect to if a proxy endpoint is used
 	//
-	Cluster string // talosctl (../../commands.gen.go:3214:2)
+	Cluster string // talosctl (../../commands.gen.go:3206:2)
 	//
 	// --context: context to be used in command
 	//
-	ContextFlag string // talosctl (../../commands.gen.go:3217:2)
+	ContextFlag string // talosctl (../../commands.gen.go:3209:2)
 	//
 	// --endpoints: override default endpoints in Talos configuration
 	//
-	Endpoints []string // talosctl (../../commands.gen.go:3220:2)
+	Endpoints []string // talosctl (../../commands.gen.go:3212:2)
 	//
 	// --extend: show detailed socket information
 	//
-	Extend bool // talosctl (../../commands.gen.go:3223:2)
+	Extend bool // talosctl (../../commands.gen.go:3215:2)
 	//
 	// --ipv4: display only ipv4 sockets
 	//
-	IPv4 bool // talosctl (../../commands.gen.go:3226:2)
+	IPv4 bool // talosctl (../../commands.gen.go:3218:2)
 	//
 	// --ipv6: display only ipv6 sockets
 	//
-	IPv6 bool // talosctl (../../commands.gen.go:3229:2)
+	IPv6 bool // talosctl (../../commands.gen.go:3221:2)
 	//
 	// --listening: display listening server sockets
 	//
-	Listening bool // talosctl (../../commands.gen.go:3232:2)
+	Listening bool // talosctl (../../commands.gen.go:3224:2)
 	//
 	// --nodes: target the specified nodes
 	//
-	Nodes []string // talosctl (../../commands.gen.go:3235:2)
+	Nodes []string // talosctl (../../commands.gen.go:3227:2)
 	//
 	// --pods: show sockets used by Kubernetes pods
 	//
-	Pods bool // talosctl (../../commands.gen.go:3238:2)
+	Pods bool // talosctl (../../commands.gen.go:3230:2)
 	//
 	// --programs: show process using socket
 	//
-	Programs bool // talosctl (../../commands.gen.go:3241:2)
+	Programs bool // talosctl (../../commands.gen.go:3233:2)
 	//
 	// --raw: display only RAW sockets
 	//
-	Raw bool // talosctl (../../commands.gen.go:3244:2)
+	Raw bool // talosctl (../../commands.gen.go:3236:2)
 	//
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	//
-	Siderov1KeysDir string // talosctl (../../commands.gen.go:3247:2)
+	Siderov1KeysDir string // talosctl (../../commands.gen.go:3239:2)
 	//
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	//
-	Talosconfig string // talosctl (../../commands.gen.go:3250:2)
+	Talosconfig string // talosctl (../../commands.gen.go:3242:2)
 	//
 	// --tcp: display only TCP sockets
 	//
-	TCP bool // talosctl (../../commands.gen.go:3253:2)
+	TCP bool // talosctl (../../commands.gen.go:3245:2)
 	//
 	// --timers: display timers
 	//
-	Timers bool // talosctl (../../commands.gen.go:3256:2)
+	Timers bool // talosctl (../../commands.gen.go:3248:2)
 	//
 	// --udp: display only UDP sockets
 	//
-	UDP bool // talosctl (../../commands.gen.go:3259:2)
+	UDP bool // talosctl (../../commands.gen.go:3251:2)
 	//
 	// --udplite: display only UDPLite sockets
 	//
-	Udplite bool // talosctl (../../commands.gen.go:3262:2)
+	Udplite bool // talosctl (../../commands.gen.go:3254:2)
 	//
 	// --verbose: display sockets of all supported transport protocols
 	//
-	VerboseFlag bool // talosctl (../../commands.gen.go:3265:2)
+	VerboseFlag bool // talosctl (../../commands.gen.go:3257:2)
 }
 
 // Netstat prepares the "talosctl netstat" command.
 // Show network connections and sockets
-func (r *Talosctl) Netstat(opts ...TalosctlNetstatOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:3208:1)
+func (r *Talosctl) Netstat(opts ...TalosctlNetstatOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:3200:1)
 	q := r.query.Select("netstat")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `all` optional argument
@@ -1997,56 +1997,56 @@ type TalosctlPatchOpts struct {
 	//
 	// --cluster: cluster to connect to if a proxy endpoint is used
 	//
-	Cluster string // talosctl (../../commands.gen.go:3334:2)
+	Cluster string // talosctl (../../commands.gen.go:3326:2)
 	//
 	// --context: context to be used in command
 	//
-	ContextFlag string // talosctl (../../commands.gen.go:3337:2)
+	ContextFlag string // talosctl (../../commands.gen.go:3329:2)
 	//
 	// --dry-run: print the change summary and patch preview without applying the changes
 	//
-	DryRun bool // talosctl (../../commands.gen.go:3340:2)
+	DryRun bool // talosctl (../../commands.gen.go:3332:2)
 	//
 	// --endpoints: override default endpoints in Talos configuration
 	//
-	Endpoints []string // talosctl (../../commands.gen.go:3343:2)
+	Endpoints []string // talosctl (../../commands.gen.go:3335:2)
 	//
 	// --namespace: resource namespace
 	//
 	//
 	// Default: "is to use default namespace per resource"
-	Namespace string // talosctl (../../commands.gen.go:3347:2)
+	Namespace string // talosctl (../../commands.gen.go:3339:2)
 	//
 	// --nodes: target the specified nodes
 	//
-	Nodes []string // talosctl (../../commands.gen.go:3350:2)
+	Nodes []string // talosctl (../../commands.gen.go:3342:2)
 	//
 	// --patch: the patch to be applied to the resource file, use @file to read a patch from file.
 	//
-	Patch []string // talosctl (../../commands.gen.go:3353:2)
+	Patch []string // talosctl (../../commands.gen.go:3345:2)
 	//
 	// --patch-file: a file containing a patch to be applied to the resource.
 	//
-	PatchFile string // talosctl (../../commands.gen.go:3356:2)
+	PatchFile string // talosctl (../../commands.gen.go:3348:2)
 	//
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	//
-	Siderov1KeysDir string // talosctl (../../commands.gen.go:3359:2)
+	Siderov1KeysDir string // talosctl (../../commands.gen.go:3351:2)
 	//
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	//
-	Talosconfig string // talosctl (../../commands.gen.go:3362:2)
+	Talosconfig string // talosctl (../../commands.gen.go:3354:2)
 	//
 	// --timeout: the config will be rolled back after specified timeout (if try mode is selected)
 	//
 	//
 	// Default: "1m0s"
-	Timeout string // talosctl (../../commands.gen.go:3366:2)
+	Timeout string // talosctl (../../commands.gen.go:3358:2)
 }
 
 // Patch prepares the "talosctl patch" command.
 // Patch machine configuration of a Talos node with a local patch.
-func (r *Talosctl) Patch(opts ...TalosctlPatchOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:3331:1)
+func (r *Talosctl) Patch(opts ...TalosctlPatchOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:3323:1)
 	q := r.query.Select("patch")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `cluster` optional argument
@@ -2106,54 +2106,54 @@ type TalosctlPcapOpts struct {
 	//
 	// --bpf-filter: bpf filter to apply, tcpdump -dd format
 	//
-	BpfFilter string // talosctl (../../commands.gen.go:3411:2)
+	BpfFilter string // talosctl (../../commands.gen.go:3403:2)
 	//
 	// --cluster: cluster to connect to if a proxy endpoint is used
 	//
-	Cluster string // talosctl (../../commands.gen.go:3414:2)
+	Cluster string // talosctl (../../commands.gen.go:3406:2)
 	//
 	// --context: context to be used in command
 	//
-	ContextFlag string // talosctl (../../commands.gen.go:3417:2)
+	ContextFlag string // talosctl (../../commands.gen.go:3409:2)
 	//
 	// --duration: duration of the capture
 	//
-	Duration string // talosctl (../../commands.gen.go:3420:2)
+	Duration string // talosctl (../../commands.gen.go:3412:2)
 	//
 	// --endpoints: override default endpoints in Talos configuration
 	//
-	Endpoints []string // talosctl (../../commands.gen.go:3423:2)
+	Endpoints []string // talosctl (../../commands.gen.go:3415:2)
 	//
 	// --interface: interface name to capture packets on
 	//
 	//
 	// Default: "eth0"
-	InterfaceFlag string // talosctl (../../commands.gen.go:3427:2)
+	InterfaceFlag string // talosctl (../../commands.gen.go:3419:2)
 	//
 	// --nodes: target the specified nodes
 	//
-	Nodes []string // talosctl (../../commands.gen.go:3430:2)
+	Nodes []string // talosctl (../../commands.gen.go:3422:2)
 	//
 	// --output: if not set, decode packets to stdout; if set write raw pcap data to a file, use '-' for stdout
 	//
-	OutputFlag string // talosctl (../../commands.gen.go:3433:2)
+	OutputFlag string // talosctl (../../commands.gen.go:3425:2)
 	//
 	// --promiscuous: put interface into promiscuous mode
 	//
-	Promiscuous bool // talosctl (../../commands.gen.go:3436:2)
+	Promiscuous bool // talosctl (../../commands.gen.go:3428:2)
 	//
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	//
-	Siderov1KeysDir string // talosctl (../../commands.gen.go:3439:2)
+	Siderov1KeysDir string // talosctl (../../commands.gen.go:3431:2)
 	//
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	//
-	Talosconfig string // talosctl (../../commands.gen.go:3442:2)
+	Talosconfig string // talosctl (../../commands.gen.go:3434:2)
 }
 
 // Pcap prepares the "talosctl pcap" command.
 // Capture the network packets from the node.
-func (r *Talosctl) Pcap(opts ...TalosctlPcapOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:3408:1)
+func (r *Talosctl) Pcap(opts ...TalosctlPcapOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:3400:1)
 	q := r.query.Select("pcap")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `bpfFilter` optional argument
@@ -2227,38 +2227,38 @@ type TalosctlProcessesOpts struct {
 	//
 	// --cluster: cluster to connect to if a proxy endpoint is used
 	//
-	Cluster string // talosctl (../../commands.gen.go:3487:2)
+	Cluster string // talosctl (../../commands.gen.go:3479:2)
 	//
 	// --context: context to be used in command
 	//
-	ContextFlag string // talosctl (../../commands.gen.go:3490:2)
+	ContextFlag string // talosctl (../../commands.gen.go:3482:2)
 	//
 	// --endpoints: override default endpoints in Talos configuration
 	//
-	Endpoints []string // talosctl (../../commands.gen.go:3493:2)
+	Endpoints []string // talosctl (../../commands.gen.go:3485:2)
 	//
 	// --nodes: target the specified nodes
 	//
-	Nodes []string // talosctl (../../commands.gen.go:3496:2)
+	Nodes []string // talosctl (../../commands.gen.go:3488:2)
 	//
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	//
-	Siderov1KeysDir string // talosctl (../../commands.gen.go:3499:2)
+	Siderov1KeysDir string // talosctl (../../commands.gen.go:3491:2)
 	//
 	// --sort: Column to sort output by. [rss|cpu]
 	//
 	//
 	// Default: "rss"
-	SortFlag string // talosctl (../../commands.gen.go:3503:2)
+	SortFlag string // talosctl (../../commands.gen.go:3495:2)
 	//
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	//
-	Talosconfig string // talosctl (../../commands.gen.go:3506:2)
+	Talosconfig string // talosctl (../../commands.gen.go:3498:2)
 }
 
 // Processes prepares the "talosctl processes" command.
 // List running processes
-func (r *Talosctl) Processes(opts ...TalosctlProcessesOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:3484:1)
+func (r *Talosctl) Processes(opts ...TalosctlProcessesOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:3476:1)
 	q := r.query.Select("processes")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `cluster` optional argument
@@ -2302,32 +2302,32 @@ type TalosctlReadOpts struct {
 	//
 	// --cluster: cluster to connect to if a proxy endpoint is used
 	//
-	Cluster string // talosctl (../../commands.gen.go:3539:2)
+	Cluster string // talosctl (../../commands.gen.go:3531:2)
 	//
 	// --context: context to be used in command
 	//
-	ContextFlag string // talosctl (../../commands.gen.go:3542:2)
+	ContextFlag string // talosctl (../../commands.gen.go:3534:2)
 	//
 	// --endpoints: override default endpoints in Talos configuration
 	//
-	Endpoints []string // talosctl (../../commands.gen.go:3545:2)
+	Endpoints []string // talosctl (../../commands.gen.go:3537:2)
 	//
 	// --nodes: target the specified nodes
 	//
-	Nodes []string // talosctl (../../commands.gen.go:3548:2)
+	Nodes []string // talosctl (../../commands.gen.go:3540:2)
 	//
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	//
-	Siderov1KeysDir string // talosctl (../../commands.gen.go:3551:2)
+	Siderov1KeysDir string // talosctl (../../commands.gen.go:3543:2)
 	//
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	//
-	Talosconfig string // talosctl (../../commands.gen.go:3554:2)
+	Talosconfig string // talosctl (../../commands.gen.go:3546:2)
 }
 
 // Read prepares the "talosctl read" command.
 // Read a file on the machine
-func (r *Talosctl) Read(opts ...TalosctlReadOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:3536:1)
+func (r *Talosctl) Read(opts ...TalosctlReadOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:3528:1)
 	q := r.query.Select("read")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `cluster` optional argument
@@ -2367,70 +2367,70 @@ type TalosctlRebootOpts struct {
 	//
 	// --cluster: cluster to connect to if a proxy endpoint is used
 	//
-	Cluster string // talosctl (../../commands.gen.go:3584:2)
+	Cluster string // talosctl (../../commands.gen.go:3576:2)
 	//
 	// --context: context to be used in command
 	//
-	ContextFlag string // talosctl (../../commands.gen.go:3587:2)
+	ContextFlag string // talosctl (../../commands.gen.go:3579:2)
 	//
 	// --debug: debug operation from kernel logs. --wait is set to true when this flag is set
 	//
-	DebugFlag bool // talosctl (../../commands.gen.go:3590:2)
+	DebugFlag bool // talosctl (../../commands.gen.go:3582:2)
 	//
 	// --drain: drain the Kubernetes node before rebooting (cordon + evict pods)
 	//
-	Drain bool // talosctl (../../commands.gen.go:3593:2)
+	Drain bool // talosctl (../../commands.gen.go:3585:2)
 	//
 	// --drain-timeout: timeout for draining the Kubernetes node
 	//
 	//
 	// Default: "5m0s"
-	DrainTimeout string // talosctl (../../commands.gen.go:3597:2)
+	DrainTimeout string // talosctl (../../commands.gen.go:3589:2)
 	//
 	// --endpoints: override default endpoints in Talos configuration
 	//
-	Endpoints []string // talosctl (../../commands.gen.go:3600:2)
+	Endpoints []string // talosctl (../../commands.gen.go:3592:2)
 	//
 	// --mode: select the reboot mode during upgrade. Mode "powercycle" bypasses kexec. Values: [default force powercycle]
 	//
 	//
 	// Default: "default"
-	Mode string // talosctl (../../commands.gen.go:3604:2)
+	Mode string // talosctl (../../commands.gen.go:3596:2)
 	//
 	// --nodes: target the specified nodes
 	//
-	Nodes []string // talosctl (../../commands.gen.go:3607:2)
+	Nodes []string // talosctl (../../commands.gen.go:3599:2)
 	//
 	// --progress: output mode for upgrade progress. Values: [auto plain]
 	//
 	//
 	// Default: "auto"
-	ProgressFlag string // talosctl (../../commands.gen.go:3611:2)
+	ProgressFlag string // talosctl (../../commands.gen.go:3603:2)
 	//
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	//
-	Siderov1KeysDir string // talosctl (../../commands.gen.go:3614:2)
+	Siderov1KeysDir string // talosctl (../../commands.gen.go:3606:2)
 	//
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	//
-	Talosconfig string // talosctl (../../commands.gen.go:3617:2)
+	Talosconfig string // talosctl (../../commands.gen.go:3609:2)
 	//
 	// --timeout: time to wait for the operation is complete if --debug or --wait is set
 	//
 	//
 	// Default: "30m0s"
-	Timeout string // talosctl (../../commands.gen.go:3621:2)
+	Timeout string // talosctl (../../commands.gen.go:3613:2)
 	//
 	// --wait: wait for the operation to complete, tracking its progress. always set to true when --debug is set
 	//
 	//
 	// Default: true
-	Wait bool // talosctl (../../commands.gen.go:3625:2)
+	Wait bool // talosctl (../../commands.gen.go:3617:2)
 }
 
 // Reboot prepares the "talosctl reboot" command.
 // Reboot a node
-func (r *Talosctl) Reboot(opts ...TalosctlRebootOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:3581:1)
+func (r *Talosctl) Reboot(opts ...TalosctlRebootOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:3573:1)
 	q := r.query.Select("reboot")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `cluster` optional argument
@@ -2500,18 +2500,18 @@ type TalosctlRemoteProvisionLaunchOpts struct {
 	//
 	//
 	// Default: "0.0.0.0:50100"
-	Listen string // talosctl (../../commands.gen.go:3677:2)
+	Listen string // talosctl (../../commands.gen.go:3669:2)
 	//
 	// --state-dir: directory for per-cluster state and artifact cache
 	//
 	//
 	// Default: "/var/lib/talos-remote-provision"
-	StateDir string // talosctl (../../commands.gen.go:3681:2)
+	StateDir string // talosctl (../../commands.gen.go:3673:2)
 }
 
 // RemoteProvisionLaunch prepares the "talosctl remote-provision-launch" command.
 // Run the remote QEMU provisioner gRPC server
-func (r *Talosctl) RemoteProvisionLaunch(opts ...TalosctlRemoteProvisionLaunchOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:3673:1)
+func (r *Talosctl) RemoteProvisionLaunch(opts ...TalosctlRemoteProvisionLaunchOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:3665:1)
 	q := r.query.Select("remoteProvisionLaunch")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `listen` optional argument
@@ -2535,66 +2535,66 @@ type TalosctlResetOpts struct {
 	//
 	// --cluster: cluster to connect to if a proxy endpoint is used
 	//
-	Cluster string // talosctl (../../commands.gen.go:3699:2)
+	Cluster string // talosctl (../../commands.gen.go:3691:2)
 	//
 	// --context: context to be used in command
 	//
-	ContextFlag string // talosctl (../../commands.gen.go:3702:2)
+	ContextFlag string // talosctl (../../commands.gen.go:3694:2)
 	//
 	// --debug: debug operation from kernel logs. --wait is set to true when this flag is set
 	//
-	DebugFlag bool // talosctl (../../commands.gen.go:3705:2)
+	DebugFlag bool // talosctl (../../commands.gen.go:3697:2)
 	//
 	// --endpoints: override default endpoints in Talos configuration
 	//
-	Endpoints []string // talosctl (../../commands.gen.go:3708:2)
+	Endpoints []string // talosctl (../../commands.gen.go:3700:2)
 	//
 	// --graceful: if true, attempt to cordon/drain node and leave etcd (if applicable)
 	//
 	//
 	// Default: true
-	Graceful bool // talosctl (../../commands.gen.go:3712:2)
+	Graceful bool // talosctl (../../commands.gen.go:3704:2)
 	//
 	// --nodes: target the specified nodes
 	//
-	Nodes []string // talosctl (../../commands.gen.go:3715:2)
+	Nodes []string // talosctl (../../commands.gen.go:3707:2)
 	//
 	// --reboot: if true, reboot the node after resetting instead of shutting down
 	//
-	Reboot bool // talosctl (../../commands.gen.go:3718:2)
+	Reboot bool // talosctl (../../commands.gen.go:3710:2)
 	//
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	//
-	Siderov1KeysDir string // talosctl (../../commands.gen.go:3721:2)
+	Siderov1KeysDir string // talosctl (../../commands.gen.go:3713:2)
 	//
 	// --system-labels-to-wipe: if set, just wipe selected system disk partitions by label but keep other partitions intact
 	//
-	SystemLabelsToWipe []string // talosctl (../../commands.gen.go:3724:2)
+	SystemLabelsToWipe []string // talosctl (../../commands.gen.go:3716:2)
 	//
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	//
-	Talosconfig string // talosctl (../../commands.gen.go:3727:2)
+	Talosconfig string // talosctl (../../commands.gen.go:3719:2)
 	//
 	// --timeout: time to wait for the operation is complete if --debug or --wait is set
 	//
 	//
 	// Default: "30m0s"
-	Timeout string // talosctl (../../commands.gen.go:3731:2)
+	Timeout string // talosctl (../../commands.gen.go:3723:2)
 	//
 	// --user-disks-to-wipe: if set, wipes defined devices in the list
 	//
-	UserDisksToWipe []string // talosctl (../../commands.gen.go:3734:2)
+	UserDisksToWipe []string // talosctl (../../commands.gen.go:3726:2)
 	//
 	// --wait: wait for the operation to complete, tracking its progress. always set to true when --debug is set
 	//
 	//
 	// Default: true
-	Wait bool // talosctl (../../commands.gen.go:3738:2)
+	Wait bool // talosctl (../../commands.gen.go:3730:2)
 }
 
 // Reset prepares the "talosctl reset" command.
 // Reset a node
-func (r *Talosctl) Reset(opts ...TalosctlResetOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:3696:1)
+func (r *Talosctl) Reset(opts ...TalosctlResetOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:3688:1)
 	q := r.query.Select("reset")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `cluster` optional argument
@@ -2662,38 +2662,38 @@ type TalosctlRestartOpts struct {
 	//
 	// --cluster: cluster to connect to if a proxy endpoint is used
 	//
-	Cluster string // talosctl (../../commands.gen.go:3789:2)
+	Cluster string // talosctl (../../commands.gen.go:3781:2)
 	//
 	// --context: context to be used in command
 	//
-	ContextFlag string // talosctl (../../commands.gen.go:3792:2)
+	ContextFlag string // talosctl (../../commands.gen.go:3784:2)
 	//
 	// --endpoints: override default endpoints in Talos configuration
 	//
-	Endpoints []string // talosctl (../../commands.gen.go:3795:2)
+	Endpoints []string // talosctl (../../commands.gen.go:3787:2)
 	//
 	// --namespace: namespace to use: "system" (default, Talos service containers), "cri" for Kubernetes workloads, "taloscontainers" for containers declared via ContainerConfig
 	//
 	//
 	// Default: "system"
-	Namespace string // talosctl (../../commands.gen.go:3799:2)
+	Namespace string // talosctl (../../commands.gen.go:3791:2)
 	//
 	// --nodes: target the specified nodes
 	//
-	Nodes []string // talosctl (../../commands.gen.go:3802:2)
+	Nodes []string // talosctl (../../commands.gen.go:3794:2)
 	//
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	//
-	Siderov1KeysDir string // talosctl (../../commands.gen.go:3805:2)
+	Siderov1KeysDir string // talosctl (../../commands.gen.go:3797:2)
 	//
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	//
-	Talosconfig string // talosctl (../../commands.gen.go:3808:2)
+	Talosconfig string // talosctl (../../commands.gen.go:3800:2)
 }
 
 // Restart prepares the "talosctl restart" command.
 // Restart a process
-func (r *Talosctl) Restart(opts ...TalosctlRestartOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:3786:1)
+func (r *Talosctl) Restart(opts ...TalosctlRestartOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:3778:1)
 	q := r.query.Select("restart")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `cluster` optional argument
@@ -2737,32 +2737,32 @@ type TalosctlRollbackOpts struct {
 	//
 	// --cluster: cluster to connect to if a proxy endpoint is used
 	//
-	Cluster string // talosctl (../../commands.gen.go:3841:2)
+	Cluster string // talosctl (../../commands.gen.go:3833:2)
 	//
 	// --context: context to be used in command
 	//
-	ContextFlag string // talosctl (../../commands.gen.go:3844:2)
+	ContextFlag string // talosctl (../../commands.gen.go:3836:2)
 	//
 	// --endpoints: override default endpoints in Talos configuration
 	//
-	Endpoints []string // talosctl (../../commands.gen.go:3847:2)
+	Endpoints []string // talosctl (../../commands.gen.go:3839:2)
 	//
 	// --nodes: target the specified nodes
 	//
-	Nodes []string // talosctl (../../commands.gen.go:3850:2)
+	Nodes []string // talosctl (../../commands.gen.go:3842:2)
 	//
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	//
-	Siderov1KeysDir string // talosctl (../../commands.gen.go:3853:2)
+	Siderov1KeysDir string // talosctl (../../commands.gen.go:3845:2)
 	//
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	//
-	Talosconfig string // talosctl (../../commands.gen.go:3856:2)
+	Talosconfig string // talosctl (../../commands.gen.go:3848:2)
 }
 
 // Rollback prepares the "talosctl rollback" command.
 // Rollback a node to the previous installation
-func (r *Talosctl) Rollback(opts ...TalosctlRollbackOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:3838:1)
+func (r *Talosctl) Rollback(opts ...TalosctlRollbackOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:3830:1)
 	q := r.query.Select("rollback")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `cluster` optional argument
@@ -2802,84 +2802,84 @@ type TalosctlRotateCaOpts struct {
 	//
 	// --cluster: cluster to connect to if a proxy endpoint is used
 	//
-	Cluster string // talosctl (../../commands.gen.go:3886:2)
+	Cluster string // talosctl (../../commands.gen.go:3878:2)
 	//
 	// --context: context to be used in command
 	//
-	ContextFlag string // talosctl (../../commands.gen.go:3889:2)
+	ContextFlag string // talosctl (../../commands.gen.go:3881:2)
 	//
 	// --control-plane-nodes: specify IPs of control plane nodes
 	//
-	ControlPlaneNodes []string // talosctl (../../commands.gen.go:3892:2)
+	ControlPlaneNodes []string // talosctl (../../commands.gen.go:3884:2)
 	//
 	// --dry-run: dry-run mode (no changes to the cluster)
 	//
 	//
 	// Default: true
-	DryRun bool // talosctl (../../commands.gen.go:3896:2)
+	DryRun bool // talosctl (../../commands.gen.go:3888:2)
 	//
 	// --endpoints: override default endpoints in Talos configuration
 	//
-	Endpoints []string // talosctl (../../commands.gen.go:3899:2)
+	Endpoints []string // talosctl (../../commands.gen.go:3891:2)
 	//
 	// --init-node: specify IPs of init node
 	//
-	InitNode string // talosctl (../../commands.gen.go:3902:2)
+	InitNode string // talosctl (../../commands.gen.go:3894:2)
 	//
 	// --k8s-endpoint: use endpoint instead of kubeconfig default
 	//
-	K8sEndpoint string // talosctl (../../commands.gen.go:3905:2)
+	K8sEndpoint string // talosctl (../../commands.gen.go:3897:2)
 	//
 	// --kubernetes: rotate Kubernetes API CA
 	//
 	//
 	// Default: true
-	Kubernetes bool // talosctl (../../commands.gen.go:3909:2)
+	Kubernetes bool // talosctl (../../commands.gen.go:3901:2)
 	//
 	// --nodes: target the specified nodes
 	//
-	Nodes []string // talosctl (../../commands.gen.go:3912:2)
+	Nodes []string // talosctl (../../commands.gen.go:3904:2)
 	//
 	// --output: path to the output new talosconfig
 	//
 	//
 	// Default: "talosconfig"
-	OutputFlag string // talosctl (../../commands.gen.go:3916:2)
+	OutputFlag string // talosctl (../../commands.gen.go:3908:2)
 	//
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	//
-	Siderov1KeysDir string // talosctl (../../commands.gen.go:3919:2)
+	Siderov1KeysDir string // talosctl (../../commands.gen.go:3911:2)
 	//
 	// --talos: rotate Talos API CA
 	//
 	//
 	// Default: true
-	Talos bool // talosctl (../../commands.gen.go:3923:2)
+	Talos bool // talosctl (../../commands.gen.go:3915:2)
 	//
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	//
-	Talosconfig string // talosctl (../../commands.gen.go:3926:2)
+	Talosconfig string // talosctl (../../commands.gen.go:3918:2)
 	//
 	// --with-docs: patch all machine configs adding the documentation for each field
 	//
 	//
 	// Default: true
-	WithDocs bool // talosctl (../../commands.gen.go:3930:2)
+	WithDocs bool // talosctl (../../commands.gen.go:3922:2)
 	//
 	// --with-examples: patch all machine configs with the commented examples
 	//
 	//
 	// Default: true
-	WithExamples bool // talosctl (../../commands.gen.go:3934:2)
+	WithExamples bool // talosctl (../../commands.gen.go:3926:2)
 	//
 	// --worker-nodes: specify IPs of worker nodes
 	//
-	WorkerNodes []string // talosctl (../../commands.gen.go:3937:2)
+	WorkerNodes []string // talosctl (../../commands.gen.go:3929:2)
 }
 
 // RotateCa prepares the "talosctl rotate-ca" command.
 // Rotate cluster CAs (Talos and Kubernetes APIs).
-func (r *Talosctl) RotateCa(opts ...TalosctlRotateCaOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:3883:1)
+func (r *Talosctl) RotateCa(opts ...TalosctlRotateCaOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:3875:1)
 	q := r.query.Select("rotateCa")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `cluster` optional argument
@@ -2959,40 +2959,40 @@ type TalosctlServiceOpts struct {
 	//
 	// --cert-fingerprint: list of server certificate fingerprints to accept (defaults to no check, only used with --insecure flag)
 	//
-	CertFingerprint []string // talosctl (../../commands.gen.go:3997:2)
+	CertFingerprint []string // talosctl (../../commands.gen.go:3989:2)
 	//
 	// --cluster: cluster to connect to if a proxy endpoint is used
 	//
-	Cluster string // talosctl (../../commands.gen.go:4000:2)
+	Cluster string // talosctl (../../commands.gen.go:3992:2)
 	//
 	// --context: context to be used in command
 	//
-	ContextFlag string // talosctl (../../commands.gen.go:4003:2)
+	ContextFlag string // talosctl (../../commands.gen.go:3995:2)
 	//
 	// --endpoints: override default endpoints in Talos configuration
 	//
-	Endpoints []string // talosctl (../../commands.gen.go:4006:2)
+	Endpoints []string // talosctl (../../commands.gen.go:3998:2)
 	//
 	// --insecure: use the insecure (encrypted with no auth) maintenance service
 	//
-	Insecure bool // talosctl (../../commands.gen.go:4009:2)
+	Insecure bool // talosctl (../../commands.gen.go:4001:2)
 	//
 	// --nodes: target the specified nodes
 	//
-	Nodes []string // talosctl (../../commands.gen.go:4012:2)
+	Nodes []string // talosctl (../../commands.gen.go:4004:2)
 	//
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	//
-	Siderov1KeysDir string // talosctl (../../commands.gen.go:4015:2)
+	Siderov1KeysDir string // talosctl (../../commands.gen.go:4007:2)
 	//
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	//
-	Talosconfig string // talosctl (../../commands.gen.go:4018:2)
+	Talosconfig string // talosctl (../../commands.gen.go:4010:2)
 }
 
 // Service prepares the "talosctl service" command.
 // Retrieve the state of a service (or all services), control service state
-func (r *Talosctl) Service(opts ...TalosctlServiceOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:3994:1)
+func (r *Talosctl) Service(opts ...TalosctlServiceOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:3986:1)
 	q := r.query.Select("service")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `certFingerprint` optional argument
@@ -3040,52 +3040,52 @@ type TalosctlShutdownOpts struct {
 	//
 	// --cluster: cluster to connect to if a proxy endpoint is used
 	//
-	Cluster string // talosctl (../../commands.gen.go:4054:2)
+	Cluster string // talosctl (../../commands.gen.go:4046:2)
 	//
 	// --context: context to be used in command
 	//
-	ContextFlag string // talosctl (../../commands.gen.go:4057:2)
+	ContextFlag string // talosctl (../../commands.gen.go:4049:2)
 	//
 	// --debug: debug operation from kernel logs. --wait is set to true when this flag is set
 	//
-	DebugFlag bool // talosctl (../../commands.gen.go:4060:2)
+	DebugFlag bool // talosctl (../../commands.gen.go:4052:2)
 	//
 	// --endpoints: override default endpoints in Talos configuration
 	//
-	Endpoints []string // talosctl (../../commands.gen.go:4063:2)
+	Endpoints []string // talosctl (../../commands.gen.go:4055:2)
 	//
 	// --force: if true, force a node to shutdown without a cordon/drain
 	//
-	Force bool // talosctl (../../commands.gen.go:4066:2)
+	Force bool // talosctl (../../commands.gen.go:4058:2)
 	//
 	// --nodes: target the specified nodes
 	//
-	Nodes []string // talosctl (../../commands.gen.go:4069:2)
+	Nodes []string // talosctl (../../commands.gen.go:4061:2)
 	//
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	//
-	Siderov1KeysDir string // talosctl (../../commands.gen.go:4072:2)
+	Siderov1KeysDir string // talosctl (../../commands.gen.go:4064:2)
 	//
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	//
-	Talosconfig string // talosctl (../../commands.gen.go:4075:2)
+	Talosconfig string // talosctl (../../commands.gen.go:4067:2)
 	//
 	// --timeout: time to wait for the operation is complete if --debug or --wait is set
 	//
 	//
 	// Default: "30m0s"
-	Timeout string // talosctl (../../commands.gen.go:4079:2)
+	Timeout string // talosctl (../../commands.gen.go:4071:2)
 	//
 	// --wait: wait for the operation to complete, tracking its progress. always set to true when --debug is set
 	//
 	//
 	// Default: true
-	Wait bool // talosctl (../../commands.gen.go:4083:2)
+	Wait bool // talosctl (../../commands.gen.go:4075:2)
 }
 
 // Shutdown prepares the "talosctl shutdown" command.
 // Shutdown a node
-func (r *Talosctl) Shutdown(opts ...TalosctlShutdownOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:4051:1)
+func (r *Talosctl) Shutdown(opts ...TalosctlShutdownOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:4043:1)
 	q := r.query.Select("shutdown")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `cluster` optional argument
@@ -3141,38 +3141,38 @@ type TalosctlStatsOpts struct {
 	//
 	// --cluster: cluster to connect to if a proxy endpoint is used
 	//
-	Cluster string // talosctl (../../commands.gen.go:4125:2)
+	Cluster string // talosctl (../../commands.gen.go:4117:2)
 	//
 	// --context: context to be used in command
 	//
-	ContextFlag string // talosctl (../../commands.gen.go:4128:2)
+	ContextFlag string // talosctl (../../commands.gen.go:4120:2)
 	//
 	// --endpoints: override default endpoints in Talos configuration
 	//
-	Endpoints []string // talosctl (../../commands.gen.go:4131:2)
+	Endpoints []string // talosctl (../../commands.gen.go:4123:2)
 	//
 	// --namespace: namespace to use: "system" (default, Talos service containers), "cri" for Kubernetes workloads, "taloscontainers" for containers declared via ContainerConfig
 	//
 	//
 	// Default: "system"
-	Namespace string // talosctl (../../commands.gen.go:4135:2)
+	Namespace string // talosctl (../../commands.gen.go:4127:2)
 	//
 	// --nodes: target the specified nodes
 	//
-	Nodes []string // talosctl (../../commands.gen.go:4138:2)
+	Nodes []string // talosctl (../../commands.gen.go:4130:2)
 	//
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	//
-	Siderov1KeysDir string // talosctl (../../commands.gen.go:4141:2)
+	Siderov1KeysDir string // talosctl (../../commands.gen.go:4133:2)
 	//
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	//
-	Talosconfig string // talosctl (../../commands.gen.go:4144:2)
+	Talosconfig string // talosctl (../../commands.gen.go:4136:2)
 }
 
 // Stats prepares the "talosctl stats" command.
 // Get container stats
-func (r *Talosctl) Stats(opts ...TalosctlStatsOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:4122:1)
+func (r *Talosctl) Stats(opts ...TalosctlStatsOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:4114:1)
 	q := r.query.Select("stats")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `cluster` optional argument
@@ -3216,66 +3216,66 @@ type TalosctlSupportOpts struct {
 	//
 	// --cert-fingerprint: list of server certificate fingerprints to accept (defaults to no check, only used with --insecure flag)
 	//
-	CertFingerprint []string // talosctl (../../commands.gen.go:4177:2)
+	CertFingerprint []string // talosctl (../../commands.gen.go:4169:2)
 	//
 	// --cluster: cluster to connect to if a proxy endpoint is used
 	//
-	Cluster string // talosctl (../../commands.gen.go:4180:2)
+	Cluster string // talosctl (../../commands.gen.go:4172:2)
 	//
 	// --context: context to be used in command
 	//
-	ContextFlag string // talosctl (../../commands.gen.go:4183:2)
+	ContextFlag string // talosctl (../../commands.gen.go:4175:2)
 	//
 	// --encryption-no-default-recipients: do not encrypt to the default recipients, only to the ones provided via --encryption-recipients
 	//
-	EncryptionNoDefaultRecipients bool // talosctl (../../commands.gen.go:4186:2)
+	EncryptionNoDefaultRecipients bool // talosctl (../../commands.gen.go:4178:2)
 	//
 	// --encryption-recipients: additional age recipients (SSH or age public keys) to encrypt the support bundle to (can be specified multiple times)
 	//
-	EncryptionRecipients []string // talosctl (../../commands.gen.go:4189:2)
+	EncryptionRecipients []string // talosctl (../../commands.gen.go:4181:2)
 	//
 	// --endpoints: override default endpoints in Talos configuration
 	//
-	Endpoints []string // talosctl (../../commands.gen.go:4192:2)
+	Endpoints []string // talosctl (../../commands.gen.go:4184:2)
 	//
 	// --insecure: use the insecure (encrypted with no auth) maintenance service
 	//
-	Insecure bool // talosctl (../../commands.gen.go:4195:2)
+	Insecure bool // talosctl (../../commands.gen.go:4187:2)
 	//
 	// --no-encryption: do not encrypt the support bundle (output is written as-is)
 	//
-	NoEncryption bool // talosctl (../../commands.gen.go:4198:2)
+	NoEncryption bool // talosctl (../../commands.gen.go:4190:2)
 	//
 	// --nodes: target the specified nodes
 	//
-	Nodes []string // talosctl (../../commands.gen.go:4201:2)
+	Nodes []string // talosctl (../../commands.gen.go:4193:2)
 	//
 	// --num-workers: number of workers per node
 	//
 	//
 	// Default: 1
-	NumWorkers int // talosctl (../../commands.gen.go:4205:2)
+	NumWorkers int // talosctl (../../commands.gen.go:4197:2)
 	//
 	// --output: output file to write support archive to
 	//
-	OutputFlag string // talosctl (../../commands.gen.go:4208:2)
+	OutputFlag string // talosctl (../../commands.gen.go:4200:2)
 	//
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	//
-	Siderov1KeysDir string // talosctl (../../commands.gen.go:4211:2)
+	Siderov1KeysDir string // talosctl (../../commands.gen.go:4203:2)
 	//
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	//
-	Talosconfig string // talosctl (../../commands.gen.go:4214:2)
+	Talosconfig string // talosctl (../../commands.gen.go:4206:2)
 	//
 	// --verbose: verbose output
 	//
-	VerboseFlag bool // talosctl (../../commands.gen.go:4217:2)
+	VerboseFlag bool // talosctl (../../commands.gen.go:4209:2)
 }
 
 // Support prepares the "talosctl support" command.
 // Dump debug information about the cluster
-func (r *Talosctl) Support(opts ...TalosctlSupportOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:4174:1)
+func (r *Talosctl) Support(opts ...TalosctlSupportOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:4166:1)
 	q := r.query.Select("support")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `certFingerprint` optional argument
@@ -3354,36 +3354,36 @@ type TalosctlTimeOpts struct {
 	//
 	// --check: checks server time against specified ntp server
 	//
-	Check string // talosctl (../../commands.gen.go:4271:2)
+	Check string // talosctl (../../commands.gen.go:4263:2)
 	//
 	// --cluster: cluster to connect to if a proxy endpoint is used
 	//
-	Cluster string // talosctl (../../commands.gen.go:4274:2)
+	Cluster string // talosctl (../../commands.gen.go:4266:2)
 	//
 	// --context: context to be used in command
 	//
-	ContextFlag string // talosctl (../../commands.gen.go:4277:2)
+	ContextFlag string // talosctl (../../commands.gen.go:4269:2)
 	//
 	// --endpoints: override default endpoints in Talos configuration
 	//
-	Endpoints []string // talosctl (../../commands.gen.go:4280:2)
+	Endpoints []string // talosctl (../../commands.gen.go:4272:2)
 	//
 	// --nodes: target the specified nodes
 	//
-	Nodes []string // talosctl (../../commands.gen.go:4283:2)
+	Nodes []string // talosctl (../../commands.gen.go:4275:2)
 	//
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	//
-	Siderov1KeysDir string // talosctl (../../commands.gen.go:4286:2)
+	Siderov1KeysDir string // talosctl (../../commands.gen.go:4278:2)
 	//
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	//
-	Talosconfig string // talosctl (../../commands.gen.go:4289:2)
+	Talosconfig string // talosctl (../../commands.gen.go:4281:2)
 }
 
 // Time prepares the "talosctl time" command.
 // Gets current server time
-func (r *Talosctl) Time(opts ...TalosctlTimeOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:4268:1)
+func (r *Talosctl) Time(opts ...TalosctlTimeOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:4260:1)
 	q := r.query.Select("time")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `check` optional argument
@@ -3427,92 +3427,92 @@ type TalosctlUpgradeOpts struct {
 	//
 	// --cluster: cluster to connect to if a proxy endpoint is used
 	//
-	Cluster string // talosctl (../../commands.gen.go:4322:2)
+	Cluster string // talosctl (../../commands.gen.go:4314:2)
 	//
 	// --context: context to be used in command
 	//
-	ContextFlag string // talosctl (../../commands.gen.go:4325:2)
+	ContextFlag string // talosctl (../../commands.gen.go:4317:2)
 	//
 	// --debug: debug operation from kernel logs. --wait is set to true when this flag is set
 	//
-	DebugFlag bool // talosctl (../../commands.gen.go:4328:2)
+	DebugFlag bool // talosctl (../../commands.gen.go:4320:2)
 	//
 	// --drain: drain the Kubernetes node before rebooting (cordon + evict pods)
 	//
 	//
 	// Default: true
-	Drain bool // talosctl (../../commands.gen.go:4332:2)
+	Drain bool // talosctl (../../commands.gen.go:4324:2)
 	//
 	// --drain-timeout: timeout for draining the Kubernetes node
 	//
 	//
 	// Default: "5m0s"
-	DrainTimeout string // talosctl (../../commands.gen.go:4336:2)
+	DrainTimeout string // talosctl (../../commands.gen.go:4328:2)
 	//
 	// --endpoints: override default endpoints in Talos configuration
 	//
-	Endpoints []string // talosctl (../../commands.gen.go:4339:2)
+	Endpoints []string // talosctl (../../commands.gen.go:4331:2)
 	//
 	// --image: the container image to use for performing the install
 	//
 	//
 	// Default: "factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.8"
-	Image string // talosctl (../../commands.gen.go:4343:2)
+	Image string // talosctl (../../commands.gen.go:4335:2)
 	//
 	// --legacy: force use of legacy upgrade method
 	//
-	Legacy bool // talosctl (../../commands.gen.go:4346:2)
+	Legacy bool // talosctl (../../commands.gen.go:4338:2)
 	//
 	// --namespace: namespace to use: "system" (etcd and kubelet images), "cri" for all Kubernetes workloads, "inmem" for in-memory containerd instance
 	//
 	//
 	// Default: "system"
-	Namespace string // talosctl (../../commands.gen.go:4350:2)
+	Namespace string // talosctl (../../commands.gen.go:4342:2)
 	//
 	// --no-reboot: do not reboot the node after upgrade (skip reboot and drain)
 	//
-	NoReboot bool // talosctl (../../commands.gen.go:4353:2)
+	NoReboot bool // talosctl (../../commands.gen.go:4345:2)
 	//
 	// --nodes: target the specified nodes
 	//
-	Nodes []string // talosctl (../../commands.gen.go:4356:2)
+	Nodes []string // talosctl (../../commands.gen.go:4348:2)
 	//
 	// --progress: output mode for upgrade progress. Values: [auto plain]
 	//
 	//
 	// Default: "auto"
-	ProgressFlag string // talosctl (../../commands.gen.go:4360:2)
+	ProgressFlag string // talosctl (../../commands.gen.go:4352:2)
 	//
 	// --reboot-mode: select the reboot mode during upgrade. Mode "powercycle" bypasses kexec. Values: [default force powercycle]
 	//
 	//
 	// Default: "default"
-	RebootMode string // talosctl (../../commands.gen.go:4364:2)
+	RebootMode string // talosctl (../../commands.gen.go:4356:2)
 	//
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	//
-	Siderov1KeysDir string // talosctl (../../commands.gen.go:4367:2)
+	Siderov1KeysDir string // talosctl (../../commands.gen.go:4359:2)
 	//
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	//
-	Talosconfig string // talosctl (../../commands.gen.go:4370:2)
+	Talosconfig string // talosctl (../../commands.gen.go:4362:2)
 	//
 	// --timeout: time to wait for the operation is complete if --debug or --wait is set
 	//
 	//
 	// Default: "30m0s"
-	Timeout string // talosctl (../../commands.gen.go:4374:2)
+	Timeout string // talosctl (../../commands.gen.go:4366:2)
 	//
 	// --wait: wait for the operation to complete, tracking its progress. always set to true when --debug is set
 	//
 	//
 	// Default: true
-	Wait bool // talosctl (../../commands.gen.go:4378:2)
+	Wait bool // talosctl (../../commands.gen.go:4370:2)
 }
 
 // Upgrade prepares the "talosctl upgrade" command.
 // Upgrade Talos on the target node
-func (r *Talosctl) Upgrade(opts ...TalosctlUpgradeOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:4319:1)
+func (r *Talosctl) Upgrade(opts ...TalosctlUpgradeOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:4311:1)
 	q := r.query.Select("upgrade")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `cluster` optional argument
@@ -3598,122 +3598,122 @@ type TalosctlUpgradeK8sOpts struct {
 	//
 	//
 	// Default: "registry.k8s.io/kube-apiserver"
-	ApiserverImage string // talosctl (../../commands.gen.go:4442:2)
+	ApiserverImage string // talosctl (../../commands.gen.go:4434:2)
 	//
 	// --cluster: cluster to connect to if a proxy endpoint is used
 	//
-	Cluster string // talosctl (../../commands.gen.go:4445:2)
+	Cluster string // talosctl (../../commands.gen.go:4437:2)
 	//
 	// --context: context to be used in command
 	//
-	ContextFlag string // talosctl (../../commands.gen.go:4448:2)
+	ContextFlag string // talosctl (../../commands.gen.go:4440:2)
 	//
 	// --controller-manager-image: kube-controller-manager image to use
 	//
 	//
 	// Default: "registry.k8s.io/kube-controller-manager"
-	ControllerManagerImage string // talosctl (../../commands.gen.go:4452:2)
+	ControllerManagerImage string // talosctl (../../commands.gen.go:4444:2)
 	//
 	// --dry-run: skip the actual upgrade and show the upgrade plan instead
 	//
-	DryRun bool // talosctl (../../commands.gen.go:4455:2)
+	DryRun bool // talosctl (../../commands.gen.go:4447:2)
 	//
 	// --endpoint: the cluster control plane endpoint
 	//
-	Endpoint string // talosctl (../../commands.gen.go:4458:2)
+	Endpoint string // talosctl (../../commands.gen.go:4450:2)
 	//
 	// --endpoints: override default endpoints in Talos configuration
 	//
-	Endpoints []string // talosctl (../../commands.gen.go:4461:2)
+	Endpoints []string // talosctl (../../commands.gen.go:4453:2)
 	//
 	// --from: the Kubernetes control plane version to upgrade from
 	//
-	From string // talosctl (../../commands.gen.go:4464:2)
+	From string // talosctl (../../commands.gen.go:4456:2)
 	//
 	// --kubelet-image: kubelet image to use
 	//
 	//
 	// Default: "ghcr.io/siderolabs/kubelet"
-	KubeletImage string // talosctl (../../commands.gen.go:4468:2)
+	KubeletImage string // talosctl (../../commands.gen.go:4460:2)
 	//
 	// --manifests-force: whether to recreate objects that contain immutable field changes
 	//
-	ManifestsForce bool // talosctl (../../commands.gen.go:4471:2)
+	ManifestsForce bool // talosctl (../../commands.gen.go:4463:2)
 	//
 	// --manifests-inventory-policy: kubernetes SSA inventory policy (one of 'MustMatch', 'AdoptIfNoInventory' or 'AdoptAll')
 	//
 	//
 	// Default: "AdoptIfNoInventory"
-	ManifestsInventoryPolicy string // talosctl (../../commands.gen.go:4475:2)
+	ManifestsInventoryPolicy string // talosctl (../../commands.gen.go:4467:2)
 	//
 	// --manifests-no-prune: whether pruning of previously applied objects should happen after apply
 	//
-	ManifestsNoPrune bool // talosctl (../../commands.gen.go:4478:2)
+	ManifestsNoPrune bool // talosctl (../../commands.gen.go:4470:2)
 	//
 	// --manifests-reconcile-timeout: how long to wait for resources to be fully reconciled (set to zero to disable waiting)
 	//
 	//
 	// Default: "5m0s"
-	ManifestsReconcileTimeout string // talosctl (../../commands.gen.go:4482:2)
+	ManifestsReconcileTimeout string // talosctl (../../commands.gen.go:4474:2)
 	//
 	// --nodes: target the specified nodes
 	//
-	Nodes []string // talosctl (../../commands.gen.go:4485:2)
+	Nodes []string // talosctl (../../commands.gen.go:4477:2)
 	//
 	// --pre-pull-images: pre-pull images before upgrade
 	//
 	//
 	// Default: true
-	PrePullImages bool // talosctl (../../commands.gen.go:4489:2)
+	PrePullImages bool // talosctl (../../commands.gen.go:4481:2)
 	//
 	// --proxy-image: kube-proxy image to use
 	//
 	//
 	// Default: "registry.k8s.io/kube-proxy"
-	ProxyImage string // talosctl (../../commands.gen.go:4493:2)
+	ProxyImage string // talosctl (../../commands.gen.go:4485:2)
 	//
 	// --scheduler-image: kube-scheduler image to use
 	//
 	//
 	// Default: "registry.k8s.io/kube-scheduler"
-	SchedulerImage string // talosctl (../../commands.gen.go:4497:2)
+	SchedulerImage string // talosctl (../../commands.gen.go:4489:2)
 	//
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	//
-	Siderov1KeysDir string // talosctl (../../commands.gen.go:4500:2)
+	Siderov1KeysDir string // talosctl (../../commands.gen.go:4492:2)
 	//
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	//
-	Talosconfig string // talosctl (../../commands.gen.go:4503:2)
+	Talosconfig string // talosctl (../../commands.gen.go:4495:2)
 	//
 	// --to: the Kubernetes control plane version to upgrade to
 	//
 	//
 	// Default: "1.37.1"
-	To string // talosctl (../../commands.gen.go:4507:2)
+	To string // talosctl (../../commands.gen.go:4499:2)
 	//
 	// --upgrade-kubelet: upgrade kubelet service
 	//
 	//
 	// Default: true
-	UpgradeKubelet bool // talosctl (../../commands.gen.go:4511:2)
+	UpgradeKubelet bool // talosctl (../../commands.gen.go:4503:2)
 	//
 	// --with-docs: patch all machine configs adding the documentation for each field
 	//
 	//
 	// Default: true
-	WithDocs bool // talosctl (../../commands.gen.go:4515:2)
+	WithDocs bool // talosctl (../../commands.gen.go:4507:2)
 	//
 	// --with-examples: patch all machine configs with the commented examples
 	//
 	//
 	// Default: true
-	WithExamples bool // talosctl (../../commands.gen.go:4519:2)
+	WithExamples bool // talosctl (../../commands.gen.go:4511:2)
 }
 
 // UpgradeK8S prepares the "talosctl upgrade-k8s" command.
 // Upgrade Kubernetes control plane in the Talos cluster.
-func (r *Talosctl) UpgradeK8s(opts ...TalosctlUpgradeK8sOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:4438:1)
+func (r *Talosctl) UpgradeK8s(opts ...TalosctlUpgradeK8sOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:4430:1)
 	q := r.query.Select("upgradeK8s")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `apiserverImage` optional argument
@@ -3821,48 +3821,48 @@ type TalosctlUsageOpts struct {
 	//
 	// --all: write counts for all files, not just directories
 	//
-	All bool // talosctl (../../commands.gen.go:4600:2)
+	All bool // talosctl (../../commands.gen.go:4592:2)
 	//
 	// --cluster: cluster to connect to if a proxy endpoint is used
 	//
-	Cluster string // talosctl (../../commands.gen.go:4603:2)
+	Cluster string // talosctl (../../commands.gen.go:4595:2)
 	//
 	// --context: context to be used in command
 	//
-	ContextFlag string // talosctl (../../commands.gen.go:4606:2)
+	ContextFlag string // talosctl (../../commands.gen.go:4598:2)
 	//
 	// --depth: maximum recursion depth
 	//
-	Depth int // talosctl (../../commands.gen.go:4609:2)
+	Depth int // talosctl (../../commands.gen.go:4601:2)
 	//
 	// --endpoints: override default endpoints in Talos configuration
 	//
-	Endpoints []string // talosctl (../../commands.gen.go:4612:2)
+	Endpoints []string // talosctl (../../commands.gen.go:4604:2)
 	//
 	// --humanize: humanize size and time in the output
 	//
-	Humanize bool // talosctl (../../commands.gen.go:4615:2)
+	Humanize bool // talosctl (../../commands.gen.go:4607:2)
 	//
 	// --nodes: target the specified nodes
 	//
-	Nodes []string // talosctl (../../commands.gen.go:4618:2)
+	Nodes []string // talosctl (../../commands.gen.go:4610:2)
 	//
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	//
-	Siderov1KeysDir string // talosctl (../../commands.gen.go:4621:2)
+	Siderov1KeysDir string // talosctl (../../commands.gen.go:4613:2)
 	//
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	//
-	Talosconfig string // talosctl (../../commands.gen.go:4624:2)
+	Talosconfig string // talosctl (../../commands.gen.go:4616:2)
 	//
 	// --threshold: threshold exclude entries smaller than SIZE if positive, or entries greater than SIZE if negative
 	//
-	Threshold int // talosctl (../../commands.gen.go:4627:2)
+	Threshold int // talosctl (../../commands.gen.go:4619:2)
 }
 
 // Usage prepares the "talosctl usage" command.
 // Retrieve a disk usage
-func (r *Talosctl) Usage(opts ...TalosctlUsageOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:4597:1)
+func (r *Talosctl) Usage(opts ...TalosctlUsageOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:4589:1)
 	q := r.query.Select("usage")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `all` optional argument
@@ -3918,20 +3918,20 @@ type TalosctlValidateOpts struct {
 	//
 	// --config: the path of the config file
 	//
-	Config string // talosctl (../../commands.gen.go:4669:2)
+	Config string // talosctl (../../commands.gen.go:4661:2)
 	//
 	// --mode: the mode to validate the config for (valid values are metal, cloud, and container)
 	//
-	Mode string // talosctl (../../commands.gen.go:4672:2)
+	Mode string // talosctl (../../commands.gen.go:4664:2)
 	//
 	// --strict: treat validation warnings as errors
 	//
-	Strict bool // talosctl (../../commands.gen.go:4675:2)
+	Strict bool // talosctl (../../commands.gen.go:4667:2)
 }
 
 // Validate prepares the "talosctl validate" command.
 // Validate config
-func (r *Talosctl) Validate(opts ...TalosctlValidateOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:4666:1)
+func (r *Talosctl) Validate(opts ...TalosctlValidateOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:4658:1)
 	q := r.query.Select("validate")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `config` optional argument
@@ -3959,48 +3959,48 @@ type TalosctlVersionOpts struct {
 	//
 	// --cert-fingerprint: list of server certificate fingerprints to accept (defaults to no check, only used with --insecure flag)
 	//
-	CertFingerprint []string // talosctl (../../commands.gen.go:4696:2)
+	CertFingerprint []string // talosctl (../../commands.gen.go:4688:2)
 	//
 	// --client: Print client version only
 	//
-	Client bool // talosctl (../../commands.gen.go:4699:2)
+	Client bool // talosctl (../../commands.gen.go:4691:2)
 	//
 	// --cluster: cluster to connect to if a proxy endpoint is used
 	//
-	Cluster string // talosctl (../../commands.gen.go:4702:2)
+	Cluster string // talosctl (../../commands.gen.go:4694:2)
 	//
 	// --context: context to be used in command
 	//
-	ContextFlag string // talosctl (../../commands.gen.go:4705:2)
+	ContextFlag string // talosctl (../../commands.gen.go:4697:2)
 	//
 	// --endpoints: override default endpoints in Talos configuration
 	//
-	Endpoints []string // talosctl (../../commands.gen.go:4708:2)
+	Endpoints []string // talosctl (../../commands.gen.go:4700:2)
 	//
 	// --insecure: use the insecure (encrypted with no auth) maintenance service
 	//
-	Insecure bool // talosctl (../../commands.gen.go:4711:2)
+	Insecure bool // talosctl (../../commands.gen.go:4703:2)
 	//
 	// --nodes: target the specified nodes
 	//
-	Nodes []string // talosctl (../../commands.gen.go:4714:2)
+	Nodes []string // talosctl (../../commands.gen.go:4706:2)
 	//
 	// --short: Print the short version
 	//
-	Short bool // talosctl (../../commands.gen.go:4717:2)
+	Short bool // talosctl (../../commands.gen.go:4709:2)
 	//
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	//
-	Siderov1KeysDir string // talosctl (../../commands.gen.go:4720:2)
+	Siderov1KeysDir string // talosctl (../../commands.gen.go:4712:2)
 	//
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	//
-	Talosconfig string // talosctl (../../commands.gen.go:4723:2)
+	Talosconfig string // talosctl (../../commands.gen.go:4715:2)
 }
 
 // Version prepares the "talosctl version" command.
 // Prints the version
-func (r *Talosctl) Version(opts ...TalosctlVersionOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:4693:1)
+func (r *Talosctl) Version(opts ...TalosctlVersionOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:4685:1)
 	q := r.query.Select("version")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `certFingerprint` optional argument
@@ -4052,7 +4052,7 @@ func (r *Talosctl) Version(opts ...TalosctlVersionOpts) *TalosctlCommand { // ta
 }
 
 // Wipe returns the "talosctl wipe" subcommands.
-func (r *Talosctl) Wipe() *TalosctlWipe { // talosctl (../../commands.gen.go:1976:1)
+func (r *Talosctl) Wipe() *TalosctlWipe { // talosctl (../../commands.gen.go:1968:1)
 	q := r.query.Select("wipe")
 
 	return &TalosctlWipe{
@@ -5161,105 +5161,103 @@ type TalosctlClusterCreateQemuOpts struct {
 	//
 	//
 	// Default: "10.5.0.0/24"
-	Cidr string // talosctl (../../commands.gen.go:781:2)
+	Cidr string // talosctl (../../commands.gen.go:784:2)
 	//
 	// --config-patch: patch generated machineconfigs (applied to all node types), use @file to read a patch from file
 	//
-	ConfigPatch []string // talosctl (../../commands.gen.go:784:2)
+	ConfigPatch []string // talosctl (../../commands.gen.go:787:2)
 	//
 	// --config-patch-controlplanes: patch generated machineconfigs (applied to 'controlplane' type)
 	//
-	ConfigPatchControlplanes []string // talosctl (../../commands.gen.go:787:2)
+	ConfigPatchControlplanes []string // talosctl (../../commands.gen.go:790:2)
 	//
 	// --config-patch-workers: patch generated machineconfigs (applied to 'worker' type)
 	//
-	ConfigPatchWorkers []string // talosctl (../../commands.gen.go:790:2)
+	ConfigPatchWorkers []string // talosctl (../../commands.gen.go:793:2)
 	//
 	// --controlplanes: the number of controlplanes to create
 	//
 	//
 	// Default: 1
-	Controlplanes int // talosctl (../../commands.gen.go:794:2)
+	Controlplanes int // talosctl (../../commands.gen.go:797:2)
 	//
 	// --cpus-controlplanes: the share of CPUs as fraction for each control plane/VM
 	//
 	//
 	// Default: "2.0"
-	CPUsControlplanes string // talosctl (../../commands.gen.go:798:2)
+	CPUsControlplanes string // talosctl (../../commands.gen.go:801:2)
 	//
 	// --cpus-workers: the share of CPUs as fraction for each worker/VM
 	//
 	//
 	// Default: "2.0"
-	CPUsWorkers string // talosctl (../../commands.gen.go:802:2)
+	CPUsWorkers string // talosctl (../../commands.gen.go:805:2)
 	//
 	// --disks: list of disks to create in format "<driver1>:<size1>", drivers: virtio, ide, ahci, scsi, nvme, megaraid, usb, mmc, virtiofs (disks after the first one are added only to worker machines)
 	//
 	//
 	// Default: "virtio:10GiB,virtio:6GiB"
-	Disks string // talosctl (../../commands.gen.go:806:2)
-	//
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --image-factory-auth: username:password for authenticating with the Image Factory
-	//
-	ImageFactoryAuth string // talosctl (../../commands.gen.go:810:2)
+	Disks string // talosctl (../../commands.gen.go:809:2)
 	//
 	// --image-factory-url: Image Factory url
 	//
 	//
 	// Default: "https://factory.talos.dev/"
-	ImageFactoryURL string // talosctl (../../commands.gen.go:814:2)
+	ImageFactoryURL string // talosctl (../../commands.gen.go:813:2)
 	//
 	// --kubernetes-version: desired kubernetes version to run
 	//
 	//
 	// Default: "1.37.1"
-	KubernetesVersion string // talosctl (../../commands.gen.go:818:2)
+	KubernetesVersion string // talosctl (../../commands.gen.go:817:2)
 	//
 	// --memory-controlplanes: the limit on memory usage for each control plane/VM
 	//
 	//
 	// Default: "2.0GiB"
-	MemoryControlplanes string // talosctl (../../commands.gen.go:822:2)
+	MemoryControlplanes string // talosctl (../../commands.gen.go:821:2)
 	//
 	// --memory-workers: the limit on memory usage for each worker/VM
 	//
 	//
 	// Default: "2.0GiB"
-	MemoryWorkers string // talosctl (../../commands.gen.go:826:2)
+	MemoryWorkers string // talosctl (../../commands.gen.go:825:2)
 	//
 	// --omni-api-endpoint: the Omni API endpoint (must include a scheme, a hostname and a join token, e.g. 'https://siderolink.omni.example?jointoken=foobar')
 	//
-	OmniAPIEndpoint string // talosctl (../../commands.gen.go:829:2)
+	OmniAPIEndpoint string // talosctl (../../commands.gen.go:828:2)
 	//
 	// --presets: list of presets to apply
 	//
-	Presets []string // talosctl (../../commands.gen.go:832:2)
+	Presets []string // talosctl (../../commands.gen.go:831:2)
 	//
 	// --schematic-id: Image Factory schematic id (defaults to an empty schematic)
 	//
-	SchematicID string // talosctl (../../commands.gen.go:835:2)
+	SchematicID string // talosctl (../../commands.gen.go:834:2)
 	//
 	// --talos-version: the desired talos version
 	//
 	//
 	// Default: "v1.14.8"
-	TalosVersion string // talosctl (../../commands.gen.go:839:2)
+	TalosVersion string // talosctl (../../commands.gen.go:838:2)
 	//
 	// --talosconfig-destination: The location to save the generated Talos configuration file to. Defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order.
 	//
-	TalosconfigDestination string // talosctl (../../commands.gen.go:842:2)
+	TalosconfigDestination string // talosctl (../../commands.gen.go:841:2)
 	//
 	// --workers: the number of workers to create
 	//
 	//
 	// Default: 1
-	Workers int // talosctl (../../commands.gen.go:846:2)
+	Workers int // talosctl (../../commands.gen.go:845:2)
 }
 
 // CreateQemu prepares the "talosctl cluster create qemu" command.
 // Create a local QEMU based Talos cluster.
-func (r *TalosctlCluster) CreateQemu(opts ...TalosctlClusterCreateQemuOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:777:1)
+//
+// It has no argument for --image-factory-auth, which talosctl takes only on
+// the command line, where a secret would be recorded.
+func (r *TalosctlCluster) CreateQemu(opts ...TalosctlClusterCreateQemuOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:780:1)
 	q := r.query.Select("createQemu")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `cidr` optional argument
@@ -5293,10 +5291,6 @@ func (r *TalosctlCluster) CreateQemu(opts ...TalosctlClusterCreateQemuOpts) *Tal
 		// `disks` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Disks) {
 			q = q.Arg("disks", opts[i].Disks)
-		}
-		// `imageFactoryAuth` optional argument
-		if !querybuilder.IsZeroValue(opts[i].ImageFactoryAuth) {
-			q = q.Arg("imageFactoryAuth", opts[i].ImageFactoryAuth)
 		}
 		// `imageFactoryUrl` optional argument
 		if !querybuilder.IsZeroValue(opts[i].ImageFactoryURL) {
@@ -5351,20 +5345,20 @@ type TalosctlClusterDestroyOpts struct {
 	//
 	// --force: force deletion of cluster directory if there were errors
 	//
-	Force bool // talosctl (../../commands.gen.go:915:2)
+	Force bool // talosctl (../../commands.gen.go:911:2)
 	//
 	// --save-cluster-logs-archive-path: save cluster logs archive to the specified file on destroy
 	//
-	SaveClusterLogsArchivePath string // talosctl (../../commands.gen.go:918:2)
+	SaveClusterLogsArchivePath string // talosctl (../../commands.gen.go:914:2)
 	//
 	// --save-support-archive-path: save support archive to the specified file on destroy
 	//
-	SaveSupportArchivePath string // talosctl (../../commands.gen.go:921:2)
+	SaveSupportArchivePath string // talosctl (../../commands.gen.go:917:2)
 }
 
 // Destroy prepares the "talosctl cluster destroy" command.
 // Destroys a local Talos kubernetes cluster
-func (r *TalosctlCluster) Destroy(opts ...TalosctlClusterDestroyOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:912:1)
+func (r *TalosctlCluster) Destroy(opts ...TalosctlClusterDestroyOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:908:1)
 	q := r.query.Select("destroy")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `force` optional argument
@@ -5447,12 +5441,12 @@ type TalosctlClusterLogsOpts struct {
 	//
 	// --follow: keep streaming new output (tail -F)
 	//
-	Follow bool // talosctl (../../commands.gen.go:942:2)
+	Follow bool // talosctl (../../commands.gen.go:938:2)
 }
 
 // Logs prepares the "talosctl cluster logs" command.
 // Stream QEMU console logs for cluster machines
-func (r *TalosctlCluster) Logs(opts ...TalosctlClusterLogsOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:939:1)
+func (r *TalosctlCluster) Logs(opts ...TalosctlClusterLogsOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:935:1)
 	q := r.query.Select("logs")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `follow` optional argument
@@ -5481,12 +5475,12 @@ type TalosctlClusterRebootOpts struct {
 	//
 	// --node: node name or IP to reboot, can be repeated (default: all nodes)
 	//
-	Node []string // talosctl (../../commands.gen.go:957:2)
+	Node []string // talosctl (../../commands.gen.go:953:2)
 }
 
 // Reboot prepares the "talosctl cluster reboot" command.
 // Forcefully reboots cluster nodes
-func (r *TalosctlCluster) Reboot(opts ...TalosctlClusterRebootOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:954:1)
+func (r *TalosctlCluster) Reboot(opts ...TalosctlClusterRebootOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:950:1)
 	q := r.query.Select("reboot")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `node` optional argument
@@ -5508,12 +5502,12 @@ type TalosctlClusterShowOpts struct {
 	//
 	//
 	// Default: "docker"
-	Provisioner string // talosctl (../../commands.gen.go:973:2)
+	Provisioner string // talosctl (../../commands.gen.go:969:2)
 }
 
 // Show prepares the "talosctl cluster show" command.
 // Shows info about a local provisioned kubernetes cluster
-func (r *TalosctlCluster) Show(opts ...TalosctlClusterShowOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:969:1)
+func (r *TalosctlCluster) Show(opts ...TalosctlClusterShowOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:965:1)
 	q := r.query.Select("show")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `provisioner` optional argument
@@ -5530,7 +5524,7 @@ func (r *TalosctlCluster) Show(opts ...TalosctlClusterShowOpts) *TalosctlCommand
 
 // Sync prepares the "talosctl cluster sync" command.
 // Sync kernel and initramfs to a remote cluster
-func (r *TalosctlCluster) Sync() *TalosctlCommand { // talosctl (../../commands.gen.go:985:1)
+func (r *TalosctlCluster) Sync() *TalosctlCommand { // talosctl (../../commands.gen.go:981:1)
 	q := r.query.Select("sync")
 
 	return &TalosctlCommand{
@@ -5799,7 +5793,7 @@ func (r *TalosctlCommand) AsNode() Node {
 }
 
 // Config groups the "talosctl config" subcommands.
-type TalosctlConfig struct { // talosctl (../../commands.gen.go:990:6)
+type TalosctlConfig struct { // talosctl (../../commands.gen.go:986:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -5823,21 +5817,21 @@ type TalosctlConfigAddOpts struct {
 	//
 	// --ca: the path to the CA certificate
 	//
-	Ca string // talosctl (../../commands.gen.go:1004:2)
+	Ca string // talosctl (../../commands.gen.go:1000:2)
 	//
 	// --crt: the path to the certificate
 	//
-	Crt string // talosctl (../../commands.gen.go:1007:2)
+	Crt string // talosctl (../../commands.gen.go:1003:2)
 	//
 	// Mounted as a file, whose path it takes.
 	// --key: the path to the key
 	//
-	Key *Secret // talosctl (../../commands.gen.go:1011:2)
+	Key *Secret // talosctl (../../commands.gen.go:1007:2)
 }
 
 // Add prepares the "talosctl config add" command.
 // Add a new context
-func (r *TalosctlConfig) Add(opts ...TalosctlConfigAddOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1001:1)
+func (r *TalosctlConfig) Add(opts ...TalosctlConfigAddOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:997:1)
 	q := r.query.Select("add")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `ca` optional argument
@@ -5862,7 +5856,7 @@ func (r *TalosctlConfig) Add(opts ...TalosctlConfigAddOpts) *TalosctlCommand { /
 
 // Context prepares the "talosctl config context" command.
 // Set the current context
-func (r *TalosctlConfig) Context() *TalosctlCommand { // talosctl (../../commands.gen.go:1029:1)
+func (r *TalosctlConfig) Context() *TalosctlCommand { // talosctl (../../commands.gen.go:1025:1)
 	q := r.query.Select("context")
 
 	return &TalosctlCommand{
@@ -5873,7 +5867,7 @@ func (r *TalosctlConfig) Context() *TalosctlCommand { // talosctl (../../command
 
 // Contexts prepares the "talosctl config contexts" command.
 // List defined contexts
-func (r *TalosctlConfig) Contexts() *TalosctlCommand { // talosctl (../../commands.gen.go:1035:1)
+func (r *TalosctlConfig) Contexts() *TalosctlCommand { // talosctl (../../commands.gen.go:1031:1)
 	q := r.query.Select("contexts")
 
 	return &TalosctlCommand{
@@ -5884,7 +5878,7 @@ func (r *TalosctlConfig) Contexts() *TalosctlCommand { // talosctl (../../comman
 
 // Endpoint prepares the "talosctl config endpoint" command.
 // Set the endpoint(s) for the current context
-func (r *TalosctlConfig) Endpoint() *TalosctlCommand { // talosctl (../../commands.gen.go:1041:1)
+func (r *TalosctlConfig) Endpoint() *TalosctlCommand { // talosctl (../../commands.gen.go:1037:1)
 	q := r.query.Select("endpoint")
 
 	return &TalosctlCommand{
@@ -5955,12 +5949,12 @@ type TalosctlConfigInfoOpts struct {
 	//
 	//
 	// Default: "text"
-	OutputFlag string // talosctl (../../commands.gen.go:1051:2)
+	OutputFlag string // talosctl (../../commands.gen.go:1047:2)
 }
 
 // Info prepares the "talosctl config info" command.
 // Show information about the current context
-func (r *TalosctlConfig) Info(opts ...TalosctlConfigInfoOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1047:1)
+func (r *TalosctlConfig) Info(opts ...TalosctlConfigInfoOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1043:1)
 	q := r.query.Select("info")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `outputFlag` optional argument
@@ -5975,7 +5969,7 @@ func (r *TalosctlConfig) Info(opts ...TalosctlConfigInfoOpts) *TalosctlCommand {
 	}
 }
 
-func (r *TalosctlConfig) M() *Talosctl { // talosctl (../../commands.gen.go:991:2)
+func (r *TalosctlConfig) M() *Talosctl { // talosctl (../../commands.gen.go:987:2)
 	q := r.query.Select("m")
 
 	return &Talosctl{
@@ -5986,7 +5980,7 @@ func (r *TalosctlConfig) M() *Talosctl { // talosctl (../../commands.gen.go:991:
 
 // Merge prepares the "talosctl config merge" command.
 // Merge additional contexts from another client configuration file
-func (r *TalosctlConfig) Merge() *TalosctlCommand { // talosctl (../../commands.gen.go:1063:1)
+func (r *TalosctlConfig) Merge() *TalosctlCommand { // talosctl (../../commands.gen.go:1059:1)
 	q := r.query.Select("merge")
 
 	return &TalosctlCommand{
@@ -6002,16 +5996,16 @@ type TalosctlConfigNewOpts struct {
 	//
 	//
 	// Default: "8760h0m0s"
-	CrtTTL string // talosctl (../../commands.gen.go:1073:2)
+	CrtTTL string // talosctl (../../commands.gen.go:1069:2)
 	//
 	// --roles: roles
 	//
-	Roles []string // talosctl (../../commands.gen.go:1076:2)
+	Roles []string // talosctl (../../commands.gen.go:1072:2)
 }
 
 // New prepares the "talosctl config new" command.
 // Generate a new client configuration file
-func (r *TalosctlConfig) New(opts ...TalosctlConfigNewOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1069:1)
+func (r *TalosctlConfig) New(opts ...TalosctlConfigNewOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1065:1)
 	q := r.query.Select("new")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `crtTtl` optional argument
@@ -6032,7 +6026,7 @@ func (r *TalosctlConfig) New(opts ...TalosctlConfigNewOpts) *TalosctlCommand { /
 
 // Node prepares the "talosctl config node" command.
 // Set the node(s) for the current context
-func (r *TalosctlConfig) Node() *TalosctlCommand { // talosctl (../../commands.gen.go:1091:1)
+func (r *TalosctlConfig) Node() *TalosctlCommand { // talosctl (../../commands.gen.go:1087:1)
 	q := r.query.Select("node")
 
 	return &TalosctlCommand{
@@ -6043,7 +6037,7 @@ func (r *TalosctlConfig) Node() *TalosctlCommand { // talosctl (../../commands.g
 
 // ProxyUrl prepares the "talosctl config proxy-url" command.
 // Set the proxy URL for the current context
-func (r *TalosctlConfig) ProxyURL() *TalosctlCommand { // talosctl (../../commands.gen.go:1097:1)
+func (r *TalosctlConfig) ProxyURL() *TalosctlCommand { // talosctl (../../commands.gen.go:1093:1)
 	q := r.query.Select("proxyUrl")
 
 	return &TalosctlCommand{
@@ -6057,16 +6051,16 @@ type TalosctlConfigRemoveOpts struct {
 	//
 	// --dry-run: dry run
 	//
-	DryRun bool // talosctl (../../commands.gen.go:1106:2)
+	DryRun bool // talosctl (../../commands.gen.go:1102:2)
 	//
 	// --noconfirm: do not ask for confirmation
 	//
-	Noconfirm bool // talosctl (../../commands.gen.go:1109:2)
+	Noconfirm bool // talosctl (../../commands.gen.go:1105:2)
 }
 
 // Remove prepares the "talosctl config remove" command.
 // Remove contexts
-func (r *TalosctlConfig) Remove(opts ...TalosctlConfigRemoveOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1103:1)
+func (r *TalosctlConfig) Remove(opts ...TalosctlConfigRemoveOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1099:1)
 	q := r.query.Select("remove")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `dryRun` optional argument
@@ -6092,7 +6086,7 @@ func (r *TalosctlConfig) AsNode() Node {
 }
 
 // Conformance groups the "talosctl conformance" subcommands.
-type TalosctlConformance struct { // talosctl (../../commands.gen.go:1123:6)
+type TalosctlConformance struct { // talosctl (../../commands.gen.go:1119:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -6173,12 +6167,12 @@ type TalosctlConformanceKubernetesOpts struct {
 	//
 	//
 	// Default: "fast"
-	Mode string // talosctl (../../commands.gen.go:1138:2)
+	Mode string // talosctl (../../commands.gen.go:1134:2)
 }
 
 // Kubernetes prepares the "talosctl conformance kubernetes" command.
 // Run Kubernetes conformance tests
-func (r *TalosctlConformance) Kubernetes(opts ...TalosctlConformanceKubernetesOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1134:1)
+func (r *TalosctlConformance) Kubernetes(opts ...TalosctlConformanceKubernetesOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1130:1)
 	q := r.query.Select("kubernetes")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `mode` optional argument
@@ -6193,7 +6187,7 @@ func (r *TalosctlConformance) Kubernetes(opts ...TalosctlConformanceKubernetesOp
 	}
 }
 
-func (r *TalosctlConformance) M() *Talosctl { // talosctl (../../commands.gen.go:1124:2)
+func (r *TalosctlConformance) M() *Talosctl { // talosctl (../../commands.gen.go:1120:2)
 	q := r.query.Select("m")
 
 	return &Talosctl{
@@ -6209,7 +6203,7 @@ func (r *TalosctlConformance) AsNode() Node {
 }
 
 // Etcd groups the "talosctl etcd" subcommands.
-type TalosctlEtcd struct { // talosctl (../../commands.gen.go:1149:6)
+type TalosctlEtcd struct { // talosctl (../../commands.gen.go:1145:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -6230,7 +6224,7 @@ func (r *TalosctlEtcd) WithGraphQLQuery(q *querybuilder.Selection) *TalosctlEtcd
 
 // Alarm prepares the "talosctl etcd alarm" command.
 // Manage etcd alarms
-func (r *TalosctlEtcd) Alarm() *TalosctlCommand { // talosctl (../../commands.gen.go:1160:1)
+func (r *TalosctlEtcd) Alarm() *TalosctlCommand { // talosctl (../../commands.gen.go:1156:1)
 	q := r.query.Select("alarm")
 
 	return &TalosctlCommand{
@@ -6241,7 +6235,7 @@ func (r *TalosctlEtcd) Alarm() *TalosctlCommand { // talosctl (../../commands.ge
 
 // AlarmDisarm prepares the "talosctl etcd alarm disarm" command.
 // Disarm the etcd alarms for the node.
-func (r *TalosctlEtcd) AlarmDisarm() *TalosctlCommand { // talosctl (../../commands.gen.go:1166:1)
+func (r *TalosctlEtcd) AlarmDisarm() *TalosctlCommand { // talosctl (../../commands.gen.go:1162:1)
 	q := r.query.Select("alarmDisarm")
 
 	return &TalosctlCommand{
@@ -6252,7 +6246,7 @@ func (r *TalosctlEtcd) AlarmDisarm() *TalosctlCommand { // talosctl (../../comma
 
 // AlarmList prepares the "talosctl etcd alarm list" command.
 // List the etcd alarms for the node.
-func (r *TalosctlEtcd) AlarmList() *TalosctlCommand { // talosctl (../../commands.gen.go:1172:1)
+func (r *TalosctlEtcd) AlarmList() *TalosctlCommand { // talosctl (../../commands.gen.go:1168:1)
 	q := r.query.Select("alarmList")
 
 	return &TalosctlCommand{
@@ -6263,7 +6257,7 @@ func (r *TalosctlEtcd) AlarmList() *TalosctlCommand { // talosctl (../../command
 
 // Defrag prepares the "talosctl etcd defrag" command.
 // Defragment etcd database on the node
-func (r *TalosctlEtcd) Defrag() *TalosctlCommand { // talosctl (../../commands.gen.go:1178:1)
+func (r *TalosctlEtcd) Defrag() *TalosctlCommand { // talosctl (../../commands.gen.go:1174:1)
 	q := r.query.Select("defrag")
 
 	return &TalosctlCommand{
@@ -6274,7 +6268,7 @@ func (r *TalosctlEtcd) Defrag() *TalosctlCommand { // talosctl (../../commands.g
 
 // Downgrade prepares the "talosctl etcd downgrade" command.
 // Manage etcd storage system downgrades
-func (r *TalosctlEtcd) Downgrade() *TalosctlCommand { // talosctl (../../commands.gen.go:1184:1)
+func (r *TalosctlEtcd) Downgrade() *TalosctlCommand { // talosctl (../../commands.gen.go:1180:1)
 	q := r.query.Select("downgrade")
 
 	return &TalosctlCommand{
@@ -6285,7 +6279,7 @@ func (r *TalosctlEtcd) Downgrade() *TalosctlCommand { // talosctl (../../command
 
 // DowngradeCancel prepares the "talosctl etcd downgrade cancel" command.
 // Cancel etcd storage system downgrade.
-func (r *TalosctlEtcd) DowngradeCancel() *TalosctlCommand { // talosctl (../../commands.gen.go:1190:1)
+func (r *TalosctlEtcd) DowngradeCancel() *TalosctlCommand { // talosctl (../../commands.gen.go:1186:1)
 	q := r.query.Select("downgradeCancel")
 
 	return &TalosctlCommand{
@@ -6296,7 +6290,7 @@ func (r *TalosctlEtcd) DowngradeCancel() *TalosctlCommand { // talosctl (../../c
 
 // DowngradeEnable prepares the "talosctl etcd downgrade enable" command.
 // Enable etcd storage system downgrade to the specified version.
-func (r *TalosctlEtcd) DowngradeEnable() *TalosctlCommand { // talosctl (../../commands.gen.go:1196:1)
+func (r *TalosctlEtcd) DowngradeEnable() *TalosctlCommand { // talosctl (../../commands.gen.go:1192:1)
 	q := r.query.Select("downgradeEnable")
 
 	return &TalosctlCommand{
@@ -6307,7 +6301,7 @@ func (r *TalosctlEtcd) DowngradeEnable() *TalosctlCommand { // talosctl (../../c
 
 // DowngradeValidate prepares the "talosctl etcd downgrade validate" command.
 // Validate if the etcd storage system can be downgraded to the specified version.
-func (r *TalosctlEtcd) DowngradeValidate() *TalosctlCommand { // talosctl (../../commands.gen.go:1202:1)
+func (r *TalosctlEtcd) DowngradeValidate() *TalosctlCommand { // talosctl (../../commands.gen.go:1198:1)
 	q := r.query.Select("downgradeValidate")
 
 	return &TalosctlCommand{
@@ -6318,7 +6312,7 @@ func (r *TalosctlEtcd) DowngradeValidate() *TalosctlCommand { // talosctl (../..
 
 // ForfeitLeadership prepares the "talosctl etcd forfeit-leadership" command.
 // Tell node to forfeit etcd cluster leadership
-func (r *TalosctlEtcd) ForfeitLeadership() *TalosctlCommand { // talosctl (../../commands.gen.go:1208:1)
+func (r *TalosctlEtcd) ForfeitLeadership() *TalosctlCommand { // talosctl (../../commands.gen.go:1204:1)
 	q := r.query.Select("forfeitLeadership")
 
 	return &TalosctlCommand{
@@ -6384,7 +6378,7 @@ func (r *TalosctlEtcd) UnmarshalJSON(bs []byte) error {
 
 // Leave prepares the "talosctl etcd leave" command.
 // Tell nodes to leave etcd cluster
-func (r *TalosctlEtcd) Leave() *TalosctlCommand { // talosctl (../../commands.gen.go:1214:1)
+func (r *TalosctlEtcd) Leave() *TalosctlCommand { // talosctl (../../commands.gen.go:1210:1)
 	q := r.query.Select("leave")
 
 	return &TalosctlCommand{
@@ -6393,7 +6387,7 @@ func (r *TalosctlEtcd) Leave() *TalosctlCommand { // talosctl (../../commands.ge
 	}
 }
 
-func (r *TalosctlEtcd) M() *Talosctl { // talosctl (../../commands.gen.go:1150:2)
+func (r *TalosctlEtcd) M() *Talosctl { // talosctl (../../commands.gen.go:1146:2)
 	q := r.query.Select("m")
 
 	return &Talosctl{
@@ -6404,7 +6398,7 @@ func (r *TalosctlEtcd) M() *Talosctl { // talosctl (../../commands.gen.go:1150:2
 
 // Members prepares the "talosctl etcd members" command.
 // Get the list of etcd cluster members
-func (r *TalosctlEtcd) Members() *TalosctlCommand { // talosctl (../../commands.gen.go:1220:1)
+func (r *TalosctlEtcd) Members() *TalosctlCommand { // talosctl (../../commands.gen.go:1216:1)
 	q := r.query.Select("members")
 
 	return &TalosctlCommand{
@@ -6415,7 +6409,7 @@ func (r *TalosctlEtcd) Members() *TalosctlCommand { // talosctl (../../commands.
 
 // RemoveMember prepares the "talosctl etcd remove-member" command.
 // Remove the node from etcd cluster
-func (r *TalosctlEtcd) RemoveMember() *TalosctlCommand { // talosctl (../../commands.gen.go:1226:1)
+func (r *TalosctlEtcd) RemoveMember() *TalosctlCommand { // talosctl (../../commands.gen.go:1222:1)
 	q := r.query.Select("removeMember")
 
 	return &TalosctlCommand{
@@ -6426,7 +6420,7 @@ func (r *TalosctlEtcd) RemoveMember() *TalosctlCommand { // talosctl (../../comm
 
 // Snapshot prepares the "talosctl etcd snapshot" command.
 // Stream snapshot of the etcd node to the path.
-func (r *TalosctlEtcd) Snapshot() *TalosctlCommand { // talosctl (../../commands.gen.go:1232:1)
+func (r *TalosctlEtcd) Snapshot() *TalosctlCommand { // talosctl (../../commands.gen.go:1228:1)
 	q := r.query.Select("snapshot")
 
 	return &TalosctlCommand{
@@ -6437,7 +6431,7 @@ func (r *TalosctlEtcd) Snapshot() *TalosctlCommand { // talosctl (../../commands
 
 // Status prepares the "talosctl etcd status" command.
 // Get the status of etcd cluster member
-func (r *TalosctlEtcd) Status() *TalosctlCommand { // talosctl (../../commands.gen.go:1238:1)
+func (r *TalosctlEtcd) Status() *TalosctlCommand { // talosctl (../../commands.gen.go:1234:1)
 	q := r.query.Select("status")
 
 	return &TalosctlCommand{
@@ -6453,7 +6447,7 @@ func (r *TalosctlEtcd) AsNode() Node {
 }
 
 // Gen groups the "talosctl gen" subcommands.
-type TalosctlGen struct { // talosctl (../../commands.gen.go:1243:6)
+type TalosctlGen struct { // talosctl (../../commands.gen.go:1239:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -6479,20 +6473,20 @@ type TalosctlGenCaOpts struct {
 	//
 	//
 	// Default: 87600
-	Hours int // talosctl (../../commands.gen.go:1258:2)
+	Hours int // talosctl (../../commands.gen.go:1254:2)
 	//
 	// --organization: X.509 distinguished name for the Organization
 	//
-	Organization string // talosctl (../../commands.gen.go:1261:2)
+	Organization string // talosctl (../../commands.gen.go:1257:2)
 	//
 	// --rsa: generate in RSA format
 	//
-	Rsa bool // talosctl (../../commands.gen.go:1264:2)
+	Rsa bool // talosctl (../../commands.gen.go:1260:2)
 }
 
 // Ca prepares the "talosctl gen ca" command.
 // Generates a self-signed X.509 certificate authority
-func (r *TalosctlGen) Ca(opts ...TalosctlGenCaOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1254:1)
+func (r *TalosctlGen) Ca(opts ...TalosctlGenCaOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1250:1)
 	q := r.query.Select("ca")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `hours` optional argument
@@ -6520,96 +6514,96 @@ type TalosctlGenConfigOpts struct {
 	//
 	// --additional-sans: additional Subject-Alt-Names for the APIServer certificate
 	//
-	AdditionalSans []string // talosctl (../../commands.gen.go:1285:2)
+	AdditionalSans []string // talosctl (../../commands.gen.go:1281:2)
 	//
 	// --config-patch: patch generated machineconfigs (applied to all node types), use @file to read a patch from file
 	//
-	ConfigPatch []string // talosctl (../../commands.gen.go:1288:2)
+	ConfigPatch []string // talosctl (../../commands.gen.go:1284:2)
 	//
 	// --config-patch-control-plane: patch generated machineconfigs (applied to 'init' and 'controlplane' types)
 	//
-	ConfigPatchControlPlane []string // talosctl (../../commands.gen.go:1291:2)
+	ConfigPatchControlPlane []string // talosctl (../../commands.gen.go:1287:2)
 	//
 	// --config-patch-worker: patch generated machineconfigs (applied to 'worker' type)
 	//
-	ConfigPatchWorker []string // talosctl (../../commands.gen.go:1294:2)
+	ConfigPatchWorker []string // talosctl (../../commands.gen.go:1290:2)
 	//
 	// --dns-domain: the dns domain to use for cluster
 	//
 	//
 	// Default: "cluster.local"
-	DNSDomain string // talosctl (../../commands.gen.go:1298:2)
+	DNSDomain string // talosctl (../../commands.gen.go:1294:2)
 	//
 	// --install-disk: the disk to install to
 	//
 	//
 	// Default: "/dev/sda"
-	InstallDisk string // talosctl (../../commands.gen.go:1302:2)
+	InstallDisk string // talosctl (../../commands.gen.go:1298:2)
 	//
 	// --install-image: the image used to perform an installation
 	//
 	//
 	// Default: "factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.8"
-	InstallImage string // talosctl (../../commands.gen.go:1306:2)
+	InstallImage string // talosctl (../../commands.gen.go:1302:2)
 	//
 	// --kubernetes-version: desired kubernetes version to run
 	//
 	//
 	// Default: "1.37.1"
-	KubernetesVersion string // talosctl (../../commands.gen.go:1310:2)
+	KubernetesVersion string // talosctl (../../commands.gen.go:1306:2)
 	//
 	// --output: destination to output generated files. when multiple output types are specified, it must be a directory. for a single output type, it must either be a file path, or "-" for stdout
 	//
-	OutputFlag string // talosctl (../../commands.gen.go:1313:2)
+	OutputFlag string // talosctl (../../commands.gen.go:1309:2)
 	//
 	// --output-types: types of outputs to be generated. valid types are: ["controlplane" "worker" "talosconfig"]
 	//
-	OutputTypes []string // talosctl (../../commands.gen.go:1316:2)
+	OutputTypes []string // talosctl (../../commands.gen.go:1312:2)
 	//
 	// --registry-mirror: list of registry mirrors to use in format: <registry host>=<mirror URL>
 	//
-	RegistryMirror []string // talosctl (../../commands.gen.go:1319:2)
+	RegistryMirror []string // talosctl (../../commands.gen.go:1315:2)
 	//
 	// --talos-version: the desired Talos version to generate config for (backwards compatibility, e.g. v0.8)
 	//
-	TalosVersion string // talosctl (../../commands.gen.go:1322:2)
+	TalosVersion string // talosctl (../../commands.gen.go:1318:2)
 	//
 	// --version: the desired machine config version to generate
 	//
 	//
 	// Default: "v1alpha1"
-	Version string // talosctl (../../commands.gen.go:1326:2)
+	Version string // talosctl (../../commands.gen.go:1322:2)
 	//
 	// --with-cluster-discovery: enable cluster discovery feature
 	//
 	//
 	// Default: true
-	WithClusterDiscovery bool // talosctl (../../commands.gen.go:1330:2)
+	WithClusterDiscovery bool // talosctl (../../commands.gen.go:1326:2)
 	//
 	// --with-docs: renders all machine configs adding the documentation for each field
 	//
 	//
 	// Default: true
-	WithDocs bool // talosctl (../../commands.gen.go:1334:2)
+	WithDocs bool // talosctl (../../commands.gen.go:1330:2)
 	//
 	// --with-examples: renders all machine configs with the commented examples
 	//
 	//
 	// Default: true
-	WithExamples bool // talosctl (../../commands.gen.go:1338:2)
+	WithExamples bool // talosctl (../../commands.gen.go:1334:2)
 	//
 	// --with-kubespan: enable KubeSpan feature
 	//
-	WithKubespan bool // talosctl (../../commands.gen.go:1341:2)
+	WithKubespan bool // talosctl (../../commands.gen.go:1337:2)
 	//
 	// --with-secrets: use a secrets file generated using 'gen secrets'
 	//
-	WithSecrets string // talosctl (../../commands.gen.go:1344:2)
+	WithSecrets string // talosctl (../../commands.gen.go:1340:2)
 }
 
 // Config prepares the "talosctl gen config" command.
 // Generates a set of configuration files for Talos cluster
-func (r *TalosctlGen) Config(opts ...TalosctlGenConfigOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1282:1)
+func (r *TalosctlGen) Config(opts ...TalosctlGenConfigOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1278:1)
 	q := r.query.Select("config")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `additionalSans` optional argument
@@ -6697,26 +6691,26 @@ type TalosctlGenCrtOpts struct {
 	//
 	// --ca: path to the PEM encoded CERTIFICATE
 	//
-	Ca string // talosctl (../../commands.gen.go:1410:2)
+	Ca string // talosctl (../../commands.gen.go:1406:2)
 	//
 	// --csr: path to the PEM encoded CERTIFICATE REQUEST
 	//
-	Csr string // talosctl (../../commands.gen.go:1413:2)
+	Csr string // talosctl (../../commands.gen.go:1409:2)
 	//
 	// --hours: the hours from now on which the certificate validity period ends
 	//
 	//
 	// Default: 24
-	Hours int // talosctl (../../commands.gen.go:1417:2)
+	Hours int // talosctl (../../commands.gen.go:1413:2)
 	//
 	// --name: the basename of the generated file
 	//
-	Name string // talosctl (../../commands.gen.go:1420:2)
+	Name string // talosctl (../../commands.gen.go:1416:2)
 }
 
 // Crt prepares the "talosctl gen crt" command.
 // Generates an X.509 Ed25519 certificate
-func (r *TalosctlGen) Crt(opts ...TalosctlGenCrtOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1407:1)
+func (r *TalosctlGen) Crt(opts ...TalosctlGenCrtOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1403:1)
 	q := r.query.Select("crt")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `ca` optional argument
@@ -6748,21 +6742,21 @@ type TalosctlGenCsrOpts struct {
 	//
 	// --ip: generate the certificate for this IP address
 	//
-	IP string // talosctl (../../commands.gen.go:1444:2)
+	IP string // talosctl (../../commands.gen.go:1440:2)
 	//
 	// Mounted as a file, whose path it takes.
 	// --key: path to the PEM encoded EC or RSA PRIVATE KEY
 	//
-	Key *Secret // talosctl (../../commands.gen.go:1448:2)
+	Key *Secret // talosctl (../../commands.gen.go:1444:2)
 	//
 	// --roles: roles
 	//
-	Roles []string // talosctl (../../commands.gen.go:1451:2)
+	Roles []string // talosctl (../../commands.gen.go:1447:2)
 }
 
 // Csr prepares the "talosctl gen csr" command.
 // Generates a CSR using an Ed25519 private key
-func (r *TalosctlGen) Csr(opts ...TalosctlGenCsrOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1441:1)
+func (r *TalosctlGen) Csr(opts ...TalosctlGenCsrOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1437:1)
 	q := r.query.Select("csr")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `ip` optional argument
@@ -6845,12 +6839,12 @@ type TalosctlGenKeyOpts struct {
 	//
 	// --name: the basename of the generated file
 	//
-	Name string // talosctl (../../commands.gen.go:1472:2)
+	Name string // talosctl (../../commands.gen.go:1468:2)
 }
 
 // Key prepares the "talosctl gen key" command.
 // Generates an Ed25519 private key
-func (r *TalosctlGen) Key(opts ...TalosctlGenKeyOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1469:1)
+func (r *TalosctlGen) Key(opts ...TalosctlGenKeyOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1465:1)
 	q := r.query.Select("key")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `name` optional argument
@@ -6870,16 +6864,16 @@ type TalosctlGenKeypairOpts struct {
 	//
 	// --ip: generate the certificate for this IP address
 	//
-	IP string // talosctl (../../commands.gen.go:1487:2)
+	IP string // talosctl (../../commands.gen.go:1483:2)
 	//
 	// --organization: X.509 distinguished name for the Organization
 	//
-	Organization string // talosctl (../../commands.gen.go:1490:2)
+	Organization string // talosctl (../../commands.gen.go:1486:2)
 }
 
 // Keypair prepares the "talosctl gen keypair" command.
 // Generates an X.509 Ed25519 key pair
-func (r *TalosctlGen) Keypair(opts ...TalosctlGenKeypairOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1484:1)
+func (r *TalosctlGen) Keypair(opts ...TalosctlGenKeypairOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1480:1)
 	q := r.query.Select("keypair")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `ip` optional argument
@@ -6898,7 +6892,7 @@ func (r *TalosctlGen) Keypair(opts ...TalosctlGenKeypairOpts) *TalosctlCommand {
 	}
 }
 
-func (r *TalosctlGen) M() *Talosctl { // talosctl (../../commands.gen.go:1244:2)
+func (r *TalosctlGen) M() *Talosctl { // talosctl (../../commands.gen.go:1240:2)
 	q := r.query.Select("m")
 
 	return &Talosctl{
@@ -6912,31 +6906,29 @@ type TalosctlGenSecretsOpts struct {
 	//
 	// --from-controlplane-config: use the provided controlplane Talos machine configuration as input
 	//
-	FromControlplaneConfig string // talosctl (../../commands.gen.go:1508:2)
+	FromControlplaneConfig string // talosctl (../../commands.gen.go:1507:2)
 	//
 	// --from-kubernetes-pki: use a Kubernetes PKI directory (e.g. /etc/kubernetes/pki) as input
 	//
-	FromKubernetesPki string // talosctl (../../commands.gen.go:1511:2)
-	//
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --kubernetes-bootstrap-token: use the provided bootstrap token as input
-	//
-	KubernetesBootstrapToken string // talosctl (../../commands.gen.go:1515:2)
+	FromKubernetesPki string // talosctl (../../commands.gen.go:1510:2)
 	//
 	// --output-file: path of the output file, or "-" for stdout
 	//
 	//
 	// Default: "secrets.yaml"
-	OutputFile string // talosctl (../../commands.gen.go:1519:2)
+	OutputFile string // talosctl (../../commands.gen.go:1514:2)
 	//
 	// --talos-version: the desired Talos version to generate secrets bundle for (backwards compatibility, e.g. v0.8)
 	//
-	TalosVersion string // talosctl (../../commands.gen.go:1522:2)
+	TalosVersion string // talosctl (../../commands.gen.go:1517:2)
 }
 
 // Secrets prepares the "talosctl gen secrets" command.
 // Generates a secrets bundle file which can later be used to generate a config
-func (r *TalosctlGen) Secrets(opts ...TalosctlGenSecretsOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1505:1)
+//
+// It has no argument for --kubernetes-bootstrap-token, which talosctl takes only on
+// the command line, where a secret would be recorded.
+func (r *TalosctlGen) Secrets(opts ...TalosctlGenSecretsOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1504:1)
 	q := r.query.Select("secrets")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `fromControlplaneConfig` optional argument
@@ -6946,10 +6938,6 @@ func (r *TalosctlGen) Secrets(opts ...TalosctlGenSecretsOpts) *TalosctlCommand {
 		// `fromKubernetesPki` optional argument
 		if !querybuilder.IsZeroValue(opts[i].FromKubernetesPki) {
 			q = q.Arg("fromKubernetesPki", opts[i].FromKubernetesPki)
-		}
-		// `kubernetesBootstrapToken` optional argument
-		if !querybuilder.IsZeroValue(opts[i].KubernetesBootstrapToken) {
-			q = q.Arg("kubernetesBootstrapToken", opts[i].KubernetesBootstrapToken)
 		}
 		// `outputFile` optional argument
 		if !querybuilder.IsZeroValue(opts[i].OutputFile) {
@@ -6974,12 +6962,12 @@ type TalosctlGenSecurebootOpts struct {
 	//
 	//
 	// Default: "_out"
-	OutputFlag string // talosctl (../../commands.gen.go:1550:2)
+	OutputFlag string // talosctl (../../commands.gen.go:1542:2)
 }
 
 // Secureboot prepares the "talosctl gen secureboot" command.
 // Generates secrets for the SecureBoot process
-func (r *TalosctlGen) Secureboot(opts ...TalosctlGenSecurebootOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1546:1)
+func (r *TalosctlGen) Secureboot(opts ...TalosctlGenSecurebootOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1538:1)
 	q := r.query.Select("secureboot")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `outputFlag` optional argument
@@ -7001,28 +6989,27 @@ type TalosctlGenSecurebootDatabaseOpts struct {
 	//
 	//
 	// Default: "_out/uki-signing-cert.pem"
-	EnrolledCertificate string // talosctl (../../commands.gen.go:1566:2)
+	EnrolledCertificate string // talosctl (../../commands.gen.go:1558:2)
 	//
 	// --include-well-known-uefi-certs: include well-known UEFI (Microsoft) certificates in the database
 	//
-	IncludeWellKnownUefiCerts bool // talosctl (../../commands.gen.go:1569:2)
+	IncludeWellKnownUefiCerts bool // talosctl (../../commands.gen.go:1561:2)
 	//
 	// --signing-certificate: path to the certificate used to sign the database
 	//
 	//
 	// Default: "_out/uki-signing-cert.pem"
-	SigningCertificate string // talosctl (../../commands.gen.go:1573:2)
+	SigningCertificate string // talosctl (../../commands.gen.go:1565:2)
 	//
+	// Mounted as a file, whose path it takes.
 	// --signing-key: path to the key used to sign the database
 	//
-	//
-	// Default: "_out/uki-signing-key.pem"
-	SigningKey string // talosctl (../../commands.gen.go:1577:2)
+	SigningKey *Secret // talosctl (../../commands.gen.go:1569:2)
 }
 
 // SecurebootDatabase prepares the "talosctl gen secureboot database" command.
 // Generates a UEFI database to enroll the signing certificate
-func (r *TalosctlGen) SecurebootDatabase(opts ...TalosctlGenSecurebootDatabaseOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1562:1)
+func (r *TalosctlGen) SecurebootDatabase(opts ...TalosctlGenSecurebootDatabaseOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1554:1)
 	q := r.query.Select("securebootDatabase")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `enrolledCertificate` optional argument
@@ -7051,7 +7038,7 @@ func (r *TalosctlGen) SecurebootDatabase(opts ...TalosctlGenSecurebootDatabaseOp
 
 // SecurebootPcr prepares the "talosctl gen secureboot pcr" command.
 // Generates a key which is used to sign TPM PCR values
-func (r *TalosctlGen) SecurebootPcr() *TalosctlCommand { // talosctl (../../commands.gen.go:1598:1)
+func (r *TalosctlGen) SecurebootPcr() *TalosctlCommand { // talosctl (../../commands.gen.go:1590:1)
 	q := r.query.Select("securebootPcr")
 
 	return &TalosctlCommand{
@@ -7067,12 +7054,12 @@ type TalosctlGenSecurebootUkiOpts struct {
 	//
 	//
 	// Default: "Test UKI Signing Key"
-	CommonName string // talosctl (../../commands.gen.go:1608:2)
+	CommonName string // talosctl (../../commands.gen.go:1600:2)
 }
 
 // SecurebootUki prepares the "talosctl gen secureboot uki" command.
 // Generates a certificate which is used to sign boot assets (UKI)
-func (r *TalosctlGen) SecurebootUki(opts ...TalosctlGenSecurebootUkiOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1604:1)
+func (r *TalosctlGen) SecurebootUki(opts ...TalosctlGenSecurebootUkiOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1596:1)
 	q := r.query.Select("securebootUki")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `commonName` optional argument
@@ -7094,7 +7081,7 @@ func (r *TalosctlGen) AsNode() Node {
 }
 
 // Image groups the "talosctl image" subcommands.
-type TalosctlImage struct { // talosctl (../../commands.gen.go:1619:6)
+type TalosctlImage struct { // talosctl (../../commands.gen.go:1611:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -7118,34 +7105,34 @@ type TalosctlImageCacheCertGenOpts struct {
 	//
 	// --advertised-address: The addresses to advertise.
 	//
-	AdvertisedAddress []string // talosctl (../../commands.gen.go:1633:2)
+	AdvertisedAddress []string // talosctl (../../commands.gen.go:1625:2)
 	//
 	// --advertised-name: The DNS names to advertise.
 	//
-	AdvertisedName []string // talosctl (../../commands.gen.go:1636:2)
+	AdvertisedName []string // talosctl (../../commands.gen.go:1628:2)
 	//
 	// --tls-ca-file: TLS certificate authority file
 	//
 	//
 	// Default: "ca.crt"
-	TLSCaFile string // talosctl (../../commands.gen.go:1640:2)
+	TLSCaFile string // talosctl (../../commands.gen.go:1632:2)
 	//
 	// --tls-cert-file: TLS certificate file to use for serving
 	//
 	//
 	// Default: "tls.crt"
-	TLSCertFile string // talosctl (../../commands.gen.go:1644:2)
+	TLSCertFile string // talosctl (../../commands.gen.go:1636:2)
 	//
 	// --tls-key-file: TLS key file to use for serving
 	//
 	//
 	// Default: "tls.key"
-	TLSKeyFile string // talosctl (../../commands.gen.go:1648:2)
+	TLSKeyFile string // talosctl (../../commands.gen.go:1640:2)
 }
 
 // CacheCertGen prepares the "talosctl image cache-cert-gen" command.
 // Generate TLS certificates and CA patch required for securing image cache to Talos communication
-func (r *TalosctlImage) CacheCertGen(opts ...TalosctlImageCacheCertGenOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1630:1)
+func (r *TalosctlImage) CacheCertGen(opts ...TalosctlImageCacheCertGenOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1622:1)
 	q := r.query.Select("cacheCertGen")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `advertisedAddress` optional argument
@@ -7183,42 +7170,42 @@ type TalosctlImageCacheCreateOpts struct {
 	//
 	//
 	// Default: true
-	CosignSignatures bool // talosctl (../../commands.gen.go:1676:2)
+	CosignSignatures bool // talosctl (../../commands.gen.go:1668:2)
 	//
 	// --force: force overwrite of existing image cache
 	//
-	Force bool // talosctl (../../commands.gen.go:1679:2)
+	Force bool // talosctl (../../commands.gen.go:1671:2)
 	//
 	// --image-cache-path: directory to save the image cache in OCI format
 	//
-	ImageCachePath string // talosctl (../../commands.gen.go:1682:2)
+	ImageCachePath string // talosctl (../../commands.gen.go:1674:2)
 	//
 	// --image-layer-cache-path: directory to save the image layer cache
 	//
-	ImageLayerCachePath string // talosctl (../../commands.gen.go:1685:2)
+	ImageLayerCachePath string // talosctl (../../commands.gen.go:1677:2)
 	//
 	// --images: images to cache
 	//
-	Images []string // talosctl (../../commands.gen.go:1688:2)
+	Images []string // talosctl (../../commands.gen.go:1680:2)
 	//
 	// --insecure: allow insecure registries
 	//
-	Insecure bool // talosctl (../../commands.gen.go:1691:2)
+	Insecure bool // talosctl (../../commands.gen.go:1683:2)
 	//
 	// --layout: Specifies the cache layout format: "oci" for an OCI image layout directory, or "flat" for a registry-like flat file structure
 	//
 	//
 	// Default: "oci"
-	Layout string // talosctl (../../commands.gen.go:1695:2)
+	Layout string // talosctl (../../commands.gen.go:1687:2)
 	//
 	// --platform: platform(s) to cache (e.g. linux/amd64,linux/arm64), or "all" to cache every platform in the image index
 	//
-	Platform []string // talosctl (../../commands.gen.go:1698:2)
+	Platform []string // talosctl (../../commands.gen.go:1690:2)
 }
 
 // CacheCreate prepares the "talosctl image cache-create" command.
 // Create a cache of images in OCI format into a directory
-func (r *TalosctlImage) CacheCreate(opts ...TalosctlImageCacheCreateOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1672:1)
+func (r *TalosctlImage) CacheCreate(opts ...TalosctlImageCacheCreateOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1664:1)
 	q := r.query.Select("cacheCreate")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `cosignSignatures` optional argument
@@ -7268,29 +7255,29 @@ type TalosctlImageCacheServeOpts struct {
 	//
 	//
 	// Default: "127.0.0.1:3172"
-	Address string // talosctl (../../commands.gen.go:1735:2)
+	Address string // talosctl (../../commands.gen.go:1727:2)
 	//
 	// --image-cache-path: directory to save the image cache in flat format
 	//
-	ImageCachePath string // talosctl (../../commands.gen.go:1738:2)
+	ImageCachePath string // talosctl (../../commands.gen.go:1730:2)
 	//
 	// --mirror: list of registry mirrors to add to the Talos config patch
 	//
-	Mirror []string // talosctl (../../commands.gen.go:1741:2)
+	Mirror []string // talosctl (../../commands.gen.go:1733:2)
 	//
 	// --tls-cert-file: TLS certificate file to use for serving
 	//
-	TLSCertFile string // talosctl (../../commands.gen.go:1744:2)
+	TLSCertFile string // talosctl (../../commands.gen.go:1736:2)
 	//
 	// Mounted as a file, whose path it takes.
 	// --tls-key-file: TLS key file to use for serving
 	//
-	TLSKeyFile *Secret // talosctl (../../commands.gen.go:1748:2)
+	TLSKeyFile *Secret // talosctl (../../commands.gen.go:1740:2)
 }
 
 // CacheServe prepares the "talosctl image cache-serve" command.
 // Serve an OCI image cache directory over HTTP(S) as a container registry
-func (r *TalosctlImage) CacheServe(opts ...TalosctlImageCacheServeOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1731:1)
+func (r *TalosctlImage) CacheServe(opts ...TalosctlImageCacheServeOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1723:1)
 	q := r.query.Select("cacheServe")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `address` optional argument
@@ -7383,36 +7370,36 @@ type TalosctlImageK8sBundleOpts struct {
 	//
 	//
 	// Default: "v1.14.7"
-	CorednsVersion string // talosctl (../../commands.gen.go:1776:2)
+	CorednsVersion string // talosctl (../../commands.gen.go:1768:2)
 	//
 	// --etcd-version: ETCD semantic version
 	//
 	//
 	// Default: "v3.7.4"
-	EtcdVersion string // talosctl (../../commands.gen.go:1780:2)
+	EtcdVersion string // talosctl (../../commands.gen.go:1772:2)
 	//
 	// --flannel-version: Flannel CNI semantic version
 	//
 	//
 	// Default: "v0.28.11"
-	FlannelVersion string // talosctl (../../commands.gen.go:1784:2)
+	FlannelVersion string // talosctl (../../commands.gen.go:1776:2)
 	//
 	// --k8s-version: Kubernetes semantic version
 	//
 	//
 	// Default: "v1.37.1"
-	K8sVersion string // talosctl (../../commands.gen.go:1788:2)
+	K8sVersion string // talosctl (../../commands.gen.go:1780:2)
 	//
 	// --kube-network-policies-version: kube-network-policies semantic version
 	//
 	//
 	// Default: "v1.1.2"
-	KubeNetworkPoliciesVersion string // talosctl (../../commands.gen.go:1792:2)
+	KubeNetworkPoliciesVersion string // talosctl (../../commands.gen.go:1784:2)
 }
 
 // K8SBundle prepares the "talosctl image k8s-bundle" command.
 // List the default Kubernetes images used by Talos
-func (r *TalosctlImage) K8sBundle(opts ...TalosctlImageK8sBundleOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1772:1)
+func (r *TalosctlImage) K8sBundle(opts ...TalosctlImageK8sBundleOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1764:1)
 	q := r.query.Select("k8sBundle")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `corednsVersion` optional argument
@@ -7445,7 +7432,7 @@ func (r *TalosctlImage) K8sBundle(opts ...TalosctlImageK8sBundleOpts) *TalosctlC
 
 // List prepares the "talosctl image list" command.
 // List images in the machine's container runtime
-func (r *TalosctlImage) List() *TalosctlCommand { // talosctl (../../commands.gen.go:1816:1)
+func (r *TalosctlImage) List() *TalosctlCommand { // talosctl (../../commands.gen.go:1808:1)
 	q := r.query.Select("list")
 
 	return &TalosctlCommand{
@@ -7454,7 +7441,7 @@ func (r *TalosctlImage) List() *TalosctlCommand { // talosctl (../../commands.ge
 	}
 }
 
-func (r *TalosctlImage) M() *Talosctl { // talosctl (../../commands.gen.go:1620:2)
+func (r *TalosctlImage) M() *Talosctl { // talosctl (../../commands.gen.go:1612:2)
 	q := r.query.Select("m")
 
 	return &Talosctl{
@@ -7465,7 +7452,7 @@ func (r *TalosctlImage) M() *Talosctl { // talosctl (../../commands.gen.go:1620:
 
 // Pull prepares the "talosctl image pull" command.
 // Pull an image into the machine's container runtime
-func (r *TalosctlImage) Pull() *TalosctlCommand { // talosctl (../../commands.gen.go:1822:1)
+func (r *TalosctlImage) Pull() *TalosctlCommand { // talosctl (../../commands.gen.go:1814:1)
 	q := r.query.Select("pull")
 
 	return &TalosctlCommand{
@@ -7476,7 +7463,7 @@ func (r *TalosctlImage) Pull() *TalosctlCommand { // talosctl (../../commands.ge
 
 // Remove prepares the "talosctl image remove" command.
 // Remove an image from the machine's container runtime
-func (r *TalosctlImage) Remove() *TalosctlCommand { // talosctl (../../commands.gen.go:1828:1)
+func (r *TalosctlImage) Remove() *TalosctlCommand { // talosctl (../../commands.gen.go:1820:1)
 	q := r.query.Select("remove")
 
 	return &TalosctlCommand{
@@ -7492,18 +7479,18 @@ type TalosctlImageTalosBundleOpts struct {
 	//
 	//
 	// Default: true
-	Extensions bool // talosctl (../../commands.gen.go:1838:2)
+	Extensions bool // talosctl (../../commands.gen.go:1830:2)
 	//
 	// --overlays: Include images that belong to Talos overlays
 	//
 	//
 	// Default: true
-	Overlays bool // talosctl (../../commands.gen.go:1842:2)
+	Overlays bool // talosctl (../../commands.gen.go:1834:2)
 }
 
 // TalosBundle prepares the "talosctl image talos-bundle" command.
 // List the default system images and extensions used for Talos
-func (r *TalosctlImage) TalosBundle(opts ...TalosctlImageTalosBundleOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1834:1)
+func (r *TalosctlImage) TalosBundle(opts ...TalosctlImageTalosBundleOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1826:1)
 	q := r.query.Select("talosBundle")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `extensions` optional argument
@@ -7529,7 +7516,7 @@ func (r *TalosctlImage) AsNode() Node {
 }
 
 // Inject groups the "talosctl inject" subcommands.
-type TalosctlInject struct { // talosctl (../../commands.gen.go:1856:6)
+type TalosctlInject struct { // talosctl (../../commands.gen.go:1848:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -7603,7 +7590,7 @@ func (r *TalosctlInject) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
-func (r *TalosctlInject) M() *Talosctl { // talosctl (../../commands.gen.go:1857:2)
+func (r *TalosctlInject) M() *Talosctl { // talosctl (../../commands.gen.go:1849:2)
 	q := r.query.Select("m")
 
 	return &Talosctl{
@@ -7617,16 +7604,16 @@ type TalosctlInjectServiceaccountOpts struct {
 	//
 	// --file: file with Kubernetes manifests to be injected with ServiceAccount
 	//
-	File string // talosctl (../../commands.gen.go:1870:2)
+	File string // talosctl (../../commands.gen.go:1862:2)
 	//
 	// --roles: roles to add to the generated ServiceAccount manifests
 	//
-	Roles []string // talosctl (../../commands.gen.go:1873:2)
+	Roles []string // talosctl (../../commands.gen.go:1865:2)
 }
 
 // Serviceaccount prepares the "talosctl inject serviceaccount" command.
 // Inject Talos API ServiceAccount into Kubernetes manifests
-func (r *TalosctlInject) Serviceaccount(opts ...TalosctlInjectServiceaccountOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1867:1)
+func (r *TalosctlInject) Serviceaccount(opts ...TalosctlInjectServiceaccountOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1859:1)
 	q := r.query.Select("serviceaccount")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `file` optional argument
@@ -7652,7 +7639,7 @@ func (r *TalosctlInject) AsNode() Node {
 }
 
 // Inspect groups the "talosctl inspect" subcommands.
-type TalosctlInspect struct { // talosctl (../../commands.gen.go:1887:6)
+type TalosctlInspect struct { // talosctl (../../commands.gen.go:1879:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -7676,12 +7663,12 @@ type TalosctlInspectDependenciesOpts struct {
 	//
 	// --with-resources: display live resource information with dependencies
 	//
-	WithResources bool // talosctl (../../commands.gen.go:1901:2)
+	WithResources bool // talosctl (../../commands.gen.go:1893:2)
 }
 
 // Dependencies prepares the "talosctl inspect dependencies" command.
 // Inspect controller-resource dependencies as graphviz graph.
-func (r *TalosctlInspect) Dependencies(opts ...TalosctlInspectDependenciesOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1898:1)
+func (r *TalosctlInspect) Dependencies(opts ...TalosctlInspectDependenciesOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1890:1)
 	q := r.query.Select("dependencies")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `withResources` optional argument
@@ -7751,7 +7738,7 @@ func (r *TalosctlInspect) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
-func (r *TalosctlInspect) M() *Talosctl { // talosctl (../../commands.gen.go:1888:2)
+func (r *TalosctlInspect) M() *Talosctl { // talosctl (../../commands.gen.go:1880:2)
 	q := r.query.Select("m")
 
 	return &Talosctl{
@@ -7767,7 +7754,7 @@ func (r *TalosctlInspect) AsNode() Node {
 }
 
 // Machineconfig groups the "talosctl machineconfig" subcommands.
-type TalosctlMachineconfig struct { // talosctl (../../commands.gen.go:1912:6)
+type TalosctlMachineconfig struct { // talosctl (../../commands.gen.go:1904:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -7788,7 +7775,7 @@ func (r *TalosctlMachineconfig) WithGraphQLQuery(q *querybuilder.Selection) *Tal
 
 // Gen prepares the "talosctl machineconfig gen" command.
 // Generates a set of configuration files for Talos cluster
-func (r *TalosctlMachineconfig) Gen() *TalosctlCommand { // talosctl (../../commands.gen.go:1923:1)
+func (r *TalosctlMachineconfig) Gen() *TalosctlCommand { // talosctl (../../commands.gen.go:1915:1)
 	q := r.query.Select("gen")
 
 	return &TalosctlCommand{
@@ -7852,7 +7839,7 @@ func (r *TalosctlMachineconfig) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
-func (r *TalosctlMachineconfig) M() *Talosctl { // talosctl (../../commands.gen.go:1913:2)
+func (r *TalosctlMachineconfig) M() *Talosctl { // talosctl (../../commands.gen.go:1905:2)
 	q := r.query.Select("m")
 
 	return &Talosctl{
@@ -7866,16 +7853,16 @@ type TalosctlMachineconfigPatchOpts struct {
 	//
 	// --output: output destination. if not specified, output will be printed to stdout
 	//
-	OutputFlag string // talosctl (../../commands.gen.go:1932:2)
+	OutputFlag string // talosctl (../../commands.gen.go:1924:2)
 	//
 	// --patch: patch generated machineconfigs (applied to all node types), use @file to read a patch from file
 	//
-	Patch []string // talosctl (../../commands.gen.go:1935:2)
+	Patch []string // talosctl (../../commands.gen.go:1927:2)
 }
 
 // Patch prepares the "talosctl machineconfig patch" command.
 // Patch a machine config
-func (r *TalosctlMachineconfig) Patch(opts ...TalosctlMachineconfigPatchOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1929:1)
+func (r *TalosctlMachineconfig) Patch(opts ...TalosctlMachineconfigPatchOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1921:1)
 	q := r.query.Select("patch")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `outputFlag` optional argument
@@ -7901,7 +7888,7 @@ func (r *TalosctlMachineconfig) AsNode() Node {
 }
 
 // Meta groups the "talosctl meta" subcommands.
-type TalosctlMeta struct { // talosctl (../../commands.gen.go:1949:6)
+type TalosctlMeta struct { // talosctl (../../commands.gen.go:1941:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -7922,7 +7909,7 @@ func (r *TalosctlMeta) WithGraphQLQuery(q *querybuilder.Selection) *TalosctlMeta
 
 // Delete prepares the "talosctl meta delete" command.
 // Delete a key from the META partition.
-func (r *TalosctlMeta) Delete() *TalosctlCommand { // talosctl (../../commands.gen.go:1960:1)
+func (r *TalosctlMeta) Delete() *TalosctlCommand { // talosctl (../../commands.gen.go:1952:1)
 	q := r.query.Select("delete")
 
 	return &TalosctlCommand{
@@ -7986,7 +7973,7 @@ func (r *TalosctlMeta) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
-func (r *TalosctlMeta) M() *Talosctl { // talosctl (../../commands.gen.go:1950:2)
+func (r *TalosctlMeta) M() *Talosctl { // talosctl (../../commands.gen.go:1942:2)
 	q := r.query.Select("m")
 
 	return &Talosctl{
@@ -7997,7 +7984,7 @@ func (r *TalosctlMeta) M() *Talosctl { // talosctl (../../commands.gen.go:1950:2
 
 // Write prepares the "talosctl meta write" command.
 // Write a key-value pair to the META partition.
-func (r *TalosctlMeta) Write() *TalosctlCommand { // talosctl (../../commands.gen.go:1966:1)
+func (r *TalosctlMeta) Write() *TalosctlCommand { // talosctl (../../commands.gen.go:1958:1)
 	q := r.query.Select("write")
 
 	return &TalosctlCommand{
@@ -8013,7 +8000,7 @@ func (r *TalosctlMeta) AsNode() Node {
 }
 
 // Wipe groups the "talosctl wipe" subcommands.
-type TalosctlWipe struct { // talosctl (../../commands.gen.go:1971:6)
+type TalosctlWipe struct { // talosctl (../../commands.gen.go:1963:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -8037,26 +8024,26 @@ type TalosctlWipeDiskOpts struct {
 	//
 	// --cert-fingerprint: list of server certificate fingerprints to accept (defaults to no check, only used with --insecure flag)
 	//
-	CertFingerprint []string // talosctl (../../commands.gen.go:1985:2)
+	CertFingerprint []string // talosctl (../../commands.gen.go:1977:2)
 	//
 	// --drop-partition: drop partition after wipe (if applicable)
 	//
-	DropPartition bool // talosctl (../../commands.gen.go:1988:2)
+	DropPartition bool // talosctl (../../commands.gen.go:1980:2)
 	//
 	// --insecure: use the insecure (encrypted with no auth) maintenance service
 	//
-	Insecure bool // talosctl (../../commands.gen.go:1991:2)
+	Insecure bool // talosctl (../../commands.gen.go:1983:2)
 	//
 	// --method: wipe method to use [FAST ZEROES]
 	//
 	//
 	// Default: "FAST"
-	Method string // talosctl (../../commands.gen.go:1995:2)
+	Method string // talosctl (../../commands.gen.go:1987:2)
 }
 
 // Disk prepares the "talosctl wipe disk" command.
 // Wipe a block device (disk or partition) which is not used as a volume
-func (r *TalosctlWipe) Disk(opts ...TalosctlWipeDiskOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1982:1)
+func (r *TalosctlWipe) Disk(opts ...TalosctlWipeDiskOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:1974:1)
 	q := r.query.Select("disk")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `certFingerprint` optional argument
@@ -8143,16 +8130,16 @@ type TalosctlWipeLvOpts struct {
 	//
 	// --cert-fingerprint: list of server certificate fingerprints to accept (defaults to no check, only used with --insecure flag)
 	//
-	CertFingerprint []string // talosctl (../../commands.gen.go:2019:2)
+	CertFingerprint []string // talosctl (../../commands.gen.go:2011:2)
 	//
 	// --insecure: use the insecure (encrypted with no auth) maintenance service
 	//
-	Insecure bool // talosctl (../../commands.gen.go:2022:2)
+	Insecure bool // talosctl (../../commands.gen.go:2014:2)
 }
 
 // Lv prepares the "talosctl wipe lv" command.
 // Remove an LVM logical volume
-func (r *TalosctlWipe) Lv(opts ...TalosctlWipeLvOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:2016:1)
+func (r *TalosctlWipe) Lv(opts ...TalosctlWipeLvOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:2008:1)
 	q := r.query.Select("lv")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `certFingerprint` optional argument
@@ -8171,7 +8158,7 @@ func (r *TalosctlWipe) Lv(opts ...TalosctlWipeLvOpts) *TalosctlCommand { // talo
 	}
 }
 
-func (r *TalosctlWipe) M() *Talosctl { // talosctl (../../commands.gen.go:1972:2)
+func (r *TalosctlWipe) M() *Talosctl { // talosctl (../../commands.gen.go:1964:2)
 	q := r.query.Select("m")
 
 	return &Talosctl{
@@ -8185,16 +8172,16 @@ type TalosctlWipeMdOpts struct {
 	//
 	// --cert-fingerprint: list of server certificate fingerprints to accept (defaults to no check, only used with --insecure flag)
 	//
-	CertFingerprint []string // talosctl (../../commands.gen.go:2040:2)
+	CertFingerprint []string // talosctl (../../commands.gen.go:2032:2)
 	//
 	// --insecure: use the insecure (encrypted with no auth) maintenance service
 	//
-	Insecure bool // talosctl (../../commands.gen.go:2043:2)
+	Insecure bool // talosctl (../../commands.gen.go:2035:2)
 }
 
 // Md prepares the "talosctl wipe md" command.
 // Destroy an MD (software RAID) array
-func (r *TalosctlWipe) Md(opts ...TalosctlWipeMdOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:2037:1)
+func (r *TalosctlWipe) Md(opts ...TalosctlWipeMdOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:2029:1)
 	q := r.query.Select("md")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `certFingerprint` optional argument
@@ -8218,16 +8205,16 @@ type TalosctlWipePvOpts struct {
 	//
 	// --cert-fingerprint: list of server certificate fingerprints to accept (defaults to no check, only used with --insecure flag)
 	//
-	CertFingerprint []string // talosctl (../../commands.gen.go:2061:2)
+	CertFingerprint []string // talosctl (../../commands.gen.go:2053:2)
 	//
 	// --insecure: use the insecure (encrypted with no auth) maintenance service
 	//
-	Insecure bool // talosctl (../../commands.gen.go:2064:2)
+	Insecure bool // talosctl (../../commands.gen.go:2056:2)
 }
 
 // Pv prepares the "talosctl wipe pv" command.
 // Remove an LVM physical volume label
-func (r *TalosctlWipe) Pv(opts ...TalosctlWipePvOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:2058:1)
+func (r *TalosctlWipe) Pv(opts ...TalosctlWipePvOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:2050:1)
 	q := r.query.Select("pv")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `certFingerprint` optional argument
@@ -8251,16 +8238,16 @@ type TalosctlWipeVgOpts struct {
 	//
 	// --cert-fingerprint: list of server certificate fingerprints to accept (defaults to no check, only used with --insecure flag)
 	//
-	CertFingerprint []string // talosctl (../../commands.gen.go:2082:2)
+	CertFingerprint []string // talosctl (../../commands.gen.go:2074:2)
 	//
 	// --insecure: use the insecure (encrypted with no auth) maintenance service
 	//
-	Insecure bool // talosctl (../../commands.gen.go:2085:2)
+	Insecure bool // talosctl (../../commands.gen.go:2077:2)
 }
 
 // Vg prepares the "talosctl wipe vg" command.
 // Remove an LVM volume group (cascades to its LVs)
-func (r *TalosctlWipe) Vg(opts ...TalosctlWipeVgOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:2079:1)
+func (r *TalosctlWipe) Vg(opts ...TalosctlWipeVgOpts) *TalosctlCommand { // talosctl (../../commands.gen.go:2071:1)
 	q := r.query.Select("vg")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `certFingerprint` optional argument

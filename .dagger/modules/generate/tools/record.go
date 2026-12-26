@@ -26,6 +26,7 @@ func RecordOf(t *Tool, pkg, name string, named bool) *record.Record {
 	r := &record.Record{CLI: record.CLI{
 		Repo: strings.TrimPrefix(t.Repo, "https://"), Pkg: pkg, Name: name, About: t.About,
 		Env: t.Env, Files: t.Files, Flags: t.FlagTypes,
+		DockerConfig: t.DockerConfig,
 	}}
 	r.Install.Named = named
 
@@ -81,12 +82,13 @@ func FromRecord(r *record.Record, project string, sdk SDK) (*Tool, error) {
 
 	t.About, t.Env, t.Files = r.CLI.About, r.CLI.Env, r.CLI.Files
 
-	err = errors.Join(record.ValidFlagTypes(r.CLI.Flags), FlagTypesRead(framework, r.CLI.Flags))
+	err = errors.Join(record.ValidFlagTypes(r.CLI.Flags), FlagTypesRead(framework, r.CLI.Flags),
+		DockerConfigRead(framework, r.CLI.DockerConfig))
 	if err != nil {
 		return nil, err
 	}
 
-	t.FlagTypes = r.CLI.Flags
+	t.FlagTypes, t.DockerConfig = r.CLI.Flags, r.CLI.DockerConfig
 
 	t.Framework, t.Install = framework, install
 	switch {
@@ -135,6 +137,17 @@ func FromRecord(r *record.Record, project string, sdk SDK) (*Tool, error) {
 func FlagTypesRead(framework string, flags []record.FlagType) error {
 	if len(flags) > 0 && framework != record.Cobra {
 		return fmt.Errorf("flags' types are read only for a Cobra CLI so far, not %s", framework)
+	}
+
+	return nil
+}
+
+// DockerConfigRead fails when a CLI of framework is said to read a Docker
+// configuration but its module would not take one, as only that of a CLI with
+// subcommands does: it would be ignored.
+func DockerConfigRead(framework string, config bool) error {
+	if config && framework == record.Flag {
+		return errors.New("a Docker configuration is taken only for a CLI with subcommands so far")
 	}
 
 	return nil

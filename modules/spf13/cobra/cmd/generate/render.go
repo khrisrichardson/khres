@@ -72,8 +72,6 @@ func parameters(c *command) string {
 			fmt.Fprintf(&b, "\t// Set in %s, never on the command line.\n", f.Env)
 		case f.Kind == kindSecret:
 			b.WriteString("\t// Mounted as a file, whose path it takes.\n")
-		case f.Unresolved:
-			b.WriteString("\t// Unresolved: this flag may take a secret on the command line; see #439.\n")
 		}
 
 		fmt.Fprintf(&b, "\t// --%s", f.Name)
@@ -172,6 +170,22 @@ func mounting(b *strings.Builder, f *flag, statement string) {
 	if f.Many {
 		b.WriteString("}\n")
 	}
+}
+
+// leaveOut moves the flags of c the bindings leave out from its flags to the
+// names its documentation gives.
+func leaveOut(c *command) {
+	kept := make([]flag, 0, len(c.Flags))
+
+	for i := range c.Flags {
+		if c.Flags[i].LeftOut {
+			c.LeftOut = append(c.LeftOut, "--"+c.Flags[i].Name)
+		} else {
+			kept = append(kept, c.Flags[i])
+		}
+	}
+
+	c.Flags = kept
 }
 
 // orZero returns value, or zero when value is "".

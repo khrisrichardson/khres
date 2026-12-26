@@ -597,7 +597,6 @@ func (m *Omnictl) Configure() *Configure {
 // Machine prepares the "omnictl configure machine" command.
 // Machine configuration command.
 func (n *Configure) Machine(
-	// Unresolved: this flag may take a secret on the command line; see #439.
 	// --reset-node-unique-token: reset the node unique token for the machine
 	// +optional
 	resetNodeUniqueToken string,
@@ -909,6 +908,9 @@ func (m *Omnictl) Media() *Media {
 
 // Download prepares the "omnictl media download" command.
 // Download installation media from a preset.
+//
+// It has no argument for --join-token, which omnictl takes only on
+// the command line, where a secret would be recorded.
 func (n *Media) Download(
 	// --arch: Image architecture override (amd64, arm64; uses preset value if empty)
 	// +optional
@@ -928,10 +930,6 @@ func (n *Media) Download(
 	// --initial-labels: Override initial machine labels (key=value)
 	// +optional
 	initialLabels []string,
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --join-token: Join token ID override (uses preset token if empty)
-	// +optional
-	joinToken string,
 	// --output: Output file or directory, defaults to current working directory
 	// +optional
 	// +default="."
@@ -965,9 +963,6 @@ func (n *Media) Download(
 	for _, v := range initialLabels {
 		cmd = cmd.WithExec([]string{"--initial-labels=" + v})
 	}
-	if joinToken != "" {
-		cmd = cmd.WithExec([]string{"--join-token=" + joinToken})
-	}
 	if outputFlag != "." {
 		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
 	}
@@ -992,6 +987,9 @@ func (n *Media) Preset() *OmnictlCommand {
 
 // PresetCreate prepares the "omnictl media preset create" command.
 // Create an installation media preset.
+//
+// It has no argument for --join-token, which omnictl takes only on
+// the command line, where a secret would be recorded.
 func (n *Media) PresetCreate(
 	// --arch: Image architecture (amd64, arm64)
 	// +optional
@@ -1013,10 +1011,6 @@ func (n *Media) PresetCreate(
 	// --initial-labels: Initial machine labels in key=value format
 	// +optional
 	initialLabels []string,
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --join-token: Join token ID (uses default token if empty)
-	// +optional
-	joinToken string,
 	// --overlay: SBC overlay name (e.g., rpi_generic, rockpi_4c)
 	// +optional
 	overlay string,
@@ -1054,9 +1048,6 @@ func (n *Media) PresetCreate(
 	}
 	for _, v := range initialLabels {
 		cmd = cmd.WithExec([]string{"--initial-labels=" + v})
-	}
-	if joinToken != "" {
-		cmd = cmd.WithExec([]string{"--join-token=" + joinToken})
 	}
 	if overlay != "" {
 		cmd = cmd.WithExec([]string{"--overlay=" + overlay})

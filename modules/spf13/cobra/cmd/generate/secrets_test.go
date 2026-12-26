@@ -63,7 +63,7 @@ func typed(t *testing.T, help string) map[string]flag {
 // A flag whose usage names the environment variable the tool also reads it
 // from is a secret set there, the first variable when it names several; one
 // that may be a file instead, or names none, is not, and a secret-named one
-// that is not is unresolved.
+// that is not is left out.
 func TestTypeSecret(t *testing.T) {
 	got := typed(t, betterleaksS3+betterleaksHuggingface[len("Flags:\n"):]+
 		cosignLike[len("Flags:\n"):])
@@ -75,20 +75,20 @@ func TestTypeSecret(t *testing.T) {
 		"session-token": "AWS_SESSION_TOKEN",
 		flagToken:       "HUGGINGFACE_TOKEN",
 	} {
-		if f := got[name]; f.Kind != kindSecret || f.Env != env || f.Unresolved {
+		if f := got[name]; f.Kind != kindSecret || f.Env != env || f.LeftOut {
 			t.Errorf("--%s = %+v, want a secret set in %s", name, f, env)
 		}
 	}
 
 	for _, name := range []string{"region", "anonymous", "workers", "token-name"} {
-		if f := got[name]; f.Kind == kindSecret || f.Unresolved {
+		if f := got[name]; f.Kind == kindSecret || f.LeftOut {
 			t.Errorf("--%s = %+v, want no secret", name, f)
 		}
 	}
 
 	for _, name := range []string{"identity-token", "registry-password"} {
-		if f := got[name]; f.Kind != kindString || !f.Unresolved {
-			t.Errorf("--%s = %+v, want unresolved text", name, f)
+		if f := got[name]; !f.LeftOut {
+			t.Errorf("--%s = %+v, want it left out", name, f)
 		}
 	}
 }
@@ -97,10 +97,10 @@ func TestTypeSecret(t *testing.T) {
 // as an argument.
 func TestRenderSourceSecretVariables(t *testing.T) {
 	flags := typed(t, betterleaksS3)
-	unresolved := typed(t, cosignLike)["registry-password"]
+	leftOut := typed(t, cosignLike)["registry-password"]
 
 	cmd := command{Path: []string{"s3"}, Flags: []flag{
-		flags["access-key"], flags["secret-key"], flags["session-token"], unresolved,
+		flags["access-key"], flags["secret-key"], flags["session-token"], leftOut,
 	}}
 
 	if _, err := renderSource("betterleaks", "Betterleaks", "", cobraGenerator,
@@ -124,16 +124,16 @@ func TestRenderSourceSecretVariables(t *testing.T) {
 		`cmd = cmd.WithSecretVariable("AWS_SECRET_ACCESS_KEY", secretKey)`,
 		`cmd = cmd.WithSecretVariable("AWS_SESSION_TOKEN", sessionToken)`,
 		"// Set in AWS_ACCESS_KEY_ID, never on the command line.",
-		"\t// Unresolved: this flag may take a secret on the command line; see #439.\n" +
-			"\t// --registry-password: registry basic auth password\n" +
-			"\t// +optional\n\tregistryPassword string,",
+		"// It has no argument for --registry-password, which betterleaks takes only on",
 	} {
 		if !strings.Contains(src, want) {
 			t.Errorf("generated code lacks %q:\n%s", want, src)
 		}
 	}
 
-	for _, secret := range []string{"--access-key", "--secret-key", "--session-token"} {
+	for _, secret := range []string{
+		"--access-key", "--secret-key", "--session-token", "--registry-password",
+	} {
 		if strings.Contains(src, `"`+secret) {
 			t.Errorf("generated code passes %s on the command line:\n%s", secret, src)
 		}
@@ -182,7 +182,7 @@ func TestRenderSourceBothSecrets(t *testing.T) {
 		}
 	}
 
-	for _, unwanted := range []string{`"context"`, `"--key="`, `"--token`, "Unresolved"} {
+	for _, unwanted := range []string{`"context"`, `"--key="`, `"--token`, "It has no argument"} {
 		if strings.Contains(src, unwanted) {
 			t.Errorf("generated code has %q:\n%s", unwanted, src)
 		}

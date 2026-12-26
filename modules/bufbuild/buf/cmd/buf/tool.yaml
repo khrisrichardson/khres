@@ -5,6 +5,18 @@ cli:
   pkg: cmd/buf
   about: which lints, formats and generates Protocol Buffers and detects breaking changes
   flags:
+  - command: beta studio-agent
+    name: client-key
+    type: Secret
+  - command: beta studio-agent
+    name: server-key
+    type: Secret
+  - command: curl
+    name: netrc-file
+    type: Secret
+  - command: curl
+    name: user
+    type: None
   - command: curl
     name: key
     type: Secret

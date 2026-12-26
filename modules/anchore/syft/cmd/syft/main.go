@@ -27,6 +27,8 @@ const (
 	bin = "/usr/bin/syft"
 	// mount is where a source directory is mounted.
 	mount = "/mnt"
+	// dockerConfig is the directory a Docker configuration is mounted in.
+	dockerConfig = "/run/secrets/docker"
 )
 
 // Syft runs syft in a container.
@@ -70,6 +72,18 @@ func (*Syft) Pinned() (string, error) {
 // WithCtr returns a Syft running in ctr.
 func (*Syft) WithCtr(ctr *dagger.Container) *Syft {
 	return &Syft{Ctr: ctr}
+}
+
+// WithDockerConfig returns a Syft that logs in to registries with config,
+// a config.json as docker login writes it: it mounts config, and names its
+// directory in DOCKER_CONFIG, which syft reads.
+func (m *Syft) WithDockerConfig(
+	// The config.json.
+	config *dagger.Secret,
+) *Syft {
+	return m.WithCtr(m.Ctr.
+		WithMountedSecret(dockerConfig+"/config.json", config).
+		WithEnvVariable("DOCKER_CONFIG", dockerConfig))
 }
 
 // WithExec runs syft with args and returns the Syft left after it.

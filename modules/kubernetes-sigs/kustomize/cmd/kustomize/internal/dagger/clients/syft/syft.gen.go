@@ -14,12 +14,12 @@ type SyftOpts struct {
 	//
 	// A directory for syft to work in.
 	//
-	Source *Directory // syft (../../main.go:43:2)
+	Source *Directory // syft (../../main.go:45:2)
 }
 
 // New installs syft at the version pinned in env.yaml, with source
 // mounted at /mnt as the working directory when given.
-func (r *Query) Syft(opts ...SyftOpts) *Syft { // syft (../../main.go:40:1)
+func (r *Query) Syft(opts ...SyftOpts) *Syft { // syft (../../main.go:42:1)
 	q := r.query.Select("syft")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument
@@ -44,7 +44,7 @@ func New(opts ...SyftOpts) *Syft {
 }
 
 // Syft runs syft in a container.
-type Syft struct { // syft (../../main.go:33:6)
+type Syft struct { // syft (../../main.go:35:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -77,66 +77,67 @@ type SyftAttestOpts struct {
 	//
 	// --base-path: base directory for scanning, no links will be followed above this directory, and all paths will be reported relative to this directory
 	//
-	BasePath string // syft (../../commands.gen.go:86:2)
+	BasePath string // syft (../../commands.gen.go:88:2)
 	//
 	// --enrich: enable package data enrichment from local and online sources (options: all, golang, java, javascript, python, vcpkg)
 	//
-	Enrich []string // syft (../../commands.gen.go:89:2)
+	Enrich []string // syft (../../commands.gen.go:91:2)
 	//
 	// --exclude: exclude paths from being scanned using a glob expression
 	//
-	Exclude []string // syft (../../commands.gen.go:92:2)
+	Exclude []string // syft (../../commands.gen.go:94:2)
 	//
 	// --from: specify the source behavior to use (e.g. docker, registry, oci-dir, ...)
 	//
-	From []string // syft (../../commands.gen.go:95:2)
+	From []string // syft (../../commands.gen.go:97:2)
 	//
+	// Mounted as a file, whose path it takes.
 	// --key: the key to use for the attestation
 	//
-	Key string // syft (../../commands.gen.go:98:2)
+	Key *Secret // syft (../../commands.gen.go:101:2)
 	//
 	// --output: report output format (<format>=<file> to output to a file), formats=[cyclonedx-json cyclonedx-xml github-json purls spdx-json spdx-tag-value syft-json syft-table syft-text template]
 	//
-	OutputFlag []string // syft (../../commands.gen.go:101:2)
+	OutputFlag []string // syft (../../commands.gen.go:104:2)
 	//
 	// --override-default-catalogers: set the base set of catalogers to use (defaults to 'image' or 'directory' depending on the scan source)
 	//
-	OverrideDefaultCatalogers []string // syft (../../commands.gen.go:104:2)
+	OverrideDefaultCatalogers []string // syft (../../commands.gen.go:107:2)
 	//
 	// --parallelism: number of cataloger workers to run in parallel
 	//
-	Parallelism int // syft (../../commands.gen.go:107:2)
+	Parallelism int // syft (../../commands.gen.go:110:2)
 	//
 	// --platform: an optional platform specifier for container image sources (e.g. 'linux/arm64', 'linux/arm64/v8', 'arm64', 'linux')
 	//
-	Platform string // syft (../../commands.gen.go:110:2)
+	Platform string // syft (../../commands.gen.go:113:2)
 	//
 	// --scope: selection of layers to catalog, options=[squashed all-layers deep-squashed]
 	//
 	//
 	// Default: "squashed"
-	Scope string // syft (../../commands.gen.go:114:2)
+	Scope string // syft (../../commands.gen.go:117:2)
 	//
 	// --select-catalogers: add, remove, and filter the catalogers to be used
 	//
-	SelectCatalogers []string // syft (../../commands.gen.go:117:2)
+	SelectCatalogers []string // syft (../../commands.gen.go:120:2)
 	//
 	// --source-name: set the name of the target being analyzed
 	//
-	SourceName string // syft (../../commands.gen.go:120:2)
+	SourceName string // syft (../../commands.gen.go:123:2)
 	//
 	// --source-supplier: the organization that supplied the component, which often may be the manufacturer, distributor, or repackager
 	//
-	SourceSupplier string // syft (../../commands.gen.go:123:2)
+	SourceSupplier string // syft (../../commands.gen.go:126:2)
 	//
 	// --source-version: set the version of the target being analyzed
 	//
-	SourceVersion string // syft (../../commands.gen.go:126:2)
+	SourceVersion string // syft (../../commands.gen.go:129:2)
 }
 
 // Attest prepares the "syft attest" command.
 // Generate an SBOM as an attestation for the given [SOURCE] container image
-func (r *Syft) Attest(opts ...SyftAttestOpts) *SyftCommand { // syft (../../commands.gen.go:83:1)
+func (r *Syft) Attest(opts ...SyftAttestOpts) *SyftCommand { // syft (../../commands.gen.go:85:1)
 	q := r.query.Select("attest")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `basePath` optional argument
@@ -205,7 +206,7 @@ func (r *Syft) Attest(opts ...SyftAttestOpts) *SyftCommand { // syft (../../comm
 
 // Binary returns syft itself, for another module to install in its own
 // container.
-func (r *Syft) Binary() *File { // syft (../../main.go:60:1)
+func (r *Syft) Binary() *File { // syft (../../main.go:62:1)
 	q := r.query.Select("binary")
 
 	return new(File).WithGraphQLQuery(q)
@@ -215,7 +216,7 @@ func (r *Syft) Binary() *File { // syft (../../main.go:60:1)
 //
 // One method per subcommand. Its stale check fails when the pin moved and the
 // bindings were not regenerated.
-func (r *Syft) Bindings(ws *Workspace) *Generator { // syft (../../bindings.go:39:1)
+func (r *Syft) Bindings(ws *Workspace) *Generator { // syft (../../bindings.go:45:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("bindings")
 	q = q.Arg("ws", ws)
@@ -224,7 +225,7 @@ func (r *Syft) Bindings(ws *Workspace) *Generator { // syft (../../bindings.go:3
 }
 
 // Cataloger returns the "syft cataloger" subcommands.
-func (r *Syft) Cataloger() *SyftCataloger { // syft (../../commands.gen.go:17:1)
+func (r *Syft) Cataloger() *SyftCataloger { // syft (../../commands.gen.go:19:1)
 	q := r.query.Select("cataloger")
 
 	return &SyftCataloger{
@@ -234,7 +235,7 @@ func (r *Syft) Cataloger() *SyftCataloger { // syft (../../commands.gen.go:17:1)
 }
 
 // Config returns the "syft config" subcommands.
-func (r *Syft) Config() *SyftConfig { // syft (../../commands.gen.go:60:1)
+func (r *Syft) Config() *SyftConfig { // syft (../../commands.gen.go:62:1)
 	q := r.query.Select("config")
 
 	return &SyftConfig{
@@ -250,20 +251,20 @@ type SyftConvertOpts struct {
 	//
 	//
 	// Default: "is STDOUT) (DEPRECATED: use: --output FORMAT=PATH"
-	File string // syft (../../commands.gen.go:181:2)
+	File string // syft (../../commands.gen.go:184:2)
 	//
 	// --output: report output format (<format>=<file> to output to a file), formats=[cyclonedx-json cyclonedx-xml github-json purls spdx-json spdx-tag-value syft-json syft-table syft-text template]
 	//
-	OutputFlag []string // syft (../../commands.gen.go:184:2)
+	OutputFlag []string // syft (../../commands.gen.go:187:2)
 	//
 	// --template: specify the path to a Go template file
 	//
-	Template string // syft (../../commands.gen.go:187:2)
+	Template string // syft (../../commands.gen.go:190:2)
 }
 
 // Convert prepares the "syft convert" command.
 // Convert between SBOM formats
-func (r *Syft) Convert(opts ...SyftConvertOpts) *SyftCommand { // syft (../../commands.gen.go:177:1)
+func (r *Syft) Convert(opts ...SyftConvertOpts) *SyftCommand { // syft (../../commands.gen.go:180:1)
 	q := r.query.Select("convert")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `file` optional argument
@@ -287,7 +288,7 @@ func (r *Syft) Convert(opts ...SyftConvertOpts) *SyftCommand { // syft (../../co
 }
 
 // The container with syft as its entrypoint.
-func (r *Syft) Ctr() *Container { // syft (../../main.go:35:2)
+func (r *Syft) Ctr() *Container { // syft (../../main.go:37:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -351,29 +352,23 @@ func (r *Syft) UnmarshalJSON(bs []byte) error {
 // SyftLoginOpts contains options for Syft.Login
 type SyftLoginOpts struct {
 	//
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --password: Password
-	//
-	Password string // syft (../../commands.gen.go:209:2)
-	//
 	// --password-stdin: Take the password from stdin
 	//
-	PasswordStdin bool // syft (../../commands.gen.go:212:2)
+	PasswordStdin bool // syft (../../commands.gen.go:214:2)
 	//
 	// --username: Username
 	//
-	Username string // syft (../../commands.gen.go:215:2)
+	Username string // syft (../../commands.gen.go:217:2)
 }
 
 // Login prepares the "syft login" command.
 // Log in to a registry
-func (r *Syft) Login(opts ...SyftLoginOpts) *SyftCommand { // syft (../../commands.gen.go:205:1)
+//
+// It has no argument for --password, which syft takes only on
+// the command line, where a secret would be recorded.
+func (r *Syft) Login(opts ...SyftLoginOpts) *SyftCommand { // syft (../../commands.gen.go:211:1)
 	q := r.query.Select("login")
 	for i := len(opts) - 1; i >= 0; i-- {
-		// `password` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Password) {
-			q = q.Arg("password", opts[i].Password)
-		}
 		// `passwordStdin` optional argument
 		if !querybuilder.IsZeroValue(opts[i].PasswordStdin) {
 			q = q.Arg("passwordStdin", opts[i].PasswordStdin)
@@ -392,7 +387,7 @@ func (r *Syft) Login(opts ...SyftLoginOpts) *SyftCommand { // syft (../../comman
 
 // Pinned returns the version of syft pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *Syft) Pinned(ctx context.Context) (string, error) { // syft (../../main.go:66:1)
+func (r *Syft) Pinned(ctx context.Context) (string, error) { // syft (../../main.go:68:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -409,72 +404,72 @@ type SyftScanOpts struct {
 	//
 	// --base-path: base directory for scanning, no links will be followed above this directory, and all paths will be reported relative to this directory
 	//
-	BasePath string // syft (../../commands.gen.go:236:2)
+	BasePath string // syft (../../commands.gen.go:235:2)
 	//
 	// --enrich: enable package data enrichment from local and online sources (options: all, golang, java, javascript, python, vcpkg)
 	//
-	Enrich []string // syft (../../commands.gen.go:239:2)
+	Enrich []string // syft (../../commands.gen.go:238:2)
 	//
 	// --exclude: exclude paths from being scanned using a glob expression
 	//
-	Exclude []string // syft (../../commands.gen.go:242:2)
+	Exclude []string // syft (../../commands.gen.go:241:2)
 	//
 	// --file: file to write the default report output to
 	//
 	//
 	// Default: "is STDOUT) (DEPRECATED: use: --output FORMAT=PATH"
-	File string // syft (../../commands.gen.go:246:2)
+	File string // syft (../../commands.gen.go:245:2)
 	//
 	// --from: specify the source behavior to use (e.g. docker, registry, oci-dir, ...)
 	//
-	From []string // syft (../../commands.gen.go:249:2)
+	From []string // syft (../../commands.gen.go:248:2)
 	//
 	// --output: report output format (<format>=<file> to output to a file), formats=[cyclonedx-json cyclonedx-xml github-json purls spdx-json spdx-tag-value syft-json syft-table syft-text template]
 	//
-	OutputFlag []string // syft (../../commands.gen.go:252:2)
+	OutputFlag []string // syft (../../commands.gen.go:251:2)
 	//
 	// --override-default-catalogers: set the base set of catalogers to use (defaults to 'image' or 'directory' depending on the scan source)
 	//
-	OverrideDefaultCatalogers []string // syft (../../commands.gen.go:255:2)
+	OverrideDefaultCatalogers []string // syft (../../commands.gen.go:254:2)
 	//
 	// --parallelism: number of cataloger workers to run in parallel
 	//
-	Parallelism int // syft (../../commands.gen.go:258:2)
+	Parallelism int // syft (../../commands.gen.go:257:2)
 	//
 	// --platform: an optional platform specifier for container image sources (e.g. 'linux/arm64', 'linux/arm64/v8', 'arm64', 'linux')
 	//
-	Platform string // syft (../../commands.gen.go:261:2)
+	Platform string // syft (../../commands.gen.go:260:2)
 	//
 	// --scope: selection of layers to catalog, options=[squashed all-layers deep-squashed]
 	//
 	//
 	// Default: "squashed"
-	Scope string // syft (../../commands.gen.go:265:2)
+	Scope string // syft (../../commands.gen.go:264:2)
 	//
 	// --select-catalogers: add, remove, and filter the catalogers to be used
 	//
-	SelectCatalogers []string // syft (../../commands.gen.go:268:2)
+	SelectCatalogers []string // syft (../../commands.gen.go:267:2)
 	//
 	// --source-name: set the name of the target being analyzed
 	//
-	SourceName string // syft (../../commands.gen.go:271:2)
+	SourceName string // syft (../../commands.gen.go:270:2)
 	//
 	// --source-supplier: the organization that supplied the component, which often may be the manufacturer, distributor, or repackager
 	//
-	SourceSupplier string // syft (../../commands.gen.go:274:2)
+	SourceSupplier string // syft (../../commands.gen.go:273:2)
 	//
 	// --source-version: set the version of the target being analyzed
 	//
-	SourceVersion string // syft (../../commands.gen.go:277:2)
+	SourceVersion string // syft (../../commands.gen.go:276:2)
 	//
 	// --template: specify the path to a Go template file
 	//
-	Template string // syft (../../commands.gen.go:280:2)
+	Template string // syft (../../commands.gen.go:279:2)
 }
 
 // Scan prepares the "syft scan" command.
 // Generate an SBOM
-func (r *Syft) Scan(opts ...SyftScanOpts) *SyftCommand { // syft (../../commands.gen.go:233:1)
+func (r *Syft) Scan(opts ...SyftScanOpts) *SyftCommand { // syft (../../commands.gen.go:232:1)
 	q := r.query.Select("scan")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `basePath` optional argument
@@ -546,7 +541,7 @@ func (r *Syft) Scan(opts ...SyftScanOpts) *SyftCommand { // syft (../../commands
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *Syft) Terminal() *Container { // syft (../../main.go:83:1)
+func (r *Syft) Terminal() *Container { // syft (../../main.go:97:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -559,12 +554,12 @@ type SyftVersionOpts struct {
 	//
 	//
 	// Default: "text"
-	OutputFlag string // syft (../../commands.gen.go:338:2)
+	OutputFlag string // syft (../../commands.gen.go:337:2)
 }
 
 // Version prepares the "syft version" command.
 // show version information
-func (r *Syft) Version(opts ...SyftVersionOpts) *SyftCommand { // syft (../../commands.gen.go:334:1)
+func (r *Syft) Version(opts ...SyftVersionOpts) *SyftCommand { // syft (../../commands.gen.go:333:1)
 	q := r.query.Select("version")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `outputFlag` optional argument
@@ -580,7 +575,7 @@ func (r *Syft) Version(opts ...SyftVersionOpts) *SyftCommand { // syft (../../co
 }
 
 // WithCtr returns a Syft running in ctr.
-func (r *Syft) WithCtr(ctr *Container) *Syft { // syft (../../main.go:71:1)
+func (r *Syft) WithCtr(ctr *Container) *Syft { // syft (../../main.go:73:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -591,8 +586,22 @@ func (r *Syft) WithCtr(ctr *Container) *Syft { // syft (../../main.go:71:1)
 	}
 }
 
+// WithDockerConfig returns a Syft that logs in to registries with config,
+// a config.json as docker login writes it: it mounts config, and names its
+// directory in DOCKER_CONFIG, which syft reads.
+func (r *Syft) WithDockerConfig(config *Secret) *Syft { // syft (../../main.go:80:1)
+	assertNotNil("config", config)
+	q := r.query.Select("withDockerConfig")
+	q = q.Arg("config", config)
+
+	return &Syft{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
 // WithExec runs syft with args and returns the Syft left after it.
-func (r *Syft) WithExec(args []string) *Syft { // syft (../../main.go:76:1)
+func (r *Syft) WithExec(args []string) *Syft { // syft (../../main.go:90:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 
@@ -626,7 +635,7 @@ func (r *Syft) AsNode() Node {
 }
 
 // Cataloger groups the "syft cataloger" subcommands.
-type SyftCataloger struct { // syft (../../commands.gen.go:12:6)
+type SyftCataloger struct { // syft (../../commands.gen.go:14:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -705,24 +714,24 @@ type SyftCatalogerListOpts struct {
 	//
 	// --output: format to output the cataloger list (available: table, json)
 	//
-	OutputFlag string // syft (../../commands.gen.go:26:2)
+	OutputFlag string // syft (../../commands.gen.go:28:2)
 	//
 	// --override-default-catalogers: set the base set of catalogers to use (defaults to 'image' or 'directory' depending on the scan source)
 	//
-	OverrideDefaultCatalogers []string // syft (../../commands.gen.go:29:2)
+	OverrideDefaultCatalogers []string // syft (../../commands.gen.go:31:2)
 	//
 	// --select-catalogers: add, remove, and filter the catalogers to be used
 	//
-	SelectCatalogers []string // syft (../../commands.gen.go:32:2)
+	SelectCatalogers []string // syft (../../commands.gen.go:34:2)
 	//
 	// --show-hidden: show catalogers that have been de-selected
 	//
-	ShowHidden bool // syft (../../commands.gen.go:35:2)
+	ShowHidden bool // syft (../../commands.gen.go:37:2)
 }
 
 // List prepares the "syft cataloger list" command.
 // List available catalogers
-func (r *SyftCataloger) List(opts ...SyftCatalogerListOpts) *SyftCommand { // syft (../../commands.gen.go:23:1)
+func (r *SyftCataloger) List(opts ...SyftCatalogerListOpts) *SyftCommand { // syft (../../commands.gen.go:25:1)
 	q := r.query.Select("list")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `outputFlag` optional argument
@@ -749,7 +758,7 @@ func (r *SyftCataloger) List(opts ...SyftCatalogerListOpts) *SyftCommand { // sy
 	}
 }
 
-func (r *SyftCataloger) M() *Syft { // syft (../../commands.gen.go:13:2)
+func (r *SyftCataloger) M() *Syft { // syft (../../commands.gen.go:15:2)
 	q := r.query.Select("m")
 
 	return &Syft{
@@ -1018,7 +1027,7 @@ func (r *SyftCommand) AsNode() Node {
 }
 
 // Config groups the "syft config" subcommands.
-type SyftConfig struct { // syft (../../commands.gen.go:55:6)
+type SyftConfig struct { // syft (../../commands.gen.go:57:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -1097,12 +1106,12 @@ type SyftConfigLocationsOpts struct {
 	//
 	// --all: include every file extension supported
 	//
-	All bool // syft (../../commands.gen.go:69:2)
+	All bool // syft (../../commands.gen.go:71:2)
 }
 
 // Locations prepares the "syft config locations" command.
 // shows all locations and the order in which syft will look for a configuration file
-func (r *SyftConfig) Locations(opts ...SyftConfigLocationsOpts) *SyftCommand { // syft (../../commands.gen.go:66:1)
+func (r *SyftConfig) Locations(opts ...SyftConfigLocationsOpts) *SyftCommand { // syft (../../commands.gen.go:68:1)
 	q := r.query.Select("locations")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `all` optional argument
@@ -1117,7 +1126,7 @@ func (r *SyftConfig) Locations(opts ...SyftConfigLocationsOpts) *SyftCommand { /
 	}
 }
 
-func (r *SyftConfig) M() *Syft { // syft (../../commands.gen.go:56:2)
+func (r *SyftConfig) M() *Syft { // syft (../../commands.gen.go:58:2)
 	q := r.query.Select("m")
 
 	return &Syft{

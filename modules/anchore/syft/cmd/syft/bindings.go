@@ -23,6 +23,12 @@ const bindingsFile = "commands.gen.go"
 // bindingsDepth is how many verbs deep Bindings walks the subcommands.
 const bindingsDepth = 3
 
+// bindingsTypes are the Dagger types tool.yaml sets for flags whose type
+// syft does not declare, or declares wrong.
+var bindingsTypes = []string{
+	"attest --key=Secret",
+}
+
 // bindingsFiles is what Bindings writes, bindingsFile, which it derives from
 // the pinned syft rather than from the workspace.
 var bindingsFiles = declaration.Files{
@@ -42,7 +48,9 @@ func (m *Syft) Bindings(
 ) (cs *dagger.Changeset, err error) {
 	defer hold.Changes(ctx, bindingsFiles, &cs, &err)
 	file := cobragenerate.New().Commands(m.Ctr, path.Base(bin), "Syft",
-		cobragenerate.CobraGenerateCommandsOpts{Depth: bindingsDepth, Module: "syft"})
+		cobragenerate.CobraGenerateCommandsOpts{
+			Depth: bindingsDepth, Module: "syft", Types: bindingsTypes,
+		})
 
 	return bindingsFiles.WithDaggerModuleFile(ctx, ws, bindingsFile, file)
 }

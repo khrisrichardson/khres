@@ -123,6 +123,9 @@ func (n *Bundle) Create(
 
 // CreateFromContainer prepares the "cosign bundle create-from-container" command.
 // Create Sigstore protobuf bundles from legacy container attestations
+//
+// It has no argument for --registry-password or --registry-token, which cosign takes only on
+// the command line, where a secret would be recorded.
 func (n *Bundle) CreateFromContainer(
 	ctx context.Context,
 	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
@@ -150,17 +153,9 @@ func (n *Bundle) CreateFromContainer(
 	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
 	// +optional
 	registryClientKey *dagger.Secret,
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-password: registry basic auth password
-	// +optional
-	registryPassword string,
 	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
 	// +optional
 	registryServerName string,
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-token: registry bearer auth token
-	// +optional
-	registryToken string,
 	// --registry-username: registry basic auth username
 	// +optional
 	registryUsername string,
@@ -211,14 +206,8 @@ func (n *Bundle) CreateFromContainer(
 	if registryClientKey != nil {
 		cmd = cmd.WithSecretFile("--registry-client-key", registryClientKey)
 	}
-	if registryPassword != "" {
-		cmd = cmd.WithExec([]string{"--registry-password=" + registryPassword})
-	}
 	if registryServerName != "" {
 		cmd = cmd.WithExec([]string{"--registry-server-name=" + registryServerName})
-	}
-	if registryToken != "" {
-		cmd = cmd.WithExec([]string{"--registry-token=" + registryToken})
 	}
 	if registryUsername != "" {
 		cmd = cmd.WithExec([]string{"--registry-username=" + registryUsername})
@@ -280,6 +269,9 @@ func (m *Cosign) Download() *Download {
 
 // Attestation prepares the "cosign download attestation" command.
 // Download in-toto attestations from the supplied container image
+//
+// It has no argument for --registry-password or --registry-token, which cosign takes only on
+// the command line, where a secret would be recorded.
 func (n *Download) Attestation(
 	ctx context.Context,
 	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
@@ -307,17 +299,9 @@ func (n *Download) Attestation(
 	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
 	// +optional
 	registryClientKey *dagger.Secret,
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-password: registry basic auth password
-	// +optional
-	registryPassword string,
 	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
 	// +optional
 	registryServerName string,
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-token: registry bearer auth token
-	// +optional
-	registryToken string,
 	// --registry-username: registry basic auth username
 	// +optional
 	registryUsername string,
@@ -353,14 +337,8 @@ func (n *Download) Attestation(
 	if registryClientKey != nil {
 		cmd = cmd.WithSecretFile("--registry-client-key", registryClientKey)
 	}
-	if registryPassword != "" {
-		cmd = cmd.WithExec([]string{"--registry-password=" + registryPassword})
-	}
 	if registryServerName != "" {
 		cmd = cmd.WithExec([]string{"--registry-server-name=" + registryServerName})
-	}
-	if registryToken != "" {
-		cmd = cmd.WithExec([]string{"--registry-token=" + registryToken})
 	}
 	if registryUsername != "" {
 		cmd = cmd.WithExec([]string{"--registry-username=" + registryUsername})
@@ -371,6 +349,9 @@ func (n *Download) Attestation(
 
 // Sbom prepares the "cosign download sbom" command.
 // DEPRECATED: Download SBOMs from the supplied container image
+//
+// It has no argument for --registry-password or --registry-token, which cosign takes only on
+// the command line, where a secret would be recorded.
 func (n *Download) Sbom(
 	ctx context.Context,
 	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
@@ -395,17 +376,9 @@ func (n *Download) Sbom(
 	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
 	// +optional
 	registryClientKey *dagger.Secret,
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-password: registry basic auth password
-	// +optional
-	registryPassword string,
 	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
 	// +optional
 	registryServerName string,
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-token: registry bearer auth token
-	// +optional
-	registryToken string,
 	// --registry-username: registry basic auth username
 	// +optional
 	registryUsername string,
@@ -438,14 +411,8 @@ func (n *Download) Sbom(
 	if registryClientKey != nil {
 		cmd = cmd.WithSecretFile("--registry-client-key", registryClientKey)
 	}
-	if registryPassword != "" {
-		cmd = cmd.WithExec([]string{"--registry-password=" + registryPassword})
-	}
 	if registryServerName != "" {
 		cmd = cmd.WithExec([]string{"--registry-server-name=" + registryServerName})
-	}
-	if registryToken != "" {
-		cmd = cmd.WithExec([]string{"--registry-token=" + registryToken})
 	}
 	if registryUsername != "" {
 		cmd = cmd.WithExec([]string{"--registry-username=" + registryUsername})
@@ -456,6 +423,9 @@ func (n *Download) Sbom(
 
 // Signature prepares the "cosign download signature" command.
 // Download signatures from the supplied container image
+//
+// It has no argument for --registry-password or --registry-token, which cosign takes only on
+// the command line, where a secret would be recorded.
 func (n *Download) Signature(
 	ctx context.Context,
 	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
@@ -477,17 +447,9 @@ func (n *Download) Signature(
 	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
 	// +optional
 	registryClientKey *dagger.Secret,
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-password: registry basic auth password
-	// +optional
-	registryPassword string,
 	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
 	// +optional
 	registryServerName string,
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-token: registry bearer auth token
-	// +optional
-	registryToken string,
 	// --registry-username: registry basic auth username
 	// +optional
 	registryUsername string,
@@ -517,14 +479,8 @@ func (n *Download) Signature(
 	if registryClientKey != nil {
 		cmd = cmd.WithSecretFile("--registry-client-key", registryClientKey)
 	}
-	if registryPassword != "" {
-		cmd = cmd.WithExec([]string{"--registry-password=" + registryPassword})
-	}
 	if registryServerName != "" {
 		cmd = cmd.WithExec([]string{"--registry-server-name=" + registryServerName})
-	}
-	if registryToken != "" {
-		cmd = cmd.WithExec([]string{"--registry-token=" + registryToken})
 	}
 	if registryUsername != "" {
 		cmd = cmd.WithExec([]string{"--registry-username=" + registryUsername})
@@ -719,6 +675,9 @@ func (n *TrustedRoot) Create(
 
 // Attest prepares the "cosign attest" command.
 // Attest the supplied container image
+//
+// It has no argument for --registry-password or --registry-token, which cosign takes only on
+// the command line, where a secret would be recorded.
 func (m *Cosign) Attest(
 	ctx context.Context,
 	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
@@ -782,17 +741,9 @@ func (m *Cosign) Attest(
 	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
 	// +optional
 	registryClientKey *dagger.Secret,
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-password: registry basic auth password
-	// +optional
-	registryPassword string,
 	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
 	// +optional
 	registryServerName string,
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-token: registry bearer auth token
-	// +optional
-	registryToken string,
 	// --registry-username: registry basic auth username
 	// +optional
 	registryUsername string,
@@ -906,14 +857,8 @@ func (m *Cosign) Attest(
 	if registryClientKey != nil {
 		cmd = cmd.WithSecretFile("--registry-client-key", registryClientKey)
 	}
-	if registryPassword != "" {
-		cmd = cmd.WithExec([]string{"--registry-password=" + registryPassword})
-	}
 	if registryServerName != "" {
 		cmd = cmd.WithExec([]string{"--registry-server-name=" + registryServerName})
-	}
-	if registryToken != "" {
-		cmd = cmd.WithExec([]string{"--registry-token=" + registryToken})
 	}
 	if registryUsername != "" {
 		cmd = cmd.WithExec([]string{"--registry-username=" + registryUsername})
@@ -1126,6 +1071,9 @@ func (m *Cosign) AttestBlob(
 
 // Clean prepares the "cosign clean" command.
 // Remove all signatures from an image
+//
+// It has no argument for --registry-password or --registry-token, which cosign takes only on
+// the command line, where a secret would be recorded.
 func (m *Cosign) Clean(
 	ctx context.Context,
 	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
@@ -1150,17 +1098,9 @@ func (m *Cosign) Clean(
 	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
 	// +optional
 	registryClientKey *dagger.Secret,
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-password: registry basic auth password
-	// +optional
-	registryPassword string,
 	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
 	// +optional
 	registryServerName string,
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-token: registry bearer auth token
-	// +optional
-	registryToken string,
 	// --registry-username: registry basic auth username
 	// +optional
 	registryUsername string,
@@ -1197,14 +1137,8 @@ func (m *Cosign) Clean(
 	if registryClientKey != nil {
 		cmd = cmd.WithSecretFile("--registry-client-key", registryClientKey)
 	}
-	if registryPassword != "" {
-		cmd = cmd.WithExec([]string{"--registry-password=" + registryPassword})
-	}
 	if registryServerName != "" {
 		cmd = cmd.WithExec([]string{"--registry-server-name=" + registryServerName})
-	}
-	if registryToken != "" {
-		cmd = cmd.WithExec([]string{"--registry-token=" + registryToken})
 	}
 	if registryUsername != "" {
 		cmd = cmd.WithExec([]string{"--registry-username=" + registryUsername})
@@ -1325,6 +1259,9 @@ func (m *Cosign) Initialize(
 
 // Load prepares the "cosign load" command.
 // Load a signed image on disk to a remote registry
+//
+// It has no argument for --registry-password or --registry-token, which cosign takes only on
+// the command line, where a secret would be recorded.
 func (m *Cosign) Load(
 	ctx context.Context,
 	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
@@ -1349,17 +1286,9 @@ func (m *Cosign) Load(
 	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
 	// +optional
 	registryClientKey *dagger.Secret,
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-password: registry basic auth password
-	// +optional
-	registryPassword string,
 	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
 	// +optional
 	registryServerName string,
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-token: registry bearer auth token
-	// +optional
-	registryToken string,
 	// --registry-username: registry basic auth username
 	// +optional
 	registryUsername string,
@@ -1392,14 +1321,8 @@ func (m *Cosign) Load(
 	if registryClientKey != nil {
 		cmd = cmd.WithSecretFile("--registry-client-key", registryClientKey)
 	}
-	if registryPassword != "" {
-		cmd = cmd.WithExec([]string{"--registry-password=" + registryPassword})
-	}
 	if registryServerName != "" {
 		cmd = cmd.WithExec([]string{"--registry-server-name=" + registryServerName})
-	}
-	if registryToken != "" {
-		cmd = cmd.WithExec([]string{"--registry-token=" + registryToken})
 	}
 	if registryUsername != "" {
 		cmd = cmd.WithExec([]string{"--registry-username=" + registryUsername})
@@ -1410,11 +1333,10 @@ func (m *Cosign) Load(
 
 // Login prepares the "cosign login" command.
 // Log in to a registry
+//
+// It has no argument for --password, which cosign takes only on
+// the command line, where a secret would be recorded.
 func (m *Cosign) Login(
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --password: Password
-	// +optional
-	password string,
 	// --password-stdin: Take the password from stdin
 	// +optional
 	passwordStdin bool,
@@ -1423,9 +1345,6 @@ func (m *Cosign) Login(
 	username string,
 ) *CosignCommand {
 	cmd := NewCosignCommand(m, "login")
-	if password != "" {
-		cmd = cmd.WithExec([]string{"--password=" + password})
-	}
 	if passwordStdin {
 		cmd = cmd.WithExec([]string{"--password-stdin"})
 	}
@@ -1477,6 +1396,9 @@ func (m *Cosign) PublicKey(
 
 // Save prepares the "cosign save" command.
 // Save the container image and associated signatures to disk at the specified directory
+//
+// It has no argument for --registry-password or --registry-token, which cosign takes only on
+// the command line, where a secret would be recorded.
 func (m *Cosign) Save(
 	ctx context.Context,
 	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
@@ -1501,17 +1423,9 @@ func (m *Cosign) Save(
 	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
 	// +optional
 	registryClientKey *dagger.Secret,
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-password: registry basic auth password
-	// +optional
-	registryPassword string,
 	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
 	// +optional
 	registryServerName string,
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-token: registry bearer auth token
-	// +optional
-	registryToken string,
 	// --registry-username: registry basic auth username
 	// +optional
 	registryUsername string,
@@ -1544,14 +1458,8 @@ func (m *Cosign) Save(
 	if registryClientKey != nil {
 		cmd = cmd.WithSecretFile("--registry-client-key", registryClientKey)
 	}
-	if registryPassword != "" {
-		cmd = cmd.WithExec([]string{"--registry-password=" + registryPassword})
-	}
 	if registryServerName != "" {
 		cmd = cmd.WithExec([]string{"--registry-server-name=" + registryServerName})
-	}
-	if registryToken != "" {
-		cmd = cmd.WithExec([]string{"--registry-token=" + registryToken})
 	}
 	if registryUsername != "" {
 		cmd = cmd.WithExec([]string{"--registry-username=" + registryUsername})
@@ -1562,6 +1470,9 @@ func (m *Cosign) Save(
 
 // Sign prepares the "cosign sign" command.
 // Sign the supplied container image
+//
+// It has no argument for --registry-password or --registry-token, which cosign takes only on
+// the command line, where a secret would be recorded.
 func (m *Cosign) Sign(
 	ctx context.Context,
 	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
@@ -1625,20 +1536,12 @@ func (m *Cosign) Sign(
 	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
 	// +optional
 	registryClientKey *dagger.Secret,
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-password: registry basic auth password
-	// +optional
-	registryPassword string,
 	// --registry-referrers-mode: mode for fetching references from the registry. allowed: legacy, oci-1-1
 	// +optional
 	registryReferrersMode string,
 	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
 	// +optional
 	registryServerName string,
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-token: registry bearer auth token
-	// +optional
-	registryToken string,
 	// --registry-username: registry basic auth username
 	// +optional
 	registryUsername string,
@@ -1749,17 +1652,11 @@ func (m *Cosign) Sign(
 	if registryClientKey != nil {
 		cmd = cmd.WithSecretFile("--registry-client-key", registryClientKey)
 	}
-	if registryPassword != "" {
-		cmd = cmd.WithExec([]string{"--registry-password=" + registryPassword})
-	}
 	if registryReferrersMode != "" {
 		cmd = cmd.WithExec([]string{"--registry-referrers-mode=" + registryReferrersMode})
 	}
 	if registryServerName != "" {
 		cmd = cmd.WithExec([]string{"--registry-server-name=" + registryServerName})
-	}
-	if registryToken != "" {
-		cmd = cmd.WithExec([]string{"--registry-token=" + registryToken})
 	}
 	if registryUsername != "" {
 		cmd = cmd.WithExec([]string{"--registry-username=" + registryUsername})
@@ -1963,6 +1860,9 @@ func (m *Cosign) SignBlob(
 
 // Tree prepares the "cosign tree" command.
 // Display supply chain security related artifacts for an image such as signatures, SBOMs and attestations
+//
+// It has no argument for --registry-password or --registry-token, which cosign takes only on
+// the command line, where a secret would be recorded.
 func (m *Cosign) Tree(
 	ctx context.Context,
 	// --allow-http-registry: whether to allow using HTTP protocol while connecting to registries. Don't use this for anything but testing
@@ -1984,20 +1884,12 @@ func (m *Cosign) Tree(
 	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
 	// +optional
 	registryClientKey *dagger.Secret,
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-password: registry basic auth password
-	// +optional
-	registryPassword string,
 	// --registry-referrers-mode: mode for fetching references from the registry. allowed: legacy, oci-1-1
 	// +optional
 	registryReferrersMode string,
 	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
 	// +optional
 	registryServerName string,
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-token: registry bearer auth token
-	// +optional
-	registryToken string,
 	// --registry-username: registry basic auth username
 	// +optional
 	registryUsername string,
@@ -2027,17 +1919,11 @@ func (m *Cosign) Tree(
 	if registryClientKey != nil {
 		cmd = cmd.WithSecretFile("--registry-client-key", registryClientKey)
 	}
-	if registryPassword != "" {
-		cmd = cmd.WithExec([]string{"--registry-password=" + registryPassword})
-	}
 	if registryReferrersMode != "" {
 		cmd = cmd.WithExec([]string{"--registry-referrers-mode=" + registryReferrersMode})
 	}
 	if registryServerName != "" {
 		cmd = cmd.WithExec([]string{"--registry-server-name=" + registryServerName})
-	}
-	if registryToken != "" {
-		cmd = cmd.WithExec([]string{"--registry-token=" + registryToken})
 	}
 	if registryUsername != "" {
 		cmd = cmd.WithExec([]string{"--registry-username=" + registryUsername})
@@ -2048,6 +1934,9 @@ func (m *Cosign) Tree(
 
 // Verify prepares the "cosign verify" command.
 // Verify a signature on the supplied container image
+//
+// It has no argument for --registry-password or --registry-token, which cosign takes only on
+// the command line, where a secret would be recorded.
 func (m *Cosign) Verify(
 	ctx context.Context,
 	// --allow-certificate-chain: allow X.509 certificate chains in bundle verification material for v0.3+ bundles
@@ -2124,17 +2013,9 @@ func (m *Cosign) Verify(
 	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
 	// +optional
 	registryClientKey *dagger.Secret,
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-password: registry basic auth password
-	// +optional
-	registryPassword string,
 	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
 	// +optional
 	registryServerName string,
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-token: registry bearer auth token
-	// +optional
-	registryToken string,
 	// --registry-username: registry basic auth username
 	// +optional
 	registryUsername string,
@@ -2236,14 +2117,8 @@ func (m *Cosign) Verify(
 	if registryClientKey != nil {
 		cmd = cmd.WithSecretFile("--registry-client-key", registryClientKey)
 	}
-	if registryPassword != "" {
-		cmd = cmd.WithExec([]string{"--registry-password=" + registryPassword})
-	}
 	if registryServerName != "" {
 		cmd = cmd.WithExec([]string{"--registry-server-name=" + registryServerName})
-	}
-	if registryToken != "" {
-		cmd = cmd.WithExec([]string{"--registry-token=" + registryToken})
 	}
 	if registryUsername != "" {
 		cmd = cmd.WithExec([]string{"--registry-username=" + registryUsername})
@@ -2272,6 +2147,9 @@ func (m *Cosign) Verify(
 
 // VerifyAttestation prepares the "cosign verify-attestation" command.
 // Verify an attestation on the supplied container image
+//
+// It has no argument for --registry-password or --registry-token, which cosign takes only on
+// the command line, where a secret would be recorded.
 func (m *Cosign) VerifyAttestation(
 	ctx context.Context,
 	// --allow-certificate-chain: allow X.509 certificate chains in bundle verification material for v0.3+ bundles
@@ -2348,17 +2226,9 @@ func (m *Cosign) VerifyAttestation(
 	// --registry-client-key: path to the X.509 private key file in PEM format to be used, together with the 'registry-client-cert' value, for the connection to the registry
 	// +optional
 	registryClientKey *dagger.Secret,
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-password: registry basic auth password
-	// +optional
-	registryPassword string,
 	// --registry-server-name: SAN name to use as the 'ServerName' tls.Config field to verify the mTLS connection to the registry
 	// +optional
 	registryServerName string,
-	// Unresolved: this flag may take a secret on the command line; see #439.
-	// --registry-token: registry bearer auth token
-	// +optional
-	registryToken string,
 	// --registry-username: registry basic auth username
 	// +optional
 	registryUsername string,
@@ -2469,14 +2339,8 @@ func (m *Cosign) VerifyAttestation(
 	if registryClientKey != nil {
 		cmd = cmd.WithSecretFile("--registry-client-key", registryClientKey)
 	}
-	if registryPassword != "" {
-		cmd = cmd.WithExec([]string{"--registry-password=" + registryPassword})
-	}
 	if registryServerName != "" {
 		cmd = cmd.WithExec([]string{"--registry-server-name=" + registryServerName})
-	}
-	if registryToken != "" {
-		cmd = cmd.WithExec([]string{"--registry-token=" + registryToken})
 	}
 	if registryUsername != "" {
 		cmd = cmd.WithExec([]string{"--registry-username=" + registryUsername})

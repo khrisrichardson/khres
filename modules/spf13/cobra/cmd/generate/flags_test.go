@@ -316,8 +316,8 @@ func TestApplyCompletionSecret(t *testing.T) {
 }
 
 // A secret file is mounted with WithSecretFile, never passed as text; a text
-// flag named like a secret stays text, marked unresolved, while a boolean, or a
-// flag whose usage alone names a secret, is not marked.
+// flag named like a secret is left out, and the documentation says so, while a
+// boolean, or a flag whose usage alone names a secret, stays.
 func TestRenderSourceSecrets(t *testing.T) {
 	flags := []flag{
 		{Name: "key", Usage: usagePrivateKey, Kind: kindSecret},
@@ -350,8 +350,6 @@ func TestRenderSourceSecrets(t *testing.T) {
 		t.Fatalf("generated code does not parse: %v\n%s", err, src)
 	}
 
-	const unresolved = "\t// Unresolved: this flag may take a secret on the command line; see #439.\n"
-
 	for _, want := range []string{
 		`"dagger/tool/internal/dagger"`,
 		// Mounting a secret cannot fail, so it needs no context and no error.
@@ -362,11 +360,10 @@ func TestRenderSourceSecrets(t *testing.T) {
 		") *ToolCommand {",
 		mountsKey,
 		"for _, v := range keys {\n\t\tif v != nil {\n\t\t\tcmd = cmd.WithSecretFile(\"--keys\", v)",
-		// The mark comes before the usage, which a secret scanner would else
-		// read it as the value of.
-		unresolved + "\t// --registry-password: registry basic auth password\n" +
-			"\t// +optional\n\tregistryPassword string,",
-		unresolved + "\t// --token\n\t// +optional\n\ttoken string,",
+		"// It has no argument for --registry-password or --token, which tool takes only on\n" +
+			"// the command line, where a secret would be recorded.\nfunc (m *Tool) Sign(",
+		"\tpasswordStdin bool,",
+		"\tnamespace string,",
 	} {
 		if !strings.Contains(src, want) {
 			t.Errorf("generated code lacks %q:\n%s", want, src)
@@ -374,16 +371,10 @@ func TestRenderSourceSecrets(t *testing.T) {
 	}
 
 	for _, unwanted := range []string{
-		"--key=", unresolved + "\t// --password-stdin",
-		unresolved + "\t// --namespace",
+		"--key=", "registryPassword", "token string", `"--token`,
 	} {
 		if strings.Contains(src, unwanted) {
 			t.Errorf("generated code has %q:\n%s", unwanted, src)
 		}
-	}
-
-	if strings.Count(src, unresolved) != 2 {
-		t.Errorf("generated code marks %d flags unresolved, want 2:\n%s",
-			strings.Count(src, unresolved), src)
 	}
 }

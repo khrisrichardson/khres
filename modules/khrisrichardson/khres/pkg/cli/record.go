@@ -51,8 +51,9 @@ type Record struct {
 
 // CLI is the command a module wraps: its repository, the package of its main,
 // the module's name where it is not the package's, what the CLI is, the
-// environment it runs with, the files a build of it from source writes, and
-// the types of the flags whose types it does not declare.
+// environment it runs with, the files a build of it from source writes, the
+// types of the flags whose types it does not declare, and whether it reads
+// Docker's configuration.
 type CLI struct {
 	Repo  string            `yaml:"repo"`
 	Pkg   string            `yaml:"pkg"`
@@ -68,6 +69,10 @@ type CLI struct {
 	// Flags set the Dagger type of each flag whose type what the CLI declares
 	// does not say, or says wrong, for its bindings.
 	Flags []FlagType `yaml:"flags,omitempty"`
+	// DockerConfig is whether it logs in to registries as Docker does, with the
+	// config.json in the directory DOCKER_CONFIG names, so that its module takes
+	// one as a secret.
+	DockerConfig bool `yaml:"dockerConfig,omitempty"`
 }
 
 // Framework is the framework a CLI reads its commands with: exactly one of its

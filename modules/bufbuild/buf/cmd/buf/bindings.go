@@ -26,6 +26,10 @@ const bindingsDepth = 3
 // bindingsTypes are the Dagger types tool.yaml sets for flags whose type
 // buf does not declare, or declares wrong.
 var bindingsTypes = []string{
+	"beta studio-agent --client-key=Secret",
+	"beta studio-agent --server-key=Secret",
+	"curl --netrc-file=Secret",
+	"curl --user=None",
 	"curl --key=Secret",
 }
 

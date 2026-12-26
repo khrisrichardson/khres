@@ -366,7 +366,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg flagTypes", err))
 				}
 			}
-			return (*Generate).Tool(&parent, ctx, ws, repo, pkg, tag, branch, project, name, about, framework, depth, silentWhenClean, findingsExitCodes, findingsExitCodesDocumentation, args, goRuntime, packages, install, npmPackage, environment, transformerFile, flagTypes)
+			var dockerConfig bool
+			if inputArgs["dockerConfig"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["dockerConfig"]), &dockerConfig)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg dockerConfig", err))
+				}
+			}
+			return (*Generate).Tool(&parent, ctx, ws, repo, pkg, tag, branch, project, name, about, framework, depth, silentWhenClean, findingsExitCodes, findingsExitCodesDocumentation, args, goRuntime, packages, install, npmPackage, environment, transformerFile, flagTypes, dockerConfig)
 		case "Tools":
 			var parent Generate
 			err = json.Unmarshal(parentJSON, &parent)

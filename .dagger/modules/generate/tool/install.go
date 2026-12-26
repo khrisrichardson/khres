@@ -60,7 +60,8 @@ func withFramework(t *tools.Tool, framework string) error {
 
 	t.Framework = framework
 
-	return tools.FlagTypesRead(framework, t.FlagTypes)
+	return errors.Join(tools.FlagTypesRead(framework, t.FlagTypes),
+		tools.DockerConfigRead(framework, t.DockerConfig))
 }
 
 // refInstall returns how a module built from tag or branch installs its CLI,

@@ -355,12 +355,18 @@ type GenerateToolOpts struct {
 	//
 	// The Dagger types of flags whose type the CLI does not declare, or
 	// declares wrong, each "[verbs ]--flag=Type[:ENV SOURCE]", Type one of
-	// String, File, Directory or Secret, ENV the variable a Secret is set in,
-	// and SOURCE the http(s) URL that documents it, such as "sign --key=Secret"
-	// for a private key, which is mounted as a file. Read only for a Cobra CLI
-	// so far.
+	// String, File, Directory, Secret or None, ENV the variable a Secret is set
+	// in, and SOURCE the http(s) URL that documents it, such as
+	// "sign --key=Secret" for a private key, which is mounted as a file. None
+	// leaves the flag out, as one that takes a secret only on the command line.
+	// Read only for a Cobra CLI so far.
 	//
-	FlagTypes []string // generate (../../main.go:181:2)
+	FlagTypes []string // generate (../../main.go:182:2)
+	//
+	// For a CLI with subcommands that logs in to registries as Docker does: the
+	// module takes a Docker config.json as a secret.
+	//
+	DockerConfig bool // generate (../../main.go:186:2)
 }
 
 // Tool starts a tool module for a CLI: it writes the module's
@@ -461,6 +467,10 @@ func (r *Generate) Tool(ws *Workspace, repo string, pkg string, project string, 
 		// `flagTypes` optional argument
 		if !querybuilder.IsZeroValue(opts[i].FlagTypes) {
 			q = q.Arg("flagTypes", opts[i].FlagTypes)
+		}
+		// `dockerConfig` optional argument
+		if !querybuilder.IsZeroValue(opts[i].DockerConfig) {
+			q = q.Arg("dockerConfig", opts[i].DockerConfig)
 		}
 	}
 	q = q.Arg("ws", ws)

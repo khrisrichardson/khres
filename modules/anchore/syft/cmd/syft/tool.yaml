@@ -6,6 +6,11 @@ cli:
   about: which generates software bills of materials
   env:
     SYFT_CHECK_FOR_APP_UPDATE: "false"
+  flags:
+  - command: attest
+    name: key
+    type: Secret
+  dockerConfig: true
 framework:
   cobra:
     depth: 3
