@@ -160,6 +160,8 @@ runs:
           find "$sizes" -type f -printf '%f ' -exec cat {} \; |
             awk '{ n[$1] += $2 } END { for (s in n) print s, n[s] }' >"$RUNNER_TEMP/dagger-cache-restored"
         else
+          # The file is this step's own to write, not root's.
+          # shellcheck disable=SC2024
           sudo bash "$GITHUB_ACTION_PATH/../../cache-volumes.sh" sizes "$volumes" >"$RUNNER_TEMP/dagger-cache-restored"
         fi
         # Those of the job's own caches, from which dagger/save tells how much

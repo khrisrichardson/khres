@@ -5,7 +5,7 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
-        include: ["khrisrichardson/khres/engine/collection/*.go", "khrisrichardson/khres/engine/collection/*.h", "khrisrichardson/khres/engine/collection/*.s", "khrisrichardson/khres/engine/collection/*.syso", "khrisrichardson/khres/engine/declaration/*.go", "khrisrichardson/khres/engine/declaration/*.h", "khrisrichardson/khres/engine/declaration/*.s", "khrisrichardson/khres/engine/declaration/*.syso", "khrisrichardson/khres/engine/declaration/model/*.go", "khrisrichardson/khres/engine/declaration/model/*.h", "khrisrichardson/khres/engine/declaration/model/*.s", "khrisrichardson/khres/engine/declaration/model/*.syso", "khrisrichardson/khres/engine/discovery/*.go", "khrisrichardson/khres/engine/discovery/*.h", "khrisrichardson/khres/engine/discovery/*.s", "khrisrichardson/khres/engine/discovery/*.syso", "khrisrichardson/khres/engine/discovery/directory/*.go", "khrisrichardson/khres/engine/discovery/directory/*.h", "khrisrichardson/khres/engine/discovery/directory/*.s", "khrisrichardson/khres/engine/discovery/directory/*.syso", "khrisrichardson/khres/engine/go.mod", "khrisrichardson/khres/engine/tree/*.go", "khrisrichardson/khres/engine/tree/*.h", "khrisrichardson/khres/engine/tree/*.s", "khrisrichardson/khres/engine/tree/*.syso", "khrisrichardson/khres/engine/tree/directory/*.go", "khrisrichardson/khres/engine/tree/directory/*.h", "khrisrichardson/khres/engine/tree/directory/*.s", "khrisrichardson/khres/engine/tree/directory/*.syso", "khrisrichardson/khres/outcome/*.go", "khrisrichardson/khres/outcome/*.h", "khrisrichardson/khres/outcome/*.s", "khrisrichardson/khres/outcome/*.syso", "khrisrichardson/khres/outcome/go.mod", "rhysd/actionlint/pkg/go.mod", "rhysd/actionlint/pkg/workflow/*.go", "rhysd/actionlint/pkg/workflow/*.h", "rhysd/actionlint/pkg/workflow/*.s", "rhysd/actionlint/pkg/workflow/*.syso"],
+        include: ["khrisrichardson/khres/engine/collection/*.go", "khrisrichardson/khres/engine/collection/*.h", "khrisrichardson/khres/engine/collection/*.s", "khrisrichardson/khres/engine/collection/*.syso", "khrisrichardson/khres/engine/declaration/*.go", "khrisrichardson/khres/engine/declaration/*.h", "khrisrichardson/khres/engine/declaration/*.s", "khrisrichardson/khres/engine/declaration/*.syso", "khrisrichardson/khres/engine/declaration/model/*.go", "khrisrichardson/khres/engine/declaration/model/*.h", "khrisrichardson/khres/engine/declaration/model/*.s", "khrisrichardson/khres/engine/declaration/model/*.syso", "khrisrichardson/khres/engine/discovery/*.go", "khrisrichardson/khres/engine/discovery/*.h", "khrisrichardson/khres/engine/discovery/*.s", "khrisrichardson/khres/engine/discovery/*.syso", "khrisrichardson/khres/engine/discovery/directory/*.go", "khrisrichardson/khres/engine/discovery/directory/*.h", "khrisrichardson/khres/engine/discovery/directory/*.s", "khrisrichardson/khres/engine/discovery/directory/*.syso", "khrisrichardson/khres/engine/go.mod", "khrisrichardson/khres/engine/tree/*.go", "khrisrichardson/khres/engine/tree/*.h", "khrisrichardson/khres/engine/tree/*.s", "khrisrichardson/khres/engine/tree/*.syso", "khrisrichardson/khres/engine/tree/directory/*.go", "khrisrichardson/khres/engine/tree/directory/*.h", "khrisrichardson/khres/engine/tree/directory/*.s", "khrisrichardson/khres/engine/tree/directory/*.syso", "khrisrichardson/khres/outcome/*.go", "khrisrichardson/khres/outcome/*.h", "khrisrichardson/khres/outcome/*.s", "khrisrichardson/khres/outcome/*.syso", "khrisrichardson/khres/outcome/go.mod", "rhysd/actionlint/pkg/action/*.go", "rhysd/actionlint/pkg/action/*.h", "rhysd/actionlint/pkg/action/*.s", "rhysd/actionlint/pkg/action/*.syso", "rhysd/actionlint/pkg/go.mod", "rhysd/actionlint/pkg/workflow/*.go", "rhysd/actionlint/pkg/workflow/*.h", "rhysd/actionlint/pkg/workflow/*.s", "rhysd/actionlint/pkg/workflow/*.syso"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))
@@ -14,6 +14,7 @@ type Entrypoint implements ModuleEntrypoint {
 
   let collectionContext: Directory! {
     currentModule.contextDirectory
+      .withFile(currentModule.sourceSubpath + "/composite.go", currentModule.contextDirectory.file(currentModule.sourceSubpath + "/internal/dagger/entrypoint/runtime/composite.go.src"))
       .withFile(currentModule.sourceSubpath + "/dagger.gen.go", currentModule.contextDirectory.file(currentModule.sourceSubpath + "/internal/dagger/entrypoint/runtime/dagger.gen.go.src"))
       .withFile(currentModule.sourceSubpath + "/main.go", currentModule.contextDirectory.file(currentModule.sourceSubpath + "/internal/dagger/entrypoint/runtime/main.go.src"))
   }
@@ -46,40 +47,67 @@ type Entrypoint implements ModuleEntrypoint {
   }
 
   pub description: String! {
-    "Package main is a Dagger module that checks every workflow in\n.github/workflows with actionlint."
+    "Package main is a Dagger module that checks every workflow in\n.github/workflows, and the steps of every composite action, with actionlint."
   }
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("ActionlintValidate", description: "ActionlintValidate checks the workspace's GitHub Actions workflows with\nactionlint.", sourceMap: sourceMap("main.go", 23, 6))
+      typeDef.withObject("ActionlintValidate", description: "ActionlintValidate checks the workspace's GitHub Actions workflows and\ncomposite actions with actionlint.", sourceMap: sourceMap("main.go", 20, 6))
+        .withFunction(
+          function("CompositeActions", typeDef.withObject("CompositeActions"))
+            .withDescription("CompositeActions returns the workspace's composite GitHub actions, each\nchecked by a check of its own that holds only the action, the local actions\nand actionlint's configuration.")
+            .withSourceMap(sourceMap("composite.go", 32, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("composite.go", 33, 23))
+        )
         .withFunction(
           function("Workflows", typeDef.withObject("Workflows"))
             .withDescription("Workflows returns the workspace's GitHub Actions workflows, each checked by\na check of its own that holds only the workflow, the local ones it calls,\nthe local actions and actionlint's configuration.")
-            .withSourceMap(sourceMap("main.go", 36, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 37, 23))
+            .withSourceMap(sourceMap("main.go", 33, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 34, 23))
         )
         .withConstructor(function("", typeDef.withObject("ActionlintValidate"))),
-      typeDef.withObject("Workflows", description: "Workflows are the workspace's GitHub Actions workflows, keyed by path.", sourceMap: sourceMap("main.go", 49, 6))
+      typeDef.withObject("CompositeActions", description: "CompositeActions are the workspace's composite GitHub actions, keyed by the\npath of their metadata file.", sourceMap: sourceMap("composite.go", 46, 6))
+        .withCollection
+        .withFunction(
+          function("CompositeAction", typeDef.withObject("CompositeAction"))
+            .withDescription("CompositeAction returns the composite action whose metadata file is at path.")
+            .withSourceMap(sourceMap("composite.go", 57, 1))
+            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("composite.go", 58, 23))
+        )
+        .withCollectionGet("CompositeAction")
+        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the paths of the actions' metadata files, relative to the\nworkspace.", sourceMap: sourceMap("composite.go", 50, 2))
+        .withCollectionKeys("Paths")
+        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any action's check may read.", sourceMap: sourceMap("composite.go", 52, 2)),
+      typeDef.withObject("Workflows", description: "Workflows are the workspace's GitHub Actions workflows, keyed by path.", sourceMap: sourceMap("main.go", 46, 6))
         .withCollection
         .withFunction(
           function("Workflow", typeDef.withObject("Workflow"))
             .withDescription("Workflow returns the workflow at path.")
-            .withSourceMap(sourceMap("main.go", 59, 1))
-            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 59, 51))
+            .withSourceMap(sourceMap("main.go", 56, 1))
+            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 56, 51))
         )
         .withCollectionGet("Workflow")
-        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the workflows' paths, relative to the workspace.", sourceMap: sourceMap("main.go", 52, 2))
+        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the workflows' paths, relative to the workspace.", sourceMap: sourceMap("main.go", 49, 2))
         .withCollectionKeys("Paths")
-        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any workflow's check may read.", sourceMap: sourceMap("main.go", 54, 2)),
-      typeDef.withObject("Workflow", description: "Workflow is one GitHub Actions workflow.", sourceMap: sourceMap("main.go", 75, 6))
+        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any workflow's check may read.", sourceMap: sourceMap("main.go", 51, 2)),
+      typeDef.withObject("CompositeAction", description: "CompositeAction is one composite GitHub action.", sourceMap: sourceMap("composite.go", 69, 6))
+        .withFunction(
+          function("Lint", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
+            .withDescription("Lint fails when actionlint finds a problem in the action's steps or cannot check them.\n\nactionlint checks no step of an action itself, so it is given a workflow of\none job that has them, on a Linux runner. It finds in them what it finds in a\nworkflow's: an expression that names an input the action does not have, a\nscript injected from untrusted input, an input another local action does not\ntake, or a problem ShellCheck finds in a run: step's shell. The steps must be\na block sequence, one to a \"- \", as each line then stays as the action has it.\nWhat an action's steps may not do and a workflow's may, such as leave out\ntheir shell or read a secret, it does not find. Its receipt examines the\naction, and finds each problem at its line and column of the action's file.")
+            .withSourceMap(sourceMap("composite.go", 88, 1))
+            .withCheck
+        )
+        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the path of the action's metadata file, relative to the workspace.", sourceMap: sourceMap("composite.go", 71, 2))
+        .withField("Source", typeDef.withObject("Directory"), description: "Source holds the action, the local actions and actionlint's configuration.", sourceMap: sourceMap("composite.go", 73, 2)),
+      typeDef.withObject("Workflow", description: "Workflow is one GitHub Actions workflow.", sourceMap: sourceMap("main.go", 72, 6))
         .withFunction(
           function("Lint", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Lint fails when actionlint finds a problem in the workflow or cannot check it.\n\nA syntax or type error, an unknown input to an action it knows, an expression\nthat cannot be evaluated, a script injected from untrusted input, or a\nproblem ShellCheck finds in a run: step's shell, which actionlint checks with\nthe shellcheck it finds on the PATH, and skips without a word when there is\nnone. A local action a step uses, or a local workflow a job calls, must\nexist and take the inputs it is passed, and the workspace's actionlint.yaml,\nwhen it has one, is obeyed; one actionlint cannot read is why it could not\nrun. Its source holds only the workflow, the local ones it calls, the local\nactions and that configuration, so a change to any other file of the\nworkspace leaves the check as it was. Its receipt examines those files and\nfinds each problem at its file, line and column, under the kind actionlint\ngives it, read from actionlint's own JSON.")
-            .withSourceMap(sourceMap("main.go", 98, 1))
+            .withSourceMap(sourceMap("main.go", 95, 1))
             .withCheck
         )
-        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the workflow's path, relative to the workspace.", sourceMap: sourceMap("main.go", 77, 2))
-        .withField("Source", typeDef.withObject("Directory"), description: "Source holds the workflow, the local ones it calls, the local actions\nand actionlint's configuration.", sourceMap: sourceMap("main.go", 80, 2))
+        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the workflow's path, relative to the workspace.", sourceMap: sourceMap("main.go", 74, 2))
+        .withField("Source", typeDef.withObject("Directory"), description: "Source holds the workflow, the local ones it calls, the local actions\nand actionlint's configuration.", sourceMap: sourceMap("main.go", 77, 2))
     ]
   }
 

@@ -8,15 +8,19 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
 	"dagger.io/dagger/core"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
+	"dagger/actionlint-validate/internal/dagger"
 	"dagger/actionlint-validate/internal/dagger/clients/actionlint"
+	"dagger/actionlint-validate/internal/dagger/clients/shellcheck"
 )
 
 // problemsFound is the status actionlint exits with when it found a problem, as
@@ -34,19 +38,59 @@ type problem struct {
 	Kind    string `json:"kind"`
 }
 
-// examine runs actionlint on the workflow and fills run with the workflow, which
-// it was given, the other files of its source, which it may read, and each
-// problem it found, and returns why it could not run, if it could not.
-func (w *Workflow) examine(
-	ctx context.Context, lint *actionlint.Actionlint, run *sarif.Run,
-) error {
-	files, err := w.Source.Glob(ctx, "**/*")
-	if err != nil {
-		return fmt.Errorf("list the workflow's files: %w", err)
+// examined is what one run of actionlint examines.
+type examined struct {
+	// source holds the workflow and what actionlint reads for it.
+	source *dagger.Directory
+	// path is the workflow's path in source.
+	path string
+	// place says where in the workspace a problem of the workflow is. Nil when
+	// the workflow is a file of the workspace, where the problem already is.
+	place func(problem) problem
+}
+
+// lint judges the file of the workspace at path by a run of actionlint on what
+// present returns for it, and records the receipt. It fails when actionlint
+// finds a problem or cannot run.
+func lint(ctx context.Context, path string, present func() (*examined, error)) error {
+	version, err := actionlint.New().Pinned(ctx)
+	run := outcome.NewRun("actionlint", version)
+
+	var e *examined
+
+	if err == nil {
+		e, err = present()
 	}
 
+	if err == nil {
+		err = e.examine(ctx, path, run)
+	}
+
+	if err != nil {
+		// A guard's error path is never a pass: what failed is why it could
+		// not run, and the receipt says so.
+		outcome.Failed(run, declaration.Explain(err))
+	}
+
+	outcome.Record(ctx, run)
+
+	return outcome.Err(run)
+}
+
+// examine runs actionlint on the workflow and fills run with the file at path,
+// which it was given, the other files of its source, which it may read, and
+// each problem it found, and returns why it could not run, if it could not.
+func (e *examined) examine(ctx context.Context, path string, run *sarif.Run) error {
+	files, err := e.source.Glob(ctx, "**/*")
+	if err != nil {
+		return fmt.Errorf("list the files actionlint reads: %w", err)
+	}
+
+	lint := actionlint.New(actionlint.ActionlintOpts{Source: e.source.WithNewFile(gitFile, "")})
+	lint = lint.WithCtr(shellcheck.New().Install(lint.Ctr()))
+
 	// Any status but 0 is an error here, since Dagger caches a run it accepts.
-	report, err := lint.Ctr().WithExec([]string{"-format", "{{json .}}", w.Path},
+	report, err := lint.Ctr().WithExec([]string{"-format", "{{json .}}", e.path},
 		core.ContainerWithExecOpts{UseEntrypoint: true}).Stdout(ctx)
 
 	var (
@@ -60,18 +104,26 @@ func (w *Workflow) examine(
 		return err
 	}
 
-	outcome.Given(run, outcome.KindFile, w.Path)
+	outcome.Given(run, outcome.KindFile, path)
 
-	return judge(run, code, report, stderr, files)
+	if e.place != nil {
+		// The workflow is made for this run, and no file of the workspace.
+		files = slices.DeleteFunc(files, func(f string) bool { return f == e.path })
+	}
+
+	return judge(run, code, report, stderr, files, e.place)
 }
 
 // judge fills run from one actionlint run, which exited with code, printed
 // report, its problems as JSON, and stderr, over files, and returns why it could
-// not run, if it could not. actionlint exits problemsFound when it reports a
+// not run, if it could not. place, unless it is nil, says where in the workspace
+// a problem is. actionlint exits problemsFound when it reports a
 // problem, so 0 with none is clean, problemsFound with some is findings, and
 // anything else could not run: any other status, a status that disagrees with
 // the report, and a report that does not read.
-func judge(run *sarif.Run, code int, report, stderr string, files []string) error {
+func judge(
+	run *sarif.Run, code int, report, stderr string, files []string, place func(problem) problem,
+) error {
 	invocation := run.Invocations[0].WithExitCode(code)
 
 	for _, f := range files {
@@ -101,6 +153,10 @@ func judge(run *sarif.Run, code int, report, stderr string, files []string) erro
 
 	run.Results = make([]*sarif.Result, 0, len(problems))
 	for _, p := range problems {
+		if place != nil {
+			p = place(p)
+		}
+
 		run.Results = append(run.Results, sarif.NewRuleResult(p.Kind).
 			WithMessage(sarif.NewTextMessage(p.Message)).
 			WithLocations([]*sarif.Location{sarif.NewLocationWithPhysicalLocation(
