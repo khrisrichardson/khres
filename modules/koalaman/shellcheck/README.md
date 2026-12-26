@@ -60,7 +60,7 @@ dagger call shellcheck --source=. with-exec --args=scripts/example.sh ctr stdout
 | :----------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------- |
 | [`dagger call shellcheck --help`](cmd/shellcheck)                                          | lists the functions of `shellcheck`                                         |
 | [`dagger call shellcheck-validate --help`](cmd/validate)                                   | lists the functions of `shellcheck-validate`                                |
-| [`dagger check shellcheck-validate/documents/shell-blocks`](cmd/validate/documents.go#L84) | fails when ShellCheck finds a problem in a shell block of the Markdown file |
+| [`dagger check shellcheck-validate/documents/shell-blocks`](cmd/validate/documents.go#L83) | fails when ShellCheck finds a problem in a shell block of the Markdown file |
 | [`dagger check shellcheck-validate/scripts/lint`](cmd/validate/main.go#L91)                | fails when ShellCheck finds a problem in the script or cannot check it      |
 
 | Package                                                                      | Pinned by | Verified by                                                         | Value                                                                             |

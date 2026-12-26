@@ -135,14 +135,14 @@ func laidOut(
 	return out.Changes(source), nil
 }
 
-// yamlBlock is a fenced YAML block in Markdown.
-var yamlBlock = fenced.Block("yaml", "yml")
+// yamlLanguages are the languages a fenced block of Markdown names when it holds YAML.
+var yamlLanguages = []string{"yaml", "yml"}
 
 // formatBlocks returns in, a Markdown file, with each fenced YAML block laid
 // out as a YAML file is, and how many there are. It fails naming the line of
 // every block that is not.
 func formatBlocks(in string) (out string, blocks int, err error) {
-	out, err = fenced.Splice(in, yamlBlock, func(_ int, body string) (string, error) {
+	out, err = fenced.Splice(in, yamlLanguages, func(_ int, body string) (string, error) {
 		blocks++
 
 		got, formatErr := layout.Format(body)

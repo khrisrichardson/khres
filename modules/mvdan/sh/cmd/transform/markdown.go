@@ -10,7 +10,6 @@ import (
 	"path"
 	"regexp"
 	"strconv"
-	"strings"
 
 	"github.com/khrisrichardson/khres/modules/davidanson/markdownlint-cli2/pkg/markdown/fenced"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
@@ -41,9 +40,6 @@ var markdownFiles = declaration.Files{
 		Kind: declaration.Shared, Paths: []string{markdowns}, Part: declaration.Layout(),
 	}},
 }
-
-// shellBlock is a fenced shell block in Markdown.
-var shellBlock = fenced.Block(script.ShellBlockLanguages...)
 
 // Markdown formats the shell blocks of every hand-written Markdown file.
 //
@@ -77,12 +73,12 @@ func (*ShfmtTransform) Markdown(
 			return nil, fmt.Errorf("read %s: %w", file, readErr)
 		}
 
-		for i, m := range shellBlock.FindAllStringSubmatchIndex(in, -1) {
+		for i, b := range fenced.Blocks(in, script.ShellBlockLanguages...) {
 			contents[file] = in
 			block := blockScript(file, i)
-			staged = staged.WithNewFile(block, in[m[4]:m[5]])
+			staged = staged.WithNewFile(block, b.Body)
 			scripts = append(scripts, block)
-			places[block] = place{file, strings.Count(in[:m[4]], "\n")}
+			places[block] = place{file, b.Line - 1}
 		}
 	}
 
@@ -104,9 +100,11 @@ func (*ShfmtTransform) Markdown(
 	out := source
 
 	for file, in := range contents {
-		got, err := fenced.Splice(in, shellBlock, func(i int, _ string) (string, error) {
+		format := func(i int, _ string) (string, error) {
 			return formatted.File(blockScript(file, i)).Contents(ctx)
-		})
+		}
+
+		got, err := fenced.Splice(in, script.ShellBlockLanguages, format)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}

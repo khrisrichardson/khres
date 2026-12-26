@@ -57,7 +57,9 @@ Package fenced finds the fenced code blocks of Markdown, by the language each
 names, and writes other code in their place, so that a formatter of a language
 can format what Markdown holds of it.
 
-It rests on nothing but Go's library.
+It finds them with goldmark, a CommonMark parser, so a block is what the
+specification says one is: fenced with backticks or tildes, three or more, and
+in a list or a block quote too.
 
 </details>
 

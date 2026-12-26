@@ -6,7 +6,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"slices"
 	"strings"
 
 	"go.yaml.in/yaml/v3"
@@ -17,6 +16,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
 	"github.com/khrisrichardson/khres/modules/davidanson/markdownlint-cli2/pkg/markdown"
+	"github.com/khrisrichardson/khres/modules/davidanson/markdownlint-cli2/pkg/markdown/fenced"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/collection"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
@@ -205,34 +205,15 @@ type wideLine struct {
 func wideShellLines(md string, width int) []wideLine {
 	var out []wideLine
 
-	var open string // the fence of the block a line is in, or "" outside one
+	lines := strings.Split(md, "\n")
 
-	shell := false
+	for _, b := range fenced.Blocks(md, script.ShellBlockLanguages...) {
+		first := b.Line - 1
 
-	for i, line := range strings.Split(md, "\n") {
-		trimmed := strings.TrimLeft(line, " ")
-		if open == "" {
-			if fence := fenceOf(trimmed); fence != "" {
-				open = fence
-				info := strings.Fields(trimmed[len(fence):])
-				shell = len(info) > 0 && slices.Contains(script.ShellBlockLanguages, info[0])
+		for i, line := range lines[first : first+strings.Count(b.Body, "\n")] {
+			if n, past := columns(line, width); n > width && strings.ContainsAny(past, " \t") {
+				out = append(out, wideLine{line: b.Line + i, width: n})
 			}
-
-			continue
-		}
-
-		if closes(trimmed, open) {
-			open = ""
-
-			continue
-		}
-
-		if !shell {
-			continue
-		}
-
-		if n, past := columns(line, width); n > width && strings.ContainsAny(past, " \t") {
-			out = append(out, wideLine{line: i + 1, width: n})
 		}
 	}
 
@@ -259,25 +240,4 @@ func columns(line string, width int) (n int, past string) {
 	}
 
 	return n, line[cut:]
-}
-
-// fenceOf returns the fence line opens a code block with, three or more
-// backticks or tildes, or "" when it opens none.
-func fenceOf(line string) string {
-	for _, c := range []string{"`", "~"} {
-		n := len(line) - len(strings.TrimLeft(line, c))
-		if n >= 3 {
-			return line[:n]
-		}
-	}
-
-	return ""
-}
-
-// closes reports whether line closes the block fence opened: a fence of the
-// same character, at least as long, with nothing after it.
-func closes(line, fence string) bool {
-	line = strings.TrimRight(line, " \t")
-
-	return len(line) >= len(fence) && strings.Trim(line, fence[:1]) == ""
 }

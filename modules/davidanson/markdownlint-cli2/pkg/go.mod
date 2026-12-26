@@ -2,7 +2,10 @@ module github.com/khrisrichardson/khres/modules/davidanson/markdownlint-cli2/pkg
 
 go 1.27
 
-require github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine v0.0.0-00010101000000-000000000000
+require (
+	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine v0.0.0-00010101000000-000000000000
+	github.com/yuin/goldmark v1.8.8
+)
 
 require (
 	dagger.io/dagger v1.0.0 // indirect
