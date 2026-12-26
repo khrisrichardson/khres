@@ -6,7 +6,7 @@ require (
 	dagger.io/dagger v1.0.0
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize v0.0.0-00010101000000-000000000000
-	github.com/siderolabs/talos/pkg/machinery v1.14.8
+	github.com/siderolabs/talos/pkg/machinery v1.14.9
 	go.yaml.in/yaml/v3 v3.0.6
 	golang.org/x/mod v0.44.0
 )

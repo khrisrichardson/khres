@@ -128,7 +128,7 @@ require (
 	github.com/siderolabs/go-pointer v1.0.1 // indirect
 	github.com/siderolabs/net v0.4.0 // indirect
 	github.com/siderolabs/protoenc v0.2.4 // indirect
-	github.com/siderolabs/talos/pkg/machinery v1.14.8 // indirect
+	github.com/siderolabs/talos/pkg/machinery v1.14.9 // indirect
 	github.com/sigstore/protobuf-specs v0.5.3-0.20261112181914-a84bc5ff572a // indirect
 	// above what cosign v3.1.3 requires: from v1.6, its PGP support uses
 	// ProtonMail's maintained openpgp, not golang.org/x/crypto/openpgp, which
@@ -224,7 +224,7 @@ replace (
 	github.com/digitorus/timestamp => github.com/digitorus/timestamp v0.0.0-20250524132541-c45532741eea
 	github.com/docker/cli => github.com/docker/cli v29.7.2+incompatible
 	github.com/docker/docker-credential-helpers => github.com/docker/docker-credential-helpers v0.9.8
-	github.com/go-chi/chi/v5 => github.com/go-chi/chi/v5 v5.4.0
+	github.com/go-chi/chi/v5 => github.com/go-chi/chi/v5 v5.5.0
 	github.com/go-jose/go-jose/v4 => github.com/go-jose/go-jose/v4 v4.1.7
 	github.com/go-openapi/analysis => github.com/go-openapi/analysis v0.26.0
 	github.com/go-openapi/errors => github.com/go-openapi/errors v0.22.8
@@ -250,7 +250,7 @@ replace (
 	github.com/in-toto/attestation => github.com/in-toto/attestation v1.2.0
 	github.com/in-toto/in-toto-golang => github.com/in-toto/in-toto-golang v0.11.0
 	github.com/jedisct1/go-minisign => github.com/jedisct1/go-minisign v0.0.0-20260527172527-a09352b57a22
-	github.com/klauspost/compress => github.com/klauspost/compress v1.20.2
+	github.com/klauspost/compress => github.com/klauspost/compress v1.21.0
 	github.com/moby/term => github.com/moby/term v0.5.2
 	github.com/nozzle/throttler => github.com/nozzle/throttler v0.0.0-20180817012639-2ea982251481
 	github.com/oklog/ulid/v2 => github.com/oklog/ulid/v2 v2.1.1
@@ -277,7 +277,7 @@ replace (
 	github.com/transparency-dev/formats => github.com/transparency-dev/formats v0.1.1
 	github.com/transparency-dev/merkle => github.com/transparency-dev/merkle v0.0.2
 	github.com/youmark/pkcs8 => github.com/youmark/pkcs8 v0.0.0-20240726163527-a2c0da244d78
-	golang.org/x/crypto => golang.org/x/crypto v0.58.0
+	golang.org/x/crypto => golang.org/x/crypto v0.60.0
 	golang.org/x/oauth2 => golang.org/x/oauth2 v0.36.0
-	golang.org/x/term => golang.org/x/term v0.47.0
+	golang.org/x/term => golang.org/x/term v0.48.0
 )

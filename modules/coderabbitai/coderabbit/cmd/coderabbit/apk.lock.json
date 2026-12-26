@@ -2,7 +2,7 @@
   "version": "v1",
   "config": {
     "name": "env.yaml",
-    "checksum": "sha256-ZQrF4LYtduqzZRxycksY26d9KN6IVMc0iqlZtN1ZHB4="
+    "checksum": "sha256-fTDSGduKQopxKtQL4WUYF+mpNsMWoW742oEk3gkJez0="
   },
   "contents": {
     "keyring": [],
@@ -194,8 +194,8 @@
       },
       {
         "name": "git",
-        "url": "https://apk.cgr.dev/chainguard/x86_64/git-2.56.1-r4.apk",
-        "version": "2.56.1-r4",
+        "url": "https://apk.cgr.dev/chainguard/x86_64/git-2.98.0-r0.apk",
+        "version": "2.98.0-r0",
         "architecture": "x86_64",
         "signature": {
           "range": "",
@@ -209,7 +209,7 @@
           "range": "",
           "checksum": ""
         },
-        "checksum": "Q1tZYiibeN3SjqmAmdaQ/2cB1VSrE="
+        "checksum": "Q1b8IDP3lqj7dFTlnPilwljJeduhg="
       },
       {
         "name": "glibc-2.44",
@@ -1125,8 +1125,8 @@
       },
       {
         "name": "git",
-        "url": "https://apk.cgr.dev/chainguard/aarch64/git-2.56.1-r4.apk",
-        "version": "2.56.1-r4",
+        "url": "https://apk.cgr.dev/chainguard/aarch64/git-2.98.0-r0.apk",
+        "version": "2.98.0-r0",
         "architecture": "aarch64",
         "signature": {
           "range": "",
@@ -1140,7 +1140,7 @@
           "range": "",
           "checksum": ""
         },
-        "checksum": "Q1YiMmNiHNM7ffIG3vWD0HNESMEN4="
+        "checksum": "Q1CUHt6+Xuk+SmIWl3dFoi0EgF7Vs="
       },
       {
         "name": "glibc-2.44",

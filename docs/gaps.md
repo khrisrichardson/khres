@@ -44,7 +44,6 @@ check covers, each with the reason and what stands in for it.
 | [`importvet`](../modules/siderolabs/importvet/cmd/importvet)          | it has tags but no releases                                                                                              |
 | [`omnictl`](../modules/siderolabs/omni/cmd/omnictl)                   | Omni's release binaries carry checksum files alone, unsigned                                                             |
 | [`protolint`](../modules/yoheimuta/protolint/cmd/protolint)           | its releases carry a checksums file alone, unsigned                                                                      |
-| [`talosctl`](../modules/siderolabs/talos/cmd/talosctl)                | its v1.14.8 release reaches GO-2026-7051, which golang.org/x/net v0.64.0 fixes                                           |
 | [`validate`](../modules/siderolabs/talos/cmd/validate)                | it is the next release's talosctl, which no pin holds as a binary, and only the clusters' and fleets' next checks run it |
 | [`zot`](../modules/project-zot/zot/cmd/zot)                           | it publishes no signed binary or image                                                                                   |
 

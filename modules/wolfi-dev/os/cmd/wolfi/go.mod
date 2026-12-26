@@ -3,7 +3,7 @@ module dagger/wolfi
 go 1.27.5
 
 require (
-	chainguard.dev/apko v1.5.22
+	chainguard.dev/apko v1.5.24
 	dagger.io/dagger v1.0.0
 	github.com/Khan/genqlient v0.8.1
 	github.com/dagger/otel-go v1.47.1-0.20261124213443-e79f0e10530f
@@ -20,7 +20,7 @@ require (
 
 require (
 	chainguard.dev/go-grpc-kit v0.20.0 // indirect
-	chainguard.dev/sdk v0.5.114 // indirect
+	chainguard.dev/sdk v0.5.121 // indirect
 	cloud.google.com/go/auth v0.24.1-0.20261001053825-dbc26066f70a // indirect
 	cloud.google.com/go/auth/oauth2adapt v0.3.1 // indirect
 	cloud.google.com/go/compute/metadata v0.10.0 // indirect

@@ -28,8 +28,4 @@ framework:
   cobra:
     depth: 3
 install:
-  source:
-    module: .
-    main: ./cmd/talosctl
-    floors:
-      golang.org/x/net: v0.64.0
+  release: {}

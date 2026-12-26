@@ -4,7 +4,7 @@ go 1.27.5
 
 require (
 	github.com/cosi-project/runtime v1.17.1
-	github.com/siderolabs/talos/pkg/machinery v1.14.8
+	github.com/siderolabs/talos/pkg/machinery v1.14.9
 	github.com/stretchr/testify v1.12.1
 	google.golang.org/grpc v1.86.0
 	k8s.io/api v0.38.0
