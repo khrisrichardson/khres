@@ -416,13 +416,10 @@ linters:
       - case
       - condition
       - return
+      # Beside 0 and 1, which mnd ignores by default.
       ignored-numbers:
-      - "0"
-      - "1"
       - "2"
       - "3"
-      ignored-functions:
-      - strings.SplitN
     nolintlint:
       require-explanation: true
       require-specific: true
