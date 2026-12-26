@@ -42,7 +42,9 @@ type functionSpec struct {
 }
 
 var functions = []functionSpec{
-	{Name: "goValidate", Receiver: "GoValidate", FnName: "", Args: map[string]argumentSpec{"everyTest": {Required: false, Default: "", Encoding: "json"}, "maySkip": {Required: false, Default: "", Encoding: "json"}}},
+	{Name: "goValidate", Receiver: "GoValidate", FnName: "", Args: map[string]argumentSpec{"everyTest": {Required: false, Default: "", Encoding: "json"}, "maySkip": {Required: false, Default: "", Encoding: "json"}, "builds": {Required: false, Default: "", Encoding: "json"}}},
+	{Name: "buildConstraints", Receiver: "GoValidate", FnName: "BuildConstraints", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "buildConstraintsReport", Receiver: "GoValidate", FnName: "BuildConstraintsReport", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "nonce": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "changes", Receiver: "GoValidate", FnName: "Changes", Args: map[string]argumentSpec{}},
 	{Name: "directives", Receiver: "GoValidate", FnName: "Directives", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "directivesReport", Receiver: "GoValidate", FnName: "DirectivesReport", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "nonce": {Required: false, Default: "", Encoding: "string"}}},

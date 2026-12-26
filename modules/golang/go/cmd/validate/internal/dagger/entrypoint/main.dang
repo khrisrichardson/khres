@@ -46,12 +46,26 @@ type Entrypoint implements ModuleEntrypoint {
   }
 
   pub description: String! {
-    "Package main is a Dagger module that checks the workspace's Go modules\nwith the Go toolchain: their tests, with the race detector, a reason\nbeside every replace directive, the go directive of each library module,\nand that no commit builds from a directory outside the repository. It\nfuzzes their fuzz targets too, when it is asked to."
+    "Package main is a Dagger module that checks the workspace's Go modules\nwith the Go toolchain: their tests, with the race detector, a reason\nbeside every replace directive, the go directive of each library module,\nthat no commit builds from a directory outside the repository, and that a\nbuild the checks run includes each Go file. It fuzzes their fuzz targets\ntoo, when it is asked to."
   }
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("GoValidate", description: "GoValidate checks the workspace's Go modules with the Go toolchain.", sourceMap: sourceMap("main.go", 31, 6))
+      typeDef.withObject("GoValidate", description: "GoValidate checks the workspace's Go modules with the Go toolchain.", sourceMap: sourceMap("main.go", 32, 6))
+        .withFunction(
+          function("BuildConstraints", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
+            .withDescription("BuildConstraints fails when no build the checks run includes a Go file.\n\nA build constraint, a //go:build line or a name such as x_windows.go, can leave a\nfile out of a build, and the go command says nothing of it. The checks build for one\nplatform with no tags of their own: go test with cgo and the race detector, and the\nrest, golangci-lint among them, with neither. A file in neither build may not\ncompile, or may hold what a linter would find, and every other check passes.\n\nA repository declares the other builds it has with the setting builds, and a file\nthat one of them includes is no finding for it. This check runs go vet for that\nbuild, without cgo, on each package with such a file, which compiles the package and\nits tests, and finds what go vet does. It runs no test there. A declared build that\nincludes no file the others leave out is a finding.\n\nThe go command's own rules decide, with the pinned toolchain's platform, tags and\nreleases, so a package whose every file is left out is found too, which go list\ndoes not list. A file it ignores by design is no finding: one in testdata or\nvendor, one whose name, or a directory's in its module, starts with _ or a dot, one\nin a directory its go.mod ignores, and one that the tag ignore includes.\n\nIts receipt examines each other Go file of a module, the generated ones too, and\nfinds each that no build includes, at its constraint.")
+            .withSourceMap(sourceMap("build_constraints.go", 75, 1))
+            .withCheck
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("build_constraints.go", 75, 60))
+        )
+        .withFunction(
+          function("BuildConstraintsReport", typeDef.withObject("File"))
+            .withDescription("BuildConstraintsReport returns the SARIF 2.1.0 log of the run BuildConstraints\njudges, however it ended: clean, with findings, or could not run, which only its\ninvocation's executionSuccessful tells apart. A check that passes returns nothing,\nso this is where a caller reads what a clean one examined: each Go file, for the\nbuilds the run's builds property declares.")
+            .withSourceMap(sourceMap("build_constraints.go", 87, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("build_constraints.go", 89, 2))
+            .withArg("nonce", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A value made for this one run. The check runs again for a new one, and the\nreport repeats it, as the nonce of its run's properties, so a report\nthat does is not an earlier run's.", sourceMap: sourceMap("build_constraints.go", 94, 2))
+        )
         .withFunction(
           function("Changes", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Changes fails when go fmt's changes hold more or less than it wrote.\n\nThe golang module returns what go fmt changed in the source as a Changeset,\nwhich a caller applies over a working tree. Its container leaves the\nsource's .git directory out, so the Changeset must hold the file go fmt\nrewrote and must not remove .git, which is still there once the changes\nare applied.\n\nIts receipt examines the function that returns the changes, by its DAG\nlink, and finds there each way they differ from what go fmt wrote.")
@@ -97,8 +111,8 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Modules", typeDef.withObject("GoModules"))
             .withDescription("Modules returns the workspace's Go modules with a test file, each tested by a\ncheck of its own that holds the files its tests read. A module without one is\nnot listed, since its check would run nothing and pass.")
-            .withSourceMap(sourceMap("main.go", 63, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 63, 51))
+            .withSourceMap(sourceMap("main.go", 72, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 72, 51))
         )
         .withFunction(
           function("Replaces", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
@@ -114,46 +128,48 @@ type Entrypoint implements ModuleEntrypoint {
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("replaces.go", 50, 2))
             .withArg("nonce", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A value made for this one run. The check runs again for a new one, and the\nreport repeats it, as the nonce of its run's properties, so a report\nthat does is not an earlier run's.", sourceMap: sourceMap("replaces.go", 55, 2))
         )
-        .withField("EveryTest", typeDef.withKind(TypeDefKind.BOOLEAN_KIND), description: "EveryTest is whether a test that did not run is a finding.", sourceMap: sourceMap("main.go", 33, 2))
-        .withField("MaySkip", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "MaySkip are the tests that may skip all the same.", sourceMap: sourceMap("main.go", 35, 2))
+        .withField("EveryTest", typeDef.withKind(TypeDefKind.BOOLEAN_KIND), description: "EveryTest is whether a test that did not run is a finding.", sourceMap: sourceMap("main.go", 34, 2))
+        .withField("MaySkip", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "MaySkip are the tests that may skip all the same.", sourceMap: sourceMap("main.go", 36, 2))
+        .withField("Builds", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Builds are the builds of the workspace's Go code that no check runs.", sourceMap: sourceMap("main.go", 38, 2))
         .withConstructor(
           function("", typeDef.withObject("GoValidate"))
             .withDescription("New returns the checks.")
-            .withSourceMap(sourceMap("main.go", 39, 1))
-            .withArg("everyTest", typeDef.withKind(TypeDefKind.BOOLEAN_KIND).withOptional(true), description: "Whether modules/test fails when a test was skipped, or never started. A\nskip can be right, as of a test for another operating system, so by\ndefault only the report says.", sourceMap: sourceMap("main.go", 44, 2))
-            .withArg("maySkip", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), description: "The tests that may skip all the same, each as its package's import path,\na dot and its name, such as example.com/app/integration.TestCluster. One\nthat no longer skips is a finding.", sourceMap: sourceMap("main.go", 49, 2))
+            .withSourceMap(sourceMap("main.go", 42, 1))
+            .withArg("everyTest", typeDef.withKind(TypeDefKind.BOOLEAN_KIND).withOptional(true), description: "Whether modules/test fails when a test was skipped, or never started. A\nskip can be right, as of a test for another operating system, so by\ndefault only the report says.", sourceMap: sourceMap("main.go", 47, 2))
+            .withArg("maySkip", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), description: "The tests that may skip all the same, each as its package's import path,\na dot and its name, such as example.com/app/integration.TestCluster. One\nthat no longer skips is a finding.", sourceMap: sourceMap("main.go", 52, 2))
+            .withArg("builds", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), description: "The other builds the workspace's Go code has, for build-constraints, each as a\nplatform, the go command's flag for tags, or both, such as windows/amd64 or\ndarwin/arm64 -tags=integration,e2e. The platform is the engine's when it names\nnone. One that includes no file the checks leave out is a finding.", sourceMap: sourceMap("main.go", 58, 2))
         ),
-      typeDef.withObject("GoModules", description: "GoModules are the workspace's Go modules with a test file, keyed by directory.", sourceMap: sourceMap("main.go", 76, 6))
+      typeDef.withObject("GoModules", description: "GoModules are the workspace's Go modules with a test file, keyed by directory.", sourceMap: sourceMap("main.go", 85, 6))
         .withCollection
         .withFunction(
           function("Module", typeDef.withObject("GoModule"))
             .withDescription("Module returns the Go module at path.")
-            .withSourceMap(sourceMap("main.go", 90, 1))
-            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 90, 49))
+            .withSourceMap(sourceMap("main.go", 99, 1))
+            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 99, 49))
         )
         .withCollectionGet("Module")
-        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the modules' directories, relative to the workspace.", sourceMap: sourceMap("main.go", 79, 2))
+        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the modules' directories, relative to the workspace.", sourceMap: sourceMap("main.go", 88, 2))
         .withCollectionKeys("Paths")
-        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any module's tests may read.", sourceMap: sourceMap("main.go", 81, 2))
-        .withField("EveryTest", typeDef.withKind(TypeDefKind.BOOLEAN_KIND), description: "EveryTest is whether a test that did not run is a finding.", sourceMap: sourceMap("main.go", 83, 2))
-        .withField("MaySkip", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "MaySkip are the tests that may skip all the same.", sourceMap: sourceMap("main.go", 85, 2)),
-      typeDef.withObject("GoModule", description: "GoModule is one Go module, with the files its tests read. It is not named\nModule, which is Dagger's own type.", sourceMap: sourceMap("main.go", 103, 6))
+        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any module's tests may read.", sourceMap: sourceMap("main.go", 90, 2))
+        .withField("EveryTest", typeDef.withKind(TypeDefKind.BOOLEAN_KIND), description: "EveryTest is whether a test that did not run is a finding.", sourceMap: sourceMap("main.go", 92, 2))
+        .withField("MaySkip", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "MaySkip are the tests that may skip all the same.", sourceMap: sourceMap("main.go", 94, 2)),
+      typeDef.withObject("GoModule", description: "GoModule is one Go module, with the files its tests read. It is not named\nModule, which is Dagger's own type.", sourceMap: sourceMap("main.go", 112, 6))
         .withFunction(
           function("Test", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Test fails when a test fails in the Go module, or its tests could not run.\n\nEvery test runs with the race detector, a long one too, and fuzz targets run\ntheir seed inputs. The run is a fresh one: go test never answers from its own\ncache.\n\nEach package's tests run in a random order, so one that needs another to have\nrun before it fails. The seed comes from the source, so the same source always\nruns in the same order, and each change to it in another. A failing test says\nthe seed.\n\nThe modules it needs are fetched before, by a step that holds none of its\nsource, and go test downloads none: one missing is a run that could not run.\n\nIts receipt is read from go test -json's events: what it examined is the\npackages go test reported on, and what it found is each failing test, each\npackage whose test binary did not build, and each package that failed with\nneither. go test exits 1 when it finds something, so any other non-zero\nstatus, or 1 with nothing found, is a run that could not run, never a pass.\n\nWith everyTest it also finds each test that was skipped, unless maySkip\nnames it, each that maySkip names in vain, and each one a package that\npassed declares and never started, as when its TestMain exits early.")
-            .withSourceMap(sourceMap("main.go", 139, 1))
+            .withSourceMap(sourceMap("main.go", 148, 1))
             .withCheck
         )
         .withFunction(
           function("TestReport", typeDef.withObject("File"))
             .withDescription("TestReport returns the SARIF 2.1.0 log of the run Test judges, however it\nended: clean, with findings, or could not run, which only its invocation's\nexecutionSuccessful tells apart. A check that passes returns nothing, so this\nis where a caller reads what a clean one examined: each package go test\nreported on, by its import path.\n\nA package passes when it ran none of its tests, so each says more in its\nproperties: ended is pass, fail or skip, which is one without test files,\nand tests lists the tests that started, subtests too, by how each ended:\npass, fail, skip or unfinished. A test that never started is not listed.\nWith everyTest it is a result. The run's shuffle property is the seed of\nthe order the tests ran in.")
-            .withSourceMap(sourceMap("main.go", 158, 1))
-            .withArg("nonce", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A value made for this one run. The tests run again for a new one, and the\nreport repeats it, as the nonce of its run's properties, so a report\nthat does is not an earlier run's.", sourceMap: sourceMap("main.go", 164, 2))
+            .withSourceMap(sourceMap("main.go", 167, 1))
+            .withArg("nonce", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A value made for this one run. The tests run again for a new one, and the\nreport repeats it, as the nonce of its run's properties, so a report\nthat does is not an earlier run's.", sourceMap: sourceMap("main.go", 173, 2))
         )
-        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the module's directory, relative to the workspace.", sourceMap: sourceMap("main.go", 105, 2))
-        .withField("Source", typeDef.withObject("Directory"), description: "Source holds the module's Go packages, those of the modules it\nreplaces, and every file of its own module.", sourceMap: sourceMap("main.go", 108, 2))
-        .withField("EveryTest", typeDef.withKind(TypeDefKind.BOOLEAN_KIND), description: "EveryTest is whether a test that did not run is a finding.", sourceMap: sourceMap("main.go", 110, 2))
-        .withField("MaySkip", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "MaySkip are the tests that may skip all the same.", sourceMap: sourceMap("main.go", 112, 2))
+        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the module's directory, relative to the workspace.", sourceMap: sourceMap("main.go", 114, 2))
+        .withField("Source", typeDef.withObject("Directory"), description: "Source holds the module's Go packages, those of the modules it\nreplaces, and every file of its own module.", sourceMap: sourceMap("main.go", 117, 2))
+        .withField("EveryTest", typeDef.withKind(TypeDefKind.BOOLEAN_KIND), description: "EveryTest is whether a test that did not run is a finding.", sourceMap: sourceMap("main.go", 119, 2))
+        .withField("MaySkip", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "MaySkip are the tests that may skip all the same.", sourceMap: sourceMap("main.go", 121, 2))
     ]
   }
 
