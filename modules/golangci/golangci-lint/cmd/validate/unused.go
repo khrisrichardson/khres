@@ -44,12 +44,12 @@ const (
 // counted apart from the others. It takes the first rule that matches a
 // finding, so one that an earlier rule always answers for suppresses nothing.
 //
-// It is a list to read, not a check: a rule may be unused because it is for
-// a file of another platform or build tag, which this run did not lint. A
-// module that does not lint or compile is an error, since what its exclusions
-// suppress is then not known. Entries that exclude by path alone, those of
-// linters.exclusions.paths and paths-except, are not rules: it says how many
-// there are, and counts none.
+// With refuse it fails when it lists one. Without, it is a list to read: a rule
+// may be unused because it is for a file of another platform or build tag,
+// which this run did not lint. A module that does not lint or compile is an
+// error, since what its exclusions suppress is then not known. Entries that
+// exclude by path alone, those of linters.exclusions.paths and paths-except,
+// are not rules: it says how many there are, and counts none.
 func (*GolangciLintValidate) UnusedExclusions(
 	ctx context.Context,
 	ws *dagger.Workspace,
@@ -60,20 +60,22 @@ func (*GolangciLintValidate) UnusedExclusions(
 	// A value made for this one run. golangci-lint runs again for a new one.
 	// +optional
 	nonce string,
+	// Fail when an exclusion suppresses nothing, as a scheduled run does. It
+	// needs every module, since one left out may use what the others do not.
+	// +optional
+	refuse bool,
 ) (string, error) {
+	if refuse && len(modules) > 0 {
+		return "", errors.New("refuse counts in every Go module, so it takes no modules")
+	}
+
 	keys, root, err := collection.Root(ctx, ws, modulesFiles)
 	if err != nil {
 		return "", err
 	}
 
-	if len(modules) == 0 {
-		modules = keys
-	}
-
-	for _, module := range modules {
-		if !slices.Contains(keys, module) {
-			return "", fmt.Errorf("%s: the workspace has no such Go module", module)
-		}
+	if modules, err = countedIn(modules, keys); err != nil {
+		return "", err
 	}
 
 	files, err := root.Glob(ctx, configuration.Files)
@@ -92,7 +94,7 @@ func (*GolangciLintValidate) UnusedExclusions(
 
 	governs := func(module string) string { return configuration.Governing(module, configs) }
 
-	var report strings.Builder
+	counts := make([]count, 0, len(configs))
 
 	for _, config := range configs {
 		c := count{
@@ -112,7 +114,43 @@ func (*GolangciLintValidate) UnusedExclusions(
 			return "", err
 		}
 
-		report.WriteString(c.String())
+		counts = append(counts, c)
+	}
+
+	return reportOf(counts, refuse)
+}
+
+// countedIn returns the Go modules to count in: modules, each of which must be one of
+// keys, or all of keys when there are none.
+func countedIn(modules, keys []string) ([]string, error) {
+	for _, module := range modules {
+		if !slices.Contains(keys, module) {
+			return nil, fmt.Errorf("%s: the workspace has no such Go module", module)
+		}
+	}
+
+	if len(modules) == 0 {
+		return keys, nil
+	}
+
+	return modules, nil
+}
+
+// reportOf returns what counts found. With refuse, that is an error when an exclusion
+// suppresses nothing.
+func reportOf(counts []count, refuse bool) (string, error) {
+	var report strings.Builder
+
+	unused := 0
+
+	for i := range counts {
+		report.WriteString(counts[i].String())
+		unused += len(counts[i].unused)
+	}
+
+	if refuse && unused > 0 {
+		return "", fmt.Errorf("remove each exclusion that suppresses nothing, %d in all:\n%s",
+			unused, report.String())
 	}
 
 	return report.String(), nil
