@@ -23,6 +23,7 @@ type File = core.File
 type HTTPOpts = core.HTTPOpts
 type ID = core.ID
 type Node = core.Node
+type Platform = core.Platform
 type ReturnType = core.ReturnType
 type Secret = core.Secret
 type Workspace = core.Workspace

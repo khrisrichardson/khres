@@ -68,7 +68,7 @@ type Tool struct {
 	BinPath    string // where it installs the CLI, e.g. "/usr/bin/widget"
 
 	Release string  // the GitHub repository of the release, e.g. "example/widget"
-	Assets  []Asset // the pinned assets, for linux/amd64 and arm64
+	Assets  []Asset // the pinned assets, linux/amd64 first
 
 	Args      []string // a flag CLI's default arguments, such as ["./..."]
 	GoRuntime bool     // a flag CLI that reads Go code runs in the Go toolchain
@@ -86,6 +86,16 @@ type Pin struct {
 	Name    string // the package, e.g. "git"
 	Version string // its version, e.g. "2.52.0-r0"
 }
+
+// The platforms a module pins a release's asset for, as an asset's name ends.
+var (
+	// ContainerPlatforms are those the engine runs a container of, so a release must
+	// have an asset for each.
+	ContainerPlatforms = []string{"linux-amd64", "linux-arm64"}
+	// HostPlatforms are those only a host runs, each pinned when a release has an asset
+	// for it.
+	HostPlatforms = []string{"darwin-amd64", "darwin-arm64"}
+)
 
 // Asset is a release asset a module pins: tag@digest, and its file name.
 type Asset struct {

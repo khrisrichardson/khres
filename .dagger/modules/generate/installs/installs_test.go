@@ -45,6 +45,7 @@ var (
 		Release: "siderolabs/talos", Assets: []tools.Asset{
 			{Value: talosRef + "@sha256:aa", Name: "talosctl-linux-amd64"},
 			{Value: talosRef + "@sha256:bb", Name: "talosctl-linux-arm64"},
+			{Value: talosRef + "@sha256:cc", Name: "talosctl-darwin-arm64"},
 		},
 	}
 )
@@ -61,7 +62,11 @@ const (
 		"GITHUB_COM_SIDEROLABS_TALOS_RELEASES_LATEST_DOWNLOAD_TALOSCTL_LINUX_ARM64: " +
 		talosRef + "@sha256:bb # pin: pkg:github/siderolabs/talos?file_name=talosctl-linux-arm64" +
 		" # kpt-set: " +
-		"${https://github.com/siderolabs/talos/releases/latest/download/talosctl-linux-arm64}"
+		"${https://github.com/siderolabs/talos/releases/latest/download/talosctl-linux-arm64}\n" +
+		"GITHUB_COM_SIDEROLABS_TALOS_RELEASES_LATEST_DOWNLOAD_TALOSCTL_DARWIN_ARM64: " +
+		talosRef + "@sha256:cc # pin: pkg:github/siderolabs/talos?file_name=talosctl-darwin-arm64" +
+		" # kpt-set: " +
+		"${https://github.com/siderolabs/talos/releases/latest/download/talosctl-darwin-arm64}"
 	gitPin      = "GIT: 2.52.0-r0 # kpt-set: ${https://packages.wolfi.dev/os?name=git}"
 	noneQualify = "no prebuilt form qualifies: wolfi: no"
 	vulnReason  = "its v1.14.8 release reaches GO-2026-7051, which golang.org/x/net v0.64.0 fixes"

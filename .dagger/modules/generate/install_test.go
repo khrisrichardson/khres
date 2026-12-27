@@ -6,16 +6,22 @@ package main
 import (
 	"errors"
 	"io"
+	"maps"
 	"net/http"
 	"path"
+	"slices"
 	"strings"
 	"testing"
 
 	"dagger/generate/installs"
+	"dagger/generate/tools"
 )
 
 // talosRef is a release the tests pin.
 const talosRef = "v1.14.8"
+
+// talosctlBin is the CLI of that release.
+const talosctlBin = "talosctl"
 
 // github answers a request for a release as GitHub does for a repository whose
 // latest release is later than the one a module pins.
@@ -58,5 +64,55 @@ func TestPinnedRelease(t *testing.T) {
 	_, err = latestRelease(t.Context(), client, "o/x", talosRef, "")
 	if !errors.Is(err, installs.ErrUnqualified) {
 		t.Errorf("latestRelease of a release behind it = %v, want it not to qualify", err)
+	}
+}
+
+// A release must have a signed asset for each platform the engine runs a container of.
+// One for a host's platform is pinned only when it is there and signed.
+func TestReleaseAssets(t *testing.T) {
+	const (
+		bundle    = ".bundle"
+		linuxAmd  = "linux-amd64"
+		linuxArm  = "linux-arm64"
+		darwinAmd = "darwin-amd64"
+		darwinArm = "darwin-arm64"
+	)
+
+	all := map[string]string{}
+	for _, platform := range slices.Concat(tools.ContainerPlatforms, tools.HostPlatforms) {
+		all[talosctlBin+"-"+platform] = "sha256:" + platform
+		all[talosctlBin+"-"+platform+bundle] = "sha256:signs-" + platform
+	}
+
+	for name, c := range map[string]struct {
+		lacks string
+		want  []string
+	}{
+		"every platform":           {"", []string{linuxAmd, linuxArm, darwinAmd, darwinArm}},
+		"no bundle for a host's":   {darwinAmd + bundle, []string{linuxAmd, linuxArm, darwinArm}},
+		"no asset for a container": {linuxArm, nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			digests := maps.Clone(all)
+			delete(digests, talosctlBin+"-"+c.lacks)
+
+			assets, err := releaseAssets(&tools.Tool{Bin: talosctlBin, Ref: talosRef}, digests, bundle)
+			if (err == nil) != (c.want != nil) || err != nil && !errors.Is(err, installs.ErrUnqualified) {
+				t.Fatalf("releaseAssets: %v", err)
+			}
+
+			got := make([]string, len(assets))
+
+			for i, a := range assets {
+				got[i] = strings.TrimPrefix(a.Name, talosctlBin+"-")
+				if want := talosRef + "@sha256:" + got[i]; a.Value != want {
+					t.Errorf("%s is pinned as %s; want %s", a.Name, a.Value, want)
+				}
+			}
+
+			if !slices.Equal(got, c.want) {
+				t.Errorf("pinned for %q; want %q", got, c.want)
+			}
+		})
 	}
 }
