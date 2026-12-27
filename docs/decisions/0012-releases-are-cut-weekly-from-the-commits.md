@@ -24,6 +24,10 @@ passed, and `release plan` reads the commits since the newest `v<semver>` tag:
 - **Whether.** A release is due when one of them is a feature, a fix, a
   performance change or a breaking change, as its header says. Documentation,
   tests, refactors and chores alone are not released.
+- **Its scan.** Before anything is published, `validate release-adds` scans the
+  images the commit builds. A release stops when they reach a vulnerability that
+  a tagged release fixes and the release before doesn't reach. One that both
+  reach stops nothing, since its users have it already.
 - **Its version.** Semantic versioning from `v0.1.0`: a breaking change moves
   the major version, or the minor while the major is 0; a feature the minor; a
   fix or a performance change the patch.
@@ -92,6 +96,8 @@ images are built from, so a week whose only change is the upgrade is released.
   checks have built them from that commit, and the build is reproducible, so the
   digests match what was checked; a failure in publishing itself, such as a
   registry outage, shows only then, and delays the release.
+- **A release can wait for a fix.** One that clears a vulnerability but adds
+  another stops until `main` has the fix to the second.
 - **The notes are as good as the commit headers.** A header that says little
   gives an entry that says little; the commit check does not judge prose.
 - **A commit is listed under the one scope its header names,** however many

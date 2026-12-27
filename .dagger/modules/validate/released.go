@@ -30,8 +30,12 @@ const (
 	actionUpgrade = "upgrade"
 )
 
-// errNoFunctions is why the images the workspace builds could not be scanned.
-var errNoFunctions = errors.New("the workspace has no KRM function to build an image of")
+var (
+	// errNoFunctions is why the images the workspace builds could not be scanned.
+	errNoFunctions = errors.New("the workspace has no KRM function to build an image of")
+	// errAdds is why a release of the workspace should wait.
+	errAdds = errors.New("a release would add a known vulnerability")
+)
 
 // releasedVerdict is what a release's images reach, and what that calls for.
 type releasedVerdict struct {
@@ -118,11 +122,98 @@ func (*Validate) Released(
 	return string(out), nil
 }
 
+// ReleaseAdds fails when the images the workspace builds reach a vulnerability that a
+// tagged release fixes and that the images of the release before don't reach, so that
+// a release of the workspace would add it.
+//
+// The images are the KRM functions', scanned as released scans them. One that both
+// reach does not fail it, since holding the release back would leave its users with
+// it all the same, and without whatever else the release fixes. Nor does one no
+// tagged release fixes, which nothing here can clear. It returns what it scanned and
+// what both reach, in Markdown.
+//
+// It fails too when either could not be scanned. It is no check, since the answer
+// changes with what was released last: a release asks it before it publishes.
+//
+// It runs once a session, as released does.
+// +cache="session"
+func (*Validate) ReleaseAdds(
+	ctx context.Context,
+	ws *dagger.Workspace,
+	// The GitHub repository that publishes the releases, as owner/name.
+	repository string,
+	// The tag of the release before, or empty when there is none, which leaves
+	// nothing to have shipped a vulnerability already.
+	// +optional
+	previous string,
+	// A GitHub token to read the release before with.
+	// +optional
+	token *dagger.Secret,
+	// The Go vulnerability database to scan with, as released takes one.
+	// +optional
+	database *dagger.Directory,
+) (string, error) {
+	scanner := vulnvalidate.New(vulnvalidate.VulnValidateOpts{Database: database})
+
+	built, err := builtFixes(ctx, scanner, ws)
+	if err != nil {
+		return "", fmt.Errorf("scan the images the workspace builds: %w", err)
+	}
+
+	// What the release before reaches matters only when these reach something.
+	var shipped []shippedFix
+
+	if len(built) > 0 && previous != "" {
+		released := scanner.ReleasedImages(repository,
+			vulnvalidate.VulnValidateReleasedImagesOpts{Tag: previous, Token: token})
+
+		if shipped, _, err = reachedBy(ctx, released); err != nil {
+			return "", fmt.Errorf("scan the images of %s: %w", previous, err)
+		}
+	}
+
+	return judgeAdds(built, shipped)
+}
+
+// judgeAdds returns which of built, what the workspace's images reach, is in shipped,
+// what those of the release before reach. It fails naming the others.
+func judgeAdds(built []fix, shipped []shippedFix) (string, error) {
+	var added, kept []string
+
+	for _, b := range built {
+		line := fmt.Sprintf("%s in %#q, which %s fixes", b.id, b.module, b.version)
+
+		if slices.ContainsFunc(shipped, func(s shippedFix) bool { return s.same(b) }) {
+			kept = append(kept, line)
+		} else {
+			added = append(added, line)
+		}
+	}
+
+	// Two images often reach one vulnerability, and what fixes it is the same.
+	slices.Sort(added)
+	slices.Sort(kept)
+	added, kept = slices.Compact(added), slices.Compact(kept)
+
+	if len(added) > 0 {
+		return "", fmt.Errorf("%w:\n\n%s", errAdds,
+			section("Vulnerabilities the release before doesn't reach", added))
+	}
+
+	return section("Vulnerabilities the images reach, as the release before does", kept), nil
+}
+
 // shippedFix is a vulnerability a release's image reaches, and what fixes it.
 type shippedFix struct {
 	fix
 
 	image string
+}
+
+// same reports whether f is the same vulnerability in the same module as b. The
+// versions that fix it may differ, as a later one is named once it is out.
+func (f *fix) same(b fix) bool {
+	return f.id == b.id && f.module == b.module
 }
 
 // reachedBy returns what vuln-validate finds released's images reaching: what a tagged
@@ -204,9 +295,7 @@ func judgeReleased(
 		s := &shipped[i]
 		line := fmt.Sprintf("%s in %#q, which %s fixes: %#q", s.id, s.module, s.version, s.image)
 
-		if slices.ContainsFunc(built, func(b fix) bool {
-			return b.id == s.id && b.module == s.module
-		}) {
+		if slices.ContainsFunc(built, s.same) {
 			left = append(left, line)
 		} else {
 			cleared = append(cleared, line)
