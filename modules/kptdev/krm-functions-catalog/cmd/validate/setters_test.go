@@ -33,8 +33,10 @@ func TestUnnamed(t *testing.T) {
 // value the setter selects; a query is part of its source, not a policy.
 func TestUndefined(t *testing.T) {
 	const (
-		talos  = "https://github.com/siderolabs/talos.git"
-		commit = "?ref/hash/string"
+		talos   = "https://github.com/siderolabs/talos.git"
+		commit  = "?ref/hash/string"
+		minor   = "?semver/minor"
+		typoKey = "TYPO"
 	)
 
 	pins := []khrespins.Pin{
@@ -42,17 +44,22 @@ func TestUndefined(t *testing.T) {
 		{File: firstFile, Key: "STABLE", Setter: talos + commit},
 		{File: firstFile, Key: "NEXT", Setter: talos + "?next"},
 		{File: firstFile, Key: "NEXT", Setter: talos + "?next" + commit},
+		{File: firstFile, Key: "MINOR", Setter: talos + minor},
+		{File: firstFile, Key: "MINOR", Setter: talos + "?next" + minor},
 		{File: firstFile, Key: "GIT", Setter: "https://packages.wolfi.dev/os?name=git"},
 		{File: firstFile, Key: "D", Setter: "dagger.toml@digest"},
-		{File: secondFile, Key: "TYPO", Setter: talos + "?nxet"},
-		{File: secondFile, Key: "TYPO", Setter: talos + "?nxet" + commit},
+		{File: secondFile, Key: typoKey, Setter: talos + "?nxet"},
+		{File: secondFile, Key: typoKey, Setter: talos + "?nxet" + commit},
+		{File: secondFile, Key: typoKey, Setter: talos + "?nxet" + minor},
 	}
 
 	typo := func(setter string) finding {
-		return finding{file: secondFile, message: "TYPO: ${" + setter + "} follows policy " +
+		return finding{file: secondFile, message: typoKey + ": ${" + setter + "} follows policy " +
 			`"nxet", but no Transformer is named ` + talos + "?nxet"}
 	}
-	want := []finding{typo(talos + "?nxet"), typo(talos + "?nxet" + commit)}
+	want := []finding{
+		typo(talos + "?nxet"), typo(talos + "?nxet" + commit), typo(talos + "?nxet" + minor),
+	}
 
 	// The repository's own Transformer defines no policy but its default.
 	defined := map[string]bool{talos: true, talos + "?next": true}
