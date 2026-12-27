@@ -246,7 +246,7 @@ generator's stale check is the check.
 | [`krm-functions-catalog-validate/values`](kptdev/krm-functions-catalog/cmd/validate/values.go#L44)                                  | Values fails when a kpt-set setter writes two values                                           |
 | `kustomize-validate/basePatches`                                                                                                    | BasePatches fails when a base's patch changes no build that reaches it                         |
 | [`kustomize-validate/functions/reproducible`](kubernetes-sigs/kustomize/cmd/validate/main.go#L116)                                  | Reproducible fails when the function's image does not build reproducibly                       |
-| [`markdownlint-cli2-validate/documents/shell-width`](davidanson/markdownlint-cli2/cmd/validate/width.go#L98)                        | ShellWidth fails when a shell block in the Markdown file has a line past Prettier's width      |
+| [`markdownlint-cli2-validate/documents/shell-width`](davidanson/markdownlint-cli2/cmd/validate/width.go#L108)                       | ShellWidth fails when a shell block in the Markdown file has a line past Prettier's width      |
 | [`markdownlint-cli2-validate/lint`](davidanson/markdownlint-cli2/cmd/validate/main.go#L40)                                          | Lint fails when markdownlint reports a problem in the Markdown, or there is none               |
 | [`omni-validate/templates`](siderolabs/omni/cmd/validate/main.go#L45)                                                               | Templates fails when an Omni cluster template breaks Omni's rules                              |
 | [`shellcheck-validate/documents/shell-blocks`](koalaman/shellcheck/cmd/validate/documents.go#L83)                                   | ShellBlocks fails when ShellCheck finds a problem in a shell block of the Markdown file        |
@@ -426,7 +426,7 @@ calls, drawn from the clients `dagger.toml` records, which
 
 <!-- BEGIN dependencies -->
 
-<details><summary>73 dependencies</summary>
+<details><summary>74 dependencies</summary>
 
 ```mermaid
 flowchart LR
@@ -449,6 +449,7 @@ flowchart LR
   conventional_changelog_commitlint[conventional-changelog/commitlint] --> npm_cli[npm/cli]
   conventional_commits_conventionalcommits_org[conventional-commits/conventionalcommits.org] --> wolfi_dev_os[wolfi-dev/os]
   davidanson_markdownlint_cli2[davidanson/markdownlint-cli2] --> npm_cli[npm/cli]
+  davidanson_markdownlint_cli2[davidanson/markdownlint-cli2] --> prettier_prettier[prettier/prettier]
   github_codeql_action[github/codeql-action] --> golang_go[golang/go]
   github_codeql_action[github/codeql-action] --> wolfi_dev_os[wolfi-dev/os]
   golang_exp[golang/exp] --> conventional_commits_conventionalcommits_org[conventional-commits/conventionalcommits.org]

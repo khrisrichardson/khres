@@ -6,10 +6,12 @@ package main
 
 import (
 	"context"
+	_ "embed"
+	"errors"
 	"fmt"
+	"math"
+	"strconv"
 	"strings"
-
-	"go.yaml.in/yaml/v3"
 
 	"dagger.io/dagger/core"
 
@@ -24,23 +26,28 @@ import (
 	"github.com/khrisrichardson/khres/modules/mvdan/sh/pkg/script"
 
 	"dagger/markdownlint-cli2-validate/internal/dagger"
+	"dagger/markdownlint-cli2-validate/internal/dagger/clients/prettier"
 )
 
-const (
-	// prettierConfig is Prettier's configuration, whose printWidth is the
-	// width Markdown's prose is wrapped at.
-	prettierConfig = ".prettierrc.yaml"
-	// defaultPrintWidth is Prettier's printWidth when its configuration sets
-	// none.
-	defaultPrintWidth = 80
-)
+// widthPath is where widthScript is mounted.
+const widthPath = "/width.mjs"
+
+// widthScript prints the printWidth Prettier formats a file with.
+//
+//go:embed width.mjs
+var widthScript string
+
+// prettierConfigs match the files Prettier takes a file's options from.
+var prettierConfigs = []string{
+	"**/.prettierrc*", "**/prettier.config.*", "**/package.json", "**/.editorconfig",
+}
 
 // documentsFiles is what the check of each Markdown file reads: the file, and
 // Prettier's configuration, whose printWidth is the width its shell blocks are
 // held to.
 var documentsFiles = declaration.Files{
 	Collection: markdown.Files,
-	Inputs:     []string{prettierConfig},
+	Inputs:     prettierConfigs,
 }
 
 // Documents returns the workspace's hand-written Markdown, each file checked
@@ -90,12 +97,15 @@ type Document struct {
 //
 // shfmt, which formats those blocks, keeps a script's lines as written and
 // never wraps one, so a long command runs off the page a reader sees it on.
-// The width is Prettier's printWidth, so code and prose share one, and
-// Prettier's default without its configuration. As markdownlint's line-length
-// rule allows, a line with no space past the width, such as one long URL,
-// passes, since no line break can shorten it; any other breaks with a
-// backslash. Its source holds only the file and Prettier's configuration, so a
-// change to any other file of the workspace leaves the check as it was.
+// The width is the one Prettier formats the file with, so code and prose share
+// one: its printWidth, from any configuration Prettier reads, or its default
+// without one. A configuration Prettier cannot read is why it could not run,
+// such as one that imports a package, or a file the check does not hold. As
+// markdownlint's line-length rule allows, a line with no space past the width,
+// such as one long URL, passes, since no line break can shorten it; any other
+// breaks with a backslash. Its source holds only the file and Prettier's
+// configuration, so a change to any other file of the workspace leaves the
+// check as it was.
 // +check
 func (d *Document) ShellWidth(ctx context.Context) error {
 	run, err := shellWidths(ctx, d.Source, d.Path)
@@ -125,14 +135,14 @@ func shellWidths(ctx context.Context, src *core.Directory, file string) (*sarif.
 		return run, err
 	}
 
-	width, err := widthOf(ctx, src)
-	if err != nil {
-		return run, err
-	}
-
 	contents, err := src.File(file).Contents(ctx)
 	if err != nil {
 		return run, fmt.Errorf("read %s: %w", file, err)
+	}
+
+	width, err := widthOf(ctx, src, file)
+	if err != nil {
+		return run, err
 	}
 
 	outcome.Reported(run, outcome.KindFile, file)
@@ -158,42 +168,55 @@ func wideResult(file string, w wideLine, width int) *sarif.Result {
 				WithRegion(sarif.NewRegion().WithStartLine(w.line)))})
 }
 
-// widthOf returns the printWidth src's Prettier configuration sets, or
-// Prettier's default when src has none, as Prettier formats without one.
-func widthOf(ctx context.Context, src *core.Directory) (int, error) {
-	found, err := src.Exists(ctx, prettierConfig)
+// widthOf returns the width Prettier formats file with, a file of src: its
+// printWidth, from whichever configuration governs the file, or its default.
+// Prettier says which itself, since it reads its configuration from many files,
+// and JavaScript among them. So one it cannot read is an error that names it.
+func widthOf(ctx context.Context, src *core.Directory, file string) (int, error) {
+	// The width follows the file's name, not what it holds.
+	ctr := prettier.New(prettier.PrettierOpts{
+		Source: src.Filter(core.DirectoryFilterOpts{Exclude: []string{file}}),
+	}).Ctr()
+
+	entrypoint, err := ctr.Entrypoint(ctx)
 	if err != nil {
 		return 0, err
 	}
 
-	if !found {
-		return defaultPrintWidth, nil
+	args := append([]string{"node", widthPath}, entrypoint...)
+
+	printed, err := ctr.WithNewFile(widthPath, widthScript).
+		WithExec(append(args, file)).Stdout(ctx)
+	if exited, ok := errors.AsType[*core.ExecError](err); ok {
+		return 0, fmt.Errorf("ask Prettier for the width of %s: %s",
+			file, strings.TrimSpace(exited.Stderr))
 	}
 
-	config, err := src.File(prettierConfig).Contents(ctx)
 	if err != nil {
-		return 0, fmt.Errorf("read %s: %w", prettierConfig, err)
+		return 0, fmt.Errorf("ask Prettier for the width of %s: %w", file, err)
 	}
 
-	return printWidth(config)
+	return printWidth(strings.TrimSpace(printed))
 }
 
-// printWidth returns the printWidth config, Prettier's YAML configuration,
-// sets, or Prettier's default.
-func printWidth(config string) (int, error) {
-	var c struct {
-		PrintWidth int `yaml:"printWidth"`
-	}
-	// Lenient: Prettier owns its configuration's keys, and this reads only printWidth.
-	if err := yaml.Unmarshal([]byte(config), &c); err != nil {
-		return 0, fmt.Errorf("parse %s: %w", prettierConfig, err)
+// noWidth is the printWidth of a file whose .editorconfig turns its line length
+// off, as JavaScript prints it.
+const noWidth = "Infinity"
+
+// printWidth returns the printWidth printed is, as widthScript prints it. It
+// fails for one that is no width, which Prettier would format nothing with.
+func printWidth(printed string) (int, error) {
+	if printed == noWidth {
+		return math.MaxInt, nil
 	}
 
-	if c.PrintWidth == 0 {
-		return defaultPrintWidth, nil
+	width, err := strconv.Atoi(printed)
+	if err != nil || width <= 0 {
+		return 0, fmt.Errorf("the configuration of Prettier sets a printWidth of %q: "+
+			"want a whole number above 0", printed)
 	}
 
-	return c.PrintWidth, nil
+	return width, nil
 }
 
 // wideLine is a line of a Markdown file, by its number, and its width.

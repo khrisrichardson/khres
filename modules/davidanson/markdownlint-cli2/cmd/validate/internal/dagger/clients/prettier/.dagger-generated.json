@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "files": {
+    "dagger.gen.go": "b21ba27e09378dd993334229ca3ed2d6c53127499bc2578a066122a4027be2fc",
+    "prettier.gen.go": "98646c5d850b912063c7af05d9b77411832ca5253e562d9236d537b255dabd9c"
+  }
+}
