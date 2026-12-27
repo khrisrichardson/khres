@@ -22,6 +22,17 @@ import (
 	"dagger/generate/tools"
 )
 
+const (
+	// lockFile is the lock of the Wolfi packages a module installs, in apko's format,
+	// which the module's own WolfiLock generator writes.
+	lockFile = "apk.lock.json"
+	// noLock is a lock that holds nothing. A module's own generators run in the module,
+	// which reads its lock to install its packages, so it can't write its first one
+	// without one. The wolfi module takes this for a lock of other pins, and installs
+	// the packages unlocked.
+	noLock = "{}\n"
+)
+
 // Request is what a module is asked for. The Tool function's arguments say what each
 // field is.
 type Request struct {
@@ -64,8 +75,8 @@ type Answers struct {
 }
 
 // Edits returns the edits that start in base, the workspace, the module r asks for,
-// written for sdk: its tool.yaml, its env.yaml and, for a branch, the Transformer
-// that moves its pin.
+// written for sdk: its tool.yaml, its env.yaml, for Wolfi packages an empty lock, and
+// for a branch the Transformer that moves its pin.
 func Edits(
 	ctx context.Context, base tree.Tree, sdk tools.SDK, r *Request, a *Answers,
 ) (tree.Edits, error) {
@@ -180,6 +191,7 @@ func unclaimed(ctx context.Context, base tree.Tree, t *tools.Tool) error {
 // recorded returns the edits that write t's record r and its env.yaml, the pins of
 // what it installs, in its module's directory: what this generator alone can write,
 // since only it resolves them. Tools writes the rest of the module from the record.
+// When it installs Wolfi packages, the module also starts with a lock that holds none.
 func recorded(t *tools.Tool, r *record.Record) (tree.Edits, error) {
 	rec, err := record.Marshal(r)
 	if err != nil {
@@ -191,10 +203,18 @@ func recorded(t *tools.Tool, r *record.Record) (tree.Edits, error) {
 		return nil, err
 	}
 
-	return tree.Edits{
+	edits := tree.Edits{
 		tree.Write(path.Join(t.Dir, record.File), record.Header+rec),
 		tree.Write(path.Join(t.Dir, installs.EnvFile), env),
-	}, nil
+	}
+
+	// The packages an npm CLI runs with are npm's.
+	if t.Install == record.InstallWolfi ||
+		t.Install != record.InstallNpm && len(t.Runtime) > 0 {
+		edits = append(edits, tree.Write(path.Join(t.Dir, lockFile), noLock))
+	}
+
+	return edits, nil
 }
 
 // withRuntime sets what t runs in: the Go toolchain when goRuntime is set,
