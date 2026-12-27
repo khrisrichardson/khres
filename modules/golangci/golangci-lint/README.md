@@ -33,6 +33,23 @@ version: "2"
 JSON has no comments, so that file has to be YAML or TOML. The check cannot tell
 whether a comment is a reason.
 
+`golangci-lint-validate/modules/suppressions` holds a `//nolint` comment meant
+to be removed later to its date. Such a comment says so in its reason, by any of
+`pending:`, `owner:` and `exp:`, and must then have all three. It fails after
+its date:
+
+```go
+//nolint:staticcheck // pending: #123 owner:name exp:2027-03-01
+```
+
+A reason with none of them stands for good, as nothing can tell that it is of a
+temporary comment. ShellCheck's directives are held to
+[the same rule](../../koalaman/shellcheck), by the same package,
+[`suppression`](../../khrisrichardson/khres/suppression). The check runs no
+linter and runs again each day, as the date passes with no change to a file.
+golangci-lint's own `nolintlint`, which knows no date, is what holds every
+comment to the linters it names, a reason and something to hide.
+
 ## Formatting Go
 
 `golangci-lint-transform/format` runs `golangci-lint fmt`, the formatters the
@@ -129,15 +146,16 @@ with a comment that gives the reason.
 
 <!-- BEGIN running -->
 
-| Command                                                                                      | What it does                                                           |
-| :------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------- |
-| [`dagger call golangci-lint --help`](cmd/golangci-lint)                                      | lists the functions of `golangci-lint`                                 |
-| [`dagger call golangci-lint-transform --help`](cmd/transform)                                | lists the functions of `golangci-lint-transform`                       |
-| [`dagger call golangci-lint-validate --help`](cmd/validate)                                  | lists the functions of `golangci-lint-validate`                        |
-| [`dagger check golangci-lint-validate/configured`](cmd/validate/configured.go#L60)           | fails when a linter that needs settings is on without them             |
-| [`dagger check golangci-lint-validate/modules/lint`](cmd/validate/main.go#L92)               | fails when golangci-lint reports anything in the module, or cannot run |
-| [`dagger generate --generator=golangci-lint-transform/format -y`](cmd/transform/main.go#L57) | runs golangci-lint's formatters on every hand-written Go file          |
-| [`dagger generate --generator=golangci-lint/bindings -y`](cmd/golangci-lint/bindings.go#L32) | regenerates commands.gen.go from the pinned golangci-lint              |
+| Command                                                                                        | What it does                                                           |
+| :--------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------- |
+| [`dagger call golangci-lint --help`](cmd/golangci-lint)                                        | lists the functions of `golangci-lint`                                 |
+| [`dagger call golangci-lint-transform --help`](cmd/transform)                                  | lists the functions of `golangci-lint-transform`                       |
+| [`dagger call golangci-lint-validate --help`](cmd/validate)                                    | lists the functions of `golangci-lint-validate`                        |
+| [`dagger check golangci-lint-validate/configured`](cmd/validate/configured.go#L60)             | fails when a linter that needs settings is on without them             |
+| [`dagger check golangci-lint-validate/modules/lint`](cmd/validate/main.go#L92)                 | fails when golangci-lint reports anything in the module, or cannot run |
+| [`dagger check golangci-lint-validate/modules/suppressions`](cmd/validate/suppressions.go#L51) | fails when a //nolint comment meant to be temporary is past its date   |
+| [`dagger generate --generator=golangci-lint-transform/format -y`](cmd/transform/main.go#L57)   | runs golangci-lint's formatters on every hand-written Go file          |
+| [`dagger generate --generator=golangci-lint/bindings -y`](cmd/golangci-lint/bindings.go#L32)   | regenerates commands.gen.go from the pinned golangci-lint              |
 
 | Package                             | Pinned by            | Verified by                                   | Value                                                   |
 | :---------------------------------- | :------------------- | :-------------------------------------------- | :------------------------------------------------------ |

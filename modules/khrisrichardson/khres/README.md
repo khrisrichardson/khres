@@ -6,9 +6,11 @@ below it: `reference` on nothing here, `forge` on `reference`, and `checks` on
 `forge`, `reference` and the engine.
 
 [`engine`](engine) plans which checks and generators a change affects and runs
-the generators, [`outcome`](outcome) holds how a check ended, and
-[`formatter`](formatter) finds the files a formatter formats. Each is a Go
-module of its own, so importing one brings in nothing the other packages need.
+the generators, [`outcome`](outcome) holds how a check ended,
+[`formatter`](formatter) finds the files a formatter formats, and
+[`suppression`](suppression) expires a comment that silences a linter for now.
+Each is a Go module of its own, so importing one brings in nothing the other
+packages need.
 
 <!-- BEGIN library -->
 
@@ -55,6 +57,7 @@ module of its own, so importing one brings in nothing the other packages need.
 | [`pkg/pins/marker`](pkg/pins/marker)                                                 | Reads the pins of a file by their marker: a string value with a comment on its line that names the value's package by its Package URL (purl, ECMA-427), without a version                                                                                                                                                         | yes      |
 | [`pkg/reference`](pkg/reference)                                                     | Parses and writes cross-references: a citation in code, a comment or a document of a rule, a decision or other code, in one grammar a machine can read                                                                                                                                                                            | yes      |
 | [`pkg/sources`](pkg/sources)                                                         | Names where what a module runs with comes from, each source by its Package URL (purl, ECMA-427) and no version: a Wolfi, npm or crates.io package, a GitHub repository, an image, or a file a URL downloads                                                                                                                       | yes      |
+| [`suppression`](suppression)                                                         | Judges the reason a comment gives for silencing a linter, where that comment is meant to be removed later                                                                                                                                                                                                                         | yes      |
 
 <details><summary>checks</summary>
 
@@ -707,6 +710,18 @@ Package sources names where what a module runs with comes from, each source by
 its Package URL (purl, ECMA-427) and no version: a Wolfi, npm or crates.io
 package, a GitHub repository, an image, or a file a URL downloads. Each kind has
 one function, so every reader names a source the same way.
+
+</details>
+
+<details><summary>suppression</summary>
+
+Package suppression judges the reason a comment gives for silencing a linter,
+where that comment is meant to be removed later.
+
+Such a reason says any of pending:, owner: and exp:, and must then say all
+three: what it waits for, who removes it, and the last day it may stay, as in
+pending: #123 owner:name exp:2027-03-01. It knows no linter: its caller finds
+the comments, and gives it the reason of each.
 
 </details>
 
