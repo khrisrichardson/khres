@@ -6,7 +6,8 @@
 # notes. publish.yaml then pushes, signs and attests that commit's images,
 # tagged with the version, and the release tags the commit and carries each
 # image's SLSA provenance. Wednesday leaves Monday's upgrade time to merge; a
-# manual run cuts a release at once, as for a security fix.
+# run started by hand, or by released.yaml for a security fix, cuts a release at
+# once.
 name: release
 on:
   schedule:

@@ -491,6 +491,10 @@
             "symbol": "jobs.plan.steps[1].uses"
           },
           {
+            "location": ".github/workflows/released.yaml",
+            "symbol": "jobs.scan.steps[0].uses"
+          },
+          {
             "location": ".github/workflows/upgrade.yaml",
             "symbol": "jobs.upgrade.steps[0].uses"
           }
@@ -635,6 +639,10 @@
           {
             "location": ".github/workflows/release.yaml",
             "symbol": "jobs.plan.steps[2].with.cli"
+          },
+          {
+            "location": ".github/workflows/released.yaml",
+            "symbol": "jobs.scan.steps[1].with.cli"
           },
           {
             "location": ".github/workflows/upgrade.yaml",
@@ -1121,6 +1129,10 @@
           {
             "location": ".github/workflows/release.yaml",
             "symbol": "jobs.plan.steps[2].with.engine"
+          },
+          {
+            "location": ".github/workflows/released.yaml",
+            "symbol": "jobs.scan.steps[1].with.engine"
           },
           {
             "location": ".github/workflows/upgrade.yaml",
