@@ -43,7 +43,7 @@ type functionSpec struct {
 
 var functions = []functionSpec{
 	{Name: "cbomkitTheia", Receiver: "CbomkitTheia", FnName: "", Args: map[string]argumentSpec{"source": {Required: false, Default: "", Encoding: "string"}}},
-	{Name: "binary", Receiver: "CbomkitTheia", FnName: "Binary", Args: map[string]argumentSpec{}},
+	{Name: "binary", Receiver: "CbomkitTheia", FnName: "Binary", Args: map[string]argumentSpec{"platform": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "bindings", Receiver: "CbomkitTheia", FnName: "Bindings", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "dir", Receiver: "CbomkitTheia", FnName: "Dir", Args: map[string]argumentSpec{}},
 	{Name: "image", Receiver: "CbomkitTheia", FnName: "Image", Args: map[string]argumentSpec{"dockerHost": {Required: false, Default: "", Encoding: "string"}}},

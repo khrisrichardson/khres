@@ -1,7 +1,7 @@
 {
   "version": 1,
   "files": {
-    "apidiff.gen.go": "9f105b39c8f64f1ee2879d322a04546663f93b7269ddd3b195a28028c1021853",
-    "dagger.gen.go": "c52e3286aa83be532d461631e299a4e902e90596b2a2cfd1def0a4f2f25387fb"
+    "apidiff.gen.go": "0e114eafeb5c84502ec96e9e9f68110738e9cbf32681d269fd68af3d6e21769b",
+    "dagger.gen.go": "81ba07df89c3d3efe203898f5035a742abb7ee31067c652a2267ab981bdf01e3"
   }
 }

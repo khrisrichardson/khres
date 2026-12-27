@@ -1558,7 +1558,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Omnictl).Binary(&parent), nil
+			var platform core.Platform
+			if inputArgs["platform"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["platform"]), &platform)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg platform", err))
+				}
+			}
+			return (*Omnictl).Binary(&parent, platform)
 		case "Bindings":
 			var parent Omnictl
 			err = json.Unmarshal(parentJSON, &parent)

@@ -48,8 +48,9 @@ type Entrypoint implements ModuleEntrypoint {
       typeDef.withObject("Zot", description: "Zot runs zot in a container.", sourceMap: sourceMap("main.go", 45, 6))
         .withFunction(
           function("Binary", typeDef.withObject("File"))
-            .withDescription("Binary returns zot itself, for another module to install in its own\ncontainer.")
-            .withSourceMap(sourceMap("main.go", 94, 1))
+            .withDescription("Binary returns zot itself, for another module to install in its own\ncontainer, or, built for another platform, for a host to run.")
+            .withSourceMap(sourceMap("main.go", 78, 1))
+            .withArg("platform", typeDef.withScalar("Platform").withOptional(true), description: "The operating system and architecture to build it for, as darwin/arm64, or\nthe container's own when it is empty.", sourceMap: sourceMap("main.go", 82, 2))
         )
         .withFunction(
           function("Bindings", typeDef.withObject("Changeset"))
@@ -70,7 +71,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Pinned returns the tag of zot pinned in env.yaml, for a\nmodule that must build against the same one.")
-            .withSourceMap(sourceMap("main.go", 100, 1))
+            .withSourceMap(sourceMap("main.go", 131, 1))
         )
         .withFunction(
           function("Schema", typeDef.withObject("ZotCommand"))
@@ -91,7 +92,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell in the container.")
-            .withSourceMap(sourceMap("main.go", 122, 1))
+            .withSourceMap(sourceMap("main.go", 153, 1))
         )
         .withFunction(
           function("Verify", typeDef.withObject("ZotCommand"))
@@ -106,14 +107,14 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("WithCtr", typeDef.withObject("Zot"))
             .withDescription("WithCtr returns a Zot running in ctr.")
-            .withSourceMap(sourceMap("main.go", 110, 1))
-            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 110, 21))
+            .withSourceMap(sourceMap("main.go", 141, 1))
+            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 141, 21))
         )
         .withFunction(
           function("WithExec", typeDef.withObject("Zot"))
             .withDescription("WithExec runs zot with args and returns the Zot left after it.")
-            .withSourceMap(sourceMap("main.go", 115, 1))
-            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 115, 24))
+            .withSourceMap(sourceMap("main.go", 146, 1))
+            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 146, 24))
         )
         .withField("Ctr", typeDef.withObject("Container"), description: "The container with zot as its entrypoint.", sourceMap: sourceMap("main.go", 47, 2))
         .withConstructor(

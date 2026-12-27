@@ -290,7 +290,7 @@ generator's stale check is the check.
 | :------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------- |
 | [`actionlint/version`](rhysd/actionlint/cmd/actionlint/main.go#L400)                              | Version writes version.json: the first of --version, -version and version                        |
 | `actionlint/wolfi-lock`                                                                           | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
-| [`apidiff/version`](golang/exp/cmd/apidiff/main.go#L431)                                          | Version writes version.json: the first of --version, -version and version                        |
+| [`apidiff/version`](golang/exp/cmd/apidiff/main.go#L462)                                          | Version writes version.json: the first of --version, -version and version                        |
 | [`betterleaks/bindings`](betterleaks/betterleaks/cmd/betterleaks/bindings.go#L39)                 | Bindings regenerates commands.gen.go from the pinned betterleaks                                 |
 | `betterleaks/wolfi-lock`                                                                          | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
 | [`buf/bindings`](bufbuild/buf/cmd/buf/bindings.go#L49)                                            | Bindings regenerates commands.gen.go from the pinned buf                                         |
@@ -312,7 +312,7 @@ generator's stale check is the check.
 | [`dagger-generate/config`](dagger/dagger/cmd/generate/config.go#L85)                              | Config records the workspace's modules, and the clients each imports, in dagger.toml             |
 | [`dagger-generate/docs`](dagger/dagger/cmd/generate/docs.go#L69)                                  | Docs lists the workspace's checks and generators in its Markdown files                           |
 | [`dagger-generate/lock`](dagger/dagger/cmd/generate/lock.go#L38)                                  | Lock moves dagger.lock to the newest of what it records                                          |
-| [`deadcode/version`](golang/tools/cmd/deadcode/main.go#L430)                                      | Version writes version.json: the first of --version, -version and version                        |
+| [`deadcode/version`](golang/tools/cmd/deadcode/main.go#L461)                                      | Version writes version.json: the first of --version, -version and version                        |
 | [`go-generate/fix`](golang/go/cmd/generate/fix.go#L36)                                            | Fix runs go fix in every Go module                                                               |
 | [`go-generate/modules`](golang/go/cmd/generate/main.go#L105)                                      | Modules writes the go.mod and go.sum of each hand-written module that has none                   |
 | [`go-generate/replaces`](golang/go/cmd/generate/replaces.go#L42)                                  | Replaces writes each go.mod's replaces of the repository's own modules                           |
@@ -330,7 +330,7 @@ generator's stale check is the check.
 | [`grype/bindings`](anchore/grype/cmd/grype/bindings.go#L39)                                       | Bindings regenerates commands.gen.go from the pinned grype                                       |
 | `grype/wolfi-lock`                                                                                | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
 | [`importvet-transform/rules`](siderolabs/importvet/cmd/transform/rules.go#L70)                    | Rules writes the import rules of the KRM functions and their library                             |
-| [`importvet/version`](siderolabs/importvet/cmd/importvet/main.go#L443)                            | Version writes version.json: the first of --version, -version and version                        |
+| [`importvet/version`](siderolabs/importvet/cmd/importvet/main.go#L474)                            | Version writes version.json: the first of --version, -version and version                        |
 | [`kustomize-transform/examples`](kubernetes-sigs/kustomize/cmd/transform/.dagger/examples.go#L55) | Examples pins each KRM function's example package to its built digest                            |
 | [`kustomize-transform/markdown`](kubernetes-sigs/kustomize/cmd/transform/.dagger/yaml.go#L71)     | Markdown lays out the YAML blocks of every hand-written Markdown file                            |
 | [`kustomize-transform/yaml`](kubernetes-sigs/kustomize/cmd/transform/.dagger/yaml.go#L40)         | Yaml lays out every hand-written YAML file as kyaml writes it                                    |
@@ -345,7 +345,7 @@ generator's stale check is the check.
 | [`prettier/lock`](prettier/prettier/cmd/prettier/main.go#L143)                                    | Lock writes the lockfile for the npm packages env.yaml pins                                      |
 | [`prettier/overrides`](prettier/prettier/cmd/prettier/main.go#L191)                               | Overrides writes overrides.json, the fix of each vulnerable package version                      |
 | [`prettier/version`](prettier/prettier/cmd/prettier/main.go#L453)                                 | Version writes version.json: the first of --version, -version and version                        |
-| [`protolint/version`](yoheimuta/protolint/cmd/protolint/main.go#L434)                             | Version writes version.json: the first of --version, -version and version                        |
+| [`protolint/version`](yoheimuta/protolint/cmd/protolint/main.go#L465)                             | Version writes version.json: the first of --version, -version and version                        |
 | [`shfmt-transform/format`](mvdan/sh/cmd/transform/main.go#L43)                                    | Format formats every hand-written shell script with shfmt                                        |
 | [`shfmt-transform/markdown`](mvdan/sh/cmd/transform/markdown.go#L51)                              | Markdown formats the shell blocks of every hand-written Markdown file                            |
 | [`shfmt/version`](mvdan/sh/cmd/shfmt/main.go#L400)                                                | Version writes version.json: the first of --version, -version and version                        |

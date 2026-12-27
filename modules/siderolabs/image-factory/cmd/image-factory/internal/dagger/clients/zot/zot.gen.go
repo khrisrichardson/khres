@@ -72,10 +72,25 @@ func (r *Zot) WithGraphQLQuery(q *querybuilder.Selection) *Zot {
 	}
 }
 
+// ZotBinaryOpts contains options for Zot.Binary
+type ZotBinaryOpts struct {
+	//
+	// The operating system and architecture to build it for, as darwin/arm64, or
+	// the container's own when it is empty.
+	//
+	Platform Platform // zot (../../main.go:82:2)
+}
+
 // Binary returns zot itself, for another module to install in its own
-// container.
-func (r *Zot) Binary() *File { // zot (../../main.go:94:1)
+// container, or, built for another platform, for a host to run.
+func (r *Zot) Binary(opts ...ZotBinaryOpts) *File { // zot (../../main.go:78:1)
 	q := r.query.Select("binary")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `platform` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Platform) {
+			q = q.Arg("platform", opts[i].Platform)
+		}
+	}
 
 	return new(File).WithGraphQLQuery(q)
 }
@@ -209,7 +224,7 @@ func (r *Zot) UnmarshalJSON(bs []byte) error {
 
 // Pinned returns the tag of zot pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *Zot) Pinned(ctx context.Context) (string, error) { // zot (../../main.go:100:1)
+func (r *Zot) Pinned(ctx context.Context) (string, error) { // zot (../../main.go:131:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -269,7 +284,7 @@ func (r *Zot) Serve(opts ...ZotServeOpts) *ZotCommand { // zot (../../commands.g
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *Zot) Terminal() *Container { // zot (../../main.go:122:1)
+func (r *Zot) Terminal() *Container { // zot (../../main.go:153:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -297,7 +312,7 @@ func (r *Zot) VerifyFeature() *ZotVerifyFeature { // zot (../../commands.gen.go:
 }
 
 // WithCtr returns a Zot running in ctr.
-func (r *Zot) WithCtr(ctr *Container) *Zot { // zot (../../main.go:110:1)
+func (r *Zot) WithCtr(ctr *Container) *Zot { // zot (../../main.go:141:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -309,7 +324,7 @@ func (r *Zot) WithCtr(ctr *Container) *Zot { // zot (../../main.go:110:1)
 }
 
 // WithExec runs zot with args and returns the Zot left after it.
-func (r *Zot) WithExec(args []string) *Zot { // zot (../../main.go:115:1)
+func (r *Zot) WithExec(args []string) *Zot { // zot (../../main.go:146:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 

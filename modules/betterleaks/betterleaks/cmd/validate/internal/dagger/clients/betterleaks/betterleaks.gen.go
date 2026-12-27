@@ -38,10 +38,25 @@ func (r *Betterleaks) WithGraphQLQuery(q *querybuilder.Selection) *Betterleaks {
 	}
 }
 
+// BetterleaksBinaryOpts contains options for Betterleaks.Binary
+type BetterleaksBinaryOpts struct {
+	//
+	// The operating system and architecture to build it for, as darwin/arm64, or
+	// the container's own when it is empty.
+	//
+	Platform Platform // betterleaks (../../main.go:83:2)
+}
+
 // Binary returns betterleaks itself, for another module to install in its own
-// container.
-func (r *Betterleaks) Binary() *File { // betterleaks (../../main.go:95:1)
+// container, or, built for another platform, for a host to run.
+func (r *Betterleaks) Binary(opts ...BetterleaksBinaryOpts) *File { // betterleaks (../../main.go:79:1)
 	q := r.query.Select("binary")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `platform` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Platform) {
+			q = q.Arg("platform", opts[i].Platform)
+		}
+	}
 
 	return new(File).WithGraphQLQuery(q)
 }
@@ -494,7 +509,7 @@ func (r *Betterleaks) UnmarshalJSON(bs []byte) error {
 
 // Pinned returns the tag of betterleaks pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *Betterleaks) Pinned(ctx context.Context) (string, error) { // betterleaks (../../main.go:101:1)
+func (r *Betterleaks) Pinned(ctx context.Context) (string, error) { // betterleaks (../../main.go:132:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -608,7 +623,7 @@ func (r *Betterleaks) Stdin(opts ...BetterleaksStdinOpts) *BetterleaksCommand { 
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *Betterleaks) Terminal() *Container { // betterleaks (../../main.go:123:1)
+func (r *Betterleaks) Terminal() *Container { // betterleaks (../../main.go:154:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -683,7 +698,7 @@ func (r *Betterleaks) Version() *BetterleaksCommand { // betterleaks (../../comm
 }
 
 // WithCtr returns a Betterleaks running in ctr.
-func (r *Betterleaks) WithCtr(ctr *Container) *Betterleaks { // betterleaks (../../main.go:111:1)
+func (r *Betterleaks) WithCtr(ctr *Container) *Betterleaks { // betterleaks (../../main.go:142:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -695,7 +710,7 @@ func (r *Betterleaks) WithCtr(ctr *Container) *Betterleaks { // betterleaks (../
 }
 
 // WithExec runs betterleaks with args and returns the Betterleaks left after it.
-func (r *Betterleaks) WithExec(args []string) *Betterleaks { // betterleaks (../../main.go:116:1)
+func (r *Betterleaks) WithExec(args []string) *Betterleaks { // betterleaks (../../main.go:147:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 

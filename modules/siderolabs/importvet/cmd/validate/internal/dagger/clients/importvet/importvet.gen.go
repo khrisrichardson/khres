@@ -40,10 +40,25 @@ func (r *Importvet) WithGraphQLQuery(q *querybuilder.Selection) *Importvet {
 	}
 }
 
+// ImportvetBinaryOpts contains options for Importvet.Binary
+type ImportvetBinaryOpts struct {
+	//
+	// The operating system and architecture to build it for, as darwin/arm64, or
+	// the container's own when it is empty.
+	//
+	Platform Platform // importvet (../../main.go:124:2)
+}
+
 // Binary returns importvet itself, for another module to install in its own
-// container.
-func (r *Importvet) Binary() *File { // importvet (../../main.go:136:1)
+// container, or, built for another platform, for a host to run.
+func (r *Importvet) Binary(opts ...ImportvetBinaryOpts) *File { // importvet (../../main.go:120:1)
 	q := r.query.Select("binary")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `platform` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Platform) {
+			q = q.Arg("platform", opts[i].Platform)
+		}
+	}
 
 	return new(File).WithGraphQLQuery(q)
 }
@@ -51,7 +66,7 @@ func (r *Importvet) Binary() *File { // importvet (../../main.go:136:1)
 // Changes runs importvet with the configured arguments and returns what it
 // changed in the source: the files it wrote, added or removed, and no other,
 // so applying them over a working tree leaves every other file as it was.
-func (r *Importvet) Changes() *Changeset { // importvet (../../main.go:533:1)
+func (r *Importvet) Changes() *Changeset { // importvet (../../main.go:564:1)
 	q := r.query.Select("changes")
 
 	return new(Changeset).WithGraphQLQuery(q)
@@ -69,7 +84,7 @@ func (r *Importvet) Changes() *Changeset { // importvet (../../main.go:533:1)
 // as https://github.com/golang/tools/blob/v0.26.0/go/analysis/internal/checker/checker.go documents.
 // Any other status but 0 means it could not run, as does a source with no
 // files, which examined nothing.
-func (r *Importvet) Check(ctx context.Context) error { // importvet (../../main.go:301:1)
+func (r *Importvet) Check(ctx context.Context) error { // importvet (../../main.go:332:1)
 	if r.check != nil {
 		return nil
 	}
@@ -142,7 +157,7 @@ func (r *Importvet) UnmarshalJSON(bs []byte) error {
 
 // Pinned returns the tag of importvet pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *Importvet) Pinned(ctx context.Context) (string, error) { // importvet (../../main.go:142:1)
+func (r *Importvet) Pinned(ctx context.Context) (string, error) { // importvet (../../main.go:173:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -156,7 +171,7 @@ func (r *Importvet) Pinned(ctx context.Context) (string, error) { // importvet (
 
 // Run runs importvet with the configured arguments and returns its output; it
 // fails when importvet exits non-zero.
-func (r *Importvet) Run(ctx context.Context) (string, error) { // importvet (../../main.go:281:1)
+func (r *Importvet) Run(ctx context.Context) (string, error) { // importvet (../../main.go:312:1)
 	if r.run != nil {
 		return *r.run, nil
 	}
@@ -169,7 +184,7 @@ func (r *Importvet) Run(ctx context.Context) (string, error) { // importvet (../
 }
 
 // Terminal opens an interactive shell where importvet would run.
-func (r *Importvet) Terminal() *Container { // importvet (../../main.go:545:1)
+func (r *Importvet) Terminal() *Container { // importvet (../../main.go:576:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -183,7 +198,7 @@ func (r *Importvet) Terminal() *Container { // importvet (../../main.go:545:1)
 //
 // Its stale check fails when a pin moved and the release no longer prints its
 // version the same way.
-func (r *Importvet) Version(ws *Workspace) *Generator { // importvet (../../main.go:443:1)
+func (r *Importvet) Version(ws *Workspace) *Generator { // importvet (../../main.go:474:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("version")
 	q = q.Arg("ws", ws)
@@ -193,7 +208,7 @@ func (r *Importvet) Version(ws *Workspace) *Generator { // importvet (../../main
 
 // WithCtr returns a Importvet running in ctr with the same arguments, such as
 // one with an environment variable set.
-func (r *Importvet) WithCtr(ctr *Container) *Importvet { // importvet (../../main.go:153:1)
+func (r *Importvet) WithCtr(ctr *Container) *Importvet { // importvet (../../main.go:184:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -207,7 +222,7 @@ func (r *Importvet) WithCtr(ctr *Container) *Importvet { // importvet (../../mai
 // WithDirectory passes dir to importvet after flag, or as a positional argument
 // when flag is "": it mounts dir at a path of its own under /arguments and
 // passes that path.
-func (r *Importvet) WithDirectory(flag string, dir *Directory) *Importvet { // importvet (../../main.go:217:1)
+func (r *Importvet) WithDirectory(flag string, dir *Directory) *Importvet { // importvet (../../main.go:248:1)
 	assertNotNil("dir", dir)
 	q := r.query.Select("withDirectory")
 	q = q.Arg("flag", flag)
@@ -222,7 +237,7 @@ func (r *Importvet) WithDirectory(flag string, dir *Directory) *Importvet { // i
 // WithFile passes file to importvet after flag, such as "-f", or as a positional
 // argument when flag is "": it mounts file at a path of its own under
 // /arguments, which keeps its name, and passes that path.
-func (r *Importvet) WithFile(flag string, file *File) *Importvet { // importvet (../../main.go:197:1)
+func (r *Importvet) WithFile(flag string, file *File) *Importvet { // importvet (../../main.go:228:1)
 	assertNotNil("file", file)
 	q := r.query.Select("withFile")
 	q = q.Arg("flag", flag)
@@ -237,7 +252,7 @@ func (r *Importvet) WithFile(flag string, file *File) *Importvet { // importvet 
 // WithSecretFile passes secret to importvet as a file: it mounts secret at a
 // path of its own under /run/secrets and passes that path after flag, or as a
 // positional argument when flag is "". The secret itself is never an argument.
-func (r *Importvet) WithSecretFile(flag string, secret *Secret) *Importvet { // importvet (../../main.go:169:1)
+func (r *Importvet) WithSecretFile(flag string, secret *Secret) *Importvet { // importvet (../../main.go:200:1)
 	assertNotNil("secret", secret)
 	q := r.query.Select("withSecretFile")
 	q = q.Arg("flag", flag)
@@ -251,7 +266,7 @@ func (r *Importvet) WithSecretFile(flag string, secret *Secret) *Importvet { // 
 
 // WithSecretVariable passes secret to importvet in the environment variable
 // name, such as a token it reads from it, and never as an argument.
-func (r *Importvet) WithSecretVariable(name string, secret *Secret) *Importvet { // importvet (../../main.go:185:1)
+func (r *Importvet) WithSecretVariable(name string, secret *Secret) *Importvet { // importvet (../../main.go:216:1)
 	assertNotNil("secret", secret)
 	q := r.query.Select("withSecretVariable")
 	q = q.Arg("name", name)
@@ -266,7 +281,7 @@ func (r *Importvet) WithSecretVariable(name string, secret *Secret) *Importvet {
 // WithStdin passes file to importvet as its standard input, in place of any
 // passed before: it mounts file under /arguments, by its name, and redirects
 // standard input from it.
-func (r *Importvet) WithStdin(file *File) *Importvet { // importvet (../../main.go:231:1)
+func (r *Importvet) WithStdin(file *File) *Importvet { // importvet (../../main.go:262:1)
 	assertNotNil("file", file)
 	q := r.query.Select("withStdin")
 	q = q.Arg("file", file)

@@ -40,10 +40,25 @@ func (r *Apidiff) WithGraphQLQuery(q *querybuilder.Selection) *Apidiff {
 	}
 }
 
+// ApidiffBinaryOpts contains options for Apidiff.Binary
+type ApidiffBinaryOpts struct {
+	//
+	// The operating system and architecture to build it for, as darwin/arm64, or
+	// the container's own when it is empty.
+	//
+	Platform Platform // apidiff (../../main.go:122:2)
+}
+
 // Binary returns apidiff itself, for another module to install in its own
-// container.
-func (r *Apidiff) Binary() *File { // apidiff (../../main.go:128:1)
+// container, or, built for another platform, for a host to run.
+func (r *Apidiff) Binary(opts ...ApidiffBinaryOpts) *File { // apidiff (../../main.go:118:1)
 	q := r.query.Select("binary")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `platform` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Platform) {
+			q = q.Arg("platform", opts[i].Platform)
+		}
+	}
 
 	return new(File).WithGraphQLQuery(q)
 }
@@ -51,7 +66,7 @@ func (r *Apidiff) Binary() *File { // apidiff (../../main.go:128:1)
 // Changes runs apidiff with the configured arguments and returns what it
 // changed in the source: the files it wrote, added or removed, and no other,
 // so applying them over a working tree leaves every other file as it was.
-func (r *Apidiff) Changes() *Changeset { // apidiff (../../main.go:521:1)
+func (r *Apidiff) Changes() *Changeset { // apidiff (../../main.go:552:1)
 	q := r.query.Select("changes")
 
 	return new(Changeset).WithGraphQLQuery(q)
@@ -68,7 +83,7 @@ func (r *Apidiff) Changes() *Changeset { // apidiff (../../main.go:521:1)
 // apidiff exits 0 even when it has findings, so printing anything is findings.
 // Any other status but 0 means it could not run, as does a source with no
 // files, which examined nothing.
-func (r *Apidiff) Check(ctx context.Context) error { // apidiff (../../main.go:293:1)
+func (r *Apidiff) Check(ctx context.Context) error { // apidiff (../../main.go:324:1)
 	if r.check != nil {
 		return nil
 	}
@@ -142,7 +157,7 @@ func (r *Apidiff) UnmarshalJSON(bs []byte) error {
 // Pinned returns the commit apidiff is built from, the head of the branch
 // pinned in env.yaml when it was last moved, for a module that must build
 // against the same one: the branch itself moves, so it names no one version.
-func (r *Apidiff) Pinned(ctx context.Context) (string, error) { // apidiff (../../main.go:135:1)
+func (r *Apidiff) Pinned(ctx context.Context) (string, error) { // apidiff (../../main.go:166:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -156,7 +171,7 @@ func (r *Apidiff) Pinned(ctx context.Context) (string, error) { // apidiff (../.
 
 // Run runs apidiff with the configured arguments and returns its output; it
 // fails when apidiff exits non-zero.
-func (r *Apidiff) Run(ctx context.Context) (string, error) { // apidiff (../../main.go:274:1)
+func (r *Apidiff) Run(ctx context.Context) (string, error) { // apidiff (../../main.go:305:1)
 	if r.run != nil {
 		return *r.run, nil
 	}
@@ -169,7 +184,7 @@ func (r *Apidiff) Run(ctx context.Context) (string, error) { // apidiff (../../m
 }
 
 // Terminal opens an interactive shell where apidiff would run.
-func (r *Apidiff) Terminal() *Container { // apidiff (../../main.go:533:1)
+func (r *Apidiff) Terminal() *Container { // apidiff (../../main.go:564:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -183,7 +198,7 @@ func (r *Apidiff) Terminal() *Container { // apidiff (../../main.go:533:1)
 //
 // Its stale check fails when a pin moved and the release no longer prints its
 // version the same way.
-func (r *Apidiff) Version(ws *Workspace) *Generator { // apidiff (../../main.go:431:1)
+func (r *Apidiff) Version(ws *Workspace) *Generator { // apidiff (../../main.go:462:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("version")
 	q = q.Arg("ws", ws)
@@ -193,7 +208,7 @@ func (r *Apidiff) Version(ws *Workspace) *Generator { // apidiff (../../main.go:
 
 // WithCtr returns a Apidiff running in ctr with the same arguments, such as
 // one with an environment variable set.
-func (r *Apidiff) WithCtr(ctr *Container) *Apidiff { // apidiff (../../main.go:146:1)
+func (r *Apidiff) WithCtr(ctr *Container) *Apidiff { // apidiff (../../main.go:177:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -207,7 +222,7 @@ func (r *Apidiff) WithCtr(ctr *Container) *Apidiff { // apidiff (../../main.go:1
 // WithDirectory passes dir to apidiff after flag, or as a positional argument
 // when flag is "": it mounts dir at a path of its own under /arguments and
 // passes that path.
-func (r *Apidiff) WithDirectory(flag string, dir *Directory) *Apidiff { // apidiff (../../main.go:210:1)
+func (r *Apidiff) WithDirectory(flag string, dir *Directory) *Apidiff { // apidiff (../../main.go:241:1)
 	assertNotNil("dir", dir)
 	q := r.query.Select("withDirectory")
 	q = q.Arg("flag", flag)
@@ -222,7 +237,7 @@ func (r *Apidiff) WithDirectory(flag string, dir *Directory) *Apidiff { // apidi
 // WithFile passes file to apidiff after flag, such as "-f", or as a positional
 // argument when flag is "": it mounts file at a path of its own under
 // /arguments, which keeps its name, and passes that path.
-func (r *Apidiff) WithFile(flag string, file *File) *Apidiff { // apidiff (../../main.go:190:1)
+func (r *Apidiff) WithFile(flag string, file *File) *Apidiff { // apidiff (../../main.go:221:1)
 	assertNotNil("file", file)
 	q := r.query.Select("withFile")
 	q = q.Arg("flag", flag)
@@ -237,7 +252,7 @@ func (r *Apidiff) WithFile(flag string, file *File) *Apidiff { // apidiff (../..
 // WithSecretFile passes secret to apidiff as a file: it mounts secret at a
 // path of its own under /run/secrets and passes that path after flag, or as a
 // positional argument when flag is "". The secret itself is never an argument.
-func (r *Apidiff) WithSecretFile(flag string, secret *Secret) *Apidiff { // apidiff (../../main.go:162:1)
+func (r *Apidiff) WithSecretFile(flag string, secret *Secret) *Apidiff { // apidiff (../../main.go:193:1)
 	assertNotNil("secret", secret)
 	q := r.query.Select("withSecretFile")
 	q = q.Arg("flag", flag)
@@ -251,7 +266,7 @@ func (r *Apidiff) WithSecretFile(flag string, secret *Secret) *Apidiff { // apid
 
 // WithSecretVariable passes secret to apidiff in the environment variable
 // name, such as a token it reads from it, and never as an argument.
-func (r *Apidiff) WithSecretVariable(name string, secret *Secret) *Apidiff { // apidiff (../../main.go:178:1)
+func (r *Apidiff) WithSecretVariable(name string, secret *Secret) *Apidiff { // apidiff (../../main.go:209:1)
 	assertNotNil("secret", secret)
 	q := r.query.Select("withSecretVariable")
 	q = q.Arg("name", name)
@@ -266,7 +281,7 @@ func (r *Apidiff) WithSecretVariable(name string, secret *Secret) *Apidiff { // 
 // WithStdin passes file to apidiff as its standard input, in place of any
 // passed before: it mounts file under /arguments, by its name, and redirects
 // standard input from it.
-func (r *Apidiff) WithStdin(file *File) *Apidiff { // apidiff (../../main.go:224:1)
+func (r *Apidiff) WithStdin(file *File) *Apidiff { // apidiff (../../main.go:255:1)
 	assertNotNil("file", file)
 	q := r.query.Select("withStdin")
 	q = q.Arg("file", file)
