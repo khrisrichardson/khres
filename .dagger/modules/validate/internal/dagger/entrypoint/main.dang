@@ -106,6 +106,17 @@ type Entrypoint implements ModuleEntrypoint {
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("pins.go", 51, 44))
         )
         .withFunction(
+          function("Released", typeDef.withKind(TypeDefKind.STRING_KIND))
+            .withDescription("Released scans the images of a published release, and says what to do about them, as\nJSON: the release's tag as release, one of the actions below as action, and why, in\nMarkdown, as summary.\n\nThe checks scan the images the workspace builds, so they say nothing of a release\nthat shipped without a fix the workspace has taken since. This reads the release's\nown images, as vuln-validate's released-images does, and compares what they reach\nwith what the KRM functions' images built here do, by vulnerability and module:\n\n  - none: the release's images reach no vulnerability a tagged release fixes. The\n    summary still lists those that none fixes yet.\n  - release: the workspace's images no longer reach some of what the release's do,\n    so a new release clears those.\n  - upgrade: the workspace's images still reach all of it, so it needs the fix first.\n\nIt fails when either could not be scanned. It is no check, since no change here\nclears what it finds: only a release does.\n\nIt runs once a session, since the release and the vulnerability database change with\nno change here.")
+            .withCachePolicy(FunctionCachePolicy.PER_SESSION)
+            .withSourceMap(sourceMap("released.go", 68, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("released.go", 70, 2))
+            .withArg("repository", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The GitHub repository that publishes the release, as owner/name.", sourceMap: sourceMap("released.go", 72, 2))
+            .withArg("tag", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The release's tag, or the latest release when it is empty.", sourceMap: sourceMap("released.go", 75, 2))
+            .withArg("token", typeDef.withObject("Secret").withOptional(true), description: "A GitHub token to read the release with.", sourceMap: sourceMap("released.go", 78, 2))
+            .withArg("database", typeDef.withObject("Directory").withOptional(true), description: "The Go vulnerability database to scan both the release's images and the\nworkspace's with, as vuln-validate takes one. Without one both ask vuln.go.dev.\nOne with an advisory that every image reaches shows that both are scanned: it\nanswers upgrade.", sourceMap: sourceMap("released.go", 84, 2))
+        )
+        .withFunction(
           function("SourceBuilds", typeDef.withObject("SourceBuilds"))
             .withDescription("SourceBuilds returns the tool modules that build their CLI from source, each\nchecked by a check of its own that holds only what says how to build it.")
             .withSourceMap(sourceMap("source_builds.go", 42, 1))

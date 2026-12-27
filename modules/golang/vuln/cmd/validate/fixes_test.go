@@ -56,7 +56,7 @@ func TestUnfixedIn(t *testing.T) {
 	}, "\n")
 
 	got, err := unfixedIn(strings.NewReader(stream))
-	if want := []string{"GO-2", "GO-4"}; err != nil || !slices.Equal(got, want) {
+	if want := []string{"GO-2", go4}; err != nil || !slices.Equal(got, want) {
 		t.Errorf("unfixedIn = %q, %v, want %q", got, err, want)
 	}
 

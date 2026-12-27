@@ -26,7 +26,7 @@ func TestFindings(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	want := []finding{{tool, go1, true, ""}, {tool, go2, false, ""}, {tool, "GO-4", true, ""}}
+	want := []finding{{tool, go1, true, ""}, {tool, go2, false, ""}, {tool, go4, true, ""}}
 	if len(got) != len(want) {
 		t.Fatalf("findings = %+v, want %+v", got, want)
 	}

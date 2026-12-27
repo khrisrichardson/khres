@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "files": {
+    "dagger.gen.go": "d709278a2df4ffd0b1d4dac26107621e76dcae07eb418b4d4de0b0f7764a3a8f",
+    "kustomize.gen.go": "a0ba4c3f9a22f1907305bde93583a0cfea29d1631e70b498173bf7be0a1aa04a"
+  }
+}
