@@ -5,11 +5,11 @@
 # Commits headers say, calls for one, and gives it its semantic version and its
 # notes. validate release-adds then scans the images the commit builds, and
 # stops a release that would ship a vulnerability the last one doesn't.
-# publish.yaml pushes, signs and attests that commit's images,
-# tagged with the version, and the release tags the commit and carries each
-# image's SLSA provenance. Wednesday leaves Monday's upgrade time to merge; a
-# run started by hand, or by released.yaml for a security fix, cuts a release at
-# once.
+# publish.yaml builds them again on another machine and, if each comes out the
+# same, pushes, signs and attests them, tagged with the version. The release tags
+# the commit and carries each image's SLSA provenance. Wednesday leaves Monday's
+# upgrade time to merge; a run started by hand, or by released.yaml for a
+# security fix, cuts a release at once.
 name: release
 on:
   schedule:
@@ -32,6 +32,7 @@ jobs:
       version: ${{ steps.plan.outputs.version }}
       notes: ${{ steps.plan.outputs.notes }}
       previous: ${{ steps.plan.outputs.previous }}
+      images: ${{ steps.images.outputs.images }}
     steps:
     # The commit is the one the run is on, never one a step finds, so the job
     # runs only code main already holds. A commit whose checks failed, or are
@@ -98,6 +99,20 @@ jobs:
           --repository="$REPO" --previous="$PREVIOUS" --token=env://GITHUB_TOKEN)
         echo "$summary"
         echo "$summary" >>"$GITHUB_STEP_SUMMARY"
+    # publish.yaml builds the images again on a machine of its own, and pushes
+    # none unless each has the digest it has here. Both name them alike.
+    - id: images
+      name: Build the images to compare
+      if: steps.plan.outputs.version != ''
+      env:
+        REGISTRY: ghcr.io/${{ github.repository_owner }}
+      run: |
+        refs=$(bash .github/retry.sh dagger call --json kustomize image-references \
+          --registry="$REGISTRY" \
+          --within=github.com/khrisrichardson/khres/modules \
+          --prefix=khres-)
+        images=$(jq -er 'if length > 0 then join(",") else error("no images") end' <<<"$refs")
+        echo "images=$images" >>"$GITHUB_OUTPUT"
   publish:
     # Publishes the release's images by publish.yaml, which says how to verify
     # them. A reusable workflow, so that it signs as itself. A caller grants
@@ -112,6 +127,7 @@ jobs:
     uses: ./.github/workflows/publish.yaml
     with:
       tag: ${{ needs.plan.outputs.version }}
+      expected: ${{ needs.plan.outputs.images }}
   release:
     needs: [plan, publish]
     runs-on: ubuntu-24.04

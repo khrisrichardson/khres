@@ -4,7 +4,9 @@
 package main
 
 import (
+	"errors"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -69,5 +71,44 @@ func TestTransformerPaths(t *testing.T) {
 		if got := transformerPaths("example.com/tools/git", main).ExecPath; got != want {
 			t.Errorf("transformerPaths(%q).ExecPath = %q, want %q", main, got, want)
 		}
+	}
+}
+
+// TestUnexpected checks that images another machine built alike pass in any order, and
+// that one built differently, missing or extra on either side fails, named.
+func TestUnexpected(t *testing.T) {
+	const (
+		one     = "ghcr.io/owner/one@sha256:1"
+		two     = "ghcr.io/owner/two@sha256:2"
+		changed = "ghcr.io/owner/two@sha256:3"
+	)
+
+	for name, tt := range map[string]struct {
+		built, expected, names []string
+	}{
+		"alike":              {built: []string{one, two}, expected: []string{one, two}},
+		"alike, other order": {built: []string{one, two}, expected: []string{two, one}},
+		"built differently": {
+			built: []string{one, two}, expected: []string{one, changed}, names: []string{two, changed},
+		},
+		"not expected":        {built: []string{one, two}, expected: []string{one}, names: []string{two}},
+		"expected, not built": {built: []string{one}, expected: []string{one, two}, names: []string{two}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			err := unexpected(tt.built, tt.expected)
+			if errors.Is(err, errUnexpected) != (len(tt.names) > 0) {
+				t.Fatalf("unexpected = %v, want it to name %q", err, tt.names)
+			}
+
+			for _, ref := range tt.names {
+				if !strings.Contains(err.Error(), ref) {
+					t.Errorf("unexpected = %v, want it to name %s", err, ref)
+				}
+			}
+
+			if err != nil && strings.Contains(err.Error(), one) {
+				t.Errorf("unexpected = %v, want no mention of %s", err, one)
+			}
+		})
 	}
 }

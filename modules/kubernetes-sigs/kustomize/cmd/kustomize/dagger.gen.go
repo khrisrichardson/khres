@@ -2091,6 +2091,41 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*Kustomize).Functions(&parent, ctx, source)
+		case "ImageReferences":
+			var parent Kustomize
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var ws *core.Workspace
+			if inputArgs["ws"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["ws"]), &ws)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
+				}
+			}
+			var registry string
+			if inputArgs["registry"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registry"]), &registry)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registry", err))
+				}
+			}
+			var within string
+			if inputArgs["within"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["within"]), &within)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg within", err))
+				}
+			}
+			var prefix string
+			if inputArgs["prefix"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["prefix"]), &prefix)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg prefix", err))
+				}
+			}
+			return (*Kustomize).ImageReferences(&parent, ctx, ws, registry, within, prefix)
 		case "Kustomizations":
 			var parent Kustomize
 			err = json.Unmarshal(parentJSON, &parent)
@@ -2216,7 +2251,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg version", err))
 				}
 			}
-			return (*Kustomize).PublishAll(&parent, ctx, ws, registry, tag, within, prefix, signingKey, signingPassword, identityToken, registryUsername, registryPassword, version)
+			var expected []string
+			if inputArgs["expected"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["expected"]), &expected)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg expected", err))
+				}
+			}
+			return (*Kustomize).PublishAll(&parent, ctx, ws, registry, tag, within, prefix, signingKey, signingPassword, identityToken, registryUsername, registryPassword, version, expected)
 		case "StaticRuntime":
 			var parent Kustomize
 			err = json.Unmarshal(parentJSON, &parent)

@@ -441,6 +441,45 @@ func (r *Kustomize) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
+// KustomizeImageReferencesOpts contains options for Kustomize.ImageReferences
+type KustomizeImageReferencesOpts struct {
+	//
+	// The module path each image's name is made from the rest of, as
+	// ImageName takes it.
+	//
+	Within string // kustomize (../../functions.go:365:2)
+	//
+	// The prefix of each image's name, as ImageName takes it.
+	//
+	Prefix string // kustomize (../../functions.go:368:2)
+}
+
+// ImageReferences returns the reference by digest PublishAll gives each KRM function's
+// image, registry/<name>@<digest>, in the order the functions run, and pushes nothing.
+// Asked on another machine than the one that publishes, it says what PublishAll is to
+// expect.
+func (r *Kustomize) ImageReferences(ctx context.Context, ws *Workspace, registry string, opts ...KustomizeImageReferencesOpts) ([]string, error) { // kustomize (../../functions.go:357:1)
+	assertNotNil("ws", ws)
+	q := r.query.Select("imageReferences")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `within` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Within) {
+			q = q.Arg("within", opts[i].Within)
+		}
+		// `prefix` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Prefix) {
+			q = q.Arg("prefix", opts[i].Prefix)
+		}
+	}
+	q = q.Arg("ws", ws)
+	q = q.Arg("registry", registry)
+
+	var response []string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
+}
+
 // Kustomizations returns the directories of source's kustomizations that no
 // other one builds on: building each of them builds every kustomization in
 // source, so none is left that nothing builds.
@@ -508,37 +547,42 @@ type KustomizePublishAllOpts struct {
 	// The module path each image's name is made from the rest of, as
 	// ImageName takes it.
 	//
-	Within string // kustomize (../../functions.go:376:2)
+	Within string // kustomize (../../functions.go:426:2)
 	//
 	// The prefix of each image's name, as ImageName takes it.
 	//
-	Prefix string // kustomize (../../functions.go:379:2)
+	Prefix string // kustomize (../../functions.go:429:2)
 	//
 	// A cosign private key to sign the images with.
 	//
-	SigningKey *Secret // kustomize (../../functions.go:382:2)
+	SigningKey *Secret // kustomize (../../functions.go:432:2)
 	//
 	// The password of the signing key.
 	//
-	SigningPassword *Secret // kustomize (../../functions.go:385:2)
+	SigningPassword *Secret // kustomize (../../functions.go:435:2)
 	//
 	// An OIDC identity token to sign the images keyless with.
 	//
-	IdentityToken *Secret // kustomize (../../functions.go:388:2)
+	IdentityToken *Secret // kustomize (../../functions.go:438:2)
 	//
 	// The user to push the images and their signatures as.
 	//
-	RegistryUsername string // kustomize (../../functions.go:391:2)
+	RegistryUsername string // kustomize (../../functions.go:441:2)
 	//
 	// The password or token of registryUsername.
 	//
-	RegistryPassword *Secret // kustomize (../../functions.go:394:2)
+	RegistryPassword *Secret // kustomize (../../functions.go:444:2)
 	//
 	// The version to give the workspace's modules the functions are built from,
 	// which a build from a directory leaves unknown: a Go module version, such
 	// as the pseudo-version of the commit built.
 	//
-	Version string // kustomize (../../functions.go:399:2)
+	Version string // kustomize (../../functions.go:449:2)
+	//
+	// The references by digest the images are to have, all of them, as
+	// ImageReferences returned them.
+	//
+	Expected []string // kustomize (../../functions.go:453:2)
 }
 
 // PublishAll pushes every KRM function's image to registry, as
@@ -554,7 +598,12 @@ type KustomizePublishAllOpts struct {
 // release tag written to each, after every one is found free or already
 // naming its image. An image that fails leaves the release tag unwritten on
 // all of them, so a rerun of the release starts clean.
-func (r *Kustomize) PublishAll(ctx context.Context, ws *Workspace, registry string, tag string, opts ...KustomizePublishAllOpts) ([]string, error) { // kustomize (../../functions.go:366:1)
+//
+// Given expected, what ImageReferences returned on another machine, it pushes nothing
+// unless its own build of every image has the digest expected of it. An image that two
+// machines build differently is not reproducible, and nobody could rebuild it from
+// the source to check it.
+func (r *Kustomize) PublishAll(ctx context.Context, ws *Workspace, registry string, tag string, opts ...KustomizePublishAllOpts) ([]string, error) { // kustomize (../../functions.go:416:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("publishAll")
 	for i := len(opts) - 1; i >= 0; i-- {
@@ -589,6 +638,10 @@ func (r *Kustomize) PublishAll(ctx context.Context, ws *Workspace, registry stri
 		// `version` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Version) {
 			q = q.Arg("version", opts[i].Version)
+		}
+		// `expected` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Expected) {
+			q = q.Arg("expected", opts[i].Expected)
 		}
 	}
 	q = q.Arg("ws", ws)
