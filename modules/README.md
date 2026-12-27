@@ -147,6 +147,16 @@ value starts with a name, which must be the purl's:
 uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # pin: pkg:github/github/codeql-action # kpt-set: github/codeql-action/init@${https://github.com/github/codeql-action.git?ref/hash/string}
 ```
 
+An image's marker names the image, whatever its tag follows, as an installer
+image's tag follows its project's Git tags. A version within an address has a
+setter and no marker, since it pins no package. Neither has an image whose
+repository a file's setter writes part of, unless a digest fixes it.
+
+```yaml
+image: ghcr.io/example/installer:v1.14.1 # pin: pkg:oci/installer?repository_url=ghcr.io/example/installer # kpt-set: ghcr.io/example/installer:${https://github.com/example/tool.git}
+docs: https://tool.example.dev/v1.14/ # kpt-set: https://tool.example.dev/v${https://github.com/example/tool.git?semver/major.minor}/
+```
+
 `validate/pins` fails on a pin with no purl, and on one whose purl is not its
 setter's or not the name in its value, and says what the purl should be. A
 setter that names a file, as the Dagger engine's and CLI's name `dagger.toml`,
