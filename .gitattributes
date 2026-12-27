@@ -97,6 +97,16 @@ modules/sigstore/cosign/cmd/cosign/apk.lock.json linguist-generated=true merge=g
 # deadcode/version
 modules/golang/tools/cmd/deadcode/version.json linguist-generated=true merge=generated
 
+# dprint/lock
+modules/dprint/dprint/cmd/dprint/package.json linguist-generated=true merge=generated
+modules/dprint/dprint/cmd/dprint/package-lock.json linguist-generated=true merge=generated
+
+# dprint/overrides
+modules/dprint/dprint/cmd/dprint/overrides.json linguist-generated=true merge=generated
+
+# dprint/version
+modules/dprint/dprint/cmd/dprint/version.json linguist-generated=true merge=generated
+
 # generate/flags
 modules/dagger/dagger/pkg/dagger/flag/taken.gen.go linguist-generated=true merge=generated
 
@@ -124,6 +134,8 @@ modules/davidanson/markdownlint-cli2/cmd/markdownlint/pins.gen.go linguist-gener
 modules/davidanson/markdownlint-cli2/cmd/markdownlint/lock.gen.go linguist-generated=true merge=generated
 modules/dexidp/dex/cmd/dex/pins.gen.go linguist-generated=true merge=generated
 modules/dexidp/dex/cmd/dex/lock.gen.go linguist-generated=true merge=generated
+modules/dprint/dprint/cmd/dprint/pins.gen.go linguist-generated=true merge=generated
+modules/dprint/dprint/cmd/dprint/lock.gen.go linguist-generated=true merge=generated
 modules/github/codeql-action/cmd/codeql/pins.gen.go linguist-generated=true merge=generated
 modules/github/codeql-action/cmd/codeql/lock.gen.go linguist-generated=true merge=generated
 modules/golang/exp/cmd/apidiff/pins.gen.go linguist-generated=true merge=generated
@@ -176,8 +188,6 @@ modules/siderolabs/talos/cmd/validate/pins.gen.go linguist-generated=true merge=
 modules/siderolabs/talos/cmd/validate/lock.gen.go linguist-generated=true merge=generated
 modules/sigstore/cosign/cmd/cosign/pins.gen.go linguist-generated=true merge=generated
 modules/sigstore/cosign/cmd/cosign/lock.gen.go linguist-generated=true merge=generated
-modules/tamasfe/taplo/cmd/taplo/pins.gen.go linguist-generated=true merge=generated
-modules/tamasfe/taplo/cmd/taplo/lock.gen.go linguist-generated=true merge=generated
 modules/wolfi-dev/os/cmd/wolfi/pins.gen.go linguist-generated=true merge=generated
 modules/wolfi-dev/os/cmd/wolfi/lock.gen.go linguist-generated=true merge=generated
 modules/yoheimuta/protolint/cmd/protolint/pins.gen.go linguist-generated=true merge=generated

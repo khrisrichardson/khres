@@ -42,3 +42,15 @@ func TestPinned(t *testing.T) {
 		}
 	}
 }
+
+func TestPinFiles(t *testing.T) {
+	const first, second = "a.yaml", "b.yaml"
+
+	pins := []marker.Pin{
+		{File: second, Line: 1}, {File: first, Line: 1}, {File: second, Line: 2},
+	}
+
+	if got, want := pinFiles(pins), []string{first, second}; !slices.Equal(got, want) {
+		t.Errorf("pinFiles = %v, want %v", got, want)
+	}
+}

@@ -44,7 +44,7 @@ func (v *VulnValidate) Pruned(
 		return nil, err
 	}
 
-	_, crates, err := pinnedCrateFindings(ctx, source)
+	_, _, crates, err := pinnedCrateFindings(ctx, source)
 	if err != nil {
 		return nil, err
 	}

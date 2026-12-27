@@ -48,8 +48,8 @@ contract, and the same checks hold both.
   modules. Here the roles differ in kind: a generated scaffold for a validate
   module would be a template around the one function that is the module, so the
   contract is checked instead.
-- **A validate module beside every generator**, such as a `taplo-validate` that
-  runs `taplo fmt --check`. Its best case is a check that runs faster than the
+- **A validate module beside every generator**, such as a `dprint-validate` that
+  runs `dprint check`. Its best case is a check that runs faster than the
   generator. The cost is each formatter's rules in two places, which can
   disagree.
 

@@ -28,10 +28,11 @@ clients its module imports, as text, since a new module's code imports clients
 before any is recorded; removes one whose directory is gone; and adds and
 removes a recorded module's clients through Dagger's `Workspace` API
 (`withClient`, `withoutClient`, `withoutModule`), the calls the `dagger` CLI
-makes, with no CLI in between. It writes every scope in one order, formatted
-with taplo. It writes `dagger.toml` and removes client directories, and nothing
-else: the generated code is `go-sdk/generate`'s. The SDK and the module settings
-stay as written. Its stale check fails when `dagger.toml` drifts from the code.
+makes, with no CLI in between. It writes every scope in one order, formatted as
+dprint formats it. It writes `dagger.toml` and removes client directories, and
+nothing else: the generated code is `go-sdk/generate`'s. The SDK and the module
+settings stay as written. Its stale check fails when `dagger.toml` drifts from
+the code.
 
 Config also removes every client directory no recorded client generates, so a
 client dropped from `dagger.toml` by hand is caught by the same stale check.

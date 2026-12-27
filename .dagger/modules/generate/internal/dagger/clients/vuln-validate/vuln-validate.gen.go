@@ -137,10 +137,11 @@ func (r *VulnValidate) Binaries(ws *Workspace) *VulnValidatePrebuiltPackages { /
 // crate's dependencies no longer have it, so the statements never outlive their
 // findings, and a new ID fails until one accepts it.
 //
-// Its receipt examines each pinned crate version, as pkg:cargo/<name>@<version>,
-// and finds each crate with vulnerabilities no statement accepts, and each
-// statement that accepts what no crate locks or gives no reason.
-func (r *VulnValidate) Crates(ws *Workspace) *Check { // vuln-validate (../../crates.go:73:1)
+// Its receipt examines each pinned crate version, as pkg:cargo/<name>@<version>, or,
+// in a workspace that pins none, each file whose pins it read. It finds each crate with
+// vulnerabilities no statement accepts, and each statement that accepts what no crate
+// locks or gives no reason.
+func (r *VulnValidate) Crates(ws *Workspace) *Check { // vuln-validate (../../crates.go:74:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("crates")
 	q = q.Arg("ws", ws)

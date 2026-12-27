@@ -113,18 +113,22 @@ func sharedRows(byRoot map[string][]string) []string {
 	return shared
 }
 
-// fieldRows returns the rows of every pin transformer's fields table, by its
-// project's directory, read once.
+// fieldRows returns the rows of the fields table of every KRM function that serves a
+// Transformer API, by its project's directory, read once. One is documented whether or
+// not the workspace has a pin for it.
 func (t *tables) fieldRows(ctx context.Context) (map[string][]string, error) {
 	return t.fields.get(func() (map[string][]string, error) {
-		transformers, err := t.pinTransformers(ctx)
+		functions, err := t.krmFunctions(ctx)
 		if err != nil {
 			return nil, err
 		}
 
-		byRoot := make(map[string][]string, len(transformers))
-		for i := range transformers {
-			f := &transformers[i]
+		byRoot := make(map[string][]string, len(functions))
+		for i := range functions {
+			f := &functions[i]
+			if f.api == "" {
+				continue
+			}
 
 			crds, err := t.source.Glob(ctx, path.Join(f.api, crdGlob))
 			if err != nil {

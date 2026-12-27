@@ -117,19 +117,16 @@ flowchart LR
         cli_cli["cli/cli<br/>GitHub release assets"]
         google_go_containerregistry["google/go-containerregistry<br/>image tags and digests"]
         npm_cli["npm/cli<br/>npm packages"]
-        rust_lang_cargo["rust-lang/cargo<br/>crates"]
         git_git --> alpinelinux_apk_tools
         git_git --> cli_cli
         git_git --> google_go_containerregistry
         git_git --> npm_cli
-        git_git --> rust_lang_cargo
     end
     coderabbitai_coderabbit --> cs
     alpinelinux_apk_tools --> cs
     cli_cli --> cs
     google_go_containerregistry --> cs
     npm_cli --> cs
-    rust_lang_cargo --> cs
     cs["one diff"] -->|dagger generate| ws
 ```
 

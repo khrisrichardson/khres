@@ -175,7 +175,7 @@ No generator here formats files. Each formatter has a module of its own:
 [`gofumpt-transform`](../../../modules/mvdan/gofumpt) and
 [`golangci-lint-transform`](../../../modules/golangci/golangci-lint) for Go,
 [`shfmt-transform`](../../../modules/mvdan/sh) for shell,
-[`taplo-transform`](../../../modules/tamasfe/taplo) for TOML,
+[`dprint-transform`](../../../modules/dprint/dprint) for TOML,
 [`kustomize-transform`](../../../modules/kubernetes-sigs/kustomize) for YAML,
 and [`prettier-transform`](../../../modules/prettier/prettier) for Markdown.
 
