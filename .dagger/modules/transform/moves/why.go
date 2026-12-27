@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package main
+package moves
 
 import (
 	"cmp"
@@ -12,9 +12,9 @@ import (
 	"strings"
 )
 
-// pinRecord says why the pins of one source moved or held, as Pins prints it
+// Record says why the pins of one source moved or held, as Pins prints it
 // and the upgrade's pull request lists it.
-type pinRecord struct {
+type Record struct {
 	// Source is the source whose setters moved or held.
 	Source string `json:"source"`
 	// From and To are the release the pins named before and after. To is empty
@@ -30,7 +30,7 @@ type pinRecord struct {
 	Detail string `json:"detail,omitempty"`
 }
 
-// The reasons a pinRecord gives beside the engines' own.
+// The reasons a Record gives beside the engines' own.
 const (
 	// reasonHeldSignature is a move hold took back, since the new release's
 	// signature rule rejects it.
@@ -48,42 +48,20 @@ const (
 	reasonNewest        = "newest"
 )
 
-// recordPrefix starts each line Pins prints for a pinRecord, after Dagger's
+// RecordPrefix starts each line printed for a Record, after Dagger's
 // prefix in a reconcile's log.
-const recordPrefix = "pin "
+const RecordPrefix = "pin "
 
-// engineResult is what is kept of a result a pin transformer reported about the
-// pins of one source.
-type engineResult struct {
-	Source, Reason, Detail string
-
-	// Setter is the name the setters of those pins give, and File the file whose
-	// pins moved, which a result about every pin of the source leaves empty.
-	Setter, File string
-	// Version is the version the pins moved to or are at, Young the newest the
-	// release-age floor passed over, and Published when that was published.
-	Version, Young, Published string
-	// Failed is true when the transformer that reported it failed, so what it says
-	// moved did not.
-	Failed bool
-}
-
-// heldPin is a moved setter that hold took back, at its old value, with the
-// value it was moving to and why its signature rule rejects that.
-type heldPin struct {
-	Setter, At, Rejected, Reason string
-}
-
-// pinRecords returns a record for each source whose pins moved from was to now,
+// recordsOf returns a record for each source whose pins moved from was to now,
 // or held, as results and held say why, sorted by source. A source that moved
 // with no result to say why, or whose results report no pin, gets none.
-func pinRecords(results []engineResult, held []heldPin, was, now map[string]string) []pinRecord {
-	var out []pinRecord
+func recordsOf(results []Result, held []heldPin, was, now map[string]string) []Record {
+	var out []Record
 
 	seen := map[string]bool{}
 	for _, h := range held {
 		seen[h.Setter] = true
-		out = append(out, pinRecord{
+		out = append(out, Record{
 			Source: h.Setter, From: shown(h.At), To: shown(h.Rejected),
 			Reason: reasonHeldSignature, Detail: h.Reason,
 		})
@@ -101,7 +79,7 @@ func pinRecords(results []engineResult, held []heldPin, was, now map[string]stri
 			continue
 		}
 
-		rec := pinRecord{Source: r.Source, From: shown(was[setter]), Reason: r.Reason, Detail: r.Detail}
+		rec := Record{Source: r.Source, From: shown(was[setter]), Reason: r.Reason, Detail: r.Detail}
 		if !slices.Contains(
 			[]string{reasonHeldFloor, reasonHeldUndated, reasonHeldPolicy}, r.Reason) {
 			if now[setter] == was[setter] {
@@ -116,7 +94,7 @@ func pinRecords(results []engineResult, held []heldPin, was, now map[string]stri
 		out = append(out, rec)
 	}
 
-	slices.SortFunc(out, func(a, b pinRecord) int { return cmp.Compare(a.Source, b.Source) })
+	slices.SortFunc(out, func(a, b Record) int { return cmp.Compare(a.Source, b.Source) })
 
 	return out
 }
@@ -160,17 +138,27 @@ func shown(value string) string {
 	return head
 }
 
-// recordLine matches a pinRecord's line in a reconcile's log: the end of
-// Dagger's prefix, then recordPrefix and the record's JSON, so the log's echo of
+// Line returns the line to print for r, which ParseRecords reads back from a log.
+func (r *Record) Line() (string, error) {
+	line, err := json.Marshal(r)
+	if err != nil {
+		return "", fmt.Errorf("write a pin's record: %w", err)
+	}
+
+	return RecordPrefix + string(line), nil
+}
+
+// recordLine matches a Record's line in a reconcile's log: the end of
+// Dagger's prefix, then RecordPrefix and the record's JSON, so the log's echo of
 // a file that holds the prefix is no record.
-var recordLine = regexp.MustCompile(`\] \| ` + recordPrefix + `(\{.*\})\s*$`)
+var recordLine = regexp.MustCompile(`\] \| ` + RecordPrefix + `(\{.*\})\s*$`)
 
-// parseRecords returns the pinRecords the lines of log hold, once each, in
+// ParseRecords returns the Records the lines of log hold, once each, in
 // the order they first appear.
-func parseRecords(log string) ([]pinRecord, error) {
-	var out []pinRecord
+func ParseRecords(log string) ([]Record, error) {
+	var out []Record
 
-	seen := map[pinRecord]bool{}
+	seen := map[Record]bool{}
 
 	for line := range strings.Lines(log) {
 		m := recordLine.FindStringSubmatch(line)
@@ -178,7 +166,7 @@ func parseRecords(log string) ([]pinRecord, error) {
 			continue
 		}
 
-		var r pinRecord
+		var r Record
 		if err := json.Unmarshal([]byte(m[1]), &r); err != nil {
 			return nil, fmt.Errorf("read a pin's record %q: %w", m[1], err)
 		}
@@ -206,15 +194,15 @@ var reasonSections = []struct{ reason, heading string }{
 	{reasonNewest, "Moved to the newest release"},
 }
 
-// renderRecords returns records in Markdown, a table for each reason that has
+// RenderRecords returns records in Markdown, a table for each reason that has
 // any, in the order of reasonSections, and any other reason last under its own
 // name; "" when there are none.
-func renderRecords(records []pinRecord) string {
+func RenderRecords(records []Record) string {
 	if len(records) == 0 {
 		return ""
 	}
 
-	byReason := map[string][]pinRecord{}
+	byReason := map[string][]Record{}
 	for _, r := range records {
 		byReason[r.Reason] = append(byReason[r.Reason], r)
 	}
