@@ -456,6 +456,10 @@
           },
           {
             "location": ".github/workflows/check.yaml",
+            "symbol": "jobs.exclusions.steps[0].uses"
+          },
+          {
+            "location": ".github/workflows/check.yaml",
             "symbol": "jobs.fuzz.steps[0].uses"
           },
           {
@@ -607,6 +611,10 @@
           {
             "location": ".github/workflows/check.yaml",
             "symbol": "jobs.check.steps[1].with.cli"
+          },
+          {
+            "location": ".github/workflows/check.yaml",
+            "symbol": "jobs.exclusions.steps[1].with.cli"
           },
           {
             "location": ".github/workflows/check.yaml",
@@ -1089,6 +1097,10 @@
           {
             "location": ".github/workflows/check.yaml",
             "symbol": "jobs.check.steps[1].with.engine"
+          },
+          {
+            "location": ".github/workflows/check.yaml",
+            "symbol": "jobs.exclusions.steps[1].with.engine"
           },
           {
             "location": ".github/workflows/check.yaml",
