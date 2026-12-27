@@ -30,7 +30,8 @@ type Source struct {
 // pin part of the same value, as a commit's ?ref/hash/string or an asset's
 // ?asset does, names the same source. A qualifier that is a bare word, as in
 // https://github.com/siderolabs/talos.git?next, names a policy: the second
-// Transformer for that source, named by the setter. It fails for a setter that
+// Transformer for that source, named by the setter, with or without a part of the
+// value after it, as in ?next?semver/minor. It fails for a setter that
 // names no source, as a file of the workspace's does.
 func SourceOf(setter string) (Source, error) {
 	if !NamesSource(setter) {
@@ -49,8 +50,10 @@ func SourceOf(setter string) (Source, error) {
 	}
 
 	var policy string
-	if u.RawQuery != "" && !strings.ContainsAny(u.RawQuery, "=&/") {
-		policy, u.RawQuery = u.RawQuery, ""
+	// What a second ? starts is the part of the value the setter writes.
+	word, _, _ := strings.Cut(u.RawQuery, "?")
+	if !strings.ContainsAny(word, "=&/") {
+		policy, u.RawQuery = word, ""
 	}
 
 	purl, err := sourceOfURL(u)

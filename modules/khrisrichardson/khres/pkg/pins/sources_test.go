@@ -14,7 +14,8 @@ func TestSourceOf(t *testing.T) {
 	const (
 		shellcheck = "https://github.com/koalaman/shellcheck/releases/latest/download/" +
 			"shellcheck-*.linux.x86_64.tar.gz"
-		download = "https://cli.example.dev/releases/latest/tool-linux-x64.zip"
+		download   = "https://cli.example.dev/releases/latest/tool-linux-x64.zip"
+		nextPolicy = "next"
 	)
 
 	for setter, want := range map[string]Source{
@@ -22,7 +23,10 @@ func TestSourceOf(t *testing.T) {
 		"https://packages.wolfi.dev/os?name=cosign-3":  {Purl: "pkg:apk/wolfi/cosign-3"},
 		talosSetter:                                 {Purl: talosSource},
 		talosSetter + commitSuffix:                  {Purl: talosSource},
-		talosSetter + "?next":                       {Purl: talosSource, Policy: "next"},
+		talosSetter + "?next":                       {Purl: talosSource, Policy: nextPolicy},
+		talosSetter + "?semver/minor":               {Purl: talosSource},
+		talosSetter + "?next?semver/minor":          {Purl: talosSource, Policy: nextPolicy},
+		talosSetter + "?next" + commitSuffix:        {Purl: talosSource, Policy: nextPolicy},
 		shellcheck:                                  {Purl: "pkg:github/koalaman/shellcheck"},
 		shellcheck + assetSuffix:                    {Purl: "pkg:github/koalaman/shellcheck"},
 		"https://www.npmjs.com/package/prettier":    {Purl: "pkg:npm/prettier"},
