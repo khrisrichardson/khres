@@ -444,7 +444,7 @@ calls, drawn from the clients `dagger.toml` records, which
 
 <!-- BEGIN dependencies -->
 
-<details><summary>78 dependencies</summary>
+<details><summary>79 dependencies</summary>
 
 ```mermaid
 flowchart LR
@@ -493,6 +493,7 @@ flowchart LR
   kubernetes_sigs_kustomize[kubernetes-sigs/kustomize] --> docker_cli[docker/cli]
   kubernetes_sigs_kustomize[kubernetes-sigs/kustomize] --> golang_go[golang/go]
   kubernetes_sigs_kustomize[kubernetes-sigs/kustomize] --> golang_vuln[golang/vuln]
+  kubernetes_sigs_kustomize[kubernetes-sigs/kustomize] --> google_go_licenses[google/go-licenses]
   kubernetes_sigs_kustomize[kubernetes-sigs/kustomize] --> sigstore_cosign[sigstore/cosign]
   kubernetes_sigs_kustomize[kubernetes-sigs/kustomize] --> spf13_cobra[spf13/cobra]
   kubernetes_sigs_kustomize[kubernetes-sigs/kustomize] --> wolfi_dev_os[wolfi-dev/os]
