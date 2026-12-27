@@ -895,12 +895,12 @@
       }
     },
     {
-      "bom-ref": "pkg:github/siderolabs/omni@v1.15.1?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fsiderolabs%2Fomni%40c70797c53c3f95b091c8395a2908693ac79c6b4c",
+      "bom-ref": "pkg:github/siderolabs/omni@v1.15.2?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fsiderolabs%2Fomni%40f807f1c0867fa4736bafd0425a61c17858aec9dc",
       "type": "application",
       "group": "siderolabs",
       "name": "omni",
-      "version": "v1.15.1",
-      "purl": "pkg:github/siderolabs/omni@v1.15.1?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fsiderolabs%2Fomni%40c70797c53c3f95b091c8395a2908693ac79c6b4c",
+      "version": "v1.15.2",
+      "purl": "pkg:github/siderolabs/omni@v1.15.2?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fsiderolabs%2Fomni%40f807f1c0867fa4736bafd0425a61c17858aec9dc",
       "evidence": {
         "occurrences": [
           {
@@ -1249,11 +1249,11 @@
       }
     },
     {
-      "bom-ref": "pkg:oci/omni@sha256:b2a2ce111a75663c37e64f2c2014f3885ce7bdcc7fce4935cb84aed03ebdf94d?repository_url=ghcr.io%2Fsiderolabs%2Fomni&tag=v1.15.1",
+      "bom-ref": "pkg:oci/omni@sha256:5aa5a3ba60a5b558f5470f8c59de449b035cf2f1a12efaf956a119d1d0b8aa8c?repository_url=ghcr.io%2Fsiderolabs%2Fomni&tag=v1.15.2",
       "type": "container",
       "name": "omni",
-      "version": "v1.15.1",
-      "purl": "pkg:oci/omni@sha256:b2a2ce111a75663c37e64f2c2014f3885ce7bdcc7fce4935cb84aed03ebdf94d?repository_url=ghcr.io%2Fsiderolabs%2Fomni&tag=v1.15.1",
+      "version": "v1.15.2",
+      "purl": "pkg:oci/omni@sha256:5aa5a3ba60a5b558f5470f8c59de449b035cf2f1a12efaf956a119d1d0b8aa8c?repository_url=ghcr.io%2Fsiderolabs%2Fomni&tag=v1.15.2",
       "evidence": {
         "occurrences": [
           {

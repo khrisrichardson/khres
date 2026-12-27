@@ -93,7 +93,7 @@ module's unified client bindings alias.
 
 | Package                                               | Pinned by                     | Verified by                                                                            | Value                                                                             |
 | :---------------------------------------------------- | :---------------------------- | :------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
-| `pkg:github/siderolabs/omni`                          | `git/git`, by commit          | the commit it names, which a build checks out                                          | `v1.15.1@sha1:c70797c53c3f95b091c8395a2908693ac79c6b4c`                           |
-| `pkg:oci/omni?repository_url=ghcr.io/siderolabs/omni` | `google/go-containerregistry` | [keyless, by an `accounts.google.com` identity](../../sigstore/cosign/policy.yaml#L31) | `v1.15.1@sha256:b2a2ce111a75663c37e64f2c2014f3885ce7bdcc7fce4935cb84aed03ebdf94d` |
+| `pkg:github/siderolabs/omni`                          | `git/git`, by commit          | the commit it names, which a build checks out                                          | `v1.15.2@sha1:f807f1c0867fa4736bafd0425a61c17858aec9dc`                           |
+| `pkg:oci/omni?repository_url=ghcr.io/siderolabs/omni` | `google/go-containerregistry` | [keyless, by an `accounts.google.com` identity](../../sigstore/cosign/policy.yaml#L31) | `v1.15.2@sha256:5aa5a3ba60a5b558f5470f8c59de449b035cf2f1a12efaf956a119d1d0b8aa8c` |
 
 <!-- END running -->

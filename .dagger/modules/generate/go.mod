@@ -31,7 +31,7 @@ require (
 )
 
 require (
-	chainguard.dev/apko v1.5.24 // indirect
+	chainguard.dev/apko v1.5.26 // indirect
 	dario.cat/mergo v1.0.2 // indirect
 	filippo.io/edwards25519 v1.2.0 // indirect
 	github.com/99designs/gqlgen v0.17.98 // indirect
