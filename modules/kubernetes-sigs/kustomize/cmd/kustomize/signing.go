@@ -7,7 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
+	"slices"
 
 	"github.com/google/go-containerregistry/pkg/name"
 
@@ -17,6 +17,7 @@ import (
 
 	"dagger/kustomize/internal/dagger"
 	"dagger/kustomize/internal/dagger/clients/cosign"
+	dockerconfig "dagger/kustomize/internal/dagger/clients/docker-config"
 )
 
 const (
@@ -27,13 +28,13 @@ const (
 	signingKeyFile = "/cosign.key"
 	// publicKey is where signed writes the public half of a signing key.
 	publicKey = "/cosign.pub"
-	// registryPasswordVariable holds the registry password inside the
-	// container, so it never appears in a command the engine records.
-	registryPasswordVariable = "REGISTRY_PASSWORD"
 	// passwordVariable is where cosign reads the signing key's password.
 	passwordVariable = "COSIGN_PASSWORD"
 	// openvexPredicate is where sign mounts an OpenVEX attestation.
 	openvexPredicate = "/vex.json"
+	// keyFlag names a key to cosign, and kindFlag an attestation's kind.
+	keyFlag  = "--key"
+	kindFlag = "--type"
 )
 
 // The kinds of attestation sign attaches to a function's image, as cosign
@@ -77,19 +78,16 @@ func (s signer) valid() error {
 	return nil
 }
 
-// container returns cosign's container with s's registry password, and the
-// flags that pass the credentials to cosign.
-func (s signer) container() (ctr *dagger.Container, flags []string) {
-	ctr = cosign.New().Ctr()
-	if s.registryPassword == nil {
-		return ctr, nil
+// container returns cosign's container, signed in to registry when s has the
+// credentials, which cosign reads from a file.
+func (s signer) container(registry string) *dagger.Container {
+	tool := cosign.New()
+	if s.registryPassword != nil {
+		tool = tool.WithDockerConfig(
+			dockerconfig.New().Login(registry, s.registryUsername, s.registryPassword))
 	}
 
-	return ctr.WithSecretVariable(registryPasswordVariable, s.registryPassword),
-		[]string{
-			"--registry-username", s.registryUsername,
-			"--registry-password", `"$` + registryPasswordVariable + `"`,
-		}
+	return tool.Ctr()
 }
 
 // withKey returns ctr with s's key mounted and its password, empty when it
@@ -117,11 +115,14 @@ func (s signer) sign(ctx context.Context, ref string, documents []attested, atte
 		return err
 	}
 
-	if _, err := name.NewDigest(ref); err != nil {
+	image, err := name.NewDigest(ref)
+	if err != nil {
 		return fmt.Errorf("%s is not an image reference by digest: %w", ref, err)
 	}
 
-	ctr, flags := s.container()
+	var flags []string
+
+	ctr := s.container(image.RegistryStr())
 	if s.token != nil {
 		// Keyless: Fulcio certifies the token's identity, and Rekor records the
 		// signature, cosign's defaults. cosign reads the token from SIGSTORE_ID_TOKEN.
@@ -130,11 +131,11 @@ func (s signer) sign(ctx context.Context, ref string, documents []attested, atte
 		ctr = s.withKey(ctr).
 			WithExec([]string{"signing-config", "create", "--out", signingConfig},
 				dagger.ContainerWithExecOpts{UseEntrypoint: true})
-		flags = append(flags, "--key", signingKeyFile, "--signing-config", signingConfig)
+		flags = []string{keyFlag, signingKeyFile, "--signing-config", signingConfig}
 	}
 
 	if !attestOnly {
-		ctr = ctr.WithExec(cosignShell("sign --yes", flags, ref))
+		ctr = runCosign(ctr, []string{"sign", "--yes"}, flags, ref)
 	}
 
 	for _, d := range documents {
@@ -142,12 +143,11 @@ func (s signer) sign(ctx context.Context, ref string, documents []attested, atte
 			continue
 		}
 
-		ctr = ctr.WithMountedFile(d.predicate, d.file).
-			WithExec(cosignShell("attest --yes --type "+d.kind+" --predicate "+d.predicate,
-				flags, ref))
+		ctr = runCosign(ctr.WithMountedFile(d.predicate, d.file),
+			[]string{"attest", "--yes", kindFlag, d.kind, "--predicate", d.predicate}, flags, ref)
 	}
 
-	if _, err := ctr.Sync(ctx); err != nil {
+	if _, err = ctr.Sync(ctx); err != nil {
 		return fmt.Errorf("sign %s: %w", ref, declaration.Explain(err))
 	}
 
@@ -164,18 +164,19 @@ func (s signer) sign(ctx context.Context, ref string, documents []attested, atte
 // Keyless, the identity is a GitHub Actions workflow's, from the token's
 // job_workflow_ref and issuer; it is false for a token from anywhere else.
 func (s signer) signed(ctx context.Context, ref string, kinds []string) (bool, error) {
-	if _, err := name.NewDigest(ref); err != nil {
+	image, err := name.NewDigest(ref)
+	if err != nil {
 		return false, fmt.Errorf("%s is not an image reference by digest: %w", ref, err)
 	}
 
-	ctr, flags, ok, err := s.verifier(ctx)
+	ctr, flags, ok, err := s.verifier(ctx, image.RegistryStr())
 	if err != nil || !ok {
 		return false, err
 	}
 
-	ctr = ctr.WithExec(cosignShell("verify", flags, ref))
+	ctr = runCosign(ctr, []string{"verify"}, flags, ref)
 	for _, kind := range kinds {
-		ctr = ctr.WithExec(cosignShell("verify-attestation --type "+kind, flags, ref))
+		ctr = runCosign(ctr, []string{"verify-attestation", kindFlag, kind}, flags, ref)
 	}
 
 	if _, err = ctr.Sync(ctx); err != nil {
@@ -194,16 +195,17 @@ func (s signer) signed(ctx context.Context, ref string, kinds []string) (bool, e
 // predicate's JSON. It is empty when none verifies, for any reason, as signed
 // is false.
 func (s signer) attestations(ctx context.Context, ref, kind string) ([]string, error) {
-	if _, err := name.NewDigest(ref); err != nil {
+	image, err := name.NewDigest(ref)
+	if err != nil {
 		return nil, fmt.Errorf("%s is not an image reference by digest: %w", ref, err)
 	}
 
-	ctr, flags, ok, err := s.verifier(ctx)
+	ctr, flags, ok, err := s.verifier(ctx, image.RegistryStr())
 	if err != nil || !ok {
 		return []string{}, err
 	}
 
-	out, err := ctr.WithExec(cosignShell("verify-attestation --type "+kind, flags, ref)).
+	out, err := runCosign(ctr, []string{"verify-attestation", kindFlag, kind}, flags, ref).
 		Stdout(ctx)
 	if err != nil {
 		if _, isExec := errors.AsType[*dagger.ExecError](err); isExec {
@@ -217,16 +219,17 @@ func (s signer) attestations(ctx context.Context, ref, kind string) ([]string, e
 }
 
 // verifier returns the container and flags of cosign verify and
-// verify-attestation for a signature s made. It is false for a token whose
-// identity it cannot read, which nothing could verify as.
+// verify-attestation for a signature s made on an image in registry. It is
+// false for a token whose identity it cannot read, which nothing could verify
+// as.
 func (s signer) verifier(
-	ctx context.Context,
+	ctx context.Context, registry string,
 ) (ctr *dagger.Container, flags []string, ok bool, err error) {
 	if invalid := s.valid(); invalid != nil {
 		return nil, nil, false, invalid
 	}
 
-	ctr, flags = s.container()
+	ctr = s.container(registry)
 	if s.token != nil {
 		token, terr := s.token.Plaintext(ctx)
 		if terr != nil {
@@ -238,25 +241,22 @@ func (s signer) verifier(
 			return nil, nil, false, nil
 		}
 
-		return ctr, append(flags, "--certificate-identity", workflow,
-			"--certificate-oidc-issuer", issuer), true, nil
+		return ctr, []string{
+			"--certificate-identity", workflow, "--certificate-oidc-issuer", issuer,
+		}, true, nil
 	}
 
 	// sign records a key's signature in no transparency log.
 	ctr = s.withKey(ctr).WithExec([]string{
-		"public-key", "--key", signingKeyFile,
+		"public-key", keyFlag, signingKeyFile,
 		"--outfile", publicKey,
 	}, dagger.ContainerWithExecOpts{UseEntrypoint: true})
 
-	return ctr, append(flags, "--key", publicKey, "--insecure-ignore-tlog"), true, nil
+	return ctr, []string{keyFlag, publicKey, "--insecure-ignore-tlog"}, true, nil
 }
 
-// cosignShell returns a cosign command, with flags and ref appended, to run in
-// sh, so a flag may read a secret from the environment, "$REGISTRY_PASSWORD",
-// inside the container and never in the command the engine records. The other
-// words are flags, an image reference and paths, which need no quoting.
-func cosignShell(command string, flags []string, ref string) []string {
-	words := append(append([]string{"cosign", command}, flags...), ref)
-
-	return []string{"sh", "-c", strings.Join(words, " ")}
+// runCosign runs a cosign command in ctr, with flags, on ref.
+func runCosign(ctr *dagger.Container, command, flags []string, ref string) *dagger.Container {
+	return ctr.WithExec(slices.Concat(command, flags, []string{ref}),
+		dagger.ContainerWithExecOpts{UseEntrypoint: true})
 }
