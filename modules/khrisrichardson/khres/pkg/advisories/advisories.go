@@ -20,7 +20,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"path"
 	"slices"
 	"sync"
 
@@ -190,7 +189,16 @@ func Raise(file []byte, name, contents string) (string, error) {
 
 	for _, s := range Sources() {
 		section, ok := sections[s.Name]
-		if !ok || !matches(s.Files, name) {
+		if !ok {
+			continue
+		}
+
+		pins, err := tree.AtOrUnder(name, s.Files)
+		if err != nil {
+			return "", fmt.Errorf("%s: %w", s.Name, err)
+		}
+
+		if !pins {
 			continue
 		}
 
@@ -203,14 +211,4 @@ func Raise(file []byte, name, contents string) (string, error) {
 	}
 
 	return contents, nil
-}
-
-// matches reports whether name matches one of patterns, each **/ followed by
-// a file name, as the sources' files are written.
-func matches(patterns []string, name string) bool {
-	return slices.ContainsFunc(patterns, func(p string) bool {
-		ok, err := path.Match(path.Base(p), path.Base(name))
-
-		return err == nil && ok && (path.Dir(p) == "**" || path.Dir(p) == path.Dir(name))
-	})
 }

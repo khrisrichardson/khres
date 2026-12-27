@@ -141,7 +141,7 @@ func openToTwo(t *rapid.T, gens Declarations, base tree.Files) string {
 
 			var may []string
 
-			for _, name := range sortedKeys(gens) {
+			for _, name := range slices.Sorted(maps.Keys(gens)) {
 				if gens.Check(t.Context(), name, tree.Diff{From: base, To: to}) == nil {
 					may = append(may, name)
 				}
@@ -344,7 +344,7 @@ func marked(marker string, texts *rapid.Generator[string]) *rapid.Generator[stri
 func describe(gens Declarations) string {
 	var b strings.Builder
 
-	for _, name := range sortedKeys(gens) {
+	for _, name := range slices.Sorted(maps.Keys(gens)) {
 		fmt.Fprintf(&b, "%s:", name)
 
 		for _, o := range gens[name].Outputs {

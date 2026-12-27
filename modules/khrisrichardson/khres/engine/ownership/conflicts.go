@@ -6,6 +6,7 @@ package ownership
 import (
 	"context"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -49,7 +50,7 @@ func (g Declarations) Conflicts(
 ) (claimed []string, found []ConflictError, err error) {
 	byFile := map[string][]claim{}
 
-	for _, name := range sortedKeys(g) {
+	for _, name := range slices.Sorted(maps.Keys(g)) {
 		owning, ownedErr := owned(ctx, g[name], source)
 		if ownedErr != nil {
 			return nil, nil, fmt.Errorf("%s: %w", name, ownedErr)
@@ -76,7 +77,7 @@ func (g Declarations) Conflicts(
 		return nil, nil, err
 	}
 
-	return sortedKeys(byFile), append(found, among...), nil
+	return slices.Sorted(maps.Keys(byFile)), append(found, among...), nil
 }
 
 // severalParts returns a conflict for each file of source that generator, which declares
@@ -114,7 +115,7 @@ func severalParts(
 
 	var found []ConflictError
 
-	for _, file := range sortedKeys(byFile) {
+	for _, file := range slices.Sorted(maps.Keys(byFile)) {
 		parts := inTurn(byFile[file])
 		if len(parts) < 2 || !readsFormat(parts) {
 			continue
@@ -270,7 +271,7 @@ func conflicts(
 ) ([]ConflictError, error) {
 	var found []ConflictError
 
-	for _, file := range sortedKeys(byFile) {
+	for _, file := range slices.Sorted(maps.Keys(byFile)) {
 		claims := byFile[file]
 
 		another := func(c claim) bool { return c.generator != claims[0].generator }
