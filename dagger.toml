@@ -265,6 +265,7 @@ clients = [
   "./modules/golang/vuln/cmd/validate",
   "./modules/kubernetes-sigs/kustomize/cmd/kustomize",
   "./modules/mvdan/sh/cmd/shfmt",
+  "./modules/sigstore/cosign/cmd/cosign",
 ]
 
 [modules.talosctl]
