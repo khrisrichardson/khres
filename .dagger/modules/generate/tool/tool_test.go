@@ -76,7 +76,8 @@ func asked(change func(r *Request)) *Request {
 }
 
 // TestEdits checks what each kind of module starts from: its record names how it is
-// installed, its env.yaml pins that, and only a branch gets a Transformer.
+// installed, its env.yaml pins that, only one that installs Wolfi packages gets a lock
+// of them, and only a branch gets a Transformer.
 func TestEdits(t *testing.T) {
 	const transformers = branchProject + "/" + transformersFile
 
@@ -87,7 +88,9 @@ func TestEdits(t *testing.T) {
 		pins    string            // what its env.yaml pins it at
 		also    map[string]string // what else is written, by path, and a part of it
 	}{
-		"from Wolfi":  {asked(nil), true, record.InstallWolfi, "1.0.0-r0", nil},
+		"from Wolfi": {asked(nil), true, record.InstallWolfi, "1.0.0-r0", map[string]string{
+			widgetDir + "/" + lockFile: noLock,
+		}},
 		"from source": {asked(nil), false, record.InstallSource, newTag + "@sha1:aaaa", nil},
 		"from npm": {asked(func(r *Request) {
 			r.Package, r.Install, r.NpmPackage = ".", record.InstallNpm, "@example/widget"

@@ -57,15 +57,16 @@ dagger call generate tool --repo=github.com/example/tool \
 	--pkg=cmd/tool --project=modules/example/tool -y
 ```
 
-`tool` writes two files: the module's `tool.yaml`, what it was asked for and
-what it found, and its `env.yaml`, the versions it resolved. For `--branch`, it
-also adds the project's `git/git` Transformer, which moves the pin along the
-branch rather than to the newest tag. The rest follows from them, each from the
-generator that owns it: `generate/tools` writes the module from its record, with
-the `dagger-module.toml`, `go.mod` and README a new module starts from;
-`dagger-generate/config` records it in `dagger.toml`; `go-sdk/generate` writes
-its SDK code; and its own generator writes its bindings, or for an npm CLI, its
-lockfile.
+`tool` writes the module's `tool.yaml`, what it was asked for and what it found,
+and its `env.yaml`, the versions it resolved. A module that installs Wolfi
+packages also starts with an empty `apk.lock.json`, which its own generator
+fills. For `--branch`, `tool` also adds the project's `git/git` Transformer,
+which moves the pin along the branch rather than to the newest tag. The rest
+follows from them, each from the generator that owns it: `generate/tools` writes
+the module from its record, with the `dagger-module.toml`, `go.mod` and README a
+new module starts from; `dagger-generate/config` records it in `dagger.toml`;
+`go-sdk/generate` writes its SDK code; and its own generator writes its
+bindings, or for an npm CLI, its lockfile.
 
 | Argument                              | Meaning                                                                                                                                                                                                                                |
 | :------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
