@@ -23,7 +23,7 @@ gone. Where the two meet, this workspace follows kres's conventions.
 The build is a Dagger workspace of small modules, each a Go program that runs
 its tools in containers it builds from pinned inputs. A check is a function
 marked `+check`, a generator one marked `+generate`. `dagger check` runs every
-check, and CI runs the checks a change reaches, one module's to a job. The same
+check, and CI runs the checks a change affects, one module's to a job. The same
 modules serve this repository and any other.
 
 What decided it is the shape of the checks above: each is a function with typed
@@ -67,8 +67,8 @@ hands files to the next.
   the checks a change affects
   ([dagger/dagger#15325](https://github.com/dagger/dagger/pull/15325)), so
   `reconcile plan` chooses them from what each declares it reads
-  ([a change runs what it reaches](0009-a-change-runs-what-it-reaches.md)). A
-  push to main runs those its change since main last passed reaches, or none
+  ([a change runs what it affects](0009-a-change-runs-what-it-affects.md)). A
+  push to main runs those its change since main last passed affects, or none
   when its pull request's run already checked the same tree, and a nightly run
   runs every one.
 

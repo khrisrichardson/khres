@@ -17,11 +17,11 @@ import (
 )
 
 // shardCounts holds, by name, each check of a collection's items that CI
-// spreads over several jobs when a change reaches every item, and how many.
+// spreads over several jobs when a change affects every item, and how many.
 // A change to the engine, to golangci-lint's configuration or to the Dagger
-// release reaches every Go module, and one runner then lints all of them, 94
+// release affects every Go module, and one runner then lints all of them, 94
 // at once, in 15 to 20 minutes, or tests them in up to 14; a change that
-// reaches only some took 7 minutes or less in the same runs, so only a whole
+// affects only some took 7 minutes or less in the same runs, so only a whole
 // selection is spread. The shards are ranges of the items' sorted keys, of as
 // near the same size as their count allows, so a shard holds neighbors, such
 // as one project's modules, which share most of what they build, and an item
@@ -89,12 +89,12 @@ const grownMegabytes = 256
 type itemsOf func(check string) (dimension string, keys []string, err error)
 
 // withShards returns plan, as withCaches gives it, with a job for each shard of
-// a check counts spreads, when the plan reaches every item of it: the items of
+// a check counts spreads, when the plan selects every item of it: the items of
 // the check, by the shard their key falls in, each shard a job of its own, with
 // the module's other checks in the first. Each job is named by job, and saver
 // names the job whose own cache volumes it restores and keeps: its module, or
 // of a shard, the shard, and restore lists those it restores. A check counts
-// spreads that the plan reaches only some items of stays one job, which restores
+// spreads that the plan selects only some items of stays one job, which restores
 // the caches of the shards its items fall in and keeps none, since it holds only
 // part of each.
 func withShards(plan string, counts map[string]int, items itemsOf) (string, error) {
@@ -119,7 +119,7 @@ func withShards(plan string, counts map[string]int, items itemsOf) (string, erro
 	return string(b), err
 }
 
-// planCollection is a check of a collection's items that the plan reaches only
+// planCollection is a check of a collection's items that the plan selects only
 // some items of.
 type planCollection struct {
 	Check     string   `json:"check"`
@@ -221,7 +221,7 @@ func sharded(m map[string]any, counts map[string]int, items itemsOf) ([]map[stri
 }
 
 // shardJobs returns a job for each shard, of n, that holds an item of
-// spread, a check of the module p reaches every item of, as of places them;
+// spread, a check of the module p selects every item of, as of places them;
 // the first also runs the module's other checks and collections.
 func (p planModule) shardJobs(spread planCollection, of map[string]int, n int) []map[string]any {
 	shards := make([][]string, n)

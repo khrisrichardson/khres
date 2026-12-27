@@ -23,9 +23,9 @@ fail.
     not run. It is never skipped.
   - An error branch that returns a zero value with a nil error is refused by
     lint, since it turns a failure into a clean result.
-- **Examining nothing is not clean.** A check runs only when a change reaches
+- **Examining nothing is not clean.** A check runs only when a change affects
   what it reads (the decision
-  [a change runs what it reaches](0009-a-change-runs-what-it-reaches.md)). If it
+  [a change runs what it affects](0009-a-change-runs-what-it-affects.md)). If it
   then examines nothing, its inputs or its tool are wrong, and it could not run.
   A generator whose inputs matched nothing is reported the same way (#126,
   #127).
@@ -50,7 +50,7 @@ fail.
   code per check. Every way a check can fail to run reads as a pass.
 - **Skip as a fourth outcome.** Its best case is an honest report when a check
   doesn't apply. Under the decision
-  [a change runs what it reaches](0009-a-change-runs-what-it-reaches.md) a check
+  [a change runs what it affects](0009-a-change-runs-what-it-affects.md) a check
   that doesn't apply doesn't run, so a skip from a check that did run hides a
   fault.
 - **Controls in CI only.** Its best case is no gate on publishing. A consumer

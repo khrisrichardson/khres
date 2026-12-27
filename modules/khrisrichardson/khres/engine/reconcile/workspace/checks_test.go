@@ -31,11 +31,11 @@ func reading(keys ...string) map[string][]string {
 	return items
 }
 
-// A change reaches the items there are after it that are new, read other files
+// A change affects the items there are after it that are new, read other files
 // than before or read a file it changes, and never one it removed, which dagger
-// check would not find. It reaches every item when it reaches all that are
+// check would not find. It affects every item when it affects all that are
 // left, and none when none are.
-func TestReachedItems(t *testing.T) {
+func TestAffectedItems(t *testing.T) {
 	readsShared := map[string][]string{itemA: {itemA, shared}, itemB: {itemB}}
 
 	for _, c := range []struct {
@@ -134,7 +134,7 @@ func TestReachedItems(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			change := tree.Diff{From: c.from, To: c.to}
 
-			keys, patterns, every, err := reachedItems(t.Context(), c.before, c.after,
+			keys, patterns, every, err := affectedItems(t.Context(), c.before, c.after,
 				func(ctx context.Context, patterns []string) (bool, error) {
 					changed, err := change.Changed(ctx, patterns, nil)
 
@@ -146,7 +146,7 @@ func TestReachedItems(t *testing.T) {
 
 			if !slices.Equal(keys, c.keys) || !slices.Equal(patterns, c.patterns) ||
 				every != c.every {
-				t.Errorf("reachedItems = %q, %q, %v, want %q, %q, %v",
+				t.Errorf("affectedItems = %q, %q, %v, want %q, %q, %v",
 					keys, patterns, every, c.keys, c.patterns, c.every)
 			}
 		})
@@ -155,12 +155,12 @@ func TestReachedItems(t *testing.T) {
 
 // A failure to tell whether the change touches an item's files is an error,
 // not an item left out.
-func TestReachedItemsFails(t *testing.T) {
+func TestAffectedItemsFails(t *testing.T) {
 	broken := errors.New("broken")
 
-	keys, _, every, err := reachedItems(t.Context(), reading(itemA), reading(itemA),
+	keys, _, every, err := affectedItems(t.Context(), reading(itemA), reading(itemA),
 		func(context.Context, []string) (bool, error) { return false, broken })
 	if !errors.Is(err, broken) || len(keys) > 0 || every {
-		t.Errorf("reachedItems = %q, %v, %v, want %v", keys, every, err, broken)
+		t.Errorf("affectedItems = %q, %v, %v, want %v", keys, every, err, broken)
 	}
 }

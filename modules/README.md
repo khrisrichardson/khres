@@ -81,7 +81,7 @@ installs a crate through [`cargo`](rust-lang/cargo).
 - Each returns the diff that brings the files it declares it writes up to date,
   and its doc comment opens with a one-line summary of what it writes.
 - Its validation is the reconcile: `reconcile reconciled` fails when it, or any
-  generator a change reaches, would change a committed file. Dagger's
+  generator a change affects, would change a committed file. Dagger's
   `<generator>/stale` check asks the same of it alone.
 - What it writes is committed, so the reconcile holds it to date, whether it
   brings files up to date, such as a tool's `<tool>/bindings`, or writes new

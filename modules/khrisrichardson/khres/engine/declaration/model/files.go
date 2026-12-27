@@ -30,7 +30,7 @@ import (
 
 // Files is what a generator reads and what it writes, declared as a COSI
 // controller declares its inputs and outputs: what it reads decides which
-// changes wake it, and what it writes is checked against every change it makes,
+// changes affect it, and what it writes is checked against every change it makes,
 // so every file, and every part of a file generators share, has one owner, and
 // the workspace a run of generators ends at does not depend on the order they
 // ran in. Paths are Dagger's include patterns, which the engine matches, so a
@@ -45,20 +45,20 @@ type Files struct {
 	// file.
 	Outputs []Output
 	// Network is true for a generator whose output follows the network, such as
-	// one that resolves the newest version of something: no change wakes it, so
+	// one that resolves the newest version of something: no change affects it, so
 	// it runs only when asked to.
 	Network bool
-	// ChangeWakes is true for a Network generator whose output follows its
+	// OnChange is true for a Network generator whose output follows its
 	// inputs too, such as one that checks what the workspace pins against the
-	// network: a change to what it reads wakes it as it wakes any other. A
+	// network: a change to what it reads affects it as it affects any other. A
 	// reconcile runs a Network generator at most once, so one that a change
-	// wakes, and the generators its own change wakes, form no cycle.
-	ChangeWakes bool
+	// affects, and the generators its own change affects, form no cycle.
+	OnChange bool
 	// DaggerModules is true for one that reads the workspace's Dagger modules,
 	// their checks and generators: it reads what DaggerModules lists.
 	DaggerModules bool
 	// History is true for one that reads the Git history: every change
-	// reaches it, since a change is a commit.
+	// affects it, since a change is a commit.
 	History bool
 	// Collection names the collection of a check that runs once for each of
 	// its items, such as the Go modules of the workspace, by the stand-in of

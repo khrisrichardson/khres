@@ -34,7 +34,7 @@
 #     cache for main as it stands, where Go keeps five days of builds, older
 #     mains' among them. Of a Go module cache it keeps only the modules the
 #     job used, and a check job keeps its own of one anew, grown or not. A run
-#     that builds only what a change reaches keeps every entry and module, so
+#     that builds only what a change affects keeps every entry and module, so
 #     its builds add to the cache until the next full run.
 #     With a SAVER other than the reconcile, a check job, it keeps of each Go
 #     build cache, grown or not and its own or not, only the entries the job

@@ -101,7 +101,7 @@ check covers, each with the reason and what stands in for it.
   `modules/khrisrichardson/khres/engine` took 66s with an empty cache and 44s
   with a full one, on a 24-core machine. A job marks every entry it restores
   from the reconcile unused, so it keeps only the ones Go marks used; a run that
-  builds only what a change reaches also keeps its whole set, so a narrower run
+  builds only what a change affects also keeps its whole set, so a narrower run
   never shrinks it, and the nightly run, which builds all of main, marks its set
   unused too, so each set is exactly what main needs again. An entry a set lacks
   is built again. The nightly run also keeps of each Go module cache only the
@@ -122,12 +122,12 @@ check covers, each with the reason and what stands in for it.
   cannot be downloaded starts that namespace cold. The engine's own cache starts
   empty, so a job still builds each tool and image from pinned inputs, one
   module's checks to a job. The lint and the tests of every Go module, when a
-  change reaches all of them, run in a job for each shard of the modules, ranges
+  change affects all of them, run in a job for each shard of the modules, ranges
   of their sorted directories, each shard with cache volumes of its own: one
   runner took 15 to 20 minutes to lint all of them. The checks that read the Git
-  history, which every change reaches, run together in one job. A pull request
-  runs only the checks its change reaches, a push to main those its change since
-  main last passed reaches, or none when its pull request's run already checked
+  history, which every change affects, run together in one job. A pull request
+  runs only the checks its change affects, a push to main those its change since
+  main last passed affects, or none when its pull request's run already checked
   the same tree, and the nightly run every one. A job's time is bounded only by
   its timeout
   ([concurrency is bounded once, at the engine](../docs/decisions/0003-concurrency-is-bounded-once-at-the-engine.md)).

@@ -20,8 +20,8 @@ const (
 	unreadFile   = "README.md"
 )
 
-// TestUnguarded checks that a path only a whole-tree check reaches is
-// reported, one a narrower check reaches is not, and a change touching both
+// TestUnguarded checks that a path that affects only a whole-tree check is
+// reported, one that affects a narrower check is not, and a change touching both
 // reports only the first.
 func TestUnguarded(t *testing.T) {
 	t.Parallel()
@@ -40,28 +40,28 @@ func TestUnguarded(t *testing.T) {
 		{
 			name:    "only the whole tree reads it",
 			changed: []string{unreadFile},
-			planned: []Planned{{Name: secretsCheck, Why: []string{unreadFile}}},
+			planned: []Planned{{Name: secretsCheck, Reasons: []string{unreadFile}}},
 			want:    []string{unreadFile},
 		},
 		{
 			name:    "a narrower check reads it",
 			changed: []string{goSource},
 			planned: []Planned{
-				{Name: secretsCheck, Why: []string{goSource}},
-				{Name: goCheck, Why: []string{goSource}},
+				{Name: secretsCheck, Reasons: []string{goSource}},
+				{Name: goCheck, Reasons: []string{goSource}},
 			},
 		},
 		{
 			name:    "both",
 			changed: []string{unreadFile, goSource},
 			planned: []Planned{
-				{Name: secretsCheck, Why: []string{goSource, unreadFile}},
-				{Name: goCheck, Why: []string{goSource}},
+				{Name: secretsCheck, Reasons: []string{goSource, unreadFile}},
+				{Name: goCheck, Reasons: []string{goSource}},
 			},
 			want: []string{unreadFile},
 		},
 		{
-			name:    "no check reaches it",
+			name:    "it affects no check",
 			changed: []string{"LICENSE"},
 			want:    []string{"LICENSE"},
 		},

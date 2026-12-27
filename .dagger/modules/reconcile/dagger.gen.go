@@ -76,6 +76,27 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 		switch fnName {
 		case "":
 			return &Reconcile{}, nil
+		case "Affected":
+			var parent Reconcile
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var ws *core.Workspace
+			if inputArgs["ws"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["ws"]), &ws)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
+				}
+			}
+			var base string
+			if inputArgs["base"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["base"]), &base)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg base", err))
+				}
+			}
+			return (*Reconcile).Affected(&parent, ctx, ws, base)
 		case "Conflicts":
 			var parent Reconcile
 			err = json.Unmarshal(parentJSON, &parent)
@@ -132,6 +153,41 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*Reconcile).DaggerWorkspace(&parent, ctx, ws, base, all, network, reverse)
+		case "History":
+			var parent Reconcile
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var ws *core.Workspace
+			if inputArgs["ws"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["ws"]), &ws)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
+				}
+			}
+			var since string
+			if inputArgs["since"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["since"]), &since)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg since", err))
+				}
+			}
+			var until string
+			if inputArgs["until"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["until"]), &until)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg until", err))
+				}
+			}
+			var durations string
+			if inputArgs["durations"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["durations"]), &durations)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg durations", err))
+				}
+			}
+			return (*Reconcile).History(&parent, ctx, ws, since, until, durations)
 		case "Paths":
 			var parent Reconcile
 			err = json.Unmarshal(parentJSON, &parent)
@@ -174,27 +230,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*Reconcile).Plan(&parent, ctx, ws, base, network)
-		case "Reach":
-			var parent Reconcile
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			var ws *core.Workspace
-			if inputArgs["ws"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["ws"]), &ws)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
-				}
-			}
-			var base string
-			if inputArgs["base"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["base"]), &base)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg base", err))
-				}
-			}
-			return (*Reconcile).Reach(&parent, ctx, ws, base)
 		case "Reconciled":
 			var parent Reconcile
 			err = json.Unmarshal(parentJSON, &parent)
@@ -244,41 +279,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return nil, (*Reconcile).Skips(&parent, ctx, ws)
-		case "Wakes":
-			var parent Reconcile
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			var ws *core.Workspace
-			if inputArgs["ws"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["ws"]), &ws)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
-				}
-			}
-			var since string
-			if inputArgs["since"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["since"]), &since)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg since", err))
-				}
-			}
-			var until string
-			if inputArgs["until"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["until"]), &until)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg until", err))
-				}
-			}
-			var durations string
-			if inputArgs["durations"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["durations"]), &durations)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg durations", err))
-				}
-			}
-			return (*Reconcile).Wakes(&parent, ctx, ws, since, until, durations)
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

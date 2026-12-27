@@ -3,8 +3,8 @@
 
 // Package workspace runs a reconcile on a Dagger workspace: it implements the
 // planner's State over the workspace, its generators and their changesets, and
-// plans the checks a change reaches, what it reaches of a reconcile, and what
-// the changes of the Git history woke.
+// plans the checks a change affects, what it affects of a reconcile, and what
+// the changes of the Git history affected.
 package workspace
 
 import (
@@ -29,7 +29,7 @@ import (
 )
 
 // Reconcile returns the change that brings what the generators of ws write up
-// to date with start, a change to it: what the generators start reaches make,
+// to date with start, a change to it: what the generators start affects make,
 // in turn, until none changes anything. With opts.All, start is ignored and
 // every generator runs. Each generator's change is held to its declaration.
 func Reconcile(
@@ -157,7 +157,7 @@ func (l *live) Apply(c *core.Changeset) {
 	l.ws = l.ws.WithChanges(c)
 }
 
-func (*live) Reaches(ctx context.Context, c *core.Changeset, patterns []string) (bool, error) {
+func (*live) Affects(ctx context.Context, c *core.Changeset, patterns []string) (bool, error) {
 	empty, err := c.Filter(core.ChangesetFilterOpts{Include: patterns}).IsEmpty(ctx)
 	if err != nil {
 		return false, fmt.Errorf("compare changes: %w", err)
@@ -175,7 +175,7 @@ func (*live) Changed(ctx context.Context, c *core.Changeset) ([]string, error) {
 }
 
 func (l *live) Declares(ctx context.Context, c *core.Changeset) (bool, error) {
-	config, err := l.Reaches(ctx, c, slices.Concat(model.ModuleConfig, l.entrypoints))
+	config, err := l.Affects(ctx, c, slices.Concat(model.ModuleConfig, l.entrypoints))
 	if err != nil || config {
 		return config, err
 	}

@@ -63,7 +63,7 @@ rebuild the image and compare.
   and sharing no cache, beside the cached one everything else uses. It is among
   the most expensive checks in the workspace, and the price of the property. A
   pull request runs it only when it changes what the functions are built from
-  ([a change runs what it reaches](0009-a-change-runs-what-it-reaches.md)), a
+  ([a change runs what it affects](0009-a-change-runs-what-it-affects.md)), a
   push to main when its change since main last passed does, and the nightly run
   always.
 - **GitHub is part of the trust root**: its OIDC tokens, its attestation

@@ -14,7 +14,7 @@
 # it keeps of a Go build cache only the entries the job used: the cache for
 # main as it stands, where Go keeps five days of builds, older mains' among
 # them, so a job downloads and unpacks less. Of a Go module cache it keeps only
-# the modules the job used. A run that builds only what a change reaches adds
+# the modules the job used. A run that builds only what a change affects adds
 # to both. A check job keeps of every Go build cache its
 # working set, whatever grown and keep say: the entries .github/actions/dagger
 # left marked used, which its later runs restore in place of the reconcile's.

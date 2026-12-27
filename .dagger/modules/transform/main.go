@@ -74,7 +74,7 @@ func New(
 
 // pinsFiles is what Pins reads, every file a setter may be in and the pin
 // transformers it runs, and what it writes: the values of the setters that name
-// a source. It follows the network, so no change wakes it.
+// a source. It follows the network, so no change affects it.
 var pinsFiles = declaration.Files{
 	Inputs:  declaration.AllFiles,
 	Network: true,

@@ -97,7 +97,7 @@ bindings, or for an npm CLI, its lockfile.
 A module's `tool.yaml` records `tool`'s arguments, and what it resolved from
 them that only the network can say again, such as the Wolfi package's binary
 path. `generate/tools` writes every recorded module from it and the current
-templates, so a template change reaches every module, not only the next one. It
+templates, so a template change affects every module, not only the next one. It
 writes what the templates own for good, the Go sources and `.gitignore`, the
 layout of `tool.yaml` itself, rewritten from the same record, and a
 `.gitattributes` that marks each of those files `linguist-generated`, so a

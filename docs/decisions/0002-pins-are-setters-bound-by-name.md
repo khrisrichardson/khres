@@ -91,7 +91,7 @@ as written.
   that derives it, not by the pin transformers, so two kinds of writer set pins.
   Each declares the setters it owns, and `reconcile/conflicts` fails when two
   own one
-  ([a change runs what it reaches](0009-a-change-runs-what-it-reaches.md)).
+  ([a change runs what it affects](0009-a-change-runs-what-it-affects.md)).
 
 ## Evidence
 

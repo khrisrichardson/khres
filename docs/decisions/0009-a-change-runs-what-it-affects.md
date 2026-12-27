@@ -1,4 +1,4 @@
-# 9. A change runs what it reaches
+# 9. A change runs what it affects
 
 ## Context
 
@@ -42,9 +42,9 @@ anything is built. Two checks hold them:
 - **`reconcile/conflicts`** fails when two generators own the same of a file, or
   a floor bounds a value none owns, as the files stand, before any runs.
 
-`reconcile dagger-workspace` runs what a change reaches: the checkout's
-uncommitted changes wake each generator that reads what they changed, or whose
-code they changed, and what those write wakes the next, until no generator
+`reconcile dagger-workspace` runs what a change affects: the checkout's
+uncommitted changes affect each generator that reads what they changed, or whose
+code they changed, and what those write affects the next, until no generator
 changes anything. The order follows from the declarations. A generator that
 writes a file another reads, or is built from, runs first, so each runs once its
 inputs have settled. Generators that read what each other write, as the update
@@ -52,19 +52,19 @@ generator and Talos's port do, run together until they settle; a formatter's
 claim, which yields to every other, orders nothing. A change to the modules
 finds their generators again, so a new module's generators run in the same
 reconcile. A generator that fails, as one may on a workspace another has yet to
-bring up to date, runs again when a change wakes it, as a COSI controller is
+bring up to date, runs again when a change affects it, as a COSI controller is
 queued again; the reconcile fails for one whose last run failed. One that reads
 the network runs only when asked, as a weekly run asks, which leaves what it
-moved in one pull request, or, when its `Files` say `ChangeWakes`, when a change
-wakes it too: a change that moves a pin wakes the pruning of the accepted
+moved in one pull request, or, when its `Files` say `OnChange`, when a change
+affects it too: a change that moves a pin affects the pruning of the accepted
 vulnerabilities. A reconcile runs each one at most once, so an upgrade and the
-network generators its change wakes never wake each other round.
+network generators its change affects never affect each other round.
 
-A change reaches a check the same way: `reconcile plan` lists the checks that
+A change affects a check the same way: `reconcile plan` lists the checks that
 read what a pull request changed, or whose code it changed, and CI runs those,
 with one reconcile from the pull request's base in place of a stale check per
 generator. A push to main does the same from main's last commit that passed, so
-it reaches everything since, however many pushes came between and whether their
+it covers everything since, however many pushes came between and whether their
 runs failed. A nightly run runs every check and every generator but those that
 read the network, in both orders. An analysis another workflow already runs in
 CI, such as `codeql`'s, which uploads what it finds to code scanning, is a
@@ -85,7 +85,7 @@ such checks lives in a module others pin.
   generator's module. Its best case is that they are found as functions are,
   with no name for a variable to keep. To read one, its module has to be built
   and run, and the plan would do that for every module before it knew which a
-  change reaches.
+  change affects.
 - **A build system of file targets**, as Make or Bazel declare. Its best case is
   a build in which each file has one rule that writes it whole. Here several
   generators write parts of one file, and a generator's output may change what
@@ -108,20 +108,20 @@ such checks lives in a module others pin.
   the files by reading those that name or mark them. Each such kind is a
   discovery the package that owns its format registers with the engine, so a new
   kind is a change to that package, not to the engine. The plan finds them at
-  both ends of a change: a check is reached by a change to what it finds at
+  both ends of a change: a check is affected by a change to what it finds at
   either end, or when it finds something different, so a YAML file that is
-  neither a cluster template nor holds a pin reaches no check of either, though
-  finding them reads every YAML file. A generator is woken by any change to what
-  its discoveries read to decide what they find, but not by one to the files a
-  discovery reads only within what it finds: finding a pin transformer's
+  neither a cluster template nor holds a pin affects no check of either, though
+  finding them reads every YAML file. A generator is affected by any change to
+  what its discoveries read to decide what they find, but not by one to the
+  files a discovery reads only within what it finds: finding a pin transformer's
   embedded files reads every library module's Go sources, but only a change to
   the go.mod, Transformer API or function that makes a library module one, or to
-  the modules it is built from, wakes what builds them. A Go module's files stop
-  where a Dagger module below it starts: a Dagger module is a Go module of its
-  own, which nothing built from the module above reads, as a library module's
-  Dagger module is none of what its pin transformer is built from.
+  the modules it is built from, affects what builds them. A Go module's files
+  stop where a Dagger module below it starts: a Dagger module is a Go module of
+  its own, which nothing built from the module above reads, as a library
+  module's Dagger module is none of what its pin transformer is built from.
 - **A declaration that misses a read passes a change it should have failed**, on
-  a pull request and on main alike, since the plan never reaches the check. The
+  a pull request and on main alike, since the plan never selects the check. The
   nightly run, which runs every check, shows it within a day.
 - **Which fixed point a reconcile settles at can depend on order** when two
   generators read what each other write. The reconciler cannot rule that out;

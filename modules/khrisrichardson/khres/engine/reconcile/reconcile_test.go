@@ -19,7 +19,7 @@ import (
 )
 
 // The files most tests' generators read and write: a test changes inFile to
-// wake them, and copiedOnce is inFile's contents, 1, copied once with a +.
+// affect them, and copiedOnce is inFile's contents, 1, copied once with a +.
 const (
 	inFile     = "in"
 	outFile    = "out"
@@ -172,10 +172,10 @@ func (*fake) Changed(_ context.Context, d delta) ([]string, error) {
 }
 
 func (f *fake) Declares(ctx context.Context, d delta) (bool, error) {
-	return f.Reaches(ctx, d, model.ModuleFiles)
+	return f.Affects(ctx, d, model.ModuleFiles)
 }
 
-func (*fake) Reaches(_ context.Context, d delta, patterns []string) (bool, error) {
+func (*fake) Affects(_ context.Context, d delta, patterns []string) (bool, error) {
 	if patterns == nil {
 		return len(d) > 0, nil
 	}
@@ -201,7 +201,7 @@ func copies(from, to, suffix string) fakeGen {
 	}
 }
 
-// A change wakes the generators that read it, whose changes wake the next,
+// A change affects the generators that read it, whose changes affect the next,
 // and no other.
 func TestReconcileChain(t *testing.T) {
 	const other = "other"
@@ -252,7 +252,7 @@ func TestReconcileOrder(t *testing.T) {
 	}
 }
 
-// A generator that fails runs again when a change wakes it, and the reconcile
+// A generator that fails runs again when a change affects it, and the reconcile
 // fails only when its last run did.
 func TestReconcileRequeues(t *testing.T) {
 	const buildGen = "a/build"
@@ -288,7 +288,7 @@ func TestReconcileRequeues(t *testing.T) {
 
 		want := []string{buildGen, "b/ready", buildGen}
 		if fixed {
-			want = append(want, "b/ready") // woken by what build wrote
+			want = append(want, "b/ready") // affected by what build wrote
 		}
 
 		if !slices.Equal(f.ran, want) {
@@ -377,7 +377,7 @@ func TestReconcileLog(t *testing.T) {
 }
 
 // A Network generator runs only on request, and on request with no change to
-// wake it.
+// affect it.
 func TestReconcileNetwork(t *testing.T) {
 	for _, all := range []bool{false, true} {
 		for _, network := range []bool{false, true} {
@@ -403,16 +403,16 @@ func TestReconcileNetwork(t *testing.T) {
 	}
 }
 
-// A Network generator that declares ChangeWakes runs, without Network, when a
-// change wakes it, and only then.
-func TestReconcileChangeWakes(t *testing.T) {
+// A Network generator that declares OnChange runs, without Network, when a
+// change affects it, and only then.
+func TestReconcileOnChange(t *testing.T) {
 	for _, start := range []delta{nil, {inFile: "1"}} {
 		f := &fake{
 			files: map[string]string{inFile: "0"},
 			gens: func(map[string]string) map[string]fakeGen {
 				accepted := copies(inFile, "accepted", "+")
 				accepted.Files.Network = true
-				accepted.Files.ChangeWakes = true
+				accepted.Files.OnChange = true
 
 				return map[string]fakeGen{"x/accepted": accepted}
 			},
@@ -428,7 +428,7 @@ func TestReconcileChangeWakes(t *testing.T) {
 	}
 }
 
-// A Network generator runs at most once a reconcile, so two that wake each
+// A Network generator runs at most once a reconcile, so two that affect each
 // other, each writing something new, settle where they would never settle
 // otherwise.
 func TestReconcileNetworkOnce(t *testing.T) {
@@ -439,7 +439,7 @@ func TestReconcileNetworkOnce(t *testing.T) {
 			upgrade.Files.Network = true
 			accepted := copies(inFile, "accepted", "+")
 			accepted.Files.Network = true
-			accepted.Files.ChangeWakes = true
+			accepted.Files.OnChange = true
 
 			return map[string]fakeGen{"x/upgrade": upgrade, "y/accepted": accepted}
 		},
@@ -519,7 +519,7 @@ func TestReconcileCycle(t *testing.T) {
 
 // Generators each built from what the other writes whole through a client run
 // until they settle, each last on what the other wrote, in either order: a
-// change inside a client wakes what uses it, and no loop through one is refused.
+// change inside a client affects what uses it, and no loop through one is refused.
 func TestReconcileClients(t *testing.T) {
 	const bindings, floors = "a/bindings", "b/floors"
 
@@ -601,7 +601,7 @@ func TestReconcileSharedLoop(t *testing.T) {
 		t.Fatal(err)
 	}
 	// port runs first, then update beside a/after, which port fed; update's
-	// change wakes port again, which changes nothing, so a/after runs once.
+	// change affects port again, which changes nothing, so a/after runs once.
 	want := []string{portGen, "a/after", "y/update", portGen}
 	if !slices.Equal(sortedBatches(f.ran, 1, 3), want) || f.files["c.out"] != "held" {
 		t.Errorf("ran %v giving %q, want %v giving held", f.ran, f.files["c.out"], want)
@@ -609,7 +609,7 @@ func TestReconcileSharedLoop(t *testing.T) {
 }
 
 // Generators of one module are built from the same code, so one's write into
-// it, whole, orders neither, and wakes the other.
+// it, whole, orders neither, and affects the other.
 func TestReconcileSameModule(t *testing.T) {
 	const crdsGen = "m/crds"
 
@@ -826,7 +826,7 @@ func TestReconcileFormattersOfOneFile(t *testing.T) {
 			}
 			// All three run, and one's change is applied, so the others run
 			// again, and one's is; the third runs beside the first, and its
-			// change wakes the two done, which change nothing.
+			// change affects the two done, which change nothing.
 			if want := 3 + 2 + 2 + 2; len(f.ran) != want {
 				t.Errorf("took %d runs, want %d: %v", len(f.ran), want, f.ran)
 			}

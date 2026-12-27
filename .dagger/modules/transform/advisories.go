@@ -24,7 +24,7 @@ const advisoriesFile = "advisories.json"
 // advisoriesFiles is what Advisories reads, the files that pin what each
 // registered source reads advisories of, as advisories.gen.go joins them, and
 // writes: the advisories, in this module. It follows the network, so no change
-// wakes it.
+// affects it.
 var advisoriesFiles = declaration.Files{
 	Inputs:  advisorySourceFiles,
 	Network: true,

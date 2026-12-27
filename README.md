@@ -20,7 +20,7 @@ two questions every build asks:
 - **What is out of date?** Run each generator whose inputs changed, then each
   whose inputs those outputs changed, until nothing changes. The **reconcile**
   is that fixed point over the graph.
-- **What needs checking?** The checks a change reaches through the edges, and no
+- **What needs checking?** The checks a change affects through the edges, and no
   others. Choosing which checks to run is reachability.
 
 The graph is discovered, never listed: from `dagger.toml`, Go's `go.mod` files
@@ -123,7 +123,7 @@ From a clone:
 dagger check -l                           # list every check
 dagger check                              # run them all
 dagger generate -l                        # list every generator
-dagger call reconcile dagger-workspace -y # regenerate what local changes reach
+dagger call reconcile dagger-workspace -y # regenerate what local changes affect
 ```
 
 The first run downloads and builds every pinned tool; later runs redo only what

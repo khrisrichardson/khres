@@ -3,7 +3,7 @@
 ## Context
 
 This repository holds three kinds of code. One plans and runs checks and
-generators: it finds what a change reaches, who owns each path, and runs
+generators: it finds what a change affects, who owns each path, and runs
 generators to a fixed point. One is the Dagger modules that wrap tools and check
 or generate one kind of file each. One is the set of checks a repository adopts
 to hold itself to the modules' conventions. Any repository should be able to use

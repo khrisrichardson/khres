@@ -20,10 +20,10 @@ runs, so a flaw the pull request's scan would report shows locally first:
   and each package is extracted once. It installs the Go bundle, which the
   `codeql` module's `Bundle` returns, in the container of the workspace's Go
   toolchain, from [`golang`](../../golang/go), which the extractor builds each
-  module with. It is not a check: any Go change reaches its one database, which
+  module with. It is not a check: any Go change affects its one database, which
   took 13 minutes in a full `dagger check` whose other checks were done in 6,
   and the workflow runs the same queries on each pull request. A check per
-  module would run only the modules a change reaches, but it extracts a replaced
+  module would run only the modules a change affects, but it extracts a replaced
   module again in each module that replaces it, and dozens of CodeQL processes
   at once saturate the engine: on a 24-core machine, 46 of the 88 modules took
   77 minutes.

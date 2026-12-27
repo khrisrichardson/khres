@@ -3,9 +3,9 @@
 # push run on main stands on instead of checking again: for each commit from
 # BASE, the commit this run checks from, to HEAD, a run that passed, having
 # checked that commit's tree from its parent's. From the same tree to the same
-# tree, the plan and the reconcile reach the same checks and generators, so the
+# tree, the plan and the reconcile select the same checks and generators, so the
 # run would repeat those runs' work; and a check one commit passed and a later
-# one does not reach still holds. A push brings several commits when a stack of
+# one does not select still holds. A push brings several commits when a stack of
 # pull requests lands at once, or when an earlier push's run gave way to it. A
 # pull request's run names what it checked in an artifact,
 # checked-<base's tree>-<tree>: trees, since a layer of a stack is checked from

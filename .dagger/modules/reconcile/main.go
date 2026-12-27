@@ -1,6 +1,6 @@
 // Package main is a Dagger module that brings every generated file of a
-// Dagger workspace up to date, running each generator a change reaches until
-// none changes anything, and plans the checks a change reaches.
+// Dagger workspace up to date, running each generator a change affects until
+// none changes anything, and plans the checks a change affects.
 package main
 
 // Copyright 2026 Khris Richardson
@@ -28,15 +28,15 @@ import (
 )
 
 // Reconcile runs a Dagger workspace's generators to a fixed point, and plans
-// its checks, by what a change reaches.
+// its checks, by what a change affects.
 type Reconcile struct{}
 
 // DaggerWorkspace reconciles the Dagger workspace: it returns the change that
 // regenerates what a change leaves out of date, the checkout's uncommitted
 // changes or everything changed since base.
 //
-// The changes wake each generator that reads what they change, or whose code
-// they change, and what those write wakes the next, until no generator changes
+// The changes affect each generator that reads what they change, or whose code
+// they change, and what those write affects the next, until no generator changes
 // anything. A generator that writes what another reads, or is built from, runs
 // before it. With all, every generator runs, as after a change to everything.
 // With network, so do those whose output changes with nothing here changing,
@@ -50,7 +50,7 @@ func (*Reconcile) DaggerWorkspace(
 	// start from what changed since, not the uncommitted changes.
 	// +optional
 	base string,
-	// Run every generator, not only those the changes reach.
+	// Run every generator, not only those the changes affect.
 	// +optional
 	all bool,
 	// Run the generators whose output changes with no change here, too.
@@ -74,7 +74,7 @@ func reconcileLogged(
 	if base != "" {
 		start = workspace.Since(ws, base)
 	} else if !opts.All && opts.Log != nil {
-		// A clean checkout of a commit then wakes nothing, whatever the commit
+		// A clean checkout of a commit then affects nothing, whatever the commit
 		// holds, so the log says what was left out.
 		_, _ = fmt.Fprintln(opts.Log, "starting from the uncommitted changes alone; "+
 			"pass --base=<commit> to reconcile what was committed since it")
@@ -95,7 +95,7 @@ func (*Reconcile) Reconciled(
 	// start from what changed since, not the uncommitted changes.
 	// +optional
 	base string,
-	// Run every generator, not only those the changes reach.
+	// Run every generator, not only those the changes affect.
 	// +optional
 	all bool,
 	// Break every tie of the order the other way.
@@ -181,13 +181,13 @@ func generatorRuns(log string) []generatorRun {
 	return runs
 }
 
-// Plan returns, as JSON, the checks that what changed since base reaches, by
+// Plan returns, as JSON, the checks that what changed since base affects, by
 // module: an array of objects, each a module, the names of its checks, in the
 // module's order, and its collections: for each check of a collection's items
-// that the change reaches only some items of, the check, the dimension that
+// that the change affects only some items of, the check, the dimension that
 // selects items, and their keys, to run as dagger check <check>
-// --<dimension>=<key>.... A change reaches a check as it wakes a generator: through what the check
-// declares it reads, or the files it is built from.
+// --<dimension>=<key>.... A change affects a check as it affects a generator:
+// through what the check declares it reads, or the files it is built from.
 // With no base, it returns every check. With network, it returns instead the
 // checks whose verdict follows the network, as their Files declare, for a run
 // on a schedule to find what changed with no change here.
@@ -261,15 +261,15 @@ func (*Reconcile) Plan(
 	return string(b), err
 }
 
-// Reach returns, in Markdown, what a reconcile of what changed since base
-// reaches before it runs anything: the generators the change wakes, the
+// Affected returns, in Markdown, what a reconcile of what changed since base
+// affects before it runs anything: the generators the change affects, the
 // modules whose SDK code it generates again, and the directory the change
-// reaches the most of those through. What the woken generators write may wake
-// more. It also lists the paths of the change that no check narrower than the
+// affects the most of those through. What the affected generators write may
+// affect more. It also lists the paths of the change that no check narrower than the
 // whole tree reads, since a check that reads every file makes every path look
 // guarded; it reports them and fails nothing, since whether one is acceptable
 // is the workspace's choice.
-func (*Reconcile) Reach(
+func (*Reconcile) Affected(
 	ctx context.Context,
 	ws *dagger.Workspace,
 	// A commit of the checkout's history, such as a pull request's base.
@@ -277,7 +277,7 @@ func (*Reconcile) Reach(
 ) (string, error) {
 	change := workspace.Since(ws, base)
 
-	r, err := workspace.Reach(ctx, ws, change)
+	r, err := workspace.AffectedBy(ctx, ws, change)
 	if err != nil {
 		return "", err
 	}
@@ -290,20 +290,21 @@ func (*Reconcile) Reach(
 	return r.String() + "\n" + u.String(), nil
 }
 
-// maxWakes bounds the commits Wakes replays: a history with more fails rather
-// than leaving some out of the tally.
-const maxWakes = 1000
+// maxCommits bounds the commits History replays: a history with more fails
+// rather than leaving some out of the tally.
+const maxCommits = 1000
 
-// Wakes returns, in Markdown, what the commits of HEAD's history after since,
-// up to until when given, woke, each commit's change against its first parent, as the workspace
-// declares its generators and checks now: for each generator and check, how
-// many of the commits woke it, and the paths that woke it most often. It
-// answers what wakes too often, and through what, from the history alone. With
+// History returns, in Markdown, what the commits of HEAD's history after since,
+// up to until when given, affected, each commit's change against its first
+// parent, as the workspace declares its generators and checks now: for each
+// generator and check, how many of the commits affected it, and the paths that
+// affected it most often. It answers what is affected too often, and through
+// what, from the history alone. With
 // durations, the seconds each check job took, as a JSON object such as
 // .github/checks-durations.sh prints, it adds the minutes of CI each
 // module's check jobs took over those commits, the jobs of its shards
 // together.
-func (*Reconcile) Wakes(
+func (*Reconcile) History(
 	ctx context.Context,
 	ws *dagger.Workspace,
 	// A commit of the checkout's history: the commits after it are replayed.
@@ -329,21 +330,21 @@ func (*Reconcile) Wakes(
 		head = repo.Ref(until)
 	}
 
-	log, err := head.Log(ctx, core.GitRefLogOpts{Base: repo.Ref(since), Limit: maxWakes})
+	log, err := head.Log(ctx, core.GitRefLogOpts{Base: repo.Ref(since), Limit: maxCommits})
 	if err != nil {
 		return "", fmt.Errorf("read the history since %s: %w", since, err)
 	}
 
-	if len(log) >= maxWakes {
-		return "", fmt.Errorf("more than %d commits since %s", maxWakes-1, since)
+	if len(log) >= maxCommits {
+		return "", fmt.Errorf("more than %d commits since %s", maxCommits-1, since)
 	}
 
-	wakes, err := workspace.History(ctx, ws, log)
+	replayed, err := workspace.History(ctx, ws, log)
 	if err != nil {
 		return "", err
 	}
 
-	return workspace.Tally(wakes, byModule(seconds)), nil
+	return workspace.Tally(replayed, byModule(seconds)), nil
 }
 
 // shardJob matches the name of a job that checks one shard of a module, as

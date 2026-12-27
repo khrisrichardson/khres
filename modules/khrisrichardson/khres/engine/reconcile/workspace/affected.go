@@ -22,17 +22,17 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/reconcile"
 )
 
-// Reached is what a change reaches of a reconcile, found before anything runs.
-type Reached struct {
-	// Generators are the generators the change wakes itself, sorted, but
+// Affected is what a change affects of a reconcile, found before anything runs.
+type Affected struct {
+	// Generators are the generators the change affects itself, sorted, but
 	// those that run only with the network, as a reconcile without it leaves
-	// them. What they write may wake more.
+	// them. What they write may affect more.
 	Generators []string
-	// Why holds, for each of Generators, the paths of the change that woke it,
+	// Reasons holds, for each of Generators, the paths of the change that affected it,
 	// sorted: those among what it reads, or of its code.
-	Why map[string][]string
+	Reasons map[string][]string
 	// Modules are the directories of the modules whose code the change
-	// reaches, sorted: the modules whose SDK code is generated again.
+	// affects, sorted: the modules whose SDK code is generated again.
 	Modules []string
 	// Bindings are the directories of the modules, of those Modules leaves
 	// out, that use one of Modules as a client, sorted: their client bindings
@@ -41,59 +41,59 @@ type Reached struct {
 	Bindings []string
 	// Of is how many modules the workspace has.
 	Of int
-	// Through is the directory, of those the change touches, that reaches the
-	// code of the most modules, and Most is how many it reaches.
+	// Through is the directory, of those the change touches, that affects the
+	// code of the most modules, and Most is how many it affects.
 	Through string
 	Most    int
 }
 
-// Reach returns what change reaches of a reconcile of ws: the generators it
-// wakes, as a reconcile wakes them, the modules whose code it reaches, as a
+// AffectedBy returns what change affects of a reconcile of ws: the generators it
+// affects, as a reconcile affects them, the modules whose code it affects, as a
 // generator's code is found, and the modules that use those as clients. A
-// change to the SDK code an SDK's generator writes reaches no module,
-// since what it was generated from reaches them.
-func Reach(ctx context.Context, ws *core.Workspace, change *core.Changeset) (Reached, error) {
+// change to the SDK code an SDK's generator writes affects no module,
+// since what it was generated from affects them.
+func AffectedBy(ctx context.Context, ws *core.Workspace, change *core.Changeset) (Affected, error) {
 	l := &live{ws: ws}
 
 	gens, err := l.Generators(ctx)
 	if err != nil {
-		return Reached{}, err
+		return Affected{}, err
 	}
 
-	woken, err := reconcile.Wakes[*core.Changeset](ctx, l, change, gens)
+	affected, err := reconcile.Affected[*core.Changeset](ctx, l, change, gens)
 	if err != nil {
-		return Reached{}, err
+		return Affected{}, err
 	}
 
 	source := l.source()
 
 	code, err := directory.ModuleCode(ctx, source)
 	if err != nil {
-		return Reached{}, err
+		return Affected{}, err
 	}
 
 	byModule, err := changedCode(ctx, l, change.Filter(core.ChangesetFilterOpts{
 		Exclude: generatedCode(declarations.Builtins()),
 	}), code)
 	if err != nil {
-		return Reached{}, err
+		return Affected{}, err
 	}
 
-	r := Reached{Of: len(code), Why: map[string][]string{}}
+	r := Affected{Of: len(code), Reasons: map[string][]string{}}
 
-	for _, name := range woken {
+	for _, name := range affected {
 		g := gens[name]
-		if g.Files.Network && !g.Files.ChangeWakes {
+		if g.Files.Network && !g.Files.OnChange {
 			continue
 		}
 
-		paths, pathsErr := l.paths(ctx, change, g.WokenBy())
+		paths, pathsErr := l.paths(ctx, change, g.AffectedBy())
 		if pathsErr != nil {
-			return Reached{}, fmt.Errorf("%s: %w", name, pathsErr)
+			return Affected{}, fmt.Errorf("%s: %w", name, pathsErr)
 		}
 
 		r.Generators = append(r.Generators, name)
-		r.Why[name] = paths
+		r.Reasons[name] = paths
 	}
 
 	for dir, paths := range byModule {
@@ -107,12 +107,12 @@ func Reach(ctx context.Context, ws *core.Workspace, change *core.Changeset) (Rea
 
 	config, err := source.File(model.Config).Contents(ctx)
 	if err != nil {
-		return Reached{}, fmt.Errorf("read %s: %w", model.Config, err)
+		return Affected{}, fmt.Errorf("read %s: %w", model.Config, err)
 	}
 
 	clients, err := daggertoml.Clients(config)
 	if err != nil {
-		return Reached{}, err
+		return Affected{}, err
 	}
 
 	r.Bindings = users(r.Modules, clients)
@@ -193,23 +193,23 @@ func changedCode(
 
 // through returns, of the directories of the paths in byModule, the one whose
 // paths are among the most modules', with how many: the directory a change
-// reaches the most modules through. Ties go to the first directory in order.
+// affects the most modules through. Ties go to the first directory in order.
 func through(byModule map[string][]string) (dir string, modules int) {
-	reaches := map[string]map[string]bool{}
+	affects := map[string]map[string]bool{}
 
 	for module, paths := range byModule {
 		for _, p := range paths {
 			parent := path.Dir(p)
-			if reaches[parent] == nil {
-				reaches[parent] = map[string]bool{}
+			if affects[parent] == nil {
+				affects[parent] = map[string]bool{}
 			}
 
-			reaches[parent][module] = true
+			affects[parent][module] = true
 		}
 	}
 
-	for _, d := range slices.Sorted(maps.Keys(reaches)) {
-		if n := len(reaches[d]); n > modules {
+	for _, d := range slices.Sorted(maps.Keys(affects)) {
+		if n := len(affects[d]); n > modules {
 			dir, modules = d, n
 		}
 	}
@@ -218,12 +218,12 @@ func through(byModule map[string][]string) (dir string, modules int) {
 }
 
 // String returns r for a pull request's summary, in Markdown: a line with
-// what it reaches, then the generators and modules it names, folded away.
-func (r Reached) String() string {
+// what it affects, then the generators and modules it names, folded away.
+func (r Affected) String() string {
 	var b strings.Builder
 
 	n := len(r.Generators)
-	fmt.Fprintf(&b, "**Reconcile:** wakes %d %s and generates the SDK code of %d of %d modules",
+	fmt.Fprintf(&b, "**Reconcile:** affects %d %s and generates the SDK code of %d of %d modules",
 		n, plural(n, "generator"), len(r.Modules), r.Of)
 
 	if r.Most > 0 {
@@ -240,7 +240,7 @@ func (r Reached) String() string {
 		what  string
 		names []string
 	}{
-		{"Generators woken", r.Generators},
+		{"Generators affected", r.Generators},
 		{"Modules whose SDK code is generated", r.Modules},
 		{"Modules whose client bindings are generated", r.Bindings},
 	} {
@@ -251,7 +251,7 @@ func (r Reached) String() string {
 		fmt.Fprintf(&b, "\n<details><summary>%s</summary>\n\n", list.what)
 
 		for _, name := range list.names {
-			fmt.Fprintf(&b, "- `%s`%s\n", name, by(r.Why[name]))
+			fmt.Fprintf(&b, "- `%s`%s\n", name, by(r.Reasons[name]))
 		}
 
 		b.WriteString("\n</details>\n")
@@ -260,10 +260,10 @@ func (r Reached) String() string {
 	return b.String()
 }
 
-// shownPaths is how many of the paths that woke a generator its line names.
+// shownPaths is how many of the paths that affected a generator its line names.
 const shownPaths = 3
 
-// by returns what woke a generator, for its line: the first shownPaths of
+// by returns what affected a generator, for its line: the first shownPaths of
 // paths, and how many more, or nothing for no paths.
 func by(paths []string) string {
 	if len(paths) == 0 {

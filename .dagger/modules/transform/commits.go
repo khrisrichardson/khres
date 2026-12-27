@@ -15,7 +15,7 @@ const commitsJob = "commits"
 
 // withCommits returns plan, as withShards gives it, with every check that reads
 // the Git history, which history holds true for, in one job named commits: such
-// a check reads a pull request's commits, not its files, so every change reaches
+// a check reads a pull request's commits, not its files, so every change affects
 // it, and a job of each one's own would start a runner and an engine, about two
 // minutes, to read a few commit messages. The checks stay checks of their own,
 // each with its own result. The job restores only the reconcile's cache volumes,
