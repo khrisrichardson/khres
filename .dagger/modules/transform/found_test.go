@@ -97,6 +97,10 @@ func TestFoundKept(t *testing.T) {
 			},
 			want: pinsreport.Held, to: foundYoung, publishedAt: foundWhen,
 		},
+		"no version has a known date": {
+			result: &engineResult{Reason: transform.ReasonHeldUndated, Young: foundYoung},
+			want:   pinsreport.Held, to: foundYoung,
+		},
 		"another file moved": {
 			result: &engineResult{Reason: transform.ReasonNewest, File: foundOther, Version: foundTo},
 			want:   pinsreport.Current,

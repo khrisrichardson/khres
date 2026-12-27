@@ -163,33 +163,44 @@ func TestRemoteListerRegistryErrors(t *testing.T) {
 	}
 }
 
-// Created reads when a tag's image was built from its config.
+// Created reads when a tag's image was built from its config, and takes a date from
+// before there were images, which a reproducible build writes, for none.
 func TestRemoteListerCreated(t *testing.T) {
 	repo := startRegistry(t)
 	built := time.Date(2026, 12, 9, 10, 8, 22, 0, time.UTC)
+	first := time.Date(2013, 1, 1, 0, 0, 0, 0, time.UTC)
 
-	img, err := random.Image(layerBytes, 1)
-	if err != nil {
-		t.Fatalf("random image: %v", err)
-	}
+	for created, want := range map[time.Time]time.Time{
+		built:                   built,
+		first:                   first,
+		first.Add(-time.Second): {},
+		time.Date(1980, 1, 2, 0, 0, 0, 0, time.UTC): {},
+		time.Unix(0, 0): {},
+		{}:              {},
+	} {
+		img, err := random.Image(layerBytes, 1)
+		if err != nil {
+			t.Fatalf("random image: %v", err)
+		}
 
-	if img, err = mutate.CreatedAt(img, ggcrv1.Time{Time: built}); err != nil {
-		t.Fatalf("set created: %v", err)
-	}
+		if img, err = mutate.CreatedAt(img, ggcrv1.Time{Time: created}); err != nil {
+			t.Fatalf("set created: %v", err)
+		}
 
-	ref, err := name.ParseReference(repo + ":v1")
-	if err != nil {
-		t.Fatalf("parse ref: %v", err)
-	}
+		ref, err := name.ParseReference(repo + ":v1")
+		if err != nil {
+			t.Fatalf("parse ref: %v", err)
+		}
 
-	if err = remote.Write(ref, img); err != nil {
-		t.Fatalf("push %s: %v", ref, err)
-	}
+		if err = remote.Write(ref, img); err != nil {
+			t.Fatalf("push %s: %v", ref, err)
+		}
 
-	got, err := (&RemoteLister{}).Created(context.Background(),
-		&v1alpha1.OciRepository{Name: repo}, "v1")
-	if err != nil || !got.Equal(built) {
-		t.Errorf("Created = %s, %v; want %s", got, err, built)
+		got, err := (&RemoteLister{}).Created(context.Background(),
+			&v1alpha1.OciRepository{Name: repo}, "v1")
+		if err != nil || !got.Equal(want) {
+			t.Errorf("Created of an image dated %s = %s, %v; want %s", created, got, err, want)
+		}
 	}
 }
 

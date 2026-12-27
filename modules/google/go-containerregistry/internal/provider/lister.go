@@ -26,8 +26,8 @@ type Annotator interface {
 }
 
 // Dater is a Lister that also reads when an image was built: the created time
-// its linux/amd64 config records, the zero time when it records none, as an
-// image built reproducibly may not.
+// its linux/amd64 config records, the zero time when it records none, or one no
+// image can have, as an image built reproducibly may.
 type Dater interface {
 	Created(ctx context.Context, cfg *v1alpha1.OciRepository, tag string) (time.Time, error)
 }

@@ -142,7 +142,7 @@ func keptPin(was *marked.Pin, r *engineResult) pinsreport.Found {
 	young.To.Version, young.To.Digest = r.Young, ""
 
 	switch r.Reason {
-	case reasonHeldFloor:
+	case reasonHeldFloor, reasonHeldUndated:
 		return young
 	case reasonCurrent:
 		if r.Young != "" && r.Young != was.Version {

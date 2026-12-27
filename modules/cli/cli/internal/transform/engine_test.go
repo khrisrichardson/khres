@@ -5,11 +5,17 @@ package transform
 
 import (
 	"context"
+	"fmt"
+	"io"
+	"net/http"
+	"path"
+	"strings"
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/cli/cli/api/v1alpha1"
 	"github.com/khrisrichardson/khres/modules/cli/cli/internal/provider"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm"
+	ktransform "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/transform"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/version"
 )
 
@@ -74,6 +80,40 @@ func (f fakeLister) List(
 	}
 
 	return out, nil
+}
+
+// reply answers every request with its body.
+type reply string
+
+func (r reply) RoundTrip(req *http.Request) (*http.Response, error) {
+	return &http.Response{
+		StatusCode: http.StatusOK, Status: "200 OK", Header: http.Header{},
+		Body: io.NopCloser(strings.NewReader(string(r))), Request: req,
+	}, nil
+}
+
+// A release's own notes are no evidence that it fixes a vulnerability: one that says
+// it does waits as any other.
+func TestReleaseNotesSkipNoWait(t *testing.T) {
+	t.Setenv(ktransform.ReleasedBeforeEnv, "2026-12-09T00:00:00Z")
+
+	digest := "sha256:" + strings.Repeat("a", 64)
+	release := func(tag, published, notes string) string {
+		return fmt.Sprintf(`{"tag_name":%q,"published_at":%q,"body":%q,"assets":[{"name":%q,`+
+			`"digest":%q}]}`, tag, published, notes, path.Base(tool), digest)
+	}
+	lister := &provider.GitHub{Client: &http.Client{Transport: reply("[" +
+		release(stable, "2026-12-10T00:00:00Z", "Security: fixes CVE-2026-0001 in "+older) + "," +
+		release(older, "2026-11-01T00:00:00Z", "") + "]")}}
+
+	e := New(v1alpha1.NewVirtualTransformer(tool), krm.NewIndex(nil), lister)
+	if err := e.CollectData(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := e.Base.Status.Resolved.Value; got != older {
+		t.Errorf("moved to %s, want %s", got, older)
+	}
 }
 
 func TestCollectData(t *testing.T) {

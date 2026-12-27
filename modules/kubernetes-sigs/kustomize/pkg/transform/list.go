@@ -49,7 +49,7 @@ type ListEngine[M any] struct {
 	// that needs more than the listing, such as an image's digest.
 	Resolved func(ctx context.Context, winner M) error
 	// Released, when set, returns when a candidate was published, the zero time
-	// when its source cannot say. With it, the winner is the one among the
+	// when its source cannot say, which waits. With it, the winner is the one among the
 	// candidates published by the release-age floor's cutoff: see
 	// ReleasedBeforeEnv. It is asked only of the candidates the pick reaches, so
 	// it may read the network.
@@ -93,8 +93,8 @@ func (e *ListEngine[M]) Default() error {
 
 // CollectData implements core.DataCollector. A source that cannot be listed, or
 // whose versions select no winner, fails, since skipping it would leave its pins
-// looking current. One whose every selectable version was published after the
-// release-age floor's cutoff is held: its pins stay as they are.
+// looking current. One with no selectable version known to have been published by
+// the release-age floor's cutoff is held: its pins stay as they are.
 func (e *ListEngine[M]) CollectData(ctx context.Context) error {
 	if e.filterErr != nil {
 		return fmt.Errorf("%s: %w", e.Name, e.filterErr)

@@ -37,9 +37,12 @@ type Transform struct {
 
 	// +private
 	GitHubToken *dagger.Secret
+
+	// +private
+	ReleaseAgeDays int
 }
 
-// New takes the credentials the transformers may need.
+// New takes the credentials the transformers may need, and what pins follows.
 func New(
 	// SSH private key for private git remotes.
 	// +optional
@@ -54,12 +57,18 @@ func New(
 	// hour; pins needs it when a setter names a release asset.
 	// +optional
 	githubToken *dagger.Secret,
+	// How many days ago a release must have been published for pins to move a pin to
+	// it, counted from the start of today in UTC.
+	// +optional
+	// +default=3
+	releaseAgeDays int,
 ) *Transform {
 	return &Transform{
-		SSHPrivateKey: sshPrivateKey,
-		DockerConfig:  dockerConfig,
-		NpmToken:      npmToken,
-		GitHubToken:   githubToken,
+		SSHPrivateKey:  sshPrivateKey,
+		DockerConfig:   dockerConfig,
+		NpmToken:       npmToken,
+		GitHubToken:    githubToken,
+		ReleaseAgeDays: releaseAgeDays,
 	}
 }
 
@@ -85,8 +94,9 @@ var pinsFiles = declaration.Files{
 // every source that could not be read, and no pin moves. A pin moved to an
 // image or GitHub release asset that its signature rule rejects, such as a
 // release published unsigned, stays where it was; the next run tries again. A
-// pin moves only to a release published at least releaseAge before the day it
-// runs: see releasedBefore. For each source whose pins moved or held, Pins
+// pin moves only to a release published at least releaseAgeDays before the day it
+// runs, since a compromised release is usually found and pulled within days, and
+// to none without a known date. For each source whose pins moved or held, Pins
 // prints a line on standard error saying why, which UpgradeNotes reads.
 // +generate
 // +cache="session"
@@ -109,19 +119,18 @@ func (t *Transform) Pins(
 	return holdRejected(ctx, source, look.pinned, look.results)
 }
 
-// releaseAge is the release-age floor: how long a release must have been
-// published before a pin moves to it. A compromised release is usually found
-// and pulled within days, so the floor keeps one out of the weekly upgrade.
-const releaseAge = 3 * day
-
 // day is how long a day is, which the release-age floor's cutoff is rounded to.
 const day = 24 * time.Hour
 
 // releasedBefore returns the release-age floor's cutoff for a run at now, as
-// RFC 3339: releaseAge before the start of now's day, in UTC, so every run of
-// one day passes the pin transformers the same cutoff.
-func releasedBefore(now time.Time) string {
-	return now.UTC().Truncate(day).Add(-releaseAge).Format(time.RFC3339)
+// RFC 3339: the start of now's day, in UTC, less days, so every run of one day
+// passes the pin transformers the same cutoff.
+func releasedBefore(now time.Time, days int) (string, error) {
+	if days < 0 {
+		return "", fmt.Errorf("releaseAgeDays is %d: a release's age is not negative", days)
+	}
+
+	return now.UTC().Truncate(day).Add(-time.Duration(days) * day).Format(time.RFC3339), nil
 }
 
 // holdRejected returns what the pin transformers changed of source, pinned,

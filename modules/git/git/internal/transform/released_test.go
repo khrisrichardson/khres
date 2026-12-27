@@ -167,6 +167,14 @@ func TestFloor_BranchHeld(t *testing.T) {
 	require.NoError(t, e.CollectData(context.Background()))
 	assert.True(t, e.Base.Status.Held)
 	assert.Equal(t, young, e.Base.Young["main"])
+
+	item := yaml.MustParse("apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: a\n" +
+		"  annotations:\n    config.kubernetes.io/path: a.yaml\ndata:\n" +
+		"  v: main # kpt-set: ${https://" + invalidHost + "/a.git}\n")
+	e.Base.Index = krm.NewIndex([]*yaml.RNode{item})
+	require.NoError(t, e.Apply([]*yaml.RNode{item}))
+	require.Len(t, e.Results(), 1)
+	assert.Contains(t, e.Results()[0].Message, "held: main, its newest version, was published")
 }
 
 // TestFloor_PinnedTag leaves a tag pinned by name alone: its name says which one.

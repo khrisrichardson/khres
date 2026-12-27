@@ -256,13 +256,17 @@ it reaches: an APK's build time, a GitHub release's or a crate's publication
 time, an npm version's time, an image's created time, a Git tag's or commit's
 time. A target already pinned at a newer version keeps it, and a source with
 nothing old enough keeps every pin and reports it held. A version whose source
-records no time qualifies, as does a tag its publisher moves on purpose, which
-keeps no older build to wait on.
+records no time waits, since nothing says how new it is, and the report says so:
+its pin moves to the newest older version with a time before the cutoff, or is
+held. An image dated before 2013, when there were none, has no time: a
+reproducible build writes a fixed date, such as 1980-01-01. A tag its publisher
+moves on purpose never waits, as it keeps no older build to wait on.
 
 A pin of a Wolfi or Alpine package, an npm package or a crate may move past the
 floor to fix a vulnerability. When osv.dev knows a vulnerability of the floor's
 pick that the newest release does not have, the pin moves to the oldest younger
-release that has none the newest does not, and the run reports it. A
+release that has none the newest does not, and the run reports it. Only osv.dev
+says so: a release whose own notes call it a security fix waits as any other. A
 vulnerability the newest release still has is one no move clears, so it neither
 starts a move nor stops one.
 

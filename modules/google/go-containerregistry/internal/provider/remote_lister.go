@@ -92,8 +92,14 @@ func (*RemoteLister) Annotations(
 // amd64 is the platform whose config Created reads from a multi-platform tag.
 var amd64 = &ggcrv1.Platform{OS: "linux", Architecture: "amd64"}
 
+// firstImage is the year of Docker's first release, 2013: no container image is
+// older. A reproducible build writes a fixed date such as 1970-01-01 or 1980-01-01
+// for when it ran, which says nothing of when.
+const firstImage = 2013
+
 // Created returns when the given tag of the image was built, as its config, the
-// linux/amd64 one for a multi-platform tag, records it.
+// linux/amd64 one for a multi-platform tag, records it, and the zero time when that
+// is before there were images.
 func (*RemoteLister) Created(
 	ctx context.Context, cfg *v1alpha1.OciRepository, tag string,
 ) (time.Time, error) {
@@ -108,6 +114,10 @@ func (*RemoteLister) Created(
 	var config ggcrv1.ConfigFile
 	if err := json.Unmarshal(raw, &config); err != nil {
 		return time.Time{}, fmt.Errorf("read the config of %s: %w", img, err)
+	}
+
+	if config.Created.UTC().Year() < firstImage {
+		return time.Time{}, nil
 	}
 
 	return config.Created.Time, nil

@@ -22,8 +22,8 @@ type pinRecord struct {
 	// rule held.
 	From string `json:"from"`
 	To   string `json:"to,omitempty"`
-	// Reason is the engine's reason, newest, floor, vulnerability, follows or
-	// held-floor, or held-signature for a move hold took back.
+	// Reason is the engine's reason, newest, floor, vulnerability, follows,
+	// held-floor or held-undated, or held-signature for a move hold took back.
 	Reason string `json:"reason"`
 	// Detail says more of Reason.
 	Detail string `json:"detail,omitempty"`
@@ -35,6 +35,7 @@ const (
 	// signature rule rejects it.
 	reasonHeldSignature = "held-signature"
 	reasonHeldFloor     = "held-floor"
+	reasonHeldUndated   = "held-undated"
 	// reasonCurrent and reasonUnreadable are of pins that stay, which get no
 	// record.
 	reasonCurrent       = "current"
@@ -99,7 +100,7 @@ func pinRecords(results []engineResult, held []heldPin, was, now map[string]stri
 		}
 
 		rec := pinRecord{Source: r.Source, From: shown(was[setter]), Reason: r.Reason, Detail: r.Detail}
-		if r.Reason != reasonHeldFloor {
+		if r.Reason != reasonHeldFloor && r.Reason != reasonHeldUndated {
 			if now[setter] == was[setter] {
 				continue
 			}
@@ -195,6 +196,7 @@ var reasonSections = []struct{ reason, heading string }{
 	{reasonVulnerability, "Moved past the release-age floor, to fix a known vulnerability"},
 	{reasonHeldSignature, "Held, since the new release's signature rule rejects it"},
 	{reasonHeldFloor, "Held, since every newer release is younger than the release-age floor"},
+	{reasonHeldUndated, "Held, since the newest release has no known date"},
 	{reasonFollows, "Moved to the release another source names"},
 	{reasonFloor, "Moved to the newest release the release-age floor allows"},
 	{reasonNewest, "Moved to the newest release"},

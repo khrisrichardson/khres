@@ -46,24 +46,27 @@ func convertSlice[I any, O any](in []I, f func(I) O) []O {
 
 func (r Transform) MarshalJSON() ([]byte, error) {
 	var concrete struct {
-		SSHPrivateKey *dagger.Secret
-		DockerConfig  *dagger.File
-		NpmToken      *dagger.Secret
-		GitHubToken   *dagger.Secret
+		SSHPrivateKey  *dagger.Secret
+		DockerConfig   *dagger.File
+		NpmToken       *dagger.Secret
+		GitHubToken    *dagger.Secret
+		ReleaseAgeDays int
 	}
 	concrete.SSHPrivateKey = r.SSHPrivateKey
 	concrete.DockerConfig = r.DockerConfig
 	concrete.NpmToken = r.NpmToken
 	concrete.GitHubToken = r.GitHubToken
+	concrete.ReleaseAgeDays = r.ReleaseAgeDays
 	return json.Marshal(&concrete)
 }
 
 func (r *Transform) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
-		SSHPrivateKey *dagger.Secret
-		DockerConfig  *dagger.File
-		NpmToken      *dagger.Secret
-		GitHubToken   *dagger.Secret
+		SSHPrivateKey  *dagger.Secret
+		DockerConfig   *dagger.File
+		NpmToken       *dagger.Secret
+		GitHubToken    *dagger.Secret
+		ReleaseAgeDays int
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
@@ -73,6 +76,7 @@ func (r *Transform) UnmarshalJSON(bs []byte) error {
 	r.DockerConfig = concrete.DockerConfig
 	r.NpmToken = concrete.NpmToken
 	r.GitHubToken = concrete.GitHubToken
+	r.ReleaseAgeDays = concrete.ReleaseAgeDays
 	return nil
 }
 
@@ -370,7 +374,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg githubToken", err))
 				}
 			}
-			return New(sshPrivateKey, dockerConfig, npmToken, githubToken), nil
+			var releaseAgeDays int
+			if inputArgs["releaseAgeDays"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["releaseAgeDays"]), &releaseAgeDays)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg releaseAgeDays", err))
+				}
+			}
+			return New(sshPrivateKey, dockerConfig, npmToken, githubToken, releaseAgeDays), nil
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}
