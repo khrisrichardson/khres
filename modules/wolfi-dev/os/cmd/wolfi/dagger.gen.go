@@ -163,6 +163,48 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*Wolfi).BaseChanges(&parent, ctx, from)
+		case "Binary":
+			var parent Wolfi
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var name string
+			if inputArgs["name"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["name"]), &name)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg name", err))
+				}
+			}
+			var path string
+			if inputArgs["path"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["path"]), &path)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg path", err))
+				}
+			}
+			var packages []string
+			if inputArgs["packages"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["packages"]), &packages)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg packages", err))
+				}
+			}
+			var lock *core.File
+			if inputArgs["lock"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["lock"]), &lock)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg lock", err))
+				}
+			}
+			var platform core.Platform
+			if inputArgs["platform"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["platform"]), &platform)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg platform", err))
+				}
+			}
+			return (*Wolfi).Binary(&parent, ctx, name, path, packages, lock, platform)
 		case "BuildBase":
 			var parent Wolfi
 			err = json.Unmarshal(parentJSON, &parent)

@@ -38,10 +38,25 @@ func (r *Grype) WithGraphQLQuery(q *querybuilder.Selection) *Grype {
 	}
 }
 
+// GrypeBinaryOpts contains options for Grype.Binary
+type GrypeBinaryOpts struct {
+	//
+	// The operating system and architecture to run it on, linux/amd64 or
+	// linux/arm64, or the container's own when it is empty.
+	//
+	Platform Platform // grype (../../main.go:63:2)
+}
+
 // Binary returns grype itself, for another module to install in its own
-// container.
-func (r *Grype) Binary() *File { // grype (../../main.go:59:1)
+// container, or, from the package of another platform, for a host to run.
+func (r *Grype) Binary(opts ...GrypeBinaryOpts) *File { // grype (../../main.go:59:1)
 	q := r.query.Select("binary")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `platform` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Platform) {
+			q = q.Arg("platform", opts[i].Platform)
+		}
+	}
 
 	return new(File).WithGraphQLQuery(q)
 }
@@ -167,7 +182,7 @@ func (r *Grype) UnmarshalJSON(bs []byte) error {
 
 // Pinned returns the version of grype pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *Grype) Pinned(ctx context.Context) (string, error) { // grype (../../main.go:65:1)
+func (r *Grype) Pinned(ctx context.Context) (string, error) { // grype (../../main.go:74:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -180,7 +195,7 @@ func (r *Grype) Pinned(ctx context.Context) (string, error) { // grype (../../ma
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *Grype) Terminal() *Container { // grype (../../main.go:82:1)
+func (r *Grype) Terminal() *Container { // grype (../../main.go:91:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -214,7 +229,7 @@ func (r *Grype) Version(opts ...GrypeVersionOpts) *GrypeCommand { // grype (../.
 }
 
 // WithCtr returns a Grype running in ctr.
-func (r *Grype) WithCtr(ctr *Container) *Grype { // grype (../../main.go:70:1)
+func (r *Grype) WithCtr(ctr *Container) *Grype { // grype (../../main.go:79:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -226,7 +241,7 @@ func (r *Grype) WithCtr(ctr *Container) *Grype { // grype (../../main.go:70:1)
 }
 
 // WithExec runs grype with args and returns the Grype left after it.
-func (r *Grype) WithExec(args []string) *Grype { // grype (../../main.go:75:1)
+func (r *Grype) WithExec(args []string) *Grype { // grype (../../main.go:84:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 

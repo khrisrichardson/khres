@@ -842,7 +842,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Cosign).Binary(&parent), nil
+			var platform core.Platform
+			if inputArgs["platform"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["platform"]), &platform)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg platform", err))
+				}
+			}
+			return (*Cosign).Binary(&parent, platform), nil
 		case "Bindings":
 			var parent Cosign
 			err = json.Unmarshal(parentJSON, &parent)

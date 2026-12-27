@@ -4,6 +4,8 @@
 package locked_test
 
 import (
+	"bytes"
+	"debug/elf"
 	"io/fs"
 	"maps"
 	"os"
@@ -67,6 +69,53 @@ func TestOpen(t *testing.T) {
 
 	if err := p.Close(); err != nil {
 		t.Error(err)
+	}
+}
+
+// binaryIn returns the program at from in a package that holds contents at file.
+func binaryIn(t *testing.T, contents []byte, from string) ([]byte, error) {
+	t.Helper()
+
+	made := lockedtest.New(t, file, contents)
+	lockFile := serve(t, slices.Concat(made.Control, made.Data), made.Checksum())
+
+	held, err := locked.Find(lockFile, name, arch)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return locked.Binary(t.Context(), nil, held, from)
+}
+
+// TestBinary checks that a program comes out of its package as it is there.
+func TestBinary(t *testing.T) {
+	t.Parallel()
+
+	want := lockedtest.Executable(t, uint32(elf.PT_LOAD))
+
+	got, err := binaryIn(t, want, "/"+file)
+	if err != nil || !bytes.Equal(got, want) {
+		t.Errorf("Binary returned %d bytes, %v; want the package's %d", len(got), err, len(want))
+	}
+}
+
+// TestBinaryRefuses checks that a program that needs its distribution's libraries,
+// a file that is no program and one the package lacks are refused by name.
+func TestBinaryRefuses(t *testing.T) {
+	t.Parallel()
+
+	for want, tc := range map[string]struct {
+		contents []byte
+		from     string
+	}{
+		"linked with libraries": {lockedtest.Executable(t, uint32(elf.PT_INTERP)), file},
+		"read the binary":       {[]byte(holds), file},
+		"read usr/bin/none":     {[]byte(holds), "usr/bin/none"},
+	} {
+		got, err := binaryIn(t, tc.contents, tc.from)
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("Binary returned %d bytes, %v; want an error with %q", len(got), err, want)
+		}
 	}
 }
 
