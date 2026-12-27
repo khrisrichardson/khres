@@ -815,3 +815,43 @@ source = "modules/zizmorcore/zizmor/cmd/validate"
 is-module = true
 name = "zizmor-validate"
 clients = ["./modules/zizmorcore/zizmor/cmd/zizmor"]
+
+[modules.go-licenses-validate]
+source = "modules/google/go-licenses/cmd/validate"
+
+# The licenses a Go dependency may have. Each lets this repository's own code stay
+# under Apache-2.0 (decision 0024).
+[modules.go-licenses-validate.settings]
+allowed = [
+  # The repository's own license.
+  "Apache-2.0",
+  # Each asks only that its notice is kept.
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "ISC",
+  "MIT",
+  # Copyleft by file: it asks for the source of a changed file of the dependency,
+  # and nothing of the code that uses it.
+  "MPL-2.0",
+  # The public domain.
+  "Unlicense",
+]
+
+[sdks.go.scopes."modules/google/go-licenses/cmd/validate"]
+is-module = true
+name = "go-licenses-validate"
+clients = [
+  "./modules/golang/go/cmd/golang",
+  "./modules/google/go-licenses/cmd/go-licenses",
+]
+
+[modules.go-licenses]
+source = "modules/google/go-licenses/cmd/go-licenses"
+
+[sdks.go.scopes."modules/google/go-licenses/cmd/go-licenses"]
+is-module = true
+name = "go-licenses"
+clients = [
+  "./modules/spf13/cobra/cmd/generate",
+  "./modules/wolfi-dev/os/cmd/wolfi",
+]

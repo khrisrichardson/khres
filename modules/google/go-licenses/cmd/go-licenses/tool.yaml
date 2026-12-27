@@ -1,0 +1,13 @@
+# How generate tool wrote this module, for generate/tools
+# to write it again whenever its templates change.
+cli:
+  repo: github.com/google/go-licenses
+  pkg: .
+  name: go-licenses
+framework:
+  cobra:
+    depth: 3
+install:
+  wolfi:
+    apk: go-licenses
+    binPath: /usr/bin/go-licenses

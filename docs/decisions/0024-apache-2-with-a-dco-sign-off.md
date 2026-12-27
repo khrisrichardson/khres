@@ -48,6 +48,8 @@ anyone who later relicenses or audits the code.
 - `.commitlintrc.yaml`: its `signed-off-by` rule.
 - `.golangci.yml`, goheader: the copyright and SPDX template, and the exception
   for the file ported under MPL-2.0.
+- `go-licenses-validate/modules/licenses`: the license of every Go dependency.
+  Its allowlist, with a reason per entry, is in `dagger.toml`.
 - [Developer Certificate of Origin](https://developercertificate.org).
 - [REUSE](https://reuse.software): a license and copyright for every file.
 

@@ -1,0 +1,5 @@
+name = "go-licenses"
+
+[entrypoint]
+kind = "dang"
+source = "./internal/dagger/entrypoint"
