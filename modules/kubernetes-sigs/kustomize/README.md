@@ -270,6 +270,21 @@ says so: a release whose own notes call it a security fix waits as any other. A
 vulnerability the newest release still has is one no move clears, so it neither
 starts a move nor stops one.
 
+`KHRES_UPDATE_RULES` holds a workspace's rules for the sources that no
+Transformer configures, a JSON object that maps a setter to what its pins may
+move to:
+
+```json
+{"https://github.com/example/tool.git": {"allowedVersions": "< 2.0.0"}}
+```
+
+`allowedVersions` is a SemVer range, or `*` for the source's own default,
+`preReleases` admits those, and `releasedBefore` is a cutoff for that source
+alone. A source with no rule keeps its default. A run fails on a range for a
+Wolfi or Alpine package, whose versions are not SemVer, and on a rule for a
+setter that names a Transformer. `transform/pins` writes the rules from the
+workspace's `update-policy.yaml`.
+
 ### Fields every Transformer shares
 
 Every pin transformer's `spec` has these fields, from [`version`](pkg/version)

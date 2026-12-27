@@ -78,6 +78,7 @@ func New(
 	}
 	e.Cap = gtransform.Cap(idx, t.Spec.GitRef, upstreamVersion)
 	e.Pick = pickWinner
+	e.OwnOrder = true // apk's, which reads the -r1 of 1.2.3-r1 as a later build
 	e.Released = func(_ context.Context, m *provider.ApkMetadata) (time.Time, error) {
 		return m.Built, nil
 	}

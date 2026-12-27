@@ -232,3 +232,24 @@ func TestWalk(t *testing.T) {
 		t.Errorf("Walk visited %v, want %v", scalars, want)
 	}
 }
+
+// A setter is bound to the name it is, or that it selects part of, and to the longest
+// when several fit.
+func TestBoundTo(t *testing.T) {
+	const repo, next = "https://example.com/repo.git", "https://example.com/repo.git?next"
+
+	names := []string{repo, next}
+	for setter, want := range map[string]string{
+		repo: repo, repo + "?semver/minor": repo, repo + "@digest": repo, repo + ":v1": repo,
+		next: next, next + "?ref/hash/string": next,
+		repo + "x": "", "https://example.com": "",
+	} {
+		for range 2 {
+			if got, ok := BoundTo(setter, slices.Values(names)); got != want || ok != (want != "") {
+				t.Errorf("BoundTo(%q, %q) = %q, %v; want %q", setter, names, got, ok, want)
+			}
+
+			slices.Reverse(names)
+		}
+	}
+}

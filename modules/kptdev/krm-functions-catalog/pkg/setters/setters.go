@@ -19,6 +19,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"iter"
 	"maps"
 	"regexp"
 	"slices"
@@ -110,6 +111,27 @@ func Names(template string) []string {
 	}
 
 	return names
+}
+
+// BoundTo returns which of names setter, the text between a setter's braces, is
+// bound to: the one that it is, alone or before a "?", ":" or "@" that selects part
+// of its value, as ${https://example.com/org/repo.git} or
+// ${https://example.com/org/repo.git?semver/minor} do. When several names fit, the
+// longest is the setter's, so https://example.com/org/repo.git?next, a second name for
+// that repository, owns ${https://example.com/org/repo.git?next}, which
+// https://example.com/org/repo.git would otherwise read as its own with a "?next"
+// selector.
+func BoundTo(setter string, names iter.Seq[string]) (string, bool) {
+	best := ""
+
+	for name := range names {
+		rest, ok := strings.CutPrefix(setter, name)
+		if ok && (rest == "" || strings.ContainsRune("?:@", rune(rest[0]))) && len(name) > len(best) {
+			best = name
+		}
+	}
+
+	return best, best != ""
 }
 
 // Values returns what each setter of template writes in value, read as kpt's

@@ -5,7 +5,10 @@ package pins
 
 import (
 	"path"
+	"slices"
 	"strings"
+
+	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 )
 
 // SetterFile returns the workspace file setter names, such as dagger.toml in
@@ -49,6 +52,15 @@ func settersOn(contents string, line int) []Pin {
 	}
 
 	return nil
+}
+
+// Explicit reports whether setter is of one of transformers, the names of a
+// workspace's explicit Transformers, which each state what the pins that name them
+// move to.
+func Explicit(setter string, transformers []string) bool {
+	_, ok := setters.BoundTo(setter, slices.Values(transformers))
+
+	return ok
 }
 
 // NamesSource reports whether setter names the source its value comes from: a

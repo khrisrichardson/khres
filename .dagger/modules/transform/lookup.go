@@ -18,6 +18,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
@@ -27,6 +28,7 @@ import (
 	"dagger/transform/internal/dagger"
 	"dagger/transform/internal/dagger/clients/kustomize"
 	"dagger/transform/marked"
+	"dagger/transform/updates"
 )
 
 // lookupFiles is what Lookup reads: what Pins does.
@@ -207,7 +209,7 @@ func (t *Transform) runTransformers(
 		return nil, err
 	}
 
-	opts, err := t.attempt(time.Now())
+	opts, err := t.attempt(ctx, treedirectory.Tree{Directory: source}, time.Now())
 	if err != nil {
 		return nil, err
 	}
@@ -228,11 +230,19 @@ func (t *Transform) runTransformers(
 	return look, nil
 }
 
-// attempt returns the credentials and the release-age floor of a run at now.
+// attempt returns the credentials, the release-age floor and the update rules of a run
+// over source at now.
 func (t *Transform) attempt(
-	now time.Time,
+	ctx context.Context, source tree.Tree, now time.Time,
 ) (opts kustomize.KustomizeKrmFunctionAttemptOpts, err error) {
 	cutoff, err := releasedBefore(now, t.ReleaseAgeDays)
+	if err != nil {
+		return opts, err
+	}
+
+	stated, err := updates.Read(ctx, source, func(days int) (string, error) {
+		return releasedBefore(now, days)
+	})
 	if err != nil {
 		return opts, err
 	}
@@ -243,6 +253,7 @@ func (t *Transform) attempt(
 		NpmToken:       t.NpmToken,
 		GitHubToken:    t.GitHubToken,
 		ReleasedBefore: cutoff,
+		UpdateRules:    stated,
 	}, nil
 }
 

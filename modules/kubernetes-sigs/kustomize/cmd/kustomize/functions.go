@@ -203,9 +203,16 @@ func (f *KrmFunction) Changes(
 	// release published by then. Empty, every release qualifies.
 	// +optional
 	releasedBefore string,
+	// The workspace's update rules, a JSON object of what the pins of each setter may
+	// move to: a SemVer range, allowedVersions; preReleases, true to admit those; and
+	// releasedBefore, a cutoff of their own. A setter with none, as every one is
+	// without it, moves as its source does by default. It is keyed by setter, so it
+	// goes away with the setters.
+	// +optional
+	updateRules string,
 ) (*dagger.Changeset, error) {
 	o, err := f.Outcome(ctx, source, sshPrivateKey, dockerConfig, npmToken, githubToken,
-		releasedBefore)
+		releasedBefore, updateRules)
 	if err != nil {
 		return nil, err
 	}
@@ -235,9 +242,16 @@ func (f *KrmFunction) Outcome(
 	// release published by then. Empty, every release qualifies.
 	// +optional
 	releasedBefore string,
+	// The workspace's update rules, a JSON object of what the pins of each setter may
+	// move to: a SemVer range, allowedVersions; preReleases, true to admit those; and
+	// releasedBefore, a cutoff of their own. A setter with none, as every one is
+	// without it, moves as its source does by default. It is keyed by setter, so it
+	// goes away with the setters.
+	// +optional
+	updateRules string,
 ) (*Outcome, error) {
 	return f.runIn(ctx, f.credentialed(sshPrivateKey, dockerConfig, npmToken, githubToken,
-		releasedBefore), source)
+		releasedBefore, updateRules), source)
 }
 
 // Attempt runs the function over source, as Outcome does, and returns what it
@@ -267,20 +281,31 @@ func (f *KrmFunction) Attempt(
 	// release published by then. Empty, every release qualifies.
 	// +optional
 	releasedBefore string,
+	// The workspace's update rules, a JSON object of what the pins of each setter may
+	// move to: a SemVer range, allowedVersions; preReleases, true to admit those; and
+	// releasedBefore, a cutoff of their own. A setter with none, as every one is
+	// without it, moves as its source does by default. It is keyed by setter, so it
+	// goes away with the setters.
+	// +optional
+	updateRules string,
 ) (*Attempt, error) {
 	return f.tried(ctx, f.credentialed(sshPrivateKey, dockerConfig, npmToken, githubToken,
-		releasedBefore), source)
+		releasedBefore, updateRules), source)
 }
 
 // credentialed returns the function's runtime with the credentials given and the
-// release-age floor's cutoff, each when it is set.
+// release-age floor's cutoff and the update rules, each when it is set.
 func (f *KrmFunction) credentialed(
 	sshPrivateKey *dagger.Secret, dockerConfig *dagger.File, npmToken, githubToken *dagger.Secret,
-	releasedBefore string,
+	releasedBefore, updateRules string,
 ) *dagger.Container {
 	runtime := f.runtimeOr(nil)
 	if releasedBefore != "" {
 		runtime = runtime.WithEnvVariable(transform.ReleasedBeforeEnv, releasedBefore)
+	}
+
+	if updateRules != "" {
+		runtime = runtime.WithEnvVariable(transform.UpdateRulesEnv, updateRules)
 	}
 
 	if sshPrivateKey != nil {
