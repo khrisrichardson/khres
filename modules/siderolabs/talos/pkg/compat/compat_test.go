@@ -42,13 +42,13 @@ func TestReleases(t *testing.T) {
 			[]string{older, newer},
 		},
 		"the talosctl package": {
-			[]string{talosctlPackage, "1.15.0-r1"}, []string{newer},
+			[]string{TalosctlPackage, "1.15.0-r1"}, []string{newer},
 		},
 		"the files of a talosctl release": {
 			[]string{file + "amd64", newer, file + "arm64", newer}, []string{newer},
 		},
 		"clusters before the package": {
-			[]string{talosctlPackage, "1.15.0-r0", git, older}, []string{older},
+			[]string{TalosctlPackage, "1.15.0-r0", git, older}, []string{older},
 		},
 		"no Talos": {
 			[]string{"https://packages.wolfi.dev/os?name=git", "2.56.1-r3"}, nil,

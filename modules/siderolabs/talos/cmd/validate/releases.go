@@ -14,17 +14,14 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery/directory"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
-	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/compat"
+	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/releases"
 
 	"dagger/talos-validate/internal/dagger"
 )
 
-// talosImage is the setter of the Talos image a cluster boots from inside Dagger.
-const talosImage = "ghcr.io/siderolabs/talos"
-
 // releasesFiles is what Releases reads: the pins.
-var releasesFiles = declaration.Files{Inputs: []string{khrespins.Files}}
+var releasesFiles = declaration.Files{Inputs: []string{releases.Files}}
 
 // Rules of the releases check's receipt.
 const (
@@ -38,7 +35,7 @@ const (
 // clusters may run different Talos releases, each pinned by the Talos
 // repository's tags; talosctl and the boot image follow the newest of them,
 // since talosctl manages older releases and the boot image is what that release
-// is tested on. Each is pinned by its own setter, so a release that moves one
+// is tested on. Each is pinned on its own, in YAML or Go, so a release that moves one
 // before the others fails here rather than in a boot. Its receipt examines the
 // file of each such pin, and finds each pin of the Talos repository that names
 // no release, and each pin of talosctl or the image that is behind or ahead of
@@ -51,7 +48,7 @@ func (*TalosValidate) Releases(ctx context.Context, ws *dagger.Workspace) error 
 			return err
 		}
 
-		pins, err := khrespins.Read(ctx, treedirectory.Tree{Directory: src})
+		pins, err := releases.Read(ctx, treedirectory.Tree{Directory: src})
 		if err != nil {
 			return err
 		}
@@ -71,12 +68,12 @@ func (*TalosValidate) Releases(ctx context.Context, ws *dagger.Workspace) error 
 // follows returns the Talos release p pins, for a pin that follows the
 // clusters': talosctl's binary, or the Talos image. It is false for any other
 // pin.
-func follows(p *khrespins.Pin) (release string, ok bool) {
-	if p.Setter == talosImage {
-		return p.Tag(), true
+func follows(p *releases.Pin) (release string, ok bool) {
+	if p.Source == compat.Image {
+		return p.Version, true
 	}
 
-	return compat.Talosctl(p.Setter, p.Tag())
+	return compat.Talosctl(p.Source, p.Version)
 }
 
 // behind returns the files of the pins of the Talos repository, talosctl and
@@ -84,26 +81,26 @@ func follows(p *khrespins.Pin) (release string, ok bool) {
 // release than the newest of the Talos repository's pins, or, where there are
 // none, than the newest of talosctl's. It could not run when none of those pins
 // names a release.
-func behind(pins []khrespins.Pin) (examined []string, found []finding, err error) {
+func behind(pins []releases.Pin) (examined []string, found []finding, err error) {
 	newest, ctl := "", ""
 
 	for i := range pins {
 		p := &pins[i]
-		if release, ok := compat.Talosctl(p.Setter, p.Tag()); ok {
+		if release, ok := compat.Talosctl(p.Source, p.Version); ok {
 			ctl = newer(ctl, release)
 		}
 
-		if p.Setter != compat.Repo+".git" {
+		if p.Source != compat.Repo+".git" {
 			continue
 		}
 
 		examined = append(examined, p.File)
 
-		tag := p.Tag()
+		tag := p.Version
 		if !semver.IsValid(tag) {
 			found = append(found, finding{
 				p.File, rulePinIsNotARelease,
-				fmt.Sprintf("%s pins %q, not a Talos release", p.Key, tag),
+				fmt.Sprintf("%s pins %q, not a Talos release", p.Name, tag),
 			})
 
 			continue
@@ -134,7 +131,7 @@ func behind(pins []khrespins.Pin) (examined []string, found []finding, err error
 		if tag != newest {
 			found = append(found, finding{
 				p.File, ruleReleaseBehind,
-				fmt.Sprintf("%s pins Talos %s, not %s, the newest the clusters pin", p.Key, tag, newest),
+				fmt.Sprintf("%s pins Talos %s, not %s, the newest the clusters pin", p.Name, tag, newest),
 			})
 		}
 	}
