@@ -28,6 +28,7 @@ import (
 	"github.com/khrisrichardson/khres/pkg/project"
 
 	"dagger/transform/claims"
+	"dagger/transform/marked"
 )
 
 // others are the tables another generator, dagger-generate/docs, writes in the
@@ -123,7 +124,7 @@ type tables struct {
 	// pins are every pin of the workspace.
 	pins once[[]khrespins.Pin]
 	// marked are every marked pin of the workspace.
-	marked once[[]markedPin]
+	marked once[[]marked.Pin]
 	// branches are the setters whose pin follows a branch.
 	branches once[map[string]bool]
 	// owners are the pin transformers that pin each setter, by setter.
@@ -602,7 +603,7 @@ func (t *tables) pinsTable(ctx context.Context, dir string) (string, error) {
 		return "", err
 	}
 
-	var pins []markedPin
+	var pins []marked.Pin
 
 	for i := range all {
 		if rel, relErr := filepath.Rel(dir, all[i].File); relErr == nil && filepath.IsLocal(rel) {

@@ -18,13 +18,10 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
-	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
-	"dagger/transform/claims"
 	"dagger/transform/internal/dagger"
 	gotool "dagger/transform/internal/dagger/clients/golang"
-	"dagger/transform/internal/dagger/clients/kustomize"
 )
 
 // Transform generates the workspace's pins and README reference tables.
@@ -84,12 +81,13 @@ var pinsFiles = declaration.Files{
 // kustomize module finds that pins a setter of the workspace, as its Claims
 // say. Each runs on the output of the one before, and after those its module
 // depends on, so Git tags come first. A transformer with no setter to update
-// changes nothing. A pin moved to an image or GitHub release asset that its signature
-// rule rejects, such as a release published unsigned, stays where it was; the
-// next run tries again. A pin moves only to a release published at least
-// releaseAge before the day it runs: see releasedBefore. For each source whose
-// pins moved or held, Pins prints a line on standard error saying why, which
-// UpgradeNotes reads.
+// changes nothing. When one fails, the others still run, so the error names
+// every source that could not be read, and no pin moves. A pin moved to an
+// image or GitHub release asset that its signature rule rejects, such as a
+// release published unsigned, stays where it was; the next run tries again. A
+// pin moves only to a release published at least releaseAge before the day it
+// runs: see releasedBefore. For each source whose pins moved or held, Pins
+// prints a line on standard error saying why, which UpgradeNotes reads.
 // +generate
 // +cache="session"
 func (t *Transform) Pins(
@@ -99,92 +97,16 @@ func (t *Transform) Pins(
 
 	source := pinsFiles.Source(ws)
 
-	functions, err := kustomize.New().Functions(ctx, source)
-	if err != nil {
-		return nil, fmt.Errorf("find the KRM functions: %w", err)
-	}
-
-	pins, err := khrespins.Read(ctx, treedirectory.Tree{Directory: source})
+	look, err := t.runTransformers(ctx, source)
 	if err != nil {
 		return nil, err
 	}
 
-	fns := make([]*kustomize.KustomizeKrmFunction, len(functions))
-	for i := range functions {
-		fns[i] = &functions[i]
-	}
-
-	transformers, err := claims.Set(ctx, fns, claims.Claimable(pins))
-	if err != nil {
+	if err := look.err(); err != nil {
 		return nil, err
 	}
 
-	src := source
-
-	var results []engineResult
-
-	for _, f := range transformers {
-		name, err := f.Name(ctx)
-		if err != nil {
-			return nil, err
-		}
-
-		outcome := f.Outcome(src, kustomize.KustomizeKrmFunctionOutcomeOpts{
-			SSHPrivateKey:  t.SSHPrivateKey,
-			DockerConfig:   t.DockerConfig,
-			NpmToken:       t.NpmToken,
-			GitHubToken:    t.GitHubToken,
-			ReleasedBefore: releasedBefore(time.Now()),
-		})
-		if src, err = apply(ctx, src, outcome.Changes()); err != nil {
-			return nil, fmt.Errorf("%s: %w", name, err)
-		}
-
-		reported, err := engineResults(ctx, outcome)
-		if err != nil {
-			return nil, fmt.Errorf("%s: %w", name, err)
-		}
-
-		results = append(results, reported...)
-	}
-
-	return holdRejected(ctx, source, src, results)
-}
-
-// engineResults returns what outcome's results say of the pins they moved or
-// held: each result's source, reason and detail, those with a reason alone.
-func engineResults(
-	ctx context.Context, outcome *kustomize.KustomizeOutcome,
-) ([]engineResult, error) {
-	reported, err := outcome.Results(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	var out []engineResult
-
-	for i := range reported {
-		var r engineResult
-		if r.Reason, err = reported[i].Reason(ctx); err != nil {
-			return nil, err
-		}
-
-		if r.Reason == "" {
-			continue
-		}
-
-		if r.Source, err = reported[i].Source(ctx); err != nil {
-			return nil, err
-		}
-
-		if r.Detail, err = reported[i].Detail(ctx); err != nil {
-			return nil, err
-		}
-
-		out = append(out, r)
-	}
-
-	return out, nil
+	return holdRejected(ctx, source, look.pinned, look.results)
 }
 
 // releaseAge is the release-age floor: how long a release must have been
@@ -209,12 +131,12 @@ func releasedBefore(now time.Time) string {
 func holdRejected(
 	ctx context.Context, source, pinned *dagger.Directory, results []engineResult,
 ) (*dagger.Changeset, error) {
-	out, held, was, now, err := holdPins(ctx, source, pinned)
+	h, err := holdPins(ctx, source, pinned)
 	if err != nil {
 		return nil, err
 	}
 
-	for _, r := range pinRecords(results, held, was, now) {
+	for _, r := range pinRecords(results, h.held, h.was, h.now) {
 		line, err := json.Marshal(r)
 		if err != nil {
 			return nil, err
@@ -223,7 +145,7 @@ func holdRejected(
 		fmt.Fprintln(os.Stderr, recordPrefix+string(line))
 	}
 
-	return out.Changes(source), nil
+	return h.out.Changes(source), nil
 }
 
 // UpgradeNotes returns, in Markdown, why each pin moved or held, from the log

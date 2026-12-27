@@ -18,11 +18,11 @@ import (
 	gitapi "github.com/khrisrichardson/khres/modules/git/git/api/v1alpha1"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
-	pinmarker "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/document"
 	"github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/policy"
 
 	"dagger/transform/claims"
+	"dagger/transform/marked"
 )
 
 // component is one line of the versions list: what the workspace builds on,
@@ -52,61 +52,11 @@ func (t *tables) workspacePins(ctx context.Context) ([]khrespins.Pin, error) {
 	})
 }
 
-// markedPin is a marked pin with what its file says around it.
-type markedPin struct {
-	pinmarker.Pin
-
-	// set are the setters of its line, which say what moves it, or none.
-	set []khrespins.Pin
-	// comment is the comment on the lines right above it.
-	comment []string
-}
-
 // markedPins returns every marked pin of the workspace, read once.
-func (t *tables) markedPins(ctx context.Context) ([]markedPin, error) {
-	return t.marked.get(func() ([]markedPin, error) {
-		return readMarkedPins(ctx, t.source)
+func (t *tables) markedPins(ctx context.Context) ([]marked.Pin, error) {
+	return t.marked.get(func() ([]marked.Pin, error) {
+		return marked.Read(ctx, t.source)
 	})
-}
-
-// readMarkedPins reads what markedPins returns of source.
-func readMarkedPins(ctx context.Context, source tree.Tree) ([]markedPin, error) {
-	pins, err := khrespins.Marked(ctx, source)
-	if err != nil {
-		return nil, err
-	}
-
-	out := make([]markedPin, len(pins))
-	file, lines := "", []string(nil)
-
-	for i := range pins {
-		if pins[i].File != file {
-			file = pins[i].File
-
-			contents, err := source.Contents(ctx, file)
-			if err != nil {
-				return nil, fmt.Errorf("read %s: %w", file, err)
-			}
-
-			lines = strings.Split(contents, "\n")
-		}
-
-		at := pins[i].Line - 1
-		set, _ := khrespins.Parse(lines[at])
-		out[i] = markedPin{Pin: pins[i], set: set, comment: commentAbove(lines, at)}
-	}
-
-	return out, nil
-}
-
-// commentAbove returns the YAML comment on the lines right above the one at.
-func commentAbove(lines []string, at int) []string {
-	first := at
-	for first > 0 && strings.HasPrefix(lines[first-1], "#") {
-		first--
-	}
-
-	return lines[first:at]
 }
 
 // branchPins returns the setters whose pin follows a branch rather than the
@@ -155,7 +105,7 @@ func (t *tables) versionsList(ctx context.Context) (string, error) {
 	var b strings.Builder
 
 	for _, c := range components {
-		i := slices.IndexFunc(pins, func(p markedPin) bool { return c.purl.MatchString(p.Purl) })
+		i := slices.IndexFunc(pins, func(p marked.Pin) bool { return c.purl.MatchString(p.Purl) })
 		if i < 0 {
 			return "", fmt.Errorf("no pin's purl matches %s, which components "+
 				"expects of %s: if %s moved to another package, change its pattern there",
@@ -308,27 +258,11 @@ func owners(
 	return out, errors.Join(errs...)
 }
 
-// setter returns the setter that says what moves p: the one a template of
-// several is named by, such as the tag's of ${S}@sha1:${S?ref/hash/string}, or
-// the first of a value that holds several facts of a file. It is empty for a
-// pin with none beside it.
-func (p *markedPin) setter() string {
-	if len(p.set) == 0 {
-		return ""
-	}
-
-	if bare, ok := khrespins.BareSetter(p.set[0].Template); ok && len(p.set) > 1 {
-		return bare
-	}
-
-	return p.set[0].Setter
-}
-
 // from says what moves p: the pin transformer that owns its setter, and
 // whether along a branch and by commit, or the file of the workspace its value
 // is derived from. A pin with no setter is moved by hand.
-func (s pinSources) from(p *markedPin) string {
-	setter := p.setter()
+func (s pinSources) from(p *marked.Pin) string {
+	setter := p.Setter()
 	if setter == "" {
 		return "by hand"
 	}
@@ -356,7 +290,7 @@ type pinRow struct {
 // rows returns the rows of pins, for a README in dir, by package and then by
 // value. A package's purl is as its shortest marker writes it, since one may
 // escape what another does not.
-func (s pinSources) rows(dir string, pins []markedPin) ([]pinRow, error) {
+func (s pinSources) rows(dir string, pins []marked.Pin) ([]pinRow, error) {
 	byPin := map[[2]string]*pinRow{}
 
 	for i := range pins {
@@ -365,7 +299,7 @@ func (s pinSources) rows(dir string, pins []markedPin) ([]pinRow, error) {
 
 		r, ok := byPin[id]
 		if !ok {
-			verified, err := s.verified(dir, p.setter())
+			verified, err := s.verified(dir, p.Setter())
 			if err != nil {
 				return nil, err
 			}

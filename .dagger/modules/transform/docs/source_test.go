@@ -9,6 +9,8 @@ import (
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+
+	"dagger/transform/marked"
 )
 
 // gitPins is the git pin transformer, as the docs name it.
@@ -35,10 +37,10 @@ func TestSource(t *testing.T) {
 }
 
 // pinned returns the marked pins of files.
-func pinned(t *testing.T, files tree.Files) []markedPin {
+func pinned(t *testing.T, files tree.Files) []marked.Pin {
 	t.Helper()
 
-	pins, err := readMarkedPins(t.Context(), files)
+	pins, err := marked.Read(t.Context(), files)
 	if err != nil {
 		t.Fatal(err)
 	}

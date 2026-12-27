@@ -55,6 +55,7 @@ packages need.
 | [`pkg/pins/apply`](pkg/pins/apply)                                                   | Moves a workspace's marked pins to the versions a lookup found, as Renovate's report.json says them                                                                                                                                                                                                                               | no       |
 | [`pkg/pins/inventory`](pkg/pins/inventory)                                           | Writes the pins of a workspace as a CycloneDX 1.6 bill of materials, from the values the marker package reads and the sources dagger.toml names                                                                                                                                                                                   | yes      |
 | [`pkg/pins/marker`](pkg/pins/marker)                                                 | Reads the pins of a file by their marker: a string value with a comment on its line that names the value's package by its Package URL (purl, ECMA-427), without a version                                                                                                                                                         | yes      |
+| [`pkg/pins/report`](pkg/pins/report)                                                 | Writes what a lookup found of a workspace's marked pins as Renovate's report.json, the form pkg/pins/apply reads                                                                                                                                                                                                                  | yes      |
 | [`pkg/reference`](pkg/reference)                                                     | Parses and writes cross-references: a citation in code, a comment or a document of a rule, a decision or other code, in one grammar a machine can read                                                                                                                                                                            | yes      |
 | [`pkg/sources`](pkg/sources)                                                         | Names where what a module runs with comes from, each source by its Package URL (purl, ECMA-427) and no version: a Wolfi, npm or crates.io package, a GitHub repository, an image, or a file a URL downloads                                                                                                                       | yes      |
 | [`suppression`](suppression)                                                         | Judges the reason a comment gives for silencing a linter, where that comment is meant to be removed later                                                                                                                                                                                                                         | yes      |
@@ -658,6 +659,19 @@ marker that cannot be read, or that stands beside no value or several, is an
 error, never skipped, since a pin nobody reads goes stale unseen. A Go comment
 alone on its line that says something before the marker, as the examples above
 do, is text. Write moves a pin where it stands.
+
+</details>
+
+<details><summary>pkg/pins/report</summary>
+
+Package report writes what a lookup found of a workspace's marked pins as
+Renovate's report.json, the form pkg/pins/apply reads. Each package at one
+version is an entry, named by its purl as pins.json names it, that says whether
+the pin is current, moves, is held or could not be looked up.
+
+It uses the fields Renovate has and adds none. Renovate marks a version it holds
+as too young with pendingChecks. This package marks every held version so,
+whatever holds it, and says what does in the entry's prBodyNotes.
 
 </details>
 

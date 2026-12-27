@@ -1,0 +1,158 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package report
+
+import (
+	"encoding/json"
+	"reflect"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
+)
+
+const (
+	purl      = "pkg:github/o/tool"
+	was, next = "v1.0.0", "v1.1.0"
+	tooYoung  = "too young"
+	published = "2026-12-22T01:02:03Z"
+)
+
+var (
+	commit = strings.Repeat("a", 40)
+	digest = strings.Repeat("b", 64)
+)
+
+// tagged returns a pin of purl's tag version and its commit.
+func tagged(version string) marker.Pin {
+	return marker.Pin{
+		File: "env.yaml", Purl: purl, Version: version, Algorithm: "sha1", Digest: commit,
+	}
+}
+
+// read returns the entries of the report of found.
+func read(t *testing.T, found ...Found) []dependency {
+	t.Helper()
+
+	text, err := Write(found, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var d document
+	if err := json.Unmarshal([]byte(text), &d); err != nil {
+		t.Fatal(err)
+	}
+
+	return d.Repositories[repository].PackageFiles[manager][0].Deps
+}
+
+// Each state is told by the fields Renovate tells it by, and the zero one, or one
+// this package does not know, is a warning and never a pin with nothing newer.
+func TestWriteStates(t *testing.T) {
+	base := dependency{
+		DepName: purl, CurrentValue: was, CurrentDigest: commit, CurrentVersion: was,
+		Updates: []update{}, Warnings: []warning{},
+	}
+
+	with := func(change func(*dependency)) dependency {
+		d := base
+		change(&d)
+
+		return d
+	}
+	unread := func(message string) dependency {
+		return with(func(d *dependency) {
+			d.CurrentVersion, d.Warnings = "", []warning{{Topic: purl, Message: message}}
+		})
+	}
+
+	for name, c := range map[string]struct {
+		found Found
+		want  dependency
+	}{
+		"unreadable":       {Found{Why: "refused"}, unread("refused")},
+		"nothing said":     {Found{}, unread("nothing says why")},
+		"an unknown state": {Found{State: Follows + 1, Why: "?"}, unread("?")},
+		"current":          {Found{State: Current}, base},
+		"follows": {
+			Found{State: Follows},
+			with(func(d *dependency) { d.SkipReason = "disabled" }),
+		},
+		"moves": {
+			Found{State: Moves, To: tagged(next), Newer: "v1.2.0", Fixes: true, Why: "GO-1"},
+			with(func(d *dependency) {
+				d.Updates = []update{{
+					NewValue: next, NewDigest: commit, PendingVersions: []string{"v1.2.0"},
+					IsVulnerabilityAlert: true, PrBodyNotes: []string{"GO-1"},
+				}}
+			}),
+		},
+		"held": {
+			Found{
+				State: Held, To: marker.Pin{Version: next, Algorithm: "sha1"}, Published: published,
+				Why: tooYoung,
+			},
+			with(func(d *dependency) {
+				d.Updates = []update{{
+					NewValue: next, ReleaseTimestamp: published, PendingChecks: true,
+					PrBodyNotes: []string{tooYoung},
+				}}
+			}),
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			c.found.Pin = tagged(was)
+
+			if got := read(t, c.found); !reflect.DeepEqual(got, []dependency{c.want}) {
+				t.Errorf("Write = %+v\nwant %+v", got, c.want)
+			}
+		})
+	}
+}
+
+// A digest is written with its algorithm, and a file's purl names it at its version.
+func TestWriteFile(t *testing.T) {
+	pin := marker.Pin{
+		Purl: purl + "?file_name=tool-%2A.zip", Version: was, Algorithm: "sha256", Digest: digest,
+	}
+
+	got := read(t, Found{Pin: pin, State: Current})
+	if len(got) != 1 || got[0].CurrentDigest != "sha256:"+digest ||
+		!strings.Contains(got[0].DepName, "tool-"+was+".zip") {
+		t.Errorf("Write = %+v", got)
+	}
+}
+
+// Pins of one package at one version are an entry once when the lookup says the
+// same of each, and one each when it does not: neither finding hides the other.
+func TestWriteOnce(t *testing.T) {
+	a, b := tagged(was), tagged(was)
+	b.File = "other/env.yaml"
+
+	if got := read(t, Found{Pin: a, State: Current}, Found{Pin: b, State: Current}); len(got) != 1 {
+		t.Errorf("Write = %+v; want one entry", got)
+	}
+
+	if got := read(t, Found{Pin: a, State: Current}, Found{Pin: b, Why: "down"}); len(got) != 2 {
+		t.Errorf("Write = %+v; want both", got)
+	}
+}
+
+func TestWriteProblems(t *testing.T) {
+	text, err := Write(nil, []string{"npm: exit code 1"})
+	if err != nil || !strings.Contains(text, `"msg": "npm: exit code 1"`) {
+		t.Errorf("Write = %s, %v; want the problem", text, err)
+	}
+}
+
+func TestUnread(t *testing.T) {
+	down := Found{Pin: tagged(was), Why: "down"}
+
+	got := Unread([]Found{{Pin: tagged(next), State: Current}, down, down})
+	if want := []string{purl + " at " + was + ": down"}; !slices.Equal(got, want) {
+		t.Errorf("Unread = %q; want %q", got, want)
+	}
+}
