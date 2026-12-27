@@ -84,6 +84,20 @@ func TestNodeUnread(t *testing.T) {
 	}
 }
 
+// An image that is no image reference is an error, rather than one no rule
+// governs, which a node allows.
+func TestNodeMalformedImage(t *testing.T) {
+	const malformed = "example.com//installer:v1"
+
+	contents := strings.Replace(images, "example.com/installer:v1", malformed, 1) +
+		policyHead + "rules:\n- image: ghcr.io/*\n  skip: true\n"
+
+	_, _, err := newVerifier().node(t.Context(), nodeFile, contents)
+	if err == nil || !strings.Contains(err.Error(), malformed) {
+		t.Errorf("node = %v, want an error naming the image", err)
+	}
+}
+
 // Only an image whose rule names a signer is held to a signature, whether it
 // verifies or not.
 func TestNodeHeld(t *testing.T) {

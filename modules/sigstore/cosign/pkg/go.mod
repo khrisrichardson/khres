@@ -4,6 +4,7 @@ go 1.27.3
 
 require (
 	dagger.io/dagger v1.0.0
+	github.com/distribution/reference v0.6.0
 	github.com/khrisrichardson/khres/modules/cli/cli v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/coderabbitai/coderabbit v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/google/go-containerregistry v0.0.0-00010101000000-000000000000
