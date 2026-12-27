@@ -201,6 +201,9 @@ func lookups(down string) *Lookups {
 
 	return &Lookups{
 		Commit: find(commits), Digest: find(digests),
+		Branch: func(context.Context, string, string) (string, bool, error) {
+			return "", false, nil
+		},
 		Rejects: func(_ context.Context, ref string) (string, error) {
 			switch ref {
 			case unsigned + ":" + newer + "@sha256:" + imageNew:
@@ -583,8 +586,8 @@ func TestRunRefusesReport(t *testing.T) {
 // Each kind of pin apply does not move is named by what it is.
 func TestRunNamesKinds(t *testing.T) {
 	for purl, tt := range map[string]struct{ value, version, digest, says string }{
-		"pkg:github/actions/cache": {
-			"actions/cache@" + zotOld, zotOld, zotOld, "GitHub Actions",
+		"pkg:github/o/r": {
+			now + "@sha256:" + imageOld, now, imageOld, "file without its digest",
 		},
 		"pkg:github/o/r?file_name=x": {"v1", "v1", "", "file without its digest"},
 		"pkg:pypi/x":                 {"3.10.3", "3.10.3", "", "pkg:pypi pins"},

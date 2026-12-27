@@ -137,6 +137,15 @@ is from `dagger.toml`: the refusal names the file to change. An image's tag that
 names no one release, such as `latest` or `3.20`, may keep its name and move its
 digest; one that does, such as `v1.2.3`, may not.
 
+A GitHub Action is pinned by its commit alone, so `apply` reads the tags of its
+repository: the new commit must be one that a tag of a newer version names. A
+forge may serve a fork's commit under the name of the repository it came from,
+and one that no tag names is refused. So is a move whose order is unknown, as
+when no tag with a version names the pinned commit. The commit pinned of a
+branch moves only forward along it, to one the branch holds and that comes after
+the pinned one, so a rewritten branch is refused. All of this is asked of Git,
+and of no forge's API.
+
 A file of a GitHub release is downloaded and hashed, so its digest never comes
 from the report alone. One whose bytes differ from what the report, GitHub or a
 checksum file of the release says is refused. Where its name holds the version,
@@ -150,11 +159,12 @@ the field is what says to wait.
 Each pin is judged alone, so the others still move, and `apply` returns its
 outcome beside its changes: read it first, since the changes hold only the pins
 that moved. It moves the pins of a Git tag and its commit, the form of a tool
-built from source, of an image and its digest, and of a release's file and its
-digest; an update of another kind, a pin the report has no entry for, a download
-that failed or was cut short, or a signature that could not be checked could not
-run, and the outcome says so. So does a problem the report lists, which may be
-of any pin. No generator or schedule runs it yet.
+built from source, of a branch and its commit, of a GitHub Action's commit, of
+an image and its digest, and of a release's file and its digest; an update of
+another kind, a pin the report has no entry for, a download that failed or was
+cut short, or a signature that could not be checked could not run, and the
+outcome says so. So does a problem the report lists, which may be of any pin. No
+generator or schedule runs it yet.
 
 `transform/pins` reads `GITHUB_TOKEN` from the environment, as the module's
 settings in [`dagger.toml`](../../../dagger.toml) name it, for the transformers

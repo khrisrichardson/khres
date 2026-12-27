@@ -18,6 +18,14 @@ type Lookups struct {
 	// Commit returns the commit that tag names in the Git repository at url, and
 	// false when the repository has no such tag.
 	Commit func(ctx context.Context, url, tag string) (commit string, ok bool, err error)
+	// Tags returns the commit each tag of the Git repository at url names, by tag.
+	Tags func(ctx context.Context, url string) (commits map[string]string, err error)
+	// Branch returns the commit at the head of the branch name of the Git repository at
+	// url, and false when the repository has no such branch.
+	Branch func(ctx context.Context, url, name string) (commit string, ok bool, err error)
+	// Contains reports whether descendant, a commit of the Git repository at url, is
+	// ancestor or comes after it.
+	Contains func(ctx context.Context, url, descendant, ancestor string) (bool, error)
 	// Digest returns the digest, sha256:<hex>, that tag names in an image
 	// repository, the index's for an image of several platforms, and false when
 	// the repository has no such tag.
@@ -67,8 +75,41 @@ type Listed struct {
 // neither is so.
 type lookup func(ctx context.Context, e *entry) (rule, message string, err error)
 
-// of returns the lookup for pins of p's kind, or nil when there is none.
-func (ask *Lookups) of(p *marker.Pin) lookup {
+// of returns the lookup for p, a pin e is about, or nil when there is none for its kind,
+// and whether that lookup says itself that what e offers is newer, as only a commit's
+// source can.
+func (ask *Lookups) of(p *marker.Pin, e *entry) (look lookup, orders bool) {
+	if address, ok := repositoryOf(p); ok {
+		_, named := p.TagCommit()
+
+		switch {
+		case p.Digest != "" && p.Digest == p.Version:
+			return func(ctx context.Context, e *entry) (rule, message string, err error) {
+				return ask.action(ctx, e, address)
+			}, true
+		case named && e.offered.NewValue == e.version:
+			return func(ctx context.Context, e *entry) (rule, message string, err error) {
+				return ask.branch(ctx, e, address)
+			}, true
+		}
+	}
+
+	return ask.ordered(p), false
+}
+
+// repositoryOf returns the address of the GitHub repository p pins a tag, a branch or a
+// commit of, and false when it pins something else, as a file of a release.
+func repositoryOf(p *marker.Pin) (address string, ok bool) {
+	// What a subpath names is a part of the source, whose versions are the source's.
+	purl, _, _ := strings.Cut(p.Purl, "#")
+	repository, onGitHub := strings.CutPrefix(purl, github)
+
+	return "https://github.com/" + repository, onGitHub && !strings.Contains(repository, "?")
+}
+
+// ordered returns the lookup for a pin of p's kind whose versions have an order, or nil
+// when there is none.
+func (ask *Lookups) ordered(p *marker.Pin) lookup {
 	if image, ok := p.Image(); ok {
 		return func(ctx context.Context, e *entry) (rule, message string, err error) {
 			return ask.image(ctx, e, image)
@@ -85,19 +126,19 @@ func (ask *Lookups) of(p *marker.Pin) lookup {
 		return ask.archive(address)
 	}
 
-	// What a subpath names is a part of the source, whose versions are the source's.
-	purl, _, _ := strings.Cut(p.Purl, "#")
-	repository, onGitHub := strings.CutPrefix(purl, github)
+	address, inGit := repositoryOf(p)
 	_, fixed := p.TagCommit()
 
 	switch {
-	case onGitHub && (fixed || p.Digest == "" && !strings.Contains(repository, "?")):
+	case inGit && (fixed || p.Digest == ""):
 		return func(ctx context.Context, e *entry) (rule, message string, err error) {
-			return ask.tag(ctx, e, "https://github.com/"+repository, fixed)
+			return ask.tag(ctx, e, address, fixed)
 		}
 	case p.Digest != "":
 		return nil
 	}
+
+	purl, _, _ := strings.Cut(p.Purl, "#")
 
 	for prefix, read := range ask.Versions {
 		if escaped, ok := strings.CutPrefix(purl, prefix); ok {

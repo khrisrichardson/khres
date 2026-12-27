@@ -21,6 +21,7 @@ type Artifacts = core.Artifacts
 type Changeset = core.Changeset
 type Directory = core.Directory
 type File = core.File
+type GitRepositoryBranchesOpts = core.GitRepositoryBranchesOpts
 type GitRepositoryTagsOpts = core.GitRepositoryTagsOpts
 type ID = core.ID
 type Node = core.Node
