@@ -28,7 +28,10 @@ import (
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/version/policy"
 )
 
-var _ ktransform.Engine = (*GitEngine)(nil)
+var (
+	_ ktransform.Engine   = (*GitEngine)(nil)
+	_ ktransform.Follower = (*GitEngine)(nil)
+)
 
 // Reference types of v1alpha1.GitRef.Type other than the default, tag.
 const (
@@ -109,6 +112,24 @@ func NewGitEngine(t *v1alpha1.Transformer, idx *krm.Index) *GitEngine {
 // Default implements core.DataCollector.
 func (e *GitEngine) Default() error {
 	return e.Config.Default()
+}
+
+// Follow implements ktransform.Follower. The engine reads its policy from both its
+// Transformer and its Base.
+func (e *GitEngine) Follow(rule *ktransform.UpdateRule) error {
+	cutoff, err := rule.Cutoff()
+	if err != nil {
+		return err
+	}
+
+	if p := rule.Policy(); p != nil {
+		e.Config.Spec.Policy = p
+		e.Base.SelectionPolicy = policy.New(p, e.Base.NameFn)
+	}
+
+	e.Base.ReleasedBefore = cutoff
+
+	return nil
 }
 
 // CollectData implements core.DataCollector. A repository that cannot be listed, or whose
@@ -288,7 +309,7 @@ func (e *GitEngine) oldEnough(
 // branch's name. Each commit it passes over is recorded as the floor passed over it, so a
 // pin already at one keeps it.
 func (e *GitEngine) branchBefore(ctx context.Context) error {
-	cutoff, err := ktransform.ReleasedBefore()
+	cutoff, err := e.Base.Cutoff()
 	if err != nil || cutoff.IsZero() {
 		return err
 	}

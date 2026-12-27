@@ -42,6 +42,19 @@ func (p *Pin) Setter() string {
 	return p.set[0].Setter
 }
 
+// LookedUpAt returns the source and the policy a setter's pin is looked up by, and
+// false for a setter that names none. A release's files are a source each.
+func LookedUpAt(setter string) (khrespins.Source, bool) {
+	source, err := khrespins.SourceOf(setter)
+	if err != nil {
+		return source, false
+	}
+
+	source.Purl, err = khrespins.Purl(setter)
+
+	return source, err == nil
+}
+
 // Read returns the marked pins of source, as pins.Marked does.
 func Read(ctx context.Context, source tree.Tree) ([]Pin, error) {
 	pins, err := khrespins.Marked(ctx, source)

@@ -74,6 +74,10 @@ type BaseEngine[T any] struct {
 	// Status holds the candidates and the resolved and latest versions.
 	Status *version.Status[T]
 
+	// ReleasedBefore is the release-age floor's cutoff for this source, the zero time
+	// for none, or nil for the one ReleasedBeforeEnv holds.
+	ReleasedBefore *time.Time
+
 	// Young holds, by name, or by hash for a branch's commits, when each candidate
 	// the release-age floor passed over was published, the zero time when that is
 	// unknown. A target already pinned at one keeps it: moving it to the older winner

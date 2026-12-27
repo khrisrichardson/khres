@@ -6,6 +6,10 @@ package main
 import (
 	"testing"
 	"time"
+
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+
+	"dagger/transform/updates"
 )
 
 // The cutoff is so many days before the start of the run's day in UTC, whatever
@@ -29,16 +33,35 @@ func TestReleasedBefore(t *testing.T) {
 }
 
 // The pin transformers get the cutoff releaseAgeDays gives, and nothing runs with a
-// negative one.
+// negative one. They get the update rules of a source that states them.
 func TestAttempt(t *testing.T) {
 	now := time.Date(2026, 12, 12, 9, 0, 0, 0, time.UTC)
 
-	opts, err := (&Transform{ReleaseAgeDays: 7}).attempt(now)
+	opts, err := (&Transform{ReleaseAgeDays: 7}).attempt(t.Context(), tree.Files{}, now)
 	if want := "2026-12-05T00:00:00Z"; err != nil || opts.ReleasedBefore != want {
 		t.Errorf("attempt = %s, %v; want %s", opts.ReleasedBefore, err, want)
 	}
 
-	if opts, err = (&Transform{ReleaseAgeDays: -1}).attempt(now); err == nil {
+	if opts.UpdateRules != "" {
+		t.Errorf("attempt without a policy has the rules %s", opts.UpdateRules)
+	}
+
+	const setter = "https://www.npmjs.com/package/widget"
+
+	stated := tree.Files{
+		"env.yaml": "A: 1.0.0 # pin: pkg:npm/widget # kpt-set: ${" + setter + "}\n",
+		updates.File: "packageRules:\n- description: why\n  matchDepNames: [pkg:npm/widget]\n" +
+			"  minimumReleaseAge: 1 days\n",
+	}
+
+	opts, err = (&Transform{ReleaseAgeDays: 7}).attempt(t.Context(), stated, now)
+	if want := `{"` + setter + `":{"releasedBefore":"2026-12-11T00:00:00Z"}}`; err != nil ||
+		opts.UpdateRules != want {
+		t.Errorf("attempt has the rules %s, %v; want %s", opts.UpdateRules, err, want)
+	}
+
+	opts, err = (&Transform{ReleaseAgeDays: -1}).attempt(t.Context(), tree.Files{}, now)
+	if err == nil {
 		t.Errorf("attempt with releaseAgeDays -1 = %s, want an error", opts.ReleasedBefore)
 	}
 }

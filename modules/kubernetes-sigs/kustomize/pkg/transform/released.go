@@ -47,6 +47,16 @@ var ErrNoneOldEnough = errors.New(
 // unset, as ReleasedBeforeEnv holds it.
 func ReleasedBefore() (time.Time, error) { return releasedBefore() }
 
+// Cutoff returns the release-age floor's cutoff for e's source, the zero time when it
+// has none.
+func (e *BaseEngine[T]) Cutoff() (time.Time, error) {
+	if e.ReleasedBefore != nil {
+		return *e.ReleasedBefore, nil
+	}
+
+	return ReleasedBefore()
+}
+
 // PublishedBy reports whether a version whose publication time is published was out by
 // cutoff. One with no known date was not: nothing says how new it is.
 func PublishedBy(published, cutoff time.Time) bool {
@@ -75,7 +85,7 @@ func (e *ListEngine[M]) oldEnough(
 		return winner, nil
 	}
 
-	cutoff, err := releasedBefore()
+	cutoff, err := e.Base.Cutoff()
 	if err != nil {
 		return nil, err
 	}
@@ -174,7 +184,7 @@ func OldEnough[M any](
 		return nil, nil //nolint:nilnil // no winner to hold to the floor: the caller's to report
 	}
 
-	cutoff, err := releasedBefore()
+	cutoff, err := base.Cutoff()
 	if err != nil || cutoff.IsZero() {
 		return winner, err
 	}

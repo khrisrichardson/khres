@@ -29,7 +29,7 @@ func foundPins(
 
 	for i := range results {
 		// A setter that names no source names no marked pin's either.
-		if source, ok := lookedUpAt(results[i].Setter); ok {
+		if source, ok := marked.LookedUpAt(results[i].Setter); ok {
 			reported[source] = append(reported[source], results[i])
 		}
 	}
@@ -46,7 +46,7 @@ func foundPins(
 		setter := was.Setter()
 
 		var of []engineResult
-		if source, ok := lookedUpAt(setter); ok {
+		if source, ok := marked.LookedUpAt(setter); ok {
 			of = reported[source]
 		}
 
@@ -65,19 +65,6 @@ func foundPins(
 	}
 
 	return found, nil
-}
-
-// lookedUpAt returns the source and the policy a setter's pin is looked up by, and
-// false for a setter that names none. A release's files are a source each.
-func lookedUpAt(setter string) (khrespins.Source, bool) {
-	source, err := khrespins.SourceOf(setter)
-	if err != nil {
-		return source, false
-	}
-
-	source.Purl, err = khrespins.Purl(setter)
-
-	return source, err == nil
 }
 
 // resultIn returns which of results, those of one source, is about its pin in file:

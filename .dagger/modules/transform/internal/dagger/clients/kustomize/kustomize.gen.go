@@ -508,37 +508,37 @@ type KustomizePublishAllOpts struct {
 	// The module path each image's name is made from the rest of, as
 	// ImageName takes it.
 	//
-	Within string // kustomize (../../functions.go:351:2)
+	Within string // kustomize (../../functions.go:376:2)
 	//
 	// The prefix of each image's name, as ImageName takes it.
 	//
-	Prefix string // kustomize (../../functions.go:354:2)
+	Prefix string // kustomize (../../functions.go:379:2)
 	//
 	// A cosign private key to sign the images with.
 	//
-	SigningKey *Secret // kustomize (../../functions.go:357:2)
+	SigningKey *Secret // kustomize (../../functions.go:382:2)
 	//
 	// The password of the signing key.
 	//
-	SigningPassword *Secret // kustomize (../../functions.go:360:2)
+	SigningPassword *Secret // kustomize (../../functions.go:385:2)
 	//
 	// An OIDC identity token to sign the images keyless with.
 	//
-	IdentityToken *Secret // kustomize (../../functions.go:363:2)
+	IdentityToken *Secret // kustomize (../../functions.go:388:2)
 	//
 	// The user to push the images and their signatures as.
 	//
-	RegistryUsername string // kustomize (../../functions.go:366:2)
+	RegistryUsername string // kustomize (../../functions.go:391:2)
 	//
 	// The password or token of registryUsername.
 	//
-	RegistryPassword *Secret // kustomize (../../functions.go:369:2)
+	RegistryPassword *Secret // kustomize (../../functions.go:394:2)
 	//
 	// The version to give the workspace's modules the functions are built from,
 	// which a build from a directory leaves unknown: a Go module version, such
 	// as the pseudo-version of the commit built.
 	//
-	Version string // kustomize (../../functions.go:374:2)
+	Version string // kustomize (../../functions.go:399:2)
 }
 
 // PublishAll pushes every KRM function's image to registry, as
@@ -554,7 +554,7 @@ type KustomizePublishAllOpts struct {
 // release tag written to each, after every one is found free or already
 // naming its image. An image that fails leaves the release tag unwritten on
 // all of them, so a rerun of the release starts clean.
-func (r *Kustomize) PublishAll(ctx context.Context, ws *Workspace, registry string, tag string, opts ...KustomizePublishAllOpts) ([]string, error) { // kustomize (../../functions.go:341:1)
+func (r *Kustomize) PublishAll(ctx context.Context, ws *Workspace, registry string, tag string, opts ...KustomizePublishAllOpts) ([]string, error) { // kustomize (../../functions.go:366:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("publishAll")
 	for i := len(opts) - 1; i >= 0; i-- {
@@ -2760,24 +2760,32 @@ type KustomizeKrmFunctionAttemptOpts struct {
 	//
 	// SSH private key for private git remotes.
 	//
-	SSHPrivateKey *Secret // kustomize (../../functions.go:256:2)
+	SSHPrivateKey *Secret // kustomize (../../functions.go:270:2)
 	//
 	// Docker config file for private registries.
 	//
-	DockerConfig *File // kustomize (../../functions.go:259:2)
+	DockerConfig *File // kustomize (../../functions.go:273:2)
 	//
 	// npm token for private packages.
 	//
-	NpmToken *Secret // kustomize (../../functions.go:262:2)
+	NpmToken *Secret // kustomize (../../functions.go:276:2)
 	//
 	// GitHub token, for a function that reads GitHub's API.
 	//
-	GitHubToken *Secret // kustomize (../../functions.go:265:2)
+	GitHubToken *Secret // kustomize (../../functions.go:279:2)
 	//
 	// The release-age floor's cutoff, an RFC 3339 time: a pin moves only to a
 	// release published by then. Empty, every release qualifies.
 	//
-	ReleasedBefore string // kustomize (../../functions.go:269:2)
+	ReleasedBefore string // kustomize (../../functions.go:283:2)
+	//
+	// The workspace's update rules, a JSON object of what the pins of each setter may
+	// move to: a SemVer range, allowedVersions; preReleases, true to admit those; and
+	// releasedBefore, a cutoff of their own. A setter with none, as every one is
+	// without it, moves as its source does by default. It is keyed by setter, so it
+	// goes away with the setters.
+	//
+	UpdateRules string // kustomize (../../functions.go:290:2)
 }
 
 // Attempt runs the function over source, as Outcome does, and returns what it
@@ -2786,7 +2794,7 @@ type KustomizeKrmFunctionAttemptOpts struct {
 //
 // A failed attempt is an answer like any other, so it is kept for one session
 // only: the next session asks the sources again.
-func (r *KustomizeKrmFunction) Attempt(source *Directory, opts ...KustomizeKrmFunctionAttemptOpts) *KustomizeAttempt { // kustomize (../../functions.go:250:1)
+func (r *KustomizeKrmFunction) Attempt(source *Directory, opts ...KustomizeKrmFunctionAttemptOpts) *KustomizeAttempt { // kustomize (../../functions.go:264:1)
 	assertNotNil("source", source)
 	q := r.query.Select("attempt")
 	for i := len(opts) - 1; i >= 0; i-- {
@@ -2809,6 +2817,10 @@ func (r *KustomizeKrmFunction) Attempt(source *Directory, opts ...KustomizeKrmFu
 		// `releasedBefore` optional argument
 		if !querybuilder.IsZeroValue(opts[i].ReleasedBefore) {
 			q = q.Arg("releasedBefore", opts[i].ReleasedBefore)
+		}
+		// `updateRules` optional argument
+		if !querybuilder.IsZeroValue(opts[i].UpdateRules) {
+			q = q.Arg("updateRules", opts[i].UpdateRules)
 		}
 	}
 	q = q.Arg("source", source)
@@ -2914,6 +2926,14 @@ type KustomizeKrmFunctionChangesOpts struct {
 	// release published by then. Empty, every release qualifies.
 	//
 	ReleasedBefore string // kustomize (../../functions.go:205:2)
+	//
+	// The workspace's update rules, a JSON object of what the pins of each setter may
+	// move to: a SemVer range, allowedVersions; preReleases, true to admit those; and
+	// releasedBefore, a cutoff of their own. A setter with none, as every one is
+	// without it, moves as its source does by default. It is keyed by setter, so it
+	// goes away with the setters.
+	//
+	UpdateRules string // kustomize (../../functions.go:212:2)
 }
 
 // Changes runs the function over source, with the credentials it may need, and
@@ -2941,6 +2961,10 @@ func (r *KustomizeKrmFunction) Changes(source *Directory, opts ...KustomizeKrmFu
 		// `releasedBefore` optional argument
 		if !querybuilder.IsZeroValue(opts[i].ReleasedBefore) {
 			q = q.Arg("releasedBefore", opts[i].ReleasedBefore)
+		}
+		// `updateRules` optional argument
+		if !querybuilder.IsZeroValue(opts[i].UpdateRules) {
+			q = q.Arg("updateRules", opts[i].UpdateRules)
 		}
 	}
 	q = q.Arg("source", source)
@@ -3108,18 +3132,18 @@ type KustomizeKrmFunctionImageNameOpts struct {
 	// example.com/tools. Empty, or not above the function's module path, the
 	// whole path is.
 	//
-	Within string // kustomize (../../functions.go:315:2)
+	Within string // kustomize (../../functions.go:340:2)
 	//
 	// The prefix of the name, such as tools-.
 	//
-	Prefix string // kustomize (../../functions.go:318:2)
+	Prefix string // kustomize (../../functions.go:343:2)
 }
 
 // ImageName is the function's image repository name: prefix, then the
 // function's module path below within, each slash a dash. Given within
 // example.com/tools and prefix tools-, the function of the module
 // example.com/tools/git/git is tools-git-git.
-func (r *KustomizeKrmFunction) ImageName(ctx context.Context, opts ...KustomizeKrmFunctionImageNameOpts) (string, error) { // kustomize (../../functions.go:310:1)
+func (r *KustomizeKrmFunction) ImageName(ctx context.Context, opts ...KustomizeKrmFunctionImageNameOpts) (string, error) { // kustomize (../../functions.go:335:1)
 	if r.imageName != nil {
 		return *r.imageName, nil
 	}
@@ -3186,29 +3210,37 @@ type KustomizeKrmFunctionOutcomeOpts struct {
 	//
 	// SSH private key for private git remotes.
 	//
-	SSHPrivateKey *Secret // kustomize (../../functions.go:224:2)
+	SSHPrivateKey *Secret // kustomize (../../functions.go:231:2)
 	//
 	// Docker config file for private registries.
 	//
-	DockerConfig *File // kustomize (../../functions.go:227:2)
+	DockerConfig *File // kustomize (../../functions.go:234:2)
 	//
 	// npm token for private packages.
 	//
-	NpmToken *Secret // kustomize (../../functions.go:230:2)
+	NpmToken *Secret // kustomize (../../functions.go:237:2)
 	//
 	// GitHub token, for a function that reads GitHub's API.
 	//
-	GitHubToken *Secret // kustomize (../../functions.go:233:2)
+	GitHubToken *Secret // kustomize (../../functions.go:240:2)
 	//
 	// The release-age floor's cutoff, an RFC 3339 time: a pin moves only to a
 	// release published by then. Empty, every release qualifies.
 	//
-	ReleasedBefore string // kustomize (../../functions.go:237:2)
+	ReleasedBefore string // kustomize (../../functions.go:244:2)
+	//
+	// The workspace's update rules, a JSON object of what the pins of each setter may
+	// move to: a SemVer range, allowedVersions; preReleases, true to admit those; and
+	// releasedBefore, a cutoff of their own. A setter with none, as every one is
+	// without it, moves as its source does by default. It is keyed by setter, so it
+	// goes away with the setters.
+	//
+	UpdateRules string // kustomize (../../functions.go:251:2)
 }
 
 // Outcome runs the function over source, as Changes does, and returns what it
 // changed and what it reported, such as why each pin it moved moved.
-func (r *KustomizeKrmFunction) Outcome(source *Directory, opts ...KustomizeKrmFunctionOutcomeOpts) *KustomizeOutcome { // kustomize (../../functions.go:218:1)
+func (r *KustomizeKrmFunction) Outcome(source *Directory, opts ...KustomizeKrmFunctionOutcomeOpts) *KustomizeOutcome { // kustomize (../../functions.go:225:1)
 	assertNotNil("source", source)
 	q := r.query.Select("outcome")
 	for i := len(opts) - 1; i >= 0; i-- {
@@ -3231,6 +3263,10 @@ func (r *KustomizeKrmFunction) Outcome(source *Directory, opts ...KustomizeKrmFu
 		// `releasedBefore` optional argument
 		if !querybuilder.IsZeroValue(opts[i].ReleasedBefore) {
 			q = q.Arg("releasedBefore", opts[i].ReleasedBefore)
+		}
+		// `updateRules` optional argument
+		if !querybuilder.IsZeroValue(opts[i].UpdateRules) {
+			q = q.Arg("updateRules", opts[i].UpdateRules)
 		}
 	}
 	q = q.Arg("source", source)

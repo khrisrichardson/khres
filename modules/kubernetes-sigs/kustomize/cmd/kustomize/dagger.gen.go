@@ -1459,7 +1459,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg releasedBefore", err))
 				}
 			}
-			return (*KrmFunction).Attempt(&parent, ctx, source, sshPrivateKey, dockerConfig, npmToken, githubToken, releasedBefore)
+			var updateRules string
+			if inputArgs["updateRules"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["updateRules"]), &updateRules)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg updateRules", err))
+				}
+			}
+			return (*KrmFunction).Attempt(&parent, ctx, source, sshPrivateKey, dockerConfig, npmToken, githubToken, releasedBefore, updateRules)
 		case "Binary":
 			var parent KrmFunction
 			err = json.Unmarshal(parentJSON, &parent)
@@ -1550,7 +1557,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg releasedBefore", err))
 				}
 			}
-			return (*KrmFunction).Changes(&parent, ctx, source, sshPrivateKey, dockerConfig, npmToken, githubToken, releasedBefore)
+			var updateRules string
+			if inputArgs["updateRules"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["updateRules"]), &updateRules)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg updateRules", err))
+				}
+			}
+			return (*KrmFunction).Changes(&parent, ctx, source, sshPrivateKey, dockerConfig, npmToken, githubToken, releasedBefore, updateRules)
 		case "Claims":
 			var parent KrmFunction
 			err = json.Unmarshal(parentJSON, &parent)
@@ -1683,7 +1697,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg releasedBefore", err))
 				}
 			}
-			return (*KrmFunction).Outcome(&parent, ctx, source, sshPrivateKey, dockerConfig, npmToken, githubToken, releasedBefore)
+			var updateRules string
+			if inputArgs["updateRules"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["updateRules"]), &updateRules)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg updateRules", err))
+				}
+			}
+			return (*KrmFunction).Outcome(&parent, ctx, source, sshPrivateKey, dockerConfig, npmToken, githubToken, releasedBefore, updateRules)
 		case "Publish":
 			var parent KrmFunction
 			err = json.Unmarshal(parentJSON, &parent)
