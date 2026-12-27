@@ -14,8 +14,9 @@ itself.
 Every library module meets these requirements, each held by its own check and
 tracked by the issue named.
 
-- **Races and leaks.** Every `go test` runs with `-race`, and every package with
-  tests verifies at exit that it leaked no goroutine (#166).
+- **Races and leaks.** Every `go test` runs with `-race`, and every package that
+  starts a goroutine itself and has tests verifies at exit that it leaked none
+  (#166).
 - **Hermetic unit tests.** A unit test reaches no network and reads nothing
   outside its package and the module cache. It runs where a network call fails.
   A test that needs a registry or an engine is an integration test, behind a
@@ -48,13 +49,18 @@ tracked by the issue named.
   and the README's Declined list records why the percentage is declined.
 - **Retrying flaky tests.** Its best case is a green run despite a flaky test. A
   retry hides a race or an order dependence that will fail a consumer.
+- **A leak check in every package with tests.** Its best case is a goroutine
+  that a library started for a package that starts none. In 201 such packages it
+  finds one fault, and only on a machine with an SSH agent, which CI doesn't
+  have. For that, each package would carry a `TestMain` and each module goleak.
 - **The bar for consumers only.** Its best case is less work here. A library
   that doesn't meet its own bar can't show that the bar is achievable.
 
 ## Costs
 
 - **Slower test runs.** The race detector multiplies run time and memory.
-- **A leak check per package**, and a fuzz corpus per parser to keep.
+- **A leak check per package that starts goroutines**, and a fuzz corpus per
+  parser to keep.
 - **Quarantined tests need owners.** A flaky test leaves the required run but
   stays a debt until fixed or deleted.
 
@@ -71,3 +77,4 @@ tracked by the issue named.
 
 - Go's test tooling detects leaks or flakes itself, so a check of our own is no
   longer needed.
+- A goroutine leak reaches a consumer from a package that starts none itself.
