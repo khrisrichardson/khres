@@ -10,7 +10,6 @@ import (
 	"testing"
 
 	"github.com/go-git/go-git/v5/plumbing/transport/http"
-	"github.com/go-git/go-git/v5/plumbing/transport/ssh"
 )
 
 func TestDiscoverSSHAuth_MissingDirectory(t *testing.T) {
@@ -135,17 +134,5 @@ func TestResolveGitAuth_GITTokenFallback(t *testing.T) {
 		if basic.Password != "generic-token" {
 			t.Errorf("url %s: expected the GIT_TOKEN value, got a different token (not printed)", u)
 		}
-	}
-}
-
-func TestResolveGitAuth_UnparsableURL_NoCrash(t *testing.T) {
-	// Use a fake agent so the SSH fallback never reads the real agent or ~/.ssh.
-	fakeAgent(t)
-
-	ctx := context.Background()
-	// Should fall back to DefaultSSHAuth without crashing
-	auth := ResolveGitAuth(ctx, ":::not-a-url")
-	if _, ok := auth.(*ssh.PublicKeysCallback); !ok {
-		t.Fatalf("expected SSH agent auth fallback, got %T", auth)
 	}
 }

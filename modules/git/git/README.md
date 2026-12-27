@@ -248,13 +248,14 @@ example needs nothing built. To check that the published image is the one this
 source builds, compare the digest the source builds with the example's.
 
 The function authenticates through [`internal/auth`](internal/auth), with the
-first credential it finds for the host:
+first credential it finds of the kind the repository's address takes:
 
-| Host                                 | Credentials, in order                                                                         |
-| :----------------------------------- | :-------------------------------------------------------------------------------------------- |
-| `github.com`                         | `GH_TOKEN`, `GITHUB_TOKEN` or the stored login of `gh`, as go-gh reads them; then `GIT_TOKEN` |
-| `gitlab.com`                         | `GITLAB_TOKEN`, then `GIT_TOKEN`, then the token of a logged-in `glab`                        |
-| any other host, or one with no token | the SSH agent, or a key in `~/.ssh`                                                           |
+| Address                      | Credentials, in order                                                                         |
+| :--------------------------- | :-------------------------------------------------------------------------------------------- |
+| `https://github.com/…`       | `GH_TOKEN`, `GITHUB_TOKEN` or the stored login of `gh`, as go-gh reads them; then `GIT_TOKEN` |
+| `https://gitlab.com/…`       | `GITLAB_TOKEN`, then `GIT_TOKEN`, then the token of a logged-in `glab`                        |
+| `ssh://…` or `git@host:path` | the SSH agent, then a key in `~/.ssh`                                                         |
+| any other                    | none, which is enough for a public repository                                                 |
 
 A host matches only exactly, so no token reaches another host whose name
 contains one of these. A container function sees only the environment variables
