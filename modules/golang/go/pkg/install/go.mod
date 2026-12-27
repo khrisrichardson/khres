@@ -19,7 +19,7 @@ replace (
 )
 
 require (
-	chainguard.dev/apko v1.5.24
+	chainguard.dev/apko v1.5.26
 	github.com/go-git/go-billy/v5 v5.9.2
 	github.com/go-git/go-git/v5 v5.19.5
 	github.com/khrisrichardson/khres/modules/alpinelinux/apk-tools v0.0.0-00010101000000-000000000000

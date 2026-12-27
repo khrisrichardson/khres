@@ -18,7 +18,7 @@ replace (
 )
 
 require (
-	chainguard.dev/apko v1.5.24
+	chainguard.dev/apko v1.5.26
 	github.com/khrisrichardson/khres/modules/alpinelinux/apk-tools v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg v0.0.0-00010101000000-000000000000
