@@ -17,6 +17,7 @@ import (
 	"github.com/google/go-containerregistry/pkg/v1/remote"
 	"github.com/google/go-containerregistry/pkg/v1/remote/transport"
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
+	"golang.org/x/sync/errgroup"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
@@ -72,12 +73,13 @@ type Applied struct {
 // whether every one did. A version the report holds back, as one released too
 // recently, moves no pin, and is no fault.
 //
-// It moves the pins of a Git tag and its commit, of an image and its digest, of a
-// file of a GitHub release or of CodeRabbit's and its digest, and of a version
-// alone. Only an image's
-// tag that names no one release, such as latest or 3.20, may keep its name and
-// move its digest. A file is downloaded and hashed, and refused when its bytes are
-// not what the report, GitHub or a checksum file of the release says.
+// It moves the pins of a Git tag or branch and its commit, of a GitHub Action's commit,
+// of an image and its digest, of a file of a GitHub release or of CodeRabbit's and its
+// digest, and of a version alone. An Action's commit moves to one that a tag of a newer
+// version names, and a branch's to a later one on the branch. An image's tag may keep its
+// name and move its digest only when it names no one release, as latest and 3.20 do. A
+// release's Git tag never may. A file is downloaded and hashed, and refused when its
+// bytes are not what the report, GitHub or a checksum file of the release says.
 //
 // A version alone is that of a Wolfi or npm package, a crate, or a Git tag. It
 // moves when its source has it: Wolfi's signed index for every architecture, npm's
@@ -151,7 +153,8 @@ func (t *Transform) applyReport(
 	})
 
 	return pinsapply.Run(ctx, tree, text, &pinsapply.Lookups{
-		Versions: versions, Commit: gitTag, Digest: imageDigest, File: pinsapply.ReleaseFiles(token),
+		Versions: versions, Commit: gitTag, Tags: gitTags, Branch: gitBranch,
+		Contains: gitContains, Digest: imageDigest, File: pinsapply.ReleaseFiles(token),
 		Rejects: func(ctx context.Context, image string) (string, error) {
 			return cosignvalidate.New().ImageRejection(ctx, source, image)
 		},
@@ -186,6 +189,74 @@ func gitTag(ctx context.Context, url, tag string) (commit string, ok bool, err e
 	commit, err = repo.Tag(tag).CommitSHA(ctx)
 
 	return commit, err == nil, err
+}
+
+// tagsAtOnce is how many tags of a repository are read at a time. The engine lists a
+// repository's refs once, so each is an answer from that list.
+const tagsAtOnce = 32
+
+// gitTags returns the commit each tag of the Git repository at url names, by tag.
+func gitTags(ctx context.Context, url string) (map[string]string, error) {
+	repo := core.Git(url)
+
+	tags, err := repo.Tags(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	commits := make([]string, len(tags))
+
+	g, gctx := errgroup.WithContext(ctx)
+	g.SetLimit(tagsAtOnce)
+
+	for i, tag := range tags {
+		g.Go(func() (err error) {
+			commits[i], err = repo.Tag(tag).CommitSHA(gctx)
+
+			return err
+		})
+	}
+
+	if err := g.Wait(); err != nil {
+		return nil, err
+	}
+
+	out := make(map[string]string, len(tags))
+	for i, tag := range tags {
+		out[tag] = commits[i]
+	}
+
+	return out, nil
+}
+
+// gitBranch returns the commit at the head of branch of the Git repository at
+// url, and false when it has no such branch.
+func gitBranch(ctx context.Context, url, branch string) (commit string, ok bool, err error) {
+	repo := core.Git(url)
+
+	branches, err := repo.Branches(ctx, core.GitRepositoryBranchesOpts{
+		Patterns: []string{"refs/heads/" + branch},
+	})
+	if err != nil {
+		return "", false, err
+	}
+
+	// The pattern is a glob, which another branch may match.
+	if !slices.Contains(branches, branch) {
+		return "", false, nil
+	}
+
+	commit, err = repo.Branch(branch).CommitSHA(ctx)
+
+	return commit, err == nil, err
+}
+
+// gitContains reports whether descendant, a commit of the Git repository at url, is
+// ancestor or comes after it.
+func gitContains(ctx context.Context, url, descendant, ancestor string) (bool, error) {
+	repo := core.Git(url)
+
+	return repo.Ref(descendant).Contains(ctx, repo.Ref(ancestor))
 }
 
 // imageDigest returns the digest tag names in an image repository, the index's

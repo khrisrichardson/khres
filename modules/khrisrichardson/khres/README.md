@@ -583,6 +583,11 @@ version@sha256:digest. A file is read and hashed here, and the value that holds
 its name at that version moves with it. So is an archive that a host outside
 GitHub serves, when a package registers how that host is read.
 
+It moves the commit of a GitHub Action, which has no version beside it, to one
+that a tag of a newer version names, and the commit pinned of a Git branch,
+which has the branch's name in place of a tag, to a later one on that branch. A
+tag that names another commit than it did is never taken for a branch.
+
 It moves a version alone too: a package's, once its source has the version and
 its publisher has not withdrawn it, and a Git tag's that the repository has.
 Such a pin holds nothing that fixes its content, whatever its source publishes,

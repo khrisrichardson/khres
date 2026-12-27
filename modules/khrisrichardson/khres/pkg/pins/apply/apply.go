@@ -21,6 +21,11 @@
 // that holds its name at that version moves with it. So is an archive that a host
 // outside GitHub serves, when a package registers how that host is read.
 //
+// It moves the commit of a GitHub Action, which has no version beside it, to one that a
+// tag of a newer version names, and the commit pinned of a Git branch, which has the
+// branch's name in place of a tag, to a later one on that branch. A tag that names
+// another commit than it did is never taken for a branch.
+//
 // It moves a version alone too: a package's, once its source has the version and
 // its publisher has not withdrawn it, and a Git tag's that the repository has. Such
 // a pin holds nothing that fixes its content, whatever its source publishes, so
@@ -289,7 +294,15 @@ func (r *Result) judge(
 		return false, nil
 	}
 
-	look := ask.of(&of[0])
+	return r.lookUp(ctx, source, e, of, ask)
+}
+
+// lookUp reports whether the source of of, the pins of source e is about, has what e
+// offers, newer than they are at, and records in r why they do not move when it has not.
+func (r *Result) lookUp(
+	ctx context.Context, source tree.Tree, e *entry, of []marker.Pin, ask *Lookups,
+) (bool, error) {
+	look, orders := ask.of(&of[0], e)
 	if look == nil {
 		r.unjudged(e, fmt.Sprintf("the report offers %s, and apply does not move %s yet",
 			e.offered.NewValue, kind(&of[0])))
@@ -297,15 +310,17 @@ func (r *Result) judge(
 		return false, nil
 	}
 
-	compare, err := orderOf(ctx, source, of)
-	if err != nil {
-		return false, err
-	}
+	if !orders {
+		compare, err := orderOf(ctx, source, of)
+		if err != nil {
+			return false, err
+		}
 
-	if rule, message := misordered(e, &of[0], compare); rule != "" {
-		r.refuse(of, rule, message)
+		if rule, message := misordered(e, &of[0], compare); rule != "" {
+			r.refuse(of, rule, message)
 
-		return false, nil
+			return false, nil
+		}
 	}
 
 	rule, message, err := look(ctx, e)
@@ -399,10 +414,7 @@ func misordered(e *entry, p *marker.Pin, compare compareVersions) (rule, message
 			return "", ""
 		}
 
-		return RuleMoved, fmt.Sprintf("tag %s of %s named %s and the report says %q: a "+
-			"release's tag does not move, so find out why, then write what it names now in the "+
-			"pin by hand",
-			e.version, e.purl, e.digest, e.offered.NewDigest)
+		return movedTag(e)
 	}
 
 	order, err := compare(e.version, e.offered.NewValue)
@@ -417,6 +429,14 @@ func misordered(e *entry, p *marker.Pin, compare compareVersions) (rule, message
 	}
 
 	return "", ""
+}
+
+// movedTag refuses what e offers, another commit or digest of the tag it is at.
+func movedTag(e *entry) (rule, message string) {
+	return RuleMoved, fmt.Sprintf("tag %s of %s named %s and the report says %q: a "+
+		"release's tag does not move, so find out why, then write what it names now in the "+
+		"pin by hand",
+		e.version, e.purl, e.digest, e.offered.NewDigest)
 }
 
 // semantic orders two tags of one name by their semantic versions, as cmp.Compare
@@ -457,12 +477,9 @@ func versionOf(tag string) (name, version string) {
 func kind(p *marker.Pin) string {
 	scheme, _, _ := strings.Cut(p.Purl, "/")
 
-	switch {
-	case scheme != strings.TrimSuffix(github, "/"):
+	if scheme != strings.TrimSuffix(github, "/") {
 		return scheme + " pins"
-	case p.Algorithm == "sha1":
-		return "the pins of GitHub Actions"
-	default:
-		return "the pins of a GitHub release's file without its digest"
 	}
+
+	return "the pins of a GitHub release's file without its digest"
 }
