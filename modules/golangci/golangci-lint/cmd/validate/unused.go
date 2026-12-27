@@ -14,6 +14,7 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
+	"github.com/khrisrichardson/khres/modules/golangci/golangci-lint/pkg/configuration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/collection"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
@@ -75,7 +76,7 @@ func (*GolangciLintValidate) UnusedExclusions(
 		}
 	}
 
-	files, err := root.Glob(ctx, configFiles)
+	files, err := root.Glob(ctx, configuration.Files)
 	if err != nil {
 		return "", fmt.Errorf("find golangci-lint's configurations: %w", err)
 	}
@@ -89,7 +90,7 @@ func (*GolangciLintValidate) UnusedExclusions(
 		return "", errors.New("the workspace has no golangci-lint configuration, so it excludes nothing")
 	}
 
-	governs := func(module string) string { return governing(module, configs) }
+	governs := func(module string) string { return configuration.Governing(module, configs) }
 
 	var report strings.Builder
 
@@ -115,24 +116,6 @@ func (*GolangciLintValidate) UnusedExclusions(
 	}
 
 	return report.String(), nil
-}
-
-// governing returns which of configs golangci-lint uses in the directory dir:
-// the one in the nearest directory at or above it, or none.
-func governing(dir string, configs []string) string {
-	for {
-		for _, config := range configs {
-			if path.Dir(config) == dir {
-				return config
-			}
-		}
-
-		if dir == "." {
-			return ""
-		}
-
-		dir = path.Dir(dir)
-	}
 }
 
 // count is what the exclusions of one configuration suppress.

@@ -15,6 +15,7 @@ import (
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
+	"github.com/khrisrichardson/khres/modules/golangci/golangci-lint/pkg/configuration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
@@ -39,18 +40,11 @@ var needsSettings = map[string]string{
 	"importas":      "aliases",
 }
 
-// configFiles are what may be a golangci-lint configuration, wherever the
-// workspace keeps one. golangci-lint takes the first file it finds named
-// .golangci with an extension it reads, from where it runs up to the root:
-// setupConfigFileSearch in its pkg/config/base_loader.go. Which one it takes is
-// asked of golangci-lint itself (see usedConfigs), so no extension is listed.
-const configFiles = "**/.golangci.*"
-
 // ruleNeedsSettings is the rule of a linter on with no settings.
 const ruleNeedsSettings = "linter-needs-settings"
 
 // configuredFiles is what Configured reads: golangci-lint's configurations.
-var configuredFiles = declaration.Files{Inputs: []string{configFiles}}
+var configuredFiles = declaration.Files{Inputs: []string{configuration.Files}}
 
 // Configured fails when a linter that needs settings is on without them.
 //
@@ -61,8 +55,7 @@ var configuredFiles = declaration.Files{Inputs: []string{configFiles}}
 // examines each configuration golangci-lint uses and finds each linter on there
 // without its settings. A workspace with no configuration, one that turns no
 // linter on, and a list that names a linter golangci-lint does not have, could
-// not run. A workspace that means to lint with golangci-lint's defaults leaves
-// this check out, and Lint runs with them.
+// not run.
 // +check
 func (*GolangciLintValidate) Configured(ctx context.Context, ws *dagger.Workspace) error {
 	version, err := module.Version(ctx)
@@ -87,7 +80,7 @@ func (*GolangciLintValidate) Configured(ctx context.Context, ws *dagger.Workspac
 // src, has on without settings, and returns why it could not run, if it could
 // not.
 func configured(ctx context.Context, src *dagger.Directory, run *sarif.Run) error {
-	files, err := src.Glob(ctx, configFiles)
+	files, err := src.Glob(ctx, configuration.Files)
 	if err != nil {
 		return fmt.Errorf("find golangci-lint's configurations: %w", err)
 	}
@@ -149,7 +142,7 @@ func usedConfigs(ctx context.Context, src *dagger.Directory, files []string) ([]
 			return nil, fmt.Errorf("find the configuration golangci-lint uses in %s: %w", dir, err)
 		}
 
-		config, err := usedConfig(dir, printed)
+		config, err := configuration.Used(dir, printed)
 		if err != nil {
 			return nil, err
 		}
@@ -162,23 +155,6 @@ func usedConfigs(ctx context.Context, src *dagger.Directory, files []string) ([]
 	slices.Sort(used)
 
 	return slices.Compact(used), nil
-}
-
-// usedConfig returns the configuration printed names, which golangci-lint
-// config path --json printed in dir, or nothing when it names none.
-func usedConfig(dir, printed string) (string, error) {
-	var used struct {
-		Path string `json:"path"`
-	}
-	if err := json.Unmarshal([]byte(printed), &used); err != nil {
-		return "", fmt.Errorf("read golangci-lint config path --json: %w", err)
-	}
-
-	if used.Path == "" {
-		return "", nil
-	}
-
-	return path.Join(dir, used.Path), nil
 }
 
 // judgeConfiguration fills run with the configurations Configured examined,
@@ -210,7 +186,7 @@ func settingsOf(config string, contents []byte) (map[string]map[string]any, erro
 		} `toml:"linters" yaml:"linters"`
 	}
 
-	if err := decode(config, contents, &parsed); err != nil {
+	if err := configuration.Decode(config, contents, &parsed); err != nil {
 		return nil, err
 	}
 

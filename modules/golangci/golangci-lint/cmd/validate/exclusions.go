@@ -13,8 +13,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/pelletier/go-toml/v2"
 	"go.yaml.in/yaml/v3"
+
+	"github.com/khrisrichardson/khres/modules/golangci/golangci-lint/pkg/configuration"
 )
 
 // The conditions of an exclusion rule, as golangci-lint's configuration names
@@ -77,7 +78,7 @@ func exclusionsOf(
 ) (exclusions []exclusion, derived []byte, uncounted int, err error) {
 	parsed := map[string]any{}
 
-	err = decode(config, contents, &parsed)
+	err = configuration.Decode(config, contents, &parsed)
 	if err != nil {
 		return nil, nil, 0, err
 	}
@@ -127,27 +128,6 @@ func child(parent map[string]any, key string) map[string]any {
 	table, _ := parent[key].(map[string]any)
 
 	return table
-}
-
-// decode reads contents into v as the format config's extension names. JSON is
-// read as the YAML it also is.
-func decode(config string, contents []byte, v any) error {
-	var err error
-
-	switch extension := path.Ext(config); extension {
-	case ".yml", ".yaml", ".json":
-		err = yaml.Unmarshal(contents, v)
-	case ".toml":
-		err = toml.Unmarshal(contents, v)
-	default:
-		err = fmt.Errorf("this module reads YAML, JSON and TOML, not %s", extension)
-	}
-
-	if err != nil {
-		return fmt.Errorf("read the configuration: %w", err)
-	}
-
-	return nil
 }
 
 // ruleOf returns rule, as a configuration's decoder gives it, or an error when

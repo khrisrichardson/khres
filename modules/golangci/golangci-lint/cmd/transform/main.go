@@ -9,11 +9,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
+	"path"
 	"regexp"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
+	"github.com/khrisrichardson/khres/modules/golangci/golangci-lint/pkg/configuration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/formatter"
@@ -34,7 +38,7 @@ type GolangciLintTransform struct{}
 var formatFiles = declaration.Files{
 	Inputs: []string{
 		declaration.AttributesFiles, module.GoSources, module.GoMods, module.GoSums,
-		".golangci.*",
+		configuration.Files,
 	},
 	Outputs: []declaration.Output{{
 		Kind: declaration.Shared, Paths: []string{module.GoSources}, Part: declaration.Layout(),
@@ -43,10 +47,12 @@ var formatFiles = declaration.Files{
 
 // Format runs golangci-lint's formatters on every hand-written Go file.
 //
-// It runs those the workspace's golangci-lint configuration enables, such as
+// It runs those the golangci-lint configuration nearest a file enables, such as
 // goimports. Its stale check fails when a file is not formatted. It fails
 // naming each file a formatter cannot read, and when the workspace holds no
-// hand-written Go file.
+// hand-written Go file. It fails too when no configuration governs a file, or one
+// sets nothing and gives no reason in a comment, as golangci-lint would then use
+// its defaults without a word.
 // +generate
 func (*GolangciLintTransform) Format(
 	ctx context.Context, ws *dagger.Workspace,
@@ -61,10 +67,118 @@ func (*GolangciLintTransform) Format(
 		return nil, err
 	}
 
+	configs, err := used(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+
+	governed, err := govern(files, configs)
+	if err != nil {
+		return nil, err
+	}
+
+	formatted := source
+
+	for _, config := range slices.Sorted(maps.Keys(governed)) {
+		changes, err := format(ctx, source, config, governed[config])
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", config, err)
+		}
+
+		formatted = formatted.WithChanges(changes)
+	}
+
+	if err := warns(ctx); err != nil {
+		return nil, err
+	}
+
+	return formatted.Changes(source), nil
+}
+
+// used returns the configurations golangci-lint uses in the directories of source
+// that hold one, as it names them itself.
+func used(ctx context.Context, source *core.Directory) ([]string, error) {
+	found, err := source.Glob(ctx, configuration.Files)
+	if err != nil {
+		return nil, fmt.Errorf("find golangci-lint's configurations: %w", err)
+	}
+
+	dirs := map[string]bool{}
+	for _, file := range found {
+		dirs[path.Dir(file)] = true
+	}
+
+	var configs []string
+
+	for _, dir := range slices.Sorted(maps.Keys(dirs)) {
+		printed, err := golangcilint.New(golangcilint.GolangciLintOpts{Source: source, Path: dir}).
+			Config().Path(golangcilint.GolangciLintConfigPathOpts{JSONFlag: "true"}).Stdout(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("find the configuration golangci-lint uses in %s: %w", dir, err)
+		}
+
+		config, err := configuration.Used(dir, printed)
+		if err != nil {
+			return nil, err
+		}
+
+		if config != "" {
+			configs = append(configs, config)
+		}
+	}
+
+	return configs, nil
+}
+
+// govern returns files by which of configs governs each, the one nearest it. It
+// fails naming the directories of those none does.
+func govern(files, configs []string) (map[string][]string, error) {
+	governed, without := map[string][]string{}, map[string]bool{}
+
+	for _, file := range files {
+		dir := path.Dir(file)
+
+		if config := configuration.Governing(dir, configs); config != "" {
+			governed[config] = append(governed[config], file)
+		} else {
+			without[dir] = true
+		}
+	}
+
+	if len(without) > 0 {
+		return nil, configuration.Missing(slices.Sorted(maps.Keys(without))...)
+	}
+
+	return governed, nil
+}
+
+// format returns what golangci-lint changes in files of source, which config
+// governs. golangci-lint uses one configuration for all the files it is given, so
+// it runs where config is.
+func format(
+	ctx context.Context, source *core.Directory, config string, files []string,
+) (*core.Changeset, error) {
+	contents, err := source.File(config).Contents(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read the configuration: %w", err)
+	}
+
+	err = configuration.Chosen(config, []byte(contents))
+	if err != nil {
+		return nil, err
+	}
+
+	dir := path.Dir(config)
+
 	// golangci-lint fmt walks no directory whose name starts with a dot, such as
 	// .dagger, so it is given every file by name.
-	command := golangcilint.New(golangcilint.GolangciLintOpts{Source: source}).
-		Fmt().WithExec(files)
+	named := make([]string, len(files))
+	for i, file := range files {
+		named[i] = strings.TrimPrefix(file, dir+"/")
+	}
+
+	command := golangcilint.New(golangcilint.GolangciLintOpts{Source: source, Path: dir}).
+		Fmt().WithExec(named)
 
 	log, err := command.Container().Stderr(ctx)
 	if err != nil {
@@ -72,10 +186,6 @@ func (*GolangciLintTransform) Format(
 	}
 
 	if err := skipped(log); err != nil {
-		return nil, err
-	}
-
-	if err := warns(ctx); err != nil {
 		return nil, err
 	}
 

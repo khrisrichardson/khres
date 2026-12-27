@@ -164,21 +164,3 @@ func TestSettingsOf(t *testing.T) {
 		}
 	}
 }
-
-// The configuration golangci-lint names is relative to where it ran, and may be
-// above it, or none.
-func TestUsedConfig(t *testing.T) {
-	for printed, want := range map[string]string{
-		`{"absolutePath":"/src/a/.golangci.toml","path":".golangci.toml"}`: "a/.golangci.toml",
-		`{"absolutePath":"/src/.golangci.yml","path":"../.golangci.yml"}`:  rootConfig,
-		`{"absolutePath":"/src/a","path":""}`:                              "",
-	} {
-		if got, err := usedConfig("a", printed); err != nil || got != want {
-			t.Errorf("usedConfig(%s) = %q, %v, want %q", printed, got, err, want)
-		}
-	}
-
-	if got, err := usedConfig("a", "none"); err == nil {
-		t.Errorf("usedConfig of no JSON = %q, want an error", got)
-	}
-}
