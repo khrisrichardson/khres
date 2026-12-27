@@ -6,6 +6,7 @@ package pins
 import (
 	"fmt"
 	"strings"
+	"unicode"
 
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 )
@@ -20,11 +21,11 @@ import (
 // An error from keep is a setter of the kind that cannot be read.
 //
 // It fails on a line that names a setter in a form it cannot read, on a kept
-// setter that names no package or pins no version, and on a package pinned
-// twice, since a pin read wrong installs the wrong package; and with none when
-// env pins no package of the kind, since a module that installs what env pins
-// would then install nothing. Its errors do not name the file, which the
-// caller knows: InEnv names the running module's.
+// setter that names no package or pins no version, or one with a space in it,
+// and on a package pinned twice, since a pin read wrong installs the wrong
+// package; and with none when env pins no package of the kind, since a module
+// that installs what env pins would then install nothing. Its errors do not name
+// the file, which the caller knows: InEnv names the running module's.
 func Packages(
 	env []byte,
 	keep func(setter string) (name string, ok bool, err error),
@@ -52,9 +53,9 @@ func Packages(
 				continue
 			}
 
-			if name == "" || p.Pinned() == "" {
-				return nil, fmt.Errorf("%s: ${%s} pins %q: want a package name and its version",
-					p.Key, p.Setter, p.Pinned())
+			if !oneWord(name) || !oneWord(p.Pinned()) {
+				return nil, fmt.Errorf("%s: ${%s} pins %q: want a package name and its version, "+
+					"with no space in either", p.Key, p.Setter, p.Pinned())
 			}
 
 			if _, twice := pins[name]; twice {
@@ -71,3 +72,7 @@ func Packages(
 
 	return pins, nil
 }
+
+// oneWord reports whether s is not empty and has no space in it, as a package's
+// name and an exact version are.
+func oneWord(s string) bool { return s != "" && !strings.ContainsFunc(s, unicode.IsSpace) }
