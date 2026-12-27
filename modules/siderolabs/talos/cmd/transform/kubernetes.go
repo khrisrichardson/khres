@@ -21,11 +21,13 @@ import (
 	"github.com/khrisrichardson/khres/modules/git/git/pkg/repository/url"
 	registryv1 "github.com/khrisrichardson/khres/modules/google/go-containerregistry/api/v1alpha1"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery/directory"
 	attributesdirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/attributes/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
+	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/compat"
+	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/releases"
 	"github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg/inplace"
 
 	"dagger.io/dagger/core"
@@ -59,7 +61,7 @@ func isKubernetes(remote string) bool {
 // Kubernetes Transformers, and .gitattributes, which says which are generated,
 // and writes: their SemVer constraints, and the Transformers of the images.
 var kubernetesFiles = declaration.Files{
-	Inputs: slices.Concat(khrespins.Patterns, []string{declaration.AttributesFiles}),
+	Inputs: slices.Concat(khrespins.Patterns, []string{releases.Files, declaration.AttributesFiles}),
 	Outputs: []declaration.Output{
 		{
 			Kind: declaration.Shared, Paths: declaration.YAMLFiles,
@@ -71,8 +73,8 @@ var kubernetesFiles = declaration.Files{
 
 // Kubernetes caps each Kubernetes Transformer, and the images following it, at what Talos supports.
 //
-// The pinned Talos releases are the values of the pins whose setter names the
-// Talos repository, or, where there are none, the release of the talosctl
+// The pinned Talos releases are the values of the pins, in YAML and Go, that name
+// the Talos repository, or, where there are none, the release of the talosctl
 // binary they pin. Each release's own compatibility package says which Kubernetes
 // versions it supports (see talos/pkg/compat). Every Git Transformer of
 // kubernetes/kubernetes gets the versions all of them support as its SemVer
@@ -92,7 +94,10 @@ func (*TalosTransform) Kubernetes(
 ) (cs *dagger.Changeset, err error) {
 	defer hold.Changes(ctx, kubernetesFiles, &cs, &err)
 
-	src := kubernetesFiles.Source(ws)
+	src, err := directory.Resolved(ctx, ws, kubernetesFiles)
+	if err != nil {
+		return nil, err
+	}
 
 	tags, err := talosTags(ctx, src)
 	if err != nil {
@@ -176,18 +181,12 @@ func withImages(
 
 // talosTags returns the Talos releases the pins in src name, sorted.
 func talosTags(ctx context.Context, src *dagger.Directory) ([]string, error) {
-	pins, err := khrespins.Read(ctx, directory.Tree{Directory: src})
+	pins, err := releases.Read(ctx, treedirectory.Tree{Directory: src})
 	if err != nil {
 		return nil, err
 	}
 
-	return compat.Releases(func(yield func(setter, version string) bool) {
-		for i := range pins {
-			if !yield(pins[i].Setter, pins[i].Tag()) {
-				return
-			}
-		}
-	}), nil
+	return releases.Of(pins), nil
 }
 
 // supported returns the SemVer constraint of the Kubernetes versions every Talos

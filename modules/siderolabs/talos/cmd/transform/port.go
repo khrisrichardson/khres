@@ -21,9 +21,9 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery/directory"
 	attributesdirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/attributes/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
-	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/compat"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/port"
+	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/releases"
 
 	"dagger.io/dagger/core"
 
@@ -37,7 +37,7 @@ import (
 // them derives.
 var portFiles = declaration.Files{
 	Inputs: slices.Concat(
-		gomodule.PackageFiles, khrespins.Patterns, []string{declaration.AttributesFiles}),
+		gomodule.PackageFiles, []string{releases.Files, declaration.AttributesFiles}),
 	Outputs: []declaration.Output{
 		{Kind: declaration.Shared, Paths: []string{gomodule.GoMods}, Part: gomodule.GoReplaces()},
 		{Kind: declaration.Shared, Paths: gomodule.GoModFiles, Part: gomodule.Tidy()},

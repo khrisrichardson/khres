@@ -17,9 +17,9 @@ import (
 	attributesdirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/attributes/directory"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
-	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/compat"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/port"
+	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/releases"
 
 	"dagger/talos-validate/internal/dagger"
 )
@@ -27,7 +27,7 @@ import (
 // portsFiles is what Ports reads: the Go sources a port may be among,
 // .gitattributes, which says which are generated, and the pins.
 var portsFiles = declaration.Files{
-	Inputs: []string{gomodule.GoSources, declaration.AttributesFiles, khrespins.Files},
+	Inputs: []string{gomodule.GoSources, declaration.AttributesFiles, releases.Files},
 }
 
 // Ports fails when Talos has changed a file a port copies since the release it was compared with.
@@ -66,12 +66,12 @@ func ports(ctx context.Context, src *dagger.Directory, run *sarif.Run) error {
 		return err
 	}
 
-	pins, err := khrespins.Read(ctx, treedirectory.Tree{Directory: src})
+	pins, err := releases.Read(ctx, treedirectory.Tree{Directory: src})
 	if err != nil {
 		return err
 	}
 
-	tags := talosTags(pins)
+	tags := releases.Of(pins)
 	if len(tags) == 0 {
 		return errors.New("the pins name no Talos release to compare the ports with")
 	}
@@ -97,17 +97,6 @@ func ports(ctx context.Context, src *dagger.Directory, run *sarif.Run) error {
 	judge(run, behind)
 
 	return nil
-}
-
-// talosTags returns the Talos releases pins name, sorted.
-func talosTags(pins []khrespins.Pin) []string {
-	return compat.Releases(func(yield func(setter, version string) bool) {
-		for i := range pins {
-			if !yield(pins[i].Setter, pins[i].Tag()) {
-				return
-			}
-		}
-	})
 }
 
 // unchanged returns no finding when no Talos file p ports differs at release

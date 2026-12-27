@@ -8,22 +8,28 @@ import (
 	"strings"
 	"testing"
 
-	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/releases"
 )
 
-// pins reads one pin from each line.
-func pins(t *testing.T, lines ...string) []khrespins.Pin {
+// pins reads the pins of lines, those that start with const from a Go file each.
+func pins(t *testing.T, lines ...string) []releases.Pin {
 	t.Helper()
 
-	var all []khrespins.Pin
+	var all []releases.Pin
 
 	for _, line := range lines {
-		p, ok := khrespins.Parse(line)
-		if !ok {
-			t.Fatalf("not a pin: %s", line)
+		file, contents := "env.yaml", line+"\n"
+		if strings.HasPrefix(line, "const ") {
+			file, contents = "pinned.go", "package m\n\n"+contents
 		}
 
-		all = append(all, p...)
+		of, err := releases.Read(t.Context(), tree.Files{file: contents})
+		if err != nil || len(of) == 0 {
+			t.Fatalf("not a pin: %s: %v", line, err)
+		}
+
+		all = append(all, of...)
 	}
 
 	return all
@@ -37,6 +43,9 @@ const (
 		"${https://github.com/siderolabs/talos/releases/latest/download/talosctl-linux-amd64}"
 	ctlPackage = "PACKAGES_WOLFI_DEV_OS_NAME_TALOSCTL: %s # kpt-set: " +
 		"${https://packages.wolfi.dev/os?name=talosctl}"
+	clusterGo = "const talosPin = \"%s\" // pin: pkg:github/siderolabs/talos"
+	imageGo   = "const imagePin = \"%s" + digest + "\" // pin: " +
+		"pkg:oci/talos?repository_url=ghcr.io/siderolabs/talos"
 	next = "NEXT: v1.15.0-beta.1@sha1:0589c17680e5eeec00006e2f441222b0f18c7ee9 # kpt-set: " +
 		"${https://github.com/siderolabs/talos.git?next}@sha1:" +
 		"${https://github.com/siderolabs/talos.git?next?ref/hash/string}"
@@ -95,7 +104,7 @@ func TestBehind(t *testing.T) {
 // pin names the Talos repository.
 func TestBehindTalosctl(t *testing.T) {
 	for name, tt := range map[string]struct {
-		pins []khrespins.Pin
+		pins []releases.Pin
 		want []string
 	}{
 		"a package alone":      {pins(t, at(ctlPackage, "1.15.0-r0")), nil},
@@ -108,6 +117,10 @@ func TestBehindTalosctl(t *testing.T) {
 			[]string{
 				"release-behind: GHCR_IO_SIDEROLABS_TALOS pins Talos v1.14.8, not v1.15.0" + newestPinned,
 			},
+		},
+		"an image in Go behind a cluster in Go": {
+			pins(t, at(clusterGo, "v1.15.0"), at(imageGo, "v1.14.8")),
+			[]string{"release-behind: imagePin pins Talos v1.14.8, not v1.15.0" + newestPinned},
 		},
 		"a package behind a cluster": {
 			pins(t, at(ctlPackage, "1.14.8-r0"), at(cluster, "v1.15.0")),

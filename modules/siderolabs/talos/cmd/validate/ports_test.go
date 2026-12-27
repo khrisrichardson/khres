@@ -9,8 +9,6 @@ import (
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
-	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
-	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/compat"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/port"
 )
 
@@ -90,30 +88,5 @@ func TestFindingMessages(t *testing.T) {
 	const lacks = "Talos " + reviewed + ", which its mark names, has no verify.go"
 	if m := markMissing(p, "verify.go").message; m != lacks {
 		t.Errorf("markMissing message = %q", m)
-	}
-}
-
-// The Talos releases are those the pins of Talos's repository name, each once.
-func TestTalosTags(t *testing.T) {
-	var pins []khrespins.Pin
-
-	const setter = "${" + compat.Repo + ".git}"
-
-	for _, line := range []string{
-		"TALOS: v1.15.0 # kpt-set: " + setter,
-		"image: ghcr.io/siderolabs/talos:v1.14.7 # kpt-set: ghcr.io/siderolabs/talos:" + setter,
-		"OTHER: v1.15.0 # kpt-set: " + setter,
-		"GIT: 2.56.1-r3 # kpt-set: ${https://packages.wolfi.dev/os?name=git}",
-	} {
-		ps, ok := khrespins.Parse(line)
-		if !ok {
-			t.Fatalf("%q is not a pin", line)
-		}
-
-		pins = append(pins, ps...)
-	}
-
-	if got, want := talosTags(pins), []string{reviewed, "v1.15.0"}; !slices.Equal(got, want) {
-		t.Errorf("talosTags() = %v, want %v", got, want)
 	}
 }

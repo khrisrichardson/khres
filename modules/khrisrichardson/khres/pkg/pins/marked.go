@@ -17,8 +17,8 @@ import (
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 )
 
-// MarkedPatterns are what Mismarked, Marked and Markers read: the YAML and Go files, any of which
-// may hold a marked pin, and the .krmignore.
+// MarkedPatterns are what Mismarked, Marked, MarkedAlone and Markers read: the YAML and Go
+// files, any of which may hold a marked pin, and the .krmignore.
 var MarkedPatterns = slices.Concat(Patterns, []string{"**/*.go"})
 
 // holdsPin matches a pin's marker or setter.
@@ -73,6 +73,32 @@ func Mismarked(
 	}
 
 	return examined, found, nil
+}
+
+// MarkedAlone returns the pins of Marked that no setter names, as a Go file's: those
+// Read does not return.
+func MarkedAlone(ctx context.Context, source tree.Tree) ([]marker.Pin, error) {
+	var alone []marker.Pin
+
+	err := eachMarked(ctx, source, func(file, contents string) error {
+		of, err := marker.Read(file, contents)
+		if err != nil {
+			return err
+		}
+
+		lines := strings.Split(contents, "\n")
+
+		for i := range of {
+			// In Go, a setter's text is prose.
+			if _, isSet := Parse(lines[of[i].Line-1]); !isSet || strings.HasSuffix(file, ".go") {
+				alone = append(alone, of[i])
+			}
+		}
+
+		return nil
+	})
+
+	return alone, err
 }
 
 // Marked returns the marked pins of the files of source with a marker or a

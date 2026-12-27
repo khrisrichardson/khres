@@ -13,8 +13,8 @@
 
 Besides its modules:
 
-- [`pkg`](pkg): Go packages: Talos's Kubernetes compatibility, fleets, and the
-  marks of ports of Talos code
+- [`pkg`](pkg): Go packages: Talos's Kubernetes compatibility, the Talos
+  releases a workspace pins, fleets, and the marks of ports of Talos code
 
 [`generate`](../../../.dagger/modules/generate) wrote the `talosctl` module:
 
@@ -47,7 +47,7 @@ they run:
 | :-------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
 | [`talos-validate/patches`](cmd/validate/main.go#L317)     | Patches fails when a Talos config patch is not a single typed document                         |
 | [`talos-validate/ports`](cmd/validate/ports.go#L45)       | Ports fails when Talos has changed a file a port copies since the release it was compared with |
-| [`talos-validate/releases`](cmd/validate/releases.go#L47) | Releases fails when talosctl or the boot image is not the clusters' newest Talos               |
+| [`talos-validate/releases`](cmd/validate/releases.go#L44) | Releases fails when talosctl or the boot image is not the clusters' newest Talos               |
 | `<generator>/stale`                                       | Fails when the generator would change a committed file                                         |
 
 </details>
@@ -94,10 +94,10 @@ the next release, a Kubernetes v1.32 cluster passes `clusters/config` but fails
 ## Generators
 
 These generators keep facts Sidero owns from being copied by hand. The first two
-read the Talos release the workspace pins, the value of every pin whose setter
-names the Talos repository: `kubernetes` through [`pkg/compat`](pkg/compat),
-which builds a small program inside Talos's machinery module at that tag, and
-`port` from that tag's `go.mod`.
+read the Talos release the workspace pins, the value of every pin, in YAML or
+Go, that names the Talos repository: `kubernetes` through
+[`pkg/compat`](pkg/compat), which builds a small program inside Talos's
+machinery module at that tag, and `port` from that tag's `go.mod`.
 
 - `talos-transform/kubernetes` keeps Kubernetes within what each pinned Talos
   release supports, in two files:
@@ -260,11 +260,12 @@ go -C internal/integration test -v ./... -args -talos.endpoint="$ENDPOINT" \
 
 <!-- BEGIN library -->
 
-| Package                    | What it does                                                                                                                                                                                                                                | Plain Go |
-| :------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------- |
-| [`pkg/compat`](pkg/compat) | Asks a Talos release which Kubernetes versions it supports, with Talos's own compatibility package, and which images a node of it runs at the Kubernetes version, with Talos's own configuration generator, so nothing here restates either | yes      |
-| [`pkg/fleet`](pkg/fleet)   | Finds the workspace's Talos fleets by their documents, not by where they are kept                                                                                                                                                           | no       |
-| [`pkg/port`](pkg/port)     | Reads the marks of the Go files that port Talos code                                                                                                                                                                                        | no       |
+| Package                        | What it does                                                                                                                                                                                                                                | Plain Go |
+| :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------- |
+| [`pkg/compat`](pkg/compat)     | Asks a Talos release which Kubernetes versions it supports, with Talos's own compatibility package, and which images a node of it runs at the Kubernetes version, with Talos's own configuration generator, so nothing here restates either | yes      |
+| [`pkg/fleet`](pkg/fleet)       | Finds the workspace's Talos fleets by their documents, not by where they are kept                                                                                                                                                           | no       |
+| [`pkg/port`](pkg/port)         | Reads the marks of the Go files that port Talos code                                                                                                                                                                                        | no       |
+| [`pkg/releases`](pkg/releases) | Finds the Talos releases a workspace pins, in YAML and Go                                                                                                                                                                                   | no       |
 
 <details><summary>pkg/compat</summary>
 
@@ -314,6 +315,16 @@ with what those files hold at a newer release.
 
 </details>
 
+<details><summary>pkg/releases</summary>
+
+Package releases finds the Talos releases a workspace pins, in YAML and Go.
+
+A YAML pin is read by its setter, since a value that names a cluster's Talos may
+have no marker, as an Image Factory installer whose schematic a file decides. A
+pin with no setter, as a Go constant, is read by its marker.
+
+</details>
+
 <!-- END library -->
 
 ## Running it
@@ -328,9 +339,9 @@ with what those files hold at a newer release.
 | [`dagger call talosctl --help`](cmd/talosctl)                                                      | lists the functions of `talosctl`                                                        |
 | [`dagger check talos-validate/patches`](cmd/validate/main.go#L317)                                 | fails when a Talos config patch is not a single typed document                           |
 | [`dagger check talos-validate/ports`](cmd/validate/ports.go#L45)                                   | fails when Talos has changed a file a port copies since the release it was compared with |
-| [`dagger check talos-validate/releases`](cmd/validate/releases.go#L47)                             | fails when talosctl or the boot image is not the clusters' newest Talos                  |
+| [`dagger check talos-validate/releases`](cmd/validate/releases.go#L44)                             | fails when talosctl or the boot image is not the clusters' newest Talos                  |
 | [`dagger generate --generator=talos-transform/built-elsewhere -y`](cmd/transform/elsewhere.go#L54) | writes the Talos fleets' directories into kustomize-validate's setting                   |
-| [`dagger generate --generator=talos-transform/kubernetes -y`](cmd/transform/kubernetes.go#L90)     | caps each Kubernetes Transformer, and the images following it, at what Talos supports    |
+| [`dagger generate --generator=talos-transform/kubernetes -y`](cmd/transform/kubernetes.go#L92)     | caps each Kubernetes Transformer, and the images following it, at what Talos supports    |
 | [`dagger generate --generator=talos-transform/port -y`](cmd/transform/port.go#L63)                 | holds each module that ports Talos code at the versions Talos builds with                |
 | [`dagger generate --generator=talos-transform/render -y`](cmd/transform/main.go#L68)               | writes each node's configuration for every Talos fleet in the workspace                  |
 | [`dagger generate --generator=talos-transform/schematic -y`](cmd/transform/schematic.go#L73)       | writes each Image Factory schematic's ID into its images' setters                        |

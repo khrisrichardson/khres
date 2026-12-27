@@ -22,7 +22,7 @@ import (
 const Files = "pins:files"
 
 // MarkedFiles stands, among the patterns a declaration.Files reads, for what
-// Marked and Markers read: the .krmignore, and each YAML and Go file with a
+// Marked, MarkedAlone and Markers read: the .krmignore, and each YAML and Go file with a
 // line that marks a pin or names a setter, but those the .krmignore ignores and
 // Go's tests. A reader holds each whole, since a Go file is read only whole.
 const MarkedFiles = "pins:marked-files"

@@ -26,9 +26,11 @@ const (
 	Machinery = "pkg/machinery"
 	// Dir is where a program is written inside Machinery to be built.
 	Dir = "cmd/kubernetes-compat"
-	// talosctlPackage is the setter of talosctl's Wolfi package, whose versions
+	// Image is the repository of the Talos image, and the setter that pins it.
+	Image = "ghcr.io/siderolabs/talos"
+	// TalosctlPackage is the setter of talosctl's Wolfi package, whose versions
 	// are Talos's own.
-	talosctlPackage = "https://packages.wolfi.dev/os?name=talosctl"
+	TalosctlPackage = "https://packages.wolfi.dev/os?name=talosctl"
 )
 
 // Releases returns the Talos releases that pins, each a setter and the version
@@ -63,7 +65,7 @@ func Talosctl(setter, version string) (release string, ok bool) {
 	switch {
 	case strings.HasPrefix(setter, Repo+"/releases/"):
 		return version, true
-	case setter == talosctlPackage:
+	case setter == TalosctlPackage:
 		upstream, _, _ := strings.Cut(version, "-r")
 
 		return "v" + upstream, true
