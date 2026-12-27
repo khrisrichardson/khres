@@ -14,7 +14,7 @@ under the project it wraps, in [`modules`](../../../modules).
 | [`transform/attributes`](attributes.go#L44)       | Attributes marks in .gitattributes each file a generator writes whole         |
 | [`transform/docs`](docs.go#L75)                   | Docs writes the READMEs' reference tables from the code and the accepted list |
 | [`transform/floors`](floors.go#L40)               | Floors raises every pin past its known vulnerabilities                        |
-| [`transform/pins`](main.go#L93)                   | Pins brings every pinned version in the workspace up to date                  |
+| [`transform/pins`](main.go#L103)                  | Pins brings every pinned version in the workspace up to date                  |
 | [`transform/registrations`](registrations.go#L58) | Registrations writes the one list of packages that register with the engine   |
 
 </details>
@@ -33,11 +33,18 @@ signature check's own verification, about each pin it moved, writes each
 rejected one back, with the setters of its digest and asset name. The next run
 asks again, so the pin moves once its release passes.
 
-A pin moves only to a release published at least three days before the day
-`transform/pins` runs: a compromised release is usually found and pulled within
-days, so the floor keeps one out of the weekly upgrade. Each pin transformer
-gets the cutoff and moves its pin to the newest release published by then, as
-the [kustomize module](../../../modules/kubernetes-sigs/kustomize) describes.
+A pin moves only to a release published at least `releaseAgeDays` days before
+the day `transform/pins` runs, 3 unless set: a compromised release is usually
+found and pulled within days, so the floor keeps one out of the weekly upgrade.
+A release with no known date waits too. Each pin transformer gets the cutoff and
+moves its pin to the newest release published by then, as the
+[kustomize module](../../../modules/kubernetes-sigs/kustomize) describes. To
+wait a week:
+
+```toml
+[modules.transform.settings]
+releaseAgeDays = 7
+```
 
 `transform/pins` and `transform/advisories` read the network, as
 [`go-generate/update`](../../../modules/golang/go) and
@@ -76,7 +83,7 @@ its source, the release it was at and the one it moved to, and why. The reason
 is the one its transformer reports: the newest release, the newest past the
 floor, a release that fixes a known vulnerability, or a release another pin
 names. A pin that stays is held: by its signature rule, which writes it back, or
-by the floor, when the only newer releases are too new.
+by the floor, when the only newer releases are too new or have no known date.
 `transform/upgrade-notes` reads the records from a reconcile's log and writes a
 Markdown table for each reason, which `upgrade.yaml` puts in its pull request.
 

@@ -38,8 +38,9 @@ type Result struct {
 	URL         string      `json:"url"`
 	ResourceRef ResourceRef `json:"resourceRef"`
 	// Reason says why a pin moved or held, as a pin transformer's engine tags
-	// it: newest, floor, vulnerability, follows or held-floor, current for a pin
-	// that stays where it is, or unreadable for one nothing could be learned of.
+	// it: newest, floor, vulnerability, follows, held-floor or held-undated,
+	// current for a pin that stays where it is, or unreadable for one nothing could
+	// be learned of.
 	// Empty for a result that is not about a pin.
 	Reason string `json:"reason"`
 	// Detail says more of Reason, such as which release the floor passed over.
@@ -52,7 +53,8 @@ type Result struct {
 	// Version is what the pin moved to or is current at, empty when it held.
 	Version string `json:"version"`
 	// Young is the newest version the release-age floor passed over, and
-	// Published when it was published, as RFC 3339; both empty when there is none.
+	// Published when it was published, as RFC 3339, empty when that is unknown; both
+	// empty when there is none.
 	Young     string `json:"young"`
 	Published string `json:"published"`
 }

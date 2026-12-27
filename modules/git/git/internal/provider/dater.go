@@ -106,7 +106,7 @@ func (d *RemoteDater) Before(
 		}
 
 		for {
-			if !commit.Committer.When.After(cutoff) {
+			if ktransform.PublishedBy(commit.Committer.When, cutoff) {
 				return plumbing.NewHashReference(ref.Name(), commit.Hash), passed, nil
 			}
 

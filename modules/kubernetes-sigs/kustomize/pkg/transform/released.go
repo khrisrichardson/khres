@@ -38,13 +38,33 @@ var releasedBefore = func() (time.Time, error) {
 	return t, nil
 }
 
-// ErrNoneOldEnough is what OldEnough returns when every selectable candidate was
-// published after the cutoff.
-var ErrNoneOldEnough = errors.New("every selectable version was published after the cutoff")
+// ErrNoneOldEnough is what OldEnough returns when no selectable candidate is known
+// to have been published by the cutoff.
+var ErrNoneOldEnough = errors.New(
+	"no selectable version is known to have been published by the cutoff")
 
 // ReleasedBefore returns the release-age floor's cutoff, the zero time when it is
 // unset, as ReleasedBeforeEnv holds it.
 func ReleasedBefore() (time.Time, error) { return releasedBefore() }
+
+// PublishedBy reports whether a version whose publication time is published was out by
+// cutoff. One with no known date was not: nothing says how new it is.
+func PublishedBy(published, cutoff time.Time) bool {
+	return !undated(published) && !published.After(cutoff)
+}
+
+// undated reports whether at is no date: the zero time, or the start of Unix time,
+// which a source that counts in it gives for none.
+func undated(at time.Time) bool { return at.Unix() <= 0 }
+
+// publishedOn says in words when a version was published, which at is.
+func publishedOn(at time.Time) string {
+	if undated(at) {
+		return "has no known publication date"
+	}
+
+	return "was published " + at.UTC().Format(time.DateOnly)
+}
 
 // oldEnough is OldEnough for e, with its pick and its Released, and then, when
 // the winner is vulnerable, pastFloor.
@@ -70,7 +90,7 @@ func (e *ListEngine[M]) oldEnough(
 
 	released := func(ctx context.Context, m M) (time.Time, error) {
 		at, releasedErr := e.Released(ctx, m)
-		if releasedErr == nil && !cutoff.IsZero() && at.After(cutoff) {
+		if releasedErr == nil && !cutoff.IsZero() && !PublishedBy(at, cutoff) {
 			young = append(young, m)
 		}
 
@@ -141,10 +161,10 @@ func (e *ListEngine[M]) pastFloor(
 
 // OldEnough returns winner when released says it was published by the cutoff and,
 // when it was not, the candidate choose picks next, until one was;
-// ErrNoneOldEnough when none was. Each candidate published after the cutoff that it
-// passes over is recorded in base.Young, so a pin already at one keeps it. A
-// candidate whose publication time is unknown, the zero time, qualifies: its
-// source cannot say how new it is. Without a cutoff it returns winner.
+// ErrNoneOldEnough when none was. Each candidate it passes over is recorded in
+// base.Young, so a pin already at one keeps it. One whose publication time is
+// unknown is passed over too: its source cannot say how new it is. Without a cutoff
+// it returns winner.
 func OldEnough[M any](
 	ctx context.Context, base *BaseEngine[M], candidates []M, winner *version.Version[M],
 	choose func([]M) (*version.Version[M], error),
@@ -165,7 +185,7 @@ func OldEnough[M any](
 			return nil, fmt.Errorf("release time of %s: %w", winner.Value, err)
 		}
 
-		if !at.After(cutoff) {
+		if PublishedBy(at, cutoff) {
 			return winner, nil
 		}
 
@@ -190,16 +210,15 @@ func OldEnough[M any](
 }
 
 // Pass records that the release-age floor passed over the version named name,
-// published at at, so a target already pinned at it keeps it. The first it
-// passes over is the newest, which the pins' Reason names.
+// published at at, or at no known time, so a target already pinned at it keeps it.
+// The first it passes over is the newest, which the pins' Reason names.
 func (e *BaseEngine[T]) Pass(name string, at time.Time) {
 	if e.Young == nil {
 		e.Young = map[string]time.Time{}
 	}
 
 	if e.Why.Kind == "" {
-		e.Why = Reason{Kind: ReasonFloor, Detail: fmt.Sprintf("%s, the newest, was published %s",
-			name, at.UTC().Format(time.DateOnly))}
+		e.Why = Reason{Kind: ReasonFloor, Detail: name + ", the newest, " + publishedOn(at)}
 	}
 
 	if e.newest == "" {

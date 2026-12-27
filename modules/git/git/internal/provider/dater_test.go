@@ -77,6 +77,21 @@ func TestRemoteDater_Before(t *testing.T) {
 	assert.ElementsMatch(t, []string{c1.String(), c2.String(), c3.String()}, keys(passed))
 }
 
+// TestRemoteDater_BeforeUndated passes over a commit whose time says nothing of when
+// it was made.
+func TestRemoteDater_BeforeUndated(t *testing.T) {
+	r := gittest.New(t)
+	c1 := r.CommitAt("one", t0)
+	c2 := r.CommitAt("two", time.Unix(0, 0))
+	r.Branch("main", c2)
+	head := plumbing.NewHashReference(plumbing.NewBranchReferenceName("main"), c2)
+
+	ref, passed, err := (&RemoteDater{URL: r.URL()}).Before(context.Background(), head, t0)
+	require.NoError(t, err)
+	assert.Equal(t, c1, ref.Hash())
+	assert.Equal(t, []string{c2.String()}, keys(passed))
+}
+
 // TestRemoteDater_GitHubRelease dates a tag of a github.com repository by its
 // GitHub release, and finds no time for a tag without one.
 func TestRemoteDater_GitHubRelease(t *testing.T) {

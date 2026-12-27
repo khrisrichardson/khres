@@ -195,8 +195,8 @@ func TestOldEnough_HoldsWhenNoneQualifies(t *testing.T) {
 	}, e.Results()[0].Tags)
 }
 
-// Without a cutoff, or for a version whose publication time is unknown, the
-// floor does not apply.
+// Without a cutoff, the floor does not apply, to a version with no known
+// publication time either.
 func TestOldEnough_NoFloor(t *testing.T) {
 	withCutoff(t, time.Time{})
 
@@ -204,11 +204,85 @@ func TestOldEnough_NoFloor(t *testing.T) {
 	require.NoError(t, e.CollectData(t.Context()))
 	assert.Equal(t, ver120, e.Base.Status.Resolved.Value)
 
-	withCutoff(t, cutoff)
-
 	e = floorEngine([]string{ver110, ver130}, released)
 	require.NoError(t, e.CollectData(t.Context()))
 	assert.Equal(t, ver130, e.Base.Status.Resolved.Value, "1.3.0 has no known time")
+}
+
+// PublishedBy counts a version from the moment it was published, and one with no
+// date, the zero time or the start of Unix time, never.
+func TestPublishedBy(t *testing.T) {
+	for at, want := range map[time.Time]bool{
+		cutoff.Add(-time.Second): true,
+		cutoff:                   true,
+		cutoff.Add(time.Second):  false,
+		time.Unix(1, 0):          true,
+		time.Unix(0, 0):          false,
+		{}:                       false,
+	} {
+		assert.Equal(t, want, PublishedBy(at, cutoff), at)
+	}
+}
+
+// noDate is the detail of a result when the floor passed over ver130, which
+// released gives no date.
+const noDate = ver130 + ", the newest, has no known publication date"
+
+// A version with no known date is passed over for the newest one published by the
+// cutoff, and the result names it without a date.
+func TestOldEnough_PassesOverUndated(t *testing.T) {
+	withCutoff(t, cutoff)
+
+	for pin, want := range map[string]string{ver100: ver110, ver130: ver130} {
+		e := floorEngine([]string{ver100, ver110, ver130}, released)
+		require.NoError(t, e.CollectData(t.Context()))
+		assert.Equal(t, ver110, e.Base.Status.Resolved.Value)
+
+		item := pinnedAt(pin)
+		apply(t, e, item)
+		assert.Equal(t, want, valueOf(t, item), pin)
+		require.Len(t, e.Results(), 1)
+		assert.Equal(t, noDate, e.Results()[0].Tags[DetailTag])
+		assert.Equal(t, ver130, e.Results()[0].Tags[YoungTag])
+		assert.NotContains(t, e.Results()[0].Tags, PublishedTag)
+	}
+}
+
+// With no version of a known date, the source is held for a reason of its own.
+func TestOldEnough_HoldsUndated(t *testing.T) {
+	withCutoff(t, cutoff)
+
+	e := floorEngine([]string{ver130}, released)
+	require.NoError(t, e.CollectData(t.Context()))
+	assert.True(t, e.Base.Status.Held)
+
+	item := pinnedAt(ver100)
+	apply(t, e, item)
+	assert.Equal(t, ver100, valueOf(t, item))
+	require.Len(t, e.Results(), 1)
+	assert.Equal(t, "["+floorSource+"] held: 1.3.0, its newest version, "+
+		"has no known publication date", e.Results()[0].Message)
+	assert.Equal(t, map[string]string{
+		ReasonTag: ReasonHeldUndated, SourceTag: floorSource, SetterTag: floorSource, VersionTag: "",
+		DetailTag: noDate, YoungTag: ver130,
+	}, e.Results()[0].Tags)
+}
+
+// A held source names the newest version the floor dated, not a newer one that the
+// policy leaves out and the floor never asked about.
+func TestOldEnough_HeldBelowLatest(t *testing.T) {
+	withCutoff(t, cutoff)
+
+	e := floorEngine([]string{ver120, ver130}, released)
+	e.Policy = &version.Policy{SemVer: &version.SemVer{Constraints: "< " + ver130}}
+	require.NoError(t, e.CollectData(t.Context()))
+	assert.True(t, e.Base.Status.Held)
+	assert.Equal(t, ver130, e.Base.Status.Latest.Value)
+
+	apply(t, e, pinnedAt(ver100))
+	require.Len(t, e.Results(), 1)
+	assert.Contains(t, e.Results()[0].Message, "held: 1.2.0, its newest version, was published")
+	assert.Equal(t, youngest, e.Results()[0].Tags[DetailTag])
 }
 
 // A publication time that cannot be read fails the run.
@@ -277,6 +351,7 @@ func TestPastFloor(t *testing.T) {
 		want  string
 	}{
 		{"no vulnerability", nil, ver110},
+		{"only the younger ones have any", map[string][]string{ver120: {"A"}}, ver110},
 		{"fixed in the oldest young", map[string][]string{ver110: {"A"}}, ver120},
 		{"fixed only in the newest", map[string][]string{ver110: {"A"}, ver120: {"A"}}, ver130},
 		{"unfixed everywhere", map[string][]string{ver110: {"A"}, ver120: {"A"}, ver130: {"A"}}, ver110},
@@ -300,6 +375,17 @@ func TestPastFloor(t *testing.T) {
 			}
 		})
 	}
+}
+
+// A fix with no known date skips the floor as a young one does: the vulnerability
+// database names it, whenever it came out.
+func TestPastFloor_UndatedFix(t *testing.T) {
+	withCutoff(t, cutoff)
+
+	e := floorEngine([]string{ver110, ver130}, released)
+	e.Vulnerable = vulnerable(map[string][]string{ver110: {"A"}})
+	require.NoError(t, e.CollectData(t.Context()))
+	assert.Equal(t, ver130, e.Base.Status.Resolved.Value)
 }
 
 // A target pinned at a vulnerable version the floor passed over moves to the

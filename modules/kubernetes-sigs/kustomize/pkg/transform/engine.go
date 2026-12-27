@@ -75,9 +75,9 @@ type BaseEngine[T any] struct {
 	Status *version.Status[T]
 
 	// Young holds, by name, or by hash for a branch's commits, when each candidate
-	// the release-age floor passed over was published. A target already pinned at
-	// one keeps it: moving it to the older winner would undo a pin that was set by
-	// hand.
+	// the release-age floor passed over was published, the zero time when that is
+	// unknown. A target already pinned at one keeps it: moving it to the older winner
+	// would undo a pin that was set by hand.
 	Young map[string]time.Time
 
 	// Why says why the pins move to the version they do, when not because it is
@@ -116,6 +116,9 @@ const (
 	// ReasonHeldFloor is pins held where they are, since every selectable version
 	// was published after the release-age floor's cutoff.
 	ReasonHeldFloor = "held-floor"
+	// ReasonHeldUndated is pins held where they are, since no selectable version is
+	// known to have been published by the cutoff, and the newest has no known date.
+	ReasonHeldUndated = "held-undated"
 
 	// ReasonCurrent is pins that stay where they are, since they are at the
 	// version the policy and the release-age floor pick, or at a newer one the
@@ -135,8 +138,9 @@ const (
 	SetterTag  = "setter"
 	VersionTag = "version"
 	// YoungTag is the tag that holds the newest version the release-age floor
-	// passed over, and PublishedTag when it was published, as RFC 3339. A result
-	// has neither when the floor passed over none.
+	// passed over, and PublishedTag when it was published, as RFC 3339, which a
+	// version with no known date lacks. A result has neither when the floor passed
+	// over none.
 	YoungTag     = "young"
 	PublishedTag = "published"
 )
@@ -153,7 +157,10 @@ func (e *BaseEngine[T]) tags(why Reason, release string) map[string]string {
 	}
 
 	if e.newest != "" {
-		t[YoungTag], t[PublishedTag] = e.newest, e.newestAt.UTC().Format(time.RFC3339)
+		t[YoungTag] = e.newest
+		if !undated(e.newestAt) {
+			t[PublishedTag] = e.newestAt.UTC().Format(time.RFC3339)
+		}
 	}
 
 	return t
@@ -285,21 +292,28 @@ func (e *BaseEngine[T]) Results() []*framework.Result {
 	return e.results
 }
 
-// reportHeld records that the pins stay, since every selectable version was published
-// after the release-age floor's cutoff.
+// reportHeld records that the pins stay, since no selectable version is known to have
+// been published by the release-age floor's cutoff.
 func (e *BaseEngine[T]) reportHeld() {
-	newest := ""
+	// The latest version may be one that is not selectable, such as a pre-release,
+	// which the floor never dated.
+	newest, at := e.newest, e.newestAt
 	if e.Status.Latest != nil {
-		newest = e.Status.Latest.Value
+		if latest, ok := e.Young[e.Status.Latest.Value]; ok {
+			newest, at = e.Status.Latest.Value, latest
+		}
 	}
 
-	published := e.Young[newest].UTC().Format(time.DateOnly)
-	e.RecordResult(fmt.Sprintf("[%s] held: %s, its newest version, was published %s, "+
-		"after the release-age floor's cutoff", e.Name, newest, published), framework.Warning, nil)
-	e.results[len(e.results)-1].Tags = e.tags(Reason{
-		Kind:   ReasonHeldFloor,
-		Detail: fmt.Sprintf("%s, the newest, was published %s", newest, published),
-	}, "")
+	kind, after := ReasonHeldFloor, ", after the release-age floor's cutoff"
+	if undated(at) {
+		kind, after = ReasonHeldUndated, ""
+	}
+
+	published := publishedOn(at)
+	e.RecordResult(fmt.Sprintf("[%s] held: %s, its newest version, %s%s",
+		e.Name, newest, published, after), framework.Warning, nil)
+	e.results[len(e.results)-1].Tags = e.tags(
+		Reason{Kind: kind, Detail: newest + ", the newest, " + published}, "")
 }
 
 // reportCurrent records that the pins stay, since none is older than winner. Its

@@ -3702,7 +3702,7 @@ func (r *KustomizeResult) WithGraphQLQuery(q *querybuilder.Selection) *Kustomize
 }
 
 // Detail says more of Reason, such as which release the floor passed over.
-func (r *KustomizeResult) Detail(ctx context.Context) (string, error) { // kustomize (../../results.go:46:2)
+func (r *KustomizeResult) Detail(ctx context.Context) (string, error) { // kustomize (../../results.go:47:2)
 	if r.detail != nil {
 		return *r.detail, nil
 	}
@@ -3793,7 +3793,7 @@ func (r *KustomizeResult) Message(ctx context.Context) (string, error) { // kust
 	return response, q.Execute(ctx)
 }
 
-func (r *KustomizeResult) Published(ctx context.Context) (string, error) { // kustomize (../../results.go:57:2)
+func (r *KustomizeResult) Published(ctx context.Context) (string, error) { // kustomize (../../results.go:59:2)
 	if r.published != nil {
 		return *r.published, nil
 	}
@@ -3806,10 +3806,11 @@ func (r *KustomizeResult) Published(ctx context.Context) (string, error) { // ku
 }
 
 // Reason says why a pin moved or held, as a pin transformer's engine tags
-// it: newest, floor, vulnerability, follows or held-floor, current for a pin
-// that stays where it is, or unreadable for one nothing could be learned of.
+// it: newest, floor, vulnerability, follows, held-floor or held-undated,
+// current for a pin that stays where it is, or unreadable for one nothing could
+// be learned of.
 // Empty for a result that is not about a pin.
-func (r *KustomizeResult) Reason(ctx context.Context) (string, error) { // kustomize (../../results.go:44:2)
+func (r *KustomizeResult) Reason(ctx context.Context) (string, error) { // kustomize (../../results.go:45:2)
 	if r.reason != nil {
 		return *r.reason, nil
 	}
@@ -3832,7 +3833,7 @@ func (r *KustomizeResult) ResourceRef() *KustomizeResourceRef { // kustomize (..
 
 // Setter is the name the setters of those pins give: their source, or the
 // Transformer they name.
-func (r *KustomizeResult) Setter(ctx context.Context) (string, error) { // kustomize (../../results.go:51:2)
+func (r *KustomizeResult) Setter(ctx context.Context) (string, error) { // kustomize (../../results.go:52:2)
 	if r.setter != nil {
 		return *r.setter, nil
 	}
@@ -3857,7 +3858,7 @@ func (r *KustomizeResult) Severity(ctx context.Context) (string, error) { // kus
 }
 
 // Source is the source of the pins it is about.
-func (r *KustomizeResult) Source(ctx context.Context) (string, error) { // kustomize (../../results.go:48:2)
+func (r *KustomizeResult) Source(ctx context.Context) (string, error) { // kustomize (../../results.go:49:2)
 	if r.source != nil {
 		return *r.source, nil
 	}
@@ -3882,7 +3883,7 @@ func (r *KustomizeResult) URL(ctx context.Context) (string, error) { // kustomiz
 }
 
 // Version is what the pin moved to or is current at, empty when it held.
-func (r *KustomizeResult) Version(ctx context.Context) (string, error) { // kustomize (../../results.go:53:2)
+func (r *KustomizeResult) Version(ctx context.Context) (string, error) { // kustomize (../../results.go:54:2)
 	if r.version != nil {
 		return *r.version, nil
 	}
@@ -3895,8 +3896,9 @@ func (r *KustomizeResult) Version(ctx context.Context) (string, error) { // kust
 }
 
 // Young is the newest version the release-age floor passed over, and
-// Published when it was published, as RFC 3339; both empty when there is none.
-func (r *KustomizeResult) Young(ctx context.Context) (string, error) { // kustomize (../../results.go:56:2)
+// Published when it was published, as RFC 3339, empty when that is unknown; both
+// empty when there is none.
+func (r *KustomizeResult) Young(ctx context.Context) (string, error) { // kustomize (../../results.go:58:2)
 	if r.young != nil {
 		return *r.young, nil
 	}
@@ -3916,7 +3918,7 @@ func (r *KustomizeResult) AsNode() Node {
 
 // ResultSummary counts and lists the results of a KRM function run. Updated leaves
 // out the pins reported current, which nothing changed.
-type KustomizeResultSummary struct { // kustomize (../../results.go:65:6)
+type KustomizeResultSummary struct { // kustomize (../../results.go:67:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -3938,7 +3940,7 @@ func (r *KustomizeResultSummary) WithGraphQLQuery(q *querybuilder.Selection) *Ku
 	}
 }
 
-func (r *KustomizeResultSummary) Errors(ctx context.Context) (int, error) { // kustomize (../../results.go:67:2)
+func (r *KustomizeResultSummary) Errors(ctx context.Context) (int, error) { // kustomize (../../results.go:69:2)
 	if r.errors != nil {
 		return *r.errors, nil
 	}
@@ -4006,7 +4008,7 @@ func (r *KustomizeResultSummary) UnmarshalJSON(bs []byte) error {
 }
 
 // Log prints the results as a color-coded table.
-func (r *KustomizeResultSummary) Log(ctx context.Context) error { // kustomize (../../results.go:72:1)
+func (r *KustomizeResultSummary) Log(ctx context.Context) error { // kustomize (../../results.go:74:1)
 	if r.log != nil {
 		return nil
 	}
@@ -4015,7 +4017,7 @@ func (r *KustomizeResultSummary) Log(ctx context.Context) error { // kustomize (
 	return q.Execute(ctx)
 }
 
-func (r *KustomizeResultSummary) Results(ctx context.Context) ([]KustomizeResult, error) { // kustomize (../../results.go:68:2)
+func (r *KustomizeResultSummary) Results(ctx context.Context) ([]KustomizeResult, error) { // kustomize (../../results.go:70:2)
 	q := r.query.Select("results")
 
 	q = q.Select("id")
@@ -4047,7 +4049,7 @@ func (r *KustomizeResultSummary) Results(ctx context.Context) ([]KustomizeResult
 	return convert(response), nil
 }
 
-func (r *KustomizeResultSummary) Updated(ctx context.Context) (int, error) { // kustomize (../../results.go:66:2)
+func (r *KustomizeResultSummary) Updated(ctx context.Context) (int, error) { // kustomize (../../results.go:68:2)
 	if r.updated != nil {
 		return *r.updated, nil
 	}

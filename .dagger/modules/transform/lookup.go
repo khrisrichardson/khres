@@ -207,6 +207,11 @@ func (t *Transform) runTransformers(
 		return nil, err
 	}
 
+	opts, err := t.attempt(time.Now())
+	if err != nil {
+		return nil, err
+	}
+
 	look := &lookup{pinned: source}
 
 	for _, f := range transformers {
@@ -215,7 +220,7 @@ func (t *Transform) runTransformers(
 			return nil, err
 		}
 
-		if err := look.run(ctx, name, f, t.attempt(time.Now())); err != nil {
+		if err := look.run(ctx, name, f, opts); err != nil {
 			look.failed = append(look.failed, err)
 		}
 	}
@@ -224,14 +229,21 @@ func (t *Transform) runTransformers(
 }
 
 // attempt returns the credentials and the release-age floor of a run at now.
-func (t *Transform) attempt(now time.Time) kustomize.KustomizeKrmFunctionAttemptOpts {
+func (t *Transform) attempt(
+	now time.Time,
+) (opts kustomize.KustomizeKrmFunctionAttemptOpts, err error) {
+	cutoff, err := releasedBefore(now, t.ReleaseAgeDays)
+	if err != nil {
+		return opts, err
+	}
+
 	return kustomize.KustomizeKrmFunctionAttemptOpts{
 		SSHPrivateKey:  t.SSHPrivateKey,
 		DockerConfig:   t.DockerConfig,
 		NpmToken:       t.NpmToken,
 		GitHubToken:    t.GitHubToken,
-		ReleasedBefore: releasedBefore(now),
-	}
+		ReleasedBefore: cutoff,
+	}, nil
 }
 
 // run runs f, the transformer named name, on what those before it wrote, and keeps

@@ -10,13 +10,16 @@ import (
 )
 
 const (
-	whyGit    = "https://github.com/actions/checkout.git"
-	whyImage  = "ghcr.io/org/image"
-	whyApk    = "https://packages.wolfi.dev/os?name=zstd"
-	whyStill  = "https://example.invalid/still"
-	whyHeld   = "https://example.invalid/held"
-	whyApkAt  = "1.5.0-r0"
-	whyNewest = "newest"
+	whyGit     = "https://github.com/actions/checkout.git"
+	whyImage   = "ghcr.io/org/image"
+	whyApk     = "https://packages.wolfi.dev/os?name=zstd"
+	whyStill   = "https://example.invalid/still"
+	whyUndated = "https://example.invalid/undated"
+	whyHeld    = "https://example.invalid/held"
+	whyApkAt   = "1.5.0-r0"
+	whyNewest  = "newest"
+	whyWas     = "1.0.0"
+	whyBeyond  = "2.0.0, the newest"
 )
 
 // A record goes to each source that moved, by its first setter, and to each that
@@ -30,7 +33,8 @@ func TestPinRecords(t *testing.T) {
 		whyImage + "?name:tag@digest": whyImage + ":v1@sha256:1",
 		whyImage + "@digest":          "sha256:1",
 		whyApk:                        whyApkAt,
-		whyStill:                      "1.0.0",
+		whyStill:                      whyWas,
+		whyUndated:                    whyWas,
 		whyHeld:                       "v1.8.0@sha256:x",
 	}
 	now := map[string]string{
@@ -38,7 +42,8 @@ func TestPinRecords(t *testing.T) {
 		whyImage + "?name:tag@digest": whyImage + ":v2@sha256:2",
 		whyImage + "@digest":          "sha256:2",
 		whyApk:                        whyApkAt,
-		whyStill:                      "1.0.0",
+		whyStill:                      whyWas,
+		whyUndated:                    whyWas,
 		whyHeld:                       "v1.9.0@sha256:y",
 	}
 	results := []engineResult{
@@ -46,6 +51,7 @@ func TestPinRecords(t *testing.T) {
 		{Source: whyImage, Reason: whyNewest},
 		{Source: whyApk, Reason: reasonHeldFloor, Detail: "1.6.0-r0, the newest"},
 		{Source: whyStill, Reason: whyNewest},
+		{Source: whyUndated, Reason: reasonHeldUndated, Detail: whyBeyond},
 		{Source: whyHeld, Reason: whyNewest},
 		{Source: "https://example.invalid/none"},
 	}
@@ -64,6 +70,7 @@ func TestPinRecords(t *testing.T) {
 		},
 		{Source: whyImage, From: "v1", To: "v2", Reason: whyNewest},
 		{Source: whyApk, From: whyApkAt, Reason: reasonHeldFloor, Detail: "1.6.0-r0, the newest"},
+		{Source: whyUndated, From: whyWas, Reason: reasonHeldUndated, Detail: whyBeyond},
 	}
 	got := pinRecords(results, held, was, now)
 
@@ -105,10 +112,11 @@ func TestRenderRecords(t *testing.T) {
 		{Source: "b", From: "1", Reason: reasonHeldFloor, Detail: "2, the newest | young"},
 		{Source: "c", From: "1", To: "3", Reason: "vulnerability", Detail: "1 has GO-1"},
 		{Source: "d", From: "1", To: "2", Reason: "other"},
+		{Source: "e", From: "1", Reason: reasonHeldUndated},
 	})
 	order := []string{
 		"to fix a known vulnerability", "younger than the release-age floor",
-		"Moved to the newest release**", "**other**",
+		"no known date", "Moved to the newest release**", "**other**",
 	}
 	at := -1
 
