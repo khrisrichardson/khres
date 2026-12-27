@@ -127,7 +127,7 @@ type GolangciLintFmtOpts struct {
 	//
 	// --no-config: Don't read config file
 	//
-	NoConfig string // golangci-lint (../../commands.gen.go:101:2)
+	NoConfig bool // golangci-lint (../../commands.gen.go:101:2)
 	//
 	// --enable: Enable specific formatter
 	//
@@ -135,15 +135,15 @@ type GolangciLintFmtOpts struct {
 	//
 	// --diff: Display diffs instead of rewriting files
 	//
-	Diff string // golangci-lint (../../commands.gen.go:107:2)
+	Diff bool // golangci-lint (../../commands.gen.go:107:2)
 	//
 	// --diff-colored: Display diffs instead of rewriting files (with colors)
 	//
-	DiffColored string // golangci-lint (../../commands.gen.go:110:2)
+	DiffColored bool // golangci-lint (../../commands.gen.go:110:2)
 	//
 	// --stdin: Use standard input for piping source files
 	//
-	Stdin string // golangci-lint (../../commands.gen.go:113:2)
+	Stdin bool // golangci-lint (../../commands.gen.go:113:2)
 }
 
 // Fmt prepares the "golangci-lint fmt" command.
@@ -192,7 +192,7 @@ type GolangciLintFormattersOpts struct {
 	//
 	// --no-config: Don't read config file
 	//
-	NoConfig string // golangci-lint (../../commands.gen.go:146:2)
+	NoConfig bool // golangci-lint (../../commands.gen.go:146:2)
 	//
 	// --enable: Enable specific formatter
 	//
@@ -200,7 +200,7 @@ type GolangciLintFormattersOpts struct {
 	//
 	// --json: Display as JSON
 	//
-	JSONFlag string // golangci-lint (../../commands.gen.go:152:2)
+	JSONFlag bool // golangci-lint (../../commands.gen.go:152:2)
 }
 
 // Formatters prepares the "golangci-lint formatters" command.
@@ -296,7 +296,7 @@ type GolangciLintLintersOpts struct {
 	//
 	// --no-config: Don't read config file
 	//
-	NoConfig string // golangci-lint (../../commands.gen.go:179:2)
+	NoConfig bool // golangci-lint (../../commands.gen.go:179:2)
 	//
 	// --default: Default set of linters to enable
 	//
@@ -318,11 +318,11 @@ type GolangciLintLintersOpts struct {
 	//
 	// --fast-only: Filter enabled linters to run only fast linters
 	//
-	FastOnly string // golangci-lint (../../commands.gen.go:195:2)
+	FastOnly bool // golangci-lint (../../commands.gen.go:195:2)
 	//
 	// --json: Display as JSON
 	//
-	JSONFlag string // golangci-lint (../../commands.gen.go:198:2)
+	JSONFlag bool // golangci-lint (../../commands.gen.go:198:2)
 }
 
 // Linters prepares the "golangci-lint linters" command.
@@ -379,7 +379,7 @@ type GolangciLintMigrateOpts struct {
 	//
 	// --no-config: Don't read config file
 	//
-	NoConfig string // golangci-lint (../../commands.gen.go:237:2)
+	NoConfig bool // golangci-lint (../../commands.gen.go:237:2)
 	//
 	// --format: Output file format.
 	//
@@ -387,7 +387,7 @@ type GolangciLintMigrateOpts struct {
 	//
 	// --skip-validation: Skip validation of the configuration file against the JSON Schema for v1.
 	//
-	SkipValidation string // golangci-lint (../../commands.gen.go:243:2)
+	SkipValidation bool // golangci-lint (../../commands.gen.go:243:2)
 }
 
 // Migrate prepares the "golangci-lint migrate" command.
@@ -442,7 +442,7 @@ type GolangciLintRunOpts struct {
 	//
 	// --no-config: Don't read config file
 	//
-	NoConfig string // golangci-lint (../../commands.gen.go:270:2)
+	NoConfig bool // golangci-lint (../../commands.gen.go:270:2)
 	//
 	// --default: Default set of linters to enable
 	//
@@ -464,7 +464,7 @@ type GolangciLintRunOpts struct {
 	//
 	// --fast-only: Filter enabled linters to run only fast linters
 	//
-	FastOnly string // golangci-lint (../../commands.gen.go:286:2)
+	FastOnly bool // golangci-lint (../../commands.gen.go:286:2)
 	//
 	// --concurrency: Number of CPUs to use (Default: Automatically set to match Linux container CPU quota and fall back to the number of logical CPUs in the machine)
 	//
@@ -491,16 +491,16 @@ type GolangciLintRunOpts struct {
 	// --tests: Analyze tests (*_test.go)
 	//
 	//
-	// Default: "true"
-	Tests string // golangci-lint (../../commands.gen.go:306:2)
+	// Default: true
+	Tests bool // golangci-lint (../../commands.gen.go:306:2)
 	//
 	// --allow-parallel-runners: Allow multiple parallel golangci-lint instances running.
 	//
-	AllowParallelRunners string // golangci-lint (../../commands.gen.go:309:2)
+	AllowParallelRunners bool // golangci-lint (../../commands.gen.go:309:2)
 	//
 	// --allow-serial-runners: Allow multiple golangci-lint instances running, but serialize them around a lock.
 	//
-	AllowSerialRunners string // golangci-lint (../../commands.gen.go:312:2)
+	AllowSerialRunners bool // golangci-lint (../../commands.gen.go:312:2)
 	//
 	// --path-prefix: Path prefix to add to output
 	//
@@ -513,8 +513,8 @@ type GolangciLintRunOpts struct {
 	// --show-stats: Show statistics per linter
 	//
 	//
-	// Default: "true"
-	ShowStats string // golangci-lint (../../commands.gen.go:322:2)
+	// Default: true
+	ShowStats bool // golangci-lint (../../commands.gen.go:322:2)
 	//
 	// --output.text.path: Output path can be either stdout, `stderr` or path to the file to write to.
 	//
@@ -523,20 +523,20 @@ type GolangciLintRunOpts struct {
 	// --output.text.print-linter-name: Print linter name in the end of issue text.
 	//
 	//
-	// Default: "true"
-	OutputTextPrintLinterName string // golangci-lint (../../commands.gen.go:329:2)
+	// Default: true
+	OutputTextPrintLinterName bool // golangci-lint (../../commands.gen.go:329:2)
 	//
 	// --output.text.print-issued-lines: Print lines of code with issue.
 	//
 	//
-	// Default: "true"
-	OutputTextPrintIssuedLines string // golangci-lint (../../commands.gen.go:333:2)
+	// Default: true
+	OutputTextPrintIssuedLines bool // golangci-lint (../../commands.gen.go:333:2)
 	//
 	// --output.text.colors: Use colors.
 	//
 	//
-	// Default: "true"
-	OutputTextColors string // golangci-lint (../../commands.gen.go:337:2)
+	// Default: true
+	OutputTextColors bool // golangci-lint (../../commands.gen.go:337:2)
 	//
 	// --output.json.path: Output path can be either stdout, `stderr` or path to the file to write to.
 	//
@@ -549,14 +549,14 @@ type GolangciLintRunOpts struct {
 	// --output.tab.print-linter-name: Print linter name in the end of issue text.
 	//
 	//
-	// Default: "true"
-	OutputTabPrintLinterName string // golangci-lint (../../commands.gen.go:347:2)
+	// Default: true
+	OutputTabPrintLinterName bool // golangci-lint (../../commands.gen.go:347:2)
 	//
 	// --output.tab.colors: Use colors.
 	//
 	//
-	// Default: "true"
-	OutputTabColors string // golangci-lint (../../commands.gen.go:351:2)
+	// Default: true
+	OutputTabColors bool // golangci-lint (../../commands.gen.go:351:2)
 	//
 	// --output.html.path: Output path can be either stdout, `stderr` or path to the file to write to.
 	//
@@ -576,7 +576,7 @@ type GolangciLintRunOpts struct {
 	//
 	// --output.junit-xml.extended: Support extra JUnit XML fields.
 	//
-	OutputJunitXMLExtended string // golangci-lint (../../commands.gen.go:366:2)
+	OutputJunitXMLExtended bool // golangci-lint (../../commands.gen.go:366:2)
 	//
 	// --output.teamcity.path: Output path can be either stdout, `stderr` or path to the file to write to.
 	//
@@ -601,12 +601,12 @@ type GolangciLintRunOpts struct {
 	// --uniq-by-line: Make issues output unique by line
 	//
 	//
-	// Default: "true"
-	UniqByLine string // golangci-lint (../../commands.gen.go:384:2)
+	// Default: true
+	UniqByLine bool // golangci-lint (../../commands.gen.go:384:2)
 	//
 	// --new: Show only new issues: if there are unstaged changes or untracked files, only those changes are analyzed, else only changes in HEAD~ are analyzed.
 	//
-	New string // golangci-lint (../../commands.gen.go:387:2)
+	New bool // golangci-lint (../../commands.gen.go:387:2)
 	//
 	// --new-from-rev: Show only new issues created after git revision REV
 	//
@@ -622,11 +622,11 @@ type GolangciLintRunOpts struct {
 	//
 	// --whole-files: Show issues in any part of update files (requires new-from-rev or new-from-patch)
 	//
-	WholeFiles string // golangci-lint (../../commands.gen.go:399:2)
+	WholeFiles bool // golangci-lint (../../commands.gen.go:399:2)
 	//
 	// --fix: Apply the fixes detected by the linters and formatters (if it's supported by the linter)
 	//
-	Fix string // golangci-lint (../../commands.gen.go:402:2)
+	Fix bool // golangci-lint (../../commands.gen.go:402:2)
 	//
 	// --cpu-profile-path: Path to CPU profile output file
 	//
@@ -846,15 +846,15 @@ type GolangciLintVersionOpts struct {
 	//
 	// --debug: Add build information
 	//
-	DebugFlag string // golangci-lint (../../commands.gen.go:558:2)
+	DebugFlag bool // golangci-lint (../../commands.gen.go:558:2)
 	//
 	// --json: Display as JSON
 	//
-	JSONFlag string // golangci-lint (../../commands.gen.go:561:2)
+	JSONFlag bool // golangci-lint (../../commands.gen.go:561:2)
 	//
 	// --short: Display only the version number
 	//
-	Short string // golangci-lint (../../commands.gen.go:564:2)
+	Short bool // golangci-lint (../../commands.gen.go:564:2)
 }
 
 // Version prepares the "golangci-lint version" command.
@@ -1304,7 +1304,7 @@ type GolangciLintConfigPathOpts struct {
 	//
 	// --json: Display as JSON
 	//
-	JSONFlag string // golangci-lint (../../commands.gen.go:48:2)
+	JSONFlag bool // golangci-lint (../../commands.gen.go:48:2)
 }
 
 // Path prepares the "golangci-lint config path" command.

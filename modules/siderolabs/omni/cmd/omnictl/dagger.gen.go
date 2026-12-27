@@ -349,21 +349,21 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			var destroyDisconnectedMachines string
+			var destroyDisconnectedMachines bool
 			if inputArgs["destroyDisconnectedMachines"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["destroyDisconnectedMachines"]), &destroyDisconnectedMachines)
 				if err != nil {
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg destroyDisconnectedMachines", err))
 				}
 			}
-			var dryRun string
+			var dryRun bool
 			if inputArgs["dryRun"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["dryRun"]), &dryRun)
 				if err != nil {
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg dryRun", err))
 				}
 			}
-			var verboseFlag string
+			var verboseFlag bool
 			if inputArgs["verboseFlag"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["verboseFlag"]), &verboseFlag)
 				if err != nil {
@@ -384,14 +384,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg backupOutput", err))
 				}
 			}
-			var dryRun string
+			var dryRun bool
 			if inputArgs["dryRun"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["dryRun"]), &dryRun)
 				if err != nil {
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg dryRun", err))
 				}
 			}
-			var force string
+			var force bool
 			if inputArgs["force"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["force"]), &force)
 				if err != nil {
@@ -426,7 +426,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg nodes", err))
 				}
 			}
-			var skipHealthCheck string
+			var skipHealthCheck bool
 			if inputArgs["skipHealthCheck"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["skipHealthCheck"]), &skipHealthCheck)
 				if err != nil {
@@ -489,7 +489,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			var dryRun string
+			var dryRun bool
 			if inputArgs["dryRun"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["dryRun"]), &dryRun)
 				if err != nil {
@@ -531,14 +531,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			var force string
+			var force bool
 			if inputArgs["force"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["force"]), &force)
 				if err != nil {
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg force", err))
 				}
 			}
-			var forceEtcdLeave string
+			var forceEtcdLeave bool
 			if inputArgs["forceEtcdLeave"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["forceEtcdLeave"]), &forceEtcdLeave)
 				if err != nil {
@@ -552,7 +552,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg timeout", err))
 				}
 			}
-			var yesIamReallySure string
+			var yesIamReallySure bool
 			if inputArgs["yesIAmReallySure"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["yesIAmReallySure"]), &yesIamReallySure)
 				if err != nil {
@@ -594,7 +594,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			var wait string
+			var wait bool
 			if inputArgs["wait"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["wait"]), &wait)
 				if err != nil {
@@ -615,7 +615,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			var quietFlag string
+			var quietFlag bool
 			if inputArgs["quietFlag"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["quietFlag"]), &quietFlag)
 				if err != nil {
@@ -650,14 +650,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			var destroyDisconnectedMachines string
+			var destroyDisconnectedMachines bool
 			if inputArgs["destroyDisconnectedMachines"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["destroyDisconnectedMachines"]), &destroyDisconnectedMachines)
 				if err != nil {
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg destroyDisconnectedMachines", err))
 				}
 			}
-			var dryRun string
+			var dryRun bool
 			if inputArgs["dryRun"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["dryRun"]), &dryRun)
 				if err != nil {
@@ -671,7 +671,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg file", err))
 				}
 			}
-			var verboseFlag string
+			var verboseFlag bool
 			if inputArgs["verboseFlag"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["verboseFlag"]), &verboseFlag)
 				if err != nil {
@@ -706,14 +706,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg cluster", err))
 				}
 			}
-			var force string
+			var force bool
 			if inputArgs["force"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["force"]), &force)
 				if err != nil {
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg force", err))
 				}
 			}
-			var includeKernelArgs string
+			var includeKernelArgs bool
 			if inputArgs["includeKernelArgs"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["includeKernelArgs"]), &includeKernelArgs)
 				if err != nil {
@@ -755,7 +755,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg file", err))
 				}
 			}
-			var quietFlag string
+			var quietFlag bool
 			if inputArgs["quietFlag"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["quietFlag"]), &quietFlag)
 				if err != nil {
@@ -776,7 +776,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			var dryRun string
+			var dryRun bool
 			if inputArgs["dryRun"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["dryRun"]), &dryRun)
 				if err != nil {
@@ -790,7 +790,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg file", err))
 				}
 			}
-			var verboseFlag string
+			var verboseFlag bool
 			if inputArgs["verboseFlag"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["verboseFlag"]), &verboseFlag)
 				if err != nil {
@@ -1019,7 +1019,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			var force string
+			var force bool
 			if inputArgs["force"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["force"]), &force)
 				if err != nil {
@@ -1054,7 +1054,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg tokenName", err))
 				}
 			}
-			var useGrpcTunnel string
+			var useGrpcTunnel bool
 			if inputArgs["useGrpcTunnel"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["useGrpcTunnel"]), &useGrpcTunnel)
 				if err != nil {
@@ -1096,7 +1096,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg tokenName", err))
 				}
 			}
-			var useGrpcTunnel string
+			var useGrpcTunnel bool
 			if inputArgs["useGrpcTunnel"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["useGrpcTunnel"]), &useGrpcTunnel)
 				if err != nil {
@@ -1152,7 +1152,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			var force string
+			var force bool
 			if inputArgs["force"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["force"]), &force)
 				if err != nil {
@@ -1291,7 +1291,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputFlag", err))
 				}
 			}
-			var secureboot string
+			var secureboot bool
 			if inputArgs["secureboot"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["secureboot"]), &secureboot)
 				if err != nil {
@@ -1305,7 +1305,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg talosVersion", err))
 				}
 			}
-			var useSiderolinkGrpcTunnel string
+			var useSiderolinkGrpcTunnel bool
 			if inputArgs["useSiderolinkGrpcTunnel"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["useSiderolinkGrpcTunnel"]), &useSiderolinkGrpcTunnel)
 				if err != nil {
@@ -1389,7 +1389,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg platform", err))
 				}
 			}
-			var secureboot string
+			var secureboot bool
 			if inputArgs["secureboot"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["secureboot"]), &secureboot)
 				if err != nil {
@@ -1403,7 +1403,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg talosVersion", err))
 				}
 			}
-			var useSiderolinkGrpcTunnel string
+			var useSiderolinkGrpcTunnel bool
 			if inputArgs["useSiderolinkGrpcTunnel"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["useSiderolinkGrpcTunnel"]), &useSiderolinkGrpcTunnel)
 				if err != nil {
@@ -1446,7 +1446,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			var dryRun string
+			var dryRun bool
 			if inputArgs["dryRun"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["dryRun"]), &dryRun)
 				if err != nil {
@@ -1460,7 +1460,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg file", err))
 				}
 			}
-			var verboseFlag string
+			var verboseFlag bool
 			if inputArgs["verboseFlag"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["verboseFlag"]), &verboseFlag)
 				if err != nil {
@@ -1502,7 +1502,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg eventType", err))
 				}
 			}
-			var follow string
+			var follow bool
 			if inputArgs["follow"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["follow"]), &follow)
 				if err != nil {
@@ -1607,7 +1607,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			var all string
+			var all bool
 			if inputArgs["all"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["all"]), &all)
 				if err != nil {
@@ -1635,7 +1635,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			var dryRun string
+			var dryRun bool
 			if inputArgs["dryRun"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["dryRun"]), &dryRun)
 				if err != nil {
@@ -1663,7 +1663,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg selector", err))
 				}
 			}
-			var verboseFlag string
+			var verboseFlag bool
 			if inputArgs["verboseFlag"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["verboseFlag"]), &verboseFlag)
 				if err != nil {
@@ -1705,7 +1705,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg selector", err))
 				}
 			}
-			var watch string
+			var watch bool
 			if inputArgs["watch"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["watch"]), &watch)
 				if err != nil {
@@ -1733,7 +1733,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			var breakGlass string
+			var breakGlass bool
 			if inputArgs["breakGlass"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["breakGlass"]), &breakGlass)
 				if err != nil {
@@ -1747,7 +1747,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg cluster", err))
 				}
 			}
-			var force string
+			var force bool
 			if inputArgs["force"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["force"]), &force)
 				if err != nil {
@@ -1775,7 +1775,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg groups", err))
 				}
 			}
-			var merge string
+			var merge bool
 			if inputArgs["merge"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["merge"]), &merge)
 				if err != nil {
@@ -1789,14 +1789,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg oidcCacheBaseDir", err))
 				}
 			}
-			var oidcCacheIsolation string
+			var oidcCacheIsolation bool
 			if inputArgs["oidcCacheIsolation"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["oidcCacheIsolation"]), &oidcCacheIsolation)
 				if err != nil {
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg oidcCacheIsolation", err))
 				}
 			}
-			var serviceAccount string
+			var serviceAccount bool
 			if inputArgs["serviceAccount"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["serviceAccount"]), &serviceAccount)
 				if err != nil {
@@ -1831,7 +1831,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			var follow string
+			var follow bool
 			if inputArgs["follow"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["follow"]), &follow)
 				if err != nil {
@@ -1894,7 +1894,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg cluster", err))
 				}
 			}
-			var encryptionNoDefaultRecipients string
+			var encryptionNoDefaultRecipients bool
 			if inputArgs["encryptionNoDefaultRecipients"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["encryptionNoDefaultRecipients"]), &encryptionNoDefaultRecipients)
 				if err != nil {
@@ -1908,7 +1908,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg encryptionRecipients", err))
 				}
 			}
-			var noEncryption string
+			var noEncryption bool
 			if inputArgs["noEncryption"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["noEncryption"]), &noEncryption)
 				if err != nil {
@@ -1922,7 +1922,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputFlag", err))
 				}
 			}
-			var verboseFlag string
+			var verboseFlag bool
 			if inputArgs["verboseFlag"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["verboseFlag"]), &verboseFlag)
 				if err != nil {
@@ -1936,7 +1936,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			var breakGlass string
+			var breakGlass bool
 			if inputArgs["breakGlass"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["breakGlass"]), &breakGlass)
 				if err != nil {
@@ -1950,14 +1950,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg cluster", err))
 				}
 			}
-			var force string
+			var force bool
 			if inputArgs["force"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["force"]), &force)
 				if err != nil {
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg force", err))
 				}
 			}
-			var merge string
+			var merge bool
 			if inputArgs["merge"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["merge"]), &merge)
 				if err != nil {
@@ -2222,7 +2222,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg talosVersion", err))
 				}
 			}
-			var upgradePaths string
+			var upgradePaths bool
 			if inputArgs["upgradePaths"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["upgradePaths"]), &upgradePaths)
 				if err != nil {
@@ -2278,7 +2278,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg talosVersion", err))
 				}
 			}
-			var upgradePaths string
+			var upgradePaths bool
 			if inputArgs["upgradePaths"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["upgradePaths"]), &upgradePaths)
 				if err != nil {
@@ -2313,7 +2313,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg talosVersion", err))
 				}
 			}
-			var upgradePaths string
+			var upgradePaths bool
 			if inputArgs["upgradePaths"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["upgradePaths"]), &upgradePaths)
 				if err != nil {

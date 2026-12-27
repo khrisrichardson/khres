@@ -64,7 +64,7 @@ type Entrypoint implements ModuleEntrypoint {
             .withDescription("Healthcheck prepares the \"zot healthcheck\" command.\n`healthcheck` probes a local zot health endpoint and exits 0 on success")
             .withSourceMap(sourceMap("commands.gen.go", 48, 1))
             .withArg("endpoint", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "--endpoint: health endpoint to probe: livez, readyz, or startupz", defaultValue: ("\"readyz\"" :: Dagger.JSON!), sourceMap: sourceMap("commands.gen.go", 52, 2))
-            .withArg("insecureSkipVerify", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "--insecure-skip-verify: skip TLS certificate verification", sourceMap: sourceMap("commands.gen.go", 55, 2))
+            .withArg("insecureSkipVerify", typeDef.withKind(TypeDefKind.BOOLEAN_KIND).withOptional(true), description: "--insecure-skip-verify: skip TLS certificate verification", sourceMap: sourceMap("commands.gen.go", 55, 2))
             .withArg("timeout", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "--timeout: HTTP request timeout", defaultValue: ("\"2s\"" :: Dagger.JSON!), sourceMap: sourceMap("commands.gen.go", 59, 2))
             .withArg("url", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "--url: full URL to probe (mutually exclusive with a config file argument)", sourceMap: sourceMap("commands.gen.go", 62, 2))
         )
@@ -87,7 +87,7 @@ type Entrypoint implements ModuleEntrypoint {
           function("Serve", typeDef.withObject("ZotCommand"))
             .withDescription("Serve prepares the \"zot serve\" command.\n`serve` stores and distributes OCI images")
             .withSourceMap(sourceMap("commands.gen.go", 95, 1))
-            .withArg("forceReparse", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "--force-reparse: force a full storage->metaDB reparse on startup, ignoring the fast-restart stamp", sourceMap: sourceMap("commands.gen.go", 98, 2))
+            .withArg("forceReparse", typeDef.withKind(TypeDefKind.BOOLEAN_KIND).withOptional(true), description: "--force-reparse: force a full storage->metaDB reparse on startup, ignoring the fast-restart stamp", sourceMap: sourceMap("commands.gen.go", 98, 2))
         )
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))

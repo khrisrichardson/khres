@@ -102,7 +102,7 @@ func (m *GoModule) examine(
 // in the module, checks there.
 func (m *GoModule) configured(ctx context.Context, lint *golangcilint.GolangciLint) error {
 	printed, err := lint.Config().
-		Path(golangcilint.GolangciLintConfigPathOpts{JSONFlag: "true"}).Stdout(ctx)
+		Path(golangcilint.GolangciLintConfigPathOpts{JSONFlag: true}).Stdout(ctx)
 	if err != nil {
 		return fmt.Errorf("find the configuration golangci-lint uses: %w", err)
 	}

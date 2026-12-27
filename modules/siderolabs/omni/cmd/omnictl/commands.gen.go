@@ -23,23 +23,23 @@ func (m *Omnictl) Cluster() *Cluster {
 func (n *Cluster) Delete(
 	// --destroy-disconnected-machines: removes all disconnected machines which are part of the cluster from Omni
 	// +optional
-	destroyDisconnectedMachines string,
+	destroyDisconnectedMachines bool,
 	// --dry-run: dry run
 	// +optional
-	dryRun string,
+	dryRun bool,
 	// --verbose: verbose output (show diff for each resource)
 	// +optional
-	verboseFlag string,
+	verboseFlag bool,
 ) *OmnictlCommand {
 	cmd := NewOmnictlCommand(n.M, "cluster").WithExec([]string{"delete"})
-	if destroyDisconnectedMachines != "" {
-		cmd = cmd.WithExec([]string{"--destroy-disconnected-machines=" + destroyDisconnectedMachines})
+	if destroyDisconnectedMachines {
+		cmd = cmd.WithExec([]string{"--destroy-disconnected-machines"})
 	}
-	if dryRun != "" {
-		cmd = cmd.WithExec([]string{"--dry-run=" + dryRun})
+	if dryRun {
+		cmd = cmd.WithExec([]string{"--dry-run"})
 	}
-	if verboseFlag != "" {
-		cmd = cmd.WithExec([]string{"--verbose=" + verboseFlag})
+	if verboseFlag {
+		cmd = cmd.WithExec([]string{"--verbose"})
 	}
 
 	return cmd
@@ -52,13 +52,11 @@ func (n *Cluster) Import(
 	// +optional
 	backupOutput string,
 	// --dry-run: skip the actual import and show the import plan instead
-	// One of: --initial-talos-version, --nodes, -n.
 	// +optional
-	dryRun string,
+	dryRun bool,
 	// --force: force import even if validations fail
-	// One of: --initial-talos-version, --nodes, -n.
 	// +optional
-	force string,
+	force bool,
 	// --initial-kubernetes-version: initial kubernetes version used on cluster creation, if not set current kubernetes version will be used
 	// +optional
 	initialKubernetesVersion string,
@@ -72,9 +70,8 @@ func (n *Cluster) Import(
 	// +optional
 	nodes []string,
 	// --skip-health-check: skip performing cluster health check before import
-	// One of: --initial-talos-version, --nodes, -n.
 	// +optional
-	skipHealthCheck string,
+	skipHealthCheck bool,
 	// --talos-context: the context to be used for accessing talos. defaults to the selected context in the Talos configuration file
 	// +optional
 	talosContext string,
@@ -96,11 +93,11 @@ func (n *Cluster) Import(
 	if backupOutput != "" {
 		cmd = cmd.WithExec([]string{"--backup-output=" + backupOutput})
 	}
-	if dryRun != "" {
-		cmd = cmd.WithExec([]string{"--dry-run=" + dryRun})
+	if dryRun {
+		cmd = cmd.WithExec([]string{"--dry-run"})
 	}
-	if force != "" {
-		cmd = cmd.WithExec([]string{"--force=" + force})
+	if force {
+		cmd = cmd.WithExec([]string{"--force"})
 	}
 	if initialKubernetesVersion != "" {
 		cmd = cmd.WithExec([]string{"--initial-kubernetes-version=" + initialKubernetesVersion})
@@ -114,8 +111,8 @@ func (n *Cluster) Import(
 	for _, v := range nodes {
 		cmd = cmd.WithExec([]string{"--nodes=" + v})
 	}
-	if skipHealthCheck != "" {
-		cmd = cmd.WithExec([]string{"--skip-health-check=" + skipHealthCheck})
+	if skipHealthCheck {
+		cmd = cmd.WithExec([]string{"--skip-health-check"})
 	}
 	if talosContext != "" {
 		cmd = cmd.WithExec([]string{"--talos-context=" + talosContext})
@@ -153,12 +150,12 @@ func (n *Cluster) Kubernetes() *OmnictlCommand {
 func (n *Cluster) KubernetesManifestSync(
 	// --dry-run: don't actually sync manifests, just print what would be done
 	// +optional
-	// +default="true"
-	dryRun string,
+	// +default=true
+	dryRun bool,
 ) *OmnictlCommand {
 	cmd := NewOmnictlCommand(n.M, "cluster").WithExec([]string{"kubernetes", "manifest-sync"})
-	if dryRun != "true" {
-		cmd = cmd.WithExec([]string{"--dry-run=" + dryRun})
+	if !dryRun {
+		cmd = cmd.WithExec([]string{"--dry-run=false"})
 	}
 
 	return cmd
@@ -196,30 +193,30 @@ func (n *Cluster) Machine() *OmnictlCommand {
 func (n *Cluster) MachineDelete(
 	// --force: force delete the machine, skipping wipe
 	// +optional
-	force string,
+	force bool,
 	// --force-etcd-leave: force leave etcd
 	// +optional
-	forceEtcdLeave string,
+	forceEtcdLeave bool,
 	// --timeout: timeout for the machine deletion
 	// +optional
 	// +default="5m0s"
 	timeout string,
 	// --yes-i-am-really-sure: do not ask for confirmation when using --force-etcd-leave
 	// +optional
-	yesIAmReallySure string,
+	yesIAmReallySure bool,
 ) *OmnictlCommand {
 	cmd := NewOmnictlCommand(n.M, "cluster").WithExec([]string{"machine", "delete"})
-	if force != "" {
-		cmd = cmd.WithExec([]string{"--force=" + force})
+	if force {
+		cmd = cmd.WithExec([]string{"--force"})
 	}
-	if forceEtcdLeave != "" {
-		cmd = cmd.WithExec([]string{"--force-etcd-leave=" + forceEtcdLeave})
+	if forceEtcdLeave {
+		cmd = cmd.WithExec([]string{"--force-etcd-leave"})
 	}
 	if timeout != "5m0s" {
 		cmd = cmd.WithExec([]string{"--timeout=" + timeout})
 	}
-	if yesIAmReallySure != "" {
-		cmd = cmd.WithExec([]string{"--yes-i-am-really-sure=" + yesIAmReallySure})
+	if yesIAmReallySure {
+		cmd = cmd.WithExec([]string{"--yes-i-am-really-sure"})
 	}
 
 	return cmd
@@ -256,18 +253,17 @@ func (n *Cluster) Secret(
 // Rotate cluster secrets, wait for the rotation to complete.
 func (n *Cluster) SecretRotate(
 	// --wait: wait for the secret rotation to complete
-	// One of: etcd-ca, kubernetes-ca, status, talos-ca, --name, -n.
 	// +optional
-	// +default="true"
-	wait string,
+	// +default=true
+	wait bool,
 	// --wait-timeout: wait timeout for secret rotation, if zero, wait indefinitely
 	// +optional
 	// +default="15m0s"
 	waitTimeout string,
 ) *OmnictlCommand {
 	cmd := NewOmnictlCommand(n.M, "cluster").WithExec([]string{"secret", "rotate"})
-	if wait != "true" {
-		cmd = cmd.WithExec([]string{"--wait=" + wait})
+	if !wait {
+		cmd = cmd.WithExec([]string{"--wait=false"})
 	}
 	if waitTimeout != "15m0s" {
 		cmd = cmd.WithExec([]string{"--wait-timeout=" + waitTimeout})
@@ -281,15 +277,15 @@ func (n *Cluster) SecretRotate(
 func (n *Cluster) Status(
 	// --quiet: suppress output
 	// +optional
-	quietFlag string,
+	quietFlag bool,
 	// --wait: wait timeout, if zero, report current status and exit
 	// +optional
 	// +default="5m0s"
 	wait string,
 ) *OmnictlCommand {
 	cmd := NewOmnictlCommand(n.M, "cluster").WithExec([]string{"status"})
-	if quietFlag != "" {
-		cmd = cmd.WithExec([]string{"--quiet=" + quietFlag})
+	if quietFlag {
+		cmd = cmd.WithExec([]string{"--quiet"})
 	}
 	if wait != "5m0s" {
 		cmd = cmd.WithExec([]string{"--wait=" + wait})
@@ -318,33 +314,30 @@ func (n *Cluster) Template(
 // Delete all cluster template resources from Omni.
 func (n *Cluster) TemplateDelete(
 	// --destroy-disconnected-machines: removes all disconnected machines which are part of the cluster from Omni
-	// One of: --file, -f.
 	// +optional
-	destroyDisconnectedMachines string,
+	destroyDisconnectedMachines bool,
 	// --dry-run: dry run
-	// One of: --file, -f.
 	// +optional
-	dryRun string,
+	dryRun bool,
 	// --file: path to the cluster template file or directory.
 	// +optional
 	file string,
 	// --verbose: verbose output (show diff for each resource)
-	// One of: --file, -f.
 	// +optional
-	verboseFlag string,
+	verboseFlag bool,
 ) *OmnictlCommand {
 	cmd := NewOmnictlCommand(n.M, "cluster").WithExec([]string{"template", "delete"})
-	if destroyDisconnectedMachines != "" {
-		cmd = cmd.WithExec([]string{"--destroy-disconnected-machines=" + destroyDisconnectedMachines})
+	if destroyDisconnectedMachines {
+		cmd = cmd.WithExec([]string{"--destroy-disconnected-machines"})
 	}
-	if dryRun != "" {
-		cmd = cmd.WithExec([]string{"--dry-run=" + dryRun})
+	if dryRun {
+		cmd = cmd.WithExec([]string{"--dry-run"})
 	}
 	if file != "" {
 		cmd = cmd.WithExec([]string{"--file=" + file})
 	}
-	if verboseFlag != "" {
-		cmd = cmd.WithExec([]string{"--verbose=" + verboseFlag})
+	if verboseFlag {
+		cmd = cmd.WithExec([]string{"--verbose"})
 	}
 
 	return cmd
@@ -372,13 +365,11 @@ func (n *Cluster) TemplateExport(
 	// +optional
 	cluster string,
 	// --force: overwrite output file if it exists
-	// One of: --cluster, -c.
 	// +optional
-	force string,
+	force bool,
 	// --include-kernel-args: include kernel arguments (KernelArgs resources) in the exported template
-	// One of: --cluster, -c.
 	// +optional
-	includeKernelArgs string,
+	includeKernelArgs bool,
 	// --output: output file (default: stdout)
 	// +optional
 	outputFlag string,
@@ -387,11 +378,11 @@ func (n *Cluster) TemplateExport(
 	if cluster != "" {
 		cmd = cmd.WithExec([]string{"--cluster=" + cluster})
 	}
-	if force != "" {
-		cmd = cmd.WithExec([]string{"--force=" + force})
+	if force {
+		cmd = cmd.WithExec([]string{"--force"})
 	}
-	if includeKernelArgs != "" {
-		cmd = cmd.WithExec([]string{"--include-kernel-args=" + includeKernelArgs})
+	if includeKernelArgs {
+		cmd = cmd.WithExec([]string{"--include-kernel-args"})
 	}
 	if outputFlag != "" {
 		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
@@ -422,9 +413,8 @@ func (n *Cluster) TemplateStatus(
 	// +optional
 	file string,
 	// --quiet: suppress output
-	// One of: --file, -f.
 	// +optional
-	quietFlag string,
+	quietFlag bool,
 	// --wait: wait timeout, if zero, report current status and exit
 	// +optional
 	// +default="5m0s"
@@ -434,8 +424,8 @@ func (n *Cluster) TemplateStatus(
 	if file != "" {
 		cmd = cmd.WithExec([]string{"--file=" + file})
 	}
-	if quietFlag != "" {
-		cmd = cmd.WithExec([]string{"--quiet=" + quietFlag})
+	if quietFlag {
+		cmd = cmd.WithExec([]string{"--quiet"})
 	}
 	if wait != "5m0s" {
 		cmd = cmd.WithExec([]string{"--wait=" + wait})
@@ -448,26 +438,24 @@ func (n *Cluster) TemplateStatus(
 // Apply template to the Omni.
 func (n *Cluster) TemplateSync(
 	// --dry-run: dry run
-	// One of: --file, -f.
 	// +optional
-	dryRun string,
+	dryRun bool,
 	// --file: path to the cluster template file or directory.
 	// +optional
 	file string,
 	// --verbose: verbose output (show diff for each resource)
-	// One of: --file, -f.
 	// +optional
-	verboseFlag string,
+	verboseFlag bool,
 ) *OmnictlCommand {
 	cmd := NewOmnictlCommand(n.M, "cluster").WithExec([]string{"template", "sync"})
-	if dryRun != "" {
-		cmd = cmd.WithExec([]string{"--dry-run=" + dryRun})
+	if dryRun {
+		cmd = cmd.WithExec([]string{"--dry-run"})
 	}
 	if file != "" {
 		cmd = cmd.WithExec([]string{"--file=" + file})
 	}
-	if verboseFlag != "" {
-		cmd = cmd.WithExec([]string{"--verbose=" + verboseFlag})
+	if verboseFlag {
+		cmd = cmd.WithExec([]string{"--verbose"})
 	}
 
 	return cmd
@@ -693,11 +681,11 @@ func (n *Jointoken) Create(
 func (n *Jointoken) Delete(
 	// --force: Delete the token even if it is going to make the machines to disconnect
 	// +optional
-	force string,
+	force bool,
 ) *OmnictlCommand {
 	cmd := NewOmnictlCommand(n.M, "jointoken").WithExec([]string{"delete"})
-	if force != "" {
-		cmd = cmd.WithExec([]string{"--force=" + force})
+	if force {
+		cmd = cmd.WithExec([]string{"--force"})
 	}
 
 	return cmd
@@ -717,7 +705,7 @@ func (n *Jointoken) KernelArgs(
 	tokenName string,
 	// --use-grpc-tunnel: Use gRPC tunnel in the config
 	// +optional
-	useGrpcTunnel string,
+	useGrpcTunnel bool,
 ) *OmnictlCommand {
 	cmd := NewOmnictlCommand(n.M, "jointoken").WithExec([]string{"kernel-args"})
 	for _, v := range setLabels {
@@ -729,8 +717,8 @@ func (n *Jointoken) KernelArgs(
 	if tokenName != "" {
 		cmd = cmd.WithExec([]string{"--token-name=" + tokenName})
 	}
-	if useGrpcTunnel != "" {
-		cmd = cmd.WithExec([]string{"--use-grpc-tunnel=" + useGrpcTunnel})
+	if useGrpcTunnel {
+		cmd = cmd.WithExec([]string{"--use-grpc-tunnel"})
 	}
 
 	return cmd
@@ -756,7 +744,7 @@ func (n *Jointoken) MachineConfig(
 	tokenName string,
 	// --use-grpc-tunnel: Use gRPC tunnel in the config
 	// +optional
-	useGrpcTunnel string,
+	useGrpcTunnel bool,
 ) *OmnictlCommand {
 	cmd := NewOmnictlCommand(n.M, "jointoken").WithExec([]string{"machine-config"})
 	for _, v := range setLabels {
@@ -768,8 +756,8 @@ func (n *Jointoken) MachineConfig(
 	if tokenName != "" {
 		cmd = cmd.WithExec([]string{"--token-name=" + tokenName})
 	}
-	if useGrpcTunnel != "" {
-		cmd = cmd.WithExec([]string{"--use-grpc-tunnel=" + useGrpcTunnel})
+	if useGrpcTunnel {
+		cmd = cmd.WithExec([]string{"--use-grpc-tunnel"})
 	}
 
 	return cmd
@@ -822,11 +810,11 @@ func (n *Jointoken) Renew(
 func (n *Jointoken) Revoke(
 	// --force: Revoke the token even if it is going to make the machines to disconnect
 	// +optional
-	force string,
+	force bool,
 ) *OmnictlCommand {
 	cmd := NewOmnictlCommand(n.M, "jointoken").WithExec([]string{"revoke"})
-	if force != "" {
-		cmd = cmd.WithExec([]string{"--force=" + force})
+	if force {
+		cmd = cmd.WithExec([]string{"--force"})
 	}
 
 	return cmd
@@ -936,13 +924,13 @@ func (n *Media) Download(
 	outputFlag string,
 	// --secureboot: Override secure boot setting
 	// +optional
-	secureboot string,
+	secureboot bool,
 	// --talos-version: Talos version override (uses preset value if empty)
 	// +optional
 	talosVersion string,
 	// --use-siderolink-grpc-tunnel: Configure Talos to use the SideroLink (WireGuard) gRPC tunnel over HTTP/2 for Omni management traffic, instead of UDP. Only enable this if the network blocks UDP packets, as HTTP tunneling adds significant overhead for communications.
 	// +optional
-	useSiderolinkGrpcTunnel string,
+	useSiderolinkGrpcTunnel bool,
 ) *OmnictlCommand {
 	cmd := NewOmnictlCommand(n.M, "media").WithExec([]string{"download"})
 	if arch != "" {
@@ -966,14 +954,14 @@ func (n *Media) Download(
 	if outputFlag != "." {
 		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
 	}
-	if secureboot != "" {
-		cmd = cmd.WithExec([]string{"--secureboot=" + secureboot})
+	if secureboot {
+		cmd = cmd.WithExec([]string{"--secureboot"})
 	}
 	if talosVersion != "" {
 		cmd = cmd.WithExec([]string{"--talos-version=" + talosVersion})
 	}
-	if useSiderolinkGrpcTunnel != "" {
-		cmd = cmd.WithExec([]string{"--use-siderolink-grpc-tunnel=" + useSiderolinkGrpcTunnel})
+	if useSiderolinkGrpcTunnel {
+		cmd = cmd.WithExec([]string{"--use-siderolink-grpc-tunnel"})
 	}
 
 	return cmd
@@ -1022,13 +1010,13 @@ func (n *Media) PresetCreate(
 	platform string,
 	// --secureboot: Enable SecureBoot in the preset
 	// +optional
-	secureboot string,
+	secureboot bool,
 	// --talos-version: Talos version for the preset (leave empty to track the server's default at download time)
 	// +optional
 	talosVersion string,
 	// --use-siderolink-grpc-tunnel: Configure Talos to use the SideroLink (WireGuard) gRPC tunnel over HTTP/2 for Omni management traffic, instead of UDP. Only enable this if the network blocks UDP packets, as HTTP tunneling adds significant overhead for communications.
 	// +optional
-	useSiderolinkGrpcTunnel string,
+	useSiderolinkGrpcTunnel bool,
 ) *OmnictlCommand {
 	cmd := NewOmnictlCommand(n.M, "media").WithExec([]string{"preset", "create"})
 	if arch != "amd64" {
@@ -1058,14 +1046,14 @@ func (n *Media) PresetCreate(
 	if platform != "" {
 		cmd = cmd.WithExec([]string{"--platform=" + platform})
 	}
-	if secureboot != "" {
-		cmd = cmd.WithExec([]string{"--secureboot=" + secureboot})
+	if secureboot {
+		cmd = cmd.WithExec([]string{"--secureboot"})
 	}
 	if talosVersion != "" {
 		cmd = cmd.WithExec([]string{"--talos-version=" + talosVersion})
 	}
-	if useSiderolinkGrpcTunnel != "" {
-		cmd = cmd.WithExec([]string{"--use-siderolink-grpc-tunnel=" + useSiderolinkGrpcTunnel})
+	if useSiderolinkGrpcTunnel {
+		cmd = cmd.WithExec([]string{"--use-siderolink-grpc-tunnel"})
 	}
 
 	return cmd
@@ -1122,9 +1110,8 @@ func (n *Security) Sbom(
 	// +optional
 	talosVersion string,
 	// --upgrade-paths: Also fetch the cluster's upgrade-target versions, not just the current one (requires --cluster-id).
-	// One of: --cluster-id, --schematic.
 	// +optional
-	upgradePaths string,
+	upgradePaths bool,
 ) *OmnictlCommand {
 	cmd := NewOmnictlCommand(n.M, "security").WithExec([]string{"sbom"})
 	if arch != "" {
@@ -1142,8 +1129,8 @@ func (n *Security) Sbom(
 	if talosVersion != "" {
 		cmd = cmd.WithExec([]string{"--talos-version=" + talosVersion})
 	}
-	if upgradePaths != "" {
-		cmd = cmd.WithExec([]string{"--upgrade-paths=" + upgradePaths})
+	if upgradePaths {
+		cmd = cmd.WithExec([]string{"--upgrade-paths"})
 	}
 
 	return cmd
@@ -1173,9 +1160,8 @@ func (n *Security) Scan(
 	// +optional
 	talosVersion string,
 	// --upgrade-paths: Also fetch the cluster's upgrade-target versions, not just the current one (requires --cluster-id).
-	// One of: --cluster-id, --schematic.
 	// +optional
-	upgradePaths string,
+	upgradePaths bool,
 ) *OmnictlCommand {
 	cmd := NewOmnictlCommand(n.M, "security").WithExec([]string{"scan"})
 	if arch != "" {
@@ -1196,8 +1182,8 @@ func (n *Security) Scan(
 	if talosVersion != "" {
 		cmd = cmd.WithExec([]string{"--talos-version=" + talosVersion})
 	}
-	if upgradePaths != "" {
-		cmd = cmd.WithExec([]string{"--upgrade-paths=" + upgradePaths})
+	if upgradePaths {
+		cmd = cmd.WithExec([]string{"--upgrade-paths"})
 	}
 
 	return cmd
@@ -1217,9 +1203,8 @@ func (n *Security) Vex(
 	// +optional
 	talosVersion string,
 	// --upgrade-paths: Also fetch the cluster's upgrade-target versions, not just the current one (requires --cluster-id).
-	// One of: --cluster-id, --talos-version.
 	// +optional
-	upgradePaths string,
+	upgradePaths bool,
 ) *OmnictlCommand {
 	cmd := NewOmnictlCommand(n.M, "security").WithExec([]string{"vex"})
 	if clusterId != "" {
@@ -1231,8 +1216,8 @@ func (n *Security) Vex(
 	if talosVersion != "" {
 		cmd = cmd.WithExec([]string{"--talos-version=" + talosVersion})
 	}
-	if upgradePaths != "" {
-		cmd = cmd.WithExec([]string{"--upgrade-paths=" + upgradePaths})
+	if upgradePaths {
+		cmd = cmd.WithExec([]string{"--upgrade-paths"})
 	}
 
 	return cmd
@@ -1362,26 +1347,24 @@ func (n *User) SetRole(
 // Create or update resource using YAML file or directory as an input
 func (m *Omnictl) Apply(
 	// --dry-run: Dry run, implies verbose
-	// One of: --file, -f.
 	// +optional
-	dryRun string,
+	dryRun bool,
 	// --file: Resource file or directory to load and apply
 	// +optional
 	file string,
 	// --verbose: Verbose output
-	// One of: --file, -f.
 	// +optional
-	verboseFlag string,
+	verboseFlag bool,
 ) *OmnictlCommand {
 	cmd := NewOmnictlCommand(m, "apply")
-	if dryRun != "" {
-		cmd = cmd.WithExec([]string{"--dry-run=" + dryRun})
+	if dryRun {
+		cmd = cmd.WithExec([]string{"--dry-run"})
 	}
 	if file != "" {
 		cmd = cmd.WithExec([]string{"--file=" + file})
 	}
-	if verboseFlag != "" {
-		cmd = cmd.WithExec([]string{"--verbose=" + verboseFlag})
+	if verboseFlag {
+		cmd = cmd.WithExec([]string{"--verbose"})
 	}
 
 	return cmd
@@ -1404,7 +1387,7 @@ func (m *Omnictl) AuditLog(
 	eventType string,
 	// --follow: stream new events as they are written, starting at the current tail unless --since is given. Cannot be combined with filters. The stream is re-established transparently whenever the server ends it cleanly, while errors terminate the command.
 	// +optional
-	follow string,
+	follow bool,
 	// --order-by-dir: sort direction
 	// +optional
 	orderByDir string,
@@ -1437,8 +1420,8 @@ func (m *Omnictl) AuditLog(
 	if eventType != "" {
 		cmd = cmd.WithExec([]string{"--event-type=" + eventType})
 	}
-	if follow != "" {
-		cmd = cmd.WithExec([]string{"--follow=" + follow})
+	if follow {
+		cmd = cmd.WithExec([]string{"--follow"})
 	}
 	if orderByDir != "" {
 		cmd = cmd.WithExec([]string{"--order-by-dir=" + orderByDir})
@@ -1467,7 +1450,7 @@ func (m *Omnictl) AuditLog(
 func (m *Omnictl) Delete(
 	// --all: Delete all resources of the type.
 	// +optional
-	all string,
+	all bool,
 	// --namespace: The resource namespace.
 	// +optional
 	// +default="default"
@@ -1477,8 +1460,8 @@ func (m *Omnictl) Delete(
 	selector string,
 ) *OmnictlCommand {
 	cmd := NewOmnictlCommand(m, "delete")
-	if all != "" {
-		cmd = cmd.WithExec([]string{"--all=" + all})
+	if all {
+		cmd = cmd.WithExec([]string{"--all"})
 	}
 	if namespace != "default" {
 		cmd = cmd.WithExec([]string{"--namespace=" + namespace})
@@ -1495,7 +1478,7 @@ func (m *Omnictl) Delete(
 func (m *Omnictl) Edit(
 	// --dry-run: do not apply the change after editing and print the change summary instead
 	// +optional
-	dryRun string,
+	dryRun bool,
 	// --id-match-regexp: Match resource ID against a regular expression.
 	// +optional
 	idMatchRegexp string,
@@ -1508,11 +1491,11 @@ func (m *Omnictl) Edit(
 	selector string,
 	// --verbose: Verbose output
 	// +optional
-	verboseFlag string,
+	verboseFlag bool,
 ) *OmnictlCommand {
 	cmd := NewOmnictlCommand(m, "edit")
-	if dryRun != "" {
-		cmd = cmd.WithExec([]string{"--dry-run=" + dryRun})
+	if dryRun {
+		cmd = cmd.WithExec([]string{"--dry-run"})
 	}
 	if idMatchRegexp != "" {
 		cmd = cmd.WithExec([]string{"--id-match-regexp=" + idMatchRegexp})
@@ -1523,8 +1506,8 @@ func (m *Omnictl) Edit(
 	if selector != "" {
 		cmd = cmd.WithExec([]string{"--selector=" + selector})
 	}
-	if verboseFlag != "" {
-		cmd = cmd.WithExec([]string{"--verbose=" + verboseFlag})
+	if verboseFlag {
+		cmd = cmd.WithExec([]string{"--verbose"})
 	}
 
 	return cmd
@@ -1549,7 +1532,7 @@ func (m *Omnictl) Get(
 	selector string,
 	// --watch: Watch the resource state.
 	// +optional
-	watch string,
+	watch bool,
 ) *OmnictlCommand {
 	cmd := NewOmnictlCommand(m, "get")
 	if idMatchRegexp != "" {
@@ -1564,8 +1547,8 @@ func (m *Omnictl) Get(
 	if selector != "" {
 		cmd = cmd.WithExec([]string{"--selector=" + selector})
 	}
-	if watch != "" {
-		cmd = cmd.WithExec([]string{"--watch=" + watch})
+	if watch {
+		cmd = cmd.WithExec([]string{"--watch"})
 	}
 
 	return cmd
@@ -1575,16 +1558,14 @@ func (m *Omnictl) Get(
 // Download the admin kubeconfig of a cluster
 func (m *Omnictl) Kubeconfig(
 	// --break-glass: get kubeconfig that allows accessing nodes bypasing Omni (if enabled for the account)
-	// One of: --cluster, -c.
 	// +optional
-	breakGlass string,
+	breakGlass bool,
 	// --cluster: cluster to use
 	// +optional
 	cluster string,
 	// --force: force overwrite of kubeconfig if already present, force overwrite on kubeconfig merge
-	// One of: --cluster, -c.
 	// +optional
-	force string,
+	force bool,
 	// --force-context-name: force context name in the resulting kubeconfig
 	// +optional
 	forceContextName string,
@@ -1595,21 +1576,18 @@ func (m *Omnictl) Kubeconfig(
 	// +optional
 	groups []string,
 	// --merge: merge with existing kubeconfig
-	// One of: --cluster, -c.
 	// +optional
-	// +default="true"
-	merge string,
+	// +default=true
+	merge bool,
 	// --oidc-cache-base-dir: override the base cache directory for kubelogin in the generated kubeconfig
 	// +optional
 	oidcCacheBaseDir string,
 	// --oidc-cache-isolation: isolate OIDC token caches across clusters by appending a per-context subdirectory to the cache directory
-	// One of: --cluster, -c.
 	// +optional
-	oidcCacheIsolation string,
+	oidcCacheIsolation bool,
 	// --service-account: create a service account type kubeconfig instead of a OIDC-authenticated user type
-	// One of: --cluster, -c.
 	// +optional
-	serviceAccount string,
+	serviceAccount bool,
 	// --ttl: ttl for the service account token. only used when --service-account is set to true
 	// +optional
 	// +default="8760h0m0s"
@@ -1619,14 +1597,14 @@ func (m *Omnictl) Kubeconfig(
 	user string,
 ) *OmnictlCommand {
 	cmd := NewOmnictlCommand(m, "kubeconfig")
-	if breakGlass != "" {
-		cmd = cmd.WithExec([]string{"--break-glass=" + breakGlass})
+	if breakGlass {
+		cmd = cmd.WithExec([]string{"--break-glass"})
 	}
 	if cluster != "" {
 		cmd = cmd.WithExec([]string{"--cluster=" + cluster})
 	}
-	if force != "" {
-		cmd = cmd.WithExec([]string{"--force=" + force})
+	if force {
+		cmd = cmd.WithExec([]string{"--force"})
 	}
 	if forceContextName != "" {
 		cmd = cmd.WithExec([]string{"--force-context-name=" + forceContextName})
@@ -1637,17 +1615,17 @@ func (m *Omnictl) Kubeconfig(
 	for _, v := range groups {
 		cmd = cmd.WithExec([]string{"--groups=" + v})
 	}
-	if merge != "true" {
-		cmd = cmd.WithExec([]string{"--merge=" + merge})
+	if !merge {
+		cmd = cmd.WithExec([]string{"--merge=false"})
 	}
 	if oidcCacheBaseDir != "" {
 		cmd = cmd.WithExec([]string{"--oidc-cache-base-dir=" + oidcCacheBaseDir})
 	}
-	if oidcCacheIsolation != "" {
-		cmd = cmd.WithExec([]string{"--oidc-cache-isolation=" + oidcCacheIsolation})
+	if oidcCacheIsolation {
+		cmd = cmd.WithExec([]string{"--oidc-cache-isolation"})
 	}
-	if serviceAccount != "" {
-		cmd = cmd.WithExec([]string{"--service-account=" + serviceAccount})
+	if serviceAccount {
+		cmd = cmd.WithExec([]string{"--service-account"})
 	}
 	if ttl != "8760h0m0s" {
 		cmd = cmd.WithExec([]string{"--ttl=" + ttl})
@@ -1664,7 +1642,7 @@ func (m *Omnictl) Kubeconfig(
 func (m *Omnictl) MachineLogs(
 	// --follow: specify if the logs should be streamed
 	// +optional
-	follow string,
+	follow bool,
 	// --log-format: log format (raw, omni, dmesg) to display
 	// +optional
 	// +default="is to display in raw format) (default \"raw\""
@@ -1674,8 +1652,8 @@ func (m *Omnictl) MachineLogs(
 	tail int,
 ) *OmnictlCommand {
 	cmd := NewOmnictlCommand(m, "machine-logs")
-	if follow != "" {
-		cmd = cmd.WithExec([]string{"--follow=" + follow})
+	if follow {
+		cmd = cmd.WithExec([]string{"--follow"})
 	}
 	if logFormat != "is to display in raw format) (default \"raw\"" {
 		cmd = cmd.WithExec([]string{"--log-format=" + logFormat})
@@ -1694,43 +1672,40 @@ func (m *Omnictl) Support(
 	// +optional
 	cluster string,
 	// --encryption-no-default-recipients: do not encrypt to the default recipients, only to the ones provided via --encryption-recipients
-	// One of: --cluster, -c.
 	// +optional
-	encryptionNoDefaultRecipients string,
+	encryptionNoDefaultRecipients bool,
 	// --encryption-recipients: additional age recipients (SSH or age public keys) to encrypt the support bundle to (can be specified multiple times)
 	// +optional
 	encryptionRecipients []string,
 	// --no-encryption: do not encrypt the support bundle (output is written as-is)
-	// One of: --cluster, -c.
 	// +optional
-	noEncryption string,
+	noEncryption bool,
 	// --output: support bundle output
 	// +optional
 	// +default="\"support.zip.age\", or \"support.zip\" with --no-encryption"
 	outputFlag string,
 	// --verbose: verbose output
-	// One of: --cluster, -c.
 	// +optional
-	verboseFlag string,
+	verboseFlag bool,
 ) *OmnictlCommand {
 	cmd := NewOmnictlCommand(m, "support")
 	if cluster != "" {
 		cmd = cmd.WithExec([]string{"--cluster=" + cluster})
 	}
-	if encryptionNoDefaultRecipients != "" {
-		cmd = cmd.WithExec([]string{"--encryption-no-default-recipients=" + encryptionNoDefaultRecipients})
+	if encryptionNoDefaultRecipients {
+		cmd = cmd.WithExec([]string{"--encryption-no-default-recipients"})
 	}
 	for _, v := range encryptionRecipients {
 		cmd = cmd.WithExec([]string{"--encryption-recipients=" + v})
 	}
-	if noEncryption != "" {
-		cmd = cmd.WithExec([]string{"--no-encryption=" + noEncryption})
+	if noEncryption {
+		cmd = cmd.WithExec([]string{"--no-encryption"})
 	}
 	if outputFlag != "\"support.zip.age\", or \"support.zip\" with --no-encryption" {
 		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
 	}
-	if verboseFlag != "" {
-		cmd = cmd.WithExec([]string{"--verbose=" + verboseFlag})
+	if verboseFlag {
+		cmd = cmd.WithExec([]string{"--verbose"})
 	}
 
 	return cmd
@@ -1741,30 +1716,30 @@ func (m *Omnictl) Support(
 func (m *Omnictl) Talosconfig(
 	// --break-glass: get operator talosconfig that allows bypassing Omni (if enabled for the account)
 	// +optional
-	breakGlass string,
+	breakGlass bool,
 	// --cluster: cluster to use. If omitted, download the generic talosconfig for the Omni instance.
 	// +optional
 	cluster string,
 	// --force: force overwrite of talosconfig if already present
 	// +optional
-	force string,
+	force bool,
 	// --merge: merge with existing talosconfig
 	// +optional
-	// +default="true"
-	merge string,
+	// +default=true
+	merge bool,
 ) *OmnictlCommand {
 	cmd := NewOmnictlCommand(m, "talosconfig")
-	if breakGlass != "" {
-		cmd = cmd.WithExec([]string{"--break-glass=" + breakGlass})
+	if breakGlass {
+		cmd = cmd.WithExec([]string{"--break-glass"})
 	}
 	if cluster != "" {
 		cmd = cmd.WithExec([]string{"--cluster=" + cluster})
 	}
-	if force != "" {
-		cmd = cmd.WithExec([]string{"--force=" + force})
+	if force {
+		cmd = cmd.WithExec([]string{"--force"})
 	}
-	if merge != "true" {
-		cmd = cmd.WithExec([]string{"--merge=" + merge})
+	if !merge {
+		cmd = cmd.WithExec([]string{"--merge=false"})
 	}
 
 	return cmd

@@ -125,7 +125,7 @@ type ZotHealthcheckOpts struct {
 	//
 	// --insecure-skip-verify: skip TLS certificate verification
 	//
-	InsecureSkipVerify string // zot (../../commands.gen.go:55:2)
+	InsecureSkipVerify bool // zot (../../commands.gen.go:55:2)
 	//
 	// --timeout: HTTP request timeout
 	//
@@ -263,7 +263,7 @@ type ZotServeOpts struct {
 	//
 	// --force-reparse: force a full storage->metaDB reparse on startup, ignoring the fast-restart stamp
 	//
-	ForceReparse string // zot (../../commands.gen.go:98:2)
+	ForceReparse bool // zot (../../commands.gen.go:98:2)
 }
 
 // Serve prepares the "zot serve" command.

@@ -137,7 +137,7 @@ func usedConfigs(ctx context.Context, src *dagger.Directory, files []string) ([]
 
 	for _, dir := range slices.Compact(dirs) {
 		printed, err := golangcilint.New(golangcilint.GolangciLintOpts{Source: src, Path: dir}).
-			Config().Path(golangcilint.GolangciLintConfigPathOpts{JSONFlag: "true"}).Stdout(ctx)
+			Config().Path(golangcilint.GolangciLintConfigPathOpts{JSONFlag: true}).Stdout(ctx)
 		if err != nil {
 			return nil, fmt.Errorf("find the configuration golangci-lint uses in %s: %w", dir, err)
 		}

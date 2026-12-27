@@ -45,11 +45,11 @@ func (m *GolangciLint) Config() *Config {
 func (n *Config) Path(
 	// --json: Display as JSON
 	// +optional
-	jsonFlag string,
+	jsonFlag bool,
 ) *GolangciLintCommand {
 	cmd := NewGolangciLintCommand(n.M, "config").WithExec([]string{"path"})
-	if jsonFlag != "" {
-		cmd = cmd.WithExec([]string{"--json=" + jsonFlag})
+	if jsonFlag {
+		cmd = cmd.WithExec([]string{"--json"})
 	}
 
 	return cmd
@@ -98,38 +98,38 @@ func (m *GolangciLint) Fmt(
 	config string,
 	// --no-config: Don't read config file
 	// +optional
-	noConfig string,
+	noConfig bool,
 	// --enable: Enable specific formatter
 	// +optional
 	enable []string,
 	// --diff: Display diffs instead of rewriting files
 	// +optional
-	diff string,
+	diff bool,
 	// --diff-colored: Display diffs instead of rewriting files (with colors)
 	// +optional
-	diffColored string,
+	diffColored bool,
 	// --stdin: Use standard input for piping source files
 	// +optional
-	stdin string,
+	stdin bool,
 ) *GolangciLintCommand {
 	cmd := NewGolangciLintCommand(m, "fmt")
 	if config != "" {
 		cmd = cmd.WithExec([]string{"--config=" + config})
 	}
-	if noConfig != "" {
-		cmd = cmd.WithExec([]string{"--no-config=" + noConfig})
+	if noConfig {
+		cmd = cmd.WithExec([]string{"--no-config"})
 	}
 	for _, v := range enable {
 		cmd = cmd.WithExec([]string{"--enable=" + v})
 	}
-	if diff != "" {
-		cmd = cmd.WithExec([]string{"--diff=" + diff})
+	if diff {
+		cmd = cmd.WithExec([]string{"--diff"})
 	}
-	if diffColored != "" {
-		cmd = cmd.WithExec([]string{"--diff-colored=" + diffColored})
+	if diffColored {
+		cmd = cmd.WithExec([]string{"--diff-colored"})
 	}
-	if stdin != "" {
-		cmd = cmd.WithExec([]string{"--stdin=" + stdin})
+	if stdin {
+		cmd = cmd.WithExec([]string{"--stdin"})
 	}
 
 	return cmd
@@ -143,26 +143,26 @@ func (m *GolangciLint) Formatters(
 	config string,
 	// --no-config: Don't read config file
 	// +optional
-	noConfig string,
+	noConfig bool,
 	// --enable: Enable specific formatter
 	// +optional
 	enable []string,
 	// --json: Display as JSON
 	// +optional
-	jsonFlag string,
+	jsonFlag bool,
 ) *GolangciLintCommand {
 	cmd := NewGolangciLintCommand(m, "formatters")
 	if config != "" {
 		cmd = cmd.WithExec([]string{"--config=" + config})
 	}
-	if noConfig != "" {
-		cmd = cmd.WithExec([]string{"--no-config=" + noConfig})
+	if noConfig {
+		cmd = cmd.WithExec([]string{"--no-config"})
 	}
 	for _, v := range enable {
 		cmd = cmd.WithExec([]string{"--enable=" + v})
 	}
-	if jsonFlag != "" {
-		cmd = cmd.WithExec([]string{"--json=" + jsonFlag})
+	if jsonFlag {
+		cmd = cmd.WithExec([]string{"--json"})
 	}
 
 	return cmd
@@ -176,7 +176,7 @@ func (m *GolangciLint) Linters(
 	config string,
 	// --no-config: Don't read config file
 	// +optional
-	noConfig string,
+	noConfig bool,
 	// --default: Default set of linters to enable
 	// +optional
 	// +default="standard"
@@ -192,17 +192,17 @@ func (m *GolangciLint) Linters(
 	enableOnly []string,
 	// --fast-only: Filter enabled linters to run only fast linters
 	// +optional
-	fastOnly string,
+	fastOnly bool,
 	// --json: Display as JSON
 	// +optional
-	jsonFlag string,
+	jsonFlag bool,
 ) *GolangciLintCommand {
 	cmd := NewGolangciLintCommand(m, "linters")
 	if config != "" {
 		cmd = cmd.WithExec([]string{"--config=" + config})
 	}
-	if noConfig != "" {
-		cmd = cmd.WithExec([]string{"--no-config=" + noConfig})
+	if noConfig {
+		cmd = cmd.WithExec([]string{"--no-config"})
 	}
 	if defaultFlag != "standard" {
 		cmd = cmd.WithExec([]string{"--default=" + defaultFlag})
@@ -216,11 +216,11 @@ func (m *GolangciLint) Linters(
 	for _, v := range enableOnly {
 		cmd = cmd.WithExec([]string{"--enable-only=" + v})
 	}
-	if fastOnly != "" {
-		cmd = cmd.WithExec([]string{"--fast-only=" + fastOnly})
+	if fastOnly {
+		cmd = cmd.WithExec([]string{"--fast-only"})
 	}
-	if jsonFlag != "" {
-		cmd = cmd.WithExec([]string{"--json=" + jsonFlag})
+	if jsonFlag {
+		cmd = cmd.WithExec([]string{"--json"})
 	}
 
 	return cmd
@@ -234,26 +234,26 @@ func (m *GolangciLint) Migrate(
 	config string,
 	// --no-config: Don't read config file
 	// +optional
-	noConfig string,
+	noConfig bool,
 	// --format: Output file format.
 	// +optional
 	format string,
 	// --skip-validation: Skip validation of the configuration file against the JSON Schema for v1.
 	// +optional
-	skipValidation string,
+	skipValidation bool,
 ) *GolangciLintCommand {
 	cmd := NewGolangciLintCommand(m, "migrate")
 	if config != "" {
 		cmd = cmd.WithExec([]string{"--config=" + config})
 	}
-	if noConfig != "" {
-		cmd = cmd.WithExec([]string{"--no-config=" + noConfig})
+	if noConfig {
+		cmd = cmd.WithExec([]string{"--no-config"})
 	}
 	if format != "" {
 		cmd = cmd.WithExec([]string{"--format=" + format})
 	}
-	if skipValidation != "" {
-		cmd = cmd.WithExec([]string{"--skip-validation=" + skipValidation})
+	if skipValidation {
+		cmd = cmd.WithExec([]string{"--skip-validation"})
 	}
 
 	return cmd
@@ -267,7 +267,7 @@ func (m *GolangciLint) Run(
 	config string,
 	// --no-config: Don't read config file
 	// +optional
-	noConfig string,
+	noConfig bool,
 	// --default: Default set of linters to enable
 	// +optional
 	// +default="standard"
@@ -283,7 +283,7 @@ func (m *GolangciLint) Run(
 	enableOnly []string,
 	// --fast-only: Filter enabled linters to run only fast linters
 	// +optional
-	fastOnly string,
+	fastOnly bool,
 	// --concurrency: Number of CPUs to use (Default: Automatically set to match Linux container CPU quota and fall back to the number of logical CPUs in the machine)
 	// +optional
 	concurrency int,
@@ -302,14 +302,14 @@ func (m *GolangciLint) Run(
 	timeout string,
 	// --tests: Analyze tests (*_test.go)
 	// +optional
-	// +default="true"
-	tests string,
+	// +default=true
+	tests bool,
 	// --allow-parallel-runners: Allow multiple parallel golangci-lint instances running.
 	// +optional
-	allowParallelRunners string,
+	allowParallelRunners bool,
 	// --allow-serial-runners: Allow multiple golangci-lint instances running, but serialize them around a lock.
 	// +optional
-	allowSerialRunners string,
+	allowSerialRunners bool,
 	// --path-prefix: Path prefix to add to output
 	// +optional
 	pathPrefix string,
@@ -318,23 +318,23 @@ func (m *GolangciLint) Run(
 	pathMode string,
 	// --show-stats: Show statistics per linter
 	// +optional
-	// +default="true"
-	showStats string,
+	// +default=true
+	showStats bool,
 	// --output.text.path: Output path can be either stdout, `stderr` or path to the file to write to.
 	// +optional
 	outputTextPath string,
 	// --output.text.print-linter-name: Print linter name in the end of issue text.
 	// +optional
-	// +default="true"
-	outputTextPrintLinterName string,
+	// +default=true
+	outputTextPrintLinterName bool,
 	// --output.text.print-issued-lines: Print lines of code with issue.
 	// +optional
-	// +default="true"
-	outputTextPrintIssuedLines string,
+	// +default=true
+	outputTextPrintIssuedLines bool,
 	// --output.text.colors: Use colors.
 	// +optional
-	// +default="true"
-	outputTextColors string,
+	// +default=true
+	outputTextColors bool,
 	// --output.json.path: Output path can be either stdout, `stderr` or path to the file to write to.
 	// +optional
 	outputJsonPath string,
@@ -343,12 +343,12 @@ func (m *GolangciLint) Run(
 	outputTabPath string,
 	// --output.tab.print-linter-name: Print linter name in the end of issue text.
 	// +optional
-	// +default="true"
-	outputTabPrintLinterName string,
+	// +default=true
+	outputTabPrintLinterName bool,
 	// --output.tab.colors: Use colors.
 	// +optional
-	// +default="true"
-	outputTabColors string,
+	// +default=true
+	outputTabColors bool,
 	// --output.html.path: Output path can be either stdout, `stderr` or path to the file to write to.
 	// +optional
 	outputHtmlPath string,
@@ -363,7 +363,7 @@ func (m *GolangciLint) Run(
 	outputJunitXmlPath string,
 	// --output.junit-xml.extended: Support extra JUnit XML fields.
 	// +optional
-	outputJunitXmlExtended string,
+	outputJunitXmlExtended bool,
 	// --output.teamcity.path: Output path can be either stdout, `stderr` or path to the file to write to.
 	// +optional
 	outputTeamcityPath string,
@@ -380,11 +380,11 @@ func (m *GolangciLint) Run(
 	maxSameIssues int,
 	// --uniq-by-line: Make issues output unique by line
 	// +optional
-	// +default="true"
-	uniqByLine string,
+	// +default=true
+	uniqByLine bool,
 	// --new: Show only new issues: if there are unstaged changes or untracked files, only those changes are analyzed, else only changes in HEAD~ are analyzed.
 	// +optional
-	new string,
+	new bool,
 	// --new-from-rev: Show only new issues created after git revision REV
 	// +optional
 	newFromRev string,
@@ -396,10 +396,10 @@ func (m *GolangciLint) Run(
 	newFromMergeBase string,
 	// --whole-files: Show issues in any part of update files (requires new-from-rev or new-from-patch)
 	// +optional
-	wholeFiles string,
+	wholeFiles bool,
 	// --fix: Apply the fixes detected by the linters and formatters (if it's supported by the linter)
 	// +optional
-	fix string,
+	fix bool,
 	// --cpu-profile-path: Path to CPU profile output file
 	// +optional
 	cpuProfilePath string,
@@ -414,8 +414,8 @@ func (m *GolangciLint) Run(
 	if config != "" {
 		cmd = cmd.WithExec([]string{"--config=" + config})
 	}
-	if noConfig != "" {
-		cmd = cmd.WithExec([]string{"--no-config=" + noConfig})
+	if noConfig {
+		cmd = cmd.WithExec([]string{"--no-config"})
 	}
 	if defaultFlag != "standard" {
 		cmd = cmd.WithExec([]string{"--default=" + defaultFlag})
@@ -429,8 +429,8 @@ func (m *GolangciLint) Run(
 	for _, v := range enableOnly {
 		cmd = cmd.WithExec([]string{"--enable-only=" + v})
 	}
-	if fastOnly != "" {
-		cmd = cmd.WithExec([]string{"--fast-only=" + fastOnly})
+	if fastOnly {
+		cmd = cmd.WithExec([]string{"--fast-only"})
 	}
 	if concurrency != 0 {
 		cmd = cmd.WithExec([]string{"--concurrency=" + strconv.Itoa(concurrency)})
@@ -447,14 +447,14 @@ func (m *GolangciLint) Run(
 	if timeout != "" {
 		cmd = cmd.WithExec([]string{"--timeout=" + timeout})
 	}
-	if tests != "true" {
-		cmd = cmd.WithExec([]string{"--tests=" + tests})
+	if !tests {
+		cmd = cmd.WithExec([]string{"--tests=false"})
 	}
-	if allowParallelRunners != "" {
-		cmd = cmd.WithExec([]string{"--allow-parallel-runners=" + allowParallelRunners})
+	if allowParallelRunners {
+		cmd = cmd.WithExec([]string{"--allow-parallel-runners"})
 	}
-	if allowSerialRunners != "" {
-		cmd = cmd.WithExec([]string{"--allow-serial-runners=" + allowSerialRunners})
+	if allowSerialRunners {
+		cmd = cmd.WithExec([]string{"--allow-serial-runners"})
 	}
 	if pathPrefix != "" {
 		cmd = cmd.WithExec([]string{"--path-prefix=" + pathPrefix})
@@ -462,20 +462,20 @@ func (m *GolangciLint) Run(
 	if pathMode != "" {
 		cmd = cmd.WithExec([]string{"--path-mode=" + pathMode})
 	}
-	if showStats != "true" {
-		cmd = cmd.WithExec([]string{"--show-stats=" + showStats})
+	if !showStats {
+		cmd = cmd.WithExec([]string{"--show-stats=false"})
 	}
 	if outputTextPath != "" {
 		cmd = cmd.WithExec([]string{"--output.text.path=" + outputTextPath})
 	}
-	if outputTextPrintLinterName != "true" {
-		cmd = cmd.WithExec([]string{"--output.text.print-linter-name=" + outputTextPrintLinterName})
+	if !outputTextPrintLinterName {
+		cmd = cmd.WithExec([]string{"--output.text.print-linter-name=false"})
 	}
-	if outputTextPrintIssuedLines != "true" {
-		cmd = cmd.WithExec([]string{"--output.text.print-issued-lines=" + outputTextPrintIssuedLines})
+	if !outputTextPrintIssuedLines {
+		cmd = cmd.WithExec([]string{"--output.text.print-issued-lines=false"})
 	}
-	if outputTextColors != "true" {
-		cmd = cmd.WithExec([]string{"--output.text.colors=" + outputTextColors})
+	if !outputTextColors {
+		cmd = cmd.WithExec([]string{"--output.text.colors=false"})
 	}
 	if outputJsonPath != "" {
 		cmd = cmd.WithExec([]string{"--output.json.path=" + outputJsonPath})
@@ -483,11 +483,11 @@ func (m *GolangciLint) Run(
 	if outputTabPath != "" {
 		cmd = cmd.WithExec([]string{"--output.tab.path=" + outputTabPath})
 	}
-	if outputTabPrintLinterName != "true" {
-		cmd = cmd.WithExec([]string{"--output.tab.print-linter-name=" + outputTabPrintLinterName})
+	if !outputTabPrintLinterName {
+		cmd = cmd.WithExec([]string{"--output.tab.print-linter-name=false"})
 	}
-	if outputTabColors != "true" {
-		cmd = cmd.WithExec([]string{"--output.tab.colors=" + outputTabColors})
+	if !outputTabColors {
+		cmd = cmd.WithExec([]string{"--output.tab.colors=false"})
 	}
 	if outputHtmlPath != "" {
 		cmd = cmd.WithExec([]string{"--output.html.path=" + outputHtmlPath})
@@ -501,8 +501,8 @@ func (m *GolangciLint) Run(
 	if outputJunitXmlPath != "" {
 		cmd = cmd.WithExec([]string{"--output.junit-xml.path=" + outputJunitXmlPath})
 	}
-	if outputJunitXmlExtended != "" {
-		cmd = cmd.WithExec([]string{"--output.junit-xml.extended=" + outputJunitXmlExtended})
+	if outputJunitXmlExtended {
+		cmd = cmd.WithExec([]string{"--output.junit-xml.extended"})
 	}
 	if outputTeamcityPath != "" {
 		cmd = cmd.WithExec([]string{"--output.teamcity.path=" + outputTeamcityPath})
@@ -516,11 +516,11 @@ func (m *GolangciLint) Run(
 	if maxSameIssues != 3 {
 		cmd = cmd.WithExec([]string{"--max-same-issues=" + strconv.Itoa(maxSameIssues)})
 	}
-	if uniqByLine != "true" {
-		cmd = cmd.WithExec([]string{"--uniq-by-line=" + uniqByLine})
+	if !uniqByLine {
+		cmd = cmd.WithExec([]string{"--uniq-by-line=false"})
 	}
-	if new != "" {
-		cmd = cmd.WithExec([]string{"--new=" + new})
+	if new {
+		cmd = cmd.WithExec([]string{"--new"})
 	}
 	if newFromRev != "" {
 		cmd = cmd.WithExec([]string{"--new-from-rev=" + newFromRev})
@@ -531,11 +531,11 @@ func (m *GolangciLint) Run(
 	if newFromMergeBase != "" {
 		cmd = cmd.WithExec([]string{"--new-from-merge-base=" + newFromMergeBase})
 	}
-	if wholeFiles != "" {
-		cmd = cmd.WithExec([]string{"--whole-files=" + wholeFiles})
+	if wholeFiles {
+		cmd = cmd.WithExec([]string{"--whole-files"})
 	}
-	if fix != "" {
-		cmd = cmd.WithExec([]string{"--fix=" + fix})
+	if fix {
+		cmd = cmd.WithExec([]string{"--fix"})
 	}
 	if cpuProfilePath != "" {
 		cmd = cmd.WithExec([]string{"--cpu-profile-path=" + cpuProfilePath})
@@ -555,23 +555,23 @@ func (m *GolangciLint) Run(
 func (m *GolangciLint) Version(
 	// --debug: Add build information
 	// +optional
-	debugFlag string,
+	debugFlag bool,
 	// --json: Display as JSON
 	// +optional
-	jsonFlag string,
+	jsonFlag bool,
 	// --short: Display only the version number
 	// +optional
-	short string,
+	short bool,
 ) *GolangciLintCommand {
 	cmd := NewGolangciLintCommand(m, "version")
-	if debugFlag != "" {
-		cmd = cmd.WithExec([]string{"--debug=" + debugFlag})
+	if debugFlag {
+		cmd = cmd.WithExec([]string{"--debug"})
 	}
-	if jsonFlag != "" {
-		cmd = cmd.WithExec([]string{"--json=" + jsonFlag})
+	if jsonFlag {
+		cmd = cmd.WithExec([]string{"--json"})
 	}
-	if short != "" {
-		cmd = cmd.WithExec([]string{"--short=" + short})
+	if short {
+		cmd = cmd.WithExec([]string{"--short"})
 	}
 
 	return cmd

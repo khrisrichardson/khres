@@ -15,8 +15,8 @@ import (
 const wordJSON = "json"
 
 // help is --help as pflag prints it: shorthands, type words, a backquoted
-// name, defaults, a value taken when given none, a continued usage, and the
-// global flags, which are left out.
+// name, defaults, a value taken when given none, a continued usage, a boolean's
+// values, which a later pflag prints, and the global flags, which are left out.
 const help = `Validate a cluster template.
 
 Usage:
@@ -34,6 +34,8 @@ Flags:
       --color string[="always"]   when to color
       --type string          the kind, continued
                              onto a second line
+      --wait[=true|false]    wait until it is done (default true)
+      --quiet[=true|false]   say less
 
 Global Flags:
       --context string       the context to use
@@ -50,11 +52,13 @@ func TestParseHelp(t *testing.T) {
 		{Name: "labels", Usage: "labels to match", Kind: kindStrings, Many: true},
 		{Name: flagOutput, Usage: "output format", Kind: kindString, Default: `"yaml"`},
 		{Name: "parallel", Usage: "how many at once", Kind: kindInt, Default: "4"},
-		{Name: "strict", Usage: "fail on warnings", Kind: kindBool, Default: "true"},
+		{Name: "strict", Usage: "fail on warnings", Kind: kindBool, Default: printedTrue},
 		{Name: "timeout", Usage: "how long to wait", Kind: kindString, Default: `"30s"`},
 		{Name: "verbose", Usage: "say more", Kind: kindBool},
 		{Name: "color", Usage: "when to color", Kind: kindString},
 		{Name: "type", Usage: "the kind, continued", Kind: kindString},
+		{Name: "wait", Usage: "wait until it is done", Kind: kindBool, Default: printedTrue},
+		{Name: "quiet", Usage: "say less", Kind: kindBool},
 	}
 
 	if len(got) != len(want) {
