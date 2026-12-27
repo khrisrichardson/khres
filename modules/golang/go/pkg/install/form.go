@@ -88,9 +88,9 @@ func (w *workspaceGo) close() error {
 }
 
 // goModule returns the directory of the one module of workspace that pins
-// Wolfi's Go. It fails when none does, or several, which could pin two.
+// Wolfi's Go, in YAML or Go. It fails when none does, or several, which could pin two.
 func goModule(ctx context.Context, workspace tree.Tree) (string, error) {
-	pins, err := khrespins.Read(ctx, workspace)
+	pins, err := khrespins.Markers(ctx, workspace)
 	if err != nil {
 		return "", fmt.Errorf("find the Go to build with: %w", err)
 	}
@@ -98,18 +98,8 @@ func goModule(ctx context.Context, workspace tree.Tree) (string, error) {
 	var found []string
 
 	for i := range pins {
-		p := &pins[i]
-		if path.Base(p.File) != khrespins.EnvFile || !wolfios.IsSetter(p.Setter) {
-			continue
-		}
-
-		name, err := wolfios.Package(p.Setter)
-		if err != nil {
-			return "", fmt.Errorf("%s: %w", p.File, err)
-		}
-
-		if isGo(name) {
-			found = append(found, path.Dir(p.File))
+		if name, ok := wolfios.Pinned(&pins[i]); ok && isGo(name) {
+			found = append(found, path.Dir(pins[i].File))
 		}
 	}
 

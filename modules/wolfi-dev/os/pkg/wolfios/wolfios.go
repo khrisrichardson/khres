@@ -19,6 +19,7 @@ import (
 	"strings"
 
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 )
 
 // wolfiPackages is a Wolfi package pin's setter up to its query, which names the
@@ -72,6 +73,12 @@ func Package(setter string) (string, error) {
 	}
 
 	return "", fmt.Errorf("${%s} names no package", setter)
+}
+
+// Pinned returns the name of the Wolfi package pin is of, as its marker names it,
+// pkg:apk/wolfi/<name>, and false for a pin of anything else.
+func Pinned(pin *marker.Pin) (name string, ok bool) {
+	return pin.Of("apk", "wolfi")
 }
 
 // ReleaseTag returns the upstream release tag of a Wolfi package version, such

@@ -31,6 +31,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/command"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/command/host"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 )
 
 // Toolchain is the Go that builds the tools. The one a tool's module builds it
@@ -87,14 +88,9 @@ func (s *Source) buildOf(ctx context.Context, tool *command.Tool) (*build, error
 		return nil, errors.New("there is no Go toolchain to build it with")
 	}
 
-	env, err := s.Workspace.Contents(ctx, path.Join(tool.Module, khrespins.EnvFile))
-	if err != nil {
-		return nil, err
-	}
-
 	url := "https://" + tool.Record.CLI.Repo
 
-	tag, commit, err := khrespins.PinnedCommit([]byte(env), url+".git")
+	tag, commit, err := pinnedCommit(ctx, s.Workspace, tool.Module, url)
 	if err != nil {
 		return nil, err
 	}
@@ -108,6 +104,45 @@ func (s *Source) buildOf(ctx context.Context, tool *command.Tool) (*build, error
 		url: url, commit: commit, module: from.Module, files: files,
 		steps: steps.Build{Package: from.Main, Floors: from.Raised()},
 	}, nil
+}
+
+// pinnedCommit returns the tag or branch of the Git repository at url that module,
+// a directory of workspace, pins, and the commit beside it. The marker may name a
+// path in the repository, as that of a tool built from it does. It fails when
+// module pins none, or several.
+func pinnedCommit(
+	ctx context.Context, workspace tree.Tree, module, url string,
+) (tag, commit string, err error) {
+	want, err := khrespins.Purl(url + ".git")
+	if err != nil {
+		return "", "", err
+	}
+
+	if want, err = marker.Canonical(want); err != nil {
+		return "", "", err
+	}
+
+	marked, err := khrespins.MarkedIn(ctx, workspace, module)
+	if err != nil {
+		return "", "", err
+	}
+
+	found := 0
+
+	for i := range marked {
+		of, _, _ := strings.Cut(marked[i].Purl, "#")
+		if at, ok := marked[i].TagCommit(); ok && of == want {
+			tag, commit = marked[i].Version, at
+			found++
+		}
+	}
+
+	if found != 1 {
+		return "", "", fmt.Errorf("%s pins %d commits of %s: want one, marked %s",
+			module, found, url, marker.Key.Comment(want))
+	}
+
+	return tag, commit, nil
 }
 
 // key returns all that b's binary is made from, each part quoted so no two

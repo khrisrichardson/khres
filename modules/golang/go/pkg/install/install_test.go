@@ -23,6 +23,7 @@ import (
 const (
 	module  = "modules/example/tool/cmd/tool"
 	repo    = "github.com/example/tool"
+	purl    = "pkg:github/example/tool"
 	tag     = "v1.2.3"
 	pinned  = "e3d06c54f00dd1d4a29d4d3a4d0b1d8b5e1c2a3b"
 	version = "tool/version.txt"
@@ -33,7 +34,7 @@ const (
 func pin(commit string) string {
 	const setter = "https://" + repo + ".git"
 
-	return "TOOL: " + tag + "@sha1:" + commit +
+	return "TOOL: " + tag + "@sha1:" + commit + " # pin: " + purl +
 		" # kpt-set: ${" + setter + "}@sha1:${" + setter + "?ref/hash/string}\n"
 }
 
@@ -116,6 +117,44 @@ func binary(t *testing.T, s *install.Source, made *command.Tool) ([]byte, error)
 	}
 
 	return os.ReadFile(filepath.Clean(at))
+}
+
+// goPin returns a Go file that pins the tool at pinned, marked as.
+func goPin(as string) string {
+	return "package main\n\nconst toolPin = \"" + tag + "@sha1:" + pinned + "\" // pin: " + as + "\n"
+}
+
+// TestFormGoPin checks that a tool whose module pins it in Go, with a path in its
+// repository or without, is the one the same pin in YAML makes, and that a pin of
+// a directory below the module's is not the module's.
+func TestFormGoPin(t *testing.T) {
+	t.Parallel()
+
+	key := func(files tree.Files) string {
+		s := builder(t, nil, nil)
+		s.Workspace = files
+
+		made, err := s.Form(t.Context(), tool(nil))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		return made.Key
+	}
+
+	want := key(tree.Files{envFile: pin(pinned)})
+
+	for what, files := range map[string]tree.Files{
+		"in Go":       {module + "/pinned.go": goPin(purl)},
+		"with a path": {module + "/pinned.go": goPin(purl + "#cmd/tool")},
+		"with another below": {
+			envFile: pin(pinned), module + "/below/pinned.go": goPin(purl),
+		},
+	} {
+		if got := key(files); got != want {
+			t.Errorf("%s: got the key %s, want %s", what, got, want)
+		}
+	}
 }
 
 // TestForm checks that a tool is built from the commit its module pins, with the
@@ -202,7 +241,8 @@ func repository(t *testing.T) *install.Source {
 	t.Helper()
 
 	s := builder(t, nil, nil)
-	s.Workspace = tree.Files{envFile: strings.ReplaceAll(pin(pinned), repo, repo+"s")}
+	s.Workspace = tree.Files{envFile: strings.NewReplacer(
+		repo, repo+"s", purl, purl+"s").Replace(pin(pinned))}
 
 	return s
 }
@@ -221,7 +261,19 @@ func TestFormRefuses(t *testing.T) {
 		"code that does not build": {files: broken, want: "undefined: missing"},
 		"no pin": {
 			setup: func(s *install.Source) { s.Workspace = tree.Files{envFile: "TOOL: v1\n"} },
-			want:  "env.yaml",
+			want:  "pins 0 commits",
+		},
+		"two pins": {
+			setup: func(s *install.Source) {
+				s.Workspace = tree.Files{envFile: pin(pinned), module + "/pinned.go": goPin(purl)}
+			},
+			want: "pins 2 commits",
+		},
+		"a pin that names no commit": {
+			setup: func(s *install.Source) {
+				s.Workspace = tree.Files{envFile: "TOOL: " + tag + " # pin: " + purl + "\n"}
+			},
+			want: "pins 0 commits",
 		},
 		"no Go": {
 			setup: func(s *install.Source) { s.Toolchain = install.Toolchain{} },

@@ -72,7 +72,7 @@ func workspace(t *testing.T, pinned string, contents []byte) tree.Files {
 	lockedtest.Serve(t, slices.Concat(p.Control, p.Data), &held)
 
 	return tree.Files{
-		module + "/env.yaml": "TOOL: " + pinned +
+		module + "/env.yaml": "TOOL: " + pinned + " # pin: pkg:apk/wolfi/" + name +
 			" # kpt-set: ${https://packages.wolfi.dev/os?name=" + name + "}\n",
 		module + "/" + install.LockFile: lockedtest.Lock(t, held),
 	}
@@ -100,6 +100,29 @@ func TestForm(t *testing.T) {
 	want := executable(t, uint32(elf.PT_LOAD))
 
 	path, err := binaryIn(t, workspace(t, version, want), "/"+file)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := os.ReadFile(filepath.Clean(path))
+	if err != nil || !bytes.Equal(got, want) {
+		t.Errorf("the binary holds %d bytes, %v; want the package's %d", len(got), err, len(want))
+	}
+}
+
+// TestFormGoPin checks that a tool whose module pins its package in Go is the one
+// the same pin in YAML installs.
+func TestFormGoPin(t *testing.T) {
+	t.Parallel()
+
+	want := executable(t, uint32(elf.PT_LOAD))
+	files := workspace(t, version, want)
+	delete(files, module+"/env.yaml")
+
+	files[module+"/pinned.go"] = "package main\n\nconst toolPin = \"" + version +
+		"\" // pin: pkg:apk/wolfi/" + name + "\n"
+
+	path, err := binaryIn(t, files, "/"+file)
 	if err != nil {
 		t.Fatal(err)
 	}
