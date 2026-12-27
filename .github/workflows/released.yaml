@@ -1,0 +1,133 @@
+# Scans, once a day, the images of the latest release, which nothing changes once
+# they are published, and gets a fix to them. check.yaml's nightly run scans the
+# images main builds, so once main has a fix it says nothing of a release that
+# shipped without it. validate released reads the release's own images, and says
+# which of three things to do:
+#
+# - none: they reach no vulnerability with a fix, and the run passes.
+# - release: main's images no longer reach some of what they do, so this starts
+#   release.yaml, which releases main's newest commit if its checks passed.
+# - upgrade: main's images still reach all of it, so a release would ship it
+#   again. This starts upgrade.yaml, unless one began in the last six hours, and
+#   fails; once main has the fix, the next day's run releases it.
+#
+# It starts no second release for one finding: it fails instead when a release
+# is running, when the latest came from main's newest commit already, or when no
+# commit since calls for one.
+name: released
+on:
+  schedule:
+  - cron: "47 9 * * *"
+  # By hand, a tag scans that release's images and only reports what it finds:
+  # v0.1.0's reach six vulnerabilities that Go 1.27.5 fixes, so a run on it that
+  # finds none means the scan is broken.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Scan this release instead, and start nothing
+        type: string
+concurrency:
+  group: ${{ github.workflow }}
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    outputs:
+      action: ${{ steps.scan.outputs.action }}
+      release: ${{ steps.scan.outputs.release }}
+      version: ${{ steps.plan.outputs.version }}
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # pin: pkg:github/actions/checkout # kpt-set: actions/checkout@${https://github.com/actions/checkout.git?ref/hash/string}
+      with:
+        persist-credentials: false
+        # The whole history and its tags, which release plan reads.
+        fetch-depth: 0
+        fetch-tags: true
+    - uses: ./.github/actions/dagger
+      with:
+        cli: v1.0.0@sha256:c904337c5b2bb118dfbb56531a36e927bc32310211a13550c2c23bcb2de7db9d # pin: pkg:github/dagger/dagger?file_name=dagger_v*_linux_amd64.tar.gz # kpt-set: ${dagger.toml}@${dagger.toml@linux/amd64}
+        engine: registry.dagger.io/engine:v1.0.0@sha256:9d95178c4495e08fa68a55cab610ff35a855cca13a19c3a77f3628c2ceb96da9 # pin: pkg:oci/engine?repository_url=registry.dagger.io/engine # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
+    - id: scan
+      name: Scan the release's images
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        REPO: ${{ github.repository }}
+        TAG: ${{ inputs.tag }}
+      run: |
+        verdict=$(bash .github/retry.sh dagger call validate released \
+          --repository="$REPO" --tag="$TAG" --token=env://GITHUB_TOKEN)
+        action=$(jq -er .action <<<"$verdict")
+        release=$(jq -er .release <<<"$verdict")
+        summary=$(jq -er .summary <<<"$verdict")
+        echo "$summary"
+        echo "$summary" >>"$GITHUB_STEP_SUMMARY"
+        {
+          echo "action=$action"
+          echo "release=$release"
+        } >>"$GITHUB_OUTPUT"
+    - id: plan
+      name: Find whether main's commits call for a release
+      if: steps.scan.outputs.action == 'release' && inputs.tag == ''
+      run: |
+        version=$(bash .github/retry.sh dagger call release plan version)
+        echo "version=$version" >>"$GITHUB_OUTPUT"
+    - name: Fail on what a release scanned by hand reaches
+      if: steps.scan.outputs.action != 'none' && inputs.tag != ''
+      run: exit 1
+  act:
+    needs: scan
+    if: needs.scan.outputs.action != 'none' && inputs.tag == ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      # To start release.yaml or upgrade.yaml, and read whether one is running.
+      actions: write
+    steps:
+    - env:
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+        ACTION: ${{ needs.scan.outputs.action }}
+        RELEASE: ${{ needs.scan.outputs.release }}
+        VERSION: ${{ needs.scan.outputs.version }}
+      run: |
+        stop() {
+          echo "::error::The images of $RELEASE reach a known vulnerability. $1"
+          exit 1
+        }
+        case $ACTION in
+        release)
+          [ -n "$VERSION" ] ||
+            stop "main has a fix, but no commit since $RELEASE calls for a release, so none started."
+          running=$(gh run list -R "$REPO" --workflow release.yaml --limit 20 --json status \
+            --jq '[.[] | select(.status != "completed")] | length')
+          [ "$running" = 0 ] ||
+            stop "A release is already running, so none started."
+          newest=$(gh api "repos/$REPO/commits/main" --jq .sha)
+          shipped=$(gh api "repos/$REPO/commits/$RELEASE" --jq .sha)
+          [ "$newest" != "$shipped" ] ||
+            stop "$RELEASE is main's newest commit already, so another release would be the same."
+          passed=$(gh run list -R "$REPO" --workflow check.yaml --branch main --event push \
+            --commit "$newest" --status success --limit 1 --json headSha --jq length)
+          [ "$passed" = 1 ] ||
+            stop "main has a fix, but the checks of $newest have not passed, so the next run releases it."
+          gh workflow run release.yaml -R "$REPO" --ref main
+          echo "Started release.yaml, to publish $VERSION with the fix" >>"$GITHUB_STEP_SUMMARY"
+          ;;
+        upgrade)
+          # A push to main runs upgrade.yaml too, and most such runs upgrade
+          # nothing, so they don't count. No run lasts six hours.
+          since=$(date -u -d '6 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          recent=$(gh api "repos/$REPO/actions/workflows/upgrade.yaml/runs?created=>$since&per_page=100" \
+            --jq '[.workflow_runs[] | select(.event != "push")] | length')
+          if [ "$recent" = 0 ]; then
+            gh workflow run upgrade.yaml -R "$REPO" --ref main
+          fi
+          stop "main needs the fix first: upgrade.yaml is under way, and the next run releases it once main has it."
+          ;;
+        *)
+          stop "The scan gave no action this knows: $ACTION"
+          ;;
+        esac
