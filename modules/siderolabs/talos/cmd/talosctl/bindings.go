@@ -29,7 +29,6 @@ var bindingsTypes = []string{
 	"gen secureboot database --signing-key=Secret",
 	"cluster create dev --image-cache-tls-key-file=Secret",
 	"config add --key=Secret",
-	"gen csr --key=Secret",
 	"image cache-serve --tls-key-file=Secret",
 }
 

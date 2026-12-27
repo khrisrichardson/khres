@@ -926,18 +926,18 @@
       }
     },
     {
-      "bom-ref": "pkg:github/siderolabs/talos@v1.14.9?file_name=talosctl-linux-amd64",
+      "bom-ref": "pkg:github/siderolabs/talos@v1.15.0?file_name=talosctl-linux-amd64",
       "type": "file",
       "group": "siderolabs",
       "name": "talos",
-      "version": "v1.14.9",
+      "version": "v1.15.0",
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "08a909d44f01b9e808734cef4d06c8968b98c4518af2a26f98bcbd21c7e112f8"
+          "content": "609de34d0484df86edd70c75b6718e5de7260f11ca7b55cd68bc629d8fccd8da"
         }
       ],
-      "purl": "pkg:github/siderolabs/talos@v1.14.9?file_name=talosctl-linux-amd64",
+      "purl": "pkg:github/siderolabs/talos@v1.15.0?file_name=talosctl-linux-amd64",
       "evidence": {
         "occurrences": [
           {
@@ -948,18 +948,18 @@
       }
     },
     {
-      "bom-ref": "pkg:github/siderolabs/talos@v1.14.9?file_name=talosctl-linux-arm64",
+      "bom-ref": "pkg:github/siderolabs/talos@v1.15.0?file_name=talosctl-linux-arm64",
       "type": "file",
       "group": "siderolabs",
       "name": "talos",
-      "version": "v1.14.9",
+      "version": "v1.15.0",
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "e75450661b8c3a814272feebb73c206abe6c35a6a14e7ae2411ba0acef835129"
+          "content": "039f7b831dabb96a7811d9e7330a974e9cbf16d6e6f81406a54b1a47ec146399"
         }
       ],
-      "purl": "pkg:github/siderolabs/talos@v1.14.9?file_name=talosctl-linux-arm64",
+      "purl": "pkg:github/siderolabs/talos@v1.15.0?file_name=talosctl-linux-arm64",
       "evidence": {
         "occurrences": [
           {
@@ -970,12 +970,12 @@
       }
     },
     {
-      "bom-ref": "pkg:github/siderolabs/talos@v1.15.0-rc.0?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fsiderolabs%2Ftalos%400589c17680e5eeec00006e2f441222b0f18c7ee9",
+      "bom-ref": "pkg:github/siderolabs/talos@v1.15.0?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fsiderolabs%2Ftalos%40b56a020b643a687ead2080f28d8eceaf88e34185",
       "type": "application",
       "group": "siderolabs",
       "name": "talos",
-      "version": "v1.15.0-rc.0",
-      "purl": "pkg:github/siderolabs/talos@v1.15.0-rc.0?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fsiderolabs%2Ftalos%400589c17680e5eeec00006e2f441222b0f18c7ee9",
+      "version": "v1.15.0",
+      "purl": "pkg:github/siderolabs/talos@v1.15.0?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fsiderolabs%2Ftalos%40b56a020b643a687ead2080f28d8eceaf88e34185",
       "evidence": {
         "occurrences": [
           {
@@ -1219,11 +1219,11 @@
       }
     },
     {
-      "bom-ref": "pkg:oci/talos@sha256:bc3380400bdb09415e2b652ec3ccd95bedad49bad7e36baca8df09c315e5f4ad?repository_url=ghcr.io%2Fsiderolabs%2Ftalos&tag=v1.14.9",
+      "bom-ref": "pkg:oci/talos@sha256:07e884678628418eb209d0345b7163bc71613cfc174ee3efd0fa36ba3608373d?repository_url=ghcr.io%2Fsiderolabs%2Ftalos&tag=v1.15.0",
       "type": "container",
       "name": "talos",
-      "version": "v1.14.9",
-      "purl": "pkg:oci/talos@sha256:bc3380400bdb09415e2b652ec3ccd95bedad49bad7e36baca8df09c315e5f4ad?repository_url=ghcr.io%2Fsiderolabs%2Ftalos&tag=v1.14.9",
+      "version": "v1.15.0",
+      "purl": "pkg:oci/talos@sha256:07e884678628418eb209d0345b7163bc71613cfc174ee3efd0fa36ba3608373d?repository_url=ghcr.io%2Fsiderolabs%2Ftalos&tag=v1.15.0",
       "evidence": {
         "occurrences": [
           {

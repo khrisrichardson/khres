@@ -305,13 +305,13 @@ func applyRule(
 	ctx context.Context, r policy.Rule, image string, trusted func() (root.TrustedMaterial, error),
 ) error {
 	switch {
-	case r.Skip:
-		return nil
 	case r.Deny:
 		return fmt.Errorf("denied by the rule for %s", r.Image)
+	case r.Skip:
+		return nil
 	}
 
-	co, err := checkOpts(r, trusted)
+	co, err := checkOptsFromRule(r, trusted)
 	if err != nil {
 		return fmt.Errorf("the rule for %s: %w", r.Image, err)
 	}

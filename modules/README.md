@@ -361,7 +361,7 @@ generator's stale check is the check.
 | [`talos-transform/port`](siderolabs/talos/cmd/transform/port.go#L63)                              | Port holds each module that ports Talos code at the versions Talos builds with                   |
 | [`talos-transform/render`](siderolabs/talos/cmd/transform/main.go#L68)                            | Render writes each node's configuration for every Talos fleet in the workspace                   |
 | [`talos-transform/schematic`](siderolabs/talos/cmd/transform/schematic.go#L73)                    | Schematic writes each Image Factory schematic's ID into its images' setters                      |
-| [`talosctl/bindings`](siderolabs/talos/cmd/talosctl/bindings.go#L49)                              | Bindings regenerates commands.gen.go from the pinned talosctl                                    |
+| [`talosctl/bindings`](siderolabs/talos/cmd/talosctl/bindings.go#L48)                              | Bindings regenerates commands.gen.go from the pinned talosctl                                    |
 | [`taplo-transform/format`](tamasfe/taplo/cmd/transform/main.go#L39)                               | Format formats every hand-written TOML file with taplo                                           |
 | [`vuln-transform/accepted`](golang/vuln/cmd/transform/accepted.go#L47)                            | Accepted drops from the OpenVEX documents what no longer needs accepting                         |
 | [`wolfi/lock`](wolfi-dev/os/cmd/wolfi/lock.go#L76)                                                | Lock writes apk.lock.json, the closure of the build base's pinned packages                       |

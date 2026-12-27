@@ -552,10 +552,10 @@ linters:
       source: ^// Package main
       linters:
       - goheader
-    # talos.go ports Talos's image verification, so it stays under Talos's
-    # license, MPL-2.0, with Talos's notice, not this repository's Apache-2.0
-    # header.
-    - path: modules/sigstore/cosign/cmd/validate/talos\.go
+    # These files port Talos's image verification and its tests, so they stay
+    # under Talos's license, MPL-2.0, with Talos's notice, not this repository's
+    # Apache-2.0 header.
+    - path: modules/sigstore/cosign/(cmd/validate/talos(_keyless_test)?|pkg/policy/imageref(_test)?)\.go
       linters:
       - goheader
     # The validate module holds the libraries its port of Talos code reaches at
@@ -565,9 +565,8 @@ linters:
       linters:
       - gomoddirectives
     # talos.go ports Talos's image verification and keeps its shape, so it can
-    # be read against its source line by line. It passes cosign.CheckOpts by
-    # value on purpose, as Talos does: each step sets NewBundleFormat on its
-    # own copy, and a pointer would carry one step's setting into the next.
+    # be read against its source line by line. It passes its options by value,
+    # as Talos does.
     - path: modules/sigstore/cosign/cmd/validate/talos\.go
       linters:
       - exhaustive

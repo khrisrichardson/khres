@@ -27,8 +27,6 @@ import (
 	"github.com/google/go-containerregistry/pkg/v1/remote"
 	"github.com/google/go-containerregistry/pkg/v1/static"
 	"github.com/google/go-containerregistry/pkg/v1/types"
-	"github.com/sigstore/cosign/v3/pkg/cosign"
-	ocistatic "github.com/sigstore/cosign/v3/pkg/oci/static"
 	"github.com/sigstore/sigstore/pkg/signature"
 )
 
@@ -38,6 +36,8 @@ type signedImage struct {
 	digest ggcrv1.Hash
 	// refused is what a request's path holds when the registry refuses it.
 	refused string
+	// referrers answers for the image's referrers when it is not "".
+	referrers string
 }
 
 // newImage pushes an unsigned image of two platforms to a new registry.
@@ -50,6 +50,16 @@ func newImage(t *testing.T) *signedImage {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if i.refused != "" && strings.Contains(r.URL.Path, i.refused) {
 			w.WriteHeader(http.StatusForbidden)
+
+			return
+		}
+
+		if i.referrers != "" && strings.Contains(r.URL.Path, referrersOf(nil, nil)) {
+			w.Header().Set("Content-Type", string(types.OCIImageIndex))
+
+			if _, err := io.WriteString(w, i.referrers); err != nil {
+				t.Error(err)
+			}
 
 			return
 		}
@@ -90,6 +100,27 @@ func (i *signedImage) tag(suffix string) name.Tag {
 	return i.repo.Tag(strings.ReplaceAll(i.digest.String(), ":", "-") + suffix)
 }
 
+// simpleSigning is the type of a legacy signature's payload.
+const simpleSigning = "application/vnd.dev.cosign.simplesigning.v1+json"
+
+// payload is the nth of the payloads a legacy signature of the image signs.
+func (i *signedImage) payload(n int) []byte {
+	return fmt.Appendf(nil, `{"critical":{"identity":{"docker-reference":%q},"image":`+
+		`{"docker-manifest-digest":%q},"type":"cosign container image signature"},`+
+		`"optional":{"n":"%d"}}`, i.repo.Name(), i.digest, n)
+}
+
+// refer stores bundle at tag as a referrer of the image.
+func (i *signedImage) refer(tag string, bundle ggcrv1.Image) error {
+	of, ok := mutate.Subject(bundle,
+		ggcrv1.Descriptor{MediaType: types.OCIImageIndex, Digest: i.digest}).(ggcrv1.Image)
+	if !ok {
+		return errors.New("no image")
+	}
+
+	return remote.Write(i.repo.Tag(tag), of)
+}
+
 // sign signs the image with each key as cosign's legacy format does, and
 // returns the digest of each signature's payload.
 func (i *signedImage) sign(t *testing.T, keys ...*ecdsa.PrivateKey) []string {
@@ -99,9 +130,7 @@ func (i *signedImage) sign(t *testing.T, keys ...*ecdsa.PrivateKey) []string {
 	payloads := make([]string, len(keys))
 
 	for n, key := range keys {
-		payload := fmt.Appendf(nil, `{"critical":{"identity":{"docker-reference":%q},"image":`+
-			`{"docker-manifest-digest":%q},"type":"cosign container image signature"},`+
-			`"optional":{"n":"%d"}}`, i.repo.Name(), i.digest, n)
+		payload := i.payload(n)
 
 		signer, err := signature.LoadECDSASignerVerifier(key, crypto.SHA256)
 		if err != nil {
@@ -113,7 +142,7 @@ func (i *signedImage) sign(t *testing.T, keys ...*ecdsa.PrivateKey) []string {
 			t.Fatal(err)
 		}
 
-		layer := static.NewLayer(payload, "application/vnd.dev.cosign.simplesigning.v1+json")
+		layer := static.NewLayer(payload, simpleSigning)
 
 		digest, err := layer.Digest()
 		if err != nil {
@@ -125,7 +154,7 @@ func (i *signedImage) sign(t *testing.T, keys ...*ecdsa.PrivateKey) []string {
 		if img, err = mutate.Append(img, mutate.Addendum{
 			Layer: layer,
 			Annotations: map[string]string{
-				ocistatic.SignatureAnnotationKey: base64.StdEncoding.EncodeToString(signed),
+				signatureAnnotationKey: base64.StdEncoding.EncodeToString(signed),
 			},
 		}); err != nil {
 			t.Fatal(err)
@@ -208,8 +237,7 @@ func TestVerifyImage(t *testing.T) {
 				i.refused = tc.refuse(i, payloads)
 			}
 
-			how, err := verifyImage(t.Context(), i.ref(),
-				cosign.CheckOpts{Offline: true, IgnoreTlog: true, SigVerifier: verifier})
+			how, err := verifyImage(t.Context(), i.ref(), publicKeyCheckOpts(verifier))
 
 			got := accepted
 			if reason, failed := rejection(err); failed != nil {
@@ -300,19 +328,7 @@ func TestVerifyImageUnreadBundle(t *testing.T) {
 		},
 		"referrers": {
 			store: func(i *signedImage) error {
-				subject := ggcrv1.Descriptor{MediaType: types.OCIImageIndex, Digest: i.digest}
-				for n, bundle := range []ggcrv1.Image{first, second} {
-					of, ok := mutate.Subject(bundle, subject).(ggcrv1.Image)
-					if !ok {
-						return errors.New("no image")
-					}
-
-					if err := remote.Write(i.repo.Tag(fmt.Sprintf("bundle-%d", n)), of); err != nil {
-						return err
-					}
-				}
-
-				return nil
+				return errors.Join(i.refer("bundle-0", first), i.refer("bundle-1", second))
 			},
 			// The blobs, since a manifest's digest depends on the image's.
 			refuse: []string{digestOf(t, layers[0]), digestOf(t, layers[1])},
@@ -325,7 +341,7 @@ func TestVerifyImageUnreadBundle(t *testing.T) {
 			}
 
 			verify := func() error {
-				_, err := verifyImage(t.Context(), i.ref(), cosign.CheckOpts{})
+				_, err := verifyImage(t.Context(), i.ref(), checkOpts{})
 
 				return err
 			}
@@ -348,7 +364,7 @@ func TestVerifyImageUnreadBundle(t *testing.T) {
 func TestRejection(t *testing.T) {
 	i := newImage(t)
 
-	_, err := verifyImage(t.Context(), i.repo.Name()+":v1@"+talosDigest, cosign.CheckOpts{})
+	_, err := verifyImage(t.Context(), i.repo.Name()+":v1@"+talosDigest, checkOpts{})
 	if reason, failed := rejection(err); reason == "" || failed != nil {
 		t.Errorf("rejection(no such image) = %q, %v; want a reason", reason, failed)
 	}

@@ -48,7 +48,7 @@ func (n *Cluster) CreateDev(
 	cniBinPath []string,
 	// --cni-bundle-url: URL to download CNI bundle from
 	// +optional
-	// +default="https://github.com/siderolabs/talos/releases/download/v1.14.9/talosctl-cni-bundle-${ARCH}.tar.gz"
+	// +default="https://github.com/siderolabs/talos/releases/download/v1.15.0/talosctl-cni-bundle-${ARCH}.tar.gz"
 	cniBundleUrl string,
 	// --cni-cache-dir: CNI cache directory path
 	// +optional
@@ -178,7 +178,7 @@ func (n *Cluster) CreateDev(
 	initrdPath string,
 	// --install-image: the installer image to use
 	// +optional
-	// +default="factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.9"
+	// +default="factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.15.0"
 	installImage string,
 	// --ipv4: enable IPv4 network in the cluster
 	// +optional
@@ -199,7 +199,7 @@ func (n *Cluster) CreateDev(
 	kubeprismPort int,
 	// --kubernetes-version: desired kubernetes version to run
 	// +optional
-	// +default="1.37.1"
+	// +default="1.38.0"
 	kubernetesVersion string,
 	// --memory: the limit on memory usage for each control plane/VM
 	// +optional
@@ -219,6 +219,9 @@ func (n *Cluster) CreateDev(
 	// --no-masquerade-cidrs: list of CIDRs to exclude from NAT
 	// +optional
 	noMasqueradeCidrs []string,
+	// --numa-nodes: number of NUMA nodes per VM (0 preserves the default topology)
+	// +optional
+	numaNodes int,
 	// --omni-api-endpoint: the Omni API endpoint (must include a scheme, a hostname and a join token, e.g. 'https://siderolink.omni.example?jointoken=foobar')
 	// +optional
 	omniApiEndpoint string,
@@ -252,7 +255,7 @@ func (n *Cluster) CreateDev(
 	skipUnattendedInstallConfig bool,
 	// --talos-version: the desired Talos version to generate config for
 	// +optional
-	// +default="v1.14.9"
+	// +default="v1.15.0"
 	talosVersion string,
 	// --talosconfig: The location to save the generated Talos configuration file to. Defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order.
 	// +optional
@@ -313,12 +316,18 @@ func (n *Cluster) CreateDev(
 	// --with-iommu: enable IOMMU support, this also add a new PCI root port and an interface attached to it
 	// +optional
 	withIommu bool,
+	// --with-ipmi: enable BMC (IPMI) emulation using QEMU's built-in BMC simulator (amd64 only)
+	// +optional
+	withIpmi bool,
 	// --with-json-logs: enable JSON logs receiver and configure Talos to send logs there
 	// +optional
 	withJsonLogs bool,
 	// --with-kubespan: enable KubeSpan system
 	// +optional
 	withKubespan bool,
+	// --with-lldp: run a continuous LLDP receive-test advertiser on the QEMU host
+	// +optional
+	withLldp bool,
 	// --with-network-bandwidth: specify bandwidth restriction (in kbps) on the bridge interface
 	// +optional
 	withNetworkBandwidth int,
@@ -340,10 +349,19 @@ func (n *Cluster) CreateDev(
 	// --with-network-packet-reorder: specify percent of reordered packets on the bridge interface. e.g. 50% = 0.50 (default: 0.0)
 	// +optional
 	withNetworkPacketReorder string,
+	// --with-nfs: run an embedded userspace NFS server and mount NFSv3 and NFSv4 test volumes
+	// +optional
+	withNfs bool,
+	// --with-pqc: generate post-quantum (ML-DSA) certificate authorities for the PKIs which support it (currently Talos API only)
+	// +optional
+	withPqc bool,
 	// --with-siderolink: enables the use of siderolink agent as configuration apply mechanism. true or `wireguard` enables the agent, `tunnel` enables the agent with grpc tunneling
 	// +optional
 	// +default="none"
 	withSiderolink string,
+	// --with-static-endpoints: generate a StaticEndpointsConfig document listing the IPs of all controlplane nodes and apply it to all nodes
+	// +optional
+	withStaticEndpoints bool,
 	// --with-tpm1_2: enable TPM 1.2 emulation support using swtpm
 	// +optional
 	withTpm12 bool,
@@ -378,7 +396,7 @@ func (n *Cluster) CreateDev(
 	for _, v := range cniBinPath {
 		cmd = cmd.WithExec([]string{"--cni-bin-path=" + v})
 	}
-	if cniBundleUrl != "https://github.com/siderolabs/talos/releases/download/v1.14.9/talosctl-cni-bundle-${ARCH}.tar.gz" {
+	if cniBundleUrl != "https://github.com/siderolabs/talos/releases/download/v1.15.0/talosctl-cni-bundle-${ARCH}.tar.gz" {
 		cmd = cmd.WithExec([]string{"--cni-bundle-url=" + cniBundleUrl})
 	}
 	if cniCacheDir != "/root/.talos/cni/cache" {
@@ -492,7 +510,7 @@ func (n *Cluster) CreateDev(
 	if initrdPath != "_out/initramfs-${ARCH}.xz" {
 		cmd = cmd.WithExec([]string{"--initrd-path=" + initrdPath})
 	}
-	if installImage != "factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.9" {
+	if installImage != "factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.15.0" {
 		cmd = cmd.WithExec([]string{"--install-image=" + installImage})
 	}
 	if !ipv4 {
@@ -510,7 +528,7 @@ func (n *Cluster) CreateDev(
 	if kubeprismPort != 7445 {
 		cmd = cmd.WithExec([]string{"--kubeprism-port=" + strconv.Itoa(kubeprismPort)})
 	}
-	if kubernetesVersion != "1.37.1" {
+	if kubernetesVersion != "1.38.0" {
 		cmd = cmd.WithExec([]string{"--kubernetes-version=" + kubernetesVersion})
 	}
 	if memory != "2.0GiB" {
@@ -527,6 +545,9 @@ func (n *Cluster) CreateDev(
 	}
 	for _, v := range noMasqueradeCidrs {
 		cmd = cmd.WithExec([]string{"--no-masquerade-cidrs=" + v})
+	}
+	if numaNodes != 0 {
+		cmd = cmd.WithExec([]string{"--numa-nodes=" + strconv.Itoa(numaNodes)})
 	}
 	if omniApiEndpoint != "" {
 		cmd = cmd.WithExec([]string{"--omni-api-endpoint=" + omniApiEndpoint})
@@ -558,7 +579,7 @@ func (n *Cluster) CreateDev(
 	if skipUnattendedInstallConfig {
 		cmd = cmd.WithExec([]string{"--skip-unattended-install-config"})
 	}
-	if talosVersion != "v1.14.9" {
+	if talosVersion != "v1.15.0" {
 		cmd = cmd.WithExec([]string{"--talos-version=" + talosVersion})
 	}
 	if talosconfig != "" {
@@ -615,11 +636,17 @@ func (n *Cluster) CreateDev(
 	if withIommu {
 		cmd = cmd.WithExec([]string{"--with-iommu"})
 	}
+	if withIpmi {
+		cmd = cmd.WithExec([]string{"--with-ipmi"})
+	}
 	if withJsonLogs {
 		cmd = cmd.WithExec([]string{"--with-json-logs"})
 	}
 	if withKubespan {
 		cmd = cmd.WithExec([]string{"--with-kubespan"})
+	}
+	if withLldp {
+		cmd = cmd.WithExec([]string{"--with-lldp"})
 	}
 	if withNetworkBandwidth != 0 {
 		cmd = cmd.WithExec([]string{"--with-network-bandwidth=" + strconv.Itoa(withNetworkBandwidth)})
@@ -642,8 +669,17 @@ func (n *Cluster) CreateDev(
 	if withNetworkPacketReorder != "" {
 		cmd = cmd.WithExec([]string{"--with-network-packet-reorder=" + withNetworkPacketReorder})
 	}
+	if withNfs {
+		cmd = cmd.WithExec([]string{"--with-nfs"})
+	}
+	if withPqc {
+		cmd = cmd.WithExec([]string{"--with-pqc"})
+	}
 	if withSiderolink != "none" {
 		cmd = cmd.WithExec([]string{"--with-siderolink=" + withSiderolink})
+	}
+	if withStaticEndpoints {
+		cmd = cmd.WithExec([]string{"--with-static-endpoints"})
 	}
 	if withTpm12 {
 		cmd = cmd.WithExec([]string{"--with-tpm1_2"})
@@ -693,11 +729,11 @@ func (n *Cluster) CreateDocker(
 	hostIp string,
 	// --image: the talos image to run
 	// +optional
-	// +default="ghcr.io/siderolabs/talos:v1.14.9"
+	// +default="ghcr.io/siderolabs/talos:v1.15.0"
 	image string,
 	// --kubernetes-version: desired kubernetes version to run
 	// +optional
-	// +default="1.37.1"
+	// +default="1.38.0"
 	kubernetesVersion string,
 	// --memory-controlplanes: the limit on memory usage for each control plane/VM
 	// +optional
@@ -717,6 +753,9 @@ func (n *Cluster) CreateDocker(
 	// --talosconfig-destination: The location to save the generated Talos configuration file to. Defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order.
 	// +optional
 	talosconfigDestination string,
+	// --with-pqc: generate post-quantum (ML-DSA) certificate authorities for the PKIs which support it (currently Talos API only)
+	// +optional
+	withPqc bool,
 	// --workers: the number of workers to create
 	// +optional
 	// +default=1
@@ -744,10 +783,10 @@ func (n *Cluster) CreateDocker(
 	if hostIp != "0.0.0.0" {
 		cmd = cmd.WithExec([]string{"--host-ip=" + hostIp})
 	}
-	if image != "ghcr.io/siderolabs/talos:v1.14.9" {
+	if image != "ghcr.io/siderolabs/talos:v1.15.0" {
 		cmd = cmd.WithExec([]string{"--image=" + image})
 	}
-	if kubernetesVersion != "1.37.1" {
+	if kubernetesVersion != "1.38.0" {
 		cmd = cmd.WithExec([]string{"--kubernetes-version=" + kubernetesVersion})
 	}
 	if memoryControlplanes != "2.0GiB" {
@@ -764,6 +803,9 @@ func (n *Cluster) CreateDocker(
 	}
 	if talosconfigDestination != "" {
 		cmd = cmd.WithExec([]string{"--talosconfig-destination=" + talosconfigDestination})
+	}
+	if withPqc {
+		cmd = cmd.WithExec([]string{"--with-pqc"})
 	}
 	if workers != 1 {
 		cmd = cmd.WithExec([]string{"--workers=" + strconv.Itoa(workers)})
@@ -813,7 +855,7 @@ func (n *Cluster) CreateQemu(
 	imageFactoryUrl string,
 	// --kubernetes-version: desired kubernetes version to run
 	// +optional
-	// +default="1.37.1"
+	// +default="1.38.0"
 	kubernetesVersion string,
 	// --memory-controlplanes: the limit on memory usage for each control plane/VM
 	// +optional
@@ -834,11 +876,14 @@ func (n *Cluster) CreateQemu(
 	schematicId string,
 	// --talos-version: the desired talos version
 	// +optional
-	// +default="v1.14.9"
+	// +default="v1.15.0"
 	talosVersion string,
 	// --talosconfig-destination: The location to save the generated Talos configuration file to. Defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order.
 	// +optional
 	talosconfigDestination string,
+	// --with-pqc: generate post-quantum (ML-DSA) certificate authorities for the PKIs which support it (currently Talos API only)
+	// +optional
+	withPqc bool,
 	// --workers: the number of workers to create
 	// +optional
 	// +default=1
@@ -872,7 +917,7 @@ func (n *Cluster) CreateQemu(
 	if imageFactoryUrl != "https://factory.talos.dev/" {
 		cmd = cmd.WithExec([]string{"--image-factory-url=" + imageFactoryUrl})
 	}
-	if kubernetesVersion != "1.37.1" {
+	if kubernetesVersion != "1.38.0" {
 		cmd = cmd.WithExec([]string{"--kubernetes-version=" + kubernetesVersion})
 	}
 	if memoryControlplanes != "2.0GiB" {
@@ -890,11 +935,14 @@ func (n *Cluster) CreateQemu(
 	if schematicId != "" {
 		cmd = cmd.WithExec([]string{"--schematic-id=" + schematicId})
 	}
-	if talosVersion != "v1.14.9" {
+	if talosVersion != "v1.15.0" {
 		cmd = cmd.WithExec([]string{"--talos-version=" + talosVersion})
 	}
 	if talosconfigDestination != "" {
 		cmd = cmd.WithExec([]string{"--talosconfig-destination=" + talosconfigDestination})
+	}
+	if withPqc {
+		cmd = cmd.WithExec([]string{"--with-pqc"})
 	}
 	if workers != 1 {
 		cmd = cmd.WithExec([]string{"--workers=" + strconv.Itoa(workers)})
@@ -1245,34 +1293,6 @@ func (m *Talosctl) Gen() *Gen {
 	return &Gen{M: m}
 }
 
-// Ca prepares the "talosctl gen ca" command.
-// Generates a self-signed X.509 certificate authority
-func (n *Gen) Ca(
-	// --hours: the hours from now on which the certificate validity period ends
-	// +optional
-	// +default=87600
-	hours int,
-	// --organization: X.509 distinguished name for the Organization
-	// +optional
-	organization string,
-	// --rsa: generate in RSA format
-	// +optional
-	rsa bool,
-) *TalosctlCommand {
-	cmd := NewTalosctlCommand(n.M, "gen").WithExec([]string{"ca"})
-	if hours != 87600 {
-		cmd = cmd.WithExec([]string{"--hours=" + strconv.Itoa(hours)})
-	}
-	if organization != "" {
-		cmd = cmd.WithExec([]string{"--organization=" + organization})
-	}
-	if rsa {
-		cmd = cmd.WithExec([]string{"--rsa"})
-	}
-
-	return cmd
-}
-
 // Config prepares the "talosctl gen config" command.
 // Generates a set of configuration files for Talos cluster
 func (n *Gen) Config(
@@ -1298,11 +1318,11 @@ func (n *Gen) Config(
 	installDisk string,
 	// --install-image: the image used to perform an installation
 	// +optional
-	// +default="factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.9"
+	// +default="factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.15.0"
 	installImage string,
 	// --kubernetes-version: desired kubernetes version to run
 	// +optional
-	// +default="1.37.1"
+	// +default="1.38.0"
 	kubernetesVersion string,
 	// --output: destination to output generated files. when multiple output types are specified, it must be a directory. for a single output type, it must either be a file path, or "-" for stdout
 	// +optional
@@ -1328,13 +1348,24 @@ func (n *Gen) Config(
 	// +optional
 	// +default=true
 	withDocs bool,
+	// --with-etcd: generate etcd configuration; follows --with-kubernetes unless set
+	// +optional
+	// +default=true
+	withEtcd bool,
 	// --with-examples: renders all machine configs with the commented examples
 	// +optional
 	// +default=true
 	withExamples bool,
+	// --with-kubernetes: generate Kubernetes configuration; disable to run Talos without Kubernetes (e.g. for containers or virtual machines only)
+	// +optional
+	// +default=true
+	withKubernetes bool,
 	// --with-kubespan: enable KubeSpan feature
 	// +optional
 	withKubespan bool,
+	// --with-pqc: generate post-quantum (ML-DSA) certificate authorities for the PKIs which support it (currently Talos API only)
+	// +optional
+	withPqc bool,
 	// --with-secrets: use a secrets file generated using 'gen secrets'
 	// +optional
 	withSecrets string,
@@ -1358,10 +1389,10 @@ func (n *Gen) Config(
 	if installDisk != "/dev/sda" {
 		cmd = cmd.WithExec([]string{"--install-disk=" + installDisk})
 	}
-	if installImage != "factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.9" {
+	if installImage != "factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.15.0" {
 		cmd = cmd.WithExec([]string{"--install-image=" + installImage})
 	}
-	if kubernetesVersion != "1.37.1" {
+	if kubernetesVersion != "1.38.0" {
 		cmd = cmd.WithExec([]string{"--kubernetes-version=" + kubernetesVersion})
 	}
 	if outputFlag != "" {
@@ -1385,112 +1416,23 @@ func (n *Gen) Config(
 	if !withDocs {
 		cmd = cmd.WithExec([]string{"--with-docs=false"})
 	}
+	if !withEtcd {
+		cmd = cmd.WithExec([]string{"--with-etcd=false"})
+	}
 	if !withExamples {
 		cmd = cmd.WithExec([]string{"--with-examples=false"})
+	}
+	if !withKubernetes {
+		cmd = cmd.WithExec([]string{"--with-kubernetes=false"})
 	}
 	if withKubespan {
 		cmd = cmd.WithExec([]string{"--with-kubespan"})
 	}
+	if withPqc {
+		cmd = cmd.WithExec([]string{"--with-pqc"})
+	}
 	if withSecrets != "" {
 		cmd = cmd.WithExec([]string{"--with-secrets=" + withSecrets})
-	}
-
-	return cmd
-}
-
-// Crt prepares the "talosctl gen crt" command.
-// Generates an X.509 Ed25519 certificate
-func (n *Gen) Crt(
-	// --ca: path to the PEM encoded CERTIFICATE
-	// +optional
-	ca string,
-	// --csr: path to the PEM encoded CERTIFICATE REQUEST
-	// +optional
-	csr string,
-	// --hours: the hours from now on which the certificate validity period ends
-	// +optional
-	// +default=24
-	hours int,
-	// --name: the basename of the generated file
-	// +optional
-	name string,
-) *TalosctlCommand {
-	cmd := NewTalosctlCommand(n.M, "gen").WithExec([]string{"crt"})
-	if ca != "" {
-		cmd = cmd.WithExec([]string{"--ca=" + ca})
-	}
-	if csr != "" {
-		cmd = cmd.WithExec([]string{"--csr=" + csr})
-	}
-	if hours != 24 {
-		cmd = cmd.WithExec([]string{"--hours=" + strconv.Itoa(hours)})
-	}
-	if name != "" {
-		cmd = cmd.WithExec([]string{"--name=" + name})
-	}
-
-	return cmd
-}
-
-// Csr prepares the "talosctl gen csr" command.
-// Generates a CSR using an Ed25519 private key
-func (n *Gen) Csr(
-	// --ip: generate the certificate for this IP address
-	// +optional
-	ip string,
-	// Mounted as a file, whose path it takes.
-	// --key: path to the PEM encoded EC or RSA PRIVATE KEY
-	// +optional
-	key *dagger.Secret,
-	// --roles: roles
-	// +optional
-	roles []string,
-) *TalosctlCommand {
-	cmd := NewTalosctlCommand(n.M, "gen").WithExec([]string{"csr"})
-	if ip != "" {
-		cmd = cmd.WithExec([]string{"--ip=" + ip})
-	}
-	if key != nil {
-		cmd = cmd.WithSecretFile("--key", key)
-	}
-	for _, v := range roles {
-		cmd = cmd.WithExec([]string{"--roles=" + v})
-	}
-
-	return cmd
-}
-
-// Key prepares the "talosctl gen key" command.
-// Generates an Ed25519 private key
-func (n *Gen) Key(
-	// --name: the basename of the generated file
-	// +optional
-	name string,
-) *TalosctlCommand {
-	cmd := NewTalosctlCommand(n.M, "gen").WithExec([]string{"key"})
-	if name != "" {
-		cmd = cmd.WithExec([]string{"--name=" + name})
-	}
-
-	return cmd
-}
-
-// Keypair prepares the "talosctl gen keypair" command.
-// Generates an X.509 Ed25519 key pair
-func (n *Gen) Keypair(
-	// --ip: generate the certificate for this IP address
-	// +optional
-	ip string,
-	// --organization: X.509 distinguished name for the Organization
-	// +optional
-	organization string,
-) *TalosctlCommand {
-	cmd := NewTalosctlCommand(n.M, "gen").WithExec([]string{"keypair"})
-	if ip != "" {
-		cmd = cmd.WithExec([]string{"--ip=" + ip})
-	}
-	if organization != "" {
-		cmd = cmd.WithExec([]string{"--organization=" + organization})
 	}
 
 	return cmd
@@ -1515,6 +1457,17 @@ func (n *Gen) Secrets(
 	// --talos-version: the desired Talos version to generate secrets bundle for (backwards compatibility, e.g. v0.8)
 	// +optional
 	talosVersion string,
+	// --with-etcd: generate etcd secrets; follows --with-kubernetes unless set
+	// +optional
+	// +default=true
+	withEtcd bool,
+	// --with-kubernetes: generate Kubernetes secrets; disable to run Talos without Kubernetes (e.g. for containers or virtual machines only)
+	// +optional
+	// +default=true
+	withKubernetes bool,
+	// --with-pqc: generate post-quantum (ML-DSA) certificate authorities for the PKIs which support it (currently Talos API only)
+	// +optional
+	withPqc bool,
 ) *TalosctlCommand {
 	cmd := NewTalosctlCommand(n.M, "gen").WithExec([]string{"secrets"})
 	if fromControlplaneConfig != "" {
@@ -1528,6 +1481,15 @@ func (n *Gen) Secrets(
 	}
 	if talosVersion != "" {
 		cmd = cmd.WithExec([]string{"--talos-version=" + talosVersion})
+	}
+	if !withEtcd {
+		cmd = cmd.WithExec([]string{"--with-etcd=false"})
+	}
+	if !withKubernetes {
+		cmd = cmd.WithExec([]string{"--with-kubernetes=false"})
+	}
+	if withPqc {
+		cmd = cmd.WithExec([]string{"--with-pqc"})
 	}
 
 	return cmd
@@ -1602,6 +1564,174 @@ func (n *Gen) SecurebootUki(
 	cmd := NewTalosctlCommand(n.M, "gen").WithExec([]string{"secureboot", "uki"})
 	if commonName != "Test UKI Signing Key" {
 		cmd = cmd.WithExec([]string{"--common-name=" + commonName})
+	}
+
+	return cmd
+}
+
+// Hypervisor groups the "talosctl hypervisor" subcommands.
+type Hypervisor struct {
+	M *Talosctl
+}
+
+// Hypervisor returns the "talosctl hypervisor" subcommands.
+func (m *Talosctl) Hypervisor() *Hypervisor {
+	return &Hypervisor{M: m}
+}
+
+// Console prepares the "talosctl hypervisor console" command.
+// Attach to a virtual machine's live serial console
+func (n *Hypervisor) Console() *TalosctlCommand {
+	return NewTalosctlCommand(n.M, "hypervisor").WithExec([]string{"console"})
+}
+
+// ContentLibrary prepares the "talosctl hypervisor content-library" command.
+// Manage the contents of content libraries
+func (n *Hypervisor) ContentLibrary() *TalosctlCommand {
+	return NewTalosctlCommand(n.M, "hypervisor").WithExec([]string{"content-library"})
+}
+
+// ContentLibraryDelete prepares the "talosctl hypervisor content-library delete" command.
+// Delete an alias or a SHA-256 object from a content library
+func (n *Hypervisor) ContentLibraryDelete(
+	// --force: remove all symlinks to the selected SHA-256 object before deleting it
+	// +optional
+	force bool,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(n.M, "hypervisor").WithExec([]string{"content-library", "delete"})
+	if force {
+		cmd = cmd.WithExec([]string{"--force"})
+	}
+
+	return cmd
+}
+
+// ContentLibraryList prepares the "talosctl hypervisor content-library list" command.
+// List SHA256 objects and their attached names
+func (n *Hypervisor) ContentLibraryList() *TalosctlCommand {
+	return NewTalosctlCommand(n.M, "hypervisor").WithExec([]string{"content-library", "list"})
+}
+
+// ContentLibraryUpload prepares the "talosctl hypervisor content-library upload" command.
+// Upload a file to a content library
+func (n *Hypervisor) ContentLibraryUpload(
+	// --digest: expected digest of the contents as sha256:<hex>; the upload is refused unless the contents match it
+	// +optional
+	digest string,
+	// --name: new name within the library (defaults to the base name of <filename>)
+	// +optional
+	name string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(n.M, "hypervisor").WithExec([]string{"content-library", "upload"})
+	if digest != "" {
+		cmd = cmd.WithExec([]string{"--digest=" + digest})
+	}
+	if name != "" {
+		cmd = cmd.WithExec([]string{"--name=" + name})
+	}
+
+	return cmd
+}
+
+// Reboot prepares the "talosctl hypervisor reboot" command.
+// Reboot a running virtual machine
+func (n *Hypervisor) Reboot(
+	// --graceful: ask the guest to restart itself; --graceful=false destroys the domain instead
+	// +optional
+	// +default=true
+	graceful bool,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(n.M, "hypervisor").WithExec([]string{"reboot"})
+	if !graceful {
+		cmd = cmd.WithExec([]string{"--graceful=false"})
+	}
+
+	return cmd
+}
+
+// Screenshot prepares the "talosctl hypervisor screenshot" command.
+// Capture the display of a virtual machine
+func (n *Hypervisor) Screenshot(
+	// --force: overwrite the output file if it already exists
+	// +optional
+	force bool,
+	// --max-height: scale the image down to at most this height in pixels, keeping its aspect ratio (0 for no bound)
+	// +optional
+	maxHeight int,
+	// --max-width: scale the image down to at most this width in pixels, keeping its aspect ratio (0 for no bound)
+	// +optional
+	maxWidth int,
+	// --output: output file path (defaults to <vm-name>.png)
+	// +optional
+	outputFlag string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(n.M, "hypervisor").WithExec([]string{"screenshot"})
+	if force {
+		cmd = cmd.WithExec([]string{"--force"})
+	}
+	if maxHeight != 0 {
+		cmd = cmd.WithExec([]string{"--max-height=" + strconv.Itoa(maxHeight)})
+	}
+	if maxWidth != 0 {
+		cmd = cmd.WithExec([]string{"--max-width=" + strconv.Itoa(maxWidth)})
+	}
+	if outputFlag != "" {
+		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
+	}
+
+	return cmd
+}
+
+// Start prepares the "talosctl hypervisor start" command.
+// Start a virtual machine
+func (n *Hypervisor) Start() *TalosctlCommand {
+	return NewTalosctlCommand(n.M, "hypervisor").WithExec([]string{"start"})
+}
+
+// Stop prepares the "talosctl hypervisor stop" command.
+// Stop a virtual machine
+func (n *Hypervisor) Stop(
+	// --graceful: ask the guest to power itself off; --graceful=false destroys the domain instead
+	// +optional
+	// +default=true
+	graceful bool,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(n.M, "hypervisor").WithExec([]string{"stop"})
+	if !graceful {
+		cmd = cmd.WithExec([]string{"--graceful=false"})
+	}
+
+	return cmd
+}
+
+// StoragePool prepares the "talosctl hypervisor storage-pool" command.
+// Manage volumes in storage pools
+func (n *Hypervisor) StoragePool() *TalosctlCommand {
+	return NewTalosctlCommand(n.M, "hypervisor").WithExec([]string{"storage-pool"})
+}
+
+// StoragePoolDelete prepares the "talosctl hypervisor storage-pool delete" command.
+// Delete a volume from a storage pool
+func (n *Hypervisor) StoragePoolDelete() *TalosctlCommand {
+	return NewTalosctlCommand(n.M, "hypervisor").WithExec([]string{"storage-pool", "delete"})
+}
+
+// StoragePoolList prepares the "talosctl hypervisor storage-pool list" command.
+// List volumes in a storage pool
+func (n *Hypervisor) StoragePoolList() *TalosctlCommand {
+	return NewTalosctlCommand(n.M, "hypervisor").WithExec([]string{"storage-pool", "list"})
+}
+
+// Vnc prepares the "talosctl hypervisor vnc" command.
+// Expose a virtual machine's VNC console on a local TCP port
+func (n *Hypervisor) Vnc(
+	// --port: Local loopback TCP port (0 selects an available port)
+	// +optional
+	port int,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(n.M, "hypervisor").WithExec([]string{"vnc"})
+	if port != 0 {
+		cmd = cmd.WithExec([]string{"--port=" + strconv.Itoa(port)})
 	}
 
 	return cmd
@@ -1764,7 +1894,7 @@ func (n *Image) CacheServe(
 func (n *Image) K8SBundle(
 	// --coredns-version: CoreDNS semantic version
 	// +optional
-	// +default="v1.14.7"
+	// +default="v1.15.0"
 	corednsVersion string,
 	// --etcd-version: ETCD semantic version
 	// +optional
@@ -1772,31 +1902,31 @@ func (n *Image) K8SBundle(
 	etcdVersion string,
 	// --flannel-version: Flannel CNI semantic version
 	// +optional
-	// +default="v0.28.11"
+	// +default="v0.29.0"
 	flannelVersion string,
 	// --k8s-version: Kubernetes semantic version
 	// +optional
-	// +default="v1.37.1"
+	// +default="v1.38.0"
 	k8SVersion string,
 	// --kube-network-policies-version: kube-network-policies semantic version
 	// +optional
-	// +default="v1.1.2"
+	// +default="v1.1.3"
 	kubeNetworkPoliciesVersion string,
 ) *TalosctlCommand {
 	cmd := NewTalosctlCommand(n.M, "image").WithExec([]string{"k8s-bundle"})
-	if corednsVersion != "v1.14.7" {
+	if corednsVersion != "v1.15.0" {
 		cmd = cmd.WithExec([]string{"--coredns-version=" + corednsVersion})
 	}
 	if etcdVersion != "v3.7.5" {
 		cmd = cmd.WithExec([]string{"--etcd-version=" + etcdVersion})
 	}
-	if flannelVersion != "v0.28.11" {
+	if flannelVersion != "v0.29.0" {
 		cmd = cmd.WithExec([]string{"--flannel-version=" + flannelVersion})
 	}
-	if k8SVersion != "v1.37.1" {
+	if k8SVersion != "v1.38.0" {
 		cmd = cmd.WithExec([]string{"--k8s-version=" + k8SVersion})
 	}
-	if kubeNetworkPoliciesVersion != "v1.1.2" {
+	if kubeNetworkPoliciesVersion != "v1.1.3" {
 		cmd = cmd.WithExec([]string{"--kube-network-policies-version=" + kubeNetworkPoliciesVersion})
 	}
 
@@ -1912,8 +2042,153 @@ func (m *Talosctl) Machineconfig() *Machineconfig {
 
 // Gen prepares the "talosctl machineconfig gen" command.
 // Generates a set of configuration files for Talos cluster
-func (n *Machineconfig) Gen() *TalosctlCommand {
-	return NewTalosctlCommand(n.M, "machineconfig").WithExec([]string{"gen"})
+func (n *Machineconfig) Gen(
+	// --additional-sans: additional Subject-Alt-Names for the APIServer certificate
+	// +optional
+	additionalSans []string,
+	// --config-patch: patch generated machineconfigs (applied to all node types), use @file to read a patch from file
+	// +optional
+	configPatch []string,
+	// --config-patch-control-plane: patch generated machineconfigs (applied to 'init' and 'controlplane' types)
+	// +optional
+	configPatchControlPlane []string,
+	// --config-patch-worker: patch generated machineconfigs (applied to 'worker' type)
+	// +optional
+	configPatchWorker []string,
+	// --dns-domain: the dns domain to use for cluster
+	// +optional
+	// +default="cluster.local"
+	dnsDomain string,
+	// --force: will overwrite existing files
+	// +optional
+	force bool,
+	// --install-disk: the disk to install to
+	// +optional
+	// +default="/dev/sda"
+	installDisk string,
+	// --install-image: the image used to perform an installation
+	// +optional
+	// +default="factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.15.0"
+	installImage string,
+	// --kubernetes-version: desired kubernetes version to run
+	// +optional
+	// +default="1.38.0"
+	kubernetesVersion string,
+	// --output: destination to output generated files. when multiple output types are specified, it must be a directory. for a single output type, it must either be a file path, or "-" for stdout
+	// +optional
+	outputFlag string,
+	// --output-types: types of outputs to be generated. valid types are: ["controlplane" "worker" "talosconfig"]
+	// +optional
+	outputTypes []string,
+	// --registry-mirror: list of registry mirrors to use in format: <registry host>=<mirror URL>
+	// +optional
+	registryMirror []string,
+	// --talos-version: the desired Talos version to generate config for (backwards compatibility, e.g. v0.8)
+	// +optional
+	talosVersion string,
+	// --version: the desired machine config version to generate
+	// +optional
+	// +default="v1alpha1"
+	version string,
+	// --with-cluster-discovery: enable cluster discovery feature
+	// +optional
+	// +default=true
+	withClusterDiscovery bool,
+	// --with-docs: renders all machine configs adding the documentation for each field
+	// +optional
+	// +default=true
+	withDocs bool,
+	// --with-etcd: generate etcd configuration; follows --with-kubernetes unless set
+	// +optional
+	// +default=true
+	withEtcd bool,
+	// --with-examples: renders all machine configs with the commented examples
+	// +optional
+	// +default=true
+	withExamples bool,
+	// --with-kubernetes: generate Kubernetes configuration; disable to run Talos without Kubernetes (e.g. for containers or virtual machines only)
+	// +optional
+	// +default=true
+	withKubernetes bool,
+	// --with-kubespan: enable KubeSpan feature
+	// +optional
+	withKubespan bool,
+	// --with-pqc: generate post-quantum (ML-DSA) certificate authorities for the PKIs which support it (currently Talos API only)
+	// +optional
+	withPqc bool,
+	// --with-secrets: use a secrets file generated using 'gen secrets'
+	// +optional
+	withSecrets string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(n.M, "machineconfig").WithExec([]string{"gen"})
+	for _, v := range additionalSans {
+		cmd = cmd.WithExec([]string{"--additional-sans=" + v})
+	}
+	for _, v := range configPatch {
+		cmd = cmd.WithExec([]string{"--config-patch=" + v})
+	}
+	for _, v := range configPatchControlPlane {
+		cmd = cmd.WithExec([]string{"--config-patch-control-plane=" + v})
+	}
+	for _, v := range configPatchWorker {
+		cmd = cmd.WithExec([]string{"--config-patch-worker=" + v})
+	}
+	if dnsDomain != "cluster.local" {
+		cmd = cmd.WithExec([]string{"--dns-domain=" + dnsDomain})
+	}
+	if force {
+		cmd = cmd.WithExec([]string{"--force"})
+	}
+	if installDisk != "/dev/sda" {
+		cmd = cmd.WithExec([]string{"--install-disk=" + installDisk})
+	}
+	if installImage != "factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.15.0" {
+		cmd = cmd.WithExec([]string{"--install-image=" + installImage})
+	}
+	if kubernetesVersion != "1.38.0" {
+		cmd = cmd.WithExec([]string{"--kubernetes-version=" + kubernetesVersion})
+	}
+	if outputFlag != "" {
+		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
+	}
+	for _, v := range outputTypes {
+		cmd = cmd.WithExec([]string{"--output-types=" + v})
+	}
+	for _, v := range registryMirror {
+		cmd = cmd.WithExec([]string{"--registry-mirror=" + v})
+	}
+	if talosVersion != "" {
+		cmd = cmd.WithExec([]string{"--talos-version=" + talosVersion})
+	}
+	if version != "v1alpha1" {
+		cmd = cmd.WithExec([]string{"--version=" + version})
+	}
+	if !withClusterDiscovery {
+		cmd = cmd.WithExec([]string{"--with-cluster-discovery=false"})
+	}
+	if !withDocs {
+		cmd = cmd.WithExec([]string{"--with-docs=false"})
+	}
+	if !withEtcd {
+		cmd = cmd.WithExec([]string{"--with-etcd=false"})
+	}
+	if !withExamples {
+		cmd = cmd.WithExec([]string{"--with-examples=false"})
+	}
+	if !withKubernetes {
+		cmd = cmd.WithExec([]string{"--with-kubernetes=false"})
+	}
+	if withKubespan {
+		cmd = cmd.WithExec([]string{"--with-kubespan"})
+	}
+	if withPqc {
+		cmd = cmd.WithExec([]string{"--with-pqc"})
+	}
+	if withSecrets != "" {
+		cmd = cmd.WithExec([]string{"--with-secrets=" + withSecrets})
+	}
+
+	return cmd
 }
 
 // Patch prepares the "talosctl machineconfig patch" command.
@@ -2390,7 +2665,7 @@ func (m *Talosctl) Copy(
 }
 
 // Dashboard prepares the "talosctl dashboard" command.
-// Cluster dashboard with node overview, logs and real-time metrics
+// Cluster dashboard with node overview, containers, logs and real-time metrics
 func (m *Talosctl) Dashboard(
 	// --cluster: cluster to connect to if a proxy endpoint is used
 	// +optional
@@ -2485,6 +2760,63 @@ func (m *Talosctl) Debug(
 	}
 	if namespace != "inmem" {
 		cmd = cmd.WithExec([]string{"--namespace=" + namespace})
+	}
+	for _, v := range nodes {
+		cmd = cmd.WithExec([]string{"--nodes=" + v})
+	}
+	if siderov1KeysDir != "" {
+		cmd = cmd.WithExec([]string{"--siderov1-keys-dir=" + siderov1KeysDir})
+	}
+	if talosconfig != "" {
+		cmd = cmd.WithExec([]string{"--talosconfig=" + talosconfig})
+	}
+
+	return cmd
+}
+
+// Diskfree prepares the "talosctl diskfree" command.
+// Retrieve disk usage information for mounted volumes
+func (m *Talosctl) Diskfree(
+	// --bytes: print sizes in bytes rather than in human-readable format
+	// +optional
+	bytesFlag bool,
+	// --cluster: cluster to connect to if a proxy endpoint is used
+	// +optional
+	cluster string,
+	// --context: context to be used in command
+	// +optional
+	contextFlag string,
+	// --endpoints: override default endpoints in Talos configuration
+	// +optional
+	endpoints []string,
+	// --inodes: list inode information instead of block usage
+	// +optional
+	inodes bool,
+	// --nodes: target the specified nodes
+	// +optional
+	nodes []string,
+	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
+	// +optional
+	siderov1KeysDir string,
+	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
+	// +optional
+	talosconfig string,
+) *TalosctlCommand {
+	cmd := NewTalosctlCommand(m, "diskfree")
+	if bytesFlag {
+		cmd = cmd.WithExec([]string{"--bytes"})
+	}
+	if cluster != "" {
+		cmd = cmd.WithExec([]string{"--cluster=" + cluster})
+	}
+	if contextFlag != "" {
+		cmd = cmd.WithExec([]string{"--context=" + contextFlag})
+	}
+	for _, v := range endpoints {
+		cmd = cmd.WithExec([]string{"--endpoints=" + v})
+	}
+	if inodes {
+		cmd = cmd.WithExec([]string{"--inodes"})
 	}
 	for _, v := range nodes {
 		cmd = cmd.WithExec([]string{"--nodes=" + v})
@@ -3012,7 +3344,7 @@ func (m *Talosctl) List(
 }
 
 // Logs prepares the "talosctl logs" command.
-// Retrieve logs for a service
+// Retrieve service, container, or VM serial logs
 func (m *Talosctl) Logs(
 	// --cert-fingerprint: list of server certificate fingerprints to accept (defaults to no check, only used with --insecure flag)
 	// +optional
@@ -3032,6 +3364,10 @@ func (m *Talosctl) Logs(
 	// --insecure: use the insecure (encrypted with no auth) maintenance service
 	// +optional
 	insecure bool,
+	// --kind: log source kind: container, vm, or service (default: legacy routing)
+	// One of: container, vm, service.
+	// +optional
+	kind string,
 	// --namespace: namespace to use: "system" (default, Talos service containers), "cri" for Kubernetes workloads, "taloscontainers" for containers declared via ContainerConfig
 	// +optional
 	// +default="system"
@@ -3067,6 +3403,9 @@ func (m *Talosctl) Logs(
 	}
 	if insecure {
 		cmd = cmd.WithExec([]string{"--insecure"})
+	}
+	if kind != "" {
+		cmd = cmd.WithExec([]string{"--kind=" + kind})
 	}
 	if namespace != "system" {
 		cmd = cmd.WithExec([]string{"--namespace=" + namespace})
@@ -3871,7 +4210,7 @@ func (m *Talosctl) Rollback(
 }
 
 // RotateCa prepares the "talosctl rotate-ca" command.
-// Rotate cluster CAs (Talos and Kubernetes APIs).
+// Rotate cluster CAs (Talos API, Kubernetes API and etcd).
 func (m *Talosctl) RotateCa(
 	// --cluster: cluster to connect to if a proxy endpoint is used
 	// +optional
@@ -3889,6 +4228,9 @@ func (m *Talosctl) RotateCa(
 	// --endpoints: override default endpoints in Talos configuration
 	// +optional
 	endpoints []string,
+	// --etcd: rotate etcd CA
+	// +optional
+	etcd bool,
 	// --init-node: specify IPs of init node
 	// +optional
 	initNode string,
@@ -3924,6 +4266,9 @@ func (m *Talosctl) RotateCa(
 	// +optional
 	// +default=true
 	withExamples bool,
+	// --with-pqc: rotate the Talos API CA to a post-quantum (ML-DSA) one, or with --with-pqc=false rotate a post-quantum CA back to ECDSA P-384 (by default the key type is kept, Ed25519 is replaced with P-384)
+	// +optional
+	withPqc bool,
 	// --worker-nodes: specify IPs of worker nodes
 	// +optional
 	workerNodes []string,
@@ -3943,6 +4288,9 @@ func (m *Talosctl) RotateCa(
 	}
 	for _, v := range endpoints {
 		cmd = cmd.WithExec([]string{"--endpoints=" + v})
+	}
+	if etcd {
+		cmd = cmd.WithExec([]string{"--etcd"})
 	}
 	if initNode != "" {
 		cmd = cmd.WithExec([]string{"--init-node=" + initNode})
@@ -3973,6 +4321,9 @@ func (m *Talosctl) RotateCa(
 	}
 	if !withExamples {
 		cmd = cmd.WithExec([]string{"--with-examples=false"})
+	}
+	if withPqc {
+		cmd = cmd.WithExec([]string{"--with-pqc"})
 	}
 	for _, v := range workerNodes {
 		cmd = cmd.WithExec([]string{"--worker-nodes=" + v})
@@ -4307,7 +4658,7 @@ func (m *Talosctl) Time(
 }
 
 // Upgrade prepares the "talosctl upgrade" command.
-// Upgrade Talos on the target node
+// Upgrade Talos on the target node(s)
 func (m *Talosctl) Upgrade(
 	// --cluster: cluster to connect to if a proxy endpoint is used
 	// +optional
@@ -4331,12 +4682,17 @@ func (m *Talosctl) Upgrade(
 	endpoints []string,
 	// --image: the container image to use for performing the install
 	// +optional
-	// +default="factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.9"
 	image string,
+	// --image-factory-host: Image Factory host to use for the installer image, e.g. factory.talos.dev (defaults to the node's factory)
+	// +optional
+	imageFactoryHost string,
+	// --k8s-endpoint: use endpoint instead of kubeconfig default when draining the Kubernetes node
+	// +optional
+	k8SEndpoint string,
 	// --legacy: force use of legacy upgrade method
 	// +optional
 	legacy bool,
-	// --namespace: namespace to use: "system" (etcd and kubelet images), "cri" for all Kubernetes workloads, "inmem" for in-memory containerd instance
+	// --namespace: namespace to use: "system" (etcd and kubelet images), "cri" for all Kubernetes workloads, "inmem" for in-memory containerd instance (the only one supported when SELinux is in enforcing mode)
 	// +optional
 	// +default="system"
 	namespace string,
@@ -4354,9 +4710,19 @@ func (m *Talosctl) Upgrade(
 	// +optional
 	// +default="default"
 	rebootMode string,
+	// --schematic-id: Image Factory schematic ID to use for the installer image (defaults to the node's current schematic)
+	// +optional
+	schematicId string,
+	// --secure-boot: use the SecureBoot installer image (defaults to the node's current SecureBoot state)
+	// +optional
+	secureBoot bool,
 	// --siderov1-keys-dir: the path to the SideroV1 auth PGP keys directory, defaults to 'SIDEROV1_KEYS_DIR' env variable if set, otherwise '$HOME/.talos/keys'; only valid for Contexts that use SideroV1 auth
 	// +optional
 	siderov1KeysDir string,
+	// --talos-version: Talos version to upgrade to (defaults to talosctl version)
+	// +optional
+	// +default="v1.15.0"
+	talosVersion string,
 	// --talosconfig: the path to the Talos configuration file, defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config' and '/var/run/secrets/talos.dev/config' in order
 	// +optional
 	talosconfig string,
@@ -4388,8 +4754,14 @@ func (m *Talosctl) Upgrade(
 	for _, v := range endpoints {
 		cmd = cmd.WithExec([]string{"--endpoints=" + v})
 	}
-	if image != "factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.9" {
+	if image != "" {
 		cmd = cmd.WithExec([]string{"--image=" + image})
+	}
+	if imageFactoryHost != "" {
+		cmd = cmd.WithExec([]string{"--image-factory-host=" + imageFactoryHost})
+	}
+	if k8SEndpoint != "" {
+		cmd = cmd.WithExec([]string{"--k8s-endpoint=" + k8SEndpoint})
 	}
 	if legacy {
 		cmd = cmd.WithExec([]string{"--legacy"})
@@ -4409,8 +4781,17 @@ func (m *Talosctl) Upgrade(
 	if rebootMode != "default" {
 		cmd = cmd.WithExec([]string{"--reboot-mode=" + rebootMode})
 	}
+	if schematicId != "" {
+		cmd = cmd.WithExec([]string{"--schematic-id=" + schematicId})
+	}
+	if secureBoot {
+		cmd = cmd.WithExec([]string{"--secure-boot"})
+	}
 	if siderov1KeysDir != "" {
 		cmd = cmd.WithExec([]string{"--siderov1-keys-dir=" + siderov1KeysDir})
+	}
+	if talosVersion != "v1.15.0" {
+		cmd = cmd.WithExec([]string{"--talos-version=" + talosVersion})
 	}
 	if talosconfig != "" {
 		cmd = cmd.WithExec([]string{"--talosconfig=" + talosconfig})
@@ -4495,7 +4876,7 @@ func (m *Talosctl) UpgradeK8S(
 	talosconfig string,
 	// --to: the Kubernetes control plane version to upgrade to
 	// +optional
-	// +default="1.37.1"
+	// +default="1.38.0"
 	to string,
 	// --upgrade-kubelet: upgrade kubelet service
 	// +optional
@@ -4568,7 +4949,7 @@ func (m *Talosctl) UpgradeK8S(
 	if talosconfig != "" {
 		cmd = cmd.WithExec([]string{"--talosconfig=" + talosconfig})
 	}
-	if to != "1.37.1" {
+	if to != "1.38.0" {
 		cmd = cmd.WithExec([]string{"--to=" + to})
 	}
 	if !upgradeKubelet {
