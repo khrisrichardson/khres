@@ -192,6 +192,26 @@ func (r *Gen) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
+func (r Hypervisor) MarshalJSON() ([]byte, error) {
+	var concrete struct {
+		M *Talosctl
+	}
+	concrete.M = r.M
+	return json.Marshal(&concrete)
+}
+
+func (r *Hypervisor) UnmarshalJSON(bs []byte) error {
+	var concrete struct {
+		M *Talosctl
+	}
+	err := json.Unmarshal(bs, &concrete)
+	if err != nil {
+		return err
+	}
+	r.M = concrete.M
+	return nil
+}
+
 func (r Image) MarshalJSON() ([]byte, error) {
 	var concrete struct {
 		M *Talosctl
@@ -331,6 +351,9 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			fnName = ""
 		case "Gen", "gen":
 			parentName = "Gen"
+			fnName = ""
+		case "Hypervisor", "hypervisor":
+			parentName = "Hypervisor"
 			fnName = ""
 		case "Image", "image":
 			parentName = "Image"
@@ -764,6 +787,13 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg noMasqueradeCidrs", err))
 				}
 			}
+			var numaNodes int
+			if inputArgs["numaNodes"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["numaNodes"]), &numaNodes)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg numaNodes", err))
+				}
+			}
 			var omniApiEndpoint string
 			if inputArgs["omniApiEndpoint"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["omniApiEndpoint"]), &omniApiEndpoint)
@@ -967,6 +997,13 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg withIommu", err))
 				}
 			}
+			var withIpmi bool
+			if inputArgs["withIpmi"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["withIpmi"]), &withIpmi)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg withIpmi", err))
+				}
+			}
 			var withJsonLogs bool
 			if inputArgs["withJsonLogs"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["withJsonLogs"]), &withJsonLogs)
@@ -979,6 +1016,13 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				err = json.Unmarshal([]byte(inputArgs["withKubespan"]), &withKubespan)
 				if err != nil {
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg withKubespan", err))
+				}
+			}
+			var withLldp bool
+			if inputArgs["withLldp"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["withLldp"]), &withLldp)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg withLldp", err))
 				}
 			}
 			var withNetworkBandwidth int
@@ -1030,11 +1074,32 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg withNetworkPacketReorder", err))
 				}
 			}
+			var withNfs bool
+			if inputArgs["withNfs"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["withNfs"]), &withNfs)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg withNfs", err))
+				}
+			}
+			var withPqc bool
+			if inputArgs["withPqc"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["withPqc"]), &withPqc)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg withPqc", err))
+				}
+			}
 			var withSiderolink string
 			if inputArgs["withSiderolink"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["withSiderolink"]), &withSiderolink)
 				if err != nil {
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg withSiderolink", err))
+				}
+			}
+			var withStaticEndpoints bool
+			if inputArgs["withStaticEndpoints"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["withStaticEndpoints"]), &withStaticEndpoints)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg withStaticEndpoints", err))
 				}
 			}
 			var withTpm12 bool
@@ -1072,7 +1137,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg workers", err))
 				}
 			}
-			return (*Cluster).CreateDev(&parent, airgapped, arch, badRtc, cidr, cniBinPath, cniBundleUrl, cniCacheDir, cniConfDir, configInjectionMethod, configPatch, configPatchControlPlane, configPatchWorker, controlPlanePort, controlplanes, cpus, cpusWorkers, customCniUrl, disableDhcpHostname, disk, diskBlockSize, diskDriver, diskEncryptionKeyTypes, diskImagePath, diskPreallocate, dnsDomain, encryptEphemeral, encryptState, encryptUserVolumes, endpoint, extraBootKernelArgs, extraDisks, extraDisksDrivers, extraDisksOnControlplanes, extraDisksSerials, extraDisksSize, extraDisksTags, extraUefiSearchPaths, imageCachePath, imageCachePort, imageCacheTlsCertFile, imageCacheTlsKeyFile, initNodeAsEndpoint, initrdPath, installImage, ipv4, ipv6, ipxeBootScript, isoPath, kubeprismPort, kubernetesVersion, memory, memoryWorkers, mtu, nameservers, noMasqueradeCidrs, omniApiEndpoint, primaryDisks, registryInsecureSkipVerify, registryMirror, skipEtcdK8S, skipInjectingConfig, skipInjectingExtraCmdline, skipK8SnodeReadinessCheck, skipKubeconfig, skipUnattendedInstallConfig, talosVersion, talosconfig, ukiPath, usbPath, useVip, userVolumes, vmlinuzPath, wait, waitTimeout, wireguardCidr, withApplyConfig, withBgp, withBgpClos, withBootloader, withClusterDiscovery, withDebug, withFirewall, withInitNode, withIommu, withJsonLogs, withKubespan, withNetworkBandwidth, withNetworkChaos, withNetworkJitter, withNetworkLatency, withNetworkPacketCorrupt, withNetworkPacketLoss, withNetworkPacketReorder, withSiderolink, withTpm12, withTpm2, withUefi, withUuidHostnames, workers), nil
+			return (*Cluster).CreateDev(&parent, airgapped, arch, badRtc, cidr, cniBinPath, cniBundleUrl, cniCacheDir, cniConfDir, configInjectionMethod, configPatch, configPatchControlPlane, configPatchWorker, controlPlanePort, controlplanes, cpus, cpusWorkers, customCniUrl, disableDhcpHostname, disk, diskBlockSize, diskDriver, diskEncryptionKeyTypes, diskImagePath, diskPreallocate, dnsDomain, encryptEphemeral, encryptState, encryptUserVolumes, endpoint, extraBootKernelArgs, extraDisks, extraDisksDrivers, extraDisksOnControlplanes, extraDisksSerials, extraDisksSize, extraDisksTags, extraUefiSearchPaths, imageCachePath, imageCachePort, imageCacheTlsCertFile, imageCacheTlsKeyFile, initNodeAsEndpoint, initrdPath, installImage, ipv4, ipv6, ipxeBootScript, isoPath, kubeprismPort, kubernetesVersion, memory, memoryWorkers, mtu, nameservers, noMasqueradeCidrs, numaNodes, omniApiEndpoint, primaryDisks, registryInsecureSkipVerify, registryMirror, skipEtcdK8S, skipInjectingConfig, skipInjectingExtraCmdline, skipK8SnodeReadinessCheck, skipKubeconfig, skipUnattendedInstallConfig, talosVersion, talosconfig, ukiPath, usbPath, useVip, userVolumes, vmlinuzPath, wait, waitTimeout, wireguardCidr, withApplyConfig, withBgp, withBgpClos, withBootloader, withClusterDiscovery, withDebug, withFirewall, withInitNode, withIommu, withIpmi, withJsonLogs, withKubespan, withLldp, withNetworkBandwidth, withNetworkChaos, withNetworkJitter, withNetworkLatency, withNetworkPacketCorrupt, withNetworkPacketLoss, withNetworkPacketReorder, withNfs, withPqc, withSiderolink, withStaticEndpoints, withTpm12, withTpm2, withUefi, withUuidHostnames, workers), nil
 		case "CreateDocker":
 			var parent Cluster
 			err = json.Unmarshal(parentJSON, &parent)
@@ -1177,6 +1242,13 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg talosconfigDestination", err))
 				}
 			}
+			var withPqc bool
+			if inputArgs["withPqc"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["withPqc"]), &withPqc)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg withPqc", err))
+				}
+			}
 			var workers int
 			if inputArgs["workers"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["workers"]), &workers)
@@ -1184,7 +1256,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg workers", err))
 				}
 			}
-			return (*Cluster).CreateDocker(&parent, configPatch, configPatchControlplanes, configPatchWorkers, cpusControlplanes, cpusWorkers, exposedPorts, hostIp, image, kubernetesVersion, memoryControlplanes, memoryWorkers, mount, subnet, talosconfigDestination, workers), nil
+			return (*Cluster).CreateDocker(&parent, configPatch, configPatchControlplanes, configPatchWorkers, cpusControlplanes, cpusWorkers, exposedPorts, hostIp, image, kubernetesVersion, memoryControlplanes, memoryWorkers, mount, subnet, talosconfigDestination, withPqc, workers), nil
 		case "CreateQemu":
 			var parent Cluster
 			err = json.Unmarshal(parentJSON, &parent)
@@ -1310,6 +1382,13 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg talosconfigDestination", err))
 				}
 			}
+			var withPqc bool
+			if inputArgs["withPqc"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["withPqc"]), &withPqc)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg withPqc", err))
+				}
+			}
 			var workers int
 			if inputArgs["workers"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["workers"]), &workers)
@@ -1317,7 +1396,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg workers", err))
 				}
 			}
-			return (*Cluster).CreateQemu(&parent, cidr, configPatch, configPatchControlplanes, configPatchWorkers, controlplanes, cpusControlplanes, cpusWorkers, disks, imageFactoryUrl, kubernetesVersion, memoryControlplanes, memoryWorkers, omniApiEndpoint, presets, schematicId, talosVersion, talosconfigDestination, workers), nil
+			return (*Cluster).CreateQemu(&parent, cidr, configPatch, configPatchControlplanes, configPatchWorkers, controlplanes, cpusControlplanes, cpusWorkers, disks, imageFactoryUrl, kubernetesVersion, memoryControlplanes, memoryWorkers, omniApiEndpoint, presets, schematicId, talosVersion, talosconfigDestination, withPqc, workers), nil
 		case "Destroy":
 			var parent Cluster
 			err = json.Unmarshal(parentJSON, &parent)
@@ -1673,34 +1752,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 		switch fnName {
 		case "":
 			return &Gen{}, nil
-		case "Ca":
-			var parent Gen
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			var hours int
-			if inputArgs["hours"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["hours"]), &hours)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg hours", err))
-				}
-			}
-			var organization string
-			if inputArgs["organization"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["organization"]), &organization)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg organization", err))
-				}
-			}
-			var rsa bool
-			if inputArgs["rsa"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["rsa"]), &rsa)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg rsa", err))
-				}
-			}
-			return (*Gen).Ca(&parent, hours, organization, rsa), nil
 		case "Config":
 			var parent Gen
 			err = json.Unmarshal(parentJSON, &parent)
@@ -1812,11 +1863,25 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg withDocs", err))
 				}
 			}
+			var withEtcd bool
+			if inputArgs["withEtcd"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["withEtcd"]), &withEtcd)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg withEtcd", err))
+				}
+			}
 			var withExamples bool
 			if inputArgs["withExamples"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["withExamples"]), &withExamples)
 				if err != nil {
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg withExamples", err))
+				}
+			}
+			var withKubernetes bool
+			if inputArgs["withKubernetes"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["withKubernetes"]), &withKubernetes)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg withKubernetes", err))
 				}
 			}
 			var withKubespan bool
@@ -1826,6 +1891,13 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg withKubespan", err))
 				}
 			}
+			var withPqc bool
+			if inputArgs["withPqc"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["withPqc"]), &withPqc)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg withPqc", err))
+				}
+			}
 			var withSecrets string
 			if inputArgs["withSecrets"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["withSecrets"]), &withSecrets)
@@ -1833,105 +1905,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg withSecrets", err))
 				}
 			}
-			return (*Gen).Config(&parent, additionalSans, configPatch, configPatchControlPlane, configPatchWorker, dnsDomain, installDisk, installImage, kubernetesVersion, outputFlag, outputTypes, registryMirror, talosVersion, version, withClusterDiscovery, withDocs, withExamples, withKubespan, withSecrets), nil
-		case "Crt":
-			var parent Gen
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			var ca string
-			if inputArgs["ca"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["ca"]), &ca)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ca", err))
-				}
-			}
-			var csr string
-			if inputArgs["csr"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["csr"]), &csr)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg csr", err))
-				}
-			}
-			var hours int
-			if inputArgs["hours"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["hours"]), &hours)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg hours", err))
-				}
-			}
-			var name string
-			if inputArgs["name"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["name"]), &name)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg name", err))
-				}
-			}
-			return (*Gen).Crt(&parent, ca, csr, hours, name), nil
-		case "Csr":
-			var parent Gen
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			var ip string
-			if inputArgs["ip"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["ip"]), &ip)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ip", err))
-				}
-			}
-			var key *core.Secret
-			if inputArgs["key"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["key"]), &key)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg key", err))
-				}
-			}
-			var roles []string
-			if inputArgs["roles"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["roles"]), &roles)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg roles", err))
-				}
-			}
-			return (*Gen).Csr(&parent, ip, key, roles), nil
-		case "Key":
-			var parent Gen
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			var name string
-			if inputArgs["name"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["name"]), &name)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg name", err))
-				}
-			}
-			return (*Gen).Key(&parent, name), nil
-		case "Keypair":
-			var parent Gen
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			var ip string
-			if inputArgs["ip"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["ip"]), &ip)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ip", err))
-				}
-			}
-			var organization string
-			if inputArgs["organization"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["organization"]), &organization)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg organization", err))
-				}
-			}
-			return (*Gen).Keypair(&parent, ip, organization), nil
+			return (*Gen).Config(&parent, additionalSans, configPatch, configPatchControlPlane, configPatchWorker, dnsDomain, installDisk, installImage, kubernetesVersion, outputFlag, outputTypes, registryMirror, talosVersion, version, withClusterDiscovery, withDocs, withEtcd, withExamples, withKubernetes, withKubespan, withPqc, withSecrets), nil
 		case "Secrets":
 			var parent Gen
 			err = json.Unmarshal(parentJSON, &parent)
@@ -1966,7 +1940,28 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg talosVersion", err))
 				}
 			}
-			return (*Gen).Secrets(&parent, fromControlplaneConfig, fromKubernetesPki, outputFile, talosVersion), nil
+			var withEtcd bool
+			if inputArgs["withEtcd"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["withEtcd"]), &withEtcd)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg withEtcd", err))
+				}
+			}
+			var withKubernetes bool
+			if inputArgs["withKubernetes"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["withKubernetes"]), &withKubernetes)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg withKubernetes", err))
+				}
+			}
+			var withPqc bool
+			if inputArgs["withPqc"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["withPqc"]), &withPqc)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg withPqc", err))
+				}
+			}
+			return (*Gen).Secrets(&parent, fromControlplaneConfig, fromKubernetesPki, outputFile, talosVersion, withEtcd, withKubernetes, withPqc), nil
 		case "Secureboot":
 			var parent Gen
 			err = json.Unmarshal(parentJSON, &parent)
@@ -2037,6 +2032,177 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*Gen).SecurebootUki(&parent, commonName), nil
+		default:
+			return nil, fmt.Errorf("unknown function %s", fnName)
+		}
+	case "Hypervisor":
+		if fnName == "New" {
+			fnName = ""
+		}
+		switch fnName {
+		case "":
+			return &Hypervisor{}, nil
+		case "Console":
+			var parent Hypervisor
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return (*Hypervisor).Console(&parent), nil
+		case "ContentLibrary":
+			var parent Hypervisor
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return (*Hypervisor).ContentLibrary(&parent), nil
+		case "ContentLibraryDelete":
+			var parent Hypervisor
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var force bool
+			if inputArgs["force"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["force"]), &force)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg force", err))
+				}
+			}
+			return (*Hypervisor).ContentLibraryDelete(&parent, force), nil
+		case "ContentLibraryList":
+			var parent Hypervisor
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return (*Hypervisor).ContentLibraryList(&parent), nil
+		case "ContentLibraryUpload":
+			var parent Hypervisor
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var digest string
+			if inputArgs["digest"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["digest"]), &digest)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg digest", err))
+				}
+			}
+			var name string
+			if inputArgs["name"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["name"]), &name)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg name", err))
+				}
+			}
+			return (*Hypervisor).ContentLibraryUpload(&parent, digest, name), nil
+		case "Reboot":
+			var parent Hypervisor
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var graceful bool
+			if inputArgs["graceful"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["graceful"]), &graceful)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg graceful", err))
+				}
+			}
+			return (*Hypervisor).Reboot(&parent, graceful), nil
+		case "Screenshot":
+			var parent Hypervisor
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var force bool
+			if inputArgs["force"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["force"]), &force)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg force", err))
+				}
+			}
+			var maxHeight int
+			if inputArgs["maxHeight"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["maxHeight"]), &maxHeight)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxHeight", err))
+				}
+			}
+			var maxWidth int
+			if inputArgs["maxWidth"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["maxWidth"]), &maxWidth)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxWidth", err))
+				}
+			}
+			var outputFlag string
+			if inputArgs["outputFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputFlag"]), &outputFlag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputFlag", err))
+				}
+			}
+			return (*Hypervisor).Screenshot(&parent, force, maxHeight, maxWidth, outputFlag), nil
+		case "Start":
+			var parent Hypervisor
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return (*Hypervisor).Start(&parent), nil
+		case "Stop":
+			var parent Hypervisor
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var graceful bool
+			if inputArgs["graceful"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["graceful"]), &graceful)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg graceful", err))
+				}
+			}
+			return (*Hypervisor).Stop(&parent, graceful), nil
+		case "StoragePool":
+			var parent Hypervisor
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return (*Hypervisor).StoragePool(&parent), nil
+		case "StoragePoolDelete":
+			var parent Hypervisor
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return (*Hypervisor).StoragePoolDelete(&parent), nil
+		case "StoragePoolList":
+			var parent Hypervisor
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return (*Hypervisor).StoragePoolList(&parent), nil
+		case "Vnc":
+			var parent Hypervisor
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var port int
+			if inputArgs["port"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["port"]), &port)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg port", err))
+				}
+			}
+			return (*Hypervisor).Vnc(&parent, port), nil
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}
@@ -2349,7 +2515,161 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Machineconfig).Gen(&parent), nil
+			var additionalSans []string
+			if inputArgs["additionalSans"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["additionalSans"]), &additionalSans)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg additionalSans", err))
+				}
+			}
+			var configPatch []string
+			if inputArgs["configPatch"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["configPatch"]), &configPatch)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg configPatch", err))
+				}
+			}
+			var configPatchControlPlane []string
+			if inputArgs["configPatchControlPlane"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["configPatchControlPlane"]), &configPatchControlPlane)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg configPatchControlPlane", err))
+				}
+			}
+			var configPatchWorker []string
+			if inputArgs["configPatchWorker"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["configPatchWorker"]), &configPatchWorker)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg configPatchWorker", err))
+				}
+			}
+			var dnsDomain string
+			if inputArgs["dnsDomain"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["dnsDomain"]), &dnsDomain)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg dnsDomain", err))
+				}
+			}
+			var force bool
+			if inputArgs["force"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["force"]), &force)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg force", err))
+				}
+			}
+			var installDisk string
+			if inputArgs["installDisk"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["installDisk"]), &installDisk)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg installDisk", err))
+				}
+			}
+			var installImage string
+			if inputArgs["installImage"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["installImage"]), &installImage)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg installImage", err))
+				}
+			}
+			var kubernetesVersion string
+			if inputArgs["kubernetesVersion"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["kubernetesVersion"]), &kubernetesVersion)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg kubernetesVersion", err))
+				}
+			}
+			var outputFlag string
+			if inputArgs["outputFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputFlag"]), &outputFlag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputFlag", err))
+				}
+			}
+			var outputTypes []string
+			if inputArgs["outputTypes"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputTypes"]), &outputTypes)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputTypes", err))
+				}
+			}
+			var registryMirror []string
+			if inputArgs["registryMirror"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryMirror"]), &registryMirror)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryMirror", err))
+				}
+			}
+			var talosVersion string
+			if inputArgs["talosVersion"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["talosVersion"]), &talosVersion)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg talosVersion", err))
+				}
+			}
+			var version string
+			if inputArgs["version"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["version"]), &version)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg version", err))
+				}
+			}
+			var withClusterDiscovery bool
+			if inputArgs["withClusterDiscovery"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["withClusterDiscovery"]), &withClusterDiscovery)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg withClusterDiscovery", err))
+				}
+			}
+			var withDocs bool
+			if inputArgs["withDocs"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["withDocs"]), &withDocs)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg withDocs", err))
+				}
+			}
+			var withEtcd bool
+			if inputArgs["withEtcd"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["withEtcd"]), &withEtcd)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg withEtcd", err))
+				}
+			}
+			var withExamples bool
+			if inputArgs["withExamples"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["withExamples"]), &withExamples)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg withExamples", err))
+				}
+			}
+			var withKubernetes bool
+			if inputArgs["withKubernetes"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["withKubernetes"]), &withKubernetes)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg withKubernetes", err))
+				}
+			}
+			var withKubespan bool
+			if inputArgs["withKubespan"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["withKubespan"]), &withKubespan)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg withKubespan", err))
+				}
+			}
+			var withPqc bool
+			if inputArgs["withPqc"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["withPqc"]), &withPqc)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg withPqc", err))
+				}
+			}
+			var withSecrets string
+			if inputArgs["withSecrets"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["withSecrets"]), &withSecrets)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg withSecrets", err))
+				}
+			}
+			return (*Machineconfig).Gen(&parent, additionalSans, configPatch, configPatchControlPlane, configPatchWorker, dnsDomain, force, installDisk, installImage, kubernetesVersion, outputFlag, outputTypes, registryMirror, talosVersion, version, withClusterDiscovery, withDocs, withEtcd, withExamples, withKubernetes, withKubespan, withPqc, withSecrets), nil
 		case "Patch":
 			var parent Machineconfig
 			err = json.Unmarshal(parentJSON, &parent)
@@ -2893,6 +3213,69 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*Talosctl).Debug(&parent, args, cluster, contextFlag, endpoints, namespace, nodes, siderov1KeysDir, talosconfig), nil
+		case "Diskfree":
+			var parent Talosctl
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var bytesFlag bool
+			if inputArgs["bytesFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["bytesFlag"]), &bytesFlag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg bytesFlag", err))
+				}
+			}
+			var cluster string
+			if inputArgs["cluster"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["cluster"]), &cluster)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg cluster", err))
+				}
+			}
+			var contextFlag string
+			if inputArgs["contextFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["contextFlag"]), &contextFlag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg contextFlag", err))
+				}
+			}
+			var endpoints []string
+			if inputArgs["endpoints"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["endpoints"]), &endpoints)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg endpoints", err))
+				}
+			}
+			var inodes bool
+			if inputArgs["inodes"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["inodes"]), &inodes)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg inodes", err))
+				}
+			}
+			var nodes []string
+			if inputArgs["nodes"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["nodes"]), &nodes)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg nodes", err))
+				}
+			}
+			var siderov1KeysDir string
+			if inputArgs["siderov1KeysDir"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["siderov1KeysDir"]), &siderov1KeysDir)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg siderov1KeysDir", err))
+				}
+			}
+			var talosconfig string
+			if inputArgs["talosconfig"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["talosconfig"]), &talosconfig)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg talosconfig", err))
+				}
+			}
+			return (*Talosctl).Diskfree(&parent, bytesFlag, cluster, contextFlag, endpoints, inodes, nodes, siderov1KeysDir, talosconfig), nil
 		case "Dmesg":
 			var parent Talosctl
 			err = json.Unmarshal(parentJSON, &parent)
@@ -3313,6 +3696,13 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*Talosctl).Health(&parent, cluster, contextFlag, controlPlaneNodes, endpoints, initNode, k8Sendpoint, nodes, runE2E, server, siderov1KeysDir, talosconfig, waitTimeout, workerNodes), nil
+		case "Hypervisor":
+			var parent Talosctl
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return (*Talosctl).Hypervisor(&parent), nil
 		case "Image":
 			var parent Talosctl
 			err = json.Unmarshal(parentJSON, &parent)
@@ -3536,6 +3926,13 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg insecure", err))
 				}
 			}
+			var kind string
+			if inputArgs["kind"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["kind"]), &kind)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg kind", err))
+				}
+			}
 			var namespace string
 			if inputArgs["namespace"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["namespace"]), &namespace)
@@ -3571,7 +3968,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg talosconfig", err))
 				}
 			}
-			return (*Talosctl).Logs(&parent, certFingerprint, cluster, contextFlag, endpoints, follow, insecure, namespace, nodes, siderov1KeysDir, tail, talosconfig), nil
+			return (*Talosctl).Logs(&parent, certFingerprint, cluster, contextFlag, endpoints, follow, insecure, kind, namespace, nodes, siderov1KeysDir, tail, talosconfig), nil
 		case "Machineconfig":
 			var parent Talosctl
 			err = json.Unmarshal(parentJSON, &parent)
@@ -4488,6 +4885,13 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg endpoints", err))
 				}
 			}
+			var etcd bool
+			if inputArgs["etcd"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["etcd"]), &etcd)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg etcd", err))
+				}
+			}
 			var initNode string
 			if inputArgs["initNode"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["initNode"]), &initNode)
@@ -4558,6 +4962,13 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg withExamples", err))
 				}
 			}
+			var withPqc bool
+			if inputArgs["withPqc"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["withPqc"]), &withPqc)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg withPqc", err))
+				}
+			}
 			var workerNodes []string
 			if inputArgs["workerNodes"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["workerNodes"]), &workerNodes)
@@ -4565,7 +4976,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg workerNodes", err))
 				}
 			}
-			return (*Talosctl).RotateCa(&parent, cluster, contextFlag, controlPlaneNodes, dryRun, endpoints, initNode, k8Sendpoint, kubernetes, nodes, outputFlag, siderov1KeysDir, talos, talosconfig, withDocs, withExamples, workerNodes), nil
+			return (*Talosctl).RotateCa(&parent, cluster, contextFlag, controlPlaneNodes, dryRun, endpoints, etcd, initNode, k8Sendpoint, kubernetes, nodes, outputFlag, siderov1KeysDir, talos, talosconfig, withDocs, withExamples, withPqc, workerNodes), nil
 		case "Service":
 			var parent Talosctl
 			err = json.Unmarshal(parentJSON, &parent)
@@ -4985,6 +5396,20 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg image", err))
 				}
 			}
+			var imageFactoryHost string
+			if inputArgs["imageFactoryHost"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["imageFactoryHost"]), &imageFactoryHost)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg imageFactoryHost", err))
+				}
+			}
+			var k8Sendpoint string
+			if inputArgs["k8SEndpoint"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["k8SEndpoint"]), &k8Sendpoint)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg k8SEndpoint", err))
+				}
+			}
 			var legacy bool
 			if inputArgs["legacy"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["legacy"]), &legacy)
@@ -5027,11 +5452,32 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg rebootMode", err))
 				}
 			}
+			var schematicId string
+			if inputArgs["schematicId"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["schematicId"]), &schematicId)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg schematicId", err))
+				}
+			}
+			var secureBoot bool
+			if inputArgs["secureBoot"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["secureBoot"]), &secureBoot)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg secureBoot", err))
+				}
+			}
 			var siderov1KeysDir string
 			if inputArgs["siderov1KeysDir"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["siderov1KeysDir"]), &siderov1KeysDir)
 				if err != nil {
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg siderov1KeysDir", err))
+				}
+			}
+			var talosVersion string
+			if inputArgs["talosVersion"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["talosVersion"]), &talosVersion)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg talosVersion", err))
 				}
 			}
 			var talosconfig string
@@ -5055,7 +5501,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg wait", err))
 				}
 			}
-			return (*Talosctl).Upgrade(&parent, cluster, contextFlag, debugFlag, drain, drainTimeout, endpoints, image, legacy, namespace, noReboot, nodes, progressFlag, rebootMode, siderov1KeysDir, talosconfig, timeout, wait), nil
+			return (*Talosctl).Upgrade(&parent, cluster, contextFlag, debugFlag, drain, drainTimeout, endpoints, image, imageFactoryHost, k8Sendpoint, legacy, namespace, noReboot, nodes, progressFlag, rebootMode, schematicId, secureBoot, siderov1KeysDir, talosVersion, talosconfig, timeout, wait), nil
 		case "UpgradeK8S":
 			var parent Talosctl
 			err = json.Unmarshal(parentJSON, &parent)

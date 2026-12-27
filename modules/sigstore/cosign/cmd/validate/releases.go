@@ -49,10 +49,10 @@ func (v *verifier) verifyRelease(
 	// A rule that skips or denies decides without a bundle, which a project
 	// that signs nothing does not publish.
 	switch {
-	case governed && r.Skip:
-		return nil
 	case governed && r.Deny:
 		return fmt.Errorf("denied by the rule for %s", r.Image)
+	case governed && r.Skip:
+		return nil
 	}
 
 	b, err := fetchBundle(ctx, a.URL())

@@ -15,7 +15,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	pathpkg "path"
 	"regexp"
 	"slices"
 	"strings"
@@ -36,9 +35,6 @@ import (
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 )
-
-// dockerHub is Docker Hub's normalized domain.
-const dockerHub = "docker.io"
 
 // Rule is one rule of an ImageVerificationConfig.
 type Rule struct {
@@ -137,65 +133,6 @@ func Repository(image string) string {
 	}
 
 	return normalizeRef(image)
-}
-
-// normalizeRef puts an image reference in the form Talos matches: an explicit
-// registry, lower-cased, with Docker Hub as docker.io and its official images
-// under library/. The pinned Talos release gets that form from imageref.Parse and
-// RepositoryKey, in internal/pkg/containers/image/imageref/imageref.go: it
-// parses with github.com/distribution/reference and folds the domain by hand, as
-// normalizeDomain does. This keeps its own parse rather than that library's,
-// which would change what it matches: the library rejects a malformed reference,
-// and takes a first component that is not lower-case for a registry, which Talos
-// then refuses, where this reads it as a Docker Hub namespace.
-func normalizeRef(ref string) string {
-	first, rest, ok := strings.Cut(ref, "/")
-	if !ok || (!strings.ContainsAny(first, ".:") && first != "localhost") {
-		first, rest = dockerHub, ref
-	}
-
-	first = normalizeDomain(first)
-	if first == dockerHub && !strings.Contains(rest, "/") {
-		rest = "library/" + rest
-	}
-
-	return pathpkg.Join(first, rest)
-}
-
-// normalizePattern normalizes a rule's pattern as Talos's imageref does: only
-// the domain, up to any glob, so a pattern without a registry, such as
-// library/nginx*, matches nothing. The pinned Talos release writes this by hand too, in
-// NormalizePattern and normalizeDomainPattern of
-// internal/pkg/containers/image/imageref/imageref.go; no library normalizes a
-// glob.
-func normalizePattern(pattern string) string {
-	domain, repo, hasRepo := strings.Cut(pattern, "/")
-	if i := strings.IndexRune(domain, '*'); i >= 0 {
-		domain = normalizeDomain(domain[:i]) + domain[i:]
-	} else {
-		domain = normalizeDomain(domain)
-	}
-
-	if !hasRepo {
-		return domain
-	}
-
-	return domain + "/" + repo
-}
-
-// normalizeDomain lower-cases a registry domain and folds Docker Hub's
-// aliases into docker.io, as normalizeDomain does in the pinned Talos release's
-// internal/pkg/containers/image/imageref/imageref.go. Talos writes it by hand on
-// top of github.com/distribution/reference, which folds only index.docker.io,
-// and go-containerregistry's name package would fold the other way, into
-// index.docker.io.
-func normalizeDomain(domain string) string {
-	domain = strings.ToLower(domain)
-	if domain == "index.docker.io" || domain == "registry-1.docker.io" {
-		return dockerHub
-	}
-
-	return domain
 }
 
 // APIVersion and Kind are those of a Talos ImageVerificationConfig document,
@@ -305,10 +242,18 @@ func Holds(contents string) (bool, error) {
 
 // WellFormed fails unless image is an image reference as the distribution
 // grammar writes one, which is what Talos and the registries take. Match reads
-// any other by a guess, so nothing it says of one can be relied on.
+// any other by a guess, so nothing it says of one can be relied on. As Talos
+// does, it also refuses one whose first component is a registry only because it
+// is not lower-case, such as Foo/bar.
 func WellFormed(image string) error {
-	if _, err := reference.ParseNormalizedNamed(image); err != nil {
+	named, err := reference.ParseNormalizedNamed(image)
+	if err != nil {
 		return fmt.Errorf("%q is no image reference: %w", image, err)
+	}
+
+	if domain := reference.Domain(named); !explicitDomain(normalizeDomain(domain)) {
+		return fmt.Errorf("%q is no image reference: the registry %q must be lower-case",
+			image, domain)
 	}
 
 	return nil

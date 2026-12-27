@@ -69,13 +69,15 @@ The verification is Talos's own, ported in
 [`cmd/validate/talos.go`](cmd/validate/talos.go) from the pinned Talos release.
 Its mark, `//talos:ports github.com/siderolabs/talos@<release>`, names the Talos
 release it was last compared with and, below it, the Talos files it ports. The
-file is built against the libraries Talos builds with (cosign, sigstore-go,
-rekor, timestamp-authority, go-containerregistry and the rest) at the versions
-the pinned release's `go.mod` requires. Like its source, the file is under the
-MPL-2.0. A node tries, in order, Sigstore bundles attached as OCI referrers,
-then a bundle stored under the `sha256-<digest>` tag, then the legacy
-`sha256-<digest>.sig`. When there are bundle referrers, one of them must verify,
-and nothing else is tried.
+file is built against the libraries Talos builds with (sigstore-go, rekor,
+timestamp-authority, go-containerregistry and the rest) at the versions the
+pinned release's `go.mod` requires, and its header lists each place it differs
+from Talos. How a rule's pattern matches an image is ported in
+[`pkg/policy/imageref.go`](pkg/policy/imageref.go). Like their source, both
+files are under the MPL-2.0. A node tries, in order, Sigstore bundles attached
+as OCI referrers, then a bundle stored under the `sha256-<digest>` tag, then the
+legacy `sha256-<digest>.sig`. When there are bundle referrers, one of them must
+verify, and nothing else is tried.
 
 That order matters. With it, the Kubernetes v1.37.3 images every node pulls
 verify, as they do on a node, while it still fails an image no node would

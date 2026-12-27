@@ -142,7 +142,7 @@ func (s *Suite) TestTimeSynced() {
 	for _, node := range s.nodes() {
 		ctx := client.WithNode(s.T().Context(), node)
 		s.EventuallyWithT(func(c *assert.CollectT) {
-			st, err := safe.ReaderGetByID[*timeres.Status](ctx, s.talos.COSI, timeres.StatusID)
+			st, err := safe.ReaderGetByID[*timeres.Status](ctx, s.talos.State(), timeres.StatusID)
 			if assert.NoError(c, err) {
 				assert.True(c, st.TypedSpec().Synced, "the clock is not synced")
 			}
@@ -157,7 +157,7 @@ func (s *Suite) TestVolumes() {
 	for _, node := range s.nodes() {
 		ctx := client.WithNode(s.T().Context(), node)
 		for _, id := range []string{"EPHEMERAL", "STATE"} {
-			v, err := safe.ReaderGetByID[*block.VolumeStatus](ctx, s.talos.COSI, id)
+			v, err := safe.ReaderGetByID[*block.VolumeStatus](ctx, s.talos.State(), id)
 			if s.NoError(err, "node %s: volume %s", node, id) {
 				s.Equal(block.VolumePhaseReady, v.TypedSpec().Phase, "node %s: volume %s", node, id)
 			}
@@ -166,7 +166,7 @@ func (s *Suite) TestVolumes() {
 
 	for _, node := range s.workers {
 		ctx := client.WithNode(s.T().Context(), node)
-		_, err := safe.ReaderGetByID[*block.VolumeStatus](ctx, s.talos.COSI, buildCache)
+		_, err := safe.ReaderGetByID[*block.VolumeStatus](ctx, s.talos.State(), buildCache)
 		s.NoError(err, "worker %s has no %s volume", node, buildCache)
 	}
 }
@@ -177,7 +177,7 @@ func (s *Suite) TestKubeSpanEnabled() {
 	for _, node := range s.nodes() {
 		ctx := client.WithNode(s.T().Context(), node)
 
-		cfg, err := safe.ReaderGetByID[*kubespan.Config](ctx, s.talos.COSI, kubespan.ConfigID)
+		cfg, err := safe.ReaderGetByID[*kubespan.Config](ctx, s.talos.State(), kubespan.ConfigID)
 		if s.NoError(err, "node %s", node) {
 			s.True(cfg.TypedSpec().Enabled, "node %s: KubeSpan is not enabled", node)
 		}
@@ -198,7 +198,8 @@ func (s *Suite) TestKubeSpanPeersUp() {
 	for _, node := range nodes {
 		ctx := client.WithNode(s.T().Context(), node)
 
-		_, err := safe.ReaderGetByID[*network.HardwareAddr](ctx, s.talos.COSI, network.FirstHardwareAddr)
+		_, err := safe.ReaderGetByID[*network.HardwareAddr](
+			ctx, s.talos.State(), network.FirstHardwareAddr)
 		if state.IsNotFoundError(err) {
 			s.T().Skipf("node %s has no physical link, so Talos does not start KubeSpan on it", node)
 		}
@@ -206,7 +207,7 @@ func (s *Suite) TestKubeSpanPeersUp() {
 		s.Require().NoError(err, "node %s", node)
 
 		ok := s.EventuallyWithT(func(c *assert.CollectT) {
-			peers, err := safe.ReaderListAll[*kubespan.PeerStatus](ctx, s.talos.COSI)
+			peers, err := safe.ReaderListAll[*kubespan.PeerStatus](ctx, s.talos.State())
 			if !assert.NoError(c, err) {
 				return
 			}
@@ -358,14 +359,14 @@ func (s *Suite) nodes() []string {
 func (s *Suite) kubespan(ctx context.Context) string {
 	var b strings.Builder
 
-	id, idErr := safe.ReaderGetByID[*kubespan.Identity](ctx, s.talos.COSI, kubespan.LocalIdentity)
+	id, idErr := safe.ReaderGetByID[*kubespan.Identity](ctx, s.talos.State(), kubespan.LocalIdentity)
 	if idErr != nil {
 		fmt.Fprintf(&b, "identity: %v\n", idErr)
 	} else {
 		fmt.Fprintf(&b, "identity: %s, key %s\n", id.TypedSpec().Address, id.TypedSpec().PublicKey)
 	}
 
-	link, linkErr := safe.ReaderGetByID[*network.LinkStatus](ctx, s.talos.COSI, "kubespan")
+	link, linkErr := safe.ReaderGetByID[*network.LinkStatus](ctx, s.talos.State(), "kubespan")
 	if linkErr != nil {
 		fmt.Fprintf(&b, "kubespan link: %v\n", linkErr)
 	} else {
@@ -373,7 +374,7 @@ func (s *Suite) kubespan(ctx context.Context) string {
 	}
 
 	for _, ns := range []resource.Namespace{cluster.NamespaceName, cluster.RawNamespaceName} {
-		affiliates, err := safe.ReaderList[*cluster.Affiliate](ctx, s.talos.COSI,
+		affiliates, err := safe.ReaderList[*cluster.Affiliate](ctx, s.talos.State(),
 			resource.NewMetadata(ns, cluster.AffiliateType, "", resource.VersionUndefined))
 		if err != nil {
 			fmt.Fprintf(&b, "%s affiliates: %v\n", ns, err)

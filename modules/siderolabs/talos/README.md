@@ -345,13 +345,13 @@ pin with no setter, as a Go constant, is read by its marker.
 | [`dagger generate --generator=talos-transform/port -y`](cmd/transform/port.go#L63)                 | holds each module that ports Talos code at the versions Talos builds with                |
 | [`dagger generate --generator=talos-transform/render -y`](cmd/transform/main.go#L68)               | writes each node's configuration for every Talos fleet in the workspace                  |
 | [`dagger generate --generator=talos-transform/schematic -y`](cmd/transform/schematic.go#L73)       | writes each Image Factory schematic's ID into its images' setters                        |
-| [`dagger generate --generator=talosctl/bindings -y`](cmd/talosctl/bindings.go#L49)                 | regenerates commands.gen.go from the pinned talosctl                                     |
+| [`dagger generate --generator=talosctl/bindings -y`](cmd/talosctl/bindings.go#L48)                 | regenerates commands.gen.go from the pinned talosctl                                     |
 
 | Package                                                      | Pinned by                     | Verified by                                                                            | Value                                                                             |
 | :----------------------------------------------------------- | :---------------------------- | :------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
-| `pkg:github/siderolabs/talos`                                | `git/git`, by commit          | the commit it names, which a build checks out                                          | `v1.15.0-rc.0@sha1:0589c17680e5eeec00006e2f441222b0f18c7ee9`                      |
-| `pkg:github/siderolabs/talos?file_name=talosctl-linux-amd64` | `cli/cli`                     | [keyless, by `siderolabs/talos`'s `ci.yaml`](../../sigstore/cosign/policy.yaml#L24)    | `v1.14.9@sha256:08a909d44f01b9e808734cef4d06c8968b98c4518af2a26f98bcbd21c7e112f8` |
-| `pkg:github/siderolabs/talos?file_name=talosctl-linux-arm64` | `cli/cli`                     | [keyless, by `siderolabs/talos`'s `ci.yaml`](../../sigstore/cosign/policy.yaml#L24)    | `v1.14.9@sha256:e75450661b8c3a814272feebb73c206abe6c35a6a14e7ae2411ba0acef835129` |
-| `pkg:oci/talos?repository_url=ghcr.io/siderolabs/talos`      | `google/go-containerregistry` | [keyless, by an `accounts.google.com` identity](../../sigstore/cosign/policy.yaml#L31) | `v1.14.9@sha256:bc3380400bdb09415e2b652ec3ccd95bedad49bad7e36baca8df09c315e5f4ad` |
+| `pkg:github/siderolabs/talos`                                | `git/git`, by commit          | the commit it names, which a build checks out                                          | `v1.15.0@sha1:b56a020b643a687ead2080f28d8eceaf88e34185`                           |
+| `pkg:github/siderolabs/talos?file_name=talosctl-linux-amd64` | `cli/cli`                     | [keyless, by `siderolabs/talos`'s `ci.yaml`](../../sigstore/cosign/policy.yaml#L24)    | `v1.15.0@sha256:609de34d0484df86edd70c75b6718e5de7260f11ca7b55cd68bc629d8fccd8da` |
+| `pkg:github/siderolabs/talos?file_name=talosctl-linux-arm64` | `cli/cli`                     | [keyless, by `siderolabs/talos`'s `ci.yaml`](../../sigstore/cosign/policy.yaml#L24)    | `v1.15.0@sha256:039f7b831dabb96a7811d9e7330a974e9cbf16d6e6f81406a54b1a47ec146399` |
+| `pkg:oci/talos?repository_url=ghcr.io/siderolabs/talos`      | `google/go-containerregistry` | [keyless, by an `accounts.google.com` identity](../../sigstore/cosign/policy.yaml#L31) | `v1.15.0@sha256:07e884678628418eb209d0345b7163bc71613cfc174ee3efd0fa36ba3608373d` |
 
 <!-- END running -->

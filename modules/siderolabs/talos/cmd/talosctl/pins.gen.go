@@ -7,8 +7,8 @@ import "fmt"
 
 // pinnedValues is what each setter of env.yaml writes, by setter.
 var pinnedValues = map[string]string{
-	"https://github.com/siderolabs/talos/releases/latest/download/talosctl-linux-amd64": "v1.14.9@sha256:08a909d44f01b9e808734cef4d06c8968b98c4518af2a26f98bcbd21c7e112f8",
-	"https://github.com/siderolabs/talos/releases/latest/download/talosctl-linux-arm64": "v1.14.9@sha256:e75450661b8c3a814272feebb73c206abe6c35a6a14e7ae2411ba0acef835129",
+	"https://github.com/siderolabs/talos/releases/latest/download/talosctl-linux-amd64": "v1.15.0@sha256:609de34d0484df86edd70c75b6718e5de7260f11ca7b55cd68bc629d8fccd8da",
+	"https://github.com/siderolabs/talos/releases/latest/download/talosctl-linux-arm64": "v1.15.0@sha256:039f7b831dabb96a7811d9e7330a974e9cbf16d6e6f81406a54b1a47ec146399",
 }
 
 // pinned returns what setter writes in env.yaml, and fails when env.yaml pins
@@ -25,8 +25,8 @@ func pinned(setter string) (string, error) {
 // pinnedDigests is the tag and the digest, <algorithm>:<hex>, of each setter
 // of env.yaml that pins one as tag@<algorithm>:<hex>, by setter.
 var pinnedDigests = map[string]struct{ tag, digest string }{
-	"https://github.com/siderolabs/talos/releases/latest/download/talosctl-linux-amd64": {tag: "v1.14.9", digest: "sha256:08a909d44f01b9e808734cef4d06c8968b98c4518af2a26f98bcbd21c7e112f8"},
-	"https://github.com/siderolabs/talos/releases/latest/download/talosctl-linux-arm64": {tag: "v1.14.9", digest: "sha256:e75450661b8c3a814272feebb73c206abe6c35a6a14e7ae2411ba0acef835129"},
+	"https://github.com/siderolabs/talos/releases/latest/download/talosctl-linux-amd64": {tag: "v1.15.0", digest: "sha256:609de34d0484df86edd70c75b6718e5de7260f11ca7b55cd68bc629d8fccd8da"},
+	"https://github.com/siderolabs/talos/releases/latest/download/talosctl-linux-arm64": {tag: "v1.15.0", digest: "sha256:039f7b831dabb96a7811d9e7330a974e9cbf16d6e6f81406a54b1a47ec146399"},
 }
 
 // pinnedDigest returns the tag and the digest that setter pins in env.yaml as
