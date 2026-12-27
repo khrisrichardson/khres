@@ -94,8 +94,8 @@ type Entrypoint implements ModuleEntrypoint {
           function("Lookup", typeDef.withObject("LookedUp"))
             .withDescription("Lookup reports, for every marked pin of the workspace, whether it is current, and\nchanges nothing.\n\nIt looks the pins up as Pins does and holds the versions Pins holds, so it says\nwhat Pins would do. The report is Renovate's report.json, with each package\nnamed by its purl, as Apply reads it. A pin that is current has no update. One\nthat moves has the version it moves to. One that is held has the version held\nback, with pendingChecks set and the reason in prBodyNotes. One written from a\nfile of the workspace, as the engine's image is from dagger.toml, is skipped.\n\nA pin whose source could not be read has a warning that says why, and never\nreads as current. The others are still reported, and Outcome says that the run\ncould not look up every pin. A version has a releaseTimestamp only where it is\nheld for its age, since the lookups report no other's.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)
-            .withSourceMap(sourceMap("lookup.go", 66, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("lookup.go", 66, 49))
+            .withSourceMap(sourceMap("lookup.go", 67, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("lookup.go", 67, 49))
         )
         .withFunction(
           function("Pins", typeDef.withObject("Changeset"))
@@ -133,11 +133,11 @@ type Entrypoint implements ModuleEntrypoint {
         .withField("Reason", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Reason names each pin that did not move, and why. It is empty when\nOutcome is clean.", sourceMap: sourceMap("applied.go", 53, 2))
         .withField("Receipt", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Receipt is the run in SARIF 2.1.0: the files it examined and the pins it\nrefused.", sourceMap: sourceMap("applied.go", 56, 2))
         .withField("Changes", typeDef.withObject("Changeset"), description: "Changes are the pins that moved.", sourceMap: sourceMap("applied.go", 58, 2)),
-      typeDef.withObject("LookedUp", description: "LookedUp is what Lookup found of the workspace's pins.", sourceMap: sourceMap("lookup.go", 38, 6))
-        .withField("Outcome", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Outcome is how the run ended: clean, when every pin was looked up, whether or\nnot it is current; or could not run, when one was not.", sourceMap: sourceMap("lookup.go", 41, 2))
-        .withField("Reason", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Reason names each pin that was not looked up, and why. It is empty when\nOutcome is clean.", sourceMap: sourceMap("lookup.go", 44, 2))
-        .withField("Receipt", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Receipt is the run in SARIF 2.1.0: the files whose pins it looked up.", sourceMap: sourceMap("lookup.go", 46, 2))
-        .withField("Report", typeDef.withObject("File"), description: "Report is Renovate's report.json, whatever the outcome.", sourceMap: sourceMap("lookup.go", 48, 2))
+      typeDef.withObject("LookedUp", description: "LookedUp is what Lookup found of the workspace's pins.", sourceMap: sourceMap("lookup.go", 39, 6))
+        .withField("Outcome", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Outcome is how the run ended: clean, when every pin was looked up, whether or\nnot it is current; or could not run, when one was not.", sourceMap: sourceMap("lookup.go", 42, 2))
+        .withField("Reason", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Reason names each pin that was not looked up, and why. It is empty when\nOutcome is clean.", sourceMap: sourceMap("lookup.go", 45, 2))
+        .withField("Receipt", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Receipt is the run in SARIF 2.1.0: the files whose pins it looked up.", sourceMap: sourceMap("lookup.go", 47, 2))
+        .withField("Report", typeDef.withObject("File"), description: "Report is Renovate's report.json, whatever the outcome.", sourceMap: sourceMap("lookup.go", 49, 2))
     ]
   }
 

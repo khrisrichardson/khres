@@ -102,11 +102,25 @@ func TestRunVersions(t *testing.T) {
 			purl: tool, name: toolName, setter: toolSetter, from: apkNew, offered: offer{apkOld, ""},
 			rule: RuleDowngrade, says: apkOld,
 		},
+		"the order of the setter its marker implies": {
+			purl: tool, name: toolName, from: apkOld, offered: offer{apkNew, ""},
+		},
+		"older by the order its marker implies": {
+			purl: tool, name: toolName, from: apkNew, offered: offer{apkOld, ""},
+			rule: RuleDowngrade, says: apkOld,
+		},
+		"a package of its source's subpath": {
+			purl: tool + "#cmd/tool", name: toolName, from: apkOld, offered: offer{apkNew, ""},
+		},
 		"an apk with no order": {
-			purl: tool, name: toolName, from: "1.0.0-r1", offered: offer{"1.0.0-r2", ""},
-			rule: RuleOrder, says: "no order is registered",
+			purl: "pkg:apk/wolfi/other", name: "wolfi/other", from: "1.0.0-r1",
+			offered: offer{"1.0.0-r2", ""},
+			rule:    RuleOrder, says: "no order is registered",
 		},
 		"a tag": {purl: omni, from: was, offered: offer{now, omniNew}},
+		"a tag for a package of its repository": {
+			purl: omni + "#cmd/omnictl", from: was, offered: offer{now, omniNew},
+		},
 		"a tag the repository lacks": {
 			purl: omni, from: was, offered: offer{missing, omniNew}, rule: RuleMissing, says: missing,
 		},

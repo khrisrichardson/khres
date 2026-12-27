@@ -103,10 +103,20 @@ func RegisterOrder(owns func(setter string) bool, compare func(a, b string) (int
 func OrderOn(contents string, line int) (compare func(a, b string) (int, error), ok bool) {
 	set := settersOn(contents, line)
 	for i := range set {
-		for _, o := range orders {
-			if o.owns(set[i].Setter) {
-				return o.compare, true
-			}
+		if compare, ok := OrderOf(set[i].Setter); ok {
+			return compare, true
+		}
+	}
+
+	return nil, false
+}
+
+// OrderOf returns the order RegisterOrder registers for the values of setter, and false
+// when none is.
+func OrderOf(setter string) (compare func(a, b string) (int, error), ok bool) {
+	for _, o := range orders {
+		if o.owns(setter) {
+			return o.compare, true
 		}
 	}
 
@@ -116,10 +126,8 @@ func OrderOn(contents string, line int) (compare func(a, b string) (int, error),
 // orderValues orders two values of setter by the order registered for it. It
 // fails on a setter none is registered for, whose values have no order.
 func orderValues(setter, a, b string) (int, error) {
-	for _, o := range orders {
-		if o.owns(setter) {
-			return o.compare(a, b)
-		}
+	if compare, ok := OrderOf(setter); ok {
+		return compare(a, b)
 	}
 
 	return 0, fmt.Errorf("${%s} has no registered order", setter)

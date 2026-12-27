@@ -24,22 +24,41 @@ type Pin struct {
 	set []khrespins.Pin
 	// Comment is the comment on the lines right above it.
 	Comment []string
+
+	// implied are the setters the marker of a pin with none beside it implies. When it
+	// implies none, unnamed is why.
+	implied []khrespins.Pin
+	unnamed error
 }
 
 // Setter returns the setter that says what moves p: the one a template of
 // several is named by, such as the tag's of ${S}@sha1:${S?ref/hash/string}, or
 // the first of a value that holds several facts of a file. It is empty for a
 // pin with none beside it.
-func (p *Pin) Setter() string {
-	if len(p.set) == 0 {
+func (p *Pin) Setter() string { return setterOf(p.set) }
+
+// setterOf returns the one of set, the setters of a line, that says what moves its pin,
+// or nothing when there are none.
+func setterOf(set []khrespins.Pin) string {
+	if len(set) == 0 {
 		return ""
 	}
 
-	if bare, ok := khrespins.BareSetter(p.set[0].Template); ok && len(p.set) > 1 {
+	if bare, ok := khrespins.BareSetter(set[0].Template); ok && len(set) > 1 {
 		return bare
 	}
 
-	return p.set[0].Setter
+	return set[0].Setter
+}
+
+// LookupSetter returns the setter that p is looked up by: its own, or the one its marker
+// implies when it has none. It fails for a pin nothing can look up.
+func (p *Pin) LookupSetter() (string, error) {
+	if setter := p.Setter(); setter != "" {
+		return setter, nil
+	}
+
+	return setterOf(p.implied), p.unnamed
 }
 
 // LookedUpAt returns the source and the policy a setter's pin is looked up by, and
@@ -80,6 +99,14 @@ func Read(ctx context.Context, source tree.Tree) ([]Pin, error) {
 		at := pins[i].Line - 1
 		set, _ := khrespins.Parse(lines[at])
 		out[i] = Pin{Pin: pins[i], set: set, Comment: commentAbove(lines, at)}
+
+		if len(set) == 0 {
+			var lines string
+
+			lines, out[i].unnamed = khrespins.SetLines(keyAt(1), &out[i].Pin)
+			line, _, _ := strings.Cut(lines, "\n")
+			out[i].implied, _ = khrespins.Parse(line)
+		}
 	}
 
 	return out, nil
