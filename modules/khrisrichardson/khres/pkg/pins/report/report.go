@@ -4,7 +4,9 @@
 // Package report writes what a lookup found of a workspace's marked pins as
 // Renovate's report.json, the form pkg/pins/apply reads. Each package at one
 // version is an entry, named by its purl as pins.json names it, that says
-// whether the pin is current, moves, is held or could not be looked up.
+// whether the pin is current, moves, is held or could not be looked up. Where
+// the lookup found different things of its pins, each file that holds one has an
+// entry of its own, with the file as its depType.
 //
 // It uses the fields Renovate has and adds none. Renovate marks a version it
 // holds as too young with pendingChecks. This package marks every held version
@@ -15,6 +17,7 @@ import (
 	"cmp"
 	"encoding/json"
 	"fmt"
+	"reflect"
 	"slices"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
@@ -90,6 +93,7 @@ type packageFile struct {
 
 type dependency struct {
 	DepName        string    `json:"depName"`
+	DepType        string    `json:"depType,omitempty"`
 	CurrentValue   string    `json:"currentValue"`
 	CurrentDigest  string    `json:"currentDigest,omitempty"`
 	CurrentVersion string    `json:"currentVersion,omitempty"`
@@ -118,25 +122,22 @@ type warning struct {
 //
 // Pins of one package at one version are one entry when the lookup found the
 // same of each. When it did not, as of two pins that follow different policies,
-// each finding is an entry, and pkg/pins/apply refuses the report, since it could
-// not tell which entry is about which pin.
+// each file has an entry, whose depType is the file. A file whose own pins of one
+// package differ has an entry for each finding, and pkg/pins/apply refuses the
+// report, since it could not tell which entry is about which pin.
 func Write(found []Found, problems []string) (string, error) {
-	var (
-		deps    = []dependency{}
-		written = map[string]bool{}
-	)
+	deps := []dependency{}
+	apart := differing(found)
 
 	for i := range found {
 		dep := dependencyOf(&found[i])
-
-		text, err := json.Marshal(dep)
-		if err != nil {
-			return "", fmt.Errorf("write %s: %w", dep.DepName, err)
+		if apart[placeOf(&found[i].Pin)] {
+			dep.DepType = found[i].Pin.File
 		}
 
-		if !written[string(text)] {
-			written[string(text)] = true
-
+		if !slices.ContainsFunc(deps, func(d dependency) bool {
+			return reflect.DeepEqual(d, dep)
+		}) {
 			deps = append(deps, dep)
 		}
 	}
@@ -160,6 +161,40 @@ func Write(found []Found, problems []string) (string, error) {
 	}
 
 	return string(text) + "\n", nil
+}
+
+// place is a package at one version, which one entry is about unless what was found
+// of its pins differs.
+type place struct {
+	name, version, digest string
+}
+
+// placeOf returns the place of p.
+func placeOf(p *marker.Pin) place {
+	return place{name: p.Named(), version: p.Version, digest: p.Digest}
+}
+
+// differing returns the places of found whose pins the lookup found different
+// things of.
+func differing(found []Found) map[place]bool {
+	first, apart := map[place]dependency{}, map[place]bool{}
+
+	for i := range found {
+		at, dep := placeOf(&found[i].Pin), dependencyOf(&found[i])
+
+		was, seen := first[at]
+		if !seen {
+			first[at] = dep
+
+			continue
+		}
+
+		if !reflect.DeepEqual(was, dep) {
+			apart[at] = true
+		}
+	}
+
+	return apart
 }
 
 // Unread returns the packages of found that could not be looked up, each with

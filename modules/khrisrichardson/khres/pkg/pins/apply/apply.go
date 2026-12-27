@@ -12,6 +12,9 @@
 // others are. A pin the report has no entry for could not be judged either. A
 // version the report holds back, as one released too recently, moves no pin.
 //
+// An entry of the report is about every pin of its package at its version, or, when
+// it has a depType, about those of the file that names.
+//
 // It moves the pins of a Git tag and its commit, version@sha1:commit, which a
 // tool built from source has, and those of an image or of a file of a GitHub
 // release, version@sha256:digest. A file is read and hashed here, and the value
@@ -122,19 +125,20 @@ func Run(ctx context.Context, source tree.Tree, text string, ask *Lookups) (*Res
 		return nil, err
 	}
 
-	byKey := map[key][]marker.Pin{}
-
-	for i := range marked {
-		k := keyOf(&marked[i])
-		byKey[k] = append(byKey[k], marked[i])
-	}
+	about := make([][]marker.Pin, len(entries))
 
 	var stale []error
 
 	for i := range entries {
-		if len(byKey[entries[i].key]) == 0 {
+		for k := range marked {
+			if entries[i].covers(&marked[k]) {
+				about[i] = append(about[i], marked[k])
+			}
+		}
+
+		if len(about[i]) == 0 {
 			stale = append(stale, fmt.Errorf("no pin is %s, so the report is of another tree",
-				entries[i].key))
+				&entries[i]))
 		}
 	}
 
@@ -142,7 +146,7 @@ func Run(ctx context.Context, source tree.Tree, text string, ask *Lookups) (*Res
 		return nil, errors.Join(stale...)
 	}
 
-	names, err := namesOf(ctx, source, marked)
+	names, err := namesOf(ctx, source, marked, entries)
 	if err != nil {
 		return nil, err
 	}
@@ -151,7 +155,7 @@ func Run(ctx context.Context, source tree.Tree, text string, ask *Lookups) (*Res
 	moved := map[string][]marker.Pin{}
 
 	for i := range entries {
-		of := byKey[entries[i].key]
+		of := about[i]
 		for k := range of {
 			r.Examined = append(r.Examined, of[k].File)
 		}
@@ -166,7 +170,7 @@ func Run(ctx context.Context, source tree.Tree, text string, ask *Lookups) (*Res
 				p := of[k]
 				p.Version, p.Digest = entries[i].offered.NewValue, entries[i].offered.NewDigest
 
-				names.move(&of[k], &p)
+				names.move(&of[k], &p, entries[i].file)
 
 				moved[p.File] = append(moved[p.File], p)
 			}
@@ -188,20 +192,24 @@ func Run(ctx context.Context, source tree.Tree, text string, ask *Lookups) (*Res
 // unlisted records each package of marked that entries say nothing of. A
 // lookup that drops one would leave its pins to go stale with nothing said.
 func (r *Result) unlisted(marked []marker.Pin, entries []entry) {
-	listed := make(map[key]bool, len(entries))
+	listed := map[key][]string{}
 	for i := range entries {
-		listed[entries[i].key] = true
+		listed[entries[i].key] = append(listed[entries[i].key], entries[i].file)
 	}
 
 	for i := range marked {
-		k := keyOf(&marked[i])
-		if listed[k] {
-			continue
+		missing := entry{key: keyOf(&marked[i])}
+		if files := listed[missing.key]; len(files) > 0 {
+			if slices.Contains(files, "") || slices.Contains(files, marked[i].File) {
+				continue
+			}
+
+			missing.file = marked[i].File
 		}
 
-		listed[k] = true
+		listed[missing.key] = append(listed[missing.key], missing.file)
 
-		r.unjudged(k, "the report has no entry for it, so whether it is current is unknown")
+		r.unjudged(&missing, "the report has no entry for it, so whether it is current is unknown")
 	}
 }
 
@@ -252,7 +260,7 @@ func (r *Result) judge(
 	ask *Lookups,
 ) (bool, error) {
 	if e.failed != "" {
-		r.unjudged(e.key, e.failed)
+		r.unjudged(e, e.failed)
 
 		return false, nil
 	}
@@ -276,14 +284,14 @@ func (r *Result) judge(
 	}
 
 	if why := names.wrong[of[0].Purl]; why != "" {
-		r.unjudged(e.key, why)
+		r.unjudged(e, why)
 
 		return false, nil
 	}
 
 	look := ask.of(&of[0])
 	if look == nil {
-		r.unjudged(e.key, fmt.Sprintf("the report offers %s, and apply does not move %s yet",
+		r.unjudged(e, fmt.Sprintf("the report offers %s, and apply does not move %s yet",
 			e.offered.NewValue, kind(&of[0])))
 
 		return false, nil
@@ -304,7 +312,7 @@ func (r *Result) judge(
 
 	switch {
 	case err != nil:
-		r.unjudged(e.key, err.Error())
+		r.unjudged(e, err.Error())
 	case rule != "":
 		r.refuse(of, rule, message)
 	default:
@@ -331,9 +339,9 @@ func followed(ctx context.Context, source tree.Tree, of []marker.Pin) (string, e
 	return "", nil
 }
 
-// unjudged records that the pins of k could not be judged, and why.
-func (r *Result) unjudged(k key, why string) {
-	r.Unjudged = append(r.Unjudged, fmt.Sprintf("%s: %s", k, why))
+// unjudged records that the pins e is about could not be judged, and why.
+func (r *Result) unjudged(e *entry, why string) {
+	r.Unjudged = append(r.Unjudged, fmt.Sprintf("%s: %s", e, why))
 }
 
 // refuse records that none of the pins of may move, by rule and why.

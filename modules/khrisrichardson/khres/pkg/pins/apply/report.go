@@ -39,7 +39,10 @@ type problem struct {
 // dependency is a package Renovate looked up, and what it found.
 type dependency struct {
 	// DepName is the package's purl, without a version.
-	DepName       string `json:"depName"`
+	DepName string `json:"depName"`
+	// DepType is the file whose pins of the package this is about, or empty for
+	// those of every file.
+	DepType       string `json:"depType"`
 	CurrentValue  string `json:"currentValue"`
 	CurrentDigest string `json:"currentDigest"`
 	// CurrentVersion is the release the lookup found CurrentValue to be. A
@@ -81,6 +84,8 @@ func (k key) String() string {
 type entry struct {
 	key
 
+	// file is the one whose pins the entry is about, or empty for every file's.
+	file string
 	// offered is the version the report offers, or nil when it offers none or
 	// holds each back.
 	offered *update
@@ -88,11 +93,25 @@ type entry struct {
 	failed string
 }
 
+func (e *entry) String() string {
+	if e.file == "" {
+		return e.key.String()
+	}
+
+	return e.key.String() + " in " + e.file
+}
+
+// covers reports whether e is about p.
+func (e *entry) covers(p *marker.Pin) bool {
+	return e.key == keyOf(p) && (e.file == "" || e.file == p.File)
+}
+
 // readReport returns the entries of text, Renovate's report.json, by package
 // and version, and what the report says went wrong. It fails on a report that
 // cannot be trusted to say what moves: one that does not parse or holds no
 // package, one that names no package by its purl, and one that offers a package
-// several versions, in one entry or in two.
+// several versions, in one entry or in two. Two entries may be about one package
+// at one version when each names a file of its own.
 func readReport(text string) (entries []entry, problems []string, err error) {
 	var r report
 	if err := json.Unmarshal([]byte(text), &r); err != nil {
@@ -102,7 +121,7 @@ func readReport(text string) (entries []entry, problems []string, err error) {
 	var wrong []error
 
 	logged := r.Problems
-	seen := map[key]bool{}
+	seen := map[key][]string{}
 
 	for _, repository := range slices.Sorted(maps.Keys(r.Repositories)) {
 		logged = append(logged, r.Repositories[repository].Problems...)
@@ -112,8 +131,8 @@ func readReport(text string) (entries []entry, problems []string, err error) {
 			for _, file := range managers[manager] {
 				for i := range file.Deps {
 					e, err := entryOf(&file.Deps[i])
-					if err == nil && seen[e.key] {
-						err = fmt.Errorf("the report has two entries for %s", e.key)
+					if err == nil && overlaps(seen[e.key], e.file) {
+						err = fmt.Errorf("the report has two entries for %s", &e)
 					}
 
 					if err != nil {
@@ -122,7 +141,7 @@ func readReport(text string) (entries []entry, problems []string, err error) {
 						continue
 					}
 
-					seen[e.key] = true
+					seen[e.key] = append(seen[e.key], e.file)
 					entries = append(entries, e)
 				}
 			}
@@ -143,6 +162,13 @@ func readReport(text string) (entries []entry, problems []string, err error) {
 	return entries, slices.Compact(problems), errors.Join(wrong...)
 }
 
+// overlaps reports whether an entry about file, or every file when it is empty, is
+// about a pin that one about a file of seen is about too.
+func overlaps(seen []string, file string) bool {
+	return slices.Contains(seen, file) || slices.Contains(seen, "") ||
+		file == "" && len(seen) > 0
+}
+
 // entryOf returns what d says.
 func entryOf(d *dependency) (entry, error) {
 	offers := len(d.Updates)
@@ -158,7 +184,7 @@ func entryOf(d *dependency) (entry, error) {
 		return entry{}, fmt.Errorf("the report names a package by no purl: %w", err)
 	}
 
-	e := entry{purl: purl, version: d.CurrentValue, digest: hexOf(d.CurrentDigest)}
+	e := entry{file: d.DepType, purl: purl, version: d.CurrentValue, digest: hexOf(d.CurrentDigest)}
 
 	switch {
 	case len(d.Updates) > 1:
@@ -168,7 +194,7 @@ func entryOf(d *dependency) (entry, error) {
 		}
 
 		return entry{}, fmt.Errorf("the report offers %s several versions, %s: configure the "+
-			"lookup to offer one", e.key, strings.Join(offered, ", "))
+			"lookup to offer one", &e, strings.Join(offered, ", "))
 	case len(d.Updates) == 1:
 		e.offered = &update{
 			NewValue: d.Updates[0].NewValue, NewDigest: hexOf(d.Updates[0].NewDigest),

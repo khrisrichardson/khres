@@ -131,6 +131,13 @@ func dep(t *testing.T, purl, version, digest string, offers ...offer) string {
 	return string(out)
 }
 
+// of returns entry, one dependency of a fakeReport, about the pins of file alone.
+func of(t *testing.T, file, entry string) string {
+	t.Helper()
+
+	return edited(t, entry, `"depName"`, `"depType":"`+file+`","depName"`)
+}
+
 // reportOf returns a fakeReport of deps.
 func reportOf(deps ...string) string {
 	return strings.Replace(fakeReport, "DEPS", strings.Join(deps, ","), 1)
@@ -415,6 +422,33 @@ func TestRunUnlisted(t *testing.T) {
 	}
 }
 
+// An entry about a file says nothing of the same pin in another, which could not be
+// judged, and each other file is named.
+func TestRunUnlistedFile(t *testing.T) {
+	src := workspace()
+	for _, file := range []string{"b/env.yaml", "c/env.yaml"} {
+		src[file] = "A: " + was + "@sha1:" + omniOld + " # pin: " + omni + "\n"
+	}
+
+	src["b/env.yaml"] += "B" + src["b/env.yaml"]
+
+	got, err := Run(t.Context(), src, reportOf(zotMoves(t),
+		of(t, omniFile, dep(t, omni, was, omniOld, offer{now, omniNew}))), lookups(""))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(got.Unjudged) != 2 || !strings.Contains(got.Unjudged[0], " in b/env.yaml: ") ||
+		!strings.Contains(got.Unjudged[1], " in c/env.yaml: ") {
+		t.Errorf("Unjudged = %q; want one for each file with no entry", got.Unjudged)
+	}
+
+	if moved := slices.Sorted(maps.Keys(got.Written)); !slices.Equal(moved,
+		[]string{omniFile, zotFile}) {
+		t.Errorf("Written = %v; want omni's file and zot's", moved)
+	}
+}
+
 // Nothing to do is no refusal: a package with no update, one whose update is
 // what it is pinned at, and one the configuration holds.
 func TestRunStays(t *testing.T) {
@@ -502,7 +536,7 @@ func TestRunProblems(t *testing.T) {
 
 // A report that cannot be trusted stops the run, whatever else it offers.
 func TestRunRefusesReport(t *testing.T) {
-	const noPackage = "no package"
+	const noPackage, twoEntries = "no package", "two entries"
 
 	moves := offer{now, omniNew}
 
@@ -517,9 +551,26 @@ func TestRunRefusesReport(t *testing.T) {
 			reportOf(zotMoves(t), dep(t, omni, was, omniOld, moves, offer{doubted, zotNew})),
 			now + ", v2.0.0",
 		},
-		"two entries": {
+		twoEntries: {
 			reportOf(zotMoves(t), dep(t, omni, was, omniOld, moves), dep(t, omni, was, omniOld)),
-			"two entries",
+			twoEntries,
+		},
+		"two entries for a file": {
+			reportOf(of(t, omniFile, dep(t, omni, was, omniOld, moves)),
+				of(t, omniFile, dep(t, omni, was, omniOld))),
+			twoEntries + " for " + omni + " at " + was + "@" + omniOld + " in " + omniFile,
+		},
+		"a file's after every file's": {
+			reportOf(dep(t, omni, was, omniOld), of(t, omniFile, dep(t, omni, was, omniOld, moves))),
+			twoEntries,
+		},
+		"every file's after a file's": {
+			reportOf(of(t, omniFile, dep(t, omni, was, omniOld, moves)), dep(t, omni, was, omniOld)),
+			twoEntries,
+		},
+		"a file without the pin": {
+			reportOf(zotMoves(t), of(t, zotFile, dep(t, omni, was, omniOld, moves))),
+			omniOld + " in " + zotFile + ", so the report is of another tree",
 		},
 	} {
 		got, err := Run(t.Context(), workspace(), tt.report, lookups(""))
@@ -917,4 +968,41 @@ func TestRunPairsNamesWithPins(t *testing.T) {
 			ended(t, got, tt.says == "", "", tt.says)
 		})
 	}
+}
+
+// Where the report tells the pins of one file at one version apart, each name moves
+// with the pin in its own file. One in a file with no such pin has none to follow, so
+// none of them could be judged.
+func TestRunNamesFileByFile(t *testing.T) {
+	const (
+		setter          = "https://github.com/o/r/releases/latest/download/r-*.zip"
+		one, two, alone = "one/env.yaml", "two/env.yaml", "three/name.yaml"
+		purl            = "pkg:github/o/r?file_name=r-v1.0.0.zip"
+	)
+
+	named := func(tag string) string {
+		return "R_NAME: r-" + tag + ".zip # kpt-set: ${" + setter + "?asset}\n"
+	}
+	at := func(tag, hex string) string {
+		return "R: " + tag + "@sha256:" + hex + " # pin: pkg:github/o/r?file_name=r-*.zip # kpt-set: ${" +
+			setter + "}\n" + named(tag)
+	}
+	text := reportOf(of(t, one, dep(t, purl, first, imageOld, offer{newer, imageNew})),
+		of(t, two, dep(t, purl, first, imageOld)))
+	src := tree.Files{one: at(first, imageOld), two: at(first, imageOld)}
+
+	got, err := Run(t.Context(), src, text, lookups(""))
+	if err != nil || got.Err() != nil ||
+		!maps.Equal(got.Written, map[string]string{one: at(newer, imageNew)}) {
+		t.Errorf("Run = %+v, %v; want %s alone to move, with its name", got, err, one)
+	}
+
+	src[alone] = named(first)
+
+	got, err = Run(t.Context(), src, text, lookups(""))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ended(t, got, false, "", "R_NAME of "+alone+" names r-v1.0.0.zip, which other files pin")
 }
