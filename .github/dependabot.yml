@@ -5,12 +5,12 @@
 # request fails the stale checks until a reconcile on its branch catches up.
 version: 2
 updates:
-- package-ecosystem: gomod
+- package-ecosystem: gomod # zizmor: ignore[dependabot-cooldown] no version updates
   directories: ["/**"]
   schedule:
     interval: weekly
   open-pull-requests-limit: 0
-- package-ecosystem: github-actions
+- package-ecosystem: github-actions # zizmor: ignore[dependabot-cooldown] no version updates
   directory: /
   schedule:
     interval: weekly

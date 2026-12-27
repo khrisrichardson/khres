@@ -349,6 +349,22 @@
       }
     },
     {
+      "bom-ref": "pkg:apk/wolfi/zizmor@1.33.1-r1",
+      "type": "application",
+      "group": "wolfi",
+      "name": "zizmor",
+      "version": "1.33.1-r1",
+      "purl": "pkg:apk/wolfi/zizmor@1.33.1-r1",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/zizmorcore/zizmor/cmd/zizmor/env.yaml",
+            "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_ZIZMOR"
+          }
+        ]
+      }
+    },
+    {
       "bom-ref": "pkg:apk/wolfi/zstd@1.6.0-r0",
       "type": "application",
       "group": "wolfi",

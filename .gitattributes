@@ -180,6 +180,8 @@ modules/wolfi-dev/os/cmd/wolfi/pins.gen.go linguist-generated=true merge=generat
 modules/wolfi-dev/os/cmd/wolfi/lock.gen.go linguist-generated=true merge=generated
 modules/yoheimuta/protolint/cmd/protolint/pins.gen.go linguist-generated=true merge=generated
 modules/yoheimuta/protolint/cmd/protolint/lock.gen.go linguist-generated=true merge=generated
+modules/zizmorcore/zizmor/cmd/zizmor/pins.gen.go linguist-generated=true merge=generated
+modules/zizmorcore/zizmor/cmd/zizmor/lock.gen.go linguist-generated=true merge=generated
 
 # go-sdk/generate
 **/dagger-module.toml linguist-generated=true merge=generated
@@ -284,6 +286,9 @@ modules/siderolabs/talos/cmd/talosctl/commands.gen.go linguist-generated=true me
 
 # wolfi/lock
 modules/wolfi-dev/os/cmd/wolfi/apk.lock.json linguist-generated=true merge=generated
+
+# zizmor/wolfi-lock
+modules/zizmorcore/zizmor/cmd/zizmor/apk.lock.json linguist-generated=true merge=generated
 
 # zot/bindings
 modules/project-zot/zot/cmd/zot/commands.gen.go linguist-generated=true merge=generated

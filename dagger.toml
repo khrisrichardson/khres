@@ -799,3 +799,19 @@ source = "modules/golang/exp/cmd/apidiff"
 is-module = true
 name = "apidiff"
 clients = ["./modules/golang/go/cmd/golang", "./modules/wolfi-dev/os/cmd/wolfi"]
+
+[modules.zizmor]
+source = "modules/zizmorcore/zizmor/cmd/zizmor"
+
+[sdks.go.scopes."modules/zizmorcore/zizmor/cmd/zizmor"]
+is-module = true
+name = "zizmor"
+clients = ["./modules/wolfi-dev/os/cmd/wolfi"]
+
+[modules.zizmor-validate]
+source = "modules/zizmorcore/zizmor/cmd/validate"
+
+[sdks.go.scopes."modules/zizmorcore/zizmor/cmd/validate"]
+is-module = true
+name = "zizmor-validate"
+clients = ["./modules/zizmorcore/zizmor/cmd/zizmor"]

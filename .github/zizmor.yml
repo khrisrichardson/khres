@@ -1,0 +1,7 @@
+# zizmor's configuration: https://docs.zizmor.sh/configuration/
+rules:
+  self-repository:
+    # It asks for GitHub's $/ form of an action of this repository, which
+    # actionlint does not read yet and so refuses:
+    # https://github.com/rhysd/actionlint/issues/711
+    disable: true
