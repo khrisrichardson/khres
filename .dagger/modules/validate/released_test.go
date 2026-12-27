@@ -4,6 +4,8 @@
 package main
 
 import (
+	"errors"
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -69,6 +71,72 @@ func TestJudgeReleased(t *testing.T) {
 				if !strings.Contains(got.Summary, want) {
 					t.Errorf("summary = %q, want it to mention %q", got.Summary, want)
 				}
+			}
+		})
+	}
+}
+
+// TestJudgeAdds checks that a release is held back for each vulnerability the one before
+// it does not reach, told apart by module as well as by name, and for no other.
+func TestJudgeAdds(t *testing.T) {
+	one := fix{id: "GO-1", module: stdlib, version: "v1.27.1"}
+	two := fix{id: "GO-2", module: stdlib, version: "v1.27.2"}
+	elsewhere := fix{id: one.id, module: "example.com/other", version: "v0.4.0"}
+	later := fix{id: one.id, module: one.module, version: "v1.27.9"}
+
+	for name, tt := range map[string]struct {
+		built, shipped []fix
+		// adds is how many it fails naming, and kept how many it returns.
+		adds, kept int
+		// says is what the failure or the summary mentions, and not what neither may.
+		says, not string
+	}{
+		"nothing reached":    {},
+		"nothing any longer": {shipped: []fix{one}, not: one.id},
+		"all shipped": {
+			built: []fix{one}, shipped: []fix{one, two},
+			kept: 1, says: one.id, not: two.id,
+		},
+		"one added": {
+			built: []fix{one, two}, shipped: []fix{one},
+			adds: 1, says: two.version, not: one.id,
+		},
+		"another module's": {
+			built: []fix{elsewhere}, shipped: []fix{one},
+			adds: 1, says: elsewhere.module,
+		},
+		"fixed by another version": {
+			built: []fix{later}, shipped: []fix{one},
+			kept: 1, says: later.version,
+		},
+		"reached by two images": {built: []fix{one, two, one}, adds: 2, says: two.id},
+		"no release before":     {built: []fix{one}, adds: 1, says: one.id},
+	} {
+		t.Run(name, func(t *testing.T) {
+			shipped := make([]shippedFix, len(tt.shipped))
+			for i, f := range tt.shipped {
+				shipped[i] = shippedFix{fix: f}
+			}
+
+			got, err := judgeAdds(tt.built, shipped)
+			if errors.Is(err, errAdds) != (tt.adds > 0) {
+				t.Fatalf("judgeAdds error = %v, want it to name %d", err, tt.adds)
+			}
+
+			if err != nil {
+				got = err.Error()
+			}
+
+			if count := fmt.Sprintf(": %d\n", tt.adds+tt.kept); !strings.Contains(got, count) {
+				t.Errorf("judgeAdds says %q, want it to count %q", got, count)
+			}
+
+			if !strings.Contains(got, tt.says) {
+				t.Errorf("judgeAdds says %q, want it to mention %q", got, tt.says)
+			}
+
+			if tt.not != "" && strings.Contains(got, tt.not) {
+				t.Errorf("judgeAdds says %q, want no mention of %q", got, tt.not)
 			}
 		})
 	}

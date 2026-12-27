@@ -3,7 +3,9 @@
 # have passed, and release plan reads the commits since the last release: a feature,
 # a fix, a performance change or a breaking change, as their Conventional
 # Commits headers say, calls for one, and gives it its semantic version and its
-# notes. publish.yaml then pushes, signs and attests that commit's images,
+# notes. validate release-adds then scans the images the commit builds, and
+# stops a release that would ship a vulnerability the last one doesn't.
+# publish.yaml pushes, signs and attests that commit's images,
 # tagged with the version, and the release tags the commit and carries each
 # image's SLSA provenance. Wednesday leaves Monday's upgrade time to merge; a
 # run started by hand, or by released.yaml for a security fix, cuts a release at
@@ -21,7 +23,7 @@ permissions:
 jobs:
   plan:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     permissions:
       contents: read
       # To find the commit's check run.
@@ -81,6 +83,21 @@ jobs:
           echo "$notes"
           echo "$delimiter"
         } >>"$GITHUB_OUTPUT"
+    # The commit's checks may have scanned its images days ago, or not at all
+    # when it changed only a document. Nothing is published yet, so a release
+    # that would add a known vulnerability stops here, and the next run after
+    # main has the fix releases it.
+    - name: Make sure the images add no known vulnerability
+      if: steps.plan.outputs.version != ''
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        REPO: ${{ github.repository }}
+        PREVIOUS: ${{ steps.plan.outputs.previous }}
+      run: |
+        summary=$(bash .github/retry.sh dagger call validate release-adds \
+          --repository="$REPO" --previous="$PREVIOUS" --token=env://GITHUB_TOKEN)
+        echo "$summary"
+        echo "$summary" >>"$GITHUB_STEP_SUMMARY"
   publish:
     # Publishes the release's images by publish.yaml, which says how to verify
     # them. A reusable workflow, so that it signs as itself. A caller grants
