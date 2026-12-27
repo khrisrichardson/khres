@@ -1,7 +1,7 @@
 al.essio.dev/pkg/shellescape v1.5.1 h1:86HrALUujYS/h+GtqoB26SBEdkWfmMI6FubjXlsXyho=
 al.essio.dev/pkg/shellescape v1.5.1/go.mod h1:6sIqp7X2P6mThCQ7twERpZTuigpr6KbZWtls1U8I890=
-chainguard.dev/apko v1.5.24 h1:iQ4pBoCQ7cMnNwRbRqsjG1dJkj8+LloTJ8deWh4D9t4=
-chainguard.dev/apko v1.5.24/go.mod h1:fx77p3U6dJ/ed68jElztCHEPgmI5s1S/HgD5d5XQppk=
+chainguard.dev/apko v1.5.26 h1:1OiP/Ss5maGJ5zkV4ATMi9i2nfMXYScYDwpelwfS8f0=
+chainguard.dev/apko v1.5.26/go.mod h1:rTBqfeGSDhyFqKo4aRnFP5EJK5ILsZ5AsTTFOfCvKgw=
 cloud.google.com/go v0.123.0 h1:2NAUJwPR47q+E35uaJeYoNhuNEM9kM8SjgRgdeOJUSE=
 cloud.google.com/go v0.123.0/go.mod h1:xBoMV08QcqUGuPW65Qfm1o9Y4zKZBpGS+7bImXLTAZU=
 cloud.google.com/go/auth v0.24.4 h1:m49juFKXOaeRwmLgcrd3e4hrwqLDe1+4g8fH0EoznUU=

@@ -28,7 +28,7 @@ require (
 )
 
 require (
-	chainguard.dev/apko v1.5.24 // indirect
+	chainguard.dev/apko v1.5.26 // indirect
 	dario.cat/mergo v1.0.2 // indirect
 	github.com/99designs/gqlgen v0.17.94 // indirect
 	github.com/Microsoft/go-winio v0.6.4 // indirect
