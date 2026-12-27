@@ -1,5 +1,0 @@
-name = "taplo"
-
-[entrypoint]
-kind = "dang"
-source = "./internal/dagger/entrypoint"

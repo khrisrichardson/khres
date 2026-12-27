@@ -1,0 +1,5 @@
+name = "dprint"
+
+[entrypoint]
+kind = "dang"
+source = "./internal/dagger/entrypoint"

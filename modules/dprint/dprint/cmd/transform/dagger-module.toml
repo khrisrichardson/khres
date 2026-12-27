@@ -1,0 +1,5 @@
+name = "dprint-transform"
+
+[entrypoint]
+kind = "dang"
+source = "./internal/dagger/entrypoint"

@@ -324,25 +324,6 @@ is-module = true
 name = "shfmt-transform"
 clients = ["./modules/mvdan/sh/cmd/shfmt"]
 
-[modules.taplo]
-source = "modules/tamasfe/taplo/cmd/taplo"
-
-[sdks.go.scopes."modules/tamasfe/taplo/cmd/taplo"]
-is-module = true
-name = "taplo"
-clients = [
-  "./modules/rust-lang/cargo/cmd/cargo",
-  "./modules/wolfi-dev/os/cmd/wolfi",
-]
-
-[modules.taplo-transform]
-source = "modules/tamasfe/taplo/cmd/transform"
-
-[sdks.go.scopes."modules/tamasfe/taplo/cmd/transform"]
-is-module = true
-name = "taplo-transform"
-clients = ["./modules/tamasfe/taplo/cmd/taplo"]
-
 [modules.prettier]
 source = "modules/prettier/prettier/cmd/prettier"
 
@@ -857,3 +838,19 @@ clients = [
   "./modules/spf13/cobra/cmd/generate",
   "./modules/wolfi-dev/os/cmd/wolfi",
 ]
+
+[modules.dprint]
+source = "modules/dprint/dprint/cmd/dprint"
+
+[sdks.go.scopes."modules/dprint/dprint/cmd/dprint"]
+is-module = true
+name = "dprint"
+clients = ["./modules/npm/cli/cmd/npm"]
+
+[modules.dprint-transform]
+source = "modules/dprint/dprint/cmd/transform"
+
+[sdks.go.scopes."modules/dprint/dprint/cmd/transform"]
+is-module = true
+name = "dprint-transform"
+clients = ["./modules/dprint/dprint/cmd/dprint"]

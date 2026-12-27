@@ -210,25 +210,34 @@ func (t *tables) apiDoc(ctx context.Context, dir string) (pins, verifies string,
 		"as \"Transformer API, which pins ...\"", dir)
 }
 
-// transformersList returns a Markdown list of the pin transformers, each linked
-// from a README in dir to its project, with what it pins.
+// transformersList returns a Markdown list of the KRM functions that serve a Transformer
+// API, each linked from a README in dir to its project, with what it pins. One is listed
+// whether or not the workspace has a pin for it.
 func (t *tables) transformersList(ctx context.Context, dir string) (string, error) {
-	transformers, err := t.pinTransformers(ctx)
+	functions, err := t.krmFunctions(ctx)
 	if err != nil {
 		return "", err
 	}
 
 	var b strings.Builder
 
-	for i := range transformers {
-		f := &transformers[i]
+	for i := range functions {
+		f := &functions[i]
+		if f.api == "" {
+			continue
+		}
+
+		pins, _, err := t.apiDoc(ctx, f.api)
+		if err != nil {
+			return "", err
+		}
 
 		rel, err := filepath.Rel(dir, f.root)
 		if err != nil {
 			return "", err
 		}
 
-		fmt.Fprintf(&b, "- [`%s`](%s): %s\n", f.name, filepath.ToSlash(rel), f.pins)
+		fmt.Fprintf(&b, "- [`%s`](%s): %s\n", f.name, filepath.ToSlash(rel), pins)
 	}
 
 	return b.String(), nil

@@ -65,9 +65,10 @@ var cratesFiles = declaration.Files{
 // crate's dependencies no longer have it, so the statements never outlive their
 // findings, and a new ID fails until one accepts it.
 //
-// Its receipt examines each pinned crate version, as pkg:cargo/<name>@<version>,
-// and finds each crate with vulnerabilities no statement accepts, and each
-// statement that accepts what no crate locks or gives no reason.
+// Its receipt examines each pinned crate version, as pkg:cargo/<name>@<version>, or,
+// in a workspace that pins none, each file whose pins it read. It finds each crate with
+// vulnerabilities no statement accepts, and each statement that accepts what no crate
+// locks or gives no reason.
 // +check
 // +cache="24h"
 func (*VulnValidate) Crates(ctx context.Context, ws *dagger.Workspace) error {
@@ -85,7 +86,7 @@ func (*VulnValidate) Crates(ctx context.Context, ws *dagger.Workspace) error {
 			return err
 		}
 
-		crates, found, err := pinnedCrateFindings(ctx, src)
+		pins, crates, found, err := pinnedCrateFindings(ctx, src)
 		if err != nil {
 			return err
 		}
@@ -96,6 +97,11 @@ func (*VulnValidate) Crates(ctx context.Context, ws *dagger.Workspace) error {
 		}
 
 		outcome.Reported(run, outcome.KindPackage, examined...)
+
+		if len(crates) == 0 {
+			outcome.Reported(run, outcome.KindFile, pinFiles(pins)...)
+		}
+
 		judgePinned(run,
 			lockVerdict(crateKind, found, acc, "move the pin to a release that locks them"))
 
@@ -103,19 +109,24 @@ func (*VulnValidate) Crates(ctx context.Context, ws *dagger.Workspace) error {
 	})
 }
 
-// pinnedCrateFindings returns each crate version src pins, and the
-// vulnerabilities a later version fixes in the dependencies each locks.
+// pinnedCrateFindings returns the pins of src, each crate version among them, and the
+// vulnerabilities a later version fixes in the dependencies each locks. A workspace need
+// pin no crate, but one with no pin at all was not read.
 func pinnedCrateFindings(
 	ctx context.Context, src *dagger.Directory,
-) ([]pinnedCrate, []lockFinding, error) {
+) ([]marker.Pin, []pinnedCrate, []lockFinding, error) {
 	pins, err := khrespins.Marked(ctx, treedirectory.Tree{Directory: src})
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
+	}
+
+	if len(pins) == 0 {
+		return nil, nil, nil, errors.New("nothing is pinned; the search must be wrong")
 	}
 
 	crates := pinnedCrates(pins)
 	if len(crates) == 0 {
-		return nil, nil, errors.New("no crate is pinned; the search must be wrong")
+		return pins, nil, nil, nil
 	}
 
 	locked := map[pinnedCrate][]osv.Package{}
@@ -126,7 +137,7 @@ func pinnedCrateFindings(
 	for _, c := range crates {
 		lock, lockErr := cargoLock(ctx, fetch.RetryClient, c)
 		if lockErr != nil {
-			return nil, nil, fmt.Errorf("crate %s %s: %w", c.name, c.version, lockErr)
+			return nil, nil, nil, fmt.Errorf("crate %s %s: %w", c.name, c.version, lockErr)
 		}
 
 		read = append(read, c)
@@ -136,10 +147,22 @@ func pinnedCrateFindings(
 
 	fixed, err := osv.FixedAt(ctx, fetch.RetryClient, all)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 
-	return read, crateFindings(crates, locked, fixed), nil
+	return pins, read, crateFindings(crates, locked, fixed), nil
+}
+
+// pinFiles returns the files that hold pins, once each, in order.
+func pinFiles(pins []marker.Pin) []string {
+	files := make([]string, len(pins))
+	for i := range pins {
+		files[i] = pins[i].File
+	}
+
+	slices.Sort(files)
+
+	return slices.Compact(files)
 }
 
 // pinnedCrate is a version of a crate a YAML or Go file pins.

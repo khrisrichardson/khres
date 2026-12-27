@@ -397,21 +397,6 @@
       }
     },
     {
-      "bom-ref": "pkg:cargo/taplo-cli@0.10.0",
-      "type": "application",
-      "name": "taplo-cli",
-      "version": "0.10.0",
-      "purl": "pkg:cargo/taplo-cli@0.10.0",
-      "evidence": {
-        "occurrences": [
-          {
-            "location": "modules/tamasfe/taplo/cmd/taplo/env.yaml",
-            "symbol": "CRATES_IO_CRATES_TAPLO_CLI"
-          }
-        ]
-      }
-    },
-    {
       "bom-ref": "pkg:generic/coderabbit-linux-arm64.zip@1.20261221.1?download_url=https:%2F%2Fcli.coderabbit.ai%2Freleases%2Flatest%2Fcoderabbit-linux-arm64.zip",
       "type": "file",
       "name": "coderabbit-linux-arm64.zip",
@@ -1062,6 +1047,22 @@
       }
     },
     {
+      "bom-ref": "pkg:npm/%40dprint/toml@0.11.3",
+      "type": "application",
+      "group": "@dprint",
+      "name": "toml",
+      "version": "0.11.3",
+      "purl": "pkg:npm/%40dprint/toml@0.11.3",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/dprint/dprint/cmd/dprint/env.yaml",
+            "symbol": "WWW_NPMJS_COM_PACKAGE_DPRINT_TOML"
+          }
+        ]
+      }
+    },
+    {
       "bom-ref": "pkg:npm/commitlint@21.3.0",
       "type": "application",
       "name": "commitlint",
@@ -1072,6 +1073,21 @@
           {
             "location": "modules/conventional-changelog/commitlint/cmd/commitlint/env.yaml",
             "symbol": "WWW_NPMJS_COM_PACKAGE_COMMITLINT"
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:npm/dprint@0.67.2",
+      "type": "application",
+      "name": "dprint",
+      "version": "0.67.2",
+      "purl": "pkg:npm/dprint@0.67.2",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/dprint/dprint/cmd/dprint/env.yaml",
+            "symbol": "WWW_NPMJS_COM_PACKAGE_DPRINT"
           }
         ]
       }

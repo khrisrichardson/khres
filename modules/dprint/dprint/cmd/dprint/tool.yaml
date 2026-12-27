@@ -1,0 +1,17 @@
+# How generate tool wrote this module, for generate/tools
+# to write it again whenever its templates change.
+cli:
+  repo: github.com/dprint/dprint
+  pkg: .
+  name: dprint
+  about: the code formatter whose plugins format each language
+framework:
+  flag:
+    exitCodes:
+      findings:
+      - 20
+      documentation: https://dprint.dev/cli/
+install:
+  npm:
+    package: dprint
+  named: true
