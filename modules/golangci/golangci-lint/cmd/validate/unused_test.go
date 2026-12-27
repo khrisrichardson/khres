@@ -66,3 +66,34 @@ func TestCountString(t *testing.T) {
 		}
 	}
 }
+
+// TestReportOf checks that an exclusion that suppresses nothing is an error, by its line,
+// only for a caller that refuses one.
+func TestReportOf(t *testing.T) {
+	stale := exclusion{Path: "a", Text: "b", line: 7}
+	used := count{
+		config: rootConfig, modules: []string{"x"}, governed: 1, exclusions: []exclusion{stale},
+	}
+	unused := used
+	unused.unused = []exclusion{stale}
+
+	for _, c := range []struct {
+		name    string
+		counts  []count
+		refuse  bool
+		refused bool
+	}{
+		{"all used", []count{used}, true, false},
+		{"one unused, listed", []count{used, unused}, false, false},
+		{"one unused, refused", []count{used, unused}, true, true},
+	} {
+		report, err := reportOf(c.counts, c.refuse)
+		if (err != nil) != c.refused || (report == "") != c.refused {
+			t.Errorf("%s: reportOf = %q, %v; want an error %t", c.name, report, err, c.refused)
+		}
+
+		if err != nil && !strings.Contains(err.Error(), rootConfig+":7: ") {
+			t.Errorf("%s: %v doesn't say where", c.name, err)
+		}
+	}
+}

@@ -252,7 +252,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg nonce", err))
 				}
 			}
-			return (*GolangciLintValidate).UnusedExclusions(&parent, ctx, ws, modules, nonce)
+			var refuse bool
+			if inputArgs["refuse"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["refuse"]), &refuse)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg refuse", err))
+				}
+			}
+			return (*GolangciLintValidate).UnusedExclusions(&parent, ctx, ws, modules, nonce, refuse)
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}
