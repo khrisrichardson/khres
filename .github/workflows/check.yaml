@@ -389,13 +389,14 @@ jobs:
     # advisories list since raises a pin, starts upgrade.yaml at once rather
     # than on its weekly day. A pull request never starts it: what it finds there is
     # on main too, or is the pull request's own. From a push it starts only
-    # when no upgrade is running and none began in the last 6 hours, so a
+    # when none began in the last 6 hours, twice as long as one may run, so a
     # finding no upgrade can fix yet, such as one whose fix is still too new
-    # to take, starts it at most four times a day rather than on every push. The upgrade's pull request runs these checks again against the
-    # pins it moved, so its result says whether moving them was the fix; a
-    # finding no release fixes yet, or one in a binary its own project must
-    # rebuild, stays red there. The upgrade replaces its one branch and pull
-    # request each run, so a night that starts it again changes nothing else.
+    # to take, starts it at most four times a day rather than on every push. The
+    # upgrade's pull request runs these checks again against the pins it moved,
+    # so its result says whether moving them was the fix; a finding no release
+    # fixes yet, or one in a binary its own project must rebuild, stays red
+    # there. The upgrade replaces its one branch and pull request each run, so a
+    # night that starts it again changes nothing else.
     needs: [plan, check]
     if: >-
       always() && github.event_name != 'pull_request' && (needs.check.result == 'failure' || needs.plan.outputs.floors == 'true')
@@ -421,10 +422,12 @@ jobs:
         fi
         if [ "$EVENT" = push ]; then
           since=$(date -u -d '6 hours ago' +%Y-%m-%dT%H:%M:%SZ)
-          recent=$(gh api "repos/$REPO/actions/workflows/upgrade.yaml/runs?created=>$since&per_page=1" --jq '.total_count')
-          running=$(gh api "repos/$REPO/actions/workflows/upgrade.yaml/runs?status=in_progress&per_page=1" --jq '.total_count')
-          if [ "$recent" != 0 ] || [ "$running" != 0 ]; then
-            echo "An upgrade is running or began in the last 6 hours, so this push starts none" >>"$GITHUB_STEP_SUMMARY"
+          # upgrade.yaml also runs on every push, to look for a conflict, and such a run
+          # is no upgrade.
+          recent=$(gh api "repos/$REPO/actions/workflows/upgrade.yaml/runs?created=>$since&per_page=100" \
+            --jq '[.workflow_runs[] | select(.event != "push")] | length')
+          if [ "$recent" != 0 ]; then
+            echo "An upgrade began in the last 6 hours, so this push starts none" >>"$GITHUB_STEP_SUMMARY"
             exit 0
           fi
         fi
