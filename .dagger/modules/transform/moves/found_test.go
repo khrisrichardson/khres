@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package main
+package moves
 
 import (
 	"errors"
@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	pinsreport "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/report"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/transform"
 
@@ -27,6 +26,7 @@ const (
 	foundWas, foundTo, foundYoung = "3.10.3", "3.11.0", "3.12.0"
 	foundWhen                     = "2026-12-22T01:02:03Z"
 	foundDown                     = "connection refused"
+	foundUnsigned                 = "unsigned"
 )
 
 // npmPin is a file with the pin of prettier at foundWas.
@@ -46,7 +46,7 @@ func pinsOf(t *testing.T, contents string) []marked.Pin {
 
 // findOne returns what was found of the one pin of before that became after.
 func findOne(
-	t *testing.T, before, after string, held []heldPin, unchecked error, results ...engineResult,
+	t *testing.T, before, after string, held []heldPin, unchecked error, results ...Result,
 ) pinsreport.Found {
 	t.Helper()
 
@@ -67,67 +67,67 @@ func findOne(
 // one knows, is unreadable, never current.
 func TestFoundKept(t *testing.T) {
 	for name, c := range map[string]struct {
-		result      *engineResult
+		result      *Result
 		want        pinsreport.State
 		to, why     string
 		publishedAt string
 	}{
 		"nothing reported":  {why: "no pin transformer"},
-		"no reason":         {result: &engineResult{}, why: "no one knows"},
-		"an unknown reason": {result: &engineResult{Reason: "later"}, why: "later"},
+		"no reason":         {result: &Result{}, why: "no one knows"},
+		"an unknown reason": {result: &Result{Reason: "later"}, why: "later"},
 		"unreadable": {
-			result: &engineResult{Reason: transform.ReasonUnreadable, Detail: foundDown}, why: foundDown,
+			result: &Result{Reason: transform.ReasonUnreadable, Detail: foundDown}, why: foundDown,
 		},
 		"current": {
-			result: &engineResult{Reason: transform.ReasonCurrent}, want: pinsreport.Current,
+			result: &Result{Reason: transform.ReasonCurrent}, want: pinsreport.Current,
 		},
 		"current at a young": {
-			result: &engineResult{Reason: transform.ReasonCurrent, Young: foundWas},
+			result: &Result{Reason: transform.ReasonCurrent, Young: foundWas},
 			want:   pinsreport.Current,
 		},
 		"a newer is young": {
-			result: &engineResult{
+			result: &Result{
 				Reason: transform.ReasonCurrent, Young: foundYoung, Published: foundWhen,
 			},
 			want: pinsreport.Held, to: foundYoung, publishedAt: foundWhen,
 		},
 		"every version is young": {
-			result: &engineResult{
+			result: &Result{
 				Reason: transform.ReasonHeldFloor, Young: foundYoung, Published: foundWhen,
 			},
 			want: pinsreport.Held, to: foundYoung, publishedAt: foundWhen,
 		},
 		"no version has a known date": {
-			result: &engineResult{Reason: transform.ReasonHeldUndated, Young: foundYoung},
+			result: &Result{Reason: transform.ReasonHeldUndated, Young: foundYoung},
 			want:   pinsreport.Held, to: foundYoung,
 		},
 		"its policy holds it": {
-			result: &engineResult{Reason: transform.ReasonHeldPolicy, Young: foundTo, Detail: "policy"},
+			result: &Result{Reason: transform.ReasonHeldPolicy, Young: foundTo, Detail: "policy"},
 			want:   pinsreport.Held, to: foundTo, why: "policy",
 		},
 		"its policy holds it at the newest": {
-			result: &engineResult{Reason: transform.ReasonHeldPolicy, Young: foundWas},
+			result: &Result{Reason: transform.ReasonHeldPolicy, Young: foundWas},
 			want:   pinsreport.Current,
 		},
 		"another file moved": {
-			result: &engineResult{Reason: transform.ReasonNewest, File: foundOther, Version: foundTo},
+			result: &Result{Reason: transform.ReasonNewest, File: foundOther, Version: foundTo},
 			want:   pinsreport.Current,
 		},
 		"another file moved, in a run that failed": {
-			result: &engineResult{
+			result: &Result{
 				Reason: transform.ReasonNewest, File: foundOther, Failed: true, Version: foundTo,
 			},
 			want: pinsreport.Current,
 		},
 		"another line moved, in a run that failed": {
-			result: &engineResult{
+			result: &Result{
 				Reason: transform.ReasonNewest, File: foundFile, Failed: true, Version: foundWas,
 			},
 			want: pinsreport.Current,
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			var results []engineResult
+			var results []Result
 
 			if c.result != nil {
 				c.result.Setter = foundNpm
@@ -146,7 +146,7 @@ func TestFoundKept(t *testing.T) {
 		transform.ReasonNewest, transform.ReasonFloor, transform.ReasonVulnerability,
 		transform.ReasonFollows,
 	} {
-		got := findOne(t, npmPin, npmPin, nil, nil, engineResult{
+		got := findOne(t, npmPin, npmPin, nil, nil, Result{
 			Setter: foundNpm, File: foundFile, Reason: reason, Version: foundTo, Failed: true,
 		})
 		if got.State != pinsreport.Held || got.To.Version != foundTo ||
@@ -165,7 +165,7 @@ func TestFoundMoved(t *testing.T) {
 			" # pin: pkg:oci/omni?repository_url=" + foundImage + " # kpt-set: ${" + foundImage + "}\n"
 	}
 	before, after := image("v1.0.0", "a"), image("v1.1.0", "b")
-	result := engineResult{
+	result := Result{
 		Setter: foundImage, File: foundFile, Reason: transform.ReasonVulnerability, Detail: "GO-1",
 		Version: "v1.1.0", Young: "v1.2.0",
 	}
@@ -176,9 +176,11 @@ func TestFoundMoved(t *testing.T) {
 		t.Errorf("found %+v; want the move", got)
 	}
 
-	got = findOne(t, before, after, []heldPin{{Setter: foundImage, Reason: "unsigned"}}, nil, result)
+	unsigned := []heldPin{{Setter: foundImage, Reason: foundUnsigned}}
+
+	got = findOne(t, before, after, unsigned, nil, result)
 	if got.State != pinsreport.Held || got.To.Version != "v1.1.0" ||
-		!strings.Contains(got.Why, "unsigned") {
+		!strings.Contains(got.Why, foundUnsigned) {
 		t.Errorf("found %+v; want it held for its signature", got)
 	}
 
@@ -207,7 +209,7 @@ func TestFoundPolicy(t *testing.T) {
 		" # kpt-set: siderolabs/talos@${"+foundTalos+"?ref/hash/string}\n")
 
 	found, err := foundPins(pins, pins,
-		[]engineResult{{Setter: foundTalos, Reason: transform.ReasonCurrent}}, nil, nil)
+		[]Result{{Setter: foundTalos, Reason: transform.ReasonCurrent}}, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -241,7 +243,7 @@ func TestFoundNotLookedUp(t *testing.T) {
 // one that no transformer reports is unreadable.
 func TestFoundByMarker(t *testing.T) {
 	alone := "PRETTIER: " + foundWas + " # pin: pkg:npm/prettier\n"
-	current := engineResult{Reason: transform.ReasonCurrent, Setter: foundNpm}
+	current := Result{Reason: transform.ReasonCurrent, Setter: foundNpm}
 
 	if got := findOne(t, alone, alone, nil, nil, current); got.State != pinsreport.Current {
 		t.Errorf("found %+v; want it current", got)
@@ -252,14 +254,14 @@ func TestFoundByMarker(t *testing.T) {
 	}
 
 	after := strings.Replace(alone, foundWas, foundTo, 1)
-	newest := engineResult{Reason: transform.ReasonNewest, Setter: foundNpm, Version: foundTo}
+	newest := Result{Reason: transform.ReasonNewest, Setter: foundNpm, Version: foundTo}
 
 	if got := findOne(t, alone, after, nil, nil, newest); got.State != pinsreport.Moves ||
 		got.To.Version != foundTo {
 		t.Errorf("found %+v; want it to move to %s", got, foundTo)
 	}
 
-	held := []heldPin{{Setter: foundNpm, Reason: "unsigned"}}
+	held := []heldPin{{Setter: foundNpm, Reason: foundUnsigned}}
 	if got := findOne(t, alone, after, held, nil, newest); got.State != pinsreport.Held {
 		t.Errorf("found %+v; want its signature rule to hold it", got)
 	}
@@ -278,46 +280,11 @@ func TestFoundPinsLost(t *testing.T) {
 	}
 }
 
-// Held and current pins are a clean run. One that could not be looked up, or a
-// transformer that failed, is not, and its report is still there.
-func TestLookedUp(t *testing.T) {
-	pin := pinsOf(t, npmPin)[0].Pin
-
-	for name, c := range map[string]struct {
-		found    pinsreport.Found
-		problems []string
-		want     outcome.Outcome
-	}{
-		"current":    {pinsreport.Found{State: pinsreport.Current}, nil, outcome.Clean},
-		"held":       {pinsreport.Found{State: pinsreport.Held}, nil, outcome.Clean},
-		"unreadable": {pinsreport.Found{Why: foundDown}, nil, outcome.CouldNotRun},
-		"a problem": {
-			pinsreport.Found{State: pinsreport.Current}, []string{foundDown}, outcome.CouldNotRun,
-		},
-	} {
-		t.Run(name, func(t *testing.T) {
-			c.found.Pin = pin
-			run := outcome.NewRun("transform lookup", "v0.0.0")
-			lookedUp(run, []pinsreport.Found{c.found}, c.problems)
-
-			if got := outcome.Of(run); got != c.want {
-				t.Errorf("outcome = %s; want %s", got, c.want)
-			}
-
-			err := outcome.Err(run)
-			if (err == nil) != (c.want == outcome.Clean) ||
-				err != nil && !strings.Contains(err.Error(), foundDown) {
-				t.Errorf("Err = %v", err)
-			}
-		})
-	}
-}
-
 // Why a transformer failed says what each source it could not read said, once, and
 // nothing of one it could.
 func TestFailed(t *testing.T) {
 	down := foundNpm + ": " + foundDown
-	results := []engineResult{
+	results := []Result{
 		{Setter: foundNpm, Reason: reasonUnreadable, Detail: down},
 		{Setter: foundImage, Reason: reasonCurrent, Detail: "fine"},
 	}

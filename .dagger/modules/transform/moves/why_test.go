@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package main
+package moves
 
 import (
 	"slices"
@@ -27,7 +27,7 @@ const (
 // held; a move hold took back reads as held by its signature rule, not as the
 // engine's move; a source whose pins did not move, or that reported no reason,
 // gets none.
-func TestPinRecords(t *testing.T) {
+func TestRecordsOf(t *testing.T) {
 	commit, next := strings.Repeat("a", 40), strings.Repeat("b", 40)
 	was := map[string]string{
 		whyGit + "?ref/hash/string":   commit,
@@ -49,7 +49,7 @@ func TestPinRecords(t *testing.T) {
 		whyPolicy:                     whyWas,
 		whyHeld:                       "v1.9.0@sha256:y",
 	}
-	results := []engineResult{
+	results := []Result{
 		{Source: whyGit, Reason: "floor", Detail: "v8.0.0, the newest, was published 2026-12-11"},
 		{Source: whyImage, Reason: whyNewest},
 		{Source: whyApk, Reason: reasonHeldFloor, Detail: "1.6.0-r0, the newest"},
@@ -63,7 +63,7 @@ func TestPinRecords(t *testing.T) {
 		Setter: whyHeld, At: "v1.8.0@sha256:x", Rejected: "v1.9.0@sha256:y",
 		Reason: "no signature",
 	}}
-	want := []pinRecord{
+	want := []Record{
 		{
 			Source: whyHeld, From: "v1.8.0", To: "v1.9.0",
 			Reason: reasonHeldSignature, Detail: "no signature",
@@ -77,12 +77,12 @@ func TestPinRecords(t *testing.T) {
 		{Source: whyUndated, From: whyWas, Reason: reasonHeldUndated, Detail: whyBeyond},
 		{Source: whyPolicy, From: whyWas, Reason: reasonHeldPolicy, Detail: whyBeyond},
 	}
-	got := pinRecords(results, held, was, now)
+	got := recordsOf(results, held, was, now)
 
-	slices.SortFunc(want, func(a, b pinRecord) int { return strings.Compare(a.Source, b.Source) })
+	slices.SortFunc(want, func(a, b Record) int { return strings.Compare(a.Source, b.Source) })
 
 	if !slices.Equal(got, want) {
-		t.Errorf("pinRecords =\n%+v\nwant\n%+v", got, want)
+		t.Errorf("recordsOf =\n%+v\nwant\n%+v", got, want)
 	}
 }
 
@@ -94,25 +94,25 @@ func TestParseRecords(t *testing.T) {
 12:05:01 [transform/pins] | pin {"source":"a","from":"1","to":"2","reason":"newest"}
 12:05:02 [transform/pins] | pin {"source":"b","from":"1","reason":"held-floor"}
 `
-	got, err := parseRecords(log)
+	got, err := ParseRecords(log)
 
-	want := []pinRecord{
+	want := []Record{
 		{Source: "a", From: "1", To: "2", Reason: whyNewest},
 		{Source: "b", From: "1", Reason: reasonHeldFloor},
 	}
 	if err != nil || !slices.Equal(got, want) {
-		t.Errorf("parseRecords = %+v, %v, want %+v", got, err, want)
+		t.Errorf("ParseRecords = %+v, %v, want %+v", got, err, want)
 	}
 
-	if _, err := parseRecords("x] | pin {not json}\n"); err == nil {
-		t.Error("parseRecords of a broken record succeeded")
+	if _, err := ParseRecords("x] | pin {not json}\n"); err == nil {
+		t.Error("ParseRecords of a broken record succeeded")
 	}
 }
 
 // The tables come in the order of reasonSections, a reason none of them names
 // last, and a held pin has no release it moved to.
 func TestRenderRecords(t *testing.T) {
-	got := renderRecords([]pinRecord{
+	got := RenderRecords([]Record{
 		{Source: "a", From: "1", To: "2", Reason: whyNewest},
 		{Source: "b", From: "1", Reason: reasonHeldFloor, Detail: "2, the newest | young"},
 		{Source: "c", From: "1", To: "3", Reason: "vulnerability", Detail: "1 has GO-1"},
@@ -129,18 +129,18 @@ func TestRenderRecords(t *testing.T) {
 	for _, s := range order {
 		i := strings.Index(got, s)
 		if i <= at {
-			t.Fatalf("renderRecords: %q out of order in\n%s", s, got)
+			t.Fatalf("RenderRecords: %q out of order in\n%s", s, got)
 		}
 
 		at = i
 	}
 
 	if !strings.Contains(got, "| `b` | `1` | – | 2, the newest \\| young |") {
-		t.Errorf("renderRecords: held row wrong in\n%s", got)
+		t.Errorf("RenderRecords: held row wrong in\n%s", got)
 	}
 
-	if renderRecords(nil) != "" {
-		t.Error("renderRecords(nil) is not empty")
+	if RenderRecords(nil) != "" {
+		t.Error("RenderRecords(nil) is not empty")
 	}
 }
 

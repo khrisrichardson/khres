@@ -11,17 +11,17 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"os"
-	"time"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
+	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/transform/internal/dagger"
 	gotool "dagger/transform/internal/dagger/clients/golang"
+	"dagger/transform/moves"
 )
 
 // Transform generates the workspace's pins and README reference tables.
@@ -107,54 +107,21 @@ func (t *Transform) Pins(
 
 	source := pinsFiles.Source(ws)
 
-	look, err := t.runTransformers(ctx, source, source)
+	pinned, records, err := moves.Pins(ctx, t.host(), treedirectory.Tree{Directory: source})
 	if err != nil {
 		return nil, err
 	}
 
-	if err := look.err(); err != nil {
-		return nil, err
-	}
-
-	return holdRejected(ctx, source, look.pinned, look.results)
-}
-
-// day is how long a day is, which the release-age floor's cutoff is rounded to.
-const day = 24 * time.Hour
-
-// releasedBefore returns the release-age floor's cutoff for a run at now, as
-// RFC 3339: the start of now's day, in UTC, less days, so every run of one day
-// passes the pin transformers the same cutoff.
-func releasedBefore(now time.Time, days int) (string, error) {
-	if days < 0 {
-		return "", fmt.Errorf("releaseAgeDays is %d: a release's age is not negative", days)
-	}
-
-	return now.UTC().Truncate(day).Add(-time.Duration(days) * day).Format(time.RFC3339), nil
-}
-
-// holdRejected returns what the pin transformers changed of source, pinned,
-// with each pin whose new release its signature rule rejects held, as holdPins
-// holds it, and prints on standard error a pinRecord for each source whose pins
-// moved or held, as results and holdPins say why.
-func holdRejected(
-	ctx context.Context, source, pinned *dagger.Directory, results []engineResult,
-) (*dagger.Changeset, error) {
-	h, err := holdPins(ctx, source, pinned)
-	if err != nil {
-		return nil, err
-	}
-
-	for _, r := range pinRecords(results, h.held, h.was, h.now) {
-		line, err := json.Marshal(r)
+	for i := range records {
+		line, err := records[i].Line()
 		if err != nil {
 			return nil, err
 		}
 
-		fmt.Fprintln(os.Stderr, recordPrefix+string(line))
+		fmt.Fprintln(os.Stderr, line)
 	}
 
-	return h.out.Changes(source), nil
+	return pinned.Directory.Changes(source), nil
 }
 
 // UpgradeNotes returns, in Markdown, why each pin moved or held, from the log
@@ -173,32 +140,20 @@ func (*Transform) UpgradeNotes(
 		WithMountedFile("/reconcile.log", log).
 		WithExec([]string{
 			shell, "-c", `grep -F "$1" /reconcile.log || [ $? -eq 1 ]`,
-			shell, "] | " + recordPrefix + "{",
+			shell, "] | " + moves.RecordPrefix + "{",
 		}).
 		Stdout(ctx)
 	if err != nil {
 		return "", err
 	}
 
-	records, err := parseRecords(contents)
+	records, err := moves.ParseRecords(contents)
 	if err != nil {
 		return "", err
 	}
 
-	return renderRecords(records), nil
+	return moves.RenderRecords(records), nil
 }
 
 // shell is the shell a script runs in, by name, and the name it runs under.
 const shell = "sh"
-
-// apply returns dir with changes applied, evaluating them so a failure is
-// reported by the step that caused it.
-func apply(
-	ctx context.Context, dir *dagger.Directory, changes *dagger.Changeset,
-) (*dagger.Directory, error) {
-	if _, err := changes.Sync(ctx); err != nil {
-		return nil, err
-	}
-
-	return dir.WithChanges(changes), nil
-}

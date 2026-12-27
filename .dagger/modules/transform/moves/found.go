@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package main
+package moves
 
 import (
 	"fmt"
@@ -18,14 +18,14 @@ import (
 // transformers reported, held the moves a signature rule rejects, and unchecked why
 // those rules could not be asked, or nil.
 func foundPins(
-	before, after []marked.Pin, results []engineResult, held []heldPin, unchecked error,
+	before, after []marked.Pin, results []Result, held []heldPin, unchecked error,
 ) ([]pinsreport.Found, error) {
 	if len(before) != len(after) {
 		return nil, fmt.Errorf("the pin transformers left %d of %d marked pins", len(after),
 			len(before))
 	}
 
-	reported := map[khrespins.Source][]engineResult{}
+	reported := map[khrespins.Source][]Result{}
 
 	for i := range results {
 		// A setter that names no source names no marked pin's either.
@@ -45,7 +45,7 @@ func foundPins(
 
 		setter, unknown := was.LookupSetter()
 
-		var of []engineResult
+		var of []Result
 		if source, ok := marked.LookedUpAt(setter); ok {
 			of = reported[source]
 		}
@@ -71,7 +71,7 @@ func foundPins(
 // the one that moved the pins of that file, or one about every pin of the source. A
 // source with only results that moved pins of other files gives the first of those,
 // without a reason to move this one. It is nil when there are none.
-func resultIn(results []engineResult, file string) *engineResult {
+func resultIn(results []Result, file string) *Result {
 	for _, in := range []string{file, ""} {
 		for i := range results {
 			if results[i].File == in {
@@ -93,7 +93,7 @@ func resultIn(results []engineResult, file string) *engineResult {
 // movedPin returns what was found of a pin the transformers moved to is, as r says,
 // or that a signature rule holds.
 func movedPin(
-	is *marked.Pin, r *engineResult, held []heldPin, unchecked error,
+	is *marked.Pin, r *Result, held []heldPin, unchecked error,
 ) pinsreport.Found {
 	if unchecked != nil {
 		return pinsreport.Found{Why: fmt.Sprintf("whether %s may replace it is unknown: %v",
@@ -119,7 +119,7 @@ func movedPin(
 }
 
 // keptPin returns what was found of a pin the transformers left at was, as r says.
-func keptPin(was *marked.Pin, r *engineResult) pinsreport.Found {
+func keptPin(was *marked.Pin, r *Result) pinsreport.Found {
 	if r == nil {
 		return pinsreport.Found{Why: "no pin transformer reported it"}
 	}
