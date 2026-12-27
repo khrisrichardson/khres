@@ -30,6 +30,11 @@ rebuild the image and compare.
 - **Digests known before publishing.** Because the build is reproducible, the
   digest an image will have is that of its canonical form, known without pushing
   it, so a consumer, and this workspace's own examples, can pin it first.
+- **Built alike on two machines before a release.** `release.yaml` builds the
+  images in one job, and `publish.yaml` builds them again in another, on a
+  machine and an engine of its own. It pushes nothing unless every digest is the
+  same. One engine cannot show this: a difference that comes from the machine or
+  from what its cache holds is the same in both of its builds.
 - **Published by a reusable workflow, attested by a job that builds nothing.**
   [`publish.yaml`](../../.github/workflows/publish.yaml) is a reusable workflow
   that `release.yaml` calls for each release, on a commit of `main` that passed

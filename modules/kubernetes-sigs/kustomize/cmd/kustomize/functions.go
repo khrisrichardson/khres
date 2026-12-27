@@ -350,6 +350,51 @@ func (f *KrmFunction) ImageName(
 	return prefix + strings.ReplaceAll(name, "/", "-")
 }
 
+// ImageReferences returns the reference by digest PublishAll gives each KRM function's
+// image, registry/<name>@<digest>, in the order the functions run, and pushes nothing.
+// Asked on another machine than the one that publishes, it says what PublishAll is to
+// expect.
+func (m *Kustomize) ImageReferences(
+	ctx context.Context,
+	ws *dagger.Workspace,
+	// The registry and namespace of the images, such as ghcr.io/owner.
+	registry string,
+	// The module path each image's name is made from the rest of, as
+	// ImageName takes it.
+	// +optional
+	within string,
+	// The prefix of each image's name, as ImageName takes it.
+	// +optional
+	prefix string,
+) ([]string, error) {
+	functions, err := m.Functions(ctx, declaration.Sources(ws))
+	if err != nil {
+		return nil, err
+	}
+
+	return references(ctx, functions, registry, within, prefix)
+}
+
+// references returns the reference by digest of the image of each of functions, as
+// ImageReferences gives them.
+func references(
+	ctx context.Context, functions []*KrmFunction, registry, within, prefix string,
+) ([]string, error) {
+	refs := make([]string, len(functions))
+
+	err := each(functions, func(i int, f *KrmFunction) error {
+		digest, err := f.Digest(ctx, nil)
+		refs[i] = registry + "/" + f.ImageName(within, prefix) + "@" + digest
+
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return refs, nil
+}
+
 // PublishAll pushes every KRM function's image to registry, as
 // registry/<name>:tag, where <name> is the one ImageName gives it from within
 // and prefix, and returns their references by digest.
@@ -363,6 +408,11 @@ func (f *KrmFunction) ImageName(
 // release tag written to each, after every one is found free or already
 // naming its image. An image that fails leaves the release tag unwritten on
 // all of them, so a rerun of the release starts clean.
+//
+// Given expected, what ImageReferences returned on another machine, it pushes nothing
+// unless its own build of every image has the digest expected of it. An image that two
+// machines build differently is not reproducible, and nobody could rebuild it from
+// the source to check it.
 func (m *Kustomize) PublishAll(
 	ctx context.Context,
 	ws *dagger.Workspace,
@@ -397,10 +447,25 @@ func (m *Kustomize) PublishAll(
 	// as the pseudo-version of the commit built.
 	// +optional
 	version string,
+	// The references by digest the images are to have, all of them, as
+	// ImageReferences returned them.
+	// +optional
+	expected []string,
 ) ([]string, error) {
 	functions, err := m.Functions(ctx, declaration.Sources(ws))
 	if err != nil {
 		return nil, err
+	}
+
+	if len(expected) > 0 {
+		built, buildErr := references(ctx, functions, registry, within, prefix)
+		if buildErr != nil {
+			return nil, buildErr
+		}
+
+		if differ := unexpected(built, expected); differ != nil {
+			return nil, differ
+		}
 	}
 
 	release := releaseTag.MatchString(tag)
@@ -432,6 +497,35 @@ func (m *Kustomize) PublishAll(
 	}
 
 	return refs, nil
+}
+
+// errUnexpected is why PublishAll pushes no image.
+var errUnexpected = errors.New("this build and the expected one differ, so nothing is published")
+
+// unexpected fails when built and expected, references by digest, are not the same ones,
+// in any order. It names each that only one of them has.
+func unexpected(built, expected []string) error {
+	var only []string
+
+	for _, ref := range built {
+		if !slices.Contains(expected, ref) {
+			only = append(only, "built, not expected: "+ref)
+		}
+	}
+
+	for _, ref := range expected {
+		if !slices.Contains(built, ref) {
+			only = append(only, "expected, not built: "+ref)
+		}
+	}
+
+	if len(only) == 0 {
+		return nil
+	}
+
+	slices.Sort(only)
+
+	return fmt.Errorf("%w:\n%s", errUnexpected, strings.Join(only, "\n"))
 }
 
 // each calls do for every function at once, and returns a failure for each

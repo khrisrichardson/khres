@@ -31,6 +31,11 @@ on:
         description: The tag each image is pushed with, the release's version
         type: string
         required: true
+      expected:
+        description: >-
+          The images as another machine built them, by digest, separated by commas. None is pushed unless this build gives the same.
+        type: string
+        required: true
     outputs:
       images:
         description: The images pushed, as a JSON list of name and digest
@@ -70,6 +75,7 @@ jobs:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         REGISTRY: ghcr.io/${{ github.repository_owner }}
         TAG: ${{ inputs.tag }}
+        EXPECTED: ${{ inputs.expected }}
         ACTOR: ${{ github.actor }}
       # The SBOM and CBOM name the workspace's own modules at the Go
       # pseudo-version of the commit, which the build cannot see.
@@ -78,6 +84,7 @@ jobs:
         refs=$(bash .github/retry.sh dagger call --json kustomize publish-all \
           --registry="$REGISTRY" \
           --tag="$TAG" \
+          --expected="$EXPECTED" \
           --within=github.com/khrisrichardson/khres/modules \
           --prefix=khres- \
           --version="$version" \

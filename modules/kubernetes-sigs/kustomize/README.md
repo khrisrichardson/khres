@@ -384,6 +384,11 @@ its history by the description the engine's cache holds for it, which changes
 with the cache: a layer built in the run is named by its operation, and one the
 engine found on disk as it started is a "rehydrated persisted snapshot".
 
+That check compares two builds on one engine. A release compares two machines
+too: `kustomize image-references` returns each image's name and digest and
+pushes nothing, and `publish-all`, given them as `expected`, pushes nothing
+unless its own build gives the same.
+
 ## Signed images and provenance
 
 `kustomize function --name=<module path>` returns a KRM function of the
