@@ -54,22 +54,12 @@ func New(
 	// +optional
 	source *dagger.Directory,
 ) (*Omnictl, error) {
-	_, commit, err := pinnedCommit(setter)
+	command, err := fromSource()
 	if err != nil {
 		return nil, err
 	}
 
-	command := build.Command{
-		Repo: repo,
-		// Not the tag, which can be moved: the git pin transformer writes the
-		// commit a moved tag names, so the move shows in review.
-		Commit:  commit,
-		Module:  module,
-		Package: pkg,
-	}
-	file := command.Binary(func(tree *core.Directory) *core.Container {
-		return gotool.New(gotool.GolangOpts{Source: tree}).Ctr()
-	})
+	file := command.Binary(toolchain)
 
 	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{
 		Packages: wolfiPackages, Lock: wolfiLock(),
@@ -84,9 +74,50 @@ func New(
 }
 
 // Binary returns omnictl itself, for another module to install in its own
-// container.
-func (m *Omnictl) Binary() *dagger.File {
-	return m.Ctr.File(bin)
+// container, or, built for another platform, for a host to run.
+func (m *Omnictl) Binary(
+	// The operating system and architecture to build it for, as darwin/arm64, or
+	// the container's own when it is empty.
+	// +optional
+	platform dagger.Platform,
+) (*dagger.File, error) {
+	if platform == "" {
+		return m.Ctr.File(bin), nil
+	}
+
+	command, err := fromSource()
+	if err != nil {
+		return nil, err
+	}
+
+	if command, err = command.For(platform); err != nil {
+		return nil, err
+	}
+
+	return command.Binary(toolchain), nil
+}
+
+// fromSource returns the build of omnictl from the source pinned in env.yaml.
+func fromSource() (*build.Command, error) {
+	_, commit, err := pinnedCommit(setter)
+	if err != nil {
+		return nil, err
+	}
+
+	return &build.Command{
+		Repo: repo,
+		// Not the tag, which can be moved: the git pin transformer writes the
+		// commit a moved tag names, so the move shows in review.
+		Commit:  commit,
+		Module:  module,
+		Package: pkg,
+	}, nil
+}
+
+// toolchain returns this repository's own Go toolchain, with source as its working
+// directory.
+func toolchain(source *core.Directory) *core.Container {
+	return gotool.New(gotool.GolangOpts{Source: source}).Ctr()
 }
 
 // Pinned returns the tag of omnictl pinned in env.yaml, for a

@@ -38,10 +38,25 @@ func (r *CbomkitTheia) WithGraphQLQuery(q *querybuilder.Selection) *CbomkitTheia
 	}
 }
 
+// CbomkitTheiaBinaryOpts contains options for CbomkitTheia.Binary
+type CbomkitTheiaBinaryOpts struct {
+	//
+	// The operating system and architecture to build it for, as darwin/arm64, or
+	// the container's own when it is empty.
+	//
+	Platform Platform // cbomkit-theia (../../main.go:84:2)
+}
+
 // Binary returns cbomkit-theia itself, for another module to install in its own
-// container.
-func (r *CbomkitTheia) Binary() *File { // cbomkit-theia (../../main.go:96:1)
+// container, or, built for another platform, for a host to run.
+func (r *CbomkitTheia) Binary(opts ...CbomkitTheiaBinaryOpts) *File { // cbomkit-theia (../../main.go:80:1)
 	q := r.query.Select("binary")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `platform` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Platform) {
+			q = q.Arg("platform", opts[i].Platform)
+		}
+	}
 
 	return new(File).WithGraphQLQuery(q)
 }
@@ -158,7 +173,7 @@ func (r *CbomkitTheia) Image(opts ...CbomkitTheiaImageOpts) *CbomkitTheiaCommand
 
 // Pinned returns the tag of cbomkit-theia pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *CbomkitTheia) Pinned(ctx context.Context) (string, error) { // cbomkit-theia (../../main.go:102:1)
+func (r *CbomkitTheia) Pinned(ctx context.Context) (string, error) { // cbomkit-theia (../../main.go:133:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -171,14 +186,14 @@ func (r *CbomkitTheia) Pinned(ctx context.Context) (string, error) { // cbomkit-
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *CbomkitTheia) Terminal() *Container { // cbomkit-theia (../../main.go:124:1)
+func (r *CbomkitTheia) Terminal() *Container { // cbomkit-theia (../../main.go:155:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // WithCtr returns a CbomkitTheia running in ctr.
-func (r *CbomkitTheia) WithCtr(ctr *Container) *CbomkitTheia { // cbomkit-theia (../../main.go:112:1)
+func (r *CbomkitTheia) WithCtr(ctr *Container) *CbomkitTheia { // cbomkit-theia (../../main.go:143:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -190,7 +205,7 @@ func (r *CbomkitTheia) WithCtr(ctr *Container) *CbomkitTheia { // cbomkit-theia 
 }
 
 // WithExec runs cbomkit-theia with args and returns the CbomkitTheia left after it.
-func (r *CbomkitTheia) WithExec(args []string) *CbomkitTheia { // cbomkit-theia (../../main.go:117:1)
+func (r *CbomkitTheia) WithExec(args []string) *CbomkitTheia { // cbomkit-theia (../../main.go:148:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 

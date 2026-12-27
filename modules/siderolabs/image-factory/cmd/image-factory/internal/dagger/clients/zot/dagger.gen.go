@@ -23,6 +23,7 @@ type Generator = core.Generator
 type ID = core.ID
 type Node = core.Node
 type NodeClient = core.NodeClient
+type Platform = core.Platform
 type ReturnType = core.ReturnType
 type Schema = core.Schema
 type Secret = core.Secret

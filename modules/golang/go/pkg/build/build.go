@@ -9,8 +9,10 @@
 package build
 
 import (
+	"fmt"
 	"maps"
 	"slices"
+	"strings"
 
 	"dagger.io/dagger/core"
 
@@ -46,6 +48,26 @@ type Command struct {
 	// then cannot tell which functions the binary holds, and reports
 	// vulnerabilities it does not reach.
 	Symbols bool
+
+	// goos and goarch are the platform For names, or empty for the toolchain's.
+	goos, goarch string
+}
+
+// For returns c, built for platform, an operating system and an architecture as
+// darwin/arm64, in place of its toolchain's own. Go says which it builds for. It
+// fails on a platform of another form, such as one with a variant.
+func (c *Command) For(platform core.Platform) (*Command, error) {
+	goos, goarch, ok := strings.Cut(string(platform), "/")
+	if !ok || goos == "" || goarch == "" || strings.Contains(goarch, "/") {
+		return nil, fmt.Errorf(
+			"%q is not a platform to build for: want its operating system and architecture, "+
+				"as darwin/arm64", platform)
+	}
+
+	to := *c
+	to.goos, to.goarch = goos, goarch
+
+	return &to, nil
 }
 
 // Binary returns c's executable. toolchain returns a Go toolchain container
@@ -61,6 +83,10 @@ func (c *Command) Binary(
 	build := steps.Build{Package: c.Package, Floors: c.Floors, Symbols: c.Symbols}
 
 	ctr := toolchain(source).WithWorkdir(c.Module)
+	if c.goos != "" {
+		ctr = ctr.WithEnvVariable("GOOS", c.goos).WithEnvVariable("GOARCH", c.goarch)
+	}
+
 	for _, command := range build.Commands(output) {
 		ctr = ctr.WithExec(command)
 	}

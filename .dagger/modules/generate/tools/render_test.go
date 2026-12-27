@@ -366,6 +366,33 @@ func TestEnvYAMLRuntime(t *testing.T) {
 	}
 }
 
+// TestRenderBinary checks that the binary of a CLI built from source is offered for
+// another platform, and that of one installed from a package is the container's alone.
+func TestRenderBinary(t *testing.T) {
+	const ofPlatform = "platform dagger.Platform"
+
+	for _, framework := range []string{record.Cobra, record.Flag} {
+		name := mainTmpl
+		if framework == record.Flag {
+			name = flagTmpl
+		}
+
+		for install, want := range map[string]bool{
+			record.InstallSource: true, record.InstallWolfi: false, record.InstallRelease: false,
+		} {
+			got, err := Render(name, renderable(t, framework, false, install))
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if !strings.Contains(got, ") Binary(") || strings.Contains(got, ofPlatform) != want {
+				t.Errorf("%s, installed from %s: Binary takes a platform = %t, want %t", framework,
+					install, !want, want)
+			}
+		}
+	}
+}
+
 // An npm CLI's module installs it through the npm module, lazily, with the
 // generator that writes its lockfile, and nothing of the Wolfi or Go installs.
 func TestRenderNpm(t *testing.T) {
@@ -396,7 +423,7 @@ func TestRenderNpm(t *testing.T) {
 				// Version installs from what Lock writes, so it runs after Lock.
 				`Inputs: []string{"**/package.json", "**/package-lock.json"},`,
 			},
-			lacks: []string{"wolfios", "clients/wolfi", "Binary()", "WithCtr", "m.Ctr", `"slices"`},
+			lacks: []string{"wolfios", "clients/wolfi", ") Binary(", "WithCtr", "m.Ctr", `"slices"`},
 		},
 		goModTmpl: {lacks: []string{wolfiModule}},
 		envTmpl: {has: []string{

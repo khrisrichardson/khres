@@ -43,7 +43,7 @@ type functionSpec struct {
 
 var functions = []functionSpec{
 	{Name: "betterleaks", Receiver: "Betterleaks", FnName: "", Args: map[string]argumentSpec{"source": {Required: false, Default: "", Encoding: "string"}}},
-	{Name: "binary", Receiver: "Betterleaks", FnName: "Binary", Args: map[string]argumentSpec{}},
+	{Name: "binary", Receiver: "Betterleaks", FnName: "Binary", Args: map[string]argumentSpec{"platform": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "bindings", Receiver: "Betterleaks", FnName: "Bindings", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "config", Receiver: "Betterleaks", FnName: "Config", Args: map[string]argumentSpec{}},
 	{Name: "dir", Receiver: "Betterleaks", FnName: "Dir", Args: map[string]argumentSpec{"followSymlinks": {Required: false, Default: "", Encoding: "json"}}},
