@@ -43,7 +43,7 @@ func foundPins(
 				is.File, is.Line, was.File, was.Line)
 		}
 
-		setter := was.Setter()
+		setter, unknown := was.LookupSetter()
 
 		var of []engineResult
 		if source, ok := marked.LookedUpAt(setter); ok {
@@ -51,8 +51,8 @@ func foundPins(
 		}
 
 		switch file, isFile := khrespins.SetterFile(setter); {
-		case setter == "":
-			found[i].Why = "it has no setter, so nothing looks it up"
+		case unknown != nil:
+			found[i].Why = "nothing looks it up: " + unknown.Error()
 		case isFile:
 			found[i].State, found[i].Why = pinsreport.Follows, "it is written from "+file
 		case was.Value() != is.Value():
@@ -105,7 +105,8 @@ func movedPin(
 		f.Why, f.Newer, f.Fixes = r.Detail, r.Young, r.Reason == reasonVulnerability
 	}
 
-	setter := is.Setter()
+	// foundPins looked it up by that setter, so it has one.
+	setter, _ := is.LookupSetter()
 
 	i := slices.IndexFunc(held, func(h heldPin) bool {
 		return samePin(h.Setter, setter) || samePin(setter, h.Setter)

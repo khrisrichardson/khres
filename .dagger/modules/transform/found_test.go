@@ -224,9 +224,9 @@ func TestFoundPolicy(t *testing.T) {
 // A pin with no setter is one nothing looks up, and one written from a file of the
 // workspace follows it.
 func TestFoundNotLookedUp(t *testing.T) {
-	alone := "PRETTIER: 3.10.3 # pin: pkg:npm/prettier\n"
-	if got := findOne(t, alone, alone, nil, nil); got.State != pinsreport.Unreadable ||
-		!strings.Contains(got.Why, "no setter") {
+	unknown := "GO: 1.27.5 # pin: pkg:golang/go\n"
+	if got := findOne(t, unknown, unknown, nil, nil); got.State != pinsreport.Unreadable ||
+		!strings.Contains(got.Why, "no setter names pkg:golang/go") {
 		t.Errorf("found %+v; want it unreadable", got)
 	}
 
@@ -234,6 +234,34 @@ func TestFoundNotLookedUp(t *testing.T) {
 		"?repository_url=registry.dagger.io/engine # kpt-set: ${dagger.toml}@${dagger.toml@digest}\n"
 	if got := findOne(t, follows, follows, nil, nil); got.State != pinsreport.Follows {
 		t.Errorf("found %+v; want it to follow dagger.toml", got)
+	}
+}
+
+// A pin with a marker alone is found as one with the setter its marker implies is, and
+// one that no transformer reports is unreadable.
+func TestFoundByMarker(t *testing.T) {
+	alone := "PRETTIER: " + foundWas + " # pin: pkg:npm/prettier\n"
+	current := engineResult{Reason: transform.ReasonCurrent, Setter: foundNpm}
+
+	if got := findOne(t, alone, alone, nil, nil, current); got.State != pinsreport.Current {
+		t.Errorf("found %+v; want it current", got)
+	}
+
+	if got := findOne(t, alone, alone, nil, nil); got.State != pinsreport.Unreadable {
+		t.Errorf("found %+v; want it unreadable", got)
+	}
+
+	after := strings.Replace(alone, foundWas, foundTo, 1)
+	newest := engineResult{Reason: transform.ReasonNewest, Setter: foundNpm, Version: foundTo}
+
+	if got := findOne(t, alone, after, nil, nil, newest); got.State != pinsreport.Moves ||
+		got.To.Version != foundTo {
+		t.Errorf("found %+v; want it to move to %s", got, foundTo)
+	}
+
+	held := []heldPin{{Setter: foundNpm, Reason: "unsigned"}}
+	if got := findOne(t, alone, after, held, nil, newest); got.State != pinsreport.Held {
+		t.Errorf("found %+v; want its signature rule to hold it", got)
 	}
 }
 

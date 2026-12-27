@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"sync"
@@ -92,29 +93,53 @@ func (t *Transform) Lookup(ctx context.Context, ws *dagger.Workspace) (*LookedUp
 func (t *Transform) findings(
 	ctx context.Context, source *dagger.Directory,
 ) (found []pinsreport.Found, problems []string, err error) {
-	look, err := t.runTransformers(ctx, source)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	for _, failed := range look.failed {
-		problems = append(problems, declaration.Explain(failed).Error())
-	}
-
-	// Which moves a signature rule rejects is asked of every move at once, so when
-	// it cannot be told, none is known to be allowed.
-	h, unchecked := holdPins(ctx, source, look.pinned)
-	if unchecked != nil {
-		h, unchecked = &holds{}, declaration.Explain(unchecked)
-		problems = append(problems, unchecked.Error())
-	}
-
 	before, err := marked.Read(ctx, treedirectory.Tree{Directory: source})
 	if err != nil {
 		return nil, nil, err
 	}
 
-	after, err := marked.Read(ctx, treedirectory.Tree{Directory: look.pinned})
+	// Only the transformers and the signature rules read the stand-ins: what the report
+	// and the update policy name is the pin where it stands.
+	standIns, err := marked.StandInsOf(ctx, treedirectory.Tree{Directory: source}, before)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	with := source
+	for _, name := range slices.Sorted(maps.Keys(standIns.Files)) {
+		with = with.WithNewFile(name, standIns.Files[name])
+	}
+
+	look, err := t.runTransformers(ctx, with, source)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	for i := range look.results {
+		r := &look.results[i]
+		r.File, r.Detail = standIns.SourceOf(r.File), standIns.Said(r.Detail)
+	}
+
+	for _, failed := range look.failed {
+		problems = append(problems, standIns.Said(declaration.Explain(failed).Error()))
+	}
+
+	// Which moves a signature rule rejects is asked of every move at once, so when
+	// it cannot be told, none is known to be allowed.
+	h, unchecked := holdPins(ctx, with, look.pinned)
+	if unchecked != nil {
+		h, unchecked = &holds{}, declaration.Explain(unchecked)
+		problems = append(problems, unchecked.Error())
+	}
+
+	after, err := marked.Read(ctx, treedirectory.Tree{
+		Directory: look.pinned.WithoutFiles(slices.Sorted(maps.Keys(standIns.Files))),
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+
+	err = standIns.Move(ctx, treedirectory.Tree{Directory: look.pinned}, after)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -184,10 +209,11 @@ func (l *lookup) err() error {
 	return errors.Join(l.failed...)
 }
 
-// runTransformers runs every pin transformer over source, each on what the last wrote. One
-// that fails changes nothing, and the rest still run.
+// runTransformers runs every pin transformer over source, each on what the last wrote,
+// held to the update policy of workspace, which source is or adds stand-ins to. One that
+// fails changes nothing, and the rest still run.
 func (t *Transform) runTransformers(
-	ctx context.Context, source *dagger.Directory,
+	ctx context.Context, source, workspace *dagger.Directory,
 ) (*lookup, error) {
 	functions, err := kustomize.New().Functions(ctx, source)
 	if err != nil {
@@ -209,7 +235,7 @@ func (t *Transform) runTransformers(
 		return nil, err
 	}
 
-	opts, err := t.attempt(ctx, treedirectory.Tree{Directory: source}, time.Now())
+	opts, err := t.attempt(ctx, treedirectory.Tree{Directory: workspace}, time.Now())
 	if err != nil {
 		return nil, err
 	}

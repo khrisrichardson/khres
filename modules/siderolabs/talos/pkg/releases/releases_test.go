@@ -67,18 +67,28 @@ func TestRead(t *testing.T) {
 // A pin of another package, or of one tool built from the Talos repository, names no
 // Talos release.
 func TestReadOthers(t *testing.T) {
-	for name, tt := range map[string]struct{ value, purl string }{
-		"the next talosctl":          {"v1.15.0-rc.0" + commit, purl + "#cmd/talosctl"},
-		"another repository":         {"v1.6.0" + commit, "pkg:github/siderolabs/omni"},
-		"another owner's repository": {"v1.6.0" + commit, "pkg:github/example/talos"},
-		"another package":            {"2.56.1-r4", "pkg:apk/wolfi/git"},
-		"another image": {
-			"v1.6.0" + digest, "pkg:oci/talos?repository_url=ghcr.io/example/talos",
+	const others = "ghcr.io/example/talos"
+
+	for name, tt := range map[string]struct{ value, purl, source string }{
+		"the next talosctl": {"v1.15.0-rc.0" + commit, purl + "#cmd/talosctl", ""},
+		"another repository": {
+			"v1.6.0" + commit, "pkg:github/siderolabs/omni", "https://github.com/siderolabs/omni.git",
 		},
+		"another owner's repository": {
+			"v1.6.0" + commit, "pkg:github/example/talos", "https://github.com/example/talos.git",
+		},
+		"another package": {
+			"2.56.1-r4", "pkg:apk/wolfi/git", "https://packages.wolfi.dev/os?name=git",
+		},
+		"another image": {
+			"v1.6.0" + digest, "pkg:oci/talos?repository_url=" + others, others,
+		},
+		"a package no setter names": {"1.27.5", "pkg:golang/go", ""},
 	} {
 		got, err := Read(t.Context(), tree.Files{goFile: constant(tt.value, tt.purl)})
-		if err != nil || len(got) != 1 || got[0].Source != "" || len(Of(got)) != 0 {
-			t.Errorf("%s: Read = %+v, %v; want one pin of no Talos source", name, got, err)
+		if err != nil || len(got) != 1 || got[0].Source != tt.source || len(Of(got)) != 0 {
+			t.Errorf("%s: Read = %+v, %v; want one pin of %q, of no Talos release", name, got, err,
+				tt.source)
 		}
 	}
 }

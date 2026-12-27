@@ -225,3 +225,35 @@ func TestRead(t *testing.T) {
 		t.Errorf("Read of an option that is not a rule's = %s, %v", got, err)
 	}
 }
+
+// A pin with a marker alone follows the policy by its own file, and is looked up once
+// with the others of its source.
+func TestReadMarkedAlone(t *testing.T) {
+	const line = "package a\n\nconst a = \"1.0.0\" // pin: pkg:npm/"
+
+	const rules = "packageRules:\n- {description: why, matchFileNames: [a/pinned.go], " +
+		"allowedVersions: \"*\"}\n"
+
+	source := tree.Files{File: rules, "a/pinned.go": line + "other\n"}
+	cutoff := func(int) (string, error) { return "", nil }
+
+	want := `{"` + other + `":{"allowedVersions":"*"}}`
+	if got, err := Read(t.Context(), source, cutoff); err != nil || got != want {
+		t.Errorf("Read = %s, %v; want %s", got, err, want)
+	}
+
+	source["b/env.yaml"] = pin("B", "pkg:npm/other", other)
+
+	if got, err := Read(t.Context(), source, cutoff); err == nil ||
+		!strings.Contains(err.Error(), "a/pinned.go") || !strings.Contains(err.Error(), "b/env.yaml") {
+		t.Errorf("Read = %s, %v; want an error that names both files", got, err)
+	}
+
+	// A rule for a pin nothing can look up moves nothing.
+	source = tree.Files{
+		File: rules, "a/pinned.go": strings.Replace(line, "npm/", "golang/go", 1) + "\n",
+	}
+	if got, err := Read(t.Context(), source, cutoff); err == nil {
+		t.Errorf("Read = %s; want an error", got)
+	}
+}

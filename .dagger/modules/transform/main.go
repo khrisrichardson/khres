@@ -107,7 +107,7 @@ func (t *Transform) Pins(
 
 	source := pinsFiles.Source(ws)
 
-	look, err := t.runTransformers(ctx, source)
+	look, err := t.runTransformers(ctx, source, source)
 	if err != nil {
 		return nil, err
 	}

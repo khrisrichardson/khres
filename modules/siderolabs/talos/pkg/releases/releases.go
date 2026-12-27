@@ -10,8 +10,7 @@ package releases
 
 import (
 	"context"
-
-	packageurl "github.com/package-url/packageurl-go"
+	"strings"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
@@ -28,7 +27,7 @@ type Pin struct {
 	// a Go constant.
 	File, Name string
 	// Source is the setter that writes it, or would, as compat.Releases takes it. It
-	// is empty for a pin with no setter that names no Talos.
+	// is empty for a pin that no setter writes, and for one of a tool built from Talos.
 	Source string
 	// Version is the version, without the digest or the commit that fixes it.
 	Version string
@@ -73,27 +72,18 @@ func Of(pins []Pin) []string {
 	})
 }
 
-// sourceOf returns the setter that would write p, a pin of Talos, and nothing for any
-// other. A marker of a package within the repository, after #, is a tool's that is
-// built from it, as the next release's talosctl, and no cluster's.
+// sourceOf returns the setter that would write p, and nothing for a pin that none
+// would. A marker of a package within the repository, after #, is a tool's that is built
+// from it, as the next release's talosctl, and no cluster's.
 func sourceOf(p *marker.Pin) string {
-	if name, ok := p.Of(packageurl.TypeApk, "wolfi"); ok && name == "talosctl" {
-		return compat.TalosctlPackage
-	}
-
-	if repository, ok := p.Repository(); ok && repository == compat.Image {
-		return repository
-	}
-
-	of, err := packageurl.FromString(p.Purl)
-	if name, ok := p.Of(packageurl.TypeGithub, "siderolabs"); err != nil || !ok ||
-		name != "talos" || of.Subpath != "" {
+	if strings.Contains(p.Purl, "#") {
 		return ""
 	}
 
-	if file := of.Qualifiers.Map()["file_name"]; file != "" {
-		return compat.Repo + "/releases/latest/download/" + file
+	setter, err := khrespins.SetterOf(p)
+	if err != nil {
+		return ""
 	}
 
-	return compat.Repo + ".git"
+	return setter
 }

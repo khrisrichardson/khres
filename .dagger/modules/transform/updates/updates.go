@@ -113,24 +113,26 @@ func Of(
 		}
 
 		// follows left out a setter that names no source.
-		source, _ := marked.LookedUpAt(pin.Setter())
+		setter := setterOf(pin)
+		source, _ := marked.LookedUpAt(setter)
+
 		if sources[source] = append(sources[source], pin); len(sources[source]) > 1 {
 			was := sources[source][0]
-			if other := rules[was.Setter()]; other != moves {
+			if other := rules[setterOf(was)]; other != moves {
 				errs = append(errs, fmt.Errorf(
 					"${%s} is looked up once, but the update policy gives %s, in %s, %s, and %s, in %s, %s",
-					was.Setter(), was.Written, was.File, said(other), pin.Written, pin.File, said(moves)))
+					setterOf(was), was.Written, was.File, said(other), pin.Written, pin.File, said(moves)))
 			}
 		}
 
-		rules[pin.Setter()] = moves
+		rules[setter] = moves
 	}
 
 	for _, of := range sources {
 		for _, pin := range of {
-			moves := rules[pin.Setter()]
-			if moves.AllowedVersions == "" {
-				rules[pin.Setter()] = patchesOnly(moves, of)
+			setter := setterOf(pin)
+			if moves := rules[setter]; moves.AllowedVersions == "" {
+				rules[setter] = patchesOnly(moves, of)
 			}
 		}
 	}
@@ -147,10 +149,21 @@ func Of(
 	return string(contents), nil
 }
 
+// setterOf returns the setter pin is looked up by, or nothing when nothing can look it
+// up, which the lookup's report says of it.
+func setterOf(pin *marked.Pin) string {
+	setter, err := pin.LookupSetter()
+	if err != nil {
+		return ""
+	}
+
+	return setter
+}
+
 // follows reports whether pin follows the update policy: a transformer looks it up at
 // its source, and no explicit Transformer states what it moves to.
 func follows(pin *marked.Pin, transformers []string) bool {
-	setter := pin.Setter()
+	setter := setterOf(pin)
 	if _, ok := marked.LookedUpAt(setter); !ok {
 		return false
 	}

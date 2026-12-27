@@ -85,7 +85,9 @@ func (ask *Lookups) of(p *marker.Pin) lookup {
 		return ask.archive(address)
 	}
 
-	repository, onGitHub := strings.CutPrefix(p.Purl, github)
+	// What a subpath names is a part of the source, whose versions are the source's.
+	purl, _, _ := strings.Cut(p.Purl, "#")
+	repository, onGitHub := strings.CutPrefix(purl, github)
 	_, fixed := p.TagCommit()
 
 	switch {
@@ -98,7 +100,7 @@ func (ask *Lookups) of(p *marker.Pin) lookup {
 	}
 
 	for prefix, read := range ask.Versions {
-		if escaped, ok := strings.CutPrefix(p.Purl, prefix); ok {
+		if escaped, ok := strings.CutPrefix(purl, prefix); ok {
 			return func(ctx context.Context, e *entry) (rule, message string, err error) {
 				return version(ctx, e, escaped, read)
 			}

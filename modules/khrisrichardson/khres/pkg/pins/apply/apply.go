@@ -358,10 +358,10 @@ func (r *Result) refuse(of []marker.Pin, rule, message string) {
 type compareVersions func(a, b string) (int, error)
 
 // orderOf returns the order of the versions of these pins of one package: the one
-// registered for a setter of theirs, as a Wolfi package's is, and that of
-// semantic versions for any other. An apk version may read as a semantic one and
-// order differently, 1.0-r10 below 1.0-r9, so without a registered order it has
-// none.
+// registered for a setter of theirs, or for the one their marker implies, as a Wolfi
+// package's is, and that of semantic versions for any other. An apk version may read as
+// a semantic one and order differently, 1.0-r10 below 1.0-r9, so without a registered
+// order it has none.
 func orderOf(ctx context.Context, source tree.Tree, of []marker.Pin) (compareVersions, error) {
 	for i := range of {
 		contents, err := source.Contents(ctx, of[i].File)
@@ -370,6 +370,13 @@ func orderOf(ctx context.Context, source tree.Tree, of []marker.Pin) (compareVer
 		}
 
 		if compare, ok := pins.OrderOn(contents, of[i].Line); ok {
+			return compare, nil
+		}
+	}
+
+	// A pin with a marker alone, as a Go constant, has the order of its source's setter.
+	if setter, err := pins.SetterOf(&of[0]); err == nil {
+		if compare, ok := pins.OrderOf(setter); ok {
 			return compare, nil
 		}
 	}
