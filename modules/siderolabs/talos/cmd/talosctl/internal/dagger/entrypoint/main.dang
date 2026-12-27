@@ -45,7 +45,7 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("Talosctl", description: "Talosctl runs talosctl in a container.", sourceMap: sourceMap("main.go", 42, 6))
+      typeDef.withObject("Talosctl", description: "Talosctl runs talosctl in a container.", sourceMap: sourceMap("main.go", 43, 6))
         .withFunction(
           function("ApplyConfig", typeDef.withObject("TalosctlCommand"))
             .withDescription("ApplyConfig prepares the \"talosctl apply-config\" command.\nApply a new configuration to a node")
@@ -65,8 +65,9 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Binary", typeDef.withObject("File"))
-            .withDescription("Binary returns talosctl itself, for another module to install in its own\ncontainer.")
-            .withSourceMap(sourceMap("main.go", 85, 1))
+            .withDescription("Binary returns talosctl itself, for another module to install in its own\ncontainer, or, from the release's asset for another platform, for a host to run.")
+            .withSourceMap(sourceMap("main.go", 79, 1))
+            .withArg("platform", typeDef.withScalar("Platform").withOptional(true), description: "The operating system and architecture to run it on, as darwin/arm64, one whose\nasset env.yaml pins, or the container's own when it is empty.", sourceMap: sourceMap("main.go", 83, 2))
         )
         .withFunction(
           function("Bindings", typeDef.withObject("Changeset"))
@@ -427,7 +428,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Pinned returns the release of talosctl pinned in env.yaml, for a\nmodule that must build against the same one.")
-            .withSourceMap(sourceMap("main.go", 91, 1))
+            .withSourceMap(sourceMap("main.go", 108, 1))
         )
         .withFunction(
           function("Processes", typeDef.withObject("TalosctlCommand"))
@@ -603,7 +604,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell in the container.")
-            .withSourceMap(sourceMap("main.go", 114, 1))
+            .withSourceMap(sourceMap("main.go", 131, 1))
         )
         .withFunction(
           function("Time", typeDef.withObject("TalosctlCommand"))
@@ -718,21 +719,21 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("WithCtr", typeDef.withObject("Talosctl"))
             .withDescription("WithCtr returns a Talosctl running in ctr.")
-            .withSourceMap(sourceMap("main.go", 102, 1))
-            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 102, 26))
+            .withSourceMap(sourceMap("main.go", 119, 1))
+            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 119, 26))
         )
         .withFunction(
           function("WithExec", typeDef.withObject("Talosctl"))
             .withDescription("WithExec runs talosctl with args and returns the Talosctl left after it.")
-            .withSourceMap(sourceMap("main.go", 107, 1))
-            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 107, 29))
+            .withSourceMap(sourceMap("main.go", 124, 1))
+            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 124, 29))
         )
-        .withField("Ctr", typeDef.withObject("Container"), description: "The container with talosctl as its entrypoint.", sourceMap: sourceMap("main.go", 44, 2))
+        .withField("Ctr", typeDef.withObject("Container"), description: "The container with talosctl as its entrypoint.", sourceMap: sourceMap("main.go", 45, 2))
         .withConstructor(
           function("", typeDef.withObject("Talosctl"))
             .withDescription("New installs talosctl at the release pinned in env.yaml, with source\nmounted at /mnt as the working directory when given.")
-            .withSourceMap(sourceMap("main.go", 49, 1))
-            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "A directory for talosctl to work in.", sourceMap: sourceMap("main.go", 53, 2))
+            .withSourceMap(sourceMap("main.go", 50, 1))
+            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "A directory for talosctl to work in.", sourceMap: sourceMap("main.go", 54, 2))
         ),
       typeDef.withObject("TalosctlCommand", description: "TalosctlCommand is one talosctl subcommand and its arguments, run when its\ncontainer is used.", sourceMap: sourceMap("command.go", 20, 6))
         .withFunction(

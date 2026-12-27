@@ -366,29 +366,25 @@ func TestEnvYAMLRuntime(t *testing.T) {
 	}
 }
 
-// TestRenderBinary checks that the binary of a CLI built from source, or installed
-// from a Wolfi package, is offered for another platform, and that of one installed from
-// a release is the container's alone.
+// TestRenderBinary checks that the binary of a CLI is offered for another platform,
+// however it is installed.
 func TestRenderBinary(t *testing.T) {
-	const ofPlatform = "platform dagger.Platform"
-
 	for _, framework := range []string{record.Cobra, record.Flag} {
 		name := mainTmpl
 		if framework == record.Flag {
 			name = flagTmpl
 		}
 
-		for install, want := range map[string]bool{
-			record.InstallSource: true, record.InstallWolfi: true, record.InstallRelease: false,
+		for _, install := range []string{
+			record.InstallSource, record.InstallWolfi, record.InstallRelease,
 		} {
 			got, err := Render(name, renderable(t, framework, false, install))
 			if err != nil {
 				t.Fatal(err)
 			}
 
-			if !strings.Contains(got, ") Binary(") || strings.Contains(got, ofPlatform) != want {
-				t.Errorf("%s, installed from %s: Binary takes a platform = %t, want %t", framework,
-					install, !want, want)
+			if !strings.Contains(got, ") Binary(") || !strings.Contains(got, "platform dagger.Platform") {
+				t.Errorf("%s, installed from %s: Binary takes no platform", framework, install)
 			}
 		}
 	}

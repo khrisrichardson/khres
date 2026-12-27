@@ -29,9 +29,10 @@ import (
 const (
 	// releases is where siderolabs/talos publishes its release assets.
 	releases = "https://github.com/siderolabs/talos/releases/download/"
-	// assetSetter, with the architecture, is the setter of the pinned release's
-	// tag and the asset's digest, tag@sha256:<hex>, in env.yaml.
-	assetSetter = "https://github.com/siderolabs/talos/releases/latest/download/talosctl-linux-"
+	// assetSetter, with a platform as linux-amd64, is the setter of the pinned
+	// release's tag and that platform's asset's digest, tag@sha256:<hex>, in
+	// env.yaml.
+	assetSetter = "https://github.com/siderolabs/talos/releases/latest/download/talosctl-"
 	// bin is where talosctl is installed.
 	bin = "/usr/local/bin/talosctl"
 	// mount is where a source directory is mounted.
@@ -56,17 +57,10 @@ func New(
 	if err != nil {
 		return nil, fmt.Errorf("resolve default platform: %w", err)
 	}
-	arch, ok := strings.CutPrefix(string(platform), "linux/")
-	if !ok || (arch != "amd64" && arch != "arm64") {
-		return nil, fmt.Errorf("talosctl is pinned for linux/amd64 and linux/arm64, not %s", platform)
-	}
-	tag, digest, err := pinnedDigest(assetSetter + arch)
+	file, err := releaseFile(platform)
 	if err != nil {
 		return nil, err
 	}
-	// The engine refuses a download whose content does not match its pinned digest.
-	file := core.HTTP(releases+tag+"/talosctl-linux-"+arch,
-		dagger.HTTPOpts{Checksum: digest, Permissions: 0o755})
 
 	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{
 		Packages: wolfiPackages, Lock: wolfiLock(),
@@ -81,16 +75,39 @@ func New(
 }
 
 // Binary returns talosctl itself, for another module to install in its own
-// container.
-func (m *Talosctl) Binary() *dagger.File {
-	return m.Ctr.File(bin)
+// container, or, from the release's asset for another platform, for a host to run.
+func (m *Talosctl) Binary(
+	// The operating system and architecture to run it on, as darwin/arm64, one whose
+	// asset env.yaml pins, or the container's own when it is empty.
+	// +optional
+	platform dagger.Platform,
+) (*dagger.File, error) {
+	if platform == "" {
+		return m.Ctr.File(bin), nil
+	}
+
+	return releaseFile(platform)
+}
+
+// releaseFile returns the pinned release's asset for platform. The engine refuses a
+// download whose content does not match its pinned digest.
+func releaseFile(platform dagger.Platform) (*dagger.File, error) {
+	name := strings.ReplaceAll(string(platform), "/", "-")
+
+	tag, digest, err := pinnedDigest(assetSetter + name)
+	if err != nil {
+		return nil, fmt.Errorf("talosctl is not pinned for %s: %w", platform, err)
+	}
+
+	return core.HTTP(releases+tag+"/talosctl-"+name,
+		dagger.HTTPOpts{Checksum: digest, Permissions: 0o755}), nil
 }
 
 // Pinned returns the release of talosctl pinned in env.yaml, for a
 // module that must build against the same one.
 func (*Talosctl) Pinned() (string, error) {
 	// Every platform's asset is from the same release.
-	tag, _, err := pinnedDigest(assetSetter + "amd64")
+	tag, _, err := pinnedDigest(assetSetter + "linux-amd64")
 	if err != nil {
 		return "", err
 	}

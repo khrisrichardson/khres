@@ -31,10 +31,12 @@ func cliSetters(t *tools.Tool) []string {
 	case record.InstallWolfi:
 		return []string{wolfios.Setter(t.Apk)}
 	case record.InstallRelease:
-		return []string{
-			record.AssetSetter(t.Release, t.Bin+"-linux-amd64"),
-			record.AssetSetter(t.Release, t.Bin+"-linux-arm64"),
+		var setters []string
+		for _, platform := range slices.Concat(tools.ContainerPlatforms, tools.HostPlatforms) {
+			setters = append(setters, record.AssetSetter(t.Release, t.Bin+"-"+platform))
 		}
+
+		return setters
 	}
 
 	return []string{record.SourceSetter(t.Repo)}

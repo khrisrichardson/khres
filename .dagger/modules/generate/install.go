@@ -285,14 +285,20 @@ func bundleSuffix(digests map[string]string, name string) string {
 	return ""
 }
 
-// releaseAssets returns the linux-amd64 and linux-arm64 assets of t's release, which
-// must each have a digest and a Sigstore bundle, named with suffix, with one too.
+// releaseAssets returns the assets of t's release for each platform a module pins, those
+// a container runs first. Each has a digest and a Sigstore bundle, named with suffix,
+// with one too. A release without them for a container's platform does not qualify, and
+// one without them for a host's is not pinned for it.
 func releaseAssets(t *tools.Tool, digests map[string]string, suffix string) ([]tools.Asset, error) {
 	var assets []tools.Asset
 
-	for _, arch := range []string{"amd64", "arm64"} {
-		name := t.Bin + "-linux-" + arch
+	for _, platform := range slices.Concat(tools.ContainerPlatforms, tools.HostPlatforms) {
+		name := t.Bin + "-" + platform
 		if digests[name] == "" || digests[name+suffix] == "" {
+			if slices.Contains(tools.HostPlatforms, platform) {
+				continue
+			}
+
 			return nil, unqualified("%s has no %s and %s with digests", t.Ref, name, name+suffix)
 		}
 

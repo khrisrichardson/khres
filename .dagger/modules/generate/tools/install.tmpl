@@ -73,9 +73,10 @@ main.go.tmpl and flag.go.tmpl:
 {{- else if eq .Install "release" -}}
 	// releases is where {{.Release}} publishes its release assets.
 	releases = "https://github.com/{{.Release}}/releases/download/"
-	// assetSetter, with the architecture, is the setter of the pinned release's
-	// tag and the asset's digest, tag@sha256:<hex>, in env.yaml.
-	assetSetter = "{{assetSetter .Release (print .Bin "-linux-")}}"
+	// assetSetter, with a platform as linux-amd64, is the setter of the pinned
+	// release's tag and that platform's asset's digest, tag@sha256:<hex>, in
+	// env.yaml.
+	assetSetter = "{{assetSetter .Release (print .Bin "-")}}"
 	// bin is where {{.Bin}} is installed.
 	bin = "/usr/local/bin/{{.Bin}}"
 {{- else if eq .Install "npm" -}}
@@ -114,17 +115,10 @@ main.go.tmpl and flag.go.tmpl:
 	if err != nil {
 		return nil, fmt.Errorf("resolve default platform: %w", err)
 	}
-	arch, ok := strings.CutPrefix(string(platform), "linux/")
-	if !ok || (arch != "amd64" && arch != "arm64") {
-		return nil, fmt.Errorf("{{.Bin}} is pinned for linux/amd64 and linux/arm64, not %s", platform)
-	}
-	tag, digest, err := pinnedDigest(assetSetter + arch)
+	file, err := releaseFile(platform)
 	if err != nil {
 		return nil, err
 	}
-	// The engine refuses a download whose content does not match its pinned digest.
-	file := core.HTTP(releases+tag+"/{{.Bin}}-linux-"+arch,
-		dagger.HTTPOpts{Checksum: digest, Permissions: 0o755})
 
 	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{
 		Packages: wolfiPackages, Lock: wolfiLock(),
@@ -250,9 +244,32 @@ func (m *{{.Type}}) Binary(
 {{- else}}
 
 // Binary returns {{.Bin}} itself, for another module to install in its own
-// container.
-func (m *{{.Type}}) Binary() *dagger.File {
-	return m.Ctr.File(bin)
+// container, or, from the release's asset for another platform, for a host to run.
+func (m *{{.Type}}) Binary(
+	// The operating system and architecture to run it on, as darwin/arm64, one whose
+	// asset env.yaml pins, or the container's own when it is empty.
+	// +optional
+	platform dagger.Platform,
+) (*dagger.File, error) {
+	if platform == "" {
+		return m.Ctr.File(bin), nil
+	}
+
+	return releaseFile(platform)
+}
+
+// releaseFile returns the pinned release's asset for platform. The engine refuses a
+// download whose content does not match its pinned digest.
+func releaseFile(platform dagger.Platform) (*dagger.File, error) {
+	name := strings.ReplaceAll(string(platform), "/", "-")
+
+	tag, digest, err := pinnedDigest(assetSetter + name)
+	if err != nil {
+		return nil, fmt.Errorf("{{.Bin}} is not pinned for %s: %w", platform, err)
+	}
+
+	return core.HTTP(releases+tag+"/{{.Bin}}-"+name,
+		dagger.HTTPOpts{Checksum: digest, Permissions: 0o755}), nil
 }
 {{- end}}
 {{- end}}
@@ -268,7 +285,7 @@ func (m *{{.Type}}) Binary() *dagger.File {
 func (*{{.Type}}) Pinned() (string, error) {
 {{- if eq .Install "release"}}
 	// Every platform's asset is from the same release.
-	tag, _, err := pinnedDigest(assetSetter + "amd64")
+	tag, _, err := pinnedDigest(assetSetter + "linux-amd64")
 	if err != nil {
 		return "", err
 	}
