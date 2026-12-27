@@ -7,7 +7,6 @@ package auth
 import (
 	"cmp"
 	"context"
-	"net/url"
 	"os"
 	"os/user"
 	"path/filepath"
@@ -25,17 +24,30 @@ const (
 	hostGitLab = "gitlab.com"
 )
 
-// ResolveGitAuth returns credentials for gitURL. For github.com it tries the token
-// GitHub's CLI would use, GH_TOKEN, GITHUB_TOKEN or its stored login, then
-// GIT_TOKEN; for gitlab.com, GITLAB_TOKEN, then GIT_TOKEN, then the glab CLI.
-// Every other host, and either of those without a token, gets SSH.
+// ResolveGitAuth returns the credentials go-git sends to gitURL, of the kind its
+// protocol takes: go-git refuses any other, even where a repository is public. An SSH
+// address gets SSH's, an HTTPS one its host's token, and any other gets none, so no
+// token crosses the network in the clear.
 func ResolveGitAuth(ctx context.Context, gitURL string) transport.AuthMethod {
-	parsed, err := url.Parse(gitURL)
+	endpoint, err := transport.NewEndpoint(gitURL)
 	if err != nil {
-		return DefaultSSHAuth()
+		return nil
 	}
 
-	host := strings.ToLower(parsed.Hostname())
+	switch endpoint.Protocol {
+	case "ssh":
+		return DefaultSSHAuth()
+	case "https":
+		return tokenAuth(ctx, strings.ToLower(endpoint.Host))
+	default:
+		return nil
+	}
+}
+
+// tokenAuth returns host's token, nil when there is none. For github.com it tries the
+// token GitHub's CLI would use, GH_TOKEN, GITHUB_TOKEN or its stored login, then
+// GIT_TOKEN; for gitlab.com, GITLAB_TOKEN, then GIT_TOKEN, then the glab CLI.
+func tokenAuth(ctx context.Context, host string) transport.AuthMethod {
 	genericToken := os.Getenv("GIT_TOKEN")
 
 	switch host {
@@ -53,7 +65,7 @@ func ResolveGitAuth(ctx context.Context, gitURL string) transport.AuthMethod {
 		return helperAuth
 	}
 
-	return DefaultSSHAuth()
+	return nil
 }
 
 // GitHubToken returns the token ResolveGitAuth would send to github.com, "" when

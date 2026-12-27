@@ -12,13 +12,20 @@ import (
 	"encoding/pem"
 	"errors"
 	"net"
+	nethttp "net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
+	"github.com/go-git/go-git/v5"
+	"github.com/go-git/go-git/v5/config"
+	"github.com/go-git/go-git/v5/plumbing/format/pktline"
 	"github.com/go-git/go-git/v5/plumbing/transport/http"
 	"github.com/go-git/go-git/v5/plumbing/transport/ssh"
+	"github.com/go-git/go-git/v5/storage/memory"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -284,45 +291,83 @@ func TestResolveGitAuth_GitLabHelper(t *testing.T) {
 	assert.Equal(t, "glab-tok", basic.Password)
 }
 
-func TestResolveGitAuth_FallsBackToSSHAgent(t *testing.T) {
-	tests := slices.Grow([]struct {
-		name         string
-		url          string
-		genericToken string
-	}{
-		{name: "unknown host", url: "https://bitbucket.org/o/r"},
-		{name: "github without token or helper", url: urlGitHubRepo},
-		{name: "unparsable url", url: ":::not-a-url"},
-		{
-			name:         "generic token is not used for other hosts",
-			url:          "https://example.com/o/r",
-			genericToken: tokGeneric,
-		},
-	}, len(lookalikeHosts))
-	for _, host := range lookalikeHosts {
-		tests = append(tests, struct {
-			name         string
-			url          string
-			genericToken string
-		}{name: "lookalike " + host, url: "https://" + host + "/o/r", genericToken: tokGeneric})
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
+// An address reached over SSH gets SSH credentials, and never a token, which go-git
+// refuses to send there.
+func TestResolveGitAuth_SSH(t *testing.T) {
+	for _, url := range []string{
+		"ssh://git@github.com/o/r.git", "git@github.com:o/r.git", "ssh://git@example.com:2222/o/r",
+	} {
+		t.Run(url, func(t *testing.T) {
 			clearTokens(t)
-
-			if tt.genericToken != "" {
-				t.Setenv(envGitToken, tt.genericToken)
-			}
-
-			stubHelper(t, nil)
+			t.Setenv(envGitHubToken, tokUnused)
+			t.Setenv(envGitToken, tokUnused)
 			fakeAgent(t)
 
-			got := ResolveGitAuth(context.Background(), tt.url)
+			got := ResolveGitAuth(context.Background(), url)
 
 			agentAuth, ok := got.(*ssh.PublicKeysCallback)
 			require.True(t, ok, "expected SSH agent auth, got %T", got)
 			assert.Equal(t, "git", agentAuth.User)
+		})
+	}
+}
+
+// Any other address with no token gets no credentials, though an SSH agent runs: go-git
+// refuses SSH's there, so a public repository could not be read.
+func TestResolveGitAuth_NoToken(t *testing.T) {
+	urls := []string{
+		urlGitHubRepo, "https://gitlab.com/o/r", "https://bitbucket.org/o/r", "http://example.com/o/r",
+		"git://example.com/o/r", "file:///srv/r", "/srv/r", ":::not-a-url", "https://%zz/o/r",
+	}
+
+	for _, url := range urls {
+		t.Run(url, func(t *testing.T) {
+			clearTokens(t)
+			stubHelper(t, nil)
+			fakeAgent(t)
+
+			assert.Nil(t, ResolveGitAuth(context.Background(), url))
+		})
+	}
+}
+
+// A public repository is read over HTTPS, where an SSH agent runs and no token is set.
+func TestResolveGitAuth_PublicRepository(t *testing.T) {
+	clearTokens(t)
+	stubHelper(t, nil)
+	fakeAgent(t)
+
+	server := httptest.NewServer(nethttp.HandlerFunc(
+		func(w nethttp.ResponseWriter, _ *nethttp.Request) {
+			w.Header().Set("Content-Type", "application/x-git-upload-pack-advertisement")
+
+			lines := pktline.NewEncoder(w)
+			_ = lines.EncodeString("# service=git-upload-pack\n")
+			_ = lines.Flush()
+			_ = lines.EncodeString(strings.Repeat("a", 40) + " refs/heads/main\x00agent=git\n")
+			_ = lines.Flush()
+		}))
+	t.Cleanup(server.Close)
+
+	url := server.URL + "/o/r"
+	remote := git.NewRemote(memory.NewStorage(), &config.RemoteConfig{Name: "o", URLs: []string{url}})
+
+	refs, err := remote.List(&git.ListOptions{Auth: ResolveGitAuth(context.Background(), url)})
+	require.NoError(t, err)
+	assert.Len(t, refs, 1)
+}
+
+// A token is sent over HTTPS alone, never where the network could read it.
+func TestResolveGitAuth_NoTokenInTheClear(t *testing.T) {
+	for _, url := range []string{
+		"http://github.com/o/r", "http://gitlab.com/o/r", "git://github.com/o/r",
+	} {
+		t.Run(url, func(t *testing.T) {
+			clearTokens(t)
+			t.Setenv(envGitToken, tokUnused)
+			fakeAgent(t)
+
+			assert.Nil(t, ResolveGitAuth(context.Background(), url))
 		})
 	}
 }
@@ -409,7 +454,7 @@ func TestDiscoverSSHAuth_KeyFiles(t *testing.T) {
 }
 
 // No token from the environment reaches a host whose name only contains
-// github.com or gitlab: it gets SSH, as any other host does.
+// github.com or gitlab: it gets none, as any other host does.
 func TestResolveGitAuth_LookalikeHostsGetNoToken(t *testing.T) {
 	for _, host := range lookalikeHosts {
 		t.Run(host, func(t *testing.T) {
@@ -420,10 +465,7 @@ func TestResolveGitAuth_LookalikeHostsGetNoToken(t *testing.T) {
 			calls := stubHelper(t, map[string]string{cliGH: tokUnused, cliGLab: tokUnused})
 			fakeAgent(t)
 
-			got := ResolveGitAuth(context.Background(), "https://"+host+"/o/r")
-
-			_, ok := got.(*ssh.PublicKeysCallback)
-			require.True(t, ok, "expected SSH agent auth, got %T", got)
+			assert.Nil(t, ResolveGitAuth(context.Background(), "https://"+host+"/o/r"))
 			assert.Empty(t, *calls)
 		})
 	}
