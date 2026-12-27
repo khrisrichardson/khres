@@ -21,6 +21,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"path"
 	"regexp"
 	"slices"
@@ -597,14 +598,7 @@ func open(fsys fs.FS) fs.FS {
 
 // String lists the files of f, for test failures.
 func (f Files) String() string {
-	keys := make([]string, 0, len(f))
-	for k := range f {
-		keys = append(keys, k)
-	}
-
-	slices.Sort(keys)
-
-	return "{" + strings.Join(keys, " ") + "}"
+	return "{" + strings.Join(slices.Sorted(maps.Keys(f)), " ") + "}"
 }
 
 // fs returns f as an fs.FS, its directories implied by its files.

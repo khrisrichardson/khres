@@ -9,6 +9,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -88,12 +89,12 @@ func ExecuteStandardPipeline(
 
 // PreFlightCheck walks packagePath and returns an error if it contains any symlink.
 func PreFlightCheck(packagePath string) error {
-	return filepath.Walk(packagePath, func(path string, info os.FileInfo, err error) error {
+	return filepath.WalkDir(packagePath, func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 
-		if info.Mode()&os.ModeSymlink != 0 {
+		if entry.Type()&fs.ModeSymlink != 0 {
 			return fmt.Errorf("security violation: symlink detected at %s", path)
 		}
 

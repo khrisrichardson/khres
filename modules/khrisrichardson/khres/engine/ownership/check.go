@@ -12,6 +12,7 @@ package ownership
 import (
 	"context"
 	"fmt"
+	"maps"
 	"path"
 	"slices"
 	"strings"
@@ -111,7 +112,7 @@ func (g Declarations) checkIn(
 		return err
 	}
 
-	for _, file := range sortedKeys(byFile) {
+	for _, file := range slices.Sorted(maps.Keys(byFile)) {
 		if err := g.checkFile(ctx, generator, cs, file, byFile[file], s); err != nil {
 			return err
 		}
@@ -155,7 +156,7 @@ func (g Declarations) checkFile(
 	if slices.ContainsFunc(outputs, func(o model.Output) bool {
 		return o.Part.Normalizes() || o.Floor
 	}) {
-		for _, name := range sortedKeys(g) {
+		for _, name := range slices.Sorted(maps.Keys(g)) {
 			if name == generator {
 				continue
 			}
@@ -280,7 +281,7 @@ func checkNormalizer(
 	choosesPins := slices.ContainsFunc(outputs, func(o model.Output) bool {
 		return o.Part.ChoosesValues()
 	})
-	for _, name := range sortedKeys(others) {
+	for _, name := range slices.Sorted(maps.Keys(others)) {
 		for _, o := range others[name] {
 			// A floor owns nothing, so it holds no normalizer back.
 			if o.Floor {
@@ -496,16 +497,4 @@ func contents(
 	}
 
 	return before, after, nil
-}
-
-// sortedKeys returns m's keys, sorted.
-func sortedKeys[V any](m map[string]V) []string {
-	keys := make([]string, 0, len(m))
-	for k := range m {
-		keys = append(keys, k)
-	}
-
-	slices.Sort(keys)
-
-	return keys
 }

@@ -98,6 +98,15 @@ func TestRegisteredSource(t *testing.T) {
 		t.Errorf("Raise of a file no source pins in = %q, %v, want it unchanged", got, err)
 	}
 
+	// At the root of the workspace too, and not a file whose name only ends the same.
+	if got, err := Raise(file, fakeFile, "alpha\n"); err != nil || got != "alpha+fixed\n" {
+		t.Errorf("Raise of %s at the root = %q, %v, want its word fixed", fakeFile, got, err)
+	}
+
+	if got, err := Raise(file, "a/not"+fakeFile, "alpha\n"); err != nil || got != "alpha\n" {
+		t.Errorf("Raise of not%s = %q, %v, want it unchanged", fakeFile, got, err)
+	}
+
 	if files := Files(); len(files) != 1 || files[0] != "**/"+fakeFile {
 		t.Errorf("Files = %v, want the fake source's", files)
 	}
