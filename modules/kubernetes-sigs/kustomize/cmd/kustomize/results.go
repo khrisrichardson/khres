@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"net/url"
 	"strings"
+
+	"sigs.k8s.io/kustomize/kyaml/fn/framework"
 )
 
 // ANSI escape sequences for the terminal summary.
@@ -36,18 +38,30 @@ type Result struct {
 	URL         string      `json:"url"`
 	ResourceRef ResourceRef `json:"resourceRef"`
 	// Reason says why a pin moved or held, as a pin transformer's engine tags
-	// it: newest, floor, vulnerability, follows or held-floor. Empty for a
-	// result that is not about a pin.
+	// it: newest, floor, vulnerability, follows or held-floor, current for a pin
+	// that stays where it is, or unreadable for one nothing could be learned of.
+	// Empty for a result that is not about a pin.
 	Reason string `json:"reason"`
 	// Detail says more of Reason, such as which release the floor passed over.
 	Detail string `json:"detail"`
-	// Source is the source whose pins moved or held, as their setters name it.
+	// Source is the source of the pins it is about.
 	Source string `json:"source"`
-	// Version is what the pin moved to, empty when it held.
+	// Setter is the name the setters of those pins give: their source, or the
+	// Transformer they name.
+	Setter string `json:"setter"`
+	// Version is what the pin moved to or is current at, empty when it held.
 	Version string `json:"version"`
+	// Young is the newest version the release-age floor passed over, and
+	// Published when it was published, as RFC 3339; both empty when there is none.
+	Young     string `json:"young"`
+	Published string `json:"published"`
 }
 
-// ResultSummary counts and lists the results of a KRM function run.
+// severityError is the Severity of a result that fails its run.
+const severityError = string(framework.Error)
+
+// ResultSummary counts and lists the results of a KRM function run. Updated leaves
+// out the pins reported current, which nothing changed.
 type ResultSummary struct {
 	Updated int      `json:"updated"`
 	Errors  int      `json:"errors"`
@@ -120,7 +134,7 @@ func (s *ResultSummary) Log() {
 		icon, color := "✅", colorGreen
 
 		switch r.res.Severity {
-		case "error":
+		case severityError:
 			icon, color = "❌", colorRed
 		case "warning":
 			icon, color = "⚠️", colorYellow

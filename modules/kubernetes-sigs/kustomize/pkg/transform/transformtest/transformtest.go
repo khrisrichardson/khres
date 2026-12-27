@@ -288,13 +288,21 @@ type Source struct {
 //   - An explicit Transformer that only its CustomResourceDefinition refuses fails
 //     the run with what it says, so the Kind loads each checked against it.
 //   - A run that fails writes nothing, not even the pin of a Transformer that
-//     resolves, so every version is resolved before any is written.
+//     resolves, so every version is resolved before any is written. It still
+//     reports each: the one it could not resolve as unreadable, the other as it
+//     would have moved.
+//   - No result of a failed run holds a token the environment gives.
 func Kind(t *testing.T, s Source) {
 	t.Helper()
 
 	if len(s.Versions) < 2 {
 		t.Fatal("transformtest.Kind: want at least two versions")
 	}
+
+	for _, token := range []string{"GH_TOKEN", "GITHUB_TOKEN", "GIT_TOKEN", "NPM_TOKEN"} {
+		t.Setenv(token, planted)
+	}
+
 	// explicit returns the explicit Transformer named n of the source k reads
 	// at url.
 	explicit := func(k *transform.Kind, n, url, extra string) string {
@@ -326,7 +334,7 @@ func Kind(t *testing.T, s Source) {
 	})
 	t.Run("nothing selectable", func(t *testing.T) {
 		k, url := s.Serve(t, s.Versions...)
-		unresolved(t, k, list(t, explicit(k, name, url, none)))
+		reported(t, unresolved(t, k, list(t, explicit(k, name, url, none))), name, true)
 	})
 	t.Run("refused by the schema", func(t *testing.T) {
 		k, url := s.Serve(t, s.Versions...)
@@ -339,14 +347,19 @@ func Kind(t *testing.T, s Source) {
 	})
 	t.Run("no versions", func(t *testing.T) {
 		k, url := s.Serve(t)
-		unresolved(t, k, list(t, explicit(k, name, url, "")))
+		reported(t, unresolved(t, k, list(t, explicit(k, name, url, ""))), name, true)
 	})
 	t.Run("all or nothing", func(t *testing.T) {
 		k, url := s.Serve(t, s.Versions...)
-		unresolved(t, k, list(t,
+		rl := unresolved(t, k, list(t,
 			explicit(k, name, url, "")+"---\n"+explicit(k, stuck, url, none), stuck))
+		reported(t, rl, stuck, true)
+		reported(t, rl, name, false)
 	})
 }
+
+// planted is the value of every token the environment gives a Kind.
+const planted = "planted-token"
 
 // unpinned is the value the pinned field holds before a run.
 const unpinned = "unpinned"
@@ -406,8 +419,10 @@ func failed(t *testing.T, rl *framework.ResourceList) {
 }
 
 // unresolved checks that k fails rl, with an error or an error result, and
-// writes no pin.
-func unresolved(t *testing.T, k *transform.Kind, rl *framework.ResourceList) {
+// writes no pin and no token, and returns rl.
+func unresolved(
+	t *testing.T, k *transform.Kind, rl *framework.ResourceList,
+) *framework.ResourceList {
 	t.Helper()
 
 	err := k.Process(context.Background(), rl)
@@ -418,6 +433,34 @@ func unresolved(t *testing.T, k *transform.Kind, rl *framework.ResourceList) {
 	if got := value(t, rl); got != unpinned {
 		t.Errorf("the pin was written, to %q, by a run that failed", got)
 	}
+
+	for _, r := range rl.Results {
+		if text := fmt.Sprintf("%s %v", r.Message, r.Tags); strings.Contains(text, planted) {
+			t.Errorf("a result holds a token: %s", text)
+		}
+	}
+
+	return rl
+}
+
+// reported checks that rl has a result for the pins whose setters name setter, and
+// that it calls them unreadable when, and only when, unreadable says so.
+func reported(t *testing.T, rl *framework.ResourceList, setter string, unreadable bool) {
+	t.Helper()
+
+	for _, r := range rl.Results {
+		if r.Tags[transform.SetterTag] != setter {
+			continue
+		}
+
+		if got := r.Tags[transform.ReasonTag] == transform.ReasonUnreadable; got != unreadable {
+			t.Errorf("the pins of %s are reported %q", setter, r.Tags[transform.ReasonTag])
+		}
+
+		return
+	}
+
+	t.Errorf("no result says what came of the pins of %s: %s", setter, messages(rl))
 }
 
 // hasError reports whether rl has an error result.

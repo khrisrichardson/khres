@@ -18,7 +18,13 @@ import (
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/version"
 )
 
-const floorSource = "https://example.invalid/a"
+const (
+	floorSource = "https://example.invalid/a"
+	// youngest is the detail of a result when the floor passed over ver120.
+	youngest = ver120 + ", the newest, was published 2026-12-10"
+	// youngestAt is when it was published, as such a result's tag holds it.
+	youngestAt = "2026-12-10T00:00:00Z"
+)
 
 // cutoff is the release-age floor's cutoff in these tests.
 var cutoff = time.Date(2026, 12, 9, 0, 0, 0, 0, time.UTC)
@@ -97,8 +103,8 @@ func TestOldEnough_PassesOverYoung(t *testing.T) {
 	assert.Equal(t, ver110, valueOf(t, item))
 	require.Len(t, e.Results(), 1)
 	assert.Equal(t, map[string]string{
-		ReasonTag: ReasonFloor, SourceTag: floorSource, VersionTag: ver110,
-		DetailTag: ver120 + ", the newest, was published 2026-12-10",
+		ReasonTag: ReasonFloor, SourceTag: floorSource, SetterTag: floorSource, VersionTag: ver110,
+		DetailTag: youngest, YoungTag: ver120, PublishedTag: youngestAt,
 	}, e.Results()[0].Tags)
 }
 
@@ -113,8 +119,45 @@ func TestReason_Newest(t *testing.T) {
 	apply(t, e, item)
 	require.Len(t, e.Results(), 1)
 	assert.Equal(t, map[string]string{
-		ReasonTag: ReasonNewest, SourceTag: floorSource, VersionTag: ver110,
+		ReasonTag: ReasonNewest, SourceTag: floorSource, SetterTag: floorSource, VersionTag: ver110,
 	}, e.Results()[0].Tags)
+}
+
+// Pins that stay are reported current at the version picked, with the newer one
+// the floor passed over and its date: at that version, or at the newer one by hand.
+func TestReason_Current(t *testing.T) {
+	withCutoff(t, cutoff)
+
+	for _, pin := range []string{ver110, ver120} {
+		e := floorEngine([]string{ver100, ver110, ver120}, released)
+		e.Base.Setters = []string{floorSource}
+		e.Base.Name = "https://example.invalid/named-elsewhere"
+		require.NoError(t, e.CollectData(t.Context()))
+
+		item := pinnedAt(pin)
+		apply(t, e, item)
+		assert.Equal(t, pin, valueOf(t, item))
+		require.Len(t, e.Results(), 1, pin)
+		assert.Equal(t, map[string]string{
+			ReasonTag: ReasonCurrent, SourceTag: e.Base.Name, SetterTag: floorSource,
+			VersionTag: ver110, DetailTag: youngest, YoungTag: ver120,
+			PublishedTag: youngestAt,
+		}, e.Results()[0].Tags, pin)
+	}
+}
+
+// With several versions passed over, a result names the newest of them.
+func TestReason_NewestPassed(t *testing.T) {
+	withCutoff(t, cutoff)
+
+	e := floorEngine([]string{ver110, ver120, ver130}, pastFloorReleased)
+	require.NoError(t, e.CollectData(t.Context()))
+	require.Len(t, e.Base.Young, 2)
+
+	apply(t, e, pinnedAt(ver110))
+	require.Len(t, e.Results(), 1)
+	assert.Equal(t, ver130, e.Results()[0].Tags[YoungTag])
+	assert.Equal(t, "2026-12-11T00:00:00Z", e.Results()[0].Tags[PublishedTag])
 }
 
 // A target already pinned at a version the floor passed over keeps it, rather
@@ -147,8 +190,8 @@ func TestOldEnough_HoldsWhenNoneQualifies(t *testing.T) {
 	assert.Equal(t, framework.Warning, e.Results()[0].Severity)
 	assert.Contains(t, e.Results()[0].Message, "held: 1.2.0")
 	assert.Equal(t, map[string]string{
-		ReasonTag: ReasonHeldFloor, SourceTag: floorSource, VersionTag: "",
-		DetailTag: ver120 + ", the newest, was published 2026-12-10",
+		ReasonTag: ReasonHeldFloor, SourceTag: floorSource, SetterTag: floorSource, VersionTag: "",
+		DetailTag: youngest, YoungTag: ver120, PublishedTag: youngestAt,
 	}, e.Results()[0].Tags)
 }
 

@@ -66,7 +66,8 @@ type Kind struct {
 // names: an explicit one by its resource name, or else the discovered one of the
 // source it names, under that source's defaults. A source that could not be read,
 // or a setter left unwritten, fails the run, since it would leave a stale pin
-// looking current.
+// looking current. Every other source is still looked up, and rl's results say
+// what came of each, but a run that fails leaves rl's items as they were.
 func (k *Kind) Process(ctx context.Context, rl *framework.ResourceList) error {
 	if err := k.CheckSetters(rl.Items); err != nil {
 		return err
@@ -74,36 +75,102 @@ func (k *Kind) Process(ctx context.Context, rl *framework.ResourceList) error {
 
 	idx := krm.NewIndex(rl.Items)
 	named := map[string]Engine{}
-	engines := k.explicit(rl, idx, named)
+	lookups := k.explicit(rl, idx, named)
 
 	found, err := k.discovered(rl.Items, idx, named)
 	if err != nil {
 		return err
 	}
 
-	engines = append(engines, found...)
-	if len(engines) == 0 {
+	lookups = append(lookups, found...)
+	if len(lookups) == 0 {
 		return nil
 	}
 
-	collectors := make([]fetch.DataCollector, len(engines))
-	for i, e := range engines {
-		collectors[i] = e
+	collectors := make([]fetch.DataCollector, len(lookups))
+	for i, l := range lookups {
+		collectors[i] = l
 	}
 
 	if err := fetch.All(ctx, collectors); err != nil {
 		return err
 	}
 
-	for _, e := range engines {
-		if err := e.Apply(rl.Items); err != nil {
-			return err
+	return applyAll(rl, lookups)
+}
+
+// applyAll writes what each of lookups resolved into rl's items and adds what it
+// reports to rl's results. When one failed, it puts the items back as they were
+// and returns every failure.
+func applyAll(rl *framework.ResourceList, lookups []*lookup) error {
+	before := make([]*yaml.Node, len(rl.Items))
+	for i, item := range rl.Items {
+		before[i] = item.Copy().YNode()
+	}
+
+	var errs []error
+
+	for _, l := range lookups {
+		if l.err == nil {
+			l.err = l.Apply(rl.Items)
 		}
 
-		rl.Results = append(rl.Results, e.Results()...)
+		if l.err != nil {
+			errs = append(errs, l.err)
+			rl.Results = append(rl.Results, l.unreadable())
+
+			continue
+		}
+
+		rl.Results = append(rl.Results, l.Results()...)
+	}
+
+	if len(errs) == 0 {
+		return nil
+	}
+
+	for i, item := range rl.Items {
+		item.SetYNode(before[i])
+	}
+
+	return errors.Join(errs...)
+}
+
+// lookup is a source's engine with the name its setters give and the error that
+// ended it. It keeps the error rather than return it, since fetch.All ends every
+// other lookup at the first error, and their pins would then go unreported.
+type lookup struct {
+	Engine
+
+	setter string
+	err    error
+}
+
+// Default implements fetch.DataCollector. CollectData applies the defaults.
+func (*lookup) Default() error { return nil }
+
+// CollectData implements fetch.DataCollector.
+func (l *lookup) CollectData(ctx context.Context) error {
+	if l.err = l.Engine.Default(); l.err == nil {
+		l.err = l.Engine.CollectData(ctx)
 	}
 
 	return nil
+}
+
+// unreadable returns the result that says why nothing is known of the pins of l.
+func (l *lookup) unreadable() *framework.Result {
+	why := krm.Redact(l.err.Error())
+
+	return &framework.Result{
+		Message:  fmt.Sprintf("[%s] unreadable: %s", l.setter, why),
+		Severity: framework.Error,
+		Tags: map[string]string{
+			ReasonTag: ReasonUnreadable, SourceTag: l.setter, SetterTag: l.setter,
+			DetailTag: why,
+		},
+		ResourceRef: &yaml.ResourceIdentifier{Name: l.setter},
+	}
 }
 
 // namedIn returns the names of the explicit Transformers that item has a setter for,
@@ -197,12 +264,12 @@ func (k *Kind) CheckSetters(items []*yaml.RNode) error {
 	return errors.Join(errs...)
 }
 
-// explicit returns an engine for every valid Transformer of the kind in rl, in
+// explicit returns a lookup for every valid Transformer of the kind in rl, in
 // order, each recorded in named under its resource name.
 func (k *Kind) explicit(
 	rl *framework.ResourceList, idx *krm.Index, named map[string]Engine,
-) []Engine {
-	var engines []Engine
+) []*lookup {
+	var lookups []*lookup
 
 	for _, item := range rl.Items {
 		meta, _ := item.GetMeta()
@@ -216,18 +283,18 @@ func (k *Kind) explicit(
 		}
 
 		named[meta.Name] = e
-		engines = append(engines, e)
+		lookups = append(lookups, &lookup{Engine: e, setter: meta.Name})
 	}
 
-	return engines
+	return lookups
 }
 
 // discovered targets each file's setters at their engine: the explicit Transformer
-// a setter names, or the engine of the source it names, created and returned the
-// first time a setter names that source.
+// a setter names, or the engine of the source it names, created, and its lookup
+// returned, the first time a setter names that source.
 func (k *Kind) discovered(
 	items []*yaml.RNode, idx *krm.Index, named map[string]Engine,
-) ([]Engine, error) {
+) ([]*lookup, error) {
 	discovery := NewDiscovery(k.Hosts, k.Signature)
 	discovery.Bound = func(setter string) bool {
 		_, ok := boundTo(setter, named)
@@ -236,7 +303,7 @@ func (k *Kind) discovered(
 	}
 	sources := map[string]Engine{}
 
-	var engines []Engine
+	var lookups []*lookup
 
 	for _, item := range items {
 		node := item.YNode()
@@ -259,12 +326,12 @@ func (k *Kind) discovered(
 				e = known
 			} else {
 				sources[key] = e
-				engines = append(engines, e)
+				lookups = append(lookups, &lookup{Engine: e, setter: setterURL})
 			}
 
 			e.Target(path)
 		}
 	}
 
-	return engines, nil
+	return lookups, nil
 }

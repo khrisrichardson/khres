@@ -508,37 +508,37 @@ type KustomizePublishAllOpts struct {
 	// The module path each image's name is made from the rest of, as
 	// ImageName takes it.
 	//
-	Within string // kustomize (../../functions.go:309:2)
+	Within string // kustomize (../../functions.go:351:2)
 	//
 	// The prefix of each image's name, as ImageName takes it.
 	//
-	Prefix string // kustomize (../../functions.go:312:2)
+	Prefix string // kustomize (../../functions.go:354:2)
 	//
 	// A cosign private key to sign the images with.
 	//
-	SigningKey *Secret // kustomize (../../functions.go:315:2)
+	SigningKey *Secret // kustomize (../../functions.go:357:2)
 	//
 	// The password of the signing key.
 	//
-	SigningPassword *Secret // kustomize (../../functions.go:318:2)
+	SigningPassword *Secret // kustomize (../../functions.go:360:2)
 	//
 	// An OIDC identity token to sign the images keyless with.
 	//
-	IdentityToken *Secret // kustomize (../../functions.go:321:2)
+	IdentityToken *Secret // kustomize (../../functions.go:363:2)
 	//
 	// The user to push the images and their signatures as.
 	//
-	RegistryUsername string // kustomize (../../functions.go:324:2)
+	RegistryUsername string // kustomize (../../functions.go:366:2)
 	//
 	// The password or token of registryUsername.
 	//
-	RegistryPassword *Secret // kustomize (../../functions.go:327:2)
+	RegistryPassword *Secret // kustomize (../../functions.go:369:2)
 	//
 	// The version to give the workspace's modules the functions are built from,
 	// which a build from a directory leaves unknown: a Go module version, such
 	// as the pseudo-version of the commit built.
 	//
-	Version string // kustomize (../../functions.go:332:2)
+	Version string // kustomize (../../functions.go:374:2)
 }
 
 // PublishAll pushes every KRM function's image to registry, as
@@ -554,7 +554,7 @@ type KustomizePublishAllOpts struct {
 // release tag written to each, after every one is found free or already
 // naming its image. An image that fails leaves the release tag unwritten on
 // all of them, so a rerun of the release starts clean.
-func (r *Kustomize) PublishAll(ctx context.Context, ws *Workspace, registry string, tag string, opts ...KustomizePublishAllOpts) ([]string, error) { // kustomize (../../functions.go:299:1)
+func (r *Kustomize) PublishAll(ctx context.Context, ws *Workspace, registry string, tag string, opts ...KustomizePublishAllOpts) ([]string, error) { // kustomize (../../functions.go:341:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("publishAll")
 	for i := len(opts) - 1; i >= 0; i-- {
@@ -671,12 +671,12 @@ type KustomizeWithSSHPrivateKeyOpts struct {
 	//
 	// The private key.
 	//
-	Key *Secret // kustomize (../../function.go:577:2)
+	Key *Secret // kustomize (../../function.go:586:2)
 }
 
 // WithSSHPrivateKey mounts key as root's SSH key, for functions that reach
 // private Git remotes over SSH. With no key it changes nothing.
-func (r *Kustomize) WithSSHPrivateKey(opts ...KustomizeWithSSHPrivateKeyOpts) *Kustomize { // kustomize (../../function.go:574:1)
+func (r *Kustomize) WithSSHPrivateKey(opts ...KustomizeWithSSHPrivateKeyOpts) *Kustomize { // kustomize (../../function.go:583:1)
 	q := r.query.Select("withSshPrivateKey")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `key` optional argument
@@ -711,6 +711,144 @@ func (r *Kustomize) WolfiLock(ws *Workspace) *Generator { // kustomize (../../lo
 // AsNode returns this Kustomize as a Node.
 // This is a local type conversion — no GraphQL call.
 func (r *Kustomize) AsNode() Node {
+	return new(NodeClient).WithGraphQLQuery(r.query)
+}
+
+// Attempt is what a run of a function that may have failed reported.
+type KustomizeAttempt struct { // kustomize (../../attempt.go:21:6)
+	query *querybuilder.Selection
+	// refetchID is set when this object is built through a field marked
+	// @reevaluate: it fetches its ID on every use, so each use evaluates that
+	// field again.
+	refetchID bool
+
+	failure *string
+	id      *ID
+}
+
+func (r *KustomizeAttempt) WithGraphQLQuery(q *querybuilder.Selection) *KustomizeAttempt {
+	return &KustomizeAttempt{
+		query: q,
+		// The query's origin is unknown: it may go through a field that
+		// must be reevaluated.
+		refetchID: true,
+	}
+}
+
+// Changes returns what the function changed of its source, and fails when the run
+// did, so a failed run never reads as one with nothing to change.
+func (r *KustomizeAttempt) Changes() *Changeset { // kustomize (../../attempt.go:35:1)
+	q := r.query.Select("changes")
+
+	return new(Changeset).WithGraphQLQuery(q)
+}
+
+// Failure says why the run failed; empty when it did not.
+func (r *KustomizeAttempt) Failure(ctx context.Context) (string, error) { // kustomize (../../attempt.go:23:2)
+	if r.failure != nil {
+		return *r.failure, nil
+	}
+	q := r.query.Select("failure")
+
+	var response string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
+}
+
+// A unique identifier for this KustomizeAttempt.
+func (r *KustomizeAttempt) ID(ctx context.Context) (ID, error) {
+	if r.id != nil {
+		return *r.id, nil
+	}
+	q := r.query.Select("id")
+
+	var response ID
+
+	q = q.Bind(&response)
+	if r.refetchID {
+		return response, q.Execute(ctx)
+	}
+	return memoizedID(ctx, r.query, func() (ID, error) {
+		err := q.Execute(ctx)
+		return response, err
+	})
+}
+
+// XXX_GraphQLType is an internal function. It returns the native GraphQL type name
+func (r *KustomizeAttempt) XXX_GraphQLType() string {
+	return "KustomizeAttempt"
+}
+
+// XXX_GraphQLIDType is an internal function. It returns the native GraphQL type name for the ID of this object
+func (r *KustomizeAttempt) XXX_GraphQLIDType() string {
+	return "ID"
+}
+
+// XXX_GraphQLID is an internal function. It returns the underlying type ID
+func (r *KustomizeAttempt) XXX_GraphQLID(ctx context.Context) (string, error) {
+	id, err := r.ID(ctx)
+	if err != nil {
+		return "", err
+	}
+	return string(id), nil
+}
+
+func (r *KustomizeAttempt) MarshalJSON() ([]byte, error) {
+	id, err := r.ID(marshalCtx)
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(id)
+}
+func (r *KustomizeAttempt) UnmarshalJSON(bs []byte) error {
+	var id string
+	err := json.Unmarshal(bs, &id)
+	if err != nil {
+		return err
+	}
+	*r = KustomizeAttempt{query: selectNode(Connect().QueryBuilder(), id, "KustomizeAttempt")}
+	return nil
+}
+
+// Results are what the run reported, which for a run that failed says what it
+// found of each source it could read. They are empty when the run ended
+// before it could report, which Failure then says too.
+func (r *KustomizeAttempt) Results(ctx context.Context) ([]KustomizeResult, error) { // kustomize (../../attempt.go:27:2)
+	q := r.query.Select("results")
+
+	q = q.Select("id")
+
+	type results struct {
+		Id ID
+	}
+
+	convert := func(fields []results) []KustomizeResult {
+		out := []KustomizeResult{}
+
+		for i := range fields {
+			val := KustomizeResult{id: &fields[i].Id}
+			val.query = selectNode(q.Root(), fields[i].Id, "KustomizeResult")
+			out = append(out, val)
+		}
+
+		return out
+	}
+	var response []results
+
+	q = q.Bind(&response)
+
+	err := q.Execute(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return convert(response), nil
+}
+
+// AsNode returns this KustomizeAttempt as a Node.
+// This is a local type conversion — no GraphQL call.
+func (r *KustomizeAttempt) AsNode() Node {
 	return new(NodeClient).WithGraphQLQuery(r.query)
 }
 
@@ -1373,7 +1511,7 @@ func (r *KustomizeCommand) Sync() *Container { // kustomize (../../command.go:97
 }
 
 // Terminal opens an interactive shell where the command would run.
-func (r *KustomizeCommand) Terminal() *Container { // kustomize (../../command.go:181:1)
+func (r *KustomizeCommand) Terminal() *Container { // kustomize (../../command.go:189:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -2617,6 +2755,70 @@ func (r *KustomizeKrmFunction) API(ctx context.Context) (string, error) { // kus
 	return response, q.Execute(ctx)
 }
 
+// KustomizeKrmFunctionAttemptOpts contains options for KustomizeKrmFunction.Attempt
+type KustomizeKrmFunctionAttemptOpts struct {
+	//
+	// SSH private key for private git remotes.
+	//
+	SSHPrivateKey *Secret // kustomize (../../functions.go:256:2)
+	//
+	// Docker config file for private registries.
+	//
+	DockerConfig *File // kustomize (../../functions.go:259:2)
+	//
+	// npm token for private packages.
+	//
+	NpmToken *Secret // kustomize (../../functions.go:262:2)
+	//
+	// GitHub token, for a function that reads GitHub's API.
+	//
+	GitHubToken *Secret // kustomize (../../functions.go:265:2)
+	//
+	// The release-age floor's cutoff, an RFC 3339 time: a pin moves only to a
+	// release published by then. Empty, every release qualifies.
+	//
+	ReleasedBefore string // kustomize (../../functions.go:269:2)
+}
+
+// Attempt runs the function over source, as Outcome does, and returns what it
+// reported even when it failed, as when one source of its pins could not be read:
+// its Failure then says why, and it has no changes.
+//
+// A failed attempt is an answer like any other, so it is kept for one session
+// only: the next session asks the sources again.
+func (r *KustomizeKrmFunction) Attempt(source *Directory, opts ...KustomizeKrmFunctionAttemptOpts) *KustomizeAttempt { // kustomize (../../functions.go:250:1)
+	assertNotNil("source", source)
+	q := r.query.Select("attempt")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `sshPrivateKey` optional argument
+		if !querybuilder.IsZeroValue(opts[i].SSHPrivateKey) {
+			q = q.Arg("sshPrivateKey", opts[i].SSHPrivateKey)
+		}
+		// `dockerConfig` optional argument
+		if !querybuilder.IsZeroValue(opts[i].DockerConfig) {
+			q = q.Arg("dockerConfig", opts[i].DockerConfig)
+		}
+		// `npmToken` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NpmToken) {
+			q = q.Arg("npmToken", opts[i].NpmToken)
+		}
+		// `githubToken` optional argument
+		if !querybuilder.IsZeroValue(opts[i].GitHubToken) {
+			q = q.Arg("githubToken", opts[i].GitHubToken)
+		}
+		// `releasedBefore` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ReleasedBefore) {
+			q = q.Arg("releasedBefore", opts[i].ReleasedBefore)
+		}
+	}
+	q = q.Arg("source", source)
+
+	return &KustomizeAttempt{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
 // Binary builds the function. Each module is mounted where it lies relative to
 // the function's module in the repository, so the replace directives between
 // them resolve. Its CRD is committed, so the build compiles the source as it is.
@@ -2906,18 +3108,18 @@ type KustomizeKrmFunctionImageNameOpts struct {
 	// example.com/tools. Empty, or not above the function's module path, the
 	// whole path is.
 	//
-	Within string // kustomize (../../functions.go:273:2)
+	Within string // kustomize (../../functions.go:315:2)
 	//
 	// The prefix of the name, such as tools-.
 	//
-	Prefix string // kustomize (../../functions.go:276:2)
+	Prefix string // kustomize (../../functions.go:318:2)
 }
 
 // ImageName is the function's image repository name: prefix, then the
 // function's module path below within, each slash a dash. Given within
 // example.com/tools and prefix tools-, the function of the module
 // example.com/tools/git/git is tools-git-git.
-func (r *KustomizeKrmFunction) ImageName(ctx context.Context, opts ...KustomizeKrmFunctionImageNameOpts) (string, error) { // kustomize (../../functions.go:268:1)
+func (r *KustomizeKrmFunction) ImageName(ctx context.Context, opts ...KustomizeKrmFunctionImageNameOpts) (string, error) { // kustomize (../../functions.go:310:1)
 	if r.imageName != nil {
 		return *r.imageName, nil
 	}
@@ -3362,7 +3564,7 @@ func (r *KustomizeOutcome) AsNode() Node {
 }
 
 // ResourceRef identifies the resource a result refers to.
-type KustomizeResourceRef struct { // kustomize (../../results.go:26:6)
+type KustomizeResourceRef struct { // kustomize (../../results.go:28:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -3438,7 +3640,7 @@ func (r *KustomizeResourceRef) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
-func (r *KustomizeResourceRef) Name(ctx context.Context) (string, error) { // kustomize (../../results.go:27:2)
+func (r *KustomizeResourceRef) Name(ctx context.Context) (string, error) { // kustomize (../../results.go:29:2)
 	if r.name != nil {
 		return *r.name, nil
 	}
@@ -3450,7 +3652,7 @@ func (r *KustomizeResourceRef) Name(ctx context.Context) (string, error) { // ku
 	return response, q.Execute(ctx)
 }
 
-func (r *KustomizeResourceRef) Namespace(ctx context.Context) (string, error) { // kustomize (../../results.go:28:2)
+func (r *KustomizeResourceRef) Namespace(ctx context.Context) (string, error) { // kustomize (../../results.go:30:2)
 	if r.namespace != nil {
 		return *r.namespace, nil
 	}
@@ -3469,22 +3671,25 @@ func (r *KustomizeResourceRef) AsNode() Node {
 }
 
 // Result is one KRM framework result.
-type KustomizeResult struct { // kustomize (../../results.go:32:6)
+type KustomizeResult struct { // kustomize (../../results.go:34:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
 	// field again.
 	refetchID bool
 
-	detail   *string
-	file     *string
-	id       *ID
-	message  *string
-	reason   *string
-	severity *string
-	source   *string
-	url      *string
-	version  *string
+	detail    *string
+	file      *string
+	id        *ID
+	message   *string
+	published *string
+	reason    *string
+	setter    *string
+	severity  *string
+	source    *string
+	url       *string
+	version   *string
+	young     *string
 }
 
 func (r *KustomizeResult) WithGraphQLQuery(q *querybuilder.Selection) *KustomizeResult {
@@ -3497,7 +3702,7 @@ func (r *KustomizeResult) WithGraphQLQuery(q *querybuilder.Selection) *Kustomize
 }
 
 // Detail says more of Reason, such as which release the floor passed over.
-func (r *KustomizeResult) Detail(ctx context.Context) (string, error) { // kustomize (../../results.go:43:2)
+func (r *KustomizeResult) Detail(ctx context.Context) (string, error) { // kustomize (../../results.go:46:2)
 	if r.detail != nil {
 		return *r.detail, nil
 	}
@@ -3509,7 +3714,7 @@ func (r *KustomizeResult) Detail(ctx context.Context) (string, error) { // kusto
 	return response, q.Execute(ctx)
 }
 
-func (r *KustomizeResult) File(ctx context.Context) (string, error) { // kustomize (../../results.go:35:2)
+func (r *KustomizeResult) File(ctx context.Context) (string, error) { // kustomize (../../results.go:37:2)
 	if r.file != nil {
 		return *r.file, nil
 	}
@@ -3576,7 +3781,7 @@ func (r *KustomizeResult) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
-func (r *KustomizeResult) Message(ctx context.Context) (string, error) { // kustomize (../../results.go:33:2)
+func (r *KustomizeResult) Message(ctx context.Context) (string, error) { // kustomize (../../results.go:35:2)
 	if r.message != nil {
 		return *r.message, nil
 	}
@@ -3588,10 +3793,23 @@ func (r *KustomizeResult) Message(ctx context.Context) (string, error) { // kust
 	return response, q.Execute(ctx)
 }
 
+func (r *KustomizeResult) Published(ctx context.Context) (string, error) { // kustomize (../../results.go:57:2)
+	if r.published != nil {
+		return *r.published, nil
+	}
+	q := r.query.Select("published")
+
+	var response string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
+}
+
 // Reason says why a pin moved or held, as a pin transformer's engine tags
-// it: newest, floor, vulnerability, follows or held-floor. Empty for a
-// result that is not about a pin.
-func (r *KustomizeResult) Reason(ctx context.Context) (string, error) { // kustomize (../../results.go:41:2)
+// it: newest, floor, vulnerability, follows or held-floor, current for a pin
+// that stays where it is, or unreadable for one nothing could be learned of.
+// Empty for a result that is not about a pin.
+func (r *KustomizeResult) Reason(ctx context.Context) (string, error) { // kustomize (../../results.go:44:2)
 	if r.reason != nil {
 		return *r.reason, nil
 	}
@@ -3603,7 +3821,7 @@ func (r *KustomizeResult) Reason(ctx context.Context) (string, error) { // kusto
 	return response, q.Execute(ctx)
 }
 
-func (r *KustomizeResult) ResourceRef() *KustomizeResourceRef { // kustomize (../../results.go:37:2)
+func (r *KustomizeResult) ResourceRef() *KustomizeResourceRef { // kustomize (../../results.go:39:2)
 	q := r.query.Select("resourceRef")
 
 	return &KustomizeResourceRef{
@@ -3612,7 +3830,21 @@ func (r *KustomizeResult) ResourceRef() *KustomizeResourceRef { // kustomize (..
 	}
 }
 
-func (r *KustomizeResult) Severity(ctx context.Context) (string, error) { // kustomize (../../results.go:34:2)
+// Setter is the name the setters of those pins give: their source, or the
+// Transformer they name.
+func (r *KustomizeResult) Setter(ctx context.Context) (string, error) { // kustomize (../../results.go:51:2)
+	if r.setter != nil {
+		return *r.setter, nil
+	}
+	q := r.query.Select("setter")
+
+	var response string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
+}
+
+func (r *KustomizeResult) Severity(ctx context.Context) (string, error) { // kustomize (../../results.go:36:2)
 	if r.severity != nil {
 		return *r.severity, nil
 	}
@@ -3624,8 +3856,8 @@ func (r *KustomizeResult) Severity(ctx context.Context) (string, error) { // kus
 	return response, q.Execute(ctx)
 }
 
-// Source is the source whose pins moved or held, as their setters name it.
-func (r *KustomizeResult) Source(ctx context.Context) (string, error) { // kustomize (../../results.go:45:2)
+// Source is the source of the pins it is about.
+func (r *KustomizeResult) Source(ctx context.Context) (string, error) { // kustomize (../../results.go:48:2)
 	if r.source != nil {
 		return *r.source, nil
 	}
@@ -3637,7 +3869,7 @@ func (r *KustomizeResult) Source(ctx context.Context) (string, error) { // kusto
 	return response, q.Execute(ctx)
 }
 
-func (r *KustomizeResult) URL(ctx context.Context) (string, error) { // kustomize (../../results.go:36:2)
+func (r *KustomizeResult) URL(ctx context.Context) (string, error) { // kustomize (../../results.go:38:2)
 	if r.url != nil {
 		return *r.url, nil
 	}
@@ -3649,12 +3881,26 @@ func (r *KustomizeResult) URL(ctx context.Context) (string, error) { // kustomiz
 	return response, q.Execute(ctx)
 }
 
-// Version is what the pin moved to, empty when it held.
-func (r *KustomizeResult) Version(ctx context.Context) (string, error) { // kustomize (../../results.go:47:2)
+// Version is what the pin moved to or is current at, empty when it held.
+func (r *KustomizeResult) Version(ctx context.Context) (string, error) { // kustomize (../../results.go:53:2)
 	if r.version != nil {
 		return *r.version, nil
 	}
 	q := r.query.Select("version")
+
+	var response string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
+}
+
+// Young is the newest version the release-age floor passed over, and
+// Published when it was published, as RFC 3339; both empty when there is none.
+func (r *KustomizeResult) Young(ctx context.Context) (string, error) { // kustomize (../../results.go:56:2)
+	if r.young != nil {
+		return *r.young, nil
+	}
+	q := r.query.Select("young")
 
 	var response string
 
@@ -3668,8 +3914,9 @@ func (r *KustomizeResult) AsNode() Node {
 	return new(NodeClient).WithGraphQLQuery(r.query)
 }
 
-// ResultSummary counts and lists the results of a KRM function run.
-type KustomizeResultSummary struct { // kustomize (../../results.go:51:6)
+// ResultSummary counts and lists the results of a KRM function run. Updated leaves
+// out the pins reported current, which nothing changed.
+type KustomizeResultSummary struct { // kustomize (../../results.go:65:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -3691,7 +3938,7 @@ func (r *KustomizeResultSummary) WithGraphQLQuery(q *querybuilder.Selection) *Ku
 	}
 }
 
-func (r *KustomizeResultSummary) Errors(ctx context.Context) (int, error) { // kustomize (../../results.go:53:2)
+func (r *KustomizeResultSummary) Errors(ctx context.Context) (int, error) { // kustomize (../../results.go:67:2)
 	if r.errors != nil {
 		return *r.errors, nil
 	}
@@ -3759,7 +4006,7 @@ func (r *KustomizeResultSummary) UnmarshalJSON(bs []byte) error {
 }
 
 // Log prints the results as a color-coded table.
-func (r *KustomizeResultSummary) Log(ctx context.Context) error { // kustomize (../../results.go:58:1)
+func (r *KustomizeResultSummary) Log(ctx context.Context) error { // kustomize (../../results.go:72:1)
 	if r.log != nil {
 		return nil
 	}
@@ -3768,7 +4015,7 @@ func (r *KustomizeResultSummary) Log(ctx context.Context) error { // kustomize (
 	return q.Execute(ctx)
 }
 
-func (r *KustomizeResultSummary) Results(ctx context.Context) ([]KustomizeResult, error) { // kustomize (../../results.go:54:2)
+func (r *KustomizeResultSummary) Results(ctx context.Context) ([]KustomizeResult, error) { // kustomize (../../results.go:68:2)
 	q := r.query.Select("results")
 
 	q = q.Select("id")
@@ -3800,7 +4047,7 @@ func (r *KustomizeResultSummary) Results(ctx context.Context) ([]KustomizeResult
 	return convert(response), nil
 }
 
-func (r *KustomizeResultSummary) Updated(ctx context.Context) (int, error) { // kustomize (../../results.go:52:2)
+func (r *KustomizeResultSummary) Updated(ctx context.Context) (int, error) { // kustomize (../../results.go:66:2)
 	if r.updated != nil {
 		return *r.updated, nil
 	}

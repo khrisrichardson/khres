@@ -13,6 +13,9 @@ import (
 // pinA is the source of the pin in TestResultOf_Reason.
 const pinA = "https://example.invalid/a"
 
+// pinnedVersion is the version that pin moves to, or is current at.
+const pinnedVersion = "1.1.0"
+
 // A pin's result keeps the reason, detail and version its engine tags it
 // with, beside its message as the engine wrote it.
 func TestResultOf_Reason(t *testing.T) {
@@ -22,14 +25,14 @@ func TestResultOf_Reason(t *testing.T) {
 		ResourceRef: &yaml.ResourceIdentifier{Name: pinA},
 		Tags: map[string]string{
 			"reason": "floor", "detail": "1.2.0, the newest", "source": pinA,
-			"version": "1.1.0",
+			"version": pinnedVersion,
 		},
 	})
 
 	want := Result{
-		Message: "[" + pinA + "] updated to 1.1.0", Severity: "info", URL: pinA,
+		Message: "[" + pinA + "] updated to 1.1.0", Severity: string(framework.Info), URL: pinA,
 		Reason: "floor", Detail: "1.2.0, the newest", Source: pinA,
-		Version: "1.1.0",
+		Version: pinnedVersion,
 	}
 	if got != want {
 		t.Errorf("resultOf = %+v, want %+v", got, want)

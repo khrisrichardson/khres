@@ -5,7 +5,10 @@ package transform
 
 import (
 	"context"
+	"errors"
 	"regexp"
+	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -188,6 +191,121 @@ data:
 		assert.Equal(t, []string{clusterYAML}, discovered[source].targets,
 			"only the setter of the bare URL is discovered")
 	})
+}
+
+// failingEngine is a recordingEngine whose lookup, or write, fails, or which writes
+// value into every item's field v and reports it. It counts its lookups.
+type failingEngine struct {
+	recordingEngine
+
+	defaultErr, collectErr, applyErr error
+
+	value   string
+	lookups *atomic.Int32
+}
+
+func (e *failingEngine) Default() error { return e.defaultErr }
+
+func (e *failingEngine) CollectData(ctx context.Context) error {
+	e.lookups.Add(1)
+
+	if e.collectErr == nil && ctx.Err() != nil {
+		return ctx.Err()
+	}
+
+	return e.collectErr
+}
+
+func (e *failingEngine) Apply(items []*yaml.RNode) error {
+	for _, item := range items {
+		if err := item.PipeE(yaml.Lookup("data"),
+			yaml.SetField("v", yaml.NewStringRNode(e.value))); err != nil {
+			return err
+		}
+	}
+
+	return e.applyErr
+}
+
+func (e *failingEngine) Results() []*framework.Result {
+	return []*framework.Result{{Message: e.value, Tags: map[string]string{ReasonTag: ReasonNewest}}}
+}
+
+// However a source fails, the run fails with every failure, each other source is
+// looked up once and reported, each that failed is reported unreadable with its
+// error and no credential, and no item changes.
+func TestKind_ReportsEverySource(t *testing.T) {
+	const good, first, second = "https://example.invalid/good.git",
+		"https://example.invalid/first.git", "https://example.invalid/second.git"
+
+	boom := errors.New(`Get "https://user:planted@example.invalid/x?sig=planted": refused`)
+
+	for name, bad := range map[string]failingEngine{
+		"default": {defaultErr: boom},
+		"collect": {collectErr: boom},
+		"apply":   {applyErr: boom, value: "half"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var lookups atomic.Int32
+
+			k := &Kind{
+				APIVersion: kindAPIVersion,
+				Hosts:      []string{kindHost},
+				Signature:  regexp.MustCompile(`\$\{(https://[^}?]+\.git)[^}]*\}`),
+				Discovered: func(setterURL string, _ *krm.Index) (Engine, string, error) {
+					e := failingEngine{value: "moved"}
+					if setterURL != good {
+						e = bad
+					}
+
+					e.lookups = &lookups
+
+					return &e, setterURL, nil
+				},
+			}
+			item := yaml.MustParse(`apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: env
+  annotations:
+    config.kubernetes.io/path: env.yaml
+data:
+  v: v0
+  a: v0 # kpt-set: ${` + first + `}
+  b: v0 # kpt-set: ${` + good + `}
+  c: v0 # kpt-set: ${` + second + `}
+`)
+			before := item.MustString()
+			rl := &framework.ResourceList{Items: []*yaml.RNode{item}}
+
+			err := k.Process(context.Background(), rl)
+			require.ErrorIs(t, err, boom)
+			assert.Equal(t, 2, strings.Count(err.Error(), "refused"), "both failures are named")
+			assert.Equal(t, before, rl.Items[0].MustString(), "a failed run changes no item")
+
+			if name != "default" {
+				assert.EqualValues(t, 3, lookups.Load())
+			}
+
+			why := map[string]string{}
+
+			for _, r := range rl.Results {
+				assert.NotContains(t, r.Message+r.Tags[DetailTag], "planted")
+
+				if r.Tags[ReasonTag] == ReasonUnreadable {
+					assert.Equal(t, framework.Error, r.Severity)
+					assert.Contains(t, r.Tags[DetailTag], "refused")
+					assert.Equal(t, r.Tags[SetterTag], r.Tags[SourceTag])
+				}
+
+				why[r.Tags[SetterTag]] = r.Tags[ReasonTag]
+			}
+
+			assert.Equal(t, map[string]string{
+				first: ReasonUnreadable, "": ReasonNewest, second: ReasonUnreadable,
+			}, why)
+		})
+	}
 }
 
 // A kind claims every setter on its hosts: one in the form it reads, and one in

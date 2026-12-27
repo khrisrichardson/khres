@@ -136,7 +136,11 @@ func TestProcess_PreResolvedSkipsPolicy(t *testing.T) {
 	require.NoError(t, e.Process(items, nil))
 
 	assert.Zero(t, pol.calls)
-	assert.Empty(t, e.Results(), "content already matches; nothing changed")
+	require.Len(t, e.Results(), 1, "nothing changed, and the result says so")
+	assert.Equal(t, map[string]string{
+		ReasonTag: ReasonCurrent, SourceTag: engineRepo, SetterTag: engineRepo, VersionTag: "1.0.0",
+	}, e.Results()[0].Tags)
+	assert.Equal(t, framework.Info, e.Results()[0].Severity)
 }
 
 func TestProcess_PathOverridesApplied(t *testing.T) {
@@ -147,6 +151,14 @@ func TestProcess_PathOverridesApplied(t *testing.T) {
 	require.NoError(t, e.Process(items, nil))
 
 	assert.Contains(t, items[0].MustString(), "tag: v9")
+
+	e, items = newEngine(t)
+	e.Setters = []string{"other"}
+	e.Paths = []string{"spec.tag"}
+	e.Status.Resolved = &version.Version[string]{Value: "v9"}
+
+	require.NoError(t, e.Process(items, nil))
+	assert.Empty(t, e.Results(), "an engine with no pin in its targets calls none current")
 }
 
 // An engine with no resource to target has nothing to write, so it does nothing.

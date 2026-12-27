@@ -542,18 +542,10 @@ func (f *KrmFunction) runtimeOr(runtime *dagger.Container) *dagger.Container {
 func (f *KrmFunction) runIn(
 	ctx context.Context, runtime *dagger.Container, source *dagger.Directory,
 ) (*Outcome, error) {
-	runtime = f.runtimeOr(runtime)
-
-	bin, err := f.Binary()
+	ctr, err := f.ran(runtime, source)
 	if err != nil {
 		return nil, err
 	}
-
-	ctr := runtime.
-		WithFile(f.Paths.ExecPath, bin).
-		WithMountedDirectory(mount, source).
-		WithWorkdir(mount).
-		WithExec([]string{f.Paths.ExecPath, "--results-dir", resultsDir, "-v=4", "."})
 
 	summary, err := readResults(ctx, ctr, path.Join(resultsDir, "results.yaml"))
 	if err != nil {
@@ -567,6 +559,23 @@ func (f *KrmFunction) runIn(
 	}
 
 	return &Outcome{Changes: ctr.Directory(mount).Changes(source), Results: summary.Results}, nil
+}
+
+// ran returns the container of a run of the function in runtime over source, where
+// it writes its results to resultsDir.
+func (f *KrmFunction) ran(
+	runtime *dagger.Container, source *dagger.Directory,
+) (*dagger.Container, error) {
+	bin, err := f.Binary()
+	if err != nil {
+		return nil, err
+	}
+
+	return f.runtimeOr(runtime).
+		WithFile(f.Paths.ExecPath, bin).
+		WithMountedDirectory(mount, source).
+		WithWorkdir(mount).
+		WithExec([]string{f.Paths.ExecPath, "--results-dir", resultsDir, "-v=4", "."}), nil
 }
 
 // WithSSHPrivateKey mounts key as root's SSH key, for functions that reach

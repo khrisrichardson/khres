@@ -135,6 +135,11 @@ func readResults(ctx context.Context, ctr *dagger.Container, path string) (*Resu
 		return nil, fmt.Errorf("parse results YAML: %w", err)
 	}
 
+	return summarize(raw), nil
+}
+
+// summarize returns raw as a ResultSummary.
+func summarize(raw framework.Results) *ResultSummary {
 	summary := &ResultSummary{}
 
 	for _, r := range raw {
@@ -145,14 +150,15 @@ func readResults(ctx context.Context, ctr *dagger.Container, path string) (*Resu
 		res := resultOf(r)
 
 		summary.Results = append(summary.Results, res)
-		if res.Severity == "error" {
+		switch {
+		case res.Severity == severityError:
 			summary.Errors++
-		} else {
+		case res.Reason != transform.ReasonCurrent:
 			summary.Updated++
 		}
 	}
 
-	return summary, nil
+	return summary
 }
 
 // resultOf returns the Result that r reports. Its fields come from r's own:
@@ -163,6 +169,8 @@ func resultOf(r *framework.Result) Result {
 		Message: r.Message, Severity: string(r.Severity),
 		Reason: r.Tags[transform.ReasonTag], Detail: r.Tags[transform.DetailTag],
 		Source: r.Tags[transform.SourceTag], Version: r.Tags[transform.VersionTag],
+		Setter: r.Tags[transform.SetterTag], Young: r.Tags[transform.YoungTag],
+		Published: r.Tags[transform.PublishedTag],
 	}
 	if r.File != nil {
 		res.File = r.File.Path
