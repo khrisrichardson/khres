@@ -60,6 +60,10 @@ type ListEngine[M any] struct {
 	// moves past the floor to the oldest version that fixes it.
 	Vulnerable func(ctx context.Context, versions []string) (map[string][]string, error)
 
+	// OwnOrder is true for a source whose versions have an order SemVer does not
+	// follow, so no range can hold them.
+	OwnOrder bool
+
 	// filterErr records an invalid filter expression, which CollectData reports.
 	filterErr error
 }

@@ -46,6 +46,29 @@ wait a week:
 releaseAgeDays = 7
 ```
 
+`update-policy.yaml`, at the workspace's root, says which releases each pin may
+move to, and why. Its rules have the names and meanings of
+[Renovate](https://docs.renovatebot.com/configuration-options/#packagerules)'s,
+and a later one overrides an earlier one that matches the same pin:
+
+```yaml
+packageRules:
+- description: Version 2 has no generator.
+  matchDepNames:
+  - pkg:github/example/tool
+  allowedVersions: "< 2.0.0"
+```
+
+A rule matches its pins by the purls their markers write, `matchDepNames`, or
+their files, `matchFileNames`, each exact or a pattern with `*` and `**`. It
+states a SemVer range or `"*"`, `allowedVersions`; whether pre-releases count,
+`ignoreUnstable: false`; or the days a release waits,
+`minimumReleaseAge: 7 days`. `transform/pins` fails on any other option, on a
+rule or a name that no pin matches, and on two rules that tell apart pins of one
+source, since it looks a source up once. A pin that no rule matches moves as its
+source does by default, and one whose setter names a Transformer follows that
+alone.
+
 `transform/pins` and `transform/advisories` read the network, as
 [`go-generate/update`](../../../modules/golang/go) and
 [`dagger-generate/lock`](../../../modules/dagger/dagger) do, so their output

@@ -20,3 +20,19 @@ func Resources(
 ) ([]document.Resource, error) {
 	return document.Resources(ctx, source, apiVersion, kind)
 }
+
+// ExplicitTransformers returns the names of source's explicit Transformers, each the setter
+// of the pins it configures, as Explicit reads them.
+func ExplicitTransformers(ctx context.Context, source tree.Tree) ([]string, error) {
+	explicit, err := Resources(ctx, source, "", "Transformer")
+	if err != nil {
+		return nil, err
+	}
+
+	names := make([]string, len(explicit))
+	for i := range explicit {
+		names[i] = explicit[i].Node.GetName()
+	}
+
+	return names, nil
+}

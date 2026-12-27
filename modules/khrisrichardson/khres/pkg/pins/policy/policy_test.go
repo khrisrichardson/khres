@@ -1,0 +1,222 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package policy
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
+)
+
+const (
+	talos      = "pkg:github/siderolabs/talos"
+	talosImage = "pkg:oci/talos?repository_url=ghcr.io/siderolabs/talos"
+	leaks      = "pkg:github/betterleaks/betterleaks"
+	cxx        = "pkg:apk/wolfi/libstdc++"
+	bareFile   = "env.yaml"
+	stableFile = "modules/siderolabs/talos/cmd/talosctl/env.yaml"
+	nextFile   = "modules/siderolabs/talos/cmd/validate/env.yaml"
+	anyVersion = "*"
+)
+
+// rules state a policy per kind, and another for one of Talos's two pins, by its file.
+const rules = `
+packageRules:
+- description: every kind
+  matchDepNames: ["pkg:github/**", "pkg:oci/**"]
+  allowedVersions: "*"
+- description: Talos's next release
+  matchDepNames: [pkg:github/siderolabs/talos]
+  matchFileNames: ["modules/siderolabs/talos/cmd/validate/*"]
+  ignoreUnstable: false
+  minimumReleaseAge: 0 days
+- description: v2 has no generator
+  matchDepNames: [pkg:github/betterleaks/betterleaks]
+  allowedVersions: "< 2.0.0"
+  minimumReleaseAge: 7 days
+`
+
+func parsed(t *testing.T, contents string) *Policy {
+	t.Helper()
+
+	p, err := Read(contents)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return p
+}
+
+// canonical returns purl as a pin holds it.
+func canonical(t *testing.T, purl string) string {
+	t.Helper()
+
+	c, err := marker.Canonical(purl)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return c
+}
+
+// A pin's package is matched however the rule or the pin's marker escapes it.
+func TestMatchPackage(t *testing.T) {
+	for _, purl := range []string{talos, talosImage, cxx, "pkg:npm/@scope/a"} {
+		for _, name := range []string{purl, canonical(t, purl)} {
+			if !matchPackage(name, canonical(t, purl)) {
+				t.Errorf("%q does not match itself as %q", purl, name)
+			}
+		}
+	}
+
+	for name, purl := range map[string]string{
+		"pkg:npm/@scope/*": "pkg:npm/@scope/a",
+		"pkg:oci/talos?repository_url=ghcr.io/siderolabs/*": talosImage,
+		"pkg:oci/**": talosImage,
+	} {
+		if !matchPackage(name, canonical(t, purl)) {
+			t.Errorf("%q does not match %q", name, purl)
+		}
+	}
+
+	if matchPackage(talos, canonical(t, talosImage)) {
+		t.Error("the repository's purl matches the image's")
+	}
+}
+
+// A pin follows each rule that matches it, the later ones over the earlier, option by
+// option, and two pins of one package may differ by their file.
+func TestFor(t *testing.T) {
+	p := parsed(t, rules)
+	age := func(n int) *int { return &n }
+
+	for _, c := range []struct {
+		purl, file string
+		want       Update
+	}{
+		{talos, stableFile, Update{AllowedVersions: anyVersion}},
+		{
+			talos, nextFile,
+			Update{AllowedVersions: anyVersion, PreReleases: true, ReleaseAgeDays: age(0)},
+		},
+		{talosImage, nextFile, Update{AllowedVersions: anyVersion}},
+		{
+			leaks, stableFile,
+			Update{AllowedVersions: "< 2.0.0", ReleaseAgeDays: age(7)},
+		},
+		{"pkg:npm/prettier", stableFile, Update{}},
+	} {
+		got := p.For(&marker.Pin{Purl: canonical(t, c.purl), File: c.file})
+		if got.AllowedVersions != c.want.AllowedVersions || got.PreReleases != c.want.PreReleases ||
+			(got.ReleaseAgeDays == nil) != (c.want.ReleaseAgeDays == nil) ||
+			got.ReleaseAgeDays != nil && *got.ReleaseAgeDays != *c.want.ReleaseAgeDays {
+			t.Errorf("%s in %s: %+v, want %+v", c.purl, c.file, got, c.want)
+		}
+	}
+}
+
+// A star stands for part of one path element, two for any number of them, and a name
+// without a slash is a whole path, not the last element of one.
+func TestMatch(t *testing.T) {
+	for _, c := range []struct {
+		name, value string
+		want        bool
+	}{
+		{talos, talos, true},
+		{talosImage, talosImage, true},
+		{"pkg:github/siderolabs/*", talos, true},
+		{"pkg:github/*", talos, false},
+		{"pkg:github/**", talos, true},
+		{"pkg:oci/**", talosImage, true},
+		{cxx, cxx, true},
+		{talos, talos + "-other", false},
+		{bareFile, bareFile, true},
+		{bareFile, stableFile, false},
+		{"**/env.yaml", stableFile, true},
+	} {
+		if got := match(c.name, c.value); got != c.want {
+			t.Errorf("match(%q, %q) = %v, want %v", c.name, c.value, got, c.want)
+		}
+	}
+}
+
+// A rule, or a name in one, that matches no pin is named, whichever rule covers the
+// pins it was meant for.
+func TestUnmatched(t *testing.T) {
+	p := parsed(t, rules)
+	pins := []marker.Pin{
+		{Purl: talos, File: stableFile},
+		{Purl: talos, File: nextFile},
+		{Purl: canonical(t, talosImage), File: stableFile},
+		{Purl: leaks, File: "a.yaml"},
+	}
+
+	if err := p.Unmatched(pins); err != nil {
+		t.Error(err)
+	}
+
+	for dropped, want := range map[int]string{
+		1: `packageRules[1] (Talos's next release): "modules/siderolabs/talos/cmd/validate/*" ` +
+			"names no file with a pin",
+		2: `packageRules[0] (every kind): "pkg:oci/**" names no pin's package`,
+		3: `packageRules[2] (v2 has no generator): "pkg:github/betterleaks/betterleaks" ` +
+			"names no pin's package",
+	} {
+		left := append(append([]marker.Pin{}, pins[:dropped]...), pins[dropped+1:]...)
+		if err := p.Unmatched(left); err == nil || err.Error() != want {
+			t.Errorf("without pin %d: %v, want %s", dropped, err, want)
+		}
+	}
+
+	// Each name matches a pin, and no pin matches both.
+	apart := []marker.Pin{
+		{Purl: talos, File: stableFile},
+		{Purl: canonical(t, talosImage), File: nextFile},
+		{Purl: leaks, File: "a.yaml"},
+	}
+	if err := p.Unmatched(apart); err == nil || !strings.Contains(err.Error(), "in those files") {
+		t.Errorf("a rule whose names match different pins: %v", err)
+	}
+}
+
+// What a lookup cannot follow is refused, not passed over.
+func TestReadRefuses(t *testing.T) {
+	const (
+		listed   = "packageRules:\n- "
+		named    = listed + "description: why\n  matchDepNames: [pkg:npm/a]\n  "
+		why      = listed + "{allowedVersions: '*', description: why, "
+		notDays  = "whole number of days"
+		notAName = "neither a name"
+		noWhy    = "no description"
+		regex    = "regular expression"
+	)
+
+	for contents, want := range map[string]string{
+		"extends: [config:recommended]":                     "field extends not found",
+		"packageRules: []\n---\na: b":                       "one YAML document",
+		listed + "{description: a, matchDepNames: [a]}":     "(a): it states nothing",
+		listed + "{description: a, allowedVersions: a}":     "it matches every pin",
+		listed + "{matchDepNames: [a], allowedVersions: a}": noWhy,
+		listed + "{description: ' ', matchDepNames: [a]}":   noWhy,
+		named + "enabled: false":                            "field enabled not found",
+		named + "allowedVersions: /^1/":                     regex,
+		named + "allowedVersions: '!/^1/'":                  regex,
+		named + "minimumReleaseAge: 3":                      notDays,
+		named + "minimumReleaseAge: 2 weeks":                notDays,
+		named + "minimumReleaseAge: -1 days":                notDays,
+		why + "matchDepNames: ['/^a/']}":                    notAName,
+		why + "matchDepNames: ['!a']}":                      notAName,
+		why + "matchFileNames: ['']}":                       notAName,
+		why + "matchFileNames: ['a[']}":                     "cannot be read",
+	} {
+		if p, err := Read(contents); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("Read(%q) = %+v, %v; want an error saying %q", contents, p, err, want)
+		}
+	}
+
+	if p := parsed(t, "# no rule yet\n"); len(p.PackageRules) != 0 {
+		t.Errorf("an empty policy has rules: %+v", p)
+	}
+}

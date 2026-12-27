@@ -7,8 +7,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"regexp"
-	"strings"
 
 	"sigs.k8s.io/kustomize/kyaml/fn/framework"
 	"sigs.k8s.io/kustomize/kyaml/yaml"
@@ -64,10 +64,11 @@ type Kind struct {
 // from setter comments, collects each source's versions concurrently, and applies
 // each engine to the resources it targets. A setter binds to the Transformer it
 // names: an explicit one by its resource name, or else the discovered one of the
-// source it names, under that source's defaults. A source that could not be read,
-// or a setter left unwritten, fails the run, since it would leave a stale pin
-// looking current. Every other source is still looked up, and rl's results say
-// what came of each, but a run that fails leaves rl's items as they were.
+// source it names, under that source's defaults, or the rule UpdateRulesEnv holds for
+// it. A source that could not be read, or a setter left unwritten, fails the run,
+// since it would leave a stale pin looking current. Every other source is still
+// looked up, and rl's results say what came of each, but a run that fails leaves
+// rl's items as they were.
 func (k *Kind) Process(ctx context.Context, rl *framework.ResourceList) error {
 	if err := k.CheckSetters(rl.Items); err != nil {
 		return err
@@ -77,7 +78,17 @@ func (k *Kind) Process(ctx context.Context, rl *framework.ResourceList) error {
 	named := map[string]Engine{}
 	lookups := k.explicit(rl, idx, named)
 
-	found, err := k.discovered(rl.Items, idx, named)
+	rules, err := updateRules()
+	if err != nil {
+		return err
+	}
+
+	held, err := k.ruledBy(rules, named)
+	if err != nil {
+		return err
+	}
+
+	found, err := k.discovered(rl.Items, idx, named, held)
 	if err != nil {
 		return err
 	}
@@ -174,7 +185,7 @@ func (l *lookup) unreadable() *framework.Result {
 }
 
 // namedIn returns the names of the explicit Transformers that item has a setter for,
-// each setter bound as boundTo binds it. Such a setter is written wherever it is:
+// each setter bound as setters.BoundTo binds it. Such a setter is written wherever it is:
 // an explicit Transformer's targets need not include its file.
 func namedIn(item *yaml.RNode, named map[string]Engine) map[string]bool {
 	found := map[string]bool{}
@@ -188,34 +199,12 @@ func namedIn(item *yaml.RNode, named map[string]Engine) map[string]bool {
 	}
 
 	for _, setter := range setters.Names(text) {
-		if name, ok := boundTo(setter, named); ok {
+		if name, ok := setters.BoundTo(setter, maps.Keys(named)); ok {
 			found[name] = true
 		}
 	}
 
 	return found
-}
-
-// boundTo returns the explicit Transformer setter, the text between a setter's
-// braces, names: the one whose name it is, alone or before a "?", ":" or "@" that
-// selects part of its value, as ${https://example.com/org/repo.git} or
-// ${https://example.com/org/repo.git?semver/minor} do. When several names fit,
-// the longest is the setter's, so a Transformer named
-// https://example.com/org/repo.git?next, a second policy for that repository,
-// owns ${https://example.com/org/repo.git?next}, which the one named
-// https://example.com/org/repo.git would otherwise read as its own with a "?next"
-// selector.
-func boundTo(setter string, named map[string]Engine) (string, bool) {
-	best := ""
-
-	for name := range named {
-		rest, ok := strings.CutPrefix(setter, name)
-		if ok && (rest == "" || strings.ContainsRune("?:@", rune(rest[0]))) && len(name) > len(best) {
-			best = name
-		}
-	}
-
-	return best, best != ""
 }
 
 // Claims reports whether the kind pins setter, as a setter's text names it: one
@@ -291,13 +280,13 @@ func (k *Kind) explicit(
 
 // discovered targets each file's setters at their engine: the explicit Transformer
 // a setter names, or the engine of the source it names, created, and its lookup
-// returned, the first time a setter names that source.
+// returned, the first time a setter names that source, and held to its rule in held.
 func (k *Kind) discovered(
-	items []*yaml.RNode, idx *krm.Index, named map[string]Engine,
+	items []*yaml.RNode, idx *krm.Index, named map[string]Engine, held ruled,
 ) ([]*lookup, error) {
 	discovery := NewDiscovery(k.Hosts, k.Signature)
 	discovery.Bound = func(setter string) bool {
-		_, ok := boundTo(setter, named)
+		_, ok := setters.BoundTo(setter, maps.Keys(named))
 
 		return ok
 	}
@@ -325,6 +314,10 @@ func (k *Kind) discovered(
 			if known, exists := sources[key]; exists {
 				e = known
 			} else {
+				if err := held.hold(e, setterURL); err != nil {
+					return nil, fmt.Errorf("the update rule for ${%s}: %w", setterURL, err)
+				}
+
 				sources[key] = e
 				lookups = append(lookups, &lookup{Engine: e, setter: setterURL})
 			}

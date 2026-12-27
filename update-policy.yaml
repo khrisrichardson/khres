@@ -1,0 +1,29 @@
+# Copyright 2026 Khris Richardson
+# SPDX-License-Identifier: Apache-2.0
+
+# Which releases each pin may move to, and why. The options are Renovate's, those of a
+# rule in packageRules that the pins' lookup follows, and a later rule overrides an
+# earlier one. A Transformer states the policy of the pins that name it, so no rule here
+# is about those alone.
+packageRules:
+- description: Wolfi keeps few old versions; a package with several lines names its line, as go-1.27.
+  matchDepNames:
+  - pkg:apk/wolfi/**
+  allowedVersions: "*"
+- description: Only the checks and generators run these, so a pull request's checks show any break.
+  matchDepNames:
+  - pkg:cargo/**
+  - pkg:npm/**
+  allowedVersions: "*"
+- description: Only workflows, checks and generators run these, so a pull request's checks show any break.
+  matchDepNames:
+  - pkg:github/**
+  allowedVersions: "*"
+- description: The checks and local clusters run these images, so a pull request's checks show any break.
+  matchDepNames:
+  - pkg:oci/**
+  allowedVersions: "*"
+- description: CodeRabbit publishes only its latest release at this address.
+  matchDepNames:
+  - pkg:generic/**
+  allowedVersions: "*"
