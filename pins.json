@@ -189,6 +189,22 @@
       }
     },
     {
+      "bom-ref": "pkg:apk/wolfi/go-licenses@2.0.1-r20",
+      "type": "application",
+      "group": "wolfi",
+      "name": "go-licenses",
+      "version": "2.0.1-r20",
+      "purl": "pkg:apk/wolfi/go-licenses@2.0.1-r20",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/google/go-licenses/cmd/go-licenses/env.yaml",
+            "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_GO_LICENSES"
+          }
+        ]
+      }
+    },
+    {
       "bom-ref": "pkg:apk/wolfi/gofumpt@0.12.0-r5",
       "type": "application",
       "group": "wolfi",
