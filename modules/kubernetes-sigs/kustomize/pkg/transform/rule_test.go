@@ -50,6 +50,94 @@ func ruledKind(versions []string) *Kind {
 	}
 }
 
+// reported runs k over a file that pins a tool at version, and returns the tags of
+// the result about it and the version it leaves it at.
+func reported(t *testing.T, k *Kind, at string) (tags map[string]string, left string) {
+	t.Helper()
+
+	pin := yaml.MustParse("apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: a\n" +
+		"  annotations:\n    config.kubernetes.io/path: a.yaml\ndata:\n" +
+		"  tool: " + at + " # kpt-set: ${" + ruledTool + "}\n")
+	rl := &framework.ResourceList{Items: []*yaml.RNode{pin}}
+	require.NoError(t, k.Process(context.Background(), rl))
+	require.Len(t, rl.Results, 1)
+
+	v, err := pin.Pipe(yaml.Lookup("data", "tool"))
+	require.NoError(t, err)
+
+	return rl.Results[0].Tags, v.YNode().Value
+}
+
+// A pin whose rule does not allow the version its source's default picks is reported as
+// held from it, or as moved with that said, and one at that version as current.
+func TestUpdateRules_HeldFrom(t *testing.T) {
+	const outside = ", the newest, is outside its update policy"
+
+	below := `{"allowedVersions": "< 1.2.0"}`
+
+	for name, c := range map[string]struct {
+		rule, at, left        string
+		reason, detail, young string
+	}{
+		"at the newest it allows": {
+			below, ver110, ver110, ReasonHeldPolicy, ver120 + outside, ver120,
+		},
+		"behind it": {below, ver100, ver110, ReasonNewest, ver120 + outside, ""},
+		"it allows none": {
+			`{"allowedVersions": "~1.4.0"}`, ver100, ver100, ReasonHeldPolicy, ver120 + outside, ver120,
+		},
+		"held": {
+			`{"held": true}`, ver100, ver100, ReasonHeldPolicy, ver120 + outside, ver120,
+		},
+		"held at the newest": {`{"held": true}`, ver120, ver120, ReasonCurrent, "", ""},
+		"it allows the newest": {
+			`{"allowedVersions": "~1.2.0"}`, ver120, ver120, ReasonCurrent, "", "",
+		},
+		"pre-releases": {`{"preReleases": true}`, ver130rc, ver130rc, ReasonCurrent, "", ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Setenv(UpdateRulesEnv, `{"`+ruledTool+`": `+c.rule+`}`)
+
+			tags, left := reported(t, ruledKind([]string{ver100, ver110, ver120, ver130rc}), c.at)
+			assert.Equal(t, c.left, left)
+			assert.Equal(t, c.reason, tags[ReasonTag])
+			assert.Equal(t, c.detail, tags[DetailTag])
+			assert.Equal(t, c.young, tags[YoungTag])
+		})
+	}
+}
+
+// A version the rule allows that the floor holds back is what the pin waits for, so it
+// is the one reported.
+func TestUpdateRules_FloorFirst(t *testing.T) {
+	withCutoff(t, cutoff.AddDate(0, 0, -30))
+	t.Setenv(UpdateRulesEnv, `{"`+ruledTool+`": {"allowedVersions": "< 1.2.0"}}`)
+
+	tags, left := reported(t, ruledKind([]string{ver110, ver120}), ver100)
+	assert.Equal(t, ver100, left)
+	assert.Equal(t, ReasonHeldFloor, tags[ReasonTag])
+	assert.Equal(t, ver110, tags[YoungTag])
+
+	withCutoff(t, cutoff)
+	t.Setenv(UpdateRulesEnv, `{"`+ruledTool+`": {"allowedVersions": "< 1.3.0"}}`)
+
+	tags, left = reported(t, ruledKind([]string{ver100, ver110, ver120, "1.3.0"}), ver100)
+	assert.Equal(t, ver110, left)
+	assert.Equal(t, ReasonFloor, tags[ReasonTag])
+	assert.Contains(t, tags[DetailTag], ver120)
+}
+
+// A held source has resolved no version, whether or not its pins are at the newest.
+func TestUpdateRules_HeldResolvesNone(t *testing.T) {
+	e := floorEngine([]string{ver100, ver110}, released)
+	require.NoError(t, e.Follow(&UpdateRule{Held: true}))
+	require.NoError(t, e.CollectData(context.Background()))
+	apply(t, e, pinnedAt(ver110))
+
+	assert.True(t, e.Base.Status.Held)
+	assert.Nil(t, e.Base.Status.Resolved)
+}
+
 // moved runs k over a file that pins two tools at 1.0.0, and extra, and returns the
 // versions it leaves them at.
 func moved(t *testing.T, k *Kind, extra ...*yaml.RNode) (tool, other string, err error) {
@@ -136,6 +224,9 @@ func TestUpdateRules_Refused(t *testing.T) {
 		"two objects":     {"{} {}", "one JSON object"},
 		"an unknown word": {`{"a": {"allowed": "*"}}`, "allowed"},
 		"null":            {`{"` + ruledTool + `": null}`, "has no rule"},
+		"held in a range": {
+			`{"` + ruledTool + `": {"held": true, "allowedVersions": "*"}}`, "moves to none",
+		},
 		"a bad range": {
 			`{"` + ruledTool + `": {"allowedVersions": "newest"}}`, "the update rule for",
 		},

@@ -88,6 +88,10 @@ type BaseEngine[T any] struct {
 	// the newest the policy picks; the result of each pin it moves carries it.
 	Why Reason
 
+	// RuledOut is the newest version the source's default picks that its update rule
+	// does not allow, or nil. RuleOut records it.
+	RuledOut *version.Version[T]
+
 	// newest is the newest version the release-age floor passed over, and
 	// newestAt when it was published; Pass records both.
 	newest   string
@@ -124,6 +128,9 @@ const (
 	// known to have been published by the cutoff, and the newest has no known date.
 	ReasonHeldUndated = "held-undated"
 
+	// ReasonHeldPolicy is pins held where they are, since their update rule does not
+	// allow the newer version the result names under YoungTag.
+	ReasonHeldPolicy = "held-policy"
 	// ReasonCurrent is pins that stay where they are, since they are at the
 	// version the policy and the release-age floor pick, or at a newer one the
 	// floor passed over.
@@ -160,7 +167,9 @@ func (e *BaseEngine[T]) tags(why Reason, release string) map[string]string {
 		t[DetailTag] = why.Detail
 	}
 
-	if e.newest != "" {
+	if why.Kind == ReasonHeldPolicy {
+		t[YoungTag] = e.RuledOut.Value
+	} else if e.newest != "" {
 		t[YoungTag] = e.newest
 		if !undated(e.newestAt) {
 			t[PublishedTag] = e.newestAt.UTC().Format(time.RFC3339)
@@ -179,6 +188,14 @@ func (e *BaseEngine[T]) Process(items []*yaml.RNode, re *regexp.Regexp) error {
 	}
 
 	if e.Status != nil && e.Status.Held {
+		if e.RuledOut != nil && e.at(e.RuledOut, targets) {
+			at := e.RuledOut
+			e.RuledOut = nil
+			e.reportCurrent(at.Value)
+
+			return nil
+		}
+
 		e.reportHeld()
 
 		return nil
@@ -299,6 +316,12 @@ func (e *BaseEngine[T]) Results() []*framework.Result {
 // reportHeld records that the pins stay, since no selectable version is known to have
 // been published by the release-age floor's cutoff.
 func (e *BaseEngine[T]) reportHeld() {
+	if e.newest == "" && e.RuledOut != nil {
+		e.reportHeldByRule("")
+
+		return
+	}
+
 	// The latest version may be one that is not selectable, such as a pre-release,
 	// which the floor never dated.
 	newest, at := e.newest, e.newestAt
@@ -320,9 +343,64 @@ func (e *BaseEngine[T]) reportHeld() {
 		Reason{Kind: kind, Detail: newest + ", the newest, " + published}, "")
 }
 
+// reportHeldByRule records that the pins stay at winner, the newest version their
+// update rule allows, or where they are when it allows none, since it does not allow a
+// newer one.
+func (e *BaseEngine[T]) reportHeldByRule(winner string) {
+	e.RecordResult(fmt.Sprintf("[%s] held: %s", e.Name, e.beyondRule()), framework.Warning, nil)
+	e.results[len(e.results)-1].Tags = e.tags(
+		Reason{Kind: ReasonHeldPolicy, Detail: e.beyondRule()}, winner)
+}
+
+// at reports whether the pins of targets are at v already. It writes v into copies.
+func (e *BaseEngine[T]) at(v *version.Version[T], targets []*yaml.RNode) bool {
+	copies := make([]*yaml.RNode, len(targets))
+	for i, node := range targets {
+		copies[i] = node.Copy()
+	}
+
+	resolved := e.Status.Resolved
+	defer func() { e.Status.Resolved = resolved }()
+
+	e.Status.Resolved = v
+	changed, err := e.ApplySetters(copies, copies)
+
+	return err == nil && len(changed) == 0 && e.pinnedIn(targets)
+}
+
+// beyondRule says which version the update rule holds the pins from.
+func (e *BaseEngine[T]) beyondRule() string {
+	return e.RuledOut.Value + ", the newest, is outside its update policy"
+}
+
+// RuleOut records what the source's update rule holds its pins from: free, the version
+// its default picks, when that is newer than winner, the one the rule allows. With no
+// winner the pins are held where they are.
+func (e *BaseEngine[T]) RuleOut(winner, free *version.Version[T]) {
+	if free == nil {
+		return
+	}
+
+	if winner == nil {
+		e.RuledOut, e.Status.Held = free, true
+
+		return
+	}
+
+	if winner.SemVer != nil && free.SemVer != nil && free.SemVer.GreaterThan(winner.SemVer) {
+		e.RuledOut = free
+	}
+}
+
 // reportCurrent records that the pins stay, since none is older than winner. Its
 // detail is why winner is not the newest version, when it is not.
 func (e *BaseEngine[T]) reportCurrent(winner string) {
+	if e.newest == "" && e.RuledOut != nil {
+		e.reportHeldByRule(winner)
+
+		return
+	}
+
 	e.RecordResult(fmt.Sprintf("[%s] current at %s", e.Name, winner), framework.Info, nil)
 	e.results[len(e.results)-1].Tags = e.tags(
 		Reason{Kind: ReasonCurrent, Detail: e.Why.Detail}, winner)
@@ -343,10 +421,15 @@ func (e *BaseEngine[T]) reportChange(node *yaml.RNode, winner string) {
 		}
 	}
 
+	why := e.Why
+	if why.Kind == "" && e.RuledOut != nil {
+		why.Detail = e.beyondRule()
+	}
+
 	e.results = append(e.results, &framework.Result{
 		Message:  msg,
 		Severity: severity,
-		Tags:     e.tags(e.Why, winner),
+		Tags:     e.tags(why, winner),
 		File: &framework.File{
 			Path: path,
 		},

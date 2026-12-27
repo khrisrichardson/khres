@@ -14,7 +14,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"regexp"
 	"slices"
+	"strings"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
@@ -33,25 +35,17 @@ type rule struct {
 	AllowedVersions string `json:"allowedVersions,omitempty"`
 	PreReleases     bool   `json:"preReleases,omitempty"`
 	ReleasedBefore  string `json:"releasedBefore,omitempty"`
+	Held            bool   `json:"held,omitempty"`
 }
 
-// Read returns the rules of source's update policy, as Of does, and "" when source has
-// none.
+// Read returns the rules of source's update policy, as Of does. A source with none
+// states nothing, so its pins take patches only.
 func Read(
 	ctx context.Context, source tree.Tree, cutoff func(days int) (string, error),
 ) (string, error) {
-	if ok, err := source.Exists(ctx, File); err != nil || !ok {
-		return "", err
-	}
-
-	contents, err := source.Contents(ctx, File)
+	p, err := stated(ctx, source)
 	if err != nil {
 		return "", err
-	}
-
-	p, err := policy.Read(contents)
-	if err != nil {
-		return "", fmt.Errorf("%s: %w", File, err)
 	}
 
 	pins, err := marked.Read(ctx, source)
@@ -67,8 +61,28 @@ func Read(
 	return Of(p, pins, transformers, cutoff)
 }
 
+// stated returns the policy source states, an empty one when it has no File.
+func stated(ctx context.Context, source tree.Tree) (*policy.Policy, error) {
+	if ok, err := source.Exists(ctx, File); err != nil || !ok {
+		return &policy.Policy{}, err
+	}
+
+	contents, err := source.Contents(ctx, File)
+	if err != nil {
+		return nil, err
+	}
+
+	p, err := policy.Read(contents)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", File, err)
+	}
+
+	return p, nil
+}
+
 // Of returns the rules p has for pins, a workspace's marked ones, as the pin
-// transformers read them, and "" when it has none. transformers are the names of the
+// transformers read them, and "" when there are no pins. A pin whose range p does not
+// state may move to patches only. transformers are the names of the
 // workspace's explicit Transformers, which each state the policy of the pins that name
 // them, and cutoff returns the release-age floor's cutoff for an age in days.
 //
@@ -86,7 +100,7 @@ func Of(
 	}
 
 	rules := map[string]rule{}
-	first := map[khrespins.Source]*marked.Pin{}
+	sources := map[khrespins.Source][]*marked.Pin{}
 
 	var errs []error
 
@@ -100,16 +114,24 @@ func Of(
 
 		// follows left out a setter that names no source.
 		source, _ := marked.LookedUpAt(pin.Setter())
-		if was := first[source]; was == nil {
-			first[source] = pin
-		} else if other, _ := ruleOf(p.For(&was.Pin), cutoff); other != moves {
-			errs = append(errs, fmt.Errorf(
-				"${%s} is looked up once, but the update policy gives %s, in %s, %s, and %s, in %s, %s",
-				was.Setter(), was.Written, was.File, said(other), pin.Written, pin.File, said(moves)))
+		if sources[source] = append(sources[source], pin); len(sources[source]) > 1 {
+			was := sources[source][0]
+			if other := rules[was.Setter()]; other != moves {
+				errs = append(errs, fmt.Errorf(
+					"${%s} is looked up once, but the update policy gives %s, in %s, %s, and %s, in %s, %s",
+					was.Setter(), was.Written, was.File, said(other), pin.Written, pin.File, said(moves)))
+			}
 		}
 
-		if moves != (rule{}) {
-			rules[pin.Setter()] = moves
+		rules[pin.Setter()] = moves
+	}
+
+	for _, of := range sources {
+		for _, pin := range of {
+			moves := rules[pin.Setter()]
+			if moves.AllowedVersions == "" {
+				rules[pin.Setter()] = patchesOnly(moves, of)
+			}
 		}
 	}
 
@@ -160,8 +182,37 @@ func unmatched(p *policy.Policy, pins, followed []marked.Pin) error {
 	return nil
 }
 
+// fullVersion matches a version with a major, a minor and a patch, which are all that a
+// range of its patches needs, and a pre-release.
+var fullVersion = regexp.MustCompile(`^v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)(?:\+[0-9A-Za-z.-]+)?$`)
+
+// patchesOnly returns moves, which states no range, for pins, all of one source: they
+// may move to the patches of the version they are at. They stay where they are when
+// that is no one version with a major, a minor and a patch, or the source's versions
+// are not SemVer, as an APK's are not.
+func patchesOnly(moves rule, pins []*marked.Pin) rule {
+	at := fullVersion.FindStringSubmatch(pins[0].Version)
+
+	if at == nil || strings.HasPrefix(pins[0].Purl, "pkg:apk/") ||
+		slices.ContainsFunc(pins, func(pin *marked.Pin) bool {
+			return pin.Version != pins[0].Version
+		}) {
+		moves.Held = true
+
+		return moves
+	}
+
+	moves.AllowedVersions = "~" + at[1]
+
+	return moves
+}
+
 // ruleOf returns u as a pin transformer takes it.
 func ruleOf(u policy.Update, cutoff func(days int) (string, error)) (rule, error) {
+	if u.PreReleases && u.AllowedVersions == "" {
+		return rule{}, fmt.Errorf(`%s: ignoreUnstable: false needs allowedVersions: "*"`, File)
+	}
+
 	moves := rule{AllowedVersions: u.AllowedVersions, PreReleases: u.PreReleases}
 	if u.ReleaseAgeDays == nil {
 		return moves, nil

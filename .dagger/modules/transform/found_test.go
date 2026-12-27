@@ -101,6 +101,14 @@ func TestFoundKept(t *testing.T) {
 			result: &engineResult{Reason: transform.ReasonHeldUndated, Young: foundYoung},
 			want:   pinsreport.Held, to: foundYoung,
 		},
+		"its policy holds it": {
+			result: &engineResult{Reason: transform.ReasonHeldPolicy, Young: foundTo, Detail: "policy"},
+			want:   pinsreport.Held, to: foundTo, why: "policy",
+		},
+		"its policy holds it at the newest": {
+			result: &engineResult{Reason: transform.ReasonHeldPolicy, Young: foundWas},
+			want:   pinsreport.Current,
+		},
 		"another file moved": {
 			result: &engineResult{Reason: transform.ReasonNewest, File: foundOther, Version: foundTo},
 			want:   pinsreport.Current,

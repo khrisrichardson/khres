@@ -71,8 +71,8 @@ func rulesOf(t *testing.T, listed ...string) (string, error) {
 	})
 }
 
-// Each setter gets the rule of its pins, and one that no rule matches, or whose
-// Transformer is explicit, gets none, though a pattern may cover it.
+// Each setter gets the rule of its pins, patches only where none states a range, and one
+// whose Transformer is explicit gets none, though a pattern may cover it.
 func TestOf(t *testing.T) {
 	const every = `matchDepNames: ["pkg:*/**"], allowedVersions: "*"`
 
@@ -80,10 +80,19 @@ func TestOf(t *testing.T) {
 		listed []string
 		want   string
 	}{
-		"no rule": {nil, ""},
+		"no rule": {
+			nil, `{"` + other + `":{"allowedVersions":"~1.0.0"},"` + widget +
+				`":{"allowedVersions":"~1.0.0"}}`,
+		},
+		"an age alone": {
+			[]string{"matchDepNames: [pkg:npm/other], minimumReleaseAge: 7 days"},
+			`{"` + other + `":{"allowedVersions":"~1.0.0","releasedBefore":"7 days ago"},"` +
+				widget + `":{"allowedVersions":"~1.0.0"}}`,
+		},
 		"one pin": {
 			[]string{`matchDepNames: [pkg:npm/other], allowedVersions: "< 2.0.0"`},
-			`{"` + other + `":{"allowedVersions":"\u003c 2.0.0"}}`,
+			`{"` + other + `":{"allowedVersions":"\u003c 2.0.0"},"` + widget +
+				`":{"allowedVersions":"~1.0.0"}}`,
 		},
 		"every kind, and one of its own": {
 			[]string{
@@ -123,6 +132,10 @@ func TestOfRefuses(t *testing.T) {
 			`matchDepNames: [pkg:npm/widget], matchFileNames: [b/env.yaml], allowedVersions: "*"`,
 			[]string{widget, "in a/env.yaml, no rule", `in b/env.yaml, {"allowedVersions":"*"}`},
 		},
+		"pre-releases of no range": {
+			"matchDepNames: [pkg:npm/other], ignoreUnstable: false",
+			[]string{File, `ignoreUnstable: false needs allowedVersions: "*"`},
+		},
 		"an age with no cutoff": {
 			"matchDepNames: [pkg:npm/other], minimumReleaseAge: 0 days", []string{"no such day"},
 		},
@@ -142,13 +155,53 @@ func TestOfRefuses(t *testing.T) {
 	}
 }
 
-// The policy is read from its file, and a workspace without one has no rules. The
+// Without a stated range a pin takes patches of its version, and is held where it is at
+// no one version with a major, a minor and a patch, or at an APK's.
+func TestPatchesOnly(t *testing.T) {
+	const npm = "pkg:npm/a"
+
+	patches := rule{AllowedVersions: "~1.2.3"}
+
+	for name, c := range map[string]struct {
+		purl     string
+		versions []string
+		want     rule
+	}{
+		"a version":          {npm, []string{"1.2.3"}, patches},
+		"a tag, twice":       {npm, []string{"v1.2.3", "v1.2.3"}, patches},
+		"a pre-release":      {npm, []string{"v1.2.0-rc.1"}, rule{AllowedVersions: "~1.2.0-rc.1"}},
+		"build metadata":     {npm, []string{"1.2.3+b7"}, patches},
+		"no patch":           {npm, []string{"v1.2"}, rule{Held: true}},
+		"a commit":           {npm, []string{strings.Repeat("1a", 20)}, rule{Held: true}},
+		"latest":             {npm, []string{"latest"}, rule{Held: true}},
+		"versions that vary": {npm, []string{"1.2.3", "1.2.4"}, rule{Held: true}},
+		"an APK":             {"pkg:apk/wolfi/a", []string{"1.2.3-r0"}, rule{Held: true}},
+	} {
+		pins := make([]*marked.Pin, len(c.versions))
+		for i, at := range c.versions {
+			pins[i] = &marked.Pin{}
+			pins[i].Purl, pins[i].Version = c.purl, at
+		}
+
+		if got := patchesOnly(rule{}, pins); got != c.want {
+			t.Errorf("%s: %+v; want %+v", name, got, c.want)
+		}
+	}
+}
+
+// The policy is read from its file, and a workspace without one states nothing. The
 // workspace's own Transformers are the ones it leaves out.
 func TestRead(t *testing.T) {
 	now := func(int) (string, error) { return "now", nil }
 
-	if got, err := Read(t.Context(), files, now); err != nil || got != "" {
-		t.Errorf("without a policy: %s, %v", got, err)
+	patches := `{"` + next + `":{"allowedVersions":"~1.0.0"},"` + other +
+		`":{"allowedVersions":"~1.0.0"},"` + widget + `":{"allowedVersions":"~1.0.0"}}`
+	if got, err := Read(t.Context(), files, now); err != nil || got != patches {
+		t.Errorf("without a policy: %s, %v; want %s", got, err, patches)
+	}
+
+	if got, err := Read(t.Context(), tree.Files{}, now); err != nil || got != "" {
+		t.Errorf("without a pin: %s, %v", got, err)
 	}
 
 	stated := tree.Files{
@@ -159,7 +212,9 @@ func TestRead(t *testing.T) {
 	}
 	maps.Copy(stated, files)
 
-	want := `{"` + other + `":{"releasedBefore":"now"},"` + widget + `":{"releasedBefore":"now"}}`
+	const waits = `{"allowedVersions":"~1.0.0","releasedBefore":"now"}`
+
+	want := `{"` + other + `":` + waits + `,"` + widget + `":` + waits + `}`
 	if got, err := Read(t.Context(), stated, now); err != nil || got != want {
 		t.Errorf("Read = %s, %v; want %s", got, err, want)
 	}

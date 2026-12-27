@@ -131,7 +131,7 @@ func keptPin(was *marked.Pin, r *engineResult) pinsreport.Found {
 	switch r.Reason {
 	case reasonHeldFloor, reasonHeldUndated:
 		return young
-	case reasonCurrent:
+	case reasonCurrent, reasonHeldPolicy:
 		if r.Young != "" && r.Young != was.Version {
 			return young
 		}
