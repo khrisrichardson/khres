@@ -13,6 +13,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
+	pinsapply "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/apply"
 
 	cosignvalidate "dagger/transform/internal/dagger/clients/cosign-validate"
 	"dagger/transform/internal/dagger/clients/kustomize"
@@ -85,6 +86,13 @@ func (host) Edited(
 	}
 
 	return treedirectory.Tree{Directory: changes.After()}, nil
+}
+
+// Applied returns what Apply does with source and report.
+func (h host) Applied(
+	ctx context.Context, source treedirectory.Tree, report string,
+) (*pinsapply.Result, error) {
+	return h.t.applyReport(ctx, source.Directory, report)
 }
 
 // transformer is a KRM function, run with opts.

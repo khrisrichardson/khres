@@ -2,8 +2,8 @@
 // the READMEs' reference tables.
 // Dagger runs generators in parallel against the same workspace, so a
 // generator per pin transformer could not build on another's output; Pins runs
-// the pin transformers in order, each on the previous one's result, and
-// returns a single diff.
+// the pin transformers in order, each on the previous one's result, moves the
+// pins to the versions they find, and returns a single diff.
 package main
 
 // Copyright 2026 Khris Richardson
@@ -86,18 +86,23 @@ var pinsFiles = declaration.Files{
 
 // Pins brings every pinned version in the workspace up to date.
 //
-// It runs every pin transformer the workspace has: each KRM function the
-// kustomize module finds that pins a setter of the workspace, as its Claims
-// say. Each runs on the output of the one before, and after those its module
-// depends on, so Git tags come first. A transformer with no setter to update
-// changes nothing. When one fails, the others still run, so the error names
-// every source that could not be read, and no pin moves. A pin moved to an
-// image or GitHub release asset that its signature rule rejects, such as a
-// release published unsigned, stays where it was; the next run tries again. A
-// pin moves only to a release published at least releaseAgeDays before the day it
-// runs, since a compromised release is usually found and pulled within days, and
-// to none without a known date. For each source whose pins moved or held, Pins
-// prints a line on standard error saying why, which UpgradeNotes reads.
+// It looks the pins up as Lookup does, and moves them to what that finds as Apply
+// does, which confirms each version at its source again before it writes it.
+//
+// To look them up, it runs every pin transformer the workspace has: each KRM
+// function the kustomize module finds that pins a setter of the workspace, as its
+// Claims say. Each runs on the output of the one before, and after those its
+// module depends on, so Git tags come first. A pin moves only to a release
+// published at least releaseAgeDays before the day it runs, since a compromised
+// release is usually found and pulled within days, and to none without a known
+// date. One whose new image or GitHub release asset its signature rule rejects,
+// such as a release published unsigned, is held, and so is one whose publisher
+// withdrew the new version. The next run tries again.
+//
+// No pin moves when one could not be looked up or confirmed, or when its source
+// does not have what the lookup found, and the error names every such pin. For
+// each source whose pins moved or held, Pins prints a line on standard error
+// saying why, which UpgradeNotes reads.
 // +generate
 // +cache="session"
 func (t *Transform) Pins(

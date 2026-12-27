@@ -66,7 +66,7 @@ func (t *Transform) Lookup(ctx context.Context, ws *dagger.Workspace) (*LookedUp
 
 	run := outcome.NewRun("transform lookup", version)
 
-	found, problems, err := moves.Lookup(ctx, t.host(), treedirectory.Tree{Directory: source})
+	found, err := moves.Lookup(ctx, t.host(), treedirectory.Tree{Directory: source})
 	if err != nil {
 		outcome.Failed(run, declaration.Explain(err))
 		outcome.Record(ctx, run)
@@ -74,18 +74,18 @@ func (t *Transform) Lookup(ctx context.Context, ws *dagger.Workspace) (*LookedUp
 		return nil, outcome.Err(run)
 	}
 
-	lookedUp(run, found, problems)
+	lookedUp(run, found)
 	outcome.Record(ctx, run)
 
-	return lookedUpOf(run, found, problems)
+	return lookedUpOf(run, found)
 }
 
 // lookedUp fills run with the files of found, or with why not every pin was looked
 // up.
-func lookedUp(run *sarif.Run, found []pinsreport.Found, problems []string) {
-	files := make([]string, len(found))
-	for i := range found {
-		files[i] = found[i].Pin.File
+func lookedUp(run *sarif.Run, found *moves.LookedUp) {
+	files := make([]string, len(found.Found))
+	for i := range found.Found {
+		files[i] = found.Found[i].Pin.File
 	}
 
 	slices.Sort(files)
@@ -93,21 +93,19 @@ func lookedUp(run *sarif.Run, found []pinsreport.Found, problems []string) {
 	outcome.Reported(run, outcome.KindFile, slices.Compact(files)...)
 	judge(run, nil)
 
-	if wrong := slices.Concat(problems, pinsreport.Unread(found)); len(wrong) > 0 {
+	if wrong := found.Unread(); len(wrong) > 0 {
 		outcome.Failed(run, errors.New(strings.Join(wrong, "\n")))
 	}
 }
 
-// lookedUpOf returns how run ended, beside the report of found and problems.
-func lookedUpOf(
-	run *sarif.Run, found []pinsreport.Found, problems []string,
-) (*LookedUp, error) {
+// lookedUpOf returns how run ended, beside the report of found.
+func lookedUpOf(run *sarif.Run, found *moves.LookedUp) (*LookedUp, error) {
 	receipt, err := json.Marshal(run)
 	if err != nil {
 		return nil, fmt.Errorf("write the receipt: %w", err)
 	}
 
-	report, err := pinsreport.Write(found, problems)
+	report, err := pinsreport.Write(found.Found, found.Problems)
 	if err != nil {
 		return nil, err
 	}

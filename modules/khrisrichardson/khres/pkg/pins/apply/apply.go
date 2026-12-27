@@ -79,6 +79,8 @@ var floating = regexp.MustCompile(`^(?:[A-Za-z]+(?:-[A-Za-z]+)*|v?\d{1,3}(?:\.\d
 // why.
 type Refusal struct {
 	File, Rule, Message string
+	// Line is the pin's line in File, from 1.
+	Line int
 }
 
 // Result is what one run did.
@@ -363,7 +365,7 @@ func (r *Result) unjudged(e *entry, why string) {
 func (r *Result) refuse(of []marker.Pin, rule, message string) {
 	for i := range of {
 		r.Refused = append(r.Refused, Refusal{
-			File: of[i].File, Rule: rule, Message: of[i].Symbol + ": " + message,
+			File: of[i].File, Rule: rule, Message: of[i].Symbol + ": " + message, Line: of[i].Line,
 		})
 	}
 }

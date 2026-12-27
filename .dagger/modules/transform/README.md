@@ -14,24 +14,34 @@ under the project it wraps, in [`modules`](../../../modules).
 | [`transform/attributes`](attributes.go#L44)       | Attributes marks in .gitattributes each file a generator writes whole         |
 | [`transform/docs`](docs.go#L75)                   | Docs writes the READMEs' reference tables from the code and the accepted list |
 | [`transform/floors`](floors.go#L40)               | Floors raises every pin past its known vulnerabilities                        |
-| [`transform/pins`](main.go#L103)                  | Pins brings every pinned version in the workspace up to date                  |
+| [`transform/pins`](main.go#L108)                  | Pins brings every pinned version in the workspace up to date                  |
 | [`transform/registrations`](registrations.go#L58) | Registrations writes the one list of packages that register with the engine   |
 
 </details>
 
 <!-- END generators -->
 
-`transform/pins` runs every pin transformer the
-[kustomize module](../../../modules/kubernetes-sigs/kustomize) finds, each on
-the previous one's output, after those its module depends on, so one diff holds
-every moved pin.
+`transform/pins` moves the pins in two steps, `lookup` and then `apply`, which
+can each be run alone, as below. The lookup finds the version of each pin and
+writes a report. `apply` confirms each version in the report at its source, and
+writes it.
 
-A pin moved to an image or GitHub release asset that its signature rule rejects,
-such as a release published unsigned, stays where it was. `transform/pins` asks
+The lookup runs every pin transformer the
+[kustomize module](../../../modules/kubernetes-sigs/kustomize) finds, each on
+the previous one's output, after those its module depends on, over a copy of the
+workspace. What they write there is only read, so one report covers every pin.
+
+`transform/pins` moves every pin that has a new version or none at all. When a
+pin could not be looked up, when `apply` could not confirm one, or when a source
+does not have what the report says, it fails, and its error names each. A pin
+that is held is no failure, and the others still move.
+
+A pin whose new image or GitHub release asset its signature rule rejects, such
+as a release published unsigned, is held. The lookup asks
 [`cosign-validate`](../../../modules/sigstore/cosign)'s `unverified`, the
-signature check's own verification, about each pin it moved, writes each
-rejected one back, with the setters of its digest and asset name. The next run
-asks again, so the pin moves once its release passes.
+signature check's own verification, about each pin that would move. A pin whose
+new version its publisher withdrew, as npm deprecates and crates.io yanks, is
+held too. The next run asks again, so the pin moves once its release passes.
 
 A pin moves only to a release published at least `releaseAgeDays` days before
 the day `transform/pins` runs, 3 unless set: a compromised release is usually
@@ -111,16 +121,17 @@ no go.mod required when the file was last written.
 its source, the release it was at and the one it moved to, and why. The reason
 is the one its transformer reports: the newest release, the newest past the
 floor, a release that fixes a known vulnerability, or a release another pin
-names. A pin that stays is held: by its signature rule, which writes it back, or
-by the floor, when the only newer releases are too new or have no known date.
-`transform/upgrade-notes` reads the records from a reconcile's log and writes a
-Markdown table for each reason, which `upgrade.yaml` puts in its pull request.
+names. A pin that stays is held: by its signature rule, by its publisher, who
+withdrew the new version, or by the floor, when the only newer releases are too
+new or have no known date. `transform/upgrade-notes` reads the records from a
+reconcile's log and writes a Markdown table for each reason, which
+`upgrade.yaml` puts in its pull request.
 
 `transform`'s `lookup` says of every marked pin whether it is current, and
-changes nothing. It shares its lookup with `transform/pins`, so it says what
-that would do: `dagger call transform lookup report export --path report.json`.
-The report is Renovate's `report.json`, the form `apply` reads. A pin held for
-its release's age or by its signature rule has the version held back, with
+changes nothing. It is the first step of `transform/pins`, so it says what that
+would do: `dagger call transform lookup report export --path report.json`. The
+report is Renovate's `report.json`, the form `apply` reads. A pin held for its
+release's age or by its signature rule has the version held back, with
 `pendingChecks` set and the reason in `prBodyNotes`. One whose source could not
 be read has a warning that says why, and never reads as current: the others are
 reported, and the outcome is could not run.
@@ -163,8 +174,8 @@ built from source, of a branch and its commit, of a GitHub Action's commit, of
 an image and its digest, and of a release's file and its digest; an update of
 another kind, a pin the report has no entry for, a download that failed or was
 cut short, or a signature that could not be checked could not run, and the
-outcome says so. So does a problem the report lists, which may be of any pin. No
-generator or schedule runs it yet.
+outcome says so. So does a problem the report lists, which may be of any pin.
+`transform/pins` takes none of the moves then.
 
 `transform/pins` reads `GITHUB_TOKEN` from the environment, as the module's
 settings in [`dagger.toml`](../../../dagger.toml) name it, for the transformers

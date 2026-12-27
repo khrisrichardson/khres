@@ -107,7 +107,7 @@ func (t *Transform) Apply(
 
 	run := outcome.NewRun("transform apply", version)
 
-	result, err := t.applyReport(ctx, source, report)
+	result, err := t.applyFile(ctx, source, report)
 	if err != nil {
 		outcome.Failed(run, declaration.Explain(err))
 		outcome.Record(ctx, run)
@@ -126,8 +126,8 @@ func (t *Transform) Apply(
 	return appliedOf(run, out.Changes(source))
 }
 
-// applyReport returns what moving source's pins as report says does.
-func (t *Transform) applyReport(
+// applyFile returns what moving source's pins as the file report says does.
+func (t *Transform) applyFile(
 	ctx context.Context, source *dagger.Directory, report *dagger.File,
 ) (*pinsapply.Result, error) {
 	text, err := report.Contents(ctx)
@@ -135,9 +135,17 @@ func (t *Transform) applyReport(
 		return nil, fmt.Errorf("read the report: %w", err)
 	}
 
+	return t.applyReport(ctx, source, text)
+}
+
+// applyReport returns what moving source's pins as report says does.
+func (t *Transform) applyReport(
+	ctx context.Context, source *dagger.Directory, report string,
+) (*pinsapply.Result, error) {
 	token := ""
 
 	if t.GitHubToken != nil {
+		var err error
 		if token, err = t.GitHubToken.Plaintext(ctx); err != nil {
 			return nil, fmt.Errorf("read the GitHub token: %w", err)
 		}
@@ -152,7 +160,7 @@ func (t *Transform) applyReport(
 		return wolfi.New().Versions(ctx, names)
 	})
 
-	return pinsapply.Run(ctx, tree, text, &pinsapply.Lookups{
+	return pinsapply.Run(ctx, tree, report, &pinsapply.Lookups{
 		Versions: versions, Commit: gitTag, Tags: gitTags, Branch: gitBranch,
 		Contains: gitContains, Digest: imageDigest, File: pinsapply.ReleaseFiles(token),
 		Rejects: func(ctx context.Context, image string) (string, error) {

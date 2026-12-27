@@ -18,13 +18,13 @@ type Record struct {
 	// Source is the source whose setters moved or held.
 	Source string `json:"source"`
 	// From and To are the release the pins named before and after. To is empty
-	// for pins the floor held, and the rejected release for pins their signature
-	// rule held.
+	// for pins the floor held, and the release not moved to for pins their signature
+	// rule held or whose publisher withdrew it.
 	From string `json:"from"`
 	To   string `json:"to,omitempty"`
 	// Reason is the engine's reason, newest, floor, vulnerability, follows,
-	// held-floor, held-undated or held-policy, or held-signature for a move hold took
-	// back.
+	// held-floor, held-undated or held-policy, held-signature for a move hold took
+	// back, or held-withdrawn for a release its publisher withdrew.
 	Reason string `json:"reason"`
 	// Detail says more of Reason.
 	Detail string `json:"detail,omitempty"`
@@ -35,6 +35,8 @@ const (
 	// reasonHeldSignature is a move hold took back, since the new release's
 	// signature rule rejects it.
 	reasonHeldSignature = "held-signature"
+	// reasonHeldWithdrawn is a move not made, since its publisher withdrew the release.
+	reasonHeldWithdrawn = "held-withdrawn"
 	reasonHeldFloor     = "held-floor"
 	reasonHeldUndated   = "held-undated"
 	reasonHeldPolicy    = "held-policy"
@@ -186,6 +188,7 @@ func ParseRecords(log string) ([]Record, error) {
 var reasonSections = []struct{ reason, heading string }{
 	{reasonVulnerability, "Moved past the release-age floor, to fix a known vulnerability"},
 	{reasonHeldSignature, "Held, since the new release's signature rule rejects it"},
+	{reasonHeldWithdrawn, "Held, since its publisher withdrew the new release"},
 	{reasonHeldFloor, "Held, since every newer release is younger than the release-age floor"},
 	{reasonHeldUndated, "Held, since the newest release has no known date"},
 	{reasonHeldPolicy, "Held, since the newest release is outside its update policy"},

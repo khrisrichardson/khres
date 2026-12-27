@@ -37,6 +37,17 @@ extensions: a source build's tag and commit, `${S}@sha1:${S?ref/hash/string}`,
 are one value of `S`. A pin's key is the upper-cased setter, so the key also
 says where the value comes from.
 
+In the weekly update the functions only find versions. What they find of every
+pin is one report, in the form of Renovate's `report.json`, and one writer moves
+the pins from it, each found by the `# pin:` marker beside its setter, which
+names its package. The writer trusts no version it is given: it asks the pin's
+source again, and refuses one that does not exist, is not newer, or has other
+content than the report says. All the pins move or none does, so an update never
+leaves a pin behind unseen. A version held for its age, its signature or its
+policy, or because its publisher withdrew it, is no failure: the pin stays, and
+the pull request says why. Anything that writes such a report can take the
+functions' place, and the writer and its checks stay.
+
 A setter that no function can read fails the run. Writing changes only the
 scalar that moved, in the file's own text, so comments, layout and quoting stay
 as written.
@@ -54,6 +65,10 @@ as written.
   source applies. It lets one Transformer's policy move pins that did not ask
   for it: a Transformer that admits Talos betas would move every Talos pin to a
   beta.
+- **The functions write the pins themselves in the update**, as they do under
+  kustomize. Its best case is one step, and less time. A wrong answer is then
+  written as it came, and a function that finds a version can't be replaced
+  without replacing what writes it.
 - **Skipping an unreadable setter**, as a tolerant tool would. Its best case is
   a run that finishes. The pin it skips looks current while it goes stale, and
   nothing says so.
@@ -69,6 +84,9 @@ as written.
   between runs waits for the next, and a move that fails a check holds back the
   others in the same pull request until it is fixed or held, as a pull request
   per dependency would not.
+- **Each move is looked up twice**, to find it and to confirm it, so an update
+  takes longer, and a source that changes in between fails the run, which then
+  has to be run again.
 - **A value derived from a file of the workspace** is written by the generator
   that derives it, not by the pin transformers, so two kinds of writer set pins.
   Each declares the setters it owns, and `reconcile/conflicts` fails when two
