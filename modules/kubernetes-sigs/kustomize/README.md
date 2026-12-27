@@ -395,6 +395,12 @@ unless its own build gives the same.
 workspace. Each one returned has these methods:
 
 - `container` builds its KRM container function image.
+- `notices` returns what the licenses of the libraries in the function's binary
+  ask to be passed on with it, which [go-licenses](../../google/go-licenses)
+  collects: each library's license and its `NOTICE` file, and its source where
+  its license asks for that. The image holds them in `/licenses`, so whoever
+  passes the image on passes them on too. Building the image fails when a
+  library's license can't be named.
 - `sbom` returns an SPDX bill of materials of that image, from
   [syft](../../anchore/syft).
 - `cbom` returns a CycloneDX cryptography bill of materials. It lists the

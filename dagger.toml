@@ -61,6 +61,7 @@ clients = [
   "./modules/docker/cli/cmd/docker-config",
   "./modules/golang/go/cmd/golang",
   "./modules/golang/vuln/cmd/govulncheck",
+  "./modules/google/go-licenses/cmd/go-licenses",
   "./modules/sigstore/cosign/cmd/cosign",
   "./modules/spf13/cobra/cmd/generate",
   "./modules/wolfi-dev/os/cmd/wolfi",

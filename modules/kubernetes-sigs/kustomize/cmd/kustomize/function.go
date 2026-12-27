@@ -81,14 +81,17 @@ func (f *KrmFunction) Binary() (*dagger.File, error) {
 	return f.build("")
 }
 
-// image returns runtime with bin at execPath as its entrypoint and no arguments.
-// The binary's timestamps are fixed to sourceDateEpoch: otherwise the layer
-// records when the file was built, and two builds of the same binary give two
-// images. The image's creation time is fixed where it is exported.
+// image returns runtime with bin at execPath as its entrypoint and no arguments, and
+// notices, those of what bin is built from, in noticesDir. The timestamps of both are
+// fixed to sourceDateEpoch: otherwise a layer records when its files were made, and two
+// builds of the same binary give two images. The image's creation time is fixed where it
+// is exported.
 func image(
-	runtime *dagger.Container, execPath string, bin *dagger.File, labels []label,
+	runtime *dagger.Container, execPath string, bin *dagger.File, notices *dagger.Directory,
+	labels []label,
 ) *dagger.Container {
 	ctr := runtime.
+		WithDirectory(noticesDir, notices.WithTimestamps(sourceDateEpoch)).
 		WithFile(execPath, bin.WithTimestamps(sourceDateEpoch)).
 		WithWorkdir("/").
 		WithEntrypoint([]string{execPath}).
@@ -128,6 +131,11 @@ func (f *KrmFunction) Builds(
 		return nil, err
 	}
 
+	notices, err := f.Notices(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	builds := &Builds{}
 
 	for _, b := range [...]struct{ name, salt string }{{"ordinary", ""}, {"from-scratch", "scratch"}} {
@@ -141,7 +149,7 @@ func (f *KrmFunction) Builds(
 			return nil, fmt.Errorf("%s build: %w", b.name, err)
 		}
 
-		img, err := canonicalDigest(ctx, image(runtime, f.Paths.ExecPath, bin, labels))
+		img, err := canonicalDigest(ctx, image(runtime, f.Paths.ExecPath, bin, notices, labels))
 		if err != nil {
 			return nil, fmt.Errorf("%s build image: %w", b.name, err)
 		}
@@ -230,7 +238,8 @@ func (f *KrmFunction) Claims(ctx context.Context, setters []string) ([]string, e
 // Container returns runtime with the function as its entrypoint and no arguments: a KRM
 // container function image, which kustomize and kpt run with a ResourceList on its stdin.
 // runtime is the container the function runs in, with any tools it calls. The image
-// carries the OCI annotations labels reads from the repository, as its labels.
+// carries the OCI annotations labels reads from the repository, as its labels, and the
+// notices of what the function is built from, as Notices gives them, in /licenses.
 // Digest and Publish give it in its canonical form, as canonical gives it.
 func (f *KrmFunction) Container(
 	ctx context.Context,
@@ -250,7 +259,12 @@ func (f *KrmFunction) Container(
 		return nil, err
 	}
 
-	return image(runtime, f.Paths.ExecPath, bin, labels), nil
+	notices, err := f.Notices(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return image(runtime, f.Paths.ExecPath, bin, notices, labels), nil
 }
 
 // StaticRuntime returns a runtime for a function that is a static Go binary
@@ -493,6 +507,25 @@ func (f *KrmFunction) Exec(
 // another build's result, and compiles every package again with go build -a,
 // so Go cannot either: the build starts from the source alone.
 func (f *KrmFunction) build(salt string) (*dagger.File, error) {
+	ctr, err := f.builder()
+	if err != nil {
+		return nil, err
+	}
+
+	args := []string{"go", "build", "-C", f.Paths.BuildContext, "-o", f.Paths.ExecPath}
+
+	if salt != "" {
+		ctr = ctr.WithEnvVariable("KHRES_REPRODUCIBILITY_BUILD", salt)
+
+		args = append(args, "-a")
+	}
+
+	return ctr.WithExec(args).File(f.Paths.ExecPath), nil
+}
+
+// builder returns the Go toolchain's container with the function's modules, in the
+// directory of its own.
+func (f *KrmFunction) builder() (*dagger.Container, error) {
 	root := f.Modules[0]
 
 	ctr := gotool.New().Ctr()
@@ -510,18 +543,7 @@ func (f *KrmFunction) build(salt string) (*dagger.File, error) {
 			f.Repo.Directory(mod), dagger.ContainerWithDirectoryOpts{Exclude: []string{"**/.dagger"}})
 	}
 
-	args := []string{"go", "build", "-C", f.Paths.BuildContext, "-o", f.Paths.ExecPath}
-
-	if salt != "" {
-		ctr = ctr.WithEnvVariable("KHRES_REPRODUCIBILITY_BUILD", salt)
-
-		args = append(args, "-a")
-	}
-
-	return ctr.
-		WithWorkdir(f.Paths.SourceRoot).
-		WithExec(args).
-		File(f.Paths.ExecPath), nil
+	return ctr.WithWorkdir(f.Paths.SourceRoot), nil
 }
 
 // runtimeOr returns runtime, or, when it is nil, the function's own runtime, or else

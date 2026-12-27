@@ -1649,6 +1649,13 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*KrmFunction).ImageName(&parent, within, prefix), nil
+		case "Notices":
+			var parent KrmFunction
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return (*KrmFunction).Notices(&parent, ctx)
 		case "Outcome":
 			var parent KrmFunction
 			err = json.Unmarshal(parentJSON, &parent)
