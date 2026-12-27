@@ -262,8 +262,12 @@ func unmarked(file, contents string, wrong []string) []string {
 // a file names no package itself, so of its value only whether it has a marker
 // is judged: it has one when a digest fixes it, as an image's or an archive's
 // does, and none when it is a fact alone. Which package is for whatever derives
-// it from the file to say.
+// it from the file to say. A version within a longer value is withinDisagreement's.
 func disagreement(set []Pin, purl string) string {
+	if message, isWithin := withinDisagreement(set, purl); isWithin {
+		return message
+	}
+
 	for i := range set {
 		setter := set[i].Setter
 		if !NamesSource(setter) {
@@ -294,16 +298,88 @@ func disagreement(set []Pin, purl string) string {
 			continue
 		}
 
-		if purl == "" {
-			return fmt.Sprintf("${%s} has no marker beside it: want %s", setter,
-				marker.Key.Comment(want))
-		}
-
-		if canonical, err := marker.Canonical(want); err != nil || canonical != purl {
-			return fmt.Sprintf("the marker names %q and ${%s} another package: want %s", purl, setter,
-				marker.Key.Comment(want))
+		if message := otherThan(want, setter, purl); message != "" {
+			return message
 		}
 	}
 
 	return ""
+}
+
+// otherThan returns how purl, a line's marker or empty when it has none, differs
+// from want, the purl of what setter writes there, and nothing when it does not.
+func otherThan(want, setter, purl string) string {
+	if purl == "" {
+		return fmt.Sprintf("${%s} has no marker beside it: want %s", setter, marker.Key.Comment(want))
+	}
+
+	if canonical, err := marker.Canonical(want); err != nil || canonical != purl {
+		return fmt.Sprintf("the marker names %q and ${%s} another package: want %s", purl, setter,
+			marker.Key.Comment(want))
+	}
+
+	return ""
+}
+
+// withinDisagreement returns what disagreement does for a value that holds more
+// than what set, its setters, write, one of which names a source, and false for
+// any other value.
+//
+// An image reference pins the image, whatever source its tag follows, as an
+// installer image follows its project's Git tags. It needs no marker where a
+// file's setter writes part of its repository, since that part changes with the
+// file. An address pins no package, so it has no marker unless a digest fixes it.
+func withinDisagreement(set []Pin, purl string) (message string, isWithin bool) {
+	i := slices.IndexFunc(set, func(p Pin) bool { return NamesSource(p.Setter) })
+	if i < 0 {
+		return "", false
+	}
+
+	setter, value := set[i].Setter, set[i].Value
+	text, _, _ := strings.Cut(value, "@")
+	_, _, unfixed := SplitDigest(value)
+	isFixed := unfixed == nil
+
+	if repository, ok := taggedImage(text); ok {
+		if purl == "" && !isFixed && slices.ContainsFunc(set, func(p Pin) bool {
+			return !NamesSource(p.Setter) && strings.Contains(repository, p.Pinned())
+		}) {
+			return "", true
+		}
+
+		want, err := Purl(repository)
+		if err != nil {
+			return err.Error(), true
+		}
+
+		return otherThan(want, setter, purl), true
+	}
+
+	if !strings.Contains(text, "//") {
+		return "", false
+	}
+
+	switch {
+	case purl == "" && isFixed:
+		return fmt.Sprintf("${%s} is in a value a digest fixes, with no marker beside it: want %s",
+			setter, marker.Key.Comment("<purl>")), true
+	case purl != "":
+		return fmt.Sprintf("${%s} writes a version within an address, which pins no package: remove %s",
+			setter, marker.Key.Search()), true
+	default:
+		return "", true
+	}
+}
+
+// taggedImage returns the repository of text, an image reference with its
+// registry and a tag, as registry/repository:tag, and false for any other text.
+func taggedImage(text string) (string, bool) {
+	at := strings.LastIndex(text, ":")
+	if at < 0 || strings.Contains(text, "//") {
+		return "", false
+	}
+
+	repository := text[:at]
+
+	return repository, NamesSource(repository)
 }

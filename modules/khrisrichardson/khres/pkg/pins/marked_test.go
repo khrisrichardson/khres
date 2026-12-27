@@ -32,7 +32,18 @@ const (
 	actionPin   = "actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9"
 	assetName   = "N: shellcheck-v0.12.0.x86_64.tar.gz"
 
-	engineImage   = "registry.dagger.io/engine:v1.0.0"
+	engineImage = "registry.dagger.io/engine:v1.0.0"
+	// followedTags is the setter of a project whose tags its installer image and its
+	// documentation's addresses follow.
+	followedTags    = "https://github.com/o/r.git"
+	machineFile     = "machine.yaml"
+	installerPin    = "image: ghcr.io/o/installer:v1.14.7"
+	installerPurl   = "pkg:oci/installer?repository_url=ghcr.io/o/installer"
+	installerSetter = " # kpt-set: ghcr.io/o/installer:${" + followedTags + "}\n"
+	addressPin      = "docs: https://r.example.dev/v1.14/start/"
+	addressSetter   = " # kpt-set: https://r.example.dev/v${" + followedTags +
+		"?semver/major.minor}/start/\n"
+
 	engineSetters = " # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}\n"
 )
 
@@ -122,6 +133,63 @@ func TestWrongMarks(t *testing.T) {
 			file:     envPins,
 			contents: "A: v1.0.0" + digestPart + " # kpt-set: ${dagger.toml}@${dagger.toml@linux/amd64}\n",
 			want:     "no marker beside it",
+		},
+		"an installer image": {
+			file: machineFile, contents: installerPin + " # pin: " + installerPurl + installerSetter,
+		},
+		"an unmarked installer image": {
+			file: machineFile, contents: installerPin + installerSetter,
+			want: "has no marker beside it: want # pin: " + installerPurl,
+		},
+		"an installer image marked as what it follows": {
+			file:     machineFile,
+			contents: installerPin + digestPart + " # pin: pkg:github/o/r" + installerSetter,
+			want:     "does not start with a version",
+		},
+		"an unmarked image whose repository a file writes": {
+			file: machineFile,
+			contents: "image: factory.example.dev/installer/376567:v1.14.7 # kpt-set: " +
+				"factory.example.dev/installer/${schematic.yaml}:${" + followedTags + "}\n",
+		},
+		"an unmarked image whose repository a file writes and a digest fixes": {
+			file: machineFile,
+			contents: "image: factory.example.dev/installer/376567:v1.14.7" + digestPart +
+				" # kpt-set: factory.example.dev/installer/${schematic.yaml}:${" + followedTags + "}" +
+				digestPart + "\n",
+			want: "want # pin: pkg:oci/376567?repository_url=factory.example.dev/installer/376567",
+		},
+		"an unmarked image whose tag a file writes part of": {
+			file: machineFile,
+			contents: "image: ghcr.io/o/installer:v1.14.7-376567 # kpt-set: " +
+				"ghcr.io/o/installer:${" + followedTags + "}-${schematic.yaml}\n",
+			want: "want # pin: " + installerPurl,
+		},
+		"an unmarked image whose repository holds its tag": {
+			file: machineFile,
+			contents: "image: ghcr.io/o/v1/installer:v1 # kpt-set: ghcr.io/o/v1/installer:${" +
+				followedTags + "}\n",
+			want: "want # pin: pkg:oci/installer?repository_url=ghcr.io/o/v1/installer",
+		},
+		"an unmarked image with no registry": {
+			file:     machineFile,
+			contents: "image: installer:v1.14.7 # kpt-set: installer:${" + followedTags + "}\n",
+			want:     "has no marker beside it",
+		},
+		"an address that ends as an image does": {
+			file: machineFile,
+			contents: "docs: https://r.example.dev/start:v1.14.7 # kpt-set: https://r.example.dev/start:${" +
+				followedTags + "}\n",
+		},
+		"an address": {file: machineFile, contents: addressPin + addressSetter},
+		"a marked address": {
+			file: machineFile, contents: "docs: github.com/o/r//docs?ref=v1.14.7 # pin: pkg:github/o/r" +
+				" # kpt-set: github.com/o/r//docs?ref=${" + followedTags + "}\n",
+			want: "pins no package: remove pin:",
+		},
+		"an unmarked address a digest fixes": {
+			file:     machineFile,
+			contents: addressPin + digestPart + strings.TrimSuffix(addressSetter, "\n") + digestPart + "\n",
+			want:     "want # pin: <purl>",
 		},
 		"an unreadable marker": {
 			file: "m/pins.go", contents: "package m\n\nconst v = \"1.0.0\" // pin: npm/x\n",
