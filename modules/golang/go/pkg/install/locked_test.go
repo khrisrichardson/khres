@@ -53,7 +53,8 @@ func goWorkspaceOf(t *testing.T, pins []string, held map[string]string) tree.Fil
 
 	for _, name := range pins {
 		env.WriteString("P_" + strings.ToUpper(strings.NewReplacer("-", "_", ".", "_").Replace(name)) +
-			": " + release + " # kpt-set: ${https://packages.wolfi.dev/os?name=" + name + "}\n")
+			": " + release + " # pin: pkg:apk/wolfi/" + name +
+			" # kpt-set: ${https://packages.wolfi.dev/os?name=" + name + "}\n")
 	}
 
 	names := slices.Sorted(maps.Keys(held))

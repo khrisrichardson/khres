@@ -25,11 +25,23 @@ func TestRegisteredForm(t *testing.T) {
 	second := maps.Clone(first)
 	second["modules/example/another/env.yaml"] = first[goModule+"/env.yaml"]
 
+	inGo := maps.Clone(first)
+	delete(inGo, goModule+"/env.yaml")
+	inGo[goModule+"/pinned.go"] = "package main\n\n" +
+		"const goPin = \"1.27.5-r0\" // pin: pkg:apk/wolfi/" + name + "\n"
+
 	none := tree.Files{envFile: pin(pinned)}
 
-	for want, workspace := range map[string]tree.Files{
-		"": first, "want one": second, "no module pins": none,
+	for _, tc := range []struct {
+		workspace tree.Files
+		want      string
+	}{
+		{workspace: first},
+		{workspace: inGo},
+		{workspace: second, want: "want one"},
+		{workspace: none, want: "no module pins"},
 	} {
+		workspace, want := tc.workspace, tc.want
 		forms, release := host.Forms(workspace)
 
 		got, err := forms[cli.InstallSource](t.Context(), tool(nil))

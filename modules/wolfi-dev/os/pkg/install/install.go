@@ -21,7 +21,6 @@ import (
 	"net/http"
 	"path"
 	"runtime"
-	"slices"
 	"strings"
 
 	"chainguard.dev/apko/pkg/build/types"
@@ -105,29 +104,38 @@ func install(
 
 // Locked returns what the lock of module, a directory of workspace, holds for
 // this machine's architecture of the one Wolfi package module pins whose name is
-// wanted. It fails when module pins none or several, and when its lock does not
-// hold the version it pins.
+// wanted. module pins the packages its YAML and Go files mark, as pins.MarkedIn
+// reads them. It fails when module pins none or several, and when its lock does
+// not hold the version it pins.
 func Locked(
 	ctx context.Context, workspace tree.Tree, module string, wanted func(name string) bool,
 ) (*lock.LockPkg, error) {
-	env, err := workspace.Contents(ctx, path.Join(module, khrespins.EnvFile))
+	marked, err := khrespins.MarkedIn(ctx, workspace, module)
 	if err != nil {
 		return nil, err
 	}
 
-	pinned, err := wolfios.Packages([]byte(env))
-	if err != nil {
-		return nil, err
+	var pinned, found []string
+
+	name := ""
+
+	for i := range marked {
+		of, ok := wolfios.Pinned(&marked[i])
+		if !ok {
+			continue
+		}
+
+		pin := of + "=" + marked[i].Version
+		pinned = append(pinned, pin)
+
+		if wanted(of) {
+			name, found = of, append(found, pin)
+		}
 	}
 
-	pins := slices.DeleteFunc(slices.Clone(pinned), func(pin string) bool {
-		name, _, _ := strings.Cut(pin, "=")
-
-		return !wanted(name)
-	})
-	if len(pins) != 1 {
+	if len(found) != 1 {
 		return nil, fmt.Errorf("%s pins %q, of which %d are the package: want one",
-			module, pinned, len(pins))
+			module, pinned, len(found))
 	}
 
 	contents, err := workspace.Contents(ctx, path.Join(module, LockFile))
@@ -135,15 +143,13 @@ func Locked(
 		return nil, err
 	}
 
-	name, _, _ := strings.Cut(pins[0], "=")
-
 	held, err := locked.Find(contents, name, types.ParseArchitecture(runtime.GOARCH).ToAPK())
 	if err != nil {
 		return nil, err
 	}
 
-	if at := held.Name + "=" + held.Version; at != pins[0] {
-		return nil, fmt.Errorf("its lock holds %s, and it pins %s: write its lock again", at, pins[0])
+	if at := held.Name + "=" + held.Version; at != found[0] {
+		return nil, fmt.Errorf("its lock holds %s, and it pins %s: write its lock again", at, found[0])
 	}
 
 	return held, nil
