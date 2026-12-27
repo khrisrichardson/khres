@@ -595,6 +595,9 @@ that is refused, or that could not be judged, is not written, and the others
 are. A pin the report has no entry for could not be judged either. A version the
 report holds back, as one released too recently, moves no pin.
 
+An entry of the report is about every pin of its package at its version, or,
+when it has a depType, about those of the file that names.
+
 It moves the pins of a Git tag and its commit, version@sha1:commit, which a tool
 built from source has, and those of an image or of a file of a GitHub release,
 version@sha256:digest. A file is read and hashed here, and the value that holds
@@ -685,7 +688,9 @@ without a description, since what is passed over would look as if it held.
 Package report writes what a lookup found of a workspace's marked pins as
 Renovate's report.json, the form pkg/pins/apply reads. Each package at one
 version is an entry, named by its purl as pins.json names it, that says whether
-the pin is current, moves, is held or could not be looked up.
+the pin is current, moves, is held or could not be looked up. Where the lookup
+found different things of its pins, each file that holds one has an entry of its
+own, with the file as its depType.
 
 It uses the fields Renovate has and adds none. Renovate marks a version it holds
 as too young with pendingChecks. This package marks every held version so,

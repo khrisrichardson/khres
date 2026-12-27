@@ -127,17 +127,49 @@ func TestWriteFile(t *testing.T) {
 }
 
 // Pins of one package at one version are an entry once when the lookup says the
-// same of each, and one each when it does not: neither finding hides the other.
+// same of each, and an entry for each file that holds one when it does not, so
+// neither finding hides the other.
 func TestWriteOnce(t *testing.T) {
-	a, b := tagged(was), tagged(was)
-	b.File = "other/env.yaml"
+	const second, third = "b/env.yaml", "c/env.yaml"
 
-	if got := read(t, Found{Pin: a, State: Current}, Found{Pin: b, State: Current}); len(got) != 1 {
-		t.Errorf("Write = %+v; want one entry", got)
+	at := func(file, version string, state State) Found {
+		f := Found{Pin: tagged(version), State: state, To: tagged(next)}
+		f.Pin.File = file
+
+		return f
 	}
 
-	if got := read(t, Found{Pin: a, State: Current}, Found{Pin: b, Why: "down"}); len(got) != 2 {
-		t.Errorf("Write = %+v; want both", got)
+	first := tagged(was).File
+
+	for name, c := range map[string]struct {
+		found []Found
+		files []string
+	}{
+		"the same": {[]Found{at(first, was, Current), at(second, was, Current)}, []string{""}},
+		"one that differs": {
+			[]Found{
+				at(first, was, Current), at(first, was, Current), at(second, was, Moves),
+				at(third, was, Current),
+			},
+			[]string{first, second, third},
+		},
+		"one that differs in a file": {
+			[]Found{at(first, was, Current), at(first, was, Moves)}, []string{first, first},
+		},
+		"another version": {
+			[]Found{at(first, was, Current), at(second, next, Held)}, []string{"", ""},
+		},
+	} {
+		deps := read(t, c.found...)
+		files := make([]string, len(deps))
+
+		for i := range deps {
+			files[i] = deps[i].DepType
+		}
+
+		if !slices.Equal(files, c.files) {
+			t.Errorf("%s: entries of the files %q; want %q", name, files, c.files)
+		}
 	}
 }
 

@@ -107,6 +107,21 @@ func TestUpdateRules_HeldFrom(t *testing.T) {
 	}
 }
 
+// A range of a pin's minor version, as one with no stated policy has, takes the patch
+// of a patch, a minor and a major release, and stays at the minor's newest.
+func TestUpdateRules_PatchesOnly(t *testing.T) {
+	const patch, major = "1.0.1", "2.0.0"
+
+	t.Setenv(UpdateRulesEnv, `{"`+ruledTool+`": {"allowedVersions": "~1.0.0"}}`)
+
+	for at, reason := range map[string]string{ver100: ReasonNewest, patch: ReasonHeldPolicy} {
+		tags, left := reported(t, ruledKind([]string{ver100, patch, ver110, major}), at)
+		assert.Equal(t, patch, left)
+		assert.Equal(t, reason, tags[ReasonTag])
+		assert.Contains(t, tags[DetailTag], major)
+	}
+}
+
 // A version the rule allows that the floor holds back is what the pin waits for, so it
 // is the one reported.
 func TestUpdateRules_FloorFirst(t *testing.T) {
