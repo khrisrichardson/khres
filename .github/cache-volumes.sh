@@ -436,6 +436,7 @@ push() {
 clean() {
 	local repository=${1:?names the ghcr.io repository}
 	local owner name versions listed replaced id deleted=0 failed=0
+	local refused=()
 	repository=${repository#ghcr.io/}
 	owner=${repository%%/*}
 	name=$(jq -rn --arg name "${repository#*/}" '$name | @uri')
@@ -449,9 +450,17 @@ clean() {
 		if gh api --method DELETE "$versions/$id" >/dev/null; then
 			deleted=$((deleted + 1))
 		else
-			failed=$((failed + 1))
+			refused+=("$id")
 		fi
 	done
+	# One that is gone was refused too, as when another run deleted it first. GitHub's
+	# answer to that and to a token that may not delete can be the same, so what is
+	# still listed says which failed.
+	if [ "${#refused[@]}" -gt 0 ]; then
+		listed=$(gh api --paginate "$versions?per_page=100")
+		failed=$(jq -rs '[.[][].id | tostring] | map(select(IN($ARGS.positional[]))) | unique | length' \
+			--args "${refused[@]}" <<<"$listed")
+	fi
 	echo "**Replaced cache volumes:** deleted $deleted, and $failed could not be deleted."
 	echo
 	[ "$failed" -eq 0 ]
