@@ -288,7 +288,7 @@ generator's stale check is the check.
 
 | Generator                                                                                         | What it does                                                                                     |
 | :------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------- |
-| [`actionlint/version`](rhysd/actionlint/cmd/actionlint/main.go#L400)                              | Version writes version.json: the first of --version, -version and version                        |
+| [`actionlint/version`](rhysd/actionlint/cmd/actionlint/main.go#L409)                              | Version writes version.json: the first of --version, -version and version                        |
 | `actionlint/wolfi-lock`                                                                           | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
 | [`apidiff/version`](golang/exp/cmd/apidiff/main.go#L462)                                          | Version writes version.json: the first of --version, -version and version                        |
 | [`betterleaks/bindings`](betterleaks/betterleaks/cmd/betterleaks/bindings.go#L39)                 | Bindings regenerates commands.gen.go from the pinned betterleaks                                 |
@@ -319,13 +319,13 @@ generator's stale check is the check.
 | [`go-generate/tidy`](golang/go/cmd/generate/tidy.go#L40)                                          | Tidy runs go mod tidy in every Go module that is not a Dagger module                             |
 | [`go-generate/update`](golang/go/cmd/generate/update.go#L66)                                      | Update moves every Go module's direct requirements to their newest releases                      |
 | [`gofumpt-transform/format`](mvdan/gofumpt/cmd/transform/main.go#L37)                             | Format formats every hand-written Go file with gofumpt, the stricter gofmt                       |
-| [`gofumpt/version`](mvdan/gofumpt/cmd/gofumpt/main.go#L394)                                       | Version writes version.json: the first of --version, -version and version                        |
+| [`gofumpt/version`](mvdan/gofumpt/cmd/gofumpt/main.go#L403)                                       | Version writes version.json: the first of --version, -version and version                        |
 | `gofumpt/wolfi-lock`                                                                              | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
 | [`golang/bindings`](golang/go/cmd/golang/bindings.go#L40)                                         | Bindings regenerates commands.gen.go from the pinned go                                          |
 | `golang/wolfi-lock`                                                                               | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
 | [`golangci-lint-transform/format`](golangci/golangci-lint/cmd/transform/main.go#L57)              | Format runs golangci-lint's formatters on every hand-written Go file                             |
 | [`golangci-lint/bindings`](golangci/golangci-lint/cmd/golangci-lint/bindings.go#L32)              | Bindings regenerates commands.gen.go from the pinned golangci-lint                               |
-| [`govulncheck/version`](golang/vuln/cmd/govulncheck/main.go#L404)                                 | Version writes version.json: the first of --version, -version and version                        |
+| [`govulncheck/version`](golang/vuln/cmd/govulncheck/main.go#L413)                                 | Version writes version.json: the first of --version, -version and version                        |
 | `govulncheck/wolfi-lock`                                                                          | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
 | [`grype/bindings`](anchore/grype/cmd/grype/bindings.go#L39)                                       | Bindings regenerates commands.gen.go from the pinned grype                                       |
 | `grype/wolfi-lock`                                                                                | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
@@ -348,7 +348,7 @@ generator's stale check is the check.
 | [`protolint/version`](yoheimuta/protolint/cmd/protolint/main.go#L465)                             | Version writes version.json: the first of --version, -version and version                        |
 | [`shfmt-transform/format`](mvdan/sh/cmd/transform/main.go#L43)                                    | Format formats every hand-written shell script with shfmt                                        |
 | [`shfmt-transform/markdown`](mvdan/sh/cmd/transform/markdown.go#L51)                              | Markdown formats the shell blocks of every hand-written Markdown file                            |
-| [`shfmt/version`](mvdan/sh/cmd/shfmt/main.go#L400)                                                | Version writes version.json: the first of --version, -version and version                        |
+| [`shfmt/version`](mvdan/sh/cmd/shfmt/main.go#L409)                                                | Version writes version.json: the first of --version, -version and version                        |
 | `shfmt/wolfi-lock`                                                                                | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
 | [`syft/bindings`](anchore/syft/cmd/syft/bindings.go#L45)                                          | Bindings regenerates commands.gen.go from the pinned syft                                        |
 | `syft/wolfi-lock`                                                                                 | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |

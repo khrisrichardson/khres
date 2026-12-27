@@ -17,6 +17,7 @@ package locked
 import (
 	"bytes"
 	"context"
+	"debug/elf"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -135,6 +136,47 @@ func Open(ctx context.Context, client *http.Client, held *lock.LockPkg) (*Packag
 	}
 
 	return p, nil
+}
+
+// Binary returns the program at file in the package held names, which it gets as
+// Open does. It fails when the program needs libraries of its distribution, which
+// the system that takes it out of the package may not have.
+func Binary(
+	ctx context.Context, client *http.Client, held *lock.LockPkg, file string,
+) ([]byte, error) {
+	p, err := Open(ctx, client, held)
+	if err != nil {
+		return nil, err
+	}
+
+	contents, err := fs.ReadFile(p, strings.TrimPrefix(file, "/"))
+	if err = errors.Join(err, p.Close()); err != nil {
+		return nil, fmt.Errorf("read %s from the package %s: %w", file, held.Name, err)
+	}
+
+	if err := alone(contents); err != nil {
+		return nil, fmt.Errorf("%s of the package %s: %w", file, held.Name, err)
+	}
+
+	return contents, nil
+}
+
+// alone fails unless binary runs with no library of the system's: one that
+// names an interpreter is loaded with the libraries it needs.
+func alone(binary []byte) error {
+	f, err := elf.NewFile(bytes.NewReader(binary))
+	if err != nil {
+		return fmt.Errorf("read the binary: %w", err)
+	}
+
+	for _, p := range f.Progs {
+		if p.Type == elf.PT_INTERP {
+			return errors.New("it is linked with libraries of its distribution, " +
+				"which another system may not have")
+		}
+	}
+
+	return nil
 }
 
 // Find returns what contents, an apko lock file, holds of the package name for

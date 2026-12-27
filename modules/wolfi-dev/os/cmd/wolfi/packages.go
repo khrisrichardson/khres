@@ -152,6 +152,19 @@ func lockedPackages(ctx context.Context, lock *dagger.File, packages []string) (
 		return nil, err
 	}
 
+	platform, err := core.DefaultPlatform(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("resolve default platform: %w", err)
+	}
+
+	return lockedOn(ctx, &held, packages, platform)
+}
+
+// lockedOn returns what lockedPackages does, of held, a module's lock of packages,
+// and for platform.
+func lockedOn(
+	ctx context.Context, held *pkglock.Lock, packages []string, platform core.Platform,
+) ([]string, error) {
 	base, err := pins.Pinned(envFile, baseSetter)
 	if err != nil {
 		return nil, err
@@ -162,12 +175,7 @@ func lockedPackages(ctx context.Context, lock *dagger.File, packages []string) (
 		return nil, err
 	}
 
-	platform, err := core.DefaultPlatform(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("resolve default platform: %w", err)
-	}
-
-	return locked(&held, apkArchitecture(platform), packagesChecksum(base, &layer, packages),
+	return locked(held, apkArchitecture(platform), packagesChecksum(base, &layer, packages),
 		packages, errStalePackageLock)
 }
 

@@ -194,7 +194,7 @@ in it, and Restates tells whether an attested document already states the same.
 | [`dagger check vuln-validate/npm`](cmd/validate/npm.go#L66)                               | fails when an npm tool locks a package version that a later version fixes    |
 | [`dagger check vuln-validate/packages`](cmd/validate/packages.go#L50)                     | fails when a pinned Wolfi package has a vulnerability a later version fixes  |
 | [`dagger check vuln-validate/planted`](cmd/validate/planted.go#L73)                       | fails when a reader of govulncheck's output misses a planted vulnerability   |
-| [`dagger generate --generator=govulncheck/version -y`](cmd/govulncheck/main.go#L404)      | writes version.json: the first of --version, -version and version            |
+| [`dagger generate --generator=govulncheck/version -y`](cmd/govulncheck/main.go#L413)      | writes version.json: the first of --version, -version and version            |
 | `dagger generate --generator=govulncheck/wolfi-lock -y`                                   | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,          |
 | [`dagger generate --generator=vuln-transform/accepted -y`](cmd/transform/accepted.go#L47) | drops from the OpenVEX documents what no longer needs accepting              |
 

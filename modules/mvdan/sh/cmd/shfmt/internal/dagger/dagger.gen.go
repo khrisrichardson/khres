@@ -22,6 +22,7 @@ type Directory = core.Directory
 type File = core.File
 type ID = core.ID
 type Node = core.Node
+type Platform = core.Platform
 
 const ReturnTypeAny = core.ReturnTypeAny
 

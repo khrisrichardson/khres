@@ -231,6 +231,22 @@ func fromSource() (*build.Command, error) {
 func toolchain(source *core.Directory) *core.Container {
 	return gotool.New(gotool.GolangOpts{Source: source}).Ctr()
 }
+{{- else if eq .Install "wolfi"}}
+
+// Binary returns {{.Bin}} itself, for another module to install in its own
+// container, or, from the package of another platform, for a host to run.
+func (m *{{.Type}}) Binary(
+	// The operating system and architecture to run it on, linux/amd64 or
+	// linux/arm64, or the container's own when it is empty.
+	// +optional
+	platform dagger.Platform,
+) *dagger.File {
+	if platform == "" {
+		return m.Ctr.File(bin)
+	}
+
+	return wolfi.New().Binary("{{.Apk}}", bin, wolfiPackages, wolfiLock(), platform)
+}
 {{- else}}
 
 // Binary returns {{.Bin}} itself, for another module to install in its own

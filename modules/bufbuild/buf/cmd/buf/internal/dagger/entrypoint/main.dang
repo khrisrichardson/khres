@@ -53,8 +53,9 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Binary", typeDef.withObject("File"))
-            .withDescription("Binary returns buf itself, for another module to install in its own\ncontainer.")
+            .withDescription("Binary returns buf itself, for another module to install in its own\ncontainer, or, from the package of another platform, for a host to run.")
             .withSourceMap(sourceMap("main.go", 58, 1))
+            .withArg("platform", typeDef.withScalar("Platform").withOptional(true), description: "The operating system and architecture to run it on, linux/amd64 or\nlinux/arm64, or the container's own when it is empty.", sourceMap: sourceMap("main.go", 62, 2))
         )
         .withFunction(
           function("Bindings", typeDef.withObject("Changeset"))
@@ -220,7 +221,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Pinned returns the version of buf pinned in env.yaml, for a\nmodule that must build against the same one.")
-            .withSourceMap(sourceMap("main.go", 64, 1))
+            .withSourceMap(sourceMap("main.go", 73, 1))
         )
         .withFunction(
           function("Plugin", typeDef.withObject("Plugin"))
@@ -261,19 +262,19 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell in the container.")
-            .withSourceMap(sourceMap("main.go", 81, 1))
+            .withSourceMap(sourceMap("main.go", 90, 1))
         )
         .withFunction(
           function("WithCtr", typeDef.withObject("Buf"))
             .withDescription("WithCtr returns a Buf running in ctr.")
-            .withSourceMap(sourceMap("main.go", 69, 1))
-            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 69, 21))
+            .withSourceMap(sourceMap("main.go", 78, 1))
+            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 78, 21))
         )
         .withFunction(
           function("WithExec", typeDef.withObject("Buf"))
             .withDescription("WithExec runs buf with args and returns the Buf left after it.")
-            .withSourceMap(sourceMap("main.go", 74, 1))
-            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 74, 24))
+            .withSourceMap(sourceMap("main.go", 83, 1))
+            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 83, 24))
         )
         .withFunction(
           function("WolfiLock", typeDef.withObject("Changeset"))

@@ -81,6 +81,25 @@ func (r *Wolfi) BaseChanges(ctx context.Context, from *File) (string, error) { /
 	return response, q.Execute(ctx)
 }
 
+// Binary returns the program at path in one of packages, for another platform's
+// host to run, as lock, the lock PackageLock returns for packages, holds it.
+//
+// It takes the program out of the package, whose checksum the lock holds, and
+// installs nothing, so the engine needs no emulation of the platform. It fails on
+// a platform Wolfi builds no packages for, from a lock resolved for other pins,
+// and for a program that needs Wolfi's own libraries, which a host may not have.
+func (r *Wolfi) Binary(name string, path string, packages []string, lock *File, platform Platform) *File { // wolfi (../../binary.go:34:1)
+	assertNotNil("lock", lock)
+	q := r.query.Select("binary")
+	q = q.Arg("name", name)
+	q = q.Arg("path", path)
+	q = q.Arg("packages", packages)
+	q = q.Arg("lock", lock)
+	q = q.Arg("platform", platform)
+
+	return new(File).WithGraphQLQuery(q)
+}
+
 // WolfiBuildBaseOpts contains options for Wolfi.BuildBase
 type WolfiBuildBaseOpts struct {
 	Packages []string // wolfi (../../main.go:155:2)

@@ -12,12 +12,9 @@
 package install
 
 import (
-	"bytes"
 	"context"
-	"debug/elf"
 	"errors"
 	"fmt"
-	"io/fs"
 	"net/http"
 	"path"
 	"runtime"
@@ -87,17 +84,7 @@ func install(
 	return &host.Install{
 		Key: held.Checksum + " " + file,
 		Contents: func(ctx context.Context) ([]byte, error) {
-			p, err := locked.Open(ctx, client, held)
-			if err != nil {
-				return nil, err
-			}
-
-			contents, err := fs.ReadFile(p, file)
-			if err = errors.Join(err, p.Close()); err != nil {
-				return nil, fmt.Errorf("read %s from the package %s: %w", file, held.Name, err)
-			}
-
-			return contents, alone(contents)
+			return locked.Binary(ctx, client, held, file)
 		},
 	}, nil
 }
@@ -153,22 +140,4 @@ func Locked(
 	}
 
 	return held, nil
-}
-
-// alone fails unless binary runs with no library of the system's: one that
-// names an interpreter is loaded with the libraries it needs, which on this
-// host are not Wolfi's.
-func alone(binary []byte) error {
-	f, err := elf.NewFile(bytes.NewReader(binary))
-	if err != nil {
-		return fmt.Errorf("read the binary: %w", err)
-	}
-
-	for _, p := range f.Progs {
-		if p.Type == elf.PT_INTERP {
-			return errors.New("it is linked with Wolfi's libraries, which the host does not have")
-		}
-	}
-
-	return nil
 }

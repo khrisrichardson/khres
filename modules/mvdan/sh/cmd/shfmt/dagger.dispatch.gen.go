@@ -43,7 +43,7 @@ type functionSpec struct {
 
 var functions = []functionSpec{
 	{Name: "shfmt", Receiver: "Shfmt", FnName: "", Args: map[string]argumentSpec{"source": {Required: false, Default: "", Encoding: "string"}, "path": {Required: false, Default: "\".\"", Encoding: "string"}, "args": {Required: false, Default: "", Encoding: "json"}}},
-	{Name: "binary", Receiver: "Shfmt", FnName: "Binary", Args: map[string]argumentSpec{}},
+	{Name: "binary", Receiver: "Shfmt", FnName: "Binary", Args: map[string]argumentSpec{"platform": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "changes", Receiver: "Shfmt", FnName: "Changes", Args: map[string]argumentSpec{}},
 	{Name: "check", Receiver: "Shfmt", FnName: "Check", Args: map[string]argumentSpec{}},
 	{Name: "pinned", Receiver: "Shfmt", FnName: "Pinned", Args: map[string]argumentSpec{}},

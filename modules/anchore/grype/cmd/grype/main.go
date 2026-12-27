@@ -55,9 +55,18 @@ func New(
 }
 
 // Binary returns grype itself, for another module to install in its own
-// container.
-func (m *Grype) Binary() *dagger.File {
-	return m.Ctr.File(bin)
+// container, or, from the package of another platform, for a host to run.
+func (m *Grype) Binary(
+	// The operating system and architecture to run it on, linux/amd64 or
+	// linux/arm64, or the container's own when it is empty.
+	// +optional
+	platform dagger.Platform,
+) *dagger.File {
+	if platform == "" {
+		return m.Ctr.File(bin)
+	}
+
+	return wolfi.New().Binary("grype", bin, wolfiPackages, wolfiLock(), platform)
 }
 
 // Pinned returns the version of grype pinned in env.yaml, for a

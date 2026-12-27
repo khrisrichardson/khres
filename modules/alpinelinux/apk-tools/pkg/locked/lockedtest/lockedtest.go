@@ -11,7 +11,9 @@ import (
 	"compress/gzip"
 	"crypto/sha1" //nolint:gosec // the checksum apk names a package by
 	"crypto/sha256"
+	"debug/elf"
 	"encoding/base64"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -53,6 +55,30 @@ func Holding(t *testing.T, entries ...Entry) *Package {
 	control := []Entry{{Name: ".PKGINFO", Contents: []byte(info)}}
 
 	return &Package{Control: section(t, control, false), Data: data}
+}
+
+// Executable returns a program in the ELF format, with one program header, of
+// kind, as elf.Prog64 holds it: that of elf.PT_INTERP is one that needs libraries.
+func Executable(t *testing.T, kind uint32) []byte {
+	t.Helper()
+
+	header := elf.Header64{
+		Ident: [elf.EI_NIDENT]byte{
+			0x7f, 'E', 'L', 'F', byte(elf.ELFCLASS64), byte(elf.ELFDATA2LSB), byte(elf.EV_CURRENT),
+		},
+		Type: uint16(elf.ET_EXEC), Machine: uint16(elf.EM_X86_64), Version: uint32(elf.EV_CURRENT),
+		Phoff: 64, Ehsize: 64, Phentsize: 56, Phnum: 1, Shentsize: 64,
+	}
+
+	var out bytes.Buffer
+
+	for _, part := range []any{header, elf.Prog64{Type: kind}} {
+		if err := binary.Write(&out, binary.LittleEndian, part); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	return out.Bytes()
 }
 
 // Checksum returns the checksum a lock names p by.

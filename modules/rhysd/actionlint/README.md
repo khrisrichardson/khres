@@ -104,7 +104,7 @@ with no Dagger in it.
 | `dagger check actionlint-validate/composite-actions/suppressions`                  | fails when a ShellCheck directive has no rule, no reason or nothing to hide      |
 | `dagger check actionlint-validate/workflows/lint`                                  | fails when actionlint finds a problem in the workflow or cannot check it         |
 | `dagger check actionlint-validate/workflows/suppressions`                          | fails when a ShellCheck directive has no rule, no reason or nothing to hide      |
-| [`dagger generate --generator=actionlint/version -y`](cmd/actionlint/main.go#L400) | writes version.json: the first of --version, -version and version                |
+| [`dagger generate --generator=actionlint/version -y`](cmd/actionlint/main.go#L409) | writes version.json: the first of --version, -version and version                |
 | `dagger generate --generator=actionlint/wolfi-lock -y`                             | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,              |
 
 | Package                    | Pinned by               | Verified by                                    | Value        |

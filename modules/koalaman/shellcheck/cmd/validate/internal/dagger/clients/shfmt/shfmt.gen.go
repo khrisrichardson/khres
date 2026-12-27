@@ -92,10 +92,25 @@ func (r *Shfmt) WithGraphQLQuery(q *querybuilder.Selection) *Shfmt {
 	}
 }
 
+// ShfmtBinaryOpts contains options for Shfmt.Binary
+type ShfmtBinaryOpts struct {
+	//
+	// The operating system and architecture to run it on, linux/amd64 or
+	// linux/arm64, or the container's own when it is empty.
+	//
+	Platform Platform // shfmt (../../main.go:102:2)
+}
+
 // Binary returns shfmt itself, for another module to install in its own
-// container.
-func (r *Shfmt) Binary() *File { // shfmt (../../main.go:98:1)
+// container, or, from the package of another platform, for a host to run.
+func (r *Shfmt) Binary(opts ...ShfmtBinaryOpts) *File { // shfmt (../../main.go:98:1)
 	q := r.query.Select("binary")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `platform` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Platform) {
+			q = q.Arg("platform", opts[i].Platform)
+		}
+	}
 
 	return new(File).WithGraphQLQuery(q)
 }
@@ -103,7 +118,7 @@ func (r *Shfmt) Binary() *File { // shfmt (../../main.go:98:1)
 // Changes runs shfmt with the configured arguments and returns what it
 // changed in the source: the files it wrote, added or removed, and no other,
 // so applying them over a working tree leaves every other file as it was.
-func (r *Shfmt) Changes() *Changeset { // shfmt (../../main.go:490:1)
+func (r *Shfmt) Changes() *Changeset { // shfmt (../../main.go:499:1)
 	q := r.query.Select("changes")
 
 	return new(Changeset).WithGraphQLQuery(q)
@@ -121,7 +136,7 @@ func (r *Shfmt) Changes() *Changeset { // shfmt (../../main.go:490:1)
 // as https://github.com/mvdan/sh/blob/master/cmd/shfmt/shfmt.1.scd documents.
 // Any other status but 0 means it could not run, as does a source with no
 // files, which examined nothing.
-func (r *Shfmt) Check(ctx context.Context) error { // shfmt (../../main.go:258:1)
+func (r *Shfmt) Check(ctx context.Context) error { // shfmt (../../main.go:267:1)
 	if r.check != nil {
 		return nil
 	}
@@ -194,7 +209,7 @@ func (r *Shfmt) UnmarshalJSON(bs []byte) error {
 
 // Pinned returns the version of shfmt pinned in env.yaml, for a
 // module that must build against the same one.
-func (r *Shfmt) Pinned(ctx context.Context) (string, error) { // shfmt (../../main.go:104:1)
+func (r *Shfmt) Pinned(ctx context.Context) (string, error) { // shfmt (../../main.go:113:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -208,7 +223,7 @@ func (r *Shfmt) Pinned(ctx context.Context) (string, error) { // shfmt (../../ma
 
 // Run runs shfmt with the configured arguments and returns its output; it
 // fails when shfmt exits non-zero.
-func (r *Shfmt) Run(ctx context.Context) (string, error) { // shfmt (../../main.go:238:1)
+func (r *Shfmt) Run(ctx context.Context) (string, error) { // shfmt (../../main.go:247:1)
 	if r.run != nil {
 		return *r.run, nil
 	}
@@ -221,7 +236,7 @@ func (r *Shfmt) Run(ctx context.Context) (string, error) { // shfmt (../../main.
 }
 
 // Terminal opens an interactive shell where shfmt would run.
-func (r *Shfmt) Terminal() *Container { // shfmt (../../main.go:502:1)
+func (r *Shfmt) Terminal() *Container { // shfmt (../../main.go:511:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -235,7 +250,7 @@ func (r *Shfmt) Terminal() *Container { // shfmt (../../main.go:502:1)
 //
 // Its stale check fails when a pin moved and the release no longer prints its
 // version the same way.
-func (r *Shfmt) Version(ws *Workspace) *Generator { // shfmt (../../main.go:400:1)
+func (r *Shfmt) Version(ws *Workspace) *Generator { // shfmt (../../main.go:409:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("version")
 	q = q.Arg("ws", ws)
@@ -245,7 +260,7 @@ func (r *Shfmt) Version(ws *Workspace) *Generator { // shfmt (../../main.go:400:
 
 // WithCtr returns a Shfmt running in ctr with the same arguments, such as
 // one with an environment variable set.
-func (r *Shfmt) WithCtr(ctr *Container) *Shfmt { // shfmt (../../main.go:110:1)
+func (r *Shfmt) WithCtr(ctr *Container) *Shfmt { // shfmt (../../main.go:119:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -259,7 +274,7 @@ func (r *Shfmt) WithCtr(ctr *Container) *Shfmt { // shfmt (../../main.go:110:1)
 // WithDirectory passes dir to shfmt after flag, or as a positional argument
 // when flag is "": it mounts dir at a path of its own under /arguments and
 // passes that path.
-func (r *Shfmt) WithDirectory(flag string, dir *Directory) *Shfmt { // shfmt (../../main.go:174:1)
+func (r *Shfmt) WithDirectory(flag string, dir *Directory) *Shfmt { // shfmt (../../main.go:183:1)
 	assertNotNil("dir", dir)
 	q := r.query.Select("withDirectory")
 	q = q.Arg("flag", flag)
@@ -274,7 +289,7 @@ func (r *Shfmt) WithDirectory(flag string, dir *Directory) *Shfmt { // shfmt (..
 // WithFile passes file to shfmt after flag, such as "-f", or as a positional
 // argument when flag is "": it mounts file at a path of its own under
 // /arguments, which keeps its name, and passes that path.
-func (r *Shfmt) WithFile(flag string, file *File) *Shfmt { // shfmt (../../main.go:154:1)
+func (r *Shfmt) WithFile(flag string, file *File) *Shfmt { // shfmt (../../main.go:163:1)
 	assertNotNil("file", file)
 	q := r.query.Select("withFile")
 	q = q.Arg("flag", flag)
@@ -289,7 +304,7 @@ func (r *Shfmt) WithFile(flag string, file *File) *Shfmt { // shfmt (../../main.
 // WithSecretFile passes secret to shfmt as a file: it mounts secret at a
 // path of its own under /run/secrets and passes that path after flag, or as a
 // positional argument when flag is "". The secret itself is never an argument.
-func (r *Shfmt) WithSecretFile(flag string, secret *Secret) *Shfmt { // shfmt (../../main.go:126:1)
+func (r *Shfmt) WithSecretFile(flag string, secret *Secret) *Shfmt { // shfmt (../../main.go:135:1)
 	assertNotNil("secret", secret)
 	q := r.query.Select("withSecretFile")
 	q = q.Arg("flag", flag)
@@ -303,7 +318,7 @@ func (r *Shfmt) WithSecretFile(flag string, secret *Secret) *Shfmt { // shfmt (.
 
 // WithSecretVariable passes secret to shfmt in the environment variable
 // name, such as a token it reads from it, and never as an argument.
-func (r *Shfmt) WithSecretVariable(name string, secret *Secret) *Shfmt { // shfmt (../../main.go:142:1)
+func (r *Shfmt) WithSecretVariable(name string, secret *Secret) *Shfmt { // shfmt (../../main.go:151:1)
 	assertNotNil("secret", secret)
 	q := r.query.Select("withSecretVariable")
 	q = q.Arg("name", name)
@@ -318,7 +333,7 @@ func (r *Shfmt) WithSecretVariable(name string, secret *Secret) *Shfmt { // shfm
 // WithStdin passes file to shfmt as its standard input, in place of any
 // passed before: it mounts file under /arguments, by its name, and redirects
 // standard input from it.
-func (r *Shfmt) WithStdin(file *File) *Shfmt { // shfmt (../../main.go:188:1)
+func (r *Shfmt) WithStdin(file *File) *Shfmt { // shfmt (../../main.go:197:1)
 	assertNotNil("file", file)
 	q := r.query.Select("withStdin")
 	q = q.Arg("file", file)

@@ -94,9 +94,18 @@ func New(
 }
 
 // Binary returns actionlint itself, for another module to install in its own
-// container.
-func (m *Actionlint) Binary() *dagger.File {
-	return m.Ctr.File(bin)
+// container, or, from the package of another platform, for a host to run.
+func (m *Actionlint) Binary(
+	// The operating system and architecture to run it on, linux/amd64 or
+	// linux/arm64, or the container's own when it is empty.
+	// +optional
+	platform dagger.Platform,
+) *dagger.File {
+	if platform == "" {
+		return m.Ctr.File(bin)
+	}
+
+	return wolfi.New().Binary("actionlint", bin, wolfiPackages, wolfiLock(), platform)
 }
 
 // Pinned returns the version of actionlint pinned in env.yaml, for a

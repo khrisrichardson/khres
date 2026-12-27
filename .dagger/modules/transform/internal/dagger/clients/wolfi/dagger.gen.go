@@ -21,6 +21,7 @@ type Generator = core.Generator
 type ID = core.ID
 type Node = core.Node
 type NodeClient = core.NodeClient
+type Platform = core.Platform
 type Workspace = core.Workspace
 
 // Client borrows a shared connection. Its API contains only the bound module.

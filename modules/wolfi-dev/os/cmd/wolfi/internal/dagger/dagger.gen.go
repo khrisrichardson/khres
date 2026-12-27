@@ -21,6 +21,7 @@ type Changeset = core.Changeset
 type Container = core.Container
 type ContainerOpts = core.ContainerOpts
 type ContainerWithMountedCacheOpts = core.ContainerWithMountedCacheOpts
+type DirectoryWithFileOpts = core.DirectoryWithFileOpts
 type File = core.File
 type ID = core.ID
 type Node = core.Node

@@ -8,7 +8,6 @@ package install_test
 import (
 	"bytes"
 	"debug/elf"
-	"encoding/binary"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -35,29 +34,6 @@ const (
 	version = "1.2.3-r0"
 	file    = "usr/bin/tool"
 )
-
-// executable returns an ELF file with one program header, of kind.
-func executable(t *testing.T, kind uint32) []byte {
-	t.Helper()
-
-	header := elf.Header64{
-		Ident: [elf.EI_NIDENT]byte{
-			0x7f, 'E', 'L', 'F', byte(elf.ELFCLASS64), byte(elf.ELFDATA2LSB), byte(elf.EV_CURRENT),
-		},
-		Type: uint16(elf.ET_EXEC), Machine: uint16(elf.EM_X86_64), Version: uint32(elf.EV_CURRENT),
-		Phoff: 64, Ehsize: 64, Phentsize: 56, Phnum: 1, Shentsize: 64,
-	}
-
-	var out bytes.Buffer
-
-	for _, part := range []any{header, elf.Prog64{Type: kind}} {
-		if err := binary.Write(&out, binary.LittleEndian, part); err != nil {
-			t.Fatal(err)
-		}
-	}
-
-	return out.Bytes()
-}
 
 // workspace returns a workspace whose tool's module pins it at pinned, with a
 // lock of version that names a package which holds contents.
@@ -97,7 +73,7 @@ func binaryIn(t *testing.T, files tree.Files, at string) (string, error) {
 func TestForm(t *testing.T) {
 	t.Parallel()
 
-	want := executable(t, uint32(elf.PT_LOAD))
+	want := lockedtest.Executable(t, uint32(elf.PT_LOAD))
 
 	path, err := binaryIn(t, workspace(t, version, want), "/"+file)
 	if err != nil {
@@ -115,7 +91,7 @@ func TestForm(t *testing.T) {
 func TestFormGoPin(t *testing.T) {
 	t.Parallel()
 
-	want := executable(t, uint32(elf.PT_LOAD))
+	want := lockedtest.Executable(t, uint32(elf.PT_LOAD))
 	files := workspace(t, version, want)
 	delete(files, module+"/env.yaml")
 
@@ -139,7 +115,7 @@ func TestFormRefuses(t *testing.T) {
 
 	const at = "/" + file
 
-	runs := executable(t, uint32(elf.PT_LOAD))
+	runs := lockedtest.Executable(t, uint32(elf.PT_LOAD))
 	unlocked := workspace(t, version, runs)
 	delete(unlocked, module+"/"+install.LockFile)
 
@@ -151,7 +127,8 @@ func TestFormRefuses(t *testing.T) {
 		"no lock":                   {unlocked, at, install.LockFile},
 		"a binary not there":        {workspace(t, version, runs), "/usr/bin/none", "read usr/bin/none"},
 		"a binary that needs libraries": {
-			workspace(t, version, executable(t, uint32(elf.PT_INTERP))), at, "linked with Wolfi's libraries",
+			workspace(t, version, lockedtest.Executable(t, uint32(elf.PT_INTERP))), at,
+			"linked with libraries of its distribution",
 		},
 		"a script": {workspace(t, version, []byte("#!/bin/sh\n")), at, "read the binary"},
 	} {
