@@ -20,6 +20,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/distribution/reference"
 	"github.com/ryanuber/go-glob"
 	"go.yaml.in/yaml/v3"
 
@@ -302,9 +303,23 @@ func Holds(contents string) (bool, error) {
 	}
 }
 
+// WellFormed fails unless image is an image reference as the distribution
+// grammar writes one, which is what Talos and the registries take. Match reads
+// any other by a guess, so nothing it says of one can be relied on.
+func WellFormed(image string) error {
+	if _, err := reference.ParseNormalizedNamed(image); err != nil {
+		return fmt.Errorf("%q is no image reference: %w", image, err)
+	}
+
+	return nil
+}
+
 // ImageRefs returns, for each image pins pin, the references by digest it is
-// pinned to, and none for one pinned by no digest.
-func ImageRefs(pins []marker.Pin) map[string][]string {
+// pinned to, and none for one pinned by no digest. It fails on each pin whose
+// image is not WellFormed, naming its line.
+func ImageRefs(pins []marker.Pin) (map[string][]string, error) {
+	var errs []error
+
 	refs := map[string][]string{}
 
 	for i := range pins {
@@ -313,17 +328,29 @@ func ImageRefs(pins []marker.Pin) map[string][]string {
 			continue
 		}
 
+		_, fixed := pins[i].Image()
+
+		ref := image
+		if fixed {
+			ref += ":" + pins[i].Value()
+		}
+
+		if err := WellFormed(ref); err != nil {
+			errs = append(errs, fmt.Errorf("%s: line %d: %w", pins[i].File, pins[i].Line, err))
+
+			continue
+		}
+
 		if _, ok := refs[image]; !ok {
 			refs[image] = nil
 		}
 
-		ref := image + ":" + pins[i].Value()
-		if _, fixed := pins[i].Image(); fixed && !slices.Contains(refs[image], ref) {
+		if fixed && !slices.Contains(refs[image], ref) {
 			refs[image] = append(refs[image], ref)
 		}
 	}
 
-	return refs
+	return refs, errors.Join(errs...)
 }
 
 // Image returns the image p pins, and the reference by digest it is pinned

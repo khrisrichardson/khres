@@ -4,9 +4,11 @@
 package policy
 
 import (
+	"fmt"
 	"maps"
 	"path"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
@@ -43,9 +45,33 @@ func TestImageRefs(t *testing.T) {
 		pause:     nil,
 		engine:    {engine + ":v1" + sum},
 	}
+
 	for _, pins := range [][]marker.Pin{inYAML, inGo} {
-		if refs := ImageRefs(pins); !maps.EqualFunc(refs, want, slices.Equal) {
-			t.Errorf("ImageRefs of %s = %q, want %q", pins[0].File, refs, want)
+		refs, err := ImageRefs(pins)
+		if err != nil || !maps.EqualFunc(refs, want, slices.Equal) {
+			t.Errorf("ImageRefs of %s = %q, %v, want %q", pins[0].File, refs, err, want)
+		}
+	}
+}
+
+// A pin whose image the distribution grammar does not admit is refused by its
+// file and line, in YAML and in Go alike, with every other such pin.
+func TestImageRefsRefusesAMalformedImage(t *testing.T) {
+	for _, repository := range []string{"a/", "::", "./x", "ghcr.io//a", "ghcr.io/A"} {
+		inYAML, inGo := marked(t,
+			[2]string{"latest" + sum, "pkg:oci/wolfi-base?repository_url=" + wolfiBase},
+			[2]string{"2.0" + sum, "pkg:oci/x?repository_url=" + repository},
+			[2]string{"2.1", "pkg:oci/x?repository_url=" + repository},
+		)
+		for _, pins := range [][]marker.Pin{inYAML, inGo} {
+			_, err := ImageRefs(pins)
+
+			for _, p := range pins[1:] {
+				if at := fmt.Sprintf("%s: line %d: ", p.File, p.Line); err == nil ||
+					!strings.Contains(err.Error(), at) {
+					t.Errorf("ImageRefs of %q = %v, want an error at %s", repository, err, at)
+				}
+			}
 		}
 	}
 }

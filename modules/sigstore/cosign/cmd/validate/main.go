@@ -203,7 +203,9 @@ func (v *verifier) image(ctx context.Context, r policy.Rule, ref string) error {
 // keyless or public key rule is verified as Talos verifies it, from Sigstore
 // bundle referrers, a bundle tag or a legacy signature, in that order; an image
 // no rule matches is allowed, as on the node. An image a node leaves to Talos's
-// default is not among them. It returns the nodes, and what node finds in each.
+// default is not among them. One that is no image reference is an error, since no
+// rule can be said to govern it. It returns the nodes, and what node finds in
+// each.
 func (v *verifier) nodes(
 	ctx context.Context, src *dagger.Directory,
 ) (examined []node, found []finding, err error) {
@@ -262,6 +264,10 @@ func (v *verifier) node(
 	}
 
 	for _, image := range images {
+		if malformed := policy.WellFormed(image); malformed != nil {
+			return n, nil, malformed
+		}
+
 		r, ok := policy.Match(rules, image)
 		if !ok {
 			continue

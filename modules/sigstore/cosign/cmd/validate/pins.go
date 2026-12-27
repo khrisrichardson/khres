@@ -39,7 +39,11 @@ func (v *verifier) pins(
 		return nil, nil, err
 	}
 
-	refs := policy.ImageRefs(all)
+	refs, err := policy.ImageRefs(all)
+	if err != nil {
+		return nil, nil, err
+	}
+
 	if len(refs) == 0 {
 		return nil, nil, errors.New("no image is pinned; the search must be wrong")
 	}

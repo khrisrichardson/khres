@@ -3,16 +3,11 @@
 
 package policy
 
-import (
-	"regexp"
-	"testing"
-)
+import "testing"
 
 // FuzzMatch checks that a rule with no pattern governs nothing, and that for a
-// well-formed reference, one the distribution reference grammar admits, a rule
-// naming exactly its repository governs it, and its repository is its own
-// normal form, as ImageRefs needs: it keys an image by its repository, which
-// Match normalizes again.
+// WellFormed reference, a rule naming exactly its repository governs it, and
+// its repository is its own normal form.
 func FuzzMatch(f *testing.F) {
 	// testdata/fuzz keeps malformed references, such as one whose registry is
 	// ., for which neither holds.
@@ -37,7 +32,7 @@ func FuzzMatch(f *testing.F) {
 			t.Errorf("a rule with no pattern governs %q", image)
 		}
 
-		if !reference.MatchString(image) {
+		if WellFormed(image) != nil {
 			return
 		}
 
@@ -51,19 +46,3 @@ func FuzzMatch(f *testing.F) {
 		}
 	})
 }
-
-// reference is an image reference as the distribution reference grammar
-// writes one, any case allowed: an optional registry, a port, path components,
-// a tag and a digest.
-var reference = regexp.MustCompile(`^` +
-	`(?:` + label + `(?:\.` + label + `)*(?::[0-9]+)?/)?` +
-	component + `(?:/` + component + `)*` +
-	`(?::[\w][\w.-]{0,127})?` +
-	`(?:@[A-Za-z][A-Za-z0-9]*(?:[-_+.][A-Za-z][A-Za-z0-9]*)*:[0-9a-fA-F]{32,})?$`)
-
-const (
-	// label is a label of a registry's domain.
-	label = `[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?`
-	// component is a path component of a repository.
-	component = `[A-Za-z0-9]+(?:(?:[._]|__|-+)[A-Za-z0-9]+)*`
-)

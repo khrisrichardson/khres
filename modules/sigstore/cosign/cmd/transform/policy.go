@@ -122,7 +122,10 @@ func (*CosignTransform) Policy(
 // pinned by none, the repository of each GitHub release asset, and the
 // release directory of each CodeRabbit archive.
 func pinnedRefs(pins []marker.Pin) ([]string, error) {
-	images := policy.ImageRefs(pins)
+	images, err := policy.ImageRefs(pins)
+	if err != nil {
+		return nil, err
+	}
 
 	var refs []string
 
