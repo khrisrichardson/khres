@@ -37,6 +37,9 @@ type UpdateRule struct {
 	// ReleasedBefore is the release-age floor's cutoff for them, an RFC 3339 time.
 	// Empty, it is the one ReleasedBeforeEnv holds.
 	ReleasedBefore string `json:"releasedBefore,omitempty"`
+	// Held is true when they stay where they are, and the run reports the version the
+	// source's default would move them to. It takes no AllowedVersions.
+	Held bool `json:"held,omitempty"`
 }
 
 // Follower is an Engine that can follow an UpdateRule.
@@ -118,6 +121,10 @@ func (r *UpdateRule) check() error {
 		return err
 	}
 
+	if r.Held && (r.AllowedVersions != "" || r.PreReleases) {
+		return errors.New("held with allowedVersions or preReleases: a held pin moves to none")
+	}
+
 	p := r.Policy()
 	if p == nil {
 		return nil
@@ -139,12 +146,15 @@ func (e *ListEngine[M]) Follow(rule *UpdateRule) error {
 		return err
 	}
 
-	if p := rule.Policy(); p != nil {
-		if e.OwnOrder {
+	if p := rule.Policy(); p != nil || rule.Held {
+		if p != nil && e.OwnOrder {
 			return errors.New("its versions follow an order of their own, so no range can hold them")
 		}
 
-		e.Policy = p
+		e.rule, e.unruled = rule, e.Policy
+		if p != nil {
+			e.Policy = p
+		}
 	}
 
 	e.Base.ReleasedBefore = cutoff

@@ -280,10 +280,12 @@ move to:
 
 `allowedVersions` is a SemVer range, or `*` for the source's own default,
 `preReleases` admits those, and `releasedBefore` is a cutoff for that source
-alone. A source with no rule keeps its default. A run fails on a range for a
-Wolfi or Alpine package, whose versions are not SemVer, and on a rule for a
-setter that names a Transformer. `transform/pins` writes the rules from the
-workspace's `update-policy.yaml`.
+alone. `held` keeps its pins where they are. The run reports a pin that a rule
+holds from a newer version as `held-policy`, and names that version. A source
+with no rule keeps its default. A run fails on a range for a Wolfi or Alpine
+package, whose versions are not SemVer, and on a rule for a setter that names a
+Transformer. `transform/pins` writes the rules from the workspace's
+`update-policy.yaml`.
 
 ### Fields every Transformer shares
 

@@ -59,6 +59,11 @@ type GitEngine struct {
 	// semver components from tag names such as "kustomize/v5.8.1".
 	FilterRe *regexp.Regexp
 
+	// rule is the repository's update rule, nil when it has none, and unruled the
+	// policy it has without it.
+	rule    *ktransform.UpdateRule
+	unruled *version.Policy
+
 	// filterErr records an invalid filter expression, which CollectData reports:
 	// without its filter the engine would track every tag.
 	filterErr error
@@ -122,9 +127,12 @@ func (e *GitEngine) Follow(rule *ktransform.UpdateRule) error {
 		return err
 	}
 
-	if p := rule.Policy(); p != nil {
-		e.Config.Spec.Policy = p
-		e.Base.SelectionPolicy = policy.New(p, e.Base.NameFn)
+	if p := rule.Policy(); p != nil || rule.Held {
+		e.rule, e.unruled = rule, e.Config.Spec.Policy
+		if p != nil {
+			e.Config.Spec.Policy = p
+			e.Base.SelectionPolicy = policy.New(p, e.Base.NameFn)
+		}
 	}
 
 	e.Base.ReleasedBefore = cutoff
@@ -145,16 +153,7 @@ func (e *GitEngine) CollectData(ctx context.Context) error {
 		return fmt.Errorf("%s: %w", spec.URL, e.filterErr)
 	}
 
-	if e.Lister == nil || e.Dater == nil {
-		a := auth.ResolveGitAuth(ctx, spec.URL)
-		if e.Lister == nil {
-			e.Lister = &provider.RemoteLister{Auth: a}
-		}
-
-		if e.Dater == nil {
-			e.Dater = &provider.RemoteDater{URL: spec.URL, Auth: a, Token: auth.GitHubToken()}
-		}
-	}
+	e.connect(ctx)
 
 	rfs, err := e.Lister.List(ctx, spec)
 	if err != nil {
@@ -181,35 +180,17 @@ func (e *GitEngine) CollectData(ctx context.Context) error {
 		return e.collectPinned(ctx, candidates)
 	}
 
-	// A repository whose tags all carry a prefix or a date, such as "helm-chart-4.12.0" or
-	// "2026_06_11.a9c61ff", matches no default SemVer filter; its versions are read out of the
-	// tag names instead.
 	if len(candidates) == 0 && usesDefaultSemVer(e.Config) {
-		resolved, latest, tagErr := resolveFromTagNames(
-			listed, e.Config.Spec.Policy.SemVer.Constraints)
-		if tagErr != nil {
-			return fmt.Errorf("%s: %w", spec.URL, tagErr)
-		}
-
-		if resolved != nil {
-			klog.V(2).InfoS("resolved a version from tag names", "url", spec.URL,
-				"tag", resolved.Data.Ref.Name().Short(), "version", resolved.SemVer.Original())
-
-			e.Base.Status.Candidates = listed
-			e.Base.Status.Resolved, e.Base.Status.Latest = resolved, latest
-			constraints := e.Config.Spec.Policy.SemVer.Constraints
-
-			return e.oldEnough(ctx, listed, func(c []*provider.GitMetadata) (
-				*version.Version[*provider.GitMetadata], error,
-			) {
-				w, _, err := resolveFromTagNames(c, constraints)
-
-				return w, err
-			})
+		if found, err := e.collectTagNames(ctx, listed); found || err != nil {
+			return err
 		}
 	}
 
 	e.Base.Status.Candidates = candidates
+	if held, err := e.heldByRule(candidates); held || err != nil {
+		return err
+	}
+
 	if err := e.Base.Resolve(e.FilterRe); err != nil {
 		return err
 	}
@@ -252,6 +233,110 @@ func (e *GitEngine) Versions() (resolved, latest string) {
 	}
 
 	return resolved, latest
+}
+
+// connect gives e the remote's own Lister and Dater, where a test gave none.
+func (e *GitEngine) connect(ctx context.Context) {
+	if e.Lister != nil && e.Dater != nil {
+		return
+	}
+
+	url := e.Config.Spec.GitRepository.URL
+
+	a := auth.ResolveGitAuth(ctx, url)
+	if e.Lister == nil {
+		e.Lister = &provider.RemoteLister{Auth: a}
+	}
+
+	if e.Dater == nil {
+		e.Dater = &provider.RemoteDater{URL: url, Auth: a, Token: auth.GitHubToken()}
+	}
+}
+
+// collectTagNames resolves a repository whose tags all carry a prefix or a date, such as
+// "helm-chart-4.12.0" or "2026_06_11.a9c61ff", which match no default SemVer filter: its
+// versions are read out of the names of listed, its tags. found is false when they carry
+// none.
+func (e *GitEngine) collectTagNames(
+	ctx context.Context, listed []*provider.GitMetadata,
+) (found bool, err error) {
+	url, constraints := e.Config.Spec.GitRepository.URL, e.Config.Spec.Policy.SemVer.Constraints
+
+	resolved, latest, err := resolveFromTagNames(listed, constraints)
+	if err != nil {
+		return false, fmt.Errorf("%s: %w", url, err)
+	}
+
+	if e.rule != nil {
+		free, _, err := resolveFromTagNames(listed, e.unruled.SemVer.Constraints)
+		if err != nil {
+			return false, fmt.Errorf("%s: %w", url, err)
+		}
+
+		if e.ruleOut(resolved, free) {
+			return true, nil
+		}
+	}
+
+	if resolved == nil {
+		return false, nil
+	}
+
+	klog.V(2).InfoS("resolved a version from tag names", "url", url,
+		"tag", resolved.Data.Ref.Name().Short(), "version", resolved.SemVer.Original())
+
+	e.Base.Status.Candidates = listed
+	e.Base.Status.Resolved, e.Base.Status.Latest = resolved, latest
+
+	return true, e.oldEnough(ctx, listed, func(c []*provider.GitMetadata) (
+		*version.Version[*provider.GitMetadata], error,
+	) {
+		w, _, err := resolveFromTagNames(c, constraints)
+
+		return w, err
+	})
+}
+
+// heldByRule records what the repository's update rule, when it has one, holds its pins
+// from among candidates, and reports whether it holds them where they are.
+func (e *GitEngine) heldByRule(candidates []*provider.GitMetadata) (bool, error) {
+	if e.rule == nil {
+		return false, nil
+	}
+
+	pick := func(p *version.Policy) (*version.Version[*provider.GitMetadata], error) {
+		v, _, err := policy.New(p, e.Base.NameFn).Apply(candidates, e.FilterRe)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", e.Config.Spec.GitRepository.URL, err)
+		}
+
+		return v, nil
+	}
+
+	winner, err := pick(e.Config.Spec.Policy)
+	if err != nil {
+		return false, err
+	}
+
+	free, err := pick(e.unruled)
+	if err != nil {
+		return false, err
+	}
+
+	return e.ruleOut(winner, free), nil
+}
+
+// ruleOut records what the repository's update rule holds its pins from: free, which its
+// default picks, where winner, which the rule allows, is older. It reports whether the
+// pins are held where they are.
+func (e *GitEngine) ruleOut(winner, free *version.Version[*provider.GitMetadata]) bool {
+	if e.rule.Held {
+		winner = nil
+	}
+
+	e.Base.RuleOut(winner, free)
+
+	return e.Base.Status.Held
 }
 
 // collectPinned resolves the reference the Transformer pins by name among candidates, a

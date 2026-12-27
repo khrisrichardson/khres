@@ -65,9 +65,15 @@ states a SemVer range or `"*"`, `allowedVersions`; whether pre-releases count,
 `ignoreUnstable: false`; or the days a release waits,
 `minimumReleaseAge: 7 days`. `transform/pins` fails on any other option, on a
 rule or a name that no pin matches, and on two rules that tell apart pins of one
-source, since it looks a source up once. A pin that no rule matches moves as its
-source does by default, and one whose setter names a Transformer follows that
-alone.
+source, since it looks a source up once. A pin whose setter names a Transformer
+follows that alone.
+
+A pin that no rule gives a range moves to patches only, those with the major and
+minor version it is at. One at no such version stays where it is, as an APK, a
+GitHub Action pinned by its commit alone and `latest` do, and so do two pins of
+one source at different versions. `transform/lookup` and the upgrade's pull
+request name each pin its policy holds and the version it is held from, so a pin
+that should follow every release needs a rule with `allowedVersions: "*"`.
 
 `transform/pins` and `transform/advisories` read the network, as
 [`go-generate/update`](../../../modules/golang/go) and

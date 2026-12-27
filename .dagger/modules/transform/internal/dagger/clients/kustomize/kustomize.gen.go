@@ -3738,7 +3738,7 @@ func (r *KustomizeResult) WithGraphQLQuery(q *querybuilder.Selection) *Kustomize
 }
 
 // Detail says more of Reason, such as which release the floor passed over.
-func (r *KustomizeResult) Detail(ctx context.Context) (string, error) { // kustomize (../../results.go:47:2)
+func (r *KustomizeResult) Detail(ctx context.Context) (string, error) { // kustomize (../../results.go:46:2)
 	if r.detail != nil {
 		return *r.detail, nil
 	}
@@ -3842,11 +3842,10 @@ func (r *KustomizeResult) Published(ctx context.Context) (string, error) { // ku
 }
 
 // Reason says why a pin moved or held, as a pin transformer's engine tags
-// it: newest, floor, vulnerability, follows, held-floor or held-undated,
-// current for a pin that stays where it is, or unreadable for one nothing could
-// be learned of.
-// Empty for a result that is not about a pin.
-func (r *KustomizeResult) Reason(ctx context.Context) (string, error) { // kustomize (../../results.go:45:2)
+// it: newest, floor, vulnerability, follows, held-floor, held-undated or
+// held-policy, current for a pin that stays where it is, or unreadable for one
+// nothing could be learned of. Empty for a result that is not about a pin.
+func (r *KustomizeResult) Reason(ctx context.Context) (string, error) { // kustomize (../../results.go:44:2)
 	if r.reason != nil {
 		return *r.reason, nil
 	}
@@ -3869,7 +3868,7 @@ func (r *KustomizeResult) ResourceRef() *KustomizeResourceRef { // kustomize (..
 
 // Setter is the name the setters of those pins give: their source, or the
 // Transformer they name.
-func (r *KustomizeResult) Setter(ctx context.Context) (string, error) { // kustomize (../../results.go:52:2)
+func (r *KustomizeResult) Setter(ctx context.Context) (string, error) { // kustomize (../../results.go:51:2)
 	if r.setter != nil {
 		return *r.setter, nil
 	}
@@ -3894,7 +3893,7 @@ func (r *KustomizeResult) Severity(ctx context.Context) (string, error) { // kus
 }
 
 // Source is the source of the pins it is about.
-func (r *KustomizeResult) Source(ctx context.Context) (string, error) { // kustomize (../../results.go:49:2)
+func (r *KustomizeResult) Source(ctx context.Context) (string, error) { // kustomize (../../results.go:48:2)
 	if r.source != nil {
 		return *r.source, nil
 	}
@@ -3919,7 +3918,7 @@ func (r *KustomizeResult) URL(ctx context.Context) (string, error) { // kustomiz
 }
 
 // Version is what the pin moved to or is current at, empty when it held.
-func (r *KustomizeResult) Version(ctx context.Context) (string, error) { // kustomize (../../results.go:54:2)
+func (r *KustomizeResult) Version(ctx context.Context) (string, error) { // kustomize (../../results.go:53:2)
 	if r.version != nil {
 		return *r.version, nil
 	}
@@ -3931,9 +3930,10 @@ func (r *KustomizeResult) Version(ctx context.Context) (string, error) { // kust
 	return response, q.Execute(ctx)
 }
 
-// Young is the newest version the release-age floor passed over, and
-// Published when it was published, as RFC 3339, empty when that is unknown; both
-// empty when there is none.
+// Young is the newest version the release-age floor passed over or, for a pin that
+// is held-policy, the one its update rule does not allow. Published is when it was
+// published, as RFC 3339, empty when that is unknown. Both are empty when there is
+// none.
 func (r *KustomizeResult) Young(ctx context.Context) (string, error) { // kustomize (../../results.go:58:2)
 	if r.young != nil {
 		return *r.young, nil
