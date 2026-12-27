@@ -6,7 +6,6 @@ package main
 
 import (
 	"archive/tar"
-	"bufio"
 	"context"
 	"encoding/json"
 	"errors"
@@ -360,9 +359,7 @@ func scanPinned(
 func scanTarget(
 	ctx context.Context, ctr *core.Container, args []string, t target,
 ) (string, error) {
-	return ctr.
-		WithMountedDirectory("/target", t.root).
-		WithNewFile("/target.list", strings.Join(t.paths, "\n")+"\n").
+	return t.mounted(ctr).
 		WithExec(append([]string{"sh", "-c", scan, "scan"}, args...)).
 		Stdout(ctx)
 }
@@ -399,6 +396,14 @@ func pinnedName(pin string) string {
 type target struct {
 	root  *dagger.Directory
 	paths []string
+}
+
+// mounted returns ctr with t's root at /target, and its paths in /target.list, one to a
+// line.
+func (t *target) mounted(ctr *core.Container) *core.Container {
+	return ctr.
+		WithMountedDirectory("/target", t.root).
+		WithNewFile("/target.list", strings.Join(t.paths, "\n")+"\n")
 }
 
 // targetOf returns what pin installs, as PrebuiltPackage's Pinned holds it.
@@ -458,51 +463,40 @@ func packageFiles(db, name string) ([]string, error) {
 	return paths, nil
 }
 
+// section is one binary the scan read, and the JSON stream govulncheck wrote of it.
+type section struct{ binary, stream string }
+
+// split returns the ### sections of the scan's output, in its order.
+func split(out string) []section {
+	parts := strings.Split("\n"+out, "\n### ")[1:]
+	scanned := make([]section, len(parts))
+
+	for i, part := range parts {
+		scanned[i].binary, scanned[i].stream, _ = strings.Cut(part, "\n")
+	}
+
+	return scanned
+}
+
 // sections returns the binary each ### section of the scan's output names, and
 // their findings.
 func sections(out string) ([]string, []finding, error) {
 	var (
 		names []string
 		found []finding
-		name  string
-		body  strings.Builder
 	)
 
-	flush := func() error {
-		if name == "" {
-			return nil
+	for _, s := range split(out) {
+		fs, err := findings(s.binary, strings.NewReader(s.stream))
+		if err != nil {
+			return nil, nil, err
 		}
 
-		fs, err := findings(name, strings.NewReader(body.String()))
+		names = append(names, s.binary)
 		found = append(found, fs...)
-
-		body.Reset()
-
-		return err
-	}
-	sc := bufio.NewScanner(strings.NewReader(out))
-	sc.Buffer(nil, len(out)+1)
-
-	for sc.Scan() {
-		if n, ok := strings.CutPrefix(sc.Text(), "### "); ok {
-			if err := flush(); err != nil {
-				return nil, nil, err
-			}
-
-			name = n
-			names = append(names, n)
-
-			continue
-		}
-
-		body.WriteString(sc.Text() + "\n")
 	}
 
-	if err := flush(); err != nil {
-		return nil, nil, err
-	}
-
-	return names, found, sc.Err()
+	return names, found, nil
 }
 
 // dedupe keeps one finding per binary, vulnerability and pin, fixed when any

@@ -105,12 +105,14 @@ func (b *SourceBuild) Vulnerabilities(ctx context.Context) error {
 	return keep(ctx, "validate source-builds", func(run *sarif.Run) error {
 		binary := generate.New().SourceBinary(b.Source, b.Path)
 
-		fixes, err := fixesOf(ctx, binary)
+		scanner := vulnvalidate.New()
+
+		fixes, err := fixesOf(ctx, scanner, binary)
 		if err != nil {
 			return err
 		}
 
-		unfixed, err := vulnvalidate.New().Unfixed(ctx, binary)
+		unfixed, err := scanner.Unfixed(ctx, binary)
 		if err != nil {
 			return err
 		}
@@ -127,10 +129,12 @@ type fix struct {
 	id, module, version string
 }
 
-// fixesOf returns what vuln-validate finds binary reaching that a tagged
-// release fixes.
-func fixesOf(ctx context.Context, binary *dagger.File) ([]fix, error) {
-	found, err := vulnvalidate.New().Fixes(ctx, binary)
+// fixesOf returns what scanner finds binary reaching that a tagged release
+// fixes.
+func fixesOf(
+	ctx context.Context, scanner *vulnvalidate.VulnValidate, binary *dagger.File,
+) ([]fix, error) {
+	found, err := scanner.Fixes(ctx, binary)
 	if err != nil {
 		return nil, err
 	}
