@@ -29,20 +29,20 @@ func (n *Beta) BufPluginV1(
 	format string,
 	// --protocol: Passed through to plugin.
 	// +optional
-	protocol string,
+	protocol bool,
 	// --spec: Passed through to plugin.
 	// +optional
-	spec string,
+	spec bool,
 ) *BufCommand {
 	cmd := NewBufCommand(n.M, "beta").WithExec([]string{"buf-plugin-v1"})
 	if format != "binary" {
 		cmd = cmd.WithExec([]string{"--format=" + format})
 	}
-	if protocol != "" {
-		cmd = cmd.WithExec([]string{"--protocol=" + protocol})
+	if protocol {
+		cmd = cmd.WithExec([]string{"--protocol"})
 	}
-	if spec != "" {
-		cmd = cmd.WithExec([]string{"--spec=" + spec})
+	if spec {
+		cmd = cmd.WithExec([]string{"--spec"})
 	}
 
 	return cmd
@@ -57,20 +57,20 @@ func (n *Beta) BufPluginV1Beta1(
 	format string,
 	// --protocol: Passed through to plugin.
 	// +optional
-	protocol string,
+	protocol bool,
 	// --spec: Passed through to plugin.
 	// +optional
-	spec string,
+	spec bool,
 ) *BufCommand {
 	cmd := NewBufCommand(n.M, "beta").WithExec([]string{"buf-plugin-v1beta1"})
 	if format != "binary" {
 		cmd = cmd.WithExec([]string{"--format=" + format})
 	}
-	if protocol != "" {
-		cmd = cmd.WithExec([]string{"--protocol=" + protocol})
+	if protocol {
+		cmd = cmd.WithExec([]string{"--protocol"})
 	}
-	if spec != "" {
-		cmd = cmd.WithExec([]string{"--spec=" + spec})
+	if spec {
+		cmd = cmd.WithExec([]string{"--spec"})
 	}
 
 	return cmd
@@ -85,20 +85,20 @@ func (n *Beta) BufPluginV2(
 	format string,
 	// --protocol: Passed through to plugin.
 	// +optional
-	protocol string,
+	protocol bool,
 	// --spec: Passed through to plugin.
 	// +optional
-	spec string,
+	spec bool,
 ) *BufCommand {
 	cmd := NewBufCommand(n.M, "beta").WithExec([]string{"buf-plugin-v2"})
 	if format != "binary" {
 		cmd = cmd.WithExec([]string{"--format=" + format})
 	}
-	if protocol != "" {
-		cmd = cmd.WithExec([]string{"--protocol=" + protocol})
+	if protocol {
+		cmd = cmd.WithExec([]string{"--protocol"})
 	}
-	if spec != "" {
-		cmd = cmd.WithExec([]string{"--spec=" + spec})
+	if spec {
+		cmd = cmd.WithExec([]string{"--spec"})
 	}
 
 	return cmd
@@ -109,11 +109,11 @@ func (n *Beta) BufPluginV2(
 func (n *Beta) Price(
 	// --disable-symlinks: Do not follow symlinks when reading sources or configuration from the local filesystem
 	// +optional
-	disableSymlinks string,
+	disableSymlinks bool,
 ) *BufCommand {
 	cmd := NewBufCommand(n.M, "beta").WithExec([]string{"price"})
-	if disableSymlinks != "" {
-		cmd = cmd.WithExec([]string{"--disable-symlinks=" + disableSymlinks})
+	if disableSymlinks {
+		cmd = cmd.WithExec([]string{"--disable-symlinks"})
 	}
 
 	return cmd
@@ -124,11 +124,11 @@ func (n *Beta) Price(
 func (n *Beta) Registry(
 	// --help-tree: Print the entire sub-command tree
 	// +optional
-	helpTree string,
+	helpTree bool,
 ) *BufCommand {
 	cmd := NewBufCommand(n.M, "beta").WithExec([]string{"registry"})
-	if helpTree != "" {
-		cmd = cmd.WithExec([]string{"--help-tree=" + helpTree})
+	if helpTree {
+		cmd = cmd.WithExec([]string{"--help-tree"})
 	}
 
 	return cmd
@@ -139,11 +139,11 @@ func (n *Beta) Registry(
 func (n *Beta) RegistryPlugin(
 	// --help-tree: Print the entire sub-command tree
 	// +optional
-	helpTree string,
+	helpTree bool,
 ) *BufCommand {
 	cmd := NewBufCommand(n.M, "beta").WithExec([]string{"registry", "plugin"})
-	if helpTree != "" {
-		cmd = cmd.WithExec([]string{"--help-tree=" + helpTree})
+	if helpTree {
+		cmd = cmd.WithExec([]string{"--help-tree"})
 	}
 
 	return cmd
@@ -154,11 +154,11 @@ func (n *Beta) RegistryPlugin(
 func (n *Beta) RegistryWebhook(
 	// --help-tree: Print the entire sub-command tree
 	// +optional
-	helpTree string,
+	helpTree bool,
 ) *BufCommand {
 	cmd := NewBufCommand(n.M, "beta").WithExec([]string{"registry", "webhook"})
-	if helpTree != "" {
-		cmd = cmd.WithExec([]string{"--help-tree=" + helpTree})
+	if helpTree {
+		cmd = cmd.WithExec([]string{"--help-tree"})
 	}
 
 	return cmd
@@ -197,7 +197,7 @@ func (n *Beta) StudioAgent(
 	port string,
 	// --private-network: Use the agent with private network CORS
 	// +optional
-	privateNetwork string,
+	privateNetwork bool,
 	// --server-cert: The cert to be used in the server TLS configuration
 	// +optional
 	serverCert string,
@@ -231,8 +231,8 @@ func (n *Beta) StudioAgent(
 	if port != "8080" {
 		cmd = cmd.WithExec([]string{"--port=" + port})
 	}
-	if privateNetwork != "" {
-		cmd = cmd.WithExec([]string{"--private-network=" + privateNetwork})
+	if privateNetwork {
+		cmd = cmd.WithExec([]string{"--private-network"})
 	}
 	if serverCert != "" {
 		cmd = cmd.WithExec([]string{"--server-cert=" + serverCert})
@@ -278,7 +278,7 @@ func (n *Config) LsBreakingRules(
 	config string,
 	// --configured-only: List rules that are configured instead of listing all available rules
 	// +optional
-	configuredOnly string,
+	configuredOnly bool,
 	// --format: The format to print rules as. Must be one of [text,json]
 	// One of: text, json.
 	// +optional
@@ -286,7 +286,7 @@ func (n *Config) LsBreakingRules(
 	format string,
 	// --include-deprecated: Also print deprecated rules. Has no effect if --configured-only is set.
 	// +optional
-	includeDeprecated string,
+	includeDeprecated bool,
 	// --module-path: The path to the specific module to list configured rules for as specified in the buf.yaml. If the buf.yaml has more than one module defined, this must be set. --configured-only must be set
 	// +optional
 	modulePath string,
@@ -299,14 +299,14 @@ func (n *Config) LsBreakingRules(
 	if config != "" {
 		cmd = cmd.WithExec([]string{"--config=" + config})
 	}
-	if configuredOnly != "" {
-		cmd = cmd.WithExec([]string{"--configured-only=" + configuredOnly})
+	if configuredOnly {
+		cmd = cmd.WithExec([]string{"--configured-only"})
 	}
 	if format != "text" {
 		cmd = cmd.WithExec([]string{"--format=" + format})
 	}
-	if includeDeprecated != "" {
-		cmd = cmd.WithExec([]string{"--include-deprecated=" + includeDeprecated})
+	if includeDeprecated {
+		cmd = cmd.WithExec([]string{"--include-deprecated"})
 	}
 	if modulePath != "" {
 		cmd = cmd.WithExec([]string{"--module-path=" + modulePath})
@@ -326,7 +326,7 @@ func (n *Config) LsLintRules(
 	config string,
 	// --configured-only: List rules that are configured instead of listing all available rules
 	// +optional
-	configuredOnly string,
+	configuredOnly bool,
 	// --format: The format to print rules as. Must be one of [text,json]
 	// One of: text, json.
 	// +optional
@@ -334,7 +334,7 @@ func (n *Config) LsLintRules(
 	format string,
 	// --include-deprecated: Also print deprecated rules. Has no effect if --configured-only is set.
 	// +optional
-	includeDeprecated string,
+	includeDeprecated bool,
 	// --module-path: The path to the specific module to list configured rules for as specified in the buf.yaml. If the buf.yaml has more than one module defined, this must be set. --configured-only must be set
 	// +optional
 	modulePath string,
@@ -347,14 +347,14 @@ func (n *Config) LsLintRules(
 	if config != "" {
 		cmd = cmd.WithExec([]string{"--config=" + config})
 	}
-	if configuredOnly != "" {
-		cmd = cmd.WithExec([]string{"--configured-only=" + configuredOnly})
+	if configuredOnly {
+		cmd = cmd.WithExec([]string{"--configured-only"})
 	}
 	if format != "text" {
 		cmd = cmd.WithExec([]string{"--format=" + format})
 	}
-	if includeDeprecated != "" {
-		cmd = cmd.WithExec([]string{"--include-deprecated=" + includeDeprecated})
+	if includeDeprecated {
+		cmd = cmd.WithExec([]string{"--include-deprecated"})
 	}
 	if modulePath != "" {
 		cmd = cmd.WithExec([]string{"--module-path=" + modulePath})
@@ -397,7 +397,7 @@ func (n *Config) Migrate(
 	bufGenYaml []string,
 	// --diff: Write a diff to stdout instead of migrating files on disk. Useful for performing a dry run.
 	// +optional
-	diff string,
+	diff bool,
 	// --module: The module directories to migrate. buf.yaml and buf.lock will be migrated
 	// +optional
 	module []string,
@@ -409,8 +409,8 @@ func (n *Config) Migrate(
 	for _, v := range bufGenYaml {
 		cmd = cmd.WithExec([]string{"--buf-gen-yaml=" + v})
 	}
-	if diff != "" {
-		cmd = cmd.WithExec([]string{"--diff=" + diff})
+	if diff {
+		cmd = cmd.WithExec([]string{"--diff"})
 	}
 	for _, v := range module {
 		cmd = cmd.WithExec([]string{"--module=" + v})
@@ -437,7 +437,7 @@ func (m *Buf) Dep() *Dep {
 func (n *Dep) Graph(
 	// --disable-symlinks: Do not follow symlinks when reading sources or configuration from the local filesystem
 	// +optional
-	disableSymlinks string,
+	disableSymlinks bool,
 	// --error-format: The format for build errors printed to stderr. Must be one of [text,json,msvs,junit,github-actions,gitlab-code-quality]
 	// One of: text, json, msvs, junit, github-actions, gitlab-code-quality.
 	// +optional
@@ -450,8 +450,8 @@ func (n *Dep) Graph(
 	format string,
 ) *BufCommand {
 	cmd := NewBufCommand(n.M, "dep").WithExec([]string{"graph"})
-	if disableSymlinks != "" {
-		cmd = cmd.WithExec([]string{"--disable-symlinks=" + disableSymlinks})
+	if disableSymlinks {
+		cmd = cmd.WithExec([]string{"--disable-symlinks"})
 	}
 	if errorFormat != "text" {
 		cmd = cmd.WithExec([]string{"--error-format=" + errorFormat})
@@ -537,7 +537,7 @@ func (n *Plugin) Push(
 	binary *dagger.File,
 	// --create: Create the plugin if it does not exist. Defaults to creating a private plugin on the BSR if --create-visibility is not set. Must be used with --create-type.
 	// +optional
-	create string,
+	create bool,
 	// --create-type: The plugin's type setting, if created. Can only be set with --create. Must be one of [check]
 	// One of: check.
 	// +optional
@@ -561,8 +561,8 @@ func (n *Plugin) Push(
 			return nil, err
 		}
 	}
-	if create != "" {
-		cmd = cmd.WithExec([]string{"--create=" + create})
+	if create {
+		cmd = cmd.WithExec([]string{"--create"})
 	}
 	if createType != "" {
 		cmd = cmd.WithExec([]string{"--create-type=" + createType})
@@ -607,17 +607,17 @@ func (n *Registry) Cc() *BufCommand {
 func (n *Registry) Login(
 	// --prompt: Prompt for the token. The device must be a TTY. Exclusive with the flag --token-stdin.
 	// +optional
-	prompt string,
+	prompt bool,
 	// --token-stdin: Read the token from stdin. This command prompts for a token by default. Exclusive with the flag --prompt.
 	// +optional
-	tokenStdin string,
+	tokenStdin bool,
 ) *BufCommand {
 	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"login"})
-	if prompt != "" {
-		cmd = cmd.WithExec([]string{"--prompt=" + prompt})
+	if prompt {
+		cmd = cmd.WithExec([]string{"--prompt"})
 	}
-	if tokenStdin != "" {
-		cmd = cmd.WithExec([]string{"--token-stdin=" + tokenStdin})
+	if tokenStdin {
+		cmd = cmd.WithExec([]string{"--token-stdin"})
 	}
 
 	return cmd
@@ -634,11 +634,11 @@ func (n *Registry) Logout() *BufCommand {
 func (n *Registry) Module(
 	// --help-tree: Print the entire sub-command tree
 	// +optional
-	helpTree string,
+	helpTree bool,
 ) *BufCommand {
 	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"module"})
-	if helpTree != "" {
-		cmd = cmd.WithExec([]string{"--help-tree=" + helpTree})
+	if helpTree {
+		cmd = cmd.WithExec([]string{"--help-tree"})
 	}
 
 	return cmd
@@ -649,11 +649,11 @@ func (n *Registry) Module(
 func (n *Registry) ModuleCommit(
 	// --help-tree: Print the entire sub-command tree
 	// +optional
-	helpTree string,
+	helpTree bool,
 ) *BufCommand {
 	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"module", "commit"})
-	if helpTree != "" {
-		cmd = cmd.WithExec([]string{"--help-tree=" + helpTree})
+	if helpTree {
+		cmd = cmd.WithExec([]string{"--help-tree"})
 	}
 
 	return cmd
@@ -696,11 +696,11 @@ func (n *Registry) ModuleCreate(
 func (n *Registry) ModuleDelete(
 	// --force: Force deletion without confirming. Use with caution
 	// +optional
-	force string,
+	force bool,
 ) *BufCommand {
 	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"module", "delete"})
-	if force != "" {
-		cmd = cmd.WithExec([]string{"--force=" + force})
+	if force {
+		cmd = cmd.WithExec([]string{"--force"})
 	}
 
 	return cmd
@@ -734,11 +734,11 @@ func (n *Registry) ModuleInfo(
 func (n *Registry) ModuleLabel(
 	// --help-tree: Print the entire sub-command tree
 	// +optional
-	helpTree string,
+	helpTree bool,
 ) *BufCommand {
 	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"module", "label"})
-	if helpTree != "" {
-		cmd = cmd.WithExec([]string{"--help-tree=" + helpTree})
+	if helpTree {
+		cmd = cmd.WithExec([]string{"--help-tree"})
 	}
 
 	return cmd
@@ -749,11 +749,11 @@ func (n *Registry) ModuleLabel(
 func (n *Registry) ModuleSettings(
 	// --help-tree: Print the entire sub-command tree
 	// +optional
-	helpTree string,
+	helpTree bool,
 ) *BufCommand {
 	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"module", "settings"})
-	if helpTree != "" {
-		cmd = cmd.WithExec([]string{"--help-tree=" + helpTree})
+	if helpTree {
+		cmd = cmd.WithExec([]string{"--help-tree"})
 	}
 
 	return cmd
@@ -770,11 +770,11 @@ func (n *Registry) ModuleUndeprecate() *BufCommand {
 func (n *Registry) Organization(
 	// --help-tree: Print the entire sub-command tree
 	// +optional
-	helpTree string,
+	helpTree bool,
 ) *BufCommand {
 	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"organization"})
-	if helpTree != "" {
-		cmd = cmd.WithExec([]string{"--help-tree=" + helpTree})
+	if helpTree {
+		cmd = cmd.WithExec([]string{"--help-tree"})
 	}
 
 	return cmd
@@ -802,11 +802,11 @@ func (n *Registry) OrganizationCreate(
 func (n *Registry) OrganizationDelete(
 	// --force: Force deletion without confirming. Use with caution
 	// +optional
-	force string,
+	force bool,
 ) *BufCommand {
 	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"organization", "delete"})
-	if force != "" {
-		cmd = cmd.WithExec([]string{"--force=" + force})
+	if force {
+		cmd = cmd.WithExec([]string{"--force"})
 	}
 
 	return cmd
@@ -855,11 +855,11 @@ func (n *Registry) OrganizationUpdate(
 func (n *Registry) Plugin(
 	// --help-tree: Print the entire sub-command tree
 	// +optional
-	helpTree string,
+	helpTree bool,
 ) *BufCommand {
 	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"plugin"})
-	if helpTree != "" {
-		cmd = cmd.WithExec([]string{"--help-tree=" + helpTree})
+	if helpTree {
+		cmd = cmd.WithExec([]string{"--help-tree"})
 	}
 
 	return cmd
@@ -870,11 +870,11 @@ func (n *Registry) Plugin(
 func (n *Registry) PluginCommit(
 	// --help-tree: Print the entire sub-command tree
 	// +optional
-	helpTree string,
+	helpTree bool,
 ) *BufCommand {
 	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"plugin", "commit"})
-	if helpTree != "" {
-		cmd = cmd.WithExec([]string{"--help-tree=" + helpTree})
+	if helpTree {
+		cmd = cmd.WithExec([]string{"--help-tree"})
 	}
 
 	return cmd
@@ -924,11 +924,11 @@ func (n *Registry) PluginCreate(
 func (n *Registry) PluginDelete(
 	// --force: Force deletion without confirming. Use with caution
 	// +optional
-	force string,
+	force bool,
 ) *BufCommand {
 	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"plugin", "delete"})
-	if force != "" {
-		cmd = cmd.WithExec([]string{"--force=" + force})
+	if force {
+		cmd = cmd.WithExec([]string{"--force"})
 	}
 
 	return cmd
@@ -956,11 +956,11 @@ func (n *Registry) PluginInfo(
 func (n *Registry) PluginLabel(
 	// --help-tree: Print the entire sub-command tree
 	// +optional
-	helpTree string,
+	helpTree bool,
 ) *BufCommand {
 	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"plugin", "label"})
-	if helpTree != "" {
-		cmd = cmd.WithExec([]string{"--help-tree=" + helpTree})
+	if helpTree {
+		cmd = cmd.WithExec([]string{"--help-tree"})
 	}
 
 	return cmd
@@ -971,11 +971,11 @@ func (n *Registry) PluginLabel(
 func (n *Registry) PluginSettings(
 	// --help-tree: Print the entire sub-command tree
 	// +optional
-	helpTree string,
+	helpTree bool,
 ) *BufCommand {
 	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"plugin", "settings"})
-	if helpTree != "" {
-		cmd = cmd.WithExec([]string{"--help-tree=" + helpTree})
+	if helpTree {
+		cmd = cmd.WithExec([]string{"--help-tree"})
 	}
 
 	return cmd
@@ -986,11 +986,11 @@ func (n *Registry) PluginSettings(
 func (n *Registry) Policy(
 	// --help-tree: Print the entire sub-command tree
 	// +optional
-	helpTree string,
+	helpTree bool,
 ) *BufCommand {
 	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"policy"})
-	if helpTree != "" {
-		cmd = cmd.WithExec([]string{"--help-tree=" + helpTree})
+	if helpTree {
+		cmd = cmd.WithExec([]string{"--help-tree"})
 	}
 
 	return cmd
@@ -1001,11 +1001,11 @@ func (n *Registry) Policy(
 func (n *Registry) PolicyCommit(
 	// --help-tree: Print the entire sub-command tree
 	// +optional
-	helpTree string,
+	helpTree bool,
 ) *BufCommand {
 	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"policy", "commit"})
-	if helpTree != "" {
-		cmd = cmd.WithExec([]string{"--help-tree=" + helpTree})
+	if helpTree {
+		cmd = cmd.WithExec([]string{"--help-tree"})
 	}
 
 	return cmd
@@ -1048,11 +1048,11 @@ func (n *Registry) PolicyCreate(
 func (n *Registry) PolicyDelete(
 	// --force: Force deletion without confirming. Use with caution
 	// +optional
-	force string,
+	force bool,
 ) *BufCommand {
 	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"policy", "delete"})
-	if force != "" {
-		cmd = cmd.WithExec([]string{"--force=" + force})
+	if force {
+		cmd = cmd.WithExec([]string{"--force"})
 	}
 
 	return cmd
@@ -1080,11 +1080,11 @@ func (n *Registry) PolicyInfo(
 func (n *Registry) PolicyLabel(
 	// --help-tree: Print the entire sub-command tree
 	// +optional
-	helpTree string,
+	helpTree bool,
 ) *BufCommand {
 	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"policy", "label"})
-	if helpTree != "" {
-		cmd = cmd.WithExec([]string{"--help-tree=" + helpTree})
+	if helpTree {
+		cmd = cmd.WithExec([]string{"--help-tree"})
 	}
 
 	return cmd
@@ -1095,11 +1095,11 @@ func (n *Registry) PolicyLabel(
 func (n *Registry) PolicySettings(
 	// --help-tree: Print the entire sub-command tree
 	// +optional
-	helpTree string,
+	helpTree bool,
 ) *BufCommand {
 	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"policy", "settings"})
-	if helpTree != "" {
-		cmd = cmd.WithExec([]string{"--help-tree=" + helpTree})
+	if helpTree {
+		cmd = cmd.WithExec([]string{"--help-tree"})
 	}
 
 	return cmd
@@ -1110,11 +1110,11 @@ func (n *Registry) PolicySettings(
 func (n *Registry) Sdk(
 	// --help-tree: Print the entire sub-command tree
 	// +optional
-	helpTree string,
+	helpTree bool,
 ) *BufCommand {
 	cmd := NewBufCommand(n.M, "registry").WithExec([]string{"sdk"})
-	if helpTree != "" {
-		cmd = cmd.WithExec([]string{"--help-tree=" + helpTree})
+	if helpTree {
+		cmd = cmd.WithExec([]string{"--help-tree"})
 	}
 
 	return cmd
@@ -1208,11 +1208,11 @@ func (m *Buf) Source() *Source {
 func (n *Source) Edit(
 	// --help-tree: Print the entire sub-command tree
 	// +optional
-	helpTree string,
+	helpTree bool,
 ) *BufCommand {
 	cmd := NewBufCommand(n.M, "source").WithExec([]string{"edit"})
-	if helpTree != "" {
-		cmd = cmd.WithExec([]string{"--help-tree=" + helpTree})
+	if helpTree {
+		cmd = cmd.WithExec([]string{"--help-tree"})
 	}
 
 	return cmd
@@ -1225,13 +1225,11 @@ func (n *Source) EditDeprecate(
 	// +optional
 	config string,
 	// --diff: Display diffs instead of rewriting files
-	// One of: --prefix.
 	// +optional
-	diff string,
+	diff bool,
 	// --disable-symlinks: Do not follow symlinks when reading sources or configuration from the local filesystem
-	// One of: --prefix.
 	// +optional
-	disableSymlinks string,
+	disableSymlinks bool,
 	// --error-format: The format for build errors printed to stderr. Must be one of [text,json,msvs,junit,github-actions,gitlab-code-quality]
 	// One of: text, json, msvs, junit, github-actions, gitlab-code-quality.
 	// +optional
@@ -1251,11 +1249,11 @@ func (n *Source) EditDeprecate(
 	if config != "" {
 		cmd = cmd.WithExec([]string{"--config=" + config})
 	}
-	if diff != "" {
-		cmd = cmd.WithExec([]string{"--diff=" + diff})
+	if diff {
+		cmd = cmd.WithExec([]string{"--diff"})
 	}
-	if disableSymlinks != "" {
-		cmd = cmd.WithExec([]string{"--disable-symlinks=" + disableSymlinks})
+	if disableSymlinks {
+		cmd = cmd.WithExec([]string{"--disable-symlinks"})
 	}
 	if errorFormat != "text" {
 		cmd = cmd.WithExec([]string{"--error-format=" + errorFormat})
@@ -1286,13 +1284,13 @@ func (m *Buf) Breaking(
 	againstConfig string,
 	// --against-registry: Run breaking checks against the latest commit on the default branch in the registry. All modules in the input must have a name configured, otherwise this will fail.
 	// +optional
-	againstRegistry string,
+	againstRegistry bool,
 	// --config: The buf.yaml file or data to use for configuration
 	// +optional
 	config string,
 	// --disable-symlinks: Do not follow symlinks when reading sources or configuration from the local filesystem
 	// +optional
-	disableSymlinks string,
+	disableSymlinks bool,
 	// --error-format: The format for build errors or check violations printed to stdout. Must be one of [text,json,msvs,junit,github-actions,gitlab-code-quality]
 	// One of: text, json, msvs, junit, github-actions, gitlab-code-quality.
 	// +optional
@@ -1300,13 +1298,13 @@ func (m *Buf) Breaking(
 	errorFormat string,
 	// --exclude-imports: Exclude imports from breaking change detection.
 	// +optional
-	excludeImports string,
+	excludeImports bool,
 	// --exclude-path: Exclude specific files or directories, e.g. "proto/a/a.proto", "proto/a"
 	// +optional
 	excludePath []string,
 	// --limit-to-input-files: Only run breaking checks against the files in the input
 	// +optional
-	limitToInputFiles string,
+	limitToInputFiles bool,
 	// --path: Limit to specific files or directories, e.g. "proto/a/a.proto", "proto/a"
 	// +optional
 	path []string,
@@ -1318,26 +1316,26 @@ func (m *Buf) Breaking(
 	if againstConfig != "" {
 		cmd = cmd.WithExec([]string{"--against-config=" + againstConfig})
 	}
-	if againstRegistry != "" {
-		cmd = cmd.WithExec([]string{"--against-registry=" + againstRegistry})
+	if againstRegistry {
+		cmd = cmd.WithExec([]string{"--against-registry"})
 	}
 	if config != "" {
 		cmd = cmd.WithExec([]string{"--config=" + config})
 	}
-	if disableSymlinks != "" {
-		cmd = cmd.WithExec([]string{"--disable-symlinks=" + disableSymlinks})
+	if disableSymlinks {
+		cmd = cmd.WithExec([]string{"--disable-symlinks"})
 	}
 	if errorFormat != "text" {
 		cmd = cmd.WithExec([]string{"--error-format=" + errorFormat})
 	}
-	if excludeImports != "" {
-		cmd = cmd.WithExec([]string{"--exclude-imports=" + excludeImports})
+	if excludeImports {
+		cmd = cmd.WithExec([]string{"--exclude-imports"})
 	}
 	for _, v := range excludePath {
 		cmd = cmd.WithExec([]string{"--exclude-path=" + v})
 	}
-	if limitToInputFiles != "" {
-		cmd = cmd.WithExec([]string{"--limit-to-input-files=" + limitToInputFiles})
+	if limitToInputFiles {
+		cmd = cmd.WithExec([]string{"--limit-to-input-files"})
 	}
 	for _, v := range path {
 		cmd = cmd.WithExec([]string{"--path=" + v})
@@ -1351,13 +1349,13 @@ func (m *Buf) Breaking(
 func (m *Buf) Build(
 	// --as-file-descriptor-set: Output as a google.protobuf.FileDescriptorSet instead of an image
 	// +optional
-	asFileDescriptorSet string,
+	asFileDescriptorSet bool,
 	// --config: The buf.yaml file or data to use for configuration
 	// +optional
 	config string,
 	// --disable-symlinks: Do not follow symlinks when reading sources or configuration from the local filesystem
 	// +optional
-	disableSymlinks string,
+	disableSymlinks bool,
 	// --error-format: The format for build errors printed to stderr. Must be one of [text,json,msvs,junit,github-actions,gitlab-code-quality]
 	// One of: text, json, msvs, junit, github-actions, gitlab-code-quality.
 	// +optional
@@ -1365,16 +1363,16 @@ func (m *Buf) Build(
 	errorFormat string,
 	// --exclude-imports: Exclude imports.
 	// +optional
-	excludeImports string,
+	excludeImports bool,
 	// --exclude-path: Exclude specific files or directories, e.g. "proto/a/a.proto", "proto/a"
 	// +optional
 	excludePath []string,
 	// --exclude-source-info: Exclude source info
 	// +optional
-	excludeSourceInfo string,
+	excludeSourceInfo bool,
 	// --exclude-source-retention-options: Exclude options whose retention is source
 	// +optional
-	excludeSourceRetentionOptions string,
+	excludeSourceRetentionOptions bool,
 	// --output: The output location for the built image. Must be one of format [binpb,json,txtpb,yaml]
 	// +optional
 	// +default="/dev/null"
@@ -1387,29 +1385,29 @@ func (m *Buf) Build(
 	typeFlag []string,
 ) *BufCommand {
 	cmd := NewBufCommand(m, "build")
-	if asFileDescriptorSet != "" {
-		cmd = cmd.WithExec([]string{"--as-file-descriptor-set=" + asFileDescriptorSet})
+	if asFileDescriptorSet {
+		cmd = cmd.WithExec([]string{"--as-file-descriptor-set"})
 	}
 	if config != "" {
 		cmd = cmd.WithExec([]string{"--config=" + config})
 	}
-	if disableSymlinks != "" {
-		cmd = cmd.WithExec([]string{"--disable-symlinks=" + disableSymlinks})
+	if disableSymlinks {
+		cmd = cmd.WithExec([]string{"--disable-symlinks"})
 	}
 	if errorFormat != "text" {
 		cmd = cmd.WithExec([]string{"--error-format=" + errorFormat})
 	}
-	if excludeImports != "" {
-		cmd = cmd.WithExec([]string{"--exclude-imports=" + excludeImports})
+	if excludeImports {
+		cmd = cmd.WithExec([]string{"--exclude-imports"})
 	}
 	for _, v := range excludePath {
 		cmd = cmd.WithExec([]string{"--exclude-path=" + v})
 	}
-	if excludeSourceInfo != "" {
-		cmd = cmd.WithExec([]string{"--exclude-source-info=" + excludeSourceInfo})
+	if excludeSourceInfo {
+		cmd = cmd.WithExec([]string{"--exclude-source-info"})
 	}
-	if excludeSourceRetentionOptions != "" {
-		cmd = cmd.WithExec([]string{"--exclude-source-retention-options=" + excludeSourceRetentionOptions})
+	if excludeSourceRetentionOptions {
+		cmd = cmd.WithExec([]string{"--exclude-source-retention-options"})
 	}
 	if outputFlag != "/dev/null" {
 		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
@@ -1429,7 +1427,7 @@ func (m *Buf) Build(
 func (m *Buf) Convert(
 	// --disable-symlinks: Do not follow symlinks when reading sources or configuration from the local filesystem
 	// +optional
-	disableSymlinks string,
+	disableSymlinks bool,
 	// --error-format: The format for build errors printed to stderr. Must be one of [text,json,msvs,junit,github-actions,gitlab-code-quality]
 	// One of: text, json, msvs, junit, github-actions, gitlab-code-quality.
 	// +optional
@@ -1448,11 +1446,11 @@ func (m *Buf) Convert(
 	typeFlag string,
 	// --validate: Validate the message specified with --from by applying protovalidate rules to it. See https://github.com/bufbuild/protovalidate for more details.
 	// +optional
-	validate string,
+	validate bool,
 ) *BufCommand {
 	cmd := NewBufCommand(m, "convert")
-	if disableSymlinks != "" {
-		cmd = cmd.WithExec([]string{"--disable-symlinks=" + disableSymlinks})
+	if disableSymlinks {
+		cmd = cmd.WithExec([]string{"--disable-symlinks"})
 	}
 	if errorFormat != "text" {
 		cmd = cmd.WithExec([]string{"--error-format=" + errorFormat})
@@ -1466,8 +1464,8 @@ func (m *Buf) Convert(
 	if typeFlag != "" {
 		cmd = cmd.WithExec([]string{"--type=" + typeFlag})
 	}
-	if validate != "" {
-		cmd = cmd.WithExec([]string{"--validate=" + validate})
+	if validate {
+		cmd = cmd.WithExec([]string{"--validate"})
 	}
 
 	return cmd
@@ -1493,19 +1491,19 @@ func (m *Buf) Curl(
 	data string,
 	// --emit-defaults: Emit default values for JSON-encoded responses.
 	// +optional
-	emitDefaults string,
+	emitDefaults bool,
 	// --header: Request headers to include with the RPC invocation. This flag may be specified more
 	// +optional
 	header []string,
 	// --http2-prior-knowledge: This flag can be used to indicate that HTTP/2 should be used. Without this, HTTP 1.1
 	// +optional
-	http2PriorKnowledge string,
+	http2PriorKnowledge bool,
 	// --http3: This flag can be used to indicate that HTTP/3 should be used. Without this, HTTP 1.1
 	// +optional
-	http3 string,
+	http3 bool,
 	// --insecure: If set, the TLS connection will be insecure and the server's certificate will NOT be
 	// +optional
-	insecure string,
+	insecure bool,
 	// --keepalive-time: The duration, in seconds, between TCP keepalive transmissions
 	// +optional
 	// +default="60"
@@ -1516,20 +1514,20 @@ func (m *Buf) Curl(
 	key *dagger.Secret,
 	// --list-methods: When set, the command lists supported methods and then exits. If server reflection is used
 	// +optional
-	listMethods string,
+	listMethods bool,
 	// --list-services: When set, the command lists supported services and then exits. If server reflection is used
 	// +optional
-	listServices string,
+	listServices bool,
 	// --netrc: If true, a file named .netrc in the user's home directory will be examined to find
 	// +optional
-	netrc string,
+	netrc bool,
 	// Mounted as a file, whose path it takes.
 	// --netrc-file: This is just like use --netrc or -n, except that the named file is used instead of
 	// +optional
 	netrcFile *dagger.Secret,
 	// --no-keepalive: By default, connections are created using TCP keepalive. If this flag is present, they
 	// +optional
-	noKeepalive string,
+	noKeepalive bool,
 	// --output: Path to output file to create with response data. If absent, response is printed to stdout
 	// +optional
 	outputFlag string,
@@ -1540,8 +1538,8 @@ func (m *Buf) Curl(
 	protocol string,
 	// --reflect: If true, use server reflection to determine the schema
 	// +optional
-	// +default="true"
-	reflect string,
+	// +default=true
+	reflect bool,
 	// --reflect-header: Request headers to include with reflection requests. This flag may only be used
 	// +optional
 	reflectHeader []string,
@@ -1563,7 +1561,7 @@ func (m *Buf) Curl(
 	userAgent string,
 	// --verbose: Turn on verbose mode
 	// +optional
-	verboseFlag string,
+	verboseFlag bool,
 ) *BufCommand {
 	cmd := NewBufCommand(m, "curl")
 	if cacert != "" {
@@ -1578,20 +1576,20 @@ func (m *Buf) Curl(
 	if data != "" {
 		cmd = cmd.WithExec([]string{"--data=" + data})
 	}
-	if emitDefaults != "" {
-		cmd = cmd.WithExec([]string{"--emit-defaults=" + emitDefaults})
+	if emitDefaults {
+		cmd = cmd.WithExec([]string{"--emit-defaults"})
 	}
 	for _, v := range header {
 		cmd = cmd.WithExec([]string{"--header=" + v})
 	}
-	if http2PriorKnowledge != "" {
-		cmd = cmd.WithExec([]string{"--http2-prior-knowledge=" + http2PriorKnowledge})
+	if http2PriorKnowledge {
+		cmd = cmd.WithExec([]string{"--http2-prior-knowledge"})
 	}
-	if http3 != "" {
-		cmd = cmd.WithExec([]string{"--http3=" + http3})
+	if http3 {
+		cmd = cmd.WithExec([]string{"--http3"})
 	}
-	if insecure != "" {
-		cmd = cmd.WithExec([]string{"--insecure=" + insecure})
+	if insecure {
+		cmd = cmd.WithExec([]string{"--insecure"})
 	}
 	if keepaliveTime != "60" {
 		cmd = cmd.WithExec([]string{"--keepalive-time=" + keepaliveTime})
@@ -1599,20 +1597,20 @@ func (m *Buf) Curl(
 	if key != nil {
 		cmd = cmd.WithSecretFile("--key", key)
 	}
-	if listMethods != "" {
-		cmd = cmd.WithExec([]string{"--list-methods=" + listMethods})
+	if listMethods {
+		cmd = cmd.WithExec([]string{"--list-methods"})
 	}
-	if listServices != "" {
-		cmd = cmd.WithExec([]string{"--list-services=" + listServices})
+	if listServices {
+		cmd = cmd.WithExec([]string{"--list-services"})
 	}
-	if netrc != "" {
-		cmd = cmd.WithExec([]string{"--netrc=" + netrc})
+	if netrc {
+		cmd = cmd.WithExec([]string{"--netrc"})
 	}
 	if netrcFile != nil {
 		cmd = cmd.WithSecretFile("--netrc-file", netrcFile)
 	}
-	if noKeepalive != "" {
-		cmd = cmd.WithExec([]string{"--no-keepalive=" + noKeepalive})
+	if noKeepalive {
+		cmd = cmd.WithExec([]string{"--no-keepalive"})
 	}
 	if outputFlag != "" {
 		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
@@ -1620,8 +1618,8 @@ func (m *Buf) Curl(
 	if protocol != "connect" {
 		cmd = cmd.WithExec([]string{"--protocol=" + protocol})
 	}
-	if reflect != "true" {
-		cmd = cmd.WithExec([]string{"--reflect=" + reflect})
+	if !reflect {
+		cmd = cmd.WithExec([]string{"--reflect=false"})
 	}
 	for _, v := range reflectHeader {
 		cmd = cmd.WithExec([]string{"--reflect-header=" + v})
@@ -1641,8 +1639,8 @@ func (m *Buf) Curl(
 	if userAgent != "" {
 		cmd = cmd.WithExec([]string{"--user-agent=" + userAgent})
 	}
-	if verboseFlag != "" {
-		cmd = cmd.WithExec([]string{"--verbose=" + verboseFlag})
+	if verboseFlag {
+		cmd = cmd.WithExec([]string{"--verbose"})
 	}
 
 	return cmd
@@ -1652,20 +1650,17 @@ func (m *Buf) Curl(
 // Export proto files from one location to another
 func (m *Buf) Export(
 	// --all: When set, include any available documentation and license files for the exported input. If the input has more than one module, then the documentation and license file names will be suffixed with the module name.
-	// One of: --output, -o.
 	// +optional
-	all string,
+	all bool,
 	// --config: The buf.yaml file or data to use for configuration
 	// +optional
 	config string,
 	// --disable-symlinks: Do not follow symlinks when reading sources or configuration from the local filesystem
-	// One of: --output, -o.
 	// +optional
-	disableSymlinks string,
+	disableSymlinks bool,
 	// --exclude-imports: Exclude imports.
-	// One of: --output, -o.
 	// +optional
-	excludeImports string,
+	excludeImports bool,
 	// --exclude-path: Exclude specific files or directories, e.g. "proto/a/a.proto", "proto/a"
 	// +optional
 	excludePath []string,
@@ -1677,17 +1672,17 @@ func (m *Buf) Export(
 	path []string,
 ) *BufCommand {
 	cmd := NewBufCommand(m, "export")
-	if all != "" {
-		cmd = cmd.WithExec([]string{"--all=" + all})
+	if all {
+		cmd = cmd.WithExec([]string{"--all"})
 	}
 	if config != "" {
 		cmd = cmd.WithExec([]string{"--config=" + config})
 	}
-	if disableSymlinks != "" {
-		cmd = cmd.WithExec([]string{"--disable-symlinks=" + disableSymlinks})
+	if disableSymlinks {
+		cmd = cmd.WithExec([]string{"--disable-symlinks"})
 	}
-	if excludeImports != "" {
-		cmd = cmd.WithExec([]string{"--exclude-imports=" + excludeImports})
+	if excludeImports {
+		cmd = cmd.WithExec([]string{"--exclude-imports"})
 	}
 	for _, v := range excludePath {
 		cmd = cmd.WithExec([]string{"--exclude-path=" + v})
@@ -1710,10 +1705,10 @@ func (m *Buf) Format(
 	config string,
 	// --diff: Display diffs instead of rewriting files
 	// +optional
-	diff string,
+	diff bool,
 	// --disable-symlinks: Do not follow symlinks when reading sources or configuration from the local filesystem
 	// +optional
-	disableSymlinks string,
+	disableSymlinks bool,
 	// --error-format: The format for build errors printed to stderr. Must be one of [text,json,msvs,junit,github-actions,gitlab-code-quality]
 	// One of: text, json, msvs, junit, github-actions, gitlab-code-quality.
 	// +optional
@@ -1724,7 +1719,7 @@ func (m *Buf) Format(
 	excludePath []string,
 	// --exit-code: Exit with a non-zero exit code if files were not already formatted
 	// +optional
-	exitCode string,
+	exitCode bool,
 	// --output: The output location for the formatted files. Must be one of format [dir,protofile]. If omitted, the result is written to stdout
 	// +optional
 	// +default="-"
@@ -1737,17 +1732,17 @@ func (m *Buf) Format(
 	stdinFilepath string,
 	// --write: Rewrite files in-place
 	// +optional
-	write string,
+	write bool,
 ) *BufCommand {
 	cmd := NewBufCommand(m, "format")
 	if config != "" {
 		cmd = cmd.WithExec([]string{"--config=" + config})
 	}
-	if diff != "" {
-		cmd = cmd.WithExec([]string{"--diff=" + diff})
+	if diff {
+		cmd = cmd.WithExec([]string{"--diff"})
 	}
-	if disableSymlinks != "" {
-		cmd = cmd.WithExec([]string{"--disable-symlinks=" + disableSymlinks})
+	if disableSymlinks {
+		cmd = cmd.WithExec([]string{"--disable-symlinks"})
 	}
 	if errorFormat != "text" {
 		cmd = cmd.WithExec([]string{"--error-format=" + errorFormat})
@@ -1755,8 +1750,8 @@ func (m *Buf) Format(
 	for _, v := range excludePath {
 		cmd = cmd.WithExec([]string{"--exclude-path=" + v})
 	}
-	if exitCode != "" {
-		cmd = cmd.WithExec([]string{"--exit-code=" + exitCode})
+	if exitCode {
+		cmd = cmd.WithExec([]string{"--exit-code"})
 	}
 	if outputFlag != "-" {
 		cmd = cmd.WithExec([]string{"--output=" + outputFlag})
@@ -1767,8 +1762,8 @@ func (m *Buf) Format(
 	if stdinFilepath != "" {
 		cmd = cmd.WithExec([]string{"--stdin-filepath=" + stdinFilepath})
 	}
-	if write != "" {
-		cmd = cmd.WithExec([]string{"--write=" + write})
+	if write {
+		cmd = cmd.WithExec([]string{"--write"})
 	}
 
 	return cmd
@@ -1786,7 +1781,7 @@ func (m *Buf) Generate(
 	config string,
 	// --disable-symlinks: Do not follow symlinks when reading sources or configuration from the local filesystem
 	// +optional
-	disableSymlinks string,
+	disableSymlinks bool,
 	// --error-format: The format for build errors, printed to stderr. Must be one of [text,json,msvs,junit,github-actions,gitlab-code-quality]
 	// One of: text, json, msvs, junit, github-actions, gitlab-code-quality.
 	// +optional
@@ -1824,8 +1819,8 @@ func (m *Buf) Generate(
 	if config != "" {
 		cmd = cmd.WithExec([]string{"--config=" + config})
 	}
-	if disableSymlinks != "" {
-		cmd = cmd.WithExec([]string{"--disable-symlinks=" + disableSymlinks})
+	if disableSymlinks {
+		cmd = cmd.WithExec([]string{"--disable-symlinks"})
 	}
 	if errorFormat != "text" {
 		cmd = cmd.WithExec([]string{"--error-format=" + errorFormat})
@@ -1869,7 +1864,7 @@ func (m *Buf) Lint(
 	config string,
 	// --disable-symlinks: Do not follow symlinks when reading sources or configuration from the local filesystem
 	// +optional
-	disableSymlinks string,
+	disableSymlinks bool,
 	// --error-format: The format for build errors or check violations printed to stdout. Must be one of [text,json,msvs,junit,github-actions,gitlab-code-quality,config-ignore-yaml]
 	// One of: text, json, msvs, junit, github-actions, gitlab-code-quality, config-ignore-yaml.
 	// +optional
@@ -1886,8 +1881,8 @@ func (m *Buf) Lint(
 	if config != "" {
 		cmd = cmd.WithExec([]string{"--config=" + config})
 	}
-	if disableSymlinks != "" {
-		cmd = cmd.WithExec([]string{"--disable-symlinks=" + disableSymlinks})
+	if disableSymlinks {
+		cmd = cmd.WithExec([]string{"--disable-symlinks"})
 	}
 	if errorFormat != "text" {
 		cmd = cmd.WithExec([]string{"--error-format=" + errorFormat})
@@ -1910,7 +1905,7 @@ func (m *Buf) LsFiles(
 	config string,
 	// --disable-symlinks: Do not follow symlinks when reading sources or configuration from the local filesystem
 	// +optional
-	disableSymlinks string,
+	disableSymlinks bool,
 	// --exclude-path: Exclude specific files or directories, e.g. "proto/a/a.proto", "proto/a"
 	// +optional
 	excludePath []string,
@@ -1921,10 +1916,10 @@ func (m *Buf) LsFiles(
 	format string,
 	// --include-importable: Include all .proto files that are importable by the input. --include-imports is redundant if this is set
 	// +optional
-	includeImportable string,
+	includeImportable bool,
 	// --include-imports: Include imports
 	// +optional
-	includeImports string,
+	includeImports bool,
 	// --path: Limit to specific files or directories, e.g. "proto/a/a.proto", "proto/a"
 	// +optional
 	path []string,
@@ -1933,8 +1928,8 @@ func (m *Buf) LsFiles(
 	if config != "" {
 		cmd = cmd.WithExec([]string{"--config=" + config})
 	}
-	if disableSymlinks != "" {
-		cmd = cmd.WithExec([]string{"--disable-symlinks=" + disableSymlinks})
+	if disableSymlinks {
+		cmd = cmd.WithExec([]string{"--disable-symlinks"})
 	}
 	for _, v := range excludePath {
 		cmd = cmd.WithExec([]string{"--exclude-path=" + v})
@@ -1942,11 +1937,11 @@ func (m *Buf) LsFiles(
 	if format != "text" {
 		cmd = cmd.WithExec([]string{"--format=" + format})
 	}
-	if includeImportable != "" {
-		cmd = cmd.WithExec([]string{"--include-importable=" + includeImportable})
+	if includeImportable {
+		cmd = cmd.WithExec([]string{"--include-importable"})
 	}
-	if includeImports != "" {
-		cmd = cmd.WithExec([]string{"--include-imports=" + includeImports})
+	if includeImports {
+		cmd = cmd.WithExec([]string{"--include-imports"})
 	}
 	for _, v := range path {
 		cmd = cmd.WithExec([]string{"--path=" + v})
@@ -1960,7 +1955,7 @@ func (m *Buf) LsFiles(
 func (m *Buf) Push(
 	// --create: Create the module if it does not exist. Defaults to creating a private module if --create-visibility is not set.
 	// +optional
-	create string,
+	create bool,
 	// --create-default-label: The module's default label setting, if created. If this is not set, then the module will be created with the default label "main".
 	// +optional
 	createDefaultLabel string,
@@ -1970,7 +1965,7 @@ func (m *Buf) Push(
 	createVisibility string,
 	// --disable-symlinks: Do not follow symlinks when reading sources or configuration from the local filesystem
 	// +optional
-	disableSymlinks string,
+	disableSymlinks bool,
 	// --error-format: The format for build errors printed to stderr. Must be one of [text,json,msvs,junit,github-actions,gitlab-code-quality]
 	// One of: text, json, msvs, junit, github-actions, gitlab-code-quality.
 	// +optional
@@ -1978,10 +1973,10 @@ func (m *Buf) Push(
 	errorFormat string,
 	// --exclude-unnamed: Only push named modules to the BSR. Named modules must not have any unnamed dependencies.
 	// +optional
-	excludeUnnamed string,
+	excludeUnnamed bool,
 	// --git-metadata: Uses the Git source control state to set flag values. If this flag is set, we will use the following values for your flags:
 	// +optional
-	gitMetadata string,
+	gitMetadata bool,
 	// --label: Associate the label with the modules pushed. Can be used multiple times.
 	// +optional
 	label []string,
@@ -1990,8 +1985,8 @@ func (m *Buf) Push(
 	sourceControlUrl string,
 ) *BufCommand {
 	cmd := NewBufCommand(m, "push")
-	if create != "" {
-		cmd = cmd.WithExec([]string{"--create=" + create})
+	if create {
+		cmd = cmd.WithExec([]string{"--create"})
 	}
 	if createDefaultLabel != "" {
 		cmd = cmd.WithExec([]string{"--create-default-label=" + createDefaultLabel})
@@ -1999,17 +1994,17 @@ func (m *Buf) Push(
 	if createVisibility != "private" {
 		cmd = cmd.WithExec([]string{"--create-visibility=" + createVisibility})
 	}
-	if disableSymlinks != "" {
-		cmd = cmd.WithExec([]string{"--disable-symlinks=" + disableSymlinks})
+	if disableSymlinks {
+		cmd = cmd.WithExec([]string{"--disable-symlinks"})
 	}
 	if errorFormat != "text" {
 		cmd = cmd.WithExec([]string{"--error-format=" + errorFormat})
 	}
-	if excludeUnnamed != "" {
-		cmd = cmd.WithExec([]string{"--exclude-unnamed=" + excludeUnnamed})
+	if excludeUnnamed {
+		cmd = cmd.WithExec([]string{"--exclude-unnamed"})
 	}
-	if gitMetadata != "" {
-		cmd = cmd.WithExec([]string{"--git-metadata=" + gitMetadata})
+	if gitMetadata {
+		cmd = cmd.WithExec([]string{"--git-metadata"})
 	}
 	for _, v := range label {
 		cmd = cmd.WithExec([]string{"--label=" + v})
@@ -2026,7 +2021,7 @@ func (m *Buf) Push(
 func (m *Buf) Stats(
 	// --disable-symlinks: Do not follow symlinks when reading sources or configuration from the local filesystem
 	// +optional
-	disableSymlinks string,
+	disableSymlinks bool,
 	// --format: The output format to use. Must be one of [text,json]
 	// One of: text, json.
 	// +optional
@@ -2034,8 +2029,8 @@ func (m *Buf) Stats(
 	format string,
 ) *BufCommand {
 	cmd := NewBufCommand(m, "stats")
-	if disableSymlinks != "" {
-		cmd = cmd.WithExec([]string{"--disable-symlinks=" + disableSymlinks})
+	if disableSymlinks {
+		cmd = cmd.WithExec([]string{"--disable-symlinks"})
 	}
 	if format != "text" {
 		cmd = cmd.WithExec([]string{"--format=" + format})

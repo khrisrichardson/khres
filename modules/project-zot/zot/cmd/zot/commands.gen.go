@@ -52,7 +52,7 @@ func (m *Zot) Healthcheck(
 	endpoint string,
 	// --insecure-skip-verify: skip TLS certificate verification
 	// +optional
-	insecureSkipVerify string,
+	insecureSkipVerify bool,
 	// --timeout: HTTP request timeout
 	// +optional
 	// +default="2s"
@@ -65,8 +65,8 @@ func (m *Zot) Healthcheck(
 	if endpoint != "readyz" {
 		cmd = cmd.WithExec([]string{"--endpoint=" + endpoint})
 	}
-	if insecureSkipVerify != "" {
-		cmd = cmd.WithExec([]string{"--insecure-skip-verify=" + insecureSkipVerify})
+	if insecureSkipVerify {
+		cmd = cmd.WithExec([]string{"--insecure-skip-verify"})
 	}
 	if timeout != "2s" {
 		cmd = cmd.WithExec([]string{"--timeout=" + timeout})
@@ -95,11 +95,11 @@ func (m *Zot) Scrub() *ZotCommand {
 func (m *Zot) Serve(
 	// --force-reparse: force a full storage->metaDB reparse on startup, ignoring the fast-restart stamp
 	// +optional
-	forceReparse string,
+	forceReparse bool,
 ) *ZotCommand {
 	cmd := NewZotCommand(m, "serve")
-	if forceReparse != "" {
-		cmd = cmd.WithExec([]string{"--force-reparse=" + forceReparse})
+	if forceReparse {
+		cmd = cmd.WithExec([]string{"--force-reparse"})
 	}
 
 	return cmd

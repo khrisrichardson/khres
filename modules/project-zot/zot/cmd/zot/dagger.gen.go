@@ -213,7 +213,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg endpoint", err))
 				}
 			}
-			var insecureSkipVerify string
+			var insecureSkipVerify bool
 			if inputArgs["insecureSkipVerify"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["insecureSkipVerify"]), &insecureSkipVerify)
 				if err != nil {
@@ -262,7 +262,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			var forceReparse string
+			var forceReparse bool
 			if inputArgs["forceReparse"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["forceReparse"]), &forceReparse)
 				if err != nil {

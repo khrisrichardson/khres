@@ -63,6 +63,10 @@ type flag struct {
 	LeftOut bool
 }
 
+// boolValues follow a boolean flag's name in the --help of a pflag that prints
+// the values it takes. An earlier pflag prints nothing there.
+const boolValues = "[=true|false]"
+
 // numberTypes are pflag's type words for whole numbers.
 var numberTypes = []string{
 	"int", "int8", "int16", "int32", "int64", "uint", "uint8", "uint16", "uint32", "uint64",
@@ -181,7 +185,7 @@ func usageFlag(m []string) flag {
 // whether it takes a list; noValue is the [=value] it takes when given none.
 func usageKind(typeWord, noValue string) (kind string, many bool) {
 	switch {
-	case typeWord == "" && noValue == "":
+	case typeWord == "" && (noValue == "" || noValue == boolValues):
 		return kindBool, false
 	case slices.Contains(numberTypes, typeWord):
 		return kindInt, false

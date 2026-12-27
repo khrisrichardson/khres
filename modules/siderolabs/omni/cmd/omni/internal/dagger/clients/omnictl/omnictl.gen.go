@@ -42,23 +42,21 @@ func (r *Omnictl) WithGraphQLQuery(q *querybuilder.Selection) *Omnictl {
 type OmnictlApplyOpts struct {
 	//
 	// --dry-run: Dry run, implies verbose
-	// One of: --file, -f.
 	//
-	DryRun string // omnictl (../../commands.gen.go:1367:2)
+	DryRun bool // omnictl (../../commands.gen.go:1351:2)
 	//
 	// --file: Resource file or directory to load and apply
 	//
-	File string // omnictl (../../commands.gen.go:1370:2)
+	File string // omnictl (../../commands.gen.go:1354:2)
 	//
 	// --verbose: Verbose output
-	// One of: --file, -f.
 	//
-	VerboseFlag string // omnictl (../../commands.gen.go:1374:2)
+	VerboseFlag bool // omnictl (../../commands.gen.go:1357:2)
 }
 
 // Apply prepares the "omnictl apply" command.
 // Create or update resource using YAML file or directory as an input
-func (r *Omnictl) Apply(opts ...OmnictlApplyOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:1363:1)
+func (r *Omnictl) Apply(opts ...OmnictlApplyOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:1348:1)
 	q := r.query.Select("apply")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `dryRun` optional argument
@@ -86,52 +84,52 @@ type OmnictlAuditLogOpts struct {
 	//
 	// --actor: filter events by actor email
 	//
-	Actor string // omnictl (../../commands.gen.go:1395:2)
+	Actor string // omnictl (../../commands.gen.go:1378:2)
 	//
 	// --client-ip: filter events by exact client IP address
 	//
-	ClientIP string // omnictl (../../commands.gen.go:1398:2)
+	ClientIP string // omnictl (../../commands.gen.go:1381:2)
 	//
 	// --cluster-id: filter events by cluster ID
 	//
-	ClusterID string // omnictl (../../commands.gen.go:1401:2)
+	ClusterID string // omnictl (../../commands.gen.go:1384:2)
 	//
 	// --event-type: filter events by event type
 	//
-	EventType string // omnictl (../../commands.gen.go:1404:2)
+	EventType string // omnictl (../../commands.gen.go:1387:2)
 	//
 	// --follow: stream new events as they are written, starting at the current tail unless --since is given. Cannot be combined with filters. The stream is re-established transparently whenever the server ends it cleanly, while errors terminate the command.
 	//
-	Follow string // omnictl (../../commands.gen.go:1407:2)
+	Follow bool // omnictl (../../commands.gen.go:1390:2)
 	//
 	// --order-by-dir: sort direction
 	//
-	OrderByDir string // omnictl (../../commands.gen.go:1410:2)
+	OrderByDir string // omnictl (../../commands.gen.go:1393:2)
 	//
 	// --order-by-field: field to sort results by
 	//
-	OrderByField string // omnictl (../../commands.gen.go:1413:2)
+	OrderByField string // omnictl (../../commands.gen.go:1396:2)
 	//
 	// --resource-id: filter events by resource ID
 	//
-	ResourceID string // omnictl (../../commands.gen.go:1416:2)
+	ResourceID string // omnictl (../../commands.gen.go:1399:2)
 	//
 	// --resource-type: filter events by resource type
 	//
-	ResourceType string // omnictl (../../commands.gen.go:1419:2)
+	ResourceType string // omnictl (../../commands.gen.go:1402:2)
 	//
 	// --search: filter events by a search string
 	//
-	Search string // omnictl (../../commands.gen.go:1422:2)
+	Search string // omnictl (../../commands.gen.go:1405:2)
 	//
 	// --since: start from the given duration ago, e.g. 2h. More precise than the date-only start argument, and the only way to include history in follow mode. A duration reaching past the retention period returns everything still retained.
 	//
-	Since string // omnictl (../../commands.gen.go:1425:2)
+	Since string // omnictl (../../commands.gen.go:1408:2)
 }
 
 // AuditLog prepares the "omnictl audit-log" command.
 // Read audit log from Omni
-func (r *Omnictl) AuditLog(opts ...OmnictlAuditLogOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:1392:1)
+func (r *Omnictl) AuditLog(opts ...OmnictlAuditLogOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:1375:1)
 	q := r.query.Select("auditLog")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `actor` optional argument
@@ -232,7 +230,7 @@ func (r *Omnictl) Cluster() *OmnictlCluster { // omnictl (../../commands.gen.go:
 }
 
 // Config returns the "omnictl config" subcommands.
-func (r *Omnictl) Config() *OmnictlConfig { // omnictl (../../commands.gen.go:503:1)
+func (r *Omnictl) Config() *OmnictlConfig { // omnictl (../../commands.gen.go:491:1)
 	q := r.query.Select("config")
 
 	return &OmnictlConfig{
@@ -242,7 +240,7 @@ func (r *Omnictl) Config() *OmnictlConfig { // omnictl (../../commands.gen.go:50
 }
 
 // Configure returns the "omnictl configure" subcommands.
-func (r *Omnictl) Configure() *OmnictlConfigure { // omnictl (../../commands.gen.go:593:1)
+func (r *Omnictl) Configure() *OmnictlConfigure { // omnictl (../../commands.gen.go:581:1)
 	q := r.query.Select("configure")
 
 	return &OmnictlConfigure{
@@ -263,22 +261,22 @@ type OmnictlDeleteOpts struct {
 	//
 	// --all: Delete all resources of the type.
 	//
-	All string // omnictl (../../commands.gen.go:1470:2)
+	All bool // omnictl (../../commands.gen.go:1453:2)
 	//
 	// --namespace: The resource namespace.
 	//
 	//
 	// Default: "default"
-	Namespace string // omnictl (../../commands.gen.go:1474:2)
+	Namespace string // omnictl (../../commands.gen.go:1457:2)
 	//
 	// --selector: Selector (label query) to filter on, supports '=' and '==' (e.g. -l key1=value1,key2=value2)
 	//
-	Selector string // omnictl (../../commands.gen.go:1477:2)
+	Selector string // omnictl (../../commands.gen.go:1460:2)
 }
 
 // Delete prepares the "omnictl delete" command.
 // Delete a specific resource by ID or all resources of the type.
-func (r *Omnictl) Delete(opts ...OmnictlDeleteOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:1467:1)
+func (r *Omnictl) Delete(opts ...OmnictlDeleteOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:1450:1)
 	q := r.query.Select("delete")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `all` optional argument
@@ -306,30 +304,30 @@ type OmnictlEditOpts struct {
 	//
 	// --dry-run: do not apply the change after editing and print the change summary instead
 	//
-	DryRun string // omnictl (../../commands.gen.go:1498:2)
+	DryRun bool // omnictl (../../commands.gen.go:1481:2)
 	//
 	// --id-match-regexp: Match resource ID against a regular expression.
 	//
-	IDMatchRegexp string // omnictl (../../commands.gen.go:1501:2)
+	IDMatchRegexp string // omnictl (../../commands.gen.go:1484:2)
 	//
 	// --namespace: resource namespace
 	//
 	//
 	// Default: "is to use default namespace per resource"
-	Namespace string // omnictl (../../commands.gen.go:1505:2)
+	Namespace string // omnictl (../../commands.gen.go:1488:2)
 	//
 	// --selector: Selector (label query) to filter on, supports '=' and '==' (e.g. -l key1=value1,key2=value2)
 	//
-	Selector string // omnictl (../../commands.gen.go:1508:2)
+	Selector string // omnictl (../../commands.gen.go:1491:2)
 	//
 	// --verbose: Verbose output
 	//
-	VerboseFlag string // omnictl (../../commands.gen.go:1511:2)
+	VerboseFlag bool // omnictl (../../commands.gen.go:1494:2)
 }
 
 // Edit prepares the "omnictl edit" command.
 // Edit Omni resources with the default editor.
-func (r *Omnictl) Edit(opts ...OmnictlEditOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:1495:1)
+func (r *Omnictl) Edit(opts ...OmnictlEditOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:1478:1)
 	q := r.query.Select("edit")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `dryRun` optional argument
@@ -365,31 +363,31 @@ type OmnictlGetOpts struct {
 	//
 	// --id-match-regexp: Match resource ID against a regular expression.
 	//
-	IDMatchRegexp string // omnictl (../../commands.gen.go:1538:2)
+	IDMatchRegexp string // omnictl (../../commands.gen.go:1521:2)
 	//
 	// --namespace: The resource namespace.
 	//
-	Namespace string // omnictl (../../commands.gen.go:1541:2)
+	Namespace string // omnictl (../../commands.gen.go:1524:2)
 	//
 	// --output: Output format (json, table, yaml, jsonpath).
 	// One of: json, table, yaml.
 	//
 	//
 	// Default: "table"
-	OutputFlag string // omnictl (../../commands.gen.go:1546:2)
+	OutputFlag string // omnictl (../../commands.gen.go:1529:2)
 	//
 	// --selector: Selector (label query) to filter on, supports '=' and '==' (e.g. -l key1=value1,key2=value2)
 	//
-	Selector string // omnictl (../../commands.gen.go:1549:2)
+	Selector string // omnictl (../../commands.gen.go:1532:2)
 	//
 	// --watch: Watch the resource state.
 	//
-	Watch string // omnictl (../../commands.gen.go:1552:2)
+	Watch bool // omnictl (../../commands.gen.go:1535:2)
 }
 
 // Get prepares the "omnictl get" command.
 // Get a specific resource or list of resources.
-func (r *Omnictl) Get(opts ...OmnictlGetOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:1535:1)
+func (r *Omnictl) Get(opts ...OmnictlGetOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:1518:1)
 	q := r.query.Select("get")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `idMatchRegexp` optional argument
@@ -476,7 +474,7 @@ func (r *Omnictl) UnmarshalJSON(bs []byte) error {
 }
 
 // Infraprovider returns the "omnictl infraprovider" subcommands.
-func (r *Omnictl) Infraprovider() *OmnictlInfraprovider { // omnictl (../../commands.gen.go:618:1)
+func (r *Omnictl) Infraprovider() *OmnictlInfraprovider { // omnictl (../../commands.gen.go:606:1)
 	q := r.query.Select("infraprovider")
 
 	return &OmnictlInfraprovider{
@@ -486,7 +484,7 @@ func (r *Omnictl) Infraprovider() *OmnictlInfraprovider { // omnictl (../../comm
 }
 
 // Jointoken returns the "omnictl jointoken" subcommands.
-func (r *Omnictl) Jointoken() *OmnictlJointoken { // omnictl (../../commands.gen.go:672:1)
+func (r *Omnictl) Jointoken() *OmnictlJointoken { // omnictl (../../commands.gen.go:660:1)
 	q := r.query.Select("jointoken")
 
 	return &OmnictlJointoken{
@@ -499,66 +497,61 @@ func (r *Omnictl) Jointoken() *OmnictlJointoken { // omnictl (../../commands.gen
 type OmnictlKubeconfigOpts struct {
 	//
 	// --break-glass: get kubeconfig that allows accessing nodes bypasing Omni (if enabled for the account)
-	// One of: --cluster, -c.
 	//
-	BreakGlass string // omnictl (../../commands.gen.go:1580:2)
+	BreakGlass bool // omnictl (../../commands.gen.go:1562:2)
 	//
 	// --cluster: cluster to use
 	//
-	Cluster string // omnictl (../../commands.gen.go:1583:2)
+	Cluster string // omnictl (../../commands.gen.go:1565:2)
 	//
 	// --force: force overwrite of kubeconfig if already present, force overwrite on kubeconfig merge
-	// One of: --cluster, -c.
 	//
-	Force string // omnictl (../../commands.gen.go:1587:2)
+	Force bool // omnictl (../../commands.gen.go:1568:2)
 	//
 	// --force-context-name: force context name in the resulting kubeconfig
 	//
-	ForceContextName string // omnictl (../../commands.gen.go:1590:2)
+	ForceContextName string // omnictl (../../commands.gen.go:1571:2)
 	//
 	// --grant-type: Authorization grant type to use. One of (auto|authcode|authcode-keyboard)
 	//
-	GrantType string // omnictl (../../commands.gen.go:1593:2)
+	GrantType string // omnictl (../../commands.gen.go:1574:2)
 	//
 	// --groups: group to be used in the service account token (groups). only used when --service-account is set to true
 	//
-	Groups []string // omnictl (../../commands.gen.go:1596:2)
+	Groups []string // omnictl (../../commands.gen.go:1577:2)
 	//
 	// --merge: merge with existing kubeconfig
-	// One of: --cluster, -c.
 	//
 	//
-	// Default: "true"
-	Merge string // omnictl (../../commands.gen.go:1601:2)
+	// Default: true
+	Merge bool // omnictl (../../commands.gen.go:1581:2)
 	//
 	// --oidc-cache-base-dir: override the base cache directory for kubelogin in the generated kubeconfig
 	//
-	OidcCacheBaseDir string // omnictl (../../commands.gen.go:1604:2)
+	OidcCacheBaseDir string // omnictl (../../commands.gen.go:1584:2)
 	//
 	// --oidc-cache-isolation: isolate OIDC token caches across clusters by appending a per-context subdirectory to the cache directory
-	// One of: --cluster, -c.
 	//
-	OidcCacheIsolation string // omnictl (../../commands.gen.go:1608:2)
+	OidcCacheIsolation bool // omnictl (../../commands.gen.go:1587:2)
 	//
 	// --service-account: create a service account type kubeconfig instead of a OIDC-authenticated user type
-	// One of: --cluster, -c.
 	//
-	ServiceAccount string // omnictl (../../commands.gen.go:1612:2)
+	ServiceAccount bool // omnictl (../../commands.gen.go:1590:2)
 	//
 	// --ttl: ttl for the service account token. only used when --service-account is set to true
 	//
 	//
 	// Default: "8760h0m0s"
-	TTL string // omnictl (../../commands.gen.go:1616:2)
+	TTL string // omnictl (../../commands.gen.go:1594:2)
 	//
 	// --user: user to be used in the service account token (sub). required when --service-account is set to true
 	//
-	User string // omnictl (../../commands.gen.go:1619:2)
+	User string // omnictl (../../commands.gen.go:1597:2)
 }
 
 // Kubeconfig prepares the "omnictl kubeconfig" command.
 // Download the admin kubeconfig of a cluster
-func (r *Omnictl) Kubeconfig(opts ...OmnictlKubeconfigOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:1576:1)
+func (r *Omnictl) Kubeconfig(opts ...OmnictlKubeconfigOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:1559:1)
 	q := r.query.Select("kubeconfig")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `breakGlass` optional argument
@@ -618,7 +611,7 @@ func (r *Omnictl) Kubeconfig(opts ...OmnictlKubeconfigOpts) *OmnictlCommand { //
 }
 
 // Machine returns the "omnictl machine" subcommands.
-func (r *Omnictl) Machine() *OmnictlMachine { // omnictl (../../commands.gen.go:847:1)
+func (r *Omnictl) Machine() *OmnictlMachine { // omnictl (../../commands.gen.go:835:1)
 	q := r.query.Select("machine")
 
 	return &OmnictlMachine{
@@ -632,22 +625,22 @@ type OmnictlMachineLogsOpts struct {
 	//
 	// --follow: specify if the logs should be streamed
 	//
-	Follow string // omnictl (../../commands.gen.go:1667:2)
+	Follow bool // omnictl (../../commands.gen.go:1645:2)
 	//
 	// --log-format: log format (raw, omni, dmesg) to display
 	//
 	//
 	// Default: "is to display in raw format) (default \"raw\""
-	LogFormat string // omnictl (../../commands.gen.go:1671:2)
+	LogFormat string // omnictl (../../commands.gen.go:1649:2)
 	//
 	// --tail: lines of log file to display
 	//
-	Tail int // omnictl (../../commands.gen.go:1674:2)
+	Tail int // omnictl (../../commands.gen.go:1652:2)
 }
 
 // MachineLogs prepares the "omnictl machine-logs" command.
 // Get logs for a machine
-func (r *Omnictl) MachineLogs(opts ...OmnictlMachineLogsOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:1664:1)
+func (r *Omnictl) MachineLogs(opts ...OmnictlMachineLogsOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:1642:1)
 	q := r.query.Select("machineLogs")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `follow` optional argument
@@ -671,7 +664,7 @@ func (r *Omnictl) MachineLogs(opts ...OmnictlMachineLogsOpts) *OmnictlCommand { 
 }
 
 // Media returns the "omnictl media" subcommands.
-func (r *Omnictl) Media() *OmnictlMedia { // omnictl (../../commands.gen.go:905:1)
+func (r *Omnictl) Media() *OmnictlMedia { // omnictl (../../commands.gen.go:893:1)
 	q := r.query.Select("media")
 
 	return &OmnictlMedia{
@@ -695,7 +688,7 @@ func (r *Omnictl) Pinned(ctx context.Context) (string, error) { // omnictl (../.
 }
 
 // Security returns the "omnictl security" subcommands.
-func (r *Omnictl) Security() *OmnictlSecurity { // omnictl (../../commands.gen.go:1101:1)
+func (r *Omnictl) Security() *OmnictlSecurity { // omnictl (../../commands.gen.go:1089:1)
 	q := r.query.Select("security")
 
 	return &OmnictlSecurity{
@@ -705,7 +698,7 @@ func (r *Omnictl) Security() *OmnictlSecurity { // omnictl (../../commands.gen.g
 }
 
 // Serviceaccount returns the "omnictl serviceaccount" subcommands.
-func (r *Omnictl) Serviceaccount() *OmnictlServiceaccount { // omnictl (../../commands.gen.go:1247:1)
+func (r *Omnictl) Serviceaccount() *OmnictlServiceaccount { // omnictl (../../commands.gen.go:1232:1)
 	q := r.query.Select("serviceaccount")
 
 	return &OmnictlServiceaccount{
@@ -719,37 +712,34 @@ type OmnictlSupportOpts struct {
 	//
 	// --cluster: cluster to use
 	//
-	Cluster string // omnictl (../../commands.gen.go:1695:2)
+	Cluster string // omnictl (../../commands.gen.go:1673:2)
 	//
 	// --encryption-no-default-recipients: do not encrypt to the default recipients, only to the ones provided via --encryption-recipients
-	// One of: --cluster, -c.
 	//
-	EncryptionNoDefaultRecipients string // omnictl (../../commands.gen.go:1699:2)
+	EncryptionNoDefaultRecipients bool // omnictl (../../commands.gen.go:1676:2)
 	//
 	// --encryption-recipients: additional age recipients (SSH or age public keys) to encrypt the support bundle to (can be specified multiple times)
 	//
-	EncryptionRecipients []string // omnictl (../../commands.gen.go:1702:2)
+	EncryptionRecipients []string // omnictl (../../commands.gen.go:1679:2)
 	//
 	// --no-encryption: do not encrypt the support bundle (output is written as-is)
-	// One of: --cluster, -c.
 	//
-	NoEncryption string // omnictl (../../commands.gen.go:1706:2)
+	NoEncryption bool // omnictl (../../commands.gen.go:1682:2)
 	//
 	// --output: support bundle output
 	//
 	//
 	// Default: "\"support.zip.age\", or \"support.zip\" with --no-encryption"
-	OutputFlag string // omnictl (../../commands.gen.go:1710:2)
+	OutputFlag string // omnictl (../../commands.gen.go:1686:2)
 	//
 	// --verbose: verbose output
-	// One of: --cluster, -c.
 	//
-	VerboseFlag string // omnictl (../../commands.gen.go:1714:2)
+	VerboseFlag bool // omnictl (../../commands.gen.go:1689:2)
 }
 
 // Support prepares the "omnictl support" command.
 // Download the support bundle for a cluster
-func (r *Omnictl) Support(opts ...OmnictlSupportOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:1692:1)
+func (r *Omnictl) Support(opts ...OmnictlSupportOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:1670:1)
 	q := r.query.Select("support")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `cluster` optional argument
@@ -789,26 +779,26 @@ type OmnictlTalosconfigOpts struct {
 	//
 	// --break-glass: get operator talosconfig that allows bypassing Omni (if enabled for the account)
 	//
-	BreakGlass string // omnictl (../../commands.gen.go:1744:2)
+	BreakGlass bool // omnictl (../../commands.gen.go:1719:2)
 	//
 	// --cluster: cluster to use. If omitted, download the generic talosconfig for the Omni instance.
 	//
-	Cluster string // omnictl (../../commands.gen.go:1747:2)
+	Cluster string // omnictl (../../commands.gen.go:1722:2)
 	//
 	// --force: force overwrite of talosconfig if already present
 	//
-	Force string // omnictl (../../commands.gen.go:1750:2)
+	Force bool // omnictl (../../commands.gen.go:1725:2)
 	//
 	// --merge: merge with existing talosconfig
 	//
 	//
-	// Default: "true"
-	Merge string // omnictl (../../commands.gen.go:1754:2)
+	// Default: true
+	Merge bool // omnictl (../../commands.gen.go:1729:2)
 }
 
 // Talosconfig prepares the "omnictl talosconfig" command.
 // Download an admin talosconfig.
-func (r *Omnictl) Talosconfig(opts ...OmnictlTalosconfigOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:1741:1)
+func (r *Omnictl) Talosconfig(opts ...OmnictlTalosconfigOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:1716:1)
 	q := r.query.Select("talosconfig")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `breakGlass` optional argument
@@ -843,7 +833,7 @@ func (r *Omnictl) Terminal() *Container { // omnictl (../../main.go:147:1)
 }
 
 // User returns the "omnictl user" subcommands.
-func (r *Omnictl) User() *OmnictlUser { // omnictl (../../commands.gen.go:1313:1)
+func (r *Omnictl) User() *OmnictlUser { // omnictl (../../commands.gen.go:1298:1)
 	q := r.query.Select("user")
 
 	return &OmnictlUser{
@@ -906,15 +896,15 @@ type OmnictlClusterDeleteOpts struct {
 	//
 	// --destroy-disconnected-machines: removes all disconnected machines which are part of the cluster from Omni
 	//
-	DestroyDisconnectedMachines string // omnictl (../../commands.gen.go:26:2)
+	DestroyDisconnectedMachines bool // omnictl (../../commands.gen.go:26:2)
 	//
 	// --dry-run: dry run
 	//
-	DryRun string // omnictl (../../commands.gen.go:29:2)
+	DryRun bool // omnictl (../../commands.gen.go:29:2)
 	//
 	// --verbose: verbose output (show diff for each resource)
 	//
-	VerboseFlag string // omnictl (../../commands.gen.go:32:2)
+	VerboseFlag bool // omnictl (../../commands.gen.go:32:2)
 }
 
 // Delete prepares the "omnictl cluster delete" command.
@@ -1005,57 +995,54 @@ type OmnictlClusterImportOpts struct {
 	BackupOutput string // omnictl (../../commands.gen.go:53:2)
 	//
 	// --dry-run: skip the actual import and show the import plan instead
-	// One of: --initial-talos-version, --nodes, -n.
 	//
-	DryRun string // omnictl (../../commands.gen.go:57:2)
+	DryRun bool // omnictl (../../commands.gen.go:56:2)
 	//
 	// --force: force import even if validations fail
-	// One of: --initial-talos-version, --nodes, -n.
 	//
-	Force string // omnictl (../../commands.gen.go:61:2)
+	Force bool // omnictl (../../commands.gen.go:59:2)
 	//
 	// --initial-kubernetes-version: initial kubernetes version used on cluster creation, if not set current kubernetes version will be used
 	//
-	InitialKubernetesVersion string // omnictl (../../commands.gen.go:64:2)
+	InitialKubernetesVersion string // omnictl (../../commands.gen.go:62:2)
 	//
 	// --initial-talos-version: talos version the cluster was created with, not the version it runs now if it was upgraded since
 	//
-	InitialTalosVersion string // omnictl (../../commands.gen.go:67:2)
+	InitialTalosVersion string // omnictl (../../commands.gen.go:65:2)
 	//
 	// --kubernetes-version: kubernetes version of the cluster, if not set, will be detected from the nodes
 	//
-	KubernetesVersion string // omnictl (../../commands.gen.go:70:2)
+	KubernetesVersion string // omnictl (../../commands.gen.go:68:2)
 	//
 	// --nodes: endpoints of all nodes to import
 	//
-	Nodes []string // omnictl (../../commands.gen.go:73:2)
+	Nodes []string // omnictl (../../commands.gen.go:71:2)
 	//
 	// --skip-health-check: skip performing cluster health check before import
-	// One of: --initial-talos-version, --nodes, -n.
 	//
-	SkipHealthCheck string // omnictl (../../commands.gen.go:77:2)
+	SkipHealthCheck bool // omnictl (../../commands.gen.go:74:2)
 	//
 	// --talos-context: the context to be used for accessing talos. defaults to the selected context in the Talos configuration file
 	//
-	TalosContext string // omnictl (../../commands.gen.go:80:2)
+	TalosContext string // omnictl (../../commands.gen.go:77:2)
 	//
 	// --talos-endpoints: override default endpoints in Talos configuration file
 	//
-	TalosEndpoints []string // omnictl (../../commands.gen.go:83:2)
+	TalosEndpoints []string // omnictl (../../commands.gen.go:80:2)
 	//
 	// --talos-version: talos version of the cluster, if not set, will be detected from the nodes
 	//
-	TalosVersion string // omnictl (../../commands.gen.go:86:2)
+	TalosVersion string // omnictl (../../commands.gen.go:83:2)
 	//
 	// --talosconfig: The path to the Talos configuration file. Defaults to 'TALOSCONFIG' env variable if set, otherwise '$HOME/.talos/config'.
 	//
-	Talosconfig string // omnictl (../../commands.gen.go:89:2)
+	Talosconfig string // omnictl (../../commands.gen.go:86:2)
 	//
 	// --wait-timeout: timeout to wait for the cluster import to complete
 	//
 	//
 	// Default: "5m0s"
-	WaitTimeout string // omnictl (../../commands.gen.go:93:2)
+	WaitTimeout string // omnictl (../../commands.gen.go:90:2)
 }
 
 // Import prepares the "omnictl cluster import" command.
@@ -1125,7 +1112,7 @@ func (r *OmnictlCluster) Import(opts ...OmnictlClusterImportOpts) *OmnictlComman
 
 // ImportAbort prepares the "omnictl cluster import abort" command.
 // Abort an ongoing cluster import operation
-func (r *OmnictlCluster) ImportAbort() *OmnictlCommand { // omnictl (../../commands.gen.go:141:1)
+func (r *OmnictlCluster) ImportAbort() *OmnictlCommand { // omnictl (../../commands.gen.go:138:1)
 	q := r.query.Select("importAbort")
 
 	return &OmnictlCommand{
@@ -1136,7 +1123,7 @@ func (r *OmnictlCluster) ImportAbort() *OmnictlCommand { // omnictl (../../comma
 
 // Kubernetes prepares the "omnictl cluster kubernetes" command.
 // Cluster Kubernetes management subcommands.
-func (r *OmnictlCluster) Kubernetes() *OmnictlCommand { // omnictl (../../commands.gen.go:147:1)
+func (r *OmnictlCluster) Kubernetes() *OmnictlCommand { // omnictl (../../commands.gen.go:144:1)
 	q := r.query.Select("kubernetes")
 
 	return &OmnictlCommand{
@@ -1151,13 +1138,13 @@ type OmnictlClusterKubernetesManifestSyncOpts struct {
 	// --dry-run: don't actually sync manifests, just print what would be done
 	//
 	//
-	// Default: "true"
-	DryRun string // omnictl (../../commands.gen.go:157:2)
+	// Default: true
+	DryRun bool // omnictl (../../commands.gen.go:154:2)
 }
 
 // KubernetesManifestSync prepares the "omnictl cluster kubernetes manifest-sync" command.
 // Sync Kubernetes bootstrap manifests from Talos controlplane nodes to Kubernetes API.
-func (r *OmnictlCluster) KubernetesManifestSync(opts ...OmnictlClusterKubernetesManifestSyncOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:153:1)
+func (r *OmnictlCluster) KubernetesManifestSync(opts ...OmnictlClusterKubernetesManifestSyncOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:150:1)
 	q := r.query.Select("kubernetesManifestSync")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `dryRun` optional argument
@@ -1177,12 +1164,12 @@ type OmnictlClusterKubernetesUpgradePreChecksOpts struct {
 	//
 	// --to: target Kubernetes version for the planned upgrade
 	//
-	To string // omnictl (../../commands.gen.go:172:2)
+	To string // omnictl (../../commands.gen.go:169:2)
 }
 
 // KubernetesUpgradePreChecks prepares the "omnictl cluster kubernetes upgrade-pre-checks" command.
 // Run Kubernetes upgrade pre-checks for the cluster.
-func (r *OmnictlCluster) KubernetesUpgradePreChecks(opts ...OmnictlClusterKubernetesUpgradePreChecksOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:169:1)
+func (r *OmnictlCluster) KubernetesUpgradePreChecks(opts ...OmnictlClusterKubernetesUpgradePreChecksOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:166:1)
 	q := r.query.Select("kubernetesUpgradePreChecks")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `to` optional argument
@@ -1199,7 +1186,7 @@ func (r *OmnictlCluster) KubernetesUpgradePreChecks(opts ...OmnictlClusterKubern
 
 // Lock prepares the "omnictl cluster lock" command.
 // Lock the cluster
-func (r *OmnictlCluster) Lock() *OmnictlCommand { // omnictl (../../commands.gen.go:184:1)
+func (r *OmnictlCluster) Lock() *OmnictlCommand { // omnictl (../../commands.gen.go:181:1)
 	q := r.query.Select("lock")
 
 	return &OmnictlCommand{
@@ -1219,7 +1206,7 @@ func (r *OmnictlCluster) M() *Omnictl { // omnictl (../../commands.gen.go:13:2)
 
 // Machine prepares the "omnictl cluster machine" command.
 // Machine related commands.
-func (r *OmnictlCluster) Machine() *OmnictlCommand { // omnictl (../../commands.gen.go:190:1)
+func (r *OmnictlCluster) Machine() *OmnictlCommand { // omnictl (../../commands.gen.go:187:1)
 	q := r.query.Select("machine")
 
 	return &OmnictlCommand{
@@ -1233,26 +1220,26 @@ type OmnictlClusterMachineDeleteOpts struct {
 	//
 	// --force: force delete the machine, skipping wipe
 	//
-	Force string // omnictl (../../commands.gen.go:199:2)
+	Force bool // omnictl (../../commands.gen.go:196:2)
 	//
 	// --force-etcd-leave: force leave etcd
 	//
-	ForceEtcdLeave string // omnictl (../../commands.gen.go:202:2)
+	ForceEtcdLeave bool // omnictl (../../commands.gen.go:199:2)
 	//
 	// --timeout: timeout for the machine deletion
 	//
 	//
 	// Default: "5m0s"
-	Timeout string // omnictl (../../commands.gen.go:206:2)
+	Timeout string // omnictl (../../commands.gen.go:203:2)
 	//
 	// --yes-i-am-really-sure: do not ask for confirmation when using --force-etcd-leave
 	//
-	YesIAmReallySure string // omnictl (../../commands.gen.go:209:2)
+	YesIAmReallySure bool // omnictl (../../commands.gen.go:206:2)
 }
 
 // MachineDelete prepares the "omnictl cluster machine delete" command.
 // Delete the machine from the cluster
-func (r *OmnictlCluster) MachineDelete(opts ...OmnictlClusterMachineDeleteOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:196:1)
+func (r *OmnictlCluster) MachineDelete(opts ...OmnictlClusterMachineDeleteOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:193:1)
 	q := r.query.Select("machineDelete")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `force` optional argument
@@ -1281,7 +1268,7 @@ func (r *OmnictlCluster) MachineDelete(opts ...OmnictlClusterMachineDeleteOpts) 
 
 // MachineLock prepares the "omnictl cluster machine lock" command.
 // Lock the machine
-func (r *OmnictlCluster) MachineLock() *OmnictlCommand { // omnictl (../../commands.gen.go:230:1)
+func (r *OmnictlCluster) MachineLock() *OmnictlCommand { // omnictl (../../commands.gen.go:227:1)
 	q := r.query.Select("machineLock")
 
 	return &OmnictlCommand{
@@ -1292,7 +1279,7 @@ func (r *OmnictlCluster) MachineLock() *OmnictlCommand { // omnictl (../../comma
 
 // MachineUnlock prepares the "omnictl cluster machine unlock" command.
 // Unlock the machine
-func (r *OmnictlCluster) MachineUnlock() *OmnictlCommand { // omnictl (../../commands.gen.go:236:1)
+func (r *OmnictlCluster) MachineUnlock() *OmnictlCommand { // omnictl (../../commands.gen.go:233:1)
 	q := r.query.Select("machineUnlock")
 
 	return &OmnictlCommand{
@@ -1306,12 +1293,12 @@ type OmnictlClusterSecretOpts struct {
 	//
 	// --name: cluster name
 	//
-	Name string // omnictl (../../commands.gen.go:245:2)
+	Name string // omnictl (../../commands.gen.go:242:2)
 }
 
 // Secret prepares the "omnictl cluster secret" command.
 // Cluster secret management subcommands.
-func (r *OmnictlCluster) Secret(opts ...OmnictlClusterSecretOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:242:1)
+func (r *OmnictlCluster) Secret(opts ...OmnictlClusterSecretOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:239:1)
 	q := r.query.Select("secret")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `name` optional argument
@@ -1330,22 +1317,21 @@ func (r *OmnictlCluster) Secret(opts ...OmnictlClusterSecretOpts) *OmnictlComman
 type OmnictlClusterSecretRotateOpts struct {
 	//
 	// --wait: wait for the secret rotation to complete
-	// One of: etcd-ca, kubernetes-ca, status, talos-ca, --name, -n.
 	//
 	//
-	// Default: "true"
-	Wait string // omnictl (../../commands.gen.go:262:2)
+	// Default: true
+	Wait bool // omnictl (../../commands.gen.go:258:2)
 	//
 	// --wait-timeout: wait timeout for secret rotation, if zero, wait indefinitely
 	//
 	//
 	// Default: "15m0s"
-	WaitTimeout string // omnictl (../../commands.gen.go:266:2)
+	WaitTimeout string // omnictl (../../commands.gen.go:262:2)
 }
 
 // SecretRotate prepares the "omnictl cluster secret rotate" command.
 // Rotate cluster secrets, wait for the rotation to complete.
-func (r *OmnictlCluster) SecretRotate(opts ...OmnictlClusterSecretRotateOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:257:1)
+func (r *OmnictlCluster) SecretRotate(opts ...OmnictlClusterSecretRotateOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:254:1)
 	q := r.query.Select("secretRotate")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `wait` optional argument
@@ -1369,18 +1355,18 @@ type OmnictlClusterStatusOpts struct {
 	//
 	// --quiet: suppress output
 	//
-	QuietFlag string // omnictl (../../commands.gen.go:284:2)
+	QuietFlag bool // omnictl (../../commands.gen.go:280:2)
 	//
 	// --wait: wait timeout, if zero, report current status and exit
 	//
 	//
 	// Default: "5m0s"
-	Wait string // omnictl (../../commands.gen.go:288:2)
+	Wait string // omnictl (../../commands.gen.go:284:2)
 }
 
 // Status prepares the "omnictl cluster status" command.
 // Show cluster status, wait for the cluster to be ready.
-func (r *OmnictlCluster) Status(opts ...OmnictlClusterStatusOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:281:1)
+func (r *OmnictlCluster) Status(opts ...OmnictlClusterStatusOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:277:1)
 	q := r.query.Select("status")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `quietFlag` optional argument
@@ -1406,12 +1392,12 @@ type OmnictlClusterTemplateOpts struct {
 	//
 	//
 	// Default: "./"
-	AllowedDir string // omnictl (../../commands.gen.go:307:2)
+	AllowedDir string // omnictl (../../commands.gen.go:303:2)
 }
 
 // Template prepares the "omnictl cluster template" command.
 // Cluster template management subcommands.
-func (r *OmnictlCluster) Template(opts ...OmnictlClusterTemplateOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:303:1)
+func (r *OmnictlCluster) Template(opts ...OmnictlClusterTemplateOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:299:1)
 	q := r.query.Select("template")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `allowedDir` optional argument
@@ -1430,28 +1416,25 @@ func (r *OmnictlCluster) Template(opts ...OmnictlClusterTemplateOpts) *OmnictlCo
 type OmnictlClusterTemplateDeleteOpts struct {
 	//
 	// --destroy-disconnected-machines: removes all disconnected machines which are part of the cluster from Omni
-	// One of: --file, -f.
 	//
-	DestroyDisconnectedMachines string // omnictl (../../commands.gen.go:323:2)
+	DestroyDisconnectedMachines bool // omnictl (../../commands.gen.go:318:2)
 	//
 	// --dry-run: dry run
-	// One of: --file, -f.
 	//
-	DryRun string // omnictl (../../commands.gen.go:327:2)
+	DryRun bool // omnictl (../../commands.gen.go:321:2)
 	//
 	// --file: path to the cluster template file or directory.
 	//
-	File string // omnictl (../../commands.gen.go:330:2)
+	File string // omnictl (../../commands.gen.go:324:2)
 	//
 	// --verbose: verbose output (show diff for each resource)
-	// One of: --file, -f.
 	//
-	VerboseFlag string // omnictl (../../commands.gen.go:334:2)
+	VerboseFlag bool // omnictl (../../commands.gen.go:327:2)
 }
 
 // TemplateDelete prepares the "omnictl cluster template delete" command.
 // Delete all cluster template resources from Omni.
-func (r *OmnictlCluster) TemplateDelete(opts ...OmnictlClusterTemplateDeleteOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:319:1)
+func (r *OmnictlCluster) TemplateDelete(opts ...OmnictlClusterTemplateDeleteOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:315:1)
 	q := r.query.Select("templateDelete")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `destroyDisconnectedMachines` optional argument
@@ -1483,12 +1466,12 @@ type OmnictlClusterTemplateDiffOpts struct {
 	//
 	// --file: path to the cluster template file or directory.
 	//
-	File string // omnictl (../../commands.gen.go:358:2)
+	File string // omnictl (../../commands.gen.go:351:2)
 }
 
 // TemplateDiff prepares the "omnictl cluster template diff" command.
 // Show diff in resources if the template is synced.
-func (r *OmnictlCluster) TemplateDiff(opts ...OmnictlClusterTemplateDiffOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:355:1)
+func (r *OmnictlCluster) TemplateDiff(opts ...OmnictlClusterTemplateDiffOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:348:1)
 	q := r.query.Select("templateDiff")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `file` optional argument
@@ -1508,26 +1491,24 @@ type OmnictlClusterTemplateExportOpts struct {
 	//
 	// --cluster: cluster name
 	//
-	Cluster string // omnictl (../../commands.gen.go:373:2)
+	Cluster string // omnictl (../../commands.gen.go:366:2)
 	//
 	// --force: overwrite output file if it exists
-	// One of: --cluster, -c.
 	//
-	Force string // omnictl (../../commands.gen.go:377:2)
+	Force bool // omnictl (../../commands.gen.go:369:2)
 	//
 	// --include-kernel-args: include kernel arguments (KernelArgs resources) in the exported template
-	// One of: --cluster, -c.
 	//
-	IncludeKernelArgs string // omnictl (../../commands.gen.go:381:2)
+	IncludeKernelArgs bool // omnictl (../../commands.gen.go:372:2)
 	//
 	// --output: output file (default: stdout)
 	//
-	OutputFlag string // omnictl (../../commands.gen.go:384:2)
+	OutputFlag string // omnictl (../../commands.gen.go:375:2)
 }
 
 // TemplateExport prepares the "omnictl cluster template export" command.
 // Export a cluster template from an existing cluster on Omni.
-func (r *OmnictlCluster) TemplateExport(opts ...OmnictlClusterTemplateExportOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:370:1)
+func (r *OmnictlCluster) TemplateExport(opts ...OmnictlClusterTemplateExportOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:363:1)
 	q := r.query.Select("templateExport")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `cluster` optional argument
@@ -1559,12 +1540,12 @@ type OmnictlClusterTemplateRenderOpts struct {
 	//
 	// --file: path to the cluster template file or directory.
 	//
-	File string // omnictl (../../commands.gen.go:408:2)
+	File string // omnictl (../../commands.gen.go:399:2)
 }
 
 // TemplateRender prepares the "omnictl cluster template render" command.
 // Render a cluster template to a set of resources.
-func (r *OmnictlCluster) TemplateRender(opts ...OmnictlClusterTemplateRenderOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:405:1)
+func (r *OmnictlCluster) TemplateRender(opts ...OmnictlClusterTemplateRenderOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:396:1)
 	q := r.query.Select("templateRender")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `file` optional argument
@@ -1584,23 +1565,22 @@ type OmnictlClusterTemplateStatusOpts struct {
 	//
 	// --file: path to the cluster template file or directory.
 	//
-	File string // omnictl (../../commands.gen.go:423:2)
+	File string // omnictl (../../commands.gen.go:414:2)
 	//
 	// --quiet: suppress output
-	// One of: --file, -f.
 	//
-	QuietFlag string // omnictl (../../commands.gen.go:427:2)
+	QuietFlag bool // omnictl (../../commands.gen.go:417:2)
 	//
 	// --wait: wait timeout, if zero, report current status and exit
 	//
 	//
 	// Default: "5m0s"
-	Wait string // omnictl (../../commands.gen.go:431:2)
+	Wait string // omnictl (../../commands.gen.go:421:2)
 }
 
 // TemplateStatus prepares the "omnictl cluster template status" command.
 // Show template cluster status, wait for the cluster to be ready.
-func (r *OmnictlCluster) TemplateStatus(opts ...OmnictlClusterTemplateStatusOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:420:1)
+func (r *OmnictlCluster) TemplateStatus(opts ...OmnictlClusterTemplateStatusOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:411:1)
 	q := r.query.Select("templateStatus")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `file` optional argument
@@ -1627,23 +1607,21 @@ func (r *OmnictlCluster) TemplateStatus(opts ...OmnictlClusterTemplateStatusOpts
 type OmnictlClusterTemplateSyncOpts struct {
 	//
 	// --dry-run: dry run
-	// One of: --file, -f.
 	//
-	DryRun string // omnictl (../../commands.gen.go:453:2)
+	DryRun bool // omnictl (../../commands.gen.go:442:2)
 	//
 	// --file: path to the cluster template file or directory.
 	//
-	File string // omnictl (../../commands.gen.go:456:2)
+	File string // omnictl (../../commands.gen.go:445:2)
 	//
 	// --verbose: verbose output (show diff for each resource)
-	// One of: --file, -f.
 	//
-	VerboseFlag string // omnictl (../../commands.gen.go:460:2)
+	VerboseFlag bool // omnictl (../../commands.gen.go:448:2)
 }
 
 // TemplateSync prepares the "omnictl cluster template sync" command.
 // Apply template to the Omni.
-func (r *OmnictlCluster) TemplateSync(opts ...OmnictlClusterTemplateSyncOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:449:1)
+func (r *OmnictlCluster) TemplateSync(opts ...OmnictlClusterTemplateSyncOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:439:1)
 	q := r.query.Select("templateSync")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `dryRun` optional argument
@@ -1671,12 +1649,12 @@ type OmnictlClusterTemplateValidateOpts struct {
 	//
 	// --file: path to the cluster template file or directory.
 	//
-	File string // omnictl (../../commands.gen.go:481:2)
+	File string // omnictl (../../commands.gen.go:469:2)
 }
 
 // TemplateValidate prepares the "omnictl cluster template validate" command.
 // Validate a cluster template.
-func (r *OmnictlCluster) TemplateValidate(opts ...OmnictlClusterTemplateValidateOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:478:1)
+func (r *OmnictlCluster) TemplateValidate(opts ...OmnictlClusterTemplateValidateOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:466:1)
 	q := r.query.Select("templateValidate")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `file` optional argument
@@ -1693,7 +1671,7 @@ func (r *OmnictlCluster) TemplateValidate(opts ...OmnictlClusterTemplateValidate
 
 // Unlock prepares the "omnictl cluster unlock" command.
 // Unlock the cluster
-func (r *OmnictlCluster) Unlock() *OmnictlCommand { // omnictl (../../commands.gen.go:493:1)
+func (r *OmnictlCluster) Unlock() *OmnictlCommand { // omnictl (../../commands.gen.go:481:1)
 	q := r.query.Select("unlock")
 
 	return &OmnictlCommand{
@@ -1962,7 +1940,7 @@ func (r *OmnictlCommand) AsNode() Node {
 }
 
 // Config groups the "omnictl config" subcommands.
-type OmnictlConfig struct { // omnictl (../../commands.gen.go:498:6)
+type OmnictlConfig struct { // omnictl (../../commands.gen.go:486:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -1986,18 +1964,18 @@ type OmnictlConfigAddOpts struct {
 	//
 	// --identity: identity to use for authentication
 	//
-	Identity string // omnictl (../../commands.gen.go:512:2)
+	Identity string // omnictl (../../commands.gen.go:500:2)
 	//
 	// --url: URL of the server
 	//
 	//
 	// Default: "grpc://127.0.0.1:8080"
-	URL string // omnictl (../../commands.gen.go:516:2)
+	URL string // omnictl (../../commands.gen.go:504:2)
 }
 
 // Add prepares the "omnictl config add" command.
 // Add a new context
-func (r *OmnictlConfig) Add(opts ...OmnictlConfigAddOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:509:1)
+func (r *OmnictlConfig) Add(opts ...OmnictlConfigAddOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:497:1)
 	q := r.query.Select("add")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `identity` optional argument
@@ -2018,7 +1996,7 @@ func (r *OmnictlConfig) Add(opts ...OmnictlConfigAddOpts) *OmnictlCommand { // o
 
 // Context prepares the "omnictl config context" command.
 // Set the current context
-func (r *OmnictlConfig) Context() *OmnictlCommand { // omnictl (../../commands.gen.go:531:1)
+func (r *OmnictlConfig) Context() *OmnictlCommand { // omnictl (../../commands.gen.go:519:1)
 	q := r.query.Select("context")
 
 	return &OmnictlCommand{
@@ -2029,7 +2007,7 @@ func (r *OmnictlConfig) Context() *OmnictlCommand { // omnictl (../../commands.g
 
 // Contexts prepares the "omnictl config contexts" command.
 // List defined contexts
-func (r *OmnictlConfig) Contexts() *OmnictlCommand { // omnictl (../../commands.gen.go:537:1)
+func (r *OmnictlConfig) Contexts() *OmnictlCommand { // omnictl (../../commands.gen.go:525:1)
 	q := r.query.Select("contexts")
 
 	return &OmnictlCommand{
@@ -2095,7 +2073,7 @@ func (r *OmnictlConfig) UnmarshalJSON(bs []byte) error {
 
 // Identity prepares the "omnictl config identity" command.
 // Set the auth identity for the current context
-func (r *OmnictlConfig) Identity() *OmnictlCommand { // omnictl (../../commands.gen.go:543:1)
+func (r *OmnictlConfig) Identity() *OmnictlCommand { // omnictl (../../commands.gen.go:531:1)
 	q := r.query.Select("identity")
 
 	return &OmnictlCommand{
@@ -2106,7 +2084,7 @@ func (r *OmnictlConfig) Identity() *OmnictlCommand { // omnictl (../../commands.
 
 // Info prepares the "omnictl config info" command.
 // Show information about the current context
-func (r *OmnictlConfig) Info() *OmnictlCommand { // omnictl (../../commands.gen.go:549:1)
+func (r *OmnictlConfig) Info() *OmnictlCommand { // omnictl (../../commands.gen.go:537:1)
 	q := r.query.Select("info")
 
 	return &OmnictlCommand{
@@ -2115,7 +2093,7 @@ func (r *OmnictlConfig) Info() *OmnictlCommand { // omnictl (../../commands.gen.
 	}
 }
 
-func (r *OmnictlConfig) M() *Omnictl { // omnictl (../../commands.gen.go:499:2)
+func (r *OmnictlConfig) M() *Omnictl { // omnictl (../../commands.gen.go:487:2)
 	q := r.query.Select("m")
 
 	return &Omnictl{
@@ -2126,7 +2104,7 @@ func (r *OmnictlConfig) M() *Omnictl { // omnictl (../../commands.gen.go:499:2)
 
 // Merge prepares the "omnictl config merge" command.
 // Merge additional contexts from another client configuration file
-func (r *OmnictlConfig) Merge() *OmnictlCommand { // omnictl (../../commands.gen.go:555:1)
+func (r *OmnictlConfig) Merge() *OmnictlCommand { // omnictl (../../commands.gen.go:543:1)
 	q := r.query.Select("merge")
 
 	return &OmnictlCommand{
@@ -2140,18 +2118,18 @@ type OmnictlConfigNewOpts struct {
 	//
 	// --identity: identity to use for authentication
 	//
-	Identity string // omnictl (../../commands.gen.go:564:2)
+	Identity string // omnictl (../../commands.gen.go:552:2)
 	//
 	// --url: URL of the server
 	//
 	//
 	// Default: "grpc://127.0.0.1:8080"
-	URL string // omnictl (../../commands.gen.go:568:2)
+	URL string // omnictl (../../commands.gen.go:556:2)
 }
 
 // New prepares the "omnictl config new" command.
 // Generate a new client configuration file
-func (r *OmnictlConfig) New(opts ...OmnictlConfigNewOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:561:1)
+func (r *OmnictlConfig) New(opts ...OmnictlConfigNewOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:549:1)
 	q := r.query.Select("new")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `identity` optional argument
@@ -2172,7 +2150,7 @@ func (r *OmnictlConfig) New(opts ...OmnictlConfigNewOpts) *OmnictlCommand { // o
 
 // Url prepares the "omnictl config url" command.
 // Set the URL for the current context
-func (r *OmnictlConfig) URL() *OmnictlCommand { // omnictl (../../commands.gen.go:583:1)
+func (r *OmnictlConfig) URL() *OmnictlCommand { // omnictl (../../commands.gen.go:571:1)
 	q := r.query.Select("url")
 
 	return &OmnictlCommand{
@@ -2188,7 +2166,7 @@ func (r *OmnictlConfig) AsNode() Node {
 }
 
 // Configure groups the "omnictl configure" subcommands.
-type OmnictlConfigure struct { // omnictl (../../commands.gen.go:588:6)
+type OmnictlConfigure struct { // omnictl (../../commands.gen.go:576:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -2262,7 +2240,7 @@ func (r *OmnictlConfigure) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
-func (r *OmnictlConfigure) M() *Omnictl { // omnictl (../../commands.gen.go:589:2)
+func (r *OmnictlConfigure) M() *Omnictl { // omnictl (../../commands.gen.go:577:2)
 	q := r.query.Select("m")
 
 	return &Omnictl{
@@ -2276,12 +2254,12 @@ type OmnictlConfigureMachineOpts struct {
 	//
 	// --reset-node-unique-token: reset the node unique token for the machine
 	//
-	ResetNodeUniqueToken string // omnictl (../../commands.gen.go:602:2)
+	ResetNodeUniqueToken string // omnictl (../../commands.gen.go:590:2)
 }
 
 // Machine prepares the "omnictl configure machine" command.
 // Machine configuration command.
-func (r *OmnictlConfigure) Machine(opts ...OmnictlConfigureMachineOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:599:1)
+func (r *OmnictlConfigure) Machine(opts ...OmnictlConfigureMachineOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:587:1)
 	q := r.query.Select("machine")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `resetNodeUniqueToken` optional argument
@@ -2303,7 +2281,7 @@ func (r *OmnictlConfigure) AsNode() Node {
 }
 
 // Infraprovider groups the "omnictl infraprovider" subcommands.
-type OmnictlInfraprovider struct { // omnictl (../../commands.gen.go:613:6)
+type OmnictlInfraprovider struct { // omnictl (../../commands.gen.go:601:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -2329,12 +2307,12 @@ type OmnictlInfraproviderCreateOpts struct {
 	//
 	//
 	// Default: "8760h0m0s"
-	TTL string // omnictl (../../commands.gen.go:628:2)
+	TTL string // omnictl (../../commands.gen.go:616:2)
 }
 
 // Create prepares the "omnictl infraprovider create" command.
 // Create an infra provider
-func (r *OmnictlInfraprovider) Create(opts ...OmnictlInfraproviderCreateOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:624:1)
+func (r *OmnictlInfraprovider) Create(opts ...OmnictlInfraproviderCreateOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:612:1)
 	q := r.query.Select("create")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `ttl` optional argument
@@ -2351,7 +2329,7 @@ func (r *OmnictlInfraprovider) Create(opts ...OmnictlInfraproviderCreateOpts) *O
 
 // Delete prepares the "omnictl infraprovider delete" command.
 // Delete an infra provider
-func (r *OmnictlInfraprovider) Delete() *OmnictlCommand { // omnictl (../../commands.gen.go:640:1)
+func (r *OmnictlInfraprovider) Delete() *OmnictlCommand { // omnictl (../../commands.gen.go:628:1)
 	q := r.query.Select("delete")
 
 	return &OmnictlCommand{
@@ -2417,7 +2395,7 @@ func (r *OmnictlInfraprovider) UnmarshalJSON(bs []byte) error {
 
 // List prepares the "omnictl infraprovider list" command.
 // List infra providers
-func (r *OmnictlInfraprovider) List() *OmnictlCommand { // omnictl (../../commands.gen.go:646:1)
+func (r *OmnictlInfraprovider) List() *OmnictlCommand { // omnictl (../../commands.gen.go:634:1)
 	q := r.query.Select("list")
 
 	return &OmnictlCommand{
@@ -2426,7 +2404,7 @@ func (r *OmnictlInfraprovider) List() *OmnictlCommand { // omnictl (../../comman
 	}
 }
 
-func (r *OmnictlInfraprovider) M() *Omnictl { // omnictl (../../commands.gen.go:614:2)
+func (r *OmnictlInfraprovider) M() *Omnictl { // omnictl (../../commands.gen.go:602:2)
 	q := r.query.Select("m")
 
 	return &Omnictl{
@@ -2442,12 +2420,12 @@ type OmnictlInfraproviderRenewkeyOpts struct {
 	//
 	//
 	// Default: "8760h0m0s"
-	TTL string // omnictl (../../commands.gen.go:656:2)
+	TTL string // omnictl (../../commands.gen.go:644:2)
 }
 
 // Renewkey prepares the "omnictl infraprovider renewkey" command.
 // Renew an infra provider service account by registering a new public key to it
-func (r *OmnictlInfraprovider) Renewkey(opts ...OmnictlInfraproviderRenewkeyOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:652:1)
+func (r *OmnictlInfraprovider) Renewkey(opts ...OmnictlInfraproviderRenewkeyOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:640:1)
 	q := r.query.Select("renewkey")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `ttl` optional argument
@@ -2469,7 +2447,7 @@ func (r *OmnictlInfraprovider) AsNode() Node {
 }
 
 // Jointoken groups the "omnictl jointoken" subcommands.
-type OmnictlJointoken struct { // omnictl (../../commands.gen.go:667:6)
+type OmnictlJointoken struct { // omnictl (../../commands.gen.go:655:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -2493,12 +2471,12 @@ type OmnictlJointokenCreateOpts struct {
 	//
 	// --ttl: TTL for the join token
 	//
-	TTL string // omnictl (../../commands.gen.go:681:2)
+	TTL string // omnictl (../../commands.gen.go:669:2)
 }
 
 // Create prepares the "omnictl jointoken create" command.
 // Create a join token
-func (r *OmnictlJointoken) Create(opts ...OmnictlJointokenCreateOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:678:1)
+func (r *OmnictlJointoken) Create(opts ...OmnictlJointokenCreateOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:666:1)
 	q := r.query.Select("create")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `ttl` optional argument
@@ -2518,12 +2496,12 @@ type OmnictlJointokenDeleteOpts struct {
 	//
 	// --force: Delete the token even if it is going to make the machines to disconnect
 	//
-	Force string // omnictl (../../commands.gen.go:696:2)
+	Force bool // omnictl (../../commands.gen.go:684:2)
 }
 
 // Delete prepares the "omnictl jointoken delete" command.
 // Delete a join token
-func (r *OmnictlJointoken) Delete(opts ...OmnictlJointokenDeleteOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:693:1)
+func (r *OmnictlJointoken) Delete(opts ...OmnictlJointokenDeleteOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:681:1)
 	q := r.query.Select("delete")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `force` optional argument
@@ -2598,24 +2576,24 @@ type OmnictlJointokenKernelArgsOpts struct {
 	//
 	// --set-labels: Initial labels to assign to any machine joining with this config, as key=value pairs. The user can override them on the machine afterwards
 	//
-	SetLabels []string // omnictl (../../commands.gen.go:711:2)
+	SetLabels []string // omnictl (../../commands.gen.go:699:2)
 	//
 	// --token-id: Generate using specific token ID (uses default if empty)
 	//
-	TokenID string // omnictl (../../commands.gen.go:714:2)
+	TokenID string // omnictl (../../commands.gen.go:702:2)
 	//
 	// --token-name: Looks up the token by name and generates the config using the token (uses default if empty)
 	//
-	TokenName string // omnictl (../../commands.gen.go:717:2)
+	TokenName string // omnictl (../../commands.gen.go:705:2)
 	//
 	// --use-grpc-tunnel: Use gRPC tunnel in the config
 	//
-	UseGRPCTunnel string // omnictl (../../commands.gen.go:720:2)
+	UseGRPCTunnel bool // omnictl (../../commands.gen.go:708:2)
 }
 
 // KernelArgs prepares the "omnictl jointoken kernel-args" command.
 // Get Talos kernel args to make a machine join Omni
-func (r *OmnictlJointoken) KernelArgs(opts ...OmnictlJointokenKernelArgsOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:708:1)
+func (r *OmnictlJointoken) KernelArgs(opts ...OmnictlJointokenKernelArgsOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:696:1)
 	q := r.query.Select("kernelArgs")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `setLabels` optional argument
@@ -2644,7 +2622,7 @@ func (r *OmnictlJointoken) KernelArgs(opts ...OmnictlJointokenKernelArgsOpts) *O
 
 // List prepares the "omnictl jointoken list" command.
 // List join tokens
-func (r *OmnictlJointoken) List() *OmnictlCommand { // omnictl (../../commands.gen.go:741:1)
+func (r *OmnictlJointoken) List() *OmnictlCommand { // omnictl (../../commands.gen.go:729:1)
 	q := r.query.Select("list")
 
 	return &OmnictlCommand{
@@ -2653,7 +2631,7 @@ func (r *OmnictlJointoken) List() *OmnictlCommand { // omnictl (../../commands.g
 	}
 }
 
-func (r *OmnictlJointoken) M() *Omnictl { // omnictl (../../commands.gen.go:668:2)
+func (r *OmnictlJointoken) M() *Omnictl { // omnictl (../../commands.gen.go:656:2)
 	q := r.query.Select("m")
 
 	return &Omnictl{
@@ -2667,24 +2645,24 @@ type OmnictlJointokenMachineConfigOpts struct {
 	//
 	// --set-labels: Initial labels to assign to any machine joining with this config, as key=value pairs. The user can override them on the machine afterwards
 	//
-	SetLabels []string // omnictl (../../commands.gen.go:750:2)
+	SetLabels []string // omnictl (../../commands.gen.go:738:2)
 	//
 	// --token-id: Generate using specific token ID (uses default if empty)
 	//
-	TokenID string // omnictl (../../commands.gen.go:753:2)
+	TokenID string // omnictl (../../commands.gen.go:741:2)
 	//
 	// --token-name: Looks up the token by name and generates the config using the token (uses default if empty)
 	//
-	TokenName string // omnictl (../../commands.gen.go:756:2)
+	TokenName string // omnictl (../../commands.gen.go:744:2)
 	//
 	// --use-grpc-tunnel: Use gRPC tunnel in the config
 	//
-	UseGRPCTunnel string // omnictl (../../commands.gen.go:759:2)
+	UseGRPCTunnel bool // omnictl (../../commands.gen.go:747:2)
 }
 
 // MachineConfig prepares the "omnictl jointoken machine-config" command.
 // Get partial machine config to make a machine join Omni
-func (r *OmnictlJointoken) MachineConfig(opts ...OmnictlJointokenMachineConfigOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:747:1)
+func (r *OmnictlJointoken) MachineConfig(opts ...OmnictlJointokenMachineConfigOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:735:1)
 	q := r.query.Select("machineConfig")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `setLabels` optional argument
@@ -2713,7 +2691,7 @@ func (r *OmnictlJointoken) MachineConfig(opts ...OmnictlJointokenMachineConfigOp
 
 // MakeDefault prepares the "omnictl jointoken make-default" command.
 // Make the token default one
-func (r *OmnictlJointoken) MakeDefault() *OmnictlCommand { // omnictl (../../commands.gen.go:780:1)
+func (r *OmnictlJointoken) MakeDefault() *OmnictlCommand { // omnictl (../../commands.gen.go:768:1)
 	q := r.query.Select("makeDefault")
 
 	return &OmnictlCommand{
@@ -2727,16 +2705,16 @@ type OmnictlJointokenOmniEndpointOpts struct {
 	//
 	// --token-id: Generate using specific token ID (uses default if empty)
 	//
-	TokenID string // omnictl (../../commands.gen.go:789:2)
+	TokenID string // omnictl (../../commands.gen.go:777:2)
 	//
 	// --token-name: Looks up the token by name and generates the config using the token (uses default if empty)
 	//
-	TokenName string // omnictl (../../commands.gen.go:792:2)
+	TokenName string // omnictl (../../commands.gen.go:780:2)
 }
 
 // OmniEndpoint prepares the "omnictl jointoken omni-endpoint" command.
 // Get the Omni endpoint URL with the join token
-func (r *OmnictlJointoken) OmniEndpoint(opts ...OmnictlJointokenOmniEndpointOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:786:1)
+func (r *OmnictlJointoken) OmniEndpoint(opts ...OmnictlJointokenOmniEndpointOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:774:1)
 	q := r.query.Select("omniEndpoint")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `tokenId` optional argument
@@ -2760,12 +2738,12 @@ type OmnictlJointokenRenewOpts struct {
 	//
 	// --ttl: TTL for the join token
 	//
-	TTL string // omnictl (../../commands.gen.go:810:2)
+	TTL string // omnictl (../../commands.gen.go:798:2)
 }
 
 // Renew prepares the "omnictl jointoken renew" command.
 // Renew a join token
-func (r *OmnictlJointoken) Renew(opts ...OmnictlJointokenRenewOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:807:1)
+func (r *OmnictlJointoken) Renew(opts ...OmnictlJointokenRenewOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:795:1)
 	q := r.query.Select("renew")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `ttl` optional argument
@@ -2785,12 +2763,12 @@ type OmnictlJointokenRevokeOpts struct {
 	//
 	// --force: Revoke the token even if it is going to make the machines to disconnect
 	//
-	Force string // omnictl (../../commands.gen.go:825:2)
+	Force bool // omnictl (../../commands.gen.go:813:2)
 }
 
 // Revoke prepares the "omnictl jointoken revoke" command.
 // Revoke a join token
-func (r *OmnictlJointoken) Revoke(opts ...OmnictlJointokenRevokeOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:822:1)
+func (r *OmnictlJointoken) Revoke(opts ...OmnictlJointokenRevokeOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:810:1)
 	q := r.query.Select("revoke")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `force` optional argument
@@ -2807,7 +2785,7 @@ func (r *OmnictlJointoken) Revoke(opts ...OmnictlJointokenRevokeOpts) *OmnictlCo
 
 // Unrevoke prepares the "omnictl jointoken unrevoke" command.
 // Unrevoke a join token
-func (r *OmnictlJointoken) Unrevoke() *OmnictlCommand { // omnictl (../../commands.gen.go:837:1)
+func (r *OmnictlJointoken) Unrevoke() *OmnictlCommand { // omnictl (../../commands.gen.go:825:1)
 	q := r.query.Select("unrevoke")
 
 	return &OmnictlCommand{
@@ -2823,7 +2801,7 @@ func (r *OmnictlJointoken) AsNode() Node {
 }
 
 // Machine groups the "omnictl machine" subcommands.
-type OmnictlMachine struct { // omnictl (../../commands.gen.go:842:6)
+type OmnictlMachine struct { // omnictl (../../commands.gen.go:830:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -2902,16 +2880,16 @@ type OmnictlMachineInstallOpts struct {
 	//
 	// --disk: target install disk (e.g. /dev/sda)
 	//
-	Disk string // omnictl (../../commands.gen.go:856:2)
+	Disk string // omnictl (../../commands.gen.go:844:2)
 	//
 	// --version: Talos version to install; defaults to the version running in memory on the machine
 	//
-	Version string // omnictl (../../commands.gen.go:859:2)
+	Version string // omnictl (../../commands.gen.go:847:2)
 }
 
 // Install prepares the "omnictl machine install" command.
 // Install Talos to disk on a machine running in maintenance mode
-func (r *OmnictlMachine) Install(opts ...OmnictlMachineInstallOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:853:1)
+func (r *OmnictlMachine) Install(opts ...OmnictlMachineInstallOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:841:1)
 	q := r.query.Select("install")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `disk` optional argument
@@ -2930,7 +2908,7 @@ func (r *OmnictlMachine) Install(opts ...OmnictlMachineInstallOpts) *OmnictlComm
 	}
 }
 
-func (r *OmnictlMachine) M() *Omnictl { // omnictl (../../commands.gen.go:843:2)
+func (r *OmnictlMachine) M() *Omnictl { // omnictl (../../commands.gen.go:831:2)
 	q := r.query.Select("m")
 
 	return &Omnictl{
@@ -2941,7 +2919,7 @@ func (r *OmnictlMachine) M() *Omnictl { // omnictl (../../commands.gen.go:843:2)
 
 // PowerOn prepares the "omnictl machine power-on" command.
 // Power on a machine
-func (r *OmnictlMachine) PowerOn() *OmnictlCommand { // omnictl (../../commands.gen.go:874:1)
+func (r *OmnictlMachine) PowerOn() *OmnictlCommand { // omnictl (../../commands.gen.go:862:1)
 	q := r.query.Select("powerOn")
 
 	return &OmnictlCommand{
@@ -2952,7 +2930,7 @@ func (r *OmnictlMachine) PowerOn() *OmnictlCommand { // omnictl (../../commands.
 
 // Shutdown prepares the "omnictl machine shutdown" command.
 // Shut down a machine
-func (r *OmnictlMachine) Shutdown() *OmnictlCommand { // omnictl (../../commands.gen.go:880:1)
+func (r *OmnictlMachine) Shutdown() *OmnictlCommand { // omnictl (../../commands.gen.go:868:1)
 	q := r.query.Select("shutdown")
 
 	return &OmnictlCommand{
@@ -2966,12 +2944,12 @@ type OmnictlMachineUpgradeOpts struct {
 	//
 	// --version: Talos version to upgrade to
 	//
-	Version string // omnictl (../../commands.gen.go:889:2)
+	Version string // omnictl (../../commands.gen.go:877:2)
 }
 
 // Upgrade prepares the "omnictl machine upgrade" command.
 // Upgrade the on-disk Talos on a machine running in maintenance mode
-func (r *OmnictlMachine) Upgrade(opts ...OmnictlMachineUpgradeOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:886:1)
+func (r *OmnictlMachine) Upgrade(opts ...OmnictlMachineUpgradeOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:874:1)
 	q := r.query.Select("upgrade")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `version` optional argument
@@ -2993,7 +2971,7 @@ func (r *OmnictlMachine) AsNode() Node {
 }
 
 // Media groups the "omnictl media" subcommands.
-type OmnictlMedia struct { // omnictl (../../commands.gen.go:900:6)
+type OmnictlMedia struct { // omnictl (../../commands.gen.go:888:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -3017,45 +2995,45 @@ type OmnictlMediaDownloadOpts struct {
 	//
 	// --arch: Image architecture override (amd64, arm64; uses preset value if empty)
 	//
-	Arch string // omnictl (../../commands.gen.go:917:2)
+	Arch string // omnictl (../../commands.gen.go:905:2)
 	//
 	// --embedded-machine-config-file: Override the embedded machine config, reading it from a file or "-" for stdin
 	//
-	EmbeddedMachineConfigFile string // omnictl (../../commands.gen.go:920:2)
+	EmbeddedMachineConfigFile string // omnictl (../../commands.gen.go:908:2)
 	//
 	// --extensions: Override extensions to pre-install
 	//
-	Extensions []string // omnictl (../../commands.gen.go:923:2)
+	Extensions []string // omnictl (../../commands.gen.go:911:2)
 	//
 	// --extra-kernel-args: Override extra kernel args
 	//
-	ExtraKernelArgs []string // omnictl (../../commands.gen.go:926:2)
+	ExtraKernelArgs []string // omnictl (../../commands.gen.go:914:2)
 	//
 	// --format: Output format for metal presets: iso, raw, qcow2, pxe (auto-detected if omitted)
 	//
-	Format string // omnictl (../../commands.gen.go:929:2)
+	Format string // omnictl (../../commands.gen.go:917:2)
 	//
 	// --initial-labels: Override initial machine labels (key=value)
 	//
-	InitialLabels []string // omnictl (../../commands.gen.go:932:2)
+	InitialLabels []string // omnictl (../../commands.gen.go:920:2)
 	//
 	// --output: Output file or directory, defaults to current working directory
 	//
 	//
 	// Default: "."
-	OutputFlag string // omnictl (../../commands.gen.go:936:2)
+	OutputFlag string // omnictl (../../commands.gen.go:924:2)
 	//
 	// --secureboot: Override secure boot setting
 	//
-	Secureboot string // omnictl (../../commands.gen.go:939:2)
+	Secureboot bool // omnictl (../../commands.gen.go:927:2)
 	//
 	// --talos-version: Talos version override (uses preset value if empty)
 	//
-	TalosVersion string // omnictl (../../commands.gen.go:942:2)
+	TalosVersion string // omnictl (../../commands.gen.go:930:2)
 	//
 	// --use-siderolink-grpc-tunnel: Configure Talos to use the SideroLink (WireGuard) gRPC tunnel over HTTP/2 for Omni management traffic, instead of UDP. Only enable this if the network blocks UDP packets, as HTTP tunneling adds significant overhead for communications.
 	//
-	UseSiderolinkGRPCTunnel string // omnictl (../../commands.gen.go:945:2)
+	UseSiderolinkGRPCTunnel bool // omnictl (../../commands.gen.go:933:2)
 }
 
 // Download prepares the "omnictl media download" command.
@@ -3063,7 +3041,7 @@ type OmnictlMediaDownloadOpts struct {
 //
 // It has no argument for --join-token, which omnictl takes only on
 // the command line, where a secret would be recorded.
-func (r *OmnictlMedia) Download(opts ...OmnictlMediaDownloadOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:914:1)
+func (r *OmnictlMedia) Download(opts ...OmnictlMediaDownloadOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:902:1)
 	q := r.query.Select("download")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `arch` optional argument
@@ -3169,7 +3147,7 @@ func (r *OmnictlMedia) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
-func (r *OmnictlMedia) M() *Omnictl { // omnictl (../../commands.gen.go:901:2)
+func (r *OmnictlMedia) M() *Omnictl { // omnictl (../../commands.gen.go:889:2)
 	q := r.query.Select("m")
 
 	return &Omnictl{
@@ -3180,7 +3158,7 @@ func (r *OmnictlMedia) M() *Omnictl { // omnictl (../../commands.gen.go:901:2)
 
 // Preset prepares the "omnictl media preset" command.
 // Manage installation media presets.
-func (r *OmnictlMedia) Preset() *OmnictlCommand { // omnictl (../../commands.gen.go:984:1)
+func (r *OmnictlMedia) Preset() *OmnictlCommand { // omnictl (../../commands.gen.go:972:1)
 	q := r.query.Select("preset")
 
 	return &OmnictlCommand{
@@ -3196,53 +3174,53 @@ type OmnictlMediaPresetCreateOpts struct {
 	//
 	//
 	// Default: "amd64"
-	Arch string // omnictl (../../commands.gen.go:997:2)
+	Arch string // omnictl (../../commands.gen.go:985:2)
 	//
 	// --bootloader: Bootloader type (auto, uefi, bios, dual)
 	//
 	//
 	// Default: "auto"
-	Bootloader string // omnictl (../../commands.gen.go:1001:2)
+	Bootloader string // omnictl (../../commands.gen.go:989:2)
 	//
 	// --embedded-machine-config-file: Embedded machine config read from a file, or "-" for stdin
 	//
-	EmbeddedMachineConfigFile string // omnictl (../../commands.gen.go:1004:2)
+	EmbeddedMachineConfigFile string // omnictl (../../commands.gen.go:992:2)
 	//
 	// --extensions: Extensions to pre-install in the preset
 	//
-	Extensions []string // omnictl (../../commands.gen.go:1007:2)
+	Extensions []string // omnictl (../../commands.gen.go:995:2)
 	//
 	// --extra-kernel-args: Extra kernel args to include in the preset
 	//
-	ExtraKernelArgs []string // omnictl (../../commands.gen.go:1010:2)
+	ExtraKernelArgs []string // omnictl (../../commands.gen.go:998:2)
 	//
 	// --initial-labels: Initial machine labels in key=value format
 	//
-	InitialLabels []string // omnictl (../../commands.gen.go:1013:2)
+	InitialLabels []string // omnictl (../../commands.gen.go:1001:2)
 	//
 	// --overlay: SBC overlay name (e.g., rpi_generic, rockpi_4c)
 	//
-	Overlay string // omnictl (../../commands.gen.go:1016:2)
+	Overlay string // omnictl (../../commands.gen.go:1004:2)
 	//
 	// --overlay-options: SBC overlay options (YAML string)
 	//
-	OverlayOptions string // omnictl (../../commands.gen.go:1019:2)
+	OverlayOptions string // omnictl (../../commands.gen.go:1007:2)
 	//
 	// --platform: Cloud platform (e.g., aws, gcp, azure, vultr)
 	//
-	Platform string // omnictl (../../commands.gen.go:1022:2)
+	Platform string // omnictl (../../commands.gen.go:1010:2)
 	//
 	// --secureboot: Enable SecureBoot in the preset
 	//
-	Secureboot string // omnictl (../../commands.gen.go:1025:2)
+	Secureboot bool // omnictl (../../commands.gen.go:1013:2)
 	//
 	// --talos-version: Talos version for the preset (leave empty to track the server's default at download time)
 	//
-	TalosVersion string // omnictl (../../commands.gen.go:1028:2)
+	TalosVersion string // omnictl (../../commands.gen.go:1016:2)
 	//
 	// --use-siderolink-grpc-tunnel: Configure Talos to use the SideroLink (WireGuard) gRPC tunnel over HTTP/2 for Omni management traffic, instead of UDP. Only enable this if the network blocks UDP packets, as HTTP tunneling adds significant overhead for communications.
 	//
-	UseSiderolinkGRPCTunnel string // omnictl (../../commands.gen.go:1031:2)
+	UseSiderolinkGRPCTunnel bool // omnictl (../../commands.gen.go:1019:2)
 }
 
 // PresetCreate prepares the "omnictl media preset create" command.
@@ -3250,7 +3228,7 @@ type OmnictlMediaPresetCreateOpts struct {
 //
 // It has no argument for --join-token, which omnictl takes only on
 // the command line, where a secret would be recorded.
-func (r *OmnictlMedia) PresetCreate(opts ...OmnictlMediaPresetCreateOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:993:1)
+func (r *OmnictlMedia) PresetCreate(opts ...OmnictlMediaPresetCreateOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:981:1)
 	q := r.query.Select("presetCreate")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `arch` optional argument
@@ -3311,7 +3289,7 @@ func (r *OmnictlMedia) PresetCreate(opts ...OmnictlMediaPresetCreateOpts) *Omnic
 
 // PresetDelete prepares the "omnictl media preset delete" command.
 // Delete an installation media preset.
-func (r *OmnictlMedia) PresetDelete() *OmnictlCommand { // omnictl (../../commands.gen.go:1076:1)
+func (r *OmnictlMedia) PresetDelete() *OmnictlCommand { // omnictl (../../commands.gen.go:1064:1)
 	q := r.query.Select("presetDelete")
 
 	return &OmnictlCommand{
@@ -3325,12 +3303,12 @@ type OmnictlMediaPresetListOpts struct {
 	//
 	// --output: Output format. One of: wide
 	//
-	OutputFlag string // omnictl (../../commands.gen.go:1085:2)
+	OutputFlag string // omnictl (../../commands.gen.go:1073:2)
 }
 
 // PresetList prepares the "omnictl media preset list" command.
 // List installation media presets.
-func (r *OmnictlMedia) PresetList(opts ...OmnictlMediaPresetListOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:1082:1)
+func (r *OmnictlMedia) PresetList(opts ...OmnictlMediaPresetListOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:1070:1)
 	q := r.query.Select("presetList")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `outputFlag` optional argument
@@ -3352,7 +3330,7 @@ func (r *OmnictlMedia) AsNode() Node {
 }
 
 // Security groups the "omnictl security" subcommands.
-type OmnictlSecurity struct { // omnictl (../../commands.gen.go:1096:6)
+type OmnictlSecurity struct { // omnictl (../../commands.gen.go:1084:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -3426,7 +3404,7 @@ func (r *OmnictlSecurity) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
-func (r *OmnictlSecurity) M() *Omnictl { // omnictl (../../commands.gen.go:1097:2)
+func (r *OmnictlSecurity) M() *Omnictl { // omnictl (../../commands.gen.go:1085:2)
 	q := r.query.Select("m")
 
 	return &Omnictl{
@@ -3440,35 +3418,34 @@ type OmnictlSecuritySbomOpts struct {
 	//
 	// --arch: Architecture to fetch an artifact for (amd64, arm64).
 	//
-	Arch string // omnictl (../../commands.gen.go:1110:2)
+	Arch string // omnictl (../../commands.gen.go:1098:2)
 	//
 	// --cluster-id: Resolve targets from a cluster's installed schematics.
 	//
-	ClusterID string // omnictl (../../commands.gen.go:1113:2)
+	ClusterID string // omnictl (../../commands.gen.go:1101:2)
 	//
 	// --output: Output format (json, yaml).
 	//
 	//
 	// Default: "json"
-	OutputFlag string // omnictl (../../commands.gen.go:1117:2)
+	OutputFlag string // omnictl (../../commands.gen.go:1105:2)
 	//
 	// --schematic: Schematic ID to fetch an artifact for.
 	//
-	Schematic string // omnictl (../../commands.gen.go:1120:2)
+	Schematic string // omnictl (../../commands.gen.go:1108:2)
 	//
 	// --talos-version: Talos version to fetch an artifact for.
 	//
-	TalosVersion string // omnictl (../../commands.gen.go:1123:2)
+	TalosVersion string // omnictl (../../commands.gen.go:1111:2)
 	//
 	// --upgrade-paths: Also fetch the cluster's upgrade-target versions, not just the current one (requires --cluster-id).
-	// One of: --cluster-id, --schematic.
 	//
-	UpgradePaths string // omnictl (../../commands.gen.go:1127:2)
+	UpgradePaths bool // omnictl (../../commands.gen.go:1114:2)
 }
 
 // Sbom prepares the "omnictl security sbom" command.
 // Fetch the SPDX bundle of a schematic, or of every schematic in a cluster.
-func (r *OmnictlSecurity) Sbom(opts ...OmnictlSecuritySbomOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:1107:1)
+func (r *OmnictlSecurity) Sbom(opts ...OmnictlSecuritySbomOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:1095:1)
 	q := r.query.Select("sbom")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `arch` optional argument
@@ -3508,41 +3485,40 @@ type OmnictlSecurityScanOpts struct {
 	//
 	// --arch: Architecture to fetch an artifact for (amd64, arm64).
 	//
-	Arch string // omnictl (../../commands.gen.go:1157:2)
+	Arch string // omnictl (../../commands.gen.go:1144:2)
 	//
 	// --cluster-id: Resolve targets from a cluster's installed schematics.
 	//
-	ClusterID string // omnictl (../../commands.gen.go:1160:2)
+	ClusterID string // omnictl (../../commands.gen.go:1147:2)
 	//
 	// --format: Report format to fetch (json, sarif, cyclonedx).
 	//
 	//
 	// Default: "json"
-	Format string // omnictl (../../commands.gen.go:1164:2)
+	Format string // omnictl (../../commands.gen.go:1151:2)
 	//
 	// --output: Output format (table, json, yaml).
 	//
 	//
 	// Default: "table"
-	OutputFlag string // omnictl (../../commands.gen.go:1168:2)
+	OutputFlag string // omnictl (../../commands.gen.go:1155:2)
 	//
 	// --schematic: Schematic ID to fetch an artifact for.
 	//
-	Schematic string // omnictl (../../commands.gen.go:1171:2)
+	Schematic string // omnictl (../../commands.gen.go:1158:2)
 	//
 	// --talos-version: Talos version to fetch an artifact for.
 	//
-	TalosVersion string // omnictl (../../commands.gen.go:1174:2)
+	TalosVersion string // omnictl (../../commands.gen.go:1161:2)
 	//
 	// --upgrade-paths: Also fetch the cluster's upgrade-target versions, not just the current one (requires --cluster-id).
-	// One of: --cluster-id, --schematic.
 	//
-	UpgradePaths string // omnictl (../../commands.gen.go:1178:2)
+	UpgradePaths bool // omnictl (../../commands.gen.go:1164:2)
 }
 
 // Scan prepares the "omnictl security scan" command.
 // Fetch the vulnerability scan report of a schematic, or of every schematic in a cluster.
-func (r *OmnictlSecurity) Scan(opts ...OmnictlSecurityScanOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:1154:1)
+func (r *OmnictlSecurity) Scan(opts ...OmnictlSecurityScanOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:1141:1)
 	q := r.query.Select("scan")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `arch` optional argument
@@ -3586,27 +3562,26 @@ type OmnictlSecurityVexOpts struct {
 	//
 	// --cluster-id: Resolve versions from a cluster's current and upgrade-target Talos versions.
 	//
-	ClusterID string // omnictl (../../commands.gen.go:1211:2)
+	ClusterID string // omnictl (../../commands.gen.go:1197:2)
 	//
 	// --output: Output format (json, yaml).
 	//
 	//
 	// Default: "json"
-	OutputFlag string // omnictl (../../commands.gen.go:1215:2)
+	OutputFlag string // omnictl (../../commands.gen.go:1201:2)
 	//
 	// --talos-version: Talos version to fetch an artifact for.
 	//
-	TalosVersion string // omnictl (../../commands.gen.go:1218:2)
+	TalosVersion string // omnictl (../../commands.gen.go:1204:2)
 	//
 	// --upgrade-paths: Also fetch the cluster's upgrade-target versions, not just the current one (requires --cluster-id).
-	// One of: --cluster-id, --talos-version.
 	//
-	UpgradePaths string // omnictl (../../commands.gen.go:1222:2)
+	UpgradePaths bool // omnictl (../../commands.gen.go:1207:2)
 }
 
 // Vex prepares the "omnictl security vex" command.
 // Fetch the VEX document of a Talos version, or of every version a cluster runs.
-func (r *OmnictlSecurity) Vex(opts ...OmnictlSecurityVexOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:1208:1)
+func (r *OmnictlSecurity) Vex(opts ...OmnictlSecurityVexOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:1194:1)
 	q := r.query.Select("vex")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `clusterId` optional argument
@@ -3640,7 +3615,7 @@ func (r *OmnictlSecurity) AsNode() Node {
 }
 
 // Serviceaccount groups the "omnictl serviceaccount" subcommands.
-type OmnictlServiceaccount struct { // omnictl (../../commands.gen.go:1242:6)
+type OmnictlServiceaccount struct { // omnictl (../../commands.gen.go:1227:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -3664,18 +3639,18 @@ type OmnictlServiceaccountCreateOpts struct {
 	//
 	// --role: role of the service account
 	//
-	Role string // omnictl (../../commands.gen.go:1256:2)
+	Role string // omnictl (../../commands.gen.go:1241:2)
 	//
 	// --ttl: TTL for the service account key
 	//
 	//
 	// Default: "8760h0m0s"
-	TTL string // omnictl (../../commands.gen.go:1260:2)
+	TTL string // omnictl (../../commands.gen.go:1245:2)
 }
 
 // Create prepares the "omnictl serviceaccount create" command.
 // Create a service account
-func (r *OmnictlServiceaccount) Create(opts ...OmnictlServiceaccountCreateOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:1253:1)
+func (r *OmnictlServiceaccount) Create(opts ...OmnictlServiceaccountCreateOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:1238:1)
 	q := r.query.Select("create")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `role` optional argument
@@ -3696,7 +3671,7 @@ func (r *OmnictlServiceaccount) Create(opts ...OmnictlServiceaccountCreateOpts) 
 
 // Destroy prepares the "omnictl serviceaccount destroy" command.
 // Destroy a service account
-func (r *OmnictlServiceaccount) Destroy() *OmnictlCommand { // omnictl (../../commands.gen.go:1275:1)
+func (r *OmnictlServiceaccount) Destroy() *OmnictlCommand { // omnictl (../../commands.gen.go:1260:1)
 	q := r.query.Select("destroy")
 
 	return &OmnictlCommand{
@@ -3762,7 +3737,7 @@ func (r *OmnictlServiceaccount) UnmarshalJSON(bs []byte) error {
 
 // List prepares the "omnictl serviceaccount list" command.
 // List service accounts
-func (r *OmnictlServiceaccount) List() *OmnictlCommand { // omnictl (../../commands.gen.go:1281:1)
+func (r *OmnictlServiceaccount) List() *OmnictlCommand { // omnictl (../../commands.gen.go:1266:1)
 	q := r.query.Select("list")
 
 	return &OmnictlCommand{
@@ -3771,7 +3746,7 @@ func (r *OmnictlServiceaccount) List() *OmnictlCommand { // omnictl (../../comma
 	}
 }
 
-func (r *OmnictlServiceaccount) M() *Omnictl { // omnictl (../../commands.gen.go:1243:2)
+func (r *OmnictlServiceaccount) M() *Omnictl { // omnictl (../../commands.gen.go:1228:2)
 	q := r.query.Select("m")
 
 	return &Omnictl{
@@ -3787,12 +3762,12 @@ type OmnictlServiceaccountRenewOpts struct {
 	//
 	//
 	// Default: "8760h0m0s"
-	TTL string // omnictl (../../commands.gen.go:1291:2)
+	TTL string // omnictl (../../commands.gen.go:1276:2)
 }
 
 // Renew prepares the "omnictl serviceaccount renew" command.
 // Renew a service account by registering a new public key to it
-func (r *OmnictlServiceaccount) Renew(opts ...OmnictlServiceaccountRenewOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:1287:1)
+func (r *OmnictlServiceaccount) Renew(opts ...OmnictlServiceaccountRenewOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:1272:1)
 	q := r.query.Select("renew")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `ttl` optional argument
@@ -3809,7 +3784,7 @@ func (r *OmnictlServiceaccount) Renew(opts ...OmnictlServiceaccountRenewOpts) *O
 
 // RevokeKey prepares the "omnictl serviceaccount revoke-key" command.
 // Revoke a single public key of a service account
-func (r *OmnictlServiceaccount) RevokeKey() *OmnictlCommand { // omnictl (../../commands.gen.go:1303:1)
+func (r *OmnictlServiceaccount) RevokeKey() *OmnictlCommand { // omnictl (../../commands.gen.go:1288:1)
 	q := r.query.Select("revokeKey")
 
 	return &OmnictlCommand{
@@ -3825,7 +3800,7 @@ func (r *OmnictlServiceaccount) AsNode() Node {
 }
 
 // User groups the "omnictl user" subcommands.
-type OmnictlUser struct { // omnictl (../../commands.gen.go:1308:6)
+type OmnictlUser struct { // omnictl (../../commands.gen.go:1293:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -3849,12 +3824,12 @@ type OmnictlUserCreateOpts struct {
 	//
 	// --role: Role to use for the user creation
 	//
-	Role string // omnictl (../../commands.gen.go:1322:2)
+	Role string // omnictl (../../commands.gen.go:1307:2)
 }
 
 // Create prepares the "omnictl user create" command.
 // Create a user.
-func (r *OmnictlUser) Create(opts ...OmnictlUserCreateOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:1319:1)
+func (r *OmnictlUser) Create(opts ...OmnictlUserCreateOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:1304:1)
 	q := r.query.Select("create")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `role` optional argument
@@ -3871,7 +3846,7 @@ func (r *OmnictlUser) Create(opts ...OmnictlUserCreateOpts) *OmnictlCommand { //
 
 // Delete prepares the "omnictl user delete" command.
 // Delete users.
-func (r *OmnictlUser) Delete() *OmnictlCommand { // omnictl (../../commands.gen.go:1334:1)
+func (r *OmnictlUser) Delete() *OmnictlCommand { // omnictl (../../commands.gen.go:1319:1)
 	q := r.query.Select("delete")
 
 	return &OmnictlCommand{
@@ -3937,7 +3912,7 @@ func (r *OmnictlUser) UnmarshalJSON(bs []byte) error {
 
 // List prepares the "omnictl user list" command.
 // List all users.
-func (r *OmnictlUser) List() *OmnictlCommand { // omnictl (../../commands.gen.go:1340:1)
+func (r *OmnictlUser) List() *OmnictlCommand { // omnictl (../../commands.gen.go:1325:1)
 	q := r.query.Select("list")
 
 	return &OmnictlCommand{
@@ -3946,7 +3921,7 @@ func (r *OmnictlUser) List() *OmnictlCommand { // omnictl (../../commands.gen.go
 	}
 }
 
-func (r *OmnictlUser) M() *Omnictl { // omnictl (../../commands.gen.go:1309:2)
+func (r *OmnictlUser) M() *Omnictl { // omnictl (../../commands.gen.go:1294:2)
 	q := r.query.Select("m")
 
 	return &Omnictl{
@@ -3960,12 +3935,12 @@ type OmnictlUserSetRoleOpts struct {
 	//
 	// --role: Role to use
 	//
-	Role string // omnictl (../../commands.gen.go:1349:2)
+	Role string // omnictl (../../commands.gen.go:1334:2)
 }
 
 // SetRole prepares the "omnictl user set-role" command.
 // Update the role of the user.
-func (r *OmnictlUser) SetRole(opts ...OmnictlUserSetRoleOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:1346:1)
+func (r *OmnictlUser) SetRole(opts ...OmnictlUserSetRoleOpts) *OmnictlCommand { // omnictl (../../commands.gen.go:1331:1)
 	q := r.query.Select("setRole")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `role` optional argument
