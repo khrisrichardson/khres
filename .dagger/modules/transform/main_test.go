@@ -43,7 +43,7 @@ func TestAttempt(t *testing.T) {
 	}
 
 	if opts.UpdateRules != "" {
-		t.Errorf("attempt without a policy has the rules %s", opts.UpdateRules)
+		t.Errorf("attempt without a pin has the rules %s", opts.UpdateRules)
 	}
 
 	const setter = "https://www.npmjs.com/package/widget"
@@ -55,7 +55,8 @@ func TestAttempt(t *testing.T) {
 	}
 
 	opts, err = (&Transform{ReleaseAgeDays: 7}).attempt(t.Context(), stated, now)
-	if want := `{"` + setter + `":{"releasedBefore":"2026-12-11T00:00:00Z"}}`; err != nil ||
+	if want := `{"` + setter + `":{"allowedVersions":"~1.0.0","releasedBefore":` +
+		`"2026-12-11T00:00:00Z"}}`; err != nil ||
 		opts.UpdateRules != want {
 		t.Errorf("attempt has the rules %s, %v; want %s", opts.UpdateRules, err, want)
 	}

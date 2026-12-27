@@ -64,6 +64,11 @@ type ListEngine[M any] struct {
 	// follow, so no range can hold them.
 	OwnOrder bool
 
+	// rule is the source's update rule, nil when it has none, and unruled the policy
+	// the source has without it.
+	rule    *UpdateRule
+	unruled *version.Policy
+
 	// filterErr records an invalid filter expression, which CollectData reports.
 	filterErr error
 }
@@ -118,9 +123,13 @@ func (e *ListEngine[M]) CollectData(ctx context.Context) error {
 
 	e.Base.Status.Candidates = candidates
 
-	winner, latest, err := e.choose(candidates)
+	winner, latest, err := e.allowed(candidates)
 	if err != nil {
 		return fmt.Errorf("%s: %w", e.Name, err)
+	}
+
+	if e.Base.Status.Held {
+		return nil
 	}
 	// Nothing resolved leaves the pin as it is, looking current while it goes stale,
 	// so it fails the run, as an unreadable source does.
@@ -148,11 +157,43 @@ func (e *ListEngine[M]) CollectData(ctx context.Context) error {
 	return nil
 }
 
-// choose returns the winner among candidates, by the Transformer's policy or,
-// without one, the source's own pick or the default policy, and the newest of
-// them; a nil winner when none is selectable.
+// allowed is choose under the source's update rule, when it has one: it also records
+// what that holds the pins from, and holds them when it allows nothing.
+func (e *ListEngine[M]) allowed(
+	candidates []M,
+) (winner, latest *version.Version[M], err error) {
+	if e.rule == nil {
+		return e.choose(candidates)
+	}
+
+	free, latest, err := e.chooseBy(e.unruled, candidates)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	if !e.rule.Held {
+		if winner, latest, err = e.choose(candidates); err != nil {
+			return nil, nil, err
+		}
+	}
+
+	e.Base.RuleOut(winner, free)
+
+	return winner, latest, nil
+}
+
+// choose is chooseBy for e's own policy.
 func (e *ListEngine[M]) choose(candidates []M) (winner, latest *version.Version[M], err error) {
-	switch selector := policy.New(e.Policy, e.Base.NameFn); {
+	return e.chooseBy(e.Policy, candidates)
+}
+
+// chooseBy returns the winner among candidates, by pol or, without one, the source's
+// own pick or the default policy, and the newest of them; a nil winner when none is
+// selectable.
+func (e *ListEngine[M]) chooseBy(
+	pol *version.Policy, candidates []M,
+) (winner, latest *version.Version[M], err error) {
+	switch selector := policy.New(pol, e.Base.NameFn); {
 	case selector != nil:
 		return selector.Apply(candidates, e.FilterRe)
 	case e.Pick != nil:
