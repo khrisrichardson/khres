@@ -43,7 +43,6 @@ packages need.
 | [`outcome`](outcome)                                                                 | Judges how a check ended from its receipt, a SARIF 2.1.0 run, and carries the receipt to whoever reads the check's result                                                                                                                                                                                                         | yes      |
 | [`pkg/advisories`](pkg/advisories)                                                   | Registers the sources of a workspace's known vulnerabilities, one for each ecosystem whose packages the workspace pins, and writes and applies the file that records them                                                                                                                                                         | no       |
 | [`pkg/builds`](pkg/builds)                                                           | Registers with the engine's discovery the tool modules that build their CLI from source, and those that show whether a host installs one as its module does, each a collection whose every item a check runs for on its own                                                                                                       | yes      |
-| [`pkg/checks/ratchet`](pkg/checks/ratchet)                                           | Holds a count that may only fall                                                                                                                                                                                                                                                                                                  | yes      |
 | [`pkg/checks/stability`](pkg/checks/stability)                                       | Measures how stable each package of a repository is, and reports a package that depends on a less stable one, after Robert Martin's Stable Dependencies and Stable Abstractions principles                                                                                                                                        | yes      |
 | [`pkg/cli`](pkg/cli)                                                                 | Reads and writes the record a tool module is written from, its tool.yaml, and says which command-line framework a CLI reads its commands with                                                                                                                                                                                     | yes      |
 | [`pkg/command`](pkg/command)                                                         | Defines how a tool is run, as plain data: what runs it writes a Request and reads a Result, and an adapter, a Runner, does the running, so a check's or a generator's body names no place it runs in                                                                                                                              | yes      |
@@ -438,26 +437,6 @@ Package builds registers with the engine's discovery the tool modules that build
 their CLI from source, and those that show whether a host installs one as its
 module does, each a collection whose every item a check runs for on its own. It
 is not part of cli, which reads one record and depends on no module.
-
-</details>
-
-<details><summary>pkg/checks/ratchet</summary>
-
-Package ratchet holds a count that may only fall. A ratchet is a counter, code
-that counts something in a tree such as unknown values or oversized files, and a
-bound: the most the count may be. A change may lower a bound, never raise it,
-and the count may never exceed it, so a backlog that can't be fixed at once can
-only shrink.
-
-Bounds are data written by one writer, Tighten, which lowers each bound to its
-count; a staleness check of that writer keeps the bounds tight, so a count that
-falls takes its bound with it.
-
-A change that edits a counter is judged by the counter it brings, not the one it
-replaces, and must not move that counter's bound in the same change when the two
-counters disagree on the tree: otherwise a change could redefine what it is
-measured by and lower the bar to pass, or be measured by the old counter and
-fail every change after it.
 
 </details>
 

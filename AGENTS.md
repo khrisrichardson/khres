@@ -14,6 +14,5 @@ Rules for any agent working in this repository.
   a ratchet whose counter is gone.
 - Write every suppression (`//nolint`, `#nosec`, `nosemgrep` or any other skip
   marker) with its rule and its reason on the same line, so findings can't be
-  zeroed by suppressing them. This rule goes when
-  [#207](https://github.com/khrisrichardson/khres/issues/207) checks every
-  suppression syntax.
+  zeroed by suppressing them. Checks hold `//nolint` comments and ShellCheck's
+  directives to this; none reads the others.
