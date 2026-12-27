@@ -46,6 +46,9 @@ B: 4.5.6 # kpt-set: ${https://example.com/b}
 		"A: 1 # kpt-set: no setter here\n",
 		"A: 1 # kpt-set: ${https://example.com/a?x}\n",
 		"A: 1 # kpt-set: ${https://example.com/}\n",
+		"A: \"\" # kpt-set: ${https://example.com/a}\n",
+		"A: \" \" # kpt-set: ${https://example.com/a}\n",
+		"A: \"1 2\" # kpt-set: ${https://example.com/a}\n",
 		"A: 1 # kpt-set: ${https://example.com/a}\nB: 2 # kpt-set: ${https://example.com/a}\n",
 	} {
 		got, err := Packages([]byte(bad), keepExample, errNone)
