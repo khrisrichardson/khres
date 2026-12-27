@@ -106,8 +106,8 @@ func (r *VulnValidate) AcceptedBinaries(ws *Workspace) *Check { // vuln-validate
 }
 
 // Binaries returns the packages whose prebuilt binaries the workspace pins,
-// each checked by a check of its own: every Wolfi package a YAML file pins, and
-// every file of a GitHub release one pins.
+// each checked by a check of its own: every Wolfi package a YAML or Go file
+// pins, and every file of a GitHub release one pins.
 func (r *VulnValidate) Binaries(ws *Workspace) *VulnValidatePrebuiltPackages { // vuln-validate (../../binaries.go:52:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("binaries")
@@ -140,7 +140,7 @@ func (r *VulnValidate) Binaries(ws *Workspace) *VulnValidatePrebuiltPackages { /
 // Its receipt examines each pinned crate version, as pkg:cargo/<name>@<version>,
 // and finds each crate with vulnerabilities no statement accepts, and each
 // statement that accepts what no crate locks or gives no reason.
-func (r *VulnValidate) Crates(ws *Workspace) *Check { // vuln-validate (../../crates.go:72:1)
+func (r *VulnValidate) Crates(ws *Workspace) *Check { // vuln-validate (../../crates.go:73:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("crates")
 	q = q.Arg("ws", ws)
@@ -296,7 +296,7 @@ func (r *VulnValidate) Npm(ws *Workspace) *Check { // vuln-validate (../../npm.g
 // Packages fails when a pinned Wolfi package has a vulnerability a later version fixes.
 //
 // It asks osv.dev, in one query, which vulnerabilities affect each Wolfi
-// package version a YAML file pins, as Chainguard's advisories for Wolfi tell
+// package version a YAML or Go file pins, as Chainguard's advisories for Wolfi tell
 // it, and reads each one's record for the versions that fix it, in Wolfi's
 // version order. One that a later version fixes fails until the pin moves,
 // which the weekly upgrade does, or a run of it by hand does at once. One that

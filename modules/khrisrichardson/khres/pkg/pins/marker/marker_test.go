@@ -436,3 +436,50 @@ func TestArchive(t *testing.T) {
 		}
 	}
 }
+
+// Of names a pin's package within one type and namespace of purl, unescaped.
+func TestOf(t *testing.T) {
+	for purl, want := range map[string]string{
+		"pkg:apk/wolfi/libstdc%2B%2B": "libstdc++",
+		"pkg:apk/alpine/git":          "",
+		"pkg:cargo/wolfi":             "",
+		"pkg:golang/wolfi/x":          "",
+	} {
+		p := &Pin{Purl: purl, Version: v1}
+		if got, ok := p.Of("apk", "wolfi"); got != want || ok != (want != "") {
+			t.Errorf("Of of %s = %q, %v; want %q", purl, got, ok, want)
+		}
+	}
+
+	if got, ok := (&Pin{Purl: "pkg:cargo/taplo-cli"}).Of("cargo", ""); got != "taplo-cli" || !ok {
+		t.Errorf("Of of a crate = %q, %v", got, ok)
+	}
+}
+
+// An image has a repository without a digest too, and a file that no sha256
+// fixes is mutable, wherever it is from.
+func TestUnfixed(t *testing.T) {
+	const image, file = "pkg:oci/x?repository_url=ghcr.io/o/x", bareRepository + "?file_name=x.zip"
+
+	for _, tt := range []struct {
+		purl, algorithm, repository string
+		mutable                     bool
+	}{
+		{image, "", "ghcr.io/o/x", false},
+		{image, sha256, "ghcr.io/o/x", false},
+		{file, "", "", true},
+		{file, sha1, "", true},
+		{file, sha256, "", false},
+		{"pkg:generic/x?download_url=https://example.com/x", "", "", true},
+		{bareRepository, "", "", false},
+	} {
+		p := &Pin{Purl: tt.purl, Version: v1, Algorithm: tt.algorithm}
+		if got, ok := p.Repository(); got != tt.repository || ok != (tt.repository != "") {
+			t.Errorf("Repository of %s = %q, %v; want %q", tt.purl, got, ok, tt.repository)
+		}
+
+		if got := p.MutableFile(); got != tt.mutable {
+			t.Errorf("MutableFile of %s by %q = %v, want %v", tt.purl, tt.algorithm, got, tt.mutable)
+		}
+	}
+}

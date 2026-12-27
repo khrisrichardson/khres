@@ -81,19 +81,9 @@ func Purl(setter string) (string, error) {
 		purl += "?file_name=" + path.Base(setter)
 	}
 
-	canonical, err := marker.Canonical(purl)
+	readable, err := marker.Readable(purl)
 	if err != nil {
 		return "", fmt.Errorf("${%s}: %w", setter, err)
-	}
-
-	readable, err := url.PathUnescape(canonical)
-	if err != nil {
-		return canonical, nil //nolint:nilerr // the escaped form is as right
-	}
-
-	if again, err := marker.Canonical(readable); err != nil || again != canonical ||
-		strings.ContainsAny(readable, " \t") {
-		return canonical, nil //nolint:nilerr // the readable form is another purl
 	}
 
 	return readable, nil

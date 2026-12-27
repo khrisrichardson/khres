@@ -9,37 +9,53 @@ import (
 	"testing"
 
 	release "github.com/khrisrichardson/khres/modules/cli/cli/api/v1alpha1"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 )
 
-const talosAsset = "https://" + talosRepo + "/releases/latest/download/talosctl-linux-amd64"
-
+// A release's file is an asset once, by the name it has at its version, in YAML
+// and in Go alike.
 func TestReleaseAssets(t *testing.T) {
-	pins := slices.Concat(
-		pin(t, "a.yaml", "K", "v1.14.7@sha256:82", "${"+talosAsset+"}"),
-		pin(t, "b.yaml", "K", "v1.14.7@sha256:82", "${"+talosAsset+"}"),
-		pin(t, cYAML, "I", "latest@sha256:f4", "${"+wolfiBase+"}"),
+	const talosctl = "pkg:github/siderolabs/talos?file_name=talosctl-linux-amd64"
+
+	inYAML, inGo := marked(t,
+		[2]string{"v1.14.7" + sum, talosctl},
+		[2]string{"v1.14.7" + sum, talosctl},
+		[2]string{"v0.12.0" + sum, "pkg:github/o/r?file_name=r-*.zip"},
+		[2]string{"latest" + sum, "pkg:oci/wolfi-base?repository_url=" + wolfiBase},
+		[2]string{"v1.0.0", "pkg:github/o/r"},
 	)
-
-	assets, err := ReleaseAssets(pins)
-	if err != nil {
-		t.Fatal(err)
+	want := []release.Asset{
+		{
+			Owner: "siderolabs", Repo: "talos", Name: "talosctl-linux-amd64",
+			Tag: "v1.14.7", Digest: sum[1:],
+		},
+		{Owner: "o", Repo: "r", Name: "r-v0.12.0.zip", Tag: "v0.12.0", Digest: sum[1:]},
 	}
 
-	want := release.Asset{
-		Owner: "siderolabs", Repo: "talos", Name: "talosctl-linux-amd64",
-		Tag: "v1.14.7", Digest: "sha256:82",
-	}
-	if len(assets) != 1 || assets[0] != want {
-		t.Errorf("assets = %+v, want only %+v", assets, want)
+	for _, pins := range [][]marker.Pin{inYAML, inGo} {
+		assets, err := ReleaseAssets(pins)
+		if err != nil || !slices.Equal(assets, want) {
+			t.Errorf("ReleaseAssets of %s = %+v, %v; want %+v", pins[0].File, assets, err, want)
+		}
 	}
 
-	if r, ok := Match([]Rule{{Image: talosRepo}}, want.Repository()); !ok ||
+	if r, ok := Match([]Rule{{Image: talosRepo}}, want[0].Repository()); !ok ||
 		r.Image != talosRepo {
 		t.Errorf("a Rule naming the repository does not govern its assets")
 	}
+}
 
-	pins = append(pins, pin(t, "d.yaml", "K", "v1.14.7", "${"+talosAsset+"}")...)
-	if _, err := ReleaseAssets(pins); err == nil || !strings.Contains(err.Error(), "not immutable") {
-		t.Errorf("an asset pinned without a digest: err = %v", err)
+// A file no digest fixes is an error, never left out, on GitHub or elsewhere.
+func TestReleaseAssetsRefusesMutable(t *testing.T) {
+	for _, purl := range []string{
+		"pkg:github/o/r?file_name=r.zip", "pkg:generic/x64.zip?download_url=" + crArchive,
+	} {
+		inYAML, inGo := marked(t, [2]string{"v1.14.7", purl})
+		for _, pins := range [][]marker.Pin{inYAML, inGo} {
+			if _, err := ReleaseAssets(pins); err == nil ||
+				!strings.Contains(err.Error(), "not immutable") {
+				t.Errorf("%s of %s with no digest: err = %v", purl, pins[0].File, err)
+			}
+		}
 	}
 }

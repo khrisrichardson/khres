@@ -159,8 +159,8 @@ the engine's discovery as a collection, each an item a check runs for on its
 own.
 
 It rests on the engine's discovery and tree packages, on the pins package, which
-reads the workspace's pins, and on the packages that read a Wolfi package's
-setter and a release file's. It reads a tree.Tree, with no Dagger in it.
+reads the workspace's pins by their markers, and on the package that names a
+release's file. It reads a tree.Tree, with no Dagger in it.
 
 </details>
 
@@ -189,7 +189,7 @@ in it, and Restates tells whether an attested document already states the same.
 | [`dagger call vuln-validate --help`](cmd/validate)                                        | lists the functions of `vuln-validate`                                       |
 | [`dagger check vuln-validate/accepted-binaries`](cmd/validate/binaries.go#L206)           | fails when a statement accepts for a binary what no pinned one reaches       |
 | `dagger check vuln-validate/binaries/vulnerabilities`                                     | fails when a binary of the package reaches a known, unaccepted vulnerability |
-| [`dagger check vuln-validate/crates`](cmd/validate/crates.go#L72)                         | fails when a pinned crate locks a dependency that a later version fixes      |
+| [`dagger check vuln-validate/crates`](cmd/validate/crates.go#L73)                         | fails when a pinned crate locks a dependency that a later version fixes      |
 | `dagger check vuln-validate/modules/vulnerabilities`                                      | fails when the module's code reaches a known vulnerability                   |
 | [`dagger check vuln-validate/npm`](cmd/validate/npm.go#L66)                               | fails when an npm tool locks a package version that a later version fixes    |
 | [`dagger check vuln-validate/packages`](cmd/validate/packages.go#L50)                     | fails when a pinned Wolfi package has a vulnerability a later version fixes  |

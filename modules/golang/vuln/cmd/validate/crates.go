@@ -33,6 +33,7 @@ import (
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 	cargo "github.com/khrisrichardson/khres/modules/rust-lang/cargo/api/v1alpha1"
 
 	"dagger/vuln-validate/internal/dagger"
@@ -42,7 +43,7 @@ import (
 // vulnerabilities, the pins, and crates.io and osv.dev, which change with no
 // change here.
 var cratesFiles = declaration.Files{
-	Inputs:  []string{vex.OptionalDocuments, khrespins.Files},
+	Inputs:  []string{vex.OptionalDocuments, khrespins.MarkedFiles},
 	Network: true,
 }
 
@@ -107,16 +108,12 @@ func (*VulnValidate) Crates(ctx context.Context, ws *dagger.Workspace) error {
 func pinnedCrateFindings(
 	ctx context.Context, src *dagger.Directory,
 ) ([]pinnedCrate, []lockFinding, error) {
-	pins, err := khrespins.Read(ctx, treedirectory.Tree{Directory: src})
+	pins, err := khrespins.Marked(ctx, treedirectory.Tree{Directory: src})
 	if err != nil {
 		return nil, nil, err
 	}
 
-	crates, err := pinnedCrates(pins)
-	if err != nil {
-		return nil, nil, err
-	}
-
+	crates := pinnedCrates(pins)
 	if len(crates) == 0 {
 		return nil, nil, errors.New("no crate is pinned; the search must be wrong")
 	}
@@ -145,33 +142,25 @@ func pinnedCrateFindings(
 	return read, crateFindings(crates, locked, fixed), nil
 }
 
-// pinnedCrate is a version of a crate a YAML file pins.
+// pinnedCrate is a version of a crate a YAML or Go file pins.
 type pinnedCrate struct {
 	name, version string
 }
 
 // pinnedCrates returns every crate version pins name, once each, in order, by
-// the setters that pin a crate's whole version, as cargo's API reads them.
-func pinnedCrates(pins []khrespins.Pin) ([]pinnedCrate, error) {
+// their markers.
+func pinnedCrates(pins []marker.Pin) []pinnedCrate {
 	seen := map[pinnedCrate]bool{}
 
 	for i := range pins {
-		p := &pins[i]
-		if !cargo.IsSetter(p.Setter) {
-			continue
+		if name, ok := pins[i].Of("cargo", ""); ok {
+			seen[pinnedCrate{name: name, version: pins[i].Version}] = true
 		}
-
-		name, err := cargo.NameFromURL(p.Setter)
-		if err != nil {
-			return nil, err
-		}
-
-		seen[pinnedCrate{name: name, version: p.Pinned()}] = true
 	}
 
 	return slices.SortedFunc(maps.Keys(seen), func(a, b pinnedCrate) int {
 		return strings.Compare(a.name+" "+a.version, b.name+" "+b.version)
-	}), nil
+	})
 }
 
 // maxCrate caps a .crate file and a crate's index file.

@@ -21,6 +21,12 @@ import (
 // lines.
 const Files = "pins:files"
 
+// MarkedFiles stands, among the patterns a declaration.Files reads, for what
+// Marked and Markers read: the .krmignore, and each YAML and Go file with a
+// line that marks a pin or names a setter, but those the .krmignore ignores and
+// Go's tests. A reader holds each whole, since a Go file is read only whole.
+const MarkedFiles = "pins:marked-files"
+
 //nolint:gochecknoinits // an owner registers its stand-in in init, as a database/sql driver does
 func init() {
 	discovery.Register(&discovery.Discovery{
@@ -29,6 +35,21 @@ func init() {
 		Find:     pinnedFiles,
 		Holds:    heldLines,
 	})
+	discovery.Register(&discovery.Discovery{
+		StandsIn: MarkedFiles,
+		From:     MarkedPatterns,
+		Find:     markedFiles,
+	})
+}
+
+// markedFiles returns the .krmignore and every file Marked reads.
+func markedFiles(ctx context.Context, source tree.Tree) ([]string, error) {
+	found, err := filesHolding(ctx, source, holdsPin.String())
+	if err != nil {
+		return nil, err
+	}
+
+	return append([]string{krmignore.File}, found...), nil
 }
 
 // pinnedFiles returns the .krmignore and every YAML file of source that it does

@@ -33,6 +33,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 )
 
 // dockerHub is Docker Hub's normalized domain.
@@ -302,12 +303,12 @@ func Holds(contents string) (bool, error) {
 }
 
 // ImageRefs returns, for each image pins pin, the references by digest it is
-// pinned to, as Image reads each pin.
-func ImageRefs(pins []khrespins.Pin) map[string][]string {
+// pinned to, and none for one pinned by no digest.
+func ImageRefs(pins []marker.Pin) map[string][]string {
 	refs := map[string][]string{}
 
 	for i := range pins {
-		image, ref, ok := Image(&pins[i])
+		image, ok := pins[i].Repository()
 		if !ok {
 			continue
 		}
@@ -316,7 +317,8 @@ func ImageRefs(pins []khrespins.Pin) map[string][]string {
 			refs[image] = nil
 		}
 
-		if ref != "" && !slices.Contains(refs[image], ref) {
+		ref := image + ":" + pins[i].Value()
+		if _, fixed := pins[i].Image(); fixed && !slices.Contains(refs[image], ref) {
 			refs[image] = append(refs[image], ref)
 		}
 	}
@@ -413,26 +415,55 @@ func embeddedImage(p *khrespins.Pin) (string, bool) {
 	return Repository(strings.TrimPrefix(p.Value, imageScheme)), true
 }
 
-// ReleaseAssets returns every GitHub release asset a bare setter of pins pins,
-// each once, failing on one not pinned to tag@sha256:<hex>.
-func ReleaseAssets(pins []khrespins.Pin) ([]release.Asset, error) {
-	pinned := make(map[string]string, len(pins))
+// ReleaseAssets returns every GitHub release asset pins pin, each once, by the
+// name it has at its version. It fails on one that no sha256 fixes, and on a file
+// outside GitHub that none does, which Archives would leave out.
+func ReleaseAssets(pins []marker.Pin) ([]release.Asset, error) {
+	var (
+		assets []release.Asset
+		errs   []error
+	)
+
 	for i := range pins {
-		pinned[pins[i].Setter] = pins[i].Pinned()
+		p := &pins[i]
+		if p.MutableFile() {
+			errs = append(errs, fmt.Errorf("%s: line %d: %s is pinned at %s by no sha256, so the pin is "+
+				"not immutable", p.File, p.Line, p.Written, p.Version))
+
+			continue
+		}
+
+		repository, name, ok := p.ReleaseFile()
+		if !ok {
+			continue
+		}
+
+		a, err := release.AssetOf(repository, name, p.Version, p.Algorithm+":"+p.Digest)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("%s: line %d: %w", p.File, p.Line, err))
+
+			continue
+		}
+
+		if !slices.Contains(assets, a) {
+			assets = append(assets, a)
+		}
 	}
 
-	return release.PinnedAssets(pinned)
+	return assets, errors.Join(errs...)
 }
 
 // Archives returns what a rule governs for the release archives pinned outside
-// GitHub by a bare setter of pins, each once: CodeRabbit's release directory,
+// GitHub by pins, each once: CodeRabbit's release directory,
 // cli.coderabbit.ai/releases, when one of its archives is pinned. Such a host
 // publishes no Sigstore bundle beside an archive, so the rule that governs it
 // can only skip it.
-func Archives(pins []khrespins.Pin) []string {
+func Archives(pins []marker.Pin) []string {
 	var sources []string
+
 	for i := range pins {
-		if source, ok := archiveSource(pins[i].Setter); ok && !slices.Contains(sources, source) {
+		address, _ := pins[i].Archive()
+		if source, ok := ArchiveSource(address); ok && !slices.Contains(sources, source) {
 			sources = append(sources, source)
 		}
 	}
@@ -440,12 +471,12 @@ func Archives(pins []khrespins.Pin) []string {
 	return sources
 }
 
-// archiveSource returns CodeRabbit's release directory, without its scheme,
-// for a setter that names one of its archives, as
-// https://cli.coderabbit.ai/releases/latest/coderabbit-linux-x64.zip does, and
-// false for any other setter, a suffixed one included.
-func archiveSource(setter string) (string, bool) {
-	if _, err := coderabbit.ParseURL(setter); err != nil {
+// ArchiveSource returns CodeRabbit's release directory, without its scheme, for
+// the address of one of its archives in the newest release, as
+// https://cli.coderabbit.ai/releases/latest/coderabbit-linux-x64.zip is, and
+// false for any other address.
+func ArchiveSource(address string) (string, bool) {
+	if _, err := coderabbit.ParseURL(address); err != nil {
 		return "", false
 	}
 
@@ -524,7 +555,7 @@ func Source(setter string) (string, bool) {
 		}
 	}
 
-	if source, ok := archiveSource(bare); ok {
+	if source, ok := ArchiveSource(bare); ok {
 		return source, true
 	}
 

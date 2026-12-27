@@ -16,6 +16,7 @@ import (
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/document"
 	"github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/policy"
 
@@ -28,7 +29,7 @@ import (
 // workspace's ImageVerificationConfig, wherever the workspace keeps it.
 var policyFiles = declaration.Files{
 	Inputs: slices.Concat(khrespins.Patterns,
-		[]string{declaration.AttributesFiles, "**/" + cli.File}),
+		[]string{khrespins.MarkedFiles, declaration.AttributesFiles, "**/" + cli.File}),
 	Outputs: []declaration.Output{{
 		Kind: declaration.Shared, Paths: declaration.YAMLFiles,
 		Part: document.FieldOfKind(policy.APIVersion, policy.Kind, "rules"),
@@ -82,7 +83,7 @@ func (*CosignTransform) Policy(
 		return nil, err
 	}
 
-	pins, err := khrespins.Read(ctx, treedirectory.Tree{Directory: src})
+	pins, err := khrespins.Marked(ctx, treedirectory.Tree{Directory: src})
 	if err != nil {
 		return nil, err
 	}
@@ -120,7 +121,7 @@ func (*CosignTransform) Policy(
 // reference by digest an image is pinned to, or the image itself when it is
 // pinned by none, the repository of each GitHub release asset, and the
 // release directory of each CodeRabbit archive.
-func pinnedRefs(pins []khrespins.Pin) ([]string, error) {
+func pinnedRefs(pins []marker.Pin) ([]string, error) {
 	images := policy.ImageRefs(pins)
 
 	var refs []string

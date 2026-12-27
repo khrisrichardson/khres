@@ -24,7 +24,7 @@ import (
 // locks wakes it, so an upgrade, or any change that moves a pin, drops what
 // the new versions no longer need accepted.
 var acceptedFiles = declaration.Files{
-	Inputs: []string{pins.Files, "**/package-lock.json", vex.Documents},
+	Inputs: []string{pins.MarkedFiles, "**/package-lock.json", vex.Documents},
 	Outputs: []declaration.Output{{
 		Kind: declaration.Shared, Paths: []string{"**/*.json"}, Part: vex.Statements(),
 	}},

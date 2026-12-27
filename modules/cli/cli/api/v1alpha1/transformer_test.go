@@ -102,6 +102,21 @@ func TestPinnedAsset(t *testing.T) {
 	}
 }
 
+func TestAssetOf(t *testing.T) {
+	const name, tag = "x.zip", "v1.0.0"
+
+	want := Asset{Owner: "o", Repo: "x", Name: name, Tag: tag, Digest: "sha256:aa"}
+	if got, err := AssetOf("o/x", name, tag, want.Digest); err != nil || got != want {
+		t.Errorf("AssetOf = %+v, %v; want %+v", got, err, want)
+	}
+
+	for _, wrong := range [][2]string{{"o", name}, {"o/x/y", name}, {"o/x", "../x.zip"}} {
+		if a, err := AssetOf(wrong[0], wrong[1], tag, "sha256:aa"); err == nil {
+			t.Errorf("AssetOf(%q) = %+v; want an error", wrong, a)
+		}
+	}
+}
+
 func TestPinnedAssets(t *testing.T) {
 	const (
 		pattern = "https://github.com/o/x/releases/latest/download/x-*.linux.tar.gz"

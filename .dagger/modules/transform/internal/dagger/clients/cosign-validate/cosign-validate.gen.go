@@ -10,7 +10,7 @@ import (
 )
 
 // CosignValidate checks signatures with cosign's verification code.
-type CosignValidate struct { // cosign-validate (../../main.go:28:6)
+type CosignValidate struct { // cosign-validate (../../main.go:29:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -163,7 +163,7 @@ func (r *CosignValidate) ReleaseFileRejection(ctx context.Context, source *Direc
 //
 //   - the workspace's own ImageVerificationConfig, found by its kind wherever
 //     the workspace keeps it, for every image and GitHub release asset a
-//     setter pins anywhere in the workspace (see pins.go). Each must be pinned
+//     YAML or Go file of the workspace pins, by its marker (see pins.go). Each must be pinned
 //     by digest, the one immutable reference, and be governed by a rule.
 //   - each rendered Talos node's own ImageVerificationConfig, for every image the
 //     node's configuration pins (see nodes): the node enforces it on every pull,
@@ -185,7 +185,7 @@ func (r *CosignValidate) ReleaseFileRejection(ctx context.Context, source *Direc
 // it found is a result each, at the pin, or at the node for an image the node
 // pins. A registry, release host or trusted root that cannot be reached is why
 // it could not run.
-func (r *CosignValidate) Signatures(ws *Workspace) *Check { // cosign-validate (../../main.go:69:1)
+func (r *CosignValidate) Signatures(ws *Workspace) *Check { // cosign-validate (../../main.go:71:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("signatures")
 	q = q.Arg("ws", ws)
@@ -200,7 +200,7 @@ type CosignValidateSignaturesReportOpts struct {
 	// report repeats it, as the nonce of its run's properties, so a report
 	// that does is not an earlier run's.
 	//
-	Nonce string // cosign-validate (../../main.go:88:2)
+	Nonce string // cosign-validate (../../main.go:90:2)
 }
 
 // SignaturesReport returns the SARIF 2.1.0 log of the run Signatures judges,
@@ -208,7 +208,7 @@ type CosignValidateSignaturesReportOpts struct {
 // invocation's executionSuccessful tells apart. A check that passes returns
 // nothing, so this is where a caller reads what a clean one examined, and how
 // many of each node's images are held to a signature.
-func (r *CosignValidate) SignaturesReport(ws *Workspace, opts ...CosignValidateSignaturesReportOpts) *File { // cosign-validate (../../main.go:81:1)
+func (r *CosignValidate) SignaturesReport(ws *Workspace, opts ...CosignValidateSignaturesReportOpts) *File { // cosign-validate (../../main.go:83:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("signaturesReport")
 	for i := len(opts) - 1; i >= 0; i-- {

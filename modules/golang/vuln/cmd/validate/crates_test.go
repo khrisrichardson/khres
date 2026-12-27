@@ -17,11 +17,13 @@ import (
 
 // Values the crate tests share.
 const (
-	taplo     = "taplo-cli"
-	taploLock = "taplo-cli-0.10.0/Cargo.lock"
-	rsec1     = "RUSTSEC-1"
-	rsec2     = "RUSTSEC-2"
-	openssl   = "openssl"
+	taplo = "taplo-cli"
+	// taploVersion is a version the tests pin it at.
+	taploVersion = "0.10.0"
+	taploLock    = "taplo-cli-0.10.0/Cargo.lock"
+	rsec1        = "RUSTSEC-1"
+	rsec2        = "RUSTSEC-2"
+	openssl      = "openssl"
 )
 
 // checksum reads the SHA-256 of the asked version's line, and fails on a
@@ -152,7 +154,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 // crateFindings keeps a vulnerability a version above the locked one fixes,
 // compared as semantic versions, and leaves out one with no fix or a fix below.
 func TestCrateFindings(t *testing.T) {
-	c := pinnedCrate{name: taplo, version: "0.10.0"}
+	c := pinnedCrate{name: taplo, version: taploVersion}
 	ssl := osv.Package{Ecosystem: osv.CratesIO, Name: openssl, Version: "0.10.66"}
 	adler := osv.Package{Ecosystem: osv.CratesIO, Name: "adler", Version: "1.0.2"}
 	fixed := map[osv.Package]map[string][]string{

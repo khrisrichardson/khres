@@ -18,8 +18,8 @@ import (
 	"dagger/cosign-validate/internal/dagger"
 )
 
-// pins verifies every image and GitHub release asset a setter in src pins,
-// outside examples/, against the first rule of the policy files that governs
+// pins verifies every image and GitHub release asset a YAML or Go file of src
+// pins, by its marker, outside examples/, against the first rule of the policy files that governs
 // it, as policy.Files finds them, and holds each CodeRabbit release archive
 // to a rule that skips it.
 // Unlike a node, which allows an image no rule matches, this fails on one: an
@@ -34,7 +34,7 @@ func (v *verifier) pins(
 		return nil, nil, err
 	}
 
-	all, err := khrespins.Read(ctx, directory.Tree{Directory: src})
+	all, err := khrespins.Marked(ctx, directory.Tree{Directory: src})
 	if err != nil {
 		return nil, nil, err
 	}

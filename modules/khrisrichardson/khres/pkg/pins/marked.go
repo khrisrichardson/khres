@@ -141,36 +141,48 @@ func eachMarked(
 func eachFile(
 	ctx context.Context, source tree.Tree, search string, visit func(file, contents string) error,
 ) error {
-	ignore, err := krmIgnore(ctx, source)
+	files, err := filesHolding(ctx, source, search)
 	if err != nil {
 		return err
 	}
 
-	matches, err := source.Search(ctx, search, MarkedPatterns)
-	if err != nil {
-		return fmt.Errorf("find pins: %w", err)
-	}
-
-	last := ""
-
-	for _, m := range matches {
-		if m.File == last || ignore.Ignored(m.File) || strings.HasSuffix(m.File, "_test.go") {
-			continue
-		}
-
-		last = m.File
-
-		contents, err := source.Contents(ctx, m.File)
+	for _, file := range files {
+		contents, err := source.Contents(ctx, file)
 		if err != nil {
-			return fmt.Errorf("read %s: %w", m.File, err)
+			return fmt.Errorf("read %s: %w", file, err)
 		}
 
-		if err := visit(m.File, contents); err != nil {
+		if err := visit(file, contents); err != nil {
 			return err
 		}
 	}
 
 	return nil
+}
+
+// filesHolding returns the files eachFile visits, sorted.
+func filesHolding(ctx context.Context, source tree.Tree, search string) ([]string, error) {
+	ignore, err := krmIgnore(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+
+	matches, err := source.Search(ctx, search, MarkedPatterns)
+	if err != nil {
+		return nil, fmt.Errorf("find pins: %w", err)
+	}
+
+	files := make([]string, 0, len(matches))
+
+	for _, m := range matches {
+		if !ignore.Ignored(m.File) && !strings.HasSuffix(m.File, "_test.go") {
+			files = append(files, m.File)
+		}
+	}
+
+	slices.Sort(files)
+
+	return slices.Compact(files), nil
 }
 
 // wrongMarks returns what is wrong with the pins of file, whose text is

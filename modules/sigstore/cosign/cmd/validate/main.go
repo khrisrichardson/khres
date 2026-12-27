@@ -12,6 +12,7 @@ import (
 	"sync"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/fleet"
@@ -31,7 +32,8 @@ type CosignValidate struct{}
 // .gitattributes, which says which files are generated, and the signatures and
 // transparency log, which change with no change here.
 var signaturesFiles = declaration.Files{
-	Inputs:  slices.Concat(khrespins.Patterns, []string{declaration.AttributesFiles}),
+	Inputs: slices.Concat(khrespins.Patterns,
+		[]string{khrespins.MarkedFiles, declaration.AttributesFiles}),
 	Network: true,
 }
 
@@ -43,7 +45,7 @@ var signaturesFiles = declaration.Files{
 //
 //   - the workspace's own ImageVerificationConfig, found by its kind wherever
 //     the workspace keeps it, for every image and GitHub release asset a
-//     setter pins anywhere in the workspace (see pins.go). Each must be pinned
+//     YAML or Go file of the workspace pins, by its marker (see pins.go). Each must be pinned
 //     by digest, the one immutable reference, and be governed by a rule.
 //   - each rendered Talos node's own ImageVerificationConfig, for every image the
 //     node's configuration pins (see nodes): the node enforces it on every pull,
@@ -103,10 +105,14 @@ func (*CosignValidate) SignaturesReport(
 func signaturesRun(
 	ctx context.Context, ws *dagger.Workspace, files declaration.Files,
 ) *sarif.Run {
-	src := files.Source(ws)
 	v := newVerifier()
 
 	return receipt(ctx, "cosign-validate signatures", func(run *sarif.Run) error {
+		src, err := directory.Resolved(ctx, ws, files)
+		if err != nil {
+			return err
+		}
+
 		pinned, pinFindings, err := v.pins(ctx, src)
 		if err != nil {
 			return err

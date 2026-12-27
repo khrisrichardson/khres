@@ -66,7 +66,7 @@ func TestPURLs(t *testing.T) {
 		t.Errorf("wolfiPURL = %s", got)
 	}
 
-	if got := cratePURL(pinnedCrate{"taplo-cli", "0.10.0"}); got != "pkg:cargo/taplo-cli@0.10.0" {
+	if got := cratePURL(pinnedCrate{taplo, taploVersion}); got != "pkg:cargo/taplo-cli@0.10.0" {
 		t.Errorf("cratePURL = %s", got)
 	}
 }
