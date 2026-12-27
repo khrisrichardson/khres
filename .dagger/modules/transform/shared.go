@@ -32,6 +32,7 @@ var sharedModules = []string{
 	"markdownlint-cli2-validate",
 	"shellcheck-validate",
 	"talos-validate",
+	"zizmor-validate",
 }
 
 // withShared returns plan, as withCommits gives it, with the jobs of members,

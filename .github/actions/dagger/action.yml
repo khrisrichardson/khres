@@ -86,7 +86,7 @@ runs:
       CACHE: ${{ inputs.cache }}
       RESTORE: ${{ steps.caches.outputs.restore }}
       TRIM: ${{ inputs.trim }}
-    run: |
+    run: | # zizmor: ignore[github-env] GITHUB_PATH gains only the directory the pinned dagger is in
       dir=$RUNNER_TEMP/dagger
       sh "$GITHUB_ACTION_PATH/../../install-dagger.sh" "$CLI" linux/amd64 "$dir"
       echo "$dir" >>"$GITHUB_PATH"
