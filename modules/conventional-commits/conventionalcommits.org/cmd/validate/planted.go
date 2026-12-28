@@ -5,10 +5,12 @@ package main
 
 import (
 	"context"
+	"strings"
 
 	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/planted"
 	planteddirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/planted/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
@@ -16,44 +18,56 @@ import (
 )
 
 const (
-	// commitsCheck is the check that Planted controls, by DAG link.
-	commitsCheck = "dag://#ConventionalcommitsOrgValidate.commits"
+	// commitsCheck and interfacesCheck are the checks that Planted controls, by DAG link.
+	commitsCheck    = "dag://#ConventionalcommitsOrgValidate.commits"
+	interfacesCheck = "dag://#ConventionalcommitsOrgValidate.daggerInterfaces"
 	// typed is a header a release counts.
 	typed = "feat: plant"
 	// record is a decision record, of adr-tools' form, up to its decision.
 	record     = "# Planted\n\n## Context\n\nNone.\n\n## Decision\n\n"
 	recordFile = "planted.md"
+	// plantedModule is the directory of the planted Dagger module.
+	plantedModule = "module"
 )
 
-// Planted fails when the check of commits misses a planted problem.
+// Planted fails when a check of this module misses a planted problem.
 //
-// It fails too when the check reports a planted commit with no problem, or passes
-// files it cannot judge.
+// It fails too when one reports a planted commit with no problem, or passes files it
+// cannot judge.
 //
 // A check that reads no message, trailer or change reads as a commit with no problem.
-// So this runs the check over planted commits: one that breaks each rule a single
-// commit can break, one that breaks none, and files in no repository, which must end
-// could not run. It does not read the workspace.
+// So this runs the check of commits over planted ones: one that breaks each rule a
+// single commit can break, one that breaks none, and files in no repository, which must
+// end could not run. And it runs the check of Dagger interfaces over planted histories of
+// a module: one whose last commit removes a function and does not say so, one that says
+// so, one that adds a function, and one whose tags name no release, which must end could
+// not run. It does not read the workspace.
 //
-// It does not control the rule that a merge brings in one commit, nor the check of
-// Dagger interfaces.
+// It does not control the rule that a merge brings in one commit.
 //
-// Its receipt examines the check, and finds each control that did not end as it must.
+// Its receipt examines each check, and finds each control that did not end as it must.
 // +check
 func (v *ConventionalcommitsOrgValidate) Planted(ctx context.Context) error {
 	version, err := module.Version(ctx)
 
 	var controls []control.Control
 	if err == nil {
-		controls, err = v.controls()
+		controls, err = v.commitsControls()
+	}
+
+	if err == nil {
+		var more []control.Control
+
+		more, err = v.interfacesControls()
+		controls = append(controls, more...)
 	}
 
 	return control.Check(ctx, "conventionalcommits-org-validate planted", version, err,
 		controls...)
 }
 
-// controls returns the controls of the check of commits.
-func (v *ConventionalcommitsOrgValidate) controls() ([]control.Control, error) {
+// commitsControls returns the controls of the check of commits.
+func (v *ConventionalcommitsOrgValidate) commitsControls() ([]control.Control, error) {
 	on := func(dir *core.Directory) func(context.Context) error {
 		return func(ctx context.Context) error { return v.Commits(ctx, dir.AsWorkspace()) }
 	}
@@ -101,4 +115,75 @@ func (v *ConventionalcommitsOrgValidate) controls() ([]control.Control, error) {
 		Want: outcome.CouldNotRun, Says: "not in a git repository",
 		Run: on(core.NewDirectory().WithNewFile(recordFile, record)),
 	}), nil
+}
+
+// moduleOf returns the main object of the planted module, in Dang, so that Dagger loads
+// it with nothing to build. It has the functions given, by name.
+func moduleOf(functions ...string) string {
+	const body = ": String! { \"planted\" }\n"
+
+	return "type Planted {\n  pub " + strings.Join(functions, body+"  pub ") + body + "}\n"
+}
+
+// interfacesControls returns the controls of the check of Dagger interfaces.
+func (v *ConventionalcommitsOrgValidate) interfacesControls() ([]control.Control, error) {
+	const release, code, kept, gone = "v1.0.0", plantedModule + "/main.dang", "kept", "gone"
+
+	planned := []struct {
+		control.Control
+
+		// tag is that of the first commit, and message and code those of the second.
+		tag, message, code string
+	}{
+		{
+			Input: "a removed function that the commit does not announce",
+			Want:  outcome.Findings, Says: "unmarked-break",
+			tag: release, message: typed, code: moduleOf(kept),
+		},
+		{
+			Input: "a removed function that the commit announces",
+			Want:  outcome.Clean, At: plantedModule,
+			tag: release, message: "feat!: plant", code: moduleOf(kept),
+		},
+		{
+			Input: "an added function", Want: outcome.Clean, At: plantedModule,
+			tag: release, message: typed, code: moduleOf(kept, gone, "added"),
+		},
+		{
+			Input: "a history whose tags name no release",
+			Want:  outcome.CouldNotRun, Says: "no tag matches",
+			tag: "planted", message: typed, code: moduleOf(kept),
+		},
+	}
+
+	out := make([]control.Control, len(planned))
+
+	for i := range planned {
+		p := &planned[i]
+
+		repository, hashes, err := planteddirectory.New(
+			planted.Commit{Message: "feat: release", Tag: p.tag, Files: map[string]string{
+				declaration.Config: "[modules.planted]\nsource = \"" + plantedModule + "\"\n",
+				plantedModule + "/dagger-module.toml": "name = \"planted\"\n" +
+					"engineVersion = \"v1.0.0\"\n\n[runtime]\nsource = \"dang\"\n",
+				code: moduleOf(kept, gone),
+			}},
+			planted.Commit{Message: p.message, Files: map[string]string{code: p.code}},
+		)
+		if err != nil {
+			return nil, err
+		}
+
+		out[i] = p.Control
+		out[i].Check = interfacesCheck
+		out[i].Run = func(ctx context.Context) error {
+			return v.DaggerInterfaces(ctx, repository.AsWorkspace())
+		}
+
+		if p.Want == outcome.Findings {
+			out[i].At = "git:" + hashes[len(hashes)-1]
+		}
+	}
+
+	return out, nil
 }
