@@ -18,6 +18,11 @@ packageRules:
   matchDepNames:
   - pkg:github/**
   allowedVersions: "*"
+- description: The next Talos release of any kind, betas included, so the clusters are checked against it before it ships.
+  matchFileNames:
+  - modules/siderolabs/talos/cmd/validate/pinned.go
+  allowedVersions: "*"
+  ignoreUnstable: false
 - description: The checks and local clusters run these images, so a pull request's checks show any break.
   matchDepNames:
   - pkg:oci/**

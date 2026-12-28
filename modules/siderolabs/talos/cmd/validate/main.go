@@ -49,9 +49,6 @@ const (
 	out = "/out"
 	// configSubcommand is the subcommand of talosctl gen that renders them.
 	configSubcommand = "config"
-	// nextSetter names the Transformer that pins the next Talos release in
-	// env.yaml: Talos's repository, with a qualifier for its second policy.
-	nextSetter = "https://github.com/siderolabs/talos.git?next"
 )
 
 // TalosValidate checks the workspace's Talos machine configuration with
@@ -150,7 +147,7 @@ func (c *ClusterTemplate) Config(ctx context.Context) error {
 // Next fails when the template's cluster would not survive the next Talos release.
 //
 // The next release is the newest Talos tag of any kind, betas included, pinned
-// in env.yaml with its commit and kept current by the git transformer. talosctl
+// in pinned.go with its commit and kept current by the git transformer. talosctl
 // is built at that commit, and the template is validated with it as Config
 // validates it with the pinned release, at that version: its Kubernetes
 // support, and its machine configs, warnings treated as errors. So a
@@ -162,10 +159,7 @@ func (c *ClusterTemplate) Config(ctx context.Context) error {
 //nolint:daggercontrol // judges as Config does, at a release that moves
 func (c *ClusterTemplate) Next(ctx context.Context) error {
 	return keep(ctx, "talos-validate clusters next", func(run *sarif.Run) error {
-		next, commit, err := pinnedCommit(nextSetter)
-		if err != nil {
-			return err
-		}
+		next, commit, _ := strings.Cut(nextTalosctlPin, "@sha1:")
 
 		t, err := c.template(ctx)
 		if err != nil {
@@ -528,10 +522,7 @@ func (f *Fleet) Config(ctx context.Context) error {
 //nolint:daggercontrol // judges as Config does, at a release that moves
 func (f *Fleet) Next(ctx context.Context) error {
 	return keep(ctx, "talos-validate fleets next", func(run *sarif.Run) error {
-		next, commit, err := pinnedCommit(nextSetter)
-		if err != nil {
-			return err
-		}
+		next, commit, _ := strings.Cut(nextTalosctlPin, "@sha1:")
 
 		nodes, found, err := f.nodes(ctx, nextTalosctl(commit, f.Source), next)
 		if err != nil {
