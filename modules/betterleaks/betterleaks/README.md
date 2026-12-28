@@ -64,6 +64,7 @@ its command line with kong, which no generator reads yet
 | [`dagger call betterleaks-validate --help`](cmd/validate)                                | lists the functions of `betterleaks-validate`                         |
 | [`dagger check betterleaks-validate/commits`](cmd/validate/main.go#L130)                 | fails when betterleaks finds a secret in a commit HEAD adds           |
 | [`dagger check betterleaks-validate/history`](cmd/validate/main.go#L199)                 | fails when betterleaks finds a secret in any commit of HEAD's history |
+| [`dagger check betterleaks-validate/planted`](cmd/validate/planted.go#L56)               | fails when a check of this module misses a planted problem            |
 | [`dagger check betterleaks-validate/secrets`](cmd/validate/main.go#L60)                  | fails when betterleaks finds a secret in a file of the workspace      |
 | [`dagger generate --generator=betterleaks/bindings -y`](cmd/betterleaks/bindings.go#L39) | regenerates commands.gen.go from the pinned betterleaks               |
 | `dagger generate --generator=betterleaks/wolfi-lock -y`                                  | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,   |

@@ -46,6 +46,7 @@ var functions = []functionSpec{
 	{Name: "conflictMarkers", Receiver: "GitValidate", FnName: "ConflictMarkers", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "conflictMarkersReport", Receiver: "GitValidate", FnName: "ConflictMarkersReport", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "nonce": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "executables", Receiver: "GitValidate", FnName: "Executables", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "planted", Receiver: "GitValidate", FnName: "Planted", Args: map[string]argumentSpec{}},
 }
 
 func main() {

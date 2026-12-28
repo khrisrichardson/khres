@@ -214,6 +214,7 @@ linters:
           - "!**/modules/khrisrichardson/khres/engine/declaration/*.go"
           - "!**/modules/khrisrichardson/khres/engine/discovery/directory/**"
           - "!**/modules/khrisrichardson/khres/engine/git/attributes/directory/**"
+          - "!**/modules/khrisrichardson/khres/engine/git/planted/directory/**"
           - "!**/modules/khrisrichardson/khres/engine/ownership/declarations/directory/**"
           - "!**/modules/khrisrichardson/khres/engine/ownership/hold/**"
           - "!**/modules/khrisrichardson/khres/engine/reconcile/workspace/**"

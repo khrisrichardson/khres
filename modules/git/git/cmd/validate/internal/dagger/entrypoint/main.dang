@@ -5,7 +5,7 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
-        include: ["dagger/dagger/pkg/dagger/module/*.go", "dagger/dagger/pkg/dagger/module/*.h", "dagger/dagger/pkg/dagger/module/*.s", "dagger/dagger/pkg/dagger/module/*.syso", "dagger/dagger/pkg/go.mod", "khrisrichardson/khres/engine/declaration/*.go", "khrisrichardson/khres/engine/declaration/*.h", "khrisrichardson/khres/engine/declaration/*.s", "khrisrichardson/khres/engine/declaration/*.syso", "khrisrichardson/khres/engine/declaration/model/*.go", "khrisrichardson/khres/engine/declaration/model/*.h", "khrisrichardson/khres/engine/declaration/model/*.s", "khrisrichardson/khres/engine/declaration/model/*.syso", "khrisrichardson/khres/engine/go.mod", "khrisrichardson/khres/outcome/*.go", "khrisrichardson/khres/outcome/*.h", "khrisrichardson/khres/outcome/*.s", "khrisrichardson/khres/outcome/*.syso", "khrisrichardson/khres/outcome/go.mod"],
+        include: ["dagger/dagger/pkg/dagger/module/*.go", "dagger/dagger/pkg/dagger/module/*.h", "dagger/dagger/pkg/dagger/module/*.s", "dagger/dagger/pkg/dagger/module/*.syso", "dagger/dagger/pkg/go.mod", "khrisrichardson/khres/engine/declaration/*.go", "khrisrichardson/khres/engine/declaration/*.h", "khrisrichardson/khres/engine/declaration/*.s", "khrisrichardson/khres/engine/declaration/*.syso", "khrisrichardson/khres/engine/declaration/model/*.go", "khrisrichardson/khres/engine/declaration/model/*.h", "khrisrichardson/khres/engine/declaration/model/*.s", "khrisrichardson/khres/engine/declaration/model/*.syso", "khrisrichardson/khres/engine/go.mod", "khrisrichardson/khres/outcome/*.go", "khrisrichardson/khres/outcome/*.h", "khrisrichardson/khres/outcome/*.s", "khrisrichardson/khres/outcome/*.syso", "khrisrichardson/khres/outcome/control/*.go", "khrisrichardson/khres/outcome/control/*.h", "khrisrichardson/khres/outcome/control/*.s", "khrisrichardson/khres/outcome/control/*.syso", "khrisrichardson/khres/outcome/go.mod"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))
@@ -66,6 +66,12 @@ type Entrypoint implements ModuleEntrypoint {
             .withSourceMap(sourceMap("main.go", 99, 1))
             .withCheck
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 99, 54))
+        )
+        .withFunction(
+          function("Planted", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
+            .withDescription("Planted fails when a check of this module misses a planted problem.\n\nIt fails too when one reports a planted input with no problem, or passes one it\ncannot judge.\n\nA check that finds nothing in any file reads as a workspace with no problem. So this\nruns each check over workspaces of planted files: one it must report, one it must\npass, and one it cannot read, which must end could not run. It does not read the\nworkspace.\n\nIts receipt examines each check, and finds each control that did not end as it\nmust.")
+            .withSourceMap(sourceMap("planted.go", 43, 1))
+            .withCheck
         )
         .withConstructor(function("", typeDef.withObject("GitValidate")))
     ]
