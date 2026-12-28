@@ -40,40 +40,40 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("Renovate", description: "Renovate runs Renovate on a source directory.", sourceMap: sourceMap("main.go", 33, 6))
+      typeDef.withObject("Renovate", description: "Renovate runs Renovate on a source directory.", sourceMap: sourceMap("main.go", 34, 6))
         .withFunction(
           function("Lookup", typeDef.withObject("LookedUp"))
-            .withDescription("Lookup looks up what is newer than each package Renovate reads in the source.\n\nRenovate exits with 0 when a registry refuses it, and then its report holds no\npackage at all. Read the end of its log before the report.")
+            .withDescription("Lookup looks up what is newer than each package Renovate reads in the source.\n\nRenovate exits with 0 when a registry refuses it, and then its report holds no\npackage at all. Read the end of its log before the report.\n\nEach session asks anew. Dagger would answer a later one with what an earlier one found,\nsince nothing Renovate is given says that a registry has a newer version.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)
-            .withSourceMap(sourceMap("main.go", 86, 1))
+            .withSourceMap(sourceMap("main.go", 90, 1))
         )
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Pinned returns the release of Renovate pinned in pinned.go, for a module that must\nbuild against the same one.")
-            .withSourceMap(sourceMap("main.go", 61, 1))
+            .withSourceMap(sourceMap("main.go", 62, 1))
         )
         .withFunction(
           function("WithCtr", typeDef.withObject("Renovate"))
             .withDescription("WithCtr returns a Renovate running in ctr.")
-            .withSourceMap(sourceMap("main.go", 68, 1))
-            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 68, 26))
+            .withSourceMap(sourceMap("main.go", 69, 1))
+            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 69, 26))
         )
         .withFunction(
           function("WithGitHubToken", typeDef.withObject("Renovate"))
             .withDescription("WithGitHubToken returns a Renovate that reads GitHub's API with token, since GitHub\nallows 60 reads an hour without one. The token needs no permission.")
-            .withSourceMap(sourceMap("main.go", 74, 1))
-            .withArg("token", typeDef.withObject("Secret"), description: "The token.", sourceMap: sourceMap("main.go", 76, 2))
+            .withSourceMap(sourceMap("main.go", 75, 1))
+            .withArg("token", typeDef.withObject("Secret"), description: "The token.", sourceMap: sourceMap("main.go", 77, 2))
         )
-        .withField("Ctr", typeDef.withObject("Container"), description: "The container with Renovate and the source.", sourceMap: sourceMap("main.go", 35, 2))
+        .withField("Ctr", typeDef.withObject("Container"), description: "The container with Renovate and the source.", sourceMap: sourceMap("main.go", 36, 2))
         .withConstructor(
           function("", typeDef.withObject("Renovate"))
             .withDescription("New returns Renovate with source as the repository it reads.")
-            .withSourceMap(sourceMap("main.go", 48, 1))
-            .withArg("source", typeDef.withObject("Directory"), description: "The source directory, with Renovate's configuration where Renovate looks for a\nrepository's: renovate.json, .github/renovate.json5 and the like.", sourceMap: sourceMap("main.go", 51, 2))
+            .withSourceMap(sourceMap("main.go", 49, 1))
+            .withArg("source", typeDef.withObject("Directory"), description: "The source directory, with Renovate's configuration where Renovate looks for a\nrepository's: renovate.json, .github/renovate.json5 and the like.", sourceMap: sourceMap("main.go", 52, 2))
         ),
-      typeDef.withObject("LookedUp", description: "LookedUp is what one lookup wrote.", sourceMap: sourceMap("main.go", 39, 6))
-        .withField("Report", typeDef.withObject("File"), description: "Renovate's report.json: each package it read, and the versions newer than it.", sourceMap: sourceMap("main.go", 41, 2))
-        .withField("Log", typeDef.withObject("File"), description: "Its log, a JSON object a line. The line \"Repository finished\" has a result when\nRenovate did not look every package up, as when a registry refused it.", sourceMap: sourceMap("main.go", 44, 2))
+      typeDef.withObject("LookedUp", description: "LookedUp is what one lookup wrote.", sourceMap: sourceMap("main.go", 40, 6))
+        .withField("Report", typeDef.withObject("File"), description: "Renovate's report.json: each package it read, and the versions newer than it.", sourceMap: sourceMap("main.go", 42, 2))
+        .withField("Log", typeDef.withObject("File"), description: "Its log, a JSON object a line. The line \"Repository finished\" has a result when\nRenovate did not look every package up, as when a registry refused it.", sourceMap: sourceMap("main.go", 45, 2))
     ]
   }
 
