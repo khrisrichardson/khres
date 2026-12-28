@@ -17,13 +17,15 @@ const (
 	// first and second are what file holds after the first commit, and after the rest.
 	first  = "one\n"
 	second = "two\n"
+	// tag is the tag of the second commit.
+	tag = "v1.0.0"
 )
 
 // commits returns the commits the tests write: the last changes no file.
 func commits() []Commit {
 	return []Commit{
 		{Message: "feat: plant\n\nA body.\n", Files: map[string]string{file: first}},
-		{Message: "fix: change", Files: map[string]string{file: second}},
+		{Message: "fix: change", Files: map[string]string{file: second}, Tag: tag},
 		{Message: "chore: change nothing"},
 	}
 }
@@ -52,6 +54,15 @@ func TestWrite(t *testing.T) {
 
 	if got := head.Hash().String(); got != hashes[len(hashes)-1] {
 		t.Errorf("HEAD is %s, want the last of %q", got, hashes)
+	}
+
+	tagged, err := repository.Tag(tag)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got := tagged.Hash().String(); got != hashes[1] {
+		t.Errorf("%s is %s, want the second of %q", tag, got, hashes)
 	}
 
 	var parents []plumbing.Hash

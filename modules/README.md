@@ -221,7 +221,7 @@ generator's stale check is the check.
 
 <!-- BEGIN checks -->
 
-<details><summary>145 checks</summary>
+<details><summary>146 checks</summary>
 
 | Check                                                                                                                               | What it does                                                                                   |
 | :---------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
@@ -244,6 +244,7 @@ generator's stale check is the check.
 | [`dagger-validate/flags`](dagger/dagger/cmd/validate/flags.go#L40)                                                                  | Flags fails when an argument has the name of a flag Dagger's CLI has                           |
 | [`dagger-validate/skips`](dagger/dagger/cmd/validate/skips.go#L35)                                                                  | Skips fails when a skip in dagger.toml names no function of its module                         |
 | [`exp-validate/exported-api`](golang/exp/cmd/validate/main.go#L64)                                                                  | ExportedAPI fails when HEAD breaks a Go library's exported API unmarked                        |
+| [`exp-validate/planted`](golang/exp/cmd/validate/planted.go#L48)                                                                    | Planted fails when the check of exported APIs misses a planted problem                         |
 | [`git-validate/conflict-markers`](git/git/cmd/validate/main.go#L43)                                                                 | ConflictMarkers fails when a file holds a conflict marker Git left                             |
 | [`git-validate/executables`](git/git/cmd/validate/main.go#L99)                                                                      | Executables fails when the workspace holds an executable binary                                |
 | [`git-validate/planted`](git/git/cmd/validate/planted.go#L43)                                                                       | Planted fails when a check of this module misses a planted problem                             |
