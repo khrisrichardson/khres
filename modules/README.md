@@ -295,7 +295,7 @@ generator's stale check is the check.
 | :------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------- |
 | [`actionlint/version`](rhysd/actionlint/cmd/actionlint/main.go#L409)                              | Version writes version.json: the first of --version, -version and version                        |
 | `actionlint/wolfi-lock`                                                                           | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
-| [`apidiff/version`](golang/exp/cmd/apidiff/main.go#L462)                                          | Version writes version.json: the first of --version, -version and version                        |
+| [`apidiff/version`](golang/exp/cmd/apidiff/main.go#L479)                                          | Version writes version.json: the first of --version, -version and version                        |
 | [`betterleaks/bindings`](betterleaks/betterleaks/cmd/betterleaks/bindings.go#L39)                 | Bindings regenerates commands.gen.go from the pinned betterleaks                                 |
 | `betterleaks/wolfi-lock`                                                                          | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
 | [`buf/bindings`](bufbuild/buf/cmd/buf/bindings.go#L49)                                            | Bindings regenerates commands.gen.go from the pinned buf                                         |
@@ -317,7 +317,7 @@ generator's stale check is the check.
 | [`dagger-generate/config`](dagger/dagger/cmd/generate/config.go#L85)                              | Config records the workspace's modules, and the clients each imports, in dagger.toml             |
 | [`dagger-generate/docs`](dagger/dagger/cmd/generate/docs.go#L69)                                  | Docs lists the workspace's checks and generators in its Markdown files                           |
 | [`dagger-generate/lock`](dagger/dagger/cmd/generate/lock.go#L38)                                  | Lock moves dagger.lock to the newest of what it records                                          |
-| [`deadcode/version`](golang/tools/cmd/deadcode/main.go#L461)                                      | Version writes version.json: the first of --version, -version and version                        |
+| [`deadcode/version`](golang/tools/cmd/deadcode/main.go#L472)                                      | Version writes version.json: the first of --version, -version and version                        |
 | [`dprint-transform/format`](dprint/dprint/cmd/transform/main.go#L47)                              | Format formats every hand-written TOML file with dprint                                          |
 | [`dprint/lock`](dprint/dprint/cmd/dprint/main.go#L143)                                            | Lock writes the lockfile for the npm packages env.yaml pins                                      |
 | [`dprint/overrides`](dprint/dprint/cmd/dprint/main.go#L191)                                       | Overrides writes overrides.json, the fix of each vulnerable package version                      |
@@ -330,7 +330,7 @@ generator's stale check is the check.
 | [`go-licenses/bindings`](google/go-licenses/cmd/go-licenses/bindings.go#L39)                      | Bindings regenerates commands.gen.go from the pinned go-licenses                                 |
 | `go-licenses/wolfi-lock`                                                                          | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
 | [`gofumpt-transform/format`](mvdan/gofumpt/cmd/transform/main.go#L37)                             | Format formats every hand-written Go file with gofumpt, the stricter gofmt                       |
-| [`gofumpt/version`](mvdan/gofumpt/cmd/gofumpt/main.go#L403)                                       | Version writes version.json: the first of --version, -version and version                        |
+| [`gofumpt/version`](mvdan/gofumpt/cmd/gofumpt/main.go#L414)                                       | Version writes version.json: the first of --version, -version and version                        |
 | `gofumpt/wolfi-lock`                                                                              | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
 | [`golang/bindings`](golang/go/cmd/golang/bindings.go#L40)                                         | Bindings regenerates commands.gen.go from the pinned go                                          |
 | `golang/wolfi-lock`                                                                               | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |

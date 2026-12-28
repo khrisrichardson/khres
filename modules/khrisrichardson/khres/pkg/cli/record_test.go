@@ -116,6 +116,10 @@ func TestFlagValid(t *testing.T) {
 	const doc = "https://example.com/widget#exit-codes"
 
 	cited := func(codes ...int) ExitCodes { return ExitCodes{Findings: codes, Documentation: doc} }
+	listed := func(prefix, reason string) []HarmlessLine {
+		return []HarmlessLine{{Prefix: prefix, Reason: reason}}
+	}
+
 	for name, tc := range map[string]struct {
 		flag FlagCLI
 		ok   bool
@@ -133,6 +137,10 @@ func TestFlagValid(t *testing.T) {
 		"twice":          {FlagCLI{ExitCodes: cited(1, 1)}, false},
 		"silent":         {FlagCLI{SilentWhenClean: true}, true},
 		"silent and 1":   {FlagCLI{SilentWhenClean: true, ExitCodes: cited(1)}, false},
+		"harmless":       {FlagCLI{SilentWhenClean: true, Harmless: listed("note: ", "why")}, true},
+		"not silent":     {FlagCLI{Harmless: listed("note: ", "why")}, false},
+		"every line":     {FlagCLI{SilentWhenClean: true, Harmless: listed("", "why")}, false},
+		"no reason":      {FlagCLI{SilentWhenClean: true, Harmless: listed("note: ", "")}, false},
 	} {
 		if err := tc.flag.Valid(); (err == nil) != tc.ok {
 			t.Errorf("%s: Valid() = %v, want ok %v", name, err, tc.ok)

@@ -183,6 +183,11 @@ install:
     main: ./cmd/deadcode
 ```
 
+A CLI that is `silentWhenClean` exits 0 whatever it finds, so its module's
+`Check` reads what it prints. Standard output is findings. With none, a line on
+standard error means it could not run, unless `harmless` lists how the line
+starts and the reason it leaves nothing out.
+
 ## The engine
 
 The modules target the Dagger release `targetVersion` in `dagger.toml` names,

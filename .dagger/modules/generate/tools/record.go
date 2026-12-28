@@ -34,6 +34,7 @@ func RecordOf(t *Tool, pkg, name string, named bool) *record.Record {
 	case record.Flag:
 		r.Framework.Flag = &record.FlagCLI{
 			Args: t.Args, GoRuntime: t.GoRuntime, SilentWhenClean: t.SilentWhenClean,
+			Harmless: t.Harmless,
 			ExitCodes: record.ExitCodes{
 				Findings: t.FindingsExitCodes, Documentation: t.FindingsExitCodesDocumentation,
 			},
@@ -101,6 +102,7 @@ func FromRecord(r *record.Record, project string, sdk SDK) (*Tool, error) {
 		}
 
 		t.Args, t.GoRuntime, t.SilentWhenClean = f.Args, f.GoRuntime, f.SilentWhenClean
+		t.Harmless = f.Harmless
 		t.FindingsExitCodes = f.ExitCodes.Findings
 		t.FindingsExitCodesDocumentation = f.ExitCodes.Documentation
 	case r.Framework.Cobra != nil:

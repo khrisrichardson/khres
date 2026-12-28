@@ -97,6 +97,10 @@ type FlagCLI struct {
 	GoRuntime bool `yaml:"goRuntime,omitempty"`
 	// SilentWhenClean is whether it prints nothing when it has no findings.
 	SilentWhenClean bool `yaml:"silentWhenClean,omitempty"`
+	// Harmless are the lines a CLI silent when clean prints on standard error
+	// though it left nothing out. With any other line there, and no findings, it
+	// could not run.
+	Harmless []HarmlessLine `yaml:"harmless,omitempty"`
 	// ExitCodes are the statuses it exits with, by outcome, as its own
 	// documentation gives them.
 	ExitCodes ExitCodes `yaml:"exitCodes,omitempty"`
@@ -118,11 +122,16 @@ type ExitCodes struct {
 // Valid fails unless f's statuses can be told apart and checked: each
 // findings status is a status a process can exit with other than 0, which
 // means clean, listed once, and only for a CLI that does not exit 0 whatever
-// it finds; and statuses cite the CLI's documentation of them by an https URL,
-// and only statuses do.
+// it finds; statuses cite the CLI's documentation of them by an https URL, and
+// only statuses do; and only a CLI silent when clean lists harmless lines, each
+// with its reason.
 func (f *FlagCLI) Valid() error {
 	if f.SilentWhenClean && len(f.ExitCodes.Findings) > 0 {
 		return errors.New("a CLI silent when clean exits 0 with findings, so it lists no findings status")
+	}
+
+	if err := f.harmless(); err != nil {
+		return err
 	}
 
 	if err := f.ExitCodes.cited(); err != nil {
@@ -136,6 +145,22 @@ func (f *FlagCLI) Valid() error {
 		}
 
 		seen[code] = true
+	}
+
+	return nil
+}
+
+// harmless fails unless f's harmless lines are valid, and it is silent when clean
+// if it lists any: any other CLI says by its exit status whether it could run.
+func (f *FlagCLI) harmless() error {
+	if len(f.Harmless) > 0 && !f.SilentWhenClean {
+		return errors.New("only a CLI silent when clean lists harmless lines")
+	}
+
+	for i := range f.Harmless {
+		if err := f.Harmless[i].valid(); err != nil {
+			return err
+		}
 	}
 
 	return nil

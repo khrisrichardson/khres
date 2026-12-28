@@ -242,6 +242,11 @@ func renderable(t *testing.T, framework string, silent bool, install string) *To
 	tc.Framework, tc.Depth, tc.SilentWhenClean, tc.Install = framework, 3, silent, install
 	tc.Ref, tc.Module, tc.Pkg, tc.Go, tc.SDK = "v1.14.7", ".", "./cmd/widget", goVersion, sdkVersion
 	tc.Commit = testCommit
+
+	if silent {
+		tc.Harmless = []record.HarmlessLine{{Prefix: "note: ", Argument: "-m", Reason: "a note"}}
+	}
+
 	tc.Apk, tc.ApkVersion, tc.BinPath = widget, "1.14.7-r0", "/usr/bin/widget"
 	tc.Release = ReleaseOf(tc)
 	tc.Assets = []Asset{{"v1.14.7@sha256:aa", "widget-linux-amd64"}}
