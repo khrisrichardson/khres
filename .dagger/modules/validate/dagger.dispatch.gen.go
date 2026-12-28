@@ -51,6 +51,7 @@ var functions = []functionSpec{
 	{Name: "hostInstalls", Receiver: "Validate", FnName: "HostInstalls", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "layout", Receiver: "Validate", FnName: "Layout", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "pins", Receiver: "Validate", FnName: "Pins", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "planted", Receiver: "Validate", FnName: "Planted", Args: map[string]argumentSpec{}},
 	{Name: "published", Receiver: "Validate", FnName: "Published", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "releaseAdds", Receiver: "Validate", FnName: "ReleaseAdds", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "repository": {Required: true, Default: "", Encoding: "string"}, "previous": {Required: false, Default: "", Encoding: "string"}, "token": {Required: false, Default: "", Encoding: "string"}, "database": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "released", Receiver: "Validate", FnName: "Released", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "repository": {Required: true, Default: "", Encoding: "string"}, "tag": {Required: false, Default: "", Encoding: "string"}, "token": {Required: false, Default: "", Encoding: "string"}, "database": {Required: false, Default: "", Encoding: "string"}}},
