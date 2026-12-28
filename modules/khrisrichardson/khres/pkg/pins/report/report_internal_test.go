@@ -94,6 +94,15 @@ func TestWriteStates(t *testing.T) {
 				}}
 			}),
 		},
+		"moves, and waits for a newer version": {
+			Found{State: Moves, To: tagged(next), Waits: &Waits{To: tagged("v2.0.0"), Why: "patches"}},
+			with(func(d *dependency) {
+				d.Updates = []update{{NewValue: next, NewDigest: commit}, {
+					NewValue: "v2.0.0", NewDigest: commit, PendingChecks: true,
+					PrBodyNotes: []string{"patches"},
+				}}
+			}),
+		},
 		"moves, with older versions to fall back on": {
 			Found{State: Moves, To: tagged(next), Older: []marker.Pin{tagged("v1.0.1")}},
 			with(func(d *dependency) {

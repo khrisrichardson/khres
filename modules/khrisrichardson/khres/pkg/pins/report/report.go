@@ -61,12 +61,21 @@ type Found struct {
 	// Newer is a version newer than the one the pin moves to, passed over as too
 	// young, or empty.
 	Newer string
+	// Waits is a version newer than To that something other than its age keeps the pin
+	// from, or nil. A pin that is Held by that alone has it as To.
+	Waits *Waits
 	// Withdrawn says that the package's publisher withdrew every version, the pin's too,
 	// with the publisher's own message when it gave one, or is empty.
 	Withdrawn string
 	// Fixes is true of a move made early, to fix a known vulnerability.
 	Fixes bool
 	// Why says more of State, in words.
+	Why string
+}
+
+// Waits is a version a pin does not move to, and why.
+type Waits struct {
+	To  marker.Pin
 	Why string
 }
 
@@ -300,6 +309,13 @@ func dependencyOf(f *Found) dependency {
 		}
 
 		d.Updates = append(d.Updates, u)
+
+		if f.Waits != nil {
+			d.Updates = append(d.Updates, update{
+				NewValue: f.Waits.To.Version, NewDigest: hex(&f.Waits.To), PendingChecks: true,
+				PrBodyNotes: []string{f.Waits.Why},
+			})
+		}
 	case Follows:
 		d.SkipReason = "disabled"
 	case Unreadable:
