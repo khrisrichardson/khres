@@ -38,6 +38,15 @@ packageRules:
   minimumReleaseAge: 7 days
 `
 
+// approvals has some of the pins of rules wait for approval, and then not one of them.
+const approvals = `- description: a step of its own moves them
+  matchDepNames: ["pkg:github/siderolabs/**"]
+  dependencyDashboardApproval: true
+- description: but for the next release
+  matchFileNames: ["modules/siderolabs/talos/cmd/validate/*"]
+  dependencyDashboardApproval: false
+`
+
 func parsed(t *testing.T, contents string) *Policy {
 	t.Helper()
 
@@ -89,14 +98,17 @@ func TestMatchPackage(t *testing.T) {
 // A pin follows each rule that matches it, the later ones over the earlier, option by
 // option, and two pins of one package may differ by their file.
 func TestFor(t *testing.T) {
-	p := parsed(t, rules)
+	p := parsed(t, rules+approvals)
 	age := func(n int) *int { return &n }
 
 	for _, c := range []struct {
 		purl, file string
 		want       Update
 	}{
-		{talos, stableFile, Update{AllowedVersions: anyVersion}},
+		{
+			talos, stableFile,
+			Update{AllowedVersions: anyVersion, Approval: "a step of its own moves them"},
+		},
 		{
 			talos, nextFile,
 			Update{AllowedVersions: anyVersion, PreReleases: true, ReleaseAgeDays: age(0)},
@@ -110,6 +122,7 @@ func TestFor(t *testing.T) {
 	} {
 		got := p.For(&marker.Pin{Purl: canonical(t, c.purl), File: c.file})
 		if got.AllowedVersions != c.want.AllowedVersions || got.PreReleases != c.want.PreReleases ||
+			got.Approval != c.want.Approval ||
 			(got.ReleaseAgeDays == nil) != (c.want.ReleaseAgeDays == nil) ||
 			got.ReleaseAgeDays != nil && *got.ReleaseAgeDays != *c.want.ReleaseAgeDays {
 			t.Errorf("%s in %s: %+v, want %+v", c.purl, c.file, got, c.want)
@@ -178,6 +191,32 @@ func TestUnmatched(t *testing.T) {
 	}
 	if err := p.Unmatched(apart); err == nil || !strings.Contains(err.Error(), "in those files") {
 		t.Errorf("a rule whose names match different pins: %v", err)
+	}
+}
+
+// A rule that only says whether its pins wait for approval is about no move, so
+// UnmatchedMoves passes it over, and Unmatched does not.
+func TestUnmatchedMoves(t *testing.T) {
+	const (
+		approval = "packageRules:\n- {description: a, matchDepNames: [pkg:npm/a], " +
+			"dependencyDashboardApproval: true"
+		pinned = "pkg:npm/b"
+	)
+
+	pins := []marker.Pin{{Purl: pinned, File: bareFile}}
+
+	for contents, moves := range map[string]bool{
+		approval + "}": false, approval + ", allowedVersions: '*'}": true,
+		approval + ", ignoreUnstable: true}": true, approval + ", minimumReleaseAge: 1 day}": true,
+	} {
+		p := parsed(t, contents)
+		if err := p.UnmatchedMoves(pins); (err != nil) != moves {
+			t.Errorf("UnmatchedMoves of %q = %v; want an error: %v", contents, err, moves)
+		}
+
+		if err := p.Unmatched(pins); err == nil {
+			t.Errorf("Unmatched of %q: want an error", contents)
+		}
 	}
 }
 

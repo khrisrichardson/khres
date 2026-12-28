@@ -76,11 +76,16 @@ packageRules:
 A rule matches its pins by the purls their markers write, `matchDepNames`, or
 their files, `matchFileNames`, each exact or a pattern with `*` and `**`. It
 states a SemVer range or `"*"`, `allowedVersions`; whether pre-releases count,
-`ignoreUnstable: false`; or the days a release waits,
-`minimumReleaseAge: 7 days`. `transform/pins` fails on any other option, on a
-rule or a name that no pin matches, and on two rules that tell apart pins of one
-source, since it looks a source up once. A pin whose setter names a Transformer
-follows that alone.
+`ignoreUnstable: false`; the days a release waits, `minimumReleaseAge: 7 days`;
+or that no release moves the pin until someone approves it,
+`dependencyDashboardApproval: true`. `transform/pins` fails on any other option,
+on a rule or a name that no pin matches, and on two rules that tell apart pins
+of one source, since it looks a source up once. A pin whose setter names a
+Transformer follows that alone, but for whether it waits for approval.
+
+A pin that waits for approval is looked up as any other, and `apply` and
+`transform/pins` leave it where it is, a fix for a vulnerability included. That
+is for a pin a step of the workspace's own moves, or one a person should.
 
 A pin that no rule gives a range moves to patches only, those with the major and
 minor version it is at. One at no such version stays where it is, as an APK, a
@@ -191,7 +196,8 @@ patches, minor and major releases apart. The pin moves to the newest that
 workspace without the file allows every version. A pin whose Transformer is
 explicit takes the one version a report offers; with several, `apply` cannot
 tell which that Transformer allows, so the pin stays and the run could not judge
-it.
+it. One whose rule says `dependencyDashboardApproval: true` stays whatever the
+report offers, each version of it in `held` with the rule's description.
 
 Renovate knows when a release was published only where its source says so, which
 few image registries do, so `apply` reads the build date a new image states in

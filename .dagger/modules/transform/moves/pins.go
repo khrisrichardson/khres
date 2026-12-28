@@ -66,7 +66,8 @@ func Pins[T tree.Tree](
 }
 
 // staying returns the pins that stay because their publisher withdrew the version
-// offered, or because it is too new, neither of which says anything against the report.
+// offered, or because it is too new or waits for approval, none of which says anything
+// against the report.
 // It fails when any other was refused, or could not be judged.
 func staying(applied *pinsapply.Result) ([]pinsapply.Refusal, error) {
 	if err := applied.Err(); err != nil {
@@ -80,7 +81,7 @@ func staying(applied *pinsapply.Result) ([]pinsapply.Refusal, error) {
 
 	// The lookup has a record already of what its report holds back.
 	for _, h := range applied.Held {
-		if h.Rule == pinsapply.RuleTooNew {
+		if h.Rule == pinsapply.RuleTooNew || h.Rule == pinsapply.RuleApproval {
 			stay = append(stay, h)
 		}
 	}
@@ -126,8 +127,12 @@ func (l *LookedUp) recordsWithout(stay []pinsapply.Refusal) []Record {
 			}
 
 			records[k].Reason, records[k].Detail = reasonHeldWithdrawn, stay[at].Message
-			if stay[at].Rule == pinsapply.RuleTooNew {
+
+			switch stay[at].Rule {
+			case pinsapply.RuleTooNew:
 				records[k].Reason, records[k].To = reasonHeldFloor, ""
+			case pinsapply.RuleApproval:
+				records[k].Reason = reasonHeldApproval
 			}
 		}
 	}

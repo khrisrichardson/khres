@@ -30,6 +30,9 @@ type Lookups struct {
 	// repository, the index's for an image of several platforms, and false when
 	// the repository has no such tag.
 	Digest func(ctx context.Context, repository, tag string) (digest string, ok bool, err error)
+	// Approval returns why of, pins of one package, move only when someone approves it, or
+	// nothing when they need no approval. Without it, none does.
+	Approval func(of []marker.Pin) (why string)
 	// Outside returns what says why the update policy keeps of, pins of one package, from
 	// a version, or nothing when it does not. It returns nil when something other than the
 	// policy says which versions they may move to. Without it, every version is allowed.

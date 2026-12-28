@@ -201,20 +201,31 @@ func TestRecordsWithout(t *testing.T) {
 	if !slices.Equal(got, want) {
 		t.Errorf("recordsWithout = %+v; want %+v", got, want)
 	}
+
+	// One that waits for approval names the release it may move to.
+	got = l.recordsWithout([]pinsapply.Refusal{
+		{File: foundFile, Line: 1, Message: foundDown, Rule: pinsapply.RuleApproval},
+	})
+
+	want[0].Reason, want[0].To = reasonHeldApproval, foundTo
+	if !slices.Equal(got, want) {
+		t.Errorf("recordsWithout = %+v; want %+v", got, want)
+	}
 }
 
-// The pins that stay are those their publisher withdrew and those too new, but not those
-// the report itself holds; any other refusal is an error.
+// The pins that stay are those their publisher withdrew, those too new and those that wait
+// for approval, but not those the report itself holds; any other refusal is an error.
 func TestStaying(t *testing.T) {
 	young := pinsapply.Refusal{File: foundFile, Rule: pinsapply.RuleTooNew}
+	waits := pinsapply.Refusal{File: foundFile, Rule: pinsapply.RuleApproval}
 	withdrawn := pinsapply.Refusal{File: foundFile, Rule: pinsapply.RuleWithdrawn}
 	result := &pinsapply.Result{
-		Held:    []pinsapply.Refusal{{File: foundFile, Rule: pinsapply.RuleReport}, young},
+		Held:    []pinsapply.Refusal{{File: foundFile, Rule: pinsapply.RuleReport}, young, waits},
 		Refused: []pinsapply.Refusal{withdrawn},
 	}
 
 	got, err := staying(result)
-	if want := []pinsapply.Refusal{young, withdrawn}; err != nil || !slices.Equal(got, want) {
+	if want := []pinsapply.Refusal{young, waits, withdrawn}; err != nil || !slices.Equal(got, want) {
 		t.Errorf("staying = %+v, %v; want %+v", got, err, want)
 	}
 
