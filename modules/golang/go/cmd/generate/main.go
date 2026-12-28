@@ -43,6 +43,8 @@ import (
 type GoGenerate struct {
 	// +private
 	ReleaseAgeDays int
+	// +private
+	MovedElsewhere bool
 }
 
 // New sets what the generators follow.
@@ -52,8 +54,12 @@ func New(
 	// +optional
 	// +default=3
 	releaseAgeDays int,
+	// Whether something else moves the direct requirements, as one that applies a
+	// lookup's report does, so that update moves none.
+	// +optional
+	movedElsewhere bool,
 ) *GoGenerate {
-	return &GoGenerate{ReleaseAgeDays: releaseAgeDays}
+	return &GoGenerate{ReleaseAgeDays: releaseAgeDays, MovedElsewhere: movedElsewhere}
 }
 
 // goMod is this module's own go.mod. A module Modules starts gets the same go

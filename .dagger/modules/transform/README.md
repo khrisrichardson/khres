@@ -168,7 +168,9 @@ offers, each judged as `apply` judges a pin: the newest that
 `update-policy.yaml` allows, once Go lists it. `go-generate`'s `move-to` then
 has Go move them, tidy every module and set its go directive. A module that
 moves may require another at a newer version than that one is to be at, as one
-the policy holds. Then nothing moves, and `reason` names both.
+the policy holds. Then nothing moves, and `reason` names both. A workspace that
+uses it sets `movedElsewhere` for `go-generate`, whose `update` then moves none:
+`update` reads neither a report nor the policy.
 
 A refusal does not fail the call of either: a run with a pin or a requirement
 refused has the `outcome` `findings`, one that could not judge them all has

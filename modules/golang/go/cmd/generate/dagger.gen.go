@@ -47,20 +47,24 @@ func convertSlice[I any, O any](in []I, f func(I) O) []O {
 func (r GoGenerate) MarshalJSON() ([]byte, error) {
 	var concrete struct {
 		ReleaseAgeDays int
+		MovedElsewhere bool
 	}
 	concrete.ReleaseAgeDays = r.ReleaseAgeDays
+	concrete.MovedElsewhere = r.MovedElsewhere
 	return json.Marshal(&concrete)
 }
 
 func (r *GoGenerate) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
 		ReleaseAgeDays int
+		MovedElsewhere bool
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
 		return err
 	}
 	r.ReleaseAgeDays = concrete.ReleaseAgeDays
+	r.MovedElsewhere = concrete.MovedElsewhere
 	return nil
 }
 
@@ -184,7 +188,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg releaseAgeDays", err))
 				}
 			}
-			return New(releaseAgeDays), nil
+			var movedElsewhere bool
+			if inputArgs["movedElsewhere"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["movedElsewhere"]), &movedElsewhere)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg movedElsewhere", err))
+				}
+			}
+			return New(releaseAgeDays, movedElsewhere), nil
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}
