@@ -241,7 +241,7 @@ func ignoredDirs(mods map[string]string) (moduleIgnores, error) {
 	ignores := make(moduleIgnores, len(mods))
 
 	for dir, contents := range mods {
-		file := path.Join(dir, "go.mod")
+		file := path.Join(dir, goMod)
 
 		f, err := modfile.ParseLax(file, []byte(contents), nil)
 		if err != nil {
