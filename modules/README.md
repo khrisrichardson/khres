@@ -365,7 +365,7 @@ generator's stale check is the check.
 | `syft/wolfi-lock`                                                                                 | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
 | [`talos-transform/built-elsewhere`](siderolabs/talos/cmd/transform/elsewhere.go#L54)              | BuiltElsewhere writes the Talos fleets' directories into kustomize-validate's setting            |
 | [`talos-transform/kubernetes`](siderolabs/talos/cmd/transform/kubernetes.go#L92)                  | Kubernetes caps each Kubernetes Transformer, and the images following it, at what Talos supports |
-| [`talos-transform/port`](siderolabs/talos/cmd/transform/port.go#L63)                              | Port holds each module that ports Talos code at the versions Talos builds with                   |
+| [`talos-transform/port`](siderolabs/talos/cmd/transform/port.go#L64)                              | Port holds each module that ports Talos code at the versions Talos builds with                   |
 | [`talos-transform/render`](siderolabs/talos/cmd/transform/main.go#L68)                            | Render writes each node's configuration for every Talos fleet in the workspace                   |
 | [`talos-transform/schematic`](siderolabs/talos/cmd/transform/schematic.go#L73)                    | Schematic writes each Image Factory schematic's ID into its images' setters                      |
 | [`talosctl/bindings`](siderolabs/talos/cmd/talosctl/bindings.go#L48)                              | Bindings regenerates commands.gen.go from the pinned talosctl                                    |
