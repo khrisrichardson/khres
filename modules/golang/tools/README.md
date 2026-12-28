@@ -28,6 +28,7 @@ it loads packages.
 | :----------------------------------------------------------------------------- | :---------------------------------------------------------------- |
 | [`dagger call deadcode --help`](cmd/deadcode)                                  | lists the functions of `deadcode`                                 |
 | [`dagger call tools-validate --help`](cmd/validate)                            | lists the functions of `tools-validate`                           |
+| [`dagger check tools-validate/planted`](cmd/validate/planted.go#L44)           | fails when a check of this module misses a planted problem        |
 | [`dagger check tools-validate/unreachable`](cmd/validate/main.go#L60)          | fails when deadcode finds a function that nothing reaches         |
 | [`dagger generate --generator=deadcode/version -y`](cmd/deadcode/main.go#L472) | writes version.json: the first of --version, -version and version |
 

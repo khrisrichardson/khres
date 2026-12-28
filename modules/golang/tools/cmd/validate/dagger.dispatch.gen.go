@@ -43,6 +43,7 @@ type functionSpec struct {
 
 var functions = []functionSpec{
 	{Name: "toolsValidate", Receiver: "ToolsValidate", FnName: "", Args: map[string]argumentSpec{}},
+	{Name: "planted", Receiver: "ToolsValidate", FnName: "Planted", Args: map[string]argumentSpec{}},
 	{Name: "unreachable", Receiver: "ToolsValidate", FnName: "Unreachable", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 }
 
