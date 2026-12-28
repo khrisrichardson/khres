@@ -4,6 +4,7 @@
 package main
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -105,5 +106,106 @@ func TestHoldVersions(t *testing.T) {
 		if strings.Contains(got, unwanted) {
 			t.Errorf("go.mod holds %q, which the port does not import from Talos:\n%s", unwanted, got)
 		}
+	}
+}
+
+// settledTalosMod is a Talos release that requires a library only the version of
+// sigstore it holds reaches.
+const settledTalosMod = `module github.com/siderolabs/talos
+
+go 1.25
+
+require (
+	filippo.io/edwards25519 v1.2.0
+	github.com/sigstore/sigstore v1.10.9
+	github.com/theupdateframework/go-tuf/v2 v2.4.1
+)
+`
+
+// packagesAt returns what go list prints for a module with go.mod mod: sigstore
+// reaches edwards25519 at the version Talos requires, and go-tuf at any other.
+func packagesAt(mod string) string {
+	library, pkg := "github.com/theupdateframework/go-tuf/v2", "metadata"
+	if strings.Contains(mod, "sigstore => github.com/sigstore/sigstore v1.10.9") {
+		library, pkg = "filippo.io/edwards25519", "field"
+	}
+
+	imported := library + "/" + pkg
+
+	return "dagger/port/verify dagger/port true|github.com/sigstore/sigstore/pkg/cryptoutils\n" +
+		"github.com/sigstore/sigstore/pkg/cryptoutils github.com/sigstore/sigstore false|" +
+		imported + "\n" + imported + " " + library + " false|\n"
+}
+
+// A library held at Talos's version can reach another module than the version it
+// replaces, so one run ends holding what the module reaches with the versions
+// held: a second run changes nothing.
+func TestSettle_HeldVersionReachesAnotherModule(t *testing.T) {
+	talos, err := modfile.ParseLax("go.mod", []byte(settledTalosMod), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	imports := []string{"github.com/sigstore/sigstore/pkg/cryptoutils"}
+	reached := map[string]bool{"github.com/sigstore/sigstore": true}
+
+	var got string
+
+	hold := func(mod string) (string, error) {
+		held, holdErr := holdVersions(imports, reached, parsePackages(packagesAt(mod)), mod, talos)
+		got = held
+
+		return held, holdErr
+	}
+
+	err = settle(portMod, hold)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := "filippo.io/edwards25519 => filippo.io/edwards25519 v1.2.0"
+	if !strings.Contains(got, want) {
+		t.Errorf("go.mod lacks %q:\n%s", want, got)
+	}
+
+	if strings.Contains(got, "go-tuf/v2 =>") {
+		t.Errorf("go.mod holds go-tuf, which the module no longer reaches:\n%s", got)
+	}
+
+	again, err := hold(got)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if again != got {
+		t.Errorf("a second run changed the go.mod:\n%s", again)
+	}
+}
+
+// Versions that never settle are an error, not a loop without end.
+func TestSettle_NeverSettles(t *testing.T) {
+	rounds := 0
+
+	err := settle("", func(mod string) (string, error) {
+		rounds++
+
+		return mod + "x", nil
+	})
+	if err == nil {
+		t.Fatal("settle accepted versions that change every round")
+	}
+
+	if rounds != maxRounds {
+		t.Errorf("settle held %d times, want %d", rounds, maxRounds)
+	}
+}
+
+// What a round fails with is what settle returns.
+func TestSettle_RoundFails(t *testing.T) {
+	want := errors.New("no such module")
+
+	err := settle("", func(string) (string, error) { return "", want })
+	if !errors.Is(err, want) {
+		t.Errorf("settle returned %v, want %v", err, want)
 	}
 }

@@ -56,9 +56,10 @@ var portFiles = declaration.Files{
 // those, such as go-tuf behind sigstore: they were built against its Talos
 // version, and nothing else in the module needs another. It drops any other
 // held version, then tidies the module. A general library the module also
-// reaches by another path keeps its own version and fixes. So the port moves
-// with the Talos pin, and an update of one library cannot move it apart. Its
-// stale check fails when a held version differs from Talos's.
+// reaches by another path keeps its own version and fixes. A version it holds can
+// change what the module reaches, so it holds again until nothing changes. So
+// the port moves with the Talos pin, and an update of one library cannot move it
+// apart. Its stale check fails when a held version differs from Talos's.
 // +generate
 func (*TalosTransform) Port(
 	ctx context.Context, ws *dagger.Workspace,
@@ -152,7 +153,9 @@ func heldModule(
 		return nil, err
 	}
 
-	mod, err := src.File(pathpkg.Join(dir, "go.mod")).Contents(ctx)
+	goMod := pathpkg.Join(dir, "go.mod")
+
+	mod, err := src.File(goMod).Contents(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -162,6 +165,54 @@ func heldModule(
 		return nil, err
 	}
 
+	err = settle(mod, func(mod string) (string, error) {
+		held, holdErr := holdOnce(ctx, src, dir, imports, mod, talos)
+		if holdErr != nil {
+			return "", holdErr
+		}
+
+		src = held
+
+		return held.File(goMod).Contents(ctx)
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return src.Directory(dir), nil
+}
+
+// maxRounds is how many times settle holds a module's versions before it gives
+// up: a new minor version of Talos has taken three.
+const maxRounds = 10
+
+// settle calls round with a go.mod, then with each one round returns, until round
+// returns the one it was given. A library held at another version can require
+// other modules, so what a module reaches, and with it what to hold, is known
+// only once the go.mod names the versions held.
+func settle(mod string, round func(mod string) (string, error)) error {
+	for range maxRounds {
+		held, err := round(mod)
+		if err != nil {
+			return err
+		}
+
+		if held == mod {
+			return nil
+		}
+
+		mod = held
+	}
+
+	return fmt.Errorf("the versions to hold still change after %d rounds", maxRounds)
+}
+
+// holdOnce returns src with go.mod mod of the module at dir holding the versions
+// holdVersions chooses from what the module reaches in src, tidied.
+func holdOnce(
+	ctx context.Context, src *dagger.Directory, dir string, imports []string,
+	mod string, talos *modfile.File,
+) (*dagger.Directory, error) {
 	reached, err := reachedModules(ctx, src, dir, imports)
 	if err != nil {
 		return nil, err
@@ -178,13 +229,12 @@ func heldModule(
 	}
 
 	withGoMod := src.WithNewFile(pathpkg.Join(dir, "go.mod"), edited)
-	tidied := withGoMod.WithChanges(gotool.New(gotool.GolangOpts{Source: withGoMod}).
+
+	return withGoMod.WithChanges(gotool.New(gotool.GolangOpts{Source: withGoMod}).
 		WithWorkDir(dir).
 		Mod().
 		Tidy().
-		Changes())
-
-	return tidied.Directory(dir), nil
+		Changes()), nil
 }
 
 // thirdPartyImports returns the packages a Go file imports from outside the
