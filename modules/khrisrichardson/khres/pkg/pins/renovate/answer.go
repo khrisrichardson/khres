@@ -4,6 +4,7 @@
 package renovate
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -145,6 +146,12 @@ func (a *Asked) foundOf(i int, deps map[string]*dependency) pinsreport.Found {
 		return pinsreport.Found{Why: err.Error()}
 	}
 
+	if f.State == pinsreport.Moves {
+		if why := barred(&a.pins[i], f.To.Version); why != "" {
+			f.State, f.Why = pinsreport.Held, why
+		}
+	}
+
 	if !a.narrow[i] || f.State != pinsreport.Current {
 		return f
 	}
@@ -155,7 +162,8 @@ func (a *Asked) foundOf(i int, deps map[string]*dependency) pinsreport.Found {
 	}
 
 	if newer.State == pinsreport.Moves {
-		newer.State, newer.Why, newer.Older = pinsreport.Held, kept(a.ranges[i]), nil
+		newer.State, newer.Older = pinsreport.Held, nil
+		newer.Why = cmp.Or(barred(&a.pins[i], newer.To.Version), kept(a.ranges[i]))
 	}
 
 	return newer

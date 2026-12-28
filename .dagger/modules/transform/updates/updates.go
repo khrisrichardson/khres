@@ -23,6 +23,7 @@ import (
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/requirements"
 
 	"dagger/transform/marked"
 )
@@ -59,7 +60,12 @@ func Read(
 		return "", err
 	}
 
-	return Of(p, pins, transformers, cutoff)
+	required, err := requirements.Pins(ctx, source)
+	if err != nil {
+		return "", err
+	}
+
+	return Of(p, pins, required, transformers, cutoff)
 }
 
 // Stated returns the policy source states, an empty one when it has no File.
@@ -83,20 +89,21 @@ func Stated(ctx context.Context, source tree.Tree) (*policy.Policy, error) {
 
 // Of returns the rules p has for pins, a workspace's marked ones, as the pin
 // transformers read them, and "" when there are no pins. A pin whose range p does not
-// state may move to patches only. transformers are the names of the
+// state may move to patches only. required are the requirements of its go.mod files,
+// which p has rules for too, and have none here. transformers are the names of the
 // workspace's explicit Transformers, which each state the policy of the pins that name
 // them, and cutoff returns the release-age floor's cutoff for an age in days.
 //
 // It fails for a rule, or a name in one, that no pin it could move matches, and for two
 // pins of one source that the policy tells apart.
 func Of(
-	p *policy.Policy, pins []marked.Pin, transformers []string,
+	p *policy.Policy, pins []marked.Pin, required []marker.Pin, transformers []string,
 	cutoff func(days int) (string, error),
 ) (string, error) {
 	followed := slices.DeleteFunc(slices.Clone(pins), func(pin marked.Pin) bool {
 		return !follows(&pin, transformers)
 	})
-	if err := unmatched(p, pins, followed); err != nil {
+	if err := unmatched(p, pins, followed, required); err != nil {
 		return "", err
 	}
 
@@ -248,15 +255,16 @@ func follows(pin *marked.Pin, transformers []string) bool {
 }
 
 // unmatched returns an error that names each rule of p that is about none of pins, or that
-// says what they move to and is about none of followed, those that follow p.
-func unmatched(p *policy.Policy, pins, followed []marked.Pin) error {
+// says what they move to and is about none of followed, those that follow p. A rule may be
+// about required alone, which are looked up apart.
+func unmatched(p *policy.Policy, pins, followed []marked.Pin, required []marker.Pin) error {
 	marks := func(of []marked.Pin) []marker.Pin {
-		out := make([]marker.Pin, len(of))
+		out := make([]marker.Pin, 0, len(of)+len(required))
 		for i := range of {
-			out[i] = of[i].Pin
+			out = append(out, of[i].Pin)
 		}
 
-		return out
+		return append(out, required...)
 	}
 
 	if err := p.Unmatched(marks(pins)); err != nil {

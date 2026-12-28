@@ -71,11 +71,12 @@ type Found struct {
 }
 
 // The names Renovate gives a workspace it reads where it stands, the manager that
-// reads pins.json, and that file.
+// reads pins.json, that file, and the manager that reads go.mod files.
 const (
 	repository = "local"
 	manager    = "jsonata"
 	inventory  = "pins.json"
+	goModules  = "gomod"
 )
 
 type document struct {
@@ -151,6 +152,11 @@ func Write(found []Found, problems []string) (string, error) {
 		}
 	}
 
+	return written(manager, []packageFile{{PackageFile: inventory, Deps: deps}}, problems)
+}
+
+// written returns the report of files, which the manager by reads, and of problems.
+func written(by string, files []packageFile, problems []string) (string, error) {
 	logged := make([]problem, len(problems))
 	for i, message := range problems {
 		logged[i] = problem{Message: message}
@@ -160,9 +166,7 @@ func Write(found []Found, problems []string) (string, error) {
 		Problems: logged,
 		Repositories: map[string]checkout{repository: {
 			Problems: []problem{}, Branches: []struct{}{},
-			PackageFiles: map[string][]packageFile{
-				manager: {{PackageFile: inventory, Deps: deps}},
-			},
+			PackageFiles: map[string][]packageFile{by: files},
 		}},
 	}, "", "  ")
 	if err != nil {
@@ -170,6 +174,46 @@ func Write(found []Found, problems []string) (string, error) {
 	}
 
 	return string(text) + "\n", nil
+}
+
+// Requirement is what a lookup found of a module a go.mod requires.
+type Requirement struct {
+	Found
+
+	// Module is its module path, which the purl has in lower case.
+	Module string
+	// Replaced is true of one a replace directive reads from elsewhere, which no lookup
+	// moves.
+	Replaced bool
+}
+
+// WriteRequirements returns the report of found, the requirements of a workspace's go.mod
+// files, in their order, and of problems, as Write does. Each go.mod is a file of its own
+// and each requirement an entry named by its module path, as Renovate's own report has
+// them.
+func WriteRequirements(found []Requirement, problems []string) (string, error) {
+	files := []packageFile{}
+
+	for i := range found {
+		dep := dependencyOf(&found[i].Found)
+		dep.DepName, dep.DepType = found[i].Module, "require"
+
+		if found[i].Replaced {
+			dep.SkipReason = "local-dependency"
+		}
+
+		at := slices.IndexFunc(files, func(f packageFile) bool {
+			return f.PackageFile == found[i].Pin.File
+		})
+		if at < 0 {
+			at = len(files)
+			files = append(files, packageFile{PackageFile: found[i].Pin.File})
+		}
+
+		files[at].Deps = append(files[at].Deps, dep)
+	}
+
+	return written(goModules, files, problems)
 }
 
 // place is a package at one version, which one entry is about unless what was found
