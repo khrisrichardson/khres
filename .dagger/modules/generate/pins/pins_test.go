@@ -6,10 +6,13 @@ package pins
 import (
 	"go/parser"
 	"go/token"
+	"path"
 	"strings"
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/manifest"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 )
 
 // The Talos release pinsEnv pins, and pins of its source and of a Wolfi package.
@@ -20,7 +23,8 @@ const (
 		" # pin: pkg:github/siderolabs/talos" +
 		" # kpt-set: ${https://github.com/siderolabs/talos.git}@sha1:" +
 		"${https://github.com/siderolabs/talos.git?ref/hash/string}"
-	gitPin = "GIT: 2.52.0-r0 # kpt-set: ${https://packages.wolfi.dev/os?name=git}"
+	gitPin = "GIT: 2.52.0-r0 # pin: pkg:apk/wolfi/git" +
+		" # kpt-set: ${https://packages.wolfi.dev/os?name=git}"
 )
 
 // assetDigest is the SHA-256 digest a release asset of pinsEnv is pinned by.
@@ -119,10 +123,25 @@ func TestPinsCodeFails(t *testing.T) {
 	}
 }
 
+// talosctl is the manifest of the module these tests lock.
+const talosctl = `name = "talosctl"`
+
+// pinned returns the module that pins its tools in file, which holds contents.
+func pinned(t *testing.T, file, contents string) *module {
+	t.Helper()
+
+	pins, err := marker.Read(file, contents)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return &module{dir: path.Dir(file), file: file, contents: contents, pins: pins}
+}
+
 // lock.gen.go gives a Dagger module that pins Wolfi packages its WolfiLock
 // generator, as Go that parses, on the module's own type and clients.
 func TestLockCode(t *testing.T) {
-	code, err := lockCode(pinsFileName, manifest.File, `name = "talosctl"`, []byte(pinsEnv), wolfiDir)
+	code, err := lockCode(pinned(t, pinsFileName, pinsEnv), manifest.File, talosctl, wolfiEnv)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -152,12 +171,10 @@ func TestLockCode(t *testing.T) {
 const wolfiDir = "modules/wolfi-dev/os/cmd/wolfi"
 
 // A module that pins no Wolfi package gets a wolfiLock that returns no lock,
-// and no generator; one that pins wolfi-base provides the image and locks its
-// own packages, so it gets no lock.gen.go; a manifest that names no module
+// and no generator; a manifest that names no module
 // fails, as do Wolfi packages when no module pins wolfi-base.
 func TestLockCodeNone(t *testing.T) {
-	code, err := lockCode(pinsFileName, manifest.File, `name = "talosctl"`,
-		[]byte(sourcePin+"\n"), wolfiDir)
+	code, err := lockCode(pinned(t, pinsFileName, sourcePin+"\n"), manifest.File, talosctl, wolfiEnv)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -171,20 +188,51 @@ func TestLockCodeNone(t *testing.T) {
 		t.Errorf("lock.gen.go of a module with no Wolfi package:\n%s", code)
 	}
 
-	base := "BASE: latest@sha256:0 # kpt-set: ${cgr.dev/chainguard/wolfi-base}\n"
-
-	code, err = lockCode(pinsFileName, manifest.File, `name = "wolfi"`, []byte(base+gitPin+"\n"), "")
-	if err != nil || code != "" {
-		t.Errorf("wolfi-base: lockCode = %q, %v, want nothing", code, err)
-	}
-
-	_, err = lockCode(pinsFileName, manifest.File, `other = 1`, []byte(pinsEnv), wolfiDir)
-	if err == nil {
+	locked := pinned(t, pinsFileName, pinsEnv)
+	if _, err = lockCode(locked, manifest.File, `other = 1`, wolfiEnv); err == nil {
 		t.Error("a manifest that names no module: lockCode succeeded")
 	}
 
-	_, err = lockCode(pinsFileName, manifest.File, `name = "talosctl"`, []byte(pinsEnv), "")
-	if err == nil {
+	if _, err = lockCode(locked, manifest.File, talosctl, ""); err == nil {
 		t.Error("Wolfi packages with no module that pins wolfi-base: lockCode succeeded")
+	}
+}
+
+// lock.gen.go of a module that pins its tools in Go names each Wolfi package's constant
+// for its version, sorted by package, and the file that pins wolfi-base in Go too. A
+// version that is no constant fails, since no other file could name it.
+func TestLockCodeInGo(t *testing.T) {
+	const file = "a/" + khrespins.GoFile
+
+	code, err := lockCode(pinned(t, file, goPins), manifest.File, talosctl, wolfiDir+"/pinned.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, parseErr := parser.ParseFile(token.NewFileSet(), LockFile, code, 0); parseErr != nil {
+		t.Fatalf("lock.gen.go does not parse: %v\n%s", parseErr, code)
+	}
+
+	for _, want := range []string{
+		"\t\"git=\" + gitPin,\n\t\"nodejs-26=\" + nodePin,\n}",
+		"the lock of the Wolfi packages pinned.go pins",
+		`BasePins: src.File("` + wolfiDir + `/pinned.go"),`,
+		`BaseLock: src.File("` + wolfiDir + `/apk.lock.json"),`,
+	} {
+		if !strings.Contains(code, want) {
+			t.Errorf("lock.gen.go lacks %q:\n%s", want, code)
+		}
+	}
+
+	none := "package main\n\nconst p = \"3.10.3\" // pin: pkg:npm/prettier\n"
+
+	code, err = lockCode(pinned(t, file, none), manifest.File, talosctl, wolfiEnv)
+	if err != nil || !strings.Contains(code, "\nvar wolfiPackages []string\n") {
+		t.Errorf("lock.gen.go with no Wolfi package lacks an empty wolfiPackages: %v\n%s", err, code)
+	}
+
+	field := "package main\n\nvar p = pins{git: \"2.52.0-r0\"} // pin: pkg:apk/wolfi/git\n"
+	if code, err := lockCode(pinned(t, file, field), manifest.File, talosctl, wolfiEnv); err == nil {
+		t.Errorf("lockCode of a version that is no constant = %s, want an error", code)
 	}
 }

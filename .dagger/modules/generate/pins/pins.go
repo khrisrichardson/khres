@@ -1,8 +1,8 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package pins writes each module's pins as Go, from its env.yaml, for the
-// module's Pins generator, from any tree.
+// Package pins writes each module's pins as Go, from its env.yaml, and the lock of the
+// Wolfi packages it pins there or in Go, for the module's Pins generator, from any tree.
 package pins
 
 import (
@@ -10,6 +10,7 @@ import (
 	"embed"
 	"errors"
 	"fmt"
+	"go/token"
 	"maps"
 	"path"
 	"slices"
@@ -25,27 +26,35 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration/model"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 )
 
 const (
-	// File is the Go file Edits writes beside each module's env.yaml.
+	// File is the Go file Edits writes beside each module's env.yaml. A module that
+	// pins its tools as Go constants, in a pinned.go, has none.
 	File = "pins.gen.go"
-	// LockFile is the Go file Edits writes beside the env.yaml of each Dagger
+	// LockFile is the Go file Edits writes beside the pins of each Dagger
 	// module, with the lock of the Wolfi packages it installs and its generator.
 	LockFile = "lock.gen.go"
 	// goModFile is the name of a Go module's manifest.
 	goModFile = "go.mod"
 )
 
-// Files is what Generator reads, each env.yaml and the go.mod and dagger-module.toml
-// beside it, and writes: the Go files beside each env.yaml of a Go module.
+// Files is what Generator reads, each env.yaml and pinned.go and the go.mod and
+// dagger-module.toml beside it, and writes: the Go files beside each of a Go module.
 var Files = declaration.Files{
-	Inputs: []string{"**/" + khrespins.EnvFile, "**/" + goModFile, "**/" + manifest.File},
-	Outputs: []declaration.Output{{
-		Kind: declaration.Exclusive, Beside: "**/" + khrespins.EnvFile,
-		Paths: []string{File, LockFile},
-	}},
+	Inputs: slices.Concat(khrespins.ModuleFiles, []string{"**/" + goModFile, "**/" + manifest.File}),
+	Outputs: []declaration.Output{
+		{
+			Kind: declaration.Exclusive, Beside: "**/" + khrespins.EnvFile,
+			Paths: []string{File, LockFile},
+		},
+		{
+			Kind: declaration.Exclusive, Beside: "**/" + khrespins.GoFile,
+			Paths: []string{File, LockFile},
+		},
+	},
 }
 
 // Generator is the generator of each module's pins as Go.
@@ -63,53 +72,109 @@ var files embed.FS
 // templates holds the template of each file Edits writes, by name.
 var templates = template.Must(template.ParseFS(files, "*.tmpl"))
 
-// Edits returns the edits that write File and LockFile beside each env.yaml of a
-// Go module of t, and that remove a LockFile whose module needs none.
-func Edits(ctx context.Context, t tree.Tree) (tree.Edits, error) {
-	envs, err := t.Glob(ctx, "**/"+khrespins.EnvFile)
-	if err != nil {
-		return nil, err
-	}
+// module is a Go module that pins its tools, and the file it pins them in.
+type module struct {
+	dir, file, contents string
 
-	base, err := baseModule(ctx, t, envs)
+	// pins are the pins the file marks.
+	pins []marker.Pin
+}
+
+// inGo reports whether m pins its tools as Go constants.
+func (m *module) inGo() bool { return path.Base(m.file) == khrespins.GoFile }
+
+// Edits returns the edits that write File and LockFile beside each env.yaml of a
+// Go module of t and LockFile beside each pinned.go, and that remove a File or a
+// LockFile whose module needs none.
+func Edits(ctx context.Context, t tree.Tree) (tree.Edits, error) {
+	modules, base, err := modulesOf(ctx, t)
 	if err != nil {
 		return nil, err
 	}
 
 	var edits tree.Edits
 
-	for _, file := range envs {
-		dir := path.Dir(file)
+	for i := range modules {
+		m := &modules[i]
+		// Go reads the constants of a pinned.go as they are.
+		pins := tree.Remove(path.Join(m.dir, File))
 
-		// Only a Go module's code reads the file.
-		module, err := t.Exists(ctx, path.Join(dir, goModFile))
+		if !m.inGo() {
+			code, err := pinsCode(m.file, []byte(m.contents))
+			if err != nil {
+				return nil, fmt.Errorf("%s: %w", m.file, err)
+			}
+
+			pins = tree.Write(path.Join(m.dir, File), code)
+		}
+
+		lock, err := lockEdit(ctx, t, m, base)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("%s: %w", m.file, err)
 		}
 
-		if !module {
-			continue
-		}
-
-		env, err := t.Contents(ctx, file)
-		if err != nil {
-			return nil, err
-		}
-
-		code, err := pinsCode(file, []byte(env))
-		if err != nil {
-			return nil, fmt.Errorf("%s: %w", file, err)
-		}
-
-		lock, err := lockEdit(ctx, t, file, []byte(env), base)
-		if err != nil {
-			return nil, fmt.Errorf("%s: %w", file, err)
-		}
-
-		edits = append(edits, tree.Write(path.Join(dir, File), code), lock)
+		edits = append(edits, pins, lock)
 	}
 
 	return edits, nil
+}
+
+// modulesOf returns the Go modules of t that pin their tools, by the files they pin them
+// in, and base, the file that pins wolfi-base: the wolfi module's, whose pins and lock
+// every other module's lock derives from, so each names them as what it reads. base is
+// empty when none pins it. It fails when more than one does, and on a module that pins
+// its tools in both forms, of which each would have a lock of its own.
+func modulesOf(ctx context.Context, t tree.Tree) (modules []module, base string, err error) {
+	for _, pattern := range khrespins.ModuleFiles {
+		files, err := t.Glob(ctx, pattern)
+		if err != nil {
+			return nil, "", err
+		}
+
+		for _, file := range files {
+			m := module{dir: path.Dir(file), file: file}
+
+			if m.contents, err = t.Contents(ctx, file); err != nil {
+				return nil, "", err
+			}
+
+			if m.pins, err = marker.Read(file, m.contents); err != nil {
+				return nil, "", err
+			}
+
+			_, pinsBase, err := wolfios.Base(m.pins)
+			if err != nil {
+				return nil, "", fmt.Errorf("%s: %w", file, err)
+			}
+
+			if pinsBase {
+				if base != "" {
+					return nil, "", fmt.Errorf("%s and %s both pin %s", base, file, wolfios.BaseSetter)
+				}
+
+				base = file
+			}
+
+			// Only a Go module's code reads the file.
+			isModule, err := t.Exists(ctx, path.Join(m.dir, goModFile))
+			if err != nil {
+				return nil, "", err
+			}
+
+			if !isModule {
+				continue
+			}
+
+			if slices.ContainsFunc(modules, func(o module) bool { return o.dir == m.dir }) {
+				return nil, "", fmt.Errorf("%s pins its tools in both %s and %s: want one",
+					m.dir, khrespins.EnvFile, khrespins.GoFile)
+			}
+
+			modules = append(modules, m)
+		}
+	}
+
+	return modules, base, nil
 }
 
 // pinnedValue is what a setter writes.
@@ -183,21 +248,18 @@ func pinsCode(file string, env []byte) (string, error) {
 	return generated.Go(templates, "pins.gen.go.tmpl", p)
 }
 
-// lockEdit returns the edit that writes LockFile beside file, the env.yaml env
-// of a Go module of t, when the module is a Dagger module that does not provide
-// wolfi-base, and the one that removes it otherwise.
-func lockEdit(
-	ctx context.Context, t tree.Tree, file string, env []byte, base string,
-) (tree.Edit, error) {
-	dir := path.Dir(file)
-	target, manifestFile := path.Join(dir, LockFile), path.Join(dir, manifest.File)
+// lockEdit returns the edit that writes LockFile beside the pins of m, a Go module of
+// t, when the module is a Dagger module that does not provide wolfi-base, and the one
+// that removes it otherwise. base is the file that pins wolfi-base.
+func lockEdit(ctx context.Context, t tree.Tree, m *module, base string) (tree.Edit, error) {
+	target, manifestFile := path.Join(m.dir, LockFile), path.Join(m.dir, manifest.File)
 
-	module, err := t.Exists(ctx, manifestFile)
+	isDagger, err := t.Exists(ctx, manifestFile)
 	if err != nil {
 		return tree.Edit{}, err
 	}
 
-	if !module {
+	if !isDagger || m.file == base {
 		return tree.Remove(target), nil
 	}
 
@@ -206,13 +268,9 @@ func lockEdit(
 		return tree.Edit{}, err
 	}
 
-	code, err := lockCode(file, manifestFile, contents, env, base)
+	code, err := lockCode(m, manifestFile, contents, base)
 	if err != nil {
 		return tree.Edit{}, err
-	}
-
-	if code == "" {
-		return tree.Remove(target), nil
 	}
 
 	return tree.Write(target, code), nil
@@ -220,54 +278,31 @@ func lockEdit(
 
 // moduleLock is what lock.gen.go.tmpl is rendered with.
 type moduleLock struct {
-	File   string // the env.yaml, from the workspace root
-	Name   string // the Dagger module's name
-	Type   string // the Go type of the module
-	Locked bool   // whether env.yaml pins Wolfi packages, which the lock holds
-	Base   string // the directory of the module that pins wolfi-base and locks the build base
+	File     string // the file of the module's pins, from the workspace root
+	PinsFile string // its name
+	Name     string // the Dagger module's name
+	Type     string // the Go type of the module
+	Locked   bool   // whether the file pins Wolfi packages, which the lock holds
+	Base     string // the file of the module that pins wolfi-base, from the workspace root
+	BaseFile string // its name
+	BaseDir  string // its directory, which has the lock of the build base
+
+	// InGo is true for a module that pins its tools as Go constants. Constants are then
+	// the Wolfi packages it pins, by name, each by the constant of its version.
+	InGo      bool
+	Constants []constant
 }
 
-// baseModule returns the directory of the module among envs, the env.yaml
-// files of t, that pins wolfi-base: the wolfi module, whose env.yaml and
-// lock every other module's lock derives from, so each names them as what it
-// reads. It fails when more than one pins it.
-func baseModule(ctx context.Context, t tree.Tree, envs []string) (string, error) {
-	var base string
-
-	for _, file := range envs {
-		env, err := t.Contents(ctx, file)
-		if err != nil {
-			return "", err
-		}
-
-		if !pinsSetter([]byte(env), wolfios.BaseSetter) {
-			continue
-		}
-
-		if base != "" {
-			return "", fmt.Errorf("%s and %s both pin ${%s}", path.Join(base, khrespins.EnvFile), file,
-				wolfios.BaseSetter)
-		}
-
-		base = path.Dir(file)
-	}
-
-	return base, nil
+// constant is a Wolfi package and the name of the Go constant that pins its version.
+type constant struct {
+	Package, Name string
 }
 
-// lockCode returns lock.gen.go for the Dagger module that manifestContents,
-// its manifest at manifestFile, names, whose env.yaml is env, at file, or
-// nothing when env pins wolfi-base, whose module locks its own packages. base
-// is the directory of that module, whose env.yaml and lock the module's lock
-// is derived from; a module that pins Wolfi packages fails without one.
-func lockCode(
-	file, manifestFile, manifestContents string, env []byte, base string,
-) (string, error) {
-	if pinsSetter(env, wolfios.BaseSetter) {
-		return "", nil
-	}
-
-	packages, err := wolfios.Packages(env)
+// lockCode returns lock.gen.go for m, the Dagger module that manifestContents, its
+// manifest at manifestFile, names. base is the file that pins wolfi-base, which the
+// module's lock is derived from; a module that pins Wolfi packages fails without one.
+func lockCode(m *module, manifestFile, manifestContents, base string) (string, error) {
+	packages, err := wolfios.PackagesOf(m.pins)
 	if err != nil && !errors.Is(err, wolfios.ErrNoPackages) {
 		return "", err
 	}
@@ -278,28 +313,50 @@ func lockCode(
 	}
 
 	if len(packages) > 0 && base == "" {
-		return "", fmt.Errorf("%s pins Wolfi packages, but no module pins ${%s}",
-			file, wolfios.BaseSetter)
+		return "", fmt.Errorf("%s pins Wolfi packages, but no module pins %s",
+			m.file, wolfios.BaseSetter)
 	}
 
-	return generated.Go(templates, "lock.gen.go.tmpl", moduleLock{
-		File: file, Name: name, Type: daggername.MainObject(name), Locked: len(packages) > 0,
-		Base: base,
-	})
-}
+	lock := moduleLock{
+		File: m.file, PinsFile: path.Base(m.file), Name: name, Type: daggername.MainObject(name),
+		Locked: len(packages) > 0, Base: base, BaseFile: path.Base(base),
+		BaseDir: path.Dir(base), InGo: m.inGo(),
+	}
 
-// pinsSetter reports whether env pins anything by setter.
-func pinsSetter(env []byte, setter string) bool {
-	for line := range strings.Lines(string(env)) {
-		pins, _ := khrespins.Parse(line)
-		for i := range pins {
-			if pins[i].Setter == setter {
-				return true
-			}
+	if lock.InGo {
+		if lock.Constants, err = constantsOf(m.pins); err != nil {
+			return "", err
 		}
 	}
 
-	return false
+	return generated.Go(templates, "lock.gen.go.tmpl", lock)
+}
+
+// constantsOf returns the Wolfi packages pins, those of a pinned.go, mark, sorted by
+// name. It fails on one whose version is not a constant of its own, which no other file
+// could name.
+func constantsOf(pins []marker.Pin) ([]constant, error) {
+	var constants []constant
+
+	for i := range pins {
+		name, ok := wolfios.Pinned(&pins[i])
+		if !ok {
+			continue
+		}
+
+		if !token.IsIdentifier(pins[i].Symbol) {
+			return nil, fmt.Errorf("line %d: %s is pinned by %q, want a constant",
+				pins[i].Line, name, pins[i].Symbol)
+		}
+
+		constants = append(constants, constant{Package: name, Name: pins[i].Symbol})
+	}
+
+	slices.SortFunc(constants, func(a, b constant) int {
+		return strings.Compare(a.Package, b.Package)
+	})
+
+	return constants, nil
 }
 
 // bySetter orders pins by their setters.
