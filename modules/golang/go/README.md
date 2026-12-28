@@ -48,6 +48,21 @@ dagger call golang --source=. with-work-dir --path=path/to/module test \
 dagger generate go-generate/tidy -y
 ```
 
+Dagger builds each module from its own `go.mod`, `go-generate` among them. So
+after a package gains an import of another of the repository's modules, write
+the replaces before running Dagger. Without them, `go mod tidy` looks for the
+imported module where it would be published: it fails on a new module, and takes
+the last published copy of an old one in place of the one in the checkout. The
+[`replaces`](cmd/replaces) command writes them with Go alone, and a `go.work` of
+every module lets it build while its own `go.mod` lacks one:
+
+```bash
+export GOWORK="$(mktemp -d)/go.work"
+go work init
+go work use -r .
+go run ./modules/golang/go/cmd/replaces
+```
+
 `update` reads the module proxy, so its output changes over time with no change
 to the workspace: leave its stale check out, and run it when an upgrade is
 wanted. It moves a requirement only to a version published at least
@@ -198,6 +213,7 @@ a schedule, with a `--nonce` of its own for each run.
 | [`pkg/install`](pkg/install)             | Installs on the host, with no container, the tools whose modules build them from source: the commit the module pins, with the go commands the module builds it with, so the binary is the one the module runs                                                                                                                                                                        | no       |
 | [`pkg/module`](pkg/module)               | Holds Go's concepts of a Dagger workspace: its Go files, go.mod and go.sum files, by GoSources, GoMods, GoSums and GoModFiles; its Go modules, each go.mod outside a vendor directory as go work use -r finds them, with GoModules and GoModulesIn, and Each and EachChange to run a step in each at once; and GoLayout, where its Go code lies                                      | no       |
 | [`pkg/registration`](pkg/registration)   | Finds the Go packages of a tree that register with a registry: those whose init function calls one of the registry's functions, as a database/sql driver registers itself                                                                                                                                                                                                            | yes      |
+| [`pkg/replaces`](pkg/replaces)           | Writes the replaces of a repository's own Go modules, from any tree                                                                                                                                                                                                                                                                                                                  | no       |
 | [`pkg/vulnerability`](pkg/vulnerability) | Registers with the advisories package the source of the known vulnerabilities of the Go modules a workspace requires: their records from osv.dev, each vulnerability once, as the Go vulnerability database's record when there is one, and the requirements of each release that fixes one, so a floor raises go.mod offline                                                        | no       |
 
 <details><summary>pkg/build</summary>
@@ -331,6 +347,15 @@ on tree for the files, and on nothing else of the workspace.
 
 </details>
 
+<details><summary>pkg/replaces</summary>
+
+Package replaces writes the replaces of a repository's own Go modules, from any
+tree. The modules are not published, and Go reads no replace but the main
+module's, so each go.mod replaces every other module it builds with by its
+directory.
+
+</details>
+
 <!-- END library -->
 
 ## Running it
@@ -351,7 +376,7 @@ on tree for the files, and on nothing else of the workspace.
 | [`dagger check go-validate/replaces`](cmd/validate/replaces.go#L36)                   | fails when a replace directive in any go.mod has no reason              |
 | [`dagger generate --generator=go-generate/fix -y`](cmd/generate/fix.go#L36)           | runs go fix in every Go module                                          |
 | [`dagger generate --generator=go-generate/modules -y`](cmd/generate/main.go#L105)     | writes the go.mod and go.sum of each hand-written module that has none  |
-| [`dagger generate --generator=go-generate/replaces -y`](cmd/generate/replaces.go#L42) | writes each go.mod's replaces of the repository's own modules           |
+| [`dagger generate --generator=go-generate/replaces -y`](cmd/generate/replaces.go#L30) | writes each go.mod's replaces of the repository's own modules           |
 | [`dagger generate --generator=go-generate/tidy -y`](cmd/generate/tidy.go#L40)         | runs go mod tidy in every Go module that is not a Dagger module         |
 | [`dagger generate --generator=go-generate/update -y`](cmd/generate/update.go#L66)     | moves every Go module's direct requirements to their newest releases    |
 | [`dagger generate --generator=golang/bindings -y`](cmd/golang/bindings.go#L40)        | regenerates commands.gen.go from the pinned go                          |
