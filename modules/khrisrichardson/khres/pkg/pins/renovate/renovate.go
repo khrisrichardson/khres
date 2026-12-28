@@ -1,0 +1,309 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+// Package renovate has Renovate look up a workspace's marked pins. Ask writes what
+// Renovate is asked, a run for each registry, and Found reads its answers.
+//
+// Renovate stops at the first registry that refuses it, and says nothing of any
+// package it was asked about, those of other registries too. In a run of its own, a
+// registry that refuses costs its own pins and no others.
+//
+// What a pin may move to is the update policy's to say, not Renovate's: each pin has a
+// rule here, of what the policy says of it. A pin the policy narrows is asked about
+// twice, once within what it allows and once without, so a version that is held is
+// named and never passed over in silence.
+package renovate
+
+import (
+	"encoding/json"
+	"fmt"
+	"maps"
+	"slices"
+	"strconv"
+
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
+	pinsreport "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/report"
+)
+
+// The files a run reads, from the root of the directory Renovate is given.
+const (
+	// ConfigFile is Renovate's configuration.
+	ConfigFile = "renovate.json"
+	// PackagesFile lists the packages Renovate looks up.
+	PackagesFile = "packages.json"
+)
+
+// Pin is a pin to look up.
+type Pin struct {
+	marker.Pin
+
+	// Follows is the file of the workspace the pin is written from, which is not looked
+	// up, or empty.
+	Follows string
+	// Tag is the Git tag that names the commit of a pin with no version beside it, as a
+	// GitHub Action's, or empty when none does.
+	Tag string
+	// Untold is why Tag is not known, or nil.
+	Untold error
+}
+
+// Run is what Renovate is asked of one registry.
+type Run struct {
+	// Registry is the host whose pins these are, as ghcr.io.
+	Registry string
+	// Config and Packages are the contents of ConfigFile and PackagesFile.
+	Config, Packages string
+}
+
+// Asked is what Renovate is asked about a workspace's pins.
+type Asked struct {
+	// Runs are what each registry is asked, by its name.
+	Runs []Run
+
+	pins []Pin
+	// sources are where each of pins is looked up, and unasked why one is not.
+	sources []source
+	unasked []error
+	// narrow is true of a pin that may not move to every newer version, and ranges are
+	// what the policy states of each.
+	narrow []bool
+	ranges []string
+}
+
+// configuration is Renovate's, with the options used here.
+type configuration struct {
+	EnabledManagers        []string                    `json:"enabledManagers"`
+	CustomManagers         []customManager             `json:"customManagers"`
+	InternalChecksFilter   string                      `json:"internalChecksFilter"`
+	SeparateMajorMinor     bool                        `json:"separateMajorMinor"`
+	SeparateMultipleMajor  bool                        `json:"separateMultipleMajor"`
+	SeparateMinorPatch     bool                        `json:"separateMinorPatch"`
+	PackageRules           []packageRule               `json:"packageRules"`
+	CustomDatasources      map[string]customDatasource `json:"customDatasources,omitempty"`
+	RespectLatest          bool                        `json:"respectLatest"`
+	DependencyDashboard    bool                        `json:"dependencyDashboard"`
+	ConfigMigration        bool                        `json:"configMigration"`
+	OSVVulnerabilityAlerts bool                        `json:"osvVulnerabilityAlerts"`
+}
+
+type customManager struct {
+	CustomType          string   `json:"customType"`
+	FileFormat          string   `json:"fileFormat"`
+	ManagerFilePatterns []string `json:"managerFilePatterns"`
+	MatchStrings        []string `json:"matchStrings"`
+}
+
+// newestDatasource names the datasource that reads the newest version from a file. Its
+// registry is that file's address.
+const newestDatasource = "newest"
+
+type customDatasource struct {
+	Format string `json:"format"`
+}
+
+type packageRule struct {
+	MatchDepTypes   []string `json:"matchDepTypes"`
+	AllowedVersions string   `json:"allowedVersions,omitempty"`
+	IgnoreUnstable  bool     `json:"ignoreUnstable"`
+	// These have Renovate offer the newest version of each minor release's series, and
+	// not only the newest of all.
+	SeparateMajorMinor    bool `json:"separateMajorMinor,omitempty"`
+	SeparateMultipleMajor bool `json:"separateMultipleMajor,omitempty"`
+	SeparateMultipleMinor bool `json:"separateMultipleMinor,omitempty"`
+
+	MinimumReleaseAge          string `json:"minimumReleaseAge"`
+	MinimumReleaseAgeBehaviour string `json:"minimumReleaseAgeBehaviour"`
+}
+
+// query has Renovate read each package of PackagesFile as it stands. It names every field
+// of asked, since Renovate refuses a query that does not name the ones it needs.
+const query = `$.{"depName": depName, "depType": depType, "packageName": packageName, ` +
+	`"datasource": datasource, "registryUrl": registryUrl, "versioning": versioning, ` +
+	`"currentValue": currentValue, "currentDigest": currentDigest}`
+
+// asked is a package as PackagesFile lists it, by the names Renovate gives its fields.
+type asked struct {
+	DepName       string `json:"depName"`
+	DepType       string `json:"depType"`
+	PackageName   string `json:"packageName"`
+	Datasource    string `json:"datasource"`
+	RegistryURL   string `json:"registryUrl,omitempty"`
+	Versioning    string `json:"versioning,omitempty"`
+	CurrentValue  string `json:"currentValue"`
+	CurrentDigest string `json:"currentDigest,omitempty"`
+}
+
+// Ask returns what Renovate is asked about pins, each held to what rules, the update
+// policy, says of it. A pin whose range the policy does not state may move to patches
+// only, and a release waits releaseAgeDays where it states no age.
+func Ask(pins []Pin, rules *policy.Policy, releaseAgeDays int) (*Asked, error) {
+	a := &Asked{
+		pins: pins, sources: make([]source, len(pins)), unasked: make([]error, len(pins)),
+		narrow: make([]bool, len(pins)), ranges: make([]string, len(pins)),
+	}
+	of := map[string][]int{}
+
+	for i := range pins {
+		if pins[i].Follows != "" {
+			continue
+		}
+
+		a.sources[i], a.unasked[i] = sourceOf(&pins[i])
+		if a.unasked[i] == nil {
+			of[a.sources[i].registry] = append(of[a.sources[i].registry], i)
+		}
+	}
+
+	for _, registry := range slices.Sorted(maps.Keys(of)) {
+		run, err := a.run(registry, of[registry], rules, releaseAgeDays)
+		if err != nil {
+			return nil, err
+		}
+
+		a.Runs = append(a.Runs, run)
+	}
+
+	return a, nil
+}
+
+// within names the question of what pin i may move to, and beyond that of what is
+// newer than it, whatever the policy says. Renovate's rules match a package by its
+// depType, and its report gives that back.
+func within(i int) string { return "pin " + strconv.Itoa(i) }
+
+func beyond(i int) string { return "newer than pin " + strconv.Itoa(i) }
+
+// Answer is what Renovate said when it was asked a Run.
+type Answer struct {
+	// Report is its report.json, and Log its log, a JSON object a line.
+	Report, Log string
+	// Err is why it gave neither, or nil.
+	Err error
+}
+
+// Found returns what answers, by registry, say of each pin, in the order Ask was given
+// them, and what went wrong that is about no one pin. A pin no answer is about could not
+// be looked up, and why says so.
+func (a *Asked) Found(answers map[string]Answer) (found []pinsreport.Found, problems []string) {
+	said := map[string]map[string]*dependency{}
+	refused := map[string]error{}
+
+	for _, run := range a.Runs {
+		answer, ok := answers[run.Registry]
+		if !ok {
+			refused[run.Registry] = errNotAsked
+
+			continue
+		}
+
+		deps, wrong, err := read(&answer)
+		said[run.Registry], refused[run.Registry] = deps, err
+
+		for _, problem := range wrong {
+			problems = append(problems, run.Registry+": "+problem)
+		}
+	}
+
+	found = make([]pinsreport.Found, len(a.pins))
+
+	for i := range a.pins {
+		registry := a.sources[i].registry
+
+		switch {
+		case a.pins[i].Follows != "":
+			found[i].State = pinsreport.Follows
+			found[i].Why = "it is written from " + a.pins[i].Follows
+		case a.unasked[i] != nil:
+			found[i].Why = a.unasked[i].Error()
+		case refused[registry] != nil:
+			found[i].Why = fmt.Sprintf("Renovate could not look up the pins of %s: %v", registry,
+				refused[registry])
+		default:
+			found[i] = a.foundOf(i, said[registry])
+		}
+
+		found[i].Pin = a.pins[i].Pin
+	}
+
+	return found, problems
+}
+
+// run returns what registry is asked about the pins at.
+func (a *Asked) run(
+	registry string, at []int, rules *policy.Policy, releaseAgeDays int,
+) (Run, error) {
+	config := configuration{
+		EnabledManagers: []string{"custom.jsonata"},
+		CustomManagers: []customManager{{
+			CustomType: "jsonata", FileFormat: "json",
+			ManagerFilePatterns: []string{PackagesFile}, MatchStrings: []string{query},
+		}},
+		InternalChecksFilter: "strict",
+	}
+
+	var packages []asked
+
+	for _, i := range at {
+		from, update := &a.sources[i], rules.For(&a.pins[i].Pin)
+
+		days := releaseAgeDays
+		if update.ReleaseAgeDays != nil {
+			days = *update.ReleaseAgeDays
+		}
+
+		rule := packageRule{
+			MatchDepTypes: []string{within(i)}, AllowedVersions: allowed(&a.pins[i], from, &update),
+			IgnoreUnstable: !update.PreReleases, MinimumReleaseAge: strconv.Itoa(days) + " days",
+			MinimumReleaseAgeBehaviour: "timestamp-required",
+		}
+		if from.datasource == "custom."+newestDatasource {
+			config.CustomDatasources = map[string]customDatasource{newestDatasource: {Format: "plain"}}
+		}
+
+		if from.undated {
+			rule.MinimumReleaseAgeBehaviour = "timestamp-optional"
+		}
+
+		// Nothing here can tell that an image is too new, so apply, which reads its build
+		// date, is given older ones to fall back on.
+		if from.datasource == images {
+			rule.SeparateMajorMinor = true
+			rule.SeparateMultipleMajor, rule.SeparateMultipleMinor = true, true
+		}
+
+		question := asked{
+			DepName: a.pins[i].Named(), DepType: within(i), PackageName: from.name,
+			Datasource: from.datasource, RegistryURL: from.url, Versioning: from.versioning,
+			CurrentValue: from.value, CurrentDigest: from.digest,
+		}
+
+		config.PackageRules = append(config.PackageRules, rule)
+		packages = append(packages, question)
+		a.ranges[i], a.narrow[i] = update.AllowedVersions, rule.AllowedVersions != ""
+
+		if a.narrow[i] {
+			rule.MatchDepTypes, rule.AllowedVersions = []string{beyond(i)}, ""
+			config.PackageRules = append(config.PackageRules, rule)
+
+			question.DepType = beyond(i)
+			packages = append(packages, question)
+		}
+	}
+
+	run := Run{Registry: registry}
+
+	for _, file := range []struct {
+		to   *string
+		from any
+	}{{&run.Config, config}, {&run.Packages, packages}} {
+		text, err := json.MarshalIndent(file.from, "", "  ")
+		if err != nil {
+			return Run{}, fmt.Errorf("write what Renovate is asked of %s: %w", registry, err)
+		}
+
+		*file.to = string(text) + "\n"
+	}
+
+	return run, nil
+}

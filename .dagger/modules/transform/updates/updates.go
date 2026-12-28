@@ -44,7 +44,7 @@ type rule struct {
 func Read(
 	ctx context.Context, source tree.Tree, cutoff func(days int) (string, error),
 ) (string, error) {
-	p, err := stated(ctx, source)
+	p, err := Stated(ctx, source)
 	if err != nil {
 		return "", err
 	}
@@ -62,8 +62,8 @@ func Read(
 	return Of(p, pins, transformers, cutoff)
 }
 
-// stated returns the policy source states, an empty one when it has no File.
-func stated(ctx context.Context, source tree.Tree) (*policy.Policy, error) {
+// Stated returns the policy source states, an empty one when it has no File.
+func Stated(ctx context.Context, source tree.Tree) (*policy.Policy, error) {
 	if ok, err := source.Exists(ctx, File); err != nil || !ok {
 		return &policy.Policy{}, err
 	}
@@ -161,7 +161,7 @@ func Cutoffs(
 		return nil, err
 	}
 
-	p, err := stated(ctx, source)
+	p, err := Stated(ctx, source)
 	if err != nil {
 		return nil, err
 	}

@@ -1279,6 +1279,21 @@
       }
     },
     {
+      "bom-ref": "pkg:oci/renovate@sha256:cd8c4b60e1fd612ad9d571919d31b55c8c628c1535fb3bd3801a8a105cf25d51?repository_url=ghcr.io%2Frenovatebot%2Frenovate&tag=45.44.5",
+      "type": "container",
+      "name": "renovate",
+      "version": "45.44.5",
+      "purl": "pkg:oci/renovate@sha256:cd8c4b60e1fd612ad9d571919d31b55c8c628c1535fb3bd3801a8a105cf25d51?repository_url=ghcr.io%2Frenovatebot%2Frenovate&tag=45.44.5",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/renovatebot/renovate/cmd/renovate/pinned.go",
+            "symbol": "renovatePin"
+          }
+        ]
+      }
+    },
+    {
       "bom-ref": "pkg:oci/reuse@sha256:2748d04c2adeb747c9a44831bc99a9cbfd7bf7ff6fc371a4b63204944e3e47b6?repository_url=docker.io%2Ffsfe%2Freuse&tag=6.3.0",
       "type": "container",
       "name": "reuse",

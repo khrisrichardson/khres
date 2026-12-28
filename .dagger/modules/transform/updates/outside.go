@@ -31,7 +31,7 @@ func Outside(
 		return nil, err
 	}
 
-	p, err := stated(ctx, source)
+	p, err := Stated(ctx, source)
 	if err != nil {
 		return nil, err
 	}

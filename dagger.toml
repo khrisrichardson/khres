@@ -155,6 +155,7 @@ clients = [
   "./modules/golang/vuln/cmd/validate",
   "./modules/kubernetes-sigs/kustomize/cmd/kustomize",
   "./modules/prettier/prettier/cmd/prettier",
+  "./modules/renovatebot/renovate/cmd/renovate",
   "./modules/sigstore/cosign/cmd/validate",
   "./modules/wolfi-dev/os/cmd/wolfi",
 ]
@@ -711,6 +712,13 @@ source = "modules/dexidp/dex/cmd/dex"
 [sdks.go.scopes."modules/dexidp/dex/cmd/dex"]
 is-module = true
 name = "dex"
+
+[modules.renovate]
+source = "modules/renovatebot/renovate/cmd/renovate"
+
+[sdks.go.scopes."modules/renovatebot/renovate/cmd/renovate"]
+is-module = true
+name = "renovate"
 
 [modules.krm-functions-catalog-validate]
 source = "modules/kptdev/krm-functions-catalog/cmd/validate"

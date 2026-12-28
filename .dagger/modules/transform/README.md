@@ -141,6 +141,14 @@ withdrew every version has that in `deprecationMessage`. One whose source could
 not be read has a warning that says why, and never reads as current: the others
 are reported, and the outcome is could not run.
 
+`transform`'s `lookup-with-renovate` answers the same question with
+[Renovate](../../../modules/renovatebot/renovate), and returns the same report.
+It gives Renovate each marked pin and what `update-policy.yaml` says of it, one
+run for each registry, all at once. A registry that refuses, as one over its
+limit does, costs its own pins, each with a warning that says so, and no others.
+It reads no Transformer, so a policy that one states is not applied, and it
+judges no signature: `apply` does.
+
 `transform`'s `apply` moves pins to the versions a lookup report offers,
 Renovate's `report.json` with each package named by its purl, as `pins.json`
 writes it but for its version. It finds each pin by its marker, looks the new

@@ -141,6 +141,7 @@ modules/mvdan/sh/cmd/shfmt/lock.gen.go linguist-generated=true merge=generated
 modules/npm/cli/cmd/npm/lock.gen.go linguist-generated=true merge=generated
 modules/prettier/prettier/cmd/prettier/lock.gen.go linguist-generated=true merge=generated
 modules/project-zot/zot/cmd/zot/lock.gen.go linguist-generated=true merge=generated
+modules/renovatebot/renovate/cmd/renovate/lock.gen.go linguist-generated=true merge=generated
 modules/rhysd/actionlint/cmd/actionlint/lock.gen.go linguist-generated=true merge=generated
 modules/rust-lang/cargo/cmd/cargo/lock.gen.go linguist-generated=true merge=generated
 modules/siderolabs/discovery-service/cmd/discovery-service/lock.gen.go linguist-generated=true merge=generated
