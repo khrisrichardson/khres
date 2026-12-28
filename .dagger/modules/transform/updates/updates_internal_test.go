@@ -70,7 +70,9 @@ func rulesOf(t *testing.T, listed ...string) (string, error) {
 		t.Fatal(err)
 	}
 
-	return Of(p, pins, []string{next}, func(days int) (string, error) {
+	required := []marker.Pin{{File: "go.mod", Purl: "pkg:golang/example.com/b"}}
+
+	return Of(p, pins, required, []string{next}, func(days int) (string, error) {
 		if days == 0 {
 			return "", errors.New("no such day")
 		}
@@ -96,6 +98,11 @@ func TestOf(t *testing.T) {
 			[]string{"matchDepNames: [pkg:npm/other], minimumReleaseAge: 7 days"},
 			`{"` + other + `":{"allowedVersions":"~1.0.0","releasedBefore":"7 days ago"},"` +
 				widget + `":{"allowedVersions":"~1.0.0"}}`,
+		},
+		"a requirement of a go.mod": {
+			[]string{`matchDepNames: ["pkg:golang/**"], allowedVersions: "*"`},
+			`{"` + other + `":{"allowedVersions":"~1.0.0"},"` + widget +
+				`":{"allowedVersions":"~1.0.0"}}`,
 		},
 		"one pin": {
 			[]string{`matchDepNames: [pkg:npm/other], allowedVersions: "< 2.0.0"`},

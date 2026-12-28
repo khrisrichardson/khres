@@ -69,6 +69,14 @@ func (t *Transform) askRenovate(ctx context.Context, source tree.Tree) (*moves.L
 		return nil, err
 	}
 
+	return t.askAbout(ctx, source, pins)
+}
+
+// askAbout returns what Renovate finds of pins, each held to what the update policy of
+// source says of it.
+func (t *Transform) askAbout(
+	ctx context.Context, source tree.Tree, pins []pinsrenovate.Pin,
+) (*moves.LookedUp, error) {
 	rules, err := updates.Stated(ctx, source)
 	if err != nil {
 		return nil, err

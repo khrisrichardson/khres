@@ -200,3 +200,48 @@ func TestUnread(t *testing.T) {
 		t.Errorf("Unread = %q; want %q", got, want)
 	}
 }
+
+// TestWriteRequirements checks that each go.mod has its own entries, by module path, and
+// that a replaced requirement is skipped.
+func TestWriteRequirements(t *testing.T) {
+	const module, local = "example.com/Tool", "example.com/local"
+
+	of := func(file, version string) Found {
+		return Found{State: Current, Pin: marker.Pin{File: file, Purl: "pkg:golang/x", Version: version}}
+	}
+	moves := of("a/go.mod", "v1.0.0")
+	moves.State, moves.To = Moves, marker.Pin{Version: "v1.1.0"}
+
+	text, err := WriteRequirements([]Requirement{
+		{Found: moves, Module: module},
+		{Found: of("a/go.mod", "v0.0.0"), Module: local, Replaced: true},
+		{Found: of("b/go.mod", "v1.1.0"), Module: module},
+	}, []string{"wrong"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var got document
+	if err := json.Unmarshal([]byte(text), &got); err != nil {
+		t.Fatal(err)
+	}
+
+	entry := func(name, version string) dependency {
+		return dependency{
+			DepName: name, DepType: "require", CurrentValue: version, CurrentVersion: version,
+			Updates: []update{}, Warnings: []warning{},
+		}
+	}
+	first, second := entry(module, "v1.0.0"), entry(local, "v0.0.0")
+	first.Updates = []update{{NewValue: "v1.1.0"}}
+	second.SkipReason = "local-dependency"
+
+	want := map[string][]packageFile{"gomod": {
+		{PackageFile: "a/go.mod", Deps: []dependency{first, second}},
+		{PackageFile: "b/go.mod", Deps: []dependency{entry(module, "v1.1.0")}},
+	}}
+	if !reflect.DeepEqual(got.Repositories["local"].PackageFiles, want) ||
+		len(got.Problems) != 1 {
+		t.Errorf("report = %s", text)
+	}
+}

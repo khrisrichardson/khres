@@ -100,14 +100,19 @@ func lookedUp(run *sarif.Run, found *moves.LookedUp) {
 
 // lookedUpOf returns how run ended, beside the report of found.
 func lookedUpOf(run *sarif.Run, found *moves.LookedUp) (*LookedUp, error) {
-	receipt, err := json.Marshal(run)
-	if err != nil {
-		return nil, fmt.Errorf("write the receipt: %w", err)
-	}
-
 	report, err := pinsreport.Write(found.Found, found.Problems)
 	if err != nil {
 		return nil, err
+	}
+
+	return lookedUpAs(run, report)
+}
+
+// lookedUpAs returns how run ended, beside report.
+func lookedUpAs(run *sarif.Run, report string) (*LookedUp, error) {
+	receipt, err := json.Marshal(run)
+	if err != nil {
+		return nil, fmt.Errorf("write the receipt: %w", err)
 	}
 
 	l := &LookedUp{

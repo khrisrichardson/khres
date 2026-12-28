@@ -38,13 +38,19 @@ const (
 type Pin struct {
 	marker.Pin
 
+	// Module is the module path of a requirement of a go.mod, whose purl is in lower case,
+	// and empty for any other pin.
+	Module string
+	// Newer are the versions of Module newer than the pin's, as Go lists them: without the
+	// ones its authors withdrew, which Renovate offers all the same.
+	Newer []string
 	// Follows is the file of the workspace the pin is written from, which is not looked
 	// up, or empty.
 	Follows string
 	// Tag is the Git tag that names the commit of a pin with no version beside it, as a
 	// GitHub Action's, or empty when none does.
 	Tag string
-	// Untold is why Tag is not known, or nil.
+	// Untold is why Tag, or Newer of a requirement, is not known, or nil.
 	Untold error
 }
 

@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"path"
 	"regexp"
+	"slices"
 	"strings"
 
 	packageurl "github.com/package-url/packageurl-go"
@@ -39,6 +40,16 @@ const wolfi = "https://packages.wolfi.dev/os?arch=x86_64"
 
 // sourceOf returns where p is looked up, and why nowhere when it is.
 func sourceOf(p *Pin) (source, error) {
+	if p.Module != "" {
+		if p.Untold != nil {
+			return source{}, p.Untold
+		}
+
+		return source{
+			registry: "proxy.golang.org", datasource: "go", name: p.Module, value: p.Version,
+		}, nil
+	}
+
 	of, err := packageurl.FromString(p.Purl)
 	if err != nil {
 		return source{}, fmt.Errorf("%q: %w", p.Purl, err)
@@ -171,6 +182,10 @@ var release = regexp.MustCompile(`^(\D*\d+\.\d+)\.\d+`)
 // only. One whose version has no patch number stays, as does a Wolfi package, whose
 // version ends in a build number that is no patch.
 func allowed(p *Pin, from *source, update *policy.Update) string {
+	if p.Module != "" {
+		return allowedModule(p, update.AllowedVersions)
+	}
+
 	switch at := release.FindStringSubmatch(from.value); {
 	case update.AllowedVersions == "*", !digits.MatchString(from.value):
 		return ""
@@ -181,6 +196,62 @@ func allowed(p *Pin, from *source, update *policy.Update) string {
 	default:
 		return "/^" + regexp.QuoteMeta(at[1]) + `\./`
 	}
+}
+
+// allowedModule is allowed for p, a requirement of a Go module. It moves to a version Go
+// lists: Renovate offers the ones a module's authors withdrew too.
+func allowedModule(p *Pin, allowed string) string {
+	if allowed != "" && allowed != "*" {
+		return allowed
+	}
+
+	patches := ""
+	if at := release.FindStringSubmatch(p.Version); len(at) > 1 {
+		patches = at[1] + "."
+	}
+
+	to := []string{regexp.QuoteMeta(p.Version)}
+
+	for _, version := range p.Newer {
+		if allowed == "*" || patches != "" && strings.HasPrefix(version, patches) {
+			to = append(to, regexp.QuoteMeta(version))
+		}
+	}
+
+	return "/^(?:" + strings.Join(to, "|") + ")$/"
+}
+
+// anotherModule is why a requirement of a Go module does not move to a new major version.
+const anotherModule = "it is another module: a new major version has a path of its own"
+
+// unlisted is why a requirement does not move to a version of its own module.
+const unlisted = "Go does not list it: its authors withdrew it, or it is from before Go modules"
+
+// barred returns why the requirement p cannot move to version, whatever the policy
+// allows, or nothing when it can.
+func barred(p *Pin, version string) string {
+	switch {
+	case p.Module == "" || slices.Contains(p.Newer, version):
+		return ""
+	case !sameModule(p.Version, version):
+		return anotherModule
+	default:
+		return unlisted
+	}
+}
+
+// sameModule reports whether two versions are of one Go module, so one path has both.
+func sameModule(a, b string) bool {
+	major := func(version string) string {
+		switch at, _, _ := strings.Cut(version, "."); {
+		case at == "v0", strings.HasSuffix(version, "+incompatible"):
+			return "v1"
+		default:
+			return at
+		}
+	}
+
+	return major(a) == major(b)
 }
 
 // errNotAsked is why the pins of a registry nobody asked were not looked up.

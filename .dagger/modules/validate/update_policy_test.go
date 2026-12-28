@@ -16,6 +16,9 @@ func TestUnmatchedRules(t *testing.T) {
 	const pinned = "A: 1.0.0 # pin: pkg:npm/widget # kpt-set: " +
 		"${https://www.npmjs.com/package/widget}\n"
 
+	const required = "module example.com/a\n\nrequire (\n\texample.com/b v1.0.0\n" +
+		"\texample.com/local v0.0.0\n)\n\nreplace example.com/local => ../local\n"
+
 	rule := func(names string) string {
 		return "- description: why\n  matchDepNames: [" + names + "]\n  allowedVersions: \"*\"\n"
 	}
@@ -29,6 +32,11 @@ func TestUnmatchedRules(t *testing.T) {
 			policy: rule("pkg:cargo/**, pkg:npm/**"),
 			wants:  []string{`"pkg:cargo/**" names no pin's package`},
 		},
+		"a requirement of a go.mod": {policy: rule("pkg:golang/example.com/b")},
+		"a requirement read from a directory": {
+			policy: rule("pkg:golang/example.com/local"),
+			wants:  []string{`"pkg:golang/example.com/local" names no pin`},
+		},
 		"two rules": {
 			policy: rule("pkg:cargo/**") + rule("pkg:npm/wigdet"),
 			wants:  []string{`"pkg:cargo/**" names no pin`, `"pkg:npm/wigdet" names no pin`},
@@ -40,7 +48,7 @@ func TestUnmatchedRules(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			found, err := unmatchedRules(t.Context(), tree.Files{
-				"env.yaml": pinned, updatePolicyFile: "packageRules:\n" + c.policy,
+				"env.yaml": pinned, "go.mod": required, updatePolicyFile: "packageRules:\n" + c.policy,
 			})
 			if err != nil {
 				t.Fatal(err)

@@ -16,6 +16,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/requirements"
 
 	"dagger/validate/internal/dagger"
 )
@@ -24,13 +25,16 @@ import (
 const updatePolicyFile = "update-policy.yaml"
 
 // updatePolicyFiles is what UpdatePolicy reads: the policy, and what finding the
-// marked pins reads.
+// marked pins and the requirements of each go.mod reads.
 var updatePolicyFiles = declaration.Files{
 	Inputs: slices.Concat(
-		pins.MarkedPatterns, []string{updatePolicyFile, declaration.AttributesFiles}),
+		pins.MarkedPatterns, requirements.Patterns,
+		[]string{updatePolicyFile, declaration.AttributesFiles}),
 }
 
-// UpdatePolicy fails when update-policy.yaml has a rule that no pin matches.
+// UpdatePolicy fails when update-policy.yaml has a rule that nothing it moves matches.
+//
+// What it moves are the marked pins, and the modules each go.mod requires.
 //
 // transform/pins, which moves the pins, refuses such a rule, since a misspelled
 // name would leave its pins to another rule unseen. It follows the network, so
@@ -61,8 +65,9 @@ func (*Validate) UpdatePolicy(ctx context.Context, ws *dagger.Workspace) error {
 	})
 }
 
-// unmatchedRules returns a finding for each thing wrong with source's update policy:
-// a rule that cannot be read, or that names what no marked pin of source is.
+// unmatchedRules returns a finding for each thing wrong with source's update policy: a
+// rule that cannot be read, or that names what no marked pin of source, nor a requirement
+// of a go.mod, is.
 func unmatchedRules(ctx context.Context, source tree.Tree) ([]checks.Finding, error) {
 	contents, err := source.Contents(ctx, updatePolicyFile)
 	if err != nil {
@@ -76,7 +81,12 @@ func unmatchedRules(ctx context.Context, source tree.Tree) ([]checks.Finding, er
 			return nil, err
 		}
 
-		wrong = stated.Unmatched(marked)
+		required, err := requirements.Pins(ctx, source)
+		if err != nil {
+			return nil, err
+		}
+
+		wrong = stated.Unmatched(append(marked, required...))
 	}
 
 	found := []checks.Finding{}

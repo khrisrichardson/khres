@@ -475,3 +475,83 @@ func TestAsked_Found_Older(t *testing.T) {
 		})
 	}
 }
+
+// TestAsked_Found_Module checks which versions a requirement of a go.mod may move to: only
+// ones Go lists, so none of another major version nor one its authors withdrew, whatever
+// the policy allows.
+func TestAsked_Found_Module(t *testing.T) {
+	const (
+		module = "github.com/Example/Tool"
+		narrow = "packageRules:\n- description: x\n  matchDepNames: ['pkg:golang/**']\n" +
+			"  allowedVersions: '>= 0.1.0'\n"
+		one, two, patch, minor = "v1.2.0", "v2.0.0", "v1.2.1", "v1.4.0"
+	)
+
+	offer := func(version string) string { return `{"updates": [{"newValue": "` + version + `"}]}` }
+
+	for name, c := range map[string]struct {
+		rules, version          string
+		newer                   []string
+		allowed, within, beyond string
+		state                   pinsreport.State
+		to, why                 string
+	}{
+		"any": {
+			anyVersion, "v0.9.0",
+			[]string{one},
+			`/^(?:v0\\.9\\.0|v1\\.2\\.0)$/`, offer(one), "",
+			pinsreport.Moves, one, "",
+		},
+		"a new major": {
+			anyVersion, one, nil, `/^(?:v1\\.2\\.0)$/`, "", offer(two),
+			pinsreport.Held, two, anotherModule,
+		},
+		"withdrawn": {
+			anyVersion, "v0.38.0", nil, `/^(?:v0\\.38\\.0)$/`, "", offer("v1.5.2"),
+			pinsreport.Held, "v1.5.2", unlisted,
+		},
+		"no modules": {
+			anyVersion, "v28.0.0+incompatible",
+			[]string{"v29.0.0+incompatible"},
+			`/^(?:v28\\.0\\.0\\+incompatible|v29\\.0\\.0\\+incompatible)$/`,
+			offer("v29.0.0+incompatible"), "", pinsreport.Moves, "v29.0.0+incompatible", "",
+		},
+		"no rule": {
+			"", one,
+			[]string{patch, minor},
+			`/^(?:v1\\.2\\.0|v1\\.2\\.1)$/`, "", offer(minor),
+			pinsreport.Held, minor, kept(""),
+		},
+		"a wide range": {
+			narrow, one, nil, `>= 0.1.0`, offer(two), "", pinsreport.Held, two, anotherModule,
+		},
+		"a wide range, withdrawn": {
+			narrow, one, nil, `>= 0.1.0`, offer(patch), "", pinsreport.Held, patch, unlisted,
+		},
+		"current": {
+			anyVersion, one, nil, `/^(?:v1\\.2\\.0)$/`, "", "", pinsreport.Current, "", "",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			pin := Pin{
+				Module: module, Newer: c.newer,
+				File: "a/go.mod", Purl: "pkg:golang/github.com/example/tool", Version: c.version,
+			}
+			a := asking(t, c.rules, pin)
+			run := plain(t, a.Runs[0])
+
+			if !strings.Contains(run.Packages, `"packageName": "`+module+`"`) ||
+				!strings.Contains(run.Config, `"allowedVersions": "`+c.allowed+`"`) {
+				t.Errorf("asked %s\n%s", run.Packages, run.Config)
+			}
+
+			found, _ := a.Found(map[string]Answer{a.Runs[0].Registry: answer(t, &a.Runs[0],
+				map[string]string{within(0): c.within, beyond(0): c.beyond})})
+
+			f := &found[0]
+			if f.State != c.state || f.To.Version != c.to || f.Why != c.why {
+				t.Errorf("found %+v; want %d to %q since %q", f, c.state, c.to, c.why)
+			}
+		})
+	}
+}

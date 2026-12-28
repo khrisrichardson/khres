@@ -154,6 +154,15 @@ limit does, costs its own pins, each with a warning that says so, and no others.
 It reads no Transformer, so a policy that one states is not applied, and it
 judges no signature: `apply` does.
 
+`transform`'s `lookup-requirements` has Renovate look up every module that a
+`go.mod` requires directly, each held to what `update-policy.yaml` says of it: a
+rule names one by its purl, as `pkg:golang/golang.org/x/mod`. Renovate chooses
+among the versions Go lists, which leaves out the ones a module's authors
+withdrew. The report is Renovate's `report.json`, by `go.mod`. A new major
+version is reported and held, since it is another module by another path. A
+requirement that a `replace` directive reads from a directory is listed and not
+looked up.
+
 `transform`'s `apply` moves pins to the versions a lookup report offers,
 Renovate's `report.json` with each package named by its purl, as `pins.json`
 writes it but for its version. It finds each pin by its marker, looks the new

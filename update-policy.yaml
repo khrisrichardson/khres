@@ -31,3 +31,7 @@ packageRules:
   matchDepNames:
   - pkg:generic/**
   allowedVersions: "*"
+- description: Every module is built and tested here, so a pull request's checks show any break.
+  matchDepNames:
+  - pkg:golang/**
+  allowedVersions: "*"
