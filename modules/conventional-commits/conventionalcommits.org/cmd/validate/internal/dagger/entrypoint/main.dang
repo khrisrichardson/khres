@@ -62,8 +62,8 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Planted", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Planted fails when a check of this module misses a planted problem.\n\nIt fails too when one reports a planted commit with no problem, or passes files it\ncannot judge.\n\nA check that reads no message, trailer or change reads as a commit with no problem.\nSo this runs the check of commits over planted ones: one that breaks each rule a\nsingle commit can break, one that breaks none, and files in no repository, which must\nend could not run. And it runs the check of Dagger interfaces over planted histories of\na module: one whose last commit removes a function and does not say so, one that says\nso, one that adds a function, and one whose tags name no release, which must end could\nnot run. It does not read the workspace.\n\nIt does not control the rule that a merge brings in one commit.\n\nIts receipt examines each check, and finds each control that did not end as it must.")
-            .withSourceMap(sourceMap("planted.go", 50, 1))
+            .withDescription("Planted fails when a check of this module misses a planted problem.\n\nIt fails too when one reports a planted commit with no problem, or passes files it\ncannot judge.\n\nA check that reads no message, trailer or change reads as a commit with no problem.\nSo this runs the check of commits over planted ones: one that breaks each rule, one\nthat breaks none, a merge of each kind, and files in no repository, which must end\ncould not run. And it runs the check of Dagger interfaces over planted histories of\na module: one whose last commit removes a function and does not say so, one that says\nso, one that adds a function, and one whose tags name no release, which must end could\nnot run. It does not read the workspace.\n\nIts receipt examines each check, and finds each control that did not end as it must.")
+            .withSourceMap(sourceMap("planted.go", 49, 1))
             .withCheck
         )
         .withFunction(
