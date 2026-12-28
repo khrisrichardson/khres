@@ -24,7 +24,7 @@ import (
 )
 
 // Framework returns the framework the CLI of the tool module at module in
-// source reads its commands with, as Tool finds it: cobra, kingpin or flag.
+// source reads its commands with, as Tool finds it: cobra, kingpin, kong or flag.
 //
 // It reads what the CLI's own packages import at the version the module's
 // pinned.go pins, and not the framework its record names, for a check to compare

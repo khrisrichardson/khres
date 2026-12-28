@@ -6,13 +6,15 @@ package cli
 import (
 	"fmt"
 	"slices"
+	"strings"
 )
 
-// Command-line frameworks: two whose subcommands a module binds, and plain
+// Command-line frameworks: three whose subcommands a module binds, and plain
 // flag-based CLIs, which have none.
 const (
 	Cobra   = "cobra"
 	Kingpin = "kingpin"
+	Kong    = "kong"
 	Flag    = "flag"
 )
 
@@ -24,15 +26,16 @@ var frameworkImports = map[string][]string{
 		"github.com/alecthomas/kingpin",
 		"gopkg.in/alecthomas/kingpin.v2",
 	},
+	Kong: {"github.com/alecthomas/kong"},
 }
 
 // FrameworkOf returns the framework a CLI's own import paths, imports, name:
-// cobra or kingpin, or flag when they name neither. It fails when they name
-// both, since imports cannot then say which one reads the commands.
+// cobra, kingpin or kong, or flag when they name none. It fails when they name
+// more than one, since imports cannot then say which one reads the commands.
 func FrameworkOf(imports []string) (string, error) {
 	var found []string
 
-	for _, framework := range []string{Cobra, Kingpin} {
+	for _, framework := range []string{Cobra, Kingpin, Kong} {
 		if slices.ContainsFunc(frameworkImports[framework], func(p string) bool {
 			return slices.Contains(imports, p)
 		}) {
@@ -47,5 +50,5 @@ func FrameworkOf(imports []string) (string, error) {
 		return found[0], nil
 	}
 
-	return "", fmt.Errorf("its packages import both %s and %s", found[0], found[1])
+	return "", fmt.Errorf("its packages import both %s", strings.Join(found, " and "))
 }

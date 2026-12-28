@@ -25,7 +25,7 @@ var frameworksFiles = declaration.Files{Inputs: frameworks.Inputs}
 // It fails too when it could not read a record or the CLI's imports.
 //
 // generate tool finds a CLI's framework from what the CLI's own
-// packages import, cobra, kingpin or neither, and records it in the module's
+// packages import, cobra, kingpin, kong or none of them, and records it in the module's
 // tool.yaml, from which the module's bindings are written. A later release
 // can change framework, and the pin transformers move the version the module
 // installs without writing it again, so this has the generate module read the

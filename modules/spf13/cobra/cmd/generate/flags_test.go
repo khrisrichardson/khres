@@ -6,6 +6,7 @@ package main
 import (
 	"go/parser"
 	"go/token"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -379,6 +380,51 @@ func TestRenderSourceSecrets(t *testing.T) {
 	} {
 		if strings.Contains(src, unwanted) {
 			t.Errorf("generated code has %q:\n%s", unwanted, src)
+		}
+	}
+}
+
+// Flags walked elsewhere are typed as Commands types its own: by pflag's words and
+// the names that may take a secret.
+func TestWalkedFlags(t *testing.T) {
+	run := []string{"run"}
+	cmds := []command{{Path: run}, {Path: []string{"config", "show"}}}
+
+	err := walkedFlags("widget", cmds, []string{
+		"config show\t--range string   What to show. (default \"all\")",
+		"run\t--jobs int   Jobs to run. (default 3)",
+		"run\t--token string   The registry's token.",
+		"run\t--force",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := []command{
+		{Path: run, Flags: []flag{
+			{Name: "jobs", Usage: "Jobs to run.", Kind: kindInt, Default: "3", Param: "jobs"},
+			{
+				Name: "token", Usage: "The registry's token.", Kind: kindString,
+				Param: "token", LeftOut: true,
+			},
+			{Name: "force", Kind: kindBool, Param: "force"},
+		}},
+		{Path: []string{"config", "show"}, Flags: []flag{{
+			Name: "range", Usage: "What to show.", Kind: kindString, Default: `"all"`, Param: "rangeFlag",
+		}}},
+	}
+	if !reflect.DeepEqual(cmds, want) {
+		t.Errorf("walkedFlags = %+v, want %+v", cmds, want)
+	}
+
+	for name, flags := range map[string][]string{
+		"no flag":              {"run\tforce"},
+		"no command":           {"--force"},
+		"a command it has not": {"stop\t--force"},
+		"two of one parameter": {"run\t--dry-run", "run\t--dry.run"},
+	} {
+		if err := walkedFlags("widget", []command{{Path: run}}, flags); err == nil {
+			t.Errorf("walkedFlags accepted %s: %q", name, flags)
 		}
 	}
 }

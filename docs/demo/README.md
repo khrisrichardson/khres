@@ -31,8 +31,8 @@ dagger call reconcile plan
 [`generate`](../../.dagger/modules/generate) writes a module for a CLI from its
 repository, and the reconcile does the rest: `generate/tools` writes the module
 from its record, `dagger-generate/config` records it in `dagger.toml`,
-`go-sdk/generate` writes its generated code, and, for a cobra or kingpin CLI,
-its bindings generator writes one method per subcommand:
+`go-sdk/generate` writes its generated code, and, for a cobra, kingpin or kong
+CLI, its bindings generator writes one method per subcommand:
 
 ```bash
 dagger call generate tool --repo=github.com/example/widget \
@@ -164,6 +164,7 @@ properties, not just the absence of panics:
 | [`FuzzDiscoveryHostAllowlist`](../../modules/kubernetes-sigs/kustomize/pkg/transform/discovery_fuzz_internal_test.go#L18)        | A URL found in a setter comment is part of the comment, and that its host is on the allowlist: no lookalike such as github.com.evil.example or evil.example/github.com gets through.                                                      |
 | [`FuzzFormat`](../../modules/kubernetes-sigs/kustomize/pkg/yaml/layout/layout_internal_test.go#L100)                             | What Format writes is laid out already: formatting it again changes nothing.                                                                                                                                                              |
 | [`FuzzGenerated`](../../modules/khrisrichardson/khres/engine/git/attributes/attributes_fuzz_internal_test.go#L19)                | A .gitattributes is read a line at a time: whatever the rest of it holds, macros in terms of each other too, a last line that names a file decides whether that file is generated.                                                        |
+| [`FuzzHelp`](../../modules/alecthomas/kong/cmd/generate/main_fuzz_test.go#L14)                                                   | What is read from kong's help is only commands and flags: each command's name words alone, and each flag one line, its name without dashes or a value.                                                                                    |
 | [`FuzzIndex`](../../modules/kubernetes-sigs/kustomize/pkg/krm/fuzz_test.go#L19)                                                  | A resource whose metadata reads is found by its own apiVersion, kind and name, by its name, and by its namespace, and that one whose metadata does not read is left out rather than failing the index.                                    |
 | [`FuzzLineCommentRegions`](../../modules/khrisrichardson/khres/engine/declaration/model/parse_fuzz_internal_test.go#L31)         | A line added inside a region marked by line comments changes that region's content and nothing of the text around it, as FuzzRegions checks of one marked by HTML comments.                                                               |
 | [`FuzzLoad`](../../modules/khrisrichardson/khres/pkg/checks/stability/stability_fuzz_test.go#L16)                                | Go list -json output and the source it names, however malformed, load or fail without a panic, and that what loads analyzes.                                                                                                              |

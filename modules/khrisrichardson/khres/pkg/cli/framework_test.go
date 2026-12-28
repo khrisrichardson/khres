@@ -9,14 +9,22 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
 )
 
+// The import paths of the frameworks.
+const (
+	cobraImport   = "github.com/spf13/cobra"
+	kingpinImport = "github.com/alecthomas/kingpin/v2"
+	kongImport    = "github.com/alecthomas/kong"
+)
+
 func TestFrameworkOf(t *testing.T) {
 	for _, tc := range []struct {
 		imports []string
 		want    string
 	}{
-		{[]string{"fmt", "github.com/spf13/cobra", "github.com/spf13/pflag"}, cli.Cobra},
-		{[]string{"github.com/alecthomas/kingpin/v2"}, cli.Kingpin},
+		{[]string{"fmt", cobraImport, "github.com/spf13/pflag"}, cli.Cobra},
+		{[]string{kingpinImport}, cli.Kingpin},
 		{[]string{"gopkg.in/alecthomas/kingpin.v2"}, cli.Kingpin},
+		{[]string{kongImport, "os"}, cli.Kong},
 		{[]string{"flag", "os"}, cli.Flag},
 		{nil, cli.Flag},
 		// A package under cobra's path is not cobra itself.
@@ -28,8 +36,13 @@ func TestFrameworkOf(t *testing.T) {
 		}
 	}
 
-	both := []string{"github.com/spf13/cobra", "github.com/alecthomas/kingpin/v2"}
-	if got, err := cli.FrameworkOf(both); err == nil {
-		t.Errorf("FrameworkOf(cobra and kingpin) = %q; want an error", got)
+	for _, several := range [][]string{
+		{cobraImport, kingpinImport},
+		{cobraImport, kongImport},
+		{kongImport, kingpinImport, cobraImport},
+	} {
+		if got, err := cli.FrameworkOf(several); err == nil {
+			t.Errorf("FrameworkOf(%q) = %q; want an error", several, got)
+		}
 	}
 }

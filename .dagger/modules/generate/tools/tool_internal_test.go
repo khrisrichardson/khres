@@ -87,6 +87,7 @@ func TestFrameworkGenerator(t *testing.T) {
 	for framework, want := range map[string]string{
 		record.Cobra:   "cobra-generate",
 		record.Kingpin: "kingpin-generate",
+		record.Kong:    "kong-generate",
 	} {
 		if g, err := FrameworkGenerator(framework, 3, false); err != nil || g != want {
 			t.Errorf("%s = %+v, %v; want %s", framework, g, err, want)

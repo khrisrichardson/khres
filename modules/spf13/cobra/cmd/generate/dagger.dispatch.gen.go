@@ -44,7 +44,7 @@ type functionSpec struct {
 var functions = []functionSpec{
 	{Name: "cobraGenerate", Receiver: "CobraGenerate", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "commands", Receiver: "CobraGenerate", FnName: "Commands", Args: map[string]argumentSpec{"ctr": {Required: false, Default: "", Encoding: "string"}, "bin": {Required: true, Default: "", Encoding: "string"}, "typeName": {Required: true, Default: "", Encoding: "string"}, "depth": {Required: false, Default: "3", Encoding: "json"}, "module": {Required: false, Default: "", Encoding: "string"}, "types": {Required: false, Default: "", Encoding: "json"}}},
-	{Name: "render", Receiver: "CobraGenerate", FnName: "Render", Args: map[string]argumentSpec{"bin": {Required: true, Default: "", Encoding: "string"}, "typeName": {Required: true, Default: "", Encoding: "string"}, "commands": {Required: true, Default: "", Encoding: "json"}, "generator": {Required: false, Default: "\"cobra-generate/render\"", Encoding: "string"}}},
+	{Name: "render", Receiver: "CobraGenerate", FnName: "Render", Args: map[string]argumentSpec{"bin": {Required: true, Default: "", Encoding: "string"}, "typeName": {Required: true, Default: "", Encoding: "string"}, "commands": {Required: true, Default: "", Encoding: "json"}, "generator": {Required: false, Default: "\"cobra-generate/render\"", Encoding: "string"}, "module": {Required: false, Default: "", Encoding: "string"}, "flags": {Required: false, Default: "", Encoding: "json"}, "types": {Required: false, Default: "", Encoding: "json"}}},
 }
 
 func main() {

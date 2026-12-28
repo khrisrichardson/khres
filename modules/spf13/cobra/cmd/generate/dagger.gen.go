@@ -159,7 +159,28 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg generator", err))
 				}
 			}
-			return (*CobraGenerate).Render(&parent, bin, typeName, commands, generator)
+			var module string
+			if inputArgs["module"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["module"]), &module)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg module", err))
+				}
+			}
+			var flags []string
+			if inputArgs["flags"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["flags"]), &flags)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg flags", err))
+				}
+			}
+			var types []string
+			if inputArgs["types"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["types"]), &types)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg types", err))
+				}
+			}
+			return (*CobraGenerate).Render(&parent, bin, typeName, commands, generator, module, flags, types)
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

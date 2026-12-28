@@ -165,6 +165,43 @@ func parseFlagLine(flags []flag, line string) []flag {
 	return append(flags, usageFlag(m))
 }
 
+// walkedFlags gives each of cmds, commands of bin walked elsewhere, the flags of
+// flags that are its own, each entry its verbs, a tab and the flag as pflag
+// prints it. It fails for an entry that is no flag of one of cmds.
+func walkedFlags(bin string, cmds []command, flags []string) error {
+	at := map[string]*command{}
+	for i := range cmds {
+		at[strings.Join(cmds[i].Path, " ")] = &cmds[i]
+	}
+
+	for _, entry := range flags {
+		verbs, line, _ := strings.Cut(entry, "\t")
+
+		m := usageLine.FindStringSubmatch("  " + line)
+		if len(m) == 0 {
+			return fmt.Errorf("flag %q: want verbs, a tab and a flag as pflag prints it", entry)
+		}
+
+		c, ok := at[strings.Join(strings.Fields(verbs), " ")]
+		if !ok {
+			return fmt.Errorf("flag %q: %s has no command %q", entry, bin, verbs)
+		}
+
+		f := usageFlag(m)
+		typeSecret(&f)
+
+		c.Flags = append(c.Flags, f)
+	}
+
+	for i := range cmds {
+		if err := params(cmds[i].Flags); err != nil {
+			return fmt.Errorf("%s %s: %w", bin, strings.Join(cmds[i].Path, " "), err)
+		}
+	}
+
+	return nil
+}
+
 // usageFlag returns the flag of m, a match of usageLine, typed by its type
 // word, with the default pflag appends to its usage.
 func usageFlag(m []string) flag {

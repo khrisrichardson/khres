@@ -71,7 +71,7 @@ func New(
 // published as an npm package is installed by npm, from a lockfile the
 // module's own Lock generator writes.
 // Its pins are ones the pin transformers keep current. A CLI whose own
-// packages import cobra or kingpin also gets a bindings generator that writes
+// packages import cobra, kingpin or kong also gets a bindings generator that writes
 // one method per subcommand; a flag CLI gets Run, Check and Changes instead.
 // A project without a README gets one saying what the tool is and how the
 // module installs it.
@@ -113,10 +113,10 @@ func (m *Generate) Tool(
 	// e.g. "the widget CLI".
 	// +optional
 	about string,
-	// Command-line framework the CLI uses: "cobra" or "kingpin", whose
+	// Command-line framework the CLI uses: "cobra", "kingpin" or "kong", whose
 	// subcommands become bindings, or "flag" for a CLI with none. When unset,
 	// the one the CLI's own packages import, or "flag" when they import
-	// neither. An npm CLI is a "flag" CLI.
+	// none of them. An npm CLI is a "flag" CLI.
 	// +optional
 	framework string,
 	// How many verbs deep the bindings generator walks the CLI's subcommands.
@@ -177,7 +177,7 @@ func (m *Generate) Tool(
 	// in, and SOURCE the http(s) URL that documents it, such as
 	// "sign --key=Secret" for a private key, which is mounted as a file. None
 	// leaves the flag out, as one that takes a secret only on the command line.
-	// Read only for a Cobra CLI so far.
+	// Read only for a Cobra or Kong CLI.
 	// +optional
 	flagTypes []string,
 	// For a CLI with subcommands that logs in to registries as Docker does: the

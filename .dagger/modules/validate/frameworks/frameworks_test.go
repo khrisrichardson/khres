@@ -65,7 +65,7 @@ func TestJudge(t *testing.T) {
 			},
 			{
 				URI: widget + recorded, Rule: differs,
-				Message: "records cobra, but cmd/b imports neither cobra nor kingpin" + again,
+				Message: "records cobra, but cmd/b imports none of cobra, kingpin and kong" + again,
 			},
 		}},
 	} {

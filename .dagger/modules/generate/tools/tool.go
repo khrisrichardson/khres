@@ -41,7 +41,7 @@ type Tool struct {
 	Go      string // go directive, e.g. "1.27.4"
 	SDK     string // dagger.io/dagger version, e.g. "v1.0.0-beta.31"
 
-	Framework string // "cobra", "kingpin" or "flag"
+	Framework string // "cobra", "kingpin", "kong" or "flag"
 	Generator string // module that walks the CLI's subcommands; "" for "flag"
 	Depth     int    // how many verbs deep Generator walks
 
@@ -168,10 +168,10 @@ func FrameworkGenerator(framework string, depth int, silentWhenClean bool) (stri
 	switch framework {
 	case record.Flag:
 		return "", nil
-	case record.Cobra, record.Kingpin:
+	case record.Cobra, record.Kingpin, record.Kong:
 	default:
-		return "", fmt.Errorf("framework %q: want %q, %q or %q",
-			framework, record.Cobra, record.Kingpin, record.Flag)
+		return "", fmt.Errorf("framework %q: want %q, %q, %q or %q",
+			framework, record.Cobra, record.Kingpin, record.Kong, record.Flag)
 	}
 
 	if silentWhenClean {

@@ -15,7 +15,7 @@ func TestRecordRoundTrip(t *testing.T) {
 	for _, install := range []string{
 		record.InstallWolfi, record.InstallRelease, record.InstallSource, "branch", record.InstallNpm,
 	} {
-		for _, framework := range []string{record.Cobra, record.Flag} {
+		for _, framework := range []string{record.Cobra, record.Kong, record.Flag} {
 			if install == record.InstallNpm && framework != record.Flag {
 				continue
 			}
@@ -36,7 +36,7 @@ func TestRecordRoundTrip(t *testing.T) {
 				first = renderable(t, framework, framework == record.Flag, install)
 			}
 
-			if framework == record.Cobra {
+			if framework != record.Flag {
 				first.FlagTypes, first.DockerConfig = signingKeys, true
 			}
 
@@ -84,29 +84,37 @@ var signingKeys = []record.FlagType{
 	},
 }
 
-// A Cobra module's bindings pass the types its record sets, and a record that
-// sets them for another framework, or sets one invalid, is refused.
+// A Cobra or Kong module's bindings pass the types its record sets, and a record
+// that sets them for another framework, or sets one invalid, is refused.
 func TestFlagTypes(t *testing.T) {
-	cobra := renderable(t, record.Cobra, false, record.InstallRelease)
-	cobra.FlagTypes = signingKeys
-
-	got, err := Render("bindings.go.tmpl", cobra)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	for _, want := range []string{
-		"Types: bindingsTypes,\n\t\t})",
-		"var bindingsTypes = []string{\n\t\"sign --key=Secret\",\n\t\"--token=Secret:WIDGET_TOKEN\",\n}",
+	for framework, passed := range map[string]string{
+		record.Cobra: "Types: bindingsTypes,\n\t\t})",
+		record.Kong:  `konggenerate.KongGenerateCommandsOpts{Module: "widget", Types: bindingsTypes})`,
 	} {
-		if !strings.Contains(got, want) {
-			t.Errorf("bindings.go lacks %q:\n%s", want, got)
+		typed := renderable(t, framework, false, record.InstallRelease)
+		typed.FlagTypes = signingKeys
+
+		got, err := Render("bindings.go.tmpl", typed)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		for _, want := range []string{
+			passed,
+			"var bindingsTypes = []string{\n\t\"sign --key=Secret\",\n\t\"--token=Secret:WIDGET_TOKEN\",\n}",
+		} {
+			if !strings.Contains(got, want) {
+				t.Errorf("%s: bindings.go lacks %q:\n%s", framework, want, got)
+			}
 		}
 	}
 
-	plain := renderable(t, record.Cobra, false, record.InstallRelease)
-	if got, err := Render("bindings.go.tmpl", plain); err != nil || strings.Contains(got, "Types") {
-		t.Errorf("bindings.go of a record setting no types = %v, mentions Types:\n%s", err, got)
+	for _, framework := range []string{record.Cobra, record.Kong} {
+		plain := renderable(t, framework, false, record.InstallRelease)
+		if got, err := Render("bindings.go.tmpl", plain); err != nil || strings.Contains(got, "Types") {
+			t.Errorf("%s: bindings.go of a record setting no types = %v, mentions Types:\n%s",
+				framework, err, got)
+		}
 	}
 
 	for name, flags := range map[string][]record.FlagType{

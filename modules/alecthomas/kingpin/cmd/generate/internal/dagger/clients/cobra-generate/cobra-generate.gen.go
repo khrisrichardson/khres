@@ -145,18 +145,48 @@ type CobraGenerateRenderOpts struct {
 	//
 	//
 	// Default: "cobra-generate/render"
-	Generator string // cobra-generate (../../main.go:122:2)
+	Generator string // cobra-generate (../../main.go:126:2)
+	//
+	// The Dagger module's name, e.g. "trufflehog", as Commands takes it.
+	//
+	Module string // cobra-generate (../../main.go:129:2)
+	//
+	// The subcommands' own flags, one entry each: the subcommand's verbs separated
+	// by spaces, a tab, then the flag as pflag's help prints it, on one line, e.g.
+	// "analyze github\t--depth int   Levels to read (default 3)".
+	//
+	Flags []string // cobra-generate (../../main.go:134:2)
+	//
+	// The types the tool's record sets for flags, as Commands takes them.
+	//
+	Types []string // cobra-generate (../../main.go:137:2)
 }
 
 // Render returns commands.gen.go for a CLI whose command tree was walked
 // elsewhere, such as by alecthomas/kingpin/cmd/generate, so every generator
 // shares one template.
-func (r *CobraGenerate) Render(bin string, typeName string, commands []string, opts ...CobraGenerateRenderOpts) *File { // cobra-generate (../../main.go:111:1)
+//
+// It types a flag as Commands does one the CLI completes no value of: a flag
+// that may take a secret on the command line gets no argument unless types says
+// what it takes.
+func (r *CobraGenerate) Render(bin string, typeName string, commands []string, opts ...CobraGenerateRenderOpts) *File { // cobra-generate (../../main.go:115:1)
 	q := r.query.Select("render")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `generator` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Generator) {
 			q = q.Arg("generator", opts[i].Generator)
+		}
+		// `module` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Module) {
+			q = q.Arg("module", opts[i].Module)
+		}
+		// `flags` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Flags) {
+			q = q.Arg("flags", opts[i].Flags)
+		}
+		// `types` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Types) {
+			q = q.Arg("types", opts[i].Types)
 		}
 	}
 	q = q.Arg("bin", bin)

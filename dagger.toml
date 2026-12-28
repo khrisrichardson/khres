@@ -127,6 +127,14 @@ is-module = true
 name = "kingpin-generate"
 clients = ["./modules/spf13/cobra/cmd/generate"]
 
+[modules.kong-generate]
+source = "modules/alecthomas/kong/cmd/generate"
+
+[sdks.go.scopes."modules/alecthomas/kong/cmd/generate"]
+is-module = true
+name = "kong-generate"
+clients = ["./modules/spf13/cobra/cmd/generate"]
+
 [modules.kustomize-transform]
 source = "modules/kubernetes-sigs/kustomize/cmd/transform/.dagger"
 
