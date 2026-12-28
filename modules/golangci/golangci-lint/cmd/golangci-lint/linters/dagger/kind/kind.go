@@ -42,6 +42,7 @@ import (
 	"golang.org/x/tools/go/analysis"
 
 	"github.com/khrisrichardson/khres/modules/golangci/golangci-lint/cmd/golangci-lint/linters/internal/directive"
+	daggermodule "github.com/khrisrichardson/khres/modules/golangci/golangci-lint/cmd/golangci-lint/linters/internal/module"
 )
 
 //nolint:gochecknoinits // a golangci-lint module plugin registers itself in init
@@ -130,7 +131,7 @@ type module struct {
 }
 
 func run(pass *analysis.Pass) (any, error) {
-	name, ok := moduleName(pass.Pkg)
+	name, ok := daggermodule.Name(pass.Pkg)
 	if !ok {
 		return nil, nil //nolint:nilnil // an analyzer with no result returns nil, nil
 	}
@@ -148,24 +149,6 @@ func run(pass *analysis.Pass) (any, error) {
 	}
 
 	return nil, nil //nolint:nilnil // an analyzer with no result returns nil, nil
-}
-
-// moduleName returns the name of the Dagger module pkg is, and whether it is
-// one: a main package, at dagger/<name>, that imports its generated
-// dagger/<name>/internal/dagger.
-func moduleName(pkg *types.Package) (string, bool) {
-	name, ok := strings.CutPrefix(pkg.Path(), modulePrefix)
-	if !ok || pkg.Name() != "main" {
-		return "", false
-	}
-
-	for _, imp := range pkg.Imports() {
-		if imp.Path() == pkg.Path()+"/internal/dagger" {
-			return name, true
-		}
-	}
-
-	return "", false
 }
 
 // read returns the module name, read from the package pass analyzes.

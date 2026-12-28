@@ -48,6 +48,8 @@ const (
 // second publish pushed.
 //
 // +check
+//
+//nolint:daggercontrol // it finds what the pinned tools push, whatever the workspace holds
 func (*Validate) Published(ctx context.Context, ws *dagger.Workspace) error {
 	return keep(ctx, "validate published", func(run *sarif.Run) (err error) {
 		source, err := directory.Resolved(ctx, ws, publishedFiles)

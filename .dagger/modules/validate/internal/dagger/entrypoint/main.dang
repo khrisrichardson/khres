@@ -114,9 +114,9 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Published", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Published fails when a KRM function's image cannot be published with the pinned tools.\n\nA release publishes the images on main, after the change that broke it has landed. So\nthis publishes one, as a release does, to a registry that lasts as long as the check,\nsigned with a key made for it: it writes the image's SBOM, CBOM and VEX, signs the\nimage, and attests each. Then it publishes the image again, which must verify what the\nfirst did and push nothing. A flag one of the tools no longer has fails it.\n\nNothing leaves the engine: the key signs with no certificate and in no transparency\nlog. So it says nothing of keyless signing, which needs a token only a workflow has.\n\nIts receipt examines the function that published, by its DAG link, and finds what a\nsecond publish pushed.")
-            .withSourceMap(sourceMap("published.go", 51, 1))
+            .withSourceMap(sourceMap("published.go", 53, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("published.go", 51, 49))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("published.go", 53, 49))
         )
         .withFunction(
           function("ReleaseAdds", typeDef.withKind(TypeDefKind.STRING_KIND))
@@ -195,7 +195,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Same", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Same fails when the host would run another binary than the module does.\n\nIt fails too when either could not be installed.\n\nA check's or a generator's body runs a tool in its module's container or on\nthe host, and gives one verdict only if both run one tool. This installs the\ntool both ways, as the host does here in the check's own container, and\ncompares the two binaries by their SHA-256. It runs neither.\n\nIts receipt examines the module's record, and finds the two that differ.")
-            .withSourceMap(sourceMap("host_installs.go", 106, 1))
+            .withSourceMap(sourceMap("host_installs.go", 108, 1))
             .withCheck
         )
         .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the tool module's directory, relative to the workspace.", sourceMap: sourceMap("host_installs.go", 90, 2))
@@ -205,7 +205,7 @@ type Entrypoint implements ModuleEntrypoint {
           function("Vulnerabilities", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Vulnerabilities fails when the CLI reaches a known vulnerability.\n\nIt fails too when the CLI could not be built or scanned.\n\nNo prebuilt binary is pinned for such a CLI, so vuln-validate/binaries does\nnot read it. This builds it as generate/installs does to choose its floors,\nwith the symbol table that tells govulncheck which functions it holds, and\nscans it. A floor fixes a vulnerability in a module the build uses, and\ngenerate/installs finds it; one in Go's standard library is fixed by the Go\nthe workspace pins.\n\nOne that no tagged release fixes fails it too, as it does\nvuln-validate/binaries, though no floor or pin can clear it. Nor can a\nstatement accept it yet: vuln-validate/binaries takes only those about a\nprebuilt binary. What is left is another form of the CLI, or none.\n\nIt finds a CLI by its module's tool.yaml, so it does not cover one that other\ncode builds from source, as talos-validate builds the next release's talosctl.\n\nIts receipt examines the module's record, and finds each vulnerability the CLI\nreaches, with what fixes it.")
             .withCachePolicy(FunctionCachePolicy.DEFAULT, timeToLive: "24h")
-            .withSourceMap(sourceMap("source_builds.go", 104, 1))
+            .withSourceMap(sourceMap("source_builds.go", 106, 1))
             .withCheck
         )
         .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the tool module's directory, relative to the workspace.", sourceMap: sourceMap("source_builds.go", 76, 2))

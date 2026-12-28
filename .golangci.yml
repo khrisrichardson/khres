@@ -21,6 +21,7 @@ linters:
   # only with its settings; golangci-lint-validate's configured check holds it.
   default: all
   enable:
+  - daggercontrol
   - daggerdoc
   - daggerkind
   - layout
@@ -77,6 +78,12 @@ linters:
         Copyright {{ year }} Khris Richardson
         SPDX-License-Identifier: Apache-2.0
     custom:
+      # A Dagger check that is given something to judge, the workspace or an item
+      # of a collection, has a control, a planted input it must report; built in
+      # from linters/dagger/control beside dagger/doc.
+      daggercontrol:
+        type: module
+        description: Dagger checks of what a caller gives them have controls
       # A Dagger check or generator opens its doc comment with a one-line
       # summary, the line Dagger shows. golangci-lint's tool module builds it in
       # from modules/golangci/golangci-lint/cmd/golangci-lint/linters/dagger/doc.

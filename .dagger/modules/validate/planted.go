@@ -47,6 +47,7 @@ func (v *Validate) Planted(ctx context.Context) error {
 	return control.Check(ctx, "validate planted", version, err, slices.Concat(
 		pinsControls(v.Pins), updatePolicyControls(v.UpdatePolicy),
 		layoutControls(v.Layout), goroutineLeaksControls(v.GoroutineLeaks),
+		toolModulesGeneratedControls(v.ToolModulesGenerated), frameworksControls(v.Frameworks),
 	)...)
 }
 

@@ -63,6 +63,8 @@ const (
 // template is not wrong: only the module cannot boot it. Neither could a
 // cluster that cannot be started.
 // +check
+//
+//nolint:daggercontrol // each input is a cluster to boot, which takes minutes
 func (c *ClusterTemplate) Boot(ctx context.Context) error {
 	return keep(ctx, "talos-validate clusters boot", func(run *sarif.Run) error {
 		t, err := c.template(ctx)

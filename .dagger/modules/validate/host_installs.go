@@ -103,6 +103,8 @@ type HostInstall struct {
 //
 // Its receipt examines the module's record, and finds the two that differ.
 // +check
+//
+//nolint:daggercontrol // it finds two ways to install that differ, which no input makes so
 func (h *HostInstall) Same(ctx context.Context) error {
 	return keep(ctx, "validate host-installs", func(run *sarif.Run) error {
 		dir, err := os.MkdirTemp("", "host-install-")
