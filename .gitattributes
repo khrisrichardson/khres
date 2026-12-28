@@ -114,8 +114,6 @@ modules/dagger/dagger/pkg/dagger/flag/taken.gen.go linguist-generated=true merge
 /pins.json linguist-generated=true merge=generated
 
 # generate/pins
-modules/siderolabs/talos/cmd/validate/pins.gen.go linguist-generated=true merge=generated
-modules/siderolabs/talos/cmd/validate/lock.gen.go linguist-generated=true merge=generated
 modules/wolfi-dev/os/cmd/wolfi/pins.gen.go linguist-generated=true merge=generated
 modules/wolfi-dev/os/cmd/wolfi/lock.gen.go linguist-generated=true merge=generated
 modules/anchore/grype/cmd/grype/pins.gen.go linguist-generated=true merge=generated
@@ -190,6 +188,8 @@ modules/siderolabs/talos/cmd/talos/pins.gen.go linguist-generated=true merge=gen
 modules/siderolabs/talos/cmd/talos/lock.gen.go linguist-generated=true merge=generated
 modules/siderolabs/talos/cmd/talosctl/pins.gen.go linguist-generated=true merge=generated
 modules/siderolabs/talos/cmd/talosctl/lock.gen.go linguist-generated=true merge=generated
+modules/siderolabs/talos/cmd/validate/pins.gen.go linguist-generated=true merge=generated
+modules/siderolabs/talos/cmd/validate/lock.gen.go linguist-generated=true merge=generated
 modules/sigstore/cosign/cmd/cosign/pins.gen.go linguist-generated=true merge=generated
 modules/sigstore/cosign/cmd/cosign/lock.gen.go linguist-generated=true merge=generated
 modules/yoheimuta/protolint/cmd/protolint/pins.gen.go linguist-generated=true merge=generated

@@ -48,7 +48,7 @@ they run:
 
 | Check                                                     | What it does                                                                                   |
 | :-------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
-| [`talos-validate/patches`](cmd/validate/main.go#L319)     | Patches fails when a Talos config patch is not a single typed document                         |
+| [`talos-validate/patches`](cmd/validate/main.go#L313)     | Patches fails when a Talos config patch is not a single typed document                         |
 | [`talos-validate/planted`](cmd/validate/planted.go#L77)   | Planted fails when a check of this module misses a planted problem                             |
 | [`talos-validate/ports`](cmd/validate/ports.go#L45)       | Ports fails when Talos has changed a file a port copies since the release it was compared with |
 | [`talos-validate/releases`](cmd/validate/releases.go#L44) | Releases fails when talosctl or the boot image is not the clusters' newest Talos               |
@@ -88,7 +88,7 @@ with an `apiVersion` and a `kind`, which also keeps each one small.
 
 `clusters/next` and `fleets/next` build `talosctl` at the newest Talos tag of
 any kind, betas included, pinned with its commit in
-[`cmd/validate/env.yaml`](cmd/validate/env.yaml), and validate the template or
+[`cmd/validate/pinned.go`](cmd/validate/pinned.go), and validate the template or
 the fleet the way its `config` does, at that version, so a deprecation or a
 narrower Kubernetes range fails before the release ships. With v1.15.0-beta.1 as
 the next release, a Kubernetes v1.32 cluster passes `clusters/config` but fails
@@ -341,7 +341,7 @@ pin with no setter, as a Go constant, is read by its marker.
 | [`dagger call talos-transform --help`](cmd/transform)                                              | lists the functions of `talos-transform`                                                 |
 | [`dagger call talos-validate --help`](cmd/validate)                                                | lists the functions of `talos-validate`                                                  |
 | [`dagger call talosctl --help`](cmd/talosctl)                                                      | lists the functions of `talosctl`                                                        |
-| [`dagger check talos-validate/patches`](cmd/validate/main.go#L319)                                 | fails when a Talos config patch is not a single typed document                           |
+| [`dagger check talos-validate/patches`](cmd/validate/main.go#L313)                                 | fails when a Talos config patch is not a single typed document                           |
 | [`dagger check talos-validate/planted`](cmd/validate/planted.go#L77)                               | fails when a check of this module misses a planted problem                               |
 | [`dagger check talos-validate/ports`](cmd/validate/ports.go#L45)                                   | fails when Talos has changed a file a port copies since the release it was compared with |
 | [`dagger check talos-validate/releases`](cmd/validate/releases.go#L44)                             | fails when talosctl or the boot image is not the clusters' newest Talos                  |
@@ -354,7 +354,7 @@ pin with no setter, as a Go constant, is read by its marker.
 
 | Package                                                       | Pinned by                     | Verified by                                                                            | Value                                                                             |
 | :------------------------------------------------------------ | :---------------------------- | :------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
-| `pkg:github/siderolabs/talos`                                 | `git/git`, by commit          | the commit it names, which a build checks out                                          | `v1.16.0-alpha.0@sha1:88a74ecb3a85a105b670854ca3c70f1c618b35f5`                   |
+| `pkg:github/siderolabs/talos#cmd/talosctl`                    | `git/git`, by commit          | the commit it names, which a build checks out                                          | `v1.16.0-alpha.0@sha1:88a74ecb3a85a105b670854ca3c70f1c618b35f5`                   |
 | `pkg:github/siderolabs/talos?file_name=talosctl-darwin-amd64` | `cli/cli`                     | [keyless, by `siderolabs/talos`'s `ci.yaml`](../../sigstore/cosign/policy.yaml#L27)    | `v1.15.0@sha256:159d7bc16ed1bf167b695bbf452037293d9cdc5b12621b22ff3b7666e6d4b4a7` |
 | `pkg:github/siderolabs/talos?file_name=talosctl-darwin-arm64` | `cli/cli`                     | [keyless, by `siderolabs/talos`'s `ci.yaml`](../../sigstore/cosign/policy.yaml#L27)    | `v1.15.0@sha256:09128abdc02211ad46ff4061fddb35e677f899b01cb4d27eb88029a0a9fe88e6` |
 | `pkg:github/siderolabs/talos?file_name=talosctl-linux-amd64`  | `cli/cli`                     | [keyless, by `siderolabs/talos`'s `ci.yaml`](../../sigstore/cosign/policy.yaml#L27)    | `v1.15.0@sha256:609de34d0484df86edd70c75b6718e5de7260f11ca7b55cd68bc629d8fccd8da` |
