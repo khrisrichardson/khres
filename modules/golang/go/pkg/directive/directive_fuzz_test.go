@@ -1,12 +1,14 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package directive
+package directive_test
 
 import (
 	"testing"
 
 	"golang.org/x/mod/modfile"
+
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/directive"
 )
 
 // FuzzCheck checks that a module whose go directive names what its violation wants
@@ -26,9 +28,11 @@ func FuzzCheck(f *testing.F) {
 
 	f.Fuzz(func(t *testing.T, library, command, toolchain, list string) {
 		mods := map[string][]byte{"a": []byte(library), "b": []byte(command)}
-		graphs := map[string][]Requirement{"a": Graph(list), "b": Graph(list)}
+		graphs := map[string][]directive.Requirement{
+			"a": directive.Graph(list), "b": directive.Graph(list),
+		}
 
-		violations, err := Check(mods, toolchain, graphs)
+		violations, err := directive.Check(mods, toolchain, graphs)
 		if err != nil {
 			return
 		}
@@ -37,7 +41,7 @@ func FuzzCheck(f *testing.F) {
 			mods[v.Dir] = naming(t, mods[v.Dir], v)
 		}
 
-		again, err := Check(mods, toolchain, graphs)
+		again, err := directive.Check(mods, toolchain, graphs)
 		if err != nil {
 			t.Fatalf("after its fixes: %v", err)
 		}
@@ -49,7 +53,7 @@ func FuzzCheck(f *testing.F) {
 }
 
 // naming returns contents, a go.mod, whose go directive names what v wants.
-func naming(t *testing.T, contents []byte, v Violation) []byte {
+func naming(t *testing.T, contents []byte, v directive.Violation) []byte {
 	t.Helper()
 
 	file, err := modfile.Parse("go.mod", contents, nil)

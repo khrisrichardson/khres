@@ -1,9 +1,13 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package release
+package release_test
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/khrisrichardson/khres/modules/conventional-commits/conventionalcommits.org/pkg/release"
+)
 
 // Check admits what releases count, of any type, and refuses the rest, such as
 // a header with an uppercase scope.
@@ -20,7 +24,7 @@ func TestCheck(t *testing.T) {
 		{"Add a check", false},
 		{"feat(a)(b): add a check", false},
 	} {
-		if err := Check(tc.message); (err == nil) != tc.ok {
+		if err := release.Check(tc.message); (err == nil) != tc.ok {
 			t.Errorf("Check(%q) = %v, want ok %v", tc.message, err, tc.ok)
 		}
 	}

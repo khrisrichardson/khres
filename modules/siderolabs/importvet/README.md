@@ -33,7 +33,8 @@ package, as `go list -deps -test` finds it in each pin transformer's module:
   module, such as those of
   [`kubernetes-sigs/kustomize`](../../kubernetes-sigs/kustomize) a function
   imports. **Each Transformer API**, in `*/*/api`, which consumers import for
-  the types, may depend on this workspace's code only through them.
+  the types, may depend on this workspace's code only through them. Its tests
+  may import the API too, since they use it from outside.
 - **A package no function reaches** is not ruled, even in a library's module, so
   it may depend on Dagger, as a package that registers a concept with the engine
   does.

@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package transform
+package transform_test
 
 import (
 	"testing"
@@ -11,6 +11,7 @@ import (
 	"sigs.k8s.io/kustomize/kyaml/yaml"
 
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm"
+	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/transform"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/version"
 )
 
@@ -35,7 +36,7 @@ spec:
 	targetNode, ok := idx.ByGVKName["apps/v1/Deployment/sidecar-app"]
 	require.True(t, ok)
 
-	e := &BaseEngine[string]{
+	e := &transform.BaseEngine[string]{
 		// .1. targets the second container in the list
 		Paths: []string{"spec.template.spec.containers.1.image"},
 		Status: &version.Status[string]{

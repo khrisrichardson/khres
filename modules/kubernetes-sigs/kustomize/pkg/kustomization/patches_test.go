@@ -1,11 +1,13 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package kustomization
+package kustomization_test
 
 import (
 	"strings"
 	"testing"
+
+	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/kustomization"
 )
 
 // kustomizationWithPatches has a targeted strategic-merge patch, an untargeted
@@ -34,15 +36,15 @@ patchesJson6902:
 // Only the entries that name a target are returned, each with its field,
 // position and line.
 func TestTargetedPatches(t *testing.T) {
-	got, err := TargetedPatches(kustomizationWithPatches)
+	got, err := kustomization.TargetedPatches(kustomizationWithPatches)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	want := []Patch{
-		{Field: PatchesField, Index: 0, Line: 4},
-		{Field: PatchesField, Index: 2, Line: 8},
-		{Field: PatchesJSON6902Field, Index: 0, Line: 16},
+	want := []kustomization.Patch{
+		{Field: kustomization.PatchesField, Index: 0, Line: 4},
+		{Field: kustomization.PatchesField, Index: 2, Line: 8},
+		{Field: kustomization.PatchesJSON6902Field, Index: 0, Line: 16},
 	}
 
 	if len(got) != len(want) {
@@ -59,7 +61,7 @@ func TestTargetedPatches(t *testing.T) {
 // A kustomization with no patches, or an empty one, has none.
 func TestTargetedPatchesNone(t *testing.T) {
 	for _, contents := range []string{"resources:\n- a.yaml\n", ""} {
-		got, err := TargetedPatches(contents)
+		got, err := kustomization.TargetedPatches(contents)
 		if err != nil || len(got) != 0 {
 			t.Errorf("TargetedPatches(%q) = %v, %v, want none", contents, got, err)
 		}
@@ -68,7 +70,9 @@ func TestTargetedPatchesNone(t *testing.T) {
 
 // Without a patch, the kustomization keeps every other entry.
 func TestWithoutPatch(t *testing.T) {
-	out, err := WithoutPatch(kustomizationWithPatches, Patch{Field: PatchesField, Index: 2})
+	out, err := kustomization.WithoutPatch(
+		kustomizationWithPatches, kustomization.Patch{Field: kustomization.PatchesField, Index: 2},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,7 +87,7 @@ func TestWithoutPatch(t *testing.T) {
 		}
 	}
 
-	left, err := TargetedPatches(out)
+	left, err := kustomization.TargetedPatches(out)
 	if err != nil || len(left) != 2 {
 		t.Errorf("targeted patches left = %v, %v, want two", left, err)
 	}
@@ -91,12 +95,12 @@ func TestWithoutPatch(t *testing.T) {
 
 // A patch the kustomization does not have is an error, not a copy.
 func TestWithoutPatchMissing(t *testing.T) {
-	for _, p := range []Patch{
-		{Field: PatchesField, Index: 3},
-		{Field: PatchesField, Index: -1},
+	for _, p := range []kustomization.Patch{
+		{Field: kustomization.PatchesField, Index: 3},
+		{Field: kustomization.PatchesField, Index: -1},
 		{Field: "patchesStrategicMerge", Index: 0},
 	} {
-		if _, err := WithoutPatch(kustomizationWithPatches, p); err == nil {
+		if _, err := kustomization.WithoutPatch(kustomizationWithPatches, p); err == nil {
 			t.Errorf("WithoutPatch(%+v) = nil error, want one", p)
 		}
 	}

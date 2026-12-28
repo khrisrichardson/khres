@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package provider
+package provider_test
 
 import (
 	"context"
@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/khrisrichardson/khres/modules/cli/cli/api/v1alpha1"
+	"github.com/khrisrichardson/khres/modules/cli/cli/internal/provider"
 )
 
 const (
@@ -52,8 +53,8 @@ func (p *pages) RoundTrip(req *http.Request) (*http.Response, error) {
 }
 
 // lister returns a GitHub lister whose client reads the given pages.
-func lister(p *pages) *GitHub {
-	return &GitHub{Client: &http.Client{Transport: p}, Token: "t"}
+func lister(p *pages) *provider.GitHub {
+	return &provider.GitHub{Client: &http.Client{Transport: p}, Token: "t"}
 }
 
 func TestList(t *testing.T) {

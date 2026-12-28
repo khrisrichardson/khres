@@ -1,11 +1,13 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package v1alpha1
+package v1alpha1_test
 
 import (
 	"strings"
 	"testing"
+
+	"github.com/khrisrichardson/khres/modules/rust-lang/cargo/api/v1alpha1"
 )
 
 func TestNameFromURL(t *testing.T) {
@@ -16,7 +18,7 @@ func TestNameFromURL(t *testing.T) {
 		"https://crates.io/taplo-cli":                 "",
 		"https://lib.rs/crates/taplo-cli":             "",
 	} {
-		got, err := NameFromURL(raw)
+		got, err := v1alpha1.NameFromURL(raw)
 		if want == "" {
 			if err == nil {
 				t.Errorf("NameFromURL(%q) = %q, want an error", raw, got)
@@ -44,7 +46,7 @@ func TestValidName(t *testing.T) {
 		strings.Repeat("a", 64): true,
 		strings.Repeat("a", 65): false,
 	} {
-		if got := ValidName(name); got != want {
+		if got := v1alpha1.ValidName(name); got != want {
 			t.Errorf("ValidName(%q) = %v, want %v", name, got, want)
 		}
 	}
@@ -58,7 +60,7 @@ func TestIndexPath(t *testing.T) {
 		"taplo-cli": "ta/pl/taplo-cli",
 		"Inflector": "in/fl/inflector",
 	} {
-		if got := IndexPath(name); got != want {
+		if got := v1alpha1.IndexPath(name); got != want {
 			t.Errorf("IndexPath(%q) = %q, want %q", name, got, want)
 		}
 	}
@@ -66,7 +68,7 @@ func TestIndexPath(t *testing.T) {
 
 func TestDownloadURL(t *testing.T) {
 	const want = "https://static.crates.io/crates/taplo-cli/taplo-cli-0.10.0.crate"
-	if got := DownloadURL("taplo-cli", "0.10.0"); got != want {
+	if got := v1alpha1.DownloadURL("taplo-cli", "0.10.0"); got != want {
 		t.Errorf("DownloadURL = %q, want %q", got, want)
 	}
 }
@@ -80,7 +82,7 @@ func TestIsSetter(t *testing.T) {
 		"https://index.crates.io/ta/pl/taplo-cli":              false,
 		"https://github.com/tamasfe/taplo.git?ref/hash/string": false,
 	} {
-		if got := IsSetter(setter); got != want {
+		if got := v1alpha1.IsSetter(setter); got != want {
 			t.Errorf("IsSetter(%q) = %v, want %v", setter, got, want)
 		}
 	}

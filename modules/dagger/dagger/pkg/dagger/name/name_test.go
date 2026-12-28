@@ -1,20 +1,24 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package name
+package name_test
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/name"
+)
 
 // A module's main object is its name in Pascal case, as Dagger derives it.
 func TestMainObject(t *testing.T) {
-	for name, want := range map[string]string{
+	for module, want := range map[string]string{
 		"my-module":       "MyModule",
 		"with-two-dashes": "WithTwoDashes",
 		"single":          "Single",
 		"k8s-1":           "K8S1",
 	} {
-		if got := MainObject(name); got != want {
-			t.Errorf("MainObject(%q) = %q, want %q", name, got, want)
+		if got := name.MainObject(module); got != want {
+			t.Errorf("MainObject(%q) = %q, want %q", module, got, want)
 		}
 	}
 }

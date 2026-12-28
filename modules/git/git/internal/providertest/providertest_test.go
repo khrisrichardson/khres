@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package providertest
+package providertest_test
 
 import (
 	"context"
@@ -15,17 +15,18 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/khrisrichardson/khres/modules/git/git/api/v1alpha1"
+	"github.com/khrisrichardson/khres/modules/git/git/internal/providertest"
 )
 
 const refTagV100 = "refs/tags/v1.0.0"
 
 func TestMockLister_List(t *testing.T) {
 	g := &v1alpha1.GitRepository{URL: "https://example.invalid/org/repo.git"}
-	refs := []*plumbing.Reference{NewRef(refTagV100, strings.Repeat("a", 40))}
+	refs := []*plumbing.Reference{providertest.NewRef(refTagV100, strings.Repeat("a", 40))}
 	errBoom := errors.New("boom")
 
 	t.Run("returns configured references", func(t *testing.T) {
-		m := new(MockLister)
+		m := new(providertest.MockLister)
 		m.On("List", mock.Anything, g).Return(refs, nil).Once()
 
 		got, err := m.List(context.Background(), g)
@@ -35,7 +36,7 @@ func TestMockLister_List(t *testing.T) {
 	})
 
 	t.Run("returns nil references with the configured error", func(t *testing.T) {
-		m := new(MockLister)
+		m := new(providertest.MockLister)
 		m.On("List", mock.Anything, g).Return(nil, errBoom).Once()
 
 		got, err := m.List(context.Background(), g)
@@ -44,7 +45,7 @@ func TestMockLister_List(t *testing.T) {
 	})
 
 	t.Run("panics on a wrong return type", func(t *testing.T) {
-		m := new(MockLister)
+		m := new(providertest.MockLister)
 		m.On("List", mock.Anything, g).Return("not refs", nil).Once()
 
 		assert.PanicsWithValue(t, "MockLister: unexpected return type string", func() {
@@ -55,7 +56,7 @@ func TestMockLister_List(t *testing.T) {
 
 func TestNewRef(t *testing.T) {
 	hash := strings.Repeat("c", 40)
-	ref := NewRef("refs/tags/v1.2.3", hash)
+	ref := providertest.NewRef("refs/tags/v1.2.3", hash)
 
 	assert.Equal(t, plumbing.HashReference, ref.Type())
 	assert.Equal(t, plumbing.ReferenceName("refs/tags/v1.2.3"), ref.Name())

@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package provider
+package provider_test
 
 // Shared fixture values for the provider tests.
 const (

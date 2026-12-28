@@ -1,13 +1,14 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package manifest
+package manifest_test
 
 import (
 	"maps"
 	"strings"
 	"testing"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/manifest"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 )
 
@@ -16,11 +17,11 @@ import (
 func TestNames(t *testing.T) {
 	t.Parallel()
 
-	got, err := Names(t.Context(), tree.Files{
-		File:                  `name = "root"`,
-		"modules/a/" + File:   "name = \"a\"\nengineVersion = \"v1\"\n",
-		"modules/a/main.go":   "package main\n",
-		"modules/b/c/" + File: `name = "c"`,
+	got, err := manifest.Names(t.Context(), tree.Files{
+		manifest.File:                  `name = "root"`,
+		"modules/a/" + manifest.File:   "name = \"a\"\nengineVersion = \"v1\"\n",
+		"modules/a/main.go":            "package main\n",
+		"modules/b/c/" + manifest.File: `name = "c"`,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -41,17 +42,21 @@ func TestNamesRefused(t *testing.T) {
 		files tree.Files
 		want  string
 	}{
-		"unnamed":  {tree.Files{"a/" + File: `sdk = "go"`}, "a/" + File + " names no module"},
-		"unparsed": {tree.Files{"a/" + File: `name = `}, "a/" + File + " names no module"},
+		"unnamed": {
+			tree.Files{"a/" + manifest.File: `sdk = "go"`}, "a/" + manifest.File + " names no module",
+		},
+		"unparsed": {
+			tree.Files{"a/" + manifest.File: `name = `}, "a/" + manifest.File + " names no module",
+		},
 		"shared": {
-			tree.Files{"a/" + File: `name = "x"`, "b/" + File: `name = "x"`},
+			tree.Files{"a/" + manifest.File: `name = "x"`, "b/" + manifest.File: `name = "x"`},
 			"a and b are both named x",
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			_, err := Names(t.Context(), c.files)
+			_, err := manifest.Names(t.Context(), c.files)
 			if err == nil || !strings.Contains(err.Error(), c.want) {
 				t.Errorf("Names() error = %v, want one containing %q", err, c.want)
 			}

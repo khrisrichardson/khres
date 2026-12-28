@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package attributes
+package attributes_test
 
 import (
 	"strings"
@@ -12,6 +12,8 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration/model"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+
+	"dagger/transform/attributes"
 )
 
 // mainPackage is a Go file of a main package that holds nothing else.
@@ -81,7 +83,7 @@ func attributesGenerators() ownership.Declarations {
 func edited(t *testing.T, attrs string) (string, error) {
 	t.Helper()
 
-	edits, err := Edits(t.Context(), attributesTree(attrs), attributesGenerators())
+	edits, err := attributes.Edits(t.Context(), attributesTree(attrs), attributesGenerators())
 	if err != nil {
 		return "", err
 	}
@@ -148,7 +150,7 @@ func TestEditsReportsHandEntries(t *testing.T) {
 	files := attributesTree("")
 	delete(files, declaration.Attributes)
 
-	if edits, err := Edits(t.Context(), files, attributesGenerators()); err == nil {
+	if edits, err := attributes.Edits(t.Context(), files, attributesGenerators()); err == nil {
 		t.Errorf("Edits = %v with no .gitattributes, want an error", edits)
 	}
 }

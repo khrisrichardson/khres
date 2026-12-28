@@ -1,11 +1,13 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package module
+package module_test
 
 import (
 	"slices"
 	"testing"
+
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 )
 
 // Directories of the layout TestGoPackagesBelow lays out.
@@ -20,7 +22,7 @@ const (
 // Dagger module.
 func TestGoPackagesBelow(t *testing.T) {
 	embedded := []string{"a/static", "a/static/**", "other/x"}
-	got := GoPackagesBelow([]string{"a", "lib"}, embedded, GoLayout{})
+	got := module.GoPackagesBelow([]string{"a", "lib"}, embedded, module.GoLayout{})
 
 	want := []string{
 		"a/**/*.go", "a/**/go.mod", "a/**/go.sum", "a/static", "a/static/**",
@@ -30,12 +32,12 @@ func TestGoPackagesBelow(t *testing.T) {
 		t.Errorf("GoPackagesBelow = %v, want %v", got, want)
 	}
 
-	got = GoPackagesBelow([]string{"."}, nil, GoLayout{})
-	if !slices.Equal(got, []string{GoSources, GoMods, GoSums}) {
+	got = module.GoPackagesBelow([]string{"."}, nil, module.GoLayout{})
+	if !slices.Equal(got, []string{module.GoSources, module.GoMods, module.GoSums}) {
 		t.Errorf("GoPackagesBelow(.) = %v", got)
 	}
 
-	layout := GoLayout{
+	layout := module.GoLayout{
 		Modules:       []string{"t", tool, "t/cmd/transform", "u/cmd/u", uPkg},
 		DaggerModules: []string{tool, "u/cmd/u"},
 		Packages: []string{
@@ -43,7 +45,7 @@ func TestGoPackagesBelow(t *testing.T) {
 		},
 	}
 	embedded = []string{"t/cmd/transform/x.yaml", "t/cmd/tool/y.yaml"}
-	got = GoPackagesBelow([]string{"t", uPkg}, embedded, layout)
+	got = module.GoPackagesBelow([]string{"t", uPkg}, embedded, layout)
 
 	want = []string{
 		"t/*.go", "t/api/v1/*.go", "t/cmd/transform/*.go", "t/cmd/transform/go.mod",

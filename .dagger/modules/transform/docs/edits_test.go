@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package docs
+package docs_test
 
 import (
 	"context"
@@ -12,6 +12,8 @@ import (
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+
+	"dagger/transform/docs"
 )
 
 const (
@@ -52,7 +54,9 @@ func TestEdits(t *testing.T) {
 		"docs/decisions/x.md": "No record.\n",
 	}
 
-	edits, tabled, err := Edits(t.Context(), source, []string{readmes, "docs/*.md"}, &Answers{})
+	edits, tabled, err := docs.Edits(
+		t.Context(), source, []string{readmes, "docs/*.md"}, &docs.Answers{},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,7 +77,7 @@ func TestEditsAsks(t *testing.T) {
 
 	var asked []string
 
-	answers := &Answers{
+	answers := &docs.Answers{
 		Accepted: func(context.Context) (string, error) { return "none accepted\n", nil },
 		Packages: func(_ context.Context, dir string) (string, error) {
 			asked = append(asked, dir)
@@ -83,7 +87,7 @@ func TestEditsAsks(t *testing.T) {
 		},
 	}
 
-	edits, _, err := Edits(t.Context(), source, []string{readmes}, answers)
+	edits, _, err := docs.Edits(t.Context(), source, []string{readmes}, answers)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -110,7 +114,7 @@ func TestEditsAsks(t *testing.T) {
 // A table no one builds, and an answer that fails, fail the file by its name.
 func TestEditsFail(t *testing.T) {
 	refused := errors.New("refused")
-	answers := &Answers{
+	answers := &docs.Answers{
 		Accepted: func(context.Context) (string, error) { return "", refused },
 		Packages: func(context.Context, string) (string, error) { return "", refused },
 	}
@@ -120,7 +124,7 @@ func TestEditsFail(t *testing.T) {
 		"region vulnerabilities: refused":           {readme: between("vulnerabilities", "")},
 		"list the packages of modules/o/r: refused": library(),
 	} {
-		_, _, err := Edits(t.Context(), source, []string{readmes}, answers)
+		_, _, err := docs.Edits(t.Context(), source, []string{readmes}, answers)
 		if err == nil || !strings.Contains(err.Error(), name) {
 			t.Errorf("Edits = %v, want an error that says %q", err, name)
 		}

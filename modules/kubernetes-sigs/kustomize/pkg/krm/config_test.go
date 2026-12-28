@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package krm
+package krm_test
 
 import (
 	"errors"
@@ -12,6 +12,8 @@ import (
 	"k8s.io/kube-openapi/pkg/validation/spec"
 	"sigs.k8s.io/kustomize/kyaml/fn/framework"
 	"sigs.k8s.io/kustomize/kyaml/yaml"
+
+	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm"
 )
 
 // checked is a config whose Validate rejects an empty Value.
@@ -57,7 +59,7 @@ type legacy checked
 
 func (l *legacy) Validate() error { return (*checked)(l).Validate() }
 
-func (*legacy) Schema() (*spec.Schema, error) { return nil, ErrNoSchema }
+func (*legacy) Schema() (*spec.Schema, error) { return nil, krm.ErrNoSchema }
 
 // Load applies the schema of the CustomResourceDefinition it is given and no other, and
 // fails without one, or with one that does not define the item's kind.
@@ -76,7 +78,7 @@ func TestLoad(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			for _, api := range []any{&checked{}, &legacy{}} {
-				err := Load(yaml.MustParse(tc.doc), tc.crd, api)
+				err := krm.Load(yaml.MustParse(tc.doc), tc.crd, api)
 				if tc.want == "" {
 					require.NoError(t, err)
 
@@ -89,7 +91,7 @@ func TestLoad(t *testing.T) {
 	}
 
 	loaded := &legacy{}
-	require.NoError(t, Load(yaml.MustParse(typed+"value: x\n"), crd, loaded))
+	require.NoError(t, krm.Load(yaml.MustParse(typed+"value: x\n"), crd, loaded))
 	assert.Equal(t, "x", loaded.Value)
 }
 
@@ -97,7 +99,7 @@ func TestLoadConfig(t *testing.T) {
 	rl := &framework.ResourceList{}
 
 	good := &checked{}
-	require.True(t, LoadConfig(rl, yaml.MustParse(typed+"value: x\n"), crd, good))
+	require.True(t, krm.LoadConfig(rl, yaml.MustParse(typed+"value: x\n"), crd, good))
 	assert.Equal(t, "x", good.Value)
 	assert.Empty(t, rl.Results)
 
@@ -108,7 +110,7 @@ metadata:
   annotations:
     config.kubernetes.io/path: t.yaml
 `)
-	require.False(t, LoadConfig(rl, bad, crd, &checked{}))
+	require.False(t, krm.LoadConfig(rl, bad, crd, &checked{}))
 	require.Len(t, rl.Results, 1)
 	r := rl.Results[0]
 	assert.Equal(t, framework.Error, r.Severity)
@@ -126,7 +128,7 @@ func TestLoadConfigStrict(t *testing.T) {
 		{"value: x\nvalue: y\n", `"value" already set`},
 	} {
 		rl := &framework.ResourceList{}
-		require.False(t, LoadConfig(rl, yaml.MustParse(typed+tc.doc), crd, &checked{}), tc.doc)
+		require.False(t, krm.LoadConfig(rl, yaml.MustParse(typed+tc.doc), crd, &checked{}), tc.doc)
 		require.Len(t, rl.Results, 1)
 		assert.Contains(t, rl.Results[0].Message, tc.want)
 	}

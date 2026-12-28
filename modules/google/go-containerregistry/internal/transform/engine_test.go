@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package transform
+package transform_test
 
 import (
 	"context"
@@ -14,6 +14,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/google/go-containerregistry/api/v1alpha1"
 	"github.com/khrisrichardson/khres/modules/google/go-containerregistry/internal/provider"
+	"github.com/khrisrichardson/khres/modules/google/go-containerregistry/internal/transform"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm"
 	ktransform "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/transform"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/version"
@@ -84,7 +85,7 @@ func (f *fakeLister) Digest(
 
 // newEngine returns an engine for imageAlpine whose tags and digests come from lister.
 func newEngine(lister provider.Lister) *ktransform.ListEngine[*provider.OciMetadata] {
-	return New(&v1alpha1.Transformer{
+	return transform.New(&v1alpha1.Transformer{
 		Spec: v1alpha1.TransformerSpec{
 			OciRepository: &v1alpha1.OciRepository{Name: imageAlpine},
 		},
@@ -177,7 +178,7 @@ func TestCollectDataFailsWhenListFails(t *testing.T) {
 // look current while it goes stale, and the digest is never fetched.
 func TestCollectDataNoMatchFails(t *testing.T) {
 	lister := &fakeLister{tags: []string{ociTag3220, ociTag3238}, digest: digestABC}
-	e := New(&v1alpha1.Transformer{Spec: v1alpha1.TransformerSpec{
+	e := transform.New(&v1alpha1.Transformer{Spec: v1alpha1.TransformerSpec{
 		OciRepository: &v1alpha1.OciRepository{Name: imageAlpine},
 		Policy:        &version.Policy{SemVer: &version.SemVer{Constraints: ">=10.0.0"}},
 	}}, krm.NewIndex(nil), lister)
@@ -221,7 +222,7 @@ func TestCollectDataFiltersNonSemverTags(t *testing.T) {
 
 // A user filter narrows the candidates to a release line.
 func TestCollectDataHonoursFilterRegExp(t *testing.T) {
-	e := New(&v1alpha1.Transformer{Spec: v1alpha1.TransformerSpec{
+	e := transform.New(&v1alpha1.Transformer{Spec: v1alpha1.TransformerSpec{
 		OciRepository: &v1alpha1.OciRepository{Name: imageAlpine},
 		Filter:        &version.Filter{RegExp: &version.RegExp{Expr: `^3\.22\.\d+$`}},
 	}}, krm.NewIndex(nil),
@@ -239,7 +240,7 @@ func TestCollectDataHonoursFilterRegExp(t *testing.T) {
 
 // An invalid filter regex fails the engine instead of being ignored, and nothing is listed.
 func TestCollectDataFailsOnInvalidFilter(t *testing.T) {
-	e := New(&v1alpha1.Transformer{Spec: v1alpha1.TransformerSpec{
+	e := transform.New(&v1alpha1.Transformer{Spec: v1alpha1.TransformerSpec{
 		OciRepository: &v1alpha1.OciRepository{Name: imageAlpine},
 		Filter:        &version.Filter{RegExp: &version.RegExp{Expr: "("}},
 	}}, krm.NewIndex(nil), &fakeLister{listErr: errors.New("listed")})
@@ -254,7 +255,7 @@ func TestNewSelectors(t *testing.T) {
 	const image = "gcr.io/distroless/base"
 
 	targets := []krm.TargetSelector{{Name: "web"}, {Path: "deploy.yaml"}}
-	e := New(&v1alpha1.Transformer{Spec: v1alpha1.TransformerSpec{
+	e := transform.New(&v1alpha1.Transformer{Spec: v1alpha1.TransformerSpec{
 		OciRepository: &v1alpha1.OciRepository{Name: image},
 		Targets:       targets,
 		Paths:         []string{"spec.image"},
@@ -294,7 +295,7 @@ func TestEngineDefaultFillsConfig(t *testing.T) {
 	tr := &v1alpha1.Transformer{Spec: v1alpha1.TransformerSpec{
 		OciRepository: &v1alpha1.OciRepository{Name: imageAlpine},
 	}}
-	e := New(tr, krm.NewIndex(nil), nil)
+	e := transform.New(tr, krm.NewIndex(nil), nil)
 	tr.Spec.Filter = nil
 	tr.Spec.Policy = nil
 

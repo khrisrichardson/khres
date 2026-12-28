@@ -1,9 +1,13 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package policy
+package policy_test
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/policy"
+)
 
 // FuzzMatch checks that a rule with no pattern governs nothing, and that for a
 // WellFormed reference, a rule naming exactly its repository governs it, and
@@ -28,20 +32,20 @@ func FuzzMatch(f *testing.F) {
 	}
 
 	f.Fuzz(func(t *testing.T, image string) {
-		if _, ok := Match([]Rule{{Skip: true}}, image); ok {
+		if _, ok := policy.Match([]policy.Rule{{Skip: true}}, image); ok {
 			t.Errorf("a rule with no pattern governs %q", image)
 		}
 
-		if WellFormed(image) != nil {
+		if policy.WellFormed(image) != nil {
 			return
 		}
 
-		repo := Repository(image)
-		if again := Repository(repo); again != repo {
+		repo := policy.Repository(image)
+		if again := policy.Repository(repo); again != repo {
 			t.Fatalf("Repository(%q) = %q, but Repository(%q) = %q", image, repo, repo, again)
 		}
 
-		if _, ok := Match([]Rule{{Image: repo}}, image); !ok {
+		if _, ok := policy.Match([]policy.Rule{{Image: repo}}, image); !ok {
 			t.Errorf("the rule %q does not govern %q", repo, image)
 		}
 	})

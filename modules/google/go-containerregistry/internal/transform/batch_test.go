@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package transform
+package transform_test
 
 import (
 	"context"
@@ -13,6 +13,7 @@ import (
 	"sigs.k8s.io/kustomize/kyaml/yaml"
 
 	"github.com/khrisrichardson/khres/modules/google/go-containerregistry/internal/provider"
+	"github.com/khrisrichardson/khres/modules/google/go-containerregistry/internal/transform"
 	ktransform "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/transform"
 )
 
@@ -44,7 +45,7 @@ func parseItems(t *testing.T, docs ...string) []*yaml.RNode {
 
 // newProcessor returns the image transformer, reading tags and digests from lister.
 func newProcessor(lister provider.Lister) *ktransform.Kind {
-	return NewKind(WithLister(lister))
+	return transform.NewKind(transform.WithLister(lister))
 }
 
 // batchLister answers with batchTags and batchDigest.

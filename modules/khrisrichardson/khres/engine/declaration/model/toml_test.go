@@ -1,9 +1,13 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package model
+package model_test
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration/model"
+)
 
 // Only the statements that set an owned key are left out of the text compared,
 // whatever their values hold, and every other line stays, with its table.
@@ -45,7 +49,7 @@ func TestTOMLKeysRemainder(t *testing.T) {
 		},
 		"carriage returns": {"[m]\r\nname = 1\r\nother = 1\r\nlast = 2\r\n", kept},
 	} {
-		got, err := TOMLKeys("m.name").Mask(tt.contents)
+		got, err := model.TOMLKeys("m.name").Mask(tt.contents)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}

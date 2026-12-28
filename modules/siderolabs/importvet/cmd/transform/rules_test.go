@@ -94,6 +94,8 @@ func TestRulesContents(t *testing.T) {
 			"modules/alpinelinux/apk-tools/(api/v1alpha1|cmd/transform)$\n"
 		allowGit = "- action: allow\n  regexp: ^github\\.com/khrisrichardson/khres/" +
 			"modules/git/git/(api/v1alpha1|cmd/transform|internal/transform)$\n"
+		allowAPI = "- action: allow\n  regexp: ^github\\.com/khrisrichardson/khres/" +
+			"modules/git/git/api/v1alpha1$\n"
 		allowSetters = "- action: allow\n  regexp: ^github\\.com/khrisrichardson/khres/" +
 			"modules/kptdev/krm-functions-catalog/pkg/setters$\n"
 		allowLib = "- action: allow\n  regexp: ^github\\.com/khrisrichardson/khres/" +
@@ -103,7 +105,7 @@ func TestRulesContents(t *testing.T) {
 	for file, want := range map[string]string{
 		git + "/cmd/transform/" + config: "rules:\n" + denyOwn + allowAPK + allowGit + allowLibs +
 			denyDagger,
-		git + "/api/v1alpha1/" + config: "rules:\n" + denyOwn + allowLibs + denyDagger,
+		git + "/api/v1alpha1/" + config: "rules:\n" + denyOwn + allowAPI + allowLibs + denyDagger,
 	} {
 		_, rules, ok := strings.Cut(files[file], "rules:\n")
 		if !ok || "rules:\n"+rules != want {

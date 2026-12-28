@@ -1,12 +1,14 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package directive
+package directive_test
 
 import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/directive"
 )
 
 // The libraries the tests' repository holds, the pinned toolchain, and the
@@ -50,7 +52,7 @@ var repository = map[string][]byte{
 // floor above the oldest supported release, but not to its own directive;
 // renamed's need an older Go than the oldest supported release; and raised's
 // need the release it names.
-var graphs = map[string][]Requirement{
+var graphs = map[string][]directive.Requirement{
 	library: {{Path: old, Go: oldGo}, {Path: dep, Go: depGo}},
 	renamed: {{Path: old, Go: oldGo}},
 	raised:  {{Path: "example.com/new", Go: newGo}, {Path: dep, Go: depGo}},
@@ -63,13 +65,13 @@ func TestFloor(t *testing.T) {
 	for version, want := range map[string]string{
 		toolchain: floor, "go" + toolchain: floor, "1.28.0": newGo, "1.27rc1": floor,
 	} {
-		if got, err := Floor(version); err != nil || got != want {
+		if got, err := directive.Floor(version); err != nil || got != want {
 			t.Errorf("Floor(%q) = %q, %v; want %q", version, got, err, want)
 		}
 	}
 
 	for _, bad := range []string{"", "x", "1.0.1", "1.28rc"} {
-		if _, err := Floor(bad); err == nil {
+		if _, err := directive.Floor(bad); err == nil {
 			t.Errorf("Floor(%q) = nil error, want one", bad)
 		}
 	}
@@ -78,7 +80,7 @@ func TestFloor(t *testing.T) {
 func TestLibraries(t *testing.T) {
 	t.Parallel()
 
-	got, err := Libraries(repository)
+	got, err := directive.Libraries(repository)
 	if want := []string{library, low, raised, renamed}; err != nil || !reflect.DeepEqual(got, want) {
 		t.Errorf("Libraries() = %v, %v; want %v", got, err, want)
 	}
@@ -87,8 +89,10 @@ func TestLibraries(t *testing.T) {
 func TestGraph(t *testing.T) {
 	t.Parallel()
 
-	got := Graph("example.com/a 1.27.0\n\nexample.com/b\nexample.com/c 1.16\n")
-	want := []Requirement{{Path: "example.com/a", Go: newGo}, {Path: "example.com/c", Go: oldGo}}
+	got := directive.Graph("example.com/a 1.27.0\n\nexample.com/b\nexample.com/c 1.16\n")
+	want := []directive.Requirement{
+		{Path: "example.com/a", Go: newGo}, {Path: "example.com/c", Go: oldGo},
+	}
 
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("Graph() = %v; want %v", got, want)
@@ -103,8 +107,8 @@ func TestGraph(t *testing.T) {
 func TestCheck(t *testing.T) {
 	t.Parallel()
 
-	got, err := Check(repository, toolchain, graphs)
-	want := []Violation{
+	got, err := directive.Check(repository, toolchain, graphs)
+	want := []directive.Violation{
 		{Dir: library, Directive: toolchain, Want: depGo, Library: true, SetBy: dep},
 		{Dir: low, Directive: "1.25.0", Want: floor, Library: true},
 		{Dir: "ahead", Directive: "1.28.0", Want: toolchain},
@@ -137,7 +141,7 @@ func TestCheck(t *testing.T) {
 func TestCheckSupported(t *testing.T) {
 	t.Parallel()
 
-	got, err := Check(repository, "go"+toolchain, nil)
+	got, err := directive.Check(repository, "go"+toolchain, nil)
 	if err != nil || len(got) != 6 {
 		t.Fatalf("Check() = %v, %v; want lib, low, raised, ahead, bare and behind", got, err)
 	}
@@ -150,7 +154,7 @@ func TestCheckSupported(t *testing.T) {
 func TestCheckErrors(t *testing.T) {
 	t.Parallel()
 
-	if _, err := Check(repository, "x", graphs); err == nil {
+	if _, err := directive.Check(repository, "x", graphs); err == nil {
 		t.Error("Check() with a bad toolchain = nil error, want one")
 	}
 
@@ -158,7 +162,7 @@ func TestCheckErrors(t *testing.T) {
 		"malformed": {"m": []byte("module\n")},
 		"nameless":  {"m": []byte("go 1.27.5\n")},
 	} {
-		if _, err := Check(mods, toolchain, graphs); err == nil {
+		if _, err := directive.Check(mods, toolchain, graphs); err == nil {
 			t.Errorf("Check(%s) = nil error, want one", name)
 		}
 	}

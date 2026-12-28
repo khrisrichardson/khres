@@ -1,17 +1,18 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package v1alpha1
+package v1alpha1_test
 
 import (
 	"testing"
 
+	"github.com/khrisrichardson/khres/modules/alpinelinux/apk-tools/api/v1alpha1"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm"
 )
 
 // A "+" in a package name, as in libstdc++, is not an encoded space.
 func TestDefaultKeepsPlusInPackageName(t *testing.T) {
-	tr := &Transformer{Spec: TransformerSpec{ApkRepository: &ApkRepository{
+	tr := &v1alpha1.Transformer{Spec: v1alpha1.TransformerSpec{ApkRepository: &v1alpha1.ApkRepository{
 		URL: "https://dl-cdn.alpinelinux.org/alpine?branch=v3.23&repo=main&name=libstdc++",
 	}}}
 	if err := tr.Default(); err != nil {
@@ -24,14 +25,14 @@ func TestDefaultKeepsPlusInPackageName(t *testing.T) {
 }
 
 func TestDefaultFillsRepositoryFromName(t *testing.T) {
-	tr := &Transformer{}
+	tr := &v1alpha1.Transformer{}
 
 	tr.Name = "https://dl-cdn.alpinelinux.org/alpine?branch=edge&repo=community&name=jq"
 	if err := tr.Default(); err != nil {
 		t.Fatalf("Default: %v", err)
 	}
 
-	want := ApkRepository{
+	want := v1alpha1.ApkRepository{
 		URL:    tr.Name,
 		Branch: "edge",
 		Repo:   "community",
@@ -48,7 +49,7 @@ func TestDefaultFillsRepositoryFromName(t *testing.T) {
 }
 
 func TestDefaultReadsArchFromURL(t *testing.T) {
-	tr := &Transformer{}
+	tr := &v1alpha1.Transformer{}
 
 	tr.Name = "https://dl-cdn.alpinelinux.org/alpine?branch=v3.23&repo=main&name=git&arch=aarch64"
 	if err := tr.Default(); err != nil {
@@ -61,7 +62,7 @@ func TestDefaultReadsArchFromURL(t *testing.T) {
 }
 
 func TestDefaultKeepsExplicitFields(t *testing.T) {
-	repo := ApkRepository{
+	repo := v1alpha1.ApkRepository{
 		URL:    "https://dl-cdn.alpinelinux.org/alpine?branch=edge&repo=community&name=jq",
 		Branch: "v3.20",
 		Repo:   "main",
@@ -69,7 +70,7 @@ func TestDefaultKeepsExplicitFields(t *testing.T) {
 		Arch:   "aarch64",
 	}
 
-	tr := &Transformer{Spec: TransformerSpec{ApkRepository: &repo}}
+	tr := &v1alpha1.Transformer{Spec: v1alpha1.TransformerSpec{ApkRepository: &repo}}
 	if err := tr.Default(); err != nil {
 		t.Fatalf("Default: %v", err)
 	}
@@ -80,18 +81,18 @@ func TestDefaultKeepsExplicitFields(t *testing.T) {
 }
 
 func TestDefaultWithoutURL(t *testing.T) {
-	tr := &Transformer{}
+	tr := &v1alpha1.Transformer{}
 	if err := tr.Default(); err != nil {
 		t.Fatalf("Default: %v", err)
 	}
 
-	if got := *tr.Spec.ApkRepository; got != (ApkRepository{Arch: archX8664}) {
+	if got := *tr.Spec.ApkRepository; got != (v1alpha1.ApkRepository{Arch: archX8664}) {
 		t.Errorf("repository = %+v, want only the default arch", got)
 	}
 }
 
 func TestDefaultIgnoresUnparsableURL(t *testing.T) {
-	tr := &Transformer{Spec: TransformerSpec{ApkRepository: &ApkRepository{
+	tr := &v1alpha1.Transformer{Spec: v1alpha1.TransformerSpec{ApkRepository: &v1alpha1.ApkRepository{
 		URL: "https://dl-cdn.alpinelinux.org/alpine?name=%zz",
 	}}}
 	if err := tr.Default(); err != nil {
@@ -102,7 +103,9 @@ func TestDefaultIgnoresUnparsableURL(t *testing.T) {
 		t.Errorf("name = %q, want empty for an unparsable query", got)
 	}
 
-	tr = &Transformer{Spec: TransformerSpec{ApkRepository: &ApkRepository{URL: "http://[::1"}}}
+	tr = &v1alpha1.Transformer{
+		Spec: v1alpha1.TransformerSpec{ApkRepository: &v1alpha1.ApkRepository{URL: "http://[::1"}},
+	}
 	if err := tr.Default(); err != nil {
 		t.Fatalf("Default: %v", err)
 	}
@@ -114,13 +117,16 @@ func TestDefaultIgnoresUnparsableURL(t *testing.T) {
 
 func TestNewVirtualTransformer(t *testing.T) {
 	u := "https://dl-cdn.alpinelinux.org/alpine?branch=v3.23&repo=main&name=git"
-	tr := NewVirtualTransformer(u)
+	tr := v1alpha1.NewVirtualTransformer(u)
 
-	if tr.APIVersion != Group+"/"+Version || tr.Kind != KindTransformer || tr.Name != u {
+	if tr.APIVersion != v1alpha1.Group+"/"+v1alpha1.Version || tr.Kind != v1alpha1.KindTransformer ||
+		tr.Name != u {
 		t.Errorf("type meta = %s %s %s", tr.APIVersion, tr.Kind, tr.Name)
 	}
 
-	want := ApkRepository{URL: u, Branch: "v3.23", Repo: "main", Name: pkgGit, Arch: archX8664}
+	want := v1alpha1.ApkRepository{
+		URL: u, Branch: "v3.23", Repo: "main", Name: pkgGit, Arch: archX8664,
+	}
 	if got := *tr.Spec.ApkRepository; got != want {
 		t.Errorf("repository = %+v, want %+v", got, want)
 	}

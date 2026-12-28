@@ -1,9 +1,13 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package policy
+package policy_test
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/policy"
+)
 
 // Holds finds an ImageVerificationConfig by its apiVersion and kind, in any
 // document of a file, and nothing in a file of another kind or version.
@@ -24,7 +28,7 @@ func TestHolds(t *testing.T) {
 		{"no document", "", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := Holds(tc.contents)
+			got, err := policy.Holds(tc.contents)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -35,7 +39,7 @@ func TestHolds(t *testing.T) {
 		})
 	}
 
-	if _, err := Holds("kind: [\n"); err == nil {
+	if _, err := policy.Holds("kind: [\n"); err == nil {
 		t.Error("Holds of a file that is no YAML succeeded")
 	}
 }

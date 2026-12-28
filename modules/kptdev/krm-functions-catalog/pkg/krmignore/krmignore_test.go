@@ -1,14 +1,18 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package krmignore
+package krmignore_test
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/krmignore"
+)
 
 // A pattern reads as gitignore reads it: a directory pattern skips what the
 // directory holds, at any depth unless anchored, and ! takes a path back.
 func TestIgnored(t *testing.T) {
-	m := New(`# Examples keep stale pins.
+	m := krmignore.New(`# Examples keep stale pins.
 examples/
 testdata/
 /top.yaml

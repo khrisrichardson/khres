@@ -1,11 +1,13 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package attestation
+package attestation_test
 
 import (
 	"encoding/base64"
 	"testing"
+
+	"github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/attestation"
 )
 
 func TestPredicates(t *testing.T) {
@@ -14,7 +16,7 @@ func TestPredicates(t *testing.T) {
 	envelope := `{"payloadType":"application/vnd.in-toto+json","payload":"` +
 		base64.StdEncoding.EncodeToString([]byte(statement)) + `","signatures":[]}`
 
-	got, err := Predicates(envelope + "\n\n" + envelope + "\n")
+	got, err := attestation.Predicates(envelope + "\n\n" + envelope + "\n")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -23,11 +25,11 @@ func TestPredicates(t *testing.T) {
 		t.Errorf("Predicates = %q, want two of %q", got, want)
 	}
 
-	if got, err := Predicates(""); err != nil || len(got) != 0 {
+	if got, err := attestation.Predicates(""); err != nil || len(got) != 0 {
 		t.Errorf("Predicates of nothing = %q, %v; want none", got, err)
 	}
 
-	if _, err := Predicates("not json\n"); err == nil {
+	if _, err := attestation.Predicates("not json\n"); err == nil {
 		t.Error("an unreadable envelope was not reported")
 	}
 }

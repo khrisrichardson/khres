@@ -1,12 +1,14 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package directive
+package directive_test
 
 import (
 	"go/ast"
 	"slices"
 	"testing"
+
+	"github.com/khrisrichardson/khres/modules/golangci/golangci-lint/cmd/golangci-lint/linters/internal/directive"
 )
 
 // doc returns a doc comment of lines, each written as a // comment.
@@ -34,15 +36,15 @@ func TestHas(t *testing.T) {
 		{doc("// runs +check later"), false},
 		{nil, false},
 	} {
-		if got := Has(tc.doc, Check); got != tc.want {
-			t.Errorf("Has(%q, %s) = %v, want %v", Lines(tc.doc), Check, got, tc.want)
+		if got := directive.Has(tc.doc, directive.Check); got != tc.want {
+			t.Errorf("Has(%q, %s) = %v, want %v", directive.Lines(tc.doc), directive.Check, got, tc.want)
 		}
 	}
 }
 
 // Lines drops each line's // and the one space after it, and no more.
 func TestLines(t *testing.T) {
-	got := Lines(doc("// Summary.", "//", "//  indented"))
+	got := directive.Lines(doc("// Summary.", "//", "//  indented"))
 	if want := []string{"Summary.", "", " indented"}; !slices.Equal(got, want) {
 		t.Errorf("Lines = %q, want %q", got, want)
 	}

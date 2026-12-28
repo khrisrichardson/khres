@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package steps
+package steps_test
 
 import (
 	"bytes"
@@ -13,6 +13,8 @@ import (
 
 	"golang.org/x/mod/module"
 	"golang.org/x/mod/zip"
+
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/build/steps"
 )
 
 // TestCommands checks that a command with no floors is only built, that one with
@@ -21,7 +23,7 @@ import (
 func TestCommands(t *testing.T) {
 	floors := map[string]string{"example.com/b": "v2.0.0", "example.com/a": "v1.2.0"}
 
-	for want, c := range map[string]Build{
+	for want, c := range map[string]steps.Build{
 		"go build -trimpath -o /out/binary -ldflags=-s ./cmd/widget": {Package: "./cmd/widget"},
 		"go build -trimpath -o /out/binary .":                        {Package: ".", Symbols: true},
 		"go get example.com/a@v1.2.0 example.com/b@v2.0.0 .\n" +
@@ -114,7 +116,7 @@ func TestFloorThatNeedsMore(t *testing.T) {
 	write(t, filepath.Join(dir, "main.go"),
 		"package main\n\nimport _ \""+raised+"/x\"\n\nfunc main() {}\n")
 
-	c := Build{Package: ".", Floors: map[string]string{raised: "v1.1.0"}}
+	c := steps.Build{Package: ".", Floors: map[string]string{raised: "v1.1.0"}}
 	for _, command := range c.Commands(filepath.Join(dir, "binary")) {
 		goIn(t, dir, proxy, command[1:]...)
 	}
@@ -146,7 +148,7 @@ func TestFloorOfUnlistedModule(t *testing.T) {
 		write(t, filepath.Join(dir, "main.go"),
 			"package main\n\nimport _ \""+direct+"\"\n\nfunc main() {}\n")
 
-		c := Build{Package: ".", Floors: map[string]string{deep: floor}}
+		c := steps.Build{Package: ".", Floors: map[string]string{deep: floor}}
 		goIn(t, dir, proxy, c.Commands("binary")[0][1:]...)
 
 		got := goIn(t, dir, proxy, "list", "-mod=mod", "-m", "-f", "{{.Version}}", deep)

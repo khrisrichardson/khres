@@ -1,13 +1,15 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package transform
+package transform_test
 
 import (
 	"strings"
 	"testing"
 
 	"sigs.k8s.io/kustomize/kyaml/yaml"
+
+	"github.com/khrisrichardson/khres/modules/npm/cli/internal/transform"
 )
 
 func TestCheckSetters(t *testing.T) {
@@ -33,7 +35,7 @@ func TestCheckSetters(t *testing.T) {
 		node := yaml.MustParse(tt.line)
 		_ = node.PipeE(yaml.SetAnnotation("config.kubernetes.io/path", "env.yaml"))
 
-		err := NewKind().CheckSetters([]*yaml.RNode{node})
+		err := transform.NewKind().CheckSetters([]*yaml.RNode{node})
 		if (err == nil) != tt.ok {
 			t.Errorf("%s: err = %v, want ok = %v", tt.line, err, tt.ok)
 		}

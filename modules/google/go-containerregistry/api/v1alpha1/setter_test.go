@@ -1,9 +1,13 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package v1alpha1
+package v1alpha1_test
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/khrisrichardson/khres/modules/google/go-containerregistry/api/v1alpha1"
+)
 
 const testDigest = "sha256:f451ed0bb366a673c00f8c785c525714aee443096c7e2376b7b98aa0b74c88d7"
 
@@ -31,13 +35,13 @@ func TestPinnedRefReadsWhatTheTransformerWrites(t *testing.T) {
 	} {
 		setter := image + tt.suffix
 
-		gotImage, gotSuffix := SplitSetter(setter)
+		gotImage, gotSuffix := v1alpha1.SplitSetter(setter)
 		if gotImage != image || gotSuffix != tt.suffix {
 			t.Errorf("SplitSetter(%q) = %q, %q; want %q, %q",
 				setter, gotImage, gotSuffix, image, tt.suffix)
 		}
 
-		if _, ref := PinnedRef(setter, tt.value); ref != tt.ref {
+		if _, ref := v1alpha1.PinnedRef(setter, tt.value); ref != tt.ref {
 			t.Errorf("PinnedRef(%q, %q) ref = %q, want %q", setter, tt.value, ref, tt.ref)
 		}
 	}
@@ -54,7 +58,7 @@ func TestSplitSetterKeepsTheImageWhole(t *testing.T) {
 		"docker.io/alpine?semver/major.minor": {"docker.io/alpine", "?semver/major.minor"},
 		"registry.k8s.io/pause:tag":           {"registry.k8s.io/pause", ":tag"},
 	} {
-		image, suffix := SplitSetter(setter)
+		image, suffix := v1alpha1.SplitSetter(setter)
 		if image != want[0] || suffix != want[1] {
 			t.Errorf("SplitSetter(%q) = %q, %q; want %q, %q",
 				setter, image, suffix, want[0], want[1])
@@ -73,7 +77,7 @@ func TestPinnedRefWithoutDigest(t *testing.T) {
 		wolfi + "@digest":         tagLatest,
 		"registry.k8s.io/pause:x": "1.0",
 	} {
-		if _, ref := PinnedRef(setter, value); ref != "" {
+		if _, ref := v1alpha1.PinnedRef(setter, value); ref != "" {
 			t.Errorf("PinnedRef(%q, %q) ref = %q, want none", setter, value, ref)
 		}
 	}
