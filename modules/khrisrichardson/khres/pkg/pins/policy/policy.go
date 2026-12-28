@@ -8,10 +8,11 @@
 // that a pin lookup here follows, so a kind of pin Renovate takes over keeps its rules.
 //
 // It is a strict subset. A rule names its pins by name or by a pattern with * and **,
-// and states a range, whether pre-releases count and an age in whole days. Read
-// refuses any other option, a name or range that is a regular expression, a name that
-// starts with ! to leave pins out, an age in another unit, and a rule without a
-// description, since what is passed over would look as if it held.
+// and states a range, whether pre-releases count, an age in whole days and whether its
+// pins wait for someone's approval. Read refuses any other option, a name or range that
+// is a regular expression, a name that starts with ! to leave pins out, an age in
+// another unit, and a rule without a description, since what is passed over would look
+// as if it held.
 package policy
 
 import (
@@ -55,6 +56,10 @@ type Rule struct {
 	// MinimumReleaseAge is how long a release waits before a pin moves to it, in whole
 	// days, such as "7 days".
 	MinimumReleaseAge string `yaml:"minimumReleaseAge"`
+	// DependencyDashboardApproval is true for pins that are looked up and move only when
+	// someone moves them, by hand or by a step of the workspace's own. A fix for a
+	// vulnerability waits as any other release does.
+	DependencyDashboardApproval *bool `yaml:"dependencyDashboardApproval"`
 }
 
 // Update is what the rules say of one pin.
@@ -68,6 +73,9 @@ type Update struct {
 	PreReleases bool
 	// ReleaseAgeDays is how many days a release waits, nil when no rule states it.
 	ReleaseAgeDays *int
+	// Approval is the description of the rule that has it wait for approval, empty when
+	// it waits for none.
+	Approval string
 }
 
 // Read returns the policy contents state. It fails on an option that is not a Rule's,
@@ -118,6 +126,13 @@ func (p *Policy) For(pin *marker.Pin) Update {
 			u.PreReleases = !*r.IgnoreUnstable
 		}
 
+		if r.DependencyDashboardApproval != nil {
+			u.Approval = ""
+			if *r.DependencyDashboardApproval {
+				u.Approval = r.Description
+			}
+		}
+
 		// Read refused an age days cannot read, but for none.
 		if n, err := days(r.MinimumReleaseAge); err == nil {
 			u.ReleaseAgeDays = &n
@@ -131,10 +146,25 @@ func (p *Policy) For(pin *marker.Pin) Update {
 // matches none of pins, or nil. A misspelled name would otherwise leave its pins to
 // another rule, or to none, unseen.
 func (p *Policy) Unmatched(pins []marker.Pin) error {
+	return p.namesNone(pins, func(*Rule) bool { return true })
+}
+
+// UnmatchedMoves returns what Unmatched does of the rules that say which releases a pin
+// moves to, and leaves out one that only says whether it waits for approval.
+func (p *Policy) UnmatchedMoves(pins []marker.Pin) error {
+	return p.namesNone(pins, (*Rule).moves)
+}
+
+// namesNone returns what Unmatched does of the rules that about picks.
+func (p *Policy) namesNone(pins []marker.Pin, about func(r *Rule) bool) error {
 	var errs []error
 
 	for i := range p.PackageRules {
 		r := &p.PackageRules[i]
+		if !about(r) {
+			continue
+		}
+
 		before := len(errs)
 
 		for _, name := range r.MatchDepNames {
@@ -176,6 +206,11 @@ func (r *Rule) matches(pin *marker.Pin) bool {
 		among(r.MatchFileNames, pin.File, match)
 }
 
+// moves reports whether r says which releases a pin moves to, or when.
+func (r *Rule) moves() bool {
+	return r.AllowedVersions != "" || r.IgnoreUnstable != nil || r.MinimumReleaseAge != ""
+}
+
 // check returns why r is not one a lookup can follow, or nil.
 func (r *Rule) check() error {
 	if strings.TrimSpace(r.Description) == "" {
@@ -186,9 +221,9 @@ func (r *Rule) check() error {
 		return errors.New("it matches every pin; state matchDepNames or matchFileNames")
 	}
 
-	if r.AllowedVersions == "" && r.IgnoreUnstable == nil && r.MinimumReleaseAge == "" {
-		return errors.New(
-			"it states nothing; state allowedVersions, ignoreUnstable or minimumReleaseAge")
+	if !r.moves() && r.DependencyDashboardApproval == nil {
+		return errors.New("it states nothing; state allowedVersions, ignoreUnstable, " +
+			"minimumReleaseAge or dependencyDashboardApproval")
 	}
 
 	for _, name := range slices.Concat(r.MatchDepNames, r.MatchFileNames) {

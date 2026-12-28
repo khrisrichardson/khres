@@ -247,8 +247,8 @@ func follows(pin *marked.Pin, transformers []string) bool {
 	return !khrespins.Explicit(setter, transformers)
 }
 
-// unmatched returns an error that names each rule of p that moves none of pins, and
-// whether that is since none of followed, those that follow p, matches it.
+// unmatched returns an error that names each rule of p that is about none of pins, or that
+// says what they move to and is about none of followed, those that follow p.
 func unmatched(p *policy.Policy, pins, followed []marked.Pin) error {
 	marks := func(of []marked.Pin) []marker.Pin {
 		out := make([]marker.Pin, len(of))
@@ -263,7 +263,7 @@ func unmatched(p *policy.Policy, pins, followed []marked.Pin) error {
 		return fmt.Errorf("%s: %w", File, err)
 	}
 
-	if err := p.Unmatched(marks(followed)); err != nil {
+	if err := p.UnmatchedMoves(marks(followed)); err != nil {
 		return fmt.Errorf("%s: leaving out the pins that have a Transformer of their own or "+
 			"are written from a file: %w", File, err)
 	}

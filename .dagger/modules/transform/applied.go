@@ -56,8 +56,9 @@ type Applied struct {
 	// Outcome is clean.
 	Reason string
 	// Held names each pin that waits for a version, and why: the report holds the version
-	// back, or the build date that the image it offers states is too recent or is none.
-	// That is no fault, so it leaves Outcome as it is.
+	// back, the update policy wants someone to approve it, or the build date that the image
+	// it offers states is too recent or is none. That is no fault, so it leaves Outcome as
+	// it is.
 	Held string
 	// Receipt is the run in SARIF 2.1.0: the files it examined and the pins it
 	// refused.
@@ -185,8 +186,13 @@ func (t *Transform) applyReport(
 		return nil, err
 	}
 
+	approval, err := updates.Approval(ctx, tree)
+	if err != nil {
+		return nil, err
+	}
+
 	return pinsapply.Run(ctx, tree, report, &pinsapply.Lookups{
-		Outside: outside, TooNew: tooNew,
+		Approval: approval, Outside: outside, TooNew: tooNew,
 		Versions: versions, Commit: gitTag, Tags: gitTags, Branch: gitBranch,
 		Contains: gitContains, Digest: imageDigest, File: pinsapply.ReleaseFiles(token),
 		Rejects: func(ctx context.Context, image string) (string, error) {

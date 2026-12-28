@@ -110,7 +110,7 @@ func TestOutside(t *testing.T) {
 		t.Errorf("Outside without a policy = %v, %v; want none", of != nil, err)
 	}
 
-	stated[File] = "enabled: true\n"
+	stated[File] = notARule
 	if _, err := Outside(t.Context(), stated); err == nil {
 		t.Error("Outside of an option that is not a rule's: want an error")
 	}

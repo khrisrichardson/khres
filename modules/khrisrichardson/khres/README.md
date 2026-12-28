@@ -708,10 +708,11 @@ packageRules that a pin lookup here follows, so a kind of pin Renovate takes
 over keeps its rules.
 
 It is a strict subset. A rule names its pins by name or by a pattern with \* and
-\*\*, and states a range, whether pre-releases count and an age in whole days.
-Read refuses any other option, a name or range that is a regular expression, a
-name that starts with ! to leave pins out, an age in another unit, and a rule
-without a description, since what is passed over would look as if it held.
+\*\*, and states a range, whether pre-releases count, an age in whole days and
+whether its pins wait for someone's approval. Read refuses any other option, a
+name or range that is a regular expression, a name that starts with ! to leave
+pins out, an age in another unit, and a rule without a description, since what
+is passed over would look as if it held.
 
 </details>
 

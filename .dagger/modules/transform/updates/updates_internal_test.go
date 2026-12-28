@@ -28,6 +28,8 @@ const (
 	aFile, bFile, toolFile = "a/env.yaml", "b/env.yaml", "c/tool.yaml"
 
 	latest = "latest"
+	// notARule is a policy with an option that is not a rule's.
+	notARule = "enabled: true\n"
 )
 
 var digest = strings.Repeat("0", 64)
@@ -225,7 +227,7 @@ func TestRead(t *testing.T) {
 		t.Errorf("Read = %s, %v; want %s", got, err, want)
 	}
 
-	stated[File] = "enabled: true\n"
+	stated[File] = notARule
 	if got, err := Read(t.Context(), stated, now); err == nil ||
 		!strings.HasPrefix(err.Error(), File+": ") {
 		t.Errorf("Read of an option that is not a rule's = %s, %v", got, err)

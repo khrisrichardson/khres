@@ -73,11 +73,13 @@ const (
 	RuleDowngrade = "pin-downgrade"
 	RuleOrder     = "pin-order-unknown"
 
-	// RuleTooNew, RulePolicy and RuleReport are those of a pin that is held, and not
-	// refused: by its image's age, by the update policy, and by the report.
-	RuleTooNew = "pin-release-too-new"
-	RulePolicy = "pin-outside-policy"
-	RuleReport = "pin-held-by-report"
+	// RuleTooNew, RulePolicy, RuleApproval and RuleReport are those of a pin that is held,
+	// and not refused: by its image's age, by the versions the update policy allows, until
+	// someone approves it, and by the report.
+	RuleTooNew   = "pin-release-too-new"
+	RulePolicy   = "pin-outside-policy"
+	RuleApproval = "pin-awaits-approval"
+	RuleReport   = "pin-held-by-report"
 )
 
 // floating matches a tag its publisher moves to each release: a name, as latest,
@@ -102,9 +104,9 @@ type Result struct {
 	// Refused are the pins that were judged and not written.
 	Refused []Refusal
 	// Held are the pins that wait to move to a version, each with the version and why:
-	// it is too new, the update policy does not allow it, or the report holds it back.
-	// That is no fault. A pin that moved is
-	// among them too when there is a newer version it waits for.
+	// it is too new, the update policy does not allow it or wants it approved, or the report
+	// holds it back. That is no fault. A pin that moved is among them too when there is a
+	// newer version it waits for.
 	Held []Refusal
 	// Unjudged says, of each pin that could not be judged, which and why, and
 	// what the report says went wrong, which may be of any pin.
@@ -312,6 +314,17 @@ func (r *Result) judge(
 
 	if len(offers) == 0 {
 		return false, nil
+	}
+
+	// What moves such a pin may write it from a file too, so this is asked first.
+	if ask.Approval != nil {
+		if why := ask.Approval(of); why != "" {
+			for i := range offers {
+				r.Held = append(r.Held, refusals(of, RuleApproval, offers[i].NewValue+" waits: "+why)...)
+			}
+
+			return false, nil
+		}
 	}
 
 	if file, err := followed(ctx, source, of); err != nil {
