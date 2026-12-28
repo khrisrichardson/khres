@@ -1,13 +1,12 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package moves runs the pin transformers over a workspace, and says of each pin
-// what became of it: that it moved, that it is current, or why it was held or could
-// not be looked up.
+// Package moves looks up the pins of a workspace with the pin transformers, and says of
+// each that it moves, that it is current, or why it is held or could not be looked up.
+// The transformers write no pin: those that move are moved as the lookup's report says.
 //
-// It reads trees through the engine's ports, and reaches what runs a program, the
-// transformers and the signature rules, through Host, so nothing here depends on
-// what runs them.
+// It reads trees through the engine's ports, and reaches the transformers, the signature
+// rules and the sources of pins through Host, so nothing here depends on what runs them.
 package moves
 
 import (
@@ -21,6 +20,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
+	pinsapply "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/apply"
 	pinsreport "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/report"
 
 	"dagger/transform/claims"
@@ -37,6 +37,9 @@ type Host[T tree.Tree] interface {
 	Rejected(ctx context.Context, pinned T, moved []string) ([]Rejection, error)
 	// Edited returns from with edits made to it.
 	Edited(ctx context.Context, from T, edits tree.Edits) (T, error)
+	// Applied returns what moving the pins of source as report, Renovate's report.json,
+	// offers does, each looked up again at its source.
+	Applied(ctx context.Context, source T, report string) (*pinsapply.Result, error)
 }
 
 // Transformer is a KRM function that may move pins, those it claims.
@@ -74,47 +77,37 @@ type Result struct {
 	Failed bool
 }
 
-// Pins returns source with its pins moved, but those a signature rule holds, and a
-// record of each source whose pins moved or held. It moves none when a transformer
-// fails, and its error then says why each that failed did.
-func Pins[T tree.Tree](
-	ctx context.Context, host Host[T], source T,
-) (pinned T, records []Record, err error) {
-	var none T
+// LookedUp is what a lookup of a workspace's marked pins found.
+type LookedUp struct {
+	// Found is what was found of each pin.
+	Found []pinsreport.Found
+	// Problems are what went wrong that is about no one pin.
+	Problems []string
 
-	r, err := runAll(ctx, host, source, source)
-	if err != nil {
-		return none, nil, err
-	}
-
-	err = errors.Join(r.failed...)
-	if err != nil {
-		return none, nil, err
-	}
-
-	h, err := hold(ctx, host, source, r.pinned)
-	if err != nil {
-		return none, nil, err
-	}
-
-	return h.out, recordsOf(r.results, h.held, h.was, h.now), nil
+	// pins are the pins Found is about, in its order, and records why each source's
+	// moved or held.
+	pins    []marked.Pin
+	records []Record
 }
 
-// Lookup returns what looking up the marked pins of source found of each, and what
-// went wrong that is about no one pin.
-func Lookup[T tree.Tree](
-	ctx context.Context, host Host[T], source T,
-) (found []pinsreport.Found, problems []string, err error) {
+// Unread returns why each pin that was not looked up was not, with the Problems, or
+// nothing when every one was.
+func (l *LookedUp) Unread() []string {
+	return slices.Concat(l.Problems, pinsreport.Unread(l.Found))
+}
+
+// Lookup looks up the marked pins of source, and moves none.
+func Lookup[T tree.Tree](ctx context.Context, host Host[T], source T) (*LookedUp, error) {
 	before, err := marked.Read(ctx, source)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 
 	// Only the transformers and the signature rules read the stand-ins: what the report
 	// and the update policy name is the pin where it stands.
 	standIns, err := marked.StandInsOf(ctx, source, before)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 
 	var added, removed tree.Edits
@@ -125,18 +118,20 @@ func Lookup[T tree.Tree](
 
 	with, err := edited(ctx, host, source, added)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 
 	r, err := runAll(ctx, host, with, source)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 
 	for i := range r.results {
 		of := &r.results[i]
 		of.File, of.Detail = standIns.SourceOf(of.File), standIns.Said(of.Detail)
 	}
+
+	var problems []string
 
 	for _, failed := range r.failed {
 		problems = append(problems, standIns.Said(declaration.Explain(failed).Error()))
@@ -152,22 +147,28 @@ func Lookup[T tree.Tree](
 
 	without, err := edited(ctx, host, r.pinned, removed)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 
 	after, err := marked.Read(ctx, without)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 
 	err = standIns.Move(ctx, r.pinned, after)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 
-	found, err = foundPins(before, after, r.results, h.held, unchecked)
+	found, err := foundPins(before, after, r.results, h.held, unchecked)
+	if err != nil {
+		return nil, err
+	}
 
-	return found, problems, err
+	return &LookedUp{
+		Found: found, Problems: problems,
+		pins: before, records: recordsOf(r.results, h.held, h.was, h.now),
+	}, nil
 }
 
 // edited returns from with edits made to it by host, or from when there are none.

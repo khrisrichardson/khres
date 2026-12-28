@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	pinsapply "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/apply"
 	pinsreport "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/report"
 )
 
@@ -22,6 +23,22 @@ type memoryHost struct {
 	unchecked    error
 	// asked are the setters whose signature rules were asked.
 	asked []string
+	// standing is how a version of an npm package stands at its source, and down why
+	// the source can't be asked.
+	standing map[string]pinsapply.Standing
+	down     error
+}
+
+func (h *memoryHost) Applied(
+	ctx context.Context, source tree.Files, report string,
+) (*pinsapply.Result, error) {
+	return pinsapply.Run(ctx, source, report, &pinsapply.Lookups{
+		Versions: map[string]pinsapply.ReadVersion{
+			"pkg:npm/": func(_ context.Context, name, version string) (pinsapply.Standing, error) {
+				return h.standing[name+"@"+version], h.down
+			},
+		},
+	})
 }
 
 func (h *memoryHost) Transformers(
@@ -129,8 +146,55 @@ func TestPins(t *testing.T) {
 	}
 }
 
-// No pin moves when a transformer fails, or when the signature rules can't be asked,
-// and the error names every transformer that failed.
+// A pin whose new version its publisher withdrew is held, in every file that has it,
+// with a record that says so, and the others move.
+func TestPinsWithdrawn(t *testing.T) {
+	const other = "b/env.yaml"
+
+	source := tree.Files{foundFile: npmPin + movesToolPin, other: "# A comment.\n" + npmPin}
+	host := &memoryHost{
+		transformers: []Transformer[tree.Files]{npmMoves(), toolMoves()},
+		standing: map[string]pinsapply.Standing{
+			"prettier@" + foundTo: {Withdrawn: "use another"},
+		},
+	}
+
+	pinned, records, err := Pins(t.Context(), host, source)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if want := (tree.Files{foundFile: npmPin + movesToolTo, other: source[other]}); !maps.Equal(
+		pinned, want) {
+		t.Errorf("Pins wrote %q; want %q", pinned, want)
+	}
+
+	if len(records) != 2 || records[0].Source != foundNpm ||
+		records[0].Reason != reasonHeldWithdrawn || records[0].To != foundTo ||
+		!strings.Contains(records[0].Detail, "use another") || records[1].Reason != reasonNewest {
+		t.Errorf("records = %+v; want prettier held as withdrawn, and tool moved", records)
+	}
+}
+
+// A withdrawn pin's record is its source's, though its setter says more than the source,
+// and no other's.
+func TestRecordsWithout(t *testing.T) {
+	pins := pinsOf(t, "TOOL: 1.0.0 # pin: pkg:npm/tool # kpt-set: ${"+movesTool+"?semver/string}\n")
+	l := LookedUp{pins: pins, records: []Record{{Source: movesTool}, {Source: movesTool + "-other"}}}
+
+	got := l.recordsWithout([]pinsapply.Refusal{{File: foundFile, Line: 1, Message: foundDown}})
+
+	want := []Record{
+		{Source: movesTool, Reason: reasonHeldWithdrawn, Detail: foundDown}, l.records[1],
+	}
+	if !slices.Equal(got, want) || l.records[0].Reason != "" {
+		t.Errorf("recordsWithout = %+v, leaving %+v; want %+v", got, l.records, want)
+	}
+}
+
+// No pin moves when a transformer fails, when the signature rules or a source can't be
+// asked, or when a source does not have what the lookup found there, and the error
+// names every one that failed.
 func TestPinsFail(t *testing.T) {
 	npm, tool := npmMoves(), toolMoves()
 	npm.failure, tool.failure = "npm is down", "tool is down"
@@ -148,6 +212,26 @@ func TestPinsFail(t *testing.T) {
 				transformers: []Transformer[tree.Files]{toolMoves()}, unchecked: errors.New(foundDown),
 			},
 			[]string{foundDown},
+		},
+		"a source": {
+			&memoryHost{
+				transformers: []Transformer[tree.Files]{npmMoves(), toolMoves()},
+				down:         errors.New(foundDown),
+			},
+			[]string{foundDown, "pkg:npm/prettier", "pkg:npm/tool"},
+		},
+		"a source without it": {
+			&memoryHost{
+				transformers: []Transformer[tree.Files]{npmMoves(), toolMoves()},
+				standing: map[string]pinsapply.Standing{
+					"prettier@" + foundTo: {Withdrawn: "use another"}, "tool@2.0.0": {Missing: "gone"},
+				},
+			},
+			[]string{"run it again", foundFile, "pkg:npm/tool has no version 2.0.0"},
+		},
+		"a pin nothing looks up": {
+			&memoryHost{transformers: []Transformer[tree.Files]{npmMoves()}},
+			[]string{"pkg:npm/tool"},
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -178,22 +262,22 @@ func TestLookup(t *testing.T) {
 	source := tree.Files{foundFile: npmPin, "a/tool.go": "package a\n\n" + alone}
 	host := &memoryHost{transformers: []Transformer[tree.Files]{npm, toolMoves()}}
 
-	found, problems, err := Lookup(t.Context(), host, source)
+	found, err := Lookup(t.Context(), host, source)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if want := []string{"npm could not read a/tool.go"}; !slices.Equal(problems, want) {
-		t.Errorf("problems = %q; want %q", problems, want)
+	if want := []string{"npm could not read a/tool.go"}; !slices.Equal(found.Problems, want) {
+		t.Errorf("problems = %q; want %q", found.Problems, want)
 	}
 
 	states := map[string]pinsreport.State{}
 
-	for i := range found {
-		states[found[i].Pin.File] = found[i].State
+	for _, pin := range found.Found {
+		states[pin.Pin.File] = pin.State
 
-		if found[i].To.Version == "" || found[i].To.Version == found[i].Pin.Version {
-			t.Errorf("found %+v; want the version it would move to", found[i])
+		if pin.To.Version == "" || pin.To.Version == pin.Pin.Version {
+			t.Errorf("found %+v; want the version it would move to", pin)
 		}
 	}
 
@@ -212,12 +296,13 @@ func TestLookupUnchecked(t *testing.T) {
 		transformers: []Transformer[tree.Files]{npmMoves()}, unchecked: errors.New(foundDown),
 	}
 
-	found, problems, err := Lookup(t.Context(), host, tree.Files{foundFile: npmPin})
+	found, err := Lookup(t.Context(), host, tree.Files{foundFile: npmPin})
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if len(found) != 1 || found[0].State != pinsreport.Unreadable || len(problems) != 1 {
-		t.Errorf("Lookup = %+v, %q; want the pin unreadable and one problem", found, problems)
+	if len(found.Found) != 1 || found.Found[0].State != pinsreport.Unreadable ||
+		len(found.Problems) != 1 {
+		t.Errorf("Lookup = %+v; want the pin unreadable and one problem", found)
 	}
 }

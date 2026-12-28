@@ -10,6 +10,8 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 	pinsreport "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/report"
+
+	"dagger/transform/moves"
 )
 
 // Held and current pins are a clean run. One that could not be looked up, or a
@@ -34,7 +36,9 @@ func TestLookedUp(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			c.found.Pin = pin
 			run := outcome.NewRun("transform lookup", "v0.0.0")
-			lookedUp(run, []pinsreport.Found{c.found}, c.problems)
+			lookedUp(run, &moves.LookedUp{
+				Found: []pinsreport.Found{c.found}, Problems: c.problems,
+			})
 
 			if got := outcome.Of(run); got != c.want {
 				t.Errorf("outcome = %s; want %s", got, c.want)
