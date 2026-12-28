@@ -317,7 +317,7 @@ generator's stale check is the check.
 | `cargo/wolfi-lock`                                                                                | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
 | [`cbomkit-theia/bindings`](cbomkit/cbomkit-theia/cmd/cbomkit-theia/bindings.go#L39)               | Bindings regenerates commands.gen.go from the pinned cbomkit-theia                               |
 | `codeql/wolfi-lock`                                                                               | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
-| `coderabbit/wolfi-lock`                                                                           | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
+| `coderabbit/wolfi-lock`                                                                           | WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,                   |
 | [`commitlint/lock`](conventional-changelog/commitlint/cmd/commitlint/main.go#L143)                | Lock writes the lockfile for the npm packages env.yaml pins                                      |
 | [`commitlint/overrides`](conventional-changelog/commitlint/cmd/commitlint/main.go#L191)           | Overrides writes overrides.json, the fix of each vulnerable package version                      |
 | [`commitlint/version`](conventional-changelog/commitlint/cmd/commitlint/main.go#L453)             | Version writes version.json: the first of --version, -version and version                        |

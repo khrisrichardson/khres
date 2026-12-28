@@ -45,11 +45,36 @@ var components = []component{
 // wolfiRelease is the release suffix of a Wolfi package version, such as -r0.
 var wolfiRelease = regexp.MustCompile(`-r\d+$`)
 
-// workspacePins returns every pin of the workspace, read once.
-func (t *tables) workspacePins(ctx context.Context) ([]khrespins.Pin, error) {
-	return t.pins.get(func() ([]khrespins.Pin, error) {
-		return khrespins.Read(ctx, t.source)
+// pinSetters returns the setters of the workspace's pins that a pin transformer may
+// claim, as claims.Claimable does, read once.
+func (t *tables) pinSetters(ctx context.Context) ([]string, error) {
+	return t.setters.get(func() ([]string, error) {
+		pins, err := khrespins.Read(ctx, t.source)
+		if err != nil {
+			return nil, err
+		}
+
+		of, err := t.markedPins(ctx)
+		if err != nil {
+			return nil, err
+		}
+
+		return claimable(pins, of), nil
 	})
+}
+
+// claimable returns the setters of pins, a workspace's YAML pins, and those the markers
+// of its marked pins imply, as a Go file's do, that a pin transformer may claim.
+func claimable(pins []khrespins.Pin, of []marked.Pin) []string {
+	all := slices.Clone(pins)
+
+	for i := range of {
+		if setter, err := of[i].LookupSetter(); err == nil {
+			all = append(all, khrespins.Pin{Setter: setter})
+		}
+	}
+
+	return claims.Claimable(all)
 }
 
 // markedPins returns every marked pin of the workspace, read once.
@@ -179,7 +204,7 @@ func (t *tables) pinSources(ctx context.Context) (pinSources, error) {
 // the rule that governs it names, linked to that rule, which cosign-validate
 // verifies each pin against; for a value derived from a file of the workspace,
 // that file; for any other, what its pin transformer says verifies it; and for
-// a pin with no setter, nothing. It reads the setter alone, so every pin of one
+// a pin nothing can look up, nothing. It reads the setter alone, so every pin of one
 // setter gives one answer.
 func (s pinSources) verified(dir, setter string) (string, error) {
 	if repo, ok := policy.Source(setter); ok {
@@ -208,7 +233,7 @@ func (t *tables) pinOwners(ctx context.Context) (map[string]string, error) {
 // readPinOwners reads what pinOwners returns. A setter derived from a file of
 // the workspace has none; any other has exactly one.
 func (t *tables) readPinOwners(ctx context.Context) (map[string]string, error) {
-	pins, err := t.workspacePins(ctx)
+	setters, err := t.pinSetters(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -223,7 +248,7 @@ func (t *tables) readPinOwners(ctx context.Context) (map[string]string, error) {
 		claimed[i] = transformers[i].claims
 	}
 
-	return owners(claims.Claimable(pins), transformers, claimed)
+	return owners(setters, transformers, claimed)
 }
 
 // owners returns the transformer that claims each of setters, by setter, given
@@ -260,10 +285,10 @@ func owners(
 
 // from says what moves p: the pin transformer that owns its setter, and
 // whether along a branch and by commit, or the file of the workspace its value
-// is derived from. A pin with no setter is moved by hand.
+// is derived from. A pin nothing can look up is moved by hand.
 func (s pinSources) from(p *marked.Pin) string {
-	setter := p.Setter()
-	if setter == "" {
+	setter, err := p.LookupSetter()
+	if err != nil {
 		return "by hand"
 	}
 
@@ -299,7 +324,10 @@ func (s pinSources) rows(dir string, pins []marked.Pin) ([]pinRow, error) {
 
 		r, ok := byPin[id]
 		if !ok {
-			verified, err := s.verified(dir, p.Setter())
+			// It is empty for a pin nothing can look up, which from says.
+			setter, _ := p.LookupSetter()
+
+			verified, err := s.verified(dir, setter)
 			if err != nil {
 				return nil, err
 			}

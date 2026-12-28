@@ -39,12 +39,10 @@ type Value struct {
 // text, such as a script, is not found. A file that is neither YAML nor Go, by
 // its name, has none.
 func Unmarked(file, contents string) ([]Value, error) {
-	marked, err := Read(file, contents)
-	if err != nil {
-		return nil, err
-	}
-
-	var values []Value
+	var (
+		values []Value
+		err    error
+	)
 
 	switch {
 	case strings.HasSuffix(file, ".yaml"), strings.HasSuffix(file, ".yml"):
@@ -57,11 +55,37 @@ func Unmarked(file, contents string) ([]Value, error) {
 		return nil, fmt.Errorf("%s: %w", file, err)
 	}
 
+	values, err = withoutMarker(file, contents, values)
+
+	return slices.DeleteFunc(values, func(v Value) bool {
+		return !fixed.MatchString(v.Text)
+	}), err
+}
+
+// UnmarkedStrings returns the strings of file, a Go file whose text is contents,
+// that are values and have no marker, whatever they hold, in the order it holds
+// them. They are what is wrong with a file that holds only pins.
+func UnmarkedStrings(file, contents string) ([]Value, error) {
+	values, err := goStrings(contents)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", file, err)
+	}
+
+	return withoutMarker(file, contents, values)
+}
+
+// withoutMarker returns those of values, of file, whose text is contents, that have
+// no marker.
+func withoutMarker(file, contents string, values []Value) ([]Value, error) {
+	marked, err := Read(file, contents)
+	if err != nil {
+		return nil, err
+	}
+
 	// Read refuses a marker on a line of several values, so a marked line holds
 	// no other.
 	return slices.DeleteFunc(values, func(v Value) bool {
-		return !fixed.MatchString(v.Text) ||
-			slices.ContainsFunc(marked, func(p Pin) bool { return p.Line == v.Line })
+		return slices.ContainsFunc(marked, func(p Pin) bool { return p.Line == v.Line })
 	}), nil
 }
 

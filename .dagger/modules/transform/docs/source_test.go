@@ -5,16 +5,24 @@ package docs
 
 import (
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/transform/marked"
 )
 
-// gitPins is the git pin transformer, as the docs name it.
-const gitPins = "git/git"
+const (
+	// gitPins is the git pin transformer, as the docs name it.
+	gitPins = "git/git"
+	// npmPins is npm's.
+	npmPins = "npm/cli"
+	// goPins is a Go file that pins.
+	goPins = "m/pinned.go"
+)
 
 func TestSource(t *testing.T) {
 	const (
@@ -49,7 +57,8 @@ func pinned(t *testing.T, files tree.Files) []marked.Pin {
 }
 
 // A pins table has one row per package at one version, whatever its markers and
-// setters write, and says what moves it from the setter beside it.
+// setters write, and says what moves it from the setter beside it or, with none, the one
+// its marker implies.
 func TestPinRows(t *testing.T) {
 	const (
 		repo    = "https://github.com/siderolabs/conform.git"
@@ -61,6 +70,8 @@ func TestPinRows(t *testing.T) {
 		gitPin   = ": v0.1.0@sha1:" + commit + " # pin: " + purl
 		engine   = "e: registry.dagger.io/engine:v1.0.0@sha256:" + digest
 		engines  = "pkg:oci/engine?repository_url=registry.dagger.io"
+		// inGo is the setter the marker of a Go file's pin implies.
+		inGo = "https://www.npmjs.com/package/x"
 	)
 
 	pins := pinned(t, tree.Files{
@@ -70,13 +81,16 @@ func TestPinRows(t *testing.T) {
 			"registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}\n",
 		"c/other.yaml": engine + " # pin: " + engines + "%2Fengine # kpt-set: " +
 			"registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}\n",
-		"m/pins.go": "package m\n\nconst v = \"3.0.0\" // pin: pkg:npm/x\n",
+		goPins: "package m\n\nconst (\n\tv = \"3.0.0\" // pin: pkg:npm/x\n" +
+			"\tw = \"4.0.0\" // pin: pkg:gem/x\n)\n",
 	})
 
 	sources := pinSources{
-		owners:   map[string]string{repo: gitPins, repo + "?next": gitPins},
+		owners: map[string]string{
+			repo: gitPins, repo + "?next": gitPins, inGo: npmPins,
+		},
 		branches: map[string]bool{repo: true},
-		verifies: map[string]string{gitPins: verifies},
+		verifies: map[string]string{gitPins: verifies, npmPins: "its integrity"},
 	}
 
 	got, err := sources.rows(".", pins)
@@ -85,13 +99,14 @@ func TestPinRows(t *testing.T) {
 	}
 
 	want := []pinRow{
+		{"pkg:gem/x", "by hand", "", "4.0.0", []string{goPins}},
 		{
 			purl, "`git/git`, a branch, by commit", verifies,
 			"v0.1.0@sha1:" + commit,
 			[]string{envPath},
 		},
 		{purl, "`git/git`", verifies, "v0.2.0", []string{envPath}},
-		{"pkg:npm/x", "by hand", "", "3.0.0", []string{"m/pins.go"}},
+		{"pkg:npm/x", "`npm/cli`", "its integrity", "3.0.0", []string{goPins}},
 		{
 			engines + "/engine", "derived from `dagger.toml`", "its source, `dagger.toml`",
 			"v1.0.0@sha256:" + digest,
@@ -100,6 +115,28 @@ func TestPinRows(t *testing.T) {
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("rows =\n%+v\nwant\n%+v", got, want)
+	}
+}
+
+// What a pin transformer may claim is what the YAML pins' setters name and what the
+// markers of the pins with no setter imply, but for a file of the workspace and a
+// package nothing can look up.
+func TestClaimable(t *testing.T) {
+	files := tree.Files{
+		"a/env.yaml": "a: 1 # pin: pkg:npm/a # kpt-set: ${https://www.npmjs.com/package/a}\n" +
+			"b: 1 # kpt-set: ${dagger.toml}\n",
+		goPins: "package m\n\nconst (\n\tv = \"3.0.0\" // pin: pkg:npm/x\n" +
+			"\tw = \"4.0.0\" // pin: pkg:gem/x\n)\n",
+	}
+
+	inYAML, err := khrespins.Read(t.Context(), files)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := []string{"https://www.npmjs.com/package/a", "https://www.npmjs.com/package/x"}
+	if got := claimable(inYAML, pinned(t, files)); !slices.Equal(got, want) {
+		t.Errorf("claimable = %q, want %q", got, want)
 	}
 }
 

@@ -5,9 +5,9 @@
 
 <!-- BEGIN modules -->
 
-| Module       | Path                               | What it is                                                                                                                                                      |
-| :----------- | :--------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `coderabbit` | [`cmd/coderabbit`](cmd/coderabbit) | A Dagger module for the CodeRabbit CLI, from the binary of its release, pinned in env.yaml, and for a CodeRabbit review of the workspace's changes, run locally |
+| Module       | Path                               | What it is                                                                                                                                                       |
+| :----------- | :--------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `coderabbit` | [`cmd/coderabbit`](cmd/coderabbit) | A Dagger module for the CodeRabbit CLI, from the binary of its release, pinned in pinned.go, and for a CodeRabbit review of the workspace's changes, run locally |
 
 <!-- END modules -->
 
@@ -156,7 +156,7 @@ and says why, and `cosign-validate` fails on an archive pin with no such rule.
 | `dagger call kustomize function --name=github.com/khrisrichardson/khres/modules/coderabbitai/coderabbit changes --source=.` | runs the KRM function on the workspace, and asks before applying its changes  |
 | `dagger call kustomize function --name=github.com/khrisrichardson/khres/modules/coderabbitai/coderabbit digest`             | prints the digest of the function's image, which its reproducible build fixes |
 | [`dagger call coderabbit --help`](cmd/coderabbit)                                                                           | lists the functions of `coderabbit`                                           |
-| `dagger generate --generator=coderabbit/wolfi-lock -y`                                                                      | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,           |
+| `dagger generate --generator=coderabbit/wolfi-lock -y`                                                                      | writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,          |
 
 | Package                                                                                                                    | Pinned by                 | Verified by                                                         | Value                                                                                  |
 | :------------------------------------------------------------------------------------------------------------------------- | :------------------------ | :------------------------------------------------------------------ | :------------------------------------------------------------------------------------- |

@@ -158,8 +158,8 @@
             "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_GIT"
           },
           {
-            "location": "modules/coderabbitai/coderabbit/cmd/coderabbit/env.yaml",
-            "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_GIT"
+            "location": "modules/coderabbitai/coderabbit/cmd/coderabbit/pinned.go",
+            "symbol": "gitPin"
           },
           {
             "location": "modules/conventional-commits/conventionalcommits.org/cmd/validate/env.yaml",
@@ -411,8 +411,8 @@
       "evidence": {
         "occurrences": [
           {
-            "location": "modules/coderabbitai/coderabbit/cmd/coderabbit/env.yaml",
-            "symbol": "CLI_CODERABBIT_AI_RELEASES_LATEST_CODERABBIT_LINUX_ARM64_ZIP"
+            "location": "modules/coderabbitai/coderabbit/cmd/coderabbit/pinned.go",
+            "symbol": "arm64Pin"
           }
         ]
       }
@@ -432,8 +432,8 @@
       "evidence": {
         "occurrences": [
           {
-            "location": "modules/coderabbitai/coderabbit/cmd/coderabbit/env.yaml",
-            "symbol": "CLI_CODERABBIT_AI_RELEASES_LATEST_CODERABBIT_LINUX_X64_ZIP"
+            "location": "modules/coderabbitai/coderabbit/cmd/coderabbit/pinned.go",
+            "symbol": "amd64Pin"
           }
         ]
       }

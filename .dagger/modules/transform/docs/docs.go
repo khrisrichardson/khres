@@ -121,8 +121,8 @@ type tables struct {
 	dirs once[map[string]string]
 	// declarations finds where each module's functions are declared.
 	declarations once[*function.Declarations]
-	// pins are every pin of the workspace.
-	pins once[[]khrespins.Pin]
+	// setters are those a pin transformer may claim, of the workspace's pins.
+	setters once[[]string]
 	// marked are every marked pin of the workspace.
 	marked once[[]marked.Pin]
 	// branches are the setters whose pin follows a branch.
