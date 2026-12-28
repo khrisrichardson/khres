@@ -184,6 +184,7 @@ express, such as one policy at most.
 | [`dagger call git-validate --help`](cmd/validate)                                                           | lists the functions of `git-validate`                                         |
 | [`dagger check git-validate/conflict-markers`](cmd/validate/main.go#L43)                                    | fails when a file holds a conflict marker Git left                            |
 | [`dagger check git-validate/executables`](cmd/validate/main.go#L99)                                         | fails when the workspace holds an executable binary                           |
+| [`dagger check git-validate/planted`](cmd/validate/planted.go#L43)                                          | fails when a check of this module misses a planted problem                    |
 
 <!-- END running -->
 

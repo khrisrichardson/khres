@@ -5,7 +5,7 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
-        include: ["khrisrichardson/khres/engine/declaration/*.go", "khrisrichardson/khres/engine/declaration/*.h", "khrisrichardson/khres/engine/declaration/*.s", "khrisrichardson/khres/engine/declaration/*.syso", "khrisrichardson/khres/engine/declaration/model/*.go", "khrisrichardson/khres/engine/declaration/model/*.h", "khrisrichardson/khres/engine/declaration/model/*.s", "khrisrichardson/khres/engine/declaration/model/*.syso", "khrisrichardson/khres/engine/go.mod", "khrisrichardson/khres/outcome/*.go", "khrisrichardson/khres/outcome/*.h", "khrisrichardson/khres/outcome/*.s", "khrisrichardson/khres/outcome/*.syso", "khrisrichardson/khres/outcome/go.mod"],
+        include: ["khrisrichardson/khres/engine/declaration/*.go", "khrisrichardson/khres/engine/declaration/*.h", "khrisrichardson/khres/engine/declaration/*.s", "khrisrichardson/khres/engine/declaration/*.syso", "khrisrichardson/khres/engine/declaration/model/*.go", "khrisrichardson/khres/engine/declaration/model/*.h", "khrisrichardson/khres/engine/declaration/model/*.s", "khrisrichardson/khres/engine/declaration/model/*.syso", "khrisrichardson/khres/engine/git/planted/*.go", "khrisrichardson/khres/engine/git/planted/*.h", "khrisrichardson/khres/engine/git/planted/*.s", "khrisrichardson/khres/engine/git/planted/*.syso", "khrisrichardson/khres/engine/git/planted/directory/*.go", "khrisrichardson/khres/engine/git/planted/directory/*.h", "khrisrichardson/khres/engine/git/planted/directory/*.s", "khrisrichardson/khres/engine/git/planted/directory/*.syso", "khrisrichardson/khres/engine/go.mod", "khrisrichardson/khres/outcome/*.go", "khrisrichardson/khres/outcome/*.h", "khrisrichardson/khres/outcome/*.s", "khrisrichardson/khres/outcome/*.syso", "khrisrichardson/khres/outcome/control/*.go", "khrisrichardson/khres/outcome/control/*.h", "khrisrichardson/khres/outcome/control/*.s", "khrisrichardson/khres/outcome/control/*.syso", "khrisrichardson/khres/outcome/go.mod"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))
@@ -59,6 +59,12 @@ type Entrypoint implements ModuleEntrypoint {
             .withSourceMap(sourceMap("main.go", 67, 1))
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 69, 2))
             .withArg("nonce", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A value made for this one run. commitlint runs again for a new one, and the\nreport repeats it, as the nonce of its run's properties, so a report\nthat does is not an earlier run's.", sourceMap: sourceMap("main.go", 74, 2))
+        )
+        .withFunction(
+          function("Planted", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
+            .withDescription("Planted fails when a check of this module misses a planted problem.\n\nIt fails too when one reports a planted input with no problem, or passes one it\ncannot judge.\n\nA release of commitlint that writes what it finds another way could have the check\nfind nothing, which reads as a message that breaks no rule. So this runs the check,\non the pinned commitlint, over planted commits: one it must report, one it must\npass, and one with no rules to judge it by, which must end could not run. It does\nnot read the workspace, so it says nothing of the rules the workspace's own\nconfiguration has.\n\nIts receipt examines each check, and finds each control that did not end as it\nmust.")
+            .withSourceMap(sourceMap("planted.go", 44, 1))
+            .withCheck
         )
         .withConstructor(function("", typeDef.withObject("CommitlintValidate")))
     ]

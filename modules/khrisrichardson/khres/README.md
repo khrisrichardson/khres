@@ -31,6 +31,8 @@ packages need.
 | [`engine/git/attributes/directory`](engine/git/attributes/directory)                 | Reads which files of a Dagger Directory its .gitattributes files mark generated, as the attributes package reads a tree.Tree, so a Dagger function can filter them out of the Directory it passes on                                                                                                                                  | no       |
 | [`engine/git/ignore`](engine/git/ignore)                                             | Reads which files .gitignore files ignore, as Git does                                                                                                                                                                                                                                                                                | yes      |
 | [`engine/git/pattern`](engine/git/pattern)                                           | Matches paths as Git's .gitattributes and .gitignore files name them                                                                                                                                                                                                                                                                  | yes      |
+| [`engine/git/planted`](engine/git/planted)                                           | Writes a small Git repository, for a check that reads commits to be run on ones made for it                                                                                                                                                                                                                                           | yes      |
+| [`engine/git/planted/directory`](engine/git/planted/directory)                       | Gives the repository the planted package writes as a Dagger Directory, so a check that reads a workspace's commits can be run on it                                                                                                                                                                                                   | no       |
 | [`engine/ownership`](engine/ownership)                                               | Holds the generators of a workspace to what each declares it writes: what a generator changes beyond its declared outputs, and which files, or parts of files, two generators both own: a conflict                                                                                                                                    | yes      |
 | [`engine/ownership/declarations`](engine/ownership/declarations)                     | Finds what each generator of the workspace declares it reads and writes: the Files each module's source declares, and, for the generator of an SDK, which is Dagger's and so has no source to declare it, what RegisterBuiltin registers for the SDK                                                                                  | yes      |
 | [`engine/ownership/declarations/directory`](engine/ownership/declarations/directory) | Adapts the declarations package to Dagger, so the engine's reading of what each generator and check declares reads Dagger's trees without importing Dagger itself: each function lists what Dagger finds in the workspace's artifacts, reads a Dagger Directory through tree/directory, and asks the declarations package             | no       |
@@ -200,6 +202,27 @@ Git's own rules are its wildmatch.c, which no Go package at hand follows for
 every pattern: go-git's and git-lfs's miss some paths under \*\*, and doublestar
 lets a/\*\* match a. The tests of git/attributes and git/ignore hold this to Git
 itself.
+
+</details>
+
+<details><summary>engine/git/planted</summary>
+
+Package planted writes a small Git repository, for a check that reads commits to
+be run on ones made for it.
+
+Its commits are the same each time, hash and all, so a control can name one, and
+Dagger keeps what a check made of it.
+
+It rests on nothing else here.
+
+</details>
+
+<details><summary>engine/git/planted/directory</summary>
+
+Package directory gives the repository the planted package writes as a Dagger
+Directory, so a check that reads a workspace's commits can be run on it.
+
+It rests on planted.
 
 </details>
 

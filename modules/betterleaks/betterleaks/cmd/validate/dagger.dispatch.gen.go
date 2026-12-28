@@ -47,6 +47,7 @@ var functions = []functionSpec{
 	{Name: "commitsReport", Receiver: "BetterleaksValidate", FnName: "CommitsReport", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "nonce": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "history", Receiver: "BetterleaksValidate", FnName: "History", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "historyReport", Receiver: "BetterleaksValidate", FnName: "HistoryReport", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "nonce": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "planted", Receiver: "BetterleaksValidate", FnName: "Planted", Args: map[string]argumentSpec{}},
 	{Name: "secrets", Receiver: "BetterleaksValidate", FnName: "Secrets", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "secretsReport", Receiver: "BetterleaksValidate", FnName: "SecretsReport", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "nonce": {Required: false, Default: "", Encoding: "string"}}},
 }

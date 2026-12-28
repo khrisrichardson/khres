@@ -45,6 +45,7 @@ var functions = []functionSpec{
 	{Name: "commitlintValidate", Receiver: "CommitlintValidate", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "commits", Receiver: "CommitlintValidate", FnName: "Commits", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "commitsReport", Receiver: "CommitlintValidate", FnName: "CommitsReport", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "nonce": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "planted", Receiver: "CommitlintValidate", FnName: "Planted", Args: map[string]argumentSpec{}},
 }
 
 func main() {

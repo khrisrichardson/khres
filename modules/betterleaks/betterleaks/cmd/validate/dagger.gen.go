@@ -146,6 +146,13 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*BetterleaksValidate).HistoryReport(&parent, ctx, ws, nonce)
+		case "Planted":
+			var parent BetterleaksValidate
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return nil, (*BetterleaksValidate).Planted(&parent, ctx)
 		case "Secrets":
 			var parent BetterleaksValidate
 			err = json.Unmarshal(parentJSON, &parent)
