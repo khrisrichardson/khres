@@ -21,6 +21,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	record "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/generate/tools"
 )
@@ -51,7 +52,7 @@ type Fix struct {
 }
 
 // Edits returns the edits that write how each tool module t records in a tool.yaml
-// installs its CLI now: the record's install form, and its pins in the env.yaml
+// installs its CLI now: the record's install form, and its pins in the pinned.go
 // beside it. A module whose form was chosen gets the one rechoose finds, and a
 // build from source that was not chosen the floors raiseSource finds. The modules
 // are read for sdk. formsOf answers for a module's tool as it stands, and log is
@@ -91,12 +92,12 @@ func reinstall(
 		return nil, err
 	}
 
-	was, env, err := Pinned(ctx, t, sdk, r, file)
+	was, pinned, err := Pinned(ctx, t, sdk, r, file)
 	if err != nil {
 		return nil, err
 	}
 
-	now, newEnv, err := installedNow(ctx, r, was, env, formsOf(was))
+	now, nowPinned, err := installedNow(ctx, r, was, pinned, formsOf(was))
 	if err != nil {
 		return nil, err
 	}
@@ -120,8 +121,8 @@ func reinstall(
 		edits = append(edits, tree.Write(file, record.Header+rec))
 	}
 
-	if newEnv != env {
-		edits = append(edits, tree.Write(path.Join(path.Dir(file), EnvFile), newEnv))
+	if nowPinned != pinned {
+		edits = append(edits, tree.Write(path.Join(path.Dir(file), khrespins.GoFile), nowPinned))
 	}
 
 	return edits, nil
@@ -144,11 +145,11 @@ type reachedBy struct {
 	fixes []Fix
 }
 
-// installedNow returns how was, the tool r records, installs its CLI now, and env,
-// its env.yaml, with the pins that takes. A form that was not chosen stays, and
+// installedNow returns how was, the tool r records, installs its CLI now, and
+// pinned, its pinned.go, with the pins that takes. A form that was not chosen stays, and
 // so do its pins.
 func installedNow(
-	ctx context.Context, r *record.Record, was *tools.Tool, env string, f *Forms,
+	ctx context.Context, r *record.Record, was *tools.Tool, pinned string, f *Forms,
 ) (*tools.Tool, string, error) {
 	if !r.Install.Chosen() {
 		now := *was
@@ -157,7 +158,7 @@ func installedNow(
 			return nil, "", err
 		}
 
-		return &now, env, nil
+		return &now, pinned, nil
 	}
 
 	now, why, err := rechoose(ctx, was, r.CLI.Pkg, f)
@@ -165,9 +166,9 @@ func installedNow(
 		return nil, "", err
 	}
 
-	env, err = withPins(env, was, now, why)
+	pinned, err = withPins(pinned, was, now, why)
 
-	return now, env, err
+	return now, pinned, err
 }
 
 // sameInstall reports whether a and b install the same way.

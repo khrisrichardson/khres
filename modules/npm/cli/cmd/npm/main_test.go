@@ -5,6 +5,7 @@ package main
 
 import (
 	"maps"
+	"strings"
 	"testing"
 )
 
@@ -38,6 +39,35 @@ GIT: 2.56.1-r3 # kpt-set: ${https://packages.wolfi.dev/os?name=git}
 	} {
 		if got, err := parseNpmPins([]byte(bad)); err == nil {
 			t.Errorf("parseNpmPins(%q) = %q; want an error", bad, got)
+		}
+	}
+}
+
+// The npm packages of a pinned.go are those its markers name, scope and all.
+func TestMarkedNpmPins(t *testing.T) {
+	const (
+		name     = "pinned.go"
+		head     = "package main\n\nconst (\n"
+		cli      = "\tcliPin = \"0.67.2\" // pin: pkg:npm/dprint\n"
+		scoped   = "\ttomlPin = \"0.11.3\" // pin: pkg:npm/@dprint/toml\n"
+		ofWolfi  = "\tgitPin = \"2.52.0-r0\" // pin: pkg:apk/wolfi/git\n"
+		again    = "\totherPin = \"0.67.1\" // pin: pkg:npm/dprint\n"
+		unparsed = "\tbadPin = \"1\" // pin: npm/dprint\n"
+	)
+
+	got, err := markedNpmPins(name, head+cli+scoped+ofWolfi+")\n")
+
+	want := map[string]string{"dprint": "0.67.2", "@dprint/toml": "0.11.3"}
+	if err != nil || !maps.Equal(got, want) {
+		t.Errorf("markedNpmPins = %q, %v; want %q, without the Wolfi pin", got, err, want)
+	}
+
+	for says, lines := range map[string]string{
+		"pinned twice": cli + again, errNoNpmPins.Error(): ofWolfi, name + ": ": unparsed,
+	} {
+		if got, err := markedNpmPins(name, head+lines+")\n"); err == nil ||
+			!strings.Contains(err.Error(), says) {
+			t.Errorf("markedNpmPins(%q) = %q, %v; want an error with %q", lines, got, err, says)
 		}
 	}
 }

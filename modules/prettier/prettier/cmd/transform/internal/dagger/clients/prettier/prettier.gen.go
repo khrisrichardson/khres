@@ -10,7 +10,7 @@ import (
 )
 
 // Prettier runs prettier against a source directory.
-type Prettier struct { // prettier (../../main.go:52:6)
+type Prettier struct { // prettier (../../main.go:50:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -43,14 +43,14 @@ func (r *Prettier) WithGraphQLQuery(q *querybuilder.Selection) *Prettier {
 // Changes runs prettier with the configured arguments and returns what it
 // changed in the source: the files it wrote, added or removed, and no other,
 // so applying them over a working tree leaves every other file as it was.
-func (r *Prettier) Changes() *Changeset { // prettier (../../main.go:543:1)
+func (r *Prettier) Changes() *Changeset { // prettier (../../main.go:534:1)
 	q := r.query.Select("changes")
 
 	return new(Changeset).WithGraphQLQuery(q)
 }
 
 // Check runs prettier on the source and fails unless it ran clean. Its
-// receipt, a SARIF run, names the release of prettier env.yaml pins, the
+// receipt, a SARIF run, names the release of prettier pinned.go pins, the
 // files of the source it examined and its exit status, on the error when it
 // fails and in the trace either way. prettier reports in text, which no parser
 // reads, so findings carry what it printed and no count of them: the arguments
@@ -61,7 +61,7 @@ func (r *Prettier) Changes() *Changeset { // prettier (../../main.go:543:1)
 // as https://prettier.io/docs/cli#exit-codes documents.
 // Any other status but 0 means it could not run, as does a source with no
 // files, which examined nothing.
-func (r *Prettier) Check(ctx context.Context) error { // prettier (../../main.go:308:1)
+func (r *Prettier) Check(ctx context.Context) error { // prettier (../../main.go:306:1)
 	if r.check != nil {
 		return nil
 	}
@@ -73,7 +73,7 @@ func (r *Prettier) Check(ctx context.Context) error { // prettier (../../main.go
 // Ctr returns the container prettier runs in, with prettier as its entrypoint and
 // the source and what was passed to it mounted, for a caller that runs it
 // another way.
-func (r *Prettier) Ctr() *Container { // prettier (../../main.go:117:1)
+func (r *Prettier) Ctr() *Container { // prettier (../../main.go:115:1)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -134,16 +134,16 @@ func (r *Prettier) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
-// Lock writes the lockfile for the npm packages env.yaml pins.
+// Lock writes the lockfile for the npm packages pinned.go pins.
 //
 // It writes package.json and package-lock.json, which the methods install
 // prettier from, with the overrides in overrides.json.
 //
 // npm keeps every version the lock already holds that package.json still
-// allows, so the lock follows env.yaml and overrides.json, not the registry,
+// allows, so the lock follows pinned.go and overrides.json, not the registry,
 // and its stale check fails only when a pin, or an override, moved and the
 // lock did not.
-func (r *Prettier) Lock(ws *Workspace) *Generator { // prettier (../../main.go:143:1)
+func (r *Prettier) Lock(ws *Workspace) *Generator { // prettier (../../main.go:141:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("lock")
 	q = q.Arg("ws", ws)
@@ -154,11 +154,11 @@ func (r *Prettier) Lock(ws *Workspace) *Generator { // prettier (../../main.go:1
 // Overrides writes overrides.json, the fix of each vulnerable package version.
 //
 // For each version of a package in the lock npm resolves for the packages
-// env.yaml pins that a known vulnerability affects, it writes the version that
+// pinned.go pins that a known vulnerability affects, it writes the version that
 // fixes it, which Lock writes into package.json.
 //
 // It asks osv.dev, so it runs only when asked to, as the weekly update does.
-func (r *Prettier) Overrides(ws *Workspace) *Generator { // prettier (../../main.go:191:1)
+func (r *Prettier) Overrides(ws *Workspace) *Generator { // prettier (../../main.go:189:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("overrides")
 	q = q.Arg("ws", ws)
@@ -166,9 +166,9 @@ func (r *Prettier) Overrides(ws *Workspace) *Generator { // prettier (../../main
 	return new(Generator).WithGraphQLQuery(q)
 }
 
-// Pinned returns the version of prettier pinned in env.yaml, for a
+// Pinned returns the version of prettier pinned in pinned.go, for a
 // module that must build against the same one.
-func (r *Prettier) Pinned(ctx context.Context) (string, error) { // prettier (../../main.go:106:1)
+func (r *Prettier) Pinned(ctx context.Context) (string, error) { // prettier (../../main.go:104:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -182,7 +182,7 @@ func (r *Prettier) Pinned(ctx context.Context) (string, error) { // prettier (..
 
 // Run runs prettier with the configured arguments and returns its output; it
 // fails when prettier exits non-zero.
-func (r *Prettier) Run(ctx context.Context) (string, error) { // prettier (../../main.go:288:1)
+func (r *Prettier) Run(ctx context.Context) (string, error) { // prettier (../../main.go:286:1)
 	if r.run != nil {
 		return *r.run, nil
 	}
@@ -195,21 +195,21 @@ func (r *Prettier) Run(ctx context.Context) (string, error) { // prettier (../..
 }
 
 // Terminal opens an interactive shell where prettier would run.
-func (r *Prettier) Terminal() *Container { // prettier (../../main.go:555:1)
+func (r *Prettier) Terminal() *Container { // prettier (../../main.go:546:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // Version writes version.json: the first of --version, -version and version
-// whose output names the release of prettier env.yaml pins, which Check runs
+// whose output names the release of prettier pinned.go pins, which Check runs
 // first, so a prettier that cannot start could not run before it examines
 // anything. When none names it, it writes none, and Check notes that the
 // version went unprobed.
 //
 // Its stale check fails when a pin moved and the release no longer prints its
 // version the same way.
-func (r *Prettier) Version(ws *Workspace) *Generator { // prettier (../../main.go:453:1)
+func (r *Prettier) Version(ws *Workspace) *Generator { // prettier (../../main.go:447:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("version")
 	q = q.Arg("ws", ws)
@@ -220,7 +220,7 @@ func (r *Prettier) Version(ws *Workspace) *Generator { // prettier (../../main.g
 // WithDirectory passes dir to prettier after flag, or as a positional argument
 // when flag is "": it mounts dir at a path of its own under /arguments and
 // passes that path.
-func (r *Prettier) WithDirectory(flag string, dir *Directory) *Prettier { // prettier (../../main.go:224:1)
+func (r *Prettier) WithDirectory(flag string, dir *Directory) *Prettier { // prettier (../../main.go:222:1)
 	assertNotNil("dir", dir)
 	q := r.query.Select("withDirectory")
 	q = q.Arg("flag", flag)
@@ -235,7 +235,7 @@ func (r *Prettier) WithDirectory(flag string, dir *Directory) *Prettier { // pre
 // WithFile passes file to prettier after flag, such as "-f", or as a positional
 // argument when flag is "": it mounts file at a path of its own under
 // /arguments, which keeps its name, and passes that path.
-func (r *Prettier) WithFile(flag string, file *File) *Prettier { // prettier (../../main.go:204:1)
+func (r *Prettier) WithFile(flag string, file *File) *Prettier { // prettier (../../main.go:202:1)
 	assertNotNil("file", file)
 	q := r.query.Select("withFile")
 	q = q.Arg("flag", flag)
@@ -250,7 +250,7 @@ func (r *Prettier) WithFile(flag string, file *File) *Prettier { // prettier (..
 // WithStdin passes file to prettier as its standard input, in place of any
 // passed before: it mounts file under /arguments, by its name, and redirects
 // standard input from it.
-func (r *Prettier) WithStdin(file *File) *Prettier { // prettier (../../main.go:238:1)
+func (r *Prettier) WithStdin(file *File) *Prettier { // prettier (../../main.go:236:1)
 	assertNotNil("file", file)
 	q := r.query.Select("withStdin")
 	q = q.Arg("file", file)
@@ -272,24 +272,24 @@ type PrettierOpts struct {
 	//
 	// The source directory, usually the repository root.
 	//
-	Source *Directory // prettier (../../main.go:78:2)
+	Source *Directory // prettier (../../main.go:76:2)
 	//
 	// Directory inside source to run from.
 	//
 	//
 	// Default: "."
-	Path string // prettier (../../main.go:82:2)
+	Path string // prettier (../../main.go:80:2)
 	//
 	// Arguments to prettier.
 	//
-	Args []string // prettier (../../main.go:85:2)
+	Args []string // prettier (../../main.go:83:2)
 }
 
 // New returns a Prettier that runs prettier with args, with source, when given,
 // mounted and the working directory set to path inside it. It does no work:
 // the methods install prettier from this module's lockfile when they run, so
 // Lock can write a lockfile that is missing or stale.
-func (r *Query) Prettier(opts ...PrettierOpts) *Prettier { // prettier (../../main.go:75:1)
+func (r *Query) Prettier(opts ...PrettierOpts) *Prettier { // prettier (../../main.go:73:1)
 	q := r.query.Select("prettier")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument

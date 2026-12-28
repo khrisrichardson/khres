@@ -1866,7 +1866,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Omnictl).Pinned(&parent)
+			return (*Omnictl).Pinned(&parent), nil
 		case "Security":
 			var parent Omnictl
 			err = json.Unmarshal(parentJSON, &parent)

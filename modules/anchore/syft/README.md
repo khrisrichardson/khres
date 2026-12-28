@@ -5,9 +5,9 @@
 
 <!-- BEGIN modules -->
 
-| Module | Path                   | What it is                                                                                                                                            |
-| :----- | :--------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `syft` | [`cmd/syft`](cmd/syft) | A Dagger module for syft, which generates software bills of materials, from the Wolfi package syft pinned in env.yaml, with one method per subcommand |
+| Module | Path                   | What it is                                                                                                                                             |
+| :----- | :--------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `syft` | [`cmd/syft`](cmd/syft) | A Dagger module for syft, which generates software bills of materials, from the Wolfi package syft pinned in pinned.go, with one method per subcommand |
 
 <!-- END modules -->
 
@@ -21,11 +21,11 @@ this module's container.
 
 <!-- BEGIN running -->
 
-| Command                                                                    | What it does                                                        |
-| :------------------------------------------------------------------------- | :------------------------------------------------------------------ |
-| [`dagger call syft --help`](cmd/syft)                                      | lists the functions of `syft`                                       |
-| [`dagger generate --generator=syft/bindings -y`](cmd/syft/bindings.go#L45) | regenerates commands.gen.go from the pinned syft                    |
-| `dagger generate --generator=syft/wolfi-lock -y`                           | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins, |
+| Command                                                                    | What it does                                                         |
+| :------------------------------------------------------------------------- | :------------------------------------------------------------------- |
+| [`dagger call syft --help`](cmd/syft)                                      | lists the functions of `syft`                                        |
+| [`dagger generate --generator=syft/bindings -y`](cmd/syft/bindings.go#L45) | regenerates commands.gen.go from the pinned syft                     |
+| `dagger generate --generator=syft/wolfi-lock -y`                           | writes apk.lock.json, the lock of the Wolfi packages pinned.go pins, |
 
 | Package              | Pinned by               | Verified by                                    | Value       |
 | :------------------- | :---------------------- | :--------------------------------------------- | :---------- |

@@ -10,7 +10,7 @@ import (
 )
 
 // Betterleaks runs betterleaks in a container.
-type Betterleaks struct { // betterleaks (../../main.go:46:6)
+type Betterleaks struct { // betterleaks (../../main.go:45:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -44,12 +44,12 @@ type BetterleaksBinaryOpts struct {
 	// The operating system and architecture to build it for, as darwin/arm64, or
 	// the container's own when it is empty.
 	//
-	Platform Platform // betterleaks (../../main.go:83:2)
+	Platform Platform // betterleaks (../../main.go:75:2)
 }
 
 // Binary returns betterleaks itself, for another module to install in its own
 // container, or, built for another platform, for a host to run.
-func (r *Betterleaks) Binary(opts ...BetterleaksBinaryOpts) *File { // betterleaks (../../main.go:79:1)
+func (r *Betterleaks) Binary(opts ...BetterleaksBinaryOpts) *File { // betterleaks (../../main.go:71:1)
 	q := r.query.Select("binary")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `platform` optional argument
@@ -84,7 +84,7 @@ func (r *Betterleaks) Config() *BetterleaksConfig { // betterleaks (../../comman
 }
 
 // The container with betterleaks as its entrypoint.
-func (r *Betterleaks) Ctr() *Container { // betterleaks (../../main.go:48:2)
+func (r *Betterleaks) Ctr() *Container { // betterleaks (../../main.go:47:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -507,9 +507,9 @@ func (r *Betterleaks) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
-// Pinned returns the tag of betterleaks pinned in env.yaml, for a
+// Pinned returns the tag of betterleaks pinned in pinned.go, for a
 // module that must build against the same one.
-func (r *Betterleaks) Pinned(ctx context.Context) (string, error) { // betterleaks (../../main.go:132:1)
+func (r *Betterleaks) Pinned(ctx context.Context) (string, error) { // betterleaks (../../main.go:117:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -623,7 +623,7 @@ func (r *Betterleaks) Stdin(opts ...BetterleaksStdinOpts) *BetterleaksCommand { 
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *Betterleaks) Terminal() *Container { // betterleaks (../../main.go:154:1)
+func (r *Betterleaks) Terminal() *Container { // betterleaks (../../main.go:136:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -698,7 +698,7 @@ func (r *Betterleaks) Version() *BetterleaksCommand { // betterleaks (../../comm
 }
 
 // WithCtr returns a Betterleaks running in ctr.
-func (r *Betterleaks) WithCtr(ctr *Container) *Betterleaks { // betterleaks (../../main.go:142:1)
+func (r *Betterleaks) WithCtr(ctr *Container) *Betterleaks { // betterleaks (../../main.go:124:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -710,7 +710,7 @@ func (r *Betterleaks) WithCtr(ctr *Container) *Betterleaks { // betterleaks (../
 }
 
 // WithExec runs betterleaks with args and returns the Betterleaks left after it.
-func (r *Betterleaks) WithExec(args []string) *Betterleaks { // betterleaks (../../main.go:147:1)
+func (r *Betterleaks) WithExec(args []string) *Betterleaks { // betterleaks (../../main.go:129:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 
@@ -720,7 +720,7 @@ func (r *Betterleaks) WithExec(args []string) *Betterleaks { // betterleaks (../
 	}
 }
 
-// WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,
+// WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,
 // as the wolfi module's PackageLock resolves it from the wolfi module's
 // env.yaml and lock as the workspace holds them.
 //
@@ -1124,12 +1124,12 @@ type BetterleaksOpts struct {
 	//
 	// A directory for betterleaks to work in.
 	//
-	Source *Directory // betterleaks (../../main.go:56:2)
+	Source *Directory // betterleaks (../../main.go:55:2)
 }
 
-// New builds betterleaks at the tag pinned in env.yaml, with source
+// New builds betterleaks at the tag pinned in pinned.go, with source
 // mounted at /mnt as the working directory when given.
-func (r *Query) Betterleaks(opts ...BetterleaksOpts) *Betterleaks { // betterleaks (../../main.go:53:1)
+func (r *Query) Betterleaks(opts ...BetterleaksOpts) *Betterleaks { // betterleaks (../../main.go:52:1)
 	q := r.query.Select("betterleaks")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument
@@ -1147,7 +1147,7 @@ func (r *Query) Betterleaks(opts ...BetterleaksOpts) *Betterleaks { // betterlea
 // New calls Betterleaks on the default connection.
 // Use Connect(connection).Betterleaks to call it on an explicit connection.
 //
-// New builds betterleaks at the tag pinned in env.yaml, with source
+// New builds betterleaks at the tag pinned in pinned.go, with source
 // mounted at /mnt as the working directory when given.
 func New(opts ...BetterleaksOpts) *Betterleaks {
 	return Connect().Betterleaks(opts...)

@@ -2,10 +2,10 @@
 // Edit the template in .dagger/modules/generate, not this file.
 
 // Package main is a Dagger module for go-licenses, from the Wolfi package
-// go-licenses pinned in env.yaml, with one method per subcommand.
+// go-licenses pinned in pinned.go, with one method per subcommand.
 //
 // It installs go-licenses from Wolfi's go-licenses package, at the version pinned in
-// env.yaml.
+// pinned.go.
 // It runs in the pinned Wolfi image, so nothing but dagger is needed on the
 // host. Bindings regenerates commands.gen.go for that version.
 package main
@@ -19,10 +19,7 @@ import (
 )
 
 const (
-	// setter is the setter of the version of go-licenses, the Wolfi package that
-	// provides go-licenses, in env.yaml.
-	setter = "https://packages.wolfi.dev/os?name=go-licenses"
-	// bin is where the package installs go-licenses.
+	// bin is where the Wolfi package go-licenses installs go-licenses.
 	bin = "/usr/bin/go-licenses"
 	// mount is where a source directory is mounted.
 	mount = "/mnt"
@@ -34,7 +31,7 @@ type GoLicenses struct {
 	Ctr *dagger.Container
 }
 
-// New installs go-licenses at the version pinned in env.yaml, with source
+// New installs go-licenses at the version pinned in pinned.go, with source
 // mounted at /mnt as the working directory when given.
 func New(
 	// A directory for go-licenses to work in.
@@ -67,10 +64,10 @@ func (m *GoLicenses) Binary(
 	return wolfi.New().Binary("go-licenses", bin, wolfiPackages, wolfiLock(), platform)
 }
 
-// Pinned returns the version of go-licenses pinned in env.yaml, for a
+// Pinned returns the version of go-licenses pinned in pinned.go, for a
 // module that must build against the same one.
-func (*GoLicenses) Pinned() (string, error) {
-	return pinned(setter)
+func (*GoLicenses) Pinned() string {
+	return goLicensesPin
 }
 
 // WithCtr returns a GoLicenses running in ctr.

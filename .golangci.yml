@@ -294,11 +294,10 @@ linters:
           - github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/document
           - github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/function
           - github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg/inplace
-        # A module reads its own pins from the pins.gen.go that
-        # generate/pins writes from its env.yaml, so a module imports the
-        # pins package only when its work is pins: a check, a pin transformer,
-        # and one that reads another env.yaml than its own, as npm reads the
-        # one of the module it installs for and Wolfi the one its pins were
+        # A module's own pins are constants of its pinned.go, so a module
+        # imports the pins package only when its work is pins: a check, a pin
+        # transformer, and one that reads other pins than its own, as npm reads
+        # those of the module it installs for and Wolfi the ones its pins were
         # moved from. The generators that write pins are this repository's
         # own, in .dagger/modules/generate, which the rule does not cover.
         own-pins:
@@ -517,6 +516,12 @@ linters:
     - source: '// pin: pkg:'
       linters:
       - lll
+    # A tool module's pinned.go is its one file no generator writes. The package
+    # comment is in its main.go, which revive leaves out as generated.
+    - path: (^|/)pinned\.go$
+      text: should have a package comment
+      linters:
+      - revive
     # A test, or a test-support package named by Go's <package>test
     # convention such as providertest, may panic on a broken fixture.
     - path: (_test\.go$|(^|/)[a-z]+test/[^/]+\.go$)

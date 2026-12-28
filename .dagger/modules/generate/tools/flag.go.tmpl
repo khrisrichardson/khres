@@ -84,7 +84,7 @@ type {{.Type}} struct {
 // the methods install {{.Bin}} from this module's lockfile when they run, so
 // Lock can write a lockfile that is missing or stale.
 {{- else}}
-// New {{template "verb" .}} {{.Bin}} at the {{template "version" .}} pinned in env.yaml and, when
+// New {{template "verb" .}} {{.Bin}} at the {{template "version" .}} pinned in pinned.go and, when
 // source is given, mounts it with the working directory set to path inside it.
 {{- end}}
 func New(
@@ -109,7 +109,7 @@ func New(
 	return &{{.Type}}{Source: source, Path: path, Args: args}
 }
 
-// container installs the npm packages env.yaml pins from this module's
+// container installs the npm packages pinned.go pins from this module's
 // lockfile, with {{.Bin}} as its entrypoint, and mounts the source, if any, with
 // the working directory set to the path inside it.
 func (m *{{.Type}}) container() *dagger.Container {
@@ -144,7 +144,7 @@ func (m *{{.Type}}) container() *dagger.Container {
 {{- end}}
 {{template "helpers" .}}
 {{if eq .Install "npm"}}
-// overridesFile is the overrides.json beside env.yaml, which Overrides writes
+// overridesFile is the overrides.json beside pinned.go, which Overrides writes
 // and Lock reads.
 const overridesFile = "overrides.json"
 
@@ -156,7 +156,7 @@ func (m *{{.Type}}) Ctr() *dagger.Container {
 }
 
 // lockFiles is what Lock writes, package.json and package-lock.json, which it
-// derives from env.yaml, overrides.json and the lock it wrote before rather
+// derives from pinned.go, overrides.json and the lock it wrote before rather
 // than from the rest of the workspace.
 var lockFiles = declaration.Files{
 	Inputs: []string{"**/" + overridesFile},
@@ -167,13 +167,13 @@ var lockFiles = declaration.Files{
 	}},
 }
 
-// Lock writes the lockfile for the npm packages env.yaml pins.
+// Lock writes the lockfile for the npm packages pinned.go pins.
 //
 // It writes package.json and package-lock.json, which the methods install
 // {{.Bin}} from, with the overrides in overrides.json.
 //
 // npm keeps every version the lock already holds that package.json still
-// allows, so the lock follows env.yaml and overrides.json, not the registry,
+// allows, so the lock follows pinned.go and overrides.json, not the registry,
 // and its stale check fails only when a pin, or an override, moved and the
 // lock did not.
 // +generate
@@ -201,9 +201,9 @@ func (*{{.Type}}) Lock(ctx context.Context, ws *dagger.Workspace) (cs *dagger.Ch
 		opts.Lock = src.File(lock)
 	}
 
-	env := core.NewCurrentModule().Source().File("env.yaml")
+	pins := core.NewCurrentModule().Source().File("pinned.go")
 
-	return lockFiles.WithDaggerModuleDirectory(ctx, ws, npm.New().Package(env, opts))
+	return lockFiles.WithDaggerModuleDirectory(ctx, ws, npm.New().Package(pins, opts))
 }
 
 // overridesFiles is what Overrides writes, overrides.json, which follows
@@ -220,7 +220,7 @@ var overridesFiles = declaration.Files{
 // Overrides writes overrides.json, the fix of each vulnerable package version.
 //
 // For each version of a package in the lock npm resolves for the packages
-// env.yaml pins that a known vulnerability affects, it writes the version that
+// pinned.go pins that a known vulnerability affects, it writes the version that
 // fixes it, which Lock writes into package.json.
 //
 // It asks osv.dev, so it runs only when asked to, as the weekly update does.
@@ -230,9 +230,9 @@ func (*{{.Type}}) Overrides(
 ) (cs *dagger.Changeset, err error) {
 	defer hold.Changes(ctx, overridesFiles, &cs, &err)
 
-	env := core.NewCurrentModule().Source().File("env.yaml")
+	pins := core.NewCurrentModule().Source().File("pinned.go")
 
-	return overridesFiles.WithDaggerModuleFile(ctx, ws, overridesFile, npm.New().Overrides(env))
+	return overridesFiles.WithDaggerModuleFile(ctx, ws, overridesFile, npm.New().Overrides(pins))
 }
 {{- else}}
 // WithCtr returns a {{.Type}} running in ctr with the same arguments, such as
@@ -375,7 +375,7 @@ func (m *{{.Type}}) Run(ctx context.Context) (string, error) {
 }
 
 // Check runs {{.Bin}} on the source and fails unless it ran clean. Its
-// receipt, a SARIF run, names the release of {{.Bin}} env.yaml pins, the
+// receipt, a SARIF run, names the release of {{.Bin}} pinned.go pins, the
 // files of the source it examined and its exit status, on the error when it
 // fails and in the trace either way. {{.Bin}} reports in text, which no parser
 // reads, so findings carry what it printed and no count of them: the arguments
@@ -410,26 +410,22 @@ func (m *{{.Type}}) Check(ctx context.Context) error {
 // examine runs {{.Bin}} on the source and returns its receipt, and why it could
 // not, if it could not.
 func (m *{{.Type}}) examine(ctx context.Context) (*sarif.Run, error) {
-	version, err := m.Pinned()
+	version := m.Pinned()
 	run := outcome.NewRun("{{.Bin}}", version)
 
-	if err != nil {
-		return run, err
-	}
-
-	if err = m.probe(ctx, run, version); err != nil {
+	if err := m.probe(ctx, run, version); err != nil {
 		return run, err
 	}
 
 	if m.Source != nil {
-		if err = examined(ctx, run, m.Source.Directory(m.Path), m.Path); err != nil {
+		if err := examined(ctx, run, m.Source.Directory(m.Path), m.Path); err != nil {
 			return run, err
 		}
 	}
 
 	// The files passed to {{.Bin}} are examined too, by the paths it reads.
 	if m.Arguments != nil {
-		if err = examined(ctx, run, m.Arguments, argument.Root); err != nil {
+		if err := examined(ctx, run, m.Arguments, argument.Root); err != nil {
 			return run, err
 		}
 	}
@@ -567,7 +563,7 @@ type versionCommand struct {
 }
 
 // Version writes version.json: the first of --version, -version and version
-// whose output names the release of {{.Bin}} env.yaml pins, which Check runs
+// whose output names the release of {{.Bin}} pinned.go pins, which Check runs
 // first, so a {{.Bin}} that cannot start could not run before it examines
 // anything. When none names it, it writes none, and Check notes that the
 // version went unprobed.
@@ -580,10 +576,7 @@ func (m *{{.Type}}) Version(
 ) (cs *dagger.Changeset, err error) {
 	defer hold.Changes(ctx, versionFiles, &cs, &err)
 
-	version, err := m.Pinned()
-	if err != nil {
-		return nil, err
-	}
+	version := m.Pinned()
 
 	var found versionCommand
 

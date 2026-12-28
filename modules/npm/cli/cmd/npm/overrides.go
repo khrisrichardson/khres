@@ -22,14 +22,14 @@ import (
 )
 
 // overridesFile is the file Overrides writes, which a tool module keeps beside
-// its env.yaml.
+// its pins.
 const overridesFile = "overrides.json"
 
 // osvTimeout bounds each request to osv.dev, with every time it is sent again.
 const osvTimeout = time.Minute
 
 // Overrides returns an overrides.json for the npm packages envFile, a tool
-// module's env.yaml, pins: for each version of a package in the lock npm
+// module's pinned.go or env.yaml, pins: for each version of a package in the lock npm
 // resolves for them, without overrides, that a known vulnerability affects, the
 // smallest version osv.dev knows fixes it, keyed by the vulnerable version, as
 // in {"katex@0.16.47": "0.18.2"}. Package writes it into package.json's
@@ -41,8 +41,9 @@ const osvTimeout = time.Minute
 // +cache="session"
 func (m *Npm) Overrides(
 	ctx context.Context,
-	// The tool module's env.yaml, whose ${https://www.npmjs.com/package/<name>}
-	// setters name the packages.
+	// The tool module's pinned.go, whose pins' purls name the packages, as
+	// pkg:npm/<name>, or an env.yaml, whose ${https://www.npmjs.com/package/<name>}
+	// setters do.
 	envFile *dagger.File,
 ) (*dagger.File, error) {
 	dir, err := m.Package(ctx, envFile, nil, nil)

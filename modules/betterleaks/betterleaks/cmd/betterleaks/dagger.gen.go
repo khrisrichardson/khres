@@ -448,7 +448,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Betterleaks).Pinned(&parent)
+			return (*Betterleaks).Pinned(&parent), nil
 		case "S3":
 			var parent Betterleaks
 			err = json.Unmarshal(parentJSON, &parent)

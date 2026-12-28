@@ -5,10 +5,10 @@
 
 <!-- BEGIN modules -->
 
-| Module               | Path                             | What it is                                                                                         |
-| :------------------- | :------------------------------- | :------------------------------------------------------------------------------------------------- |
-| `prettier`           | [`cmd/prettier`](cmd/prettier)   | A Dagger module for prettier, the code formatter, from the npm package prettier pinned in env.yaml |
-| `prettier-transform` | [`cmd/transform`](cmd/transform) | A Dagger module that formats the workspace's Markdown with Prettier                                |
+| Module               | Path                             | What it is                                                                                          |
+| :------------------- | :------------------------------- | :-------------------------------------------------------------------------------------------------- |
+| `prettier`           | [`cmd/prettier`](cmd/prettier)   | A Dagger module for prettier, the code formatter, from the npm package prettier pinned in pinned.go |
+| `prettier-transform` | [`cmd/transform`](cmd/transform) | A Dagger module that formats the workspace's Markdown with Prettier                                 |
 
 <!-- END modules -->
 
@@ -65,9 +65,9 @@ There, run them one at a time, each with its own `--generator`.
 | [`dagger call prettier --help`](cmd/prettier)                                           | lists the functions of `prettier`                                 |
 | [`dagger call prettier-transform --help`](cmd/transform)                                | lists the functions of `prettier-transform`                       |
 | [`dagger generate --generator=prettier-transform/format -y`](cmd/transform/main.go#L51) | formats every hand-written Markdown file with Prettier            |
-| [`dagger generate --generator=prettier/lock -y`](cmd/prettier/main.go#L143)             | writes the lockfile for the npm packages env.yaml pins            |
-| [`dagger generate --generator=prettier/overrides -y`](cmd/prettier/main.go#L191)        | writes overrides.json, the fix of each vulnerable package version |
-| [`dagger generate --generator=prettier/version -y`](cmd/prettier/main.go#L453)          | writes version.json: the first of --version, -version and version |
+| [`dagger generate --generator=prettier/lock -y`](cmd/prettier/main.go#L141)             | writes the lockfile for the npm packages pinned.go pins           |
+| [`dagger generate --generator=prettier/overrides -y`](cmd/prettier/main.go#L189)        | writes overrides.json, the fix of each vulnerable package version |
+| [`dagger generate --generator=prettier/version -y`](cmd/prettier/main.go#L447)          | writes version.json: the first of --version, -version and version |
 
 | Package            | Pinned by | Verified by                                                     | Value    |
 | :----------------- | :-------- | :-------------------------------------------------------------- | :------- |

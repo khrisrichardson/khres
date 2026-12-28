@@ -7,7 +7,7 @@
 
 | Module                | Path                               | What it is                                                                                                                |
 | :-------------------- | :--------------------------------- | :------------------------------------------------------------------------------------------------------------------------ |
-| `actionlint`          | [`cmd/actionlint`](cmd/actionlint) | A Dagger module for actionlint, from the Wolfi package actionlint pinned in env.yaml                                      |
+| `actionlint`          | [`cmd/actionlint`](cmd/actionlint) | A Dagger module for actionlint, from the Wolfi package actionlint pinned in pinned.go                                     |
 | `actionlint-validate` | [`cmd/validate`](cmd/validate)     | A Dagger module that checks every workflow in .github/workflows, and the steps of every composite action, with actionlint |
 
 <!-- END modules -->
@@ -108,8 +108,8 @@ with no Dagger in it.
 | [`dagger check actionlint-validate/planted`](cmd/validate/planted.go#L70)          | fails when a check of this module misses a planted problem                       |
 | `dagger check actionlint-validate/workflows/lint`                                  | fails when actionlint finds a problem in the workflow or cannot check it         |
 | `dagger check actionlint-validate/workflows/suppressions`                          | fails when a ShellCheck directive has no rule, no reason or nothing to hide      |
-| [`dagger generate --generator=actionlint/version -y`](cmd/actionlint/main.go#L409) | writes version.json: the first of --version, -version and version                |
-| `dagger generate --generator=actionlint/wolfi-lock -y`                             | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,              |
+| [`dagger generate --generator=actionlint/version -y`](cmd/actionlint/main.go#L402) | writes version.json: the first of --version, -version and version                |
+| `dagger generate --generator=actionlint/wolfi-lock -y`                             | writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,             |
 
 | Package                    | Pinned by               | Verified by                                    | Value        |
 | :------------------------- | :---------------------- | :--------------------------------------------- | :----------- |

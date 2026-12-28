@@ -142,7 +142,7 @@ func olderGo(ctx context.Context, t *tools.Tool, bin *dagger.File) (string, erro
 }
 
 // pinnedWolfi qualifies the Wolfi package t is installed from at the version
-// env.yaml pins, whether or not Wolfi ships a later one, as pinnedRelease does
+// pinned.go pins, whether or not Wolfi ships a later one, as pinnedRelease does
 // a release.
 func pinnedWolfi(ctx context.Context, t *tools.Tool) error {
 	reason, err := olderGo(ctx, t, wolfiBinary(t, nil))

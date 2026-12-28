@@ -8,9 +8,11 @@ import (
 	"embed"
 	"encoding/json"
 	"fmt"
+	"go/format"
 	"path"
 	"strings"
 	"text/template"
+	"unicode"
 
 	"dagger/generate/generated"
 
@@ -47,14 +49,15 @@ var tmpl = template.Must(template.New("").Funcs(template.FuncMap{
 	},
 	"base": path.Base,
 	// comment writes text as a Go comment, wrapped at commentWidth.
-	"comment": comment,
-	// The setters a module's env.yaml pins its CLI by, and the key and purl of
-	// each.
+	"comment": Comment,
+	// pinName names the constant of a pinned.go that pins a package.
+	"pinName": pinName,
+	// The setters that name what a module installs its CLI from, and the purl of
+	// each, which marks its pin.
 	"wolfiSetter":      wolfios.Setter,
 	"assetSetter":      record.AssetSetter,
 	"sourceSetter":     record.SourceSetter,
 	"npmSetter":        record.NpmSetter,
-	"key":              khrespins.Key,
 	"purl":             khrespins.Purl,
 	"workspaceModules": func() []string { return workspaceModules },
 	"wolfiModule":      func() string { return wolfiModule },
@@ -75,13 +78,64 @@ func Render(name string, data any) (string, error) {
 	return buf.String(), nil
 }
 
-// commentWidth is where comment wraps a line, as the workspace's hand-written
+// Pins returns t's pinned.go, a hand-written file from then on: what installs its CLI
+// and what the CLI runs with, as constants, each marked with its purl.
+func Pins(t *Tool) (string, error) {
+	return formatted("pinned.tmpl", t)
+}
+
+// PinLines returns the lines of Pins that pin what installs t's CLI, without those of
+// the packages it runs with.
+func PinLines(t *Tool) ([]string, error) {
+	alone := *t
+	alone.Runtime = nil
+
+	var buf bytes.Buffer
+	if err := tmpl.ExecuteTemplate(&buf, "pins", &alone); err != nil {
+		return nil, fmt.Errorf("render the pins of %s: %w", t.Bin, err)
+	}
+
+	return strings.Split(strings.TrimSuffix(buf.String(), "\n"), "\n"), nil
+}
+
+// formatted returns the Go that template name renders with data, as gofmt formats it.
+func formatted(name string, data any) (string, error) {
+	var buf bytes.Buffer
+	if err := tmpl.ExecuteTemplate(&buf, name, data); err != nil {
+		return "", fmt.Errorf("render %s: %w", name, err)
+	}
+
+	src, err := format.Source(buf.Bytes())
+	if err != nil {
+		return "", fmt.Errorf("gofmt %s: %w", name, err)
+	}
+
+	return string(src), nil
+}
+
+// pinName returns the name of the constant that pins the package or file name, its
+// words in camel case, as dprintTomlPin of @dprint/toml.
+func pinName(name string) string {
+	words := strings.FieldsFunc(name, func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
+	})
+
+	for i, word := range words {
+		if i > 0 {
+			words[i] = strings.ToUpper(word[:1]) + word[1:]
+		}
+	}
+
+	return strings.Join(words, "") + "Pin"
+}
+
+// commentWidth is where Comment wraps a line, as the workspace's hand-written
 // comments wrap.
 const commentWidth = 80
 
-// comment returns text as // lines no wider than commentWidth, but for a word
+// Comment returns text as // lines no wider than commentWidth, but for a word
 // longer than the line.
-func comment(text string) string {
+func Comment(text string) string {
 	var b, line strings.Builder
 	for word := range strings.FieldsSeq(text) {
 		if line.Len() > 0 && len("// ")+line.Len()+1+len(word) > commentWidth {

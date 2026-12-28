@@ -2,13 +2,13 @@
 // Edit the template in .dagger/modules/generate, not this file.
 
 // Package main is a Dagger module for dprint, the code formatter whose plugins
-// format each language, from the npm package dprint pinned in env.yaml.
+// format each language, from the npm package dprint pinned in pinned.go.
 //
 // It installs dprint from the npm package dprint, at the version pinned in
-// env.yaml, through the npm module: with npm ci from the package.json and
-// package-lock.json beside env.yaml, which lock every package by its integrity
+// pinned.go, through the npm module: with npm ci from the package.json and
+// package-lock.json beside pinned.go, which lock every package by its integrity
 // hash, and only once each package's npm registry signature verifies. The Lock
-// generator writes the two files for every npm package env.yaml pins, and its
+// generator writes the two files for every npm package pinned.go pins, and its
 // stale check fails when a pin moves and they do not.
 // It runs in the pinned Wolfi image, so nothing but dagger is needed on the
 // host.
@@ -40,8 +40,6 @@ import (
 )
 
 const (
-	// setter is the setter of the version of dprint in env.yaml.
-	setter = "https://www.npmjs.com/package/dprint"
 	// bin is the executable dprint provides, which the npm module runs.
 	bin = "dprint"
 	// mount is where the source directory is mounted.
@@ -87,7 +85,7 @@ func New(
 	return &Dprint{Source: source, Path: path, Args: args}
 }
 
-// container installs the npm packages env.yaml pins from this module's
+// container installs the npm packages pinned.go pins from this module's
 // lockfile, with dprint as its entrypoint, and mounts the source, if any, with
 // the working directory set to the path inside it.
 func (m *Dprint) container() *dagger.Container {
@@ -101,13 +99,13 @@ func (m *Dprint) container() *dagger.Container {
 	return withArguments(ctr, m.Arguments)
 }
 
-// Pinned returns the version of dprint pinned in env.yaml, for a
+// Pinned returns the version of dprint pinned in pinned.go, for a
 // module that must build against the same one.
-func (*Dprint) Pinned() (string, error) {
-	return pinned(setter)
+func (*Dprint) Pinned() string {
+	return dprintPin
 }
 
-// overridesFile is the overrides.json beside env.yaml, which Overrides writes
+// overridesFile is the overrides.json beside pinned.go, which Overrides writes
 // and Lock reads.
 const overridesFile = "overrides.json"
 
@@ -119,7 +117,7 @@ func (m *Dprint) Ctr() *dagger.Container {
 }
 
 // lockFiles is what Lock writes, package.json and package-lock.json, which it
-// derives from env.yaml, overrides.json and the lock it wrote before rather
+// derives from pinned.go, overrides.json and the lock it wrote before rather
 // than from the rest of the workspace.
 var lockFiles = declaration.Files{
 	Inputs: []string{"**/" + overridesFile},
@@ -130,13 +128,13 @@ var lockFiles = declaration.Files{
 	}},
 }
 
-// Lock writes the lockfile for the npm packages env.yaml pins.
+// Lock writes the lockfile for the npm packages pinned.go pins.
 //
 // It writes package.json and package-lock.json, which the methods install
 // dprint from, with the overrides in overrides.json.
 //
 // npm keeps every version the lock already holds that package.json still
-// allows, so the lock follows env.yaml and overrides.json, not the registry,
+// allows, so the lock follows pinned.go and overrides.json, not the registry,
 // and its stale check fails only when a pin, or an override, moved and the
 // lock did not.
 // +generate
@@ -164,9 +162,9 @@ func (*Dprint) Lock(ctx context.Context, ws *dagger.Workspace) (cs *dagger.Chang
 		opts.Lock = src.File(lock)
 	}
 
-	env := core.NewCurrentModule().Source().File("env.yaml")
+	pins := core.NewCurrentModule().Source().File("pinned.go")
 
-	return lockFiles.WithDaggerModuleDirectory(ctx, ws, npm.New().Package(env, opts))
+	return lockFiles.WithDaggerModuleDirectory(ctx, ws, npm.New().Package(pins, opts))
 }
 
 // overridesFiles is what Overrides writes, overrides.json, which follows
@@ -183,7 +181,7 @@ var overridesFiles = declaration.Files{
 // Overrides writes overrides.json, the fix of each vulnerable package version.
 //
 // For each version of a package in the lock npm resolves for the packages
-// env.yaml pins that a known vulnerability affects, it writes the version that
+// pinned.go pins that a known vulnerability affects, it writes the version that
 // fixes it, which Lock writes into package.json.
 //
 // It asks osv.dev, so it runs only when asked to, as the weekly update does.
@@ -193,9 +191,9 @@ func (*Dprint) Overrides(
 ) (cs *dagger.Changeset, err error) {
 	defer hold.Changes(ctx, overridesFiles, &cs, &err)
 
-	env := core.NewCurrentModule().Source().File("env.yaml")
+	pins := core.NewCurrentModule().Source().File("pinned.go")
 
-	return overridesFiles.WithDaggerModuleFile(ctx, ws, overridesFile, npm.New().Overrides(env))
+	return overridesFiles.WithDaggerModuleFile(ctx, ws, overridesFile, npm.New().Overrides(pins))
 }
 
 // WithFile passes file to dprint after flag, such as "-f", or as a positional
@@ -294,7 +292,7 @@ func (m *Dprint) Run(ctx context.Context) (string, error) {
 }
 
 // Check runs dprint on the source and fails unless it ran clean. Its
-// receipt, a SARIF run, names the release of dprint env.yaml pins, the
+// receipt, a SARIF run, names the release of dprint pinned.go pins, the
 // files of the source it examined and its exit status, on the error when it
 // fails and in the trace either way. dprint reports in text, which no parser
 // reads, so findings carry what it printed and no count of them: the arguments
@@ -321,26 +319,22 @@ func (m *Dprint) Check(ctx context.Context) error {
 // examine runs dprint on the source and returns its receipt, and why it could
 // not, if it could not.
 func (m *Dprint) examine(ctx context.Context) (*sarif.Run, error) {
-	version, err := m.Pinned()
+	version := m.Pinned()
 	run := outcome.NewRun("dprint", version)
 
-	if err != nil {
-		return run, err
-	}
-
-	if err = m.probe(ctx, run, version); err != nil {
+	if err := m.probe(ctx, run, version); err != nil {
 		return run, err
 	}
 
 	if m.Source != nil {
-		if err = examined(ctx, run, m.Source.Directory(m.Path), m.Path); err != nil {
+		if err := examined(ctx, run, m.Source.Directory(m.Path), m.Path); err != nil {
 			return run, err
 		}
 	}
 
 	// The files passed to dprint are examined too, by the paths it reads.
 	if m.Arguments != nil {
-		if err = examined(ctx, run, m.Arguments, argument.Root); err != nil {
+		if err := examined(ctx, run, m.Arguments, argument.Root); err != nil {
 			return run, err
 		}
 	}
@@ -442,7 +436,7 @@ type versionCommand struct {
 }
 
 // Version writes version.json: the first of --version, -version and version
-// whose output names the release of dprint env.yaml pins, which Check runs
+// whose output names the release of dprint pinned.go pins, which Check runs
 // first, so a dprint that cannot start could not run before it examines
 // anything. When none names it, it writes none, and Check notes that the
 // version went unprobed.
@@ -455,10 +449,7 @@ func (m *Dprint) Version(
 ) (cs *dagger.Changeset, err error) {
 	defer hold.Changes(ctx, versionFiles, &cs, &err)
 
-	version, err := m.Pinned()
-	if err != nil {
-		return nil, err
-	}
+	version := m.Pinned()
 
 	var found versionCommand
 

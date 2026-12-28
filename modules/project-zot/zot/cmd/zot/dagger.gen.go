@@ -241,7 +241,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Zot).Pinned(&parent)
+			return (*Zot).Pinned(&parent), nil
 		case "Schema":
 			var parent Zot
 			err = json.Unmarshal(parentJSON, &parent)

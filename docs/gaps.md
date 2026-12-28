@@ -33,8 +33,8 @@ check covers, each with the reason and what stands in for it.
 - A tool with no Wolfi package at its newest release, and no binary its CI signs
   keyless, is built here from source, verified only by its pinned commit and
   `go.sum`: its module's description, in its project's README, says "built from
-  source", and the comment above its pin in `env.yaml` says why. The table below
-  is generated from those comments.
+  source", and the comment above its pin in `pinned.go` says why. The table
+  below is generated from those comments.
 
 <!-- BEGIN sources -->
 

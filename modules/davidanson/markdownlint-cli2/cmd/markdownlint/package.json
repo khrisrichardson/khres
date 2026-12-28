@@ -4,7 +4,7 @@
     "markdownlint-cli2-formatter-sarif": "0.0.5",
     "markdownlint-rule-relative-links": "5.1.4"
   },
-  "description": "the npm packages its module's env.yaml pins",
+  "description": "the npm packages its module pins",
   "overrides": {
     "katex@0.16.47": "0.18.2"
   },

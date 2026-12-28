@@ -5,11 +5,11 @@
 
 <!-- BEGIN modules -->
 
-| Module                | Path                             | What it is                                                                                                                                                                                  |
-| :-------------------- | :------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `importvet`           | [`cmd/importvet`](cmd/importvet) | A Dagger module for importvet, Sidero Labs' linter for the import paths a Go package may depend on, directly or transitively, built from source at the commit of the tag pinned in env.yaml |
-| `importvet-transform` | [`cmd/transform`](cmd/transform) | A Dagger module that writes the import rules of the KRM functions' layering, which importvet-validate enforces                                                                              |
-| `importvet-validate`  | [`cmd/validate`](cmd/validate)   | A Dagger module that checks the workspace's packages against its import rules with importvet                                                                                                |
+| Module                | Path                             | What it is                                                                                                                                                                                   |
+| :-------------------- | :------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `importvet`           | [`cmd/importvet`](cmd/importvet) | A Dagger module for importvet, Sidero Labs' linter for the import paths a Go package may depend on, directly or transitively, built from source at the commit of the tag pinned in pinned.go |
+| `importvet-transform` | [`cmd/transform`](cmd/transform) | A Dagger module that writes the import rules of the KRM functions' layering, which importvet-validate enforces                                                                               |
+| `importvet-validate`  | [`cmd/validate`](cmd/validate)   | A Dagger module that checks the workspace's packages against its import rules with importvet                                                                                                 |
 
 <!-- END modules -->
 
@@ -82,7 +82,7 @@ transitive chains included, so the module runs the command directly.
 | [`dagger check importvet-validate/imports`](cmd/validate/main.go#L52)                    | fails when a package imports a path an .importvet.yaml rule denies |
 | [`dagger check importvet-validate/planted`](cmd/validate/planted.go#L47)                 | fails when a check of this module misses a planted problem         |
 | [`dagger generate --generator=importvet-transform/rules -y`](cmd/transform/rules.go#L70) | writes the import rules of the KRM functions and their library     |
-| [`dagger generate --generator=importvet/version -y`](cmd/importvet/main.go#L474)         | writes version.json: the first of --version, -version and version  |
+| [`dagger generate --generator=importvet/version -y`](cmd/importvet/main.go#L450)         | writes version.json: the first of --version, -version and version  |
 
 | Package                           | Pinned by            | Verified by                                   | Value                                                  |
 | :-------------------------------- | :------------------- | :-------------------------------------------- | :----------------------------------------------------- |

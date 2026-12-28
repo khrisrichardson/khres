@@ -10,7 +10,7 @@
 | `talos`           | [`cmd/talos`](cmd/talos)         | A Dagger module that boots Talos Linux nodes as Dagger services, with nothing but Dagger on the host                                                                                  |
 | `talos-transform` | [`cmd/transform`](cmd/transform) | A Dagger module that renders Talos fleets, trees of Talos machine configuration documents composed with kustomize, one overlay per node, and keeps them in step with the pinned Talos |
 | `talos-validate`  | [`cmd/validate`](cmd/validate)   | A Dagger module that checks the workspace's Talos machine configuration with talosctl                                                                                                 |
-| `talosctl`        | [`cmd/talosctl`](cmd/talosctl)   | A Dagger module for talosctl, the Talos Linux CLI, from the siderolabs/talos signed release assets pinned in env.yaml, with one method per subcommand                                 |
+| `talosctl`        | [`cmd/talosctl`](cmd/talosctl)   | A Dagger module for talosctl, the Talos Linux CLI, from the siderolabs/talos signed release assets pinned in pinned.go, with one method per subcommand                                |
 
 <!-- END modules -->
 
@@ -27,12 +27,12 @@ dagger call generate tool --repo=github.com/siderolabs/talos \
 ```
 
 The module installs `talosctl` from the Talos release that
-[`cmd/talosctl/env.yaml`](cmd/talosctl/env.yaml) pins, and runs it in the pinned
-Wolfi image. `generate/installs` chooses how. Talos signs its release assets, so
-the module installs them while their binary reaches no vulnerability that a
-tagged release fixes. While it reaches one, the module builds `talosctl` from
-source at the tag's commit, raising the modules that fix it, as its
-[`tool.yaml`](cmd/talosctl/tool.yaml) records, and `env.yaml` says why. The
+[`cmd/talosctl/pinned.go`](cmd/talosctl/pinned.go) pins, and runs it in the
+pinned Wolfi image. `generate/installs` chooses how. Talos signs its release
+assets, so the module installs them while their binary reaches no vulnerability
+that a tagged release fixes. While it reaches one, the module builds `talosctl`
+from source at the tag's commit, raising the modules that fix it, as its
+[`tool.yaml`](cmd/talosctl/tool.yaml) records, and `pinned.go` says why. The
 record also names the files Talos's own build writes for `talosctl` to embed:
 its tag, its commit, and the registry user of the default installer image.
 

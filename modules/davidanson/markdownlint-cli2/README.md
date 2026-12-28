@@ -7,7 +7,7 @@
 
 | Module                       | Path                                   | What it is                                                                                                                               |
 | :--------------------------- | :------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------- |
-| `markdownlint`               | [`cmd/markdownlint`](cmd/markdownlint) | A Dagger module for markdownlint-cli2, the Markdown linter, from the npm package markdownlint-cli2 pinned in env.yaml                    |
+| `markdownlint`               | [`cmd/markdownlint`](cmd/markdownlint) | A Dagger module for markdownlint-cli2, the Markdown linter, from the npm package markdownlint-cli2 pinned in pinned.go                   |
 | `markdownlint-cli2-validate` | [`cmd/validate`](cmd/validate)         | A Dagger module that checks the workspace's Markdown, relative links included, with markdownlint-cli2, and the width of its shell blocks |
 
 <!-- END modules -->
@@ -79,9 +79,9 @@ in a list or a block quote too.
 | [`dagger check markdownlint-cli2-validate/documents/shell-width`](cmd/validate/width.go#L108) | fails when a shell block in the Markdown file has a line past Prettier's width |
 | [`dagger check markdownlint-cli2-validate/lint`](cmd/validate/main.go#L40)                    | fails when markdownlint reports a problem in the Markdown, or there is none    |
 | [`dagger check markdownlint-cli2-validate/planted`](cmd/validate/planted.go#L47)              | fails when a check of this module misses a planted problem                     |
-| [`dagger generate --generator=markdownlint/lock -y`](cmd/markdownlint/main.go#L143)           | writes the lockfile for the npm packages env.yaml pins                         |
-| [`dagger generate --generator=markdownlint/overrides -y`](cmd/markdownlint/main.go#L191)      | writes overrides.json, the fix of each vulnerable package version              |
-| [`dagger generate --generator=markdownlint/version -y`](cmd/markdownlint/main.go#L453)        | writes version.json: the first of --version, -version and version              |
+| [`dagger generate --generator=markdownlint/lock -y`](cmd/markdownlint/main.go#L141)           | writes the lockfile for the npm packages pinned.go pins                        |
+| [`dagger generate --generator=markdownlint/overrides -y`](cmd/markdownlint/main.go#L189)      | writes overrides.json, the fix of each vulnerable package version              |
+| [`dagger generate --generator=markdownlint/version -y`](cmd/markdownlint/main.go#L447)        | writes version.json: the first of --version, -version and version              |
 
 | Package                                     | Pinned by | Verified by                                                     | Value    |
 | :------------------------------------------ | :-------- | :-------------------------------------------------------------- | :------- |

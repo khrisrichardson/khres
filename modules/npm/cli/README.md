@@ -16,7 +16,7 @@
 <!-- END modules -->
 
 The `npm` module's `package` writes a lockfile for the npm packages a tool's
-`env.yaml` pins, and its `install` installs from it, never running install
+`pinned.go` pins, and its `install` installs from it, never running install
 scripts.
 
 ## How a run works

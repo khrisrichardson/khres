@@ -7,7 +7,7 @@
 
 | Module         | Path                           | What it is                                                                                                    |
 | :------------- | :----------------------------- | :------------------------------------------------------------------------------------------------------------ |
-| `apidiff`      | [`cmd/apidiff`](cmd/apidiff)   | A Dagger module for apidiff, built from source at the commit of the branch pinned in env.yaml                 |
+| `apidiff`      | [`cmd/apidiff`](cmd/apidiff)   | A Dagger module for apidiff, built from source at the commit of the branch pinned in pinned.go                |
 | `exp-validate` | [`cmd/validate`](cmd/validate) | A Dagger module that checks, with apidiff, that a release announces each break of a Go library's exported API |
 
 <!-- END modules -->
@@ -40,7 +40,7 @@ in it, since it loads packages. x/exp has no tag, so its pin follows the head of
 | [`dagger call exp-validate --help`](cmd/validate)                            | lists the functions of `exp-validate`                             |
 | [`dagger check exp-validate/exported-api`](cmd/validate/main.go#L64)         | fails when HEAD breaks a Go library's exported API unmarked       |
 | [`dagger check exp-validate/planted`](cmd/validate/planted.go#L48)           | fails when the check of exported APIs misses a planted problem    |
-| [`dagger generate --generator=apidiff/version -y`](cmd/apidiff/main.go#L479) | writes version.json: the first of --version, -version and version |
+| [`dagger generate --generator=apidiff/version -y`](cmd/apidiff/main.go#L455) | writes version.json: the first of --version, -version and version |
 
 | Package                 | Pinned by                      | Verified by                                   | Value                                                  |
 | :---------------------- | :----------------------------- | :-------------------------------------------- | :----------------------------------------------------- |

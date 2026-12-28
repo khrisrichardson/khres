@@ -4,7 +4,7 @@
 // Package cli reads and writes the record a tool module is written from, its
 // tool.yaml, and says which command-line framework a CLI reads its commands
 // with. The tool generators write a module from its record, which keeps what
-// they resolved, so that whether it still holds at the version env.yaml pins
+// they resolved, so that whether it still holds at the version pinned.go pins
 // can be checked again.
 package cli
 
@@ -248,8 +248,8 @@ func (s *SourceInstall) Raised() map[string]string {
 // NpmInstall is a CLI published as an npm package: the package, whose
 // executable of the same name, less any @scope/, is the CLI. The other npm
 // packages the CLI runs with, such as a rule its configuration loads, are not
-// recorded: env.yaml pins them beside it, and the module installs every npm
-// package env.yaml pins, so one added there later is installed too.
+// recorded: pinned.go pins them beside it, and the module installs every npm
+// package pinned.go pins, so one added there later is installed too.
 type NpmInstall struct {
 	Package string `yaml:"package"`
 }

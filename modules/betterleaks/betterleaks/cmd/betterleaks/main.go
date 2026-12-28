@@ -3,11 +3,11 @@
 
 // Package main is a Dagger module for betterleaks, which finds secrets in code
 // and Git history, built from source at the commit of the tag pinned in
-// env.yaml, with one method per subcommand.
+// pinned.go, with one method per subcommand.
 //
 // It builds betterleaks from
 // https://github.com/betterleaks/betterleaks
-// at the commit of the tag pinned in env.yaml, with this repository's own Go
+// at the commit of the tag pinned in pinned.go, with this repository's own Go
 // toolchain.
 // It runs in the pinned Wolfi image, so nothing but dagger is needed on the
 // host. Bindings regenerates commands.gen.go for that tag.
@@ -17,6 +17,8 @@ package main
 // SPDX-License-Identifier: Apache-2.0
 
 import (
+	"strings"
+
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/build"
 
 	"dagger.io/dagger/core"
@@ -29,9 +31,6 @@ import (
 const (
 	// repo is the git repository betterleaks is built from.
 	repo = "https://github.com/betterleaks/betterleaks"
-	// setter is the setter of the tag of repo to build, and of the commit it
-	// names, tag@sha1:<hex>, in env.yaml.
-	setter = "https://github.com/betterleaks/betterleaks.git"
 	// module is the directory of repo whose go.mod betterleaks is built in.
 	module = "."
 	// pkg is the main package of betterleaks, relative to module.
@@ -48,24 +47,17 @@ type Betterleaks struct {
 	Ctr *dagger.Container
 }
 
-// New builds betterleaks at the tag pinned in env.yaml, with source
+// New builds betterleaks at the tag pinned in pinned.go, with source
 // mounted at /mnt as the working directory when given.
 func New(
 	// A directory for betterleaks to work in.
 	// +optional
 	source *dagger.Directory,
 ) (*Betterleaks, error) {
-	command, err := fromSource()
-	if err != nil {
-		return nil, err
-	}
-
-	file := command.Binary(toolchain)
-
 	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{
 		Packages: wolfiPackages, Lock: wolfiLock(),
 	}).
-		WithFile(bin, file).
+		WithFile(bin, fromSource().Binary(toolchain)).
 		WithEntrypoint([]string{bin})
 	if source != nil {
 		ctr = ctr.WithMountedDirectory(mount, source).WithWorkdir(mount)
@@ -86,24 +78,17 @@ func (m *Betterleaks) Binary(
 		return m.Ctr.File(bin), nil
 	}
 
-	command, err := fromSource()
+	command, err := fromSource().For(platform)
 	if err != nil {
-		return nil, err
-	}
-
-	if command, err = command.For(platform); err != nil {
 		return nil, err
 	}
 
 	return command.Binary(toolchain), nil
 }
 
-// fromSource returns the build of betterleaks from the source pinned in env.yaml.
-func fromSource() (*build.Command, error) {
-	_, commit, err := pinnedCommit(setter)
-	if err != nil {
-		return nil, err
-	}
+// fromSource returns the build of betterleaks from the source pinned in pinned.go.
+func fromSource() *build.Command {
+	_, commit, _ := strings.Cut(betterleaksPin, "@sha1:")
 
 	return &build.Command{
 		Repo: repo,
@@ -118,7 +103,7 @@ func fromSource() (*build.Command, error) {
 		Floors: map[string]string{
 			"github.com/klauspost/compress": "v1.20.2",
 		},
-	}, nil
+	}
 }
 
 // toolchain returns this repository's own Go toolchain, with source as its working
@@ -127,15 +112,12 @@ func toolchain(source *core.Directory) *core.Container {
 	return gotool.New(gotool.GolangOpts{Source: source}).Ctr()
 }
 
-// Pinned returns the tag of betterleaks pinned in env.yaml, for a
+// Pinned returns the tag of betterleaks pinned in pinned.go, for a
 // module that must build against the same one.
-func (*Betterleaks) Pinned() (string, error) {
-	tag, _, err := pinnedCommit(setter)
-	if err != nil {
-		return "", err
-	}
+func (*Betterleaks) Pinned() string {
+	tag, _, _ := strings.Cut(betterleaksPin, "@")
 
-	return tag, nil
+	return tag
 }
 
 // WithCtr returns a Betterleaks running in ctr.

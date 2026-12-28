@@ -5,11 +5,11 @@
 
 <!-- BEGIN modules -->
 
-| Module             | Path                             | What it is                                                                                                                                                |
-| :----------------- | :------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cosign`           | [`cmd/cosign`](cmd/cosign)       | A Dagger module for cosign, which signs and verifies container images, from the Wolfi package cosign-3 pinned in env.yaml, with one method per subcommand |
-| `cosign-transform` | [`cmd/transform`](cmd/transform) | A Dagger module that keeps the signature policy cosign-validate enforces to what the workspace pins                                                       |
-| `cosign-validate`  | [`cmd/validate`](cmd/validate)   | A Dagger module that checks signatures with cosign's verification code                                                                                    |
+| Module             | Path                             | What it is                                                                                                                                                 |
+| :----------------- | :------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cosign`           | [`cmd/cosign`](cmd/cosign)       | A Dagger module for cosign, which signs and verifies container images, from the Wolfi package cosign-3 pinned in pinned.go, with one method per subcommand |
+| `cosign-transform` | [`cmd/transform`](cmd/transform) | A Dagger module that keeps the signature policy cosign-validate enforces to what the workspace pins                                                        |
+| `cosign-validate`  | [`cmd/validate`](cmd/validate)   | A Dagger module that checks signatures with cosign's verification code                                                                                     |
 
 <!-- END modules -->
 
@@ -212,16 +212,16 @@ shares one reading of it.
 
 <!-- BEGIN running -->
 
-| Command                                                                                 | What it does                                                        |
-| :-------------------------------------------------------------------------------------- | :------------------------------------------------------------------ |
-| [`dagger call cosign --help`](cmd/cosign)                                               | lists the functions of `cosign`                                     |
-| [`dagger call cosign-transform --help`](cmd/transform)                                  | lists the functions of `cosign-transform`                           |
-| [`dagger call cosign-validate --help`](cmd/validate)                                    | lists the functions of `cosign-validate`                            |
-| [`dagger check cosign-validate/planted`](cmd/validate/planted.go#L49)                   | fails when a check of this module misses a planted problem          |
-| [`dagger check cosign-validate/signatures`](cmd/validate/main.go#L71)                   | fails when a pin or a node's image is not signed by whom it must be |
-| [`dagger generate --generator=cosign-transform/policy -y`](cmd/transform/policy.go#L55) | drops from the workspace's policy every rule that governs nothing   |
-| [`dagger generate --generator=cosign/bindings -y`](cmd/cosign/bindings.go#L47)          | regenerates commands.gen.go from the pinned cosign                  |
-| `dagger generate --generator=cosign/wolfi-lock -y`                                      | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins, |
+| Command                                                                                 | What it does                                                         |
+| :-------------------------------------------------------------------------------------- | :------------------------------------------------------------------- |
+| [`dagger call cosign --help`](cmd/cosign)                                               | lists the functions of `cosign`                                      |
+| [`dagger call cosign-transform --help`](cmd/transform)                                  | lists the functions of `cosign-transform`                            |
+| [`dagger call cosign-validate --help`](cmd/validate)                                    | lists the functions of `cosign-validate`                             |
+| [`dagger check cosign-validate/planted`](cmd/validate/planted.go#L49)                   | fails when a check of this module misses a planted problem           |
+| [`dagger check cosign-validate/signatures`](cmd/validate/main.go#L71)                   | fails when a pin or a node's image is not signed by whom it must be  |
+| [`dagger generate --generator=cosign-transform/policy -y`](cmd/transform/policy.go#L55) | drops from the workspace's policy every rule that governs nothing    |
+| [`dagger generate --generator=cosign/bindings -y`](cmd/cosign/bindings.go#L47)          | regenerates commands.gen.go from the pinned cosign                   |
+| `dagger generate --generator=cosign/wolfi-lock -y`                                      | writes apk.lock.json, the lock of the Wolfi packages pinned.go pins, |
 
 | Package                  | Pinned by               | Verified by                                    | Value      |
 | :----------------------- | :---------------------- | :--------------------------------------------- | :--------- |

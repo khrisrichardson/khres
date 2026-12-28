@@ -27,11 +27,16 @@ var pinsFiles = pins.Files
 // env.yaml, and Pins writes the file again in the same reconcile; its stale
 // check fails when a pin moved and the file did not.
 //
-// Beside the env.yaml of each Dagger module, it writes lock.gen.go, with
+// A module that pins its tools in a pinned.go instead reads its constants as they
+// are, and gets no pins.gen.go.
+//
+// Beside the env.yaml or pinned.go of each Dagger module, it writes lock.gen.go, with
 // wolfiLock, the lock for the wolfi module to install wolfiPackages from, and,
-// when env.yaml pins Wolfi packages, the module's WolfiLock generator, which
-// writes that lock; with none, wolfiLock returns no lock. A module whose
-// env.yaml pins wolfi-base provides the image, and locks its own packages.
+// when the module pins Wolfi packages, its WolfiLock generator, which
+// writes that lock; with none, wolfiLock returns no lock. The module that
+// pins wolfi-base provides the image, and locks its own packages. For a
+// pinned.go, lock.gen.go also lists what it pins by name: the Wolfi packages, as
+// wolfiPackages, and the release assets a tool module installs, as releaseAssets.
 // +generate
 func (*Generate) Pins(
 	ctx context.Context, ws *dagger.Workspace,

@@ -2,10 +2,10 @@
 // Edit the template in .dagger/modules/generate, not this file.
 
 // Package main is a Dagger module for grype, from the Wolfi package grype
-// pinned in env.yaml, with one method per subcommand.
+// pinned in pinned.go, with one method per subcommand.
 //
 // It installs grype from Wolfi's grype package, at the version pinned in
-// env.yaml.
+// pinned.go.
 // It runs in the pinned Wolfi image, so nothing but dagger is needed on the
 // host. Bindings regenerates commands.gen.go for that version.
 package main
@@ -19,10 +19,7 @@ import (
 )
 
 const (
-	// setter is the setter of the version of grype, the Wolfi package that
-	// provides grype, in env.yaml.
-	setter = "https://packages.wolfi.dev/os?name=grype"
-	// bin is where the package installs grype.
+	// bin is where the Wolfi package grype installs grype.
 	bin = "/usr/bin/grype"
 	// mount is where a source directory is mounted.
 	mount = "/mnt"
@@ -34,7 +31,7 @@ type Grype struct {
 	Ctr *dagger.Container
 }
 
-// New installs grype at the version pinned in env.yaml, with source
+// New installs grype at the version pinned in pinned.go, with source
 // mounted at /mnt as the working directory when given.
 func New(
 	// A directory for grype to work in.
@@ -69,10 +66,10 @@ func (m *Grype) Binary(
 	return wolfi.New().Binary("grype", bin, wolfiPackages, wolfiLock(), platform)
 }
 
-// Pinned returns the version of grype pinned in env.yaml, for a
+// Pinned returns the version of grype pinned in pinned.go, for a
 // module that must build against the same one.
-func (*Grype) Pinned() (string, error) {
-	return pinned(setter)
+func (*Grype) Pinned() string {
+	return grypePin
 }
 
 // WithCtr returns a Grype running in ctr.

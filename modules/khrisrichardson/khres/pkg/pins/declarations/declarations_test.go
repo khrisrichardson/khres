@@ -135,6 +135,37 @@ func TestPinLines(t *testing.T) {
 	})
 }
 
+// The same generator chooses which pins a pinned.go holds, as it does an env.yaml's,
+// whose values are the pin transformers' too.
+func TestPinLinesInGo(t *testing.T) {
+	const (
+		head   = "package main\n\nconst (\n"
+		source = "\t// Built from source: why.\n" +
+			"\twidgetPin = \"v1.0.0@sha1:0123456789abcdef0123456789abcdef01234567\"" +
+			" // pin: pkg:github/example/widget\n"
+		runtime = "\tgitPin = \"2.52.0-r0\" // pin: pkg:apk/wolfi/git\n"
+		wolfi   = "\twidgetPin = \"1.0.0-r0\" // pin: pkg:apk/wolfi/widget\n"
+	)
+
+	paths := []string{"**/pinned.go"}
+	declarations := ownership.Declarations{
+		pinsGenerator:     shared(paths, pins.GoPins()),
+		installsGenerator: shared(paths, pins.PinLines()),
+	}
+	checkChanges(t, declarations, "a/pinned.go", head+source+runtime+")\n", []change{
+		{"installs switches the form", installsGenerator, head + wolfi + runtime + ")\n", true},
+		{
+			"installs moves a pin it keeps", installsGenerator,
+			head + source + strings.Replace(runtime, "r0", "r1", 1) + ")\n", false,
+		},
+		{
+			"a transformer moves a pin", pinsGenerator,
+			head + source + strings.Replace(runtime, "r0", "r1", 1) + ")\n", true,
+		},
+		{"a transformer drops a pin", pinsGenerator, head + runtime + ")\n", false},
+	})
+}
+
 // Setters conflict when two generators own the same one, and not when they
 // own different setters of a file, of either kind; a part of the setters
 // conflicts with a write of the whole file.

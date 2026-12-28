@@ -5,9 +5,9 @@
 
 <!-- BEGIN modules -->
 
-| Module | Path                 | What it is                                                                                                                              |
-| :----- | :------------------- | :-------------------------------------------------------------------------------------------------------------------------------------- |
-| `zot`  | [`cmd/zot`](cmd/zot) | A Dagger module for zot, an OCI registry, built from source at the commit of the tag pinned in env.yaml, with one method per subcommand |
+| Module | Path                 | What it is                                                                                                                               |
+| :----- | :------------------- | :--------------------------------------------------------------------------------------------------------------------------------------- |
+| `zot`  | [`cmd/zot`](cmd/zot) | A Dagger module for zot, an OCI registry, built from source at the commit of the tag pinned in pinned.go, with one method per subcommand |
 
 <!-- END modules -->
 
@@ -18,7 +18,7 @@ module that wants one makes it from `binary`, as
 [`image-factory`](../../siderolabs/image-factory) does.
 
 zot publishes no signed binary or image, so the module builds zot from the
-source pinned in [`cmd/zot/env.yaml`](cmd/zot/env.yaml), by tag and the commit
+source pinned in [`cmd/zot/pinned.go`](cmd/zot/pinned.go), by tag and the commit
 it names, which the git transformer keeps current, with this workspace's Go. It
 is a default build, without zot's extensions.
 

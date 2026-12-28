@@ -10,7 +10,7 @@ import (
 )
 
 // Npm runs npm on the pinned Wolfi image.
-type Npm struct { // npm (../../main.go:46:6)
+type Npm struct { // npm (../../main.go:47:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -31,7 +31,7 @@ func (r *Npm) WithGraphQLQuery(q *querybuilder.Selection) *Npm {
 
 // Container returns the pinned Wolfi image with the pinned Node.js and npm,
 // with npm as its entrypoint and a shared npm cache.
-func (r *Npm) Container() *Container { // npm (../../main.go:50:1)
+func (r *Npm) Container() *Container { // npm (../../main.go:51:1)
 	q := r.query.Select("container")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -93,12 +93,12 @@ func (r *Npm) UnmarshalJSON(bs []byte) error {
 }
 
 // Install installs the packages of a tool module's source, from the package.json
-// and package-lock.json Package wrote beside its env.yaml, and returns the image
+// and package-lock.json Package wrote beside its pins, and returns the image
 // with bin, an executable one of them provides, as its entrypoint. It fails when
-// package.json does not depend on exactly what env.yaml pins, since the lock
+// package.json does not depend on exactly what the module pins, since the lock
 // would install something else, and when an installed package's registry
 // signature or provenance does not verify.
-func (r *Npm) Install(source *Directory, bin string) *Container { // npm (../../main.go:134:1)
+func (r *Npm) Install(source *Directory, bin string) *Container { // npm (../../main.go:136:1)
 	assertNotNil("source", source)
 	q := r.query.Select("install")
 	q = q.Arg("source", source)
@@ -108,7 +108,7 @@ func (r *Npm) Install(source *Directory, bin string) *Container { // npm (../../
 }
 
 // Overrides returns an overrides.json for the npm packages envFile, a tool
-// module's env.yaml, pins: for each version of a package in the lock npm
+// module's pinned.go or env.yaml, pins: for each version of a package in the lock npm
 // resolves for them, without overrides, that a known vulnerability affects, the
 // smallest version osv.dev knows fixes it, keyed by the vulnerable version, as
 // in {"katex@0.16.47": "0.18.2"}. Package writes it into package.json's
@@ -132,23 +132,23 @@ type NpmPackageOpts struct {
 	// vulnerable version of a package, as name@version, to the version that
 	// replaces it.
 	//
-	Overrides *File // npm (../../main.go:77:2)
+	Overrides *File // npm (../../main.go:79:2)
 	//
 	// The package-lock.json Package wrote before, whose versions npm keeps
 	// where package.json still allows them.
 	//
-	Lock *File // npm (../../main.go:81:2)
+	Lock *File // npm (../../main.go:83:2)
 }
 
 // Package returns a package.json that depends on exactly the npm packages
-// envFile, a tool module's env.yaml, pins, with the overrides of overrides, and
+// envFile, a tool module's pinned.go or env.yaml, pins, with the overrides of overrides, and
 // the package-lock.json npm resolves for them, without installing anything.
 //
 // With lock, the package-lock.json written before, npm keeps every version it
 // locked that package.json still allows, so the lock moves only when a pin or
 // an override does, not whenever the registry publishes a newer release of
 // something they depend on.
-func (r *Npm) Package(envFile *File, opts ...NpmPackageOpts) *Directory { // npm (../../main.go:68:1)
+func (r *Npm) Package(envFile *File, opts ...NpmPackageOpts) *Directory { // npm (../../main.go:69:1)
 	assertNotNil("envFile", envFile)
 	q := r.query.Select("package")
 	for i := len(opts) - 1; i >= 0; i-- {

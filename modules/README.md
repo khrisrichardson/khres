@@ -42,8 +42,8 @@ installs a crate through [`cargo`](rust-lang/cargo).
 
 - It takes its source only through `New(source, path, args)`, each optional and
   in that order, after the context if it takes one.
-- It reports the version it pins through `Pinned()`, read by setter from the
-  `pins.gen.go` that `generate/pins` writes from its `env.yaml`.
+- It reports the version it pins through `Pinned()`, from the constant of its
+  `pinned.go`.
 - Its `Ctr`, the container with the tool as its entrypoint, can be rebuilt
   around another container through `WithCtr`. A tool whose install its own
   generator writes, such as an npm lock, has no `Ctr`, so a stale lock fails
@@ -66,7 +66,7 @@ installs a crate through [`cargo`](rust-lang/cargo).
   whose default is the module's name, and the main object gives that name as
   `Host` and the address callers reach it at as `URL`, so no caller spells its
   name or its port.
-- Its image is pinned by digest in `env.yaml`, with its signer in
+- Its image is pinned by digest in `pinned.go`, with its signer in
   [`policy.yaml`](sigstore/cosign/policy.yaml), or it is built from source at a
   pinned commit.
 - It runs with the engine's root capabilities only when its server needs one,
@@ -128,22 +128,22 @@ Each also runs under kustomize, on any repository, as
 
 ## Pins
 
-Every pinned version lives in an `env.yaml` next to the module that uses it,
-with two comments: `# pin:`, then the package it is a version of, as a
-[purl](https://github.com/package-url/purl-spec) without a version, and a
-`# kpt-set` setter naming its source:
+Every version a module pins is a constant of a `pinned.go` beside its code, with
+a comment, `// pin:`, then the package it is a version of, as a
+[purl](https://github.com/package-url/purl-spec) without a version:
 
-```yaml
-GITHUB_COM_EXAMPLE_TOOL_GIT: v1.14.1 # pin: pkg:github/example/tool # kpt-set: ${https://github.com/example/tool.git}
+```go
+const toolPin = "v1.14.1" // pin: pkg:github/example/tool
 ```
 
-The purl comes first, since kpt's own `apply-setters` would write a comment
-after the setter into the value. One of several files of a release names itself
-with `?file_name=`, with `*` where the version goes.
+One of several files of a release names itself with `?file_name=`, with `*`
+where the version goes.
 
 A pin that another tool reads where it stands, such as an image in a compose
-file or a GitHub Action in a workflow, has the same two comments there. Its
-value starts with a name, which must be the purl's:
+file or a GitHub Action in a workflow, has the same comment there, then a
+`# kpt-set` setter naming its source. The purl comes first, since kpt's own
+`apply-setters` would write a comment after the setter into the value. The value
+starts with a name, which must be the purl's:
 
 ```yaml
 uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # pin: pkg:github/github/codeql-action # kpt-set: github/codeql-action/init@${https://github.com/github/codeql-action.git?ref/hash/string}
@@ -203,10 +203,9 @@ A service also keeps its secrets and its state to these rules:
    run
    `dagger call generate tool --repo=<repo> --pkg=<pkg> --project=<project> -y`
    instead, as [`generate`](../.dagger/modules/generate) shows.
-2. Pin what it installs or runs in the module's `env.yaml`, with its purl and a
-   `# kpt-set` setter, as [Pins](#pins) shows. A service's image is pinned by
-   digest, with a rule for its signer in
-   [`policy.yaml`](sigstore/cosign/policy.yaml).
+2. Pin what it installs or runs in the module's `pinned.go`, with its purl, as
+   [Pins](#pins) shows. A service's image is pinned by digest, with a rule for
+   its signer in [`policy.yaml`](sigstore/cosign/policy.yaml).
 3. Run `dagger call reconcile dagger-workspace -y`, which writes the rest of a
    tool's module from its record, records the module and the clients it imports
    in `dagger.toml`, writes its generated code, and runs its own generators,
@@ -315,76 +314,76 @@ generator's stale check is the check.
 
 | Generator                                                                                         | What it does                                                                                     |
 | :------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------- |
-| [`actionlint/version`](rhysd/actionlint/cmd/actionlint/main.go#L409)                              | Version writes version.json: the first of --version, -version and version                        |
-| `actionlint/wolfi-lock`                                                                           | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
-| [`apidiff/version`](golang/exp/cmd/apidiff/main.go#L479)                                          | Version writes version.json: the first of --version, -version and version                        |
+| [`actionlint/version`](rhysd/actionlint/cmd/actionlint/main.go#L402)                              | Version writes version.json: the first of --version, -version and version                        |
+| `actionlint/wolfi-lock`                                                                           | WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,                   |
+| [`apidiff/version`](golang/exp/cmd/apidiff/main.go#L455)                                          | Version writes version.json: the first of --version, -version and version                        |
 | [`betterleaks/bindings`](betterleaks/betterleaks/cmd/betterleaks/bindings.go#L39)                 | Bindings regenerates commands.gen.go from the pinned betterleaks                                 |
-| `betterleaks/wolfi-lock`                                                                          | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
+| `betterleaks/wolfi-lock`                                                                          | WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,                   |
 | [`buf/bindings`](bufbuild/buf/cmd/buf/bindings.go#L49)                                            | Bindings regenerates commands.gen.go from the pinned buf                                         |
-| `buf/wolfi-lock`                                                                                  | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
+| `buf/wolfi-lock`                                                                                  | WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,                   |
 | `cargo/wolfi-lock`                                                                                | WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,                   |
 | [`cbomkit-theia/bindings`](cbomkit/cbomkit-theia/cmd/cbomkit-theia/bindings.go#L39)               | Bindings regenerates commands.gen.go from the pinned cbomkit-theia                               |
 | `codeql/wolfi-lock`                                                                               | WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,                   |
 | `coderabbit/wolfi-lock`                                                                           | WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,                   |
-| [`commitlint/lock`](conventional-changelog/commitlint/cmd/commitlint/main.go#L143)                | Lock writes the lockfile for the npm packages env.yaml pins                                      |
-| [`commitlint/overrides`](conventional-changelog/commitlint/cmd/commitlint/main.go#L191)           | Overrides writes overrides.json, the fix of each vulnerable package version                      |
-| [`commitlint/version`](conventional-changelog/commitlint/cmd/commitlint/main.go#L453)             | Version writes version.json: the first of --version, -version and version                        |
+| [`commitlint/lock`](conventional-changelog/commitlint/cmd/commitlint/main.go#L141)                | Lock writes the lockfile for the npm packages pinned.go pins                                     |
+| [`commitlint/overrides`](conventional-changelog/commitlint/cmd/commitlint/main.go#L189)           | Overrides writes overrides.json, the fix of each vulnerable package version                      |
+| [`commitlint/version`](conventional-changelog/commitlint/cmd/commitlint/main.go#L447)             | Version writes version.json: the first of --version, -version and version                        |
 | [`controller-gen-transform/crds`](kubernetes-sigs/controller-tools/cmd/transform/main.go#L67)     | Crds writes every CustomResourceDefinition from its Go types                                     |
 | [`controller-gen/bindings`](kubernetes-sigs/controller-tools/cmd/controller-gen/bindings.go#L41)  | Bindings regenerates commands.gen.go from the pinned controller-gen                              |
 | `controller-gen/wolfi-lock`                                                                       | WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,                   |
 | `conventionalcommits-org-validate/wolfi-lock`                                                     | WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,                   |
 | [`cosign-transform/policy`](sigstore/cosign/cmd/transform/policy.go#L55)                          | Policy drops from the workspace's policy every rule that governs nothing                         |
 | [`cosign/bindings`](sigstore/cosign/cmd/cosign/bindings.go#L47)                                   | Bindings regenerates commands.gen.go from the pinned cosign                                      |
-| `cosign/wolfi-lock`                                                                               | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
+| `cosign/wolfi-lock`                                                                               | WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,                   |
 | [`dagger-generate/config`](dagger/dagger/cmd/generate/config.go#L85)                              | Config records the workspace's modules, and the clients each imports, in dagger.toml             |
 | [`dagger-generate/docs`](dagger/dagger/cmd/generate/docs.go#L69)                                  | Docs lists the workspace's checks and generators in its Markdown files                           |
 | [`dagger-generate/lock`](dagger/dagger/cmd/generate/lock.go#L38)                                  | Lock moves dagger.lock to the newest of what it records                                          |
-| [`deadcode/version`](golang/tools/cmd/deadcode/main.go#L472)                                      | Version writes version.json: the first of --version, -version and version                        |
+| [`deadcode/version`](golang/tools/cmd/deadcode/main.go#L448)                                      | Version writes version.json: the first of --version, -version and version                        |
 | [`dprint-transform/format`](dprint/dprint/cmd/transform/main.go#L47)                              | Format formats every hand-written TOML file with dprint                                          |
-| [`dprint/lock`](dprint/dprint/cmd/dprint/main.go#L143)                                            | Lock writes the lockfile for the npm packages env.yaml pins                                      |
-| [`dprint/overrides`](dprint/dprint/cmd/dprint/main.go#L191)                                       | Overrides writes overrides.json, the fix of each vulnerable package version                      |
-| [`dprint/version`](dprint/dprint/cmd/dprint/main.go#L453)                                         | Version writes version.json: the first of --version, -version and version                        |
+| [`dprint/lock`](dprint/dprint/cmd/dprint/main.go#L141)                                            | Lock writes the lockfile for the npm packages pinned.go pins                                     |
+| [`dprint/overrides`](dprint/dprint/cmd/dprint/main.go#L189)                                       | Overrides writes overrides.json, the fix of each vulnerable package version                      |
+| [`dprint/version`](dprint/dprint/cmd/dprint/main.go#L447)                                         | Version writes version.json: the first of --version, -version and version                        |
 | [`go-generate/fix`](golang/go/cmd/generate/fix.go#L36)                                            | Fix runs go fix in every Go module                                                               |
 | [`go-generate/modules`](golang/go/cmd/generate/main.go#L105)                                      | Modules writes the go.mod and go.sum of each hand-written module that has none                   |
 | [`go-generate/replaces`](golang/go/cmd/generate/replaces.go#L42)                                  | Replaces writes each go.mod's replaces of the repository's own modules                           |
 | [`go-generate/tidy`](golang/go/cmd/generate/tidy.go#L40)                                          | Tidy runs go mod tidy in every Go module that is not a Dagger module                             |
 | [`go-generate/update`](golang/go/cmd/generate/update.go#L66)                                      | Update moves every Go module's direct requirements to their newest releases                      |
 | [`go-licenses/bindings`](google/go-licenses/cmd/go-licenses/bindings.go#L39)                      | Bindings regenerates commands.gen.go from the pinned go-licenses                                 |
-| `go-licenses/wolfi-lock`                                                                          | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
+| `go-licenses/wolfi-lock`                                                                          | WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,                   |
 | [`gofumpt-transform/format`](mvdan/gofumpt/cmd/transform/main.go#L37)                             | Format formats every hand-written Go file with gofumpt, the stricter gofmt                       |
-| [`gofumpt/version`](mvdan/gofumpt/cmd/gofumpt/main.go#L414)                                       | Version writes version.json: the first of --version, -version and version                        |
-| `gofumpt/wolfi-lock`                                                                              | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
+| [`gofumpt/version`](mvdan/gofumpt/cmd/gofumpt/main.go#L407)                                       | Version writes version.json: the first of --version, -version and version                        |
+| `gofumpt/wolfi-lock`                                                                              | WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,                   |
 | [`golang/bindings`](golang/go/cmd/golang/bindings.go#L40)                                         | Bindings regenerates commands.gen.go from the pinned go                                          |
 | `golang/wolfi-lock`                                                                               | WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,                   |
 | [`golangci-lint-transform/format`](golangci/golangci-lint/cmd/transform/main.go#L57)              | Format runs golangci-lint's formatters on every hand-written Go file                             |
 | [`golangci-lint/bindings`](golangci/golangci-lint/cmd/golangci-lint/bindings.go#L32)              | Bindings regenerates commands.gen.go from the pinned golangci-lint                               |
-| [`govulncheck/version`](golang/vuln/cmd/govulncheck/main.go#L413)                                 | Version writes version.json: the first of --version, -version and version                        |
-| `govulncheck/wolfi-lock`                                                                          | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
+| [`govulncheck/version`](golang/vuln/cmd/govulncheck/main.go#L406)                                 | Version writes version.json: the first of --version, -version and version                        |
+| `govulncheck/wolfi-lock`                                                                          | WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,                   |
 | [`grype/bindings`](anchore/grype/cmd/grype/bindings.go#L39)                                       | Bindings regenerates commands.gen.go from the pinned grype                                       |
-| `grype/wolfi-lock`                                                                                | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
+| `grype/wolfi-lock`                                                                                | WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,                   |
 | [`importvet-transform/rules`](siderolabs/importvet/cmd/transform/rules.go#L70)                    | Rules writes the import rules of the KRM functions and their library                             |
-| [`importvet/version`](siderolabs/importvet/cmd/importvet/main.go#L474)                            | Version writes version.json: the first of --version, -version and version                        |
+| [`importvet/version`](siderolabs/importvet/cmd/importvet/main.go#L450)                            | Version writes version.json: the first of --version, -version and version                        |
 | [`kustomize-transform/examples`](kubernetes-sigs/kustomize/cmd/transform/.dagger/examples.go#L55) | Examples pins each KRM function's example package to its built digest                            |
 | [`kustomize-transform/markdown`](kubernetes-sigs/kustomize/cmd/transform/.dagger/yaml.go#L71)     | Markdown lays out the YAML blocks of every hand-written Markdown file                            |
 | [`kustomize-transform/yaml`](kubernetes-sigs/kustomize/cmd/transform/.dagger/yaml.go#L40)         | Yaml lays out every hand-written YAML file as kyaml writes it                                    |
 | [`kustomize/bindings`](kubernetes-sigs/kustomize/cmd/kustomize/bindings.go#L32)                   | Bindings regenerates commands.gen.go from the pinned kustomize                                   |
 | `kustomize/wolfi-lock`                                                                            | WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,                   |
-| [`markdownlint/lock`](davidanson/markdownlint-cli2/cmd/markdownlint/main.go#L143)                 | Lock writes the lockfile for the npm packages env.yaml pins                                      |
-| [`markdownlint/overrides`](davidanson/markdownlint-cli2/cmd/markdownlint/main.go#L191)            | Overrides writes overrides.json, the fix of each vulnerable package version                      |
-| [`markdownlint/version`](davidanson/markdownlint-cli2/cmd/markdownlint/main.go#L453)              | Version writes version.json: the first of --version, -version and version                        |
+| [`markdownlint/lock`](davidanson/markdownlint-cli2/cmd/markdownlint/main.go#L141)                 | Lock writes the lockfile for the npm packages pinned.go pins                                     |
+| [`markdownlint/overrides`](davidanson/markdownlint-cli2/cmd/markdownlint/main.go#L189)            | Overrides writes overrides.json, the fix of each vulnerable package version                      |
+| [`markdownlint/version`](davidanson/markdownlint-cli2/cmd/markdownlint/main.go#L447)              | Version writes version.json: the first of --version, -version and version                        |
 | `npm/wolfi-lock`                                                                                  | WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,                   |
 | [`omnictl/bindings`](siderolabs/omni/cmd/omnictl/bindings.go#L45)                                 | Bindings regenerates commands.gen.go from the pinned omnictl                                     |
 | [`prettier-transform/format`](prettier/prettier/cmd/transform/main.go#L51)                        | Format formats every hand-written Markdown file with Prettier                                    |
-| [`prettier/lock`](prettier/prettier/cmd/prettier/main.go#L143)                                    | Lock writes the lockfile for the npm packages env.yaml pins                                      |
-| [`prettier/overrides`](prettier/prettier/cmd/prettier/main.go#L191)                               | Overrides writes overrides.json, the fix of each vulnerable package version                      |
-| [`prettier/version`](prettier/prettier/cmd/prettier/main.go#L453)                                 | Version writes version.json: the first of --version, -version and version                        |
-| [`protolint/version`](yoheimuta/protolint/cmd/protolint/main.go#L465)                             | Version writes version.json: the first of --version, -version and version                        |
+| [`prettier/lock`](prettier/prettier/cmd/prettier/main.go#L141)                                    | Lock writes the lockfile for the npm packages pinned.go pins                                     |
+| [`prettier/overrides`](prettier/prettier/cmd/prettier/main.go#L189)                               | Overrides writes overrides.json, the fix of each vulnerable package version                      |
+| [`prettier/version`](prettier/prettier/cmd/prettier/main.go#L447)                                 | Version writes version.json: the first of --version, -version and version                        |
+| [`protolint/version`](yoheimuta/protolint/cmd/protolint/main.go#L441)                             | Version writes version.json: the first of --version, -version and version                        |
 | [`shfmt-transform/format`](mvdan/sh/cmd/transform/main.go#L43)                                    | Format formats every hand-written shell script with shfmt                                        |
 | [`shfmt-transform/markdown`](mvdan/sh/cmd/transform/markdown.go#L51)                              | Markdown formats the shell blocks of every hand-written Markdown file                            |
-| [`shfmt/version`](mvdan/sh/cmd/shfmt/main.go#L409)                                                | Version writes version.json: the first of --version, -version and version                        |
-| `shfmt/wolfi-lock`                                                                                | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
+| [`shfmt/version`](mvdan/sh/cmd/shfmt/main.go#L402)                                                | Version writes version.json: the first of --version, -version and version                        |
+| `shfmt/wolfi-lock`                                                                                | WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,                   |
 | [`syft/bindings`](anchore/syft/cmd/syft/bindings.go#L45)                                          | Bindings regenerates commands.gen.go from the pinned syft                                        |
-| `syft/wolfi-lock`                                                                                 | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
+| `syft/wolfi-lock`                                                                                 | WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,                   |
 | [`talos-transform/built-elsewhere`](siderolabs/talos/cmd/transform/elsewhere.go#L54)              | BuiltElsewhere writes the Talos fleets' directories into kustomize-validate's setting            |
 | [`talos-transform/kubernetes`](siderolabs/talos/cmd/transform/kubernetes.go#L92)                  | Kubernetes caps each Kubernetes Transformer, and the images following it, at what Talos supports |
 | [`talos-transform/port`](siderolabs/talos/cmd/transform/port.go#L64)                              | Port holds each module that ports Talos code at the versions Talos builds with                   |

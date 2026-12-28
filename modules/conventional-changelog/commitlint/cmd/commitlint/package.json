@@ -3,6 +3,6 @@
     "@commitlint/config-conventional": "21.3.0",
     "commitlint": "21.3.0"
   },
-  "description": "the npm packages its module's env.yaml pins",
+  "description": "the npm packages its module pins",
   "private": true
 }
