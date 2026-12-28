@@ -15,6 +15,7 @@ type Status[T any] struct {
 	Candidates []T `json:"-" yaml:"-"`
 
 	// Held is set when no selectable version is known to have been published by the
-	// release-age floor's cutoff, so the pins stay as they are and Resolved is nil.
+	// release-age floor's cutoff, or the source's update rule allows none, or its
+	// publisher withdrew every version, so the pins stay as they are and Resolved is nil.
 	Held bool `json:"held,omitempty" yaml:"held,omitempty"`
 }

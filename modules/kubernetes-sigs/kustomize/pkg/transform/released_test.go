@@ -6,6 +6,7 @@ package transform
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
@@ -402,4 +403,42 @@ func TestPastFloor_YoungPins(t *testing.T) {
 		apply(t, e, item)
 		assert.Equal(t, want, valueOf(t, item), pin)
 	}
+}
+
+// A source whose publisher withdrew every version is held, with what the publisher
+// says of it, and any other failure to list it fails.
+func TestCollectData_HoldsWithdrawn(t *testing.T) {
+	const gone = "every version is deprecated: use b"
+
+	e := floorEngine(nil, nil)
+	e.List = func(context.Context) ([]string, error) {
+		return nil, fmt.Errorf("read a: %w", &version.WithdrawnError{Detail: gone})
+	}
+	require.NoError(t, e.CollectData(t.Context()))
+
+	item := pinnedAt(ver100)
+	apply(t, e, item)
+	assert.Equal(t, ver100, valueOf(t, item))
+	require.Len(t, e.Results(), 1)
+	assert.Equal(t, "["+floorSource+"] held: "+gone, e.Results()[0].Message)
+	assert.Equal(t, framework.Warning, e.Results()[0].Severity)
+	assert.Equal(t, map[string]string{
+		ReasonTag: ReasonHeldAllWithdrawn, SourceTag: floorSource, SetterTag: floorSource,
+		VersionTag: "", DetailTag: gone,
+	}, e.Results()[0].Tags)
+
+	e = floorEngine(nil, nil)
+	require.ErrorContains(t, e.CollectData(t.Context()), "no version of 0 candidates is selectable")
+
+	e.List = func(context.Context) ([]string, error) { return nil, errors.New("refused") }
+	require.ErrorContains(t, e.CollectData(t.Context()), "refused")
+	assert.False(t, e.Base.Status.Held)
+}
+
+// A filter that leaves none of a source's versions fails, and holds nothing.
+func TestCollectData_FilterMatchesNone(t *testing.T) {
+	e := floorEngine([]string{ver100, ver110}, released)
+	e.Filter = &version.Filter{Equals: &version.Equals{Value: ver130}}
+	require.ErrorContains(t, e.CollectData(t.Context()), "no version of 0 candidates is selectable")
+	assert.False(t, e.Base.Status.Held)
 }

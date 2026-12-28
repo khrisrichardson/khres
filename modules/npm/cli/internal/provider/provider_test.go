@@ -5,6 +5,7 @@ package provider
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -12,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/version"
 	"github.com/khrisrichardson/khres/modules/npm/cli/api/v1alpha1"
 	"github.com/khrisrichardson/khres/modules/npm/cli/pkg/registry"
 )
@@ -94,6 +96,31 @@ func TestListSkipsDeprecatedAndMarksLatest(t *testing.T) {
 
 	if got := seen.Get("Authorization"); got != "Bearer secret" {
 		t.Errorf("Authorization = %q", got)
+	}
+}
+
+// A package whose every version is deprecated is withdrawn, which is said with the
+// message of the latest, on one line, or alone when no version is the latest.
+func TestListAllDeprecated(t *testing.T) {
+	const versions = `"versions": {
+		"1.0.0": {"deprecated": "old"}, "2.0.0": {"deprecated": "gone,\n  use b"}}}`
+
+	srv, _ := serve(t, map[string]string{
+		"/gone":   `{"dist-tags": {"latest": "2.0.0"}, ` + versions,
+		"/silent": `{"dist-tags": {}, ` + versions,
+	})
+
+	for name, want := range map[string]string{
+		"gone":   "every version is deprecated: gone, use b",
+		"silent": "every version is deprecated",
+	} {
+		_, err := (&Registry{registry.Registry{URL: srv.URL}}).List(t.Context(),
+			&v1alpha1.NpmPackage{Name: name})
+
+		withdrawn, ok := errors.AsType[*version.WithdrawnError](err)
+		if !ok || withdrawn.Detail != want {
+			t.Errorf("List(%s) error = %v, want it withdrawn: %q", name, err, want)
+		}
 	}
 }
 

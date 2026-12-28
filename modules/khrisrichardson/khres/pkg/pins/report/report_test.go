@@ -77,6 +77,10 @@ func TestWriteStates(t *testing.T) {
 		"nothing said":     {Found{}, unread("nothing says why")},
 		"an unknown state": {Found{State: Follows + 1, Why: "?"}, unread("?")},
 		"current":          {Found{State: Current}, base},
+		"withdrawn": {
+			Found{State: Current, Withdrawn: "use b"},
+			with(func(d *dependency) { d.Deprecation = "use b" }),
+		},
 		"follows": {
 			Found{State: Follows},
 			with(func(d *dependency) { d.SkipReason = "disabled" }),

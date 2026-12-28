@@ -17,14 +17,15 @@ import (
 type Record struct {
 	// Source is the source whose setters moved or held.
 	Source string `json:"source"`
-	// From and To are the release the pins named before and after. To is empty
-	// for pins the floor held, and the release not moved to for pins their signature
-	// rule held or whose publisher withdrew it.
+	// From and To are the release the pins named before and after. To is empty for
+	// pins the floor or their update policy held, or whose publisher withdrew every
+	// release, and the release not moved to for pins their signature rule held or
+	// whose publisher withdrew that one.
 	From string `json:"from"`
 	To   string `json:"to,omitempty"`
 	// Reason is the engine's reason, newest, floor, vulnerability, follows,
-	// held-floor, held-undated or held-policy, held-signature for a move hold took
-	// back, or held-withdrawn for a release its publisher withdrew.
+	// held-floor, held-undated, held-policy or held-all-withdrawn, held-signature for
+	// a move hold took back, or held-withdrawn for a release its publisher withdrew.
 	Reason string `json:"reason"`
 	// Detail says more of Reason.
 	Detail string `json:"detail,omitempty"`
@@ -40,6 +41,8 @@ const (
 	reasonHeldFloor     = "held-floor"
 	reasonHeldUndated   = "held-undated"
 	reasonHeldPolicy    = "held-policy"
+	// reasonHeldAllWithdrawn is a source whose publisher withdrew every release.
+	reasonHeldAllWithdrawn = "held-all-withdrawn"
 	// reasonCurrent and reasonUnreadable are of pins that stay, which get no
 	// record.
 	reasonCurrent       = "current"
@@ -83,7 +86,9 @@ func recordsOf(results []Result, held []heldPin, was, now map[string]string) []R
 
 		rec := Record{Source: r.Source, From: shown(was[setter]), Reason: r.Reason, Detail: r.Detail}
 		if !slices.Contains(
-			[]string{reasonHeldFloor, reasonHeldUndated, reasonHeldPolicy}, r.Reason) {
+			[]string{
+				reasonHeldFloor, reasonHeldUndated, reasonHeldPolicy, reasonHeldAllWithdrawn,
+			}, r.Reason) {
 			if now[setter] == was[setter] {
 				continue
 			}
@@ -189,6 +194,7 @@ var reasonSections = []struct{ reason, heading string }{
 	{reasonVulnerability, "Moved past the release-age floor, to fix a known vulnerability"},
 	{reasonHeldSignature, "Held, since the new release's signature rule rejects it"},
 	{reasonHeldWithdrawn, "Held, since its publisher withdrew the new release"},
+	{reasonHeldAllWithdrawn, "Held, since its publisher withdrew every release"},
 	{reasonHeldFloor, "Held, since every newer release is younger than the release-age floor"},
 	{reasonHeldUndated, "Held, since the newest release has no known date"},
 	{reasonHeldPolicy, "Held, since the newest release is outside its update policy"},
@@ -236,7 +242,7 @@ func RenderRecords(records []Record) string {
 
 		for _, r := range in {
 			fmt.Fprintf(&b, "| `%s` | %s | %s | %s |\n", r.Source, releaseCell(r.From), releaseCell(r.To),
-				strings.ReplaceAll(r.Detail, "|", `\|`))
+				whyCell(&r))
 		}
 	}
 
@@ -245,6 +251,17 @@ func RenderRecords(records []Record) string {
 
 // tableHead heads each reason's table of pins.
 const tableHead = "| Pin | From | To | Why |\n| :--- | :--- | :--- | :--- |\n"
+
+// whyCell returns why r's pin moved or held as a table cell. A publisher's own message
+// is in a code span, so nothing in it is a link or a mention.
+func whyCell(r *Record) string {
+	why := strings.ReplaceAll(r.Detail, "|", `\|`)
+	if r.Reason == reasonHeldAllWithdrawn {
+		return "`" + strings.ReplaceAll(why, "`", "'") + "`"
+	}
+
+	return why
+}
 
 // releaseCell returns a release as a table cell: in a code span, or a dash for none.
 func releaseCell(release string) string {

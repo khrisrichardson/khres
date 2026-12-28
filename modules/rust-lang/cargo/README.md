@@ -46,8 +46,9 @@ file.
 It reads the crate's file from the crates.io sparse index, the one cargo reads,
 and takes the highest stable version that is not yanked, as `cargo install`
 would; with no stable version, the newest pre-release. A newer version than the
-one taken is reported in the results. A `Transformer` resource changes the
-choice:
+one taken is reported in the results. A crate whose every version is yanked
+keeps its pins, and the results report them as `held-all-withdrawn`. A
+`Transformer` resource changes the choice:
 
 ```yaml
 apiVersion: cargo.rust-lang.khres.dev/v1alpha1

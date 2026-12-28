@@ -92,6 +92,10 @@ type BaseEngine[T any] struct {
 	// does not allow, or nil. RuleOut records it.
 	RuledOut *version.Version[T]
 
+	// withdrawn says that the source's publisher withdrew every version, empty when
+	// it has not.
+	withdrawn string
+
 	// newest is the newest version the release-age floor passed over, and
 	// newestAt when it was published; Pass records both.
 	newest   string
@@ -131,6 +135,9 @@ const (
 	// ReasonHeldPolicy is pins held where they are, since their update rule does not
 	// allow the newer version the result names under YoungTag.
 	ReasonHeldPolicy = "held-policy"
+	// ReasonHeldAllWithdrawn is pins held where they are, since their publisher
+	// withdrew every version of the source, so there is none to move to.
+	ReasonHeldAllWithdrawn = "held-all-withdrawn"
 	// ReasonCurrent is pins that stay where they are, since they are at the
 	// version the policy and the release-age floor pick, or at a newer one the
 	// floor passed over.
@@ -314,8 +321,16 @@ func (e *BaseEngine[T]) Results() []*framework.Result {
 }
 
 // reportHeld records that the pins stay, since no selectable version is known to have
-// been published by the release-age floor's cutoff.
+// been published by the release-age floor's cutoff, or since every one was withdrawn.
 func (e *BaseEngine[T]) reportHeld() {
+	if e.withdrawn != "" {
+		e.RecordResult(fmt.Sprintf("[%s] held: %s", e.Name, e.withdrawn), framework.Warning, nil)
+		e.results[len(e.results)-1].Tags = e.tags(
+			Reason{Kind: ReasonHeldAllWithdrawn, Detail: e.withdrawn}, "")
+
+		return
+	}
+
 	if e.newest == "" && e.RuledOut != nil {
 		e.reportHeldByRule("")
 
