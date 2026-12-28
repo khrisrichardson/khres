@@ -93,6 +93,45 @@ func TestWrite(t *testing.T) {
 	}
 }
 
+// TestWriteMerge checks that a merge has two parents, the commit it merges into and the
+// last it merges in, and that one of more commits than there are to merge fails.
+func TestWriteMerge(t *testing.T) {
+	t.Parallel()
+
+	const merge = "Merge the change"
+
+	dir := t.TempDir()
+
+	hashes, err := planted.Write(dir, append(commits(), planted.Commit{Message: merge, Merges: 2})...)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	repository, err := git.PlainOpen(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	commit, err := repository.CommitObject(plumbing.NewHash(hashes[3]))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := []plumbing.Hash{plumbing.NewHash(hashes[0]), plumbing.NewHash(hashes[2])}
+	if !slices.Equal(commit.ParentHashes, want) {
+		t.Errorf("the merge has the parents %v, want %v", commit.ParentHashes, want)
+	}
+
+	for _, alone := range [][]planted.Commit{
+		{{Message: merge, Merges: 1}},
+		{{Message: "feat: plant"}, {Message: merge, Merges: 1}},
+	} {
+		if _, err := planted.Write(t.TempDir(), alone...); err == nil {
+			t.Errorf("Write made a merge of %+v", alone)
+		}
+	}
+}
+
 // TestWriteAgain checks that the same commits have the same hashes in another
 // repository.
 func TestWriteAgain(t *testing.T) {

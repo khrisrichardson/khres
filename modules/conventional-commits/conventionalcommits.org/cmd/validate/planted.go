@@ -5,6 +5,7 @@ package main
 
 import (
 	"context"
+	"slices"
 	"strings"
 
 	"dagger.io/dagger/core"
@@ -36,14 +37,12 @@ const (
 // cannot judge.
 //
 // A check that reads no message, trailer or change reads as a commit with no problem.
-// So this runs the check of commits over planted ones: one that breaks each rule a
-// single commit can break, one that breaks none, and files in no repository, which must
-// end could not run. And it runs the check of Dagger interfaces over planted histories of
+// So this runs the check of commits over planted ones: one that breaks each rule, one
+// that breaks none, a merge of each kind, and files in no repository, which must end
+// could not run. And it runs the check of Dagger interfaces over planted histories of
 // a module: one whose last commit removes a function and does not say so, one that says
 // so, one that adds a function, and one whose tags name no release, which must end could
 // not run. It does not read the workspace.
-//
-// It does not control the rule that a merge brings in one commit.
 //
 // Its receipt examines each check, and finds each control that did not end as it must.
 // +check
@@ -78,6 +77,12 @@ func (v *ConventionalcommitsOrgValidate) commitsControls() ([]control.Control, e
 		}
 	}
 
+	// merge returns a commit, and a merge into it of as many as brought says.
+	merge := func(brought int) []planted.Commit {
+		return append(slices.Repeat([]planted.Commit{{Message: typed}}, brought+1),
+			planted.Commit{Message: "Merge a pull request", Merges: brought})
+	}
+
 	var out []control.Control
 
 	for _, c := range []struct {
@@ -92,6 +97,8 @@ func (v *ConventionalcommitsOrgValidate) commitsControls() ([]control.Control, e
 			"a decision changed with no reason", "decision-reason",
 			[]planted.Commit{decides("Yes."), decides("No.")},
 		},
+		{"a merge of two commits", "one-commit", merge(2)},
+		{input: "a merge of one commit", commits: merge(1)},
 		{input: "a commit with nothing wrong", commits: []planted.Commit{{Message: typed}}},
 	} {
 		repository, hashes, err := planteddirectory.New(c.commits...)
@@ -104,9 +111,15 @@ func (v *ConventionalcommitsOrgValidate) commitsControls() ([]control.Control, e
 			want = outcome.Clean
 		}
 
+		// Of a merge, the commit judged is the last it merges in.
+		judged := len(hashes) - 1
+		if c.commits[judged].Merges > 0 {
+			judged--
+		}
+
 		out = append(out, control.Control{
 			Check: commitsCheck, Input: c.input, Want: want,
-			At: "git:" + hashes[len(hashes)-1], Says: c.rule, Run: on(repository),
+			At: "git:" + hashes[judged], Says: c.rule, Run: on(repository),
 		})
 	}
 
