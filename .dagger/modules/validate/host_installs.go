@@ -45,7 +45,7 @@ const golangDir = "modules/golang/go/cmd/golang"
 // hostInstallsFiles is what the check of each such tool reads: the files it is
 // installed from, the pin and lock of Go, and the packages and source they name.
 var hostInstallsFiles = declaration.Files{
-	Inputs:     []string{golangDir + "/env.yaml", golangDir + "/apk.lock.json"},
+	Inputs:     []string{golangDir + "/pinned.go", golangDir + "/apk.lock.json"},
 	Collection: hostInstalls, Network: true,
 }
 

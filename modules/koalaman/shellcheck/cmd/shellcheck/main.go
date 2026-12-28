@@ -1,10 +1,10 @@
 // Package main is a Dagger module for ShellCheck, the shell script linter, from
-// the static binary of its GitHub release, pinned in env.yaml.
+// the static binary of its GitHub release, pinned in pinned.go.
 //
 // It is written by hand: ShellCheck is a Haskell program, so the tool generators,
 // which write modules for Go CLIs, cannot write it, and Wolfi packages
 // neither ShellCheck nor a Haskell compiler to build it with. It installs the
-// static binary from ShellCheck's GitHub release, pinned in env.yaml by tag and
+// static binary from ShellCheck's GitHub release, pinned in pinned.go by tag and
 // digest. ShellCheck signs no release, so the digest is all that fixes those
 // bytes: the rule for it in the cosign policy skips signature verification
 // and says why.
@@ -27,20 +27,17 @@ import (
 const (
 	// releases is where GitHub serves ShellCheck's release assets, by tag.
 	releases = "https://github.com/koalaman/shellcheck/releases/download/"
-	// latest starts the setter of a pinned asset: the URL GitHub serves it at
-	// for the latest release.
-	latest = "https://github.com/koalaman/shellcheck/releases/latest/download/"
 	// bin is where the module puts shellcheck.
 	bin = "/usr/local/bin/shellcheck"
 	// mount is where a source directory is mounted.
 	mount = "/mnt"
 )
 
-// assets are the patterns of the release assets env.yaml pins, by Go
-// architecture: ShellCheck names its assets after uname's.
-var assets = map[string]string{
-	"amd64": "shellcheck-*.linux.x86_64.tar.gz",
-	"arm64": "shellcheck-*.linux.aarch64.tar.gz",
+// assets are the release assets pinned.go pins, by Go architecture, each with the
+// architecture as ShellCheck names it, which is uname's.
+var assets = map[string]struct{ arch, pin string }{
+	"amd64": {arch: "x86_64", pin: amd64Pin},
+	"arm64": {arch: "aarch64", pin: arm64Pin},
 }
 
 // Shellcheck runs ShellCheck in a container.
@@ -49,7 +46,7 @@ type Shellcheck struct {
 	Ctr *dagger.Container
 }
 
-// New installs ShellCheck at the release pinned in env.yaml, with source
+// New installs ShellCheck at the release pinned in pinned.go, with source
 // mounted at /mnt as the working directory when given.
 func New(
 	ctx context.Context,
@@ -97,45 +94,33 @@ func binary(ctx context.Context) (*dagger.File, error) {
 		return nil, fmt.Errorf("resolve default platform: %w", err)
 	}
 
-	arch, ok := strings.CutPrefix(string(platform), "linux/")
+	arch, isLinux := strings.CutPrefix(string(platform), "linux/")
 
-	pattern := assets[arch]
-	if !ok || pattern == "" {
+	asset, ok := assets[arch]
+	if !isLinux || !ok {
 		return nil, fmt.Errorf("shellcheck is pinned for linux/amd64 and linux/arm64, not %s",
 			platform)
 	}
 
-	setter := latest + pattern
-
-	tag, digest, err := pinnedDigest(setter)
-	if err != nil {
-		return nil, err
-	}
-
-	asset, err := pinned(setter + "?asset")
-	if err != nil {
-		return nil, err
-	}
+	tag, digest, _ := strings.Cut(asset.pin, "@")
+	name := "shellcheck-" + tag + ".linux." + asset.arch + ".tar.gz"
 
 	const archive, out = "/shellcheck.tar.gz", "/out"
 
 	return wolfi.New().Container().
-		WithFile(archive, core.HTTP(releases+tag+"/"+asset, dagger.HTTPOpts{Checksum: digest})).
+		WithFile(archive, core.HTTP(releases+tag+"/"+name, dagger.HTTPOpts{Checksum: digest})).
 		WithExec([]string{"mkdir", out}).
 		WithExec([]string{"tar", "-xzf", archive, "-C", out}).
 		File(out + "/shellcheck-" + tag + "/shellcheck"), nil
 }
 
-// Pinned returns the release of ShellCheck pinned in env.yaml, for a module
+// Pinned returns the release of ShellCheck pinned in pinned.go, for a module
 // that must build against the same one.
-func (*Shellcheck) Pinned() (string, error) {
+func (*Shellcheck) Pinned() string {
 	// Every platform's asset is from the same release.
-	tag, _, err := pinnedDigest(latest + assets["amd64"])
-	if err != nil {
-		return "", err
-	}
+	tag, _, _ := strings.Cut(amd64Pin, "@")
 
-	return tag, nil
+	return tag
 }
 
 // WithCtr returns a Shellcheck running in ctr.

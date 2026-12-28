@@ -7,7 +7,7 @@
 
 | Module            | Path                           | What it is                                                                                                                       |
 | :---------------- | :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------- |
-| `zizmor`          | [`cmd/zizmor`](cmd/zizmor)     | A Dagger module for zizmor, the security auditor of GitHub Actions, from the Wolfi package zizmor pinned in env.yaml             |
+| `zizmor`          | [`cmd/zizmor`](cmd/zizmor)     | A Dagger module for zizmor, the security auditor of GitHub Actions, from the Wolfi package zizmor pinned in pinned.go            |
 | `zizmor-validate` | [`cmd/validate`](cmd/validate) | A Dagger module that audits the workspace's GitHub Actions workflows, composite actions and Dependabot configuration with zizmor |
 
 <!-- END modules -->
@@ -56,7 +56,7 @@ text is written into. Each composite action's steps are checked by both.
 | [`dagger call zizmor-validate --help`](cmd/validate)                  | lists the functions of `zizmor-validate`                                |
 | [`dagger check zizmor-validate/audit`](cmd/validate/main.go#L58)      | fails when zizmor finds a security problem in the use of GitHub Actions |
 | [`dagger check zizmor-validate/planted`](cmd/validate/planted.go#L42) | fails when a check of this module misses a planted problem              |
-| `dagger generate --generator=zizmor/wolfi-lock -y`                    | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,     |
+| `dagger generate --generator=zizmor/wolfi-lock -y`                    | writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,    |
 
 | Package                | Pinned by               | Verified by                                    | Value       |
 | :--------------------- | :---------------------- | :--------------------------------------------- | :---------- |

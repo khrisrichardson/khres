@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	// image is Dex's repository, and the setter that pins it.
+	// image is Dex's repository.
 	image = "ghcr.io/dexidp/dex"
 	// port serves Dex's issuer over HTTP.
 	port = 5556
@@ -70,18 +70,13 @@ func New(
 // Service returns Dex serving its issuer, URL, over HTTP to its one client.
 // Bind it under Host.
 func (m *Dex) Service() (*dagger.Service, error) {
-	ref, err := pinned(image)
-	if err != nil {
-		return nil, err
-	}
-
 	cfg, err := config(m.URL, m.ClientID, m.RedirectURI)
 	if err != nil {
 		return nil, err
 	}
 
 	return core.NewContainer().
-		From(image+":"+ref).
+		From(image+":"+dexPin).
 		WithNewFile(configFile, cfg).
 		WithSecretVariable(secretEnv, m.ClientSecret).
 		WithExposedPort(port).

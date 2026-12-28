@@ -2,6 +2,6 @@
   "version": 1,
   "files": {
     "dagger.gen.go": "cdb89f919e4ddbb9ae0e78612118afb963e8478a8e543a2753ff94e4f834d1aa",
-    "talos.gen.go": "b4d980ec8b9284502054b84a9829bc46d6396a489fe74a29e5ad60ae661fae08"
+    "talos.gen.go": "03413af21083d5624090cd62604a71fe59b36b5839048238934cdb4a6522a703"
   }
 }

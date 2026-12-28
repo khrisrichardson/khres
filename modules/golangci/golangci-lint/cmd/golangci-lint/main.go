@@ -1,5 +1,5 @@
 // Package main is a Dagger module for golangci-lint, built from source at the
-// commit of the tag pinned in env.yaml, with the workspace's linters and Go
+// commit of the tag pinned in pinned.go, with the workspace's linters and Go
 // toolchain, with a cache volume and one method per subcommand. It builds
 // golangci-lint at that commit, has it rebuild itself from the same commit with
 // this repository's own linters, and runs it in this repository's Go toolchain,
@@ -30,8 +30,7 @@ import (
 
 const (
 	// repo is the Git repository golangci-lint is built from, by the URL that
-	// golangci-lint custom clones, which is also the setter of its pin in
-	// env.yaml.
+	// golangci-lint custom clones.
 	repo = "https://github.com/golangci/golangci-lint.git"
 	// clone is where the pinned commit of repo is for golangci-lint custom to
 	// clone.
@@ -62,10 +61,7 @@ func New(
 	// +default="."
 	path string,
 ) (*GolangciLint, error) {
-	tag, commit, err := pinnedCommit(repo)
-	if err != nil {
-		return nil, err
-	}
+	tag, commit, _ := strings.Cut(golangciLintPin, "@sha1:")
 
 	command := build.Command{
 		// Not the tag, which can be moved: the git pin transformer fails on a
@@ -153,12 +149,12 @@ func buildKey(
 	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
-// Pinned returns the tag of golangci-lint pinned in env.yaml, for a module that
+// Pinned returns the tag of golangci-lint pinned in pinned.go, for a module that
 // must build against the same one.
-func (*GolangciLint) Pinned() (string, error) {
-	tag, _, err := pinnedCommit(repo)
+func (*GolangciLint) Pinned() string {
+	tag, _, _ := strings.Cut(golangciLintPin, "@")
 
-	return tag, err
+	return tag
 }
 
 // WithCtr returns a GolangciLint running in ctr.

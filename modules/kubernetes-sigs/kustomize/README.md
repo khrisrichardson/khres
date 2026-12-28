@@ -7,7 +7,7 @@
 
 | Module                | Path                             | What it is                                                                                                                                     |
 | :-------------------- | :------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------- |
-| `kustomize`           | [`cmd/kustomize`](cmd/kustomize) | A Dagger module for kustomize, from the Wolfi package pinned in env.yaml, with one method per subcommand                                       |
+| `kustomize`           | [`cmd/kustomize`](cmd/kustomize) | A Dagger module for kustomize, from the Wolfi package pinned in pinned.go, with one method per subcommand                                      |
 | `kustomize-transform` | [`cmd/transform`](cmd/transform) | A Dagger module of the generators that lay out YAML as kyaml writes it, and pin each KRM function's example package                            |
 | `kustomize-validate`  | [`cmd/validate`](cmd/validate)   | A Dagger module that checks the workspace's kustomizations build, and that the KRM function images the repository publishes build reproducibly |
 
@@ -474,19 +474,19 @@ dagger call cosign verify with-exec --args="$args,$REF" stdout
 
 <!-- BEGIN running -->
 
-| Command                                                                                                | What it does                                                        |
-| :----------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------ |
-| [`dagger call kustomize --help`](cmd/kustomize)                                                        | lists the functions of `kustomize`                                  |
-| [`dagger call kustomize-transform --help`](cmd/transform/.dagger)                                      | lists the functions of `kustomize-transform`                        |
-| [`dagger call kustomize-validate --help`](cmd/validate)                                                | lists the functions of `kustomize-validate`                         |
-| `dagger check kustomize-validate/basePatches`                                                          | fails when a base's patch changes no build that reaches it          |
-| [`dagger check kustomize-validate/functions/reproducible`](cmd/validate/main.go#L116)                  | fails when the function's image does not build reproducibly         |
-| [`dagger check kustomize-validate/planted`](cmd/validate/planted.go#L71)                               | fails when a check of this module misses a planted problem          |
-| [`dagger generate --generator=kustomize-transform/examples -y`](cmd/transform/.dagger/examples.go#L55) | pins each KRM function's example package to its built digest        |
-| [`dagger generate --generator=kustomize-transform/markdown -y`](cmd/transform/.dagger/yaml.go#L71)     | lays out the YAML blocks of every hand-written Markdown file        |
-| [`dagger generate --generator=kustomize-transform/yaml -y`](cmd/transform/.dagger/yaml.go#L40)         | lays out every hand-written YAML file as kyaml writes it            |
-| [`dagger generate --generator=kustomize/bindings -y`](cmd/kustomize/bindings.go#L32)                   | regenerates commands.gen.go from the pinned kustomize               |
-| `dagger generate --generator=kustomize/wolfi-lock -y`                                                  | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins, |
+| Command                                                                                                | What it does                                                         |
+| :----------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------- |
+| [`dagger call kustomize --help`](cmd/kustomize)                                                        | lists the functions of `kustomize`                                   |
+| [`dagger call kustomize-transform --help`](cmd/transform/.dagger)                                      | lists the functions of `kustomize-transform`                         |
+| [`dagger call kustomize-validate --help`](cmd/validate)                                                | lists the functions of `kustomize-validate`                          |
+| `dagger check kustomize-validate/basePatches`                                                          | fails when a base's patch changes no build that reaches it           |
+| [`dagger check kustomize-validate/functions/reproducible`](cmd/validate/main.go#L116)                  | fails when the function's image does not build reproducibly          |
+| [`dagger check kustomize-validate/planted`](cmd/validate/planted.go#L71)                               | fails when a check of this module misses a planted problem           |
+| [`dagger generate --generator=kustomize-transform/examples -y`](cmd/transform/.dagger/examples.go#L55) | pins each KRM function's example package to its built digest         |
+| [`dagger generate --generator=kustomize-transform/markdown -y`](cmd/transform/.dagger/yaml.go#L71)     | lays out the YAML blocks of every hand-written Markdown file         |
+| [`dagger generate --generator=kustomize-transform/yaml -y`](cmd/transform/.dagger/yaml.go#L40)         | lays out every hand-written YAML file as kyaml writes it             |
+| [`dagger generate --generator=kustomize/bindings -y`](cmd/kustomize/bindings.go#L32)                   | regenerates commands.gen.go from the pinned kustomize                |
+| `dagger generate --generator=kustomize/wolfi-lock -y`                                                  | writes apk.lock.json, the lock of the Wolfi packages pinned.go pins, |
 
 | Package                   | Pinned by               | Verified by                                    | Value      |
 | :------------------------ | :---------------------- | :--------------------------------------------- | :--------- |

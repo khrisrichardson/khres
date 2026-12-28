@@ -5,11 +5,11 @@
 
 <!-- BEGIN modules -->
 
-| Module                    | Path                                     | What it is                                                                                                                                                                                         |
-| :------------------------ | :--------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `golangci-lint`           | [`cmd/golangci-lint`](cmd/golangci-lint) | A Dagger module for golangci-lint, built from source at the commit of the tag pinned in env.yaml, with the workspace's linters and Go toolchain, with a cache volume and one method per subcommand |
-| `golangci-lint-transform` | [`cmd/transform`](cmd/transform)         | A Dagger module that formats the workspace's Go with the formatters its golangci-lint configuration enables                                                                                        |
-| `golangci-lint-validate`  | [`cmd/validate`](cmd/validate)           | A Dagger module that runs golangci-lint in every Go module of the workspace, with the workspace's configuration                                                                                    |
+| Module                    | Path                                     | What it is                                                                                                                                                                                          |
+| :------------------------ | :--------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `golangci-lint`           | [`cmd/golangci-lint`](cmd/golangci-lint) | A Dagger module for golangci-lint, built from source at the commit of the tag pinned in pinned.go, with the workspace's linters and Go toolchain, with a cache volume and one method per subcommand |
+| `golangci-lint-transform` | [`cmd/transform`](cmd/transform)         | A Dagger module that formats the workspace's Go with the formatters its golangci-lint configuration enables                                                                                         |
+| `golangci-lint-validate`  | [`cmd/validate`](cmd/validate)           | A Dagger module that runs golangci-lint in every Go module of the workspace, with the workspace's configuration                                                                                     |
 
 <!-- END modules -->
 

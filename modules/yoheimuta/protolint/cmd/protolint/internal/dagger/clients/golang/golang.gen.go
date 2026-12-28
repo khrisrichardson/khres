@@ -10,7 +10,7 @@ import (
 )
 
 // Golang runs Go toolchain commands in a container.
-type Golang struct { // golang (../../main.go:32:6)
+type Golang struct { // golang (../../main.go:26:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -94,7 +94,7 @@ func (r *Golang) BuildVersion(ctx context.Context, binary *File) (string, error)
 // Changes returns what the commands run so far, with WithExec, changed in the
 // source mounted at /mnt: the files they wrote, added or removed, and no
 // other.
-func (r *Golang) Changes() *Changeset { // golang (../../main.go:169:1)
+func (r *Golang) Changes() *Changeset { // golang (../../main.go:148:1)
 	q := r.query.Select("changes")
 
 	return new(Changeset).WithGraphQLQuery(q)
@@ -112,7 +112,7 @@ func (r *Golang) Clean() *GolangCommand { // golang (../../commands.gen.go:121:1
 }
 
 // The container the commands run in.
-func (r *Golang) Ctr() *Container { // golang (../../main.go:34:2)
+func (r *Golang) Ctr() *Container { // golang (../../main.go:28:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -281,11 +281,9 @@ func (r *Golang) Modules() *Directory { // golang (../../modules.go:42:1)
 	return new(Directory).WithGraphQLQuery(q)
 }
 
-// Pinned returns the version of Wolfi's Go package pinned in env.yaml, for a
-// module that must build against the same Go. The package is go-<minor>, so it
-// is found among the pins by name, and an upgrade to the next minor, which
-// renames it, changes nothing here.
-func (r *Golang) Pinned(ctx context.Context) (string, error) { // golang (../../main.go:97:1)
+// Pinned returns the version of Wolfi's Go package pinned in pinned.go, for a
+// module that must build against the same Go.
+func (r *Golang) Pinned(ctx context.Context) (string, error) { // golang (../../main.go:89:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -309,7 +307,7 @@ func (r *Golang) Run() *GolangCommand { // golang (../../commands.gen.go:175:1)
 }
 
 // The source directory, mounted at /mnt.
-func (r *Golang) Source() *Directory { // golang (../../main.go:37:2)
+func (r *Golang) Source() *Directory { // golang (../../main.go:31:2)
 	q := r.query.Select("source")
 
 	return new(Directory).WithGraphQLQuery(q)
@@ -327,7 +325,7 @@ func (r *Golang) Telemetry() *GolangCommand { // golang (../../commands.gen.go:1
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *Golang) Terminal() *Container { // golang (../../main.go:179:1)
+func (r *Golang) Terminal() *Container { // golang (../../main.go:158:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -378,7 +376,7 @@ func (r *Golang) Vet() *GolangCommand { // golang (../../commands.gen.go:205:1)
 }
 
 // WithCtr replaces the container, keeping the source and working directory.
-func (r *Golang) WithCtr(ctr *Container) *Golang { // golang (../../main.go:158:1)
+func (r *Golang) WithCtr(ctr *Container) *Golang { // golang (../../main.go:137:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -390,7 +388,7 @@ func (r *Golang) WithCtr(ctr *Container) *Golang { // golang (../../main.go:158:
 }
 
 // WithEnv sets an environment variable for every command that follows.
-func (r *Golang) WithEnv(name string, value string) *Golang { // golang (../../main.go:149:1)
+func (r *Golang) WithEnv(name string, value string) *Golang { // golang (../../main.go:128:1)
 	q := r.query.Select("withEnv")
 	q = q.Arg("name", name)
 	q = q.Arg("value", value)
@@ -402,7 +400,7 @@ func (r *Golang) WithEnv(name string, value string) *Golang { // golang (../../m
 }
 
 // WithExec appends raw arguments to the Go toolchain entrypoint.
-func (r *Golang) WithExec(args []string) *Golang { // golang (../../main.go:136:1)
+func (r *Golang) WithExec(args []string) *Golang { // golang (../../main.go:115:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 
@@ -429,7 +427,7 @@ func (r *Golang) WithModules(modules *Directory) *Golang { // golang (../../modu
 
 // WithWorkDir sets the working directory. A relative path is relative to the
 // source mounted at /mnt; an absolute path is used as given.
-func (r *Golang) WithWorkDir(path string) *Golang { // golang (../../main.go:116:1)
+func (r *Golang) WithWorkDir(path string) *Golang { // golang (../../main.go:95:1)
 	q := r.query.Select("withWorkDir")
 	q = q.Arg("path", path)
 
@@ -439,7 +437,7 @@ func (r *Golang) WithWorkDir(path string) *Golang { // golang (../../main.go:116
 	}
 }
 
-// WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,
+// WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,
 // as the wolfi module's PackageLock resolves it from the wolfi module's
 // env.yaml and lock as the workspace holds them.
 //
@@ -467,7 +465,7 @@ func (r *Golang) Work() *GolangWork { // golang (../../commands.gen.go:71:1)
 }
 
 // The working directory set by WithWorkDir; empty means the source mount.
-func (r *Golang) WorkDir(ctx context.Context) (string, error) { // golang (../../main.go:40:2)
+func (r *Golang) WorkDir(ctx context.Context) (string, error) { // golang (../../main.go:34:2)
 	if r.workDir != nil {
 		return *r.workDir, nil
 	}
@@ -1009,7 +1007,7 @@ type GolangOpts struct {
 	//
 	// The source directory containing the Go project.
 	//
-	Source *Directory // golang (../../main.go:54:2)
+	Source *Directory // golang (../../main.go:48:2)
 }
 
 // New returns a Go toolchain container, with source mounted at /mnt when given,
@@ -1020,7 +1018,7 @@ type GolangOpts struct {
 // /go/bin, which is on PATH, and the module and build caches are shared by every
 // module building on it. Both caches are safe for concurrent use, so the volumes
 // are not locked.
-func (r *Query) Golang(opts ...GolangOpts) *Golang { // golang (../../main.go:51:1)
+func (r *Query) Golang(opts ...GolangOpts) *Golang { // golang (../../main.go:45:1)
 	q := r.query.Select("golang")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument

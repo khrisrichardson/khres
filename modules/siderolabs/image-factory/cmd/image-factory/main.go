@@ -32,7 +32,7 @@ import (
 )
 
 const (
-	// image is the Image Factory's repository, and the setter that pins it.
+	// image is the Image Factory's repository.
 	image = "ghcr.io/siderolabs/image-factory"
 	// port serves the factory's API, UI, boot assets and installer images,
 	// over HTTP without TLS.
@@ -93,11 +93,6 @@ func New(
 // Each call returns a factory with its own registry, so call it once and bind
 // the result wherever it is needed.
 func (m *ImageFactory) Service(ctx context.Context) (*dagger.Service, error) {
-	ref, err := pinned(image)
-	if err != nil {
-		return nil, err
-	}
-
 	reg, cert, err := newRegistry(ctx)
 	if err != nil {
 		return nil, err
@@ -109,7 +104,7 @@ func (m *ImageFactory) Service(ctx context.Context) (*dagger.Service, error) {
 	}
 
 	return core.NewContainer().
-		From(image+":"+ref).
+		From(image+":"+imageFactoryPin).
 		WithNewFile(configFile, cfg).
 		WithNewFile(registryTrust, cert).
 		WithMountedSecret(keyFile, m.SigningKey).

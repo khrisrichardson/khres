@@ -5,10 +5,10 @@
 
 <!-- BEGIN modules -->
 
-| Module                     | Path                                       | What it is                                                                                                                     |
-| :------------------------- | :----------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------- |
-| `controller-gen`           | [`cmd/controller-gen`](cmd/controller-gen) | A Dagger module for controller-gen, from the Wolfi package pinned in env.yaml, with a method per generator and per output rule |
-| `controller-gen-transform` | [`cmd/transform`](cmd/transform)           | A Dagger module that writes the workspace's CustomResourceDefinitions from their Go types with controller-gen                  |
+| Module                     | Path                                       | What it is                                                                                                                      |
+| :------------------------- | :----------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------ |
+| `controller-gen`           | [`cmd/controller-gen`](cmd/controller-gen) | A Dagger module for controller-gen, from the Wolfi package pinned in pinned.go, with a method per generator and per output rule |
+| `controller-gen-transform` | [`cmd/transform`](cmd/transform)           | A Dagger module that writes the workspace's CustomResourceDefinitions from their Go types with controller-gen                   |
 
 <!-- END modules -->
 
@@ -41,13 +41,13 @@ a workspace with none leaves this module out of its `dagger.toml`.
 
 <!-- BEGIN running -->
 
-| Command                                                                                        | What it does                                                        |
-| :--------------------------------------------------------------------------------------------- | :------------------------------------------------------------------ |
-| [`dagger call controller-gen --help`](cmd/controller-gen)                                      | lists the functions of `controller-gen`                             |
-| [`dagger call controller-gen-transform --help`](cmd/transform)                                 | lists the functions of `controller-gen-transform`                   |
-| [`dagger generate --generator=controller-gen-transform/crds -y`](cmd/transform/main.go#L67)    | writes every CustomResourceDefinition from its Go types             |
-| [`dagger generate --generator=controller-gen/bindings -y`](cmd/controller-gen/bindings.go#L41) | regenerates commands.gen.go from the pinned controller-gen          |
-| `dagger generate --generator=controller-gen/wolfi-lock -y`                                     | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins, |
+| Command                                                                                        | What it does                                                         |
+| :--------------------------------------------------------------------------------------------- | :------------------------------------------------------------------- |
+| [`dagger call controller-gen --help`](cmd/controller-gen)                                      | lists the functions of `controller-gen`                              |
+| [`dagger call controller-gen-transform --help`](cmd/transform)                                 | lists the functions of `controller-gen-transform`                    |
+| [`dagger generate --generator=controller-gen-transform/crds -y`](cmd/transform/main.go#L67)    | writes every CustomResourceDefinition from its Go types              |
+| [`dagger generate --generator=controller-gen/bindings -y`](cmd/controller-gen/bindings.go#L41) | regenerates commands.gen.go from the pinned controller-gen           |
+| `dagger generate --generator=controller-gen/wolfi-lock -y`                                     | writes apk.lock.json, the lock of the Wolfi packages pinned.go pins, |
 
 | Package                        | Pinned by               | Verified by                                    | Value       |
 | :----------------------------- | :---------------------- | :--------------------------------------------- | :---------- |

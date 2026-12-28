@@ -9,13 +9,15 @@ package main
 // SPDX-License-Identifier: Apache-2.0
 
 import (
+	"strings"
+
 	"dagger.io/dagger/core"
 
 	"dagger/reuse/internal/dagger"
 )
 
 const (
-	// image is reuse's repository, and the setter that pins it.
+	// image is reuse's repository.
 	image = "docker.io/fsfe/reuse"
 	// bin is the reuse executable.
 	bin = "reuse"
@@ -29,31 +31,26 @@ type Reuse struct {
 	Ctr *dagger.Container
 }
 
-// New returns reuse at the version pinned in env.yaml, with source mounted at /mnt
+// New returns reuse at the version pinned in pinned.go, with source mounted at /mnt
 // as the working directory when given.
 func New(
 	// A directory for reuse to work in.
 	// +optional
 	source *dagger.Directory,
-) (*Reuse, error) {
-	ref, err := pinned(image)
-	if err != nil {
-		return nil, err
-	}
-
-	ctr := core.NewContainer().From(image + ":" + ref).WithEntrypoint([]string{bin})
+) *Reuse {
+	ctr := core.NewContainer().From(image + ":" + reusePin).WithEntrypoint([]string{bin})
 	if source != nil {
 		ctr = ctr.WithMountedDirectory(mount, source).WithWorkdir(mount)
 	}
 
-	return &Reuse{Ctr: ctr}, nil
+	return &Reuse{Ctr: ctr}
 }
 
-// Pinned returns the version of reuse pinned in env.yaml.
-func (*Reuse) Pinned() (string, error) {
-	version, _, err := pinnedDigest(image)
+// Pinned returns the version of reuse pinned in pinned.go.
+func (*Reuse) Pinned() string {
+	version, _, _ := strings.Cut(reusePin, "@")
 
-	return version, err
+	return version
 }
 
 // WithCtr returns a Reuse running in ctr.

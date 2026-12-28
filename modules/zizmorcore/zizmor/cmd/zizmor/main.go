@@ -1,5 +1,5 @@
 // Package main is a Dagger module for zizmor, the security auditor of GitHub
-// Actions, from the Wolfi package zizmor pinned in env.yaml.
+// Actions, from the Wolfi package zizmor pinned in pinned.go.
 //
 // It is written by hand: zizmor is a Rust program, so the tool generators, which
 // write modules for Go CLIs and npm packages, cannot write it.
@@ -14,8 +14,6 @@ import (
 )
 
 const (
-	// setter is the setter env.yaml pins the package by.
-	setter = "https://packages.wolfi.dev/os?name=zizmor"
 	// bin is the zizmor executable.
 	bin = "/usr/bin/zizmor"
 	// mount is where a source directory is mounted.
@@ -28,7 +26,7 @@ type Zizmor struct {
 	Ctr *dagger.Container
 }
 
-// New installs zizmor at the version pinned in env.yaml, with source mounted at
+// New installs zizmor at the version pinned in pinned.go, with source mounted at
 // /mnt as the working directory when given.
 func New(
 	// A directory for zizmor to work in.
@@ -45,9 +43,9 @@ func New(
 	return &Zizmor{Ctr: ctr}
 }
 
-// Pinned returns the version of zizmor pinned in env.yaml.
-func (*Zizmor) Pinned() (string, error) {
-	return pinned(setter)
+// Pinned returns the version of zizmor pinned in pinned.go.
+func (*Zizmor) Pinned() string {
+	return zizmorPin
 }
 
 // WithCtr returns a Zizmor running in ctr.

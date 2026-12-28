@@ -30,7 +30,7 @@ pinned Wolfi image.
 ## omni
 
 The `omni` module runs the Omni image pinned in
-[`cmd/omni/env.yaml`](cmd/omni/env.yaml) as a service. Omni runs only once its
+[`cmd/omni/pinned.go`](cmd/omni/pinned.go) as a service. Omni runs only once its
 [End User License Agreement](https://siderolabs.com/eula/) is accepted, with a
 name and an email the caller passes; the email is a secret, so it stays out of
 logs. A run depends on nothing outside it: Omni keeps its etcd embedded,

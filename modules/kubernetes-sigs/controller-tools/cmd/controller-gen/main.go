@@ -1,5 +1,5 @@
 // Package main is a Dagger module for controller-gen, from the Wolfi package
-// pinned in env.yaml, with a method per generator and per output rule.
+// pinned in pinned.go, with a method per generator and per output rule.
 package main
 
 // Copyright 2026 Khris Richardson
@@ -13,9 +13,6 @@ import (
 )
 
 const (
-	// setter is the setter of the version of controller-gen, the Wolfi package
-	// that provides controller-gen, in env.yaml.
-	setter = "https://packages.wolfi.dev/os?name=controller-gen"
 	// mount is where a source directory is mounted.
 	mount = "/mnt"
 	// bin is where the package installs controller-gen.
@@ -29,7 +26,7 @@ type ControllerGen struct {
 }
 
 // New returns a ControllerGen from Wolfi's controller-gen package, at the
-// version pinned in env.yaml, on the pinned Wolfi image, and, when source is
+// version pinned in pinned.go, on the pinned Wolfi image, and, when source is
 // given, mounts it with the working directory set to path inside it: the root
 // of the Go module to scan.
 func New(
@@ -52,10 +49,10 @@ func New(
 	return &ControllerGen{Ctr: ctr}
 }
 
-// Pinned returns the version of controller-gen pinned in env.yaml, for a
+// Pinned returns the version of controller-gen pinned in pinned.go, for a
 // module that must build against the same one.
-func (*ControllerGen) Pinned() (string, error) {
-	return pinned(setter)
+func (*ControllerGen) Pinned() string {
+	return controllerGenPin
 }
 
 // WithCtr returns a ControllerGen running in ctr.

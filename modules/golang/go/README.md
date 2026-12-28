@@ -355,7 +355,7 @@ on tree for the files, and on nothing else of the workspace.
 | [`dagger generate --generator=go-generate/tidy -y`](cmd/generate/tidy.go#L40)         | runs go mod tidy in every Go module that is not a Dagger module         |
 | [`dagger generate --generator=go-generate/update -y`](cmd/generate/update.go#L66)     | moves every Go module's direct requirements to their newest releases    |
 | [`dagger generate --generator=golang/bindings -y`](cmd/golang/bindings.go#L40)        | regenerates commands.gen.go from the pinned go                          |
-| `dagger generate --generator=golang/wolfi-lock -y`                                    | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,     |
+| `dagger generate --generator=golang/wolfi-lock -y`                                    | writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,    |
 
 | Package                 | Pinned by               | Verified by                                    | Value       |
 | :---------------------- | :---------------------- | :--------------------------------------------- | :---------- |

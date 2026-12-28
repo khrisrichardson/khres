@@ -1,5 +1,5 @@
 // Package main is a Dagger module for the CodeQL CLI, from the one-language
-// bundles of github/codeql-action's release, pinned in env.yaml.
+// bundles of github/codeql-action's release, pinned in pinned.go.
 //
 // It is written by hand: CodeQL is not open source, so Wolfi packages it not,
 // and the tool generators, which write modules for Go CLIs, cannot write it. It
@@ -16,6 +16,9 @@ package main
 import (
 	"context"
 	"fmt"
+	"maps"
+	"slices"
+	"strings"
 
 	"dagger.io/dagger/core"
 
@@ -26,9 +29,6 @@ import (
 const (
 	// releases is where GitHub serves codeql-action's release assets, by tag.
 	releases = "https://github.com/github/codeql-action/releases/download/"
-	// latest is where GitHub serves the latest release's assets, which the
-	// setter of each pinned bundle names.
-	latest = "https://github.com/github/codeql-action/releases/latest/download/"
 	// platform is the one platform the bundle is built for.
 	platform = "linux/amd64"
 	// home is where the module unpacks the bundle, and bin the CLI in it.
@@ -44,6 +44,22 @@ type Codeql struct {
 	Ctr *dagger.Container
 }
 
+// bundles are the pins of the bundles, by language.
+var bundles = map[string]string{"actions": actionsPin, "go": goPin}
+
+// bundle returns the release and the digest of the bundle of language.
+func bundle(language string) (tag, digest string, err error) {
+	pin, ok := bundles[language]
+	if !ok {
+		return "", "", fmt.Errorf("no CodeQL bundle is pinned for %s, only for %s", language,
+			strings.Join(slices.Sorted(maps.Keys(bundles)), ", "))
+	}
+
+	tag, digest, _ = strings.Cut(pin, "@")
+
+	return tag, digest, nil
+}
+
 // asset returns the name of the bundle of one language: the CLI and that
 // language's queries, a fifth of the whole bundle or less. Its name is the same
 // in every release.
@@ -51,7 +67,7 @@ func asset(language string) string {
 	return "codeql-bundle-" + language + "-linux64.tar.zst"
 }
 
-// New installs the Actions bundle pinned in env.yaml, whose extractor needs no
+// New installs the Actions bundle pinned in pinned.go, whose extractor needs no
 // build, with source mounted at /mnt as the working directory when given. A
 // language whose extractor builds the code installs its Bundle in a container
 // with that toolchain, and runs there through WithCtr.
@@ -61,12 +77,12 @@ func New(
 	// +optional
 	source *dagger.Directory,
 ) (*Codeql, error) {
-	bundle, err := (&Codeql{}).Bundle(ctx, "actions")
+	actions, err := (&Codeql{}).Bundle(ctx, "actions")
 	if err != nil {
 		return nil, err
 	}
 
-	ctr := wolfi.New().Container().WithDirectory(home+"/codeql", bundle).
+	ctr := wolfi.New().Container().WithDirectory(home+"/codeql", actions).
 		WithEntrypoint([]string{bin})
 	if source != nil {
 		ctr = ctr.WithMountedDirectory(mount, source).WithWorkdir(mount)
@@ -75,13 +91,13 @@ func New(
 	return &Codeql{Ctr: ctr}, nil
 }
 
-// Bundle returns the CodeQL bundle of language pinned in env.yaml, unpacked:
+// Bundle returns the CodeQL bundle of language pinned in pinned.go, unpacked:
 // the CLI, at codeql in it, and that language's queries, for a module to
 // install in its own container, such as one with the toolchain the language's
 // extractor builds with.
 func (*Codeql) Bundle(
 	ctx context.Context,
-	// The language whose bundle to return, one env.yaml pins, such as go.
+	// The language whose bundle to return, one pinned.go pins, such as go.
 	language string,
 ) (*dagger.Directory, error) {
 	got, err := core.DefaultPlatform(ctx)
@@ -93,9 +109,9 @@ func (*Codeql) Bundle(
 		return nil, fmt.Errorf("the CodeQL bundle is built for %s, not %s", platform, got)
 	}
 
-	tag, digest, err := pinnedDigest(latest + asset(language))
+	tag, digest, err := bundle(language)
 	if err != nil {
-		return nil, fmt.Errorf("the CodeQL bundle for %s: %w", language, err)
+		return nil, err
 	}
 
 	const archive = "/codeql.tar.zst"
@@ -111,7 +127,7 @@ func (*Codeql) Bundle(
 }
 
 // Pinned returns the release of the CodeQL bundle of language pinned in
-// env.yaml, such as codeql-bundle-v2.27.6, for a module that must use the
+// pinned.go, such as codeql-bundle-v2.27.6, for a module that must use the
 // same one.
 func (*Codeql) Pinned(
 	// The language whose bundle to name.
@@ -119,12 +135,9 @@ func (*Codeql) Pinned(
 	// +default="actions"
 	language string,
 ) (string, error) {
-	tag, _, err := pinnedDigest(latest + asset(language))
-	if err != nil {
-		return "", err
-	}
+	tag, _, err := bundle(language)
 
-	return tag, nil
+	return tag, err
 }
 
 // WithCtr returns a Codeql running in ctr.

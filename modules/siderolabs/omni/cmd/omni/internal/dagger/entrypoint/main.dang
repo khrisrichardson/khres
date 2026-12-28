@@ -49,8 +49,8 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Omnictl", typeDef.withObject("Container"))
             .withDescription("Omnictl returns omnictl, built at the release Service runs, with this\nOmni bound under Host. It signs in as the initial service account, whose\nkey it reads from the account volume it shares with Omni, and trusts the\nAPI's certificate alone. Source is mounted at /mnt as the working\ndirectory when given.")
-            .withSourceMap(sourceMap("main.go", 246, 1))
-            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "A directory for omnictl to work in, such as one holding cluster\ntemplates.", sourceMap: sourceMap("main.go", 251, 2))
+            .withSourceMap(sourceMap("main.go", 241, 1))
+            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "A directory for omnictl to work in, such as one holding cluster\ntemplates.", sourceMap: sourceMap("main.go", 246, 2))
         )
         .withFunction(
           function("Service", typeDef.withObject("Service"))

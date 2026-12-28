@@ -1,7 +1,7 @@
 // Package main is a Dagger module that boots Talos Linux nodes as Dagger
 // services, with nothing but Dagger on the host.
 //
-// A node is the Talos image env.yaml pins, run the way talosctl cluster create
+// A node is the Talos image pinned.go pins, run the way talosctl cluster create
 // runs one on Docker, in pkg/provision/providers/docker/node.go of
 // siderolabs/talos: on the container platform, with its machine config in
 // USERDATA, with root capabilities, tmpfs at /run, /system and /tmp, and fresh
@@ -22,6 +22,7 @@ import (
 	"fmt"
 	"net"
 	"strconv"
+	"strings"
 
 	"dagger.io/dagger/core"
 
@@ -32,7 +33,7 @@ import (
 )
 
 const (
-	// image is the Talos image's repository, and the setter that pins it.
+	// image is the Talos image's repository.
 	image = "ghcr.io/siderolabs/talos"
 	// apidPort serves the Talos API; a node is up once it answers there.
 	apidPort = 50000
@@ -73,13 +74,10 @@ var (
 type Talos struct{}
 
 // Pinned returns the Talos version of the pinned image, such as v1.14.7.
-func (*Talos) Pinned() (string, error) {
-	version, _, err := pinnedDigest(image)
-	if err != nil {
-		return "", err
-	}
+func (*Talos) Pinned() string {
+	version, _, _ := strings.Cut(talosPin, "@")
 
-	return version, nil
+	return version
 }
 
 // ClusterEndpoint returns the URL of the Kubernetes API that a control plane
@@ -107,11 +105,6 @@ func (*Talos) Node(
 	// The node's hostname.
 	hostname string,
 ) (*Node, error) {
-	ref, err := pinned(image)
-	if err != nil {
-		return nil, err
-	}
-
 	plain, err := config.Plaintext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("read the machine config: %w", err)
@@ -120,7 +113,7 @@ func (*Talos) Node(
 	encoded := secret.New("talos-userdata", []byte(plain),
 		base64.StdEncoding.EncodeToString([]byte(plain)))
 
-	ctr := core.NewContainer().From(image + ":" + ref)
+	ctr := core.NewContainer().From(image + ":" + talosPin)
 
 	init, err := ctr.Entrypoint(ctx)
 	if err != nil {

@@ -10,7 +10,7 @@ import (
 )
 
 // The captures in testdata are ShellCheck v0.12.0's json1 output, verbatim, the release
-// env.yaml pins, run on a script with one finding, on one with none, and on the
+// pinned.go pins, run on a script with one finding, on one with none, and on the
 // first with a .shellcheckrc that it rejects.
 
 func TestResults(t *testing.T) {

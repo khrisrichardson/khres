@@ -14,12 +14,12 @@ type ReuseOpts struct {
 	//
 	// A directory for reuse to work in.
 	//
-	Source *Directory // reuse (../../main.go:37:2)
+	Source *Directory // reuse (../../main.go:39:2)
 }
 
-// New returns reuse at the version pinned in env.yaml, with source mounted at /mnt
+// New returns reuse at the version pinned in pinned.go, with source mounted at /mnt
 // as the working directory when given.
-func (r *Query) Reuse(opts ...ReuseOpts) *Reuse { // reuse (../../main.go:34:1)
+func (r *Query) Reuse(opts ...ReuseOpts) *Reuse { // reuse (../../main.go:36:1)
 	q := r.query.Select("reuse")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument
@@ -37,14 +37,14 @@ func (r *Query) Reuse(opts ...ReuseOpts) *Reuse { // reuse (../../main.go:34:1)
 // New calls Reuse on the default connection.
 // Use Connect(connection).Reuse to call it on an explicit connection.
 //
-// New returns reuse at the version pinned in env.yaml, with source mounted at /mnt
+// New returns reuse at the version pinned in pinned.go, with source mounted at /mnt
 // as the working directory when given.
 func New(opts ...ReuseOpts) *Reuse {
 	return Connect().Reuse(opts...)
 }
 
 // Reuse runs reuse in a container.
-type Reuse struct { // reuse (../../main.go:27:6)
+type Reuse struct { // reuse (../../main.go:29:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -73,7 +73,7 @@ func (r *Reuse) WithGraphQLQuery(q *querybuilder.Selection) *Reuse {
 }
 
 // The container with reuse as its entrypoint.
-func (r *Reuse) Ctr() *Container { // reuse (../../main.go:29:2)
+func (r *Reuse) Ctr() *Container { // reuse (../../main.go:31:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -134,8 +134,8 @@ func (r *Reuse) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
-// Pinned returns the version of reuse pinned in env.yaml.
-func (r *Reuse) Pinned(ctx context.Context) (string, error) { // reuse (../../main.go:53:1)
+// Pinned returns the version of reuse pinned in pinned.go.
+func (r *Reuse) Pinned(ctx context.Context) (string, error) { // reuse (../../main.go:50:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -148,7 +148,7 @@ func (r *Reuse) Pinned(ctx context.Context) (string, error) { // reuse (../../ma
 }
 
 // WithCtr returns a Reuse running in ctr.
-func (r *Reuse) WithCtr(ctr *Container) *Reuse { // reuse (../../main.go:60:1)
+func (r *Reuse) WithCtr(ctr *Container) *Reuse { // reuse (../../main.go:57:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)

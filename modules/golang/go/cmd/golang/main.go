@@ -8,9 +8,7 @@ package main
 // SPDX-License-Identifier: Apache-2.0
 
 import (
-	"fmt"
 	"path/filepath"
-	"strings"
 
 	"dagger.io/dagger/core"
 
@@ -23,10 +21,6 @@ const mount = "/mnt"
 
 // goBinary is the toolchain entrypoint.
 const goBinary = "go"
-
-// goPackage is the name of Wolfi's Go package, which a minor version, go-1.27,
-// suffixes.
-const goPackage = "go"
 
 // Golang runs Go toolchain commands in a container.
 type Golang struct {
@@ -90,25 +84,10 @@ func New(
 	}
 }
 
-// Pinned returns the version of Wolfi's Go package pinned in env.yaml, for a
-// module that must build against the same Go. The package is go-<minor>, so it
-// is found among the pins by name, and an upgrade to the next minor, which
-// renames it, changes nothing here.
-func (*Golang) Pinned() (string, error) {
-	var found []string
-
-	for _, p := range wolfiPackages {
-		name, version, _ := strings.Cut(p, "=")
-		if name == goPackage || strings.HasPrefix(name, goPackage+"-") {
-			found = append(found, version)
-		}
-	}
-
-	if len(found) != 1 {
-		return "", fmt.Errorf("env.yaml pins %q: want one Go package", wolfiPackages)
-	}
-
-	return found[0], nil
+// Pinned returns the version of Wolfi's Go package pinned in pinned.go, for a
+// module that must build against the same Go.
+func (*Golang) Pinned() string {
+	return goPin
 }
 
 // WithWorkDir sets the working directory. A relative path is relative to the

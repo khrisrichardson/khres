@@ -322,17 +322,17 @@ generator's stale check is the check.
 | `betterleaks/wolfi-lock`                                                                          | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
 | [`buf/bindings`](bufbuild/buf/cmd/buf/bindings.go#L49)                                            | Bindings regenerates commands.gen.go from the pinned buf                                         |
 | `buf/wolfi-lock`                                                                                  | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
-| `cargo/wolfi-lock`                                                                                | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
+| `cargo/wolfi-lock`                                                                                | WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,                   |
 | [`cbomkit-theia/bindings`](cbomkit/cbomkit-theia/cmd/cbomkit-theia/bindings.go#L39)               | Bindings regenerates commands.gen.go from the pinned cbomkit-theia                               |
-| `codeql/wolfi-lock`                                                                               | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
+| `codeql/wolfi-lock`                                                                               | WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,                   |
 | `coderabbit/wolfi-lock`                                                                           | WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,                   |
 | [`commitlint/lock`](conventional-changelog/commitlint/cmd/commitlint/main.go#L143)                | Lock writes the lockfile for the npm packages env.yaml pins                                      |
 | [`commitlint/overrides`](conventional-changelog/commitlint/cmd/commitlint/main.go#L191)           | Overrides writes overrides.json, the fix of each vulnerable package version                      |
 | [`commitlint/version`](conventional-changelog/commitlint/cmd/commitlint/main.go#L453)             | Version writes version.json: the first of --version, -version and version                        |
 | [`controller-gen-transform/crds`](kubernetes-sigs/controller-tools/cmd/transform/main.go#L67)     | Crds writes every CustomResourceDefinition from its Go types                                     |
 | [`controller-gen/bindings`](kubernetes-sigs/controller-tools/cmd/controller-gen/bindings.go#L41)  | Bindings regenerates commands.gen.go from the pinned controller-gen                              |
-| `controller-gen/wolfi-lock`                                                                       | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
-| `conventionalcommits-org-validate/wolfi-lock`                                                     | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
+| `controller-gen/wolfi-lock`                                                                       | WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,                   |
+| `conventionalcommits-org-validate/wolfi-lock`                                                     | WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,                   |
 | [`cosign-transform/policy`](sigstore/cosign/cmd/transform/policy.go#L55)                          | Policy drops from the workspace's policy every rule that governs nothing                         |
 | [`cosign/bindings`](sigstore/cosign/cmd/cosign/bindings.go#L47)                                   | Bindings regenerates commands.gen.go from the pinned cosign                                      |
 | `cosign/wolfi-lock`                                                                               | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
@@ -355,7 +355,7 @@ generator's stale check is the check.
 | [`gofumpt/version`](mvdan/gofumpt/cmd/gofumpt/main.go#L414)                                       | Version writes version.json: the first of --version, -version and version                        |
 | `gofumpt/wolfi-lock`                                                                              | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
 | [`golang/bindings`](golang/go/cmd/golang/bindings.go#L40)                                         | Bindings regenerates commands.gen.go from the pinned go                                          |
-| `golang/wolfi-lock`                                                                               | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
+| `golang/wolfi-lock`                                                                               | WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,                   |
 | [`golangci-lint-transform/format`](golangci/golangci-lint/cmd/transform/main.go#L57)              | Format runs golangci-lint's formatters on every hand-written Go file                             |
 | [`golangci-lint/bindings`](golangci/golangci-lint/cmd/golangci-lint/bindings.go#L32)              | Bindings regenerates commands.gen.go from the pinned golangci-lint                               |
 | [`govulncheck/version`](golang/vuln/cmd/govulncheck/main.go#L413)                                 | Version writes version.json: the first of --version, -version and version                        |
@@ -368,11 +368,11 @@ generator's stale check is the check.
 | [`kustomize-transform/markdown`](kubernetes-sigs/kustomize/cmd/transform/.dagger/yaml.go#L71)     | Markdown lays out the YAML blocks of every hand-written Markdown file                            |
 | [`kustomize-transform/yaml`](kubernetes-sigs/kustomize/cmd/transform/.dagger/yaml.go#L40)         | Yaml lays out every hand-written YAML file as kyaml writes it                                    |
 | [`kustomize/bindings`](kubernetes-sigs/kustomize/cmd/kustomize/bindings.go#L32)                   | Bindings regenerates commands.gen.go from the pinned kustomize                                   |
-| `kustomize/wolfi-lock`                                                                            | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
+| `kustomize/wolfi-lock`                                                                            | WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,                   |
 | [`markdownlint/lock`](davidanson/markdownlint-cli2/cmd/markdownlint/main.go#L143)                 | Lock writes the lockfile for the npm packages env.yaml pins                                      |
 | [`markdownlint/overrides`](davidanson/markdownlint-cli2/cmd/markdownlint/main.go#L191)            | Overrides writes overrides.json, the fix of each vulnerable package version                      |
 | [`markdownlint/version`](davidanson/markdownlint-cli2/cmd/markdownlint/main.go#L453)              | Version writes version.json: the first of --version, -version and version                        |
-| `npm/wolfi-lock`                                                                                  | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
+| `npm/wolfi-lock`                                                                                  | WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,                   |
 | [`omnictl/bindings`](siderolabs/omni/cmd/omnictl/bindings.go#L45)                                 | Bindings regenerates commands.gen.go from the pinned omnictl                                     |
 | [`prettier-transform/format`](prettier/prettier/cmd/transform/main.go#L51)                        | Format formats every hand-written Markdown file with Prettier                                    |
 | [`prettier/lock`](prettier/prettier/cmd/prettier/main.go#L143)                                    | Lock writes the lockfile for the npm packages env.yaml pins                                      |
@@ -393,7 +393,7 @@ generator's stale check is the check.
 | [`talosctl/bindings`](siderolabs/talos/cmd/talosctl/bindings.go#L48)                              | Bindings regenerates commands.gen.go from the pinned talosctl                                    |
 | [`vuln-transform/accepted`](golang/vuln/cmd/transform/accepted.go#L47)                            | Accepted drops from the OpenVEX documents what no longer needs accepting                         |
 | [`wolfi/lock`](wolfi-dev/os/cmd/wolfi/lock.go#L77)                                                | Lock writes apk.lock.json, the closure of the build base's pinned packages                       |
-| `zizmor/wolfi-lock`                                                                               | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
+| `zizmor/wolfi-lock`                                                                               | WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,                   |
 | [`zot/bindings`](project-zot/zot/cmd/zot/bindings.go#L39)                                         | Bindings regenerates commands.gen.go from the pinned zot                                         |
 
 </details>

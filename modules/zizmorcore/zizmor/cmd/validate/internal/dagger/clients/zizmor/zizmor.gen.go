@@ -14,12 +14,12 @@ type ZizmorOpts struct {
 	//
 	// A directory for zizmor to work in.
 	//
-	Source *Directory // zizmor (../../main.go:36:2)
+	Source *Directory // zizmor (../../main.go:34:2)
 }
 
-// New installs zizmor at the version pinned in env.yaml, with source mounted at
+// New installs zizmor at the version pinned in pinned.go, with source mounted at
 // /mnt as the working directory when given.
-func (r *Query) Zizmor(opts ...ZizmorOpts) *Zizmor { // zizmor (../../main.go:33:1)
+func (r *Query) Zizmor(opts ...ZizmorOpts) *Zizmor { // zizmor (../../main.go:31:1)
 	q := r.query.Select("zizmor")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument
@@ -37,14 +37,14 @@ func (r *Query) Zizmor(opts ...ZizmorOpts) *Zizmor { // zizmor (../../main.go:33
 // New calls Zizmor on the default connection.
 // Use Connect(connection).Zizmor to call it on an explicit connection.
 //
-// New installs zizmor at the version pinned in env.yaml, with source mounted at
+// New installs zizmor at the version pinned in pinned.go, with source mounted at
 // /mnt as the working directory when given.
 func New(opts ...ZizmorOpts) *Zizmor {
 	return Connect().Zizmor(opts...)
 }
 
 // Zizmor runs zizmor in a container.
-type Zizmor struct { // zizmor (../../main.go:26:6)
+type Zizmor struct { // zizmor (../../main.go:24:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -73,7 +73,7 @@ func (r *Zizmor) WithGraphQLQuery(q *querybuilder.Selection) *Zizmor {
 }
 
 // The container with zizmor as its entrypoint.
-func (r *Zizmor) Ctr() *Container { // zizmor (../../main.go:28:2)
+func (r *Zizmor) Ctr() *Container { // zizmor (../../main.go:26:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -134,8 +134,8 @@ func (r *Zizmor) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
-// Pinned returns the version of zizmor pinned in env.yaml.
-func (r *Zizmor) Pinned(ctx context.Context) (string, error) { // zizmor (../../main.go:49:1)
+// Pinned returns the version of zizmor pinned in pinned.go.
+func (r *Zizmor) Pinned(ctx context.Context) (string, error) { // zizmor (../../main.go:47:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -148,7 +148,7 @@ func (r *Zizmor) Pinned(ctx context.Context) (string, error) { // zizmor (../../
 }
 
 // WithCtr returns a Zizmor running in ctr.
-func (r *Zizmor) WithCtr(ctr *Container) *Zizmor { // zizmor (../../main.go:54:1)
+func (r *Zizmor) WithCtr(ctr *Container) *Zizmor { // zizmor (../../main.go:52:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -159,7 +159,7 @@ func (r *Zizmor) WithCtr(ctr *Container) *Zizmor { // zizmor (../../main.go:54:1
 	}
 }
 
-// WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,
+// WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,
 // as the wolfi module's PackageLock resolves it from the wolfi module's
 // env.yaml and lock as the workspace holds them.
 //
