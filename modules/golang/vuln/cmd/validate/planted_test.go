@@ -41,7 +41,7 @@ func TestMisread(t *testing.T) {
 
 // Each planted advisory says that it is one, and is of the symbol given.
 func TestPlantedAdvisory(t *testing.T) {
-	advisory, err := plantedAdvisory(plantedReached, "Getwd")
+	advisory, err := plantedAdvisory(plantedReached, "Getwd", "1.9999.0")
 	if err != nil {
 		t.Fatal(err)
 	}
