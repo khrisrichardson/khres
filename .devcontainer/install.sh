@@ -1,4 +1,7 @@
 #!/bin/sh
+# Copyright 2026 Khris Richardson
+# SPDX-License-Identifier: Apache-2.0
+#
 # Installs what install.yaml pins into the dev container: its Wolfi packages,
 # then the Dagger CLI, checked against the SHA-256 pinned for this platform.
 set -eu

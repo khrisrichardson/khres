@@ -1,3 +1,6 @@
+<!-- Copyright 2026 Khris Richardson -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+
 # 6. Judge the binary that ships, not the dependencies it declares
 
 ## Context

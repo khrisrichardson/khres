@@ -1,3 +1,6 @@
+<!-- Copyright 2026 Khris Richardson -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+
 # rust-lang/cargo
 
 `rust-lang/cargo` is a [KRM function](cmd/transform), configured by its

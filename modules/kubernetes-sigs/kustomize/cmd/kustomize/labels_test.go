@@ -52,7 +52,9 @@ func TestLabelsOfRefuses(t *testing.T) {
 	cases := map[string]struct{ root, mod, main string }{
 		"elsewhere":  {gitRoot, mod, npmMain},
 		"no license": {npmRoot, mod, "// Command transform does.\npackage main\n"},
-		"no doc":     {npmRoot, mod, "// SPDX-License-Identifier: Apache-2.0\n\npackage main\n"},
+		// REUSE-IgnoreStart
+		"no doc": {npmRoot, mod, "// SPDX-License-Identifier: Apache-2.0\n\npackage main\n"},
+		// REUSE-IgnoreEnd
 	}
 	for name, c := range cases {
 		if _, err := labelsOf(c.root, "t", c.mod, "main.go", c.main); err == nil {

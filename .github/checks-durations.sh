@@ -1,4 +1,7 @@
 #!/bin/sh
+# Copyright 2026 Khris Richardson
+# SPDX-License-Identifier: Apache-2.0
+#
 # Prints, as a JSON object, the seconds each check job took in the newest
 # successful run of check.yaml on main that ran any, by the job's name in
 # parentheses, its module or a shard of it, so the plan job can start the

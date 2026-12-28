@@ -1,3 +1,6 @@
+# Copyright 2026 Khris Richardson
+# SPDX-License-Identifier: Apache-2.0
+
 # The rules a commit's message is held to, by commitlint-validate/commits: those
 # most projects that use Conventional Commits share, and two of this
 # repository's own.

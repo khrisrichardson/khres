@@ -1,3 +1,6 @@
+# Copyright 2026 Khris Richardson
+# SPDX-License-Identifier: Apache-2.0
+
 # An OpenTelemetry collector configuration that writes the spans it receives
 # over OTLP/HTTP, on port 4318, to /spans/spans.jsonl, one JSON object of
 # resource spans per line. Of a span's attributes it keeps only how Dagger's

@@ -1,3 +1,6 @@
+<!-- Copyright 2026 Khris Richardson -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+
 # khrisrichardson/khres
 
 The concepts this repository owns, rather than a tool it wraps. Each package is

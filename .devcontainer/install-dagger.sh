@@ -1,4 +1,7 @@
 #!/bin/sh
+# Copyright 2026 Khris Richardson
+# SPDX-License-Identifier: Apache-2.0
+#
 # Installs the Dagger CLI pinned by $1, a release and the SHA-256 of its archive
 # as v1.0.0@sha256:<hex>, for platform $2, such as linux/amd64, into directory
 # $3, from that archive, which must have that SHA-256. The dev container's

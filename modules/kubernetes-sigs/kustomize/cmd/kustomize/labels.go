@@ -26,8 +26,12 @@ const (
 	labelDescription   = "org.opencontainers.image.description"
 )
 
+// REUSE-IgnoreStart
+
 // spdx matches the SPDX license identifier line of a Go file.
 var spdx = regexp.MustCompile(`(?m)^// SPDX-License-Identifier: (\S+)$`)
+
+// REUSE-IgnoreEnd
 
 // A label is a key and value of an image's configuration.
 type label struct{ key, value string }

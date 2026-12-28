@@ -1,3 +1,6 @@
+# Copyright 2026 Khris Richardson
+# SPDX-License-Identifier: Apache-2.0
+
 # Runs the git/git transformer as a container function, by the digest this
 # repository's source builds. The image is published to ghcr.io, signed; the
 # build is reproducible, so it is pushed under that same digest. It rewrites

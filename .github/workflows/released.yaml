@@ -1,3 +1,6 @@
+# Copyright 2026 Khris Richardson
+# SPDX-License-Identifier: Apache-2.0
+
 # Scans, once a day, the images of the latest release, which nothing changes once
 # they are published, and gets a fix to them. check.yaml's nightly run scans the
 # images main builds, so once main has a fix it says nothing of a release that

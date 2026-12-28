@@ -1,0 +1,166 @@
+{
+  "lint_version": "1.0",
+  "reuse_spec_version": "3.3",
+  "reuse_tool_version": "6.3.0",
+  "files": [
+    {
+      "path": "deprecated.sh",
+      "copyrights": [
+        {
+          "value": "Copyright 2026 A",
+          "source": "deprecated.sh",
+          "source_type": "file-header"
+        }
+      ],
+      "spdx_expressions": [
+        {
+          "value": "GPL-2.0",
+          "is_valid": true,
+          "source": "deprecated.sh",
+          "source_type": "file-header"
+        }
+      ]
+    },
+    {
+      "path": "invalid.sh",
+      "copyrights": [
+        {
+          "value": "Copyright 2026 A",
+          "source": "invalid.sh",
+          "source_type": "file-header"
+        }
+      ],
+      "spdx_expressions": [
+        {
+          "value": "Apache-2.0 OR OR",
+          "is_valid": false,
+          "source": "invalid.sh",
+          "source_type": "file-header"
+        }
+      ]
+    },
+    {
+      "path": "isc.sh",
+      "copyrights": [
+        {
+          "value": "Copyright 2026 A",
+          "source": "isc.sh",
+          "source_type": "file-header"
+        }
+      ],
+      "spdx_expressions": [
+        {
+          "value": "ISC",
+          "is_valid": true,
+          "source": "isc.sh",
+          "source_type": "file-header"
+        }
+      ]
+    },
+    {
+      "path": "madeup.sh",
+      "copyrights": [
+        {
+          "value": "Copyright 2026 A",
+          "source": "madeup.sh",
+          "source_type": "file-header"
+        }
+      ],
+      "spdx_expressions": [
+        {
+          "value": "Made-Up",
+          "is_valid": true,
+          "source": "madeup.sh",
+          "source_type": "file-header"
+        }
+      ]
+    },
+    {
+      "path": "nocopyright.sh",
+      "copyrights": [],
+      "spdx_expressions": [
+        {
+          "value": "Apache-2.0",
+          "is_valid": true,
+          "source": "nocopyright.sh",
+          "source_type": "file-header"
+        }
+      ]
+    },
+    {
+      "path": "nolicense.sh",
+      "copyrights": [
+        {
+          "value": "Copyright 2026 A",
+          "source": "nolicense.sh",
+          "source_type": "file-header"
+        }
+      ],
+      "spdx_expressions": []
+    },
+    {
+      "path": "none.sh",
+      "copyrights": [],
+      "spdx_expressions": []
+    },
+    {
+      "path": "ok.sh",
+      "copyrights": [
+        {
+          "value": "Copyright 2026 A",
+          "source": "ok.sh",
+          "source_type": "file-header"
+        }
+      ],
+      "spdx_expressions": [
+        {
+          "value": "Apache-2.0",
+          "is_valid": true,
+          "source": "ok.sh",
+          "source_type": "file-header"
+        }
+      ]
+    }
+  ],
+  "non_compliant": {
+    "bad_licenses": [
+      "Nonsense"
+    ],
+    "deprecated_licenses": [],
+    "licenses_without_extension": [
+      "BSD-3-Clause"
+    ],
+    "missing_licenses": [
+      "GPL-2.0",
+      "ISC",
+      "Made-Up"
+    ],
+    "unused_licenses": [
+      "BSD-3-Clause",
+      "MIT",
+      "Nonsense"
+    ],
+    "read_errors": [],
+    "missing_copyright_info": [
+      "/mnt/nocopyright.sh",
+      "/mnt/none.sh"
+    ],
+    "missing_licensing_info": [
+      "/mnt/invalid.sh",
+      "/mnt/nolicense.sh",
+      "/mnt/none.sh"
+    ]
+  },
+  "summary": {
+    "used_licenses": [
+      "Apache-2.0",
+      "GPL-2.0",
+      "ISC",
+      "Made-Up"
+    ],
+    "files_total": 8,
+    "files_with_copyright_info": 6,
+    "files_with_licensing_info": 5,
+    "compliant": false
+  }
+}

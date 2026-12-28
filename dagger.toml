@@ -1,3 +1,6 @@
+# Copyright 2026 Khris Richardson
+# SPDX-License-Identifier: Apache-2.0
+
 # The Go SDK, from a fork: v1.16.0 with two changes, which mount Go cache
 # volumes around the go build of every module built without dagger/go
 # (dagger/go-sdk#122) and generate a scope unchanged inputs leave cached. `decision://the-go-sdk-from-a-fork-with-go-caches` says when it returns to dagger/go-sdk.
@@ -798,6 +801,21 @@ source = "modules/zizmorcore/zizmor/cmd/validate"
 is-module = true
 name = "zizmor-validate"
 clients = ["./modules/zizmorcore/zizmor/cmd/zizmor"]
+
+[modules.reuse]
+source = "modules/fsfe/reuse-tool/cmd/reuse"
+
+[sdks.go.scopes."modules/fsfe/reuse-tool/cmd/reuse"]
+is-module = true
+name = "reuse"
+
+[modules.reuse-validate]
+source = "modules/fsfe/reuse-tool/cmd/validate"
+
+[sdks.go.scopes."modules/fsfe/reuse-tool/cmd/validate"]
+is-module = true
+name = "reuse-validate"
+clients = ["./modules/fsfe/reuse-tool/cmd/reuse"]
 
 [modules.go-licenses-validate]
 source = "modules/google/go-licenses/cmd/validate"

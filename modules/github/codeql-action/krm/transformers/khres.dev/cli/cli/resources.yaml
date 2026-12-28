@@ -1,3 +1,6 @@
+# Copyright 2026 Khris Richardson
+# SPDX-License-Identifier: Apache-2.0
+
 # The CodeQL bundles are released as codeql-action's codeql-bundle-v<version>
 # tags, beside the action's own v<version> releases. Each language's pin follows
 # the bundle that the codeql-action release the workflows pin adopts, as its

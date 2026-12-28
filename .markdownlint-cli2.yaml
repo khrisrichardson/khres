@@ -1,3 +1,6 @@
+# Copyright 2026 Khris Richardson
+# SPDX-License-Identifier: Apache-2.0
+
 # markdownlint-cli2-validate/lint reads this. Prettier owns the layout of Markdown
 # (see .prettierrc.yaml), so markdownlint's own style/prettier preset turns off
 # the rules it decides. markdownlint keeps the structure: heading levels, link

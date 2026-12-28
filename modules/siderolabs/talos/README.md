@@ -1,3 +1,6 @@
+<!-- Copyright 2026 Khris Richardson -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+
 # siderolabs/talos
 
 <!-- BEGIN modules -->
@@ -350,10 +353,10 @@ pin with no setter, as a Go constant, is read by its marker.
 | Package                                                       | Pinned by                     | Verified by                                                                            | Value                                                                             |
 | :------------------------------------------------------------ | :---------------------------- | :------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
 | `pkg:github/siderolabs/talos`                                 | `git/git`, by commit          | the commit it names, which a build checks out                                          | `v1.15.0@sha1:b56a020b643a687ead2080f28d8eceaf88e34185`                           |
-| `pkg:github/siderolabs/talos?file_name=talosctl-darwin-amd64` | `cli/cli`                     | [keyless, by `siderolabs/talos`'s `ci.yaml`](../../sigstore/cosign/policy.yaml#L24)    | `v1.15.0@sha256:159d7bc16ed1bf167b695bbf452037293d9cdc5b12621b22ff3b7666e6d4b4a7` |
-| `pkg:github/siderolabs/talos?file_name=talosctl-darwin-arm64` | `cli/cli`                     | [keyless, by `siderolabs/talos`'s `ci.yaml`](../../sigstore/cosign/policy.yaml#L24)    | `v1.15.0@sha256:09128abdc02211ad46ff4061fddb35e677f899b01cb4d27eb88029a0a9fe88e6` |
-| `pkg:github/siderolabs/talos?file_name=talosctl-linux-amd64`  | `cli/cli`                     | [keyless, by `siderolabs/talos`'s `ci.yaml`](../../sigstore/cosign/policy.yaml#L24)    | `v1.15.0@sha256:609de34d0484df86edd70c75b6718e5de7260f11ca7b55cd68bc629d8fccd8da` |
-| `pkg:github/siderolabs/talos?file_name=talosctl-linux-arm64`  | `cli/cli`                     | [keyless, by `siderolabs/talos`'s `ci.yaml`](../../sigstore/cosign/policy.yaml#L24)    | `v1.15.0@sha256:039f7b831dabb96a7811d9e7330a974e9cbf16d6e6f81406a54b1a47ec146399` |
-| `pkg:oci/talos?repository_url=ghcr.io/siderolabs/talos`       | `google/go-containerregistry` | [keyless, by an `accounts.google.com` identity](../../sigstore/cosign/policy.yaml#L31) | `v1.15.0@sha256:07e884678628418eb209d0345b7163bc71613cfc174ee3efd0fa36ba3608373d` |
+| `pkg:github/siderolabs/talos?file_name=talosctl-darwin-amd64` | `cli/cli`                     | [keyless, by `siderolabs/talos`'s `ci.yaml`](../../sigstore/cosign/policy.yaml#L27)    | `v1.15.0@sha256:159d7bc16ed1bf167b695bbf452037293d9cdc5b12621b22ff3b7666e6d4b4a7` |
+| `pkg:github/siderolabs/talos?file_name=talosctl-darwin-arm64` | `cli/cli`                     | [keyless, by `siderolabs/talos`'s `ci.yaml`](../../sigstore/cosign/policy.yaml#L27)    | `v1.15.0@sha256:09128abdc02211ad46ff4061fddb35e677f899b01cb4d27eb88029a0a9fe88e6` |
+| `pkg:github/siderolabs/talos?file_name=talosctl-linux-amd64`  | `cli/cli`                     | [keyless, by `siderolabs/talos`'s `ci.yaml`](../../sigstore/cosign/policy.yaml#L27)    | `v1.15.0@sha256:609de34d0484df86edd70c75b6718e5de7260f11ca7b55cd68bc629d8fccd8da` |
+| `pkg:github/siderolabs/talos?file_name=talosctl-linux-arm64`  | `cli/cli`                     | [keyless, by `siderolabs/talos`'s `ci.yaml`](../../sigstore/cosign/policy.yaml#L27)    | `v1.15.0@sha256:039f7b831dabb96a7811d9e7330a974e9cbf16d6e6f81406a54b1a47ec146399` |
+| `pkg:oci/talos?repository_url=ghcr.io/siderolabs/talos`       | `google/go-containerregistry` | [keyless, by an `accounts.google.com` identity](../../sigstore/cosign/policy.yaml#L34) | `v1.15.0@sha256:07e884678628418eb209d0345b7163bc71613cfc174ee3efd0fa36ba3608373d` |
 
 <!-- END running -->

@@ -1,0 +1,82 @@
+# Copyright 2026 Khris Richardson
+# SPDX-License-Identifier: Apache-2.0
+
+# Who holds the copyright of the files that cannot say so themselves, and their
+# license. A file that takes a comment and is written by hand says both in its
+# header, so it has no place here: reuse-validate/licenses then finds one that
+# lost its header. Of the entries that match a file, the last counts.
+version = 1
+
+# Files tools write, and formats with no comment.
+[[annotations]]
+path = [
+  "**.gen.go",
+  "**.json",
+  "**/internal/dagger/**",
+  "**/.importvet.yaml",
+  "**/api/v1alpha1/*_transformers.yaml",
+  "**/dagger-module.toml",
+  "**/env.yaml",
+  "**/go.mod",
+  "**/go.sum",
+  "**/tool.yaml",
+  "dagger.lock",
+]
+SPDX-FileCopyrightText = "2026 Khris Richardson"
+SPDX-License-Identifier = "Apache-2.0"
+
+# Git's own files, which Dagger and the generators write too.
+[[annotations]]
+path = [
+  ".gitattributes",
+  ".gitignore",
+  "**/.gitattributes",
+  "**/.gitignore",
+]
+SPDX-FileCopyrightText = "2026 Khris Richardson"
+SPDX-License-Identifier = "Apache-2.0"
+
+# What tests read, where a header would change what they test.
+[[annotations]]
+path = "**/testdata/**"
+SPDX-FileCopyrightText = "2026 Khris Richardson"
+SPDX-License-Identifier = "Apache-2.0"
+
+# Templates of files, where a header would be part of what they write.
+[[annotations]]
+path = ".dagger/modules/generate/**.tmpl"
+SPDX-FileCopyrightText = "2026 Khris Richardson"
+SPDX-License-Identifier = "Apache-2.0"
+
+# Talos's code, ported. Its files carry the license's notice and name no holder.
+[[annotations]]
+path = [
+  "modules/sigstore/cosign/cmd/validate/talos.go",
+  "modules/sigstore/cosign/cmd/validate/talos_keyless_test.go",
+  "modules/sigstore/cosign/pkg/policy/imageref.go",
+  "modules/sigstore/cosign/pkg/policy/imageref_test.go",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = [
+  "Sidero Labs, Inc. and the Talos Linux contributors",
+  "2026 Khris Richardson",
+]
+SPDX-License-Identifier = "MPL-2.0"
+
+# The keys Alpine Linux and Wolfi sign their packages with, as their alpine-keys
+# and wolfi-keys packages, both under MIT, ship them.
+[[annotations]]
+path = "modules/alpinelinux/apk-tools/internal/provider/keys/alpine/*.pub"
+SPDX-FileCopyrightText = "Alpine Linux developers"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = "modules/alpinelinux/apk-tools/internal/provider/keys/wolfi-signing.rsa.pub"
+SPDX-FileCopyrightText = "Chainguard, Inc."
+SPDX-License-Identifier = "MIT"
+
+# Go's own license, which the function images carry with what they build from.
+[[annotations]]
+path = "modules/kubernetes-sigs/kustomize/cmd/kustomize/go-license.txt"
+SPDX-FileCopyrightText = "2009 The Go Authors"
+SPDX-License-Identifier = "BSD-3-Clause"

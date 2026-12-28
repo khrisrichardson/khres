@@ -1,3 +1,6 @@
+# Copyright 2026 Khris Richardson
+# SPDX-License-Identifier: Apache-2.0
+
 # Plain YAML works too: no apiVersion or kind needed.
 # An image as tag@digest (the default), or any part of it.
 DOCKER_IO_ALPINE: 3.20.0@sha256:0000000000000000000000000000000000000000000000000000000000000000 # kpt-set: ${docker.io/alpine}

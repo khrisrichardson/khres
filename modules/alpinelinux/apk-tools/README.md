@@ -1,3 +1,6 @@
+<!-- Copyright 2026 Khris Richardson -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+
 # alpinelinux/apk-tools
 
 `alpinelinux/apk-tools` is a KRM function that keeps Alpine and Wolfi package
