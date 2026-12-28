@@ -2,6 +2,6 @@
   "version": 1,
   "files": {
     "dagger.gen.go": "716fccb611d6adc975ee2842f1fb85faabb544baf970c9f5d4da48468dcd3980",
-    "golang.gen.go": "beac6bd08feba9ce2459dc0f19db07770b1c4c8db73f849bcd99d5f643b0a103"
+    "golang.gen.go": "27b9d1ca08636f77154548b27fb4b7d70ade8927dcbe78d958ed86f24d471479"
   }
 }

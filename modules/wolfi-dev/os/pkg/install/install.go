@@ -32,7 +32,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 )
 
-// LockFile is the lock of the Wolfi packages a module's env.yaml pins, beside
+// LockFile is the lock of the Wolfi packages a module's pinned.go pins, beside
 // it, in apko's format.
 const LockFile = "apk.lock.json"
 

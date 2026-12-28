@@ -17,10 +17,12 @@ const (
 	wolfiEnv = wolfiDir + "/env.yaml"
 	basePin  = "BASE: latest@" + assetDigest + " # pin: pkg:oci/wolfi-base?repository_url=" +
 		wolfios.BaseSetter + " # kpt-set: ${" + wolfios.BaseSetter + "}\n"
-	aEnv    = "a/env.yaml"
-	aGoFile = "a/go.mod"
-	aGoMod  = "module dagger/a\n"
-	aModule = "name = \"a\"\n"
+	aEnv     = "a/env.yaml"
+	aGoFile  = "a/go.mod"
+	aPinned  = "a/pinned.go"
+	aModFile = "a/dagger-module.toml"
+	aGoMod   = "module dagger/a\n"
+	aModule  = "name = \"a\"\n"
 )
 
 // goPins is the pinned.go of a module that pins two Wolfi packages and an npm one.
@@ -76,13 +78,37 @@ func TestEdits(t *testing.T) {
 	}
 }
 
+// The lock.gen.go of the module that pins wolfi-base in Go lists its Wolfi packages and
+// nothing else, since that module locks them itself.
+func TestEditsBase(t *testing.T) {
+	const pins = "package main\n\nconst (\n" +
+		"\tbasePin = \"latest@" + assetDigest + "\" // pin: pkg:oci/wolfi-base?repository_url=" +
+		wolfios.BaseSetter + "\n\tbuildPin = \"1-r11\" // pin: pkg:apk/wolfi/build-base\n)\n"
+
+	edits, err := Edits(t.Context(), tree.Files{
+		aPinned: pins, aGoFile: aGoMod, aModFile: aModule,
+	})
+	if err != nil || len(edits) != 2 {
+		t.Fatalf("Edits = %v, %v, want pins.gen.go removed and lock.gen.go written", edits, err)
+	}
+
+	_, code, _ := strings.Cut(edits[1].Contents, "\npackage main\n")
+
+	const want = "\n// wolfiPackages are the Wolfi packages pinned.go pins, as apk add takes them,\n" +
+		"// name=version, sorted by name.\nvar wolfiPackages = []string{\n" +
+		"\t\"build-base=\" + buildPin,\n}\n"
+	if code != want {
+		t.Errorf("lock.gen.go of the module that pins wolfi-base:\n%s\nwant:\n%s", code, want)
+	}
+}
+
 // The lock.gen.go of a module with a tool.yaml, and of no other, lists the release assets
 // it pins.
 func TestEditsAssets(t *testing.T) {
 	const pin = "package main\n\nconst aPin = \"v1@" + assetDigest +
 		"\" // pin: pkg:github/a/b?file_name=b-linux-amd64\n"
 
-	files := tree.Files{"a/pinned.go": pin, aGoFile: aGoMod, "a/dagger-module.toml": aModule}
+	files := tree.Files{aPinned: pin, aGoFile: aGoMod, aModFile: aModule}
 
 	for _, isTool := range []bool{false, true} {
 		if isTool {
@@ -109,11 +135,11 @@ func TestEditsFails(t *testing.T) {
 			"OTHER: 2.53.0-r0 # pin: pkg:apk/wolfi/git" +
 			" # kpt-set: ${https://packages.wolfi.dev/os?name=git}\n"},
 		"a module pins its tools in both forms": {
-			aGoFile: aGoMod, aEnv: gitPin + "\n", "a/pinned.go": goPins,
+			aGoFile: aGoMod, aEnv: gitPin + "\n", aPinned: goPins,
 		},
 		"a marker cannot be read": {aGoFile: aGoMod, aEnv: "GIT: 2 # pin: git\n"},
 		"a manifest names no module": {
-			aGoFile: aGoMod, aEnv: "", "a/dagger-module.toml": "other = 1\n",
+			aGoFile: aGoMod, aEnv: "", aModFile: "other = 1\n",
 		},
 	} {
 		if edits, err := Edits(t.Context(), files); err == nil {

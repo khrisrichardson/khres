@@ -25,7 +25,7 @@ trust.
 
 The layer installs exactly what
 [`cmd/wolfi/apk.lock.json`](cmd/wolfi/apk.lock.json) locks: the closure of the
-packages `env.yaml` pins on the pinned `wolfi-base`, each package at its
+packages `pinned.go` pins on the pinned `wolfi-base`, each package at its
 version, with its checksum, for x86_64 and aarch64, in apko's lock format. The
 module's `lock` generator resolves it with apko's resolver from the image's own
 repositories, signing keys and pinned packages, as the image's apk would, and
@@ -35,8 +35,8 @@ it; the generator's stale check fails when a pin moved and the lock did not, or
 when the lock lacks a package the closure needs, and `buildBase` fails on a lock
 resolved for other pins.
 
-A module names each Wolfi package it installs once, in a setter of its
-`env.yaml`, `${https://packages.wolfi.dev/os?name=git}`, and
+A module names each Wolfi package it installs once, in the marker beside its
+version in `pinned.go`, such as `// pin: pkg:apk/wolfi/git`, and
 [`pkg/wolfios`](pkg/wolfios) reads them as the `name=version` list `apk add`
 takes, sorted, so the install and its cache key are the same however the file
 orders them.
@@ -49,16 +49,16 @@ dagger call wolfi apk --name=cosign-3 version
 ```
 
 Wolfi is rolling, and Chainguard publishes `wolfi-base` only as `latest`. So the
-pin in [`cmd/wolfi/env.yaml`](cmd/wolfi/env.yaml) is that tag's digest, and the
-Transformer in [`krm/transformers`](krm/transformers) says to follow `latest`
-rather than order versions:
+pin in [`cmd/wolfi/pinned.go`](cmd/wolfi/pinned.go) is that tag's digest, and
+the Transformer in [`krm/transformers`](krm/transformers) says to follow
+`latest` rather than order versions:
 
-```yaml
-CGR_DEV_CHAINGUARD_WOLFI_BASE: latest@sha256:… # kpt-set: ${cgr.dev/chainguard/wolfi-base}
+```go
+wolfiBasePin = "latest@sha256:…" // pin: pkg:oci/wolfi-base?repository_url=cgr.dev/chainguard/wolfi-base
 ```
 
 A moved digest names no release, so `wolfi base-changes` lists, from `FROM`, the
-`env.yaml` the pin was moved from, each package the move added, removed or
+`pinned.go` the pin was moved from, each package the move added, removed or
 changed the version of:
 
 ```bash

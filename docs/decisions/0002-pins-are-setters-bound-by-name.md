@@ -10,7 +10,7 @@ moved only as far as someone chose. The values come in many shapes and live in
 many files: a Talos release is a tag in a schematic, the tag inside an installer
 image reference, `major.minor` in a documentation URL and a commit in a source
 build; an image is `tag@digest`; a Wolfi package is an exact `version-rN`. Some
-of the files are Kubernetes resources, most are not: `env.yaml` files, Talos
+of the files are Kubernetes resources, most are not: Go constants, Talos
 machine-config patches, GitHub workflows.
 
 Three forces are in tension. The rule that moves a value should sit where a

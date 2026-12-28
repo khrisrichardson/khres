@@ -2,7 +2,8 @@
 // The pin transformers move {{.PinsFile}}; reconcile writes this file again.
 
 package main
-{{- if not .Locked}}
+{{- if .IsBase}}
+{{- else if not .Locked}}
 
 import "dagger.io/dagger/core"
 

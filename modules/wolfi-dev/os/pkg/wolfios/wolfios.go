@@ -28,7 +28,7 @@ import (
 const wolfiPackages = "https://packages.wolfi.dev/os?"
 
 // BaseSetter is the setter of the pinned wolfi-base image, its repository: the
-// image Wolfi packages install on. A module whose env.yaml pins it provides
+// image Wolfi packages install on. A module that pins it provides
 // the image.
 const BaseSetter = "cgr.dev/chainguard/wolfi-base"
 
