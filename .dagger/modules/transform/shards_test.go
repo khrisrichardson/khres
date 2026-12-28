@@ -11,11 +11,12 @@ import (
 	"testing"
 )
 
-// The module, the check it spreads and the dimension that selects the check's
-// items, in the tests' plans.
+// The module, the check it spreads, another of its checks, and the dimension
+// that selects the spread check's items, in the tests' plans.
 const (
 	testModule    = "lint"
 	testSpread    = "lint/modules/check"
+	testOther     = "lint/other"
 	testDimension = "lint-module"
 )
 
@@ -53,6 +54,24 @@ func testItems(check string) (dimension string, keys []string, err error) {
 	}
 
 	return testDimension, testKeys, nil
+}
+
+// testPlan returns a plan of testModule that selects keys of testSpread, with
+// the module's other checks and collections.
+func testPlan(t *testing.T, keys, checks []string, others ...planCollection) string {
+	t.Helper()
+
+	own := planCollection{Check: testSpread, Dimension: testDimension, Keys: keys}
+
+	plan, err := json.Marshal([]map[string]any{{
+		"daggerModule": testModule, "checks": checks,
+		"collections": slices.Concat([]planCollection{own}, others),
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return string(plan)
 }
 
 // shardJobs returns the jobs withShards makes of plan with testCounts.
@@ -95,7 +114,7 @@ func TestShardsWhole(t *testing.T) {
 
 		want := []string{}
 		if i == 0 {
-			want = []string{"lint/other"}
+			want = []string{testOther}
 		}
 
 		if !slices.Equal(j.Checks, want) {
@@ -135,15 +154,7 @@ func TestShardsWholePlaced(t *testing.T) {
 func TestShardsSome(t *testing.T) {
 	keys := []string{testKeys[0], testKeys[len(testKeys)-1]}
 
-	plan, err := json.Marshal([]map[string]any{{
-		"daggerModule": testModule, "checks": []string{},
-		"collections": []planCollection{{Check: testSpread, Dimension: testDimension, Keys: keys}},
-	}})
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	jobs := shardJobs(t, string(plan))
+	jobs := shardJobs(t, testPlan(t, keys, []string{}))
 	if len(jobs) != 1 {
 		t.Fatalf("got %d jobs, want 1: %+v", len(jobs), jobs)
 	}
@@ -154,6 +165,61 @@ func TestShardsSome(t *testing.T) {
 	if j.Job != testModule || j.Saver != "" || !slices.Equal(j.Restore, want) ||
 		!slices.Equal(j.Collections[0].Keys, keys) {
 		t.Errorf("job = %+v, want it to restore %q and keep none", j, want)
+	}
+}
+
+// A plan that selects more items of a spread check than a shard holds, but not
+// every one, runs a job for each shard that has some, with the module's other
+// checks and collections in the first. Only the job of a whole shard keeps the
+// shard's caches.
+func TestShardsMost(t *testing.T) {
+	// The first shard whole, half of the second, none of the third, and one of
+	// the fourth.
+	keys := slices.Concat(testKeys[:15], testKeys[39:])
+	other := planCollection{Check: "lint/files/check", Dimension: "lint-file", Keys: []string{"a"}}
+
+	jobs := shardJobs(t, testPlan(t, keys, []string{testOther}, other))
+
+	want := []struct {
+		shard int
+		saver string
+		keys  []string
+	}{
+		{1, "lint.shard-1", testKeys[:10]},
+		{2, "", testKeys[10:15]},
+		{4, "", testKeys[39:]},
+	}
+	if len(jobs) != len(want) {
+		t.Fatalf("got %d jobs, want %d: %+v", len(jobs), len(want), jobs)
+	}
+
+	for i, w := range want {
+		j := jobs[i]
+
+		restore := []string{fmt.Sprintf("lint.shard-%d", w.shard)}
+		if j.Job != fmt.Sprintf("lint, shard %d of 4", w.shard) || j.Saver != w.saver ||
+			!slices.Equal(j.Restore, restore) {
+			t.Errorf("job %d = %+v, want shard %d, kept as %q", i, j, w.shard, w.saver)
+		}
+
+		if own := j.Collections[len(j.Collections)-1]; own.Check != testSpread ||
+			!slices.Equal(own.Keys, w.keys) {
+			t.Errorf("job %d runs %+v, want %q", i, own, w.keys)
+		}
+	}
+
+	if !slices.Equal(jobs[0].Checks, []string{testOther}) || len(jobs[0].Collections) != 2 ||
+		jobs[0].Collections[0].Check != other.Check || len(jobs[1].Collections) != 1 {
+		t.Errorf("the others run in %+v, want in the first alone", jobs)
+	}
+}
+
+// A selection as large as a shard is one job, and one item more is spread.
+func TestShardsSize(t *testing.T) {
+	for n, want := range map[int]int{10: 1, 11: 2} {
+		if jobs := shardJobs(t, testPlan(t, testKeys[:n], []string{})); len(jobs) != want {
+			t.Errorf("%d items ran in %d jobs, want %d", n, len(jobs), want)
+		}
 	}
 }
 
