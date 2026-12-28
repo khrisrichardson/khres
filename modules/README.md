@@ -229,9 +229,9 @@ generator's stale check is the check.
 | [`actionlint-validate/planted`](rhysd/actionlint/cmd/validate/planted.go#L70)                                                       | Planted fails when a check of this module misses a planted problem                             |
 | `actionlint-validate/workflows/lint`                                                                                                | Lint fails when actionlint finds a problem in the workflow or cannot check it                  |
 | `actionlint-validate/workflows/suppressions`                                                                                        | Suppressions fails when a ShellCheck directive has no rule, no reason or nothing to hide       |
-| [`betterleaks-validate/commits`](betterleaks/betterleaks/cmd/validate/main.go#L130)                                                 | Commits fails when betterleaks finds a secret in a commit HEAD adds                            |
-| [`betterleaks-validate/history`](betterleaks/betterleaks/cmd/validate/main.go#L199)                                                 | History fails when betterleaks finds a secret in any commit of HEAD's history                  |
-| [`betterleaks-validate/planted`](betterleaks/betterleaks/cmd/validate/planted.go#L56)                                               | Planted fails when a check of this module misses a planted problem                             |
+| [`betterleaks-validate/commits`](betterleaks/betterleaks/cmd/validate/main.go#L140)                                                 | Commits fails when betterleaks finds a secret in a commit HEAD adds                            |
+| [`betterleaks-validate/history`](betterleaks/betterleaks/cmd/validate/main.go#L209)                                                 | History fails when betterleaks finds a secret in any commit of HEAD's history                  |
+| [`betterleaks-validate/planted`](betterleaks/betterleaks/cmd/validate/planted.go#L64)                                               | Planted fails when a check of this module misses a planted problem                             |
 | [`betterleaks-validate/secrets`](betterleaks/betterleaks/cmd/validate/main.go#L60)                                                  | Secrets fails when betterleaks finds a secret in a file of the workspace                       |
 | [`commitlint-validate/commits`](conventional-changelog/commitlint/cmd/validate/main.go#L55)                                         | Commits fails when HEAD's message breaks the workspace's commitlint rules                      |
 | [`commitlint-validate/planted`](conventional-changelog/commitlint/cmd/validate/planted.go#L44)                                      | Planted fails when a check of this module misses a planted problem                             |
@@ -317,7 +317,7 @@ generator's stale check is the check.
 | [`actionlint/version`](rhysd/actionlint/cmd/actionlint/main.go#L402)                              | Version writes version.json: the first of --version, -version and version                        |
 | `actionlint/wolfi-lock`                                                                           | WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,                   |
 | [`apidiff/version`](golang/exp/cmd/apidiff/main.go#L455)                                          | Version writes version.json: the first of --version, -version and version                        |
-| [`betterleaks/bindings`](betterleaks/betterleaks/cmd/betterleaks/bindings.go#L39)                 | Bindings regenerates commands.gen.go from the pinned betterleaks                                 |
+| [`betterleaks/bindings`](betterleaks/betterleaks/cmd/betterleaks/bindings.go#L51)                 | Bindings regenerates commands.gen.go from the pinned betterleaks                                 |
 | `betterleaks/wolfi-lock`                                                                          | WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,                   |
 | [`buf/bindings`](bufbuild/buf/cmd/buf/bindings.go#L49)                                            | Bindings regenerates commands.gen.go from the pinned buf                                         |
 | `buf/wolfi-lock`                                                                                  | WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,                   |
@@ -486,8 +486,8 @@ flowchart LR
   anchore_grype[anchore/grype] --> wolfi_dev_os[wolfi-dev/os]
   anchore_syft[anchore/syft] --> spf13_cobra[spf13/cobra]
   anchore_syft[anchore/syft] --> wolfi_dev_os[wolfi-dev/os]
+  betterleaks_betterleaks[betterleaks/betterleaks] --> alecthomas_kong[alecthomas/kong]
   betterleaks_betterleaks[betterleaks/betterleaks] --> golang_go[golang/go]
-  betterleaks_betterleaks[betterleaks/betterleaks] --> spf13_cobra[spf13/cobra]
   betterleaks_betterleaks[betterleaks/betterleaks] --> wolfi_dev_os[wolfi-dev/os]
   bufbuild_buf[bufbuild/buf] --> spf13_cobra[spf13/cobra]
   bufbuild_buf[bufbuild/buf] --> wolfi_dev_os[wolfi-dev/os]

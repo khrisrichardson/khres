@@ -49,35 +49,35 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Commits", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Commits fails when betterleaks finds a secret in a commit HEAD adds.\n\nThe tree's scan misses a secret one commit adds and a later one removes,\nthough it stays in the history. Commits scans each commit HEAD adds with\nbetterleaks git, the same rules and the same redaction as Secrets, in the\nrepository's own history, which Dagger gives as a self-contained .git for\nHEAD. The commits are those the commit-message checks read: of a merge, such\nas the one a forge checks a pull request at, every commit the merge brings in\nover its first parent; of any other commit, HEAD alone.")
-            .withSourceMap(sourceMap("main.go", 130, 1))
+            .withSourceMap(sourceMap("main.go", 140, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 130, 58))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 140, 58))
         )
         .withFunction(
           function("CommitsReport", typeDef.withObject("File"))
             .withDescription("CommitsReport returns the SARIF 2.1.0 log of the run Commits judges, however\nit ended: clean, with findings, or could not run, which only its invocation's\nexecutionSuccessful tells apart. A check that passes returns nothing, so this\nis where a caller reads what a clean one examined: the commits, by their\nrange, given, since betterleaks does not say what it read.")
-            .withSourceMap(sourceMap("main.go", 142, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 144, 2))
-            .withArg("nonce", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A value made for this one run. betterleaks runs again for a new one, and the\nreport repeats it, as the nonce of its run's properties, so a report\nthat does is not an earlier run's.", sourceMap: sourceMap("main.go", 149, 2))
+            .withSourceMap(sourceMap("main.go", 152, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 154, 2))
+            .withArg("nonce", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A value made for this one run. betterleaks runs again for a new one, and the\nreport repeats it, as the nonce of its run's properties, so a report\nthat does is not an earlier run's.", sourceMap: sourceMap("main.go", 159, 2))
         )
         .withFunction(
           function("History", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("History fails when betterleaks finds a secret in any commit of HEAD's history.\n\nCommits scans a commit once, by the rules of its day. A rule added to the\nconfiguration, or brought by a later betterleaks, may find a secret in a commit\nthat passed, and one a later commit removed is in no file for Secrets to find. So\nHistory scans every commit again, by the rules there are now.\n\nA commit can't be changed once others build on it. Revoke the secret it holds,\nthen let that finding pass in the configuration's allowlists, by its rule, commit\nand file, where the description says why.\n\nA shallow clone holds only some of the commits, so it could not run in one.")
-            .withSourceMap(sourceMap("main.go", 199, 1))
+            .withDescription("History fails when betterleaks finds a secret in any commit of HEAD's history.\n\nCommits scans a commit once, by the rules of its day. A rule added to the\nconfiguration, or brought by a later betterleaks, may find a secret in a commit\nthat passed, and one a later commit removed is in no file for Secrets to find. So\nHistory scans every commit again, by the rules there are now.\n\nA commit can't be changed once others build on it. Revoke the secret it holds,\nthen let that finding pass in the configuration's filter, by its rule, commit and\nfile, where a comment says why.\n\nA shallow clone holds only some of the commits, so it could not run in one.")
+            .withSourceMap(sourceMap("main.go", 209, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 199, 58))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 209, 58))
         )
         .withFunction(
           function("HistoryReport", typeDef.withObject("File"))
             .withDescription("HistoryReport returns the SARIF 2.1.0 log of the run History judges, however\nit ended: clean, with findings, or could not run, which only its invocation's\nexecutionSuccessful tells apart. A check that passes returns nothing, so this\nis where a caller reads what a clean one examined: HEAD, given, since\nbetterleaks does not say what it read, and how many commits it holds, as the\nrun's commits property.")
-            .withSourceMap(sourceMap("main.go", 212, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 214, 2))
-            .withArg("nonce", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A value made for this one run. betterleaks runs again for a new one, and the\nreport repeats it, as the nonce of its run's properties, so a report\nthat does is not an earlier run's.", sourceMap: sourceMap("main.go", 219, 2))
+            .withSourceMap(sourceMap("main.go", 222, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 224, 2))
+            .withArg("nonce", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A value made for this one run. betterleaks runs again for a new one, and the\nreport repeats it, as the nonce of its run's properties, so a report\nthat does is not an earlier run's.", sourceMap: sourceMap("main.go", 229, 2))
         )
         .withFunction(
           function("Planted", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Planted fails when a check of this module misses a planted problem.\n\nIt fails too when one reports a planted input with no problem, or passes one it\ncannot judge.\n\nA release of betterleaks that writes its report another way could have a check find\nnothing, which reads as files with no secret. So this runs each check, on the pinned\nbetterleaks and its default rules, over planted files and commits: some with a\ntoken, some with none, and some that must end could not run. The token is made when\nthe check runs, so that no scan of this source finds it, and opens nothing. It does\nnot read the workspace, so it says nothing of what the workspace's own\nconfiguration allows.\n\nIts receipt examines each check, and finds each control that did not end as it\nmust.")
-            .withSourceMap(sourceMap("planted.go", 56, 1))
+            .withSourceMap(sourceMap("planted.go", 64, 1))
             .withCheck
         )
         .withFunction(

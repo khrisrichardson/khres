@@ -38,6 +38,376 @@ func (r *Betterleaks) WithGraphQLQuery(q *querybuilder.Selection) *Betterleaks {
 	}
 }
 
+// BetterleaksAnalyzeOpts contains options for Betterleaks.Analyze
+type BetterleaksAnalyzeOpts struct {
+	//
+	// --rule: Credential rule ID; use --rule <rule-id> or --rule=<rule-id>.
+	//
+	Rule string // betterleaks (../../commands.gen.go:94:2)
+	//
+	// --provider-debug: Include provider HTTP debug metadata in output.
+	//
+	ProviderDebug bool // betterleaks (../../commands.gen.go:97:2)
+	//
+	// --provider-timeout: Per-request timeout for provider checks.
+	//
+	//
+	// Default: "10s"
+	ProviderTimeout string // betterleaks (../../commands.gen.go:101:2)
+	//
+	// --provider-max-requests: Maximum requests sent to each provider target (0 = unlimited).
+	//
+	ProviderMaxRequests int // betterleaks (../../commands.gen.go:104:2)
+	//
+	// --provider-rps: Global provider requests per second (0 = unlimited).
+	//
+	ProviderRps string // betterleaks (../../commands.gen.go:107:2)
+	//
+	// --provider-rps-rule: Rule-specific provider request rate as RULE=RPS (repeatable).
+	//
+	ProviderRpsRule []string // betterleaks (../../commands.gen.go:110:2)
+	//
+	// --provider-env-vars: Environment variable names provider Expr programs may read (repeatable).
+	//
+	ProviderEnvVars []string // betterleaks (../../commands.gen.go:113:2)
+	//
+	// --simple: Print only the credential status.
+	//
+	Simple bool // betterleaks (../../commands.gen.go:116:2)
+	//
+	// --jsonl: Print the credential result as JSONL.
+	//
+	Jsonl bool // betterleaks (../../commands.gen.go:119:2)
+}
+
+// Analyze prepares the "betterleaks analyze" command.
+// Check credential validity, identity, permissions, and severity.
+//
+// It has no argument for --component or --capture, which betterleaks takes only on
+// the command line, where a secret would be recorded.
+func (r *Betterleaks) Analyze(opts ...BetterleaksAnalyzeOpts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:91:1)
+	q := r.query.Select("analyze")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `rule` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Rule) {
+			q = q.Arg("rule", opts[i].Rule)
+		}
+		// `providerDebug` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderDebug) {
+			q = q.Arg("providerDebug", opts[i].ProviderDebug)
+		}
+		// `providerTimeout` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderTimeout) {
+			q = q.Arg("providerTimeout", opts[i].ProviderTimeout)
+		}
+		// `providerMaxRequests` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderMaxRequests) {
+			q = q.Arg("providerMaxRequests", opts[i].ProviderMaxRequests)
+		}
+		// `providerRps` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderRps) {
+			q = q.Arg("providerRps", opts[i].ProviderRps)
+		}
+		// `providerRpsRule` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderRpsRule) {
+			q = q.Arg("providerRpsRule", opts[i].ProviderRpsRule)
+		}
+		// `providerEnvVars` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderEnvVars) {
+			q = q.Arg("providerEnvVars", opts[i].ProviderEnvVars)
+		}
+		// `simple` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Simple) {
+			q = q.Arg("simple", opts[i].Simple)
+		}
+		// `jsonl` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Jsonl) {
+			q = q.Arg("jsonl", opts[i].Jsonl)
+		}
+	}
+
+	return &BetterleaksCommand{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// BetterleaksAutoOpts contains options for Betterleaks.Auto
+type BetterleaksAutoOpts struct {
+	//
+	// Set in BETTERLEAKS_FINGERPRINT_HMAC_KEY, never on the command line.
+	// --hmac-key: HMAC fingerprint key; overrides BETTERLEAKS_FINGERPRINT_HMAC_KEY.
+	//
+	HmacKey *Secret // betterleaks (../../commands.gen.go:160:2)
+	//
+	// --jobs: Detection concurrency (0 = 4 * GOMAXPROCS).
+	//
+	Jobs int // betterleaks (../../commands.gen.go:163:2)
+	//
+	// --max-decode-depth: Allow recursive decoding up to this depth.
+	//
+	//
+	// Default: 5
+	MaxDecodeDepth int // betterleaks (../../commands.gen.go:167:2)
+	//
+	// --disable-rule: Disable specific rules by id (repeatable; shorthand: -dr).
+	//
+	DisableRule []string // betterleaks (../../commands.gen.go:170:2)
+	//
+	// --isolate-rule: Only enable specific rules by id (repeatable; shorthand: -ir).
+	//
+	IsolateRule []string // betterleaks (../../commands.gen.go:173:2)
+	//
+	// --ignore-file: Read value fingerprints from PATH (never auto-loaded) ($BETTERLEAKS_IGNORE_FILE).
+	//
+	IgnoreFile *File // betterleaks (../../commands.gen.go:176:2)
+	//
+	// --allow-signature: Allow marker matched literally on finding lines (repeatable; replaces default markers).
+	//
+	AllowSignature []string // betterleaks (../../commands.gen.go:179:2)
+	//
+	// --no-allow-signatures: Disable all allow markers.
+	//
+	NoAllowSignatures bool // betterleaks (../../commands.gen.go:182:2)
+	//
+	// --max-archive-depth: Allow scanning into nested archives up to this depth.
+	//
+	//
+	// Default: 8
+	MaxArchiveDepth int // betterleaks (../../commands.gen.go:186:2)
+	//
+	// --max-target-megabytes: Files larger than this will be skipped.
+	//
+	MaxTargetMegabytes int // betterleaks (../../commands.gen.go:189:2)
+	//
+	// --follow-symlinks: Follow symlinks when scanning local paths.
+	//
+	FollowSymlinks bool // betterleaks (../../commands.gen.go:192:2)
+	//
+	// --output: Write findings to PATH (.json or .jsonl; use '-' for stdout).
+	//
+	OutputFlag string // betterleaks (../../commands.gen.go:195:2)
+	//
+	// --jsonl: Print findings as JSONL.
+	//
+	Jsonl bool // betterleaks (../../commands.gen.go:198:2)
+	//
+	// --silent: Suppress terminal findings and the banner.
+	//
+	SilentFlag bool // betterleaks (../../commands.gen.go:201:2)
+	//
+	// --no-banner: Suppress banner.
+	//
+	NoBanner bool // betterleaks (../../commands.gen.go:204:2)
+	//
+	// --confidence: Minimum confidence to include (low, medium, high).
+	//
+	Confidence string // betterleaks (../../commands.gen.go:207:2)
+	//
+	// --redact: Redact secrets in findings, including report files. With no value, redact 100%; otherwise specify 0..100.
+	//
+	Redact string // betterleaks (../../commands.gen.go:210:2)
+	//
+	// --match-context: Context around match: L (lines), C (columns/characters), e.g. 10L, 100C, -2C,
+	//
+	MatchContext string // betterleaks (../../commands.gen.go:213:2)
+	//
+	// --exit-code: Exit code when leaks have been encountered.
+	//
+	//
+	// Default: 1
+	ExitCode int // betterleaks (../../commands.gen.go:217:2)
+	//
+	// --validate: Validate detected credentials against provider APIs ($BETTERLEAKS_VALIDATE).
+	//
+	Validate bool // betterleaks (../../commands.gen.go:220:2)
+	//
+	// --analyze: Analyze credential identity and permissions; implies --validate ($BETTERLEAKS_ANALYZE).
+	//
+	Analyze bool // betterleaks (../../commands.gen.go:223:2)
+	//
+	// --status: Comma-separated validation statuses to include: valid, needs_validation, invalid, revoked, error, unknown, none (requires --validate or --analyze).
+	//
+	Status string // betterleaks (../../commands.gen.go:226:2)
+	//
+	// --provider-workers: Concurrent credential validation/analysis workers, independent of --jobs (0 = default).
+	//
+	//
+	// Default: 10
+	ProviderWorkers int // betterleaks (../../commands.gen.go:230:2)
+	//
+	// --provider-debug: Include provider HTTP debug metadata in output.
+	//
+	ProviderDebug bool // betterleaks (../../commands.gen.go:233:2)
+	//
+	// --provider-timeout: Per-request timeout for provider checks.
+	//
+	//
+	// Default: "10s"
+	ProviderTimeout string // betterleaks (../../commands.gen.go:237:2)
+	//
+	// --provider-max-requests: Maximum requests sent to each provider target (0 = unlimited).
+	//
+	ProviderMaxRequests int // betterleaks (../../commands.gen.go:240:2)
+	//
+	// --provider-rps: Global provider requests per second (0 = unlimited).
+	//
+	ProviderRps string // betterleaks (../../commands.gen.go:243:2)
+	//
+	// --provider-rps-rule: Rule-specific provider request rate as RULE=RPS (repeatable).
+	//
+	ProviderRpsRule []string // betterleaks (../../commands.gen.go:246:2)
+	//
+	// --provider-env-vars: Environment variable names provider Expr programs may read (repeatable).
+	//
+	ProviderEnvVars []string // betterleaks (../../commands.gen.go:249:2)
+	//
+	// --diagnostics: Enable diagnostics: http or a comma-separated list of cpu,mem,trace,rules.
+	//
+	Diagnostics string // betterleaks (../../commands.gen.go:252:2)
+	//
+	// --diagnostics-dir: Directory for diagnostics output (default: ./diagnostics).
+	//
+	DiagnosticsDir string // betterleaks (../../commands.gen.go:255:2)
+}
+
+// Auto prepares the "betterleaks auto" command.
+// Detect and scan a local path or remote URL (auto may be omitted).
+func (r *Betterleaks) Auto(opts ...BetterleaksAutoOpts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:155:1)
+	q := r.query.Select("auto")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `hmacKey` optional argument
+		if !querybuilder.IsZeroValue(opts[i].HmacKey) {
+			q = q.Arg("hmacKey", opts[i].HmacKey)
+		}
+		// `jobs` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Jobs) {
+			q = q.Arg("jobs", opts[i].Jobs)
+		}
+		// `maxDecodeDepth` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MaxDecodeDepth) {
+			q = q.Arg("maxDecodeDepth", opts[i].MaxDecodeDepth)
+		}
+		// `disableRule` optional argument
+		if !querybuilder.IsZeroValue(opts[i].DisableRule) {
+			q = q.Arg("disableRule", opts[i].DisableRule)
+		}
+		// `isolateRule` optional argument
+		if !querybuilder.IsZeroValue(opts[i].IsolateRule) {
+			q = q.Arg("isolateRule", opts[i].IsolateRule)
+		}
+		// `ignoreFile` optional argument
+		if !querybuilder.IsZeroValue(opts[i].IgnoreFile) {
+			q = q.Arg("ignoreFile", opts[i].IgnoreFile)
+		}
+		// `allowSignature` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllowSignature) {
+			q = q.Arg("allowSignature", opts[i].AllowSignature)
+		}
+		// `noAllowSignatures` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NoAllowSignatures) {
+			q = q.Arg("noAllowSignatures", opts[i].NoAllowSignatures)
+		}
+		// `maxArchiveDepth` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MaxArchiveDepth) {
+			q = q.Arg("maxArchiveDepth", opts[i].MaxArchiveDepth)
+		}
+		// `maxTargetMegabytes` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MaxTargetMegabytes) {
+			q = q.Arg("maxTargetMegabytes", opts[i].MaxTargetMegabytes)
+		}
+		// `followSymlinks` optional argument
+		if !querybuilder.IsZeroValue(opts[i].FollowSymlinks) {
+			q = q.Arg("followSymlinks", opts[i].FollowSymlinks)
+		}
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
+		}
+		// `jsonl` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Jsonl) {
+			q = q.Arg("jsonl", opts[i].Jsonl)
+		}
+		// `silentFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].SilentFlag) {
+			q = q.Arg("silentFlag", opts[i].SilentFlag)
+		}
+		// `noBanner` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NoBanner) {
+			q = q.Arg("noBanner", opts[i].NoBanner)
+		}
+		// `confidence` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Confidence) {
+			q = q.Arg("confidence", opts[i].Confidence)
+		}
+		// `redact` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Redact) {
+			q = q.Arg("redact", opts[i].Redact)
+		}
+		// `matchContext` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MatchContext) {
+			q = q.Arg("matchContext", opts[i].MatchContext)
+		}
+		// `exitCode` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ExitCode) {
+			q = q.Arg("exitCode", opts[i].ExitCode)
+		}
+		// `validate` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Validate) {
+			q = q.Arg("validate", opts[i].Validate)
+		}
+		// `analyze` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Analyze) {
+			q = q.Arg("analyze", opts[i].Analyze)
+		}
+		// `status` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Status) {
+			q = q.Arg("status", opts[i].Status)
+		}
+		// `providerWorkers` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderWorkers) {
+			q = q.Arg("providerWorkers", opts[i].ProviderWorkers)
+		}
+		// `providerDebug` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderDebug) {
+			q = q.Arg("providerDebug", opts[i].ProviderDebug)
+		}
+		// `providerTimeout` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderTimeout) {
+			q = q.Arg("providerTimeout", opts[i].ProviderTimeout)
+		}
+		// `providerMaxRequests` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderMaxRequests) {
+			q = q.Arg("providerMaxRequests", opts[i].ProviderMaxRequests)
+		}
+		// `providerRps` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderRps) {
+			q = q.Arg("providerRps", opts[i].ProviderRps)
+		}
+		// `providerRpsRule` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderRpsRule) {
+			q = q.Arg("providerRpsRule", opts[i].ProviderRpsRule)
+		}
+		// `providerEnvVars` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderEnvVars) {
+			q = q.Arg("providerEnvVars", opts[i].ProviderEnvVars)
+		}
+		// `diagnostics` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Diagnostics) {
+			q = q.Arg("diagnostics", opts[i].Diagnostics)
+		}
+		// `diagnosticsDir` optional argument
+		if !querybuilder.IsZeroValue(opts[i].DiagnosticsDir) {
+			q = q.Arg("diagnosticsDir", opts[i].DiagnosticsDir)
+		}
+	}
+
+	return &BetterleaksCommand{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
 // BetterleaksBinaryOpts contains options for Betterleaks.Binary
 type BetterleaksBinaryOpts struct {
 	//
@@ -65,7 +435,7 @@ func (r *Betterleaks) Binary(opts ...BetterleaksBinaryOpts) *File { // betterlea
 //
 // One method per subcommand. Its stale check fails when the pin moved and the
 // bindings were not regenerated.
-func (r *Betterleaks) Bindings(ws *Workspace) *Generator { // betterleaks (../../bindings.go:39:1)
+func (r *Betterleaks) Bindings(ws *Workspace) *Generator { // betterleaks (../../bindings.go:51:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("bindings")
 	q = q.Arg("ws", ws)
@@ -74,10 +444,350 @@ func (r *Betterleaks) Bindings(ws *Workspace) *Generator { // betterleaks (../..
 }
 
 // Config returns the "betterleaks config" subcommands.
-func (r *Betterleaks) Config() *BetterleaksConfig { // betterleaks (../../commands.gen.go:19:1)
+func (r *Betterleaks) Config() *BetterleaksConfig { // betterleaks (../../commands.gen.go:20:1)
 	q := r.query.Select("config")
 
 	return &BetterleaksConfig{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// BetterleaksContainerOpts contains options for Betterleaks.Container
+type BetterleaksContainerOpts struct {
+	//
+	// Set in BETTERLEAKS_FINGERPRINT_HMAC_KEY, never on the command line.
+	// --hmac-key: HMAC fingerprint key; overrides BETTERLEAKS_FINGERPRINT_HMAC_KEY.
+	//
+	HmacKey *Secret // betterleaks (../../commands.gen.go:365:2)
+	//
+	// --jobs: Detection concurrency (0 = 4 * GOMAXPROCS).
+	//
+	Jobs int // betterleaks (../../commands.gen.go:368:2)
+	//
+	// --max-decode-depth: Allow recursive decoding up to this depth.
+	//
+	//
+	// Default: 5
+	MaxDecodeDepth int // betterleaks (../../commands.gen.go:372:2)
+	//
+	// --disable-rule: Disable specific rules by id (repeatable; shorthand: -dr).
+	//
+	DisableRule []string // betterleaks (../../commands.gen.go:375:2)
+	//
+	// --isolate-rule: Only enable specific rules by id (repeatable; shorthand: -ir).
+	//
+	IsolateRule []string // betterleaks (../../commands.gen.go:378:2)
+	//
+	// --ignore-file: Read value fingerprints from PATH (never auto-loaded) ($BETTERLEAKS_IGNORE_FILE).
+	//
+	IgnoreFile *File // betterleaks (../../commands.gen.go:381:2)
+	//
+	// --allow-signature: Allow marker matched literally on finding lines (repeatable; replaces default markers).
+	//
+	AllowSignature []string // betterleaks (../../commands.gen.go:384:2)
+	//
+	// --no-allow-signatures: Disable all allow markers.
+	//
+	NoAllowSignatures bool // betterleaks (../../commands.gen.go:387:2)
+	//
+	// --max-archive-depth: Scan nested archives inside layer files up to this depth.
+	//
+	//
+	// Default: 8
+	MaxArchiveDepth int // betterleaks (../../commands.gen.go:391:2)
+	//
+	// --output: Write findings to PATH (.json or .jsonl; use '-' for stdout).
+	//
+	OutputFlag string // betterleaks (../../commands.gen.go:394:2)
+	//
+	// --jsonl: Print findings as JSONL.
+	//
+	Jsonl bool // betterleaks (../../commands.gen.go:397:2)
+	//
+	// --silent: Suppress terminal findings and the banner.
+	//
+	SilentFlag bool // betterleaks (../../commands.gen.go:400:2)
+	//
+	// --no-banner: Suppress banner.
+	//
+	NoBanner bool // betterleaks (../../commands.gen.go:403:2)
+	//
+	// --confidence: Minimum confidence to include (low, medium, high).
+	//
+	Confidence string // betterleaks (../../commands.gen.go:406:2)
+	//
+	// --redact: Redact secrets in findings, including report files. With no value, redact 100%; otherwise specify 0..100.
+	//
+	Redact string // betterleaks (../../commands.gen.go:409:2)
+	//
+	// --match-context: Context around match: L (lines), C (columns/characters), e.g. 10L, 100C, -2C,
+	//
+	MatchContext string // betterleaks (../../commands.gen.go:412:2)
+	//
+	// --exit-code: Exit code when leaks have been encountered.
+	//
+	//
+	// Default: 1
+	ExitCode int // betterleaks (../../commands.gen.go:416:2)
+	//
+	// --validate: Validate detected credentials against provider APIs ($BETTERLEAKS_VALIDATE).
+	//
+	Validate bool // betterleaks (../../commands.gen.go:419:2)
+	//
+	// --analyze: Analyze credential identity and permissions; implies --validate ($BETTERLEAKS_ANALYZE).
+	//
+	Analyze bool // betterleaks (../../commands.gen.go:422:2)
+	//
+	// --status: Comma-separated validation statuses to include: valid, needs_validation, invalid, revoked, error, unknown, none (requires --validate or --analyze).
+	//
+	Status string // betterleaks (../../commands.gen.go:425:2)
+	//
+	// --provider-workers: Concurrent credential validation/analysis workers, independent of --jobs (0 = default).
+	//
+	//
+	// Default: 10
+	ProviderWorkers int // betterleaks (../../commands.gen.go:429:2)
+	//
+	// --provider-debug: Include provider HTTP debug metadata in output.
+	//
+	ProviderDebug bool // betterleaks (../../commands.gen.go:432:2)
+	//
+	// --provider-timeout: Per-request timeout for provider checks.
+	//
+	//
+	// Default: "10s"
+	ProviderTimeout string // betterleaks (../../commands.gen.go:436:2)
+	//
+	// --provider-max-requests: Maximum requests sent to each provider target (0 = unlimited).
+	//
+	ProviderMaxRequests int // betterleaks (../../commands.gen.go:439:2)
+	//
+	// --provider-rps: Global provider requests per second (0 = unlimited).
+	//
+	ProviderRps string // betterleaks (../../commands.gen.go:442:2)
+	//
+	// --provider-rps-rule: Rule-specific provider request rate as RULE=RPS (repeatable).
+	//
+	ProviderRpsRule []string // betterleaks (../../commands.gen.go:445:2)
+	//
+	// --provider-env-vars: Environment variable names provider Expr programs may read (repeatable).
+	//
+	ProviderEnvVars []string // betterleaks (../../commands.gen.go:448:2)
+	//
+	// --diagnostics: Enable diagnostics: http or a comma-separated list of cpu,mem,trace,rules.
+	//
+	Diagnostics string // betterleaks (../../commands.gen.go:451:2)
+	//
+	// --diagnostics-dir: Directory for diagnostics output (default: ./diagnostics).
+	//
+	DiagnosticsDir string // betterleaks (../../commands.gen.go:454:2)
+	//
+	// --archive: Docker save or OCI image archive (repeatable; compression detected automatically).
+	//
+	Archive []string // betterleaks (../../commands.gen.go:457:2)
+	//
+	// --oci-layout: OCI image layout directory (repeatable).
+	//
+	OCILayout []string // betterleaks (../../commands.gen.go:460:2)
+	//
+	// --daemon: Export local images through the Docker or Podman API: docker or podman (no CLI required).
+	//
+	Daemon string // betterleaks (../../commands.gen.go:463:2)
+	//
+	// --daemon-host: Override engine connection: unix://, npipe://, tcp://, http://, or https://.
+	//
+	DaemonHost string // betterleaks (../../commands.gen.go:466:2)
+	//
+	// --platform: Select os/architecture[/variant] (repeatable; default: all platforms).
+	//
+	Platform []string // betterleaks (../../commands.gen.go:469:2)
+	//
+	// --anonymous: Ignore all registry credentials, including credential helpers.
+	//
+	Anonymous bool // betterleaks (../../commands.gen.go:472:2)
+	//
+	// --credential-helpers: Allow executing configured Docker credential helpers for registry authentication.
+	//
+	CredentialHelpers bool // betterleaks (../../commands.gen.go:475:2)
+	//
+	// --plain-http: Use unencrypted HTTP for registry access.
+	//
+	PlainHTTP bool // betterleaks (../../commands.gen.go:478:2)
+	//
+	// --max-file-size: Maximum layer file size (e.g. 250MiB; 0 = unlimited). Exceeding it marks the scan incomplete.
+	//
+	MaxFileSize string // betterleaks (../../commands.gen.go:481:2)
+	//
+	// --max-archive-size: Maximum expanded outer archive bytes, including headers and padding (0 = 20 GiB).
+	//
+	MaxArchiveSize string // betterleaks (../../commands.gen.go:484:2)
+}
+
+// Container prepares the "betterleaks container" command.
+// Scan container images, every platform, historical layers, and metadata.
+func (r *Betterleaks) Container(opts ...BetterleaksContainerOpts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:360:1)
+	q := r.query.Select("container")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `hmacKey` optional argument
+		if !querybuilder.IsZeroValue(opts[i].HmacKey) {
+			q = q.Arg("hmacKey", opts[i].HmacKey)
+		}
+		// `jobs` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Jobs) {
+			q = q.Arg("jobs", opts[i].Jobs)
+		}
+		// `maxDecodeDepth` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MaxDecodeDepth) {
+			q = q.Arg("maxDecodeDepth", opts[i].MaxDecodeDepth)
+		}
+		// `disableRule` optional argument
+		if !querybuilder.IsZeroValue(opts[i].DisableRule) {
+			q = q.Arg("disableRule", opts[i].DisableRule)
+		}
+		// `isolateRule` optional argument
+		if !querybuilder.IsZeroValue(opts[i].IsolateRule) {
+			q = q.Arg("isolateRule", opts[i].IsolateRule)
+		}
+		// `ignoreFile` optional argument
+		if !querybuilder.IsZeroValue(opts[i].IgnoreFile) {
+			q = q.Arg("ignoreFile", opts[i].IgnoreFile)
+		}
+		// `allowSignature` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllowSignature) {
+			q = q.Arg("allowSignature", opts[i].AllowSignature)
+		}
+		// `noAllowSignatures` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NoAllowSignatures) {
+			q = q.Arg("noAllowSignatures", opts[i].NoAllowSignatures)
+		}
+		// `maxArchiveDepth` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MaxArchiveDepth) {
+			q = q.Arg("maxArchiveDepth", opts[i].MaxArchiveDepth)
+		}
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
+		}
+		// `jsonl` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Jsonl) {
+			q = q.Arg("jsonl", opts[i].Jsonl)
+		}
+		// `silentFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].SilentFlag) {
+			q = q.Arg("silentFlag", opts[i].SilentFlag)
+		}
+		// `noBanner` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NoBanner) {
+			q = q.Arg("noBanner", opts[i].NoBanner)
+		}
+		// `confidence` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Confidence) {
+			q = q.Arg("confidence", opts[i].Confidence)
+		}
+		// `redact` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Redact) {
+			q = q.Arg("redact", opts[i].Redact)
+		}
+		// `matchContext` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MatchContext) {
+			q = q.Arg("matchContext", opts[i].MatchContext)
+		}
+		// `exitCode` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ExitCode) {
+			q = q.Arg("exitCode", opts[i].ExitCode)
+		}
+		// `validate` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Validate) {
+			q = q.Arg("validate", opts[i].Validate)
+		}
+		// `analyze` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Analyze) {
+			q = q.Arg("analyze", opts[i].Analyze)
+		}
+		// `status` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Status) {
+			q = q.Arg("status", opts[i].Status)
+		}
+		// `providerWorkers` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderWorkers) {
+			q = q.Arg("providerWorkers", opts[i].ProviderWorkers)
+		}
+		// `providerDebug` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderDebug) {
+			q = q.Arg("providerDebug", opts[i].ProviderDebug)
+		}
+		// `providerTimeout` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderTimeout) {
+			q = q.Arg("providerTimeout", opts[i].ProviderTimeout)
+		}
+		// `providerMaxRequests` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderMaxRequests) {
+			q = q.Arg("providerMaxRequests", opts[i].ProviderMaxRequests)
+		}
+		// `providerRps` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderRps) {
+			q = q.Arg("providerRps", opts[i].ProviderRps)
+		}
+		// `providerRpsRule` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderRpsRule) {
+			q = q.Arg("providerRpsRule", opts[i].ProviderRpsRule)
+		}
+		// `providerEnvVars` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderEnvVars) {
+			q = q.Arg("providerEnvVars", opts[i].ProviderEnvVars)
+		}
+		// `diagnostics` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Diagnostics) {
+			q = q.Arg("diagnostics", opts[i].Diagnostics)
+		}
+		// `diagnosticsDir` optional argument
+		if !querybuilder.IsZeroValue(opts[i].DiagnosticsDir) {
+			q = q.Arg("diagnosticsDir", opts[i].DiagnosticsDir)
+		}
+		// `archive` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Archive) {
+			q = q.Arg("archive", opts[i].Archive)
+		}
+		// `ociLayout` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OCILayout) {
+			q = q.Arg("ociLayout", opts[i].OCILayout)
+		}
+		// `daemon` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Daemon) {
+			q = q.Arg("daemon", opts[i].Daemon)
+		}
+		// `daemonHost` optional argument
+		if !querybuilder.IsZeroValue(opts[i].DaemonHost) {
+			q = q.Arg("daemonHost", opts[i].DaemonHost)
+		}
+		// `platform` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Platform) {
+			q = q.Arg("platform", opts[i].Platform)
+		}
+		// `anonymous` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Anonymous) {
+			q = q.Arg("anonymous", opts[i].Anonymous)
+		}
+		// `credentialHelpers` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CredentialHelpers) {
+			q = q.Arg("credentialHelpers", opts[i].CredentialHelpers)
+		}
+		// `plainHttp` optional argument
+		if !querybuilder.IsZeroValue(opts[i].PlainHTTP) {
+			q = q.Arg("plainHttp", opts[i].PlainHTTP)
+		}
+		// `maxFileSize` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MaxFileSize) {
+			q = q.Arg("maxFileSize", opts[i].MaxFileSize)
+		}
+		// `maxArchiveSize` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MaxArchiveSize) {
+			q = q.Arg("maxArchiveSize", opts[i].MaxArchiveSize)
+		}
+	}
+
+	return &BetterleaksCommand{
 		query:     q,
 		refetchID: r.refetchID,
 	}
@@ -90,22 +800,299 @@ func (r *Betterleaks) Ctr() *Container { // betterleaks (../../main.go:47:2)
 	return new(Container).WithGraphQLQuery(q)
 }
 
-// BetterleaksDirOpts contains options for Betterleaks.Dir
-type BetterleaksDirOpts struct {
+// BetterleaksFilesystemOpts contains options for Betterleaks.Filesystem
+type BetterleaksFilesystemOpts struct {
 	//
-	// --follow-symlinks: scan files that are symlinks to other files
+	// Set in BETTERLEAKS_FINGERPRINT_HMAC_KEY, never on the command line.
+	// --hmac-key: HMAC fingerprint key; overrides BETTERLEAKS_FINGERPRINT_HMAC_KEY.
 	//
-	FollowSymlinks bool // betterleaks (../../commands.gen.go:48:2)
+	HmacKey *Secret // betterleaks (../../commands.gen.go:618:2)
+	//
+	// --jobs: Detection concurrency (0 = 4 * GOMAXPROCS).
+	//
+	Jobs int // betterleaks (../../commands.gen.go:621:2)
+	//
+	// --max-decode-depth: Allow recursive decoding up to this depth.
+	//
+	//
+	// Default: 5
+	MaxDecodeDepth int // betterleaks (../../commands.gen.go:625:2)
+	//
+	// --disable-rule: Disable specific rules by id (repeatable; shorthand: -dr).
+	//
+	DisableRule []string // betterleaks (../../commands.gen.go:628:2)
+	//
+	// --isolate-rule: Only enable specific rules by id (repeatable; shorthand: -ir).
+	//
+	IsolateRule []string // betterleaks (../../commands.gen.go:631:2)
+	//
+	// --ignore-file: Read value fingerprints from PATH (never auto-loaded) ($BETTERLEAKS_IGNORE_FILE).
+	//
+	IgnoreFile *File // betterleaks (../../commands.gen.go:634:2)
+	//
+	// --allow-signature: Allow marker matched literally on finding lines (repeatable; replaces default markers).
+	//
+	AllowSignature []string // betterleaks (../../commands.gen.go:637:2)
+	//
+	// --no-allow-signatures: Disable all allow markers.
+	//
+	NoAllowSignatures bool // betterleaks (../../commands.gen.go:640:2)
+	//
+	// --max-archive-depth: Allow scanning into nested archives up to this depth.
+	//
+	//
+	// Default: 8
+	MaxArchiveDepth int // betterleaks (../../commands.gen.go:644:2)
+	//
+	// --max-target-megabytes: Files larger than this will be skipped.
+	//
+	MaxTargetMegabytes int // betterleaks (../../commands.gen.go:647:2)
+	//
+	// --follow-symlinks: Follow symlinks to files and directories.
+	//
+	FollowSymlinks bool // betterleaks (../../commands.gen.go:650:2)
+	//
+	// --output: Write findings to PATH (.json or .jsonl; use '-' for stdout).
+	//
+	OutputFlag string // betterleaks (../../commands.gen.go:653:2)
+	//
+	// --jsonl: Print findings as JSONL.
+	//
+	Jsonl bool // betterleaks (../../commands.gen.go:656:2)
+	//
+	// --silent: Suppress terminal findings and the banner.
+	//
+	SilentFlag bool // betterleaks (../../commands.gen.go:659:2)
+	//
+	// --no-banner: Suppress banner.
+	//
+	NoBanner bool // betterleaks (../../commands.gen.go:662:2)
+	//
+	// --confidence: Minimum confidence to include (low, medium, high).
+	//
+	Confidence string // betterleaks (../../commands.gen.go:665:2)
+	//
+	// --redact: Redact secrets in findings, including report files. With no value, redact 100%; otherwise specify 0..100.
+	//
+	Redact string // betterleaks (../../commands.gen.go:668:2)
+	//
+	// --match-context: Context around match: L (lines), C (columns/characters), e.g. 10L, 100C, -2C,
+	//
+	MatchContext string // betterleaks (../../commands.gen.go:671:2)
+	//
+	// --exit-code: Exit code when leaks have been encountered.
+	//
+	//
+	// Default: 1
+	ExitCode int // betterleaks (../../commands.gen.go:675:2)
+	//
+	// --validate: Validate detected credentials against provider APIs ($BETTERLEAKS_VALIDATE).
+	//
+	Validate bool // betterleaks (../../commands.gen.go:678:2)
+	//
+	// --analyze: Analyze credential identity and permissions; implies --validate ($BETTERLEAKS_ANALYZE).
+	//
+	Analyze bool // betterleaks (../../commands.gen.go:681:2)
+	//
+	// --status: Comma-separated validation statuses to include: valid, needs_validation, invalid, revoked, error, unknown, none (requires --validate or --analyze).
+	//
+	Status string // betterleaks (../../commands.gen.go:684:2)
+	//
+	// --provider-workers: Concurrent credential validation/analysis workers, independent of --jobs (0 = default).
+	//
+	//
+	// Default: 10
+	ProviderWorkers int // betterleaks (../../commands.gen.go:688:2)
+	//
+	// --provider-debug: Include provider HTTP debug metadata in output.
+	//
+	ProviderDebug bool // betterleaks (../../commands.gen.go:691:2)
+	//
+	// --provider-timeout: Per-request timeout for provider checks.
+	//
+	//
+	// Default: "10s"
+	ProviderTimeout string // betterleaks (../../commands.gen.go:695:2)
+	//
+	// --provider-max-requests: Maximum requests sent to each provider target (0 = unlimited).
+	//
+	ProviderMaxRequests int // betterleaks (../../commands.gen.go:698:2)
+	//
+	// --provider-rps: Global provider requests per second (0 = unlimited).
+	//
+	ProviderRps string // betterleaks (../../commands.gen.go:701:2)
+	//
+	// --provider-rps-rule: Rule-specific provider request rate as RULE=RPS (repeatable).
+	//
+	ProviderRpsRule []string // betterleaks (../../commands.gen.go:704:2)
+	//
+	// --provider-env-vars: Environment variable names provider Expr programs may read (repeatable).
+	//
+	ProviderEnvVars []string // betterleaks (../../commands.gen.go:707:2)
+	//
+	// --diagnostics: Enable diagnostics: http or a comma-separated list of cpu,mem,trace,rules.
+	//
+	Diagnostics string // betterleaks (../../commands.gen.go:710:2)
+	//
+	// --diagnostics-dir: Directory for diagnostics output (default: ./diagnostics).
+	//
+	DiagnosticsDir string // betterleaks (../../commands.gen.go:713:2)
 }
 
-// Dir prepares the "betterleaks dir" command.
-// scan directories or files for secrets
-func (r *Betterleaks) Dir(opts ...BetterleaksDirOpts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:45:1)
-	q := r.query.Select("dir")
+// Filesystem prepares the "betterleaks filesystem" command.
+// Scan files and directories.
+func (r *Betterleaks) Filesystem(opts ...BetterleaksFilesystemOpts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:613:1)
+	q := r.query.Select("filesystem")
 	for i := len(opts) - 1; i >= 0; i-- {
+		// `hmacKey` optional argument
+		if !querybuilder.IsZeroValue(opts[i].HmacKey) {
+			q = q.Arg("hmacKey", opts[i].HmacKey)
+		}
+		// `jobs` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Jobs) {
+			q = q.Arg("jobs", opts[i].Jobs)
+		}
+		// `maxDecodeDepth` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MaxDecodeDepth) {
+			q = q.Arg("maxDecodeDepth", opts[i].MaxDecodeDepth)
+		}
+		// `disableRule` optional argument
+		if !querybuilder.IsZeroValue(opts[i].DisableRule) {
+			q = q.Arg("disableRule", opts[i].DisableRule)
+		}
+		// `isolateRule` optional argument
+		if !querybuilder.IsZeroValue(opts[i].IsolateRule) {
+			q = q.Arg("isolateRule", opts[i].IsolateRule)
+		}
+		// `ignoreFile` optional argument
+		if !querybuilder.IsZeroValue(opts[i].IgnoreFile) {
+			q = q.Arg("ignoreFile", opts[i].IgnoreFile)
+		}
+		// `allowSignature` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllowSignature) {
+			q = q.Arg("allowSignature", opts[i].AllowSignature)
+		}
+		// `noAllowSignatures` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NoAllowSignatures) {
+			q = q.Arg("noAllowSignatures", opts[i].NoAllowSignatures)
+		}
+		// `maxArchiveDepth` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MaxArchiveDepth) {
+			q = q.Arg("maxArchiveDepth", opts[i].MaxArchiveDepth)
+		}
+		// `maxTargetMegabytes` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MaxTargetMegabytes) {
+			q = q.Arg("maxTargetMegabytes", opts[i].MaxTargetMegabytes)
+		}
 		// `followSymlinks` optional argument
 		if !querybuilder.IsZeroValue(opts[i].FollowSymlinks) {
 			q = q.Arg("followSymlinks", opts[i].FollowSymlinks)
+		}
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
+		}
+		// `jsonl` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Jsonl) {
+			q = q.Arg("jsonl", opts[i].Jsonl)
+		}
+		// `silentFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].SilentFlag) {
+			q = q.Arg("silentFlag", opts[i].SilentFlag)
+		}
+		// `noBanner` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NoBanner) {
+			q = q.Arg("noBanner", opts[i].NoBanner)
+		}
+		// `confidence` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Confidence) {
+			q = q.Arg("confidence", opts[i].Confidence)
+		}
+		// `redact` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Redact) {
+			q = q.Arg("redact", opts[i].Redact)
+		}
+		// `matchContext` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MatchContext) {
+			q = q.Arg("matchContext", opts[i].MatchContext)
+		}
+		// `exitCode` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ExitCode) {
+			q = q.Arg("exitCode", opts[i].ExitCode)
+		}
+		// `validate` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Validate) {
+			q = q.Arg("validate", opts[i].Validate)
+		}
+		// `analyze` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Analyze) {
+			q = q.Arg("analyze", opts[i].Analyze)
+		}
+		// `status` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Status) {
+			q = q.Arg("status", opts[i].Status)
+		}
+		// `providerWorkers` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderWorkers) {
+			q = q.Arg("providerWorkers", opts[i].ProviderWorkers)
+		}
+		// `providerDebug` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderDebug) {
+			q = q.Arg("providerDebug", opts[i].ProviderDebug)
+		}
+		// `providerTimeout` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderTimeout) {
+			q = q.Arg("providerTimeout", opts[i].ProviderTimeout)
+		}
+		// `providerMaxRequests` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderMaxRequests) {
+			q = q.Arg("providerMaxRequests", opts[i].ProviderMaxRequests)
+		}
+		// `providerRps` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderRps) {
+			q = q.Arg("providerRps", opts[i].ProviderRps)
+		}
+		// `providerRpsRule` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderRpsRule) {
+			q = q.Arg("providerRpsRule", opts[i].ProviderRpsRule)
+		}
+		// `providerEnvVars` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderEnvVars) {
+			q = q.Arg("providerEnvVars", opts[i].ProviderEnvVars)
+		}
+		// `diagnostics` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Diagnostics) {
+			q = q.Arg("diagnostics", opts[i].Diagnostics)
+		}
+		// `diagnosticsDir` optional argument
+		if !querybuilder.IsZeroValue(opts[i].DiagnosticsDir) {
+			q = q.Arg("diagnosticsDir", opts[i].DiagnosticsDir)
+		}
+	}
+
+	return &BetterleaksCommand{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// BetterleaksFingerprintOpts contains options for Betterleaks.Fingerprint
+type BetterleaksFingerprintOpts struct {
+	//
+	// Set in BETTERLEAKS_FINGERPRINT_HMAC_KEY, never on the command line.
+	// --hmac-key: HMAC fingerprint key; overrides BETTERLEAKS_FINGERPRINT_HMAC_KEY.
+	//
+	HmacKey *Secret // betterleaks (../../commands.gen.go:822:2)
+}
+
+// Fingerprint prepares the "betterleaks fingerprint" command.
+// Generate a value fingerprint from stdin (SHA-256, or HMAC-SHA-256 with a key).
+func (r *Betterleaks) Fingerprint(opts ...BetterleaksFingerprintOpts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:818:1)
+	q := r.query.Select("fingerprint")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `hmacKey` optional argument
+		if !querybuilder.IsZeroValue(opts[i].HmacKey) {
+			q = q.Arg("hmacKey", opts[i].HmacKey)
 		}
 	}
 
@@ -118,59 +1105,371 @@ func (r *Betterleaks) Dir(opts ...BetterleaksDirOpts) *BetterleaksCommand { // b
 // BetterleaksGitOpts contains options for Betterleaks.Git
 type BetterleaksGitOpts struct {
 	//
-	// --git-workers: number of parallel git log workers (0 = single process; custom --log-opts uses one worker)
+	// Set in BETTERLEAKS_FINGERPRINT_HMAC_KEY, never on the command line.
+	// --hmac-key: HMAC fingerprint key; overrides BETTERLEAKS_FINGERPRINT_HMAC_KEY.
 	//
-	GitWorkers int // betterleaks (../../commands.gen.go:63:2)
+	HmacKey *Secret // betterleaks (../../commands.gen.go:842:2)
 	//
-	// --log-opts: git log options
+	// --jobs: Detection concurrency (0 = 4 * GOMAXPROCS).
 	//
-	LogOpts string // betterleaks (../../commands.gen.go:66:2)
+	Jobs int // betterleaks (../../commands.gen.go:845:2)
 	//
-	// --platform: the target platform used to generate links (github, gitlab)
+	// --max-decode-depth: Allow recursive decoding up to this depth.
 	//
-	Platform string // betterleaks (../../commands.gen.go:69:2)
 	//
-	// --pre-commit: scan using git diff
+	// Default: 5
+	MaxDecodeDepth int // betterleaks (../../commands.gen.go:849:2)
 	//
-	PreCommit bool // betterleaks (../../commands.gen.go:72:2)
+	// --disable-rule: Disable specific rules by id (repeatable; shorthand: -dr).
 	//
-	// --staged: scan staged commits (good for pre-commit)
+	DisableRule []string // betterleaks (../../commands.gen.go:852:2)
 	//
-	Staged bool // betterleaks (../../commands.gen.go:75:2)
+	// --isolate-rule: Only enable specific rules by id (repeatable; shorthand: -ir).
 	//
-	// --trust-local-git-config: trust the repository's local Git configuration and hooks, which can execute programs; use only for trusted repositories
+	IsolateRule []string // betterleaks (../../commands.gen.go:855:2)
 	//
-	TrustLocalGitConfig bool // betterleaks (../../commands.gen.go:78:2)
+	// --ignore-file: Read value fingerprints from PATH (never auto-loaded) ($BETTERLEAKS_IGNORE_FILE).
+	//
+	IgnoreFile *File // betterleaks (../../commands.gen.go:858:2)
+	//
+	// --allow-signature: Allow marker matched literally on finding lines (repeatable; replaces default markers).
+	//
+	AllowSignature []string // betterleaks (../../commands.gen.go:861:2)
+	//
+	// --no-allow-signatures: Disable all allow markers.
+	//
+	NoAllowSignatures bool // betterleaks (../../commands.gen.go:864:2)
+	//
+	// --max-archive-depth: Allow scanning into nested archives up to this depth.
+	//
+	//
+	// Default: 8
+	MaxArchiveDepth int // betterleaks (../../commands.gen.go:868:2)
+	//
+	// --output: Write findings to PATH (.json or .jsonl; use '-' for stdout).
+	//
+	OutputFlag string // betterleaks (../../commands.gen.go:871:2)
+	//
+	// --jsonl: Print findings as JSONL.
+	//
+	Jsonl bool // betterleaks (../../commands.gen.go:874:2)
+	//
+	// --silent: Suppress terminal findings and the banner.
+	//
+	SilentFlag bool // betterleaks (../../commands.gen.go:877:2)
+	//
+	// --no-banner: Suppress banner.
+	//
+	NoBanner bool // betterleaks (../../commands.gen.go:880:2)
+	//
+	// --confidence: Minimum confidence to include (low, medium, high).
+	//
+	Confidence string // betterleaks (../../commands.gen.go:883:2)
+	//
+	// --redact: Redact secrets in findings, including report files. With no value, redact 100%; otherwise specify 0..100.
+	//
+	Redact string // betterleaks (../../commands.gen.go:886:2)
+	//
+	// --match-context: Context around match: L (lines), C (columns/characters), e.g. 10L, 100C, -2C,
+	//
+	MatchContext string // betterleaks (../../commands.gen.go:889:2)
+	//
+	// --exit-code: Exit code when leaks have been encountered.
+	//
+	//
+	// Default: 1
+	ExitCode int // betterleaks (../../commands.gen.go:893:2)
+	//
+	// --validate: Validate detected credentials against provider APIs ($BETTERLEAKS_VALIDATE).
+	//
+	Validate bool // betterleaks (../../commands.gen.go:896:2)
+	//
+	// --analyze: Analyze credential identity and permissions; implies --validate ($BETTERLEAKS_ANALYZE).
+	//
+	Analyze bool // betterleaks (../../commands.gen.go:899:2)
+	//
+	// --status: Comma-separated validation statuses to include: valid, needs_validation, invalid, revoked, error, unknown, none (requires --validate or --analyze).
+	//
+	Status string // betterleaks (../../commands.gen.go:902:2)
+	//
+	// --provider-workers: Concurrent credential validation/analysis workers, independent of --jobs (0 = default).
+	//
+	//
+	// Default: 10
+	ProviderWorkers int // betterleaks (../../commands.gen.go:906:2)
+	//
+	// --provider-debug: Include provider HTTP debug metadata in output.
+	//
+	ProviderDebug bool // betterleaks (../../commands.gen.go:909:2)
+	//
+	// --provider-timeout: Per-request timeout for provider checks.
+	//
+	//
+	// Default: "10s"
+	ProviderTimeout string // betterleaks (../../commands.gen.go:913:2)
+	//
+	// --provider-max-requests: Maximum requests sent to each provider target (0 = unlimited).
+	//
+	ProviderMaxRequests int // betterleaks (../../commands.gen.go:916:2)
+	//
+	// --provider-rps: Global provider requests per second (0 = unlimited).
+	//
+	ProviderRps string // betterleaks (../../commands.gen.go:919:2)
+	//
+	// --provider-rps-rule: Rule-specific provider request rate as RULE=RPS (repeatable).
+	//
+	ProviderRpsRule []string // betterleaks (../../commands.gen.go:922:2)
+	//
+	// --provider-env-vars: Environment variable names provider Expr programs may read (repeatable).
+	//
+	ProviderEnvVars []string // betterleaks (../../commands.gen.go:925:2)
+	//
+	// --diagnostics: Enable diagnostics: http or a comma-separated list of cpu,mem,trace,rules.
+	//
+	Diagnostics string // betterleaks (../../commands.gen.go:928:2)
+	//
+	// --diagnostics-dir: Directory for diagnostics output (default: ./diagnostics).
+	//
+	DiagnosticsDir string // betterleaks (../../commands.gen.go:931:2)
+	//
+	// --clone-ref: Fetch an additional refs/... name or pattern with at most one '*' (repeatable; URL scans only).
+	//
+	CloneRef []string // betterleaks (../../commands.gen.go:934:2)
+	//
+	// --clone-all-refs: Fetch all advertised refs, including review refs (URL scans only).
+	//
+	CloneAllRefs bool // betterleaks (../../commands.gen.go:937:2)
+	//
+	// --platform: Link platform: github, gitlab, azuredevops, gitea, bitbucket, unknown (auto), or none.
+	//
+	Platform string // betterleaks (../../commands.gen.go:940:2)
+	//
+	// --since: Minimum committer date, RFC3339 or YYYY-MM-DD (UTC).
+	//
+	Since string // betterleaks (../../commands.gen.go:943:2)
+	//
+	// --until: Maximum committer date, RFC3339 or YYYY-MM-DD (UTC).
+	//
+	Until string // betterleaks (../../commands.gen.go:946:2)
+	//
+	// --author: Go regular expression matching author name and email.
+	//
+	Author string // betterleaks (../../commands.gen.go:949:2)
+	//
+	// --committer: Go regular expression matching committer name and email.
+	//
+	Committer string // betterleaks (../../commands.gen.go:952:2)
+	//
+	// --revision: Revision or range (A..B) from fetched or local history; does not fetch refs. Omit to scan HEAD and all non-note refs.
+	//
+	Revision string // betterleaks (../../commands.gen.go:955:2)
+	//
+	// --commit-list-file: Scan only the listed full commit IDs, one per line, without walking their history. Use - to read stdin. Input is limited to 256 MiB; empty input selects no commits.
+	//
+	CommitListFile *File // betterleaks (../../commands.gen.go:958:2)
+	//
+	// --max-commits: Limit selected commits in the history walk; zero is unlimited.
+	//
+	MaxCommits int // betterleaks (../../commands.gen.go:961:2)
+	//
+	// --git-max-blob-mib: Skip blobs larger than this many MiB, with a warning for each.
+	//
+	//
+	// Default: 64
+	GitMaxBlobMib int // betterleaks (../../commands.gen.go:965:2)
+	//
+	// --allow-external-objects: Read Git storage outside the repository (a .git file, commondir, or object alternate pointing elsewhere, including GIT_OBJECT_DIRECTORY and GIT_ALTERNATE_OBJECT_DIRECTORIES).
+	//
+	AllowExternalObjects bool // betterleaks (../../commands.gen.go:968:2)
+	//
+	// --exclude: Remove Git resources: history, merges, objects, unreachable-objects, commit-messages, notes, tag-messages, reflogs.
+	//
+	Exclude []string // betterleaks (../../commands.gen.go:971:2)
+	//
+	// --include: Add Git resources: history, merges, objects, unreachable-objects, commit-messages, notes, tag-messages, reflogs (default: history, without merge patches).
+	//
+	Include []string // betterleaks (../../commands.gen.go:974:2)
 }
 
 // Git prepares the "betterleaks git" command.
-// scan git repositories for secrets
-func (r *Betterleaks) Git(opts ...BetterleaksGitOpts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:60:1)
+// Scan Git repositories for secrets.
+//
+// It has no argument for --token, which betterleaks takes only on
+// the command line, where a secret would be recorded.
+func (r *Betterleaks) Git(opts ...BetterleaksGitOpts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:837:1)
 	q := r.query.Select("git")
 	for i := len(opts) - 1; i >= 0; i-- {
-		// `gitWorkers` optional argument
-		if !querybuilder.IsZeroValue(opts[i].GitWorkers) {
-			q = q.Arg("gitWorkers", opts[i].GitWorkers)
+		// `hmacKey` optional argument
+		if !querybuilder.IsZeroValue(opts[i].HmacKey) {
+			q = q.Arg("hmacKey", opts[i].HmacKey)
 		}
-		// `logOpts` optional argument
-		if !querybuilder.IsZeroValue(opts[i].LogOpts) {
-			q = q.Arg("logOpts", opts[i].LogOpts)
+		// `jobs` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Jobs) {
+			q = q.Arg("jobs", opts[i].Jobs)
+		}
+		// `maxDecodeDepth` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MaxDecodeDepth) {
+			q = q.Arg("maxDecodeDepth", opts[i].MaxDecodeDepth)
+		}
+		// `disableRule` optional argument
+		if !querybuilder.IsZeroValue(opts[i].DisableRule) {
+			q = q.Arg("disableRule", opts[i].DisableRule)
+		}
+		// `isolateRule` optional argument
+		if !querybuilder.IsZeroValue(opts[i].IsolateRule) {
+			q = q.Arg("isolateRule", opts[i].IsolateRule)
+		}
+		// `ignoreFile` optional argument
+		if !querybuilder.IsZeroValue(opts[i].IgnoreFile) {
+			q = q.Arg("ignoreFile", opts[i].IgnoreFile)
+		}
+		// `allowSignature` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllowSignature) {
+			q = q.Arg("allowSignature", opts[i].AllowSignature)
+		}
+		// `noAllowSignatures` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NoAllowSignatures) {
+			q = q.Arg("noAllowSignatures", opts[i].NoAllowSignatures)
+		}
+		// `maxArchiveDepth` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MaxArchiveDepth) {
+			q = q.Arg("maxArchiveDepth", opts[i].MaxArchiveDepth)
+		}
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
+		}
+		// `jsonl` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Jsonl) {
+			q = q.Arg("jsonl", opts[i].Jsonl)
+		}
+		// `silentFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].SilentFlag) {
+			q = q.Arg("silentFlag", opts[i].SilentFlag)
+		}
+		// `noBanner` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NoBanner) {
+			q = q.Arg("noBanner", opts[i].NoBanner)
+		}
+		// `confidence` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Confidence) {
+			q = q.Arg("confidence", opts[i].Confidence)
+		}
+		// `redact` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Redact) {
+			q = q.Arg("redact", opts[i].Redact)
+		}
+		// `matchContext` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MatchContext) {
+			q = q.Arg("matchContext", opts[i].MatchContext)
+		}
+		// `exitCode` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ExitCode) {
+			q = q.Arg("exitCode", opts[i].ExitCode)
+		}
+		// `validate` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Validate) {
+			q = q.Arg("validate", opts[i].Validate)
+		}
+		// `analyze` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Analyze) {
+			q = q.Arg("analyze", opts[i].Analyze)
+		}
+		// `status` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Status) {
+			q = q.Arg("status", opts[i].Status)
+		}
+		// `providerWorkers` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderWorkers) {
+			q = q.Arg("providerWorkers", opts[i].ProviderWorkers)
+		}
+		// `providerDebug` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderDebug) {
+			q = q.Arg("providerDebug", opts[i].ProviderDebug)
+		}
+		// `providerTimeout` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderTimeout) {
+			q = q.Arg("providerTimeout", opts[i].ProviderTimeout)
+		}
+		// `providerMaxRequests` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderMaxRequests) {
+			q = q.Arg("providerMaxRequests", opts[i].ProviderMaxRequests)
+		}
+		// `providerRps` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderRps) {
+			q = q.Arg("providerRps", opts[i].ProviderRps)
+		}
+		// `providerRpsRule` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderRpsRule) {
+			q = q.Arg("providerRpsRule", opts[i].ProviderRpsRule)
+		}
+		// `providerEnvVars` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderEnvVars) {
+			q = q.Arg("providerEnvVars", opts[i].ProviderEnvVars)
+		}
+		// `diagnostics` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Diagnostics) {
+			q = q.Arg("diagnostics", opts[i].Diagnostics)
+		}
+		// `diagnosticsDir` optional argument
+		if !querybuilder.IsZeroValue(opts[i].DiagnosticsDir) {
+			q = q.Arg("diagnosticsDir", opts[i].DiagnosticsDir)
+		}
+		// `cloneRef` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CloneRef) {
+			q = q.Arg("cloneRef", opts[i].CloneRef)
+		}
+		// `cloneAllRefs` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CloneAllRefs) {
+			q = q.Arg("cloneAllRefs", opts[i].CloneAllRefs)
 		}
 		// `platform` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Platform) {
 			q = q.Arg("platform", opts[i].Platform)
 		}
-		// `preCommit` optional argument
-		if !querybuilder.IsZeroValue(opts[i].PreCommit) {
-			q = q.Arg("preCommit", opts[i].PreCommit)
+		// `since` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Since) {
+			q = q.Arg("since", opts[i].Since)
 		}
-		// `staged` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Staged) {
-			q = q.Arg("staged", opts[i].Staged)
+		// `until` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Until) {
+			q = q.Arg("until", opts[i].Until)
 		}
-		// `trustLocalGitConfig` optional argument
-		if !querybuilder.IsZeroValue(opts[i].TrustLocalGitConfig) {
-			q = q.Arg("trustLocalGitConfig", opts[i].TrustLocalGitConfig)
+		// `author` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Author) {
+			q = q.Arg("author", opts[i].Author)
+		}
+		// `committer` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Committer) {
+			q = q.Arg("committer", opts[i].Committer)
+		}
+		// `revision` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Revision) {
+			q = q.Arg("revision", opts[i].Revision)
+		}
+		// `commitListFile` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CommitListFile) {
+			q = q.Arg("commitListFile", opts[i].CommitListFile)
+		}
+		// `maxCommits` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MaxCommits) {
+			q = q.Arg("maxCommits", opts[i].MaxCommits)
+		}
+		// `gitMaxBlobMib` optional argument
+		if !querybuilder.IsZeroValue(opts[i].GitMaxBlobMib) {
+			q = q.Arg("gitMaxBlobMib", opts[i].GitMaxBlobMib)
+		}
+		// `allowExternalObjects` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllowExternalObjects) {
+			q = q.Arg("allowExternalObjects", opts[i].AllowExternalObjects)
+		}
+		// `exclude` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Exclude) {
+			q = q.Arg("exclude", opts[i].Exclude)
+		}
+		// `include` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Include) {
+			q = q.Arg("include", opts[i].Include)
 		}
 	}
 
@@ -183,52 +1482,295 @@ func (r *Betterleaks) Git(opts ...BetterleaksGitOpts) *BetterleaksCommand { // b
 // BetterleaksGitHubOpts contains options for Betterleaks.GitHub
 type BetterleaksGitHubOpts struct {
 	//
-	// --actions-workflow: only scan runs from these workflow files (e.g. ci.yml)
+	// Set in BETTERLEAKS_FINGERPRINT_HMAC_KEY, never on the command line.
+	// --hmac-key: HMAC fingerprint key; overrides BETTERLEAKS_FINGERPRINT_HMAC_KEY.
 	//
-	ActionsWorkflow []string // betterleaks (../../commands.gen.go:108:2)
+	HmacKey *Secret // betterleaks (../../commands.gen.go:1123:2)
 	//
-	// --exclude: resource types to skip: repos, forks, prs, pr-comments, issues, issue-comments, actions, action-artifacts, discussions, releases, release-assets, gists
+	// --jobs: Detection concurrency (0 = 4 * GOMAXPROCS).
 	//
-	Exclude []string // betterleaks (../../commands.gen.go:111:2)
+	Jobs int // betterleaks (../../commands.gen.go:1126:2)
 	//
-	// --exclude-repo: glob patterns to exclude repos
+	// --max-decode-depth: Allow recursive decoding up to this depth.
 	//
-	ExcludeRepo []string // betterleaks (../../commands.gen.go:114:2)
 	//
-	// --git-workers: parallel git workers per repo (0 = single process)
+	// Default: 5
+	MaxDecodeDepth int // betterleaks (../../commands.gen.go:1130:2)
 	//
-	GitWorkers int // betterleaks (../../commands.gen.go:117:2)
+	// --disable-rule: Disable specific rules by id (repeatable; shorthand: -dr).
 	//
-	// --include: resource types to scan: repos (default), forks, prs, pr-comments, issues, issue-comments, actions, action-artifacts, discussions, releases, release-assets, gists
+	DisableRule []string // betterleaks (../../commands.gen.go:1133:2)
 	//
-	Include []string // betterleaks (../../commands.gen.go:120:2)
+	// --isolate-rule: Only enable specific rules by id (repeatable; shorthand: -ir).
 	//
-	// --log-opts: git log options passed to each repo scan
+	IsolateRule []string // betterleaks (../../commands.gen.go:1136:2)
 	//
-	LogOpts string // betterleaks (../../commands.gen.go:123:2)
+	// --ignore-file: Read value fingerprints from PATH (never auto-loaded) ($BETTERLEAKS_IGNORE_FILE).
 	//
-	// --since: only scan API items created after this date (YYYY-MM-DD or RFC3339)
+	IgnoreFile *File // betterleaks (../../commands.gen.go:1139:2)
 	//
-	Since string // betterleaks (../../commands.gen.go:126:2)
+	// --allow-signature: Allow marker matched literally on finding lines (repeatable; replaces default markers).
+	//
+	AllowSignature []string // betterleaks (../../commands.gen.go:1142:2)
+	//
+	// --no-allow-signatures: Disable all allow markers.
+	//
+	NoAllowSignatures bool // betterleaks (../../commands.gen.go:1145:2)
+	//
+	// --max-archive-depth: Allow scanning into nested archives up to this depth.
+	//
+	//
+	// Default: 8
+	MaxArchiveDepth int // betterleaks (../../commands.gen.go:1149:2)
+	//
+	// --output: Write findings to PATH (.json or .jsonl; use '-' for stdout).
+	//
+	OutputFlag string // betterleaks (../../commands.gen.go:1152:2)
+	//
+	// --jsonl: Print findings as JSONL.
+	//
+	Jsonl bool // betterleaks (../../commands.gen.go:1155:2)
+	//
+	// --silent: Suppress terminal findings and the banner.
+	//
+	SilentFlag bool // betterleaks (../../commands.gen.go:1158:2)
+	//
+	// --no-banner: Suppress banner.
+	//
+	NoBanner bool // betterleaks (../../commands.gen.go:1161:2)
+	//
+	// --confidence: Minimum confidence to include (low, medium, high).
+	//
+	Confidence string // betterleaks (../../commands.gen.go:1164:2)
+	//
+	// --redact: Redact secrets in findings, including report files. With no value, redact 100%; otherwise specify 0..100.
+	//
+	Redact string // betterleaks (../../commands.gen.go:1167:2)
+	//
+	// --match-context: Context around match: L (lines), C (columns/characters), e.g. 10L, 100C, -2C,
+	//
+	MatchContext string // betterleaks (../../commands.gen.go:1170:2)
+	//
+	// --exit-code: Exit code when leaks have been encountered.
+	//
+	//
+	// Default: 1
+	ExitCode int // betterleaks (../../commands.gen.go:1174:2)
+	//
+	// --validate: Validate detected credentials against provider APIs ($BETTERLEAKS_VALIDATE).
+	//
+	Validate bool // betterleaks (../../commands.gen.go:1177:2)
+	//
+	// --analyze: Analyze credential identity and permissions; implies --validate ($BETTERLEAKS_ANALYZE).
+	//
+	Analyze bool // betterleaks (../../commands.gen.go:1180:2)
+	//
+	// --status: Comma-separated validation statuses to include: valid, needs_validation, invalid, revoked, error, unknown, none (requires --validate or --analyze).
+	//
+	Status string // betterleaks (../../commands.gen.go:1183:2)
+	//
+	// --provider-workers: Concurrent credential validation/analysis workers, independent of --jobs (0 = default).
+	//
+	//
+	// Default: 10
+	ProviderWorkers int // betterleaks (../../commands.gen.go:1187:2)
+	//
+	// --provider-debug: Include provider HTTP debug metadata in output.
+	//
+	ProviderDebug bool // betterleaks (../../commands.gen.go:1190:2)
+	//
+	// --provider-timeout: Per-request timeout for provider checks.
+	//
+	//
+	// Default: "10s"
+	ProviderTimeout string // betterleaks (../../commands.gen.go:1194:2)
+	//
+	// --provider-max-requests: Maximum requests sent to each provider target (0 = unlimited).
+	//
+	ProviderMaxRequests int // betterleaks (../../commands.gen.go:1197:2)
+	//
+	// --provider-rps: Global provider requests per second (0 = unlimited).
+	//
+	ProviderRps string // betterleaks (../../commands.gen.go:1200:2)
+	//
+	// --provider-rps-rule: Rule-specific provider request rate as RULE=RPS (repeatable).
+	//
+	ProviderRpsRule []string // betterleaks (../../commands.gen.go:1203:2)
+	//
+	// --provider-env-vars: Environment variable names provider Expr programs may read (repeatable).
+	//
+	ProviderEnvVars []string // betterleaks (../../commands.gen.go:1206:2)
+	//
+	// --diagnostics: Enable diagnostics: http or a comma-separated list of cpu,mem,trace,rules.
+	//
+	Diagnostics string // betterleaks (../../commands.gen.go:1209:2)
+	//
+	// --diagnostics-dir: Directory for diagnostics output (default: ./diagnostics).
+	//
+	DiagnosticsDir string // betterleaks (../../commands.gen.go:1212:2)
 	//
 	// Set in GITHUB_TOKEN, never on the command line.
-	// --token: GitHub personal access token (or set GITHUB_TOKEN)
+	// --token: GitHub personal access token (or set GITHUB_TOKEN).
 	//
-	Token *Secret // betterleaks (../../commands.gen.go:130:2)
+	Token *Secret // betterleaks (../../commands.gen.go:1216:2)
 	//
-	// --until: only scan API items created before this date (YYYY-MM-DD or RFC3339)
+	// --include: Resource types to scan: repos, forks, prs, pr-comments, issues, issue-comments, actions, action-artifacts, discussions, releases, release-assets, gists.
 	//
-	Until string // betterleaks (../../commands.gen.go:133:2)
+	Include []string // betterleaks (../../commands.gen.go:1219:2)
+	//
+	// --exclude: Resource types to skip.
+	//
+	Exclude []string // betterleaks (../../commands.gen.go:1222:2)
+	//
+	// --exclude-repo: Glob patterns to exclude repositories.
+	//
+	ExcludeRepo []string // betterleaks (../../commands.gen.go:1225:2)
+	//
+	// --clone-all-refs: Fetch all advertised Git refs when cloning repositories, including pull request refs.
+	//
+	CloneAllRefs bool // betterleaks (../../commands.gen.go:1228:2)
+	//
+	// --actions-workflow: Only scan runs from these workflow files.
+	//
+	ActionsWorkflow []string // betterleaks (../../commands.gen.go:1231:2)
+	//
+	// --since: Only scan API items created after this date (YYYY-MM-DD or RFC3339).
+	//
+	Since string // betterleaks (../../commands.gen.go:1234:2)
+	//
+	// --until: Only scan API items created before this date (YYYY-MM-DD or RFC3339).
+	//
+	Until string // betterleaks (../../commands.gen.go:1237:2)
 }
 
 // Github prepares the "betterleaks github" command.
-// scan GitHub repositories and resources for secrets
-func (r *Betterleaks) GitHub(opts ...BetterleaksGitHubOpts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:105:1)
+// Scan GitHub repositories and resources for secrets.
+func (r *Betterleaks) GitHub(opts ...BetterleaksGitHubOpts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:1118:1)
 	q := r.query.Select("github")
 	for i := len(opts) - 1; i >= 0; i-- {
-		// `actionsWorkflow` optional argument
-		if !querybuilder.IsZeroValue(opts[i].ActionsWorkflow) {
-			q = q.Arg("actionsWorkflow", opts[i].ActionsWorkflow)
+		// `hmacKey` optional argument
+		if !querybuilder.IsZeroValue(opts[i].HmacKey) {
+			q = q.Arg("hmacKey", opts[i].HmacKey)
+		}
+		// `jobs` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Jobs) {
+			q = q.Arg("jobs", opts[i].Jobs)
+		}
+		// `maxDecodeDepth` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MaxDecodeDepth) {
+			q = q.Arg("maxDecodeDepth", opts[i].MaxDecodeDepth)
+		}
+		// `disableRule` optional argument
+		if !querybuilder.IsZeroValue(opts[i].DisableRule) {
+			q = q.Arg("disableRule", opts[i].DisableRule)
+		}
+		// `isolateRule` optional argument
+		if !querybuilder.IsZeroValue(opts[i].IsolateRule) {
+			q = q.Arg("isolateRule", opts[i].IsolateRule)
+		}
+		// `ignoreFile` optional argument
+		if !querybuilder.IsZeroValue(opts[i].IgnoreFile) {
+			q = q.Arg("ignoreFile", opts[i].IgnoreFile)
+		}
+		// `allowSignature` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllowSignature) {
+			q = q.Arg("allowSignature", opts[i].AllowSignature)
+		}
+		// `noAllowSignatures` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NoAllowSignatures) {
+			q = q.Arg("noAllowSignatures", opts[i].NoAllowSignatures)
+		}
+		// `maxArchiveDepth` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MaxArchiveDepth) {
+			q = q.Arg("maxArchiveDepth", opts[i].MaxArchiveDepth)
+		}
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
+		}
+		// `jsonl` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Jsonl) {
+			q = q.Arg("jsonl", opts[i].Jsonl)
+		}
+		// `silentFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].SilentFlag) {
+			q = q.Arg("silentFlag", opts[i].SilentFlag)
+		}
+		// `noBanner` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NoBanner) {
+			q = q.Arg("noBanner", opts[i].NoBanner)
+		}
+		// `confidence` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Confidence) {
+			q = q.Arg("confidence", opts[i].Confidence)
+		}
+		// `redact` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Redact) {
+			q = q.Arg("redact", opts[i].Redact)
+		}
+		// `matchContext` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MatchContext) {
+			q = q.Arg("matchContext", opts[i].MatchContext)
+		}
+		// `exitCode` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ExitCode) {
+			q = q.Arg("exitCode", opts[i].ExitCode)
+		}
+		// `validate` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Validate) {
+			q = q.Arg("validate", opts[i].Validate)
+		}
+		// `analyze` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Analyze) {
+			q = q.Arg("analyze", opts[i].Analyze)
+		}
+		// `status` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Status) {
+			q = q.Arg("status", opts[i].Status)
+		}
+		// `providerWorkers` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderWorkers) {
+			q = q.Arg("providerWorkers", opts[i].ProviderWorkers)
+		}
+		// `providerDebug` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderDebug) {
+			q = q.Arg("providerDebug", opts[i].ProviderDebug)
+		}
+		// `providerTimeout` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderTimeout) {
+			q = q.Arg("providerTimeout", opts[i].ProviderTimeout)
+		}
+		// `providerMaxRequests` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderMaxRequests) {
+			q = q.Arg("providerMaxRequests", opts[i].ProviderMaxRequests)
+		}
+		// `providerRps` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderRps) {
+			q = q.Arg("providerRps", opts[i].ProviderRps)
+		}
+		// `providerRpsRule` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderRpsRule) {
+			q = q.Arg("providerRpsRule", opts[i].ProviderRpsRule)
+		}
+		// `providerEnvVars` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderEnvVars) {
+			q = q.Arg("providerEnvVars", opts[i].ProviderEnvVars)
+		}
+		// `diagnostics` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Diagnostics) {
+			q = q.Arg("diagnostics", opts[i].Diagnostics)
+		}
+		// `diagnosticsDir` optional argument
+		if !querybuilder.IsZeroValue(opts[i].DiagnosticsDir) {
+			q = q.Arg("diagnosticsDir", opts[i].DiagnosticsDir)
+		}
+		// `token` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Token) {
+			q = q.Arg("token", opts[i].Token)
+		}
+		// `include` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Include) {
+			q = q.Arg("include", opts[i].Include)
 		}
 		// `exclude` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Exclude) {
@@ -238,25 +1780,17 @@ func (r *Betterleaks) GitHub(opts ...BetterleaksGitHubOpts) *BetterleaksCommand 
 		if !querybuilder.IsZeroValue(opts[i].ExcludeRepo) {
 			q = q.Arg("excludeRepo", opts[i].ExcludeRepo)
 		}
-		// `gitWorkers` optional argument
-		if !querybuilder.IsZeroValue(opts[i].GitWorkers) {
-			q = q.Arg("gitWorkers", opts[i].GitWorkers)
+		// `cloneAllRefs` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CloneAllRefs) {
+			q = q.Arg("cloneAllRefs", opts[i].CloneAllRefs)
 		}
-		// `include` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Include) {
-			q = q.Arg("include", opts[i].Include)
-		}
-		// `logOpts` optional argument
-		if !querybuilder.IsZeroValue(opts[i].LogOpts) {
-			q = q.Arg("logOpts", opts[i].LogOpts)
+		// `actionsWorkflow` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ActionsWorkflow) {
+			q = q.Arg("actionsWorkflow", opts[i].ActionsWorkflow)
 		}
 		// `since` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Since) {
 			q = q.Arg("since", opts[i].Since)
-		}
-		// `token` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Token) {
-			q = q.Arg("token", opts[i].Token)
 		}
 		// `until` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Until) {
@@ -273,66 +1807,307 @@ func (r *Betterleaks) GitHub(opts ...BetterleaksGitHubOpts) *BetterleaksCommand 
 // BetterleaksGitLabOpts contains options for Betterleaks.GitLab
 type BetterleaksGitLabOpts struct {
 	//
-	// --all-groups: enumerate every group visible to the token (instance-wide)
+	// Set in BETTERLEAKS_FINGERPRINT_HMAC_KEY, never on the command line.
+	// --hmac-key: HMAC fingerprint key; overrides BETTERLEAKS_FINGERPRINT_HMAC_KEY.
 	//
-	AllGroups bool // betterleaks (../../commands.gen.go:172:2)
+	HmacKey *Secret // betterleaks (../../commands.gen.go:1365:2)
 	//
-	// --base-url: site base URL for self-hosted instances (e.g. https://gitlab.example.com/)
+	// --jobs: Detection concurrency (0 = 4 * GOMAXPROCS).
 	//
-	BaseURL string // betterleaks (../../commands.gen.go:175:2)
+	Jobs int // betterleaks (../../commands.gen.go:1368:2)
 	//
-	// --exclude: resource types to skip: repos, forks, mrs, mr-comments, issues, issue-comments, snippets, releases, release-assets, ci-jobs, ci-artifacts
-	//
-	Exclude []string // betterleaks (../../commands.gen.go:178:2)
-	//
-	// --exclude-repo: glob patterns to exclude projects by full path (e.g. 'group/test-*')
-	//
-	ExcludeRepo []string // betterleaks (../../commands.gen.go:181:2)
-	//
-	// --git-workers: parallel git workers per project (0 = single process)
-	//
-	GitWorkers int // betterleaks (../../commands.gen.go:184:2)
-	//
-	// --include: resource types to scan: repos (default), forks, mrs, mr-comments, issues, issue-comments, snippets, releases, release-assets, ci-jobs, ci-artifacts
-	//
-	Include []string // betterleaks (../../commands.gen.go:187:2)
-	//
-	// --include-subgroups: when scanning a group, recurse into subgroups
+	// --max-decode-depth: Allow recursive decoding up to this depth.
 	//
 	//
-	// Default: true
-	IncludeSubgroups bool // betterleaks (../../commands.gen.go:191:2)
+	// Default: 5
+	MaxDecodeDepth int // betterleaks (../../commands.gen.go:1372:2)
 	//
-	// --log-opts: git log options passed to each project scan
+	// --disable-rule: Disable specific rules by id (repeatable; shorthand: -dr).
 	//
-	LogOpts string // betterleaks (../../commands.gen.go:194:2)
+	DisableRule []string // betterleaks (../../commands.gen.go:1375:2)
 	//
-	// --since: only scan API items created after this date (YYYY-MM-DD or RFC3339)
+	// --isolate-rule: Only enable specific rules by id (repeatable; shorthand: -ir).
 	//
-	Since string // betterleaks (../../commands.gen.go:197:2)
+	IsolateRule []string // betterleaks (../../commands.gen.go:1378:2)
+	//
+	// --ignore-file: Read value fingerprints from PATH (never auto-loaded) ($BETTERLEAKS_IGNORE_FILE).
+	//
+	IgnoreFile *File // betterleaks (../../commands.gen.go:1381:2)
+	//
+	// --allow-signature: Allow marker matched literally on finding lines (repeatable; replaces default markers).
+	//
+	AllowSignature []string // betterleaks (../../commands.gen.go:1384:2)
+	//
+	// --no-allow-signatures: Disable all allow markers.
+	//
+	NoAllowSignatures bool // betterleaks (../../commands.gen.go:1387:2)
+	//
+	// --max-archive-depth: Allow scanning into nested archives up to this depth.
+	//
+	//
+	// Default: 8
+	MaxArchiveDepth int // betterleaks (../../commands.gen.go:1391:2)
+	//
+	// --output: Write findings to PATH (.json or .jsonl; use '-' for stdout).
+	//
+	OutputFlag string // betterleaks (../../commands.gen.go:1394:2)
+	//
+	// --jsonl: Print findings as JSONL.
+	//
+	Jsonl bool // betterleaks (../../commands.gen.go:1397:2)
+	//
+	// --silent: Suppress terminal findings and the banner.
+	//
+	SilentFlag bool // betterleaks (../../commands.gen.go:1400:2)
+	//
+	// --no-banner: Suppress banner.
+	//
+	NoBanner bool // betterleaks (../../commands.gen.go:1403:2)
+	//
+	// --confidence: Minimum confidence to include (low, medium, high).
+	//
+	Confidence string // betterleaks (../../commands.gen.go:1406:2)
+	//
+	// --redact: Redact secrets in findings, including report files. With no value, redact 100%; otherwise specify 0..100.
+	//
+	Redact string // betterleaks (../../commands.gen.go:1409:2)
+	//
+	// --match-context: Context around match: L (lines), C (columns/characters), e.g. 10L, 100C, -2C,
+	//
+	MatchContext string // betterleaks (../../commands.gen.go:1412:2)
+	//
+	// --exit-code: Exit code when leaks have been encountered.
+	//
+	//
+	// Default: 1
+	ExitCode int // betterleaks (../../commands.gen.go:1416:2)
+	//
+	// --validate: Validate detected credentials against provider APIs ($BETTERLEAKS_VALIDATE).
+	//
+	Validate bool // betterleaks (../../commands.gen.go:1419:2)
+	//
+	// --analyze: Analyze credential identity and permissions; implies --validate ($BETTERLEAKS_ANALYZE).
+	//
+	Analyze bool // betterleaks (../../commands.gen.go:1422:2)
+	//
+	// --status: Comma-separated validation statuses to include: valid, needs_validation, invalid, revoked, error, unknown, none (requires --validate or --analyze).
+	//
+	Status string // betterleaks (../../commands.gen.go:1425:2)
+	//
+	// --provider-workers: Concurrent credential validation/analysis workers, independent of --jobs (0 = default).
+	//
+	//
+	// Default: 10
+	ProviderWorkers int // betterleaks (../../commands.gen.go:1429:2)
+	//
+	// --provider-debug: Include provider HTTP debug metadata in output.
+	//
+	ProviderDebug bool // betterleaks (../../commands.gen.go:1432:2)
+	//
+	// --provider-timeout: Per-request timeout for provider checks.
+	//
+	//
+	// Default: "10s"
+	ProviderTimeout string // betterleaks (../../commands.gen.go:1436:2)
+	//
+	// --provider-max-requests: Maximum requests sent to each provider target (0 = unlimited).
+	//
+	ProviderMaxRequests int // betterleaks (../../commands.gen.go:1439:2)
+	//
+	// --provider-rps: Global provider requests per second (0 = unlimited).
+	//
+	ProviderRps string // betterleaks (../../commands.gen.go:1442:2)
+	//
+	// --provider-rps-rule: Rule-specific provider request rate as RULE=RPS (repeatable).
+	//
+	ProviderRpsRule []string // betterleaks (../../commands.gen.go:1445:2)
+	//
+	// --provider-env-vars: Environment variable names provider Expr programs may read (repeatable).
+	//
+	ProviderEnvVars []string // betterleaks (../../commands.gen.go:1448:2)
+	//
+	// --diagnostics: Enable diagnostics: http or a comma-separated list of cpu,mem,trace,rules.
+	//
+	Diagnostics string // betterleaks (../../commands.gen.go:1451:2)
+	//
+	// --diagnostics-dir: Directory for diagnostics output (default: ./diagnostics).
+	//
+	DiagnosticsDir string // betterleaks (../../commands.gen.go:1454:2)
 	//
 	// Set in GITLAB_TOKEN, never on the command line.
-	// --token: GitLab personal access token (or set GITLAB_TOKEN)
+	// --token: GitLab personal access token (or set GITLAB_TOKEN).
 	//
-	Token *Secret // betterleaks (../../commands.gen.go:201:2)
+	Token *Secret // betterleaks (../../commands.gen.go:1458:2)
 	//
-	// --until: only scan API items created before this date (YYYY-MM-DD or RFC3339)
+	// --base-url: Site base URL for self-hosted instances.
 	//
-	Until string // betterleaks (../../commands.gen.go:204:2)
+	BaseURL string // betterleaks (../../commands.gen.go:1461:2)
+	//
+	// --include: Resource types to scan: repos, forks, mrs, mr-comments, issues, issue-comments, snippets, releases, release-assets, ci-jobs, ci-artifacts.
+	//
+	Include []string // betterleaks (../../commands.gen.go:1464:2)
+	//
+	// --exclude: Resource types to skip.
+	//
+	Exclude []string // betterleaks (../../commands.gen.go:1467:2)
+	//
+	// --exclude-repo: Glob patterns to exclude projects by full path.
+	//
+	ExcludeRepo []string // betterleaks (../../commands.gen.go:1470:2)
+	//
+	// --clone-all-refs: Fetch all advertised Git refs when cloning projects, including merge request refs.
+	//
+	CloneAllRefs bool // betterleaks (../../commands.gen.go:1473:2)
+	//
+	// --include-subgroups: When scanning a group, recurse into subgroups.
+	//
+	IncludeSubgroups bool // betterleaks (../../commands.gen.go:1476:2)
+	//
+	// --all-groups: Enumerate every group visible to the token.
+	//
+	AllGroups bool // betterleaks (../../commands.gen.go:1479:2)
+	//
+	// --since: Only scan API items created after this date (YYYY-MM-DD or RFC3339).
+	//
+	Since string // betterleaks (../../commands.gen.go:1482:2)
+	//
+	// --until: Only scan API items created before this date (YYYY-MM-DD or RFC3339).
+	//
+	Until string // betterleaks (../../commands.gen.go:1485:2)
 }
 
 // Gitlab prepares the "betterleaks gitlab" command.
-// scan GitLab projects and resources for secrets
-func (r *Betterleaks) GitLab(opts ...BetterleaksGitLabOpts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:169:1)
+// Scan GitLab projects and resources for secrets.
+func (r *Betterleaks) GitLab(opts ...BetterleaksGitLabOpts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:1360:1)
 	q := r.query.Select("gitlab")
 	for i := len(opts) - 1; i >= 0; i-- {
-		// `allGroups` optional argument
-		if !querybuilder.IsZeroValue(opts[i].AllGroups) {
-			q = q.Arg("allGroups", opts[i].AllGroups)
+		// `hmacKey` optional argument
+		if !querybuilder.IsZeroValue(opts[i].HmacKey) {
+			q = q.Arg("hmacKey", opts[i].HmacKey)
+		}
+		// `jobs` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Jobs) {
+			q = q.Arg("jobs", opts[i].Jobs)
+		}
+		// `maxDecodeDepth` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MaxDecodeDepth) {
+			q = q.Arg("maxDecodeDepth", opts[i].MaxDecodeDepth)
+		}
+		// `disableRule` optional argument
+		if !querybuilder.IsZeroValue(opts[i].DisableRule) {
+			q = q.Arg("disableRule", opts[i].DisableRule)
+		}
+		// `isolateRule` optional argument
+		if !querybuilder.IsZeroValue(opts[i].IsolateRule) {
+			q = q.Arg("isolateRule", opts[i].IsolateRule)
+		}
+		// `ignoreFile` optional argument
+		if !querybuilder.IsZeroValue(opts[i].IgnoreFile) {
+			q = q.Arg("ignoreFile", opts[i].IgnoreFile)
+		}
+		// `allowSignature` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllowSignature) {
+			q = q.Arg("allowSignature", opts[i].AllowSignature)
+		}
+		// `noAllowSignatures` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NoAllowSignatures) {
+			q = q.Arg("noAllowSignatures", opts[i].NoAllowSignatures)
+		}
+		// `maxArchiveDepth` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MaxArchiveDepth) {
+			q = q.Arg("maxArchiveDepth", opts[i].MaxArchiveDepth)
+		}
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
+		}
+		// `jsonl` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Jsonl) {
+			q = q.Arg("jsonl", opts[i].Jsonl)
+		}
+		// `silentFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].SilentFlag) {
+			q = q.Arg("silentFlag", opts[i].SilentFlag)
+		}
+		// `noBanner` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NoBanner) {
+			q = q.Arg("noBanner", opts[i].NoBanner)
+		}
+		// `confidence` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Confidence) {
+			q = q.Arg("confidence", opts[i].Confidence)
+		}
+		// `redact` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Redact) {
+			q = q.Arg("redact", opts[i].Redact)
+		}
+		// `matchContext` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MatchContext) {
+			q = q.Arg("matchContext", opts[i].MatchContext)
+		}
+		// `exitCode` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ExitCode) {
+			q = q.Arg("exitCode", opts[i].ExitCode)
+		}
+		// `validate` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Validate) {
+			q = q.Arg("validate", opts[i].Validate)
+		}
+		// `analyze` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Analyze) {
+			q = q.Arg("analyze", opts[i].Analyze)
+		}
+		// `status` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Status) {
+			q = q.Arg("status", opts[i].Status)
+		}
+		// `providerWorkers` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderWorkers) {
+			q = q.Arg("providerWorkers", opts[i].ProviderWorkers)
+		}
+		// `providerDebug` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderDebug) {
+			q = q.Arg("providerDebug", opts[i].ProviderDebug)
+		}
+		// `providerTimeout` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderTimeout) {
+			q = q.Arg("providerTimeout", opts[i].ProviderTimeout)
+		}
+		// `providerMaxRequests` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderMaxRequests) {
+			q = q.Arg("providerMaxRequests", opts[i].ProviderMaxRequests)
+		}
+		// `providerRps` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderRps) {
+			q = q.Arg("providerRps", opts[i].ProviderRps)
+		}
+		// `providerRpsRule` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderRpsRule) {
+			q = q.Arg("providerRpsRule", opts[i].ProviderRpsRule)
+		}
+		// `providerEnvVars` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderEnvVars) {
+			q = q.Arg("providerEnvVars", opts[i].ProviderEnvVars)
+		}
+		// `diagnostics` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Diagnostics) {
+			q = q.Arg("diagnostics", opts[i].Diagnostics)
+		}
+		// `diagnosticsDir` optional argument
+		if !querybuilder.IsZeroValue(opts[i].DiagnosticsDir) {
+			q = q.Arg("diagnosticsDir", opts[i].DiagnosticsDir)
+		}
+		// `token` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Token) {
+			q = q.Arg("token", opts[i].Token)
 		}
 		// `baseUrl` optional argument
 		if !querybuilder.IsZeroValue(opts[i].BaseURL) {
 			q = q.Arg("baseUrl", opts[i].BaseURL)
+		}
+		// `include` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Include) {
+			q = q.Arg("include", opts[i].Include)
 		}
 		// `exclude` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Exclude) {
@@ -342,29 +2117,21 @@ func (r *Betterleaks) GitLab(opts ...BetterleaksGitLabOpts) *BetterleaksCommand 
 		if !querybuilder.IsZeroValue(opts[i].ExcludeRepo) {
 			q = q.Arg("excludeRepo", opts[i].ExcludeRepo)
 		}
-		// `gitWorkers` optional argument
-		if !querybuilder.IsZeroValue(opts[i].GitWorkers) {
-			q = q.Arg("gitWorkers", opts[i].GitWorkers)
-		}
-		// `include` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Include) {
-			q = q.Arg("include", opts[i].Include)
+		// `cloneAllRefs` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CloneAllRefs) {
+			q = q.Arg("cloneAllRefs", opts[i].CloneAllRefs)
 		}
 		// `includeSubgroups` optional argument
 		if !querybuilder.IsZeroValue(opts[i].IncludeSubgroups) {
 			q = q.Arg("includeSubgroups", opts[i].IncludeSubgroups)
 		}
-		// `logOpts` optional argument
-		if !querybuilder.IsZeroValue(opts[i].LogOpts) {
-			q = q.Arg("logOpts", opts[i].LogOpts)
+		// `allGroups` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllGroups) {
+			q = q.Arg("allGroups", opts[i].AllGroups)
 		}
 		// `since` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Since) {
 			q = q.Arg("since", opts[i].Since)
-		}
-		// `token` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Token) {
-			q = q.Arg("token", opts[i].Token)
 		}
 		// `until` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Until) {
@@ -381,41 +2148,288 @@ func (r *Betterleaks) GitLab(opts ...BetterleaksGitLabOpts) *BetterleaksCommand 
 // BetterleaksHuggingfaceOpts contains options for Betterleaks.Huggingface
 type BetterleaksHuggingfaceOpts struct {
 	//
-	// --exclude: resource types to skip: repos, discussions, prs, buckets
+	// Set in BETTERLEAKS_FINGERPRINT_HMAC_KEY, never on the command line.
+	// --hmac-key: HMAC fingerprint key; overrides BETTERLEAKS_FINGERPRINT_HMAC_KEY.
 	//
-	Exclude []string // betterleaks (../../commands.gen.go:249:2)
+	HmacKey *Secret // betterleaks (../../commands.gen.go:1619:2)
 	//
-	// --exclude-repo: glob patterns to exclude repos by owner/name
+	// --jobs: Detection concurrency (0 = 4 * GOMAXPROCS).
 	//
-	ExcludeRepo []string // betterleaks (../../commands.gen.go:252:2)
+	Jobs int // betterleaks (../../commands.gen.go:1622:2)
 	//
-	// --git-workers: parallel git workers per repo (0 = single process)
+	// --max-decode-depth: Allow recursive decoding up to this depth.
 	//
-	GitWorkers int // betterleaks (../../commands.gen.go:255:2)
 	//
-	// --include: resource types to scan: repos (default), discussions, prs, buckets
+	// Default: 5
+	MaxDecodeDepth int // betterleaks (../../commands.gen.go:1626:2)
 	//
-	Include []string // betterleaks (../../commands.gen.go:258:2)
+	// --disable-rule: Disable specific rules by id (repeatable; shorthand: -dr).
 	//
-	// --log-opts: git log options passed to each repo scan
+	DisableRule []string // betterleaks (../../commands.gen.go:1629:2)
 	//
-	LogOpts string // betterleaks (../../commands.gen.go:261:2)
+	// --isolate-rule: Only enable specific rules by id (repeatable; shorthand: -ir).
 	//
-	// --max-bucket-object-size: bucket objects larger than this many bytes are skipped (0 = 250 MiB default)
+	IsolateRule []string // betterleaks (../../commands.gen.go:1632:2)
 	//
-	MaxBucketObjectSize int // betterleaks (../../commands.gen.go:264:2)
+	// --ignore-file: Read value fingerprints from PATH (never auto-loaded) ($BETTERLEAKS_IGNORE_FILE).
+	//
+	IgnoreFile *File // betterleaks (../../commands.gen.go:1635:2)
+	//
+	// --allow-signature: Allow marker matched literally on finding lines (repeatable; replaces default markers).
+	//
+	AllowSignature []string // betterleaks (../../commands.gen.go:1638:2)
+	//
+	// --no-allow-signatures: Disable all allow markers.
+	//
+	NoAllowSignatures bool // betterleaks (../../commands.gen.go:1641:2)
+	//
+	// --max-archive-depth: Allow scanning into nested archives up to this depth.
+	//
+	//
+	// Default: 8
+	MaxArchiveDepth int // betterleaks (../../commands.gen.go:1645:2)
+	//
+	// --output: Write findings to PATH (.json or .jsonl; use '-' for stdout).
+	//
+	OutputFlag string // betterleaks (../../commands.gen.go:1648:2)
+	//
+	// --jsonl: Print findings as JSONL.
+	//
+	Jsonl bool // betterleaks (../../commands.gen.go:1651:2)
+	//
+	// --silent: Suppress terminal findings and the banner.
+	//
+	SilentFlag bool // betterleaks (../../commands.gen.go:1654:2)
+	//
+	// --no-banner: Suppress banner.
+	//
+	NoBanner bool // betterleaks (../../commands.gen.go:1657:2)
+	//
+	// --confidence: Minimum confidence to include (low, medium, high).
+	//
+	Confidence string // betterleaks (../../commands.gen.go:1660:2)
+	//
+	// --redact: Redact secrets in findings, including report files. With no value, redact 100%; otherwise specify 0..100.
+	//
+	Redact string // betterleaks (../../commands.gen.go:1663:2)
+	//
+	// --match-context: Context around match: L (lines), C (columns/characters), e.g. 10L, 100C, -2C,
+	//
+	MatchContext string // betterleaks (../../commands.gen.go:1666:2)
+	//
+	// --exit-code: Exit code when leaks have been encountered.
+	//
+	//
+	// Default: 1
+	ExitCode int // betterleaks (../../commands.gen.go:1670:2)
+	//
+	// --validate: Validate detected credentials against provider APIs ($BETTERLEAKS_VALIDATE).
+	//
+	Validate bool // betterleaks (../../commands.gen.go:1673:2)
+	//
+	// --analyze: Analyze credential identity and permissions; implies --validate ($BETTERLEAKS_ANALYZE).
+	//
+	Analyze bool // betterleaks (../../commands.gen.go:1676:2)
+	//
+	// --status: Comma-separated validation statuses to include: valid, needs_validation, invalid, revoked, error, unknown, none (requires --validate or --analyze).
+	//
+	Status string // betterleaks (../../commands.gen.go:1679:2)
+	//
+	// --provider-workers: Concurrent credential validation/analysis workers, independent of --jobs (0 = default).
+	//
+	//
+	// Default: 10
+	ProviderWorkers int // betterleaks (../../commands.gen.go:1683:2)
+	//
+	// --provider-debug: Include provider HTTP debug metadata in output.
+	//
+	ProviderDebug bool // betterleaks (../../commands.gen.go:1686:2)
+	//
+	// --provider-timeout: Per-request timeout for provider checks.
+	//
+	//
+	// Default: "10s"
+	ProviderTimeout string // betterleaks (../../commands.gen.go:1690:2)
+	//
+	// --provider-max-requests: Maximum requests sent to each provider target (0 = unlimited).
+	//
+	ProviderMaxRequests int // betterleaks (../../commands.gen.go:1693:2)
+	//
+	// --provider-rps: Global provider requests per second (0 = unlimited).
+	//
+	ProviderRps string // betterleaks (../../commands.gen.go:1696:2)
+	//
+	// --provider-rps-rule: Rule-specific provider request rate as RULE=RPS (repeatable).
+	//
+	ProviderRpsRule []string // betterleaks (../../commands.gen.go:1699:2)
+	//
+	// --provider-env-vars: Environment variable names provider Expr programs may read (repeatable).
+	//
+	ProviderEnvVars []string // betterleaks (../../commands.gen.go:1702:2)
+	//
+	// --diagnostics: Enable diagnostics: http or a comma-separated list of cpu,mem,trace,rules.
+	//
+	Diagnostics string // betterleaks (../../commands.gen.go:1705:2)
+	//
+	// --diagnostics-dir: Directory for diagnostics output (default: ./diagnostics).
+	//
+	DiagnosticsDir string // betterleaks (../../commands.gen.go:1708:2)
 	//
 	// Set in HUGGINGFACE_TOKEN, never on the command line.
-	// --token: Hugging Face access token (or set HUGGINGFACE_TOKEN/HF_TOKEN)
+	// --token: Hugging Face access token (or set HUGGINGFACE_TOKEN/HF_TOKEN).
 	//
-	Token *Secret // betterleaks (../../commands.gen.go:268:2)
+	Token *Secret // betterleaks (../../commands.gen.go:1712:2)
+	//
+	// --include: Resource types to scan: repos, discussions, prs, buckets.
+	//
+	Include []string // betterleaks (../../commands.gen.go:1715:2)
+	//
+	// --exclude: Resource types to skip.
+	//
+	Exclude []string // betterleaks (../../commands.gen.go:1718:2)
+	//
+	// --exclude-repo: Glob patterns to exclude repositories by owner/name.
+	//
+	ExcludeRepo []string // betterleaks (../../commands.gen.go:1721:2)
+	//
+	// --clone-all-refs: Fetch all advertised Git refs when cloning repositories, including pull request refs.
+	//
+	CloneAllRefs bool // betterleaks (../../commands.gen.go:1724:2)
+	//
+	// --max-bucket-object-size: Skip bucket objects larger than this size (e.g. 250MiB, 1GB; 0 = 250 MiB default).
+	//
+	MaxBucketObjectSize string // betterleaks (../../commands.gen.go:1727:2)
 }
 
 // Huggingface prepares the "betterleaks huggingface" command.
-// scan Hugging Face repositories and community resources for secrets
-func (r *Betterleaks) Huggingface(opts ...BetterleaksHuggingfaceOpts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:246:1)
+// Scan Hugging Face repositories and community resources for secrets.
+func (r *Betterleaks) Huggingface(opts ...BetterleaksHuggingfaceOpts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:1614:1)
 	q := r.query.Select("huggingface")
 	for i := len(opts) - 1; i >= 0; i-- {
+		// `hmacKey` optional argument
+		if !querybuilder.IsZeroValue(opts[i].HmacKey) {
+			q = q.Arg("hmacKey", opts[i].HmacKey)
+		}
+		// `jobs` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Jobs) {
+			q = q.Arg("jobs", opts[i].Jobs)
+		}
+		// `maxDecodeDepth` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MaxDecodeDepth) {
+			q = q.Arg("maxDecodeDepth", opts[i].MaxDecodeDepth)
+		}
+		// `disableRule` optional argument
+		if !querybuilder.IsZeroValue(opts[i].DisableRule) {
+			q = q.Arg("disableRule", opts[i].DisableRule)
+		}
+		// `isolateRule` optional argument
+		if !querybuilder.IsZeroValue(opts[i].IsolateRule) {
+			q = q.Arg("isolateRule", opts[i].IsolateRule)
+		}
+		// `ignoreFile` optional argument
+		if !querybuilder.IsZeroValue(opts[i].IgnoreFile) {
+			q = q.Arg("ignoreFile", opts[i].IgnoreFile)
+		}
+		// `allowSignature` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllowSignature) {
+			q = q.Arg("allowSignature", opts[i].AllowSignature)
+		}
+		// `noAllowSignatures` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NoAllowSignatures) {
+			q = q.Arg("noAllowSignatures", opts[i].NoAllowSignatures)
+		}
+		// `maxArchiveDepth` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MaxArchiveDepth) {
+			q = q.Arg("maxArchiveDepth", opts[i].MaxArchiveDepth)
+		}
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
+		}
+		// `jsonl` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Jsonl) {
+			q = q.Arg("jsonl", opts[i].Jsonl)
+		}
+		// `silentFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].SilentFlag) {
+			q = q.Arg("silentFlag", opts[i].SilentFlag)
+		}
+		// `noBanner` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NoBanner) {
+			q = q.Arg("noBanner", opts[i].NoBanner)
+		}
+		// `confidence` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Confidence) {
+			q = q.Arg("confidence", opts[i].Confidence)
+		}
+		// `redact` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Redact) {
+			q = q.Arg("redact", opts[i].Redact)
+		}
+		// `matchContext` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MatchContext) {
+			q = q.Arg("matchContext", opts[i].MatchContext)
+		}
+		// `exitCode` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ExitCode) {
+			q = q.Arg("exitCode", opts[i].ExitCode)
+		}
+		// `validate` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Validate) {
+			q = q.Arg("validate", opts[i].Validate)
+		}
+		// `analyze` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Analyze) {
+			q = q.Arg("analyze", opts[i].Analyze)
+		}
+		// `status` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Status) {
+			q = q.Arg("status", opts[i].Status)
+		}
+		// `providerWorkers` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderWorkers) {
+			q = q.Arg("providerWorkers", opts[i].ProviderWorkers)
+		}
+		// `providerDebug` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderDebug) {
+			q = q.Arg("providerDebug", opts[i].ProviderDebug)
+		}
+		// `providerTimeout` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderTimeout) {
+			q = q.Arg("providerTimeout", opts[i].ProviderTimeout)
+		}
+		// `providerMaxRequests` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderMaxRequests) {
+			q = q.Arg("providerMaxRequests", opts[i].ProviderMaxRequests)
+		}
+		// `providerRps` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderRps) {
+			q = q.Arg("providerRps", opts[i].ProviderRps)
+		}
+		// `providerRpsRule` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderRpsRule) {
+			q = q.Arg("providerRpsRule", opts[i].ProviderRpsRule)
+		}
+		// `providerEnvVars` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderEnvVars) {
+			q = q.Arg("providerEnvVars", opts[i].ProviderEnvVars)
+		}
+		// `diagnostics` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Diagnostics) {
+			q = q.Arg("diagnostics", opts[i].Diagnostics)
+		}
+		// `diagnosticsDir` optional argument
+		if !querybuilder.IsZeroValue(opts[i].DiagnosticsDir) {
+			q = q.Arg("diagnosticsDir", opts[i].DiagnosticsDir)
+		}
+		// `token` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Token) {
+			q = q.Arg("token", opts[i].Token)
+		}
+		// `include` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Include) {
+			q = q.Arg("include", opts[i].Include)
+		}
 		// `exclude` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Exclude) {
 			q = q.Arg("exclude", opts[i].Exclude)
@@ -424,25 +2438,13 @@ func (r *Betterleaks) Huggingface(opts ...BetterleaksHuggingfaceOpts) *Betterlea
 		if !querybuilder.IsZeroValue(opts[i].ExcludeRepo) {
 			q = q.Arg("excludeRepo", opts[i].ExcludeRepo)
 		}
-		// `gitWorkers` optional argument
-		if !querybuilder.IsZeroValue(opts[i].GitWorkers) {
-			q = q.Arg("gitWorkers", opts[i].GitWorkers)
-		}
-		// `include` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Include) {
-			q = q.Arg("include", opts[i].Include)
-		}
-		// `logOpts` optional argument
-		if !querybuilder.IsZeroValue(opts[i].LogOpts) {
-			q = q.Arg("logOpts", opts[i].LogOpts)
+		// `cloneAllRefs` optional argument
+		if !querybuilder.IsZeroValue(opts[i].CloneAllRefs) {
+			q = q.Arg("cloneAllRefs", opts[i].CloneAllRefs)
 		}
 		// `maxBucketObjectSize` optional argument
 		if !querybuilder.IsZeroValue(opts[i].MaxBucketObjectSize) {
 			q = q.Arg("maxBucketObjectSize", opts[i].MaxBucketObjectSize)
-		}
-		// `token` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Token) {
-			q = q.Arg("token", opts[i].Token)
 		}
 	}
 
@@ -521,61 +2523,483 @@ func (r *Betterleaks) Pinned(ctx context.Context) (string, error) { // betterlea
 	return response, q.Execute(ctx)
 }
 
+// BetterleaksRedactOpts contains options for Betterleaks.Redact
+type BetterleaksRedactOpts struct {
+	//
+	// --whole: Buffer the whole input to match secrets across scanner fragment boundaries.
+	//
+	Whole bool // betterleaks (../../commands.gen.go:1847:2)
+	//
+	// --line-buffered: Scan each line independently and write completed lines in input order.
+	//
+	LineBuffered bool // betterleaks (../../commands.gen.go:1850:2)
+	//
+	// --jobs: Detection concurrency (0 = 4 * GOMAXPROCS).
+	//
+	Jobs int // betterleaks (../../commands.gen.go:1853:2)
+	//
+	// --max-decode-depth: Allow recursive decoding up to this depth (0 disables decoding).
+	//
+	//
+	// Default: 5
+	MaxDecodeDepth int // betterleaks (../../commands.gen.go:1857:2)
+	//
+	// --replacement: Replacement text. Use {n} to number distinct secret values in order of appearance.
+	//
+	//
+	// Default: "[REDACTED]"
+	Replacement string // betterleaks (../../commands.gen.go:1861:2)
+	//
+	// --confidence: Minimum confidence to redact (low, medium, high).
+	//
+	Confidence string // betterleaks (../../commands.gen.go:1864:2)
+	//
+	// --disable-rule: Disable specific rules by id (repeatable; shorthand: -dr).
+	//
+	DisableRule []string // betterleaks (../../commands.gen.go:1867:2)
+	//
+	// --isolate-rule: Only enable specific rules by id (repeatable; shorthand: -ir).
+	//
+	IsolateRule []string // betterleaks (../../commands.gen.go:1870:2)
+	//
+	// --set-attr: Set a source attribute as key=value (repeatable).
+	//
+	SetAttr []string // betterleaks (../../commands.gen.go:1873:2)
+}
+
+// Redact prepares the "betterleaks redact" command.
+// Redact detected secrets from a file or stdin.
+func (r *Betterleaks) Redact(opts ...BetterleaksRedactOpts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:1844:1)
+	q := r.query.Select("redact")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `whole` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Whole) {
+			q = q.Arg("whole", opts[i].Whole)
+		}
+		// `lineBuffered` optional argument
+		if !querybuilder.IsZeroValue(opts[i].LineBuffered) {
+			q = q.Arg("lineBuffered", opts[i].LineBuffered)
+		}
+		// `jobs` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Jobs) {
+			q = q.Arg("jobs", opts[i].Jobs)
+		}
+		// `maxDecodeDepth` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MaxDecodeDepth) {
+			q = q.Arg("maxDecodeDepth", opts[i].MaxDecodeDepth)
+		}
+		// `replacement` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Replacement) {
+			q = q.Arg("replacement", opts[i].Replacement)
+		}
+		// `confidence` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Confidence) {
+			q = q.Arg("confidence", opts[i].Confidence)
+		}
+		// `disableRule` optional argument
+		if !querybuilder.IsZeroValue(opts[i].DisableRule) {
+			q = q.Arg("disableRule", opts[i].DisableRule)
+		}
+		// `isolateRule` optional argument
+		if !querybuilder.IsZeroValue(opts[i].IsolateRule) {
+			q = q.Arg("isolateRule", opts[i].IsolateRule)
+		}
+		// `setAttr` optional argument
+		if !querybuilder.IsZeroValue(opts[i].SetAttr) {
+			q = q.Arg("setAttr", opts[i].SetAttr)
+		}
+	}
+
+	return &BetterleaksCommand{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// BetterleaksRevokeOpts contains options for Betterleaks.Revoke
+type BetterleaksRevokeOpts struct {
+	//
+	// --rule: Credential rule ID; use --rule <rule-id> or --rule=<rule-id>.
+	//
+	Rule string // betterleaks (../../commands.gen.go:1915:2)
+	//
+	// --provider-debug: Include provider HTTP debug metadata in output.
+	//
+	ProviderDebug bool // betterleaks (../../commands.gen.go:1918:2)
+	//
+	// --provider-timeout: Per-request timeout for provider checks.
+	//
+	//
+	// Default: "10s"
+	ProviderTimeout string // betterleaks (../../commands.gen.go:1922:2)
+	//
+	// --provider-max-requests: Maximum requests sent to each provider target (0 = unlimited).
+	//
+	ProviderMaxRequests int // betterleaks (../../commands.gen.go:1925:2)
+	//
+	// --provider-rps: Global provider requests per second (0 = unlimited).
+	//
+	ProviderRps string // betterleaks (../../commands.gen.go:1928:2)
+	//
+	// --provider-rps-rule: Rule-specific provider request rate as RULE=RPS (repeatable).
+	//
+	ProviderRpsRule []string // betterleaks (../../commands.gen.go:1931:2)
+	//
+	// --provider-env-vars: Environment variable names provider Expr programs may read (repeatable).
+	//
+	ProviderEnvVars []string // betterleaks (../../commands.gen.go:1934:2)
+	//
+	// --simple: Print only the credential status.
+	//
+	Simple bool // betterleaks (../../commands.gen.go:1937:2)
+	//
+	// --jsonl: Print the credential result as JSONL.
+	//
+	Jsonl bool // betterleaks (../../commands.gen.go:1940:2)
+}
+
+// Revoke prepares the "betterleaks revoke" command.
+// Revoke a known credential using its rule's revoke expression.
+//
+// It has no argument for --component or --capture, which betterleaks takes only on
+// the command line, where a secret would be recorded.
+func (r *Betterleaks) Revoke(opts ...BetterleaksRevokeOpts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:1912:1)
+	q := r.query.Select("revoke")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `rule` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Rule) {
+			q = q.Arg("rule", opts[i].Rule)
+		}
+		// `providerDebug` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderDebug) {
+			q = q.Arg("providerDebug", opts[i].ProviderDebug)
+		}
+		// `providerTimeout` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderTimeout) {
+			q = q.Arg("providerTimeout", opts[i].ProviderTimeout)
+		}
+		// `providerMaxRequests` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderMaxRequests) {
+			q = q.Arg("providerMaxRequests", opts[i].ProviderMaxRequests)
+		}
+		// `providerRps` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderRps) {
+			q = q.Arg("providerRps", opts[i].ProviderRps)
+		}
+		// `providerRpsRule` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderRpsRule) {
+			q = q.Arg("providerRpsRule", opts[i].ProviderRpsRule)
+		}
+		// `providerEnvVars` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderEnvVars) {
+			q = q.Arg("providerEnvVars", opts[i].ProviderEnvVars)
+		}
+		// `simple` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Simple) {
+			q = q.Arg("simple", opts[i].Simple)
+		}
+		// `jsonl` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Jsonl) {
+			q = q.Arg("jsonl", opts[i].Jsonl)
+		}
+	}
+
+	return &BetterleaksCommand{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
 // BetterleaksS3Opts contains options for Betterleaks.S3
 type BetterleaksS3Opts struct {
 	//
+	// Set in BETTERLEAKS_FINGERPRINT_HMAC_KEY, never on the command line.
+	// --hmac-key: HMAC fingerprint key; overrides BETTERLEAKS_FINGERPRINT_HMAC_KEY.
+	//
+	HmacKey *Secret // betterleaks (../../commands.gen.go:1981:2)
+	//
+	// --jobs: Detection concurrency (0 = 4 * GOMAXPROCS).
+	//
+	Jobs int // betterleaks (../../commands.gen.go:1984:2)
+	//
+	// --max-decode-depth: Allow recursive decoding up to this depth.
+	//
+	//
+	// Default: 5
+	MaxDecodeDepth int // betterleaks (../../commands.gen.go:1988:2)
+	//
+	// --disable-rule: Disable specific rules by id (repeatable; shorthand: -dr).
+	//
+	DisableRule []string // betterleaks (../../commands.gen.go:1991:2)
+	//
+	// --isolate-rule: Only enable specific rules by id (repeatable; shorthand: -ir).
+	//
+	IsolateRule []string // betterleaks (../../commands.gen.go:1994:2)
+	//
+	// --ignore-file: Read value fingerprints from PATH (never auto-loaded) ($BETTERLEAKS_IGNORE_FILE).
+	//
+	IgnoreFile *File // betterleaks (../../commands.gen.go:1997:2)
+	//
+	// --allow-signature: Allow marker matched literally on finding lines (repeatable; replaces default markers).
+	//
+	AllowSignature []string // betterleaks (../../commands.gen.go:2000:2)
+	//
+	// --no-allow-signatures: Disable all allow markers.
+	//
+	NoAllowSignatures bool // betterleaks (../../commands.gen.go:2003:2)
+	//
+	// --max-archive-depth: Allow scanning into nested archives up to this depth.
+	//
+	//
+	// Default: 8
+	MaxArchiveDepth int // betterleaks (../../commands.gen.go:2007:2)
+	//
+	// --output: Write findings to PATH (.json or .jsonl; use '-' for stdout).
+	//
+	OutputFlag string // betterleaks (../../commands.gen.go:2010:2)
+	//
+	// --jsonl: Print findings as JSONL.
+	//
+	Jsonl bool // betterleaks (../../commands.gen.go:2013:2)
+	//
+	// --silent: Suppress terminal findings and the banner.
+	//
+	SilentFlag bool // betterleaks (../../commands.gen.go:2016:2)
+	//
+	// --no-banner: Suppress banner.
+	//
+	NoBanner bool // betterleaks (../../commands.gen.go:2019:2)
+	//
+	// --confidence: Minimum confidence to include (low, medium, high).
+	//
+	Confidence string // betterleaks (../../commands.gen.go:2022:2)
+	//
+	// --redact: Redact secrets in findings, including report files. With no value, redact 100%; otherwise specify 0..100.
+	//
+	Redact string // betterleaks (../../commands.gen.go:2025:2)
+	//
+	// --match-context: Context around match: L (lines), C (columns/characters), e.g. 10L, 100C, -2C,
+	//
+	MatchContext string // betterleaks (../../commands.gen.go:2028:2)
+	//
+	// --exit-code: Exit code when leaks have been encountered.
+	//
+	//
+	// Default: 1
+	ExitCode int // betterleaks (../../commands.gen.go:2032:2)
+	//
+	// --validate: Validate detected credentials against provider APIs ($BETTERLEAKS_VALIDATE).
+	//
+	Validate bool // betterleaks (../../commands.gen.go:2035:2)
+	//
+	// --analyze: Analyze credential identity and permissions; implies --validate ($BETTERLEAKS_ANALYZE).
+	//
+	Analyze bool // betterleaks (../../commands.gen.go:2038:2)
+	//
+	// --status: Comma-separated validation statuses to include: valid, needs_validation, invalid, revoked, error, unknown, none (requires --validate or --analyze).
+	//
+	Status string // betterleaks (../../commands.gen.go:2041:2)
+	//
+	// --provider-workers: Concurrent credential validation/analysis workers, independent of --jobs (0 = default).
+	//
+	//
+	// Default: 10
+	ProviderWorkers int // betterleaks (../../commands.gen.go:2045:2)
+	//
+	// --provider-debug: Include provider HTTP debug metadata in output.
+	//
+	ProviderDebug bool // betterleaks (../../commands.gen.go:2048:2)
+	//
+	// --provider-timeout: Per-request timeout for provider checks.
+	//
+	//
+	// Default: "10s"
+	ProviderTimeout string // betterleaks (../../commands.gen.go:2052:2)
+	//
+	// --provider-max-requests: Maximum requests sent to each provider target (0 = unlimited).
+	//
+	ProviderMaxRequests int // betterleaks (../../commands.gen.go:2055:2)
+	//
+	// --provider-rps: Global provider requests per second (0 = unlimited).
+	//
+	ProviderRps string // betterleaks (../../commands.gen.go:2058:2)
+	//
+	// --provider-rps-rule: Rule-specific provider request rate as RULE=RPS (repeatable).
+	//
+	ProviderRpsRule []string // betterleaks (../../commands.gen.go:2061:2)
+	//
+	// --provider-env-vars: Environment variable names provider Expr programs may read (repeatable).
+	//
+	ProviderEnvVars []string // betterleaks (../../commands.gen.go:2064:2)
+	//
+	// --diagnostics: Enable diagnostics: http or a comma-separated list of cpu,mem,trace,rules.
+	//
+	Diagnostics string // betterleaks (../../commands.gen.go:2067:2)
+	//
+	// --diagnostics-dir: Directory for diagnostics output (default: ./diagnostics).
+	//
+	DiagnosticsDir string // betterleaks (../../commands.gen.go:2070:2)
+	//
+	// --region: AWS region (required for some non-AWS endpoints; auto-probed for AWS).
+	//
+	Region string // betterleaks (../../commands.gen.go:2073:2)
+	//
+	// --anonymous: Do not sign requests; ignore AWS credential environment variables and flags.
+	//
+	Anonymous bool // betterleaks (../../commands.gen.go:2076:2)
+	//
 	// Set in AWS_ACCESS_KEY_ID, never on the command line.
-	// --access-key: AWS access key (overrides AWS_ACCESS_KEY_ID)
+	// --access-key: AWS access key (overrides AWS_ACCESS_KEY_ID).
 	//
-	AccessKey *Secret // betterleaks (../../commands.gen.go:302:2)
-	//
-	// --anonymous: do not sign requests; ignore AWS_* env vars and --access-key/--secret-key
-	//
-	Anonymous bool // betterleaks (../../commands.gen.go:305:2)
-	//
-	// --max-object-size: objects larger than this many bytes are skipped (0 = 250 MiB default)
-	//
-	MaxObjectSize int // betterleaks (../../commands.gen.go:308:2)
-	//
-	// --region: AWS region (required for some non-AWS endpoints; auto-probed for AWS)
-	//
-	Region string // betterleaks (../../commands.gen.go:311:2)
+	AccessKey *Secret // betterleaks (../../commands.gen.go:2080:2)
 	//
 	// Set in AWS_SECRET_ACCESS_KEY, never on the command line.
-	// --secret-key: AWS secret key (overrides AWS_SECRET_ACCESS_KEY)
+	// --secret-key: AWS secret key (overrides AWS_SECRET_ACCESS_KEY).
 	//
-	SecretKey *Secret // betterleaks (../../commands.gen.go:315:2)
+	SecretKey *Secret // betterleaks (../../commands.gen.go:2084:2)
 	//
 	// Set in AWS_SESSION_TOKEN, never on the command line.
-	// --session-token: AWS session token (overrides AWS_SESSION_TOKEN)
+	// --session-token: AWS session token (overrides AWS_SESSION_TOKEN).
 	//
-	SessionToken *Secret // betterleaks (../../commands.gen.go:319:2)
+	SessionToken *Secret // betterleaks (../../commands.gen.go:2088:2)
 	//
-	// --workers: concurrent object fetches (0 = 16 default)
+	// --max-object-size: Skip objects larger than this size (e.g. 250MiB, 1GB; 0 = 250 MiB default).
 	//
-	Workers int // betterleaks (../../commands.gen.go:322:2)
+	MaxObjectSize string // betterleaks (../../commands.gen.go:2091:2)
 }
 
 // S3 prepares the "betterleaks s3" command.
-// scan an S3 (or S3-compatible) bucket for secrets
-func (r *Betterleaks) S3(opts ...BetterleaksS3Opts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:298:1)
+// Scan an S3 or S3-compatible bucket for secrets.
+func (r *Betterleaks) S3(opts ...BetterleaksS3Opts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:1976:1)
 	q := r.query.Select("s3")
 	for i := len(opts) - 1; i >= 0; i-- {
-		// `accessKey` optional argument
-		if !querybuilder.IsZeroValue(opts[i].AccessKey) {
-			q = q.Arg("accessKey", opts[i].AccessKey)
+		// `hmacKey` optional argument
+		if !querybuilder.IsZeroValue(opts[i].HmacKey) {
+			q = q.Arg("hmacKey", opts[i].HmacKey)
+		}
+		// `jobs` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Jobs) {
+			q = q.Arg("jobs", opts[i].Jobs)
+		}
+		// `maxDecodeDepth` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MaxDecodeDepth) {
+			q = q.Arg("maxDecodeDepth", opts[i].MaxDecodeDepth)
+		}
+		// `disableRule` optional argument
+		if !querybuilder.IsZeroValue(opts[i].DisableRule) {
+			q = q.Arg("disableRule", opts[i].DisableRule)
+		}
+		// `isolateRule` optional argument
+		if !querybuilder.IsZeroValue(opts[i].IsolateRule) {
+			q = q.Arg("isolateRule", opts[i].IsolateRule)
+		}
+		// `ignoreFile` optional argument
+		if !querybuilder.IsZeroValue(opts[i].IgnoreFile) {
+			q = q.Arg("ignoreFile", opts[i].IgnoreFile)
+		}
+		// `allowSignature` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllowSignature) {
+			q = q.Arg("allowSignature", opts[i].AllowSignature)
+		}
+		// `noAllowSignatures` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NoAllowSignatures) {
+			q = q.Arg("noAllowSignatures", opts[i].NoAllowSignatures)
+		}
+		// `maxArchiveDepth` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MaxArchiveDepth) {
+			q = q.Arg("maxArchiveDepth", opts[i].MaxArchiveDepth)
+		}
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
+		}
+		// `jsonl` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Jsonl) {
+			q = q.Arg("jsonl", opts[i].Jsonl)
+		}
+		// `silentFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].SilentFlag) {
+			q = q.Arg("silentFlag", opts[i].SilentFlag)
+		}
+		// `noBanner` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NoBanner) {
+			q = q.Arg("noBanner", opts[i].NoBanner)
+		}
+		// `confidence` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Confidence) {
+			q = q.Arg("confidence", opts[i].Confidence)
+		}
+		// `redact` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Redact) {
+			q = q.Arg("redact", opts[i].Redact)
+		}
+		// `matchContext` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MatchContext) {
+			q = q.Arg("matchContext", opts[i].MatchContext)
+		}
+		// `exitCode` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ExitCode) {
+			q = q.Arg("exitCode", opts[i].ExitCode)
+		}
+		// `validate` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Validate) {
+			q = q.Arg("validate", opts[i].Validate)
+		}
+		// `analyze` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Analyze) {
+			q = q.Arg("analyze", opts[i].Analyze)
+		}
+		// `status` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Status) {
+			q = q.Arg("status", opts[i].Status)
+		}
+		// `providerWorkers` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderWorkers) {
+			q = q.Arg("providerWorkers", opts[i].ProviderWorkers)
+		}
+		// `providerDebug` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderDebug) {
+			q = q.Arg("providerDebug", opts[i].ProviderDebug)
+		}
+		// `providerTimeout` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderTimeout) {
+			q = q.Arg("providerTimeout", opts[i].ProviderTimeout)
+		}
+		// `providerMaxRequests` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderMaxRequests) {
+			q = q.Arg("providerMaxRequests", opts[i].ProviderMaxRequests)
+		}
+		// `providerRps` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderRps) {
+			q = q.Arg("providerRps", opts[i].ProviderRps)
+		}
+		// `providerRpsRule` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderRpsRule) {
+			q = q.Arg("providerRpsRule", opts[i].ProviderRpsRule)
+		}
+		// `providerEnvVars` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderEnvVars) {
+			q = q.Arg("providerEnvVars", opts[i].ProviderEnvVars)
+		}
+		// `diagnostics` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Diagnostics) {
+			q = q.Arg("diagnostics", opts[i].Diagnostics)
+		}
+		// `diagnosticsDir` optional argument
+		if !querybuilder.IsZeroValue(opts[i].DiagnosticsDir) {
+			q = q.Arg("diagnosticsDir", opts[i].DiagnosticsDir)
+		}
+		// `region` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Region) {
+			q = q.Arg("region", opts[i].Region)
 		}
 		// `anonymous` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Anonymous) {
 			q = q.Arg("anonymous", opts[i].Anonymous)
 		}
-		// `maxObjectSize` optional argument
-		if !querybuilder.IsZeroValue(opts[i].MaxObjectSize) {
-			q = q.Arg("maxObjectSize", opts[i].MaxObjectSize)
-		}
-		// `region` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Region) {
-			q = q.Arg("region", opts[i].Region)
+		// `accessKey` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AccessKey) {
+			q = q.Arg("accessKey", opts[i].AccessKey)
 		}
 		// `secretKey` optional argument
 		if !querybuilder.IsZeroValue(opts[i].SecretKey) {
@@ -585,9 +3009,9 @@ func (r *Betterleaks) S3(opts ...BetterleaksS3Opts) *BetterleaksCommand { // bet
 		if !querybuilder.IsZeroValue(opts[i].SessionToken) {
 			q = q.Arg("sessionToken", opts[i].SessionToken)
 		}
-		// `workers` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Workers) {
-			q = q.Arg("workers", opts[i].Workers)
+		// `maxObjectSize` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MaxObjectSize) {
+			q = q.Arg("maxObjectSize", opts[i].MaxObjectSize)
 		}
 	}
 
@@ -600,16 +3024,257 @@ func (r *Betterleaks) S3(opts ...BetterleaksS3Opts) *BetterleaksCommand { // bet
 // BetterleaksStdinOpts contains options for Betterleaks.Stdin
 type BetterleaksStdinOpts struct {
 	//
-	// --set-attr: set source attribute for stdin content, key=value (repeatable)
+	// Set in BETTERLEAKS_FINGERPRINT_HMAC_KEY, never on the command line.
+	// --hmac-key: HMAC fingerprint key; overrides BETTERLEAKS_FINGERPRINT_HMAC_KEY.
 	//
-	SetAttr []string // betterleaks (../../commands.gen.go:355:2)
+	HmacKey *Secret // betterleaks (../../commands.gen.go:2213:2)
+	//
+	// --jobs: Detection concurrency (0 = 4 * GOMAXPROCS).
+	//
+	Jobs int // betterleaks (../../commands.gen.go:2216:2)
+	//
+	// --max-decode-depth: Allow recursive decoding up to this depth.
+	//
+	//
+	// Default: 5
+	MaxDecodeDepth int // betterleaks (../../commands.gen.go:2220:2)
+	//
+	// --disable-rule: Disable specific rules by id (repeatable; shorthand: -dr).
+	//
+	DisableRule []string // betterleaks (../../commands.gen.go:2223:2)
+	//
+	// --isolate-rule: Only enable specific rules by id (repeatable; shorthand: -ir).
+	//
+	IsolateRule []string // betterleaks (../../commands.gen.go:2226:2)
+	//
+	// --ignore-file: Read value fingerprints from PATH (never auto-loaded) ($BETTERLEAKS_IGNORE_FILE).
+	//
+	IgnoreFile *File // betterleaks (../../commands.gen.go:2229:2)
+	//
+	// --allow-signature: Allow marker matched literally on finding lines (repeatable; replaces default markers).
+	//
+	AllowSignature []string // betterleaks (../../commands.gen.go:2232:2)
+	//
+	// --no-allow-signatures: Disable all allow markers.
+	//
+	NoAllowSignatures bool // betterleaks (../../commands.gen.go:2235:2)
+	//
+	// --output: Write findings to PATH (.json or .jsonl; use '-' for stdout).
+	//
+	OutputFlag string // betterleaks (../../commands.gen.go:2238:2)
+	//
+	// --jsonl: Print findings as JSONL.
+	//
+	Jsonl bool // betterleaks (../../commands.gen.go:2241:2)
+	//
+	// --silent: Suppress terminal findings and the banner.
+	//
+	SilentFlag bool // betterleaks (../../commands.gen.go:2244:2)
+	//
+	// --no-banner: Suppress banner.
+	//
+	NoBanner bool // betterleaks (../../commands.gen.go:2247:2)
+	//
+	// --confidence: Minimum confidence to include (low, medium, high).
+	//
+	Confidence string // betterleaks (../../commands.gen.go:2250:2)
+	//
+	// --redact: Redact secrets in findings, including report files. With no value, redact 100%; otherwise specify 0..100.
+	//
+	Redact string // betterleaks (../../commands.gen.go:2253:2)
+	//
+	// --match-context: Context around match: L (lines), C (columns/characters), e.g. 10L, 100C, -2C,
+	//
+	MatchContext string // betterleaks (../../commands.gen.go:2256:2)
+	//
+	// --exit-code: Exit code when leaks have been encountered.
+	//
+	//
+	// Default: 1
+	ExitCode int // betterleaks (../../commands.gen.go:2260:2)
+	//
+	// --validate: Validate detected credentials against provider APIs ($BETTERLEAKS_VALIDATE).
+	//
+	Validate bool // betterleaks (../../commands.gen.go:2263:2)
+	//
+	// --analyze: Analyze credential identity and permissions; implies --validate ($BETTERLEAKS_ANALYZE).
+	//
+	Analyze bool // betterleaks (../../commands.gen.go:2266:2)
+	//
+	// --status: Comma-separated validation statuses to include: valid, needs_validation, invalid, revoked, error, unknown, none (requires --validate or --analyze).
+	//
+	Status string // betterleaks (../../commands.gen.go:2269:2)
+	//
+	// --provider-workers: Concurrent credential validation/analysis workers, independent of --jobs (0 = default).
+	//
+	//
+	// Default: 10
+	ProviderWorkers int // betterleaks (../../commands.gen.go:2273:2)
+	//
+	// --provider-debug: Include provider HTTP debug metadata in output.
+	//
+	ProviderDebug bool // betterleaks (../../commands.gen.go:2276:2)
+	//
+	// --provider-timeout: Per-request timeout for provider checks.
+	//
+	//
+	// Default: "10s"
+	ProviderTimeout string // betterleaks (../../commands.gen.go:2280:2)
+	//
+	// --provider-max-requests: Maximum requests sent to each provider target (0 = unlimited).
+	//
+	ProviderMaxRequests int // betterleaks (../../commands.gen.go:2283:2)
+	//
+	// --provider-rps: Global provider requests per second (0 = unlimited).
+	//
+	ProviderRps string // betterleaks (../../commands.gen.go:2286:2)
+	//
+	// --provider-rps-rule: Rule-specific provider request rate as RULE=RPS (repeatable).
+	//
+	ProviderRpsRule []string // betterleaks (../../commands.gen.go:2289:2)
+	//
+	// --provider-env-vars: Environment variable names provider Expr programs may read (repeatable).
+	//
+	ProviderEnvVars []string // betterleaks (../../commands.gen.go:2292:2)
+	//
+	// --diagnostics: Enable diagnostics: http or a comma-separated list of cpu,mem,trace,rules.
+	//
+	Diagnostics string // betterleaks (../../commands.gen.go:2295:2)
+	//
+	// --diagnostics-dir: Directory for diagnostics output (default: ./diagnostics).
+	//
+	DiagnosticsDir string // betterleaks (../../commands.gen.go:2298:2)
+	//
+	// --git-diff: Parse additions from git log -p or git diff, preserving file paths, commit headers, and line numbers.
+	//
+	GitDiff bool // betterleaks (../../commands.gen.go:2301:2)
+	//
+	// --set-attr: Set a source attribute as key=value (repeatable).
+	//
+	SetAttr []string // betterleaks (../../commands.gen.go:2304:2)
 }
 
 // Stdin prepares the "betterleaks stdin" command.
-// detect secrets from stdin
-func (r *Betterleaks) Stdin(opts ...BetterleaksStdinOpts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:352:1)
+// Detect secrets from stdin.
+func (r *Betterleaks) Stdin(opts ...BetterleaksStdinOpts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:2208:1)
 	q := r.query.Select("stdin")
 	for i := len(opts) - 1; i >= 0; i-- {
+		// `hmacKey` optional argument
+		if !querybuilder.IsZeroValue(opts[i].HmacKey) {
+			q = q.Arg("hmacKey", opts[i].HmacKey)
+		}
+		// `jobs` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Jobs) {
+			q = q.Arg("jobs", opts[i].Jobs)
+		}
+		// `maxDecodeDepth` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MaxDecodeDepth) {
+			q = q.Arg("maxDecodeDepth", opts[i].MaxDecodeDepth)
+		}
+		// `disableRule` optional argument
+		if !querybuilder.IsZeroValue(opts[i].DisableRule) {
+			q = q.Arg("disableRule", opts[i].DisableRule)
+		}
+		// `isolateRule` optional argument
+		if !querybuilder.IsZeroValue(opts[i].IsolateRule) {
+			q = q.Arg("isolateRule", opts[i].IsolateRule)
+		}
+		// `ignoreFile` optional argument
+		if !querybuilder.IsZeroValue(opts[i].IgnoreFile) {
+			q = q.Arg("ignoreFile", opts[i].IgnoreFile)
+		}
+		// `allowSignature` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllowSignature) {
+			q = q.Arg("allowSignature", opts[i].AllowSignature)
+		}
+		// `noAllowSignatures` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NoAllowSignatures) {
+			q = q.Arg("noAllowSignatures", opts[i].NoAllowSignatures)
+		}
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
+		}
+		// `jsonl` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Jsonl) {
+			q = q.Arg("jsonl", opts[i].Jsonl)
+		}
+		// `silentFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].SilentFlag) {
+			q = q.Arg("silentFlag", opts[i].SilentFlag)
+		}
+		// `noBanner` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NoBanner) {
+			q = q.Arg("noBanner", opts[i].NoBanner)
+		}
+		// `confidence` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Confidence) {
+			q = q.Arg("confidence", opts[i].Confidence)
+		}
+		// `redact` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Redact) {
+			q = q.Arg("redact", opts[i].Redact)
+		}
+		// `matchContext` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MatchContext) {
+			q = q.Arg("matchContext", opts[i].MatchContext)
+		}
+		// `exitCode` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ExitCode) {
+			q = q.Arg("exitCode", opts[i].ExitCode)
+		}
+		// `validate` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Validate) {
+			q = q.Arg("validate", opts[i].Validate)
+		}
+		// `analyze` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Analyze) {
+			q = q.Arg("analyze", opts[i].Analyze)
+		}
+		// `status` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Status) {
+			q = q.Arg("status", opts[i].Status)
+		}
+		// `providerWorkers` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderWorkers) {
+			q = q.Arg("providerWorkers", opts[i].ProviderWorkers)
+		}
+		// `providerDebug` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderDebug) {
+			q = q.Arg("providerDebug", opts[i].ProviderDebug)
+		}
+		// `providerTimeout` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderTimeout) {
+			q = q.Arg("providerTimeout", opts[i].ProviderTimeout)
+		}
+		// `providerMaxRequests` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderMaxRequests) {
+			q = q.Arg("providerMaxRequests", opts[i].ProviderMaxRequests)
+		}
+		// `providerRps` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderRps) {
+			q = q.Arg("providerRps", opts[i].ProviderRps)
+		}
+		// `providerRpsRule` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderRpsRule) {
+			q = q.Arg("providerRpsRule", opts[i].ProviderRpsRule)
+		}
+		// `providerEnvVars` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderEnvVars) {
+			q = q.Arg("providerEnvVars", opts[i].ProviderEnvVars)
+		}
+		// `diagnostics` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Diagnostics) {
+			q = q.Arg("diagnostics", opts[i].Diagnostics)
+		}
+		// `diagnosticsDir` optional argument
+		if !querybuilder.IsZeroValue(opts[i].DiagnosticsDir) {
+			q = q.Arg("diagnosticsDir", opts[i].DiagnosticsDir)
+		}
+		// `gitDiff` optional argument
+		if !querybuilder.IsZeroValue(opts[i].GitDiff) {
+			q = q.Arg("gitDiff", opts[i].GitDiff)
+		}
 		// `setAttr` optional argument
 		if !querybuilder.IsZeroValue(opts[i].SetAttr) {
 			q = q.Arg("setAttr", opts[i].SetAttr)
@@ -629,54 +3294,359 @@ func (r *Betterleaks) Terminal() *Container { // betterleaks (../../main.go:136:
 	return new(Container).WithGraphQLQuery(q)
 }
 
+// BetterleaksURLOpts contains options for Betterleaks.URL
+type BetterleaksURLOpts struct {
+	//
+	// Set in BETTERLEAKS_FINGERPRINT_HMAC_KEY, never on the command line.
+	// --hmac-key: HMAC fingerprint key; overrides BETTERLEAKS_FINGERPRINT_HMAC_KEY.
+	//
+	HmacKey *Secret // betterleaks (../../commands.gen.go:2411:2)
+	//
+	// --jobs: Detection concurrency (0 = 4 * GOMAXPROCS).
+	//
+	Jobs int // betterleaks (../../commands.gen.go:2414:2)
+	//
+	// --max-decode-depth: Allow recursive decoding up to this depth.
+	//
+	//
+	// Default: 5
+	MaxDecodeDepth int // betterleaks (../../commands.gen.go:2418:2)
+	//
+	// --disable-rule: Disable specific rules by id (repeatable; shorthand: -dr).
+	//
+	DisableRule []string // betterleaks (../../commands.gen.go:2421:2)
+	//
+	// --isolate-rule: Only enable specific rules by id (repeatable; shorthand: -ir).
+	//
+	IsolateRule []string // betterleaks (../../commands.gen.go:2424:2)
+	//
+	// --ignore-file: Read value fingerprints from PATH (never auto-loaded) ($BETTERLEAKS_IGNORE_FILE).
+	//
+	IgnoreFile *File // betterleaks (../../commands.gen.go:2427:2)
+	//
+	// --allow-signature: Allow marker matched literally on finding lines (repeatable; replaces default markers).
+	//
+	AllowSignature []string // betterleaks (../../commands.gen.go:2430:2)
+	//
+	// --no-allow-signatures: Disable all allow markers.
+	//
+	NoAllowSignatures bool // betterleaks (../../commands.gen.go:2433:2)
+	//
+	// --max-archive-depth: Allow scanning into nested archives up to this depth.
+	//
+	//
+	// Default: 8
+	MaxArchiveDepth int // betterleaks (../../commands.gen.go:2437:2)
+	//
+	// --max-target-megabytes: Files larger than this will be skipped.
+	//
+	MaxTargetMegabytes int // betterleaks (../../commands.gen.go:2440:2)
+	//
+	// --output: Write findings to PATH (.json or .jsonl; use '-' for stdout).
+	//
+	OutputFlag string // betterleaks (../../commands.gen.go:2443:2)
+	//
+	// --jsonl: Print findings as JSONL.
+	//
+	Jsonl bool // betterleaks (../../commands.gen.go:2446:2)
+	//
+	// --silent: Suppress terminal findings and the banner.
+	//
+	SilentFlag bool // betterleaks (../../commands.gen.go:2449:2)
+	//
+	// --no-banner: Suppress banner.
+	//
+	NoBanner bool // betterleaks (../../commands.gen.go:2452:2)
+	//
+	// --confidence: Minimum confidence to include (low, medium, high).
+	//
+	Confidence string // betterleaks (../../commands.gen.go:2455:2)
+	//
+	// --redact: Redact secrets in findings, including report files. With no value, redact 100%; otherwise specify 0..100.
+	//
+	Redact string // betterleaks (../../commands.gen.go:2458:2)
+	//
+	// --match-context: Context around match: L (lines), C (columns/characters), e.g. 10L, 100C, -2C,
+	//
+	MatchContext string // betterleaks (../../commands.gen.go:2461:2)
+	//
+	// --exit-code: Exit code when leaks have been encountered.
+	//
+	//
+	// Default: 1
+	ExitCode int // betterleaks (../../commands.gen.go:2465:2)
+	//
+	// --validate: Validate detected credentials against provider APIs ($BETTERLEAKS_VALIDATE).
+	//
+	Validate bool // betterleaks (../../commands.gen.go:2468:2)
+	//
+	// --analyze: Analyze credential identity and permissions; implies --validate ($BETTERLEAKS_ANALYZE).
+	//
+	Analyze bool // betterleaks (../../commands.gen.go:2471:2)
+	//
+	// --status: Comma-separated validation statuses to include: valid, needs_validation, invalid, revoked, error, unknown, none (requires --validate or --analyze).
+	//
+	Status string // betterleaks (../../commands.gen.go:2474:2)
+	//
+	// --provider-workers: Concurrent credential validation/analysis workers, independent of --jobs (0 = default).
+	//
+	//
+	// Default: 10
+	ProviderWorkers int // betterleaks (../../commands.gen.go:2478:2)
+	//
+	// --provider-debug: Include provider HTTP debug metadata in output.
+	//
+	ProviderDebug bool // betterleaks (../../commands.gen.go:2481:2)
+	//
+	// --provider-timeout: Per-request timeout for provider checks.
+	//
+	//
+	// Default: "10s"
+	ProviderTimeout string // betterleaks (../../commands.gen.go:2485:2)
+	//
+	// --provider-max-requests: Maximum requests sent to each provider target (0 = unlimited).
+	//
+	ProviderMaxRequests int // betterleaks (../../commands.gen.go:2488:2)
+	//
+	// --provider-rps: Global provider requests per second (0 = unlimited).
+	//
+	ProviderRps string // betterleaks (../../commands.gen.go:2491:2)
+	//
+	// --provider-rps-rule: Rule-specific provider request rate as RULE=RPS (repeatable).
+	//
+	ProviderRpsRule []string // betterleaks (../../commands.gen.go:2494:2)
+	//
+	// --provider-env-vars: Environment variable names provider Expr programs may read (repeatable).
+	//
+	ProviderEnvVars []string // betterleaks (../../commands.gen.go:2497:2)
+	//
+	// --diagnostics: Enable diagnostics: http or a comma-separated list of cpu,mem,trace,rules.
+	//
+	Diagnostics string // betterleaks (../../commands.gen.go:2500:2)
+	//
+	// --diagnostics-dir: Directory for diagnostics output (default: ./diagnostics).
+	//
+	DiagnosticsDir string // betterleaks (../../commands.gen.go:2503:2)
+}
+
+// Url prepares the "betterleaks url" command.
+// Download and scan one HTTP(S) URL for secrets.
+func (r *Betterleaks) URL(opts ...BetterleaksURLOpts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:2406:1)
+	q := r.query.Select("url")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `hmacKey` optional argument
+		if !querybuilder.IsZeroValue(opts[i].HmacKey) {
+			q = q.Arg("hmacKey", opts[i].HmacKey)
+		}
+		// `jobs` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Jobs) {
+			q = q.Arg("jobs", opts[i].Jobs)
+		}
+		// `maxDecodeDepth` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MaxDecodeDepth) {
+			q = q.Arg("maxDecodeDepth", opts[i].MaxDecodeDepth)
+		}
+		// `disableRule` optional argument
+		if !querybuilder.IsZeroValue(opts[i].DisableRule) {
+			q = q.Arg("disableRule", opts[i].DisableRule)
+		}
+		// `isolateRule` optional argument
+		if !querybuilder.IsZeroValue(opts[i].IsolateRule) {
+			q = q.Arg("isolateRule", opts[i].IsolateRule)
+		}
+		// `ignoreFile` optional argument
+		if !querybuilder.IsZeroValue(opts[i].IgnoreFile) {
+			q = q.Arg("ignoreFile", opts[i].IgnoreFile)
+		}
+		// `allowSignature` optional argument
+		if !querybuilder.IsZeroValue(opts[i].AllowSignature) {
+			q = q.Arg("allowSignature", opts[i].AllowSignature)
+		}
+		// `noAllowSignatures` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NoAllowSignatures) {
+			q = q.Arg("noAllowSignatures", opts[i].NoAllowSignatures)
+		}
+		// `maxArchiveDepth` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MaxArchiveDepth) {
+			q = q.Arg("maxArchiveDepth", opts[i].MaxArchiveDepth)
+		}
+		// `maxTargetMegabytes` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MaxTargetMegabytes) {
+			q = q.Arg("maxTargetMegabytes", opts[i].MaxTargetMegabytes)
+		}
+		// `outputFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].OutputFlag) {
+			q = q.Arg("outputFlag", opts[i].OutputFlag)
+		}
+		// `jsonl` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Jsonl) {
+			q = q.Arg("jsonl", opts[i].Jsonl)
+		}
+		// `silentFlag` optional argument
+		if !querybuilder.IsZeroValue(opts[i].SilentFlag) {
+			q = q.Arg("silentFlag", opts[i].SilentFlag)
+		}
+		// `noBanner` optional argument
+		if !querybuilder.IsZeroValue(opts[i].NoBanner) {
+			q = q.Arg("noBanner", opts[i].NoBanner)
+		}
+		// `confidence` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Confidence) {
+			q = q.Arg("confidence", opts[i].Confidence)
+		}
+		// `redact` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Redact) {
+			q = q.Arg("redact", opts[i].Redact)
+		}
+		// `matchContext` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MatchContext) {
+			q = q.Arg("matchContext", opts[i].MatchContext)
+		}
+		// `exitCode` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ExitCode) {
+			q = q.Arg("exitCode", opts[i].ExitCode)
+		}
+		// `validate` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Validate) {
+			q = q.Arg("validate", opts[i].Validate)
+		}
+		// `analyze` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Analyze) {
+			q = q.Arg("analyze", opts[i].Analyze)
+		}
+		// `status` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Status) {
+			q = q.Arg("status", opts[i].Status)
+		}
+		// `providerWorkers` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderWorkers) {
+			q = q.Arg("providerWorkers", opts[i].ProviderWorkers)
+		}
+		// `providerDebug` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderDebug) {
+			q = q.Arg("providerDebug", opts[i].ProviderDebug)
+		}
+		// `providerTimeout` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderTimeout) {
+			q = q.Arg("providerTimeout", opts[i].ProviderTimeout)
+		}
+		// `providerMaxRequests` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderMaxRequests) {
+			q = q.Arg("providerMaxRequests", opts[i].ProviderMaxRequests)
+		}
+		// `providerRps` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderRps) {
+			q = q.Arg("providerRps", opts[i].ProviderRps)
+		}
+		// `providerRpsRule` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderRpsRule) {
+			q = q.Arg("providerRpsRule", opts[i].ProviderRpsRule)
+		}
+		// `providerEnvVars` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderEnvVars) {
+			q = q.Arg("providerEnvVars", opts[i].ProviderEnvVars)
+		}
+		// `diagnostics` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Diagnostics) {
+			q = q.Arg("diagnostics", opts[i].Diagnostics)
+		}
+		// `diagnosticsDir` optional argument
+		if !querybuilder.IsZeroValue(opts[i].DiagnosticsDir) {
+			q = q.Arg("diagnosticsDir", opts[i].DiagnosticsDir)
+		}
+	}
+
+	return &BetterleaksCommand{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
 // BetterleaksValidateOpts contains options for Betterleaks.Validate
 type BetterleaksValidateOpts struct {
 	//
-	// --capture: validation capture as name=value; use rule-id:name=value for a component (repeatable)
+	// --rule: Credential rule ID; use --rule <rule-id> or --rule=<rule-id>.
 	//
-	Capture []string // betterleaks (../../commands.gen.go:370:2)
+	Rule string // betterleaks (../../commands.gen.go:2611:2)
 	//
-	// --component: credential component as rule-id=secret (repeatable)
+	// --provider-debug: Include provider HTTP debug metadata in output.
 	//
-	Component []string // betterleaks (../../commands.gen.go:373:2)
+	ProviderDebug bool // betterleaks (../../commands.gen.go:2614:2)
 	//
-	// --list: list rules that support direct validation
+	// --provider-timeout: Per-request timeout for provider checks.
 	//
-	List bool // betterleaks (../../commands.gen.go:376:2)
 	//
-	// --rule-id: rule whose validation expression should validate the secret
+	// Default: "10s"
+	ProviderTimeout string // betterleaks (../../commands.gen.go:2618:2)
 	//
-	RuleID string // betterleaks (../../commands.gen.go:379:2)
+	// --provider-max-requests: Maximum requests sent to each provider target (0 = unlimited).
 	//
-	// --simple: print only the validation status
+	ProviderMaxRequests int // betterleaks (../../commands.gen.go:2621:2)
 	//
-	Simple bool // betterleaks (../../commands.gen.go:382:2)
+	// --provider-rps: Global provider requests per second (0 = unlimited).
+	//
+	ProviderRps string // betterleaks (../../commands.gen.go:2624:2)
+	//
+	// --provider-rps-rule: Rule-specific provider request rate as RULE=RPS (repeatable).
+	//
+	ProviderRpsRule []string // betterleaks (../../commands.gen.go:2627:2)
+	//
+	// --provider-env-vars: Environment variable names provider Expr programs may read (repeatable).
+	//
+	ProviderEnvVars []string // betterleaks (../../commands.gen.go:2630:2)
+	//
+	// --simple: Print only the credential status.
+	//
+	Simple bool // betterleaks (../../commands.gen.go:2633:2)
+	//
+	// --jsonl: Print the credential result as JSONL.
+	//
+	Jsonl bool // betterleaks (../../commands.gen.go:2636:2)
 }
 
 // Validate prepares the "betterleaks validate" command.
-// validate a known secret without running detection
-func (r *Betterleaks) Validate(opts ...BetterleaksValidateOpts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:367:1)
+// Validate a known secret without running detection.
+//
+// It has no argument for --component or --capture, which betterleaks takes only on
+// the command line, where a secret would be recorded.
+func (r *Betterleaks) Validate(opts ...BetterleaksValidateOpts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:2608:1)
 	q := r.query.Select("validate")
 	for i := len(opts) - 1; i >= 0; i-- {
-		// `capture` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Capture) {
-			q = q.Arg("capture", opts[i].Capture)
+		// `rule` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Rule) {
+			q = q.Arg("rule", opts[i].Rule)
 		}
-		// `component` optional argument
-		if !querybuilder.IsZeroValue(opts[i].Component) {
-			q = q.Arg("component", opts[i].Component)
+		// `providerDebug` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderDebug) {
+			q = q.Arg("providerDebug", opts[i].ProviderDebug)
 		}
-		// `list` optional argument
-		if !querybuilder.IsZeroValue(opts[i].List) {
-			q = q.Arg("list", opts[i].List)
+		// `providerTimeout` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderTimeout) {
+			q = q.Arg("providerTimeout", opts[i].ProviderTimeout)
 		}
-		// `ruleId` optional argument
-		if !querybuilder.IsZeroValue(opts[i].RuleID) {
-			q = q.Arg("ruleId", opts[i].RuleID)
+		// `providerMaxRequests` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderMaxRequests) {
+			q = q.Arg("providerMaxRequests", opts[i].ProviderMaxRequests)
+		}
+		// `providerRps` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderRps) {
+			q = q.Arg("providerRps", opts[i].ProviderRps)
+		}
+		// `providerRpsRule` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderRpsRule) {
+			q = q.Arg("providerRpsRule", opts[i].ProviderRpsRule)
+		}
+		// `providerEnvVars` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ProviderEnvVars) {
+			q = q.Arg("providerEnvVars", opts[i].ProviderEnvVars)
 		}
 		// `simple` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Simple) {
 			q = q.Arg("simple", opts[i].Simple)
+		}
+		// `jsonl` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Jsonl) {
+			q = q.Arg("jsonl", opts[i].Jsonl)
 		}
 	}
 
@@ -687,8 +3657,8 @@ func (r *Betterleaks) Validate(opts ...BetterleaksValidateOpts) *BetterleaksComm
 }
 
 // Version prepares the "betterleaks version" command.
-// display betterleaks version
-func (r *Betterleaks) Version() *BetterleaksCommand { // betterleaks (../../commands.gen.go:406:1)
+// Display betterleaks version.
+func (r *Betterleaks) Version() *BetterleaksCommand { // betterleaks (../../commands.gen.go:2672:1)
 	q := r.query.Select("version")
 
 	return &BetterleaksCommand{
@@ -997,7 +3967,7 @@ func (r *BetterleaksCommand) AsNode() Node {
 }
 
 // Config groups the "betterleaks config" subcommands.
-type BetterleaksConfig struct { // betterleaks (../../commands.gen.go:14:6)
+type BetterleaksConfig struct { // betterleaks (../../commands.gen.go:15:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -1017,9 +3987,34 @@ func (r *BetterleaksConfig) WithGraphQLQuery(q *querybuilder.Selection) *Betterl
 }
 
 // Check prepares the "betterleaks config check" command.
-// validate a betterleaks config
-func (r *BetterleaksConfig) Check() *BetterleaksCommand { // betterleaks (../../commands.gen.go:25:1)
+// Validate configs and run embedded rule tests.
+func (r *BetterleaksConfig) Check() *BetterleaksCommand { // betterleaks (../../commands.gen.go:26:1)
 	q := r.query.Select("check")
+
+	return &BetterleaksCommand{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// BetterleaksConfigHashOpts contains options for BetterleaksConfig.Hash
+type BetterleaksConfigHashOpts struct {
+	//
+	// --rule: Hash this rule and its component definitions instead of the whole config.
+	//
+	Rule string // betterleaks (../../commands.gen.go:35:2)
+}
+
+// Hash prepares the "betterleaks config hash" command.
+// Print the hash of the resolved config or one rule.
+func (r *BetterleaksConfig) Hash(opts ...BetterleaksConfigHashOpts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:32:1)
+	q := r.query.Select("hash")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `rule` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Rule) {
+			q = q.Arg("rule", opts[i].Rule)
+		}
+	}
 
 	return &BetterleaksCommand{
 		query:     q,
@@ -1082,7 +4077,7 @@ func (r *BetterleaksConfig) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
-func (r *BetterleaksConfig) M() *Betterleaks { // betterleaks (../../commands.gen.go:15:2)
+func (r *BetterleaksConfig) M() *Betterleaks { // betterleaks (../../commands.gen.go:16:2)
 	q := r.query.Select("m")
 
 	return &Betterleaks{
@@ -1092,8 +4087,8 @@ func (r *BetterleaksConfig) M() *Betterleaks { // betterleaks (../../commands.ge
 }
 
 // Path prepares the "betterleaks config path" command.
-// print the selected config source
-func (r *BetterleaksConfig) Path() *BetterleaksCommand { // betterleaks (../../commands.gen.go:31:1)
+// Print the selected config source.
+func (r *BetterleaksConfig) Path() *BetterleaksCommand { // betterleaks (../../commands.gen.go:47:1)
 	q := r.query.Select("path")
 
 	return &BetterleaksCommand{
@@ -1102,10 +4097,51 @@ func (r *BetterleaksConfig) Path() *BetterleaksCommand { // betterleaks (../../c
 	}
 }
 
-// Show prepares the "betterleaks config show" command.
-// print the resolved betterleaks config
-func (r *BetterleaksConfig) Show() *BetterleaksCommand { // betterleaks (../../commands.gen.go:37:1)
-	q := r.query.Select("show")
+// BetterleaksConfigShowIDsOpts contains options for BetterleaksConfig.ShowIDs
+type BetterleaksConfigShowIDsOpts struct {
+	//
+	// --validation: Show only rule IDs that support validation.
+	//
+	Validation bool // betterleaks (../../commands.gen.go:56:2)
+	//
+	// --analysis: Show only rule IDs that support analysis.
+	//
+	Analysis bool // betterleaks (../../commands.gen.go:59:2)
+	//
+	// --revocation: Show only rule IDs that support revocation.
+	//
+	Revocation bool // betterleaks (../../commands.gen.go:62:2)
+}
+
+// ShowIds prepares the "betterleaks config show ids" command.
+// List rule IDs from the resolved config.
+func (r *BetterleaksConfig) ShowIDs(opts ...BetterleaksConfigShowIDsOpts) *BetterleaksCommand { // betterleaks (../../commands.gen.go:53:1)
+	q := r.query.Select("showIds")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `validation` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Validation) {
+			q = q.Arg("validation", opts[i].Validation)
+		}
+		// `analysis` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Analysis) {
+			q = q.Arg("analysis", opts[i].Analysis)
+		}
+		// `revocation` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Revocation) {
+			q = q.Arg("revocation", opts[i].Revocation)
+		}
+	}
+
+	return &BetterleaksCommand{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// ShowToml prepares the "betterleaks config show toml" command.
+// Print the resolved config as TOML (toml may be omitted before a path).
+func (r *BetterleaksConfig) ShowToml() *BetterleaksCommand { // betterleaks (../../commands.gen.go:80:1)
+	q := r.query.Select("showToml")
 
 	return &BetterleaksCommand{
 		query:     q,

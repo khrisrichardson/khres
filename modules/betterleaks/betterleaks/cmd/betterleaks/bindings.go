@@ -14,14 +14,26 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
 
 	"dagger/betterleaks/internal/dagger"
-	cobragenerate "dagger/betterleaks/internal/dagger/clients/cobra-generate"
+	konggenerate "dagger/betterleaks/internal/dagger/clients/kong-generate"
 )
 
 // bindingsFile is the file Bindings writes.
 const bindingsFile = "commands.gen.go"
 
-// bindingsDepth is how many verbs deep Bindings walks the subcommands.
-const bindingsDepth = 3
+// bindingsTypes are the Dagger types tool.yaml sets for flags whose type
+// betterleaks does not declare, or declares wrong.
+var bindingsTypes = []string{
+	"--hmac-key=Secret:BETTERLEAKS_FINGERPRINT_HMAC_KEY",
+	"--ignore-file=File",
+	"--redact=String",
+	"git --commit-list-file=File",
+	"validate --component=None",
+	"validate --capture=None",
+	"analyze --component=None",
+	"analyze --capture=None",
+	"revoke --component=None",
+	"revoke --capture=None",
+}
 
 // bindingsFiles is what Bindings writes, bindingsFile, which it derives from
 // the pinned betterleaks rather than from the workspace.
@@ -41,8 +53,8 @@ func (m *Betterleaks) Bindings(
 	ws *dagger.Workspace,
 ) (cs *dagger.Changeset, err error) {
 	defer hold.Changes(ctx, bindingsFiles, &cs, &err)
-	file := cobragenerate.New().Commands(m.Ctr, path.Base(bin), "Betterleaks",
-		cobragenerate.CobraGenerateCommandsOpts{Depth: bindingsDepth, Module: "betterleaks"})
+	file := konggenerate.New().Commands(m.Ctr, path.Base(bin), "Betterleaks",
+		konggenerate.KongGenerateCommandsOpts{Module: "betterleaks", Types: bindingsTypes})
 
 	return bindingsFiles.WithDaggerModuleFile(ctx, ws, bindingsFile, file)
 }

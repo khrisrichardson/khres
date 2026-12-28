@@ -1,24 +1,26 @@
 # Copyright 2026 Khris Richardson
 # SPDX-License-Identifier: Apache-2.0
 
-# betterleaks-validate/secrets scans the workspace with the default rules and
-# these exceptions, each a value that holds no secret.
+# The checks of betterleaks-validate scan with the default rules and these exceptions,
+# each a value that holds no secret:
+#
+# - A Dagger secret reference, such as env://GITHUB_TOKEN, names where the secret is read
+#   from.
+# - Credentials in a URL on the .invalid top-level domain, which RFC 2606 reserves and
+#   which never resolves: a test's fixture.
+# - The SHA-256 of a generated Go file, in the list go-sdk writes beside it, whose name
+#   may hold a word such as api.
+filter = '''
+matchesAny(finding["match"], [
+  `env://[A-Z_][A-Z0-9_]*`,
+  `@[A-Za-z0-9.-]+\.invalid\b`,
+])
+||
+(
+  matchesAny(finding["match"], [`\.gen\.go": "[0-9a-f]{64}\b`]) &&
+  matchesAny(attributes["path"], [`(^|/)\.dagger-generated\.json$`])
+)
+'''
+
 [extend]
 useDefault = true
-
-[[allowlists]]
-description = "A Dagger secret reference, such as env://GITHUB_TOKEN, names where the secret is read from."
-regexTarget = "match"
-regexes = ['''env://[A-Z_][A-Z0-9_]*''']
-
-[[allowlists]]
-description = "Credentials in a URL on the .invalid top-level domain, which RFC 2606 reserves and which never resolves: a test's fixture."
-regexTarget = "match"
-regexes = ['''@[A-Za-z0-9.-]+\.invalid\b''']
-
-[[allowlists]]
-description = "The SHA-256 of a generated Go file, in the list go-sdk writes beside it, whose name may hold a word such as api."
-condition = "AND"
-regexTarget = "match"
-regexes = ['''\.gen\.go": "[0-9a-f]{64}\b''']
-paths = ['''(^|/)\.dagger-generated\.json$''']

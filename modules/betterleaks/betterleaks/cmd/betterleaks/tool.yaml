@@ -5,8 +5,38 @@ cli:
   pkg: .
   name: betterleaks
   about: which finds secrets in code and Git history
+  flags:
+  - name: hmac-key
+    type: Secret
+    env: BETTERLEAKS_FINGERPRINT_HMAC_KEY
+    source: https://github.com/betterleaks/betterleaks/blob/v2.0.3/docs/scanning.md#ignore-exact-secret-values
+  - name: ignore-file
+    type: File
+  - name: redact
+    type: String
+  - command: git
+    name: commit-list-file
+    type: File
+  - command: validate
+    name: component
+    type: None
+  - command: validate
+    name: capture
+    type: None
+  - command: analyze
+    name: component
+    type: None
+  - command: analyze
+    name: capture
+    type: None
+  - command: revoke
+    name: component
+    type: None
+  - command: revoke
+    name: capture
+    type: None
 framework:
-  cobra:
+  kong:
     depth: 3
 install:
   source:
