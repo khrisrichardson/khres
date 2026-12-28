@@ -35,51 +35,51 @@ type Entrypoint implements ModuleEntrypoint {
   }
 
   pub description: String! {
-    "Package main is a Dagger module for ShellCheck, the shell script linter, from\nthe static binary of its GitHub release, pinned in env.yaml.\n\nIt is written by hand: ShellCheck is a Haskell program, so the tool generators,\nwhich write modules for Go CLIs, cannot write it, and Wolfi packages\nneither ShellCheck nor a Haskell compiler to build it with. It installs the\nstatic binary from ShellCheck's GitHub release, pinned in env.yaml by tag and\ndigest. ShellCheck signs no release, so the digest is all that fixes those\nbytes: the rule for it in the cosign policy skips signature verification\nand says why."
+    "Package main is a Dagger module for ShellCheck, the shell script linter, from\nthe static binary of its GitHub release, pinned in pinned.go.\n\nIt is written by hand: ShellCheck is a Haskell program, so the tool generators,\nwhich write modules for Go CLIs, cannot write it, and Wolfi packages\nneither ShellCheck nor a Haskell compiler to build it with. It installs the\nstatic binary from ShellCheck's GitHub release, pinned in pinned.go by tag and\ndigest. ShellCheck signs no release, so the digest is all that fixes those\nbytes: the rule for it in the cosign policy skips signature verification\nand says why."
   }
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("Shellcheck", description: "Shellcheck runs ShellCheck in a container.", sourceMap: sourceMap("main.go", 47, 6))
+      typeDef.withObject("Shellcheck", description: "Shellcheck runs ShellCheck in a container.", sourceMap: sourceMap("main.go", 44, 6))
         .withFunction(
           function("Binary", typeDef.withObject("File"))
             .withDescription("Binary returns the shellcheck binary, which is static, for a container\nwhose tool runs it.")
-            .withSourceMap(sourceMap("main.go", 77, 1))
+            .withSourceMap(sourceMap("main.go", 74, 1))
         )
         .withFunction(
           function("Install", typeDef.withObject("Container"))
             .withDescription("Install returns ctr with the shellcheck binary on its PATH, where a tool\nthat runs shellcheck finds it.")
-            .withSourceMap(sourceMap("main.go", 83, 1))
-            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 83, 49))
+            .withSourceMap(sourceMap("main.go", 80, 1))
+            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 80, 49))
         )
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
-            .withDescription("Pinned returns the release of ShellCheck pinned in env.yaml, for a module\nthat must build against the same one.")
-            .withSourceMap(sourceMap("main.go", 131, 1))
+            .withDescription("Pinned returns the release of ShellCheck pinned in pinned.go, for a module\nthat must build against the same one.")
+            .withSourceMap(sourceMap("main.go", 119, 1))
         )
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell in the container.")
-            .withSourceMap(sourceMap("main.go", 154, 1))
+            .withSourceMap(sourceMap("main.go", 139, 1))
         )
         .withFunction(
           function("WithCtr", typeDef.withObject("Shellcheck"))
             .withDescription("WithCtr returns a Shellcheck running in ctr.")
-            .withSourceMap(sourceMap("main.go", 142, 1))
-            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 142, 28))
+            .withSourceMap(sourceMap("main.go", 127, 1))
+            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 127, 28))
         )
         .withFunction(
           function("WithExec", typeDef.withObject("Shellcheck"))
             .withDescription("WithExec runs shellcheck with args and returns the Shellcheck left after it.")
-            .withSourceMap(sourceMap("main.go", 147, 1))
-            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 147, 31))
+            .withSourceMap(sourceMap("main.go", 132, 1))
+            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 132, 31))
         )
-        .withField("Ctr", typeDef.withObject("Container"), description: "The container with shellcheck as its entrypoint.", sourceMap: sourceMap("main.go", 49, 2))
+        .withField("Ctr", typeDef.withObject("Container"), description: "The container with shellcheck as its entrypoint.", sourceMap: sourceMap("main.go", 46, 2))
         .withConstructor(
           function("", typeDef.withObject("Shellcheck"))
-            .withDescription("New installs ShellCheck at the release pinned in env.yaml, with source\nmounted at /mnt as the working directory when given.")
-            .withSourceMap(sourceMap("main.go", 54, 1))
-            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "A directory for shellcheck to work in.", sourceMap: sourceMap("main.go", 58, 2))
+            .withDescription("New installs ShellCheck at the release pinned in pinned.go, with source\nmounted at /mnt as the working directory when given.")
+            .withSourceMap(sourceMap("main.go", 51, 1))
+            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "A directory for shellcheck to work in.", sourceMap: sourceMap("main.go", 55, 2))
         )
     ]
   }

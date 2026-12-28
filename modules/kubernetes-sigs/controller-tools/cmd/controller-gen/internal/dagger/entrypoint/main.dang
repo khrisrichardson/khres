@@ -40,12 +40,12 @@ type Entrypoint implements ModuleEntrypoint {
   }
 
   pub description: String! {
-    "Package main is a Dagger module for controller-gen, from the Wolfi package\npinned in env.yaml, with a method per generator and per output rule."
+    "Package main is a Dagger module for controller-gen, from the Wolfi package\npinned in pinned.go, with a method per generator and per output rule."
   }
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("ControllerGen", description: "ControllerGen runs the controller-gen binary from controller-tools in a container.", sourceMap: sourceMap("main.go", 26, 6))
+      typeDef.withObject("ControllerGen", description: "ControllerGen runs the controller-gen binary from controller-tools in a container.", sourceMap: sourceMap("main.go", 23, 6))
         .withFunction(
           function("Applyconfiguration", typeDef.withObject("ControllerGenCommand"))
             .withDescription("Applyconfiguration prepares the \"applyconfiguration\" generator.")
@@ -70,8 +70,8 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
-            .withDescription("Pinned returns the version of controller-gen pinned in env.yaml, for a\nmodule that must build against the same one.")
-            .withSourceMap(sourceMap("main.go", 57, 1))
+            .withDescription("Pinned returns the version of controller-gen pinned in pinned.go, for a\nmodule that must build against the same one.")
+            .withSourceMap(sourceMap("main.go", 54, 1))
         )
         .withFunction(
           function("Rbac", typeDef.withObject("ControllerGenCommand"))
@@ -86,7 +86,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive /bin/sh in the container.")
-            .withSourceMap(sourceMap("main.go", 74, 1))
+            .withSourceMap(sourceMap("main.go", 71, 1))
         )
         .withFunction(
           function("Webhook", typeDef.withObject("ControllerGenCommand"))
@@ -96,29 +96,29 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("WithCtr", typeDef.withObject("ControllerGen"))
             .withDescription("WithCtr returns a ControllerGen running in ctr.")
-            .withSourceMap(sourceMap("main.go", 62, 1))
-            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 62, 31))
+            .withSourceMap(sourceMap("main.go", 59, 1))
+            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 59, 31))
         )
         .withFunction(
           function("WithExec", typeDef.withObject("ControllerGen"))
             .withDescription("WithExec runs controller-gen with the given arguments.")
-            .withSourceMap(sourceMap("main.go", 67, 1))
-            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 67, 34))
+            .withSourceMap(sourceMap("main.go", 64, 1))
+            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 64, 34))
         )
         .withFunction(
           function("WolfiLock", typeDef.withObject("Changeset"))
-            .withDescription("WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,\nas the wolfi module's PackageLock resolves it from the wolfi module's\nenv.yaml and lock as the workspace holds them.\n\nThe module installs exactly what the lock holds, every package at its locked\nversion, by passing wolfiLock to the wolfi module, so no dependency is\nresolved from the index as it is at build time. The lock keeps every version\nit already holds that the pins still allow, and its stale check fails when a\npin, wolfi-base or the build base moved and the lock did not.")
+            .withDescription("WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,\nas the wolfi module's PackageLock resolves it from the wolfi module's\nenv.yaml and lock as the workspace holds them.\n\nThe module installs exactly what the lock holds, every package at its locked\nversion, by passing wolfiLock to the wolfi module, so no dependency is\nresolved from the index as it is at build time. The lock keeps every version\nit already holds that the pins still allow, and its stale check fails when a\npin, wolfi-base or the build base moved and the lock did not.")
             .withSourceMap(sourceMap("lock.gen.go", 48, 1))
             .withGenerator
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("lock.gen.go", 48, 54))
         )
-        .withField("Ctr", typeDef.withObject("Container"), description: "Ctr is the container whose entrypoint is controller-gen.", sourceMap: sourceMap("main.go", 28, 2))
+        .withField("Ctr", typeDef.withObject("Container"), description: "Ctr is the container whose entrypoint is controller-gen.", sourceMap: sourceMap("main.go", 25, 2))
         .withConstructor(
           function("", typeDef.withObject("ControllerGen"))
-            .withDescription("New returns a ControllerGen from Wolfi's controller-gen package, at the\nversion pinned in env.yaml, on the pinned Wolfi image, and, when source is\ngiven, mounts it with the working directory set to path inside it: the root\nof the Go module to scan.")
-            .withSourceMap(sourceMap("main.go", 35, 1))
-            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "The source directory, usually the repository root.", sourceMap: sourceMap("main.go", 38, 2))
-            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "Directory inside source to run from: the Go module to scan.", defaultValue: ("\".\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 42, 2))
+            .withDescription("New returns a ControllerGen from Wolfi's controller-gen package, at the\nversion pinned in pinned.go, on the pinned Wolfi image, and, when source is\ngiven, mounts it with the working directory set to path inside it: the root\nof the Go module to scan.")
+            .withSourceMap(sourceMap("main.go", 32, 1))
+            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "The source directory, usually the repository root.", sourceMap: sourceMap("main.go", 35, 2))
+            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "Directory inside source to run from: the Go module to scan.", defaultValue: ("\".\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 39, 2))
         ),
       typeDef.withObject("ControllerGenCommand", description: "ControllerGenCommand accumulates controller-gen arguments before running them.", sourceMap: sourceMap("command.go", 14, 6))
         .withFunction(

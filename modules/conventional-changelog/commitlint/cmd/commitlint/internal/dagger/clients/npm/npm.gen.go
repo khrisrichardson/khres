@@ -166,7 +166,7 @@ func (r *Npm) Package(envFile *File, opts ...NpmPackageOpts) *Directory { // npm
 	return new(Directory).WithGraphQLQuery(q)
 }
 
-// WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,
+// WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,
 // as the wolfi module's PackageLock resolves it from the wolfi module's
 // env.yaml and lock as the workspace holds them.
 //

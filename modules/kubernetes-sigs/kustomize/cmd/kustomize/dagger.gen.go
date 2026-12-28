@@ -2174,7 +2174,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Kustomize).Pinned(&parent)
+			return (*Kustomize).Pinned(&parent), nil
 		case "PublishAll":
 			var parent Kustomize
 			err = json.Unmarshal(parentJSON, &parent)

@@ -4,6 +4,7 @@
 package docs
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -16,7 +17,7 @@ const (
 	builtPin = "X_GIT: v1.2.3@sha1:" + commit + " # pin: pkg:github/x/x\n"
 )
 
-// A tool built from source is a tag pinned at its commit, in any YAML file, with
+// A tool built from source is a tag pinned at its commit, in any YAML or Go file, with
 // the reason the comment above it gives.
 func TestSourcesIn(t *testing.T) {
 	got, err := sourcesIn(pinned(t, tree.Files{
@@ -25,17 +26,20 @@ func TestSourcesIn(t *testing.T) {
 			"# A package, not built here.\nX_APK: 1.2.3-r0 # pin: pkg:apk/wolfi/x\n",
 		".github/workflows/a.yaml": "uses: actions/cache@" + commit +
 			" # pin: pkg:github/actions/cache\n",
+		"modules/y/y/cmd/y/pinned.go": "package main\n\nconst (\n" +
+			"\t// Built from source: it is rebuilt\n\t// with plugins.\n" +
+			"\ty = \"v1.2.3@sha1:" + commit + "\" // pin: pkg:github/y/y\n)\n",
 	}))
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	want := builtFromSource{
-		dir:    "modules/x/x/cmd/x",
-		reason: "its releases carry checksum files alone, unsigned",
+	want := []builtFromSource{
+		{"modules/x/x/cmd/x", "its releases carry checksum files alone, unsigned"},
+		{"modules/y/y/cmd/y", "it is rebuilt with plugins"},
 	}
-	if len(got) != 1 || got[0] != want {
-		t.Errorf("sourcesIn = %+v, want [%+v]", got, want)
+	if !slices.Equal(got, want) {
+		t.Errorf("sourcesIn = %+v, want %+v", got, want)
 	}
 }
 
@@ -43,6 +47,7 @@ func TestSourcesInWantsAReason(t *testing.T) {
 	for name, above := range map[string]string{
 		"no comment":       "",
 		"another comment":  "# Pinned for a fix.\n",
+		"reason not first": "# Pinned for a fix. Built from source: a reason.\n",
 		"empty reason":     "# Built from source: .\n",
 		"comment too high": "# Built from source: a reason.\n\n",
 	} {

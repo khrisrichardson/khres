@@ -40,24 +40,24 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("Reuse", description: "Reuse runs reuse in a container.", sourceMap: sourceMap("main.go", 27, 6))
+      typeDef.withObject("Reuse", description: "Reuse runs reuse in a container.", sourceMap: sourceMap("main.go", 29, 6))
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
-            .withDescription("Pinned returns the version of reuse pinned in env.yaml.")
-            .withSourceMap(sourceMap("main.go", 53, 1))
+            .withDescription("Pinned returns the version of reuse pinned in pinned.go.")
+            .withSourceMap(sourceMap("main.go", 50, 1))
         )
         .withFunction(
           function("WithCtr", typeDef.withObject("Reuse"))
             .withDescription("WithCtr returns a Reuse running in ctr.")
-            .withSourceMap(sourceMap("main.go", 60, 1))
-            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 60, 23))
+            .withSourceMap(sourceMap("main.go", 57, 1))
+            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 57, 23))
         )
-        .withField("Ctr", typeDef.withObject("Container"), description: "The container with reuse as its entrypoint.", sourceMap: sourceMap("main.go", 29, 2))
+        .withField("Ctr", typeDef.withObject("Container"), description: "The container with reuse as its entrypoint.", sourceMap: sourceMap("main.go", 31, 2))
         .withConstructor(
           function("", typeDef.withObject("Reuse"))
-            .withDescription("New returns reuse at the version pinned in env.yaml, with source mounted at /mnt\nas the working directory when given.")
-            .withSourceMap(sourceMap("main.go", 34, 1))
-            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "A directory for reuse to work in.", sourceMap: sourceMap("main.go", 37, 2))
+            .withDescription("New returns reuse at the version pinned in pinned.go, with source mounted at /mnt\nas the working directory when given.")
+            .withSourceMap(sourceMap("main.go", 36, 1))
+            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "A directory for reuse to work in.", sourceMap: sourceMap("main.go", 39, 2))
         )
     ]
   }

@@ -40,12 +40,12 @@ type Entrypoint implements ModuleEntrypoint {
   }
 
   pub description: String! {
-    "Package main is a Dagger module for golangci-lint, built from source at the\ncommit of the tag pinned in env.yaml, with the workspace's linters and Go\ntoolchain, with a cache volume and one method per subcommand. It builds\ngolangci-lint at that commit, has it rebuild itself from the same commit with\nthis repository's own linters, and runs it in this repository's Go toolchain,\nwith a cache volume for its analysis cache, one per commit, set of linters\nand configuration, so nothing but dagger is needed on the host."
+    "Package main is a Dagger module for golangci-lint, built from source at the\ncommit of the tag pinned in pinned.go, with the workspace's linters and Go\ntoolchain, with a cache volume and one method per subcommand. It builds\ngolangci-lint at that commit, has it rebuild itself from the same commit with\nthis repository's own linters, and runs it in this repository's Go toolchain,\nwith a cache volume for its analysis cache, one per commit, set of linters\nand configuration, so nothing but dagger is needed on the host."
   }
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("GolangciLint", description: "GolangciLint runs golangci-lint against a source directory.", sourceMap: sourceMap("main.go", 47, 6))
+      typeDef.withObject("GolangciLint", description: "GolangciLint runs golangci-lint against a source directory.", sourceMap: sourceMap("main.go", 46, 6))
         .withFunction(
           function("Bindings", typeDef.withObject("Changeset"))
             .withDescription("Bindings regenerates commands.gen.go from the pinned golangci-lint.\n\nOne method per subcommand. Its stale check fails when the pin moved and the\nbindings were not regenerated.")
@@ -115,8 +115,8 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
-            .withDescription("Pinned returns the tag of golangci-lint pinned in env.yaml, for a module that\nmust build against the same one.")
-            .withSourceMap(sourceMap("main.go", 158, 1))
+            .withDescription("Pinned returns the tag of golangci-lint pinned in pinned.go, for a module that\nmust build against the same one.")
+            .withSourceMap(sourceMap("main.go", 154, 1))
         )
         .withFunction(
           function("Run", typeDef.withObject("GolangciLintCommand"))
@@ -171,7 +171,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell in the container.")
-            .withSourceMap(sourceMap("main.go", 175, 1))
+            .withSourceMap(sourceMap("main.go", 171, 1))
         )
         .withFunction(
           function("Version", typeDef.withObject("GolangciLintCommand"))
@@ -184,22 +184,22 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("WithCtr", typeDef.withObject("GolangciLint"))
             .withDescription("WithCtr returns a GolangciLint running in ctr.")
-            .withSourceMap(sourceMap("main.go", 165, 1))
-            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 165, 30))
+            .withSourceMap(sourceMap("main.go", 161, 1))
+            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 161, 30))
         )
         .withFunction(
           function("WithExec", typeDef.withObject("GolangciLint"))
             .withDescription("WithExec runs golangci-lint with args and returns the GolangciLint left after it.")
-            .withSourceMap(sourceMap("main.go", 170, 1))
-            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 170, 33))
+            .withSourceMap(sourceMap("main.go", 166, 1))
+            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 166, 33))
         )
-        .withField("Ctr", typeDef.withObject("Container"), description: "The container with golangci-lint as its entrypoint.", sourceMap: sourceMap("main.go", 49, 2))
+        .withField("Ctr", typeDef.withObject("Container"), description: "The container with golangci-lint as its entrypoint.", sourceMap: sourceMap("main.go", 48, 2))
         .withConstructor(
           function("", typeDef.withObject("GolangciLint"))
             .withDescription("New builds golangci-lint with this repository's linters and, when source is\ngiven, mounts it with the working directory set to path inside it.")
-            .withSourceMap(sourceMap("main.go", 54, 1))
-            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "The source directory, usually the repository root.", sourceMap: sourceMap("main.go", 58, 2))
-            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "Directory inside source to lint from, such as one Go module of a\nrepository whose modules depend on each other by relative path.", defaultValue: ("\".\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 63, 2))
+            .withSourceMap(sourceMap("main.go", 53, 1))
+            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "The source directory, usually the repository root.", sourceMap: sourceMap("main.go", 57, 2))
+            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "Directory inside source to lint from, such as one Go module of a\nrepository whose modules depend on each other by relative path.", defaultValue: ("\".\"" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 62, 2))
         ),
       typeDef.withObject("Cache", description: "Cache groups the \"golangci-lint cache\" subcommands.", sourceMap: sourceMap("commands.gen.go", 12, 6))
         .withFunction(

@@ -10,7 +10,7 @@ import (
 )
 
 // Kustomize runs the kustomize CLI against Kubernetes manifests.
-type Kustomize struct { // kustomize (../../main.go:29:6)
+type Kustomize struct { // kustomize (../../main.go:26:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -302,7 +302,7 @@ func (r *Kustomize) Create(opts ...KustomizeCreateOpts) *KustomizeCommand { // k
 }
 
 // Ctr is the container the kustomize commands run in.
-func (r *Kustomize) Ctr() *Container { // kustomize (../../main.go:31:2)
+func (r *Kustomize) Ctr() *Container { // kustomize (../../main.go:28:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -527,9 +527,9 @@ func (r *Kustomize) Localize(opts ...KustomizeLocalizeOpts) *KustomizeCommand { 
 	}
 }
 
-// Pinned returns the version of kustomize pinned in env.yaml, for a module
+// Pinned returns the version of kustomize pinned in pinned.go, for a module
 // that must build against the same one.
-func (r *Kustomize) Pinned(ctx context.Context) (string, error) { // kustomize (../../main.go:58:1)
+func (r *Kustomize) Pinned(ctx context.Context) (string, error) { // kustomize (../../main.go:55:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -665,7 +665,7 @@ func (r *Kustomize) StaticRuntime() *Container { // kustomize (../../function.go
 }
 
 // Terminal opens an interactive /bin/sh in the current container.
-func (r *Kustomize) Terminal() *Container { // kustomize (../../main.go:75:1)
+func (r *Kustomize) Terminal() *Container { // kustomize (../../main.go:72:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -697,7 +697,7 @@ func (r *Kustomize) Version(opts ...KustomizeVersionOpts) *KustomizeCommand { //
 }
 
 // WithCtr returns a Kustomize that runs in the given container.
-func (r *Kustomize) WithCtr(ctr *Container) *Kustomize { // kustomize (../../main.go:63:1)
+func (r *Kustomize) WithCtr(ctr *Container) *Kustomize { // kustomize (../../main.go:60:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -709,7 +709,7 @@ func (r *Kustomize) WithCtr(ctr *Container) *Kustomize { // kustomize (../../mai
 }
 
 // WithExec runs kustomize with the given arguments.
-func (r *Kustomize) WithExec(args []string) *Kustomize { // kustomize (../../main.go:68:1)
+func (r *Kustomize) WithExec(args []string) *Kustomize { // kustomize (../../main.go:65:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 
@@ -744,7 +744,7 @@ func (r *Kustomize) WithSSHPrivateKey(opts ...KustomizeWithSSHPrivateKeyOpts) *K
 	}
 }
 
-// WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,
+// WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,
 // as the wolfi module's PackageLock resolves it from the wolfi module's
 // env.yaml and lock as the workspace holds them.
 //
@@ -4173,18 +4173,18 @@ type KustomizeOpts struct {
 	//
 	// The source directory, usually the repository root.
 	//
-	Source *Directory // kustomize (../../main.go:39:2)
+	Source *Directory // kustomize (../../main.go:36:2)
 	//
 	// Directory inside source to run from, such as a kustomization's.
 	//
 	//
 	// Default: "."
-	Path string // kustomize (../../main.go:43:2)
+	Path string // kustomize (../../main.go:40:2)
 }
 
-// New installs kustomize at the version pinned in env.yaml and, when source is
+// New installs kustomize at the version pinned in pinned.go and, when source is
 // given, mounts it with the working directory set to path inside it.
-func (r *Query) Kustomize(opts ...KustomizeOpts) *Kustomize { // kustomize (../../main.go:36:1)
+func (r *Query) Kustomize(opts ...KustomizeOpts) *Kustomize { // kustomize (../../main.go:33:1)
 	q := r.query.Select("kustomize")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument
@@ -4206,7 +4206,7 @@ func (r *Query) Kustomize(opts ...KustomizeOpts) *Kustomize { // kustomize (../.
 // New calls Kustomize on the default connection.
 // Use Connect(connection).Kustomize to call it on an explicit connection.
 //
-// New installs kustomize at the version pinned in env.yaml and, when source is
+// New installs kustomize at the version pinned in pinned.go and, when source is
 // given, mounts it with the working directory set to path inside it.
 func New(opts ...KustomizeOpts) *Kustomize {
 	return Connect().Kustomize(opts...)

@@ -38,11 +38,11 @@ func (r *Codeql) WithGraphQLQuery(q *querybuilder.Selection) *Codeql {
 	}
 }
 
-// Bundle returns the CodeQL bundle of language pinned in env.yaml, unpacked:
+// Bundle returns the CodeQL bundle of language pinned in pinned.go, unpacked:
 // the CLI, at codeql in it, and that language's queries, for a module to
 // install in its own container, such as one with the toolchain the language's
 // extractor builds with.
-func (r *Codeql) Bundle(language string) *Directory { // codeql (../../main.go:82:1)
+func (r *Codeql) Bundle(language string) *Directory { // codeql (../../main.go:98:1)
 	q := r.query.Select("bundle")
 	q = q.Arg("language", language)
 
@@ -118,13 +118,13 @@ type CodeqlPinnedOpts struct {
 	//
 	//
 	// Default: "actions"
-	Language string // codeql (../../main.go:120:2)
+	Language string // codeql (../../main.go:136:2)
 }
 
 // Pinned returns the release of the CodeQL bundle of language pinned in
-// env.yaml, such as codeql-bundle-v2.27.6, for a module that must use the
+// pinned.go, such as codeql-bundle-v2.27.6, for a module that must use the
 // same one.
-func (r *Codeql) Pinned(ctx context.Context, opts ...CodeqlPinnedOpts) (string, error) { // codeql (../../main.go:116:1)
+func (r *Codeql) Pinned(ctx context.Context, opts ...CodeqlPinnedOpts) (string, error) { // codeql (../../main.go:132:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -143,14 +143,14 @@ func (r *Codeql) Pinned(ctx context.Context, opts ...CodeqlPinnedOpts) (string, 
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *Codeql) Terminal() *Container { // codeql (../../main.go:143:1)
+func (r *Codeql) Terminal() *Container { // codeql (../../main.go:156:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // WithCtr returns a Codeql running in ctr.
-func (r *Codeql) WithCtr(ctr *Container) *Codeql { // codeql (../../main.go:131:1)
+func (r *Codeql) WithCtr(ctr *Container) *Codeql { // codeql (../../main.go:144:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -162,7 +162,7 @@ func (r *Codeql) WithCtr(ctr *Container) *Codeql { // codeql (../../main.go:131:
 }
 
 // WithExec runs codeql with args and returns the Codeql left after it.
-func (r *Codeql) WithExec(args []string) *Codeql { // codeql (../../main.go:136:1)
+func (r *Codeql) WithExec(args []string) *Codeql { // codeql (../../main.go:149:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 
@@ -172,7 +172,7 @@ func (r *Codeql) WithExec(args []string) *Codeql { // codeql (../../main.go:136:
 	}
 }
 
-// WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,
+// WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,
 // as the wolfi module's PackageLock resolves it from the wolfi module's
 // env.yaml and lock as the workspace holds them.
 //
@@ -200,14 +200,14 @@ type CodeqlOpts struct {
 	//
 	// A directory for codeql to work in.
 	//
-	Source *Directory // codeql (../../main.go:62:2)
+	Source *Directory // codeql (../../main.go:78:2)
 }
 
-// New installs the Actions bundle pinned in env.yaml, whose extractor needs no
+// New installs the Actions bundle pinned in pinned.go, whose extractor needs no
 // build, with source mounted at /mnt as the working directory when given. A
 // language whose extractor builds the code installs its Bundle in a container
 // with that toolchain, and runs there through WithCtr.
-func (r *Query) Codeql(opts ...CodeqlOpts) *Codeql { // codeql (../../main.go:58:1)
+func (r *Query) Codeql(opts ...CodeqlOpts) *Codeql { // codeql (../../main.go:74:1)
 	q := r.query.Select("codeql")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument
@@ -225,7 +225,7 @@ func (r *Query) Codeql(opts ...CodeqlOpts) *Codeql { // codeql (../../main.go:58
 // New calls Codeql on the default connection.
 // Use Connect(connection).Codeql to call it on an explicit connection.
 //
-// New installs the Actions bundle pinned in env.yaml, whose extractor needs no
+// New installs the Actions bundle pinned in pinned.go, whose extractor needs no
 // build, with source mounted at /mnt as the working directory when given. A
 // language whose extractor builds the code installs its Bundle in a container
 // with that toolchain, and runs there through WithCtr.

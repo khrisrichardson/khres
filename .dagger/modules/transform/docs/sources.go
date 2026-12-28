@@ -20,7 +20,7 @@ const sourcesName = "sources"
 
 // sourceReason begins the comment above the pin of a tool built from source,
 // which says why it is.
-const sourceReason = "# Built from source: "
+const sourceReason = "Built from source: "
 
 // builtFromSource is a tool built from source: the directory of its module,
 // which pins it, and why it is built from source.
@@ -90,19 +90,15 @@ func sourcesIn(pins []marked.Pin) ([]builtFromSource, error) {
 	return found, nil
 }
 
-// reasonOf returns the reason comment, lines of # comment above a pin, gives:
+// reasonOf returns the reason comment, the lines of the comment above a pin, gives:
 // what follows sourceReason on its first line, joined with the lines after it.
 func reasonOf(comment []string) (string, bool) {
 	if len(comment) == 0 || !strings.HasPrefix(comment[0], sourceReason) {
 		return "", false
 	}
 
-	words := []string{strings.TrimPrefix(comment[0], sourceReason)}
-	for _, line := range comment[1:] {
-		words = append(words, strings.TrimSpace(strings.TrimPrefix(line, "#")))
-	}
-
-	reason := strings.TrimSuffix(strings.Join(words, " "), ".")
+	reason := strings.TrimPrefix(strings.Join(comment, " "), sourceReason)
+	reason = strings.TrimSuffix(reason, ".")
 
 	return reason, reason != ""
 }

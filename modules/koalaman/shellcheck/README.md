@@ -7,7 +7,7 @@
 
 | Module                | Path                               | What it is                                                                                                                          |
 | :-------------------- | :--------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------- |
-| `shellcheck`          | [`cmd/shellcheck`](cmd/shellcheck) | A Dagger module for ShellCheck, the shell script linter, from the static binary of its GitHub release, pinned in env.yaml           |
+| `shellcheck`          | [`cmd/shellcheck`](cmd/shellcheck) | A Dagger module for ShellCheck, the shell script linter, from the static binary of its GitHub release, pinned in pinned.go          |
 | `shellcheck-validate` | [`cmd/validate`](cmd/validate)     | A Dagger module that checks every hand-written shell script of the workspace, and the shell blocks of its Markdown, with ShellCheck |
 
 <!-- END modules -->

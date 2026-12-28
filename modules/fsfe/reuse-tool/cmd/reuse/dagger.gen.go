@@ -86,7 +86,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Reuse).Pinned(&parent)
+			return (*Reuse).Pinned(&parent), nil
 		case "WithCtr":
 			var parent Reuse
 			err = json.Unmarshal(parentJSON, &parent)
@@ -114,7 +114,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg source", err))
 				}
 			}
-			return New(source)
+			return New(source), nil
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

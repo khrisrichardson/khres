@@ -37,7 +37,7 @@ import (
 )
 
 const (
-	// image is Omni's repository, and the setter that pins it.
+	// image is Omni's repository.
 	image = "ghcr.io/siderolabs/omni"
 	// apiPort serves Omni's API and UI over TLS.
 	apiPort = 8099
@@ -166,11 +166,6 @@ func New(
 // SideroLink's WireGuard interface needs the network administration
 // capability, so the service runs with the engine's root capabilities.
 func (m *Omni) Service(ctx context.Context) (*dagger.Service, error) {
-	ref, err := pinned(image)
-	if err != nil {
-		return nil, err
-	}
-
 	email, err := m.EulaEmail.Plaintext(ctx)
 	if err != nil {
 		return nil, err
@@ -201,7 +196,7 @@ func (m *Omni) Service(ctx context.Context) (*dagger.Service, error) {
 	dexService := provider.Service()
 
 	return core.NewContainer().
-		From(image+":"+ref).
+		From(image+":"+omniPin).
 		WithServiceBinding(dexHost, dexService).
 		WithMountedSecret(configFile, core.SetSecret(m.Name+"-config", cfg)).
 		WithNewFile(certFile, m.Cert).

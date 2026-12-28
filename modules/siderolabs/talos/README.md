@@ -185,7 +185,7 @@ nothing else on the host, and an integration suite runs against them.
 ### The talos module
 
 [`cmd/talos`](cmd/talos) runs Talos Linux nodes as Dagger services, from the
-image pinned by digest in [`cmd/talos/env.yaml`](cmd/talos/env.yaml), which
+image pinned by digest in [`cmd/talos/pinned.go`](cmd/talos/pinned.go), which
 `cosign-validate/signatures` verifies Sidero Labs signed. `talos pinned` prints
 the pinned image's Talos version, and `talos node` returns a node for a machine
 config and a hostname, to bind to the services it needs and then start.

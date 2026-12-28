@@ -1,8 +1,8 @@
 // Package main is a Dagger module for kustomize, from the Wolfi package pinned
-// in env.yaml, with one method per subcommand.
+// in pinned.go, with one method per subcommand.
 //
 // It installs kustomize from Wolfi's kustomize package, at the version pinned in
-// env.yaml, on the pinned Wolfi image, like every other tool module here. The KRM
+// pinned.go, on the pinned Wolfi image, like every other tool module here. The KRM
 // functions of this repository are built and packaged by its KrmFunction.
 package main
 
@@ -17,9 +17,6 @@ import (
 )
 
 const (
-	// setter is the setter of the version of kustomize, the Wolfi package that
-	// provides kustomize, in env.yaml.
-	setter = "https://packages.wolfi.dev/os?name=kustomize"
 	// kustomizeBin is kustomize, run from the PATH: the Wolfi package installs it in
 	// /usr/bin, and a runtime passed to Exec brings its own.
 	kustomizeBin = "kustomize"
@@ -31,7 +28,7 @@ type Kustomize struct {
 	Ctr *dagger.Container
 }
 
-// New installs kustomize at the version pinned in env.yaml and, when source is
+// New installs kustomize at the version pinned in pinned.go and, when source is
 // given, mounts it with the working directory set to path inside it.
 func New(
 	// The source directory, usually the repository root.
@@ -53,10 +50,10 @@ func New(
 	return &Kustomize{Ctr: ctr}
 }
 
-// Pinned returns the version of kustomize pinned in env.yaml, for a module
+// Pinned returns the version of kustomize pinned in pinned.go, for a module
 // that must build against the same one.
-func (*Kustomize) Pinned() (string, error) {
-	return pinned(setter)
+func (*Kustomize) Pinned() string {
+	return kustomizePin
 }
 
 // WithCtr returns a Kustomize that runs in the given container.

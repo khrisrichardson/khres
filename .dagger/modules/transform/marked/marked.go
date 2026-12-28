@@ -9,6 +9,7 @@ package marked
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
@@ -22,7 +23,7 @@ type Pin struct {
 
 	// set are the setters of its line, which say what moves it, or none.
 	set []khrespins.Pin
-	// Comment is the comment on the lines right above it.
+	// Comment is the text of the comment on the lines right above it, by line.
 	Comment []string
 
 	// implied are the setters the marker of a pin with none beside it implies. When it
@@ -98,7 +99,7 @@ func Read(ctx context.Context, source tree.Tree) ([]Pin, error) {
 
 		at := pins[i].Line - 1
 		set, _ := khrespins.Parse(lines[at])
-		out[i] = Pin{Pin: pins[i], set: set, Comment: commentAbove(lines, at)}
+		out[i] = Pin{Pin: pins[i], set: set, Comment: commentAbove(file, lines, at)}
 
 		if len(set) == 0 {
 			var lines string
@@ -112,12 +113,25 @@ func Read(ctx context.Context, source tree.Tree) ([]Pin, error) {
 	return out, nil
 }
 
-// commentAbove returns the YAML comment on the lines right above the one at.
-func commentAbove(lines []string, at int) []string {
-	first := at
-	for first > 0 && strings.HasPrefix(lines[first-1], "#") {
-		first--
+// commentAbove returns the text of the comment on the lines of file right above the one
+// at, by line: a # comment that starts its line in YAML, and a // comment in Go.
+func commentAbove(file string, lines []string, at int) []string {
+	var text []string
+
+	for _, line := range slices.Backward(lines[:at]) {
+		said, ok := strings.CutPrefix(line, "#")
+		if strings.HasSuffix(file, ".go") {
+			said, ok = strings.CutPrefix(strings.TrimSpace(line), "//")
+		}
+
+		if !ok {
+			break
+		}
+
+		text = append(text, strings.TrimSpace(said))
 	}
 
-	return lines[first:at]
+	slices.Reverse(text)
+
+	return text
 }

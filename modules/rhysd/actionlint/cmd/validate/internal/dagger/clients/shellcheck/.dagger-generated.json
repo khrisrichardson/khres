@@ -2,6 +2,6 @@
   "version": 1,
   "files": {
     "dagger.gen.go": "54be5f1d326a092db627421e2db1a87ee39f5b5909c35a890af9e60168b8160f",
-    "shellcheck.gen.go": "6d04f3c3e7336eb232b00b0854acf4cdea90d9a4d249e96a9b8c56966d193467"
+    "shellcheck.gen.go": "b9225225354bebfa1b3affced451819d43c97666ede8e0386007ee7e88d48496"
   }
 }

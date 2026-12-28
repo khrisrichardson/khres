@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	// image is the discovery service's repository, and the setter that pins it.
+	// image is the discovery service's repository.
 	image = "ghcr.io/siderolabs/discovery-service"
 	// port serves the discovery API, gRPC without TLS.
 	port = 3000
@@ -49,17 +49,12 @@ func New(
 // Service returns the discovery service, serving gRPC without TLS at
 // URL. It keeps its registry in memory only, with no snapshots, so each
 // run starts empty.
-func (*DiscoveryService) Service() (*dagger.Service, error) {
-	ref, err := pinned(image)
-	if err != nil {
-		return nil, err
-	}
-
+func (*DiscoveryService) Service() *dagger.Service {
 	return core.NewContainer().
-		From(image + ":" + ref).
+		From(image + ":" + discoveryServicePin).
 		WithExposedPort(port).
 		AsService(dagger.ContainerAsServiceOpts{
 			Args:          []string{"--snapshots-enabled=false"},
 			UseEntrypoint: true,
-		}), nil
+		})
 }
