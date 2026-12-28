@@ -15,6 +15,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
+
+	"golang.org/x/mod/semver"
 )
 
 const (
@@ -114,6 +116,42 @@ func TestFix(t *testing.T) {
 		if got != c.want || ok != c.ok {
 			t.Errorf("%s: Fix = %q, %v, want %q, %v", c.name, got, ok, c.want, c.ok)
 		}
+	}
+}
+
+// TestFixWithin checks that a package goes to the smallest allowed version that the fewest
+// vulnerabilities affect, and stays when none it may take has fewer.
+func TestFixWithin(t *testing.T) {
+	const middle, highest = "0.62.1", "0.63.1"
+
+	p := Package{Ecosystem: Go, Name: xnet, Version: netVersion}
+	vulns := []*Vulnerability{
+		vuln("A", xnet, semverRange("+0", "-"+netFix)),
+		vuln("B", xnet, semverRange("+0", "-"+middle)),
+		vuln("C", xnet, semverRange("+0", "-"+highest)),
+		vuln("D", xnet, semverRange("+0", "-0.60.0")),
+	}
+
+	for _, c := range []struct {
+		name, highest, want string
+		left                []string
+	}{
+		{"any", highest, highest, nil},
+		{"part of the way", middle, middle, []string{"C"}},
+		{"nowhere", netVersion, netVersion, []string{"A", "B", "C"}},
+	} {
+		got := FixWithin(p, vulns, func(version string) bool {
+			return semver.Compare(canonical(version), canonical(c.highest)) <= 0
+		})
+		if left := Affecting(p.at(got), vulns); got != c.want || !slices.Equal(left, c.left) {
+			t.Errorf("%s: FixWithin = %s, which %v affect; want %s and %v",
+				c.name, got, left, c.want, c.left)
+		}
+	}
+
+	brings := []*Vulnerability{vulns[0], vuln("E", xnet, semverRange("+"+netFix, "-1.0.0"))}
+	if got := FixWithin(p, brings, func(v string) bool { return v == netFix }); got != netVersion {
+		t.Errorf("FixWithin = %s, which has as many vulnerabilities; want the package to stay", got)
 	}
 }
 

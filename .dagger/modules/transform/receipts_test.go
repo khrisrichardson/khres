@@ -15,7 +15,7 @@ const projectPath = "modules/o/r"
 // What a check read or ran is what it examined; each finding is a result of
 // its rule at its uri; a check that examined nothing could not run.
 func TestJudge(t *testing.T) {
-	missing := finding{projectPath, "readme-missing", "no README.md"}
+	missing := finding{uri: projectPath, rule: "readme-missing", message: "no README.md"}
 
 	for _, c := range []struct {
 		name     string

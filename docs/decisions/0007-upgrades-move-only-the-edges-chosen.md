@@ -40,6 +40,16 @@ a requirement already at or past its fix stays where it is. A fix osv.dev names
 as an untagged commit waits for the first tagged release at or above it. The
 held edges stay where they are.
 
+A fix also waits when a rule of `update-policy.yaml` states that the requirement
+may not go there: a range that leaves the fix out, or that someone approves the
+move first. So does one whose release needs another requirement past such a
+rule, in this module or in one that reads it from its directory. The requirement
+still takes the part of the fix that the rules allow. With no rule, the fix is
+taken, across a minor or a major version too. `transform/floors` writes these
+moves and goes on, and `transform/held-fixes` fails and names each fix that a
+rule keeps out, with the vulnerability and the rule. Wolfi's packages follow the
+same rules.
+
 An npm tool's lock takes the same two steps. Its direct edges are the packages
 its `pinned.go` pins, which the pin transformers move to their newest releases.
 Each version in the lock that a vulnerability osv.dev knows affects is then
@@ -61,6 +71,13 @@ replaces would otherwise be installed.
   looks, which a supply-chain check cannot wait for.
 - **`@latest` for the direct edges.** Its best case is simplicity. It moves a
   module on a prerelease, such as the Dagger SDK, back to the last release.
+- **Taking every fix, whatever a rule says.** Its best case is that nothing
+  stays vulnerable. But a rule states why its pin stays, such as a version that
+  nothing here can use yet, and a floor that ignores it moves the pin past that
+  reason with nothing said.
+- **Failing the generator on a fix a rule keeps out.** Its best case is one
+  place that both moves and reports. It would stop every reconcile, so no other
+  fix could land until the rule changed.
 - **Fixing only what the code reaches,** from govulncheck. Its best case is the
   fewest moves: a vulnerability in code nothing calls changes nothing at run
   time. But govulncheck sees only the modules a module's packages load, so a
@@ -79,6 +96,10 @@ replaces would otherwise be installed.
   declares,** as KaTeX 0.18.2 is installed for `micromark-extension-math`, which
   asks for `^0.16.0`. npm installs it without complaint, and the tool's checks
   run against the result.
+- **A rule can keep a known vulnerability in.** `transform/held-fixes` fails
+  until the rule or the pin changes. A new advisory can make it fail on a change
+  that has nothing to do with it, so a workspace may skip it there and run it on
+  a schedule.
 - **A held edge is a decision to stay behind.** The Talos port keeps Talos's
   versions of the libraries it ports, so it carries any defect Talos carries, as
   a Talos node does; that is the point of the port.

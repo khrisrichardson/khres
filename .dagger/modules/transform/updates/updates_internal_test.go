@@ -28,6 +28,8 @@ const (
 	aFile, bFile, toolFile = "a/env.yaml", "b/env.yaml", "c/tool.yaml"
 
 	latest = "latest"
+	// belowTwo is a range that a rule states.
+	belowTwo = "< 2.0.0"
 	// notARule is a policy with an option that is not a rule's.
 	notARule = "enabled: true\n"
 )

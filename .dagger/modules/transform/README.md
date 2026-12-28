@@ -16,7 +16,7 @@ under the project it wraps, in [`modules`](../../../modules).
 | [`transform/advisories`](advisories.go#L54)       | Advisories writes advisories.json, the workspace's known vulnerabilities      |
 | [`transform/attributes`](attributes.go#L44)       | Attributes marks in .gitattributes each file a generator writes whole         |
 | [`transform/docs`](docs.go#L75)                   | Docs writes the READMEs' reference tables from the code and the accepted list |
-| [`transform/floors`](floors.go#L40)               | Floors raises every pin past its known vulnerabilities                        |
+| [`transform/floors`](floors.go#L46)               | Floors raises every pin past its known vulnerabilities                        |
 | [`transform/pins`](main.go#L110)                  | Pins brings every pinned version in the workspace up to date                  |
 | [`transform/registrations`](registrations.go#L58) | Registrations writes the one list of packages that register with the engine   |
 
@@ -125,6 +125,29 @@ are generated. The nightly run writes the file from the network and applies it;
 when a fix listed since raises a pin, it starts the upgrade, which commits both,
 so a fix arrives the night its database lists it, as do the floors of a module
 no go.mod required when the file was last written.
+
+A rule of `update-policy.yaml` holds a floor too: a pin stays when the rule's
+range leaves the fix out or the pin waits for approval, and so does one whose
+fix would move another past its rule. It still takes the part of the fix that
+the rules allow. Any range but `"*"` holds every fix of a Wolfi pin, since a
+range cannot be read for an APK's version. With no rule, a pin takes its fix,
+across a major version too.
+
+`transform/held-fixes` fails and names each fix held that way: the pin, its
+vulnerabilities, the version that fixes them and the rule. It reads no network,
+but new advisories can make it fail on a change that has nothing to do with
+them. A workspace can skip it where changes land, in `dagger.toml`:
+
+```toml
+[modules.transform]
+check.skip = ["held-fixes"]
+```
+
+and call it on a schedule, where it exits with a failure as the check does:
+
+```console
+dagger call transform held-fixes
+```
 
 `transform/pins` prints a `pin` record in JSON for each pin it moves or holds:
 its source, the release it was at and the one it moved to, and why. The reason

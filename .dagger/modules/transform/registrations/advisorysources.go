@@ -25,7 +25,7 @@ import (
 const AdvisorySourcesFile = "advisories.gen.go"
 
 // advisoryReaders are the functions that read every source of advisories.
-var advisoryReaders = []any{advisories.Write, advisories.Raise}
+var advisoryReaders = []any{advisories.Write, advisories.Raise, advisories.RaiseWithin}
 
 // The fields of a source of advisories the file joins, each a package-level
 // variable the source names.

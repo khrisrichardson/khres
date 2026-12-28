@@ -1,26 +1,92 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package floors raises the pins of any tree past their known vulnerabilities, for the
-// module's Floors generator.
+// Package floors raises the pins of any tree past their known vulnerabilities, within
+// the tree's update policy, for the module's Floors generator and its HeldFixes check.
 package floors
 
 import (
 	"context"
+	"fmt"
+	"slices"
+	"strings"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
+
+	"dagger/transform/updates"
 )
 
-// Edits returns the edit of each file of source, among those a registered source of
-// advisories raises, that pins a version a vulnerability of record affects: the file
-// with each such pin raised out of its reach. record is what advisories.Write returns.
-// It reads nothing else, so the same tree and record always give the same edits. The
-// caller imports the packages that register the sources.
-func Edits(ctx context.Context, source tree.Tree, record []byte) (tree.Edits, error) {
-	var edits tree.Edits
+// Floored is what the floors make of a tree.
+type Floored struct {
+	// Edits are the edits of the files with a pin that moves.
+	Edits tree.Edits
+	// Files are those whose pins were judged, in order, and Held the fixes that the
+	// tree's update policy keeps out, by file and line.
+	Files []string
+	Held  []Held
+}
 
-	read := map[string]bool{}
+// Held is a fix that the update policy keeps out.
+type Held struct {
+	// File and Line are where the pin is, and Message says what it has, what would fix
+	// it and what the policy says.
+	File    string
+	Line    int
+	Message string
+}
+
+// Of returns what the floors make of source: each pin that a registered source of
+// advisories raises, and that a vulnerability of record affects, raised out of its reach,
+// but where a rule of source's update policy keeps it. record is what advisories.Write
+// returns. It reads nothing else, so the same tree and record always give the same
+// result. The caller imports the packages that register the sources.
+func Of(ctx context.Context, source tree.Tree, record []byte) (*Floored, error) {
+	keeps, err := keepsOf(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+
+	read, err := pinned(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+
+	var out Floored
+
+	for file := range read {
+		out.Files = append(out.Files, file)
+	}
+
+	slices.Sort(out.Files)
+
+	for _, file := range out.Files {
+		raised, held, err := advisories.RaiseWithin(ctx, record,
+			&advisories.File{Name: file, Contents: read[file], Tree: read}, keeps)
+		if err != nil {
+			return nil, err
+		}
+
+		if raised != read[file] {
+			out.Edits = append(out.Edits, tree.Write(file, raised))
+		}
+
+		slices.SortStableFunc(held, func(a, b advisories.Held) int { return a.Pin.Line - b.Pin.Line })
+
+		for i := range held {
+			out.Held = append(out.Held, Held{
+				File: file, Line: held[i].Pin.Line, Message: message(&held[i]),
+			})
+		}
+	}
+
+	return &out, nil
+}
+
+// pinned returns the files of source that a registered source of advisories raises.
+func pinned(ctx context.Context, source tree.Tree) (tree.Files, error) {
+	read := tree.Files{}
 
 	for _, pattern := range advisories.Files() {
 		files, err := source.Glob(ctx, pattern)
@@ -29,27 +95,48 @@ func Edits(ctx context.Context, source tree.Tree, record []byte) (tree.Edits, er
 		}
 
 		for _, file := range files {
-			if read[file] {
+			if _, ok := read[file]; ok {
 				continue
 			}
 
-			read[file] = true
-
-			contents, err := source.Contents(ctx, file)
-			if err != nil {
+			if read[file], err = source.Contents(ctx, file); err != nil {
 				return nil, err
-			}
-
-			raised, err := advisories.Raise(record, file, contents)
-			if err != nil {
-				return nil, err
-			}
-
-			if raised != contents {
-				edits = append(edits, tree.Write(file, raised))
 			}
 		}
 	}
 
-	return edits, nil
+	return read, nil
+}
+
+// keepsOf returns what says why source's update policy keeps a pin from a version, or nil
+// when source has none.
+func keepsOf(ctx context.Context, source tree.Tree) (advisories.Keeps, error) {
+	kept, err := updates.Kept(ctx, source)
+	if err != nil || kept == nil {
+		return nil, err
+	}
+
+	return func(pin *advisories.Pin, version string) string {
+		purl, err := marker.Canonical(pin.Purl)
+		if err != nil {
+			return fmt.Sprintf("no rule can be read for it: %v", err)
+		}
+
+		return kept(&marker.Pin{
+			File: pin.File, Line: pin.Line, Symbol: pin.Name,
+			Written: pin.Purl, Purl: purl, Version: pin.Version,
+		}, version)
+	}, nil
+}
+
+// message says what the pin of h has, what fixes it, and what keeps it from there.
+func message(h *advisories.Held) string {
+	fix := fmt.Sprintf("%s %s has %s, which %s fixes", h.Pin.Name, h.Pin.Version,
+		strings.Join(h.Vulnerabilities, ", "), h.Fix)
+	if h.Kept == h.Pin {
+		return fix + ", but " + h.Why
+	}
+
+	return fmt.Sprintf("%s. That moves %s from %s to %s in %s, but %s",
+		fix, h.Kept.Name, h.Kept.Version, h.Version, h.Kept.File, h.Why)
 }
