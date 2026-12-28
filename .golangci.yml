@@ -329,7 +329,7 @@ linters:
           - "!**/modules/wolfi-dev/os/cmd/wolfi/**"
           deny:
           - pkg: github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins
-            desc: "a module reads its own pins from pins.gen.go, which generate/pins writes"
+            desc: "a module reads its own pins as the constants of its pinned.go"
         # Packages replaced by others, where the package, not its module, is
         # what was replaced; gomodguard_v2 refuses the modules replaced whole.
         deprecated:

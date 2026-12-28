@@ -94,18 +94,3 @@ func TestMisnamedKey(t *testing.T) {
 		}
 	}
 }
-
-func TestPinned(t *testing.T) {
-	env := []byte("# pins\n" +
-		"PACKAGES_WOLFI_DEV_OS_NAME_GIT: 2.56.1-r3 # kpt-set: ${" + gitSetter + "}\n" +
-		"GIT_TAG: v2.56.1 # kpt-set: ${" + gitSetter + "?tag}\n")
-
-	got, err := Pinned(env, gitSetter)
-	if err != nil || got != "2.56.1-r3" {
-		t.Errorf("Pinned = %q, %v; want 2.56.1-r3", got, err)
-	}
-
-	if _, err := Pinned(env, "https://packages.wolfi.dev/os?name=gh"); err == nil {
-		t.Error("Pinned found a setter env does not pin")
-	}
-}
