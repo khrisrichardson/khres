@@ -550,9 +550,9 @@ func TestRunRefusesReport(t *testing.T) {
 		"no purl":        {reportOf(zotMoves(t), dep(t, "siderolabs/omni", was, omniOld)), "no purl"},
 		"no pin":         {reportOf(zotMoves(t), dep(t, omni, "v1.0.0", omniOld)), "another tree"},
 		"another commit": {reportOf(zotMoves(t), dep(t, omni, was, zotOld)), "another tree"},
-		"two versions": {
-			reportOf(zotMoves(t), dep(t, omni, was, omniOld, moves, offer{doubted, zotNew})),
-			now + ", v2.0.0",
+		"two digests of a version": {
+			reportOf(zotMoves(t), dep(t, omni, was, omniOld, moves, offer{now, zotNew})),
+			now + " with two digests",
 		},
 		twoEntries: {
 			reportOf(zotMoves(t), dep(t, omni, was, omniOld, moves), dep(t, omni, was, omniOld)),

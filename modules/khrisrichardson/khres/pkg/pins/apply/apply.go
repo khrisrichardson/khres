@@ -11,7 +11,8 @@
 // One that is refused, or that could not be judged, is not written, and the
 // others are. A pin the report has no entry for could not be judged either. A
 // version the report holds back, as one released too recently, moves no pin, and
-// Result.Held names it. An image
+// Result.Held names it. Of several versions the report offers, a pin moves to the newest
+// that its update policy allows, and waits for each newer one. An image
 // built too recently moves none either, whatever the report says of it, since a lookup
 // may not know when a registry's images were published.
 //
@@ -72,9 +73,10 @@ const (
 	RuleDowngrade = "pin-downgrade"
 	RuleOrder     = "pin-order-unknown"
 
-	// RuleTooNew and RuleReport are those of a pin that is held, and not refused: by its
-	// image's age, and by the report.
+	// RuleTooNew, RulePolicy and RuleReport are those of a pin that is held, and not
+	// refused: by its image's age, by the update policy, and by the report.
 	RuleTooNew = "pin-release-too-new"
+	RulePolicy = "pin-outside-policy"
 	RuleReport = "pin-held-by-report"
 )
 
@@ -100,7 +102,8 @@ type Result struct {
 	// Refused are the pins that were judged and not written.
 	Refused []Refusal
 	// Held are the pins that wait to move to a version, each with the version and why:
-	// it is too new, or the report holds it back. That is no fault. A pin that moved is
+	// it is too new, the update policy does not allow it, or the report holds it back.
+	// That is no fault. A pin that moved is
 	// among them too when there is a newer version it waits for.
 	Held []Refusal
 	// Unjudged says, of each pin that could not be judged, which and why, and
@@ -294,12 +297,20 @@ func (r *Result) judge(
 		return false, nil
 	}
 
-	// A version alone has nowhere to hold what the report says fixes its content.
-	if e.offered != nil && of[0].Digest == "" {
-		e.offered.NewDigest = ""
+	offers := make([]update, 0, len(e.offers))
+
+	for _, o := range e.offers {
+		// A version alone has nowhere to hold what the report says fixes its content.
+		if of[0].Digest == "" {
+			o.NewDigest = ""
+		}
+
+		if o.NewValue != e.version || o.NewDigest != e.digest {
+			offers = append(offers, o)
+		}
 	}
 
-	if e.offered == nil || e.offered.NewValue == e.version && e.offered.NewDigest == e.digest {
+	if len(offers) == 0 {
 		return false, nil
 	}
 
@@ -307,7 +318,7 @@ func (r *Result) judge(
 		return false, err
 	} else if file != "" {
 		r.refuse(of, RuleFollows, fmt.Sprintf("the report offers %s, and the pin is written from %s: "+
-			"change the version there, and the pin follows", e.offered.NewValue, file))
+			"change the version there, and the pin follows", named(offers), file))
 
 		return false, nil
 	}
@@ -318,32 +329,33 @@ func (r *Result) judge(
 		return false, nil
 	}
 
-	return r.lookUp(ctx, source, e, of, ask)
+	return r.choose(ctx, source, e, offers, of, ask)
 }
 
 // lookUp reports whether the source of of, the pins of source e is about, has what e
 // offers, newer than they are at, and records in r why they do not move when it has not.
+// waits is true when that is only that they wait for it.
 func (r *Result) lookUp(
 	ctx context.Context, source tree.Tree, e *entry, of []marker.Pin, ask *Lookups,
-) (bool, error) {
+) (moves, waits bool, err error) {
 	look, orders := ask.of(of, e)
 	if look == nil {
 		r.unjudged(e, fmt.Sprintf("the report offers %s, and apply does not move %s yet",
 			e.offered.NewValue, kind(&of[0])))
 
-		return false, nil
+		return false, false, nil
 	}
 
 	if !orders {
-		compare, err := orderOf(ctx, source, of)
-		if err != nil {
-			return false, err
+		compare, orderErr := orderOf(ctx, source, of)
+		if orderErr != nil {
+			return false, false, orderErr
 		}
 
 		if rule, message := misordered(e, &of[0], compare); rule != "" {
 			r.refuse(of, rule, message)
 
-			return false, nil
+			return false, false, nil
 		}
 	}
 
@@ -352,15 +364,17 @@ func (r *Result) lookUp(
 	switch {
 	case err != nil:
 		r.unjudged(e, err.Error())
-	case rule == RuleTooNew:
+	case rule == RuleTooNew || rule == RulePolicy:
 		r.Held = append(r.Held, refusals(of, rule, message)...)
+
+		return false, true, nil
 	case rule != "":
 		r.refuse(of, rule, message)
 	default:
-		return true, nil
+		return true, false, nil
 	}
 
-	return false, nil
+	return false, false, nil
 }
 
 // followed returns the file of the workspace that one of these pins is written

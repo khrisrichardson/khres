@@ -9,6 +9,8 @@ import (
 	"slices"
 
 	"golang.org/x/mod/semver"
+
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 )
 
 // action looks up the commit e offers of a GitHub Action, whose version is its commit,
@@ -17,7 +19,7 @@ import (
 // names is refused. A commit alone has no order, so the newest version that tags it
 // gives it one.
 func (ask *Lookups) action(
-	ctx context.Context, e *entry, address string,
+	ctx context.Context, e *entry, pins []marker.Pin, address string,
 ) (rule, message string, err error) {
 	if e.offered.NewValue != e.offered.NewDigest {
 		return RuleCommit, fmt.Sprintf("%s is pinned by its commit alone, and the report offers %s at %q",
@@ -51,6 +53,14 @@ func (ask *Lookups) action(
 		return RuleDowngrade, fmt.Sprintf("the report offers %s, which is %s of %s, and the pin is at "+
 			"%s: to downgrade, edit the pin by hand", e.offered.NewValue, nowOf+after, e.purl,
 			wasOf+before), nil
+	}
+
+	if ask.Outside != nil {
+		if outside := ask.Outside(pins); outside != nil {
+			if why := outside(after); why != "" {
+				return RulePolicy, fmt.Sprintf("%s, %s, waits: %s", e.offered.NewValue, nowOf+after, why), nil
+			}
+		}
 	}
 
 	return "", "", nil

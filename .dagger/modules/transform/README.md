@@ -175,6 +175,16 @@ and why, beside its outcome, which stays clean. In a report of `transform`'s own
 `lookup` that covers a pin its update policy holds, with the range of the
 policy.
 
+A report may offer a pin several versions, as Renovate does when it keeps
+patches, minor and major releases apart. The pin moves to the newest that
+`update-policy.yaml` allows and that is not too new. Each newer one is in
+`held`, with the rule that keeps the pin from it. The policy is read as
+`transform/pins` reads it, so a pin no rule gives a range takes patches alone. A
+workspace without the file allows every version. A pin whose Transformer is
+explicit takes the one version a report offers; with several, `apply` cannot
+tell which that Transformer allows, so the pin stays and the run could not judge
+it.
+
 Renovate knows when a release was published only where its source says so, which
 few image registries do, so `apply` reads the build date a new image states in
 its config, linux/amd64's for one of several platforms. That date is the

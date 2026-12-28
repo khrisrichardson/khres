@@ -30,6 +30,10 @@ type Lookups struct {
 	// repository, the index's for an image of several platforms, and false when
 	// the repository has no such tag.
 	Digest func(ctx context.Context, repository, tag string) (digest string, ok bool, err error)
+	// Outside returns what says why the update policy keeps of, pins of one package, from
+	// a version, or nothing when it does not. It returns nil when something other than the
+	// policy says which versions they may move to. Without it, every version is allowed.
+	Outside func(of []marker.Pin) func(version string) (why string)
 	// TooNew returns why of, pins of one package, wait to move to image,
 	// repository@digest, as one built too recently does, or nothing when they need not.
 	// Without it, none waits.
@@ -74,9 +78,9 @@ type Listed struct {
 	By, Digest string
 }
 
-// lookup returns the rule and the reason by which what an entry offers is not
-// what its source has, is too new, or is signed by no one its rule accepts, and
-// nothing when none is so.
+// lookup returns the rule and the reason by which what an entry offers is not what its
+// source has, is outside the update policy or too new, or is signed by no one its rule
+// accepts, and nothing when none is so.
 type lookup func(ctx context.Context, e *entry) (rule, message string, err error)
 
 // of returns the lookup for pins, those e is about, or nil when there is none for their
@@ -90,7 +94,7 @@ func (ask *Lookups) of(pins []marker.Pin, e *entry) (look lookup, orders bool) {
 		switch {
 		case p.Digest != "" && p.Digest == p.Version:
 			return func(ctx context.Context, e *entry) (rule, message string, err error) {
-				return ask.action(ctx, e, address)
+				return ask.action(ctx, e, pins, address)
 			}, true
 		case named && e.offered.NewValue == e.version:
 			return func(ctx context.Context, e *entry) (rule, message string, err error) {
