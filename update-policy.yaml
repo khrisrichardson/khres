@@ -12,7 +12,6 @@ packageRules:
   allowedVersions: "*"
 - description: Only the checks and generators run these, so a pull request's checks show any break.
   matchDepNames:
-  - pkg:cargo/**
   - pkg:npm/**
   allowedVersions: "*"
 - description: Only workflows, checks and generators run these, so a pull request's checks show any break.
