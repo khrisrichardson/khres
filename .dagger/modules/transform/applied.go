@@ -54,8 +54,9 @@ type Applied struct {
 	// Reason names each pin that did not move, and why. It is empty when
 	// Outcome is clean.
 	Reason string
-	// Held names each pin that waits, and why: the build date that the image the report
-	// offers states is too recent, or is none. That is no fault, so it leaves Outcome as it is.
+	// Held names each pin that waits for a version, and why: the report holds the version
+	// back, or the build date that the image it offers states is too recent or is none.
+	// That is no fault, so it leaves Outcome as it is.
 	Held string
 	// Receipt is the run in SARIF 2.1.0: the files it examined and the pins it
 	// refused.

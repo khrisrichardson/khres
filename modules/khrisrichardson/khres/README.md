@@ -615,9 +615,9 @@ A pin is written only once what it names was looked up here: the report says
 which version is new, and never what a version is. Each pin is judged alone. One
 that is refused, or that could not be judged, is not written, and the others
 are. A pin the report has no entry for could not be judged either. A version the
-report holds back, as one released too recently, moves no pin. An image built
-too recently moves none either, whatever the report says of it, since a lookup
-may not know when a registry's images were published.
+report holds back, as one released too recently, moves no pin, and Result.Held
+names it. An image built too recently moves none either, whatever the report
+says of it, since a lookup may not know when a registry's images were published.
 
 An entry of the report is about every pin of its package at its version, or,
 when it has a depType, about those of the file that names.

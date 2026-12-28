@@ -135,7 +135,7 @@ func (e *GitEngine) Follow(rule *ktransform.UpdateRule) error {
 		}
 	}
 
-	e.Base.ReleasedBefore = cutoff
+	e.Base.ReleasedBefore, e.Base.AllowedVersions = cutoff, rule.AllowedVersions
 
 	return nil
 }

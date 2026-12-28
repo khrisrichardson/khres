@@ -74,9 +74,16 @@ func staying(applied *pinsapply.Result) ([]pinsapply.Refusal, error) {
 	}
 
 	var (
-		stay  = slices.Clone(applied.Held)
+		stay  []pinsapply.Refusal
 		wrong []string
 	)
+
+	// The lookup has a record already of what its report holds back.
+	for _, h := range applied.Held {
+		if h.Rule == pinsapply.RuleTooNew {
+			stay = append(stay, h)
+		}
+	}
 
 	for _, r := range applied.Refused {
 		if r.Rule == pinsapply.RuleWithdrawn {

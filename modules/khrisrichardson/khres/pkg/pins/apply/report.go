@@ -64,6 +64,43 @@ type update struct {
 	// one released too recently. Renovate offers the newest so when it holds
 	// every one.
 	PendingChecks bool `json:"pendingChecks"`
+	// PendingVersions are newer versions than NewValue, passed over as released too
+	// recently.
+	PendingVersions []string `json:"pendingVersions"`
+	// PrBodyNotes say why, in a report that pkg/pins/report wrote.
+	PrBodyNotes []string `json:"prBodyNotes"`
+}
+
+// heldBack is a version the report holds back, and why.
+type heldBack struct {
+	version, why string
+}
+
+// tooRecent is why a report holds a version back that does not say why itself: Renovate
+// does so for no other reason.
+const tooRecent = "the report holds it back as released too recently"
+
+// heldBackIn returns the versions updates hold back, each once.
+func heldBackIn(updates []update) []heldBack {
+	var out []heldBack
+
+	add := func(version, why string) {
+		if !slices.ContainsFunc(out, func(h heldBack) bool { return h.version == version }) {
+			out = append(out, heldBack{version: version, why: why})
+		}
+	}
+
+	for _, u := range updates {
+		if u.PendingChecks {
+			add(u.NewValue, cmp.Or(strings.Join(u.PrBodyNotes, "; "), tooRecent))
+		}
+
+		for _, version := range u.PendingVersions {
+			add(version, tooRecent)
+		}
+	}
+
+	return out
 }
 
 // key is what an entry and the pins it is about share. The digest has no
@@ -89,6 +126,8 @@ type entry struct {
 	// offered is the version the report offers, or nil when it offers none or
 	// holds each back.
 	offered *update
+	// held are the versions the report holds back.
+	held []heldBack
 	// failed is why Renovate could not look the package up, or empty.
 	failed string
 }
@@ -171,12 +210,12 @@ func overlaps(seen []string, file string) bool {
 
 // entryOf returns what d says.
 func entryOf(d *dependency) (entry, error) {
-	offers := len(d.Updates)
+	offers, held := len(d.Updates), heldBackIn(d.Updates)
 
 	// Those held back go first: a pin that is held does not move on, so what a
 	// rebuilt tag names now still matters.
 	d.Updates = slices.DeleteFunc(d.Updates, func(u update) bool { return u.PendingChecks })
-	held := len(d.Updates) < offers
+	holds := len(d.Updates) < offers
 	d.Updates = withoutRebuilt(d)
 
 	purl, err := marker.Canonical(d.DepName)
@@ -184,7 +223,10 @@ func entryOf(d *dependency) (entry, error) {
 		return entry{}, fmt.Errorf("the report names a package by no purl: %w", err)
 	}
 
-	e := entry{file: d.DepType, purl: purl, version: d.CurrentValue, digest: hexOf(d.CurrentDigest)}
+	e := entry{
+		file: d.DepType, purl: purl, version: d.CurrentValue, digest: hexOf(d.CurrentDigest),
+		held: held,
+	}
 
 	switch {
 	case len(d.Updates) > 1:
@@ -208,7 +250,7 @@ func entryOf(d *dependency) (entry, error) {
 		}
 
 		e.failed = "Renovate could not look it up: " + strings.Join(slices.Compact(messages), "; ")
-	case d.SkipReason == "" && !held && d.CurrentVersion == "" && d.CurrentDigest == "":
+	case d.SkipReason == "" && !holds && d.CurrentVersion == "" && d.CurrentDigest == "":
 		// Renovate says nothing more of a source with no version in it. It never
 		// does so of a pin with a digest, whose value may be no version.
 		e.failed = "Renovate found no version of it, not even the one it is at"

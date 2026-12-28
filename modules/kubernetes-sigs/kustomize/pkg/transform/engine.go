@@ -91,6 +91,8 @@ type BaseEngine[T any] struct {
 	// RuledOut is the newest version the source's default picks that its update rule
 	// does not allow, or nil. RuleOut records it.
 	RuledOut *version.Version[T]
+	// AllowedVersions is the range of its update rule, or empty when that has none.
+	AllowedVersions string
 
 	// withdrawn says that the source's publisher withdrew every version, empty when
 	// it has not.
@@ -385,7 +387,12 @@ func (e *BaseEngine[T]) at(v *version.Version[T], targets []*yaml.RNode) bool {
 
 // beyondRule says which version the update rule holds the pins from.
 func (e *BaseEngine[T]) beyondRule() string {
-	return e.RuledOut.Value + ", the newest, is outside its update policy"
+	says := e.RuledOut.Value + ", the newest, is outside its update policy"
+	if e.AllowedVersions != "" {
+		says += ", " + e.AllowedVersions
+	}
+
+	return says
 }
 
 // RuleOut records what the source's update rule holds its pins from: free, the version

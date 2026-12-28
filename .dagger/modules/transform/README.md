@@ -168,9 +168,12 @@ checksum file of the release says is refused. Where its name holds the version,
 as `shellcheck-v0.12.0.linux.x86_64.tar.gz` does, the value that holds that name
 moves with the pin.
 
-A version the report holds back, with `pendingChecks`, as one released too
-recently, moves no pin and is no fault. Renovate still lists such a version, so
-the field is what says to wait.
+A version the report holds back, with `pendingChecks` or among the
+`pendingVersions` of another, as one released too recently, moves no pin and is
+no fault. `apply` names each such pin in `held`, with the version it waits for
+and why, beside its outcome, which stays clean. In a report of `transform`'s own
+`lookup` that covers a pin its update policy holds, with the range of the
+policy.
 
 Renovate knows when a release was published only where its source says so, which
 few image registries do, so `apply` reads the build date a new image states in
@@ -178,9 +181,8 @@ its config, linux/amd64's for one of several platforms. That date is the
 publisher's own word. An image dated after the floor's cutoff, that of
 `releaseAgeDays` or of the pin's `minimumReleaseAge` in `update-policy.yaml`,
 waits, and so does one with no known date, as a reproducible build that writes
-1970-01-01. `apply` names each such pin and why in `held`, beside its outcome,
-which stays clean. A tag that names no one release, such as `latest`, moves as
-published, since it keeps no older build to wait on.
+1970-01-01. Such a pin is in `held` too. A tag that names no one release, such
+as `latest`, moves as published, since it keeps no older build to wait on.
 
 Each pin is judged alone, so the others still move, and `apply` returns its
 outcome beside its changes: read it first, since the changes hold only the pins

@@ -203,13 +203,14 @@ func TestRecordsWithout(t *testing.T) {
 	}
 }
 
-// The pins that stay are those their publisher withdrew and those too new; any other
-// refusal is an error.
+// The pins that stay are those their publisher withdrew and those too new, but not those
+// the report itself holds; any other refusal is an error.
 func TestStaying(t *testing.T) {
 	young := pinsapply.Refusal{File: foundFile, Rule: pinsapply.RuleTooNew}
 	withdrawn := pinsapply.Refusal{File: foundFile, Rule: pinsapply.RuleWithdrawn}
 	result := &pinsapply.Result{
-		Held: []pinsapply.Refusal{young}, Refused: []pinsapply.Refusal{withdrawn},
+		Held:    []pinsapply.Refusal{{File: foundFile, Rule: pinsapply.RuleReport}, young},
+		Refused: []pinsapply.Refusal{withdrawn},
 	}
 
 	got, err := staying(result)
