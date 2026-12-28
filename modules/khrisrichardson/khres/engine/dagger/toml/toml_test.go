@@ -1,13 +1,15 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package toml
+package toml_test
 
 import (
 	"errors"
 	"maps"
 	"slices"
 	"testing"
+
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/dagger/toml"
 )
 
 // toolDir is the directory of the tests' tool module, named toolModule.
@@ -23,7 +25,7 @@ const (
 )
 
 func TestModules(t *testing.T) {
-	got, err := Modules(`
+	got, err := toml.Modules(`
 [modules.tool]
 source = "modules/o/r/cmd/tool/"
 
@@ -43,7 +45,7 @@ source = "github.com/dagger/go-sdk@v1.0.0"
 		t.Errorf("Modules = %v, %v, want %v", got, err, want)
 	}
 
-	if _, err := Modules("[modules"); err == nil {
+	if _, err := toml.Modules("[modules"); err == nil {
 		t.Error("Modules parsed a malformed dagger.toml")
 	}
 }
@@ -51,7 +53,7 @@ source = "github.com/dagger/go-sdk@v1.0.0"
 // Elsewhere reads each module from elsewhere with its source as recorded, and
 // leaves out the workspace's own.
 func TestElsewhere(t *testing.T) {
-	got, err := Elsewhere(`
+	got, err := toml.Elsewhere(`
 [modules.tool]
 source = "modules/o/r/cmd/tool"
 
@@ -64,13 +66,13 @@ source = "github.com/dagger/go-sdk@v1.0.0"
 		t.Errorf("Elsewhere = %v, %v, want %v", got, err, want)
 	}
 
-	if _, err := Elsewhere("[modules"); err == nil {
+	if _, err := toml.Elsewhere("[modules"); err == nil {
 		t.Error("Elsewhere parsed a malformed dagger.toml")
 	}
 }
 
 func TestTargetVersion(t *testing.T) {
-	got, err := TargetVersion(`
+	got, err := toml.TargetVersion(`
 [modules.go-sdk]
 source = "github.com/dagger/go-sdk"
 
@@ -85,7 +87,7 @@ module = "go-sdk"
 	}
 
 	const none = "[sdks.go]\nmodule = \"go-sdk\"\n"
-	if got, err := TargetVersion(none); !errors.Is(err, ErrNoTargetVersion) {
+	if got, err := toml.TargetVersion(none); !errors.Is(err, toml.ErrNoTargetVersion) {
 		t.Errorf("TargetVersion of a dagger.toml that sets none = %q, %v", got, err)
 	}
 }
@@ -93,7 +95,7 @@ module = "go-sdk"
 // A dang.toml's release is that of the Dagger it imports, and one that imports
 // none is an error, not a release without a name.
 func TestEntrypointVersion(t *testing.T) {
-	got, err := EntrypointVersion(`
+	got, err := toml.EntrypointVersion(`
 dang = "2.1"
 
 [imports]
@@ -106,7 +108,7 @@ dagger = "v1.0.0"
 	}
 
 	for _, contents := range []string{"dang = \"2.1\"\n\n[imports]\n", "[imports"} {
-		if got, err := EntrypointVersion(contents); err == nil {
+		if got, err := toml.EntrypointVersion(contents); err == nil {
 			t.Errorf("EntrypointVersion(%q) = %q, want an error", contents, got)
 		}
 	}
@@ -115,7 +117,7 @@ dagger = "v1.0.0"
 // Clients reads every SDK scope's clients, by the scope's directory, each path
 // cleaned.
 func TestClients(t *testing.T) {
-	got, err := Clients(`
+	got, err := toml.Clients(`
 [sdks.go]
 module = "go-sdk"
 
@@ -138,14 +140,14 @@ name = "mod"
 		t.Errorf("Clients = %v, %v, want %v", got, err, want)
 	}
 
-	if _, err := Clients("[sdks"); err == nil {
+	if _, err := toml.Clients("[sdks"); err == nil {
 		t.Error("Clients parsed a malformed dagger.toml")
 	}
 }
 
 // SDKModules reads the module of each SDK.
 func TestSDKModules(t *testing.T) {
-	got, err := SDKModules(`
+	got, err := toml.SDKModules(`
 [modules.go-sdk]
 source = "github.com/dagger/go-sdk"
 
@@ -161,7 +163,7 @@ name = "tool"
 		t.Errorf("SDKModules = %v, %v, want %v", got, err, want)
 	}
 
-	if _, err := SDKModules("[sdks"); err == nil {
+	if _, err := toml.SDKModules("[sdks"); err == nil {
 		t.Error("SDKModules parsed a malformed dagger.toml")
 	}
 }
@@ -175,14 +177,14 @@ func TestLocal(t *testing.T) {
 		"../m":                     true,
 		"github.com/dagger/go-sdk": false,
 	} {
-		if got := Local(source); got != want {
+		if got := toml.Local(source); got != want {
 			t.Errorf("Local(%q) = %v, want %v", source, got, want)
 		}
 	}
 }
 
 func TestSkips(t *testing.T) {
-	got, err := Skips(`
+	got, err := toml.Skips(`
 [modules.tool]
 source = "modules/o/r/cmd/tool"
 # What this workspace has no subject for.
@@ -194,7 +196,7 @@ source = ".dagger/modules/mod"
 up.skip = ["server"]
 `)
 
-	want := []Skip{
+	want := []toml.Skip{
 		{Module: modModule, Action: "up", Pattern: "server"},
 		{Module: toolModule, Action: "check", Pattern: "boot"},
 		{Module: toolModule, Action: "check", Pattern: "clusters"},
@@ -204,7 +206,7 @@ up.skip = ["server"]
 		t.Errorf("Skips = %v, %v, want %v", got, err, want)
 	}
 
-	if _, err := Skips("[modules"); err == nil {
+	if _, err := toml.Skips("[modules"); err == nil {
 		t.Error("Skips parsed a malformed dagger.toml")
 	}
 }
@@ -238,14 +240,14 @@ paths = ["d"]
 		{toolModule, "one", nil, true},
 		{toolModule, "mixed", nil, true},
 	} {
-		got, err := ListSetting(config, c.module, c.setting)
+		got, err := toml.ListSetting(config, c.module, c.setting)
 		if (err != nil) != c.fails || !slices.Equal(got, c.want) {
 			t.Errorf("ListSetting(%s, %s) = %q, %v, want %q, an error %v",
 				c.module, c.setting, got, err, c.want, c.fails)
 		}
 	}
 
-	if _, err := ListSetting("[modules", toolModule, list); err == nil {
+	if _, err := toml.ListSetting("[modules", toolModule, list); err == nil {
 		t.Error("ListSetting parsed a malformed dagger.toml")
 	}
 }

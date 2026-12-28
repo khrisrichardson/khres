@@ -1,11 +1,13 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package argument
+package argument_test
 
 import (
 	"slices"
 	"testing"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/argument"
 )
 
 // list is a flag the tests pass before a value.
@@ -17,12 +19,12 @@ func TestPath(t *testing.T) {
 		args       []string
 		want       string
 	}{
-		{Root, "message.txt", nil, "/arguments/0/message.txt"},
-		{Root, "", []string{"enforce", "--commit-msg-file", "/x"}, "/arguments/3"},
-		{SecretRoot, "", []string{"-v"}, "/run/secrets/1"},
+		{argument.Root, "message.txt", nil, "/arguments/0/message.txt"},
+		{argument.Root, "", []string{"enforce", "--commit-msg-file", "/x"}, "/arguments/3"},
+		{argument.SecretRoot, "", []string{"-v"}, "/run/secrets/1"},
 		{"", "spec.yaml", []string{list}, "1/spec.yaml"},
 	} {
-		if got := Path(tc.root, tc.args, tc.name); got != tc.want {
+		if got := argument.Path(tc.root, tc.args, tc.name); got != tc.want {
 			t.Errorf("Path(%q, %q, %q) = %q; want %q", tc.root, tc.args, tc.name, got, tc.want)
 		}
 	}
@@ -30,8 +32,8 @@ func TestPath(t *testing.T) {
 
 // A flag passed twice gets a path for each value.
 func TestPathRepeated(t *testing.T) {
-	args := Appended(nil, "-f", Path(Root, nil, "a.sql"))
-	if second := Path(Root, args, "a.sql"); second == args[1] {
+	args := argument.Appended(nil, "-f", argument.Path(argument.Root, nil, "a.sql"))
+	if second := argument.Path(argument.Root, args, "a.sql"); second == args[1] {
 		t.Errorf("a second -f is mounted at the first's path, %q", second)
 	}
 }
@@ -46,7 +48,7 @@ func TestAppended(t *testing.T) {
 		{"--file", []string{list, "--file", "/arguments/1/a"}},
 		{"", []string{list, "/arguments/1/a"}},
 	} {
-		if got := Appended(args, tc.flag, "/arguments/1/a"); !slices.Equal(got, tc.want) {
+		if got := argument.Appended(args, tc.flag, "/arguments/1/a"); !slices.Equal(got, tc.want) {
 			t.Errorf("Appended(%q, %q) = %q; want %q", args, tc.flag, got, tc.want)
 		}
 	}

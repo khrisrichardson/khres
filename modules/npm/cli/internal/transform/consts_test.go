@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package transform
+package transform_test
 
 // Versions the engine tests list and expect.
 const (

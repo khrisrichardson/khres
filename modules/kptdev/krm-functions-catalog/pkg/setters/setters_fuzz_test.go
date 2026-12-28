@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package setters
+package setters_test
 
 import (
 	"bytes"
@@ -13,6 +13,8 @@ import (
 	"testing"
 
 	"go.yaml.in/yaml/v3"
+
+	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 )
 
 // FuzzValues checks that a value read against a template renders back to
@@ -34,12 +36,12 @@ func FuzzValues(f *testing.F) {
 	}
 
 	f.Fuzz(func(t *testing.T, template, value string) {
-		values, ok := Values(template, value)
+		values, ok := setters.Values(template, value)
 		if !ok {
 			return
 		}
 
-		if got, ok := Render(template, values); !ok || got != value {
+		if got, ok := setters.Render(template, values); !ok || got != value {
 			t.Errorf("Render(%q, Values(...)) = %q, %v; want %q", template, got, ok, value)
 		}
 	})
@@ -68,7 +70,7 @@ func FuzzWrite(f *testing.F) {
 	f.Fuzz(func(t *testing.T, contents, value string) {
 		values := map[string]string{talos: value}
 
-		out, lines, err := Default.Write(contents, values)
+		out, lines, err := setters.Default.Write(contents, values)
 		if err != nil {
 			return
 		}
@@ -84,7 +86,7 @@ func FuzzWrite(f *testing.F) {
 			}
 		}
 
-		if again, _, err := Default.Write(out, values); err != nil || again != out {
+		if again, _, err := setters.Default.Write(out, values); err != nil || again != out {
 			t.Errorf("Write(Write(%q)) = %q, %v; want %q", contents, again, err, out)
 		}
 
@@ -111,13 +113,13 @@ func holds(t *testing.T, out, value string) {
 			t.Fatalf("read %q back: %v", out, err)
 		}
 
-		Walk(&doc, func(node *yaml.Node) {
-			template, ok := Default.Template(node.LineComment)
-			if node.Kind != yaml.ScalarNode || !ok || !slices.Contains(Names(template), talos) {
+		setters.Walk(&doc, func(node *yaml.Node) {
+			template, ok := setters.Default.Template(node.LineComment)
+			if node.Kind != yaml.ScalarNode || !ok || !slices.Contains(setters.Names(template), talos) {
 				return
 			}
 
-			if got, ok := Values(template, node.Value); !ok || got[talos] != value {
+			if got, ok := setters.Values(template, node.Value); !ok || got[talos] != value {
 				t.Errorf("%q reads back %q as %v, %v; want %s", out, node.Value, got, ok, value)
 			}
 		})
@@ -160,7 +162,7 @@ func FuzzTemplate(f *testing.F) {
 			}
 		}
 
-		got, ok := Default.Template(comment)
+		got, ok := setters.Default.Template(comment)
 		if ok != (want != "") || got != want {
 			t.Errorf("Template(%q) = %q, %v; the pattern reads %q", comment, got, ok, want)
 		}

@@ -1,11 +1,13 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package pins
+package pins_test
 
 import (
 	"strings"
 	"testing"
+
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 )
 
 func TestSplitDigest(t *testing.T) {
@@ -19,7 +21,7 @@ func TestSplitDigest(t *testing.T) {
 		tag + "@sha1:" + sha1:     {tag, "sha1:" + sha1},
 		tag + "@sha256:" + sha256: {tag, "sha256:" + sha256},
 	} {
-		gotTag, digest, err := SplitDigest(value)
+		gotTag, digest, err := pins.SplitDigest(value)
 		if err != nil || gotTag != want[0] || digest != want[1] {
 			t.Errorf("SplitDigest(%q) = %q, %q, %v; want %q, %q",
 				value, gotTag, digest, err, want[0], want[1])
@@ -36,7 +38,7 @@ func TestSplitDigest(t *testing.T) {
 		tag + "@sha1:" + strings.ToUpper(sha1),
 		tag + "@sha1:" + strings.Repeat("g", 40),
 	} {
-		if gotTag, digest, err := SplitDigest(value); err == nil {
+		if gotTag, digest, err := pins.SplitDigest(value); err == nil {
 			t.Errorf("SplitDigest(%q) = %q, %q; want an error", value, gotTag, digest)
 		}
 	}
@@ -50,7 +52,7 @@ func TestPinnedCommit(t *testing.T) {
 			" # kpt-set: ${" + setter + "}@sha1:${" + setter + "?ref/hash/string}\n"
 	)
 
-	tag, got, err := PinnedCommit([]byte(pin), setter)
+	tag, got, err := pins.PinnedCommit([]byte(pin), setter)
 	if err != nil || tag != "v0.2.0" || got != commit {
 		t.Errorf("PinnedCommit() = %q, %q, %v; want v0.2.0, %s", tag, got, err, commit)
 	}
@@ -62,7 +64,7 @@ func TestPinnedCommit(t *testing.T) {
 			"https://github.com/siderolabs/conform.git"),
 		"a short commit": strings.Replace(pin, commit, commit[:7], 1),
 	} {
-		if tag, got, err := PinnedCommit([]byte(env), setter); err == nil {
+		if tag, got, err := pins.PinnedCommit([]byte(env), setter); err == nil {
 			t.Errorf("PinnedCommit read %s as %q, %q", why, tag, got)
 		}
 	}
@@ -76,13 +78,13 @@ func TestPinnedDigest(t *testing.T) {
 
 	env := []byte("GITHUB_COM_ORG_REPO: v1.0.0@" + digest + " # kpt-set: ${" + setter + "}\n")
 
-	tag, got, err := PinnedDigest(env, setter)
+	tag, got, err := pins.PinnedDigest(env, setter)
 	if err != nil || tag != "v1.0.0" || got != digest {
 		t.Errorf("PinnedDigest() = %q, %q, %v; want v1.0.0, %s", tag, got, err, digest)
 	}
 
 	short := []byte("GITHUB_COM_ORG_REPO: v1.0.0@sha256:aa # kpt-set: ${" + setter + "}\n")
-	if tag, got, err := PinnedDigest(short, setter); err == nil {
+	if tag, got, err := pins.PinnedDigest(short, setter); err == nil {
 		t.Errorf("PinnedDigest read a short digest as %q, %q", tag, got)
 	}
 }

@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package fetch
+package fetch_test
 
 import (
 	"context"
@@ -10,6 +10,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/fetch"
 )
 
 // stubDataCollector is a simple DataCollector for the All tests.
@@ -30,7 +32,7 @@ func TestFetchAll_AllSucceed(t *testing.T) {
 	c1 := &stubDataCollector{}
 	c2 := &stubDataCollector{}
 
-	err := All(context.Background(), []DataCollector{c1, c2})
+	err := fetch.All(context.Background(), []fetch.DataCollector{c1, c2})
 
 	require.NoError(t, err)
 	assert.True(t, c1.collected)
@@ -41,7 +43,7 @@ func TestFetchAll_DefaultFails_PropagatesError(t *testing.T) {
 	failing := &stubDataCollector{defaultErr: errors.New("defaulting failed")}
 	ok := &stubDataCollector{}
 
-	err := All(context.Background(), []DataCollector{failing, ok})
+	err := fetch.All(context.Background(), []fetch.DataCollector{failing, ok})
 
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "defaulting failed")
@@ -50,7 +52,7 @@ func TestFetchAll_DefaultFails_PropagatesError(t *testing.T) {
 func TestFetchAll_CollectFails_PropagatesError(t *testing.T) {
 	failing := &stubDataCollector{collectErr: errors.New("collect failed")}
 
-	err := All(context.Background(), []DataCollector{failing})
+	err := fetch.All(context.Background(), []fetch.DataCollector{failing})
 
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "collect failed")

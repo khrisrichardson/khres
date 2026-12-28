@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package provider
+package provider_test
 
 import (
 	"context"
@@ -15,6 +15,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/version"
 	"github.com/khrisrichardson/khres/modules/npm/cli/api/v1alpha1"
+	"github.com/khrisrichardson/khres/modules/npm/cli/internal/provider"
 	"github.com/khrisrichardson/khres/modules/npm/cli/pkg/registry"
 )
 
@@ -54,7 +55,7 @@ func TestListSkipsDeprecatedAndMarksLatest(t *testing.T) {
 			"0.20.0": {"deprecated": "use a newer version"}
 		},
 		"time": {"created": "2021-01-01T00:00:00.000Z", "0.24.2": "2026-11-20T07:01:43.333Z"}}`})
-	r := &Registry{registry.Registry{URL: srv.URL, Token: "secret"}}
+	r := &provider.Registry{registry.Registry{URL: srv.URL, Token: "secret"}}
 
 	got, err := r.List(context.Background(), &v1alpha1.NpmPackage{Name: "markdownlint-cli2"})
 	if err != nil {
@@ -114,7 +115,7 @@ func TestListAllDeprecated(t *testing.T) {
 		"gone":   "every version is deprecated: gone, use b",
 		"silent": "every version is deprecated",
 	} {
-		_, err := (&Registry{registry.Registry{URL: srv.URL}}).List(t.Context(),
+		_, err := (&provider.Registry{registry.Registry{URL: srv.URL}}).List(t.Context(),
 			&v1alpha1.NpmPackage{Name: name})
 
 		withdrawn, ok := errors.AsType[*version.WithdrawnError](err)
@@ -128,7 +129,7 @@ func TestListScopedPackage(t *testing.T) {
 	srv, _ := serve(t, map[string]string{"/@scope%2Fname": `{
 		"dist-tags": {"latest": "1.0.0"}, "versions": {"1.0.0": {}}}`})
 
-	got, err := (&Registry{registry.Registry{URL: srv.URL}}).List(context.Background(),
+	got, err := (&provider.Registry{registry.Registry{URL: srv.URL}}).List(context.Background(),
 		&v1alpha1.NpmPackage{Name: "@scope/name"})
 	if err != nil || len(got) != 1 || !got[0].Latest {
 		t.Fatalf("List = %+v, %v", got, err)
@@ -141,7 +142,7 @@ func TestListFailures(t *testing.T) {
 		"missing": "no package missing",
 		"empty":   "has no versions",
 	} {
-		reg := &Registry{registry.Registry{URL: srv.URL}}
+		reg := &provider.Registry{registry.Registry{URL: srv.URL}}
 
 		_, err := reg.List(context.Background(), &v1alpha1.NpmPackage{Name: name})
 		if err == nil || !strings.Contains(err.Error(), want) {

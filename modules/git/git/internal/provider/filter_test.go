@@ -1,12 +1,14 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package provider
+package provider_test
 
 import (
 	"testing"
 
 	"github.com/go-git/go-git/v5/plumbing"
+
+	"github.com/khrisrichardson/khres/modules/git/git/internal/provider"
 )
 
 func TestPeelTags(t *testing.T) {
@@ -14,7 +16,7 @@ func TestPeelTags(t *testing.T) {
 	commit := plumbing.NewHash("2222222222222222222222222222222222222222")
 	light := plumbing.NewHash("3333333333333333333333333333333333333333")
 
-	got := PeelTags([]*plumbing.Reference{
+	got := provider.PeelTags([]*plumbing.Reference{
 		plumbing.NewHashReference(refTagV100, tagObject),
 		plumbing.NewHashReference(refTagV100+"^{}", commit),
 		plumbing.NewHashReference("refs/tags/v0.9.0", light),
@@ -37,7 +39,7 @@ func TestPeelTags(t *testing.T) {
 
 func TestGitMetadataTargetOfHashReference(t *testing.T) {
 	commit := plumbing.NewHash("2222222222222222222222222222222222222222")
-	md := GitMetadata{Ref: plumbing.NewHashReference(refTagV100, commit)}.GetMetadata()
+	md := provider.GitMetadata{Ref: plumbing.NewHashReference(refTagV100, commit)}.GetMetadata()
 
 	if got := md["?ref/target/string"]; got != commit.String() {
 		t.Errorf("?ref/target/string = %q, want %q", got, commit.String())

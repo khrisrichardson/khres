@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package provider
+package provider_test
 
 import (
 	"context"
@@ -18,6 +18,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/khrisrichardson/khres/modules/git/git/api/v1alpha1"
+	"github.com/khrisrichardson/khres/modules/git/git/internal/provider"
 )
 
 func gitRepo(url, refType string) *v1alpha1.GitRepository {
@@ -49,7 +50,7 @@ func TestRemoteLister_List_AnnotatedTagsResolveToCommits(t *testing.T) {
 	require.NotEqual(t, c1, tagObject100)
 	require.NotEqual(t, c2, tagObject200)
 
-	l := &RemoteLister{MaxRetries: 1}
+	l := &provider.RemoteLister{MaxRetries: 1}
 	rfs, err := l.List(context.Background(), gitRepo(r.URL(), "tag"))
 	require.NoError(t, err)
 
@@ -70,7 +71,7 @@ func TestRemoteLister_List_AnnotatedTagsResolveToCommits(t *testing.T) {
 		assert.Equal(t, plumbing.HashReference, rf.Type())
 	}
 
-	md := GitMetadata{Ref: rfs[0]}.GetMetadata()
+	md := provider.GitMetadata{Ref: rfs[0]}.GetMetadata()
 	assert.Equal(t, c2.String(), md["?ref/hash/string"])
 	assert.Equal(t, c2.String(), md["?ref/target/string"])
 }
@@ -82,7 +83,7 @@ func TestRemoteLister_List_Branches(t *testing.T) {
 	r.Branch("feature", c1)
 	r.AnnotatedTag("v1.0.0", c2)
 
-	l := &RemoteLister{MaxRetries: 1}
+	l := &provider.RemoteLister{MaxRetries: 1}
 	rfs, err := l.List(context.Background(), gitRepo(r.URL(), "branch"))
 	require.NoError(t, err)
 
@@ -95,7 +96,7 @@ func TestRemoteLister_List_Branches(t *testing.T) {
 func TestRemoteLister_List_EmptyRepository(t *testing.T) {
 	r := gittest.New(t)
 
-	l := &RemoteLister{MaxRetries: 1}
+	l := &provider.RemoteLister{MaxRetries: 1}
 	_, err := l.List(context.Background(), gitRepo(r.URL(), "tag"))
 
 	// go-git reports an empty remote as an error rather than an empty list.
@@ -107,7 +108,7 @@ func TestRemoteLister_List_MissingRepository(t *testing.T) {
 	gittest.Hermetic(t)
 	missing := "file://" + filepath.Join(t.TempDir(), "absent")
 
-	l := &RemoteLister{MaxRetries: 1}
+	l := &provider.RemoteLister{MaxRetries: 1}
 	rfs, err := l.List(context.Background(), gitRepo(missing, "tag"))
 
 	require.Error(t, err)
@@ -120,7 +121,7 @@ func TestRemoteLister_List_ErrorRedactsPassword(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	l := &RemoteLister{MaxRetries: 1}
+	l := &provider.RemoteLister{MaxRetries: 1}
 	_, err := l.List(ctx, gitRepo("https://user:s3cr3t@example.invalid/org/repo.git", "tag"))
 
 	require.Error(t, err)
@@ -142,7 +143,7 @@ func TestRemoteLister_Exists(t *testing.T) {
 		{"empty url", "", false},
 	}
 
-	l := &RemoteLister{}
+	l := &provider.RemoteLister{}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -194,7 +195,7 @@ func TestPeelTags_Table(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := PeelTags(tt.in)
+			got := provider.PeelTags(tt.in)
 			require.NotNil(t, got)
 
 			gotMap := map[string]string{}
@@ -219,18 +220,18 @@ func TestPeelTags_DoesNotMutateInput(t *testing.T) {
 	commit := plumbing.NewHash(strings.Repeat("2", 40))
 	tag := plumbing.NewHashReference("refs/tags/v1", tagObj)
 
-	PeelTags([]*plumbing.Reference{tag, plumbing.NewHashReference("refs/tags/v1^{}", commit)})
+	provider.PeelTags([]*plumbing.Reference{tag, plumbing.NewHashReference("refs/tags/v1^{}", commit)})
 
 	assert.Equal(t, tagObj, tag.Hash())
 }
 
 func TestFilters_NilAndEmpty(t *testing.T) {
-	assert.Empty(t, FilterTags(nil))
-	assert.Empty(t, FilterBranches(nil))
-	assert.Empty(t, FilterTags([]*plumbing.Reference{
+	assert.Empty(t, provider.FilterTags(nil))
+	assert.Empty(t, provider.FilterBranches(nil))
+	assert.Empty(t, provider.FilterTags([]*plumbing.Reference{
 		plumbing.NewReferenceFromStrings("refs/heads/main", strings.Repeat("a", 40)),
 	}))
-	assert.Empty(t, FilterBranches([]*plumbing.Reference{
+	assert.Empty(t, provider.FilterBranches([]*plumbing.Reference{
 		plumbing.NewReferenceFromStrings("refs/tags/v1", strings.Repeat("a", 40)),
 	}))
 }
@@ -239,7 +240,7 @@ func TestGitMetadata_GetMetadata(t *testing.T) {
 	hash := strings.Repeat("ab", 20)
 
 	t.Run("hash reference", func(t *testing.T) {
-		md := GitMetadata{Ref: providertest.NewRef("refs/heads/main", hash)}.GetMetadata()
+		md := provider.GitMetadata{Ref: providertest.NewRef("refs/heads/main", hash)}.GetMetadata()
 		assert.Equal(t, map[string]string{
 			"?ref/hash/short":    hash[:7],
 			"?ref/hash/string":   hash,
@@ -252,7 +253,7 @@ func TestGitMetadata_GetMetadata(t *testing.T) {
 
 	t.Run("symbolic reference targets the named reference", func(t *testing.T) {
 		ref := plumbing.NewSymbolicReference("HEAD", "refs/heads/main")
-		md := GitMetadata{Ref: ref}.GetMetadata()
+		md := provider.GitMetadata{Ref: ref}.GetMetadata()
 		assert.Equal(t, "main", md["?ref/target/short"])
 		assert.Equal(t, "refs/heads/main", md["?ref/target/string"])
 		assert.Equal(t, "HEAD", md["?ref/name/string"])

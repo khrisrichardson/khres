@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package releases
+package releases_test
 
 import (
 	"slices"
@@ -9,6 +9,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/compat"
+	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/releases"
 )
 
 const (
@@ -54,9 +55,9 @@ func TestRead(t *testing.T) {
 		golang := tree.Files{goFile: constant(tt.value, tt.purl)}
 
 		for file, files := range map[string]tree.Files{yamlFile: yaml, goFile: golang} {
-			got, err := Read(t.Context(), files)
+			got, err := releases.Read(t.Context(), files)
 
-			want := []Pin{{File: file, Name: "talos", Source: tt.setter, Version: tt.version}}
+			want := []releases.Pin{{File: file, Name: "talos", Source: tt.setter, Version: tt.version}}
 			if err != nil || !slices.Equal(got, want) {
 				t.Errorf("%s in %s: Read = %+v, %v; want %+v", name, file, got, err, want)
 			}
@@ -85,8 +86,8 @@ func TestReadOthers(t *testing.T) {
 		},
 		"a package no setter names": {"1.27.5", "pkg:golang/go", ""},
 	} {
-		got, err := Read(t.Context(), tree.Files{goFile: constant(tt.value, tt.purl)})
-		if err != nil || len(got) != 1 || got[0].Source != tt.source || len(Of(got)) != 0 {
+		got, err := releases.Read(t.Context(), tree.Files{goFile: constant(tt.value, tt.purl)})
+		if err != nil || len(got) != 1 || got[0].Source != tt.source || len(releases.Of(got)) != 0 {
 			t.Errorf("%s: Read = %+v, %v; want one pin of %q, of no Talos release", name, got, err,
 				tt.source)
 		}
@@ -98,7 +99,7 @@ func TestReadOthers(t *testing.T) {
 func TestOf(t *testing.T) {
 	const setter = "${" + compat.Repo + ".git}"
 
-	pins, err := Read(t.Context(), tree.Files{
+	pins, err := releases.Read(t.Context(), tree.Files{
 		"cluster.yaml": "image: ghcr.io/siderolabs/talos:v1.14.7 # kpt-set: " +
 			"ghcr.io/siderolabs/talos:" + setter + "\n",
 		yamlFile:   "talos: v1.15.0 # kpt-set: " + setter + "\n",
@@ -110,14 +111,18 @@ func TestOf(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if got, want := Of(pins), []string{"v1.13.2", "v1.14.7", "v1.15.0"}; !slices.Equal(got, want) {
+	if got, want := releases.Of(pins), []string{
+		"v1.13.2", "v1.14.7", "v1.15.0",
+	}; !slices.Equal(got, want) {
 		t.Errorf("Of = %q, want %q", got, want)
 	}
 }
 
 // A marker that cannot be read fails, since its pin would go unread.
 func TestReadUnreadable(t *testing.T) {
-	if got, err := Read(t.Context(), tree.Files{goFile: constant(release, "talos")}); err == nil {
+	if got, err := releases.Read(
+		t.Context(), tree.Files{goFile: constant(release, "talos")},
+	); err == nil {
 		t.Errorf("Read = %+v, want an error", got)
 	}
 }

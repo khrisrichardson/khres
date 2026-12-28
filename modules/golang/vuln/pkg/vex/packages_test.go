@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package vex
+package vex_test
 
 import (
 	"fmt"
@@ -10,6 +10,8 @@ import (
 	"testing"
 
 	openvex "github.com/openvex/go-vex/pkg/vex"
+
+	"github.com/khrisrichardson/khres/modules/golang/vuln/pkg/vex"
 )
 
 // What the tests' binary is built with, as syft writes each, and where it is.
@@ -93,7 +95,7 @@ func TestAboutPackages(t *testing.T) {
 		},
 		"no statement": {stating(), listing(textPURL + in(function)), nil},
 	} {
-		out, err := AboutPackages([]byte(tc.doc), []byte(tc.sbom), function)
+		out, err := vex.AboutPackages([]byte(tc.doc), []byte(tc.sbom), function)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
@@ -129,7 +131,7 @@ func TestAboutPackages(t *testing.T) {
 // TestAboutPackagesFails checks that what is no OpenVEX or no SBOM gives no document.
 func TestAboutPackagesFails(t *testing.T) {
 	for doc, sbom := range map[string]string{"": listing(), stating(): "SPDXVersion: 2.3"} {
-		if out, err := AboutPackages([]byte(doc), []byte(sbom), function); err == nil {
+		if out, err := vex.AboutPackages([]byte(doc), []byte(sbom), function); err == nil {
 			t.Errorf("AboutPackages(%q, %q) = %s, want an error", doc, sbom, out)
 		}
 	}

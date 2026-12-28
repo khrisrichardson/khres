@@ -1,12 +1,14 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package v1alpha1
+package v1alpha1_test
 
 import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/khrisrichardson/khres/modules/cli/cli/api/v1alpha1"
 )
 
 func TestParseURL(t *testing.T) {
@@ -24,7 +26,7 @@ func TestParseURL(t *testing.T) {
 		"https://github.com/example/tool.git":                               {},
 	}
 	for raw, want := range tests {
-		owner, repo, asset, err := ParseURL(raw)
+		owner, repo, asset, err := v1alpha1.ParseURL(raw)
 		if want == ([3]string{}) {
 			if err == nil {
 				t.Errorf("ParseURL(%q) = %q, %q, %q, want an error", raw, owner, repo, asset)
@@ -44,7 +46,7 @@ func TestValidNames(t *testing.T) {
 		"example": true, "a-b": true, "-a": false, "a-": false, "a--b": false, "a_b": false,
 		"": false, strings.Repeat("a", 39): true, strings.Repeat("a", 40): false,
 	} {
-		if got := ValidOwner(owner); got != want {
+		if got := v1alpha1.ValidOwner(owner); got != want {
 			t.Errorf("ValidOwner(%q) = %v, want %v", owner, got, want)
 		}
 	}
@@ -52,7 +54,7 @@ func TestValidNames(t *testing.T) {
 	for repo, want := range map[string]bool{
 		"tool": true, "go.mod": true, "a_b-c": true, ".": false, "..": false, "a b": false, "": false,
 	} {
-		if got := ValidRepo(repo); got != want {
+		if got := v1alpha1.ValidRepo(repo); got != want {
 			t.Errorf("ValidRepo(%q) = %v, want %v", repo, got, want)
 		}
 	}
@@ -61,7 +63,7 @@ func TestValidNames(t *testing.T) {
 		"tool-linux-amd64": true, "gosec_*_linux_amd64.tar.gz": true,
 		"a/b": false, "[": false, "": false,
 	} {
-		if got := ValidAsset(asset); got != want {
+		if got := v1alpha1.ValidAsset(asset); got != want {
 			t.Errorf("ValidAsset(%q) = %v, want %v", asset, got, want)
 		}
 	}
@@ -70,7 +72,7 @@ func TestValidNames(t *testing.T) {
 func TestPinnedAsset(t *testing.T) {
 	const setter = "https://github.com/example/tool/releases/latest/download/tool-linux-amd64"
 
-	a, ok, err := PinnedAsset(setter, "v1.14.7@sha256:82")
+	a, ok, err := v1alpha1.PinnedAsset(setter, "v1.14.7@sha256:82")
 	if err != nil || !ok {
 		t.Fatalf("PinnedAsset = %v, %v", ok, err)
 	}
@@ -86,18 +88,18 @@ func TestPinnedAsset(t *testing.T) {
 	}
 
 	for _, partial := range []string{setter + ":tag", setter + "@digest", setter + "?asset"} {
-		if _, ok, err := PinnedAsset(partial, "v1.14.7"); ok || err != nil {
+		if _, ok, err := v1alpha1.PinnedAsset(partial, "v1.14.7"); ok || err != nil {
 			t.Errorf("PinnedAsset(%q) = %v, %v; want a partial pin, not an asset or an error",
 				partial, ok, err)
 		}
 	}
 
 	const image = "cgr.dev/chainguard/wolfi-base"
-	if _, ok, err := PinnedAsset(image, "latest@sha256:f4"); ok || err != nil {
+	if _, ok, err := v1alpha1.PinnedAsset(image, "latest@sha256:f4"); ok || err != nil {
 		t.Errorf("an image setter: %v, %v; want not a release asset", ok, err)
 	}
 
-	if _, _, err := PinnedAsset(setter, "v1.14.7"); err == nil {
+	if _, _, err := v1alpha1.PinnedAsset(setter, "v1.14.7"); err == nil {
 		t.Error("a bare setter pinned by tag alone was accepted")
 	}
 }
@@ -105,13 +107,13 @@ func TestPinnedAsset(t *testing.T) {
 func TestAssetOf(t *testing.T) {
 	const name, tag = "x.zip", "v1.0.0"
 
-	want := Asset{Owner: "o", Repo: "x", Name: name, Tag: tag, Digest: "sha256:aa"}
-	if got, err := AssetOf("o/x", name, tag, want.Digest); err != nil || got != want {
+	want := v1alpha1.Asset{Owner: "o", Repo: "x", Name: name, Tag: tag, Digest: "sha256:aa"}
+	if got, err := v1alpha1.AssetOf("o/x", name, tag, want.Digest); err != nil || got != want {
 		t.Errorf("AssetOf = %+v, %v; want %+v", got, err, want)
 	}
 
 	for _, wrong := range [][2]string{{"o", name}, {"o/x/y", name}, {"o/x", "../x.zip"}} {
-		if a, err := AssetOf(wrong[0], wrong[1], tag, "sha256:aa"); err == nil {
+		if a, err := v1alpha1.AssetOf(wrong[0], wrong[1], tag, "sha256:aa"); err == nil {
 			t.Errorf("AssetOf(%q) = %+v; want an error", wrong, a)
 		}
 	}
@@ -123,7 +125,7 @@ func TestPinnedAssets(t *testing.T) {
 		plain   = "https://github.com/o/y/releases/latest/download/y-linux-amd64"
 	)
 
-	assets, err := PinnedAssets(map[string]string{
+	assets, err := v1alpha1.PinnedAssets(map[string]string{
 		pattern:            "v1.0.0@sha256:aa",
 		pattern + "?asset": "x-v1.0.0.linux.tar.gz",
 		pattern + ":tag":   "v1.0.0",
@@ -134,7 +136,7 @@ func TestPinnedAssets(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	want := []Asset{
+	want := []v1alpha1.Asset{
 		{Owner: "o", Repo: "x", Name: "x-v1.0.0.linux.tar.gz", Tag: "v1.0.0", Digest: "sha256:aa"},
 		{Owner: "o", Repo: "y", Name: "y-linux-amd64", Tag: "v2.0.0", Digest: "sha256:bb"},
 	}
@@ -142,7 +144,7 @@ func TestPinnedAssets(t *testing.T) {
 		t.Errorf("PinnedAssets = %+v, want %+v", assets, want)
 	}
 
-	if _, err := PinnedAssets(map[string]string{pattern: "v1.0.0@sha256:aa"}); err == nil {
+	if _, err := v1alpha1.PinnedAssets(map[string]string{pattern: "v1.0.0@sha256:aa"}); err == nil {
 		t.Error("PinnedAssets named a pattern's asset with no ?asset setter")
 	}
 }

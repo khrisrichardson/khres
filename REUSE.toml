@@ -54,7 +54,7 @@ path = [
   "modules/sigstore/cosign/cmd/validate/talos.go",
   "modules/sigstore/cosign/cmd/validate/talos_keyless_test.go",
   "modules/sigstore/cosign/pkg/policy/imageref.go",
-  "modules/sigstore/cosign/pkg/policy/imageref_test.go",
+  "modules/sigstore/cosign/pkg/policy/imageref_internal_test.go",
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = [

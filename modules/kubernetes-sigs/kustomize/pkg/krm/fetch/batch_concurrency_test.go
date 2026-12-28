@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package fetch
+package fetch_test
 
 import (
 	"context"
@@ -11,6 +11,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/fetch"
 )
 
 // slowCollector waits for a context cancellation or a timer.
@@ -39,7 +41,7 @@ func TestFetchAll_ContextTimeout(t *testing.T) {
 	defer cancel()
 
 	slow := &slowCollector{duration: time.Hour}
-	err := All(ctx, []DataCollector{slow})
+	err := fetch.All(ctx, []fetch.DataCollector{slow})
 
 	require.ErrorIs(t, err, context.DeadlineExceeded)
 	assert.True(t, slow.canceled, "slow collector should have been canceled by timeout")
@@ -52,7 +54,7 @@ func TestFetchAll_FailFast(t *testing.T) {
 	slow := &slowCollector{duration: 1 * time.Second}
 
 	start := time.Now()
-	err := All(ctx, []DataCollector{failing, slow})
+	err := fetch.All(ctx, []fetch.DataCollector{failing, slow})
 
 	// The call should return almost immediately because the first one failed
 	require.Error(t, err)

@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package registry
+package registry_test
 
 import (
 	"net/http"
@@ -11,6 +11,8 @@ import (
 	"github.com/google/go-containerregistry/pkg/v1/random"
 	"github.com/google/go-containerregistry/pkg/v1/remote"
 	"go.uber.org/goleak"
+
+	"dagger/validate/registry"
 )
 
 func TestMain(m *testing.M) { goleak.VerifyTestMain(m) }
@@ -18,7 +20,7 @@ func TestMain(m *testing.M) { goleak.VerifyTestMain(m) }
 // An image pushed can be read back, and each push of its manifest is counted, but no
 // read is.
 func TestRegistry(t *testing.T) {
-	r, err := Serve(t.Context(), "127.0.0.1")
+	r, err := registry.Serve(t.Context(), "127.0.0.1")
 	if err != nil {
 		t.Fatal(err)
 	}

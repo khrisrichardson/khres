@@ -1,13 +1,15 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package region
+package region_test
 
 import (
 	"errors"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/region"
 )
 
 const readme = "# T\n\n<!-- BEGIN a -->\nold\n<!-- END a -->\n\nProse.\n\n" +
@@ -17,7 +19,7 @@ const readme = "# T\n\n<!-- BEGIN a -->\nold\n<!-- END a -->\n\nProse.\n\n" +
 func fill(name string) (body string, ok bool, err error) { return "new\n", name == "a", nil }
 
 func TestNames(t *testing.T) {
-	got := Names(readme + "<!-- BEGIN c --> starts a line,\nand ends one: <!-- BEGIN d -->\n")
+	got := region.Names(readme + "<!-- BEGIN c --> starts a line,\nand ends one: <!-- BEGIN d -->\n")
 	if !slices.Equal(got, []string{"a", "b"}) {
 		t.Errorf("Names() = %q, want a and b", got)
 	}
@@ -31,23 +33,23 @@ func TestSplice(t *testing.T) {
 	for _, in := range []string{
 		readme, want, strings.Replace(readme, "old\n", "", 1),
 	} {
-		if got, err := Splice(in, fill); err != nil || got != want {
+		if got, err := region.Splice(in, fill); err != nil || got != want {
 			t.Errorf("Splice(%q) = %q, %v; want %q", in, got, err, want)
 		}
 	}
 
-	if got, err := Splice("# T\n", fill); err != nil || got != "# T\n" {
+	if got, err := region.Splice("# T\n", fill); err != nil || got != "# T\n" {
 		t.Errorf("Splice() of no region = %q, %v; want it as written", got, err)
 	}
 }
 
 func TestSpliceRefuses(t *testing.T) {
-	_, err := Splice("<!-- BEGIN a -->\n", fill)
+	_, err := region.Splice("<!-- BEGIN a -->\n", fill)
 	if err == nil || !strings.Contains(err.Error(), "region a has no <!-- END a -->") {
 		t.Errorf("Splice() with no end = %v", err)
 	}
 
-	if _, err = Splice("<!-- BEGIN other -->\n", fill); err != nil {
+	if _, err = region.Splice("<!-- BEGIN other -->\n", fill); err != nil {
 		t.Errorf("Splice() with another's region without an end = %v, want none", err)
 	}
 
@@ -55,7 +57,7 @@ func TestSpliceRefuses(t *testing.T) {
 		return "", false, errors.New("broken")
 	}
 
-	_, err = Splice(readme, failing)
+	_, err = region.Splice(readme, failing)
 	if err == nil || !strings.Contains(err.Error(), "region a: broken") ||
 		!strings.Contains(err.Error(), "region b: broken") {
 		t.Errorf("Splice() = %v, want both regions named", err)

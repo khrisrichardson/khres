@@ -1,13 +1,15 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package leaks
+package leaks_test
 
 import (
 	"slices"
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+
+	"dagger/validate/leaks"
 )
 
 // The files of the tests' package, and what they hold.
@@ -45,7 +47,7 @@ func TestUnchecked(t *testing.T) {
 			files[test] = tc.tests
 		}
 
-		judged, found, err := Unchecked(t.Context(), files)
+		judged, found, err := leaks.Unchecked(t.Context(), files)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
@@ -63,7 +65,7 @@ func TestUnchecked(t *testing.T) {
 // Unchecked leaves what a testdata directory holds, and one package's check does not
 // count for another.
 func TestUncheckedApart(t *testing.T) {
-	judged, found, err := Unchecked(t.Context(), tree.Files{
+	judged, found, err := leaks.Unchecked(t.Context(), tree.Files{
 		code: statement, test: tests,
 		"a/b/b.go": group, "a/b/main_test.go": verified,
 		"a/testdata/c.go": statement, "a/testdata/c_test.go": tests,
@@ -79,7 +81,7 @@ func TestUncheckedApart(t *testing.T) {
 
 // Unchecked fails on a file it cannot parse, and does not pass it.
 func TestUncheckedUnparsed(t *testing.T) {
-	if _, _, err := Unchecked(t.Context(), tree.Files{code: "go func("}); err == nil {
+	if _, _, err := leaks.Unchecked(t.Context(), tree.Files{code: "go func("}); err == nil {
 		t.Error("got no error for a file that is not Go")
 	}
 }

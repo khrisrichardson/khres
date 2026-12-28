@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package setters
+package setters_test
 
 import (
 	"maps"
@@ -9,6 +9,8 @@ import (
 	"testing"
 
 	"go.yaml.in/yaml/v3"
+
+	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 )
 
 // A value whose setter is given is written in its own style, a template's other
@@ -25,7 +27,7 @@ tagged: !!str 11 # kpt-set: ${tagged}
 untouched: v1
 `
 
-	got, lines, err := Default.Write(in, map[string]string{
+	got, lines, err := setters.Default.Write(in, map[string]string{
 		"count": "e3", "tagged": "12",
 		"dagger.toml": next, "dagger.toml@digest": "sha256:ff", "schematic.yaml": "def",
 	})
@@ -58,7 +60,7 @@ untouched: v1
 		"a key of a list":                     "a: # kpt-set: ${dagger.toml}\n- v1\n",
 		"a key of a mapping":                  "- a: # kpt-set: ${dagger.toml}\n    b: v1\n",
 	} {
-		if _, _, err := Default.Write(bad, map[string]string{"dagger.toml": next}); err == nil {
+		if _, _, err := setters.Default.Write(bad, map[string]string{"dagger.toml": next}); err == nil {
 			t.Errorf("Write accepted %s", name)
 		}
 	}
@@ -76,17 +78,17 @@ const next = "v2"
 func TestRender(t *testing.T) {
 	const template = "f.dev/installer/${schematic.yaml}:${t.git}"
 
-	values, ok := Values(template, "f.dev/installer/abc:v1.14.7")
+	values, ok := setters.Values(template, "f.dev/installer/abc:v1.14.7")
 	if !ok {
 		t.Fatal("Values did not read the value")
 	}
 
 	values["schematic.yaml"] = "def"
-	if got, ok := Render(template, values); !ok || got != "f.dev/installer/def:v1.14.7" {
+	if got, ok := setters.Render(template, values); !ok || got != "f.dev/installer/def:v1.14.7" {
 		t.Errorf("Render = %q, %v; want f.dev/installer/def:v1.14.7", got, ok)
 	}
 
-	if _, ok := Render(template, map[string]string{"t.git": version}); ok {
+	if _, ok := setters.Render(template, map[string]string{"t.git": version}); ok {
 		t.Error("Render wrote a template with a setter it has no value for")
 	}
 }
@@ -109,7 +111,7 @@ func TestValues(t *testing.T) {
 		{"img:${a}", "other:v1", nil},
 		{"no setter", "no setter", nil},
 	} {
-		got, ok := Values(tt.template, tt.value)
+		got, ok := setters.Values(tt.template, tt.value)
 		if ok != (tt.want != nil) || !maps.Equal(got, tt.want) {
 			t.Errorf("Values(%q, %q) = %v, %v; want %v", tt.template, tt.value, got, ok, tt.want)
 		}
@@ -118,7 +120,7 @@ func TestValues(t *testing.T) {
 
 // A template's setters are named once each, in the order it first names them.
 func TestNames(t *testing.T) {
-	got := Names("${b}/${a}@${b}")
+	got := setters.Names("${b}/${a}@${b}")
 	if want := []string{"b", "a"}; !slices.Equal(got, want) {
 		t.Errorf("Names = %v, want %v", got, want)
 	}
@@ -126,11 +128,11 @@ func TestNames(t *testing.T) {
 
 // Only a setter comment holds a template.
 func TestTemplate(t *testing.T) {
-	if got, ok := Default.Template(" #  kpt-set: ${a}  "); !ok || got != single {
+	if got, ok := setters.Default.Template(" #  kpt-set: ${a}  "); !ok || got != single {
 		t.Errorf("Template = %q, %v; want ${a}", got, ok)
 	}
 
-	if _, ok := Default.Template("# a comment"); ok {
+	if _, ok := setters.Default.Template("# a comment"); ok {
 		t.Error("Template read a template from a plain comment")
 	}
 }
@@ -153,7 +155,7 @@ func TestTemplateBesideOtherComments(t *testing.T) {
 		"# why# kpt-set: ${a}":                        "",
 		"# pin: pkg:npm/x # my-kpt-set: ${a}":         "",
 	} {
-		if got, ok := Default.Template(comment); got != want || ok != (want != "") {
+		if got, ok := setters.Default.Template(comment); got != want || ok != (want != "") {
 			t.Errorf("Template(%q) = %q, %v; want %q", comment, got, ok, want)
 		}
 	}
@@ -176,7 +178,7 @@ func TestWriteKeepsOtherComments(t *testing.T) {
 		"a: v1 # kpt-set: ${y} and why\n":              "a: v1 # kpt-set: ${y} and why\n",
 		"a: v1 # kpt-set: see the README\n":            "a: v1 # kpt-set: see the README\n",
 	} {
-		got, _, err := Default.Write(in, values)
+		got, _, err := setters.Default.Write(in, values)
 		if got != want || (err != nil) != (want == "") {
 			t.Errorf("Write(%q) = %q, %v; want %q", in, got, err, want)
 		}
@@ -185,14 +187,14 @@ func TestWriteKeepsOtherComments(t *testing.T) {
 
 // A Marker reads only its own key's comments, and writes comments it reads.
 func TestMarker(t *testing.T) {
-	own := Marker("example.com/set")
+	own := setters.Marker("example.com/set")
 
 	if got, ok := own.Template(own.Comment("v${a}")); !ok || got != "v${a}" {
 		t.Errorf("Template(Comment(v${a})) = %q, %v", got, ok)
 	}
 
 	for _, comment := range []string{
-		Default.Comment("${a}"),
+		setters.Default.Comment("${a}"),
 		"# example.com/set:",
 		"# example.com/set: ${a} ${b}",
 		"# example.com/set ${a}",
@@ -222,7 +224,7 @@ func TestWalk(t *testing.T) {
 
 	var scalars []string
 
-	Walk(&doc, func(n *yaml.Node) {
+	setters.Walk(&doc, func(n *yaml.Node) {
 		if n.Kind == yaml.ScalarNode {
 			scalars = append(scalars, n.Value)
 		}
@@ -245,7 +247,7 @@ func TestBoundTo(t *testing.T) {
 		repo + "x": "", "https://example.com": "",
 	} {
 		for range 2 {
-			if got, ok := BoundTo(setter, slices.Values(names)); got != want || ok != (want != "") {
+			if got, ok := setters.BoundTo(setter, slices.Values(names)); got != want || ok != (want != "") {
 				t.Errorf("BoundTo(%q, %q) = %q, %v; want %q", setter, names, got, ok, want)
 			}
 

@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package directive
+package directive_test
 
 import (
 	"reflect"
@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/suppression"
+	"github.com/khrisrichardson/khres/modules/koalaman/shellcheck/pkg/directive"
 )
 
 const (
@@ -36,13 +37,13 @@ echo "disable=SC2"
 func TestWritten(t *testing.T) {
 	t.Parallel()
 
-	want := []Directive{
+	want := []directive.Directive{
 		{Line: 2, Rules: []string{quoting}, Reason: "one word each"},
 		{Line: 4, Rules: []string{quoting, "SC2046"}},
 		{Line: 6, Rules: []string{"2154"}, Reason: "set by the caller"},
 		{Line: 8, Rules: []string{"all"}, Reason: "generated"},
 	}
-	if got := Written(suppressed); !reflect.DeepEqual(got, want) {
+	if got := directive.Written(suppressed); !reflect.DeepEqual(got, want) {
 		t.Errorf("Written = %+v; want %+v", got, want)
 	}
 }
@@ -53,18 +54,20 @@ func TestFaults(t *testing.T) {
 	t.Parallel()
 
 	for written, want := range map[string][]string{
-		"disable=SC2086 # why":                           nil,
-		"disable=SC2086":                                 {GivesNoReason},
-		"disable=SC2086 #":                               {GivesNoReason},
-		"disable=all # why":                              {NamesNoRule},
-		"disable=SC2086,SC1000-SC2000 # w":               {NamesNoRule},
-		"disable=all":                                    {NamesNoRule, GivesNoReason},
+		"disable=SC2086 # why":             nil,
+		"disable=SC2086":                   {directive.GivesNoReason},
+		"disable=SC2086 #":                 {directive.GivesNoReason},
+		"disable=all # why":                {directive.NamesNoRule},
+		"disable=SC2086,SC1000-SC2000 # w": {directive.NamesNoRule},
+		"disable=all": {
+			directive.NamesNoRule, directive.GivesNoReason,
+		},
 		"disable=SC1 # owner:x exp:2027-03-01 pending:y": {suppression.Expired},
 		"disable=SC1 # exp:2027-03-02":                   {suppression.PendingUnstated},
 	} {
 		var got []string
 
-		for _, d := range Written("# shellcheck " + written) {
+		for _, d := range directive.Written("# shellcheck " + written) {
 			for _, f := range d.Faults(time.Date(2027, time.March, 2, 0, 0, 0, 0, time.UTC)) {
 				got = append(got, f.Rule)
 
@@ -95,7 +98,7 @@ func TestTrials(t *testing.T) {
 		{6, 2154, "#shellcheck source=/dev/null"},
 	}
 
-	got := Trials(suppressed, Written(suppressed))
+	got := directive.Trials(suppressed, directive.Written(suppressed))
 	if len(got) != len(want) {
 		t.Fatalf("Trials returned %d trials; want %d", len(got), len(want))
 	}
@@ -123,7 +126,7 @@ func TestBeside(t *testing.T) {
 		planted:              "planted.1.sh",
 		"scripts/v1.2/x.ksh": "scripts/v1.2/x.1.ksh",
 	} {
-		if got := Beside(file, 1); got != want {
+		if got := directive.Beside(file, 1); got != want {
 			t.Errorf("Beside(%q) = %q; want %q", file, got, want)
 		}
 	}
@@ -134,13 +137,15 @@ func TestBeside(t *testing.T) {
 func TestRead(t *testing.T) {
 	t.Parallel()
 
-	written := []Directive{{Line: 2}, {Line: 4}, {Line: 6}}
-	comments := []Comment{
-		{Line: 2, Code: UnknownKeyCode}, {Line: 3, Code: UnknownKeyCode}, {Line: 4, Code: 2086},
+	written := []directive.Directive{{Line: 2}, {Line: 4}, {Line: 6}}
+	comments := []directive.Comment{
+		{
+			Line: 2, Code: directive.UnknownKeyCode,
+		}, {Line: 3, Code: directive.UnknownKeyCode}, {Line: 4, Code: 2086},
 	}
 
-	want := []Directive{{Line: 2}}
-	if got := Read(written, comments); !reflect.DeepEqual(got, want) {
+	want := []directive.Directive{{Line: 2}}
+	if got := directive.Read(written, comments); !reflect.DeepEqual(got, want) {
 		t.Errorf("Read = %+v; want %+v", got, want)
 	}
 }
@@ -150,16 +155,16 @@ func TestRead(t *testing.T) {
 func TestReadAmong(t *testing.T) {
 	t.Parallel()
 
-	written := Written(suppressed)[:2]
-	comments := []Comment{
-		{File: planted, Code: UnknownKeyCode},
-		{File: planted, Code: UnknownKeyCode},
-		{File: "0", Code: UnknownKeyCode},
-		{File: "1", Code: UnknownKeyCode},
-		{File: "1", Code: UnknownKeyCode},
+	written := directive.Written(suppressed)[:2]
+	comments := []directive.Comment{
+		{File: planted, Code: directive.UnknownKeyCode},
+		{File: planted, Code: directive.UnknownKeyCode},
+		{File: "0", Code: directive.UnknownKeyCode},
+		{File: "1", Code: directive.UnknownKeyCode},
+		{File: "1", Code: directive.UnknownKeyCode},
 	}
 
-	got := ReadAmong(written, comments, planted, []string{"0", "1"})
+	got := directive.ReadAmong(written, comments, planted, []string{"0", "1"})
 	if !reflect.DeepEqual(got, written[:1]) {
 		t.Errorf("ReadAmong = %+v; want %+v", got, written[:1])
 	}
@@ -175,11 +180,11 @@ func TestProbes(t *testing.T) {
 		"# shellcheck disable=SC1\n:\n# shellcheck suppression=SC2 # why\n:",
 		"# shellcheck suppression=SC1\n:\n# shellcheck disable=SC2 # why\n:",
 	}
-	if got := Probes(contents, Written(contents)); !reflect.DeepEqual(got, want) {
+	if got := directive.Probes(contents, directive.Written(contents)); !reflect.DeepEqual(got, want) {
 		t.Errorf("Probes = %q; want %q", got, want)
 	}
 
-	if got := Probe(contents); strings.Contains(got, "disable") {
+	if got := directive.Probe(contents); strings.Contains(got, "disable") {
 		t.Errorf("Probe = %q, which still silences a rule", got)
 	}
 }
@@ -191,7 +196,7 @@ func TestTrialsKeepIndent(t *testing.T) {
 
 	const contents = "  - run: |\n      # shellcheck disable=SC2086 # why\n      echo $x"
 
-	trials := Trials(contents, Written(contents))
+	trials := directive.Trials(contents, directive.Written(contents))
 	if want := "  - run: |\n      #\n      echo $x"; len(trials) != 1 || trials[0].Contents != want {
 		t.Errorf("Trials = %+v; want one of %q", trials, want)
 	}
@@ -203,8 +208,8 @@ func TestIdle(t *testing.T) {
 	t.Parallel()
 
 	tried := []string{"0.sh", "1.sh", "2.sh"}
-	trials := []Trial{{Line: 1, Code: 2086}, {Line: 2, Code: 2086}, {Line: 3, Code: 2046}}
-	comments := []Comment{
+	trials := []directive.Trial{{Line: 1, Code: 2086}, {Line: 2, Code: 2086}, {Line: 3, Code: 2046}}
+	comments := []directive.Comment{
 		{File: planted, Code: 2086},
 		{File: tried[0], Code: 2086},
 		{File: tried[0], Code: 2086},
@@ -215,9 +220,9 @@ func TestIdle(t *testing.T) {
 
 	lines := make([]int, 0, len(trials))
 
-	for _, f := range Idle(comments, planted, tried, trials) {
-		if f.Rule != HidesNothing {
-			t.Errorf("fault %+v; want %s", f, HidesNothing)
+	for _, f := range directive.Idle(comments, planted, tried, trials) {
+		if f.Rule != directive.HidesNothing {
+			t.Errorf("fault %+v; want %s", f, directive.HidesNothing)
 		}
 
 		lines = append(lines, f.Line)

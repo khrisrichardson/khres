@@ -1,12 +1,14 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package stability
+package stability_test
 
 import (
 	"io"
 	"strings"
 	"testing"
+
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/checks/stability"
 )
 
 // FuzzLoad checks that go list -json output and the source it names, however
@@ -22,11 +24,11 @@ func FuzzLoad(f *testing.F) {
 			return io.NopCloser(strings.NewReader(source)), nil
 		}
 
-		packages, err := Load(strings.NewReader(list), open)
+		packages, err := stability.Load(strings.NewReader(list), open)
 		if err != nil {
 			return
 		}
 
-		Analyze(packages)
+		stability.Analyze(packages)
 	})
 }

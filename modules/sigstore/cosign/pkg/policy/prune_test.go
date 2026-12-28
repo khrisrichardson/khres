@@ -1,11 +1,13 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package policy
+package policy_test
 
 import (
 	"strings"
 	"testing"
+
+	"github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/policy"
 )
 
 const pruneInput = `# The file's own comment.
@@ -27,12 +29,12 @@ rules:
 
 // TestGoverning checks that a rule governs only the refs it is first to match.
 func TestGoverning(t *testing.T) {
-	rules, err := Parse(pruneInput)
+	rules, err := policy.Parse(pruneInput)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	got := Governing(rules, []string{
+	got := policy.Governing(rules, []string{
 		"ghcr.io/siderolabs/kubelet@sha256:01", "ghcr.io/siderolabs/installer@sha256:02",
 		"docker.io/library/alpine@sha256:03",
 	})
@@ -46,7 +48,7 @@ func TestGoverning(t *testing.T) {
 func TestPrune(t *testing.T) {
 	const talos = "github.com/siderolabs/talos"
 
-	got, dropped, err := Prune(pruneInput, func(r Rule) bool { return r.Image != talos })
+	got, dropped, err := policy.Prune(pruneInput, func(r policy.Rule) bool { return r.Image != talos })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,7 +66,7 @@ func TestPrune(t *testing.T) {
 		t.Errorf("dropped = %+v, want the rule for %s at line 11", dropped, talos)
 	}
 
-	same, dropped, err := Prune(pruneInput, func(Rule) bool { return true })
+	same, dropped, err := policy.Prune(pruneInput, func(policy.Rule) bool { return true })
 	if err != nil || same != pruneInput || dropped != nil {
 		t.Errorf("Prune keeping all = %q, %v, %v", same, dropped, err)
 	}
