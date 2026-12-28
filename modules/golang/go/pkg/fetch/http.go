@@ -105,7 +105,7 @@ func open(
 ) (*http.Response, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, http.NoBody)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("prepare the request: %w", err)
 	}
 
 	maps.Copy(req.Header, header)

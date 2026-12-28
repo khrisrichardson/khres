@@ -86,20 +86,20 @@ func Parse(contents string) ([]Rule, error) {
 		}
 
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("read the YAML: %w", err)
 		}
 
 		// strict reads the same document as dec, so its error is this document's.
 		var config imageVerificationConfig
 		if err := strict.Decode(&config); err != nil && doc.Kind == Kind {
-			return nil, err
+			return nil, fmt.Errorf("read the policy: %w", err)
 		}
 
 		if doc.Kind == Kind {
 			for i := range doc.Rules {
 				var r Rule
 				if err := doc.Rules[i].Decode(&r); err != nil {
-					return nil, err
+					return nil, fmt.Errorf("read rule %d: %w", i+1, err)
 				}
 
 				r.Line = doc.Rules[i].Line
@@ -231,7 +231,7 @@ func Holds(contents string) (bool, error) {
 		}
 
 		if err != nil {
-			return false, err
+			return false, fmt.Errorf("read the YAML: %w", err)
 		}
 
 		if doc.APIVersion == APIVersion && doc.Kind == Kind {

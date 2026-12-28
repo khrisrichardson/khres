@@ -155,7 +155,7 @@ func wolfiSource(u *url.URL) (string, error) {
 	// A + is itself, as in libstdc++, not a space as in a form's query.
 	query, err := url.ParseQuery(strings.ReplaceAll(u.RawQuery, "+", "%2B"))
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("read the query %q: %w", u.RawQuery, err)
 	}
 
 	name := query.Get("name")

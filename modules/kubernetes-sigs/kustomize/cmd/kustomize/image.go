@@ -65,19 +65,24 @@ func canonical(img ggcrv1.Image) (ggcrv1.Image, error) {
 
 	out, err := mutate.Append(base, adds...)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("append the layers: %w", err)
 	}
 
 	appended, err := out.ConfigFile()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("read the image's configuration: %w", err)
 	}
 
 	cfg = cfg.DeepCopy()
 	cfg.RootFS = appended.RootFS
 	cfg.History = nil
 
-	return mutate.ConfigFile(out, cfg)
+	configured, err := mutate.ConfigFile(out, cfg)
+	if err != nil {
+		return nil, fmt.Errorf("set the image's configuration: %w", err)
+	}
+
+	return configured, nil
 }
 
 // withCanonical calls use with the canonical form of ctr's image, as canonical
@@ -118,10 +123,14 @@ func canonicalDigest(ctx context.Context, ctr *dagger.Container) (string, error)
 	var digest string
 
 	err := withCanonical(ctx, ctr, func(img ggcrv1.Image) error {
-		d, err := img.Digest()
+		d, digestErr := img.Digest()
+		if digestErr != nil {
+			return fmt.Errorf("take the image's digest: %w", digestErr)
+		}
+
 		digest = d.String()
 
-		return err
+		return nil
 	})
 
 	return digest, err
@@ -149,7 +158,7 @@ func push(
 	err = withCanonical(ctx, ctr, func(img ggcrv1.Image) error {
 		want, digestErr := img.Digest()
 		if digestErr != nil {
-			return digestErr
+			return fmt.Errorf("take the image's digest: %w", digestErr)
 		}
 
 		var writtenErr error

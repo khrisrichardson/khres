@@ -153,7 +153,7 @@ func pin(
 func withDigest(contents, group, digest string) (string, error) {
 	var doc yaml.Node
 	if err := yaml.Unmarshal([]byte(contents), &doc); err != nil {
-		return "", err
+		return "", fmt.Errorf("read the configuration: %w", err)
 	}
 
 	if version := lookup(&doc, "apiVersion"); version == nil ||

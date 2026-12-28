@@ -6,6 +6,7 @@ package certificate
 import (
 	"crypto/tls"
 	"crypto/x509"
+	"fmt"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -43,7 +44,7 @@ func TestSelfSigned(t *testing.T) {
 
 		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "https://"+addr, http.NoBody)
 		if err != nil {
-			return err
+			return fmt.Errorf("prepare the request: %w", err)
 		}
 
 		resp, err := client.Do(req)

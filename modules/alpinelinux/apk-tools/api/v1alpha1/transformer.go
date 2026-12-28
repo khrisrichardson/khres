@@ -108,5 +108,10 @@ func query(rawURL string) (url.Values, error) {
 		return nil, err
 	}
 
-	return url.ParseQuery(strings.ReplaceAll(u.RawQuery, "+", "%2B"))
+	values, err := url.ParseQuery(strings.ReplaceAll(u.RawQuery, "+", "%2B"))
+	if err != nil {
+		return nil, fmt.Errorf("read the query %q: %w", u.RawQuery, err)
+	}
+
+	return values, nil
 }

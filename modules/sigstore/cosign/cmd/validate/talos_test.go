@@ -118,7 +118,11 @@ func (i *signedImage) refer(tag string, bundle ggcrv1.Image) error {
 		return errors.New("no image")
 	}
 
-	return remote.Write(i.repo.Tag(tag), of)
+	if err := remote.Write(i.repo.Tag(tag), of); err != nil {
+		return fmt.Errorf("store %s: %w", tag, err)
+	}
+
+	return nil
 }
 
 // sign signs the image with each key as cosign's legacy format does, and

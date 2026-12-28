@@ -25,14 +25,14 @@ func Commit(ctx context.Context, url, commit, dir string) error {
 
 	repository, err := git.Init(memory.NewStorage(), osfs.New(dir, osfs.WithBoundOS()))
 	if err != nil {
-		return err
+		return fmt.Errorf("start a repository in %s: %w", dir, err)
 	}
 
 	remote, err := repository.CreateRemote(&config.RemoteConfig{
 		Name: git.DefaultRemoteName, URLs: []string{url},
 	})
 	if err != nil {
-		return err
+		return fmt.Errorf("name the remote: %w", err)
 	}
 
 	err = remote.FetchContext(ctx, &git.FetchOptions{
@@ -41,13 +41,18 @@ func Commit(ctx context.Context, url, commit, dir string) error {
 		Tags:     git.NoTags,
 	})
 	if err != nil {
-		return err
+		return fmt.Errorf("fetch %s from %s: %w", commit, url, err)
 	}
 
 	files, err := repository.Worktree()
 	if err != nil {
-		return err
+		return fmt.Errorf("open the worktree: %w", err)
 	}
 
-	return files.Checkout(&git.CheckoutOptions{Hash: plumbing.NewHash(commit)})
+	err = files.Checkout(&git.CheckoutOptions{Hash: plumbing.NewHash(commit)})
+	if err != nil {
+		return fmt.Errorf("check out %s: %w", commit, err)
+	}
+
+	return nil
 }

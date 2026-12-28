@@ -84,7 +84,7 @@ func (*TalosTransform) BuiltElsewhere(
 
 	value, err := json.Marshal(directories)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("encode the directories: %w", err)
 	}
 
 	edited := builtElsewhereFiles.Workspace(ws)

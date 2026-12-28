@@ -228,7 +228,12 @@ func (s *Source) run(ctx context.Context, b *build) (binary []byte, err error) {
 
 	defer func() { err = errors.Join(err, f.Close()) }()
 
-	return io.ReadAll(f)
+	contents, err := io.ReadAll(f)
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", output, err)
+	}
+
+	return contents, nil
 }
 
 // The modes of the directories a build works in, and of the files it writes.

@@ -39,7 +39,7 @@ func Governing(rules []Rule, refs []string) []Rule {
 func Prune(contents string, keep func(Rule) bool) (pruned string, dropped []Rule, err error) {
 	var doc yaml.Node
 	if parseErr := yaml.Unmarshal([]byte(contents), &doc); parseErr != nil {
-		return "", nil, parseErr
+		return "", nil, fmt.Errorf("read the policy: %w", parseErr)
 	}
 
 	if doc.Kind != yaml.DocumentNode || len(doc.Content) != 1 ||
@@ -82,11 +82,11 @@ func Prune(contents string, keep func(Rule) bool) (pruned string, dropped []Rule
 	enc.CompactSeqIndent()
 
 	if encErr := enc.Encode(&doc); encErr != nil {
-		return "", nil, encErr
+		return "", nil, fmt.Errorf("write the policy: %w", encErr)
 	}
 
 	if closeErr := enc.Close(); closeErr != nil {
-		return "", nil, closeErr
+		return "", nil, fmt.Errorf("write the policy: %w", closeErr)
 	}
 
 	return b.String(), dropped, nil

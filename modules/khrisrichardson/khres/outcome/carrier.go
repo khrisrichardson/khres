@@ -350,7 +350,7 @@ func Log(run *sarif.Run) (string, error) {
 
 	encoded, err := json.MarshalIndent(log, "", "  ")
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("encode the log: %w", err)
 	}
 
 	return string(encoded) + "\n", nil
@@ -363,12 +363,12 @@ func logged(run *sarif.Run) (map[string]any, error) {
 
 	encoded, err := json.Marshal(run)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("encode the run: %w", err)
 	}
 
 	var decoded map[string]any
 	if err := json.Unmarshal(encoded, &decoded); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("read the run back: %w", err)
 	}
 
 	carried, _ := pruned(decoded).(map[string]any)

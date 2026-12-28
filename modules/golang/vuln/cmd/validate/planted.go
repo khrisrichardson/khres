@@ -315,7 +315,7 @@ func statements(doc []byte) ([]string, error) {
 
 	v, err := openvex.Parse(named)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("read the document: %w", err)
 	}
 
 	lines := []string{}

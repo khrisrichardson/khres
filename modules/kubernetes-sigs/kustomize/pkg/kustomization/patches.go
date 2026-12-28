@@ -71,7 +71,7 @@ func TargetedPatches(contents string) ([]Patch, error) {
 func WithoutPatch(contents string, patch Patch) (string, error) {
 	var doc yaml.Node
 	if err := yaml.Unmarshal([]byte(contents), &doc); err != nil {
-		return "", err
+		return "", fmt.Errorf("read the kustomization: %w", err)
 	}
 
 	root := documentRoot(&doc)
@@ -88,11 +88,11 @@ func WithoutPatch(contents string, patch Patch) (string, error) {
 
 	encoder := yaml.NewEncoder(&out)
 	if err := encoder.Encode(&doc); err != nil {
-		return "", err
+		return "", fmt.Errorf("write the kustomization: %w", err)
 	}
 
 	if err := encoder.Close(); err != nil {
-		return "", err
+		return "", fmt.Errorf("write the kustomization: %w", err)
 	}
 
 	return out.String(), nil
@@ -103,7 +103,7 @@ func WithoutPatch(contents string, patch Patch) (string, error) {
 func mapping(contents string) (*yaml.Node, error) {
 	var doc yaml.Node
 	if err := yaml.Unmarshal([]byte(contents), &doc); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("read the kustomization: %w", err)
 	}
 
 	return documentRoot(&doc), nil

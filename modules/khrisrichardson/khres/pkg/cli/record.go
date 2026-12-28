@@ -320,7 +320,7 @@ func Parse(contents string) (*Record, error) {
 
 	var r Record
 	if err := dec.Decode(&r); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("read the record: %w", err)
 	}
 
 	return &r, nil
@@ -336,11 +336,11 @@ func Marshal(r *Record) (string, error) {
 	enc.CompactSeqIndent()
 
 	if err := enc.Encode(r); err != nil {
-		return "", err
+		return "", fmt.Errorf("write the record: %w", err)
 	}
 
 	if err := enc.Close(); err != nil {
-		return "", err
+		return "", fmt.Errorf("write the record: %w", err)
 	}
 
 	return b.String(), nil

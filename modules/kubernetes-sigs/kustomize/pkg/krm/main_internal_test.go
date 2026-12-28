@@ -6,6 +6,7 @@ package krm
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -41,7 +42,7 @@ func TestExecuteFunction(t *testing.T) {
 			if item.GetKind() == "ConfigMap" {
 				if err := item.PipeE(yaml.SetField("data",
 					yaml.NewMapRNode(&map[string]string{"version": "new"}))); err != nil {
-					return err
+					return fmt.Errorf("set the data: %w", err)
 				}
 			}
 		}

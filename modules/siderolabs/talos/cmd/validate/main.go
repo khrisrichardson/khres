@@ -741,7 +741,7 @@ func typedDocument(contents string) error {
 	}
 
 	if err != nil {
-		return err
+		return fmt.Errorf("read the document: %w", err)
 	}
 
 	docs := cfg.Documents()

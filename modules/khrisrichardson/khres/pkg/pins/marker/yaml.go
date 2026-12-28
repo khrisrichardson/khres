@@ -42,7 +42,7 @@ func readYAML(contents string) ([]held, error) {
 		}
 
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("read the YAML: %w", err)
 		}
 
 		r := yamlReader{values: map[int]int{}}

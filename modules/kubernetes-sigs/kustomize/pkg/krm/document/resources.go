@@ -83,7 +83,7 @@ func Of(contents, apiVersion, kind string) ([]*kyaml.RNode, error) {
 		Reader: strings.NewReader(contents), OmitReaderAnnotations: true,
 	}).Read()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("read the documents: %w", err)
 	}
 
 	var out []*kyaml.RNode

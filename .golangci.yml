@@ -69,9 +69,6 @@ linters:
   - varnamelen
   # deprecated: wsl_v5
   - wsl
-  # pending: https://github.com/khrisrichardson/khres/issues/107, which turns
-  # it on with its findings fixed.
-  - wrapcheck
   settings:
     goheader:
       # Every hand-written Go file opens with its copyright and license, as an
@@ -501,6 +498,45 @@ linters:
       # included.
       checks:
       - all
+    wrapcheck:
+      # An error from another package says what was being done when it came up,
+      # except one that says so already, or one to hand on as it is.
+      ignore-package-globs:
+      # This repository's own packages, whose errors this rule holds.
+      - github.com/khrisrichardson/khres/**
+      - dagger/**
+      # Each names the step of the pipeline that failed.
+      - dagger.io/dagger/**
+      # The error one of the group's own functions returned.
+      - golang.org/x/sync/errgroup
+      # Why the caller stopped the work.
+      - context
+      # Each is an *fs.PathError or an *os.LinkError: the operation and the path.
+      - io/fs
+      - os
+      extra-ignore-sigs:
+      # A *strconv.NumError: the function and the text.
+      - func strconv.Atoi(
+      - func strconv.ParseInt(
+      # What it could not read.
+      - func net/url.Parse(
+      - func net/url.PathUnescape(
+      # The file and the line.
+      - func go/parser.ParseFile(
+      # Both paths.
+      - func path/filepath.Rel(
+      # The error the function it is given returned.
+      - func path/filepath.WalkDir(
+      # A *url.Error: the method and the URL.
+      - func (*net/http.Client).Do(
+      # A file system that opens what it holds in one, and a mock that returns
+      # the error it was given.
+      - func (testing/fstest.MapFS).Open(
+      - func (github.com/stretchr/testify/mock.Arguments).Error(
+      # A type that implements one of these around another hands on its error.
+      - func (net/http.RoundTripper).RoundTrip(
+      - func (sigs.k8s.io/kustomize/kyaml/fn/framework.Defaulter).Default(
+      - func (sigs.k8s.io/kustomize/kyaml/fn/framework.Validator).Validate(
   exclusions:
     # The Go files a generator writes, each with the header Go's convention
     # gives generated code, "Code generated ... DO NOT EDIT.": a generator's

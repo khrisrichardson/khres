@@ -41,7 +41,7 @@ func WithProduct(doc []byte, product, author string) ([]byte, error) {
 
 	var out bytes.Buffer
 	if err := v.ToJSON(&out); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("encode the document: %w", err)
 	}
 
 	return out.Bytes(), nil

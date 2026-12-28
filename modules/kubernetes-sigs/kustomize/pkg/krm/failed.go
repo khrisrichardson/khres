@@ -24,18 +24,23 @@ func writeFailed(w io.Writer, results framework.Results, cause error) error {
 		Message: Redact(cause.Error()), Severity: framework.Error,
 	}))
 	if err != nil {
-		return err
+		return fmt.Errorf("encode the results: %w", err)
 	}
 
 	node, err := yaml.Parse(string(out))
 	if err != nil {
-		return err
+		return fmt.Errorf("read the results back: %w", err)
 	}
 
-	return kio.ByteWriter{
+	err = kio.ByteWriter{
 		Writer: w, Results: node,
 		WrappingAPIVersion: kio.ResourceListAPIVersion, WrappingKind: kio.ResourceListKind,
 	}.Write(nil)
+	if err != nil {
+		return fmt.Errorf("write the results: %w", err)
+	}
+
+	return nil
 }
 
 // FailedResults returns the results a failed run wrote to its standard output,

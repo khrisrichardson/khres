@@ -236,8 +236,11 @@ func (co checkOpts) verify(
 	}
 
 	_, err = verifier.Verify(entity, verify.NewPolicy(artifactPolicyOption, policyOptions...))
+	if err != nil {
+		return fmt.Errorf("verify the signature: %w", err)
+	}
 
-	return err
+	return nil
 }
 
 // hasOnlyRekorV2Entries reports whether every transparency log entry of entity
@@ -678,7 +681,7 @@ func (b *rekorBundle) tlogEntry() (*tlog.Entry, error) {
 		return nil, fmt.Errorf("failed to parse Rekor bundle body: %w", err)
 	}
 
-	return tlog.ParseTransparencyLogEntry(&rekorpb.TransparencyLogEntry{
+	entry, err := tlog.ParseTransparencyLogEntry(&rekorpb.TransparencyLogEntry{
 		LogIndex: b.Payload.LogIndex,
 		LogId:    &protocommon.LogId{KeyId: logID},
 		KindVersion: &rekorpb.KindVersion{
@@ -691,6 +694,11 @@ func (b *rekorBundle) tlogEntry() (*tlog.Entry, error) {
 		},
 		CanonicalizedBody: body,
 	})
+	if err != nil {
+		return nil, fmt.Errorf("read the transparency log entry: %w", err)
+	}
+
+	return entry, nil
 }
 
 // buildLegacySignature returns the signature of layer, whose content is the
@@ -793,7 +801,7 @@ func verifyClaim(signedPayload []byte, imageDigest ggcrv1.Hash) error {
 func fetchManifest(ref name.Reference, opts []remote.Option) (*ggcrv1.Manifest, error) {
 	desc, err := remote.Get(ref, opts...)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("get %s: %w", ref, err)
 	}
 
 	return manifestOf(desc)
@@ -805,7 +813,12 @@ func manifestOf(desc *remote.Descriptor) (*ggcrv1.Manifest, error) {
 		return nil, err
 	}
 
-	return ggcrv1.ParseManifest(bytes.NewReader(desc.Manifest))
+	manifest, err := ggcrv1.ParseManifest(bytes.NewReader(desc.Manifest))
+	if err != nil {
+		return nil, fmt.Errorf("read the manifest: %w", err)
+	}
+
+	return manifest, nil
 }
 
 // short fails for a manifest longer than Talos reads.
@@ -824,15 +837,20 @@ func fetchBlob(
 ) ([]byte, error) {
 	l, err := remote.Layer(repo.Digest(layer.Digest.String()), opts...)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("find blob %s: %w", layer.Digest, err)
 	}
 
 	rc, err := l.Compressed()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("open blob %s: %w", layer.Digest, err)
 	}
 
 	defer rc.Close() //nolint:errcheck // a read-only body: a close error changes nothing
 
-	return io.ReadAll(io.LimitReader(rc, limit))
+	content, err := io.ReadAll(io.LimitReader(rc, limit))
+	if err != nil {
+		return nil, fmt.Errorf("read blob %s: %w", layer.Digest, err)
+	}
+
+	return content, nil
 }

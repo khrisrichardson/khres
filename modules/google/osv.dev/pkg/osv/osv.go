@@ -500,7 +500,7 @@ func query(ctx context.Context, client *http.Client, pkgs []Package) ([][]string
 
 		body, err := json.Marshal(map[string]any{"queries": queries})
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("encode the queries: %w", err)
 		}
 
 		var answer struct {
@@ -563,7 +563,7 @@ func send(
 
 	req, err := http.NewRequestWithContext(ctx, method, address, reader)
 	if err != nil {
-		return err
+		return fmt.Errorf("prepare the request: %w", err)
 	}
 
 	if body != nil {

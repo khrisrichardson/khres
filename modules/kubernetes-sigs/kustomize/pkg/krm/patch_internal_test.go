@@ -5,6 +5,7 @@ package krm
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -35,7 +36,7 @@ func setValue(value string, path ...string) funcProcessor {
 		for _, item := range rl.Items {
 			node, err := item.Pipe(yaml.Lookup(path...))
 			if err != nil {
-				return err
+				return fmt.Errorf("find the value: %w", err)
 			}
 
 			if node != nil {
@@ -128,7 +129,7 @@ func TestExecuteStandardPipeline_SameValueWithoutItsTagIsNoChange(t *testing.T) 
 	run(t, pkg, funcProcessor(func(_ context.Context, rl *framework.ResourceList) error {
 		node, err := rl.Items[0].Pipe(yaml.Lookup("data", "pinned"))
 		if err != nil {
-			return err
+			return fmt.Errorf("find the value: %w", err)
 		}
 
 		*node.YNode() = yaml.Node{

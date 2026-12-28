@@ -33,7 +33,7 @@ func Main(p TransformerProcessor) error {
 	claims := flags.Bool("claims", false,
 		"write those of the setters on stdin, one a line, that the transformer pins")
 	if err := flags.Parse(os.Args[1:]); err != nil {
-		return err
+		return fmt.Errorf("read the flags: %w", err)
 	}
 
 	if *claims {
@@ -68,16 +68,20 @@ func Claimed(in io.Reader, out io.Writer, c Claimer) error {
 	for lines.Scan() {
 		if setter := lines.Text(); c.Claims(setter) {
 			if _, err := fmt.Fprintln(w, setter); err != nil {
-				return err
+				return fmt.Errorf("write a claim: %w", err)
 			}
 		}
 	}
 
 	if err := lines.Err(); err != nil {
-		return err
+		return fmt.Errorf("read the setters: %w", err)
 	}
 
-	return w.Flush()
+	if err := w.Flush(); err != nil {
+		return fmt.Errorf("write the claims: %w", err)
+	}
+
+	return nil
 }
 
 // ExecuteFunction runs p as a KRM function: it reads a ResourceList from in, runs p over its
@@ -86,7 +90,7 @@ func Claimed(in io.Reader, out io.Writer, c Claimer) error {
 func ExecuteFunction(
 	ctx context.Context, in io.Reader, out io.Writer, p TransformerProcessor,
 ) error {
-	return framework.Execute(framework.ResourceListProcessorFunc(
+	err := framework.Execute(framework.ResourceListProcessorFunc(
 		func(rl *framework.ResourceList) error {
 			cfg := rl.FunctionConfig
 			if cfg == nil {
@@ -101,4 +105,9 @@ func ExecuteFunction(
 			return err
 		}),
 		&kio.ByteReadWriter{Reader: in, Writer: out, KeepReaderAnnotations: true})
+	if err != nil {
+		return fmt.Errorf("run the function: %w", err)
+	}
+
+	return nil
 }

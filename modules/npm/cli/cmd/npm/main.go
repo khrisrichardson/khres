@@ -106,7 +106,7 @@ func (m *Npm) Package(
 
 	manifest, err := json.MarshalIndent(fields, "", "  ")
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("encode the manifest: %w", err)
 	}
 
 	ctr, err := m.Container()

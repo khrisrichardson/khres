@@ -254,7 +254,11 @@ func lines(ctx context.Context, file *core.File) ([]string, error) {
 		}
 	}
 
-	return out, scanner.Err()
+	if err := scanner.Err(); err != nil {
+		return nil, fmt.Errorf("read the lines: %w", err)
+	}
+
+	return out, nil
 }
 
 // resolve returns the closure of constraints, each a package name with an
@@ -284,7 +288,7 @@ func resolve(
 		// so resolve as if there were no lock.
 		resolved, _, err = resolver.GetPackagesWithDependenciesByArch(ctx, constraints, nil)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("resolve the packages: %w", err)
 		}
 	}
 
@@ -385,7 +389,7 @@ func readLock(ctx context.Context, file *core.File) (pkglock.Lock, error) {
 func marshalLock(lock *pkglock.Lock) ([]byte, error) {
 	b, err := json.MarshalIndent(lock, "", "  ")
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("encode the lock: %w", err)
 	}
 
 	return append(b, '\n'), nil

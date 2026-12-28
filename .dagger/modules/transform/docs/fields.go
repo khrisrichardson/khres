@@ -158,7 +158,7 @@ func (t *tables) fieldRows(ctx context.Context) (map[string][]string, error) {
 func specFields(contents string) ([]string, error) {
 	var crd crdSchema
 	if err := yaml.Unmarshal([]byte(contents), &crd); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("read the CRD: %w", err)
 	}
 
 	if len(crd.Spec.Versions) != 1 {

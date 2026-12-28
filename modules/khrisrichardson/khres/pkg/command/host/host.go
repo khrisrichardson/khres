@@ -256,7 +256,11 @@ func kill(pid int) error {
 		return os.ErrProcessDone
 	}
 
-	return err
+	if err != nil {
+		return fmt.Errorf("kill the process group %d: %w", pid, err)
+	}
+
+	return nil
 }
 
 // How long end waits for the processes it killed to be gone, and between looks.

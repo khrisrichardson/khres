@@ -88,7 +88,12 @@ func run(init []string) error {
 
 	env = append(env, userdata+"="+base64.StdEncoding.EncodeToString(config))
 	// The image's own init, from the entrypoint, not input.
-	return syscall.Exec(init[0], init, env) //nolint:gosec // G204, G702: as above
+	err = syscall.Exec(init[0], init, env) //nolint:gosec // G204, G702: as above
+	if err != nil {
+		return fmt.Errorf("run %s: %w", init[0], err)
+	}
+
+	return nil
 }
 
 // parse returns the addresses of an /etc/hosts file and the names each one
@@ -147,7 +152,7 @@ func withHosts(config []byte, entries map[string][]string) ([]byte, error) {
 func address() (string, error) {
 	addrs, err := net.InterfaceAddrs()
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("list the interfaces' addresses: %w", err)
 	}
 
 	for _, a := range addrs {

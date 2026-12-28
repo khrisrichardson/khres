@@ -251,7 +251,12 @@ func built(file, contents string) (bool, error) {
 		return io.NopCloser(strings.NewReader(contents)), nil
 	}
 
-	return engine.MatchFile(path.Split(file))
+	matched, err := engine.MatchFile(path.Split(file))
+	if err != nil {
+		return false, fmt.Errorf("read the build constraints: %w", err)
+	}
+
+	return matched, nil
 }
 
 // load returns the package in dir, parsed once.
@@ -558,7 +563,7 @@ func (e *evaluator) eval(p *pkg, file *ast.File, x ast.Expr) (reflect.Value, err
 
 		s, err := strconv.Unquote(x.Value)
 		if err != nil {
-			return reflect.Value{}, err
+			return reflect.Value{}, fmt.Errorf("read the string %s: %w", x.Value, err)
 		}
 
 		return reflect.ValueOf(s), nil

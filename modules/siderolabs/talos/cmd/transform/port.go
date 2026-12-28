@@ -250,7 +250,7 @@ func thirdPartyImports(code string) ([]string, error) {
 	for _, spec := range f.Imports {
 		path, err := strconv.Unquote(spec.Path.Value)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("read the import %s: %w", spec.Path.Value, err)
 		}
 
 		if host, _, _ := strings.Cut(path, "/"); strings.Contains(host, ".") {
@@ -305,7 +305,7 @@ func holdVersions(
 ) (string, error) {
 	f, err := modfile.Parse("go.mod", []byte(mod), nil)
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("read the module file: %w", err)
 	}
 
 	publishers := map[string]bool{}
@@ -329,7 +329,7 @@ func holdVersions(
 	for _, r := range slices.Clone(f.Replace) {
 		if r.New.Version != "" && r.Old.Path == r.New.Path {
 			if dropErr := f.DropReplace(r.Old.Path, r.Old.Version); dropErr != nil {
-				return "", dropErr
+				return "", fmt.Errorf("drop the replace of %s: %w", r.Old.Path, dropErr)
 			}
 		}
 	}

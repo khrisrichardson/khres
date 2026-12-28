@@ -38,7 +38,7 @@ func Load(item *yaml.RNode, crd string, api any) error {
 
 	gv, err := schema.ParseGroupVersion(meta.APIVersion)
 	if err != nil {
-		return err
+		return fmt.Errorf("read its apiVersion: %w", err)
 	}
 
 	s, err := Schema(GVK{Group: gv.Group, Version: gv.Version, Kind: meta.Kind}, crd)
@@ -46,7 +46,12 @@ func Load(item *yaml.RNode, crd string, api any) error {
 		return err
 	}
 
-	return framework.LoadFunctionConfig(item, &config{api: api, schema: s})
+	err = framework.LoadFunctionConfig(item, &config{api: api, schema: s})
+	if err != nil {
+		return fmt.Errorf("load the resource: %w", err)
+	}
+
+	return nil
 }
 
 // config is a resource to load, api, with its schema, which framework.LoadFunctionConfig
@@ -64,7 +69,11 @@ func (c *config) Schema() (*spec.Schema, error) {
 // UnmarshalJSON decodes b into the resource as framework.LoadFunctionConfig decodes a
 // resource it is given itself.
 func (c *config) UnmarshalJSON(b []byte) error {
-	return sigsyaml.Unmarshal(b, c.api)
+	if err := sigsyaml.Unmarshal(b, c.api); err != nil {
+		return fmt.Errorf("read the resource: %w", err)
+	}
+
+	return nil
 }
 
 // Default implements framework.Defaulter for a resource that does.
@@ -124,8 +133,13 @@ func Strict(item *yaml.RNode, api any) error {
 
 	text, err := item.String()
 	if err != nil {
-		return err
+		return fmt.Errorf("write the resource: %w", err)
 	}
 
-	return sigsyaml.UnmarshalStrict([]byte(text), reflect.New(t.Elem()).Interface())
+	err = sigsyaml.UnmarshalStrict([]byte(text), reflect.New(t.Elem()).Interface())
+	if err != nil {
+		return fmt.Errorf("read the resource: %w", err)
+	}
+
+	return nil
 }

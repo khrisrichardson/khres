@@ -272,7 +272,7 @@ func gitContains(ctx context.Context, url, descendant, ancestor string) (bool, e
 func imageDigest(ctx context.Context, repository, tag string) (digest string, ok bool, err error) {
 	of, err := name.NewRepository(repository)
 	if err != nil {
-		return "", false, err
+		return "", false, fmt.Errorf("name the repository: %w", err)
 	}
 
 	desc, err := remote.Head(of.Tag(tag), remote.WithContext(ctx))
@@ -285,7 +285,7 @@ func imageDigest(ctx context.Context, repository, tag string) (digest string, ok
 		return "", false, nil
 	}
 
-	return "", false, err
+	return "", false, fmt.Errorf("look up %s:%s: %w", repository, tag, err)
 }
 
 // receive fills run with what result examined and refused, or with why it could

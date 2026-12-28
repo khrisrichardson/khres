@@ -164,7 +164,7 @@ func npmRoots(lock []byte) ([]string, error) {
 		} `json:"packages"`
 	}
 	if err := json.Unmarshal(lock, &file); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("read the lock: %w", err)
 	}
 
 	roots := slices.Sorted(maps.Keys(file.Packages[""].Dependencies))
@@ -198,7 +198,7 @@ func npmPackages(lock []byte) ([]osv.Package, error) {
 		} `json:"packages"`
 	}
 	if err := json.Unmarshal(lock, &file); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("read the lock: %w", err)
 	}
 
 	if !slices.Contains(npmLockVersions, file.LockfileVersion) {

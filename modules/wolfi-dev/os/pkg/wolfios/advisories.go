@@ -120,7 +120,12 @@ func fetchFixes(
 		return nil, err
 	}
 
-	return json.Marshal(fixes{Modified: header.Get("Last-Modified"), Packages: packages})
+	encoded, err := json.Marshal(fixes{Modified: header.Get("Last-Modified"), Packages: packages})
+	if err != nil {
+		return nil, fmt.Errorf("encode the fixes: %w", err)
+	}
+
+	return encoded, nil
 }
 
 // securityFixes returns, of database, Wolfi's security database, the fixes of each

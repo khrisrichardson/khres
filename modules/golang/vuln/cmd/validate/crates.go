@@ -240,7 +240,7 @@ func checksum(index []byte, version string) (string, error) {
 	}
 
 	if err := sc.Err(); err != nil {
-		return "", err
+		return "", fmt.Errorf("read the index: %w", err)
 	}
 
 	return "", fmt.Errorf("the index has no version %s", version)
@@ -250,7 +250,7 @@ func checksum(index []byte, version string) (string, error) {
 func lockFile(crate []byte, path string) ([]byte, error) {
 	gz, err := gzip.NewReader(bytes.NewReader(crate))
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("open the crate: %w", err)
 	}
 
 	tr := tar.NewReader(gz)
@@ -262,11 +262,16 @@ func lockFile(crate []byte, path string) ([]byte, error) {
 		}
 
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("read the crate: %w", err)
 		}
 
 		if h.Name == path {
-			return io.ReadAll(io.LimitReader(tr, maxCrate))
+			contents, readErr := io.ReadAll(io.LimitReader(tr, maxCrate))
+			if readErr != nil {
+				return nil, fmt.Errorf("read %s: %w", path, readErr)
+			}
+
+			return contents, nil
 		}
 	}
 }

@@ -14,6 +14,7 @@
 package kustomization
 
 import (
+	"fmt"
 	"path"
 	"slices"
 	"strings"
@@ -41,9 +42,11 @@ func Parse(contents string) (Kustomization, error) {
 	var k Kustomization
 
 	// Lenient: kustomize owns a kustomization's keys; this reads only those naming files.
-	err := yaml.Unmarshal([]byte(contents), &k)
+	if err := yaml.Unmarshal([]byte(contents), &k); err != nil {
+		return Kustomization{}, fmt.Errorf("read the kustomization: %w", err)
+	}
 
-	return k, err
+	return k, nil
 }
 
 // Dirs returns the directories the kustomization, in dir, builds on: each

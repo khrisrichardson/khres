@@ -5,6 +5,7 @@ package fetch
 
 import (
 	"cmp"
+	"fmt"
 	"io"
 	"math/rand/v2"
 	"net/http"
@@ -107,7 +108,7 @@ func repeat(req *http.Request) (*http.Request, error) {
 
 	body, err := req.GetBody()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("read the body again: %w", err)
 	}
 
 	again := req.Clone(req.Context())

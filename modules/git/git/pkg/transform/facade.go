@@ -208,7 +208,7 @@ func transformerNamed(idx *krm.Index, name string) (*v1alpha1.Transformer, bool,
 	}
 
 	if err := yaml.Unmarshal([]byte(node.MustString()), gt); err != nil {
-		return nil, true, err
+		return nil, true, fmt.Errorf("read the functionConfig: %w", err)
 	}
 
 	return gt, true, nil

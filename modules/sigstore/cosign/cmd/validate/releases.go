@@ -79,7 +79,7 @@ func (v *verifier) verifyRelease(
 		verify.WithTransparencyLog(1),
 		verify.WithObserverTimestamps(1))
 	if err != nil {
-		return err
+		return fmt.Errorf("prepare the verifier: %w", err)
 	}
 
 	identity, err := verify.NewShortCertificateIdentity(
