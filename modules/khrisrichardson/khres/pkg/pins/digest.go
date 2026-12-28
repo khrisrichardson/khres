@@ -4,8 +4,6 @@
 package pins
 
 import (
-	"bufio"
-	"bytes"
 	"fmt"
 	"strings"
 )
@@ -41,67 +39,4 @@ func SplitDigest(value string) (tag, digest string, err error) {
 	}
 
 	return tag, digest, nil
-}
-
-// PinnedDigest returns the tag and the digest, <algorithm>:<hex>, that setter, a
-// bare setter, pins in env, as tag@<algorithm>:<hex>, as a release asset is
-// pinned by its release and the SHA-256 of its content.
-func PinnedDigest(env []byte, setter string) (tag, digest string, err error) {
-	value, err := Pinned(env, setter)
-	if err != nil {
-		return "", "", err
-	}
-
-	if tag, digest, err = SplitDigest(value); err != nil {
-		return "", "", InEnv(fmt.Errorf("${%s}: %w", setter, err))
-	}
-
-	return tag, digest, nil
-}
-
-// PinnedCommit returns the tag and the commit that setter, a Git setter, pins in
-// env, the contents of a YAML file of pins such as a module's env.yaml, written
-// as ${setter}@sha1:${setter?ref/hash/string}: the tag a build is of, and the
-// object ID of the commit it checks out, without its algorithm, as git and
-// Dagger take one. It fails unless exactly one value is pinned that way.
-func PinnedCommit(env []byte, setter string) (tag, commit string, err error) {
-	var found []string
-
-	lines := bufio.NewScanner(bytes.NewReader(env))
-	for lines.Scan() {
-		pins, ok := Parse(lines.Text())
-		if ok && len(pins) == 2 && isCommitTemplate(pins[0].Template, setter) {
-			found = append(found, pins[0].Value)
-		}
-	}
-
-	if lines.Err() != nil {
-		return "", "", InEnv(lines.Err())
-	}
-
-	if len(found) != 1 {
-		return "", "", InEnv(pinOnce(len(found),
-			"${"+setter+"}@sha1:${"+setter+commitSuffix+"}"))
-	}
-
-	tag, digest, err := SplitDigest(found[0])
-	if err != nil {
-		return "", "", InEnv(fmt.Errorf("${%s}: %w", setter, err))
-	}
-
-	_, commit, _ = strings.Cut(digest, ":")
-
-	return tag, commit, nil
-}
-
-// isCommitTemplate reports whether template pins setter's tag and commit:
-// ${setter}@<algorithm>:${setter?ref/hash/string}.
-func isCommitTemplate(template, setter string) bool {
-	for algorithm := range digestLengths {
-		if template == "${"+setter+"}@"+algorithm+":${"+setter+commitSuffix+"}" {
-			return true
-		}
-	}
-
-	return false
 }

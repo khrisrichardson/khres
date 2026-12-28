@@ -18,7 +18,6 @@ import (
 	"fmt"
 	"maps"
 	pathpkg "path"
-	"strings"
 
 	"dagger.io/dagger/core"
 
@@ -58,8 +57,8 @@ func (*Npm) Container() (*dagger.Container, error) {
 		WithEntrypoint([]string{tool}), nil
 }
 
-// Package returns a package.json that depends on exactly the npm packages
-// envFile, a tool module's pinned.go or env.yaml, pins, with the overrides of overrides, and
+// Package returns a package.json that depends on exactly the npm packages a tool
+// module's pinned.go, given as pins, names, with the overrides of overrides, and
 // the package-lock.json npm resolves for them, without installing anything.
 //
 // With lock, the package-lock.json written before, npm keeps every version it
@@ -69,9 +68,8 @@ func (*Npm) Container() (*dagger.Container, error) {
 func (m *Npm) Package(
 	ctx context.Context,
 	// The tool module's pinned.go, whose pins' purls name the packages, as
-	// pkg:npm/<name>, or an env.yaml, whose ${https://www.npmjs.com/package/<name>}
-	// setters do.
-	envFile *dagger.File,
+	// pkg:npm/<name>.
+	pins *dagger.File,
 	// The tool module's overrides.json, which Overrides writes: each
 	// vulnerable version of a package, as name@version, to the version that
 	// replaces it.
@@ -82,7 +80,7 @@ func (m *Npm) Package(
 	// +optional
 	lock *dagger.File,
 ) (*dagger.Directory, error) {
-	pins, err := npmPins(ctx, envFile)
+	dependencies, err := npmPins(ctx, pins)
 	if err != nil {
 		return nil, err
 	}
@@ -90,7 +88,7 @@ func (m *Npm) Package(
 	fields := map[string]any{
 		"private":      true,
 		"description":  "the npm packages its module pins",
-		"dependencies": pins,
+		"dependencies": dependencies,
 	}
 
 	if overrides != nil {
@@ -135,8 +133,7 @@ func (m *Npm) Package(
 // signature or provenance does not verify.
 func (m *Npm) Install(
 	ctx context.Context,
-	// The tool module's source: its pinned.go, or its env.yaml when it has none,
-	// package.json and package-lock.json.
+	// The tool module's source: its pinned.go, package.json and package-lock.json.
 	source *dagger.Directory,
 	// The executable to run, from an installed package's bin.
 	bin string,
@@ -189,23 +186,28 @@ func (m *Npm) Install(
 		WithEntrypoint([]string{pathpkg.Join(app, "node_modules/.bin", bin)}), nil
 }
 
-// pinsFile returns the name of the file source, a tool module's, pins its packages in:
-// its pinned.go, or its env.yaml when it has none.
+// pinsFile returns the name of the file source, a tool module's, pins its packages in,
+// pinned.go, or env.yaml when it has that alone, for npmPins to say what to do with it.
 func pinsFile(ctx context.Context, source *dagger.Directory) (string, error) {
 	inGo, err := source.Exists(ctx, khrespins.GoFile)
 	if err != nil {
 		return "", fmt.Errorf("look for %s: %w", khrespins.GoFile, err)
 	}
 
-	if inGo {
-		return khrespins.GoFile, nil
+	inYAML, err := source.Exists(ctx, khrespins.EnvFile)
+	if err != nil {
+		return "", fmt.Errorf("look for %s: %w", khrespins.EnvFile, err)
 	}
 
-	return khrespins.EnvFile, nil
+	if inYAML && !inGo {
+		return khrespins.EnvFile, nil
+	}
+
+	return khrespins.GoFile, nil
 }
 
-// npmPins returns the npm packages file, a pinned.go or an env.yaml, pins, by name, at
-// their exact versions.
+// npmPins returns the npm packages file, a pinned.go, pins, by name, at their exact
+// versions.
 func npmPins(ctx context.Context, file *dagger.File) (map[string]string, error) {
 	name, err := file.Name(ctx)
 	if err != nil {
@@ -217,22 +219,22 @@ func npmPins(ctx context.Context, file *dagger.File) (map[string]string, error) 
 		return nil, fmt.Errorf("read %s: %w", name, err)
 	}
 
-	if strings.HasSuffix(name, ".go") {
-		return markedNpmPins(name, contents)
-	}
-
-	pins, err := parseNpmPins([]byte(contents))
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", name, err)
-	}
-
-	return pins, nil
+	return markedNpmPins(name, contents)
 }
+
+// errNotGo is markedNpmPins' error for a file that is not Go, such as an env.yaml.
+var errNotGo = errors.New("pins are read from Go alone: write each package in a " +
+	khrespins.GoFile + " as a constant with its marker, such as " +
+	"const cliPin = \"1.2.3\" // pin: pkg:npm/<name>, and remove this file")
 
 // markedNpmPins returns the npm packages that contents, the text of the Go file name,
 // marks, as a map of each package's name to its exact version. It fails on one marked
-// twice, and when none is.
+// twice, when none is, and on a file that is not Go.
 func markedNpmPins(name, contents string) (map[string]string, error) {
+	if pathpkg.Ext(name) != ".go" {
+		return nil, fmt.Errorf("%s: %w", name, errNotGo)
+	}
+
 	marked, err := marker.Read(name, contents)
 	if err != nil {
 		return nil, err
@@ -260,24 +262,5 @@ func markedNpmPins(name, contents string) (map[string]string, error) {
 	return pins, nil
 }
 
-// npmPackages is an npm package pin's setter up to the package's name, as in
-// ${https://www.npmjs.com/package/prettier} or a scoped
-// ${https://www.npmjs.com/package/@scope/name}.
-const npmPackages = "https://www.npmjs.com/package/"
-
-// errNoNpmPins is parseNpmPins' error for a file that pins no npm package.
+// errNoNpmPins is markedNpmPins' error for a file that pins no npm package.
 var errNoNpmPins = errors.New("pins no npm package")
-
-// parseNpmPins returns the npm packages that env, the contents of an env.yaml,
-// pins, as a map of each package's name to its exact version: the setter names
-// the package and the version is what the setter writes, read as
-// khrespins.Packages reads every kind of package. A setter with a query writes
-// another fact of the package and is not a pin.
-func parseNpmPins(env []byte) (map[string]string, error) {
-	return khrespins.Packages(env, func(setter string) (string, bool, error) {
-		name, isNpm := strings.CutPrefix(setter, npmPackages)
-		// A setter with a query, such as ?name or ?semver/major, writes
-		// another fact of the package, not the version it pins.
-		return name, isNpm && !strings.Contains(name, "?"), nil
-	}, errNoNpmPins)
-}

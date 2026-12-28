@@ -4,8 +4,6 @@
 package pins
 
 import (
-	"bufio"
-	"bytes"
 	"regexp"
 	"strings"
 	"unicode"
@@ -94,33 +92,4 @@ func MisnamedKey(p *Pin) bool {
 	bare, ok := BareSetter(p.Template)
 
 	return ok && p.Key != Key(bare)
-}
-
-// Pinned returns what setter, a bare setter, pins in env, the contents of a
-// YAML file of pins such as a module's env.yaml. So code reads a pin by where
-// its value comes from, the setter, and never by its key. It fails unless
-// exactly one value is pinned by that setter alone, and its error names the
-// module's env.yaml.
-func Pinned(env []byte, setter string) (string, error) {
-	var found []string
-
-	lines := bufio.NewScanner(bytes.NewReader(env))
-	for lines.Scan() {
-		pins, ok := Parse(lines.Text())
-		if !ok || len(pins) != 1 || pins[0].Template != "${"+setter+"}" {
-			continue
-		}
-
-		found = append(found, pins[0].Pinned())
-	}
-
-	if err := lines.Err(); err != nil {
-		return "", InEnv(err)
-	}
-
-	if len(found) != 1 {
-		return "", InEnv(pinOnce(len(found), "${"+setter+"}"))
-	}
-
-	return found[0], nil
 }

@@ -34,8 +34,8 @@ var root = flag.String("checkout", "", "the root of the checkout TestCheckout ge
 
 // The files of the tests' checkout.
 const (
-	envFile  = "a/env.yaml"
-	pinsFile = "a/pins.gen.go"
+	pinsFile = "a/pinned.go"
+	lockFile = "a/lock.gen.go"
 	bill     = "pins.json"
 )
 
@@ -50,9 +50,8 @@ func workspace(t *testing.T) string {
 	}
 
 	for name, contents := range map[string]string{
-		"dagger.toml": "", "a/go.mod": "module dagger/a\n",
-		envFile: "GIT: 2.52.0-r0 # pin: pkg:apk/wolfi/git " +
-			"# kpt-set: ${https://packages.wolfi.dev/os?name=git}\n",
+		"dagger.toml": "", "a/go.mod": "module dagger/a\n", "a/dagger-module.toml": "name = \"a\"\n",
+		pinsFile: "package main\n\nconst cliPin = \"3.10.3\" // pin: pkg:npm/prettier\n",
 	} {
 		at := filepath.Join(dir, filepath.FromSlash(name))
 
@@ -118,7 +117,7 @@ func TestCheckout(t *testing.T) {
 func TestGenerators(t *testing.T) {
 	want := map[string][]string{
 		"generate/engine": nil, "generate/flags": nil, "generate/installs": nil,
-		"generate/inventory": {bill}, "generate/pins": {pinsFile}, "generate/tools": nil,
+		"generate/inventory": {bill}, "generate/pins": {lockFile}, "generate/tools": nil,
 	}
 
 	changes, err := host.Generate(t.Context(), workspace(t), nil, all.Generators()...)

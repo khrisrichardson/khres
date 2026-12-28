@@ -96,8 +96,7 @@ It rests on wolfios, apk-tools' locked, the pins, and the host's runner.
 Package wolfios reads the Wolfi packages a module pins, in YAML or Go: the pins
 whose marker names a package of Wolfi, as # pin: pkg:apk/wolfi/git. A module
 installs what they pin, on the pinned Wolfi image, so a package is named once,
-beside its version. It also reads them by the setters of an env.yaml, as
-${[https://packages.wolfi.dev/os?name=git](https://packages.wolfi.dev/os?name=git)}.
+beside its version.
 
 It is a Go package, not a Dagger module, so every module that installs Wolfi
 packages reads them the same way.
