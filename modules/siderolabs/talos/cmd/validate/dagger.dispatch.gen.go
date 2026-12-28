@@ -46,6 +46,7 @@ var functions = []functionSpec{
 	{Name: "clusters", Receiver: "TalosValidate", FnName: "Clusters", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "fleets", Receiver: "TalosValidate", FnName: "Fleets", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "patches", Receiver: "TalosValidate", FnName: "Patches", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "planted", Receiver: "TalosValidate", FnName: "Planted", Args: map[string]argumentSpec{}},
 	{Name: "ports", Receiver: "TalosValidate", FnName: "Ports", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "releases", Receiver: "TalosValidate", FnName: "Releases", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "clusters", Receiver: "Clusters", FnName: "", Args: map[string]argumentSpec{}},

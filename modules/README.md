@@ -221,7 +221,7 @@ generator's stale check is the check.
 
 <!-- BEGIN checks -->
 
-<details><summary>152 checks</summary>
+<details><summary>154 checks</summary>
 
 | Check                                                                                                                               | What it does                                                                                   |
 | :---------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
@@ -278,6 +278,7 @@ generator's stale check is the check.
 | [`markdownlint-cli2-validate/documents/shell-width`](davidanson/markdownlint-cli2/cmd/validate/width.go#L108)                       | ShellWidth fails when a shell block in the Markdown file has a line past Prettier's width      |
 | [`markdownlint-cli2-validate/lint`](davidanson/markdownlint-cli2/cmd/validate/main.go#L40)                                          | Lint fails when markdownlint reports a problem in the Markdown, or there is none               |
 | [`markdownlint-cli2-validate/planted`](davidanson/markdownlint-cli2/cmd/validate/planted.go#L47)                                    | Planted fails when a check of this module misses a planted problem                             |
+| [`omni-validate/planted`](siderolabs/omni/cmd/validate/planted.go#L36)                                                              | Planted fails when the check of cluster templates misses a planted problem                     |
 | [`omni-validate/templates`](siderolabs/omni/cmd/validate/main.go#L45)                                                               | Templates fails when an Omni cluster template breaks Omni's rules                              |
 | [`reuse-validate/licenses`](fsfe/reuse-tool/cmd/validate/main.go#L39)                                                               | Licenses fails when a file does not say its copyright holder and its license                   |
 | [`reuse-validate/planted`](fsfe/reuse-tool/cmd/validate/planted.go#L41)                                                             | Planted fails when a check of this module misses a planted problem                             |
@@ -286,6 +287,7 @@ generator's stale check is the check.
 | [`shellcheck-validate/scripts/lint`](koalaman/shellcheck/cmd/validate/main.go#L91)                                                  | Lint fails when ShellCheck finds a problem in the script or cannot check it                    |
 | [`shellcheck-validate/scripts/suppressions`](koalaman/shellcheck/cmd/validate/suppressions.go#L54)                                  | Suppressions fails when a ShellCheck directive has no rule, no reason or nothing to hide       |
 | [`talos-validate/patches`](siderolabs/talos/cmd/validate/main.go#L317)                                                              | Patches fails when a Talos config patch is not a single typed document                         |
+| [`talos-validate/planted`](siderolabs/talos/cmd/validate/planted.go#L75)                                                            | Planted fails when a check of this module misses a planted problem                             |
 | [`talos-validate/ports`](siderolabs/talos/cmd/validate/ports.go#L45)                                                                | Ports fails when Talos has changed a file a port copies since the release it was compared with |
 | [`talos-validate/releases`](siderolabs/talos/cmd/validate/releases.go#L44)                                                          | Releases fails when talosctl or the boot image is not the clusters' newest Talos               |
 | [`tools-validate/planted`](golang/tools/cmd/validate/planted.go#L44)                                                                | Planted fails when a check of this module misses a planted problem                             |
