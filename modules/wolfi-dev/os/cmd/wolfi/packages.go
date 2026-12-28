@@ -16,8 +16,6 @@ import (
 	pkglock "chainguard.dev/apko/pkg/lock"
 	"dagger.io/dagger/core"
 
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
-
 	"dagger/wolfi/internal/dagger"
 )
 
@@ -87,18 +85,11 @@ func (*Wolfi) PackageLock(
 func buildBase(
 	ctx context.Context, basePins, baseLock *dagger.File,
 ) (string, pkglock.Lock, error) {
-	env := envFile
-
+	base, err := pinned(baseSetter)
 	if basePins != nil {
-		contents, err := basePins.Contents(ctx)
-		if err != nil {
-			return "", pkglock.Lock{}, err
-		}
-
-		env = []byte(contents)
+		base, err = baseIn(ctx, basePins)
 	}
 
-	base, err := pins.Pinned(env, baseSetter)
 	if err != nil {
 		return "", pkglock.Lock{}, err
 	}
@@ -165,7 +156,7 @@ func lockedPackages(ctx context.Context, lock *dagger.File, packages []string) (
 func lockedOn(
 	ctx context.Context, held *pkglock.Lock, packages []string, platform core.Platform,
 ) ([]string, error) {
-	base, err := pins.Pinned(envFile, baseSetter)
+	base, err := pinned(baseSetter)
 	if err != nil {
 		return nil, err
 	}

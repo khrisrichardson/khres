@@ -370,7 +370,7 @@ generator's stale check is the check.
 | [`talos-transform/schematic`](siderolabs/talos/cmd/transform/schematic.go#L73)                    | Schematic writes each Image Factory schematic's ID into its images' setters                      |
 | [`talosctl/bindings`](siderolabs/talos/cmd/talosctl/bindings.go#L48)                              | Bindings regenerates commands.gen.go from the pinned talosctl                                    |
 | [`vuln-transform/accepted`](golang/vuln/cmd/transform/accepted.go#L47)                            | Accepted drops from the OpenVEX documents what no longer needs accepting                         |
-| [`wolfi/lock`](wolfi-dev/os/cmd/wolfi/lock.go#L76)                                                | Lock writes apk.lock.json, the closure of the build base's pinned packages                       |
+| [`wolfi/lock`](wolfi-dev/os/cmd/wolfi/lock.go#L77)                                                | Lock writes apk.lock.json, the closure of the build base's pinned packages                       |
 | `zizmor/wolfi-lock`                                                                               | WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,                    |
 | [`zot/bindings`](project-zot/zot/cmd/zot/bindings.go#L39)                                         | Bindings regenerates commands.gen.go from the pinned zot                                         |
 

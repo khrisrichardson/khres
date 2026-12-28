@@ -9,7 +9,6 @@ package main
 
 import (
 	"context"
-	_ "embed"
 	"errors"
 	"fmt"
 	"os"
@@ -21,15 +20,6 @@ import (
 
 	"dagger/wolfi/internal/dagger"
 )
-
-// envFile pins wolfi-base, and the Wolfi packages of the build-base layer, which
-// their setters name and apk.lock.json locks with their dependencies.
-//
-//go:embed env.yaml
-var envFile []byte
-
-// envName is the name of envFile in this module's directory.
-const envName = "env.yaml"
 
 // Wolfi provides a pinned Wolfi base container.
 type Wolfi struct{}
@@ -194,6 +184,7 @@ func addCommand(packages []string) []string {
 	return append([]string{apkBinary, "add", "--update-cache"}, packages...)
 }
 
-// baseSetter is wolfi-base's image repository, the setter of its pinned tag and
-// digest in env.yaml.
+// baseSetter is wolfi-base's image repository, which this module's env.yaml pins a tag
+// and digest of, beside the Wolfi packages of the build-base layer, which apk.lock.json
+// locks with their dependencies.
 const baseSetter = wolfios.BaseSetter

@@ -13,27 +13,23 @@ import (
 	"chainguard.dev/apko/pkg/apk/apk"
 	"dagger.io/dagger/core"
 
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
+	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 
 	"dagger/wolfi/internal/dagger"
 )
 
 // BaseChanges returns what moved in wolfi-base's packages from the image that
-// from, an env.yaml as this module's once was, pins to the one it pins now: a
+// from, this module's pins as they once were, pins to the one it pins now: a
 // line per package added, removed or at another version, by name, such as
 // "glibc 2.42-r3 → 2.42-r4". Wolfi is rolling, so a moved digest names no
 // release; this is its changelog. It is empty when no package moved.
 func (*Wolfi) BaseChanges(
 	ctx context.Context,
-	// env.yaml as it was, such as before an upgrade.
+	// This module's env.yaml as it was, such as before an upgrade.
 	from *dagger.File,
 ) (string, error) {
-	old, err := from.Contents(ctx)
-	if err != nil {
-		return "", err
-	}
-
-	was, err := pins.Pinned([]byte(old), baseSetter)
+	was, err := baseIn(ctx, from)
 	if err != nil {
 		return "", fmt.Errorf("from: %w", err)
 	}
@@ -55,6 +51,46 @@ func (*Wolfi) BaseChanges(
 
 	return moved(before, after), nil
 }
+
+// baseIn returns the tag and digest file, the pins of this module in YAML or Go, pins
+// wolfi-base at.
+func baseIn(ctx context.Context, file *dagger.File) (string, error) {
+	name, err := file.Name(ctx)
+	if err != nil {
+		return "", err
+	}
+
+	contents, err := file.Contents(ctx)
+	if err != nil {
+		return "", err
+	}
+
+	marked, err := marker.Read(name, contents)
+	if err != nil {
+		return "", err
+	}
+
+	return baseOf(name, marked)
+}
+
+// baseOf returns the tag and digest marked, the pins of place, pin wolfi-base at. It
+// fails when they pin none.
+func baseOf(place string, marked []marker.Pin) (string, error) {
+	base, ok, err := wolfios.Base(marked)
+	if err != nil {
+		return "", fmt.Errorf("%s: %w", place, err)
+	}
+
+	if !ok {
+		return "", fmt.Errorf("%s pins no %s: want its tag and digest in a YAML or Go file, with "+
+			"a marker beside it, %s", place, baseSetter, marker.Key.Comment(basePurl))
+	}
+
+	return base, nil
+}
+
+// basePurl is what the marker beside a pin of wolfi-base names.
+const basePurl = "pkg:oci/wolfi-base?repository_url=" + baseSetter
 
 // baseVersions returns the version of each package the wolfi-base image pinned
 // as ref, a tag and digest, installs, by name, from apk's installed database.

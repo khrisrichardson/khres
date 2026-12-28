@@ -82,6 +82,11 @@ func samples() map[string]sample {
 				"b: 7.8-9 # kpt-set: ${https://github.com/c/c.git}-${https://github.com/d/d.git}\n" +
 				"  - image: 4.5 # kpt-set: ${https://github.com/b/b.git}\nplain: 6\n",
 		},
+		"GoPins": {
+			pins.GoPins(),
+			"package a\n\n// é\nconst (\n\tgit = \"2.56.1-r4\" // pin: pkg:apk/wolfi/git\n" +
+				"\tb = `ghcr.io/a/b:v1` // pin: pkg:oci/b?repository_url=ghcr.io/a/b\n\tc = \"plain\"\n)\n",
+		},
 		"FileSetters": {
 			pins.FileSetters("dagger.toml"),
 			"a: v1.2.3-abc # kpt-set: v${https://github.com/a/a.git}-${dagger.toml}\n" +

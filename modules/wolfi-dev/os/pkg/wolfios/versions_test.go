@@ -46,6 +46,11 @@ func TestOrderRegistered(t *testing.T) {
 		t.Errorf("Order(26.9.0-r0, 26.15.1-r0) = %d, %v, want -1 in apk's order", got, err)
 	}
 
+	got, err = khrespins.GoPins().Order(Setter("nodejs-26"), "26.9.0-r0", "26.15.1-r0")
+	if err != nil || got != -1 {
+		t.Errorf("Order of a Go file's pin = %d, %v, want -1 in apk's order", got, err)
+	}
+
 	if _, err := khrespins.SourceSetters().Order(BaseSetter, "a", "b"); err == nil {
 		t.Errorf("Order of ${%s}, which pins no Wolfi package, succeeded", BaseSetter)
 	}

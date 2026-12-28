@@ -14,6 +14,12 @@ import (
 // EnvFile is the file a module pins its tools in, by its name.
 const EnvFile = "env.yaml"
 
+// GoFile is the Go file a module may pin its tools in instead, as constants, by its name.
+const GoFile = "pinned.go"
+
+// ModuleFiles are the patterns of the files a module pins its tools in, in either form.
+var ModuleFiles = []string{"**/" + EnvFile, "**/" + GoFile}
+
 // InEnv returns err, an error reading a module's env.yaml, naming the file
 // and the module whose it is, so an error that passes up through the modules
 // that call this one says where to look. A Dagger module is built as the Go

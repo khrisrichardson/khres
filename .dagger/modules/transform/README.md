@@ -17,7 +17,7 @@ under the project it wraps, in [`modules`](../../../modules).
 | [`transform/attributes`](attributes.go#L44)       | Attributes marks in .gitattributes each file a generator writes whole         |
 | [`transform/docs`](docs.go#L75)                   | Docs writes the READMEs' reference tables from the code and the accepted list |
 | [`transform/floors`](floors.go#L40)               | Floors raises every pin past its known vulnerabilities                        |
-| [`transform/pins`](main.go#L108)                  | Pins brings every pinned version in the workspace up to date                  |
+| [`transform/pins`](main.go#L110)                  | Pins brings every pinned version in the workspace up to date                  |
 | [`transform/registrations`](registrations.go#L58) | Registrations writes the one list of packages that register with the engine   |
 
 </details>

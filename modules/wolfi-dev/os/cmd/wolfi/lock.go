@@ -24,6 +24,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 
@@ -37,10 +38,10 @@ const lockFile = "apk.lock.json"
 
 // lockFiles is what Lock reads, env.yaml, and writes, the lock, which it
 // derives from env.yaml and the lock it wrote before rather than from the rest
-// of the workspace. Every env.yaml is a superset of this module's, since a
+// of the workspace. Every module's pins are a superset of this module's, since a
 // pattern cannot name only the files of the declaring module.
 var lockFiles = declaration.Files{
-	Inputs: []string{"**/" + envName},
+	Inputs: pins.ModuleFiles,
 	Outputs: []declaration.Output{{
 		Kind: declaration.Exclusive, InModule: true, Paths: []string{lockFile},
 	}},
@@ -85,11 +86,6 @@ func (*Wolfi) Lock(ctx context.Context, ws *dagger.Workspace) (cs *dagger.Change
 
 	src, file := lockFiles.Source(ws), pathpkg.Join(dir, lockFile)
 
-	env, err := src.File(pathpkg.Join(dir, envName)).Contents(ctx)
-	if err != nil {
-		return nil, err
-	}
-
 	exists, err := src.Exists(ctx, file)
 	if err != nil {
 		return nil, err
@@ -101,14 +97,19 @@ func (*Wolfi) Lock(ctx context.Context, ws *dagger.Workspace) (cs *dagger.Change
 		}
 	}
 
-	base, err := pins.Pinned([]byte(env), baseSetter)
+	marked, err := pins.MarkedIn(ctx, directory.Tree{Directory: src}, dir)
 	if err != nil {
 		return nil, err
 	}
 
-	named, err := wolfios.Packages([]byte(env))
+	base, err := baseOf(dir, marked)
 	if err != nil {
 		return nil, err
+	}
+
+	named, err := wolfios.PackagesOf(marked)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", dir, err)
 	}
 
 	lock, err := resolveLock(ctx, base, named, pinsChecksum(base, named),
@@ -137,7 +138,7 @@ func resolveLock(
 ) (pkglock.Lock, error) {
 	lock := pkglock.Lock{
 		Version: "v1",
-		Config:  &pkglock.Config{Name: envName, DeepChecksum: checksum},
+		Config:  &pkglock.Config{Name: pins.EnvFile, DeepChecksum: checksum},
 		Contents: pkglock.LockContents{
 			Keyrings:                []pkglock.LockKeyring{},
 			BuildRepositories:       []pkglock.LockRepo{},
@@ -395,12 +396,7 @@ func marshalLock(lock *pkglock.Lock) ([]byte, error) {
 // takes, once it checks the lock was resolved for env.yaml's pins, or, when it
 // was not, the packages env.yaml pins, as baseLayer says.
 func buildBaseLayer(ctx context.Context) ([]string, error) {
-	base, err := pins.Pinned(envFile, baseSetter)
-	if err != nil {
-		return nil, err
-	}
-
-	named, err := wolfios.Packages(envFile)
+	base, err := pinned(baseSetter)
 	if err != nil {
 		return nil, err
 	}
@@ -416,9 +412,10 @@ func buildBaseLayer(ctx context.Context) ([]string, error) {
 	}
 
 	layer, err := locked(
-		&lock, apkArchitecture(platform), pinsChecksum(base, named), named, errStaleLock)
+		&lock, apkArchitecture(platform), pinsChecksum(base, wolfiPackages), wolfiPackages,
+		errStaleLock)
 
-	return baseLayer(layer, err, named)
+	return baseLayer(layer, err, wolfiPackages)
 }
 
 // baseLayer returns layer, what the lock holds of the build base, or, when err

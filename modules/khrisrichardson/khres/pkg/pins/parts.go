@@ -13,6 +13,7 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 )
 
@@ -21,6 +22,7 @@ func init() {
 	declaration.RegisterPart(SourceSetters)
 	declaration.RegisterPart(FileSetters)
 	declaration.RegisterPart(PinLines)
+	declaration.RegisterPart(GoPins)
 }
 
 // The kinds of part of a file a generator may own of its pins, one for each
@@ -31,15 +33,12 @@ var (
 		Mask: func(contents string, _ []string) (declaration.Masked, error) {
 			return maskSetters(contents, NamesSource)
 		},
-		Owns: "setter",
-		Keeps: func(was, is []declaration.Value, choosesValues bool) bool {
-			if !choosesValues {
-				return slices.Equal(was, is)
-			}
-
-			return declaration.KeepsEachValue(was, is)
-		},
+		Owns:  "setter",
+		Keeps: keepsPins,
 		Order: orderValues,
+	}
+	goPins = &declaration.PartKind{
+		Name: "GoPins", Mask: maskGoPins, Owns: "pin", Keeps: keepsPins, Order: orderValues,
 	}
 	fileSetters = &declaration.PartKind{
 		Name: "FileSetters",
@@ -64,6 +63,13 @@ func SourceSetters() declaration.Part {
 	return sourceSetters.Part()
 }
 
+// GoPins is the values of the pins a Go file marks, as marker.Read reads them, which
+// the pin transformers' lookup resolves. Each is named and ordered as the setter its
+// marker implies, so a floor may raise one as it raises that of SourceSetters.
+func GoPins() declaration.Part {
+	return goPins.Part()
+}
+
 // FileSetters is the values of the setters that name file, such as
 // ${dagger.toml} and ${dagger.toml@digest}, which the generator that derives
 // them from the file writes.
@@ -78,6 +84,16 @@ func FileSetters(file string) declaration.Part {
 // not change the value of one it keeps, which SourceSetters owns.
 func PinLines() declaration.Part {
 	return pinLines.Part()
+}
+
+// keepsPins reports whether a normalizer that changes the pins of a file from was to is
+// leaves them to their owner: one that chooses which there are may add or drop one.
+func keepsPins(was, is []declaration.Value, choosesValues bool) bool {
+	if !choosesValues {
+		return slices.Equal(was, is)
+	}
+
+	return declaration.KeepsEachValue(was, is)
 }
 
 // An order compares the values of the setters owns reports true for, as
@@ -131,6 +147,42 @@ func orderValues(setter, a, b string) (int, error) {
 	}
 
 	return 0, fmt.Errorf("${%s} has no registered order", setter)
+}
+
+// maskGoPins masks the values of the pins contents, a Go file, marks.
+func maskGoPins(contents string, _ []string) (declaration.Masked, error) {
+	placed, err := marker.PlacedInGo(contents)
+	if err != nil {
+		return declaration.Masked{}, err
+	}
+
+	var (
+		b      strings.Builder
+		masked declaration.Masked
+		last   int
+	)
+
+	for i := range placed {
+		p := &placed[i]
+
+		// A marker that implies no setter names its value itself, which then has no order.
+		name, err := SetterOf(&p.Pin)
+		if err != nil {
+			name = p.Purl
+		}
+
+		masked.Values = append(masked.Values, declaration.Value{Name: name, Content: p.Value()})
+		masked.Ranges = append(masked.Ranges, declaration.Range{Name: name, From: p.From, To: p.To})
+
+		b.WriteString(contents[last:p.From] + declaration.Owned)
+
+		last = p.To
+	}
+
+	b.WriteString(contents[last:])
+	masked.Text = b.String()
+
+	return masked, nil
 }
 
 // maskSetters masks the values of the setters mine reports true for.

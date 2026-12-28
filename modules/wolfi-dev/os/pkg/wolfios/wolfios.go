@@ -1,10 +1,11 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package wolfios reads the Wolfi packages a module pins: the setters of its
-// env.yaml that name a package of Wolfi's os repository, as
-// ${https://packages.wolfi.dev/os?name=git}. A module installs what they pin, on
-// the pinned Wolfi image, so a package is named once, in its setter.
+// Package wolfios reads the Wolfi packages a module pins, in YAML or Go: the pins
+// whose marker names a package of Wolfi, as # pin: pkg:apk/wolfi/git. A module
+// installs what they pin, on the pinned Wolfi image, so a package is named once,
+// beside its version. It also reads them by the setters of an env.yaml, as
+// ${https://packages.wolfi.dev/os?name=git}.
 //
 // It is a Go package, not a Dagger module, so every module that installs
 // Wolfi packages reads them the same way.
@@ -79,6 +80,56 @@ func Package(setter string) (string, error) {
 // pkg:apk/wolfi/<name>, and false for a pin of anything else.
 func Pinned(pin *marker.Pin) (name string, ok bool) {
 	return pin.Of("apk", "wolfi")
+}
+
+// Base returns what pins mark wolfi-base at, its tag and digest as
+// latest@sha256:digest, and false when none does. It fails when several do.
+func Base(pins []marker.Pin) (base string, ok bool, err error) {
+	for i := range pins {
+		if of, isImage := pins[i].Image(); !isImage || of != BaseSetter {
+			continue
+		}
+
+		if ok {
+			return "", false, fmt.Errorf("%s is pinned twice", BaseSetter)
+		}
+
+		base, ok = pins[i].Value(), true
+	}
+
+	return base, ok, nil
+}
+
+// PackagesOf returns the Wolfi packages pins mark, as the name=version that apk add
+// takes, sorted by name, so the apk add, and the cache key Dagger derives from it, is
+// the same however a file orders them. It fails on a package pinned twice, since one of
+// the two would not be what is installed, and with ErrNoPackages when pins mark none.
+func PackagesOf(pins []marker.Pin) ([]string, error) {
+	versions := map[string]string{}
+
+	for i := range pins {
+		name, ok := Pinned(&pins[i])
+		if !ok {
+			continue
+		}
+
+		if _, twice := versions[name]; twice {
+			return nil, fmt.Errorf("%s is pinned twice", name)
+		}
+
+		versions[name] = pins[i].Version
+	}
+
+	if len(versions) == 0 {
+		return nil, ErrNoPackages
+	}
+
+	packages := make([]string, 0, len(versions))
+	for _, name := range slices.Sorted(maps.Keys(versions)) {
+		packages = append(packages, name+"="+versions[name])
+	}
+
+	return packages, nil
 }
 
 // ReleaseTag returns the upstream release tag of a Wolfi package version, such
