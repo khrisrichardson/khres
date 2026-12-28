@@ -122,6 +122,11 @@ every other module to that: only a check, a pin transformer, this module's
 generator, and a module that reads another `env.yaml` than its own import the
 pins package.
 
+A module may pin its tools as Go constants instead, in a `pinned.go`, each with
+its marker, as `const gitPin = "2.56.1-r4" // pin: pkg:apk/wolfi/git`. Its code
+names the constants, so it has no `pins.gen.go`, and `lock.gen.go` has its
+`wolfiPackages`. A module with both files is an error.
+
 A record's framework can go stale without a template change: a later release of
 the CLI may move to another one, and the version a module installs can move
 without `tool` writing it again. `validate/frameworks`, one of this repository's

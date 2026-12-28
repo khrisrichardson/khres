@@ -14,14 +14,22 @@ import (
 // The files of a module that TestEdits's workspaces hold.
 const (
 	wolfiEnv = wolfiDir + "/env.yaml"
-	basePin  = "BASE: latest@sha256:0 # kpt-set: ${" + wolfios.BaseSetter + "}\n"
-	aEnv     = "a/env.yaml"
-	aGoMod   = "module dagger/a\n"
-	aModule  = "name = \"a\"\n"
+	basePin  = "BASE: latest@" + assetDigest + " # pin: pkg:oci/wolfi-base?repository_url=" +
+		wolfios.BaseSetter + " # kpt-set: ${" + wolfios.BaseSetter + "}\n"
+	aEnv    = "a/env.yaml"
+	aGoFile = "a/go.mod"
+	aGoMod  = "module dagger/a\n"
+	aModule = "name = \"a\"\n"
 )
 
-// Edits writes the pins of each Go module, and the lock of each that is a Dagger
-// module too and does not provide wolfi-base; from any other it removes one.
+// goPins is the pinned.go of a module that pins two Wolfi packages and an npm one.
+const goPins = "package main\n\nconst (\n" +
+	"\tnodePin = \"26.15.1-r0\" // pin: pkg:apk/wolfi/nodejs-26\n" +
+	"\tgitPin = \"2.52.0-r0\" // pin: pkg:apk/wolfi/git\n" +
+	"\tprettierPin = \"3.10.3\" // pin: pkg:npm/prettier\n)\n"
+
+// Edits writes the pins of each Go module that has an env.yaml, and the lock of each
+// that is a Dagger module too and does not provide wolfi-base; from any other it removes one.
 func TestEdits(t *testing.T) {
 	edits, err := Edits(t.Context(), tree.Files{
 		wolfiEnv:                         basePin,
@@ -31,6 +39,8 @@ func TestEdits(t *testing.T) {
 		"both/env.yaml": gitPin + "\n", "both/go.mod": aGoMod, "both/dagger-module.toml": aModule,
 		"library/env.yaml": gitPin + "\n", "library/go.mod": aGoMod,
 		"neither/env.yaml": gitPin + "\n",
+
+		"pinned/pinned.go": goPins, "pinned/go.mod": aGoMod, "pinned/dagger-module.toml": aModule,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -58,6 +68,7 @@ func TestEdits(t *testing.T) {
 		"write both/pins.gen.go", "write both/lock.gen.go",
 		"write library/pins.gen.go", "remove library/lock.gen.go",
 		"write " + wolfiDir + "/pins.gen.go", "remove " + wolfiDir + "/lock.gen.go",
+		"remove pinned/pins.gen.go", "write pinned/lock.gen.go",
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("Edits = %q, want %q", got, want)
@@ -69,10 +80,15 @@ func TestEdits(t *testing.T) {
 func TestEditsFails(t *testing.T) {
 	for name, files := range map[string]tree.Files{
 		"two modules pin wolfi-base": {aEnv: basePin, "b/env.yaml": basePin},
-		"a setter writes two values": {"a/go.mod": aGoMod, aEnv: gitPin + "\n" +
-			"OTHER: 2.53.0-r0 # kpt-set: ${https://packages.wolfi.dev/os?name=git}\n"},
+		"a setter writes two values": {aGoFile: aGoMod, aEnv: gitPin + "\n" +
+			"OTHER: 2.53.0-r0 # pin: pkg:apk/wolfi/git" +
+			" # kpt-set: ${https://packages.wolfi.dev/os?name=git}\n"},
+		"a module pins its tools in both forms": {
+			aGoFile: aGoMod, aEnv: gitPin + "\n", "a/pinned.go": goPins,
+		},
+		"a marker cannot be read": {aGoFile: aGoMod, aEnv: "GIT: 2 # pin: git\n"},
 		"a manifest names no module": {
-			"a/go.mod": aGoMod, aEnv: "", "a/dagger-module.toml": "other = 1\n",
+			aGoFile: aGoMod, aEnv: "", "a/dagger-module.toml": "other = 1\n",
 		},
 	} {
 		if edits, err := Edits(t.Context(), files); err == nil {
