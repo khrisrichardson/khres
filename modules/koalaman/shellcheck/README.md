@@ -106,7 +106,7 @@ second.
 | [`dagger call shellcheck --help`](cmd/shellcheck)                                           | lists the functions of `shellcheck`                                         |
 | [`dagger call shellcheck-validate --help`](cmd/validate)                                    | lists the functions of `shellcheck-validate`                                |
 | [`dagger check shellcheck-validate/documents/shell-blocks`](cmd/validate/documents.go#L83)  | fails when ShellCheck finds a problem in a shell block of the Markdown file |
-| [`dagger check shellcheck-validate/planted`](cmd/validate/planted.go#L59)                   | fails when a check of this module misses a planted problem                  |
+| [`dagger check shellcheck-validate/planted`](cmd/validate/planted.go#L58)                   | fails when a check of this module misses a planted problem                  |
 | [`dagger check shellcheck-validate/scripts/lint`](cmd/validate/main.go#L91)                 | fails when ShellCheck finds a problem in the script or cannot check it      |
 | [`dagger check shellcheck-validate/scripts/suppressions`](cmd/validate/suppressions.go#L54) | fails when a ShellCheck directive has no rule, no reason or nothing to hide |
 

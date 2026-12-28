@@ -50,12 +50,13 @@ text is written into. Each composite action's steps are checked by both.
 
 <!-- BEGIN running -->
 
-| Command                                                          | What it does                                                            |
-| :--------------------------------------------------------------- | :---------------------------------------------------------------------- |
-| [`dagger call zizmor --help`](cmd/zizmor)                        | lists the functions of `zizmor`                                         |
-| [`dagger call zizmor-validate --help`](cmd/validate)             | lists the functions of `zizmor-validate`                                |
-| [`dagger check zizmor-validate/audit`](cmd/validate/main.go#L58) | fails when zizmor finds a security problem in the use of GitHub Actions |
-| `dagger generate --generator=zizmor/wolfi-lock -y`               | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,     |
+| Command                                                               | What it does                                                            |
+| :-------------------------------------------------------------------- | :---------------------------------------------------------------------- |
+| [`dagger call zizmor --help`](cmd/zizmor)                             | lists the functions of `zizmor`                                         |
+| [`dagger call zizmor-validate --help`](cmd/validate)                  | lists the functions of `zizmor-validate`                                |
+| [`dagger check zizmor-validate/audit`](cmd/validate/main.go#L58)      | fails when zizmor finds a security problem in the use of GitHub Actions |
+| [`dagger check zizmor-validate/planted`](cmd/validate/planted.go#L42) | fails when a check of this module misses a planted problem              |
+| `dagger generate --generator=zizmor/wolfi-lock -y`                    | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,     |
 
 | Package                | Pinned by               | Verified by                                    | Value       |
 | :--------------------- | :---------------------- | :--------------------------------------------- | :---------- |

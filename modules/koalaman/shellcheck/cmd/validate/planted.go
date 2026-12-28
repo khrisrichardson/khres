@@ -8,7 +8,6 @@ import (
 
 	"dagger.io/dagger/core"
 
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome/control"
 	"github.com/khrisrichardson/khres/modules/koalaman/shellcheck/pkg/directive"
@@ -58,19 +57,8 @@ const (
 // +check
 func (v *ShellcheckValidate) Planted(ctx context.Context) error {
 	version, err := shellcheck.New().Pinned(ctx)
-	run := outcome.NewRun("shellcheck-validate planted", version)
 
-	if err == nil {
-		err = control.Judge(ctx, run, v.controls()...)
-	}
-
-	if err != nil {
-		outcome.Failed(run, declaration.Explain(err))
-	}
-
-	outcome.Record(ctx, run)
-
-	return outcome.Err(run)
+	return control.Check(ctx, "shellcheck-validate planted", version, err, v.controls()...)
 }
 
 // controls returns the controls of each check of this module.

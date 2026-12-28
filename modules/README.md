@@ -221,12 +221,13 @@ generator's stale check is the check.
 
 <!-- BEGIN checks -->
 
-<details><summary>133 checks</summary>
+<details><summary>137 checks</summary>
 
 | Check                                                                                                                               | What it does                                                                                   |
 | :---------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
 | `actionlint-validate/composite-actions/lint`                                                                                        | Lint fails when actionlint finds a problem in the action's steps or cannot check them          |
 | `actionlint-validate/composite-actions/suppressions`                                                                                | Suppressions fails when a ShellCheck directive has no rule, no reason or nothing to hide       |
+| [`actionlint-validate/planted`](rhysd/actionlint/cmd/validate/planted.go#L70)                                                       | Planted fails when a check of this module misses a planted problem                             |
 | `actionlint-validate/workflows/lint`                                                                                                | Lint fails when actionlint finds a problem in the workflow or cannot check it                  |
 | `actionlint-validate/workflows/suppressions`                                                                                        | Suppressions fails when a ShellCheck directive has no rule, no reason or nothing to hide       |
 | [`betterleaks-validate/commits`](betterleaks/betterleaks/cmd/validate/main.go#L130)                                                 | Commits fails when betterleaks finds a secret in a commit HEAD adds                            |
@@ -262,10 +263,12 @@ generator's stale check is the check.
 | [`kustomize-validate/functions/reproducible`](kubernetes-sigs/kustomize/cmd/validate/main.go#L116)                                  | Reproducible fails when the function's image does not build reproducibly                       |
 | [`markdownlint-cli2-validate/documents/shell-width`](davidanson/markdownlint-cli2/cmd/validate/width.go#L108)                       | ShellWidth fails when a shell block in the Markdown file has a line past Prettier's width      |
 | [`markdownlint-cli2-validate/lint`](davidanson/markdownlint-cli2/cmd/validate/main.go#L40)                                          | Lint fails when markdownlint reports a problem in the Markdown, or there is none               |
+| [`markdownlint-cli2-validate/planted`](davidanson/markdownlint-cli2/cmd/validate/planted.go#L47)                                    | Planted fails when a check of this module misses a planted problem                             |
 | [`omni-validate/templates`](siderolabs/omni/cmd/validate/main.go#L45)                                                               | Templates fails when an Omni cluster template breaks Omni's rules                              |
 | [`reuse-validate/licenses`](fsfe/reuse-tool/cmd/validate/main.go#L39)                                                               | Licenses fails when a file does not say its copyright holder and its license                   |
+| [`reuse-validate/planted`](fsfe/reuse-tool/cmd/validate/planted.go#L41)                                                             | Planted fails when a check of this module misses a planted problem                             |
 | [`shellcheck-validate/documents/shell-blocks`](koalaman/shellcheck/cmd/validate/documents.go#L83)                                   | ShellBlocks fails when ShellCheck finds a problem in a shell block of the Markdown file        |
-| [`shellcheck-validate/planted`](koalaman/shellcheck/cmd/validate/planted.go#L59)                                                    | Planted fails when a check of this module misses a planted problem                             |
+| [`shellcheck-validate/planted`](koalaman/shellcheck/cmd/validate/planted.go#L58)                                                    | Planted fails when a check of this module misses a planted problem                             |
 | [`shellcheck-validate/scripts/lint`](koalaman/shellcheck/cmd/validate/main.go#L91)                                                  | Lint fails when ShellCheck finds a problem in the script or cannot check it                    |
 | [`shellcheck-validate/scripts/suppressions`](koalaman/shellcheck/cmd/validate/suppressions.go#L54)                                  | Suppressions fails when a ShellCheck directive has no rule, no reason or nothing to hide       |
 | [`talos-validate/patches`](siderolabs/talos/cmd/validate/main.go#L317)                                                              | Patches fails when a Talos config patch is not a single typed document                         |
@@ -280,6 +283,7 @@ generator's stale check is the check.
 | [`vuln-validate/packages`](golang/vuln/cmd/validate/packages.go#L50)                                                                | Packages fails when a pinned Wolfi package has a vulnerability a later version fixes           |
 | [`vuln-validate/planted`](golang/vuln/cmd/validate/planted.go#L73)                                                                  | Planted fails when a reader of govulncheck's output misses a planted vulnerability             |
 | [`zizmor-validate/audit`](zizmorcore/zizmor/cmd/validate/main.go#L58)                                                               | Audit fails when zizmor finds a security problem in the use of GitHub Actions                  |
+| [`zizmor-validate/planted`](zizmorcore/zizmor/cmd/validate/planted.go#L42)                                                          | Planted fails when a check of this module misses a planted problem                             |
 | `<generator>/stale`                                                                                                                 | Fails when the generator would change a committed file                                         |
 
 </details>

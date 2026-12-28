@@ -198,6 +198,13 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*ActionlintValidate).CompositeActions(&parent, ctx, ws)
+		case "Planted":
+			var parent ActionlintValidate
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return nil, (*ActionlintValidate).Planted(&parent, ctx)
 		case "Workflows":
 			var parent ActionlintValidate
 			err = json.Unmarshal(parentJSON, &parent)

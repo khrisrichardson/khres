@@ -44,6 +44,7 @@ type functionSpec struct {
 var functions = []functionSpec{
 	{Name: "actionlintValidate", Receiver: "ActionlintValidate", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "compositeActions", Receiver: "ActionlintValidate", FnName: "CompositeActions", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "planted", Receiver: "ActionlintValidate", FnName: "Planted", Args: map[string]argumentSpec{}},
 	{Name: "workflows", Receiver: "ActionlintValidate", FnName: "Workflows", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "compositeActions", Receiver: "CompositeActions", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "compositeAction", Receiver: "CompositeActions", FnName: "CompositeAction", Args: map[string]argumentSpec{"path": {Required: true, Default: "", Encoding: "string"}}},

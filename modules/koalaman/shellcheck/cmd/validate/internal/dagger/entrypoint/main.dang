@@ -62,7 +62,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Planted", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Planted fails when a check of this module misses a planted problem.\n\nIt fails too when one reports a planted input with no problem, or passes one it\ncannot judge.\n\nA release of ShellCheck that writes its comments another way could have a check\nfind nothing, which reads as scripts with no problem. So this runs each check, on\nthe pinned ShellCheck, over a workspace of planted files: one it must report,\none it must pass, and one that must end could not run. It does not read the\nworkspace, so it says nothing of what the workspace's own .shellcheckrc turns\noff.\n\nIts receipt examines each check, and finds each control that did not end as it\nmust.")
-            .withSourceMap(sourceMap("planted.go", 59, 1))
+            .withSourceMap(sourceMap("planted.go", 58, 1))
             .withCheck
         )
         .withFunction(

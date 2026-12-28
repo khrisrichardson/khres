@@ -44,6 +44,7 @@ type functionSpec struct {
 var functions = []functionSpec{
 	{Name: "reuseValidate", Receiver: "ReuseValidate", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "licenses", Receiver: "ReuseValidate", FnName: "Licenses", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "planted", Receiver: "ReuseValidate", FnName: "Planted", Args: map[string]argumentSpec{}},
 }
 
 func main() {
