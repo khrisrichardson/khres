@@ -94,6 +94,14 @@ func TestWriteStates(t *testing.T) {
 				}}
 			}),
 		},
+		"moves, with older versions to fall back on": {
+			Found{State: Moves, To: tagged(next), Older: []marker.Pin{tagged("v1.0.1")}},
+			with(func(d *dependency) {
+				d.Updates = []update{
+					{NewValue: "v1.0.1", NewDigest: commit}, {NewValue: next, NewDigest: commit},
+				}
+			}),
+		},
 		"held": {
 			Found{
 				State: Held, To: marker.Pin{Version: next, Algorithm: "sha1"}, Published: published,

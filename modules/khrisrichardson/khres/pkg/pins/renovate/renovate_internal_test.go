@@ -1,0 +1,477 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package renovate
+
+import (
+	"encoding/json"
+	"errors"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
+	pinsreport "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/report"
+)
+
+const (
+	commit = "9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0"
+	later  = "3d3c42e5aac5ba805825da76410c181273ba90b1"
+	digest = "763e3a73a1a700fc729238c7220c78d7d31143fce53800f7345211edf8cc89d7"
+	newest = "aa0a22f9626a3941060920711c583372393501bf7b69867a4c2d4b53cfd3fd91"
+	// clean is the log of a run that did all it was asked.
+	clean      = `{"msg":"Extracted"}` + "\n" + `{"msg":"Repository finished"}` + "\n"
+	anyVersion = "packageRules:\n- description: any\n  matchDepNames: ['**']\n  allowedVersions: '*'\n"
+	hono       = "pkg:npm/hono"
+	forge      = "github.com"
+	// tagged is the tag of commit, and patched the next patch of hono.
+	tagged  = "v4.3.1"
+	patched = "5.0.5"
+)
+
+// pinned returns the pin of value, marked with purl.
+func pinned(t *testing.T, purl, value string) Pin {
+	t.Helper()
+
+	pins, err := marker.Read("a.yaml", "a: "+value+" # pin: "+purl+"\n")
+	if err != nil || len(pins) != 1 {
+		t.Fatalf("%d pins and %v, want one", len(pins), err)
+	}
+
+	return Pin{Pin: pins[0]}
+}
+
+// asking returns what is asked about pins under the policy rules.
+func asking(t *testing.T, rules string, pins ...Pin) *Asked {
+	t.Helper()
+
+	p, err := policy.Read(rules)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	a, err := Ask(pins, p, 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return a
+}
+
+// answer returns Renovate's answer with these fields to each question of run, by its
+// depType, beside what it was asked, which Renovate repeats.
+func answer(t *testing.T, run *Run, fields map[string]string) Answer {
+	t.Helper()
+
+	var deps []map[string]any
+	if err := json.Unmarshal([]byte(run.Packages), &deps); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, dep := range deps {
+		named, _ := dep["depType"].(string)
+
+		said := fields[named]
+		if said == "" {
+			continue
+		}
+
+		if err := json.Unmarshal([]byte(said), &dep); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	report, err := json.Marshal(map[string]any{"repositories": map[string]any{
+		"local": map[string]any{"packageFiles": map[string]any{
+			"jsonata": []any{map[string]any{"deps": deps}},
+		}},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return Answer{Report: string(report), Log: clean}
+}
+
+// TestAsk checks what Renovate is told of a pin of each kind.
+func TestAsk(t *testing.T) {
+	action := pinned(t, "pkg:github/actions/checkout", "actions/checkout@"+commit)
+	action.Tag = tagged
+
+	for name, c := range map[string]struct {
+		pin              Pin
+		registry         string
+		packages, config []string
+	}{
+		"npm": {
+			pin: pinned(t, "pkg:npm/%40dprint/toml", "0.11.3"), registry: "registry.npmjs.org",
+			packages: []string{`"packageName": "@dprint/toml"`, `"datasource": "npm"`},
+			config:   []string{`"allowedVersions": "/^0\\.11\\./"`, `"minimumReleaseAge": "3 days"`},
+		},
+		"crate": {
+			pin: pinned(t, "pkg:cargo/taplo-cli", "0.10.0"), registry: "crates.io",
+			packages: []string{`"datasource": "crate"`},
+		},
+		"Wolfi package, whose build number is no patch": {
+			pin: pinned(t, "pkg:apk/wolfi/git", "2.56.1-r4"), registry: "packages.wolfi.dev",
+			packages: []string{`"packageName": "git"`, `"registryUrl": "https://packages.wolfi.dev`},
+			config:   []string{`"allowedVersions": "/^2\\.56\\.1-r4$/"`},
+		},
+		"image, with no release time": {
+			pin:      pinned(t, "pkg:oci/a?repository_url=ghcr.io/o/a", "v1.9.0@sha256:"+digest),
+			registry: "ghcr.io",
+			packages: []string{`"packageName": "ghcr.io/o/a"`, `"currentDigest": "sha256:` + digest},
+			config: []string{
+				`"minimumReleaseAgeBehaviour": "timestamp-optional"`, `"separateMultipleMinor": true`,
+			},
+		},
+		"image at a floating tag": {
+			pin:      pinned(t, "pkg:oci/a?repository_url=cgr.dev/a", "latest@sha256:"+digest),
+			registry: "cgr.dev", packages: []string{`"currentValue": "latest"`},
+		},
+		"Git tag and its commit": {
+			pin: pinned(t, "pkg:github/o/r", "v1.2.3@sha1:"+commit), registry: forge,
+			packages: []string{`"datasource": "github-tags"`, `"currentDigest": "` + commit},
+			config:   []string{`"minimumReleaseAgeBehaviour": "timestamp-required"`},
+		},
+		"Git branch and its commit": {
+			pin: pinned(t, "pkg:github/o/r", "master@sha1:"+commit), registry: forge,
+			packages: []string{`"datasource": "git-refs"`, `"packageName": "https://github.com/o/r"`},
+		},
+		"Action, by the tag of its commit": {
+			pin: action, registry: forge,
+			packages: []string{`"currentValue": "v4.3.1"`, `"currentDigest": "` + commit},
+		},
+		"archive with no registry": {
+			pin: pinned(t, "pkg:generic/x.zip?download_url=https://example.com/latest/x.zip",
+				"1.0.0@sha256:"+digest),
+			registry: "example.com",
+			packages: []string{
+				`"datasource": "custom.newest"`, `"registryUrl": "https://example.com/latest/VERSION"`,
+			},
+			config: []string{`"format": "plain"`},
+		},
+		"file of one series of a repository's releases": {
+			pin:      pinned(t, "pkg:github/o/r?file_name=b.zst", "bundle-v2.27.7@sha256:"+digest),
+			registry: forge,
+			packages: []string{`"datasource": "github-releases"`, `"versioning": "regex:^bundle-v(?`},
+			config:   []string{`"allowedVersions": "/^bundle-v2\\.27\\./"`},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			a := asking(t, "", c.pin)
+			if len(a.Runs) != 1 || a.Runs[0].Registry != c.registry {
+				t.Fatalf("runs = %+v, want one of %s", a.Runs, c.registry)
+			}
+
+			run := plain(t, a.Runs[0])
+			for _, want := range c.packages {
+				if !strings.Contains(run.Packages, want) {
+					t.Errorf("packages have no %s:\n%s", want, run.Packages)
+				}
+			}
+
+			for _, want := range c.config {
+				if !strings.Contains(run.Config, want) {
+					t.Errorf("the configuration has no %s:\n%s", want, run.Config)
+				}
+			}
+		})
+	}
+}
+
+// plain returns run with the characters that JSON escapes for HTML as they are.
+func plain(t *testing.T, run Run) Run {
+	t.Helper()
+
+	html := strings.NewReplacer(`\u003c`, "<", `\u003e`, ">", `\u0026`, "&")
+	run.Config, run.Packages = html.Replace(run.Config), html.Replace(run.Packages)
+
+	return run
+}
+
+// TestAsk_Policy checks that a pin the policy lets move anywhere is asked about once, and
+// that one it narrows is asked about without the range too.
+func TestAsk_Policy(t *testing.T) {
+	const below = "packageRules:\n- description: two\n  matchDepNames: ['" + hono + "']\n" +
+		"  allowedVersions: '< 6.0.0'\n  ignoreUnstable: false\n  minimumReleaseAge: 7 days\n"
+
+	for name, c := range map[string]struct {
+		rules     string
+		questions int
+		wants     []string
+	}{
+		"any":     {rules: anyVersion, questions: 1},
+		"nothing": {questions: 2, wants: []string{`"allowedVersions": "/^5\\.0\\./"`}},
+		"a range": {rules: below, questions: 2, wants: []string{
+			`"allowedVersions": "< 6.0.0"`, `"ignoreUnstable": false`, `"minimumReleaseAge": "7 days"`,
+		}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			run := plain(t, asking(t, c.rules, pinned(t, hono, "5.0.4")).Runs[0])
+			if n := strings.Count(run.Packages, "depName"); n != c.questions {
+				t.Errorf("%d questions, want %d", n, c.questions)
+			}
+
+			if n := strings.Count(run.Config, "allowedVersions"); n != c.questions-1 {
+				t.Errorf("%d questions have a range, want %d", n, c.questions-1)
+			}
+
+			for _, want := range c.wants {
+				if !strings.Contains(run.Config, want) {
+					t.Errorf("the configuration has no %s:\n%s", want, run.Config)
+				}
+			}
+		})
+	}
+}
+
+// TestAsked_Found checks what each answer of Renovate's says of a pin.
+func TestAsked_Found(t *testing.T) {
+	const (
+		patch = `{"updates":[{"newValue":"5.0.5","releaseTimestamp":"2026-12-20T00:00:00Z",` +
+			`"pendingVersions":["5.0.6"]}]}`
+		major = `{"updates":[{"newValue":"6.1.0"}]}`
+	)
+
+	for name, c := range map[string]struct {
+		rules, value   string
+		within, beyond string
+		state          pinsreport.State
+		to, why        string
+	}{
+		"current": {rules: anyVersion, state: pinsreport.Current},
+		"moves":   {rules: anyVersion, within: patch, state: pinsreport.Moves, to: patched},
+		"a patch, and a major too": {
+			within: patch, beyond: major, state: pinsreport.Moves, to: patched,
+		},
+		"only a major, held": {
+			beyond: major, state: pinsreport.Held, to: "6.1.0", why: "allows only patches",
+		},
+		"too young": {
+			rules:  anyVersion,
+			within: `{"updates":[{"newValue":"5.0.5","pendingChecks":true}]}`,
+			state:  pinsreport.Held, to: patched, why: "too recently",
+		},
+		"not looked up": {
+			rules: anyVersion, within: `{"warnings":[{"message":"no-result"}]}`, why: "no-result",
+		},
+		"held back unknown": {beyond: `{"warnings":[{"message":"no-result"}]}`, why: "holds back"},
+		"skipped": {
+			rules: anyVersion, within: `{"skipReason":"invalid-value"}`, why: "invalid-value",
+		},
+		"read at another version": {
+			rules: anyVersion, within: `{"currentValue":"5.0.3"}`, why: `"5.0.3"`,
+		},
+		"two versions": {
+			rules: anyVersion, within: `{"updates":[{"newValue":"5.0.5"},{"newValue":"6.1.0"}]}`,
+			why: "2 versions",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			a := asking(t, c.rules, pinned(t, hono, "5.0.4"))
+			run := &a.Runs[0]
+
+			found, problems := a.Found(map[string]Answer{
+				run.Registry: answer(t, run, map[string]string{within(0): c.within, beyond(0): c.beyond}),
+			})
+			if len(problems) > 0 {
+				t.Errorf("problems = %v, want none", problems)
+			}
+
+			f := &found[0]
+			if f.State != c.state || f.To.Version != c.to || !strings.Contains(f.Why, c.why) {
+				t.Errorf("found %+v, want state %d, to %q, for %q", f, c.state, c.to, c.why)
+			}
+
+			if name == "moves" && f.Newer != "5.0.6" {
+				t.Errorf("newer = %q, want the version passed over", f.Newer)
+			}
+		})
+	}
+}
+
+// TestAsked_Found_Digest checks that a version moves with what fixes its content.
+func TestAsked_Found_Digest(t *testing.T) {
+	action := pinned(t, "pkg:github/actions/checkout", "actions/checkout@"+commit)
+	action.Tag = tagged
+
+	for name, c := range map[string]struct {
+		pin      Pin
+		says, to string
+	}{
+		"image": {
+			pin:  pinned(t, "pkg:oci/a?repository_url=ghcr.io/o/a", "v1.9.0@sha256:"+digest),
+			says: `{"newValue":"v1.9.1","newDigest":"sha256:` + newest + `"}`,
+			to:   "v1.9.1@sha256:" + newest,
+		},
+		"floating tag": {
+			pin:  pinned(t, "pkg:oci/a?repository_url=cgr.dev/a", "latest@sha256:"+digest),
+			says: `{"newValue":"latest","newDigest":"sha256:` + newest + `"}`,
+			to:   "latest@sha256:" + newest,
+		},
+		"Git tag": {
+			pin:  pinned(t, "pkg:github/o/r", "v1.2.3@sha1:"+commit),
+			says: `{"newValue":"v1.2.4","newDigest":"` + later + `"}`, to: "v1.2.4@sha1:" + later,
+		},
+		"Action": {pin: action, says: `{"newValue":"v5.0.0","newDigest":"` + later + `"}`, to: later},
+		"npm package, whose hash the pin has no place for": {
+			pin:  pinned(t, hono, "5.0.4"),
+			says: `{"newValue":"5.0.5","newDigest":"sha512-abc"}`, to: patched,
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			a := asking(t, anyVersion, c.pin)
+			run := &a.Runs[0]
+
+			found, _ := a.Found(map[string]Answer{run.Registry: answer(t, run,
+				map[string]string{within(0): `{"updates":[` + c.says + `]}`})})
+			if got := found[0].To.Value(); found[0].State != pinsreport.Moves || got != c.to {
+				t.Errorf("found %+v, to %s, want %s", found[0], got, c.to)
+			}
+		})
+	}
+}
+
+// TestAsked_Found_Refused checks that a registry that refuses costs its own pins and no
+// others, whatever it answered before, and that no pin is left out.
+func TestAsked_Found_Refused(t *testing.T) {
+	const stopped = `{"msg":"Repository finished","result":"external-host-error","exitCode":7}`
+
+	pins := []Pin{
+		pinned(t, hono, "5.0.4"),
+		pinned(t, "pkg:cargo/taplo-cli", "0.10.0"),
+		pinned(t, "pkg:oci/a?repository_url=ghcr.io/o/a", "v1.9.0@sha256:"+digest),
+		pinned(t, "pkg:apk/wolfi/git", "2.56.1-r4"),
+		pinned(t, "pkg:generic/tool?download_url=https://example.com/latest/tool.zip", "1.0.0"),
+		{Pin: pinned(t, "pkg:github/o/r", "v1.2.3").Pin, Follows: "dagger.toml"},
+		pinned(t, "pkg:github/actions/checkout", "actions/checkout@"+commit),
+		{
+			Pin:    pinned(t, "pkg:github/actions/checkout", "actions/checkout@"+later).Pin,
+			Untold: errors.New("the repository could not be read"),
+		},
+	}
+	a := asking(t, anyVersion, pins...)
+
+	answers := map[string]Answer{}
+
+	for i := range a.Runs {
+		run := &a.Runs[i]
+		of := answer(t, run, nil)
+
+		switch run.Registry {
+		case "ghcr.io", "crates.io":
+			of.Log = stopped
+		case "packages.wolfi.dev":
+			of.Log = "{}"
+		}
+
+		answers[run.Registry] = of
+	}
+
+	found, _ := a.Found(answers)
+
+	for i, want := range []struct {
+		state pinsreport.State
+		why   string
+	}{
+		{state: pinsreport.Current},
+		{why: "external-host-error"},
+		{why: "external-host-error"},
+		{why: "does not say that it finished"},
+		{why: "no registry"},
+		{state: pinsreport.Follows, why: "dagger.toml"},
+		{why: "no tag"},
+		{why: "could not be read"},
+	} {
+		if f := &found[i]; f.State != want.state || !strings.Contains(f.Why, want.why) {
+			t.Errorf("%s: found %+v, want state %d for %q", pins[i].Purl, f, want.state, want.why)
+		}
+	}
+
+	delete(answers, "registry.npmjs.org")
+
+	if found, _ := a.Found(answers); found[0].State != pinsreport.Unreadable {
+		t.Errorf("a registry nobody asked: found %+v, want it unreadable", found[0])
+	}
+}
+
+// TestAsked_Found_Problems checks that what went wrong in a run is passed on, but for the
+// notice of a registry that gives no release times.
+func TestAsked_Found_Problems(t *testing.T) {
+	a := asking(t, anyVersion, pinned(t, hono, "5.0.4"))
+	of := answer(t, &a.Runs[0], nil)
+	of.Report = strings.TrimSuffix(of.Report, "}") + `,"problems":[{"msg":"` + undated +
+		`, proceeding"},{"msg":"lookup failure","err":{"message":"timed out"}}]}`
+
+	_, problems := a.Found(map[string]Answer{a.Runs[0].Registry: of})
+	if len(problems) != 1 || problems[0] != "registry.npmjs.org: lookup failure: timed out" {
+		t.Errorf("problems = %q, want the failure alone", problems)
+	}
+}
+
+// TestTagOf checks that a commit is found by the tag of its whole version.
+func TestTagOf(t *testing.T) {
+	tags := map[string]string{"v4": commit, tagged: commit, "v5": later, "main-1": later}
+
+	if tag := TagOf(tags, commit); tag != tagged {
+		t.Errorf("tag = %q, want v4.3.1", tag)
+	}
+
+	if tag := TagOf(tags, later); tag != "" {
+		t.Errorf("tag = %q, want none of a whole version", tag)
+	}
+}
+
+// TestAsked_Found_Older checks that an image, whose age only apply can tell, is offered the
+// older versions too, and that one Renovate knows to be too new is only named.
+func TestAsked_Found_Older(t *testing.T) {
+	image := pinned(t, "pkg:oci/a?repository_url=ghcr.io/o/a", "v1.0.0@sha256:"+digest)
+	tool := pinned(t, "pkg:npm/dprint", "0.66.3")
+
+	const (
+		first   = `{"newValue": "v1.1.0", "newDigest": "sha256:1"}`
+		second  = `{"newValue": "v1.2.0", "newDigest": "sha256:2"}`
+		waiting = `{"newValue": "v1.3.0", "newDigest": "sha256:3", "pendingChecks": true}`
+	)
+
+	for name, c := range map[string]struct {
+		pin     Pin
+		updates string
+		state   pinsreport.State
+		to      string
+		older   []string
+		newer   string
+	}{
+		"two": {
+			image, first + "," + second, pinsreport.Moves, "v1.2.0", []string{"v1.1.0"}, "",
+		},
+		"the newest waits": {
+			image, first + "," + second + "," + waiting, pinsreport.Moves, "v1.2.0",
+			[]string{"v1.1.0"},
+			"v1.3.0",
+		},
+		"all wait": {image, waiting, pinsreport.Held, "v1.3.0", nil, ""},
+		"no image": {tool, first + "," + second, pinsreport.Unreadable, "", nil, ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			a := asking(t, anyVersion, c.pin)
+			run := &a.Runs[0]
+
+			found, _ := a.Found(map[string]Answer{run.Registry: answer(t, run, map[string]string{
+				within(0): `{"updates": [` + c.updates + `]}`,
+			})})
+
+			older := make([]string, len(found[0].Older))
+			for i := range found[0].Older {
+				older[i] = found[0].Older[i].Version
+			}
+
+			if f := &found[0]; f.State != c.state || f.To.Version != c.to || f.Newer != c.newer ||
+				!slices.Equal(older, c.older) {
+				t.Errorf("found %+v", f)
+			}
+		})
+	}
+}

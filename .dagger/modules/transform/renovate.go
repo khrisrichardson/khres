@@ -1,0 +1,184 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package main
+
+import (
+	"context"
+	"fmt"
+	"sync"
+
+	"dagger.io/dagger/core"
+	"golang.org/x/sync/errgroup"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
+	pinsrenovate "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/renovate"
+
+	"dagger/transform/internal/dagger"
+	"dagger/transform/internal/dagger/clients/renovate"
+	"dagger/transform/moves"
+	"dagger/transform/updates"
+)
+
+// LookupWithRenovate reports what Lookup does, as Renovate finds it, and changes nothing.
+//
+// Renovate asks each registry in a run of its own, all at once, and holds each pin to
+// what update-policy.yaml says of it. A registry that refuses, as one over its limit
+// does, costs its own pins, which have a warning that says so, and no others. A version
+// that the policy or the release-age floor holds back is named, with pendingChecks set.
+//
+// Apply still has to say of an image how old it is, since few image registries do, and of
+// any version whether its signature rule accepts it. A Transformer's own policy is not
+// read here: state it in update-policy.yaml.
+// +cache="session"
+func (t *Transform) LookupWithRenovate(
+	ctx context.Context, ws *dagger.Workspace,
+) (*LookedUp, error) {
+	source := lookupFiles.Source(ws)
+
+	version, err := module.Version(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	run := outcome.NewRun("transform lookup-with-renovate", version)
+
+	found, err := t.askRenovate(ctx, treedirectory.Tree{Directory: source})
+	if err != nil {
+		outcome.Failed(run, declaration.Explain(err))
+		outcome.Record(ctx, run)
+
+		return nil, outcome.Err(run)
+	}
+
+	lookedUp(run, found)
+	outcome.Record(ctx, run)
+
+	return lookedUpOf(run, found)
+}
+
+// askRenovate returns what Renovate finds of the marked pins of source.
+func (t *Transform) askRenovate(ctx context.Context, source tree.Tree) (*moves.LookedUp, error) {
+	pins, err := renovatePins(ctx, source, gitTags)
+	if err != nil {
+		return nil, err
+	}
+
+	rules, err := updates.Stated(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+
+	asked, err := pinsrenovate.Ask(pins, rules, t.ReleaseAgeDays)
+	if err != nil {
+		return nil, err
+	}
+
+	var (
+		lock    sync.Mutex
+		answers = map[string]pinsrenovate.Answer{}
+		all     errgroup.Group
+	)
+
+	for _, run := range asked.Runs {
+		all.Go(func() error {
+			answer := t.answerOf(ctx, &run)
+
+			lock.Lock()
+			defer lock.Unlock()
+
+			answers[run.Registry] = answer
+
+			return nil
+		})
+	}
+
+	if err := all.Wait(); err != nil {
+		return nil, err
+	}
+
+	found, problems := asked.Found(answers)
+
+	return &moves.LookedUp{Found: found, Problems: problems}, nil
+}
+
+// answerOf returns what Renovate says when it is asked run.
+func (t *Transform) answerOf(ctx context.Context, run *pinsrenovate.Run) pinsrenovate.Answer {
+	source := core.NewDirectory().
+		WithNewFile(pinsrenovate.ConfigFile, run.Config).
+		WithNewFile(pinsrenovate.PackagesFile, run.Packages)
+
+	tool := renovate.New(source)
+	if t.GitHubToken != nil {
+		tool = tool.WithGitHubToken(t.GitHubToken)
+	}
+
+	looked := tool.Lookup()
+
+	var (
+		answer pinsrenovate.Answer
+		err    error
+	)
+
+	if answer.Log, err = looked.Log().Contents(ctx); err != nil {
+		answer.Err = declaration.Explain(err)
+
+		return answer
+	}
+
+	if answer.Report, err = looked.Report().Contents(ctx); err != nil {
+		answer.Err = declaration.Explain(err)
+	}
+
+	return answer
+}
+
+// renovatePins returns the marked pins of source as Renovate is asked about them: each
+// with the file it is written from, and the tag, as tags reads a repository's, of one
+// that is a commit alone.
+func renovatePins(
+	ctx context.Context, source tree.Tree,
+	tags func(ctx context.Context, url string) (map[string]string, error),
+) ([]pinsrenovate.Pin, error) {
+	marked, err := khrespins.Marked(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+
+	pins := make([]pinsrenovate.Pin, len(marked))
+	read, unread := map[string]map[string]string{}, map[string]error{}
+
+	for i := range marked {
+		pins[i].Pin = marked[i]
+
+		contents, err := source.Contents(ctx, marked[i].File)
+		if err != nil {
+			return nil, fmt.Errorf("read %s: %w", marked[i].File, err)
+		}
+
+		if file, ok := khrespins.Followed(contents, marked[i].Line); ok {
+			pins[i].Follows = file
+
+			continue
+		}
+
+		address, ok := marked[i].CommitAlone()
+		if !ok {
+			continue
+		}
+
+		if _, ok := unread[address]; !ok {
+			read[address], unread[address] = tags(ctx, address)
+		}
+
+		pins[i].Untold = unread[address]
+		pins[i].Tag = pinsrenovate.TagOf(read[address], marked[i].Digest)
+	}
+
+	return pins, nil
+}

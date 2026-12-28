@@ -1,0 +1,207 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package renovate
+
+import (
+	"cmp"
+	"errors"
+	"fmt"
+	"net/url"
+	"path"
+	"regexp"
+	"strings"
+
+	packageurl "github.com/package-url/packageurl-go"
+
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
+)
+
+// source is where Renovate looks a pin up, and what it is told the pin is at.
+type source struct {
+	// registry is the host that answers.
+	registry string
+	// datasource, name, url and versioning are Renovate's names for the kind of registry,
+	// the package there, its address and how its versions order. The last two are empty
+	// where Renovate's own are right.
+	datasource, name, url, versioning string
+	// value and digest are the version, and what fixes its content.
+	value, digest string
+	// undated is true of a registry that does not say when a version was published.
+	undated bool
+}
+
+// images is the datasource of the images of a registry.
+const images = "docker"
+
+// wolfi is the index of Wolfi's packages. Every architecture has the same versions.
+const wolfi = "https://packages.wolfi.dev/os?arch=x86_64"
+
+// sourceOf returns where p is looked up, and why nowhere when it is.
+func sourceOf(p *Pin) (source, error) {
+	of, err := packageurl.FromString(p.Purl)
+	if err != nil {
+		return source{}, fmt.Errorf("%q: %w", p.Purl, err)
+	}
+
+	name := strings.TrimPrefix(of.Namespace+"/"+of.Name, "/")
+
+	if address, ok := p.Archive(); ok {
+		return archiveSource(p, address)
+	}
+
+	switch of.Type {
+	case packageurl.TypeOCI:
+		return imageSource(p)
+	case packageurl.TypeNPM:
+		return source{
+			registry: "registry.npmjs.org", datasource: "npm", name: name, value: p.Version,
+		}, nil
+	case packageurl.TypeCargo:
+		return source{
+			registry: "crates.io", datasource: "crate", name: name, value: p.Version,
+		}, nil
+	case packageurl.TypeGithub:
+		return gitHubSource(p, name, of.Qualifiers.Map()["file_name"] != "")
+	case packageurl.TypeApk:
+		if of.Namespace == "wolfi" {
+			return source{
+				registry: "packages.wolfi.dev", datasource: "apk", name: of.Name, url: wolfi,
+				value: p.Version,
+			}, nil
+		}
+	}
+
+	return source{}, fmt.Errorf("no registry Renovate reads has %s", p.Purl)
+}
+
+// imageSource returns where the image p pins is looked up.
+func imageSource(p *Pin) (source, error) {
+	repository, ok := p.Repository()
+	if !ok {
+		return source{}, fmt.Errorf("%s names no repository_url", p.Purl)
+	}
+
+	registry, _, _ := strings.Cut(repository, "/")
+
+	s := source{
+		registry: registry, datasource: images, name: repository, value: p.Version, undated: true,
+	}
+	if p.Digest != "" {
+		s.digest = p.Algorithm + ":" + p.Digest
+	}
+
+	return s, nil
+}
+
+// newestFile is the file that names the newest version, beside the archive of that version.
+const newestFile = "VERSION"
+
+// archiveSource returns where the archive p pins is looked up. No registry lists what a host
+// outside GitHub serves, so what is newer is what newestFile beside it says, as
+// https://example.com/latest/VERSION for https://example.com/latest/x.zip.
+func archiveSource(p *Pin, address string) (source, error) {
+	at, err := url.Parse(address)
+	if err != nil {
+		return source{}, fmt.Errorf("%s: %w", p.Purl, err)
+	}
+
+	return source{
+		registry: at.Host, datasource: "custom." + newestDatasource, name: path.Base(at.Path),
+		value: p.Version, url: at.ResolveReference(&url.URL{Path: newestFile}).String(),
+		undated: true,
+	}, nil
+}
+
+// digits finds a number, which every version has and a branch's name is taken to lack.
+var digits = regexp.MustCompile(`\d`)
+
+// gitHubSource returns where p, a pin of the GitHub repository name, is looked up: among
+// its releases for a file of one, and its tags or its branches for any other.
+func gitHubSource(p *Pin, name string, file bool) (source, error) {
+	s := source{
+		registry: "github.com", datasource: "github-tags", name: name,
+		value: p.Version, versioning: versioningOf(p.Version),
+	}
+
+	switch commit, tagged := p.TagCommit(); {
+	case file:
+		s.datasource = "github-releases"
+	case tagged:
+		s.digest = commit
+
+		if !digits.MatchString(p.Version) {
+			s.datasource, s.name, s.undated = "git-refs", "https://github.com/"+name, true
+		}
+	case p.Digest != "" && p.Untold != nil:
+		return source{}, p.Untold
+	case p.Digest != "":
+		if p.Tag == "" {
+			return source{}, fmt.Errorf("no tag of github.com/%s names commit %s, so what is newer "+
+				"is unknown", name, p.Digest)
+		}
+
+		s.value, s.digest, s.versioning = p.Tag, p.Digest, versioningOf(p.Tag)
+	}
+
+	return s, nil
+}
+
+// named matches a version after the name of what it is a version of, as
+// codeql-bundle-v2.27.7.
+var named = regexp.MustCompile(`^(\D*?)(v?)\d+\.\d+\.\d+$`)
+
+// versioningOf returns how the versions of the series tag is one of order, or nothing for
+// one with no name before it. A repository may release several series, and a tag of
+// another is not a newer version.
+func versioningOf(tag string) string {
+	m := named.FindStringSubmatch(tag)
+	if len(m) < 3 || m[1] == "" {
+		return ""
+	}
+
+	return `regex:^` + regexp.QuoteMeta(m[1]+m[2]) + `(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)$`
+}
+
+// release matches the numbers of a release, after a v or a name.
+var release = regexp.MustCompile(`^(\D*\d+\.\d+)\.\d+`)
+
+// allowed returns the versions p may move to, as Renovate reads allowedVersions, and
+// nothing when it may move to any. A pin the policy gives no range moves to patches
+// only. One whose version has no patch number stays, as does a Wolfi package, whose
+// version ends in a build number that is no patch.
+func allowed(p *Pin, from *source, update *policy.Update) string {
+	switch at := release.FindStringSubmatch(from.value); {
+	case update.AllowedVersions == "*", !digits.MatchString(from.value):
+		return ""
+	case update.AllowedVersions != "":
+		return update.AllowedVersions
+	case at == nil || strings.HasPrefix(p.Purl, "pkg:apk/"):
+		return "/^" + regexp.QuoteMeta(from.value) + "$/"
+	default:
+		return "/^" + regexp.QuoteMeta(at[1]) + `\./`
+	}
+}
+
+// errNotAsked is why the pins of a registry nobody asked were not looked up.
+var errNotAsked = errors.New("it was not asked")
+
+// kept returns the reason a policy that allows range keeps a version back.
+func kept(versions string) string {
+	return "the update policy allows only " + cmp.Or(versions, "patches")
+}
+
+// TagOf returns the tag of tags, a repository's by the commit each names, that says which
+// release commit is: one with a whole version, as v4.3.1, rather than v4, which moves. It
+// is empty when no tag names commit, or only one that says no whole version.
+func TagOf(tags map[string]string, commit string) string {
+	of := ""
+
+	for tag, names := range tags {
+		if names == commit && release.MatchString(tag) && (of == "" || tag < of) {
+			of = tag
+		}
+	}
+
+	return of
+}

@@ -496,3 +496,31 @@ func TestNpm(t *testing.T) {
 		}
 	}
 }
+
+func TestPin_CommitAlone(t *testing.T) {
+	const (
+		action = "pkg:github/actions/checkout"
+		commit = "3d3c42e5aac5ba805825da76410c181273ba90b1"
+	)
+
+	for name, c := range map[string]struct {
+		pin  Pin
+		want string
+	}{
+		"a commit": {
+			Pin{Purl: action, Version: commit, Digest: commit},
+			"https://github.com/actions/checkout",
+		},
+		"a version beside it": {
+			Pin{Purl: action, Version: "v7.0.0", Digest: commit}, "",
+		},
+		"no digest":    {Pin{Purl: action, Version: "v7.0.0"}, ""},
+		"no GitHub":    {Pin{Purl: "pkg:oci/image", Version: commit, Digest: commit}, ""},
+		"not a purl":   {Pin{Purl: "checkout", Version: commit, Digest: commit}, ""},
+		"nothing said": {Pin{Purl: action}, ""},
+	} {
+		if got, ok := c.pin.CommitAlone(); got != c.want || ok != (c.want != "") {
+			t.Errorf("%s: CommitAlone = %q, %t; want %q", name, got, ok, c.want)
+		}
+	}
+}

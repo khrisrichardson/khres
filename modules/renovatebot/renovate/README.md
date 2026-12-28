@@ -1,0 +1,46 @@
+<!-- Copyright 2026 Khris Richardson -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+
+# renovatebot/renovate
+
+<!-- BEGIN modules -->
+
+| Module     | Path                           | What it is                                                                                                                                 |
+| :--------- | :----------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------- |
+| `renovate` | [`cmd/renovate`](cmd/renovate) | A Dagger module that runs Renovate, which looks up what is newer than the packages a source tree depends on, with no account and no server |
+
+<!-- END modules -->
+
+Renovate reads which packages a source tree depends on and looks up what is
+newer. This runs it on a directory, on its local platform, which needs no
+account and never writes to the directory. The directory holds its own
+configuration, such as a `renovate.json`:
+
+```bash
+dagger call renovate --source=. lookup report export --path report.json
+```
+
+Renovate exits with 0 when a registry refuses it, and its report then names no
+package at all. So `lookup` returns the log beside the report: read the result
+of its `Repository finished` line first. A caller that wants one registry's
+refusal to cost only its own packages asks each registry in a run of its own.
+
+GitHub's API allows few reads without a token. `with-git-hub-token` takes one,
+which needs no permission.
+
+Renovate is licensed under the AGPL-3.0. It runs here as a program in its own
+image, unchanged, and no module links to it.
+
+## Running it
+
+<!-- BEGIN running -->
+
+| Command                                       | What it does                      |
+| :-------------------------------------------- | :-------------------------------- |
+| [`dagger call renovate --help`](cmd/renovate) | lists the functions of `renovate` |
+
+| Package                                                        | Pinned by                     | Verified by                                                                               | Value                                                                             |
+| :------------------------------------------------------------- | :---------------------------- | :---------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
+| `pkg:oci/renovate?repository_url=ghcr.io/renovatebot/renovate` | `google/go-containerregistry` | [keyless, by `renovatebot/renovate`'s `build.yml`](../../sigstore/cosign/policy.yaml#L68) | `45.44.5@sha256:cd8c4b60e1fd612ad9d571919d31b55c8c628c1535fb3bd3801a8a105cf25d51` |
+
+<!-- END running -->

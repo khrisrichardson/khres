@@ -78,6 +78,17 @@ func (p *Pin) TagCommit() (string, bool) {
 	return p.Digest, true
 }
 
+// CommitAlone returns the address of the GitHub repository whose commit is pinned with no
+// version beside it, as a GitHub Action's is, and false for any other pin.
+func (p *Pin) CommitAlone() (address string, ok bool) {
+	of, err := packageurl.FromString(p.Purl)
+	if err != nil || of.Type != packageurl.TypeGithub || p.Digest == "" || p.Digest != p.Version {
+		return "", false
+	}
+
+	return "https://github.com/" + of.Namespace + "/" + of.Name, true
+}
+
 // Of returns the name of the package pinned, when its purl is of kind, a purl's
 // type, and namespace, as git for pkg:apk/wolfi/git of apk and wolfi, and false
 // for any other pin.

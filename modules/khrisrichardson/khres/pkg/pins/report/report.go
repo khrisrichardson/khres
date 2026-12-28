@@ -51,6 +51,10 @@ type Found struct {
 	// To is the pin as it is once it Moves, or as a Held one is not yet. Its Digest is
 	// empty where the pin has none or the lookup did not say.
 	To marker.Pin
+	// Older are other versions a pin that Moves may take, newer than its own and older
+	// than To, for whoever applies the report to take when it finds To unfit, as an image
+	// that is too new.
+	Older []marker.Pin
 	// Published is when To's version was published, as RFC 3339, or empty when the
 	// lookup did not say.
 	Published string
@@ -245,6 +249,10 @@ func dependencyOf(f *Found) dependency {
 
 		if f.Why != "" {
 			u.PrBodyNotes = []string{f.Why}
+		}
+
+		for i := range f.Older {
+			d.Updates = append(d.Updates, update{NewValue: f.Older[i].Version, NewDigest: hex(&f.Older[i])})
 		}
 
 		d.Updates = append(d.Updates, u)
