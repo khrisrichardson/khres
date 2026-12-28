@@ -1,3 +1,6 @@
+# Copyright 2026 Khris Richardson
+# SPDX-License-Identifier: Apache-2.0
+
 # CI runs the checks a change affects, by Dagger, and holds every generated file
 # to what its generator writes. A pull request runs the checks what it changed
 # affects, and reconciles from its base; a push to main does the same from

@@ -1,3 +1,6 @@
+# Copyright 2026 Khris Richardson
+# SPDX-License-Identifier: Apache-2.0
+
 # Prettier formats Markdown in this repository. Prose is wrapped at printWidth so
 # files read well without a preview.
 proseWrap: always

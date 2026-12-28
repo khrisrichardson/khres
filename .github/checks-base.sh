@@ -1,4 +1,7 @@
 #!/bin/sh
+# Copyright 2026 Khris Richardson
+# SPDX-License-Identifier: Apache-2.0
+#
 # Prints the commit a run of check.yaml on a push to main checks from: the
 # commit of main's last successful run, so a push covers what changed since
 # main last passed, however many pushes came between, and whether their runs

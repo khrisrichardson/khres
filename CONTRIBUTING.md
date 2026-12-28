@@ -1,3 +1,6 @@
+<!-- Copyright 2026 Khris Richardson -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+
 # Contributing
 
 Bug reports, questions and changes are welcome. A vulnerability is the
@@ -33,6 +36,11 @@ written. A bug fix or a documentation change can go straight to a pull request.
   [Getting started](README.md#getting-started) shows. Among them are
   golangci-lint, govulncheck, Grype, the secret scan and the stale checks of the
   generators; CodeQL also analyzes each pull request.
+- **A license on every file.** A new file starts with its copyright and SPDX
+  license identifier in a comment, as the files beside it do.
+  `reuse-validate/licenses` fails when a file has neither a header nor an entry
+  in [REUSE.toml](REUSE.toml), which is for files that take no comment, that a
+  tool writes, or that come from another project.
 - **Generated files left to their generators.** A file a generator writes says
   so at its top, and names the template or source to edit instead. Edit that,
   then run the generator, as `dagger generate --generator=<name> -y`.

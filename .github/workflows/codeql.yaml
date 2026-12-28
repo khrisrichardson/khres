@@ -1,3 +1,6 @@
+# Copyright 2026 Khris Richardson
+# SPDX-License-Identifier: Apache-2.0
+
 # CodeQL analyzes the Go code and the workflows for security flaws, as data
 # flows a linter's pattern does not follow, and reports them to code scanning.
 # It runs on each pull request, so a flaw shows before it merges, on each push

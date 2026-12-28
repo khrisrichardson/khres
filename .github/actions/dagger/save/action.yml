@@ -1,3 +1,6 @@
+# Copyright 2026 Khris Richardson
+# SPDX-License-Identifier: Apache-2.0
+
 # Keeps the cache volumes of the engine .github/actions/dagger started, for
 # every later job to start from, under the name of the job that saved them,
 # saver: the reconcile's for every job, and a check job's for its own later

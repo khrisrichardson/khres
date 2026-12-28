@@ -1279,6 +1279,21 @@
       }
     },
     {
+      "bom-ref": "pkg:oci/reuse@sha256:2748d04c2adeb747c9a44831bc99a9cbfd7bf7ff6fc371a4b63204944e3e47b6?repository_url=docker.io%2Ffsfe%2Freuse&tag=6.3.0",
+      "type": "container",
+      "name": "reuse",
+      "version": "6.3.0",
+      "purl": "pkg:oci/reuse@sha256:2748d04c2adeb747c9a44831bc99a9cbfd7bf7ff6fc371a4b63204944e3e47b6?repository_url=docker.io%2Ffsfe%2Freuse&tag=6.3.0",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "modules/fsfe/reuse-tool/cmd/reuse/env.yaml",
+            "symbol": "DOCKER_IO_FSFE_REUSE"
+          }
+        ]
+      }
+    },
+    {
       "bom-ref": "pkg:oci/talos@sha256:07e884678628418eb209d0345b7163bc71613cfc174ee3efd0fa36ba3608373d?repository_url=ghcr.io%2Fsiderolabs%2Ftalos&tag=v1.15.0",
       "type": "container",
       "name": "talos",

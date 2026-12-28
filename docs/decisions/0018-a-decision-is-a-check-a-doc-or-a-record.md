@@ -1,3 +1,6 @@
+<!-- Copyright 2026 Khris Richardson -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+
 # 18. A decision is a check, a doc or a record
 
 ## Context

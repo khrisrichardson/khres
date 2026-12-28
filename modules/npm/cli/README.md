@@ -1,3 +1,6 @@
+<!-- Copyright 2026 Khris Richardson -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+
 # npm/cli
 
 `npm/cli` is a [KRM function](cmd/transform), configured by its

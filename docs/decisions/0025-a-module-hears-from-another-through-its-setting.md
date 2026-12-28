@@ -1,3 +1,6 @@
+<!-- Copyright 2026 Khris Richardson -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+
 # 25. A module hears from another through its setting
 
 ## Context

@@ -1,3 +1,6 @@
+<!-- Copyright 2026 Khris Richardson -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+
 # open-telemetry/opentelemetry-collector
 
 [`config.yaml`](config.yaml) configures the collector to write the spans it

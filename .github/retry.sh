@@ -1,4 +1,7 @@
 #!/bin/bash
+# Copyright 2026 Khris Richardson
+# SPDX-License-Identifier: Apache-2.0
+#
 # Runs a command, and runs it again, up to twice, after a failure whose errors
 # name the network: a registry's 429, a 502, 503 or 504, a closed or reset
 # connection or HTTP/2 stream, a timeout dialling, in a handshake or awaiting a

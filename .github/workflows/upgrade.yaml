@@ -1,3 +1,6 @@
+# Copyright 2026 Khris Richardson
+# SPDX-License-Identifier: Apache-2.0
+
 # Moves, once a week, what nothing here moves: the pins, whose sources publish
 # new releases, and the update generator's requirements. reconcile
 # --network runs the generators that read the network, and every generator what

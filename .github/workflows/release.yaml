@@ -1,3 +1,6 @@
+# Copyright 2026 Khris Richardson
+# SPDX-License-Identifier: Apache-2.0
+
 # Cuts a release once a week, when there is something to release, and only a
 # release publishes images. It releases main's newest commit, once its checks
 # have passed, and release plan reads the commits since the last release: a feature,

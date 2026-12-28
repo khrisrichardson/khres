@@ -1,3 +1,6 @@
+<!-- Copyright 2026 Khris Richardson -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+
 # Gaps
 
 What the [principles](../README.md#principles) do not yet hold, and what no

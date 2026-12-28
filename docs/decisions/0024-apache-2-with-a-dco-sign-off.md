@@ -1,3 +1,6 @@
+<!-- Copyright 2026 Khris Richardson -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+
 # 24. Apache-2.0, with a DCO sign-off on every commit
 
 ## Context

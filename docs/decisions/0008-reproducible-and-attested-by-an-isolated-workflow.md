@@ -1,3 +1,6 @@
+<!-- Copyright 2026 Khris Richardson -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+
 # 8. Reproducible builds, attested by a workflow that runs none of them
 
 ## Context

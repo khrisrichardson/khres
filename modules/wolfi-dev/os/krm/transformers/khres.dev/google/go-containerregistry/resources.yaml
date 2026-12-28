@@ -1,3 +1,6 @@
+# Copyright 2026 Khris Richardson
+# SPDX-License-Identifier: Apache-2.0
+
 apiVersion: go-containerregistry.google.khres.dev/v1alpha1
 kind: Transformer
 metadata:

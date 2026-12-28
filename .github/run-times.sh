@@ -1,4 +1,7 @@
 #!/bin/sh
+# Copyright 2026 Khris Richardson
+# SPDX-License-Identifier: Apache-2.0
+#
 # Prints, in Markdown, where this run of the workflow spent its time, for the
 # run's summary: the job that finished last, which the gate waited for, with
 # its slowest steps, then every finished job, with how long it waited for a

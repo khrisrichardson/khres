@@ -1,3 +1,6 @@
+# Copyright 2026 Khris Richardson
+# SPDX-License-Identifier: Apache-2.0
+
 # Dependabot opens a pull request for a dependency with a known
 # vulnerability, and for nothing else: a limit of 0 stops its version updates,
 # since upgrade.yaml moves every pin and requirement, weekly, with the files

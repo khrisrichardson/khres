@@ -1,3 +1,6 @@
+# Copyright 2026 Khris Richardson
+# SPDX-License-Identifier: Apache-2.0
+
 # Summarizes where the job's dagger commands spent their time, and what its
 # checks noted beside their results, from the spans
 # the collector .github/actions/dagger started with trace wrote on the runner,

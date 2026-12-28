@@ -1,3 +1,6 @@
+<!-- Copyright 2026 Khris Richardson -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+
 # generate
 
 This repository's tool-module generators: `tool` writes a tool module for a CLI,

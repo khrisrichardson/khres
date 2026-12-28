@@ -1,3 +1,6 @@
+<!-- Copyright 2026 Khris Richardson -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+
 # cli/cli
 
 `cli/cli` is a KRM function that keeps GitHub release asset pins at a release's

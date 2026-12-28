@@ -1,3 +1,6 @@
+# Copyright 2026 Khris Richardson
+# SPDX-License-Identifier: Apache-2.0
+
 # Go test fixtures (testdata/, which go build ignores too) are inputs a test
 # compares against as written, so pin updates leave them alone.
 testdata/

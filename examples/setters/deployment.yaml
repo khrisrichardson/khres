@@ -1,3 +1,6 @@
+# Copyright 2026 Khris Richardson
+# SPDX-License-Identifier: Apache-2.0
+
 # Every value below is out of date on purpose. Each # kpt-set comment says which
 # source the value follows and which part of the resolved version it takes.
 apiVersion: apps/v1

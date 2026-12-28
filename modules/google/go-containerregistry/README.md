@@ -1,3 +1,6 @@
+<!-- Copyright 2026 Khris Richardson -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+
 # google/go-containerregistry
 
 `google/go-containerregistry` is a KRM function that keeps container image pins

@@ -1,3 +1,6 @@
+# Copyright 2026 Khris Richardson
+# SPDX-License-Identifier: Apache-2.0
+
 # What install.sh installs in the dev container. The Dagger CLI is the release
 # dagger.toml targets, verified against the SHA-256 of its archive for the
 # platform, which generate/engine writes; the Wolfi packages, which

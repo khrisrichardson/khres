@@ -1,3 +1,6 @@
+# Copyright 2026 Khris Richardson
+# SPDX-License-Identifier: Apache-2.0
+
 # Installs the Dagger CLI with .devcontainer/install-dagger.sh, as the dev container's
 # install.sh does: the release dagger.toml targets, checked against the SHA-256
 # of its archive. It then starts that release's engine, by digest, as a

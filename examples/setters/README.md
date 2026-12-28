@@ -1,3 +1,6 @@
+<!-- Copyright 2026 Khris Richardson -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+
 # Setters
 
 Every value in [`deployment.yaml`](deployment.yaml) and

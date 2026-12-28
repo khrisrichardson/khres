@@ -1,4 +1,7 @@
 #!/bin/bash
+# Copyright 2026 Khris Richardson
+# SPDX-License-Identifier: Apache-2.0
+#
 # Keeps a stopped Dagger engine's cache volumes as one cache per namespace, and
 # finds which of those a job restores. A volume's namespace is the module that
 # mounts it, as mod(<name><path>), or the SDK's own, so the volumes Go's builds

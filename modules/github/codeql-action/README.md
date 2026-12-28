@@ -1,3 +1,6 @@
+<!-- Copyright 2026 Khris Richardson -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+
 # github/codeql-action
 
 <!-- BEGIN modules -->
@@ -80,7 +83,7 @@ dagger call codeql bundle --language=go entries
 | Package                                                                           | Pinned by               | Verified by                                                         | Value                                                                                           |
 | :-------------------------------------------------------------------------------- | :---------------------- | :------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------- |
 | `pkg:apk/wolfi/zstd`                                                              | `alpinelinux/apk-tools` | its repository's signing key, which apk checks                      | `1.6.0-r0`                                                                                      |
-| `pkg:github/github/codeql-action?file_name=codeql-bundle-actions-linux64.tar.zst` | `cli/cli`               | [unsigned: its digest alone](../../sigstore/cosign/policy.yaml#L52) | `codeql-bundle-v2.27.7@sha256:c6adcfa0f826514a1540ab4b04a0e0f9ce5a8a202f4de239469e89f1bc1a773e` |
-| `pkg:github/github/codeql-action?file_name=codeql-bundle-go-linux64.tar.zst`      | `cli/cli`               | [unsigned: its digest alone](../../sigstore/cosign/policy.yaml#L52) | `codeql-bundle-v2.27.7@sha256:2061b1a25d8584518de74adc79b5e37c60a68da2c428428596fd8c2784bcb168` |
+| `pkg:github/github/codeql-action?file_name=codeql-bundle-actions-linux64.tar.zst` | `cli/cli`               | [unsigned: its digest alone](../../sigstore/cosign/policy.yaml#L55) | `codeql-bundle-v2.27.7@sha256:c6adcfa0f826514a1540ab4b04a0e0f9ce5a8a202f4de239469e89f1bc1a773e` |
+| `pkg:github/github/codeql-action?file_name=codeql-bundle-go-linux64.tar.zst`      | `cli/cli`               | [unsigned: its digest alone](../../sigstore/cosign/policy.yaml#L55) | `codeql-bundle-v2.27.7@sha256:2061b1a25d8584518de74adc79b5e37c60a68da2c428428596fd8c2784bcb168` |
 
 <!-- END running -->

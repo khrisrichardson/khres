@@ -1,3 +1,6 @@
+# Copyright 2026 Khris Richardson
+# SPDX-License-Identifier: Apache-2.0
+
 # Who may sign each image, GitHub release asset and CodeRabbit release archive
 # this workspace pins, as a Talos ImageVerificationConfig, the format each
 # Talos node applies to its own images; cosign-validate and cosign-transform
@@ -78,4 +81,9 @@ rules:
 # digest, which generate/engine resolves as it does the engine's, is all that
 # fixes its bytes. Nothing says who built it.
 - image: github.com/dagger/dagger
+  skip: true
+# reuse's image: its project signs no image and publishes no attestation of who
+# built one, and Wolfi has no package of it, so its pinned digest is all that
+# fixes its bytes. Nothing says who built it.
+- image: docker.io/fsfe/reuse
   skip: true

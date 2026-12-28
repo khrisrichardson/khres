@@ -1,3 +1,6 @@
+<!-- Copyright 2026 Khris Richardson -->
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+
 # siderolabs/omni
 
 <!-- BEGIN modules -->
@@ -94,6 +97,6 @@ module's unified client bindings alias.
 | Package                                               | Pinned by                     | Verified by                                                                            | Value                                                                             |
 | :---------------------------------------------------- | :---------------------------- | :------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
 | `pkg:github/siderolabs/omni`                          | `git/git`, by commit          | the commit it names, which a build checks out                                          | `v1.15.2@sha1:f807f1c0867fa4736bafd0425a61c17858aec9dc`                           |
-| `pkg:oci/omni?repository_url=ghcr.io/siderolabs/omni` | `google/go-containerregistry` | [keyless, by an `accounts.google.com` identity](../../sigstore/cosign/policy.yaml#L31) | `v1.15.2@sha256:5aa5a3ba60a5b558f5470f8c59de449b035cf2f1a12efaf956a119d1d0b8aa8c` |
+| `pkg:oci/omni?repository_url=ghcr.io/siderolabs/omni` | `google/go-containerregistry` | [keyless, by an `accounts.google.com` identity](../../sigstore/cosign/policy.yaml#L34) | `v1.15.2@sha256:5aa5a3ba60a5b558f5470f8c59de449b035cf2f1a12efaf956a119d1d0b8aa8c` |
 
 <!-- END running -->

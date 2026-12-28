@@ -136,6 +136,8 @@ modules/dexidp/dex/cmd/dex/pins.gen.go linguist-generated=true merge=generated
 modules/dexidp/dex/cmd/dex/lock.gen.go linguist-generated=true merge=generated
 modules/dprint/dprint/cmd/dprint/pins.gen.go linguist-generated=true merge=generated
 modules/dprint/dprint/cmd/dprint/lock.gen.go linguist-generated=true merge=generated
+modules/fsfe/reuse-tool/cmd/reuse/pins.gen.go linguist-generated=true merge=generated
+modules/fsfe/reuse-tool/cmd/reuse/lock.gen.go linguist-generated=true merge=generated
 modules/github/codeql-action/cmd/codeql/pins.gen.go linguist-generated=true merge=generated
 modules/github/codeql-action/cmd/codeql/lock.gen.go linguist-generated=true merge=generated
 modules/golang/exp/cmd/apidiff/pins.gen.go linguist-generated=true merge=generated

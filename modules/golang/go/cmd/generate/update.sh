@@ -1,4 +1,7 @@
 #!/bin/sh
+# Copyright 2026 Khris Richardson
+# SPDX-License-Identifier: Apache-2.0
+#
 # Keep every Go module GO_MODULES names, a directory a line, current: the newest
 # version of each module it requires directly that the release-age floor admits,
 # and the go directive

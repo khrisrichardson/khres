@@ -6,7 +6,9 @@ package docs
 import "testing"
 
 func TestDescribedBy(t *testing.T) {
+	// REUSE-IgnoreStart
 	const header = "\n// Copyright 2026 Example\n// SPDX-License-Identifier: Apache-2.0\n"
+	// REUSE-IgnoreEnd
 
 	got, err := describedBy("main.go", "// Package main is a Dagger module for conform, the policy\n"+
 		"// enforcer.\n//\n// More.\npackage main\n"+header)

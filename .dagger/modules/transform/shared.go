@@ -30,6 +30,7 @@ var sharedModules = []string{
 	"importvet-validate",
 	"krm-functions-catalog-validate",
 	"markdownlint-cli2-validate",
+	"reuse-validate",
 	"shellcheck-validate",
 	"talos-validate",
 	"zizmor-validate",

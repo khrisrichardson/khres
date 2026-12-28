@@ -1,4 +1,7 @@
 #!/bin/sh
+# Copyright 2026 Khris Richardson
+# SPDX-License-Identifier: Apache-2.0
+#
 # Prints the URLs, on one line, of the pull requests' runs of check.yaml that a
 # push run on main stands on instead of checking again: for each commit from
 # BASE, the commit this run checks from, to HEAD, a run that passed, having

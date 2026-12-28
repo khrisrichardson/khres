@@ -1,3 +1,6 @@
+# Copyright 2026 Khris Richardson
+# SPDX-License-Identifier: Apache-2.0
+
 # The dev container, for Codespaces or an editor's Dev Containers support: the
 # workspace on Wolfi, the base every tool module runs on, with the Dagger CLI
 # install.sh installs. Its engine runs as a service beside it, the release

@@ -1,4 +1,7 @@
 #!/bin/bash
+# Copyright 2026 Khris Richardson
+# SPDX-License-Identifier: Apache-2.0
+#
 # Points <branch> at a copy of HEAD that GitHub signs. GitHub signs a commit
 # its API creates for a GitHub App when the request names no author, committer
 # or signature of its own, and a commit git makes on a runner has no key to

@@ -1,3 +1,6 @@
+# Copyright 2026 Khris Richardson
+# SPDX-License-Identifier: Apache-2.0
+
 # Every KRM function's image, as the kustomize module finds them, the
 # formatter as much as each pin transformer, pushed to ghcr.io, signed keyless,
 # with its SBOM, CBOM and VEX attested, and with SLSA build provenance GitHub
