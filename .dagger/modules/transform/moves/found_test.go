@@ -29,6 +29,9 @@ const (
 	foundUnsigned                 = "unsigned"
 )
 
+// foundGone is what a publisher says of a package it withdrew.
+const foundGone = "every version is deprecated: use b"
+
 // npmPin is a file with the pin of prettier at foundWas.
 const npmPin = "PRETTIER: " + foundWas + " # pin: pkg:npm/prettier # kpt-set: ${" + foundNpm + "}\n"
 
@@ -71,6 +74,7 @@ func TestFoundKept(t *testing.T) {
 		want        pinsreport.State
 		to, why     string
 		publishedAt string
+		withdrawn   string
 	}{
 		"nothing reported":  {why: "no pin transformer"},
 		"no reason":         {result: &Result{}, why: "no one knows"},
@@ -109,6 +113,10 @@ func TestFoundKept(t *testing.T) {
 			result: &Result{Reason: transform.ReasonHeldPolicy, Young: foundWas},
 			want:   pinsreport.Current,
 		},
+		"every version is withdrawn": {
+			result: &Result{Reason: transform.ReasonHeldAllWithdrawn, Detail: foundGone},
+			want:   pinsreport.Current, withdrawn: foundGone,
+		},
 		"another file moved": {
 			result: &Result{Reason: transform.ReasonNewest, File: foundOther, Version: foundTo},
 			want:   pinsreport.Current,
@@ -136,7 +144,7 @@ func TestFoundKept(t *testing.T) {
 
 			got := findOne(t, npmPin, npmPin, nil, nil, results...)
 			if got.State != c.want || got.To.Version != c.to || got.Published != c.publishedAt ||
-				!strings.Contains(got.Why, c.why) {
+				got.Withdrawn != c.withdrawn || !strings.Contains(got.Why, c.why) {
 				t.Errorf("found %+v; want state %d to %q, saying %q", got, c.want, c.to, c.why)
 			}
 		})

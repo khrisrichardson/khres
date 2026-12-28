@@ -138,6 +138,8 @@ func keptPin(was *marked.Pin, r *Result) pinsreport.Found {
 		}
 
 		return pinsreport.Found{State: pinsreport.Current, Why: r.Detail}
+	case reasonHeldAllWithdrawn:
+		return pinsreport.Found{State: pinsreport.Current, Withdrawn: r.Detail}
 	case reasonNewest, reasonFloor, reasonVulnerability, reasonFollows:
 		if !r.Failed || r.Version == was.Version {
 			// Another line of its file moved, and this one was there already.

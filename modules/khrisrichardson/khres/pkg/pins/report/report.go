@@ -57,6 +57,9 @@ type Found struct {
 	// Newer is a version newer than the one the pin moves to, passed over as too
 	// young, or empty.
 	Newer string
+	// Withdrawn says that the package's publisher withdrew every version, the pin's too,
+	// with the publisher's own message when it gave one, or is empty.
+	Withdrawn string
 	// Fixes is true of a move made early, to fix a known vulnerability.
 	Fixes bool
 	// Why says more of State, in words.
@@ -92,14 +95,16 @@ type packageFile struct {
 }
 
 type dependency struct {
-	DepName        string    `json:"depName"`
-	DepType        string    `json:"depType,omitempty"`
-	CurrentValue   string    `json:"currentValue"`
-	CurrentDigest  string    `json:"currentDigest,omitempty"`
-	CurrentVersion string    `json:"currentVersion,omitempty"`
-	SkipReason     string    `json:"skipReason,omitempty"`
-	Updates        []update  `json:"updates"`
-	Warnings       []warning `json:"warnings"`
+	DepName        string `json:"depName"`
+	DepType        string `json:"depType,omitempty"`
+	CurrentValue   string `json:"currentValue"`
+	CurrentDigest  string `json:"currentDigest,omitempty"`
+	CurrentVersion string `json:"currentVersion,omitempty"`
+	SkipReason     string `json:"skipReason,omitempty"`
+	// Deprecation is the message of a package its publisher gave up.
+	Deprecation string    `json:"deprecationMessage,omitempty"`
+	Updates     []update  `json:"updates"`
+	Warnings    []warning `json:"warnings"`
 }
 
 type update struct {
@@ -222,7 +227,8 @@ func Unread(found []Found) []string {
 func dependencyOf(f *Found) dependency {
 	d := dependency{
 		DepName: f.Pin.Named(), CurrentValue: f.Pin.Version, CurrentDigest: hex(&f.Pin),
-		CurrentVersion: f.Pin.Version, Updates: []update{}, Warnings: []warning{},
+		CurrentVersion: f.Pin.Version, Deprecation: f.Withdrawn,
+		Updates: []update{}, Warnings: []warning{},
 	}
 
 	switch f.State {

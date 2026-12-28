@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
+	kversion "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/version"
 	"github.com/khrisrichardson/khres/modules/rust-lang/cargo/api/v1alpha1"
 )
 
@@ -97,11 +98,15 @@ func TestListFailures(t *testing.T) {
 	srv, _ := index(t, map[string]string{
 		"/ya/nk/yanked":  `{"name":"yanked","vers":"1.0.0","yanked":true}` + "\n",
 		"/ba/dj/badjson": "not json\n",
+		"/em/pt/empty":   "",
 	})
-	for _, name := range []string{"missing", "yanked", "badjson"} {
-		if _, err := (&Index{URL: srv.URL}).List(context.Background(),
-			&v1alpha1.Crate{Name: name}); err == nil {
-			t.Errorf("List(%s) succeeded", name)
+	// Only a crate the index has versions of, every one yanked, is withdrawn.
+	for name, withdrawn := range map[string]bool{
+		"missing": false, "yanked": true, "badjson": false, "empty": false,
+	} {
+		_, err := (&Index{URL: srv.URL}).List(t.Context(), &v1alpha1.Crate{Name: name})
+		if _, ok := errors.AsType[*kversion.WithdrawnError](err); err == nil || ok != withdrawn {
+			t.Errorf("List(%s) error = %v; want one, withdrawn: %t", name, err, withdrawn)
 		}
 	}
 }

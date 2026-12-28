@@ -17,6 +17,7 @@ const (
 	whyUndated = "https://example.invalid/undated"
 	whyPolicy  = "https://example.invalid/policy"
 	whyHeld    = "https://example.invalid/held"
+	whyGone    = "https://example.invalid/gone"
 	whyApkAt   = "1.5.0-r0"
 	whyNewest  = "newest"
 	whyWas     = "1.0.0"
@@ -37,6 +38,7 @@ func TestRecordsOf(t *testing.T) {
 		whyStill:                      whyWas,
 		whyUndated:                    whyWas,
 		whyPolicy:                     whyWas,
+		whyGone:                       whyWas,
 		whyHeld:                       "v1.8.0@sha256:x",
 	}
 	now := map[string]string{
@@ -47,6 +49,7 @@ func TestRecordsOf(t *testing.T) {
 		whyStill:                      whyWas,
 		whyUndated:                    whyWas,
 		whyPolicy:                     whyWas,
+		whyGone:                       whyWas,
 		whyHeld:                       "v1.9.0@sha256:y",
 	}
 	results := []Result{
@@ -56,6 +59,7 @@ func TestRecordsOf(t *testing.T) {
 		{Source: whyStill, Reason: whyNewest},
 		{Source: whyUndated, Reason: reasonHeldUndated, Detail: whyBeyond},
 		{Source: whyPolicy, Reason: reasonHeldPolicy, Detail: whyBeyond},
+		{Source: whyGone, Reason: reasonHeldAllWithdrawn, Detail: foundGone},
 		{Source: whyHeld, Reason: whyNewest},
 		{Source: "https://example.invalid/none"},
 	}
@@ -75,6 +79,7 @@ func TestRecordsOf(t *testing.T) {
 		{Source: whyImage, From: "v1", To: "v2", Reason: whyNewest},
 		{Source: whyApk, From: whyApkAt, Reason: reasonHeldFloor, Detail: "1.6.0-r0, the newest"},
 		{Source: whyUndated, From: whyWas, Reason: reasonHeldUndated, Detail: whyBeyond},
+		{Source: whyGone, From: whyWas, Reason: reasonHeldAllWithdrawn, Detail: foundGone},
 		{Source: whyPolicy, From: whyWas, Reason: reasonHeldPolicy, Detail: whyBeyond},
 	}
 	got := recordsOf(results, held, was, now)
@@ -119,9 +124,10 @@ func TestRenderRecords(t *testing.T) {
 		{Source: "d", From: "1", To: "2", Reason: "other"},
 		{Source: "e", From: "1", Reason: reasonHeldUndated},
 		{Source: "f", From: "1", Reason: reasonHeldPolicy},
+		{Source: "g", From: "1", Reason: reasonHeldAllWithdrawn, Detail: "`@b` | [c](d)"},
 	})
 	order := []string{
-		"to fix a known vulnerability", "younger than the release-age floor",
+		"to fix a known vulnerability", "withdrew every release", "younger than the release-age floor",
 		"no known date", "outside its update policy", "Moved to the newest release**", "**other**",
 	}
 	at := -1
@@ -137,6 +143,10 @@ func TestRenderRecords(t *testing.T) {
 
 	if !strings.Contains(got, "| `b` | `1` | – | 2, the newest \\| young |") {
 		t.Errorf("RenderRecords: held row wrong in\n%s", got)
+	}
+
+	if !strings.Contains(got, "| `g` | `1` | – | `'@b' \\| [c](d)` |") {
+		t.Errorf("RenderRecords: a publisher's message is not in a code span in\n%s", got)
 	}
 
 	if RenderRecords(nil) != "" {

@@ -38,9 +38,10 @@ type Result struct {
 	URL         string      `json:"url"`
 	ResourceRef ResourceRef `json:"resourceRef"`
 	// Reason says why a pin moved or held, as a pin transformer's engine tags
-	// it: newest, floor, vulnerability, follows, held-floor, held-undated or
-	// held-policy, current for a pin that stays where it is, or unreadable for one
-	// nothing could be learned of. Empty for a result that is not about a pin.
+	// it: newest, floor, vulnerability, follows, held-floor, held-undated,
+	// held-policy or held-all-withdrawn, current for a pin that stays where it is, or
+	// unreadable for one nothing could be learned of. Empty for a result that is not
+	// about a pin.
 	Reason string `json:"reason"`
 	// Detail says more of Reason, such as which release the floor passed over.
 	Detail string `json:"detail"`

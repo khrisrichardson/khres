@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
+	kversion "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/version"
 	"github.com/khrisrichardson/khres/modules/rust-lang/cargo/api/v1alpha1"
 )
 
@@ -68,11 +69,16 @@ type entry struct {
 	Pubtime time.Time `json:"pubtime"`
 }
 
-// List returns every version of crate c the index has, except yanked ones.
+// List returns every version of crate c the index has, except yanked ones. For a crate
+// whose every version is yanked, the error is a kversion.WithdrawnError.
 func (x *Index) List(ctx context.Context, c *v1alpha1.Crate) ([]*Metadata, error) {
 	entries, err := x.entries(ctx, c.Name)
 	if err != nil {
 		return nil, err
+	}
+
+	if len(entries) == 0 {
+		return nil, errors.New("crates.io index: " + c.Name + " has no versions")
 	}
 
 	var out []*Metadata
@@ -84,7 +90,7 @@ func (x *Index) List(ctx context.Context, c *v1alpha1.Crate) ([]*Metadata, error
 	}
 
 	if len(out) == 0 {
-		return nil, errors.New("crates.io index: " + c.Name + " has no versions that are not yanked")
+		return nil, &kversion.WithdrawnError{Detail: "every version is yanked"}
 	}
 
 	return out, nil

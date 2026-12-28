@@ -35,7 +35,9 @@ type ListEngine[M any] struct {
 	FilterRe *regexp.Regexp
 	// Defaults fills in the Transformer's unset fields.
 	Defaults func() error
-	// List lists the source's versions; tests may replace it.
+	// List lists the source's versions; tests may replace it. Its error is a
+	// version.WithdrawnError when the source has versions and its publisher withdrew
+	// them all.
 	List func(ctx context.Context) ([]M, error)
 	// Cap, when set, drops the candidates above a ceiling, such as the version a
 	// Git Transformer resolves. A ceiling it cannot find fails the run: dropping
@@ -103,13 +105,20 @@ func (e *ListEngine[M]) Default() error {
 // CollectData implements core.DataCollector. A source that cannot be listed, or
 // whose versions select no winner, fails, since skipping it would leave its pins
 // looking current. One with no selectable version known to have been published by
-// the release-age floor's cutoff is held: its pins stay as they are.
+// the release-age floor's cutoff is held, and so is one whose publisher withdrew every
+// version: its pins stay as they are.
 func (e *ListEngine[M]) CollectData(ctx context.Context) error {
 	if e.filterErr != nil {
 		return fmt.Errorf("%s: %w", e.Name, e.filterErr)
 	}
 
 	candidates, err := e.List(ctx)
+	if withdrawn, ok := errors.AsType[*version.WithdrawnError](err); ok {
+		e.Base.withdrawn, e.Base.Status.Held = withdrawn.Detail, true
+
+		return nil
+	}
+
 	if err != nil {
 		return fmt.Errorf("%s: list versions: %w", e.Name, err)
 	}

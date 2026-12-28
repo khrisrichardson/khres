@@ -6,8 +6,10 @@ package provider
 
 import (
 	"context"
+	"strings"
 	"time"
 
+	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/version"
 	"github.com/khrisrichardson/khres/modules/npm/cli/api/v1alpha1"
 	"github.com/khrisrichardson/khres/modules/npm/cli/pkg/registry"
 )
@@ -42,7 +44,8 @@ type Registry struct {
 }
 
 // List returns every version of package p the registry has not deprecated, marking the
-// one its latest dist-tag names.
+// one its latest dist-tag names. For a package whose every version is deprecated, the
+// error is a version.WithdrawnError with the message of the latest.
 func (r *Registry) List(ctx context.Context, p *v1alpha1.NpmPackage) ([]*Metadata, error) {
 	doc, err := r.Document(ctx, p.Name)
 	if err != nil {
@@ -60,6 +63,18 @@ func (r *Registry) List(ctx context.Context, p *v1alpha1.NpmPackage) ([]*Metadat
 		out = append(out, &Metadata{
 			Name: p.Name, Version: v, Latest: v == latest, Published: doc.Time[v],
 		})
+	}
+
+	// Document fails for a package with no version, so these were all deprecated.
+	if len(out) == 0 {
+		detail := "every version is deprecated"
+		// The message is the publisher's own text, which may span lines.
+		message := strings.Join(strings.Fields(doc.Versions[latest].Deprecated), " ")
+		if message != "" {
+			detail += ": " + message
+		}
+
+		return nil, &version.WithdrawnError{Detail: detail}
 	}
 
 	return out, nil

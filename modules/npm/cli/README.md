@@ -57,7 +57,9 @@ By default, the transformer takes the version the `latest` dist-tag names, the
 one `npm install` chooses. It never takes a deprecated version. When the
 `latest` version is filtered out, or deprecated, it takes the newest stable
 version left, and with no stable version, the newest pre-release. A newer
-version than the one taken is reported in the results. A `Transformer` resource
+version than the one taken is reported in the results. A package whose every
+version is deprecated keeps its pins, and the results report them as
+`held-all-withdrawn`, with the publisher's message. A `Transformer` resource
 changes the choice:
 
 ```yaml

@@ -41,7 +41,8 @@ as a release published unsigned, is held. The lookup asks
 [`cosign-validate`](../../../modules/sigstore/cosign)'s `unverified`, the
 signature check's own verification, about each pin that would move. A pin whose
 new version its publisher withdrew, as npm deprecates and crates.io yanks, is
-held too. The next run asks again, so the pin moves once its release passes.
+held too, and so is one whose publisher withdrew every version. The next run
+asks again, so the pin moves once its release passes.
 
 A pin moves only to a release published at least `releaseAgeDays` days before
 the day `transform/pins` runs, 3 unless set: a compromised release is usually
@@ -122,19 +123,20 @@ its source, the release it was at and the one it moved to, and why. The reason
 is the one its transformer reports: the newest release, the newest past the
 floor, a release that fixes a known vulnerability, or a release another pin
 names. A pin that stays is held: by its signature rule, by its publisher, who
-withdrew the new version, or by the floor, when the only newer releases are too
-new or have no known date. `transform/upgrade-notes` reads the records from a
-reconcile's log and writes a Markdown table for each reason, which
-`upgrade.yaml` puts in its pull request.
+withdrew the new version or every version, or by the floor, when the only newer
+releases are too new or have no known date. `transform/upgrade-notes` reads the
+records from a reconcile's log and writes a Markdown table for each reason,
+which `upgrade.yaml` puts in its pull request.
 
 `transform`'s `lookup` says of every marked pin whether it is current, and
 changes nothing. It is the first step of `transform/pins`, so it says what that
 would do: `dagger call transform lookup report export --path report.json`. The
 report is Renovate's `report.json`, the form `apply` reads. A pin held for its
 release's age or by its signature rule has the version held back, with
-`pendingChecks` set and the reason in `prBodyNotes`. One whose source could not
-be read has a warning that says why, and never reads as current: the others are
-reported, and the outcome is could not run.
+`pendingChecks` set and the reason in `prBodyNotes`. One whose publisher
+withdrew every version has that in `deprecationMessage`. One whose source could
+not be read has a warning that says why, and never reads as current: the others
+are reported, and the outcome is could not run.
 
 `transform`'s `apply` moves pins to the versions a lookup report offers,
 Renovate's `report.json` with each package named by its purl, as `pins.json`

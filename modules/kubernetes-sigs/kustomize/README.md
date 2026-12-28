@@ -259,6 +259,12 @@ held. An image dated before 2013, when there were none, has no time: a
 reproducible build writes a fixed date, such as 1980-01-01. A tag its publisher
 moves on purpose never waits, as it keeps no older build to wait on.
 
+A source with versions whose publisher withdrew every one, as npm deprecates and
+crates.io yanks, keeps its pins too. The run reports them as
+`held-all-withdrawn`, with the publisher's message when it gave one. A source
+that cannot be read, or whose filter and policy select no version, fails the
+run.
+
 A pin of a Wolfi or Alpine package, an npm package or a crate may move past the
 floor to fix a vulnerability. When osv.dev knows a vulnerability of the floor's
 pick that the newest release does not have, the pin moves to the oldest younger
