@@ -104,6 +104,13 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return nil, (*ConventionalcommitsOrgValidate).DaggerInterfaces(&parent, ctx, ws)
+		case "Planted":
+			var parent ConventionalcommitsOrgValidate
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return nil, (*ConventionalcommitsOrgValidate).Planted(&parent, ctx)
 		case "WolfiLock":
 			var parent ConventionalcommitsOrgValidate
 			err = json.Unmarshal(parentJSON, &parent)

@@ -5,9 +5,6 @@ package main
 
 import "testing"
 
-// goMod is the go.mod the replace tests read.
-const goMod = "go.mod"
-
 func TestUnexplainedReplaces(t *testing.T) {
 	const data = `module example.com/m
 

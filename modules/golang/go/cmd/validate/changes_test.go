@@ -12,7 +12,7 @@ import (
 // wrote; any other path, or a lost .git, is a finding at the function that
 // returned them, saying which.
 func TestChangesFindings(t *testing.T) {
-	wrote := []string{unformattedGo}
+	wrote := []string{programFile}
 
 	for name, c := range map[string]struct {
 		added, modified, removed []string
@@ -25,7 +25,7 @@ func TestChangesFindings(t *testing.T) {
 			added: []string{"new.go"}, modified: wrote, want: []string{`added ["new.go"]`},
 		},
 		"another modified": {
-			modified: []string{"go.mod", unformattedGo}, want: []string{`modified ["go.mod"`},
+			modified: []string{goMod, programFile}, want: []string{`modified ["go.mod"`},
 		},
 		"another removed": {
 			modified: wrote, removed: []string{"old.go"}, want: []string{`removed ["old.go"]`},

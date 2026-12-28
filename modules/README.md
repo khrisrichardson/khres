@@ -221,7 +221,7 @@ generator's stale check is the check.
 
 <!-- BEGIN checks -->
 
-<details><summary>143 checks</summary>
+<details><summary>145 checks</summary>
 
 | Check                                                                                                                               | What it does                                                                                   |
 | :---------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
@@ -238,6 +238,7 @@ generator's stale check is the check.
 | [`commitlint-validate/planted`](conventional-changelog/commitlint/cmd/validate/planted.go#L44)                                      | Planted fails when a check of this module misses a planted problem                             |
 | [`conventionalcommits-org-validate/commits`](conventional-commits/conventionalcommits.org/cmd/validate/main.go#L113)                | Commits fails when HEAD's message breaks the grammar releases read it by                       |
 | [`conventionalcommits-org-validate/dagger-interfaces`](conventional-commits/conventionalcommits.org/cmd/validate/interfaces.go#L72) | DaggerInterfaces fails when HEAD breaks a Dagger interface unmarked                            |
+| [`conventionalcommits-org-validate/planted`](conventional-commits/conventionalcommits.org/cmd/validate/planted.go#L43)              | Planted fails when the check of commits misses a planted problem                               |
 | [`cosign-validate/signatures`](sigstore/cosign/cmd/validate/main.go#L71)                                                            | Signatures fails when a pin or a node's image is not signed by whom it must be                 |
 | [`dagger-validate/empty-directories`](dagger/dagger/cmd/validate/main.go#L39)                                                       | EmptyDirectories fails when the workspace has an empty directory                               |
 | [`dagger-validate/flags`](dagger/dagger/cmd/validate/flags.go#L40)                                                                  | Flags fails when an argument has the name of a flag Dagger's CLI has                           |
@@ -249,9 +250,10 @@ generator's stale check is the check.
 | [`go-licenses-validate/modules/licenses`](google/go-licenses/cmd/validate/main.go#L115)                                             | Licenses fails when a dependency's license is missing, unknown or not allowed                  |
 | [`go-validate/build-constraints`](golang/go/cmd/validate/build_constraints.go#L75)                                                  | BuildConstraints fails when no build the checks run includes a Go file                         |
 | [`go-validate/changes`](golang/go/cmd/validate/changes.go#L45)                                                                      | Changes fails when go fmt's changes hold more or less than it wrote                            |
-| [`go-validate/directives`](golang/go/cmd/validate/directives.go#L49)                                                                | Directives fails when a Go module's go directive is not the one its kind calls for             |
+| [`go-validate/directives`](golang/go/cmd/validate/directives.go#L52)                                                                | Directives fails when a Go module's go directive is not the one its kind calls for             |
 | [`go-validate/local-paths`](golang/go/cmd/validate/local_paths.go#L49)                                                              | LocalPaths fails when HEAD's commit builds from a directory outside the repository             |
 | [`go-validate/modules/test`](golang/go/cmd/validate/main.go#L148)                                                                   | Test fails when a test fails in the Go module, or its tests could not run                      |
+| [`go-validate/planted`](golang/go/cmd/validate/planted.go#L67)                                                                      | Planted fails when a check of this module misses a planted problem                             |
 | [`go-validate/replaces`](golang/go/cmd/validate/replaces.go#L36)                                                                    | Replaces fails when a replace directive in any go.mod has no reason                            |
 | [`golangci-lint-validate/configured`](golangci/golangci-lint/cmd/validate/configured.go#L60)                                        | Configured fails when a linter that needs settings is on without them                          |
 | [`golangci-lint-validate/modules/lint`](golangci/golangci-lint/cmd/validate/main.go#L92)                                            | Lint fails when golangci-lint reports anything in the module, or cannot run                    |

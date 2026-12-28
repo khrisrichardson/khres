@@ -20,7 +20,7 @@ const (
 )
 
 // The file the constraint tests plant.
-const planted = "a/x.go"
+const checked = "a/x.go"
 
 // A file is a finding when neither build includes it, by its constraint or its name, and
 // the tag ignore would not.
@@ -36,25 +36,25 @@ func TestLeftOut(t *testing.T) {
 
 	for contents, want := range map[string][]finding{
 		"//go:build integration" + rest: {
-			{file: planted, line: 1, message: left + "//go:build integration" + fix},
+			{file: checked, line: 1, message: left + "//go:build integration" + fix},
 		},
 		"// A comment.\n\n//go:build linux && arm64" + rest: {
-			{file: planted, line: 3, message: left + "//go:build linux && arm64" + fix},
+			{file: checked, line: 3, message: left + "//go:build linux && arm64" + fix},
 		},
 		"// +build windows\n// +build amd64" + rest: {
-			{file: planted, line: 1, message: left + "// +build windows" + fix},
+			{file: checked, line: 1, message: left + "// +build windows" + fix},
 		},
 		"// +build windows" + rest + "\n//go:build linux\n": {
-			{file: planted, line: 1, message: left + "// +build windows" + fix},
+			{file: checked, line: 1, message: left + "// +build windows" + fix},
 		},
 		"// +build linux\n//go:build windows" + rest: {
-			{file: planted, line: 2, message: left + "//go:build windows" + fix},
+			{file: checked, line: 2, message: left + "//go:build windows" + fix},
 		},
 		"//go:build go1.28" + rest: {
-			{file: planted, line: 1, message: left + "//go:build go1.28" + fix},
+			{file: checked, line: 1, message: left + "//go:build go1.28" + fix},
 		},
 		"//go:build !race && cgo" + rest: {
-			{file: planted, line: 1, message: left + "//go:build !race && cgo" + fix},
+			{file: checked, line: 1, message: left + "//go:build !race && cgo" + fix},
 		},
 		"//go:build race" + rest:                             nil,
 		"//go:build !race" + rest:                            nil,
@@ -65,7 +65,7 @@ func TestLeftOut(t *testing.T) {
 		"package x\n\n// The line below is no constraint.\n//go:build integration\n": nil,
 		"": nil,
 	} {
-		got, _, err := leftOut([]string{planted}, map[string]string{planted: contents}, builds, nil)
+		got, _, err := leftOut([]string{checked}, map[string]string{checked: contents}, builds, nil)
 		if err != nil {
 			t.Errorf("%q: %v", contents, err)
 		}
@@ -86,9 +86,9 @@ func TestLeftOut(t *testing.T) {
 	}
 
 	_, _, err = leftOut(
-		[]string{planted}, map[string]string{planted: "//go:build a b" + rest}, builds, nil,
+		[]string{checked}, map[string]string{checked: "//go:build a b" + rest}, builds, nil,
 	)
-	if err == nil || !strings.Contains(err.Error(), planted) {
+	if err == nil || !strings.Contains(err.Error(), checked) {
 		t.Errorf("a constraint go/build cannot read: %v, want an error that names the file", err)
 	}
 }
@@ -102,7 +102,7 @@ func TestLeftOutDeclared(t *testing.T) {
 		tagged:  "//go:build integration\n\npackage b\n",
 		ignored: "//go:build integration && ignore\n\npackage b\n",
 	}
-	files := []string{planted, windows, ignored, tagged}
+	files := []string{checked, windows, ignored, tagged}
 	declared := contextsOf(t, windowsContext, taggedContext, plainContext, windowsContext)
 
 	unbuilt, only, err := leftOut(files, contents, contextsOf(t, raceContext, plainContext), declared)

@@ -36,6 +36,9 @@ var directivesFiles = declaration.Files{
 // one: its path and its go directive, as directive.Graph reads them.
 const graphFormat = "{{if not .Main}}{{.Path}} {{.GoVersion}}{{end}}"
 
+// goCommand is the go command, and what the name of each of its releases starts with.
+const goCommand = "go"
+
 // Directives fails when a Go module's go directive is not the one its kind calls for.
 //
 // A library module, one another module of the workspace requires, names its
@@ -121,7 +124,7 @@ func directives(ctx context.Context, src *core.Directory, run *sarif.Run) error 
 
 	g := gotool.New(gotool.GolangOpts{Source: src})
 
-	toolchain, err := g.Ctr().WithExec([]string{"go", "env", "GOVERSION"}).Stdout(ctx)
+	toolchain, err := toolchainRelease(ctx, g)
 	if err != nil {
 		return err
 	}
@@ -131,7 +134,7 @@ func directives(ctx context.Context, src *core.Directory, run *sarif.Run) error 
 		return err
 	}
 
-	violations, err := directive.Check(mods, strings.TrimSpace(toolchain), graphs)
+	violations, err := directive.Check(mods, toolchain, graphs)
 	if err != nil {
 		return err
 	}
@@ -142,13 +145,20 @@ func directives(ctx context.Context, src *core.Directory, run *sarif.Run) error 
 	return nil
 }
 
+// toolchainRelease returns the release of g's Go toolchain, such as 1.27.5.
+func toolchainRelease(ctx context.Context, g *gotool.Golang) (string, error) {
+	printed, err := g.Ctr().WithExec([]string{goCommand, "env", "GOVERSION"}).Stdout(ctx)
+
+	return strings.TrimPrefix(strings.TrimSpace(printed), goCommand), err
+}
+
 // misdirected returns each violation as a finding at its module's go
 // directive in mods, by directory, or at its go.mod when it has none.
 func misdirected(mods map[string][]byte, violations []directive.Violation) []finding {
 	found := make([]finding, 0, len(violations))
 
 	for _, v := range violations {
-		file := path.Join(v.Dir, "go.mod")
+		file := path.Join(v.Dir, goMod)
 
 		line := 0
 		if f, err := modfile.ParseLax(file, mods[v.Dir], nil); err == nil && f.Go != nil {
@@ -174,7 +184,7 @@ func libraryGraphs(
 		wg.Go(func() {
 			lists[i], errs[i] = g.WithWorkDir(dir).Ctr().
 				WithEnvVariable("GOWORK", "off").
-				WithExec([]string{"go", "list", "-mod=mod", "-m", "-f", graphFormat, "all"}).
+				WithExec([]string{goCommand, "list", "-mod=mod", "-m", "-f", graphFormat, "all"}).
 				Stdout(ctx)
 			if errs[i] != nil {
 				errs[i] = fmt.Errorf("%s: %w", dir, declaration.Explain(errs[i]))

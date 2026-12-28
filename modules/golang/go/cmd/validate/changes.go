@@ -19,8 +19,8 @@ import (
 
 // Planted files the Changes check runs go fmt over.
 const (
-	// unformattedGo is a Go file go fmt rewrites.
-	unformattedGo = "main.go"
+	// programFile is a planted program, which go fmt rewrites here.
+	programFile = "main.go"
 	// gitFile is a file of the .git directory the Go toolchain's container
 	// leaves out of its source.
 	gitFile = ".git/HEAD"
@@ -52,8 +52,8 @@ func (*GoValidate) Changes(ctx context.Context) error {
 // that returns its changes and what is wrong with them.
 func changes(ctx context.Context, run *sarif.Run) error {
 	source := core.NewDirectory().
-		WithNewFile("go.mod", "module example.com/planted\n\ngo 1.24\n").
-		WithNewFile(unformattedGo, "package main\nfunc main(){}\n").
+		WithNewFile(goMod, plantedGoMod).
+		WithNewFile(programFile, "package main\nfunc main(){}\n").
 		WithNewFile(gitFile, "ref: refs/heads/main\n")
 
 	set := gotool.New(gotool.GolangOpts{Source: source}).Fmt().Changes()
@@ -91,10 +91,10 @@ func changes(ctx context.Context, run *sarif.Run) error {
 func changesFindings(added, modified, removed []string, kept bool) []finding {
 	var found []finding
 
-	if !slices.Equal(modified, []string{unformattedGo}) || len(added) > 0 || len(removed) > 0 {
+	if !slices.Equal(modified, []string{programFile}) || len(added) > 0 || len(removed) > 0 {
 		found = append(found, finding{file: fmtChanges, message: fmt.Sprintf(
 			"go fmt added %q, modified %q and removed %q; want only %s modified",
-			added, modified, removed, unformattedGo)})
+			added, modified, removed, programFile)})
 	}
 
 	if !kept {

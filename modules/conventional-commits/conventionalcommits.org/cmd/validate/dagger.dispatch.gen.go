@@ -45,6 +45,7 @@ var functions = []functionSpec{
 	{Name: "conventionalcommitsOrgValidate", Receiver: "ConventionalcommitsOrgValidate", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "commits", Receiver: "ConventionalcommitsOrgValidate", FnName: "Commits", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "daggerInterfaces", Receiver: "ConventionalcommitsOrgValidate", FnName: "DaggerInterfaces", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "planted", Receiver: "ConventionalcommitsOrgValidate", FnName: "Planted", Args: map[string]argumentSpec{}},
 	{Name: "wolfiLock", Receiver: "ConventionalcommitsOrgValidate", FnName: "WolfiLock", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 }
 

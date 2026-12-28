@@ -93,6 +93,7 @@ repository: its caller gives it the commits.
 | [`dagger call release --help`](cmd/release)                                                         | lists the functions of `release`                                    |
 | [`dagger check conventionalcommits-org-validate/commits`](cmd/validate/main.go#L113)                | fails when HEAD's message breaks the grammar releases read it by    |
 | [`dagger check conventionalcommits-org-validate/dagger-interfaces`](cmd/validate/interfaces.go#L72) | fails when HEAD breaks a Dagger interface unmarked                  |
+| [`dagger check conventionalcommits-org-validate/planted`](cmd/validate/planted.go#L43)              | fails when the check of commits misses a planted problem            |
 | `dagger generate --generator=conventionalcommits-org-validate/wolfi-lock -y`                        | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins, |
 
 | Package             | Pinned by               | Verified by                                    | Value       |

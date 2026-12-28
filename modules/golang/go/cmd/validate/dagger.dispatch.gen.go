@@ -52,6 +52,7 @@ var functions = []functionSpec{
 	{Name: "localPaths", Receiver: "GoValidate", FnName: "LocalPaths", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "localPathsReport", Receiver: "GoValidate", FnName: "LocalPathsReport", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "nonce": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "modules", Receiver: "GoValidate", FnName: "Modules", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "planted", Receiver: "GoValidate", FnName: "Planted", Args: map[string]argumentSpec{}},
 	{Name: "replaces", Receiver: "GoValidate", FnName: "Replaces", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "replacesReport", Receiver: "GoValidate", FnName: "ReplacesReport", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "nonce": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "goModules", Receiver: "GoModules", FnName: "", Args: map[string]argumentSpec{}},
