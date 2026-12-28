@@ -93,7 +93,7 @@ jobs:
     # reads and the files it is built from: reconcile plan asks the engine,
     # and transform jobs makes them jobs: it adds which cache volumes each job
     # restores and keeps, spreads a check of every Go module, when the change
-    # affects every one, over several jobs, each with cache volumes of its own,
+    # affects more than one job's share, over several, each with its own caches,
     # and runs every check that reads only the commits in one job, and the short
     # modules' checks in another, which is this repository's CI policy. It also
     # fails when a job names a check Dagger does not find, which dagger check
@@ -257,9 +257,9 @@ jobs:
     # builds, which no reconcile builds, or golangci-lint's analysis. A
     # namespace that only took a few builds more, or that is a client's of a
     # client, such as Go's builds under golangci-lint, stays the reconcile's,
-    # so no job downloads much of the same twice. A job that runs
-    # some items of several shards keeps none, since it holds part of
-    # each. The step summary lists each namespace's growth.
+    # so no job downloads much of the same twice. A job that runs only
+    # some items of a shard keeps none, since it holds part of the
+    # shard's. The step summary lists each namespace's growth.
     - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && matrix.saver != ''
       uses: ./.github/actions/dagger/save
       with:
