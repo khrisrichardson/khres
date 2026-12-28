@@ -7,9 +7,9 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -24,10 +24,10 @@ import (
 	"dagger/betterleaks-validate/internal/dagger/clients/betterleaks"
 )
 
-// configs are the files betterleaks reads its rules from, in its order:
-// .betterleaks.toml, then .gitleaks.toml. Without either it runs its default
-// rules. A workspace may have neither, so they are read through a glob, which
-// a path that must be there is not.
+// configs are the files a workspace states its rules in, the first of them that it
+// has: .betterleaks.toml, then .gitleaks.toml. Without either betterleaks runs its
+// default rules. A workspace may have neither, so they are read through a glob,
+// which a path that must be there is not.
 var configs = []string{".betterleaks.toml", ".gitleaks.toml"}
 
 // configsPattern is a glob that matches both configs. Dagger's include patterns
@@ -37,8 +37,8 @@ const configsPattern = ".*leaks.toml"
 
 // findingsExitCode is the status betterleaks exits with when it finds a
 // secret, as its --exit-code sets it: 0 is clean, and any other status is a
-// failure to run, as 1 is when its configuration does not load and 2 when it
-// panics. Its documentation gives the flag as the exit code when leaks have
+// failure to run, as 1 is when its configuration does not load or its scan does not
+// finish, and 2 when it panics. Its documentation gives the flag as the exit code when leaks have
 // been encountered.
 const findingsExitCode = 3
 
@@ -103,15 +103,25 @@ func secretsRun(
 
 	examined := slices.DeleteFunc(files, func(f string) bool { return strings.HasSuffix(f, "/") })
 
-	return scan(ctx, source{src, nonce}, []string{"dir", "."}, outcome.KindFile, examined)
+	return scan(ctx, source{Directory: src, nonce: nonce}, filesArgs, outcome.KindFile, examined)
 }
 
-// flags are what each scan runs betterleaks with: its findings as a SARIF
-// report on stdout, each secret redacted, and its findings status.
+// filesArgs are what a scan of files runs betterleaks with besides flags.
+var filesArgs = []string{"filesystem", "."}
+
+// flags are what each scan runs betterleaks with: its report as JSON on stdout,
+// each secret redacted, and its findings status. A secret sent to its provider to
+// validate it leaves the machine, so no environment variable may turn that on.
 var flags = []string{
-	"--no-banner", "--no-color", "--redact", "--report-format=sarif", "--report-path=-",
+	"--no-banner", "--no-color", "--redact", "--output=-",
+	"--validate=false", "--analyze=false",
 	"--exit-code=" + strconv.Itoa(findingsExitCode),
 }
+
+// gitFlags are what each scan of commits runs betterleaks with besides: a merge's own
+// changes are scanned too, which a merge that resolves a conflict adds, and no file is
+// too large to scan but one past the most betterleaks takes, 4 GiB.
+var gitFlags = []string{"--include=merges", "--git-max-blob-mib=4096"}
 
 // commitsFiles is what Commits reads: the history it scans HEAD's commits in,
 // and the workspace's configuration.
@@ -167,16 +177,16 @@ func commitsRun(
 ) *sarif.Run {
 	repo := files.Git(ws)
 
-	options, err := headLogOptions(ctx, repo.Head().TargetCommit())
+	commits, err := headRevision(ctx, repo.Head().TargetCommit())
 	if err != nil {
 		return unscanned(ctx, err)
 	}
 
 	src := files.Source(ws).WithDirectory(".git", repo.Directory())
 
-	// What it examines is the commits, named by the range git log reads.
-	return scan(ctx, source{src, nonce}, []string{gitCommand, "--log-opts=" + options, "."},
-		outcome.KindGitCommits, []string{"git:" + options[strings.LastIndex(options, " ")+1:]})
+	return scan(ctx, source{Directory: src, nonce: nonce},
+		slices.Concat([]string{gitCommand}, gitFlags, []string{revisionFlag + commits, "."}),
+		outcome.KindGitCommits, []string{"git:" + commits})
 }
 
 // historyFiles is what History reads: every commit HEAD holds, and the workspace's
@@ -191,8 +201,8 @@ var historyFiles = commitsFiles
 // History scans every commit again, by the rules there are now.
 //
 // A commit can't be changed once others build on it. Revoke the secret it holds,
-// then let that finding pass in the configuration's allowlists, by its rule, commit
-// and file, where the description says why.
+// then let that finding pass in the configuration's filter, by its rule, commit and
+// file, where a comment says why.
 //
 // A shallow clone holds only some of the commits, so it could not run in one.
 // +check
@@ -269,15 +279,16 @@ func historyRun(
 		return unscanned(ctx, err)
 	}
 
-	run := scan(ctx, source{src, nonce}, []string{gitCommand, "--log-opts=" + changes + head, "."},
+	run := scan(ctx, source{Directory: src, nonce: nonce},
+		slices.Concat([]string{gitCommand}, gitFlags, []string{revisionFlag + head, "."}),
 		outcome.KindGitCommits, []string{"git:" + head})
 	outcome.Property(run, commitsProperty, count)
 
 	return run
 }
 
-// commitCount returns how many commits head's history holds in src, as the git that
-// betterleaks reads it with counts them.
+// commitCount returns how many commits head's history holds in src, as Git counts
+// them.
 func commitCount(ctx context.Context, src *core.Directory, head string) (int, error) {
 	out, err := betterleaks.New(betterleaks.BetterleaksOpts{Source: src}).Ctr().
 		WithExec([]string{gitCommand, "rev-list", "--count", head}).Stdout(ctx)
@@ -302,12 +313,13 @@ func unscanned(ctx context.Context, err error) *sarif.Run {
 	return run
 }
 
-// source is what a scan reads, and the nonce it is given when its caller made
-// one.
+// source is what a scan reads, the nonce it is given when its caller made one, and the
+// environment a control has it run in.
 type source struct {
 	*core.Directory
 
-	nonce string
+	nonce       string
+	environment map[string]string
 }
 
 // scan runs betterleaks with args on src, which examines examined, and
@@ -327,7 +339,7 @@ func scan(
 
 // examine runs betterleaks with args on src, which examines examined, and
 // returns its receipt, and why it could not run, if it could not: 0 is clean,
-// findingsExitCode is the results of its SARIF report, and any other status
+// findingsExitCode is the findings of its report, and any other status
 // could not run, with what it printed on stderr as the reason. It passes the
 // first of configs src has as betterleaks's --config, and none when src has
 // neither.
@@ -352,7 +364,12 @@ func examine(
 		return run, err
 	}
 
-	ran := declaration.WithNonce(l.Ctr(), src.nonce).WithExec(
+	ctr := declaration.WithNonce(l.Ctr(), src.nonce)
+	for _, name := range slices.Sorted(maps.Keys(src.environment)) {
+		ctr = ctr.WithEnvVariable(name, src.environment[name])
+	}
+
+	ran := ctr.WithExec(
 		slices.Concat(args[:1], flags, config, args[1:]),
 		core.ContainerWithExecOpts{UseEntrypoint: true, Expect: core.ReturnTypeAny})
 
@@ -388,8 +405,8 @@ func examine(
 }
 
 // configOf returns the --config flag naming the first of configs src has, or
-// none when it has neither. betterleaks v1.10.1 does not find either itself in
-// the directory it scans, so the flag names it.
+// none when it has neither. betterleaks looks for neither itself, so the flag names
+// it.
 func configOf(ctx context.Context, src *core.Directory) ([]string, error) {
 	for _, c := range configs {
 		found, err := src.Exists(ctx, c)
@@ -405,27 +422,11 @@ func configOf(ctx context.Context, src *core.Directory) ([]string, error) {
 	return nil, nil
 }
 
-// results returns the results of report, the SARIF report betterleaks
-// writes, of its one run.
-func results(report string) ([]*sarif.Result, error) {
-	var r sarif.Report
-	if err := json.Unmarshal([]byte(report), &r); err != nil {
-		return nil, fmt.Errorf("read betterleaks's SARIF report: %w", err)
-	}
+// revisionFlag states the commits betterleaks scans, as Git names a revision or a range.
+const revisionFlag = "--revision="
 
-	if len(r.Runs) != 1 || r.Runs[0] == nil {
-		return nil, fmt.Errorf("betterleaks's SARIF report has %d runs, want 1", len(r.Runs))
-	}
-
-	if r.Runs[0].Results == nil {
-		return []*sarif.Result{}, nil
-	}
-
-	return r.Runs[0].Results, nil
-}
-
-// headLogOptions returns the git log options of the commits commit adds.
-func headLogOptions(ctx context.Context, commit *core.GitCommit) (string, error) {
+// headRevision returns the range of the commits commit adds.
+func headRevision(ctx context.Context, commit *core.GitCommit) (string, error) {
 	sha, err := commit.SHA(ctx)
 	if err != nil {
 		return "", fmt.Errorf("read HEAD: %w", err)
@@ -436,20 +437,16 @@ func headLogOptions(ctx context.Context, commit *core.GitCommit) (string, error)
 		return "", fmt.Errorf("read HEAD's parents: %w", err)
 	}
 
-	return logOptions(sha, parents), nil
+	return revision(sha, parents), nil
 }
 
-// changes are the git log options that keep the file changes betterleaks git reads by
-// default, which options of its own replace.
-const changes = "--full-history --diff-filter=tuxdb "
-
-// logOptions returns the git log options that list the commits head, whose
-// parents are parents, adds: those reachable from head but not from its first
-// parent, or head alone when it has none.
-func logOptions(head string, parents []string) string {
+// revision returns what names the commits head, whose parents are parents, adds: those
+// reachable from head but not from its first parent, or head, the only commit there is
+// when it has none.
+func revision(head string, parents []string) string {
 	if len(parents) == 0 {
-		return changes + "--max-count=1 " + head
+		return head
 	}
 
-	return changes + parents[0] + ".." + head
+	return parents[0] + ".." + head
 }

@@ -579,12 +579,12 @@
       }
     },
     {
-      "bom-ref": "pkg:github/betterleaks/betterleaks@v1.10.1?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fbetterleaks%2Fbetterleaks%4039d5bdcf34db54e944facac5cf6e8b03db5e2b99",
+      "bom-ref": "pkg:github/betterleaks/betterleaks@v2.0.3?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fbetterleaks%2Fbetterleaks%40bc75d2b1c15aa90276023ec7fd4c61ef5853af76",
       "type": "application",
       "group": "betterleaks",
       "name": "betterleaks",
-      "version": "v1.10.1",
-      "purl": "pkg:github/betterleaks/betterleaks@v1.10.1?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fbetterleaks%2Fbetterleaks%4039d5bdcf34db54e944facac5cf6e8b03db5e2b99",
+      "version": "v2.0.3",
+      "purl": "pkg:github/betterleaks/betterleaks@v2.0.3?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fbetterleaks%2Fbetterleaks%40bc75d2b1c15aa90276023ec7fd4c61ef5853af76",
       "evidence": {
         "occurrences": [
           {

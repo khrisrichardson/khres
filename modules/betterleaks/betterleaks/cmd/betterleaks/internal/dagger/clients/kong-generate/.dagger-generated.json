@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "files": {
+    "dagger.gen.go": "248baa3927e2a31fcf61570f9a4389056a5d03549f96c6a26478fc159091579f",
+    "kong-generate.gen.go": "e654fc5fffdfa65fd56c40d8915312601691b6d98dcd4c6eb06e8165b05a84b9"
+  }
+}

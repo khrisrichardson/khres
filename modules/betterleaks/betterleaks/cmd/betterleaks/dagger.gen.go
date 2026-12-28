@@ -64,26 +64,6 @@ func (r *Betterleaks) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
-func (r Config) MarshalJSON() ([]byte, error) {
-	var concrete struct {
-		M *Betterleaks
-	}
-	concrete.M = r.M
-	return json.Marshal(&concrete)
-}
-
-func (r *Config) UnmarshalJSON(bs []byte) error {
-	var concrete struct {
-		M *Betterleaks
-	}
-	err := json.Unmarshal(bs, &concrete)
-	if err != nil {
-		return err
-	}
-	r.M = concrete.M
-	return nil
-}
-
 func (r BetterleaksCommand) MarshalJSON() ([]byte, error) {
 	var concrete struct {
 		M    *Betterleaks
@@ -112,6 +92,26 @@ func (r *BetterleaksCommand) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
+func (r Config) MarshalJSON() ([]byte, error) {
+	var concrete struct {
+		M *Betterleaks
+	}
+	concrete.M = r.M
+	return json.Marshal(&concrete)
+}
+
+func (r *Config) UnmarshalJSON(bs []byte) error {
+	var concrete struct {
+		M *Betterleaks
+	}
+	err := json.Unmarshal(bs, &concrete)
+	if err != nil {
+		return err
+	}
+	r.M = concrete.M
+	return nil
+}
+
 func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, fnName string, inputArgs map[string][]byte) (_ any, err error) {
 	setMarshalContext(ctx)
 	_ = inputArgs
@@ -134,6 +134,300 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			fnName = ""
 		}
 		switch fnName {
+		case "Analyze":
+			var parent Betterleaks
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var rule string
+			if inputArgs["rule"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["rule"]), &rule)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg rule", err))
+				}
+			}
+			var providerDebug bool
+			if inputArgs["providerDebug"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerDebug"]), &providerDebug)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerDebug", err))
+				}
+			}
+			var providerTimeout string
+			if inputArgs["providerTimeout"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerTimeout"]), &providerTimeout)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerTimeout", err))
+				}
+			}
+			var providerMaxRequests int
+			if inputArgs["providerMaxRequests"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerMaxRequests"]), &providerMaxRequests)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerMaxRequests", err))
+				}
+			}
+			var providerRps string
+			if inputArgs["providerRps"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerRps"]), &providerRps)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerRps", err))
+				}
+			}
+			var providerRpsRule []string
+			if inputArgs["providerRpsRule"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerRpsRule"]), &providerRpsRule)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerRpsRule", err))
+				}
+			}
+			var providerEnvVars []string
+			if inputArgs["providerEnvVars"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerEnvVars"]), &providerEnvVars)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerEnvVars", err))
+				}
+			}
+			var simple bool
+			if inputArgs["simple"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["simple"]), &simple)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg simple", err))
+				}
+			}
+			var jsonl bool
+			if inputArgs["jsonl"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["jsonl"]), &jsonl)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg jsonl", err))
+				}
+			}
+			return (*Betterleaks).Analyze(&parent, rule, providerDebug, providerTimeout, providerMaxRequests, providerRps, providerRpsRule, providerEnvVars, simple, jsonl), nil
+		case "Auto":
+			var parent Betterleaks
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var hmacKey *core.Secret
+			if inputArgs["hmacKey"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["hmacKey"]), &hmacKey)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg hmacKey", err))
+				}
+			}
+			var jobs int
+			if inputArgs["jobs"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["jobs"]), &jobs)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg jobs", err))
+				}
+			}
+			var maxDecodeDepth int
+			if inputArgs["maxDecodeDepth"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["maxDecodeDepth"]), &maxDecodeDepth)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxDecodeDepth", err))
+				}
+			}
+			var disableRule []string
+			if inputArgs["disableRule"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["disableRule"]), &disableRule)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg disableRule", err))
+				}
+			}
+			var isolateRule []string
+			if inputArgs["isolateRule"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["isolateRule"]), &isolateRule)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg isolateRule", err))
+				}
+			}
+			var ignoreFile *core.File
+			if inputArgs["ignoreFile"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["ignoreFile"]), &ignoreFile)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ignoreFile", err))
+				}
+			}
+			var allowSignature []string
+			if inputArgs["allowSignature"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allowSignature"]), &allowSignature)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allowSignature", err))
+				}
+			}
+			var noAllowSignatures bool
+			if inputArgs["noAllowSignatures"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["noAllowSignatures"]), &noAllowSignatures)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg noAllowSignatures", err))
+				}
+			}
+			var maxArchiveDepth int
+			if inputArgs["maxArchiveDepth"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["maxArchiveDepth"]), &maxArchiveDepth)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxArchiveDepth", err))
+				}
+			}
+			var maxTargetMegabytes int
+			if inputArgs["maxTargetMegabytes"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["maxTargetMegabytes"]), &maxTargetMegabytes)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxTargetMegabytes", err))
+				}
+			}
+			var followSymlinks bool
+			if inputArgs["followSymlinks"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["followSymlinks"]), &followSymlinks)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg followSymlinks", err))
+				}
+			}
+			var outputFlag string
+			if inputArgs["outputFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputFlag"]), &outputFlag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputFlag", err))
+				}
+			}
+			var jsonl bool
+			if inputArgs["jsonl"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["jsonl"]), &jsonl)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg jsonl", err))
+				}
+			}
+			var silentFlag bool
+			if inputArgs["silentFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["silentFlag"]), &silentFlag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg silentFlag", err))
+				}
+			}
+			var noBanner bool
+			if inputArgs["noBanner"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["noBanner"]), &noBanner)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg noBanner", err))
+				}
+			}
+			var confidence string
+			if inputArgs["confidence"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["confidence"]), &confidence)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg confidence", err))
+				}
+			}
+			var redact string
+			if inputArgs["redact"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["redact"]), &redact)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg redact", err))
+				}
+			}
+			var matchContext string
+			if inputArgs["matchContext"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["matchContext"]), &matchContext)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg matchContext", err))
+				}
+			}
+			var exitCode int
+			if inputArgs["exitCode"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["exitCode"]), &exitCode)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg exitCode", err))
+				}
+			}
+			var validate bool
+			if inputArgs["validate"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["validate"]), &validate)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg validate", err))
+				}
+			}
+			var analyze bool
+			if inputArgs["analyze"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["analyze"]), &analyze)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg analyze", err))
+				}
+			}
+			var status string
+			if inputArgs["status"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["status"]), &status)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg status", err))
+				}
+			}
+			var providerWorkers int
+			if inputArgs["providerWorkers"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerWorkers"]), &providerWorkers)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerWorkers", err))
+				}
+			}
+			var providerDebug bool
+			if inputArgs["providerDebug"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerDebug"]), &providerDebug)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerDebug", err))
+				}
+			}
+			var providerTimeout string
+			if inputArgs["providerTimeout"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerTimeout"]), &providerTimeout)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerTimeout", err))
+				}
+			}
+			var providerMaxRequests int
+			if inputArgs["providerMaxRequests"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerMaxRequests"]), &providerMaxRequests)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerMaxRequests", err))
+				}
+			}
+			var providerRps string
+			if inputArgs["providerRps"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerRps"]), &providerRps)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerRps", err))
+				}
+			}
+			var providerRpsRule []string
+			if inputArgs["providerRpsRule"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerRpsRule"]), &providerRpsRule)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerRpsRule", err))
+				}
+			}
+			var providerEnvVars []string
+			if inputArgs["providerEnvVars"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerEnvVars"]), &providerEnvVars)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerEnvVars", err))
+				}
+			}
+			var diagnostics string
+			if inputArgs["diagnostics"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["diagnostics"]), &diagnostics)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg diagnostics", err))
+				}
+			}
+			var diagnosticsDir string
+			if inputArgs["diagnosticsDir"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["diagnosticsDir"]), &diagnosticsDir)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg diagnosticsDir", err))
+				}
+			}
+			return (*Betterleaks).Auto(&parent, ctx, hmacKey, jobs, maxDecodeDepth, disableRule, isolateRule, ignoreFile, allowSignature, noAllowSignatures, maxArchiveDepth, maxTargetMegabytes, followSymlinks, outputFlag, jsonl, silentFlag, noBanner, confidence, redact, matchContext, exitCode, validate, analyze, status, providerWorkers, providerDebug, providerTimeout, providerMaxRequests, providerRps, providerRpsRule, providerEnvVars, diagnostics, diagnosticsDir)
 		case "Binary":
 			var parent Betterleaks
 			err = json.Unmarshal(parentJSON, &parent)
@@ -169,297 +463,248 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
 			return (*Betterleaks).Config(&parent), nil
-		case "Dir":
+		case "Container":
 			var parent Betterleaks
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			var followSymlinks bool
-			if inputArgs["followSymlinks"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["followSymlinks"]), &followSymlinks)
+			var hmacKey *core.Secret
+			if inputArgs["hmacKey"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["hmacKey"]), &hmacKey)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg followSymlinks", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg hmacKey", err))
 				}
 			}
-			return (*Betterleaks).Dir(&parent, followSymlinks), nil
-		case "Git":
-			var parent Betterleaks
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			var gitWorkers int
-			if inputArgs["gitWorkers"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["gitWorkers"]), &gitWorkers)
+			var jobs int
+			if inputArgs["jobs"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["jobs"]), &jobs)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg gitWorkers", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg jobs", err))
 				}
 			}
-			var logOpts string
-			if inputArgs["logOpts"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["logOpts"]), &logOpts)
+			var maxDecodeDepth int
+			if inputArgs["maxDecodeDepth"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["maxDecodeDepth"]), &maxDecodeDepth)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg logOpts", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxDecodeDepth", err))
 				}
 			}
-			var platform string
+			var disableRule []string
+			if inputArgs["disableRule"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["disableRule"]), &disableRule)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg disableRule", err))
+				}
+			}
+			var isolateRule []string
+			if inputArgs["isolateRule"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["isolateRule"]), &isolateRule)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg isolateRule", err))
+				}
+			}
+			var ignoreFile *core.File
+			if inputArgs["ignoreFile"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["ignoreFile"]), &ignoreFile)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ignoreFile", err))
+				}
+			}
+			var allowSignature []string
+			if inputArgs["allowSignature"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allowSignature"]), &allowSignature)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allowSignature", err))
+				}
+			}
+			var noAllowSignatures bool
+			if inputArgs["noAllowSignatures"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["noAllowSignatures"]), &noAllowSignatures)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg noAllowSignatures", err))
+				}
+			}
+			var maxArchiveDepth int
+			if inputArgs["maxArchiveDepth"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["maxArchiveDepth"]), &maxArchiveDepth)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxArchiveDepth", err))
+				}
+			}
+			var outputFlag string
+			if inputArgs["outputFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputFlag"]), &outputFlag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputFlag", err))
+				}
+			}
+			var jsonl bool
+			if inputArgs["jsonl"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["jsonl"]), &jsonl)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg jsonl", err))
+				}
+			}
+			var silentFlag bool
+			if inputArgs["silentFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["silentFlag"]), &silentFlag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg silentFlag", err))
+				}
+			}
+			var noBanner bool
+			if inputArgs["noBanner"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["noBanner"]), &noBanner)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg noBanner", err))
+				}
+			}
+			var confidence string
+			if inputArgs["confidence"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["confidence"]), &confidence)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg confidence", err))
+				}
+			}
+			var redact string
+			if inputArgs["redact"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["redact"]), &redact)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg redact", err))
+				}
+			}
+			var matchContext string
+			if inputArgs["matchContext"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["matchContext"]), &matchContext)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg matchContext", err))
+				}
+			}
+			var exitCode int
+			if inputArgs["exitCode"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["exitCode"]), &exitCode)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg exitCode", err))
+				}
+			}
+			var validate bool
+			if inputArgs["validate"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["validate"]), &validate)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg validate", err))
+				}
+			}
+			var analyze bool
+			if inputArgs["analyze"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["analyze"]), &analyze)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg analyze", err))
+				}
+			}
+			var status string
+			if inputArgs["status"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["status"]), &status)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg status", err))
+				}
+			}
+			var providerWorkers int
+			if inputArgs["providerWorkers"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerWorkers"]), &providerWorkers)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerWorkers", err))
+				}
+			}
+			var providerDebug bool
+			if inputArgs["providerDebug"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerDebug"]), &providerDebug)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerDebug", err))
+				}
+			}
+			var providerTimeout string
+			if inputArgs["providerTimeout"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerTimeout"]), &providerTimeout)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerTimeout", err))
+				}
+			}
+			var providerMaxRequests int
+			if inputArgs["providerMaxRequests"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerMaxRequests"]), &providerMaxRequests)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerMaxRequests", err))
+				}
+			}
+			var providerRps string
+			if inputArgs["providerRps"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerRps"]), &providerRps)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerRps", err))
+				}
+			}
+			var providerRpsRule []string
+			if inputArgs["providerRpsRule"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerRpsRule"]), &providerRpsRule)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerRpsRule", err))
+				}
+			}
+			var providerEnvVars []string
+			if inputArgs["providerEnvVars"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerEnvVars"]), &providerEnvVars)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerEnvVars", err))
+				}
+			}
+			var diagnostics string
+			if inputArgs["diagnostics"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["diagnostics"]), &diagnostics)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg diagnostics", err))
+				}
+			}
+			var diagnosticsDir string
+			if inputArgs["diagnosticsDir"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["diagnosticsDir"]), &diagnosticsDir)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg diagnosticsDir", err))
+				}
+			}
+			var archive []string
+			if inputArgs["archive"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["archive"]), &archive)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg archive", err))
+				}
+			}
+			var ociLayout []string
+			if inputArgs["ociLayout"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["ociLayout"]), &ociLayout)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ociLayout", err))
+				}
+			}
+			var daemon string
+			if inputArgs["daemon"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["daemon"]), &daemon)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg daemon", err))
+				}
+			}
+			var daemonHost string
+			if inputArgs["daemonHost"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["daemonHost"]), &daemonHost)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg daemonHost", err))
+				}
+			}
+			var platform []string
 			if inputArgs["platform"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["platform"]), &platform)
 				if err != nil {
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg platform", err))
-				}
-			}
-			var preCommit bool
-			if inputArgs["preCommit"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["preCommit"]), &preCommit)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg preCommit", err))
-				}
-			}
-			var staged bool
-			if inputArgs["staged"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["staged"]), &staged)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg staged", err))
-				}
-			}
-			var trustLocalGitConfig bool
-			if inputArgs["trustLocalGitConfig"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["trustLocalGitConfig"]), &trustLocalGitConfig)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg trustLocalGitConfig", err))
-				}
-			}
-			return (*Betterleaks).Git(&parent, gitWorkers, logOpts, platform, preCommit, staged, trustLocalGitConfig), nil
-		case "Github":
-			var parent Betterleaks
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			var actionsWorkflow []string
-			if inputArgs["actionsWorkflow"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["actionsWorkflow"]), &actionsWorkflow)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg actionsWorkflow", err))
-				}
-			}
-			var exclude []string
-			if inputArgs["exclude"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["exclude"]), &exclude)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg exclude", err))
-				}
-			}
-			var excludeRepo []string
-			if inputArgs["excludeRepo"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["excludeRepo"]), &excludeRepo)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg excludeRepo", err))
-				}
-			}
-			var gitWorkers int
-			if inputArgs["gitWorkers"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["gitWorkers"]), &gitWorkers)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg gitWorkers", err))
-				}
-			}
-			var include []string
-			if inputArgs["include"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["include"]), &include)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg include", err))
-				}
-			}
-			var logOpts string
-			if inputArgs["logOpts"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["logOpts"]), &logOpts)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg logOpts", err))
-				}
-			}
-			var since string
-			if inputArgs["since"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["since"]), &since)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg since", err))
-				}
-			}
-			var token *core.Secret
-			if inputArgs["token"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["token"]), &token)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg token", err))
-				}
-			}
-			var until string
-			if inputArgs["until"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["until"]), &until)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg until", err))
-				}
-			}
-			return (*Betterleaks).Github(&parent, actionsWorkflow, exclude, excludeRepo, gitWorkers, include, logOpts, since, token, until), nil
-		case "Gitlab":
-			var parent Betterleaks
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			var allGroups bool
-			if inputArgs["allGroups"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["allGroups"]), &allGroups)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allGroups", err))
-				}
-			}
-			var baseUrl string
-			if inputArgs["baseUrl"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["baseUrl"]), &baseUrl)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg baseUrl", err))
-				}
-			}
-			var exclude []string
-			if inputArgs["exclude"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["exclude"]), &exclude)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg exclude", err))
-				}
-			}
-			var excludeRepo []string
-			if inputArgs["excludeRepo"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["excludeRepo"]), &excludeRepo)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg excludeRepo", err))
-				}
-			}
-			var gitWorkers int
-			if inputArgs["gitWorkers"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["gitWorkers"]), &gitWorkers)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg gitWorkers", err))
-				}
-			}
-			var include []string
-			if inputArgs["include"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["include"]), &include)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg include", err))
-				}
-			}
-			var includeSubgroups bool
-			if inputArgs["includeSubgroups"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["includeSubgroups"]), &includeSubgroups)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg includeSubgroups", err))
-				}
-			}
-			var logOpts string
-			if inputArgs["logOpts"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["logOpts"]), &logOpts)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg logOpts", err))
-				}
-			}
-			var since string
-			if inputArgs["since"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["since"]), &since)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg since", err))
-				}
-			}
-			var token *core.Secret
-			if inputArgs["token"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["token"]), &token)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg token", err))
-				}
-			}
-			var until string
-			if inputArgs["until"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["until"]), &until)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg until", err))
-				}
-			}
-			return (*Betterleaks).Gitlab(&parent, allGroups, baseUrl, exclude, excludeRepo, gitWorkers, include, includeSubgroups, logOpts, since, token, until), nil
-		case "Huggingface":
-			var parent Betterleaks
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			var exclude []string
-			if inputArgs["exclude"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["exclude"]), &exclude)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg exclude", err))
-				}
-			}
-			var excludeRepo []string
-			if inputArgs["excludeRepo"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["excludeRepo"]), &excludeRepo)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg excludeRepo", err))
-				}
-			}
-			var gitWorkers int
-			if inputArgs["gitWorkers"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["gitWorkers"]), &gitWorkers)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg gitWorkers", err))
-				}
-			}
-			var include []string
-			if inputArgs["include"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["include"]), &include)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg include", err))
-				}
-			}
-			var logOpts string
-			if inputArgs["logOpts"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["logOpts"]), &logOpts)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg logOpts", err))
-				}
-			}
-			var maxBucketObjectSize int
-			if inputArgs["maxBucketObjectSize"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["maxBucketObjectSize"]), &maxBucketObjectSize)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxBucketObjectSize", err))
-				}
-			}
-			var token *core.Secret
-			if inputArgs["token"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["token"]), &token)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg token", err))
-				}
-			}
-			return (*Betterleaks).Huggingface(&parent, exclude, excludeRepo, gitWorkers, include, logOpts, maxBucketObjectSize, token), nil
-		case "Pinned":
-			var parent Betterleaks
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			return (*Betterleaks).Pinned(&parent), nil
-		case "S3":
-			var parent Betterleaks
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			var accessKey *core.Secret
-			if inputArgs["accessKey"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["accessKey"]), &accessKey)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg accessKey", err))
 				}
 			}
 			var anonymous bool
@@ -469,11 +714,1733 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg anonymous", err))
 				}
 			}
-			var maxObjectSize int
-			if inputArgs["maxObjectSize"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["maxObjectSize"]), &maxObjectSize)
+			var credentialHelpers bool
+			if inputArgs["credentialHelpers"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["credentialHelpers"]), &credentialHelpers)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxObjectSize", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg credentialHelpers", err))
+				}
+			}
+			var plainHttp bool
+			if inputArgs["plainHttp"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["plainHttp"]), &plainHttp)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg plainHttp", err))
+				}
+			}
+			var maxFileSize string
+			if inputArgs["maxFileSize"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["maxFileSize"]), &maxFileSize)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxFileSize", err))
+				}
+			}
+			var maxArchiveSize string
+			if inputArgs["maxArchiveSize"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["maxArchiveSize"]), &maxArchiveSize)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxArchiveSize", err))
+				}
+			}
+			return (*Betterleaks).Container(&parent, ctx, hmacKey, jobs, maxDecodeDepth, disableRule, isolateRule, ignoreFile, allowSignature, noAllowSignatures, maxArchiveDepth, outputFlag, jsonl, silentFlag, noBanner, confidence, redact, matchContext, exitCode, validate, analyze, status, providerWorkers, providerDebug, providerTimeout, providerMaxRequests, providerRps, providerRpsRule, providerEnvVars, diagnostics, diagnosticsDir, archive, ociLayout, daemon, daemonHost, platform, anonymous, credentialHelpers, plainHttp, maxFileSize, maxArchiveSize)
+		case "Filesystem":
+			var parent Betterleaks
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var hmacKey *core.Secret
+			if inputArgs["hmacKey"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["hmacKey"]), &hmacKey)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg hmacKey", err))
+				}
+			}
+			var jobs int
+			if inputArgs["jobs"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["jobs"]), &jobs)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg jobs", err))
+				}
+			}
+			var maxDecodeDepth int
+			if inputArgs["maxDecodeDepth"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["maxDecodeDepth"]), &maxDecodeDepth)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxDecodeDepth", err))
+				}
+			}
+			var disableRule []string
+			if inputArgs["disableRule"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["disableRule"]), &disableRule)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg disableRule", err))
+				}
+			}
+			var isolateRule []string
+			if inputArgs["isolateRule"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["isolateRule"]), &isolateRule)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg isolateRule", err))
+				}
+			}
+			var ignoreFile *core.File
+			if inputArgs["ignoreFile"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["ignoreFile"]), &ignoreFile)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ignoreFile", err))
+				}
+			}
+			var allowSignature []string
+			if inputArgs["allowSignature"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allowSignature"]), &allowSignature)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allowSignature", err))
+				}
+			}
+			var noAllowSignatures bool
+			if inputArgs["noAllowSignatures"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["noAllowSignatures"]), &noAllowSignatures)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg noAllowSignatures", err))
+				}
+			}
+			var maxArchiveDepth int
+			if inputArgs["maxArchiveDepth"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["maxArchiveDepth"]), &maxArchiveDepth)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxArchiveDepth", err))
+				}
+			}
+			var maxTargetMegabytes int
+			if inputArgs["maxTargetMegabytes"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["maxTargetMegabytes"]), &maxTargetMegabytes)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxTargetMegabytes", err))
+				}
+			}
+			var followSymlinks bool
+			if inputArgs["followSymlinks"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["followSymlinks"]), &followSymlinks)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg followSymlinks", err))
+				}
+			}
+			var outputFlag string
+			if inputArgs["outputFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputFlag"]), &outputFlag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputFlag", err))
+				}
+			}
+			var jsonl bool
+			if inputArgs["jsonl"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["jsonl"]), &jsonl)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg jsonl", err))
+				}
+			}
+			var silentFlag bool
+			if inputArgs["silentFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["silentFlag"]), &silentFlag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg silentFlag", err))
+				}
+			}
+			var noBanner bool
+			if inputArgs["noBanner"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["noBanner"]), &noBanner)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg noBanner", err))
+				}
+			}
+			var confidence string
+			if inputArgs["confidence"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["confidence"]), &confidence)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg confidence", err))
+				}
+			}
+			var redact string
+			if inputArgs["redact"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["redact"]), &redact)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg redact", err))
+				}
+			}
+			var matchContext string
+			if inputArgs["matchContext"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["matchContext"]), &matchContext)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg matchContext", err))
+				}
+			}
+			var exitCode int
+			if inputArgs["exitCode"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["exitCode"]), &exitCode)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg exitCode", err))
+				}
+			}
+			var validate bool
+			if inputArgs["validate"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["validate"]), &validate)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg validate", err))
+				}
+			}
+			var analyze bool
+			if inputArgs["analyze"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["analyze"]), &analyze)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg analyze", err))
+				}
+			}
+			var status string
+			if inputArgs["status"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["status"]), &status)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg status", err))
+				}
+			}
+			var providerWorkers int
+			if inputArgs["providerWorkers"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerWorkers"]), &providerWorkers)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerWorkers", err))
+				}
+			}
+			var providerDebug bool
+			if inputArgs["providerDebug"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerDebug"]), &providerDebug)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerDebug", err))
+				}
+			}
+			var providerTimeout string
+			if inputArgs["providerTimeout"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerTimeout"]), &providerTimeout)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerTimeout", err))
+				}
+			}
+			var providerMaxRequests int
+			if inputArgs["providerMaxRequests"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerMaxRequests"]), &providerMaxRequests)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerMaxRequests", err))
+				}
+			}
+			var providerRps string
+			if inputArgs["providerRps"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerRps"]), &providerRps)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerRps", err))
+				}
+			}
+			var providerRpsRule []string
+			if inputArgs["providerRpsRule"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerRpsRule"]), &providerRpsRule)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerRpsRule", err))
+				}
+			}
+			var providerEnvVars []string
+			if inputArgs["providerEnvVars"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerEnvVars"]), &providerEnvVars)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerEnvVars", err))
+				}
+			}
+			var diagnostics string
+			if inputArgs["diagnostics"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["diagnostics"]), &diagnostics)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg diagnostics", err))
+				}
+			}
+			var diagnosticsDir string
+			if inputArgs["diagnosticsDir"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["diagnosticsDir"]), &diagnosticsDir)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg diagnosticsDir", err))
+				}
+			}
+			return (*Betterleaks).Filesystem(&parent, ctx, hmacKey, jobs, maxDecodeDepth, disableRule, isolateRule, ignoreFile, allowSignature, noAllowSignatures, maxArchiveDepth, maxTargetMegabytes, followSymlinks, outputFlag, jsonl, silentFlag, noBanner, confidence, redact, matchContext, exitCode, validate, analyze, status, providerWorkers, providerDebug, providerTimeout, providerMaxRequests, providerRps, providerRpsRule, providerEnvVars, diagnostics, diagnosticsDir)
+		case "Fingerprint":
+			var parent Betterleaks
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var hmacKey *core.Secret
+			if inputArgs["hmacKey"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["hmacKey"]), &hmacKey)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg hmacKey", err))
+				}
+			}
+			return (*Betterleaks).Fingerprint(&parent, hmacKey), nil
+		case "Git":
+			var parent Betterleaks
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var hmacKey *core.Secret
+			if inputArgs["hmacKey"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["hmacKey"]), &hmacKey)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg hmacKey", err))
+				}
+			}
+			var jobs int
+			if inputArgs["jobs"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["jobs"]), &jobs)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg jobs", err))
+				}
+			}
+			var maxDecodeDepth int
+			if inputArgs["maxDecodeDepth"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["maxDecodeDepth"]), &maxDecodeDepth)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxDecodeDepth", err))
+				}
+			}
+			var disableRule []string
+			if inputArgs["disableRule"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["disableRule"]), &disableRule)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg disableRule", err))
+				}
+			}
+			var isolateRule []string
+			if inputArgs["isolateRule"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["isolateRule"]), &isolateRule)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg isolateRule", err))
+				}
+			}
+			var ignoreFile *core.File
+			if inputArgs["ignoreFile"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["ignoreFile"]), &ignoreFile)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ignoreFile", err))
+				}
+			}
+			var allowSignature []string
+			if inputArgs["allowSignature"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allowSignature"]), &allowSignature)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allowSignature", err))
+				}
+			}
+			var noAllowSignatures bool
+			if inputArgs["noAllowSignatures"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["noAllowSignatures"]), &noAllowSignatures)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg noAllowSignatures", err))
+				}
+			}
+			var maxArchiveDepth int
+			if inputArgs["maxArchiveDepth"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["maxArchiveDepth"]), &maxArchiveDepth)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxArchiveDepth", err))
+				}
+			}
+			var outputFlag string
+			if inputArgs["outputFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputFlag"]), &outputFlag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputFlag", err))
+				}
+			}
+			var jsonl bool
+			if inputArgs["jsonl"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["jsonl"]), &jsonl)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg jsonl", err))
+				}
+			}
+			var silentFlag bool
+			if inputArgs["silentFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["silentFlag"]), &silentFlag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg silentFlag", err))
+				}
+			}
+			var noBanner bool
+			if inputArgs["noBanner"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["noBanner"]), &noBanner)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg noBanner", err))
+				}
+			}
+			var confidence string
+			if inputArgs["confidence"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["confidence"]), &confidence)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg confidence", err))
+				}
+			}
+			var redact string
+			if inputArgs["redact"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["redact"]), &redact)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg redact", err))
+				}
+			}
+			var matchContext string
+			if inputArgs["matchContext"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["matchContext"]), &matchContext)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg matchContext", err))
+				}
+			}
+			var exitCode int
+			if inputArgs["exitCode"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["exitCode"]), &exitCode)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg exitCode", err))
+				}
+			}
+			var validate bool
+			if inputArgs["validate"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["validate"]), &validate)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg validate", err))
+				}
+			}
+			var analyze bool
+			if inputArgs["analyze"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["analyze"]), &analyze)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg analyze", err))
+				}
+			}
+			var status string
+			if inputArgs["status"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["status"]), &status)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg status", err))
+				}
+			}
+			var providerWorkers int
+			if inputArgs["providerWorkers"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerWorkers"]), &providerWorkers)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerWorkers", err))
+				}
+			}
+			var providerDebug bool
+			if inputArgs["providerDebug"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerDebug"]), &providerDebug)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerDebug", err))
+				}
+			}
+			var providerTimeout string
+			if inputArgs["providerTimeout"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerTimeout"]), &providerTimeout)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerTimeout", err))
+				}
+			}
+			var providerMaxRequests int
+			if inputArgs["providerMaxRequests"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerMaxRequests"]), &providerMaxRequests)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerMaxRequests", err))
+				}
+			}
+			var providerRps string
+			if inputArgs["providerRps"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerRps"]), &providerRps)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerRps", err))
+				}
+			}
+			var providerRpsRule []string
+			if inputArgs["providerRpsRule"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerRpsRule"]), &providerRpsRule)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerRpsRule", err))
+				}
+			}
+			var providerEnvVars []string
+			if inputArgs["providerEnvVars"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerEnvVars"]), &providerEnvVars)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerEnvVars", err))
+				}
+			}
+			var diagnostics string
+			if inputArgs["diagnostics"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["diagnostics"]), &diagnostics)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg diagnostics", err))
+				}
+			}
+			var diagnosticsDir string
+			if inputArgs["diagnosticsDir"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["diagnosticsDir"]), &diagnosticsDir)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg diagnosticsDir", err))
+				}
+			}
+			var cloneRef []string
+			if inputArgs["cloneRef"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["cloneRef"]), &cloneRef)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg cloneRef", err))
+				}
+			}
+			var cloneAllRefs bool
+			if inputArgs["cloneAllRefs"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["cloneAllRefs"]), &cloneAllRefs)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg cloneAllRefs", err))
+				}
+			}
+			var platform string
+			if inputArgs["platform"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["platform"]), &platform)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg platform", err))
+				}
+			}
+			var since string
+			if inputArgs["since"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["since"]), &since)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg since", err))
+				}
+			}
+			var until string
+			if inputArgs["until"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["until"]), &until)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg until", err))
+				}
+			}
+			var author string
+			if inputArgs["author"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["author"]), &author)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg author", err))
+				}
+			}
+			var committer string
+			if inputArgs["committer"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["committer"]), &committer)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg committer", err))
+				}
+			}
+			var revision string
+			if inputArgs["revision"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["revision"]), &revision)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg revision", err))
+				}
+			}
+			var commitListFile *core.File
+			if inputArgs["commitListFile"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["commitListFile"]), &commitListFile)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg commitListFile", err))
+				}
+			}
+			var maxCommits int
+			if inputArgs["maxCommits"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["maxCommits"]), &maxCommits)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxCommits", err))
+				}
+			}
+			var gitMaxBlobMib int
+			if inputArgs["gitMaxBlobMib"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["gitMaxBlobMib"]), &gitMaxBlobMib)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg gitMaxBlobMib", err))
+				}
+			}
+			var allowExternalObjects bool
+			if inputArgs["allowExternalObjects"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allowExternalObjects"]), &allowExternalObjects)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allowExternalObjects", err))
+				}
+			}
+			var exclude []string
+			if inputArgs["exclude"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["exclude"]), &exclude)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg exclude", err))
+				}
+			}
+			var include []string
+			if inputArgs["include"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["include"]), &include)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg include", err))
+				}
+			}
+			return (*Betterleaks).Git(&parent, ctx, hmacKey, jobs, maxDecodeDepth, disableRule, isolateRule, ignoreFile, allowSignature, noAllowSignatures, maxArchiveDepth, outputFlag, jsonl, silentFlag, noBanner, confidence, redact, matchContext, exitCode, validate, analyze, status, providerWorkers, providerDebug, providerTimeout, providerMaxRequests, providerRps, providerRpsRule, providerEnvVars, diagnostics, diagnosticsDir, cloneRef, cloneAllRefs, platform, since, until, author, committer, revision, commitListFile, maxCommits, gitMaxBlobMib, allowExternalObjects, exclude, include)
+		case "Github":
+			var parent Betterleaks
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var hmacKey *core.Secret
+			if inputArgs["hmacKey"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["hmacKey"]), &hmacKey)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg hmacKey", err))
+				}
+			}
+			var jobs int
+			if inputArgs["jobs"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["jobs"]), &jobs)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg jobs", err))
+				}
+			}
+			var maxDecodeDepth int
+			if inputArgs["maxDecodeDepth"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["maxDecodeDepth"]), &maxDecodeDepth)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxDecodeDepth", err))
+				}
+			}
+			var disableRule []string
+			if inputArgs["disableRule"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["disableRule"]), &disableRule)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg disableRule", err))
+				}
+			}
+			var isolateRule []string
+			if inputArgs["isolateRule"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["isolateRule"]), &isolateRule)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg isolateRule", err))
+				}
+			}
+			var ignoreFile *core.File
+			if inputArgs["ignoreFile"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["ignoreFile"]), &ignoreFile)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ignoreFile", err))
+				}
+			}
+			var allowSignature []string
+			if inputArgs["allowSignature"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allowSignature"]), &allowSignature)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allowSignature", err))
+				}
+			}
+			var noAllowSignatures bool
+			if inputArgs["noAllowSignatures"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["noAllowSignatures"]), &noAllowSignatures)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg noAllowSignatures", err))
+				}
+			}
+			var maxArchiveDepth int
+			if inputArgs["maxArchiveDepth"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["maxArchiveDepth"]), &maxArchiveDepth)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxArchiveDepth", err))
+				}
+			}
+			var outputFlag string
+			if inputArgs["outputFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputFlag"]), &outputFlag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputFlag", err))
+				}
+			}
+			var jsonl bool
+			if inputArgs["jsonl"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["jsonl"]), &jsonl)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg jsonl", err))
+				}
+			}
+			var silentFlag bool
+			if inputArgs["silentFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["silentFlag"]), &silentFlag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg silentFlag", err))
+				}
+			}
+			var noBanner bool
+			if inputArgs["noBanner"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["noBanner"]), &noBanner)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg noBanner", err))
+				}
+			}
+			var confidence string
+			if inputArgs["confidence"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["confidence"]), &confidence)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg confidence", err))
+				}
+			}
+			var redact string
+			if inputArgs["redact"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["redact"]), &redact)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg redact", err))
+				}
+			}
+			var matchContext string
+			if inputArgs["matchContext"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["matchContext"]), &matchContext)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg matchContext", err))
+				}
+			}
+			var exitCode int
+			if inputArgs["exitCode"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["exitCode"]), &exitCode)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg exitCode", err))
+				}
+			}
+			var validate bool
+			if inputArgs["validate"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["validate"]), &validate)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg validate", err))
+				}
+			}
+			var analyze bool
+			if inputArgs["analyze"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["analyze"]), &analyze)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg analyze", err))
+				}
+			}
+			var status string
+			if inputArgs["status"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["status"]), &status)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg status", err))
+				}
+			}
+			var providerWorkers int
+			if inputArgs["providerWorkers"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerWorkers"]), &providerWorkers)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerWorkers", err))
+				}
+			}
+			var providerDebug bool
+			if inputArgs["providerDebug"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerDebug"]), &providerDebug)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerDebug", err))
+				}
+			}
+			var providerTimeout string
+			if inputArgs["providerTimeout"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerTimeout"]), &providerTimeout)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerTimeout", err))
+				}
+			}
+			var providerMaxRequests int
+			if inputArgs["providerMaxRequests"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerMaxRequests"]), &providerMaxRequests)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerMaxRequests", err))
+				}
+			}
+			var providerRps string
+			if inputArgs["providerRps"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerRps"]), &providerRps)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerRps", err))
+				}
+			}
+			var providerRpsRule []string
+			if inputArgs["providerRpsRule"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerRpsRule"]), &providerRpsRule)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerRpsRule", err))
+				}
+			}
+			var providerEnvVars []string
+			if inputArgs["providerEnvVars"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerEnvVars"]), &providerEnvVars)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerEnvVars", err))
+				}
+			}
+			var diagnostics string
+			if inputArgs["diagnostics"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["diagnostics"]), &diagnostics)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg diagnostics", err))
+				}
+			}
+			var diagnosticsDir string
+			if inputArgs["diagnosticsDir"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["diagnosticsDir"]), &diagnosticsDir)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg diagnosticsDir", err))
+				}
+			}
+			var token *core.Secret
+			if inputArgs["token"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["token"]), &token)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg token", err))
+				}
+			}
+			var include []string
+			if inputArgs["include"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["include"]), &include)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg include", err))
+				}
+			}
+			var exclude []string
+			if inputArgs["exclude"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["exclude"]), &exclude)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg exclude", err))
+				}
+			}
+			var excludeRepo []string
+			if inputArgs["excludeRepo"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["excludeRepo"]), &excludeRepo)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg excludeRepo", err))
+				}
+			}
+			var cloneAllRefs bool
+			if inputArgs["cloneAllRefs"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["cloneAllRefs"]), &cloneAllRefs)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg cloneAllRefs", err))
+				}
+			}
+			var actionsWorkflow []string
+			if inputArgs["actionsWorkflow"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["actionsWorkflow"]), &actionsWorkflow)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg actionsWorkflow", err))
+				}
+			}
+			var since string
+			if inputArgs["since"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["since"]), &since)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg since", err))
+				}
+			}
+			var until string
+			if inputArgs["until"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["until"]), &until)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg until", err))
+				}
+			}
+			return (*Betterleaks).Github(&parent, ctx, hmacKey, jobs, maxDecodeDepth, disableRule, isolateRule, ignoreFile, allowSignature, noAllowSignatures, maxArchiveDepth, outputFlag, jsonl, silentFlag, noBanner, confidence, redact, matchContext, exitCode, validate, analyze, status, providerWorkers, providerDebug, providerTimeout, providerMaxRequests, providerRps, providerRpsRule, providerEnvVars, diagnostics, diagnosticsDir, token, include, exclude, excludeRepo, cloneAllRefs, actionsWorkflow, since, until)
+		case "Gitlab":
+			var parent Betterleaks
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var hmacKey *core.Secret
+			if inputArgs["hmacKey"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["hmacKey"]), &hmacKey)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg hmacKey", err))
+				}
+			}
+			var jobs int
+			if inputArgs["jobs"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["jobs"]), &jobs)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg jobs", err))
+				}
+			}
+			var maxDecodeDepth int
+			if inputArgs["maxDecodeDepth"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["maxDecodeDepth"]), &maxDecodeDepth)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxDecodeDepth", err))
+				}
+			}
+			var disableRule []string
+			if inputArgs["disableRule"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["disableRule"]), &disableRule)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg disableRule", err))
+				}
+			}
+			var isolateRule []string
+			if inputArgs["isolateRule"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["isolateRule"]), &isolateRule)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg isolateRule", err))
+				}
+			}
+			var ignoreFile *core.File
+			if inputArgs["ignoreFile"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["ignoreFile"]), &ignoreFile)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ignoreFile", err))
+				}
+			}
+			var allowSignature []string
+			if inputArgs["allowSignature"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allowSignature"]), &allowSignature)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allowSignature", err))
+				}
+			}
+			var noAllowSignatures bool
+			if inputArgs["noAllowSignatures"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["noAllowSignatures"]), &noAllowSignatures)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg noAllowSignatures", err))
+				}
+			}
+			var maxArchiveDepth int
+			if inputArgs["maxArchiveDepth"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["maxArchiveDepth"]), &maxArchiveDepth)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxArchiveDepth", err))
+				}
+			}
+			var outputFlag string
+			if inputArgs["outputFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputFlag"]), &outputFlag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputFlag", err))
+				}
+			}
+			var jsonl bool
+			if inputArgs["jsonl"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["jsonl"]), &jsonl)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg jsonl", err))
+				}
+			}
+			var silentFlag bool
+			if inputArgs["silentFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["silentFlag"]), &silentFlag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg silentFlag", err))
+				}
+			}
+			var noBanner bool
+			if inputArgs["noBanner"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["noBanner"]), &noBanner)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg noBanner", err))
+				}
+			}
+			var confidence string
+			if inputArgs["confidence"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["confidence"]), &confidence)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg confidence", err))
+				}
+			}
+			var redact string
+			if inputArgs["redact"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["redact"]), &redact)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg redact", err))
+				}
+			}
+			var matchContext string
+			if inputArgs["matchContext"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["matchContext"]), &matchContext)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg matchContext", err))
+				}
+			}
+			var exitCode int
+			if inputArgs["exitCode"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["exitCode"]), &exitCode)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg exitCode", err))
+				}
+			}
+			var validate bool
+			if inputArgs["validate"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["validate"]), &validate)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg validate", err))
+				}
+			}
+			var analyze bool
+			if inputArgs["analyze"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["analyze"]), &analyze)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg analyze", err))
+				}
+			}
+			var status string
+			if inputArgs["status"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["status"]), &status)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg status", err))
+				}
+			}
+			var providerWorkers int
+			if inputArgs["providerWorkers"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerWorkers"]), &providerWorkers)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerWorkers", err))
+				}
+			}
+			var providerDebug bool
+			if inputArgs["providerDebug"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerDebug"]), &providerDebug)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerDebug", err))
+				}
+			}
+			var providerTimeout string
+			if inputArgs["providerTimeout"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerTimeout"]), &providerTimeout)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerTimeout", err))
+				}
+			}
+			var providerMaxRequests int
+			if inputArgs["providerMaxRequests"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerMaxRequests"]), &providerMaxRequests)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerMaxRequests", err))
+				}
+			}
+			var providerRps string
+			if inputArgs["providerRps"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerRps"]), &providerRps)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerRps", err))
+				}
+			}
+			var providerRpsRule []string
+			if inputArgs["providerRpsRule"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerRpsRule"]), &providerRpsRule)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerRpsRule", err))
+				}
+			}
+			var providerEnvVars []string
+			if inputArgs["providerEnvVars"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerEnvVars"]), &providerEnvVars)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerEnvVars", err))
+				}
+			}
+			var diagnostics string
+			if inputArgs["diagnostics"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["diagnostics"]), &diagnostics)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg diagnostics", err))
+				}
+			}
+			var diagnosticsDir string
+			if inputArgs["diagnosticsDir"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["diagnosticsDir"]), &diagnosticsDir)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg diagnosticsDir", err))
+				}
+			}
+			var token *core.Secret
+			if inputArgs["token"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["token"]), &token)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg token", err))
+				}
+			}
+			var baseUrl string
+			if inputArgs["baseUrl"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["baseUrl"]), &baseUrl)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg baseUrl", err))
+				}
+			}
+			var include []string
+			if inputArgs["include"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["include"]), &include)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg include", err))
+				}
+			}
+			var exclude []string
+			if inputArgs["exclude"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["exclude"]), &exclude)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg exclude", err))
+				}
+			}
+			var excludeRepo []string
+			if inputArgs["excludeRepo"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["excludeRepo"]), &excludeRepo)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg excludeRepo", err))
+				}
+			}
+			var cloneAllRefs bool
+			if inputArgs["cloneAllRefs"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["cloneAllRefs"]), &cloneAllRefs)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg cloneAllRefs", err))
+				}
+			}
+			var includeSubgroups bool
+			if inputArgs["includeSubgroups"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["includeSubgroups"]), &includeSubgroups)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg includeSubgroups", err))
+				}
+			}
+			var allGroups bool
+			if inputArgs["allGroups"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allGroups"]), &allGroups)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allGroups", err))
+				}
+			}
+			var since string
+			if inputArgs["since"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["since"]), &since)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg since", err))
+				}
+			}
+			var until string
+			if inputArgs["until"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["until"]), &until)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg until", err))
+				}
+			}
+			return (*Betterleaks).Gitlab(&parent, ctx, hmacKey, jobs, maxDecodeDepth, disableRule, isolateRule, ignoreFile, allowSignature, noAllowSignatures, maxArchiveDepth, outputFlag, jsonl, silentFlag, noBanner, confidence, redact, matchContext, exitCode, validate, analyze, status, providerWorkers, providerDebug, providerTimeout, providerMaxRequests, providerRps, providerRpsRule, providerEnvVars, diagnostics, diagnosticsDir, token, baseUrl, include, exclude, excludeRepo, cloneAllRefs, includeSubgroups, allGroups, since, until)
+		case "Huggingface":
+			var parent Betterleaks
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var hmacKey *core.Secret
+			if inputArgs["hmacKey"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["hmacKey"]), &hmacKey)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg hmacKey", err))
+				}
+			}
+			var jobs int
+			if inputArgs["jobs"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["jobs"]), &jobs)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg jobs", err))
+				}
+			}
+			var maxDecodeDepth int
+			if inputArgs["maxDecodeDepth"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["maxDecodeDepth"]), &maxDecodeDepth)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxDecodeDepth", err))
+				}
+			}
+			var disableRule []string
+			if inputArgs["disableRule"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["disableRule"]), &disableRule)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg disableRule", err))
+				}
+			}
+			var isolateRule []string
+			if inputArgs["isolateRule"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["isolateRule"]), &isolateRule)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg isolateRule", err))
+				}
+			}
+			var ignoreFile *core.File
+			if inputArgs["ignoreFile"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["ignoreFile"]), &ignoreFile)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ignoreFile", err))
+				}
+			}
+			var allowSignature []string
+			if inputArgs["allowSignature"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allowSignature"]), &allowSignature)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allowSignature", err))
+				}
+			}
+			var noAllowSignatures bool
+			if inputArgs["noAllowSignatures"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["noAllowSignatures"]), &noAllowSignatures)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg noAllowSignatures", err))
+				}
+			}
+			var maxArchiveDepth int
+			if inputArgs["maxArchiveDepth"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["maxArchiveDepth"]), &maxArchiveDepth)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxArchiveDepth", err))
+				}
+			}
+			var outputFlag string
+			if inputArgs["outputFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputFlag"]), &outputFlag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputFlag", err))
+				}
+			}
+			var jsonl bool
+			if inputArgs["jsonl"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["jsonl"]), &jsonl)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg jsonl", err))
+				}
+			}
+			var silentFlag bool
+			if inputArgs["silentFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["silentFlag"]), &silentFlag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg silentFlag", err))
+				}
+			}
+			var noBanner bool
+			if inputArgs["noBanner"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["noBanner"]), &noBanner)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg noBanner", err))
+				}
+			}
+			var confidence string
+			if inputArgs["confidence"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["confidence"]), &confidence)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg confidence", err))
+				}
+			}
+			var redact string
+			if inputArgs["redact"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["redact"]), &redact)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg redact", err))
+				}
+			}
+			var matchContext string
+			if inputArgs["matchContext"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["matchContext"]), &matchContext)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg matchContext", err))
+				}
+			}
+			var exitCode int
+			if inputArgs["exitCode"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["exitCode"]), &exitCode)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg exitCode", err))
+				}
+			}
+			var validate bool
+			if inputArgs["validate"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["validate"]), &validate)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg validate", err))
+				}
+			}
+			var analyze bool
+			if inputArgs["analyze"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["analyze"]), &analyze)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg analyze", err))
+				}
+			}
+			var status string
+			if inputArgs["status"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["status"]), &status)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg status", err))
+				}
+			}
+			var providerWorkers int
+			if inputArgs["providerWorkers"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerWorkers"]), &providerWorkers)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerWorkers", err))
+				}
+			}
+			var providerDebug bool
+			if inputArgs["providerDebug"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerDebug"]), &providerDebug)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerDebug", err))
+				}
+			}
+			var providerTimeout string
+			if inputArgs["providerTimeout"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerTimeout"]), &providerTimeout)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerTimeout", err))
+				}
+			}
+			var providerMaxRequests int
+			if inputArgs["providerMaxRequests"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerMaxRequests"]), &providerMaxRequests)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerMaxRequests", err))
+				}
+			}
+			var providerRps string
+			if inputArgs["providerRps"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerRps"]), &providerRps)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerRps", err))
+				}
+			}
+			var providerRpsRule []string
+			if inputArgs["providerRpsRule"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerRpsRule"]), &providerRpsRule)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerRpsRule", err))
+				}
+			}
+			var providerEnvVars []string
+			if inputArgs["providerEnvVars"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerEnvVars"]), &providerEnvVars)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerEnvVars", err))
+				}
+			}
+			var diagnostics string
+			if inputArgs["diagnostics"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["diagnostics"]), &diagnostics)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg diagnostics", err))
+				}
+			}
+			var diagnosticsDir string
+			if inputArgs["diagnosticsDir"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["diagnosticsDir"]), &diagnosticsDir)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg diagnosticsDir", err))
+				}
+			}
+			var token *core.Secret
+			if inputArgs["token"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["token"]), &token)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg token", err))
+				}
+			}
+			var include []string
+			if inputArgs["include"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["include"]), &include)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg include", err))
+				}
+			}
+			var exclude []string
+			if inputArgs["exclude"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["exclude"]), &exclude)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg exclude", err))
+				}
+			}
+			var excludeRepo []string
+			if inputArgs["excludeRepo"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["excludeRepo"]), &excludeRepo)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg excludeRepo", err))
+				}
+			}
+			var cloneAllRefs bool
+			if inputArgs["cloneAllRefs"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["cloneAllRefs"]), &cloneAllRefs)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg cloneAllRefs", err))
+				}
+			}
+			var maxBucketObjectSize string
+			if inputArgs["maxBucketObjectSize"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["maxBucketObjectSize"]), &maxBucketObjectSize)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxBucketObjectSize", err))
+				}
+			}
+			return (*Betterleaks).Huggingface(&parent, ctx, hmacKey, jobs, maxDecodeDepth, disableRule, isolateRule, ignoreFile, allowSignature, noAllowSignatures, maxArchiveDepth, outputFlag, jsonl, silentFlag, noBanner, confidence, redact, matchContext, exitCode, validate, analyze, status, providerWorkers, providerDebug, providerTimeout, providerMaxRequests, providerRps, providerRpsRule, providerEnvVars, diagnostics, diagnosticsDir, token, include, exclude, excludeRepo, cloneAllRefs, maxBucketObjectSize)
+		case "Pinned":
+			var parent Betterleaks
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return (*Betterleaks).Pinned(&parent), nil
+		case "Redact":
+			var parent Betterleaks
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var whole bool
+			if inputArgs["whole"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["whole"]), &whole)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg whole", err))
+				}
+			}
+			var lineBuffered bool
+			if inputArgs["lineBuffered"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["lineBuffered"]), &lineBuffered)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg lineBuffered", err))
+				}
+			}
+			var jobs int
+			if inputArgs["jobs"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["jobs"]), &jobs)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg jobs", err))
+				}
+			}
+			var maxDecodeDepth int
+			if inputArgs["maxDecodeDepth"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["maxDecodeDepth"]), &maxDecodeDepth)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxDecodeDepth", err))
+				}
+			}
+			var replacement string
+			if inputArgs["replacement"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["replacement"]), &replacement)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg replacement", err))
+				}
+			}
+			var confidence string
+			if inputArgs["confidence"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["confidence"]), &confidence)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg confidence", err))
+				}
+			}
+			var disableRule []string
+			if inputArgs["disableRule"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["disableRule"]), &disableRule)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg disableRule", err))
+				}
+			}
+			var isolateRule []string
+			if inputArgs["isolateRule"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["isolateRule"]), &isolateRule)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg isolateRule", err))
+				}
+			}
+			var setAttr []string
+			if inputArgs["setAttr"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["setAttr"]), &setAttr)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg setAttr", err))
+				}
+			}
+			return (*Betterleaks).Redact(&parent, whole, lineBuffered, jobs, maxDecodeDepth, replacement, confidence, disableRule, isolateRule, setAttr), nil
+		case "Revoke":
+			var parent Betterleaks
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var rule string
+			if inputArgs["rule"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["rule"]), &rule)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg rule", err))
+				}
+			}
+			var providerDebug bool
+			if inputArgs["providerDebug"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerDebug"]), &providerDebug)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerDebug", err))
+				}
+			}
+			var providerTimeout string
+			if inputArgs["providerTimeout"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerTimeout"]), &providerTimeout)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerTimeout", err))
+				}
+			}
+			var providerMaxRequests int
+			if inputArgs["providerMaxRequests"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerMaxRequests"]), &providerMaxRequests)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerMaxRequests", err))
+				}
+			}
+			var providerRps string
+			if inputArgs["providerRps"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerRps"]), &providerRps)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerRps", err))
+				}
+			}
+			var providerRpsRule []string
+			if inputArgs["providerRpsRule"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerRpsRule"]), &providerRpsRule)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerRpsRule", err))
+				}
+			}
+			var providerEnvVars []string
+			if inputArgs["providerEnvVars"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerEnvVars"]), &providerEnvVars)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerEnvVars", err))
+				}
+			}
+			var simple bool
+			if inputArgs["simple"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["simple"]), &simple)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg simple", err))
+				}
+			}
+			var jsonl bool
+			if inputArgs["jsonl"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["jsonl"]), &jsonl)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg jsonl", err))
+				}
+			}
+			return (*Betterleaks).Revoke(&parent, rule, providerDebug, providerTimeout, providerMaxRequests, providerRps, providerRpsRule, providerEnvVars, simple, jsonl), nil
+		case "S3":
+			var parent Betterleaks
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var hmacKey *core.Secret
+			if inputArgs["hmacKey"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["hmacKey"]), &hmacKey)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg hmacKey", err))
+				}
+			}
+			var jobs int
+			if inputArgs["jobs"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["jobs"]), &jobs)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg jobs", err))
+				}
+			}
+			var maxDecodeDepth int
+			if inputArgs["maxDecodeDepth"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["maxDecodeDepth"]), &maxDecodeDepth)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxDecodeDepth", err))
+				}
+			}
+			var disableRule []string
+			if inputArgs["disableRule"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["disableRule"]), &disableRule)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg disableRule", err))
+				}
+			}
+			var isolateRule []string
+			if inputArgs["isolateRule"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["isolateRule"]), &isolateRule)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg isolateRule", err))
+				}
+			}
+			var ignoreFile *core.File
+			if inputArgs["ignoreFile"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["ignoreFile"]), &ignoreFile)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ignoreFile", err))
+				}
+			}
+			var allowSignature []string
+			if inputArgs["allowSignature"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allowSignature"]), &allowSignature)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allowSignature", err))
+				}
+			}
+			var noAllowSignatures bool
+			if inputArgs["noAllowSignatures"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["noAllowSignatures"]), &noAllowSignatures)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg noAllowSignatures", err))
+				}
+			}
+			var maxArchiveDepth int
+			if inputArgs["maxArchiveDepth"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["maxArchiveDepth"]), &maxArchiveDepth)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxArchiveDepth", err))
+				}
+			}
+			var outputFlag string
+			if inputArgs["outputFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputFlag"]), &outputFlag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputFlag", err))
+				}
+			}
+			var jsonl bool
+			if inputArgs["jsonl"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["jsonl"]), &jsonl)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg jsonl", err))
+				}
+			}
+			var silentFlag bool
+			if inputArgs["silentFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["silentFlag"]), &silentFlag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg silentFlag", err))
+				}
+			}
+			var noBanner bool
+			if inputArgs["noBanner"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["noBanner"]), &noBanner)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg noBanner", err))
+				}
+			}
+			var confidence string
+			if inputArgs["confidence"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["confidence"]), &confidence)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg confidence", err))
+				}
+			}
+			var redact string
+			if inputArgs["redact"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["redact"]), &redact)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg redact", err))
+				}
+			}
+			var matchContext string
+			if inputArgs["matchContext"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["matchContext"]), &matchContext)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg matchContext", err))
+				}
+			}
+			var exitCode int
+			if inputArgs["exitCode"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["exitCode"]), &exitCode)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg exitCode", err))
+				}
+			}
+			var validate bool
+			if inputArgs["validate"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["validate"]), &validate)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg validate", err))
+				}
+			}
+			var analyze bool
+			if inputArgs["analyze"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["analyze"]), &analyze)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg analyze", err))
+				}
+			}
+			var status string
+			if inputArgs["status"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["status"]), &status)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg status", err))
+				}
+			}
+			var providerWorkers int
+			if inputArgs["providerWorkers"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerWorkers"]), &providerWorkers)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerWorkers", err))
+				}
+			}
+			var providerDebug bool
+			if inputArgs["providerDebug"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerDebug"]), &providerDebug)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerDebug", err))
+				}
+			}
+			var providerTimeout string
+			if inputArgs["providerTimeout"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerTimeout"]), &providerTimeout)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerTimeout", err))
+				}
+			}
+			var providerMaxRequests int
+			if inputArgs["providerMaxRequests"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerMaxRequests"]), &providerMaxRequests)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerMaxRequests", err))
+				}
+			}
+			var providerRps string
+			if inputArgs["providerRps"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerRps"]), &providerRps)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerRps", err))
+				}
+			}
+			var providerRpsRule []string
+			if inputArgs["providerRpsRule"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerRpsRule"]), &providerRpsRule)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerRpsRule", err))
+				}
+			}
+			var providerEnvVars []string
+			if inputArgs["providerEnvVars"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerEnvVars"]), &providerEnvVars)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerEnvVars", err))
+				}
+			}
+			var diagnostics string
+			if inputArgs["diagnostics"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["diagnostics"]), &diagnostics)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg diagnostics", err))
+				}
+			}
+			var diagnosticsDir string
+			if inputArgs["diagnosticsDir"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["diagnosticsDir"]), &diagnosticsDir)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg diagnosticsDir", err))
 				}
 			}
 			var region string
@@ -481,6 +2448,20 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				err = json.Unmarshal([]byte(inputArgs["region"]), &region)
 				if err != nil {
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg region", err))
+				}
+			}
+			var anonymous bool
+			if inputArgs["anonymous"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["anonymous"]), &anonymous)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg anonymous", err))
+				}
+			}
+			var accessKey *core.Secret
+			if inputArgs["accessKey"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["accessKey"]), &accessKey)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg accessKey", err))
 				}
 			}
 			var secretKey *core.Secret
@@ -497,19 +2478,222 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg sessionToken", err))
 				}
 			}
-			var workers int
-			if inputArgs["workers"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["workers"]), &workers)
+			var maxObjectSize string
+			if inputArgs["maxObjectSize"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["maxObjectSize"]), &maxObjectSize)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg workers", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxObjectSize", err))
 				}
 			}
-			return (*Betterleaks).S3(&parent, accessKey, anonymous, maxObjectSize, region, secretKey, sessionToken, workers), nil
+			return (*Betterleaks).S3(&parent, ctx, hmacKey, jobs, maxDecodeDepth, disableRule, isolateRule, ignoreFile, allowSignature, noAllowSignatures, maxArchiveDepth, outputFlag, jsonl, silentFlag, noBanner, confidence, redact, matchContext, exitCode, validate, analyze, status, providerWorkers, providerDebug, providerTimeout, providerMaxRequests, providerRps, providerRpsRule, providerEnvVars, diagnostics, diagnosticsDir, region, anonymous, accessKey, secretKey, sessionToken, maxObjectSize)
 		case "Stdin":
 			var parent Betterleaks
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var hmacKey *core.Secret
+			if inputArgs["hmacKey"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["hmacKey"]), &hmacKey)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg hmacKey", err))
+				}
+			}
+			var jobs int
+			if inputArgs["jobs"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["jobs"]), &jobs)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg jobs", err))
+				}
+			}
+			var maxDecodeDepth int
+			if inputArgs["maxDecodeDepth"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["maxDecodeDepth"]), &maxDecodeDepth)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxDecodeDepth", err))
+				}
+			}
+			var disableRule []string
+			if inputArgs["disableRule"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["disableRule"]), &disableRule)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg disableRule", err))
+				}
+			}
+			var isolateRule []string
+			if inputArgs["isolateRule"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["isolateRule"]), &isolateRule)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg isolateRule", err))
+				}
+			}
+			var ignoreFile *core.File
+			if inputArgs["ignoreFile"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["ignoreFile"]), &ignoreFile)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ignoreFile", err))
+				}
+			}
+			var allowSignature []string
+			if inputArgs["allowSignature"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allowSignature"]), &allowSignature)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allowSignature", err))
+				}
+			}
+			var noAllowSignatures bool
+			if inputArgs["noAllowSignatures"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["noAllowSignatures"]), &noAllowSignatures)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg noAllowSignatures", err))
+				}
+			}
+			var outputFlag string
+			if inputArgs["outputFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputFlag"]), &outputFlag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputFlag", err))
+				}
+			}
+			var jsonl bool
+			if inputArgs["jsonl"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["jsonl"]), &jsonl)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg jsonl", err))
+				}
+			}
+			var silentFlag bool
+			if inputArgs["silentFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["silentFlag"]), &silentFlag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg silentFlag", err))
+				}
+			}
+			var noBanner bool
+			if inputArgs["noBanner"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["noBanner"]), &noBanner)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg noBanner", err))
+				}
+			}
+			var confidence string
+			if inputArgs["confidence"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["confidence"]), &confidence)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg confidence", err))
+				}
+			}
+			var redact string
+			if inputArgs["redact"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["redact"]), &redact)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg redact", err))
+				}
+			}
+			var matchContext string
+			if inputArgs["matchContext"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["matchContext"]), &matchContext)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg matchContext", err))
+				}
+			}
+			var exitCode int
+			if inputArgs["exitCode"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["exitCode"]), &exitCode)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg exitCode", err))
+				}
+			}
+			var validate bool
+			if inputArgs["validate"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["validate"]), &validate)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg validate", err))
+				}
+			}
+			var analyze bool
+			if inputArgs["analyze"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["analyze"]), &analyze)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg analyze", err))
+				}
+			}
+			var status string
+			if inputArgs["status"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["status"]), &status)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg status", err))
+				}
+			}
+			var providerWorkers int
+			if inputArgs["providerWorkers"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerWorkers"]), &providerWorkers)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerWorkers", err))
+				}
+			}
+			var providerDebug bool
+			if inputArgs["providerDebug"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerDebug"]), &providerDebug)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerDebug", err))
+				}
+			}
+			var providerTimeout string
+			if inputArgs["providerTimeout"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerTimeout"]), &providerTimeout)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerTimeout", err))
+				}
+			}
+			var providerMaxRequests int
+			if inputArgs["providerMaxRequests"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerMaxRequests"]), &providerMaxRequests)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerMaxRequests", err))
+				}
+			}
+			var providerRps string
+			if inputArgs["providerRps"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerRps"]), &providerRps)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerRps", err))
+				}
+			}
+			var providerRpsRule []string
+			if inputArgs["providerRpsRule"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerRpsRule"]), &providerRpsRule)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerRpsRule", err))
+				}
+			}
+			var providerEnvVars []string
+			if inputArgs["providerEnvVars"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerEnvVars"]), &providerEnvVars)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerEnvVars", err))
+				}
+			}
+			var diagnostics string
+			if inputArgs["diagnostics"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["diagnostics"]), &diagnostics)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg diagnostics", err))
+				}
+			}
+			var diagnosticsDir string
+			if inputArgs["diagnosticsDir"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["diagnosticsDir"]), &diagnosticsDir)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg diagnosticsDir", err))
+				}
+			}
+			var gitDiff bool
+			if inputArgs["gitDiff"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["gitDiff"]), &gitDiff)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg gitDiff", err))
+				}
 			}
 			var setAttr []string
 			if inputArgs["setAttr"] != nil {
@@ -518,7 +2702,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg setAttr", err))
 				}
 			}
-			return (*Betterleaks).Stdin(&parent, setAttr), nil
+			return (*Betterleaks).Stdin(&parent, ctx, hmacKey, jobs, maxDecodeDepth, disableRule, isolateRule, ignoreFile, allowSignature, noAllowSignatures, outputFlag, jsonl, silentFlag, noBanner, confidence, redact, matchContext, exitCode, validate, analyze, status, providerWorkers, providerDebug, providerTimeout, providerMaxRequests, providerRps, providerRpsRule, providerEnvVars, diagnostics, diagnosticsDir, gitDiff, setAttr)
 		case "Terminal":
 			var parent Betterleaks
 			err = json.Unmarshal(parentJSON, &parent)
@@ -526,38 +2710,276 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
 			return (*Betterleaks).Terminal(&parent), nil
+		case "Url":
+			var parent Betterleaks
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var hmacKey *core.Secret
+			if inputArgs["hmacKey"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["hmacKey"]), &hmacKey)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg hmacKey", err))
+				}
+			}
+			var jobs int
+			if inputArgs["jobs"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["jobs"]), &jobs)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg jobs", err))
+				}
+			}
+			var maxDecodeDepth int
+			if inputArgs["maxDecodeDepth"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["maxDecodeDepth"]), &maxDecodeDepth)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxDecodeDepth", err))
+				}
+			}
+			var disableRule []string
+			if inputArgs["disableRule"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["disableRule"]), &disableRule)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg disableRule", err))
+				}
+			}
+			var isolateRule []string
+			if inputArgs["isolateRule"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["isolateRule"]), &isolateRule)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg isolateRule", err))
+				}
+			}
+			var ignoreFile *core.File
+			if inputArgs["ignoreFile"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["ignoreFile"]), &ignoreFile)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ignoreFile", err))
+				}
+			}
+			var allowSignature []string
+			if inputArgs["allowSignature"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["allowSignature"]), &allowSignature)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg allowSignature", err))
+				}
+			}
+			var noAllowSignatures bool
+			if inputArgs["noAllowSignatures"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["noAllowSignatures"]), &noAllowSignatures)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg noAllowSignatures", err))
+				}
+			}
+			var maxArchiveDepth int
+			if inputArgs["maxArchiveDepth"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["maxArchiveDepth"]), &maxArchiveDepth)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxArchiveDepth", err))
+				}
+			}
+			var maxTargetMegabytes int
+			if inputArgs["maxTargetMegabytes"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["maxTargetMegabytes"]), &maxTargetMegabytes)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxTargetMegabytes", err))
+				}
+			}
+			var outputFlag string
+			if inputArgs["outputFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["outputFlag"]), &outputFlag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg outputFlag", err))
+				}
+			}
+			var jsonl bool
+			if inputArgs["jsonl"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["jsonl"]), &jsonl)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg jsonl", err))
+				}
+			}
+			var silentFlag bool
+			if inputArgs["silentFlag"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["silentFlag"]), &silentFlag)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg silentFlag", err))
+				}
+			}
+			var noBanner bool
+			if inputArgs["noBanner"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["noBanner"]), &noBanner)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg noBanner", err))
+				}
+			}
+			var confidence string
+			if inputArgs["confidence"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["confidence"]), &confidence)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg confidence", err))
+				}
+			}
+			var redact string
+			if inputArgs["redact"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["redact"]), &redact)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg redact", err))
+				}
+			}
+			var matchContext string
+			if inputArgs["matchContext"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["matchContext"]), &matchContext)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg matchContext", err))
+				}
+			}
+			var exitCode int
+			if inputArgs["exitCode"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["exitCode"]), &exitCode)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg exitCode", err))
+				}
+			}
+			var validate bool
+			if inputArgs["validate"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["validate"]), &validate)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg validate", err))
+				}
+			}
+			var analyze bool
+			if inputArgs["analyze"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["analyze"]), &analyze)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg analyze", err))
+				}
+			}
+			var status string
+			if inputArgs["status"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["status"]), &status)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg status", err))
+				}
+			}
+			var providerWorkers int
+			if inputArgs["providerWorkers"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerWorkers"]), &providerWorkers)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerWorkers", err))
+				}
+			}
+			var providerDebug bool
+			if inputArgs["providerDebug"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerDebug"]), &providerDebug)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerDebug", err))
+				}
+			}
+			var providerTimeout string
+			if inputArgs["providerTimeout"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerTimeout"]), &providerTimeout)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerTimeout", err))
+				}
+			}
+			var providerMaxRequests int
+			if inputArgs["providerMaxRequests"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerMaxRequests"]), &providerMaxRequests)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerMaxRequests", err))
+				}
+			}
+			var providerRps string
+			if inputArgs["providerRps"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerRps"]), &providerRps)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerRps", err))
+				}
+			}
+			var providerRpsRule []string
+			if inputArgs["providerRpsRule"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerRpsRule"]), &providerRpsRule)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerRpsRule", err))
+				}
+			}
+			var providerEnvVars []string
+			if inputArgs["providerEnvVars"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerEnvVars"]), &providerEnvVars)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerEnvVars", err))
+				}
+			}
+			var diagnostics string
+			if inputArgs["diagnostics"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["diagnostics"]), &diagnostics)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg diagnostics", err))
+				}
+			}
+			var diagnosticsDir string
+			if inputArgs["diagnosticsDir"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["diagnosticsDir"]), &diagnosticsDir)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg diagnosticsDir", err))
+				}
+			}
+			return (*Betterleaks).Url(&parent, ctx, hmacKey, jobs, maxDecodeDepth, disableRule, isolateRule, ignoreFile, allowSignature, noAllowSignatures, maxArchiveDepth, maxTargetMegabytes, outputFlag, jsonl, silentFlag, noBanner, confidence, redact, matchContext, exitCode, validate, analyze, status, providerWorkers, providerDebug, providerTimeout, providerMaxRequests, providerRps, providerRpsRule, providerEnvVars, diagnostics, diagnosticsDir)
 		case "Validate":
 			var parent Betterleaks
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			var capture []string
-			if inputArgs["capture"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["capture"]), &capture)
+			var rule string
+			if inputArgs["rule"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["rule"]), &rule)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg capture", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg rule", err))
 				}
 			}
-			var component []string
-			if inputArgs["component"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["component"]), &component)
+			var providerDebug bool
+			if inputArgs["providerDebug"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerDebug"]), &providerDebug)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg component", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerDebug", err))
 				}
 			}
-			var list bool
-			if inputArgs["list"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["list"]), &list)
+			var providerTimeout string
+			if inputArgs["providerTimeout"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerTimeout"]), &providerTimeout)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg list", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerTimeout", err))
 				}
 			}
-			var ruleId string
-			if inputArgs["ruleId"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["ruleId"]), &ruleId)
+			var providerMaxRequests int
+			if inputArgs["providerMaxRequests"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerMaxRequests"]), &providerMaxRequests)
 				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ruleId", err))
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerMaxRequests", err))
+				}
+			}
+			var providerRps string
+			if inputArgs["providerRps"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerRps"]), &providerRps)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerRps", err))
+				}
+			}
+			var providerRpsRule []string
+			if inputArgs["providerRpsRule"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerRpsRule"]), &providerRpsRule)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerRpsRule", err))
+				}
+			}
+			var providerEnvVars []string
+			if inputArgs["providerEnvVars"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["providerEnvVars"]), &providerEnvVars)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg providerEnvVars", err))
 				}
 			}
 			var simple bool
@@ -567,7 +2989,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg simple", err))
 				}
 			}
-			return (*Betterleaks).Validate(&parent, capture, component, list, ruleId, simple), nil
+			var jsonl bool
+			if inputArgs["jsonl"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["jsonl"]), &jsonl)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg jsonl", err))
+				}
+			}
+			return (*Betterleaks).Validate(&parent, rule, providerDebug, providerTimeout, providerMaxRequests, providerRps, providerRpsRule, providerEnvVars, simple, jsonl), nil
 		case "Version":
 			var parent Betterleaks
 			err = json.Unmarshal(parentJSON, &parent)
@@ -798,6 +3227,20 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
 			return (*Config).Check(&parent), nil
+		case "Hash":
+			var parent Config
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var rule string
+			if inputArgs["rule"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["rule"]), &rule)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg rule", err))
+				}
+			}
+			return (*Config).Hash(&parent, rule), nil
 		case "Path":
 			var parent Config
 			err = json.Unmarshal(parentJSON, &parent)
@@ -805,13 +3248,41 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
 			return (*Config).Path(&parent), nil
-		case "Show":
+		case "ShowIds":
 			var parent Config
 			err = json.Unmarshal(parentJSON, &parent)
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Config).Show(&parent), nil
+			var validation bool
+			if inputArgs["validation"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["validation"]), &validation)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg validation", err))
+				}
+			}
+			var analysis bool
+			if inputArgs["analysis"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["analysis"]), &analysis)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg analysis", err))
+				}
+			}
+			var revocation bool
+			if inputArgs["revocation"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["revocation"]), &revocation)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg revocation", err))
+				}
+			}
+			return (*Config).ShowIds(&parent, validation, analysis, revocation), nil
+		case "ShowToml":
+			var parent Config
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return (*Config).ShowToml(&parent), nil
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

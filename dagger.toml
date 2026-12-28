@@ -690,8 +690,8 @@ source = "modules/betterleaks/betterleaks/cmd/betterleaks"
 is-module = true
 name = "betterleaks"
 clients = [
+  "./modules/alecthomas/kong/cmd/generate",
   "./modules/golang/go/cmd/golang",
-  "./modules/spf13/cobra/cmd/generate",
   "./modules/wolfi-dev/os/cmd/wolfi",
 ]
 
