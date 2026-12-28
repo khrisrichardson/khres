@@ -999,12 +999,12 @@
       }
     },
     {
-      "bom-ref": "pkg:github/siderolabs/talos@v1.15.0?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fsiderolabs%2Ftalos%40b56a020b643a687ead2080f28d8eceaf88e34185",
+      "bom-ref": "pkg:github/siderolabs/talos@v1.16.0-alpha.0?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fsiderolabs%2Ftalos%4088a74ecb3a85a105b670854ca3c70f1c618b35f5",
       "type": "application",
       "group": "siderolabs",
       "name": "talos",
-      "version": "v1.15.0",
-      "purl": "pkg:github/siderolabs/talos@v1.15.0?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fsiderolabs%2Ftalos%40b56a020b643a687ead2080f28d8eceaf88e34185",
+      "version": "v1.16.0-alpha.0",
+      "purl": "pkg:github/siderolabs/talos@v1.16.0-alpha.0?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fsiderolabs%2Ftalos%4088a74ecb3a85a105b670854ca3c70f1c618b35f5",
       "evidence": {
         "occurrences": [
           {
