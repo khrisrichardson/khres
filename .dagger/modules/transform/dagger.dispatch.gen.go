@@ -45,6 +45,7 @@ var functions = []functionSpec{
 	{Name: "transform", Receiver: "Transform", FnName: "", Args: map[string]argumentSpec{"sshPrivateKey": {Required: false, Default: "", Encoding: "string"}, "dockerConfig": {Required: false, Default: "", Encoding: "string"}, "npmToken": {Required: false, Default: "", Encoding: "string"}, "githubToken": {Required: false, Default: "", Encoding: "string"}, "releaseAgeDays": {Required: false, Default: "3", Encoding: "json"}}},
 	{Name: "advisories", Receiver: "Transform", FnName: "Advisories", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "apply", Receiver: "Transform", FnName: "Apply", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "report": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "applyRequirements", Receiver: "Transform", FnName: "ApplyRequirements", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "report": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "attributes", Receiver: "Transform", FnName: "Attributes", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "docs", Receiver: "Transform", FnName: "Docs", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "floors", Receiver: "Transform", FnName: "Floors", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},

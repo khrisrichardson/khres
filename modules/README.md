@@ -347,7 +347,7 @@ generator's stale check is the check.
 | [`go-generate/modules`](golang/go/cmd/generate/main.go#L105)                                      | Modules writes the go.mod and go.sum of each hand-written module that has none                   |
 | [`go-generate/replaces`](golang/go/cmd/generate/replaces.go#L30)                                  | Replaces writes each go.mod's replaces of the repository's own modules                           |
 | [`go-generate/tidy`](golang/go/cmd/generate/tidy.go#L40)                                          | Tidy runs go mod tidy in every Go module that is not a Dagger module                             |
-| [`go-generate/update`](golang/go/cmd/generate/update.go#L66)                                      | Update moves every Go module's direct requirements to their newest releases                      |
+| [`go-generate/update`](golang/go/cmd/generate/update.go#L67)                                      | Update moves every Go module's direct requirements to their newest releases                      |
 | [`go-licenses/bindings`](google/go-licenses/cmd/go-licenses/bindings.go#L39)                      | Bindings regenerates commands.gen.go from the pinned go-licenses                                 |
 | `go-licenses/wolfi-lock`                                                                          | WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,                   |
 | [`gofumpt-transform/format`](mvdan/gofumpt/cmd/transform/main.go#L37)                             | Format formats every hand-written Go file with gofumpt, the stricter gofmt                       |

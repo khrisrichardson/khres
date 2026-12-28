@@ -24,11 +24,15 @@ const disabled = "disabled"
 type report struct {
 	Problems     []problem `json:"problems"`
 	Repositories map[string]struct {
-		Problems     []problem `json:"problems"`
-		PackageFiles map[string][]struct {
-			Deps []dependency `json:"deps"`
-		} `json:"packageFiles"`
+		Problems     []problem                `json:"problems"`
+		PackageFiles map[string][]packageFile `json:"packageFiles"`
 	} `json:"repositories"`
+}
+
+// packageFile is a file Renovate read, and the dependencies it found in it.
+type packageFile struct {
+	Path string       `json:"packageFile"`
+	Deps []dependency `json:"deps"`
 }
 
 // problem is a warning or an error Renovate logged.
@@ -143,7 +147,7 @@ func (e *entry) String() string {
 
 // covers reports whether e is about p.
 func (e *entry) covers(p *marker.Pin) bool {
-	return e.key == keyOf(p) && (e.file == "" || e.file == p.File)
+	return (e.file == "" || e.file == p.File) && e.key == keyOf(p)
 }
 
 // readReport returns the entries of text, Renovate's report.json, by package
@@ -153,6 +157,14 @@ func (e *entry) covers(p *marker.Pin) bool {
 // version with two digests, or has two entries for it. Two entries may be about one package
 // at one version when each names a file of its own.
 func readReport(text string) (entries []entry, problems []string, err error) {
+	return readEntries(text, func(_ string, file *packageFile) []dependency { return file.Deps })
+}
+
+// readEntries does what readReport does with the dependencies that about returns of each
+// package file a manager read, each named by its purl.
+func readEntries(
+	text string, about func(manager string, file *packageFile) []dependency,
+) (entries []entry, problems []string, err error) {
 	var r report
 	if err := json.Unmarshal([]byte(text), &r); err != nil {
 		return nil, nil, fmt.Errorf("read the report: %w", err)
@@ -168,9 +180,10 @@ func readReport(text string) (entries []entry, problems []string, err error) {
 		managers := r.Repositories[repository].PackageFiles
 
 		for _, manager := range slices.Sorted(maps.Keys(managers)) {
-			for _, file := range managers[manager] {
-				for i := range file.Deps {
-					e, err := entryOf(&file.Deps[i])
+			for k := range managers[manager] {
+				deps := about(manager, &managers[manager][k])
+				for i := range deps {
+					e, err := entryOf(&deps[i])
 					if err == nil && overlaps(seen[e.key], e.file) {
 						err = fmt.Errorf("the report has two entries for %s", &e)
 					}

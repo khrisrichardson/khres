@@ -163,6 +163,18 @@ version is reported and held, since it is another module by another path. A
 requirement that a `replace` directive reads from a directory is listed and not
 looked up.
 
+`transform`'s `apply-requirements` moves them to the versions that report
+offers, each judged as `apply` judges a pin: the newest that
+`update-policy.yaml` allows, once Go lists it. `go-generate`'s `move-to` then
+has Go move them, tidy every module and set its go directive. A module that
+moves may require another at a newer version than that one is to be at, as one
+the policy holds. Then nothing moves, and `reason` names both.
+
+A refusal does not fail the call of either: a run with a pin or a requirement
+refused has the `outcome` `findings`, one that could not judge them all has
+`could not run`, and `dagger call` exits 0. A job that applies a report should
+read `outcome` and fail on anything but `clean`.
+
 `transform`'s `apply` moves pins to the versions a lookup report offers,
 Renovate's `report.json` with each package named by its purl, as `pins.json`
 writes it but for its version. It finds each pin by its marker, looks the new

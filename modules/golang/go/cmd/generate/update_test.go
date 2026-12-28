@@ -30,3 +30,24 @@ func TestReleasedBefore(t *testing.T) {
 		t.Errorf("releasedBefore(now, -1) = %s, want an error", got)
 	}
 }
+
+// A move names a directory and a module at a version, and nothing a shell or go get would
+// read as more than that.
+func TestOneMove(t *testing.T) {
+	for move, want := range map[string]bool{
+		". golang.org/x/mod@v0.30.0":                             true,
+		"modules/a/b github.com/o/x/v2@v2.0.0-rc.1":              true,
+		"a k8s.io/client-go@v0.0.0-20261201000000-0123456789ab":  true,
+		"a github.com/o/x@v3.0.0+incompatible":                   true,
+		"golang.org/x/mod@v0.30.0":                               false,
+		"a golang.org/x/mod":                                     false,
+		"a golang.org/x/mod@latest":                              false,
+		"a -u@v1.0.0":                                            false,
+		"a golang.org/x/mod@v0.30.0 golang.org/x/net@v0.1.0":     false,
+		"a golang.org/x/mod@v0.30.0\nb golang.org/x/mod@v0.30.0": false,
+	} {
+		if got := oneMove.MatchString(move); got != want {
+			t.Errorf("oneMove matches %q: %t; want %t", move, got, want)
+		}
+	}
+}

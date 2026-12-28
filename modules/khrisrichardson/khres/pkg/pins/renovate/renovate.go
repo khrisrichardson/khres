@@ -44,6 +44,9 @@ type Pin struct {
 	// Newer are the versions of Module newer than the pin's, as Go lists them: without the
 	// ones its authors withdrew, which Renovate offers all the same.
 	Newer []string
+	// Within are those of Newer in the range the update policy states for the pin. Without
+	// them a requirement with a range stays where it is.
+	Within []string
 	// Follows is the file of the workspace the pin is written from, which is not looked
 	// up, or empty.
 	Follows string

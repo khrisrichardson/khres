@@ -566,8 +566,10 @@ func TestAsked_Found_Module(t *testing.T) {
 	const (
 		module = "github.com/Example/Tool"
 		narrow = "packageRules:\n- description: x\n  matchDepNames: ['pkg:golang/**']\n" +
-			"  allowedVersions: '>= 0.1.0'\n"
+			"  allowedVersions: '>= 0.1.0 < 2.0.0'\n"
 		one, two, patch, minor = "v1.2.0", "v2.0.0", "v1.2.1", "v1.4.0"
+		// still allows one alone.
+		still = `/^(?:v1\\.2\\.0)$/`
 	)
 
 	offer := func(version string) string { return `{"updates": [{"newValue": "` + version + `"}]}` }
@@ -586,7 +588,7 @@ func TestAsked_Found_Module(t *testing.T) {
 			pinsreport.Moves, one, "",
 		},
 		"a new major": {
-			anyVersion, one, nil, `/^(?:v1\\.2\\.0)$/`, "", offer(two),
+			anyVersion, one, nil, still, "", offer(two),
 			pinsreport.Held, two, anotherModule,
 		},
 		"withdrawn": {
@@ -606,19 +608,28 @@ func TestAsked_Found_Module(t *testing.T) {
 			pinsreport.Held, minor, kept(""),
 		},
 		"a wide range": {
-			narrow, one, nil, `>= 0.1.0`, offer(two), "", pinsreport.Held, two, anotherModule,
+			narrow, one, nil, still, "", offer(two),
+			pinsreport.Held, two, anotherModule,
 		},
 		"a wide range, withdrawn": {
-			narrow, one, nil, `>= 0.1.0`, offer(patch), "", pinsreport.Held, patch, unlisted,
+			narrow, one, nil, still, "", offer(patch),
+			pinsreport.Held, patch, unlisted,
+		},
+		"a range, its newest withdrawn": {
+			narrow, one,
+			[]string{patch, two},
+			`/^(?:v1\\.2\\.0|v1\\.2\\.1)$/`, offer(patch), offer(minor),
+			pinsreport.Moves, patch, "",
 		},
 		"current": {
-			anyVersion, one, nil, `/^(?:v1\\.2\\.0)$/`, "", "", pinsreport.Current, "", "",
+			anyVersion, one, nil, still, "", "", pinsreport.Current, "", "",
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			pin := Pin{
 				Module: module, Newer: c.newer,
-				File: "a/go.mod", Purl: "pkg:golang/github.com/example/tool", Version: c.version,
+				Within: slices.DeleteFunc(slices.Clone(c.newer), func(v string) bool { return v == two }),
+				File:   "a/go.mod", Purl: "pkg:golang/github.com/example/tool", Version: c.version,
 			}
 			a := asking(t, c.rules, pin)
 			run := plain(t, a.Runs[0])
