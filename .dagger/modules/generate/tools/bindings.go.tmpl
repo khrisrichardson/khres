@@ -23,6 +23,7 @@ const bindingsFile = "commands.gen.go"
 
 // bindingsDepth is how many verbs deep Bindings walks the subcommands.
 const bindingsDepth = {{.Depth}}
+{{- end}}
 {{- if .FlagTypes}}
 
 // bindingsTypes are the Dagger types tool.yaml sets for flags whose type
@@ -32,7 +33,6 @@ var bindingsTypes = []string{
 	{{printf "%q" .Binding}},
 {{- end}}
 }
-{{- end}}
 {{- end}}
 
 // bindingsFiles is what Bindings writes, bindingsFile, which it derives from
@@ -62,6 +62,13 @@ func (m *{{.Type}}) Bindings(
 		})
 {{- else}}
 		cobragenerate.CobraGenerateCommandsOpts{Depth: bindingsDepth, Module: "{{.Name}}"})
+{{- end}}
+{{- else if eq .Framework "kong"}}
+	file := konggenerate.New().Commands(m.Ctr, path.Base(bin), "{{.Type}}",
+{{- if .FlagTypes}}
+		konggenerate.KongGenerateCommandsOpts{Module: "{{.Name}}", Types: bindingsTypes})
+{{- else}}
+		konggenerate.KongGenerateCommandsOpts{Module: "{{.Name}}"})
 {{- end}}
 {{- else}}
 	file := kingpingenerate.New().Commands(m.Ctr, path.Base(bin), "{{.Type}}")

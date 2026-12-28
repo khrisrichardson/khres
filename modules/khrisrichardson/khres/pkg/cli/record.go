@@ -80,6 +80,7 @@ type CLI struct {
 type Framework struct {
 	Cobra   *Subcommands `yaml:"cobra,omitempty"`
 	Kingpin *Subcommands `yaml:"kingpin,omitempty"`
+	Kong    *Subcommands `yaml:"kong,omitempty"`
 	Flag    *FlagCLI     `yaml:"flag,omitempty"`
 }
 
@@ -265,13 +266,17 @@ func (f *Framework) Name() (string, error) {
 		set = append(set, Kingpin)
 	}
 
+	if f.Kong != nil {
+		set = append(set, Kong)
+	}
+
 	if f.Flag != nil {
 		set = append(set, Flag)
 	}
 
 	if len(set) != 1 {
-		return "", fmt.Errorf("framework sets %v: want one of %q, %q or %q",
-			set, Cobra, Kingpin, Flag)
+		return "", fmt.Errorf("framework sets %v: want one of %q, %q, %q or %q",
+			set, Cobra, Kingpin, Kong, Flag)
 	}
 
 	return set[0], nil

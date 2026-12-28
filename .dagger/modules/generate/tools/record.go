@@ -41,6 +41,8 @@ func RecordOf(t *Tool, pkg, name string, named bool) *record.Record {
 		}
 	case record.Kingpin:
 		r.Framework.Kingpin = &record.Subcommands{Depth: t.Depth}
+	case record.Kong:
+		r.Framework.Kong = &record.Subcommands{Depth: t.Depth}
 	default:
 		r.Framework.Cobra = &record.Subcommands{Depth: t.Depth}
 	}
@@ -107,6 +109,8 @@ func FromRecord(r *record.Record, project string, sdk SDK) (*Tool, error) {
 		t.FindingsExitCodesDocumentation = f.ExitCodes.Documentation
 	case r.Framework.Cobra != nil:
 		t.Depth = r.Framework.Cobra.Depth
+	case r.Framework.Kong != nil:
+		t.Depth = r.Framework.Kong.Depth
 	default:
 		t.Depth = r.Framework.Kingpin.Depth
 	}
@@ -135,10 +139,10 @@ func FromRecord(r *record.Record, project string, sdk SDK) (*Tool, error) {
 }
 
 // FlagTypesRead fails when flags set types for a CLI of framework whose
-// generator does not read them yet, only Cobra's: they would be ignored.
+// generator does not read them, as only Cobra's and Kong's do: they would be ignored.
 func FlagTypesRead(framework string, flags []record.FlagType) error {
-	if len(flags) > 0 && framework != record.Cobra {
-		return fmt.Errorf("flags' types are read only for a Cobra CLI so far, not %s", framework)
+	if len(flags) > 0 && framework != record.Cobra && framework != record.Kong {
+		return fmt.Errorf("flags' types are read only for a Cobra or Kong CLI, not %s", framework)
 	}
 
 	return nil

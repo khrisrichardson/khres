@@ -22,7 +22,8 @@ import (
 )
 
 // Find returns the framework of the CLI whose main package is pkg, as Go names it
-// from the directory dir of source: cobra, kingpin or flag. runner runs Go.
+// from the directory dir of source: cobra, kingpin, kong or flag. runner runs
+// Go.
 //
 // It fails when Go can't list the CLI's packages, or lists none that imports
 // anything, since that says nothing of its framework.

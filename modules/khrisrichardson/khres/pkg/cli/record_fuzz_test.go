@@ -28,6 +28,7 @@ func FuzzParse(f *testing.F) {
 		tool + "  flags:\n  - {command: sign, name: key, type: Secret}\n" +
 			"  - {name: token, type: Secret, env: WIDGET_TOKEN, source: https://example.com/widget/env}\n" +
 			"framework:\n  cobra: {depth: 2}\ninstall:\n  release: {}\n",
+		tool + "framework:\n  kong: {depth: 3}\ninstall:\n  release: {}\n",
 		"repo: github.com/example/widget\nframework: cobra\n",
 		cli.Header + tool,
 	} {

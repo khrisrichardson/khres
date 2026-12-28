@@ -44,9 +44,10 @@ installs a Go CLI the first way that qualifies:
 
 What the module gets:
 
-- A CLI whose own packages import cobra or kingpin, as `go list` reads them at
-  the pinned commit, gets a bindings generator, with one method per subcommand.
-  Any other CLI is flag-based, and gets `run`, `check` and `changes` instead.
+- A CLI whose own packages import cobra, kingpin or kong, as `go list` reads
+  them at the pinned commit, gets a bindings generator, with one method per
+  subcommand. Any other CLI is flag-based, and gets `run`, `check` and `changes`
+  instead.
 - Every Wolfi package its `pinned.go` pins, so a CLI that runs another program,
   such as `git`, gets it from one pin there.
 - `pinned`, which returns the version it pins, so a module that must build
@@ -80,7 +81,7 @@ bindings, or for an npm CLI, its lockfile.
 | `--project`                           | Required: the directory of the CLI's project here, e.g. `modules/example/tool`, which holds its README and Transformers, with the module in `cmd/<name>`                                                                               |
 | `--name`                              | The binary and module name; by default the last element of `--pkg`                                                                                                                                                                     |
 | `--about`                             | What the CLI is, as a phrase after its name in the module's description, e.g. `the example CLI`                                                                                                                                        |
-| `--framework`                         | `cobra`, `kingpin` or `flag`; by default the one the CLI's own packages import, or `flag` when they import neither                                                                                                                     |
+| `--framework`                         | `cobra`, `kingpin`, `kong` or `flag`; by default the one the CLI's own packages import, or `flag` when they import none of them                                                                                                        |
 | `--depth`                             | How many subcommand levels the bindings cover; 3 by default                                                                                                                                                                            |
 | `--silent-when-clean`                 | For a flag CLI that exits zero when it has findings: `check` fails when the CLI prints anything                                                                                                                                        |
 | `--findings-exit-codes`               | The statuses a flag CLI exits with when it ran and found something, such as `1`; `check` takes any other but 0 to mean it could not run                                                                                                |
@@ -171,7 +172,7 @@ cli:
   repo: github.com/golang/tools
   pkg: cmd/deadcode
 framework:
-  flag: # or cobra or kingpin, with a depth
+  flag: # or cobra, kingpin or kong, with a depth
     args: [-test, ./...]
     goRuntime: true
     silentWhenClean: true

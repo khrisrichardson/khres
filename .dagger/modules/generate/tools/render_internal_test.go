@@ -51,7 +51,7 @@ var installs = []string{
 // Every template renders, for every framework, and the Go ones parse as Go.
 func TestRender(t *testing.T) {
 	for _, install := range installs {
-		for _, framework := range []string{record.Cobra, record.Kingpin, record.Flag} {
+		for _, framework := range []string{record.Cobra, record.Kingpin, record.Kong, record.Flag} {
 			for _, silent := range []bool{false, true} {
 				if silent && framework != record.Flag ||
 					install == record.InstallNpm && framework != record.Flag {
@@ -91,7 +91,7 @@ func TestRenderRaised(t *testing.T) {
 // so a check that judges the exit status itself runs the command as generated,
 // and every other way to run it keeps the default, status 0.
 func TestRenderCommandExpect(t *testing.T) {
-	for _, framework := range []string{record.Cobra, record.Kingpin} {
+	for _, framework := range []string{record.Cobra, record.Kingpin, record.Kong} {
 		src, err := Render(commandTmpl, renderable(t, framework, false, record.InstallWolfi))
 		if err != nil {
 			t.Fatalf("%s: %v", framework, err)

@@ -32,7 +32,7 @@ var Check = &checks.Check{
 }
 
 // Finder returns the framework of the CLI of the tool module at module, from what
-// its own packages import at the version the module pins: cobra, kingpin or flag.
+// its own packages import at the version the module pins: cobra, kingpin, kong or flag.
 type Finder func(ctx context.Context, module string) (string, error)
 
 // Judge returns the judgment of each tool module's record in source: it finds each
@@ -113,7 +113,7 @@ func differs(
 // imported says what a CLI whose packages show framework imports.
 func imported(framework string) string {
 	if framework == cli.Flag {
-		return "neither cobra nor kingpin"
+		return "none of cobra, kingpin and kong"
 	}
 
 	return framework

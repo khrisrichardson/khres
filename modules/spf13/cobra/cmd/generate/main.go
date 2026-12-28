@@ -108,6 +108,10 @@ func (*CobraGenerate) Commands(
 // Render returns commands.gen.go for a CLI whose command tree was walked
 // elsewhere, such as by alecthomas/kingpin/cmd/generate, so every generator
 // shares one template.
+//
+// It types a flag as Commands does one the CLI completes no value of: a flag
+// that may take a secret on the command line gets no argument unless types says
+// what it takes.
 func (*CobraGenerate) Render(
 	// The CLI binary, e.g. "trufflehog".
 	bin string,
@@ -120,14 +124,38 @@ func (*CobraGenerate) Render(
 	// +optional
 	// +default="cobra-generate/render"
 	generator string,
+	// The Dagger module's name, e.g. "trufflehog", as Commands takes it.
+	// +optional
+	module string,
+	// The subcommands' own flags, one entry each: the subcommand's verbs separated
+	// by spaces, a tab, then the flag as pflag's help prints it, on one line, e.g.
+	// "analyze github\t--depth int   Levels to read (default 3)".
+	// +optional
+	flags []string,
+	// The types the tool's record sets for flags, as Commands takes them.
+	// +optional
+	types []string,
 ) (*dagger.File, error) {
+	sets, err := parseTypes(types)
+	if err != nil {
+		return nil, err
+	}
+
 	cmds := make([]command, 0, len(commands))
 	for _, entry := range commands {
 		verbs, short, _ := strings.Cut(entry, "\t")
 		cmds = append(cmds, command{Path: strings.Fields(verbs), Short: strings.TrimSpace(short)})
 	}
 
-	return render(bin, typeName, "", generator, cmds)
+	if err := walkedFlags(bin, cmds, flags); err != nil {
+		return nil, err
+	}
+
+	if err := applyTypes(bin, cmds, sets); err != nil {
+		return nil, err
+	}
+
+	return render(bin, typeName, module, generator, cmds)
 }
 
 // render turns a walked command tree into commands.gen.go.
