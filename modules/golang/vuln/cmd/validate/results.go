@@ -61,17 +61,23 @@ func receipt(
 
 // judgePinned fills run with found, what a check found, a result each, at its uri.
 func judgePinned(run *sarif.Run, found []result) {
-	run.Results = []*sarif.Result{}
+	run.Results = resultsOf(found)
+	run.Invocations[0].WithExecutionSuccessful(true)
+}
+
+// resultsOf returns each of found as a result at its uri.
+func resultsOf(found []result) []*sarif.Result {
+	out := make([]*sarif.Result, 0, len(found))
 
 	for _, r := range found {
-		run.Results = append(run.Results, sarif.NewRuleResult(r.rule).
+		out = append(out, sarif.NewRuleResult(r.rule).
 			WithMessage(sarif.NewTextMessage(r.message)).
 			WithLocations([]*sarif.Location{sarif.NewLocationWithPhysicalLocation(
 				sarif.NewPhysicalLocation().
 					WithArtifactLocation(sarif.NewSimpleArtifactLocation(r.uri)))}))
 	}
 
-	run.Invocations[0].WithExecutionSuccessful(true)
+	return out
 }
 
 // wolfiPURL returns the package URL of version of the Wolfi package name.

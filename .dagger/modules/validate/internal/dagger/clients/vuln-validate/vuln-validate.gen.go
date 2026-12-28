@@ -316,20 +316,25 @@ func (r *VulnValidate) Packages(ws *Workspace) *Check { // vuln-validate (../../
 	return new(Check).WithGraphQLQuery(q)
 }
 
-// Planted fails when a reader of govulncheck's output misses a planted vulnerability.
+// Planted fails when a check of this module misses a planted vulnerability.
 //
-// It fails too when a reader reports one the planted program does not reach.
+// It fails too when a check reports a planted input with none, or passes one it cannot
+// judge, and when a reader of govulncheck's output misreads a planted program.
+//
+// So it runs each check on planted inputs: one it must report, one it must pass, and
+// one that must end could not run. Those of packages, crates and npm tools ask osv.dev
+// and crates.io, as the checks do, about versions whose vulnerabilities are long fixed.
 //
 // govulncheck writes SARIF, JSON and OpenVEX, and a release that renames what a
 // reader looks for would have it find nothing, which reads as a program with no
 // vulnerability. So this runs the pinned govulncheck, through what the other
 // checks run it with, over a program that reaches one advisory of a planted
-// database and not the other. It reads neither the workspace nor vuln.go.dev, so
-// its verdict moves only with the pins and the readers.
+// database and not the other. It reads neither the workspace nor vuln.go.dev.
 //
-// Its receipt examines the Go package that reads each format, and finds each
-// that does not read what it must.
-func (r *VulnValidate) Planted() *Check { // vuln-validate (../../planted.go:73:1)
+// Its receipt examines each check, and the Go package that reads each format. It finds
+// each control that did not end as it must, and each package that does not read what it
+// must.
+func (r *VulnValidate) Planted() *Check { // vuln-validate (../../planted.go:79:1)
 	q := r.query.Select("planted")
 
 	return new(Check).WithGraphQLQuery(q)

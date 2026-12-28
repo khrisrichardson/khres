@@ -17,6 +17,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/golang/vuln/pkg/vex"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome/control"
 
 	"dagger/vuln-validate/internal/dagger"
 	gotool "dagger/vuln-validate/internal/dagger/clients/golang"
@@ -56,27 +57,46 @@ const (
 	openvexReader = "github.com/khrisrichardson/khres/modules/golang/vuln/pkg/vex"
 )
 
-// Planted fails when a reader of govulncheck's output misses a planted vulnerability.
+// Planted fails when a check of this module misses a planted vulnerability.
 //
-// It fails too when a reader reports one the planted program does not reach.
+// It fails too when a check reports a planted input with none, or passes one it cannot
+// judge, and when a reader of govulncheck's output misreads a planted program.
+//
+// So it runs each check on planted inputs: one it must report, one it must pass, and
+// one that must end could not run. Those of packages, crates and npm tools ask osv.dev
+// and crates.io, as the checks do, about versions whose vulnerabilities are long fixed.
 //
 // govulncheck writes SARIF, JSON and OpenVEX, and a release that renames what a
 // reader looks for would have it find nothing, which reads as a program with no
 // vulnerability. So this runs the pinned govulncheck, through what the other
 // checks run it with, over a program that reaches one advisory of a planted
-// database and not the other. It reads neither the workspace nor vuln.go.dev, so
-// its verdict moves only with the pins and the readers.
+// database and not the other. It reads neither the workspace nor vuln.go.dev.
 //
-// Its receipt examines the Go package that reads each format, and finds each
-// that does not read what it must.
+// Its receipt examines each check, and the Go package that reads each format. It finds
+// each control that did not end as it must, and each package that does not read what it
+// must.
 // +check
 func (*VulnValidate) Planted(ctx context.Context) error {
 	pinned, pinnedErr := govulncheck.New().Pinned(ctx)
 	run := outcome.NewRun("govulncheck", pinned)
 
 	return receipt(ctx, run, pinnedErr, func(run *sarif.Run) error {
-		read, err := readPlanted(ctx)
+		database, err := plantedDatabase()
 		if err != nil {
+			return err
+		}
+
+		all, err := controls(database)
+		if err != nil {
+			return err
+		}
+
+		read, err := readPlanted(ctx, database)
+		if err != nil {
+			return err
+		}
+
+		if err := control.Judge(ctx, run, all...); err != nil {
 			return err
 		}
 
@@ -84,7 +104,7 @@ func (*VulnValidate) Planted(ctx context.Context) error {
 			outcome.Reported(run, outcome.KindGoPackage, r.reader)
 		}
 
-		judgePinned(run, misread(read))
+		run.Results = append(run.Results, resultsOf(misread(read))...)
 
 		return nil
 	})
@@ -112,17 +132,17 @@ func misread(all []reading) []result {
 	return out
 }
 
-// readPlanted returns what each reader says of the planted program.
-func readPlanted(ctx context.Context) ([]reading, error) {
-	database, err := plantedDatabase()
-	if err != nil {
-		return nil, err
-	}
-
-	source := core.NewDirectory().
+// plantedSource returns the planted program's module.
+func plantedSource() *dagger.Directory {
+	return core.NewDirectory().
 		WithNewFile("go.mod", plantedModule).
 		WithNewFile("main.go", plantedProgram)
+}
 
+// readPlanted returns what each reader says of the planted program, scanned with
+// database.
+func readPlanted(ctx context.Context, database *dagger.Directory) ([]reading, error) {
+	source := plantedSource()
 	module := &GoModule{Path: ".", Source: source, Database: database}
 
 	fromSARIF, err := reachedBySARIF(module.vulnerabilitiesRun(ctx, ""))
@@ -173,7 +193,7 @@ func plantedDatabase() (*dagger.Directory, error) {
 	for _, a := range []struct{ id, symbol string }{
 		{plantedReached, "Getwd"}, {plantedUnreached, "Hostname"},
 	} {
-		advisory, err := plantedAdvisory(a.id, a.symbol)
+		advisory, err := plantedAdvisory(a.id, a.symbol, "1.9999.0")
 		if err != nil {
 			return nil, err
 		}
@@ -185,8 +205,8 @@ func plantedDatabase() (*dagger.Directory, error) {
 }
 
 // plantedAdvisory returns the advisory id, in OSV's format, of the function
-// symbol of the package os.
-func plantedAdvisory(id, symbol string) (string, error) {
+// symbol of the package os, which the version fixed of Go fixes.
+func plantedAdvisory(id, symbol, fixed string) (string, error) {
 	const planted = "2026-01-01T00:00:00Z"
 
 	type object = map[string]any
@@ -202,7 +222,7 @@ func plantedAdvisory(id, symbol string) (string, error) {
 			"package": object{"name": "stdlib", "ecosystem": "Go"},
 			"ranges": []object{{
 				"type":   "SEMVER",
-				"events": []object{{"introduced": "0"}, {"fixed": "1.9999.0"}},
+				"events": []object{{"introduced": "0"}, {"fixed": fixed}},
 			}},
 			"ecosystem_specific": object{
 				"imports": []object{{"path": "os", "symbols": []string{symbol}}},
