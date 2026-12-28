@@ -29,7 +29,7 @@ go 1.27
 
 require (
 	example.com/a v1.2.3
-	example.com/v1.2.0 v1.2.0
+	example.com/x-v1.2.0 v1.2.0
 	example.com/b v0.4.0 // indirect
 )
 

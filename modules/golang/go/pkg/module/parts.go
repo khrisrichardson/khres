@@ -5,9 +5,9 @@ package module
 
 import (
 	"fmt"
-	"regexp"
 	"strings"
 
+	"golang.org/x/mod/modfile"
 	"golang.org/x/mod/semver"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
@@ -27,7 +27,7 @@ var (
 	goRequires = &declaration.PartKind{
 		Name: "GoRequires",
 		Mask: func(contents string, _ []string) (declaration.Masked, error) {
-			return maskGoLines(contents, "require", directRequire)
+			return maskRequires(contents)
 		},
 		Owns: "requirement",
 		Keeps: func(was, is []declaration.Value, _ bool) bool {
@@ -38,7 +38,7 @@ var (
 	goReplaces = &declaration.PartKind{
 		Name: "GoReplaces",
 		Mask: func(contents string, _ []string) (declaration.Masked, error) {
-			return maskGoLines(contents, "replace", heldReplace)
+			return maskHeld(contents)
 		},
 		Owns: "replace",
 	}
@@ -79,60 +79,86 @@ func orderVersions(path, a, b string) (int, error) {
 	return semver.Compare(a, b), nil
 }
 
-// directRequire matches a requirement not marked // indirect: its path and its
-// version.
-var directRequire = regexp.MustCompile(`^(\S+) (v\S+)$`)
+// maskRequires masks the version of each requirement of a go.mod not marked
+// // indirect.
+func maskRequires(contents string) (declaration.Masked, error) {
+	f, err := modfile.Parse(goModFile, []byte(contents), nil)
+	if err != nil {
+		return declaration.Masked{}, fmt.Errorf("read the requirements: %w", err)
+	}
 
-// heldReplace matches a replace of a module by itself at a version: its path
-// and the version.
-var heldReplace = regexp.MustCompile(`^(\S+) => (\S+) (v\S+)$`)
+	var held []versioned
 
-// maskGoLines masks the entries of a go.mod's directive, require or replace,
-// that entry matches, whether in a block or on the directive's line, each as
-// its path and its version.
-func maskGoLines(contents, directive string, entry *regexp.Regexp) (declaration.Masked, error) {
+	for _, r := range f.Require {
+		if !r.Indirect {
+			held = append(held, versioned{r.Mod.Path, r.Mod.Version, r.Syntax})
+		}
+	}
+
+	return maskVersions(contents, held), nil
+}
+
+// maskHeld masks the version of each replace of a go.mod that replaces every
+// version of a module by one of its own.
+func maskHeld(contents string) (declaration.Masked, error) {
+	f, err := modfile.Parse(goModFile, []byte(contents), nil)
+	if err != nil {
+		return declaration.Masked{}, fmt.Errorf("read the replaces: %w", err)
+	}
+
+	var held []versioned
+
+	for _, r := range f.Replace {
+		if r.Old.Version == "" && r.New.Version != "" && r.Old.Path == r.New.Path {
+			held = append(held, versioned{r.New.Path, r.New.Version, r.Syntax})
+		}
+	}
+
+	return maskVersions(contents, held), nil
+}
+
+// A versioned is a module at a version, and the line of a go.mod that ends in it.
+type versioned struct {
+	path, version string
+	line          *modfile.Line
+}
+
+// maskVersions masks each of held in contents, the go.mod they are read from in
+// their order: its line up to the end of its version becomes its path, so how the
+// version is written is no change, and a comment after it stays.
+func maskVersions(contents string, held []versioned) declaration.Masked {
 	var (
 		b      strings.Builder
 		masked declaration.Masked
 	)
 
-	inBlock, at := false, 0
+	last := 0
 
-	for line := range strings.Lines(contents) {
-		text := strings.TrimSpace(line)
-		switch {
-		case text == directive+" (":
-			inBlock = true
-		case inBlock && text == ")":
-			inBlock = false
-		case inBlock || strings.HasPrefix(text, directive+" "):
-			text = strings.TrimSpace(strings.TrimPrefix(text, directive+" "))
+	for _, v := range held {
+		from, to := VersionAt(contents, v.line)
+		masked.Values = append(masked.Values, declaration.Value{Name: v.path, Content: v.version})
+		masked.Ranges = append(masked.Ranges, declaration.Range{Name: v.path, From: from, To: to})
 
-			m := entry.FindStringSubmatch(text)
-			if len(m) < 2 || (len(m) == 4 && m[1] != m[2]) {
-				break
-			}
+		start := strings.LastIndexByte(contents[:v.line.Start.Byte], '\n') + 1
+		b.WriteString(contents[last:start] + declaration.Owned + " " + v.path)
 
-			version := m[len(m)-1]
-			from := at + strings.LastIndex(line, version)
-			masked.Values = append(masked.Values, declaration.Value{Name: m[1], Content: version})
-			masked.Ranges = append(masked.Ranges, declaration.Range{
-				Name: m[1], From: from, To: from + len(version),
-			})
-
-			b.WriteString(declaration.Owned + " " + m[1] + "\n")
-
-			at += len(line)
-
-			continue
-		}
-
-		b.WriteString(line)
-
-		at += len(line)
+		last = v.line.End.Byte
 	}
+
+	b.WriteString(contents[last:])
 
 	masked.Text = b.String()
 
-	return masked, nil
+	return masked
+}
+
+// VersionAt returns where in contents, a go.mod, the version is that line, a
+// requirement or a replace read from it, ends in: from the byte from up to the
+// byte to, without the quotes it may have.
+func VersionAt(contents string, line *modfile.Line) (from, to int) {
+	const quotes = "\"`"
+
+	text := strings.TrimRight(contents[:line.End.Byte], quotes)
+
+	return strings.LastIndexAny(text, " \t"+quotes) + 1, len(text)
 }
