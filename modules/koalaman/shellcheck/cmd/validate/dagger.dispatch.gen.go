@@ -44,6 +44,7 @@ type functionSpec struct {
 var functions = []functionSpec{
 	{Name: "shellcheckValidate", Receiver: "ShellcheckValidate", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "documents", Receiver: "ShellcheckValidate", FnName: "Documents", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "planted", Receiver: "ShellcheckValidate", FnName: "Planted", Args: map[string]argumentSpec{}},
 	{Name: "scripts", Receiver: "ShellcheckValidate", FnName: "Scripts", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "documents", Receiver: "Documents", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "document", Receiver: "Documents", FnName: "Document", Args: map[string]argumentSpec{"path": {Required: true, Default: "", Encoding: "string"}}},

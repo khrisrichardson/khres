@@ -44,6 +44,7 @@ packages need.
 | [`engine/tree/treetest`](engine/tree/treetest)                                       | Holds every implementation of the tree package's ports to the same results, so a tree held in memory can stand in for Dagger's in a test only as far as the two agree                                                                                                                                                                 | yes      |
 | [`formatter`](formatter)                                                             | Finds the files a formatter's generator formats, and fails when there are none, so that its stale check never passes on files nothing read                                                                                                                                                                                            | no       |
 | [`outcome`](outcome)                                                                 | Judges how a check ended from its receipt, a SARIF 2.1.0 run, and carries the receipt to whoever reads the check's result                                                                                                                                                                                                             | yes      |
+| [`outcome/control`](outcome/control)                                                 | Runs a check on planted inputs and judges whether it ended on each as it must                                                                                                                                                                                                                                                         | yes      |
 | [`pkg/advisories`](pkg/advisories)                                                   | Registers the sources of a workspace's known vulnerabilities, one for each ecosystem whose packages the workspace pins, and writes and applies the file that records them                                                                                                                                                             | no       |
 | [`pkg/builds`](pkg/builds)                                                           | Registers with the engine's discovery the tool modules that build their CLI from source, and those that show whether a host installs one as its module does, each a collection whose every item a check runs for on its own                                                                                                           | yes      |
 | [`pkg/checks/stability`](pkg/checks/stability)                                       | Measures how stable each package of a repository is, and reports a package that depends on a less stable one, after Robert Martin's Stable Dependencies and Stable Abstractions principles                                                                                                                                            | yes      |
@@ -416,6 +417,22 @@ Two rules hold for every check that keeps a receipt:
 - The judge does not come from the judged change. What decides a check, its
   permissions, allow lists and switches, is read from the protected base, never
   from the tree it judges, which could grant itself.
+
+</details>
+
+<details><summary>outcome/control</summary>
+
+Package control runs a check on planted inputs and judges whether it ended on
+each as it must.
+
+A check that passes may have found nothing wrong, or may be unable to find
+anything: its tool's format changed, its rule matches nothing, or its error path
+passes. So each check that reports findings has three controls, a planted input
+each: one it must report, one it must pass, and one it cannot judge, which must
+end could not run and never clean. A module runs its own checks' controls in a
+check of its own, so whoever uses the module can run them too.
+
+It rests on the outcome package.
 
 </details>
 

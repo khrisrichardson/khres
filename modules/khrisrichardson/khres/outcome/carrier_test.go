@@ -298,7 +298,8 @@ func TestRecordPrints(t *testing.T) {
 	}
 }
 
-// Record leaves the run's small form on a span, clean runs included.
+// Record leaves the run's small form on a span, clean runs included, and
+// nothing of a run that Capture takes.
 func TestRecord(t *testing.T) {
 	recorder := tracetest.NewSpanRecorder()
 	provider := sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(recorder))
@@ -308,6 +309,14 @@ func TestRecord(t *testing.T) {
 	t.Cleanup(func() { otel.SetTracerProvider(previous) })
 
 	otel.SetTracerProvider(provider)
+
+	var captured *sarif.Run
+
+	Record(Capture(t.Context(), func(run *sarif.Run) { captured = run }), clean())
+
+	if captured == nil {
+		t.Error("Record gave Capture no run")
+	}
 
 	Record(t.Context(), clean())
 

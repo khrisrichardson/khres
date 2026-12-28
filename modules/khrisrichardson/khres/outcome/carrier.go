@@ -234,7 +234,15 @@ func counted(what string, n int, paths []string) string {
 // clean run says what it examined wherever the check runs, with no trace store
 // to read the span from. It prints to standard output, since the dispatcher of
 // a Dagger function reports the function's error on standard error.
+//
+// With a ctx of Capture's, it gives run to that and leaves nothing.
 func Record(ctx context.Context, run *sarif.Run) {
+	if to, ok := ctx.Value(captured{}).(func(*sarif.Run)); ok {
+		to(run)
+
+		return
+	}
+
 	small := Small(run)
 
 	// A line that cannot be written changes nothing about how the run ended.
@@ -248,6 +256,16 @@ func Record(ctx context.Context, run *sarif.Run) {
 	_, span := otel.Tracer(tracer).Start(ctx, name(run)+" receipt")
 	span.SetAttributes(attribute.String(Attribute, string(receipt)))
 	span.End()
+}
+
+// captured is the key of the function Capture leaves in a context.
+type captured struct{}
+
+// Capture returns ctx for a run whose receipt Record is to give to, and to leave
+// nowhere: that of a check run on a planted input, whose findings are none of the
+// workspace's.
+func Capture(ctx context.Context, to func(*sarif.Run)) context.Context {
+	return context.WithValue(ctx, captured{}, to)
 }
 
 // Error is the error of a run that did not end clean, as Err returns it. Its

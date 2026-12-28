@@ -301,6 +301,13 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*ShellcheckValidate).Documents(&parent, ctx, ws)
+		case "Planted":
+			var parent ShellcheckValidate
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return nil, (*ShellcheckValidate).Planted(&parent, ctx)
 		case "Scripts":
 			var parent ShellcheckValidate
 			err = json.Unmarshal(parentJSON, &parent)
