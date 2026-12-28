@@ -24,7 +24,7 @@ import (
 
 // How a run ended is told beside its changes: a refused pin is a finding, and
 // one that could not be judged is could not run, whose reason names the
-// refused ones too.
+// refused ones too. A pin that waits is named, and is no fault.
 func TestAppliedOf(t *testing.T) {
 	const (
 		down    = "pkg:github/o/down at v1: connection refused"
@@ -35,6 +35,7 @@ func TestAppliedOf(t *testing.T) {
 		{File: projectPath, Rule: pinsapply.RuleMissing, Message: message},
 	}
 	written := map[string]string{"other": "moved"}
+	held := []pinsapply.Refusal{{File: "x.yaml", Rule: pinsapply.RuleTooNew, Message: "waits"}}
 
 	for _, c := range []struct {
 		name   string
@@ -67,12 +68,13 @@ func TestAppliedOf(t *testing.T) {
 			run := outcome.NewRun("transform apply", "v0.0.0")
 			receive(run, &c.result)
 
-			got, err := appliedOf(run, nil)
+			got, err := appliedOf(run, held, nil)
 			if err != nil {
 				t.Fatal(err)
 			}
 
-			if got.Outcome != c.want.String() || (got.Reason == "") != (c.want == outcome.Clean) {
+			if got.Outcome != c.want.String() || (got.Reason == "") != (c.want == outcome.Clean) ||
+				got.Held != "x.yaml: waits" {
 				t.Errorf("appliedOf = %+v; want %s", got, c.want)
 			}
 

@@ -124,6 +124,17 @@ unless its Transformer sets `mutableTags: true`, as
 [`wolfi-base`](../../wolfi-dev/os/krm/transformers/khres.dev/google/go-containerregistry/resources.yaml)
 does: Chainguard publishes it only as `latest`.
 
+## Library
+
+<!-- BEGIN library -->
+
+| Package                      | What it does                                                                                                                                              | Plain Go |
+| :--------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| [`pkg/created`](pkg/created) | Reads the build date a container image states from its registry                                                                                           | yes      |
+| [`pkg/pins`](pkg/pins)       | Registers how the build date of an image that a pin moves to is read, so a program that moves pins asks the image's registry when it imports this package | no       |
+
+<!-- END library -->
+
 ## Running it
 
 <!-- BEGIN running -->

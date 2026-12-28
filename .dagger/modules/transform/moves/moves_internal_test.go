@@ -190,6 +190,37 @@ func TestRecordsWithout(t *testing.T) {
 	if !slices.Equal(got, want) || l.records[0].Reason != "" {
 		t.Errorf("recordsWithout = %+v, leaving %+v; want %+v", got, l.records, want)
 	}
+
+	// One that is too new names no release it moves to, as the floor's others don't.
+	l.records[0].To = foundTo
+	got = l.recordsWithout([]pinsapply.Refusal{
+		{File: foundFile, Line: 1, Message: foundDown, Rule: pinsapply.RuleTooNew},
+	})
+
+	want[0].Reason = reasonHeldFloor
+	if !slices.Equal(got, want) {
+		t.Errorf("recordsWithout = %+v; want %+v", got, want)
+	}
+}
+
+// The pins that stay are those their publisher withdrew and those too new; any other
+// refusal is an error.
+func TestStaying(t *testing.T) {
+	young := pinsapply.Refusal{File: foundFile, Rule: pinsapply.RuleTooNew}
+	withdrawn := pinsapply.Refusal{File: foundFile, Rule: pinsapply.RuleWithdrawn}
+	result := &pinsapply.Result{
+		Held: []pinsapply.Refusal{young}, Refused: []pinsapply.Refusal{withdrawn},
+	}
+
+	got, err := staying(result)
+	if want := []pinsapply.Refusal{young, withdrawn}; err != nil || !slices.Equal(got, want) {
+		t.Errorf("staying = %+v, %v; want %+v", got, err, want)
+	}
+
+	result.Refused[0].Rule = pinsapply.RuleMoved
+	if got, err := staying(result); err == nil {
+		t.Errorf("staying = %+v; want an error for a moved tag", got)
+	}
 }
 
 // No pin moves when a transformer fails, when the signature rules or a source can't be

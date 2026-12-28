@@ -47,7 +47,7 @@ func Pins[T tree.Tree](
 		return none, nil, err
 	}
 
-	withdrawn, err := withdrawnOf(applied)
+	stay, err := staying(applied)
 	if err != nil {
 		return none, nil, err
 	}
@@ -62,25 +62,25 @@ func Pins[T tree.Tree](
 		return none, nil, err
 	}
 
-	return pinned, found.recordsWithout(withdrawn), nil
+	return pinned, found.recordsWithout(stay), nil
 }
 
-// withdrawnOf returns the pins that stay because their publisher withdrew the version
-// offered, which says nothing against the report. It fails when any other was refused,
-// or could not be judged.
-func withdrawnOf(applied *pinsapply.Result) ([]pinsapply.Refusal, error) {
+// staying returns the pins that stay because their publisher withdrew the version
+// offered, or because it is too new, neither of which says anything against the report.
+// It fails when any other was refused, or could not be judged.
+func staying(applied *pinsapply.Result) ([]pinsapply.Refusal, error) {
 	if err := applied.Err(); err != nil {
 		return nil, err
 	}
 
 	var (
-		withdrawn []pinsapply.Refusal
-		wrong     []string
+		stay  = slices.Clone(applied.Held)
+		wrong []string
 	)
 
 	for _, r := range applied.Refused {
 		if r.Rule == pinsapply.RuleWithdrawn {
-			withdrawn = append(withdrawn, r)
+			stay = append(stay, r)
 		} else {
 			wrong = append(wrong, fmt.Sprintf("%s: %s: %s", r.File, r.Rule, r.Message))
 		}
@@ -92,18 +92,18 @@ func withdrawnOf(applied *pinsapply.Result) ([]pinsapply.Refusal, error) {
 			strings.Join(wrong, "\n"))
 	}
 
-	return withdrawn, nil
+	return stay, nil
 }
 
-// recordsWithout returns l's records, with the sources of withdrawn, pins that did not
-// move after all, recorded as held.
-func (l *LookedUp) recordsWithout(withdrawn []pinsapply.Refusal) []Record {
+// recordsWithout returns l's records, with the sources of stay, pins that did not move
+// after all, recorded as held.
+func (l *LookedUp) recordsWithout(stay []pinsapply.Refusal) []Record {
 	records := slices.Clone(l.records)
 
 	for i := range l.pins {
 		pin := &l.pins[i]
 
-		at := slices.IndexFunc(withdrawn, func(r pinsapply.Refusal) bool {
+		at := slices.IndexFunc(stay, func(r pinsapply.Refusal) bool {
 			return r.File == pin.File && r.Line == pin.Line
 		})
 		if at < 0 {
@@ -114,8 +114,13 @@ func (l *LookedUp) recordsWithout(withdrawn []pinsapply.Refusal) []Record {
 		setter, _ := pin.LookupSetter()
 
 		for k := range records {
-			if samePin(records[k].Source, setter) {
-				records[k].Reason, records[k].Detail = reasonHeldWithdrawn, withdrawn[at].Message
+			if !samePin(records[k].Source, setter) {
+				continue
+			}
+
+			records[k].Reason, records[k].Detail = reasonHeldWithdrawn, stay[at].Message
+			if stay[at].Rule == pinsapply.RuleTooNew {
+				records[k].Reason, records[k].To = reasonHeldFloor, ""
 			}
 		}
 	}

@@ -9,8 +9,10 @@ import (
 	"maps"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 
 	"dagger/transform/marked"
@@ -22,6 +24,8 @@ const (
 	next   = "https://github.com/example/tool.git?next"
 	// written is the package of the pin that a file of the workspace writes.
 	written = "pkg:oci/engine?repository_url=registry.dagger.io/engine"
+
+	aFile, bFile = "a/env.yaml", "b/env.yaml"
 )
 
 var digest = strings.Repeat("0", 64)
@@ -29,8 +33,8 @@ var digest = strings.Repeat("0", 64)
 // files hold two pins of one npm package, a pin whose Transformer is explicit, and one
 // written from a file.
 var files = tree.Files{
-	"a/env.yaml": pin("A", "pkg:npm/widget", widget) + pin("B", "pkg:npm/other", other),
-	"b/env.yaml": pin("A", "pkg:npm/widget", widget) + pin("C", "pkg:github/example/tool", next) +
+	aFile: pin("A", "pkg:npm/widget", widget) + pin("B", "pkg:npm/other", other),
+	bFile: pin("A", "pkg:npm/widget", widget) + pin("C", "pkg:github/example/tool", next) +
 		"D: registry.dagger.io/engine:v1@sha256:" + digest + " # pin: " + written +
 		" # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}\n",
 }
@@ -255,5 +259,43 @@ func TestReadMarkedAlone(t *testing.T) {
 	}
 	if got, err := Read(t.Context(), source, cutoff); err == nil {
 		t.Errorf("Read = %s; want an error", got)
+	}
+}
+
+// Each pin's cutoff is that of the days its rule states, or of the workspace's. A pin
+// whose Transformer is explicit has the workspace's, though a rule covers it too.
+func TestCutoffs(t *testing.T) {
+	day := func(days int) (time.Time, error) {
+		if days < 0 {
+			return time.Time{}, errors.New("no such day")
+		}
+
+		return time.Unix(int64(days), 0), nil
+	}
+	stated := tree.Files{
+		"c/tool.yaml": "apiVersion: github.com/v1alpha1\nkind: Transformer\n" +
+			"metadata:\n  name: " + next + "\n",
+		File: "packageRules:\n- description: why\n  matchDepNames: [pkg:npm/widget, " +
+			"\"pkg:github/**\"]\n" +
+			"  minimumReleaseAge: 7 days\n",
+	}
+	maps.Copy(stated, files)
+
+	cutoffOf, err := Cutoffs(t.Context(), stated, 3, day)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for pin, want := range map[marker.Pin]int64{
+		{File: aFile, Line: 1}: 7, {File: aFile, Line: 2}: 3,
+		{File: bFile, Line: 1}: 7, {File: bFile, Line: 2}: 3,
+	} {
+		if got := cutoffOf(&pin).Unix(); got != want {
+			t.Errorf("%s:%d has the cutoff of %d days; want %d", pin.File, pin.Line, got, want)
+		}
+	}
+
+	if _, err := Cutoffs(t.Context(), stated, -1, day); err == nil {
+		t.Error("Cutoffs of a negative age: want an error")
 	}
 }

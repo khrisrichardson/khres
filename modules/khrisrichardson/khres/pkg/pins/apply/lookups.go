@@ -30,6 +30,10 @@ type Lookups struct {
 	// repository, the index's for an image of several platforms, and false when
 	// the repository has no such tag.
 	Digest func(ctx context.Context, repository, tag string) (digest string, ok bool, err error)
+	// TooNew returns why of, pins of one package, wait to move to image,
+	// repository@digest, as one built too recently does, or nothing when they need not.
+	// Without it, none waits.
+	TooNew func(ctx context.Context, of []marker.Pin, image string) (why string, err error)
 	// Rejects returns why the workspace's rule for who may sign image,
 	// repository:tag@digest, rejects it, or nothing when it accepts it.
 	Rejects func(ctx context.Context, image string) (why string, err error)
@@ -71,14 +75,15 @@ type Listed struct {
 }
 
 // lookup returns the rule and the reason by which what an entry offers is not
-// what its source has, or is signed by no one its rule accepts, and nothing when
-// neither is so.
+// what its source has, is too new, or is signed by no one its rule accepts, and
+// nothing when none is so.
 type lookup func(ctx context.Context, e *entry) (rule, message string, err error)
 
-// of returns the lookup for p, a pin e is about, or nil when there is none for its kind,
-// and whether that lookup says itself that what e offers is newer, as only a commit's
+// of returns the lookup for pins, those e is about, or nil when there is none for their
+// kind, and whether that lookup says itself that what e offers is newer, as only a commit's
 // source can.
-func (ask *Lookups) of(p *marker.Pin, e *entry) (look lookup, orders bool) {
+func (ask *Lookups) of(pins []marker.Pin, e *entry) (look lookup, orders bool) {
+	p := &pins[0]
 	if address, ok := repositoryOf(p); ok {
 		_, named := p.TagCommit()
 
@@ -94,7 +99,7 @@ func (ask *Lookups) of(p *marker.Pin, e *entry) (look lookup, orders bool) {
 		}
 	}
 
-	return ask.ordered(p), false
+	return ask.ordered(pins), false
 }
 
 // repositoryOf returns the address of the GitHub repository p pins a tag, a branch or a
@@ -107,12 +112,14 @@ func repositoryOf(p *marker.Pin) (address string, ok bool) {
 	return "https://github.com/" + repository, onGitHub && !strings.Contains(repository, "?")
 }
 
-// ordered returns the lookup for a pin of p's kind whose versions have an order, or nil
-// when there is none.
-func (ask *Lookups) ordered(p *marker.Pin) lookup {
+// ordered returns the lookup for pins, of one package whose versions have an order, or
+// nil when there is none for their kind.
+func (ask *Lookups) ordered(pins []marker.Pin) lookup {
+	p := &pins[0]
+
 	if image, ok := p.Image(); ok {
 		return func(ctx context.Context, e *entry) (rule, message string, err error) {
-			return ask.image(ctx, e, image)
+			return ask.image(ctx, e, pins, image)
 		}
 	}
 
@@ -197,9 +204,9 @@ func (ask *Lookups) tag(
 	return "", "", nil
 }
 
-// image looks up the image e offers of repository.
+// image looks up the image of repository that e offers pins.
 func (ask *Lookups) image(
-	ctx context.Context, e *entry, repository string,
+	ctx context.Context, e *entry, pins []marker.Pin, repository string,
 ) (rule, message string, err error) {
 	digest, ok, err := ask.Digest(ctx, repository, e.offered.NewValue)
 
@@ -211,6 +218,18 @@ func (ask *Lookups) image(
 	case digest != "sha256:"+e.offered.NewDigest:
 		return RuleDigest, fmt.Sprintf("tag %s of %s names digest %s, and the report says %q",
 			e.offered.NewValue, e.purl, digest, e.offered.NewDigest), nil
+	}
+
+	// A tag its publisher moves to each release keeps no older build to wait on.
+	if ask.TooNew != nil && e.offered.NewValue != e.version {
+		waits, ageErr := ask.TooNew(ctx, pins, repository+"@"+digest)
+
+		switch {
+		case ageErr != nil:
+			return "", "", fmt.Errorf("find how old %s is: %w", e.offered.NewValue, ageErr)
+		case waits != "":
+			return RuleTooNew, fmt.Sprintf("%s waits: %s", e.offered.NewValue, waits), nil
+		}
 	}
 
 	why, err := ask.Rejects(ctx, repository+":"+e.offered.NewValue+"@"+digest)

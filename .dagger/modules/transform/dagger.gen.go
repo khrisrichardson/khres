@@ -84,11 +84,13 @@ func (r Applied) MarshalJSON() ([]byte, error) {
 	var concrete struct {
 		Outcome string
 		Reason  string
+		Held    string
 		Receipt string
 		Changes *dagger.Changeset
 	}
 	concrete.Outcome = r.Outcome
 	concrete.Reason = r.Reason
+	concrete.Held = r.Held
 	concrete.Receipt = r.Receipt
 	concrete.Changes = r.Changes
 	return json.Marshal(&concrete)
@@ -98,6 +100,7 @@ func (r *Applied) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
 		Outcome string
 		Reason  string
+		Held    string
 		Receipt string
 		Changes *dagger.Changeset
 	}
@@ -107,6 +110,7 @@ func (r *Applied) UnmarshalJSON(bs []byte) error {
 	}
 	r.Outcome = concrete.Outcome
 	r.Reason = concrete.Reason
+	r.Held = concrete.Held
 	r.Receipt = concrete.Receipt
 	r.Changes = concrete.Changes
 	return nil

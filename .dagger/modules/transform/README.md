@@ -172,6 +172,16 @@ A version the report holds back, with `pendingChecks`, as one released too
 recently, moves no pin and is no fault. Renovate still lists such a version, so
 the field is what says to wait.
 
+Renovate knows when a release was published only where its source says so, which
+few image registries do, so `apply` reads the build date a new image states in
+its config, linux/amd64's for one of several platforms. That date is the
+publisher's own word. An image dated after the floor's cutoff, that of
+`releaseAgeDays` or of the pin's `minimumReleaseAge` in `update-policy.yaml`,
+waits, and so does one with no known date, as a reproducible build that writes
+1970-01-01. `apply` names each such pin and why in `held`, beside its outcome,
+which stays clean. A tag that names no one release, such as `latest`, moves as
+published, since it keeps no older build to wait on.
+
 Each pin is judged alone, so the others still move, and `apply` returns its
 outcome beside its changes: read it first, since the changes hold only the pins
 that moved. It moves the pins of a Git tag and its commit, the form of a tool
