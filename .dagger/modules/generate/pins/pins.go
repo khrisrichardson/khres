@@ -252,8 +252,9 @@ func pinsCode(file string, env []byte) (string, error) {
 }
 
 // lockEdit returns the edit that writes LockFile beside the pins of m, a Go module of
-// t, when the module is a Dagger module that does not provide wolfi-base, and the one
-// that removes it otherwise. base is the file that pins wolfi-base.
+// t, when the module is a Dagger module, and the one that removes it otherwise. base is
+// the file that pins wolfi-base: the module that provides the image locks its own
+// packages, so it gets one only for the names of what a pinned.go pins.
 func lockEdit(ctx context.Context, t tree.Tree, m *module, base string) (tree.Edit, error) {
 	target, manifestFile := path.Join(m.dir, LockFile), path.Join(m.dir, manifest.File)
 
@@ -262,7 +263,7 @@ func lockEdit(ctx context.Context, t tree.Tree, m *module, base string) (tree.Ed
 		return tree.Edit{}, err
 	}
 
-	if !isDagger || m.file == base {
+	if !isDagger || m.file == base && !m.inGo() {
 		return tree.Remove(target), nil
 	}
 
@@ -294,6 +295,7 @@ type moduleLock struct {
 	Base     string // the file of the module that pins wolfi-base, from the workspace root
 	BaseFile string // its name
 	BaseDir  string // its directory, which has the lock of the build base
+	IsBase   bool   // whether File is Base, whose module locks its own packages
 
 	// InGo is true for a module that pins its tools as Go constants. Constants are then
 	// the Wolfi packages it pins, by name, each by the constant of its version.
@@ -337,7 +339,7 @@ func lockCode(
 	lock := moduleLock{
 		File: m.file, PinsFile: path.Base(m.file), Name: name, Type: daggername.MainObject(name),
 		Locked: len(packages) > 0, Base: base, BaseFile: path.Base(base),
-		BaseDir: path.Dir(base), InGo: m.inGo(),
+		BaseDir: path.Dir(base), IsBase: m.file == base, InGo: m.inGo(),
 	}
 
 	if lock.InGo {

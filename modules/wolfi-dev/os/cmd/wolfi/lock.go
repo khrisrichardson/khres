@@ -32,12 +32,12 @@ import (
 )
 
 // lockFile is the lock of the build base, in apko's lock format: every package
-// the build base holds, the closure of the packages env.yaml pins on the
+// the build base holds, the closure of the packages pinned.go pins on the
 // pinned wolfi-base, by architecture, with its version and checksum.
 const lockFile = "apk.lock.json"
 
-// lockFiles is what Lock reads, env.yaml, and writes, the lock, which it
-// derives from env.yaml and the lock it wrote before rather than from the rest
+// lockFiles is what Lock reads, pinned.go, and writes, the lock, which it
+// derives from pinned.go and the lock it wrote before rather than from the rest
 // of the workspace. Every module's pins are a superset of this module's, since a
 // pattern cannot name only the files of the declaring module.
 var lockFiles = declaration.Files{
@@ -62,16 +62,16 @@ const (
 
 // Lock writes apk.lock.json, the closure of the build base's pinned packages.
 //
-// The closure is that of the Wolfi packages env.yaml pins on the pinned
+// The closure is that of the Wolfi packages pinned.go pins on the pinned
 // wolfi-base, for each architecture Wolfi builds. It resolves with apko's
 // resolver, from the repositories, signing keys and pinned packages of the
 // image, as the image's apk would resolve an apk add of the pinned packages.
 // It keeps every version the lock already holds that the pins still allow, so
-// the lock follows env.yaml, not the index, and its stale check fails only
+// the lock follows pinned.go, not the index, and its stale check fails only
 // when a pin moved and the lock did not, or when the lock lacks a package the
 // closure needs. BuildBase installs exactly what the lock holds.
 //
-// It reads env.yaml as the workspace holds it, not the copy built into this
+// It reads pinned.go as the workspace holds it, not the copy built into this
 // module, so it follows a pin a reconcile moved earlier in the same run.
 // +generate
 func (*Wolfi) Lock(ctx context.Context, ws *dagger.Workspace) (cs *dagger.Changeset, err error) {
@@ -138,7 +138,7 @@ func resolveLock(
 ) (pkglock.Lock, error) {
 	lock := pkglock.Lock{
 		Version: "v1",
-		Config:  &pkglock.Config{Name: pins.EnvFile, DeepChecksum: checksum},
+		Config:  &pkglock.Config{Name: pins.GoFile, DeepChecksum: checksum},
 		Contents: pkglock.LockContents{
 			Keyrings:                []pkglock.LockKeyring{},
 			BuildRepositories:       []pkglock.LockRepo{},
@@ -322,7 +322,7 @@ func lockedFor(lock *pkglock.Lock, arch string) map[string]string {
 }
 
 // pinsChecksum returns the checksum of what the lock is resolved from: the
-// pinned wolfi-base, base, and the packages env.yaml pins, as name=version,
+// pinned wolfi-base, base, and the packages pinned.go pins, as name=version,
 // written as apko writes a lock's checksum. A lock whose checksum differs was
 // resolved for other pins.
 func pinsChecksum(base string, named []string) string {
@@ -333,8 +333,8 @@ func pinsChecksum(base string, named []string) string {
 }
 
 // errStaleLock is locked's error for a lock resolved for other pins than
-// env.yaml's.
-var errStaleLock = errors.New(lockFile + " was resolved for other pins than env.yaml's: " +
+// pinned.go's.
+var errStaleLock = errors.New(lockFile + " was resolved for other pins than pinned.go's: " +
 	"run the wolfi module's lock generator")
 
 // locked returns the packages lock holds for arch, as the name=version apk add
@@ -397,14 +397,9 @@ func marshalLock(lock *pkglock.Lock) ([]byte, error) {
 
 // buildBaseLayer returns the packages the lock holds for the default
 // platform's architecture, the build-base layer, as the name=version apk add
-// takes, once it checks the lock was resolved for env.yaml's pins, or, when it
-// was not, the packages env.yaml pins, as baseLayer says.
+// takes, once it checks the lock was resolved for pinned.go's pins, or, when it
+// was not, the packages pinned.go pins, as baseLayer says.
 func buildBaseLayer(ctx context.Context) ([]string, error) {
-	base, err := pinned(baseSetter)
-	if err != nil {
-		return nil, err
-	}
-
 	platform, err := core.DefaultPlatform(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("resolve default platform: %w", err)
@@ -416,19 +411,19 @@ func buildBaseLayer(ctx context.Context) ([]string, error) {
 	}
 
 	layer, err := locked(
-		&lock, apkArchitecture(platform), pinsChecksum(base, wolfiPackages), wolfiPackages,
+		&lock, apkArchitecture(platform), pinsChecksum(wolfiBasePin, wolfiPackages), wolfiPackages,
 		errStaleLock)
 
 	return baseLayer(layer, err, wolfiPackages)
 }
 
 // baseLayer returns layer, what the lock holds of the build base, or, when err
-// says the lock is stale, named, the packages env.yaml pins, unlocked, with a
+// says the lock is stale, named, the packages pinned.go pins, unlocked, with a
 // line on stderr naming the generator that rewrites the lock. They do not
 // fail, as installed's do not: every module that compiles C builds on this
 // layer, so a stale lock, such as a wolfi-base bump leaves, would fail each of
 // them before the lock generator rewrites it in the same reconcile. The
-// reconcile's stale check holds the lock in the tree to env.yaml's pins.
+// reconcile's stale check holds the lock in the tree to pinned.go's pins.
 func baseLayer(layer []string, err error, named []string) ([]string, error) {
 	if errors.Is(err, errStaleLock) {
 		fmt.Fprintf(os.Stderr, "%v; installing %s unlocked\n", err, strings.Join(named, " "))

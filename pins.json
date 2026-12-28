@@ -70,8 +70,8 @@
       "evidence": {
         "occurrences": [
           {
-            "location": "modules/wolfi-dev/os/cmd/wolfi/env.yaml",
-            "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_BUILD_BASE"
+            "location": "modules/wolfi-dev/os/cmd/wolfi/pinned.go",
+            "symbol": "buildBasePin"
           }
         ]
       }
@@ -1321,8 +1321,8 @@
             "symbol": "services.dev.image"
           },
           {
-            "location": "modules/wolfi-dev/os/cmd/wolfi/env.yaml",
-            "symbol": "CGR_DEV_CHAINGUARD_WOLFI_BASE"
+            "location": "modules/wolfi-dev/os/cmd/wolfi/pinned.go",
+            "symbol": "wolfiBasePin"
           }
         ]
       }

@@ -174,7 +174,7 @@ func (r *Codeql) WithExec(args []string) *Codeql { // codeql (../../main.go:149:
 
 // WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,
 // as the wolfi module's PackageLock resolves it from the wolfi module's
-// env.yaml and lock as the workspace holds them.
+// pinned.go and lock as the workspace holds them.
 //
 // The module installs exactly what the lock holds, every package at its locked
 // version, by passing wolfiLock to the wolfi module, so no dependency is

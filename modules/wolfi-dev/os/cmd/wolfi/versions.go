@@ -29,15 +29,10 @@ func (*Wolfi) Versions(
 	// The packages' names, such as cosign-3.
 	names []string,
 ) ([]string, error) {
-	base, err := pinned(baseSetter)
-	if err != nil {
-		return nil, err
-	}
-
 	indexes := make([][]apk.NamedIndex, 0, len(lockPlatforms))
 
 	for _, platform := range lockPlatforms {
-		_, repositories, keys, err := baseConfig(ctx, base, platform)
+		_, repositories, keys, err := baseConfig(ctx, wolfiBasePin, platform)
 		if err != nil {
 			return nil, err
 		}

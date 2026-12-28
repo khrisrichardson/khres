@@ -102,12 +102,12 @@ func (r *Wolfi) Binary(name string, path string, packages []string, lock *File, 
 
 // WolfiBuildBaseOpts contains options for Wolfi.BuildBase
 type WolfiBuildBaseOpts struct {
-	Packages []string // wolfi (../../main.go:145:2)
+	Packages []string // wolfi (../../main.go:140:2)
 
-	Lock *File // wolfi (../../main.go:147:2)
+	Lock *File // wolfi (../../main.go:142:2)
 }
 
-// BuildBase returns the pinned image with the Wolfi packages env.yaml pins,
+// BuildBase returns the pinned image with the Wolfi packages pinned.go pins,
 // build-base, Wolfi's C toolchain, installed as a layer of its own, then the
 // given packages on top. Every
 // toolchain that compiles C, the Go toolchain for cgo and cargo for crates'
@@ -119,7 +119,7 @@ type WolfiBuildBaseOpts struct {
 // says. With lock, the lock PackageLock returns for the packages, so do the
 // packages on top, and they move no package of the layer. A lock resolved for
 // other pins installs the packages as installed says.
-func (r *Wolfi) BuildBase(opts ...WolfiBuildBaseOpts) *Container { // wolfi (../../main.go:142:1)
+func (r *Wolfi) BuildBase(opts ...WolfiBuildBaseOpts) *Container { // wolfi (../../main.go:137:1)
 	q := r.query.Select("buildBase")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `packages` optional argument
@@ -222,16 +222,16 @@ func (r *Wolfi) UnmarshalJSON(bs []byte) error {
 
 // Lock writes apk.lock.json, the closure of the build base's pinned packages.
 //
-// The closure is that of the Wolfi packages env.yaml pins on the pinned
+// The closure is that of the Wolfi packages pinned.go pins on the pinned
 // wolfi-base, for each architecture Wolfi builds. It resolves with apko's
 // resolver, from the repositories, signing keys and pinned packages of the
 // image, as the image's apk would resolve an apk add of the pinned packages.
 // It keeps every version the lock already holds that the pins still allow, so
-// the lock follows env.yaml, not the index, and its stale check fails only
+// the lock follows pinned.go, not the index, and its stale check fails only
 // when a pin moved and the lock did not, or when the lock lacks a package the
 // closure needs. BuildBase installs exactly what the lock holds.
 //
-// It reads env.yaml as the workspace holds it, not the copy built into this
+// It reads pinned.go as the workspace holds it, not the copy built into this
 // module, so it follows a pin a reconcile moved earlier in the same run.
 func (r *Wolfi) Lock(ws *Workspace) *Generator { // wolfi (../../lock.go:77:1)
 	assertNotNil("ws", ws)
@@ -245,7 +245,7 @@ func (r *Wolfi) Lock(ws *Workspace) *Generator { // wolfi (../../lock.go:77:1)
 type WolfiPackageLockOpts struct {
 	Previous *File // wolfi (../../packages.go:44:2)
 	//
-	// This module's env.yaml, which pins wolfi-base, as the caller's workspace
+	// This module's pinned.go, which pins wolfi-base, as the caller's workspace
 	// holds it.
 	//
 	BasePins *File // wolfi (../../packages.go:48:2)
@@ -269,7 +269,7 @@ type WolfiPackageLockOpts struct {
 // the build base's lock and the packages, so a move of any of them makes the
 // lock stale.
 //
-// A generator passes basePins and baseLock, this module's env.yaml and
+// A generator passes basePins and baseLock, this module's pinned.go and
 // apk.lock.json as its workspace holds them, and the lock is resolved from
 // them rather than from this module's own source: a reconcile that moves them
 // changes the workspace as it runs, and every caller's lock follows them in

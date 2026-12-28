@@ -1,7 +1,7 @@
 {
   "version": "v1",
   "config": {
-    "name": "env.yaml",
+    "name": "pinned.go",
     "checksum": "sha256-SSXrYX6AEOLnNeahYp59ZgqPsbE1qvPS93HNAe0N15Q="
   },
   "contents": {

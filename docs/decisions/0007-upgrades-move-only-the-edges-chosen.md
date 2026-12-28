@@ -41,7 +41,7 @@ as an untagged commit waits for the first tagged release at or above it. The
 held edges stay where they are.
 
 An npm tool's lock takes the same two steps. Its direct edges are the packages
-its `env.yaml` pins, which the pin transformers move to their newest releases.
+its `pinned.go` pins, which the pin transformers move to their newest releases.
 Each version in the lock that a vulnerability osv.dev knows affects is then
 replaced by the smallest version that fixes it. The tool's `overrides`
 generator, which runs with the weekly update, writes those replacements to
