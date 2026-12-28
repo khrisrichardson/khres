@@ -50,9 +50,9 @@ type Entrypoint implements ModuleEntrypoint {
           function("Advisories", typeDef.withObject("Changeset"))
             .withDescription("Advisories writes advisories.json, the workspace's known vulnerabilities.\n\nIt writes one section for each source of advisories an ecosystem registers,\nkeyed by the source's name: the advisories of every package the workspace\npins in that ecosystem, from its database, with the database's revision,\nand what applying them offline needs. Its output follows the databases,\nnot the tree, so a reconcile runs it only with --network, as the weekly\nupgrade does; the nightly run writes it too, and starts the upgrade when a\nfix it lists since raises a pin. Floors applies the file in every\nreconcile.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)
-            .withSourceMap(sourceMap("advisories.go", 48, 1))
+            .withSourceMap(sourceMap("advisories.go", 54, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("advisories.go", 49, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("advisories.go", 55, 23))
         )
         .withFunction(
           function("Apply", typeDef.withObject("Applied"))
@@ -106,10 +106,10 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("LookupWithRenovate", typeDef.withObject("LookedUp"))
-            .withDescription("LookupWithRenovate reports what Lookup does, as Renovate finds it, and changes nothing.\n\nRenovate asks each registry in a run of its own, all at once, and holds each pin to\nwhat update-policy.yaml says of it. A registry that refuses, as one over its limit\ndoes, costs its own pins, which have a warning that says so, and no others. A version\nthat the policy or the release-age floor holds back is named, with pendingChecks set.\n\nApply still has to say of an image how old it is, since few image registries do, and of\nany version whether its signature rule accepts it. A Transformer's own policy is not\nread here: state it in update-policy.yaml.")
+            .withDescription("LookupWithRenovate reports what Lookup does, as Renovate finds it, and changes nothing.\n\nRenovate asks each registry in a run of its own, all at once, and holds each pin to\nwhat update-policy.yaml says of it. A registry that refuses, as one over its limit\ndoes, costs its own pins, which have a warning that says so, and no others. A version\nthat the policy or the release-age floor holds back is named, with pendingChecks set.\n\nA release that fixes a known vulnerability of the one a pin is at, or would move to,\ndoes not wait for its age, as osv.dev knows npm packages, crates, Wolfi packages and Go\nmodules. The policy still keeps a pin from it.\n\nApply still has to say of an image how old it is, since few image registries do, and of\nany version whether its signature rule accepts it. A Transformer's own policy is not\nread here: state it in update-policy.yaml.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)
-            .withSourceMap(sourceMap("renovate.go", 39, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("renovate.go", 40, 23))
+            .withSourceMap(sourceMap("renovate.go", 43, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("renovate.go", 44, 23))
         )
         .withFunction(
           function("Pins", typeDef.withObject("Changeset"))

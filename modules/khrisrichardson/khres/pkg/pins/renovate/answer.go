@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
@@ -152,6 +153,10 @@ func (a *Asked) foundOf(i int, deps map[string]*dependency) pinsreport.Found {
 		}
 	}
 
+	f.Young = slices.DeleteFunc(f.Young, func(to marker.Pin) bool {
+		return barred(&a.pins[i], to.Version) != ""
+	})
+
 	if !a.narrow[i] {
 		return f
 	}
@@ -161,6 +166,8 @@ func (a *Asked) foundOf(i int, deps map[string]*dependency) pinsreport.Found {
 		return pinsreport.Found{Why: "what the update policy holds back is unknown: " + err.Error()}
 	}
 
+	// The policy keeps the pin from these whatever their age.
+	newer.Young = nil
 	why := cmp.Or(barred(&a.pins[i], newer.To.Version), kept(a.ranges[i]))
 
 	switch {
@@ -224,11 +231,16 @@ func (a *Asked) offered(i int, updates []update) pinsreport.Found {
 		f.Newer = u.PendingVersions[n-1]
 	}
 
+	for _, version := range u.PendingVersions {
+		f.Young = append(f.Young, movedTo(pin, &update{NewValue: version}))
+	}
+
 	switch {
 	case f.To == *pin:
 		return pinsreport.Found{State: pinsreport.Current}
 	case u.PendingChecks:
 		f.State, f.Why = pinsreport.Held, "it was released too recently"
+		f.Young = append(f.Young, f.To)
 
 		return f
 	case at < last:

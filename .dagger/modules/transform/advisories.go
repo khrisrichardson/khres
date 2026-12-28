@@ -5,8 +5,13 @@ package main
 
 import (
 	"context"
+	"fmt"
+	"strings"
+
+	packageurl "github.com/package-url/packageurl-go"
 
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
+	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
@@ -15,6 +20,7 @@ import (
 	"dagger.io/dagger/core"
 
 	"dagger/transform/internal/dagger"
+	"dagger/transform/updates"
 )
 
 // advisoriesFile is the known vulnerabilities of what the workspace pins, as
@@ -59,4 +65,65 @@ func (*Transform) Advisories(
 	file := core.NewDirectory().WithNewFile(advisoriesFile, string(contents)).File(advisoriesFile)
 
 	return advisoriesFiles.WithDaggerModuleFile(ctx, ws, advisoriesFile, file)
+}
+
+// knownVulnerabilities returns the vulnerabilities osv.dev knows of each of releases that
+// has any, today and not as of advisories.json, which has only what the workspace pins now.
+func knownVulnerabilities(
+	ctx context.Context, releases []updates.Release,
+) (map[updates.Release][]string, error) {
+	pkgs, of := []osv.Package{}, map[osv.Package]updates.Release{}
+
+	for _, r := range releases {
+		p, ok, err := osvPackage(r)
+		if err != nil {
+			return nil, err
+		}
+
+		if ok {
+			pkgs, of[p] = append(pkgs, p), r
+		}
+	}
+
+	if len(pkgs) == 0 {
+		return map[updates.Release][]string{}, nil
+	}
+
+	vulnerable, err := osv.Known(ctx, fetch.RetryClient, pkgs)
+	if err != nil {
+		return nil, fmt.Errorf("ask osv.dev: %w", err)
+	}
+
+	known := make(map[updates.Release][]string, len(vulnerable))
+	for p, ids := range vulnerable {
+		known[of[p]] = ids
+	}
+
+	return known, nil
+}
+
+// osvPackage returns r as osv.dev names it, and false for a kind of package whose
+// vulnerabilities it does not know by the versions pinned here.
+func osvPackage(r updates.Release) (osv.Package, bool, error) {
+	of, err := packageurl.FromString(r.Purl)
+	if err != nil {
+		return osv.Package{}, false, fmt.Errorf("%q: %w", r.Purl, err)
+	}
+
+	p := osv.Package{Name: strings.TrimPrefix(of.Namespace+"/"+of.Name, "/"), Version: r.Version}
+
+	switch {
+	case of.Type == packageurl.TypeNPM:
+		p.Ecosystem = osv.Npm
+	case of.Type == packageurl.TypeCargo:
+		p.Ecosystem = osv.CratesIO
+	case of.Type == packageurl.TypeApk && of.Namespace == "wolfi":
+		p.Ecosystem, p.Name = osv.Wolfi, of.Name
+	case of.Type == packageurl.TypeGolang:
+		p.Ecosystem, p.Name = osv.Go, r.Symbol
+	default:
+		return osv.Package{}, false, nil
+	}
+
+	return p, true, nil
 }
