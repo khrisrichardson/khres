@@ -107,7 +107,7 @@ func (t *tables) readPinTransformers(ctx context.Context) ([]pinTransformer, err
 		return nil, err
 	}
 
-	pins, err := t.workspacePins(ctx)
+	setters, err := t.pinSetters(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -117,7 +117,7 @@ func (t *tables) readPinTransformers(ctx context.Context) ([]pinTransformer, err
 		fns[i] = functions[i].fn
 	}
 
-	claimed, err := claims.Of(ctx, fns, claims.Claimable(pins))
+	claimed, err := claims.Of(ctx, fns, setters)
 	if err != nil {
 		return nil, err
 	}

@@ -43,9 +43,12 @@ var pinsFiles = declaration.Files{
 // Action at its commit. It must have a marker too, in every YAML and Go file but
 // Go's tests, those .krmignore lists and the generated ones. A version alone
 // looks like any other string, so one with no marker is not found, and neither
-// is a digest inside a longer text, such as a script.
+// is a digest inside a longer text, such as a script. A pinned.go is the
+// exception: it holds a module's pins and nothing else, so each of its strings
+// must have a marker.
 //
-// Its receipt examines each file that holds a marker, a setter or such a value,
+// Its receipt examines each file that holds a marker, a setter or such a value
+// and each pinned.go,
 // and finds each line that breaks this.
 // +check
 func (*Validate) Pins(ctx context.Context, ws *dagger.Workspace) error {

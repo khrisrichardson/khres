@@ -512,6 +512,11 @@ linters:
     - path: modules/siderolabs/talos/cmd/validate/boot\.go
       linters:
       - layout
+    # A pin and its marker are one line, as long as the purl that names what is
+    # pinned, and nothing on it can be broken.
+    - source: '// pin: pkg:'
+      linters:
+      - lll
     # A test, or a test-support package named by Go's <package>test
     # convention such as providertest, may panic on a broken fixture.
     - path: (_test\.go$|(^|/)[a-z]+test/[^/]+\.go$)

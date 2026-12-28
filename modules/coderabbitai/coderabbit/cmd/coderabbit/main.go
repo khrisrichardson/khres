@@ -1,5 +1,5 @@
 // Package main is a Dagger module for the CodeRabbit CLI, from the binary of
-// its release, pinned in env.yaml, and for a CodeRabbit review of the
+// its release, pinned in pinned.go, and for a CodeRabbit review of the
 // workspace's changes, run locally.
 //
 // It is written by hand: the CLI is not open source, so Wolfi packages it not,
@@ -30,20 +30,17 @@ import (
 const (
 	// releases is where CodeRabbit serves its release archives, by version.
 	releases = "https://cli.coderabbit.ai/releases/"
-	// latest starts the setter of a pinned archive: the URL CodeRabbit serves
-	// it at for the latest release.
-	latest = releases + "latest/"
 	// bin is where the module puts coderabbit.
 	bin = "/usr/local/bin/coderabbit"
 	// mount is where a source directory is mounted.
 	mount = "/mnt"
 )
 
-// archives are the archives env.yaml pins, by Go architecture: CodeRabbit
-// names its x86-64 archive x64.
-var archives = map[string]string{
-	"amd64": "coderabbit-linux-x64.zip",
-	"arm64": "coderabbit-linux-arm64.zip",
+// archives are the archives pinned.go pins, by Go architecture. CodeRabbit names
+// its x86-64 archive x64.
+var archives = map[string]struct{ name, pin string }{
+	"amd64": {name: "coderabbit-linux-x64.zip", pin: amd64Pin},
+	"arm64": {name: "coderabbit-linux-arm64.zip", pin: arm64Pin},
 }
 
 // Coderabbit runs the CodeRabbit CLI in a container.
@@ -52,7 +49,7 @@ type Coderabbit struct {
 	Ctr *dagger.Container
 }
 
-// New installs the CodeRabbit CLI at the release pinned in env.yaml, beside
+// New installs the CodeRabbit CLI at the release pinned in pinned.go, beside
 // git, which it reads the changes to review with, and with source mounted at
 // /mnt as the working directory when given.
 func New(
@@ -91,37 +88,33 @@ func binary(ctx context.Context) (*dagger.File, error) {
 		return nil, fmt.Errorf("resolve default platform: %w", err)
 	}
 
-	arch, ok := strings.CutPrefix(string(platform), "linux/")
+	arch, isLinux := strings.CutPrefix(string(platform), "linux/")
 
-	archive := archives[arch]
-	if !ok || archive == "" {
+	archive, ok := archives[arch]
+	if !isLinux || !ok {
 		return nil, fmt.Errorf("coderabbit is pinned for linux/amd64 and linux/arm64, not %s",
 			platform)
 	}
 
-	version, digest, err := pinnedDigest(latest + archive)
-	if err != nil {
-		return nil, err
-	}
+	version, digest, _ := strings.Cut(archive.pin, "@")
 
 	const zip, out = "/coderabbit.zip", "/out"
 
 	return wolfi.New().Container().
-		WithFile(zip, core.HTTP(releases+version+"/"+archive, dagger.HTTPOpts{Checksum: digest})).
+		WithFile(zip, core.HTTP(
+			releases+version+"/"+archive.name, dagger.HTTPOpts{Checksum: digest},
+		)).
 		WithExec([]string{"mkdir", out}).
 		WithExec([]string{"unzip", "-q", zip, "-d", out}).
 		File(out + "/coderabbit"), nil
 }
 
-// Pinned returns the release of the CodeRabbit CLI pinned in env.yaml.
-func (*Coderabbit) Pinned() (string, error) {
+// Pinned returns the release of the CodeRabbit CLI pinned in pinned.go.
+func (*Coderabbit) Pinned() string {
 	// Every platform's archive is from the same release.
-	version, _, err := pinnedDigest(latest + archives["amd64"])
-	if err != nil {
-		return "", err
-	}
+	version, _, _ := strings.Cut(amd64Pin, "@")
 
-	return version, nil
+	return version
 }
 
 // Review returns CodeRabbit's review of the workspace's changes, as the

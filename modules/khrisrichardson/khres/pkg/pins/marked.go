@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -35,7 +36,9 @@ type Mismark struct {
 // pin that has none, whose setter names a source or whose value a digest or a
 // full commit fixes. A value with neither a marker nor a setter is a pin when it
 // is one marker.Unmarked returns, unless the .gitattributes of source marks its
-// file linguist-generated: its generator copied it from a pin elsewhere.
+// file linguist-generated: its generator copied it from a pin elsewhere. Each
+// string of a GoFile is a pin, since the file holds nothing else, and nothing but
+// its marker tells a version from any other string.
 func Mismarked(
 	ctx context.Context, source tree.Tree,
 ) (examined []string, found []Mismark, err error) {
@@ -46,7 +49,12 @@ func Mismarked(
 
 	either := holdsPin.String() + "|" + marker.FixedSearch
 
-	err = eachFile(ctx, source, either, func(file, contents string) error {
+	files, err := filesHolding(ctx, source, either, "**/"+GoFile)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	err = eachFile(ctx, source, files, func(file, contents string) error {
 		var wrong []string
 
 		held := holdsPin.MatchString(contents)
@@ -159,19 +167,18 @@ func Markers(ctx context.Context, source tree.Tree) ([]marker.Pin, error) {
 func eachMarked(
 	ctx context.Context, source tree.Tree, visit func(file, contents string) error,
 ) error {
-	return eachFile(ctx, source, holdsPin.String(), visit)
-}
-
-// eachFile calls visit as eachMarked does, with each file that has a line search,
-// a regular expression, matches.
-func eachFile(
-	ctx context.Context, source tree.Tree, search string, visit func(file, contents string) error,
-) error {
-	files, err := filesHolding(ctx, source, search)
+	files, err := filesHolding(ctx, source, holdsPin.String())
 	if err != nil {
 		return err
 	}
 
+	return eachFile(ctx, source, files, visit)
+}
+
+// eachFile calls visit with each of files, files of source, and its text.
+func eachFile(
+	ctx context.Context, source tree.Tree, files []string, visit func(file, contents string) error,
+) error {
 	for _, file := range files {
 		contents, err := source.Contents(ctx, file)
 		if err != nil {
@@ -186,8 +193,12 @@ func eachFile(
 	return nil
 }
 
-// filesHolding returns the files eachFile visits, sorted.
-func filesHolding(ctx context.Context, source tree.Tree, search string) ([]string, error) {
+// filesHolding returns the files of source, sorted, that have a line search, a
+// regular expression, matches, or that one of whole, include patterns, matches, but
+// those .krmignore lists and Go's tests.
+func filesHolding(
+	ctx context.Context, source tree.Tree, search string, whole ...string,
+) ([]string, error) {
 	ignore, err := krmIgnore(ctx, source)
 	if err != nil {
 		return nil, err
@@ -198,13 +209,21 @@ func filesHolding(ctx context.Context, source tree.Tree, search string) ([]strin
 		return nil, fmt.Errorf("find pins: %w", err)
 	}
 
-	files := make([]string, 0, len(matches))
+	var files []string
 
-	for _, m := range matches {
-		if !ignore.Ignored(m.File) && !strings.HasSuffix(m.File, "_test.go") {
-			files = append(files, m.File)
+	if len(whole) > 0 {
+		if files, err = source.Matching(ctx, whole); err != nil {
+			return nil, fmt.Errorf("find the files that hold only pins: %w", err)
 		}
 	}
+
+	for _, m := range matches {
+		files = append(files, m.File)
+	}
+
+	files = slices.DeleteFunc(files, func(file string) bool {
+		return ignore.Ignored(file) || strings.HasSuffix(file, "_test.go")
+	})
 
 	slices.Sort(files)
 
@@ -252,11 +271,16 @@ func wrongMarks(file, contents string) []string {
 }
 
 // unmarked returns what is wrong with the values of file, whose text is contents,
-// that marker.Unmarked returns, but on the lines that wrong, what wrongMarks
-// says of the file, names already. A file whose marker cannot be read is left to
-// what wrong says of it.
+// that marker.Unmarked returns, or of a GoFile marker.UnmarkedStrings, but on the
+// lines that wrong, what wrongMarks says of the file, names already. A file whose
+// marker cannot be read is left to what wrong says of it.
 func unmarked(file, contents string, wrong []string) []string {
-	values, err := marker.Unmarked(file, contents)
+	read, why := marker.Unmarked, "is fixed by a digest or a commit, with no marker beside it"
+	if path.Base(file) == GoFile {
+		read, why = marker.UnmarkedStrings, "has no marker beside it, and "+GoFile+" holds only pins"
+	}
+
+	values, err := read(file, contents)
 	if err != nil {
 		if len(wrong) > 0 {
 			return nil
@@ -275,8 +299,8 @@ func unmarked(file, contents string, wrong []string) []string {
 			continue
 		}
 
-		found = append(found, fmt.Sprintf("%s%q is fixed by a digest or a commit, with no marker "+
-			"beside it: want %s", line, value.Text, marker.Key.Comment("<purl>")))
+		found = append(found, fmt.Sprintf("%s%q %s: want %s",
+			line, value.Text, why, marker.Key.Comment("<purl>")))
 	}
 
 	return found

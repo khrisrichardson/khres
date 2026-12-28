@@ -53,7 +53,7 @@ func TestMermaid(t *testing.T) {
 func TestOrder(t *testing.T) {
 	got := order([]pinTransformer{
 		{name: "git/git", pins: "Git tags"},
-		{name: "npm/cli", after: []string{"git/git"}, pins: "npm packages"},
+		{name: npmPins, after: []string{"git/git"}, pins: "npm packages"},
 	})
 
 	want := "```mermaid\nflowchart LR\n" +

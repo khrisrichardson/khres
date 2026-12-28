@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/krmignore"
 )
 
 const (
@@ -213,7 +214,7 @@ func TestMismarkedFiles(t *testing.T) {
 	const wrong = "G: 1 # pin: git\n"
 
 	examined, found, err := Mismarked(t.Context(), tree.Files{
-		".krmignore":         "testdata/\n",
+		krmignore.File:       "testdata/\n",
 		envPins:              markedGit + markedGit,
 		otherFile:            wrong,
 		"m/plain.yaml":       "a: 1\n",
@@ -240,6 +241,44 @@ func TestMismarkedFiles(t *testing.T) {
 	}
 }
 
+// Each string of a pinned.go needs a marker, with or without a digest and whether or
+// not another in the file has one, and a string of any other Go file does not.
+func TestMismarkedPinnedGo(t *testing.T) {
+	const (
+		bare   = "package m\n\nconst (\n\ta = \"1.2.3\"\n\tn = 1\n)\n"
+		mixed  = "package m\n\nconst (\n\ta = \"1\" // pin: pkg:apk/wolfi/git\n\tb = \"2\"\n)\n"
+		marked = "package m\n\nconst a = \"1\" // pin: pkg:apk/wolfi/git\n"
+	)
+
+	examined, found, err := Mismarked(t.Context(), tree.Files{
+		krmignore.File:       "testdata/\n",
+		".gitattributes":     "",
+		"a/" + GoFile:        bare,
+		"b/" + GoFile:        mixed,
+		"c/" + GoFile:        marked,
+		"d/other.go":         bare,
+		"testdata/" + GoFile: bare,
+		"e/un" + GoFile:      bare,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if want := []string{"a/" + GoFile, "b/" + GoFile, "c/" + GoFile}; !slices.Equal(examined, want) {
+		t.Errorf("examined %q, want %q", examined, want)
+	}
+
+	const why = "has no marker beside it, and pinned.go holds only pins: want # pin: <purl>"
+
+	want := []Mismark{
+		{File: "a/" + GoFile, Message: `a/pinned.go: line 4: "1.2.3" ` + why},
+		{File: "b/" + GoFile, Message: `b/pinned.go: line 5: "2" ` + why},
+	}
+	if !slices.Equal(found, want) {
+		t.Errorf("found %q, want %q", found, want)
+	}
+}
+
 // A value a digest fixes that has neither a marker nor a setter is found in a
 // file written by hand, once, and in no other: not in one a generator writes,
 // in Go's tests or in what .krmignore lists. A generated file's own marker is
@@ -254,7 +293,7 @@ func TestMismarkedDigests(t *testing.T) {
 	)
 
 	files := tree.Files{
-		".krmignore": "examples/\n",
+		krmignore.File: "examples/\n",
 		".gitattributes": generated + " linguist-generated=true\n" +
 			region + " linguist-generated\n",
 		composeFile:          "a: 1\n" + image + "\n",
