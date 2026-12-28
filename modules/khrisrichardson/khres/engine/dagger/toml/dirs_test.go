@@ -1,12 +1,13 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package toml
+package toml_test
 
 import (
 	"slices"
 	"testing"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/dagger/toml"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration/model"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 )
@@ -27,12 +28,12 @@ source = "github.com/dagger/go-sdk@v1.0.0"
 
 	want := []string{modDir, toolDir}
 
-	got, err := ModuleDirs(t.Context(), source)
+	got, err := toml.ModuleDirs(t.Context(), source)
 	if err != nil || !slices.Equal(got, want) {
 		t.Errorf("ModuleDirs = %q, %v; want %q", got, err, want)
 	}
 
-	got, err = ModuleDirs(t.Context(), tree.Files{})
+	got, err = toml.ModuleDirs(t.Context(), tree.Files{})
 	if err != nil || got != nil {
 		t.Errorf("ModuleDirs of no dagger.toml = %q, %v; want none", got, err)
 	}

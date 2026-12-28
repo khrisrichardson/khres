@@ -1,12 +1,14 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package sigstore
+package sigstore_test
 
 import (
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/sigstore"
 )
 
 func TestSigner(t *testing.T) {
@@ -15,18 +17,18 @@ func TestSigner(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	b, err := Parse(data)
+	b, err := sigstore.Parse(data)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	identity, issuer, err := Signer(b)
+	identity, issuer, err := sigstore.Signer(b)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	if identity != "https://github.com/siderolabs/talos/.github/workflows/ci.yaml@refs/tags/v1.14.7" ||
-		issuer != GitHubActions {
+		issuer != sigstore.GitHubActions {
 		t.Errorf("Signer = %s, %s", identity, issuer)
 	}
 
@@ -35,11 +37,12 @@ func TestSigner(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if b, err = Parse(data); err != nil {
+	if b, err = sigstore.Parse(data); err != nil {
 		t.Fatal(err)
 	}
 
-	if _, _, err := Signer(b); err == nil || !strings.Contains(err.Error(), "signed with a key") {
+	if _, _, err := sigstore.Signer(b); err == nil ||
+		!strings.Contains(err.Error(), "signed with a key") {
 		t.Errorf("a key-signed bundle: err = %v", err)
 	}
 }
@@ -53,17 +56,17 @@ func TestSignedByWorkflow(t *testing.T) {
 		identity, issuer, repo, tag string
 		want                        bool
 	}{
-		{workflow, GitHubActions, repo, tag, true},
+		{workflow, sigstore.GitHubActions, repo, tag, true},
 		{workflow, "https://accounts.google.com", repo, tag, false},
-		{workflow, GitHubActions, "o/y", tag, false},
-		{workflow, GitHubActions, repo, "v1.2.4", false},
-		{"https://github.com/o/x/README.md@refs/tags/v1.2.3", GitHubActions, repo, tag, false},
+		{workflow, sigstore.GitHubActions, "o/y", tag, false},
+		{workflow, sigstore.GitHubActions, repo, "v1.2.4", false},
+		{"https://github.com/o/x/README.md@refs/tags/v1.2.3", sigstore.GitHubActions, repo, tag, false},
 		{
 			"https://github.com/o/x/.github/workflows/release.yml@refs/heads/main",
-			GitHubActions, repo, tag, false,
+			sigstore.GitHubActions, repo, tag, false,
 		},
 	} {
-		if got := SignedByWorkflow(c.identity, c.issuer, c.repo, c.tag); got != c.want {
+		if got := sigstore.SignedByWorkflow(c.identity, c.issuer, c.repo, c.tag); got != c.want {
 			t.Errorf("SignedByWorkflow(%q, %q, %q, %q) = %v, want %v",
 				c.identity, c.issuer, c.repo, c.tag, got, c.want)
 		}

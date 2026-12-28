@@ -1,12 +1,14 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package inplace
+package inplace_test
 
 import (
 	"testing"
 
 	"go.yaml.in/yaml/v3"
+
+	"github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg/inplace"
 )
 
 // version is a value the tests write.
@@ -30,7 +32,7 @@ func TestScalar(t *testing.T) {
 		{str("1.10", 0), `"1.10"`, true},
 		{str("a\nb", yaml.LiteralStyle), "", false},
 	} {
-		got, ok := Scalar(tt.node)
+		got, ok := inplace.Scalar(tt.node)
 		if ok != tt.ok || ok && got != tt.want {
 			t.Errorf("Scalar(%q, %v) = %q, %v; want %q, %v",
 				tt.node.Value, tt.node.Style, got, ok, tt.want, tt.ok)
@@ -43,7 +45,7 @@ func TestScalar(t *testing.T) {
 func TestReplace(t *testing.T) {
 	const text = "a: v1 # c\nb: [v1, v1]\n"
 
-	got, ok := Replace(text, []Replacement{
+	got, ok := inplace.Replace(text, []inplace.Replacement{
 		{Line: 2, Column: 5, Old: version, New: "v22"},
 		{Line: 1, Column: 4, Old: version, New: "v2"},
 		{Line: 2, Column: 9, Old: version, New: "v3"},
@@ -52,11 +54,15 @@ func TestReplace(t *testing.T) {
 		t.Errorf("Replace = %q, %v; want %q", got, ok, want)
 	}
 
-	if _, ok := Replace(text, []Replacement{{Line: 1, Column: 1, Old: version, New: "x"}}); ok {
+	if _, ok := inplace.Replace(
+		text, []inplace.Replacement{{Line: 1, Column: 1, Old: version, New: "x"}},
+	); ok {
 		t.Error("Replace made a replacement where the token is not")
 	}
 
-	if _, ok := Replace(text, []Replacement{{Line: 9, Column: 1, Old: version, New: "x"}}); ok {
+	if _, ok := inplace.Replace(
+		text, []inplace.Replacement{{Line: 9, Column: 1, Old: version, New: "x"}},
+	); ok {
 		t.Error("Replace made a replacement past the last line")
 	}
 }

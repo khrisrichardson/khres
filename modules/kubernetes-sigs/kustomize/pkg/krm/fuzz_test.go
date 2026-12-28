@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package krm
+package krm_test
 
 import (
 	"slices"
@@ -9,6 +9,8 @@ import (
 
 	"sigs.k8s.io/kustomize/kyaml/resid"
 	"sigs.k8s.io/kustomize/kyaml/yaml"
+
+	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm"
 )
 
 // FuzzIndex checks that a resource whose metadata reads is found by its own
@@ -32,7 +34,7 @@ func FuzzIndex(f *testing.F) {
 			return
 		}
 
-		idx := NewIndex([]*yaml.RNode{node})
+		idx := krm.NewIndex([]*yaml.RNode{node})
 
 		meta, err := node.GetMeta()
 		if err != nil {

@@ -1,15 +1,17 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package provider
+package provider_test
 
 import (
 	"reflect"
 	"testing"
+
+	"github.com/khrisrichardson/khres/modules/google/go-containerregistry/internal/provider"
 )
 
 func TestGetMetadataSetterSuffixes(t *testing.T) {
-	m := &OciMetadata{Tag: tag3238, Digest: testDigest, Name: testImage}
+	m := &provider.OciMetadata{Tag: tag3238, Digest: testDigest, Name: testImage}
 
 	want := map[string]string{
 		"@digest":          testDigest,
@@ -27,7 +29,7 @@ func TestGetMetadataSetterSuffixes(t *testing.T) {
 
 // Each annotation read from the manifest is a setter suffix of its own.
 func TestGetMetadataAnnotations(t *testing.T) {
-	m := &OciMetadata{
+	m := &provider.OciMetadata{
 		Tag: tag3238, Digest: testDigest, Name: testImage,
 		Annotations: map[string]string{revisionKey: "abc123"},
 	}

@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package provider
+package provider_test
 
 import (
 	"crypto/sha256"
@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/khrisrichardson/khres/modules/coderabbitai/coderabbit/api/v1alpha1"
+	"github.com/khrisrichardson/khres/modules/coderabbitai/coderabbit/internal/provider"
 )
 
 const (
@@ -57,7 +58,7 @@ func layout(sums string) map[string]string {
 // archive and the archive's Last-Modified.
 func TestList(t *testing.T) {
 	sums := strings.Repeat("0", 64) + "  ./VERSION\n" + sum + "  ./" + archive + "\n"
-	h := &HTTP{Releases: releases(t, layout(sums))}
+	h := &provider.HTTP{Releases: releases(t, layout(sums))}
 
 	got, err := h.List(t.Context(), &v1alpha1.Release{Archive: archive})
 	if err != nil {
@@ -83,7 +84,7 @@ func TestList_Fails(t *testing.T) {
 			"/0.9.9 extra/" + archive: "zip",
 		},
 	} {
-		h := &HTTP{Releases: releases(t, files)}
+		h := &provider.HTTP{Releases: releases(t, files)}
 		if got, err := h.List(t.Context(), &v1alpha1.Release{Archive: archive}); err == nil {
 			t.Errorf("%s: List = %+v, want an error", name, got)
 		}
@@ -94,7 +95,7 @@ func TestList_Fails(t *testing.T) {
 // records the same digest, and says so when there is no such archive.
 func TestSum(t *testing.T) {
 	zipped := fmt.Sprintf("sha256:%x", sha256.Sum256([]byte("zip")))
-	h := &HTTP{Releases: releases(t, layout(sum+"  ./"+archive+"\n"))}
+	h := &provider.HTTP{Releases: releases(t, layout(sum+"  ./"+archive+"\n"))}
 
 	digest, recorded, ok, err := h.Sum(t.Context(), version, archive)
 	if err != nil || !ok || digest != zipped || recorded != "sha256:"+sum {
@@ -121,7 +122,7 @@ func TestSum_Fails(t *testing.T) {
 		"another path":    {layout(""), "../" + version, archive},
 		"no archive name": {layout(sum + "  ./SHA256SUMS\n"), version, "SHA256SUMS"},
 	} {
-		h := &HTTP{Releases: releases(t, tt.files)}
+		h := &provider.HTTP{Releases: releases(t, tt.files)}
 		if _, _, ok, err := h.Sum(t.Context(), tt.version, tt.archive); err == nil || ok {
 			t.Errorf("%s: Sum = %v, %v, want an error", name, ok, err)
 		}
@@ -132,7 +133,7 @@ func TestSum_Fails(t *testing.T) {
 	}))
 	t.Cleanup(srv.Close)
 
-	h := &HTTP{Releases: srv.URL}
+	h := &provider.HTTP{Releases: srv.URL}
 	if _, _, ok, err := h.Sum(t.Context(), version, archive); err == nil || ok {
 		t.Errorf("a refused archive: Sum = %v, %v, want an error", ok, err)
 	}

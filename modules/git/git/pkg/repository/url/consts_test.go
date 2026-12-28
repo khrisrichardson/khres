@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package url
+package url_test
 
 // Shared fixture values for the url tests.
 const (

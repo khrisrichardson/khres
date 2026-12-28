@@ -1,11 +1,13 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package policy
+package policy_test
 
 import (
 	"strings"
 	"testing"
+
+	"github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/policy"
 )
 
 // TestMatch checks Rule matching against the semantics Talos documents for
@@ -18,7 +20,7 @@ func TestMatch(t *testing.T) {
 		nginx     = "docker.io/library/nginx*"
 	)
 
-	rules := []Rule{
+	rules := []policy.Rule{
 		{Image: k8s, Skip: true},
 		{Image: siderolab, Deny: true},
 		{Image: nginx, Skip: true},
@@ -37,7 +39,7 @@ func TestMatch(t *testing.T) {
 		"factory.talos.dev/metal-installer/abc:v1.14.7":       "",
 		"localhost:5000/registry.k8s.io/kube-apiserver:v1.37": "",
 	} {
-		r, ok := Match(rules, image)
+		r, ok := policy.Match(rules, image)
 
 		got := ""
 		if ok {
@@ -52,7 +54,7 @@ func TestMatch(t *testing.T) {
 
 // TestParse checks that a node's rules are found, with the line each is on.
 func TestParse(t *testing.T) {
-	rules, err := Parse(`apiVersion: v1alpha1
+	rules, err := policy.Parse(`apiVersion: v1alpha1
 kind: KubeletConfig
 image: ghcr.io/siderolabs/kubelet:v1.37.3
 ---
@@ -83,7 +85,7 @@ rules:
 }
 
 func TestParseUnknownField(t *testing.T) {
-	_, err := Parse(`apiVersion: v1alpha1
+	_, err := policy.Parse(`apiVersion: v1alpha1
 kind: KubeletConfig
 image: ghcr.io/siderolabs/kubelet:v1.37.3
 unknown: kept

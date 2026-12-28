@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package floors
+package floors_test
 
 import (
 	"context"
@@ -16,6 +16,8 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
+
+	"dagger/transform/floors"
 )
 
 // The files of the test's source of advisories, whose pins are lines of a version, and
@@ -64,7 +66,7 @@ func TestMain(m *testing.M) {
 func TestEdits(t *testing.T) {
 	source := tree.Files{below: affected, "b/pins.txt": fixed, "b/other.txt": affected}
 
-	got, err := Edits(t.Context(), source, []byte(record))
+	got, err := floors.Edits(t.Context(), source, []byte(record))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -76,7 +78,7 @@ func TestEdits(t *testing.T) {
 
 // With nothing below a floor there is nothing to edit.
 func TestEditsNone(t *testing.T) {
-	got, err := Edits(t.Context(), tree.Files{below: fixed}, []byte(record))
+	got, err := floors.Edits(t.Context(), tree.Files{below: fixed}, []byte(record))
 	if err != nil || len(got) != 0 {
 		t.Errorf("Edits = %v, %v; want none", got, err)
 	}
@@ -84,7 +86,7 @@ func TestEditsNone(t *testing.T) {
 
 // A record it cannot read is an error, never a tree with nothing to raise.
 func TestEditsUnread(t *testing.T) {
-	if got, err := Edits(t.Context(), tree.Files{below: affected}, []byte("{")); err == nil {
+	if got, err := floors.Edits(t.Context(), tree.Files{below: affected}, []byte("{")); err == nil {
 		t.Errorf("Edits = %v; want an error", got)
 	}
 }

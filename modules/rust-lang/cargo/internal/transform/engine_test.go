@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package transform
+package transform_test
 
 import (
 	"context"
@@ -11,6 +11,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/version"
 	"github.com/khrisrichardson/khres/modules/rust-lang/cargo/api/v1alpha1"
 	"github.com/khrisrichardson/khres/modules/rust-lang/cargo/internal/provider"
+	"github.com/khrisrichardson/khres/modules/rust-lang/cargo/internal/transform"
 )
 
 // fakeLister returns fixed versions.
@@ -28,7 +29,7 @@ func (f fakeLister) List(_ context.Context, c *v1alpha1.Crate) ([]*provider.Meta
 func resolve(t *testing.T, tr *v1alpha1.Transformer, l fakeLister) (winner, latest string) {
 	t.Helper()
 
-	e := New(tr, krm.NewIndex(nil), l)
+	e := transform.New(tr, krm.NewIndex(nil), l)
 	if err := e.CollectData(context.Background()); err != nil {
 		t.Fatal(err)
 	}

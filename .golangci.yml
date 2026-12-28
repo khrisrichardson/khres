@@ -65,7 +65,6 @@ linters:
   # each of these on with its findings fixed, one pull request per linter.
   - err113
   - paralleltest
-  - testpackage
   - wrapcheck
   settings:
     goheader:
@@ -177,15 +176,26 @@ linters:
             desc: "the outcomes depend on no other module of this repository"
           allow:
           - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome
-        # What a tool.yaml holds, and what names a source, depend on no module.
+        # What a tool.yaml holds, and what names a source, depend on no module, and
+        # each allows itself alone, which its tests import.
         records:
           list-mode: lax
           files:
           - "**/modules/khrisrichardson/khres/pkg/cli/**"
-          - "**/modules/khrisrichardson/khres/pkg/sources/**"
           deny:
           - pkg: github.com/khrisrichardson/khres
             desc: "a record's reader depends on no module"
+          allow:
+          - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli
+        sources:
+          list-mode: lax
+          files:
+          - "**/modules/khrisrichardson/khres/pkg/sources/**"
+          deny:
+          - pkg: github.com/khrisrichardson/khres
+            desc: "what names a source depends on no module"
+          allow:
+          - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/sources
         # How a tool is run is plain data, which each body and each adapter
         # shares, so it rests on the tools' records and the engine alone.
         command:
@@ -576,7 +586,7 @@ linters:
     # These files port Talos's image verification and its tests, so they stay
     # under Talos's license, MPL-2.0, with Talos's notice, not this repository's
     # Apache-2.0 header.
-    - path: modules/sigstore/cosign/(cmd/validate/talos(_keyless_test)?|pkg/policy/imageref(_test)?)\.go
+    - path: modules/sigstore/cosign/(cmd/validate/talos(_keyless_test)?|pkg/policy/imageref(_internal_test)?)\.go
       linters:
       - goheader
     # The validate module holds the libraries its port of Talos code reaches at

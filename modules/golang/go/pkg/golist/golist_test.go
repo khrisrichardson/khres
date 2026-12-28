@@ -1,12 +1,14 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package golist
+package golist_test
 
 import (
 	"maps"
 	"slices"
 	"testing"
+
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/golist"
 )
 
 // Only the CLI's own packages count, those of the main module and of a module
@@ -33,12 +35,12 @@ func TestOwnImports(t *testing.T) {
 	"Imports": ["example.com/lib", "flag"]}
 `
 
-	got, err := OwnImports(list)
+	got, err := golist.OwnImports(list)
 	if err != nil || !slices.Equal(got, []string{"os", "example.com/lib", "flag"}) {
 		t.Errorf("OwnImports = %q, %v; want the CLI's own imports only", got, err)
 	}
 
-	if _, err := OwnImports("{"); err == nil {
+	if _, err := golist.OwnImports("{"); err == nil {
 		t.Error("OwnImports of a truncated object: want an error")
 	}
 }
@@ -63,12 +65,12 @@ func TestOwnPackages(t *testing.T) {
 	"Module": {"Path": "example.com/cli", "Main": true}}
 `
 
-	got, err := OwnPackages(list)
+	got, err := golist.OwnPackages(list)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	want := []Package{
+	want := []golist.Package{
 		{ImportPath: "example.com/cli/client/cmd", Module: "example.com/cli/client"},
 		{ImportPath: "example.com/cli", Module: "example.com/cli"},
 	}
@@ -76,7 +78,7 @@ func TestOwnPackages(t *testing.T) {
 		t.Errorf("OwnPackages = %v, want %v", got, want)
 	}
 
-	if _, err := OwnPackages("{"); err == nil {
+	if _, err := golist.OwnPackages("{"); err == nil {
 		t.Error("OwnPackages of a truncated object: want an error")
 	}
 }
@@ -99,7 +101,7 @@ func TestReaches(t *testing.T) {
 	"Deps": ["dagger.io/dagger", "example.com/m/client"]}
 `
 
-	got, err := Reaches(list, "dagger.io", "dagger")
+	got, err := golist.Reaches(list, "dagger.io", "dagger")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -113,7 +115,7 @@ func TestReaches(t *testing.T) {
 		t.Errorf("Reaches = %v, want %v", got, want)
 	}
 
-	if _, err := Reaches("{", "dagger"); err == nil {
+	if _, err := golist.Reaches("{", "dagger"); err == nil {
 		t.Error("Reaches of a truncated object: want an error")
 	}
 }

@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package krm
+package krm_test
 
 import (
 	"testing"
@@ -9,6 +9,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"k8s.io/apimachinery/pkg/runtime/schema"
+
+	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm"
 )
 
 // widget is a resource whose Default fills in Size.
@@ -34,14 +36,14 @@ func (w *widget) Default() error {
 }
 
 // widgetGVK is the kind of a widget.
-var widgetGVK = GVK{Group: "example.com", Version: "v1", Kind: "Widget"}
+var widgetGVK = krm.GVK{Group: "example.com", Version: "v1", Kind: "Widget"}
 
 // NewResource names the resource, sets its kind and fills in its defaults.
 func TestNewResource(t *testing.T) {
-	w := NewResource[widget](widgetGVK, "w")
+	w := krm.NewResource[widget](widgetGVK, "w")
 	assert.Equal(t, "example.com/v1", w.APIVersion)
 	assert.Equal(t, "Widget", w.Kind)
-	assert.Equal(t, "w", w.Name)
+	assert.Equal(t, "w", w.GetName())
 	assert.Equal(t, 1, w.Size)
 }
 
@@ -70,18 +72,18 @@ spec:
 
 // Schema reads the kind's schema out of its CRD, and fails for a kind it lacks.
 func TestSchema(t *testing.T) {
-	s, err := Schema(widgetGVK, widgetCRD)
+	s, err := krm.Schema(widgetGVK, widgetCRD)
 	require.NoError(t, err)
 	assert.Contains(t, s.Properties, "size")
 
-	_, err = Schema(GVK{Group: "example.com", Version: "v1", Kind: "Gadget"}, widgetCRD)
+	_, err = krm.Schema(krm.GVK{Group: "example.com", Version: "v1", Kind: "Gadget"}, widgetCRD)
 	assert.ErrorContains(t, err, "parsing Gadget schema")
 }
 
 // DefaultTargets keeps the targets given, and with none selects every resource.
 func TestDefaultTargets(t *testing.T) {
-	assert.Equal(t, []TargetSelector{{}}, DefaultTargets(nil))
+	assert.Equal(t, []krm.TargetSelector{{}}, krm.DefaultTargets(nil))
 
-	given := []TargetSelector{{Path: "a.yaml"}}
-	assert.Equal(t, given, DefaultTargets(given))
+	given := []krm.TargetSelector{{Path: "a.yaml"}}
+	assert.Equal(t, given, krm.DefaultTargets(given))
 }

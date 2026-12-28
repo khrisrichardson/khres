@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package planted
+package planted_test
 
 import (
 	"slices"
@@ -10,6 +10,8 @@ import (
 	"github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/object"
+
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/planted"
 )
 
 const (
@@ -22,8 +24,8 @@ const (
 )
 
 // commits returns the commits the tests write: the last changes no file.
-func commits() []Commit {
-	return []Commit{
+func commits() []planted.Commit {
+	return []planted.Commit{
 		{Message: "feat: plant\n\nA body.\n", Files: map[string]string{file: first}},
 		{Message: "fix: change", Files: map[string]string{file: second}, Tag: tag},
 		{Message: "chore: change nothing"},
@@ -37,7 +39,7 @@ func TestWrite(t *testing.T) {
 
 	dir := t.TempDir()
 
-	hashes, err := Write(dir, commits()...)
+	hashes, err := planted.Write(dir, commits()...)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,12 +98,12 @@ func TestWrite(t *testing.T) {
 func TestWriteAgain(t *testing.T) {
 	t.Parallel()
 
-	hashes, err := Write(t.TempDir(), commits()...)
+	hashes, err := planted.Write(t.TempDir(), commits()...)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	again, err := Write(t.TempDir(), commits()...)
+	again, err := planted.Write(t.TempDir(), commits()...)
 	if err != nil {
 		t.Fatal(err)
 	}

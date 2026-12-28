@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package transform
+package transform_test
 
 import (
 	"context"
@@ -11,6 +11,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/version"
 	"github.com/khrisrichardson/khres/modules/npm/cli/api/v1alpha1"
 	"github.com/khrisrichardson/khres/modules/npm/cli/internal/provider"
+	"github.com/khrisrichardson/khres/modules/npm/cli/internal/transform"
 )
 
 // fakeLister returns fixed versions, latest naming the latest dist-tag.
@@ -31,7 +32,7 @@ func (f fakeLister) List(_ context.Context, p *v1alpha1.NpmPackage) ([]*provider
 func resolve(t *testing.T, tr *v1alpha1.Transformer, l fakeLister) (winner, latest string) {
 	t.Helper()
 
-	e := New(tr, krm.NewIndex(nil), l)
+	e := transform.New(tr, krm.NewIndex(nil), l)
 	if err := e.CollectData(context.Background()); err != nil {
 		t.Fatal(err)
 	}
@@ -89,7 +90,9 @@ func TestCollectData(t *testing.T) {
 
 // The kind's engines list versions with the lister WithLister gives.
 func TestKindListsWithLister(t *testing.T) {
-	e, _, err := NewKind(WithLister(fakeLister{[]string{v1100}, v1100})).Discovered(
+	e, _, err := transform.NewKind(
+		transform.WithLister(fakeLister{[]string{v1100}, v1100}),
+	).Discovered(
 		"https://www.npmjs.com/package/markdownlint-cli2", krm.NewIndex(nil))
 	if err != nil {
 		t.Fatal(err)

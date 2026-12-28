@@ -1,12 +1,14 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package outcome
+package outcome_test
 
 import (
 	"testing"
 
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
+
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 )
 
 // A receipt answers only the nonce it repeats, once it is read back from its
@@ -29,10 +31,10 @@ func TestAnswers(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			run := NewRun("tool", "1.0.0")
-			Repeat(run, tt.given)
+			run := outcome.NewRun("tool", "1.0.0")
+			outcome.Repeat(run, tt.given)
 
-			log, err := Log(run)
+			log, err := outcome.Log(run)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -42,13 +44,13 @@ func TestAnswers(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			if err := Answers(read.Runs[0], tt.asked); (err == nil) != tt.answers {
+			if err := outcome.Answers(read.Runs[0], tt.asked); (err == nil) != tt.answers {
 				t.Errorf("Answers = %v; want it to answer: %t", err, tt.answers)
 			}
 		})
 	}
 
-	if Answers(nil, mine) == nil {
+	if outcome.Answers(nil, mine) == nil {
 		t.Error("no receipt answers a nonce")
 	}
 }

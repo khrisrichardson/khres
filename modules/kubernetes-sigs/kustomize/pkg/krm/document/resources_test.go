@@ -1,13 +1,14 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package document
+package document_test
 
 import (
 	"slices"
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/document"
 )
 
 // The apiVersion and kind the Resources tests look for, and a document of
@@ -39,7 +40,7 @@ func TestResources(t *testing.T) {
 		".krmignore":                "examples/\n",
 	}
 
-	got, err := Resources(t.Context(), source, gitAPI, gitKind)
+	got, err := document.Resources(t.Context(), source, gitAPI, gitKind)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,7 +55,7 @@ func TestResources(t *testing.T) {
 		t.Errorf("Resources = %v, want %v", names, want)
 	}
 
-	ofAnyAPI, err := Resources(t.Context(), source, "", gitKind)
+	ofAnyAPI, err := document.Resources(t.Context(), source, "", gitKind)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,7 +71,7 @@ func TestOf(t *testing.T) {
 		"---\napiVersion: " + gitAPI + "\nkind: Other\nmetadata:\n  name: c\n---\n" +
 		transformer(gitAPI, "d")
 
-	nodes, err := Of(contents, gitAPI, gitKind)
+	nodes, err := document.Of(contents, gitAPI, gitKind)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -84,7 +85,7 @@ func TestOf(t *testing.T) {
 		t.Errorf("Of = %v, want [a d]", names)
 	}
 
-	if _, err := Of("kind: [", gitAPI, gitKind); err == nil {
+	if _, err := document.Of("kind: [", gitAPI, gitKind); err == nil {
 		t.Error("Of of a malformed stream succeeded")
 	}
 }

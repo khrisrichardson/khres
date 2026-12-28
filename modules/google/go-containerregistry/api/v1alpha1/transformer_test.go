@@ -1,18 +1,19 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package v1alpha1
+package v1alpha1_test
 
 import (
 	"regexp"
 	"strings"
 	"testing"
 
+	"github.com/khrisrichardson/khres/modules/google/go-containerregistry/api/v1alpha1"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/version"
 )
 
 func TestDefaultFillsEmptySpec(t *testing.T) {
-	tr := &Transformer{}
+	tr := &v1alpha1.Transformer{}
 	tr.Name = imageDistrolessBase
 
 	if err := tr.Default(); err != nil {
@@ -33,8 +34,8 @@ func TestDefaultFillsEmptySpec(t *testing.T) {
 }
 
 func TestDefaultKeepsUserSettings(t *testing.T) {
-	tr := &Transformer{Spec: TransformerSpec{
-		OciRepository: &OciRepository{Name: "quay.io/org/app"},
+	tr := &v1alpha1.Transformer{Spec: v1alpha1.TransformerSpec{
+		OciRepository: &v1alpha1.OciRepository{Name: "quay.io/org/app"},
 		Filter:        &version.Filter{Equals: &version.Equals{Value: "1.0.0"}},
 		Policy:        &version.Policy{Numerical: &version.Numerical{Order: "ASC"}},
 	}}
@@ -59,7 +60,7 @@ func TestDefaultKeepsUserSettings(t *testing.T) {
 
 // The default filter accepts semver tags, with or without a v prefix, and rejects others.
 func TestDefaultFilterMatchesSemverTags(t *testing.T) {
-	tr := &Transformer{}
+	tr := &v1alpha1.Transformer{}
 	if err := tr.Default(); err != nil {
 		t.Fatalf("Default: %v", err)
 	}
@@ -100,9 +101,9 @@ func TestNewVirtualTransformer(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.image, func(t *testing.T) {
-			tr := NewVirtualTransformer(tt.image)
+			tr := v1alpha1.NewVirtualTransformer(tt.image)
 
-			if tr.APIVersion != Group+"/"+Version || tr.Kind != KindTransformer {
+			if tr.APIVersion != v1alpha1.Group+"/"+v1alpha1.Version || tr.Kind != v1alpha1.KindTransformer {
 				t.Errorf("type = %s %s", tr.APIVersion, tr.Kind)
 			}
 
@@ -128,7 +129,7 @@ func TestNewVirtualTransformer(t *testing.T) {
 
 // Without a name, nothing names the image.
 func TestValidateNeedsImage(t *testing.T) {
-	tr := &Transformer{}
+	tr := &v1alpha1.Transformer{}
 
 	_ = tr.Default()
 	if err := tr.Validate(); err == nil || !strings.Contains(err.Error(), "ociRepository.name") {

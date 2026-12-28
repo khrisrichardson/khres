@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package transform
+package transform_test
 
 import (
 	"testing"
@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"sigs.k8s.io/kustomize/kyaml/yaml"
 
+	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/transform"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/version"
 )
 
@@ -24,7 +25,7 @@ spec:
 	node := yaml.MustParse(manifest)
 
 	// Test using the generic string type
-	e := &BaseEngine[string]{
+	e := &transform.BaseEngine[string]{
 		Paths: []string{"spec.image"},
 		Status: &version.Status[string]{
 			Resolved: &version.Version[string]{

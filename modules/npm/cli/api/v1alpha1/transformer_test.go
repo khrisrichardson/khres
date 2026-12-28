@@ -1,10 +1,12 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package v1alpha1
+package v1alpha1_test
 
 import (
 	"testing"
+
+	"github.com/khrisrichardson/khres/modules/npm/cli/api/v1alpha1"
 )
 
 func TestNameFromURL(t *testing.T) {
@@ -15,7 +17,7 @@ func TestNameFromURL(t *testing.T) {
 		"https://www.npmjs.com/markdownlint-cli2":             "",
 		"https://registry.npmjs.org/package/markdownlint-cli": "",
 	} {
-		got, err := NameFromURL(raw)
+		got, err := v1alpha1.NameFromURL(raw)
 		if want == "" {
 			if err == nil {
 				t.Errorf("NameFromURL(%q) = %q, want an error", raw, got)
@@ -42,7 +44,7 @@ func TestValidName(t *testing.T) {
 		"with space":   false,
 		"":             false,
 	} {
-		if got := ValidName(name); got != want {
+		if got := v1alpha1.ValidName(name); got != want {
 			t.Errorf("ValidName(%q) = %v, want %v", name, got, want)
 		}
 	}

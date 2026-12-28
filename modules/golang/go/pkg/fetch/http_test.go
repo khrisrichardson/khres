@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package fetch
+package fetch_test
 
 import (
 	"context"
@@ -13,6 +13,8 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
 )
 
 // accept is the Accept header the test sends, which the server answers with.
@@ -36,18 +38,18 @@ func TestGet(t *testing.T) {
 	ctx := context.Background()
 	header := http.Header{"Accept": {accept}}
 
-	body, respHeader, err := Get(ctx, nil, srv.URL+"/ok", header, int64(len(accept)))
+	body, respHeader, err := fetch.Get(ctx, nil, srv.URL+"/ok", header, int64(len(accept)))
 	if err != nil || string(body) != accept || respHeader.Get("Link") != "next" {
 		t.Errorf("Get = %q, %v, %v", body, respHeader, err)
 	}
 
-	_, _, err = Get(ctx, nil, srv.URL+"/ok", header, int64(len(accept))-1)
+	_, _, err = fetch.Get(ctx, nil, srv.URL+"/ok", header, int64(len(accept))-1)
 	if err == nil || !strings.Contains(err.Error(), "larger than") {
 		t.Errorf("Get of a body over its limit = %v", err)
 	}
 
-	_, _, err = Get(ctx, srv.Client(), srv.URL+"/missing", nil, 1)
-	if !errors.Is(err, ErrNotFound) {
+	_, _, err = fetch.Get(ctx, srv.Client(), srv.URL+"/missing", nil, 1)
+	if !errors.Is(err, fetch.ErrNotFound) {
 		t.Errorf("Get of a 404 = %v, want ErrNotFound", err)
 	}
 }
@@ -68,15 +70,15 @@ func TestGetStatusError(t *testing.T) {
 
 	ctx := context.Background()
 
-	var status *StatusError
+	var status *fetch.StatusError
 
-	_, _, err := Get(ctx, srv.Client(), srv.URL+"/forbidden", nil, 1)
+	_, _, err := fetch.Get(ctx, srv.Client(), srv.URL+"/forbidden", nil, 1)
 	if !errors.As(err, &status) || status.Code != http.StatusForbidden || status.ServerError() ||
-		errors.Is(err, ErrNotFound) || !strings.Contains(err.Error(), "403") {
+		errors.Is(err, fetch.ErrNotFound) || !strings.Contains(err.Error(), "403") {
 		t.Errorf("Get of a 403 = %v, want a status error that is no server error", err)
 	}
 
-	_, _, err = Get(ctx, srv.Client(), srv.URL+"/unavailable", nil, 1)
+	_, _, err = fetch.Get(ctx, srv.Client(), srv.URL+"/unavailable", nil, 1)
 	if !errors.As(err, &status) || status.Code != http.StatusServiceUnavailable ||
 		!status.ServerError() {
 		t.Errorf("Get of a 503 = %v, want a server error", err)
@@ -93,7 +95,7 @@ func TestStatusErrorServerError(t *testing.T) {
 		599:                            true,
 		600:                            false,
 	} {
-		if got := (&StatusError{Code: code}).ServerError(); got != want {
+		if got := (&fetch.StatusError{Code: code}).ServerError(); got != want {
 			t.Errorf("ServerError of %d = %t, want %t", code, got, want)
 		}
 	}
@@ -138,12 +140,12 @@ func TestSHA256(t *testing.T) {
 	want := fmt.Sprintf("sha256:%x", sha256.Sum256([]byte(hashed)))
 
 	for _, path := range []string{"/file", "/unsized"} {
-		got, err := SHA256(t.Context(), nil, address+path, int64(len(hashed)))
+		got, err := fetch.SHA256(t.Context(), nil, address+path, int64(len(hashed)))
 		if err != nil || got != want {
 			t.Errorf("SHA256 of %s = %q, %v; want %s", path, got, err, want)
 		}
 
-		got, err = SHA256(t.Context(), nil, address+path, int64(len(hashed))-1)
+		got, err = fetch.SHA256(t.Context(), nil, address+path, int64(len(hashed))-1)
 		if got != "" || err == nil || !strings.Contains(err.Error(), "larger than") {
 			t.Errorf("SHA256 of %s over its limit = %q, %v", path, got, err)
 		}
@@ -154,18 +156,20 @@ func TestSHA256(t *testing.T) {
 func TestSHA256Fails(t *testing.T) {
 	address := serveFiles(t)
 
-	if got, err := SHA256(t.Context(), nil, address+"/cut", 1000); got != "" ||
+	if got, err := fetch.SHA256(t.Context(), nil, address+"/cut", 1000); got != "" ||
 		!errors.Is(err, io.ErrUnexpectedEOF) {
 		t.Errorf("SHA256 of a body cut short = %q, %v; want no digest", got, err)
 	}
 
 	// The length a server gives is enough to refuse a body, with nothing read.
-	if _, err := SHA256(t.Context(), nil, address+"/cut", 99); err == nil ||
+	if _, err := fetch.SHA256(t.Context(), nil, address+"/cut", 99); err == nil ||
 		!strings.Contains(err.Error(), "larger than") {
 		t.Errorf("SHA256 of a body said to be over its limit = %v", err)
 	}
 
-	if _, err := SHA256(t.Context(), nil, address+"/none", 1000); !errors.Is(err, ErrNotFound) {
+	if _, err := fetch.SHA256(
+		t.Context(), nil, address+"/none", 1000,
+	); !errors.Is(err, fetch.ErrNotFound) {
 		t.Errorf("SHA256 of a 404 = %v, want ErrNotFound", err)
 	}
 }

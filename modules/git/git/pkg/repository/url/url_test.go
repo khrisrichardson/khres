@@ -1,12 +1,14 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package url
+package url_test
 
 import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	"github.com/khrisrichardson/khres/modules/git/git/pkg/repository/url"
 )
 
 func TestNormalizeURL(t *testing.T) {
@@ -124,7 +126,7 @@ func TestNormalizeURL(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			assert.Equal(t, tt.want, NormalizeURL(tt.in))
+			assert.Equal(t, tt.want, url.NormalizeURL(tt.in))
 		})
 	}
 }
@@ -139,8 +141,8 @@ func TestNormalizeURL_Idempotent(t *testing.T) {
 		"example.com/org/repo/",
 	}
 	for _, in := range inputs {
-		once := NormalizeURL(in)
-		assert.Equal(t, once, NormalizeURL(once), "input %q", in)
+		once := url.NormalizeURL(in)
+		assert.Equal(t, once, url.NormalizeURL(once), "input %q", in)
 	}
 }
 
@@ -178,7 +180,7 @@ func TestSanitizeURL(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			got := SanitizeURL(tt.in)
+			got := url.SanitizeURL(tt.in)
 			assert.Equal(t, tt.want, got)
 			assert.NotContains(t, got, "s3cret")
 		})

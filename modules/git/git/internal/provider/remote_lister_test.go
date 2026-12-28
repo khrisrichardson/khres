@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package provider
+package provider_test
 
 import (
 	"slices"
@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/go-git/go-git/v5/plumbing"
+	"github.com/khrisrichardson/khres/modules/git/git/internal/provider"
 	"github.com/khrisrichardson/khres/modules/git/git/internal/providertest"
 	"github.com/stretchr/testify/assert"
 )
@@ -21,21 +22,21 @@ func TestList_Logic(t *testing.T) {
 	}
 
 	t.Run("FilterTags", func(t *testing.T) {
-		tags := FilterTags(mockRefs)
+		tags := provider.FilterTags(mockRefs)
 
 		assert.Len(t, tags, 2)
 		assert.Equal(t, "v1.0.0", tags[0].Name().Short())
 	})
 
 	t.Run("FilterBranches", func(t *testing.T) {
-		branches := FilterBranches(mockRefs)
+		branches := provider.FilterBranches(mockRefs)
 
 		assert.Len(t, branches, 1)
 		assert.Equal(t, "main", branches[0].Name().Short())
 	})
 
 	t.Run("Sorting", func(t *testing.T) {
-		tags := FilterTags(mockRefs)
+		tags := provider.FilterTags(mockRefs)
 
 		// Newest name first.
 		slices.SortFunc(tags, func(a, b *plumbing.Reference) int {
@@ -48,6 +49,6 @@ func TestList_Logic(t *testing.T) {
 
 // Compile-time checks that the remote lister and the test double satisfy Lister.
 var (
-	_ Lister = (*RemoteLister)(nil)
-	_ Lister = (*providertest.MockLister)(nil)
+	_ provider.Lister = (*provider.RemoteLister)(nil)
+	_ provider.Lister = (*providertest.MockLister)(nil)
 )

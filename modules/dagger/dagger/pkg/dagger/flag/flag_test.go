@@ -1,9 +1,13 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package flag
+package flag_test
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/flag"
+)
 
 // output is an argument whose name the CLI has a flag of.
 const output = "output"
@@ -13,7 +17,7 @@ func TestName(t *testing.T) {
 	for argument, want := range map[string]string{
 		output: output, "noExit": "no-exit", "outputFlag": "output-flag",
 	} {
-		if got := Name(argument); got != want {
+		if got := flag.Name(argument); got != want {
 			t.Errorf("Name(%q) = %q, want %q", argument, got, want)
 		}
 	}
@@ -27,7 +31,7 @@ func TestTaken(t *testing.T) {
 		"org": true, "noMod": true,
 		"outputFlag": false, "ws": false, "exit": false,
 	} {
-		if got := Taken(argument); got != want {
+		if got := flag.Taken(argument); got != want {
 			t.Errorf("Taken(%q) = %t, want %t", argument, got, want)
 		}
 	}
@@ -35,7 +39,7 @@ func TestTaken(t *testing.T) {
 
 // The names are sorted, however the CLI lists them.
 func TestSource(t *testing.T) {
-	got, err := Source("generate/flags", "v1.0.0", []string{output, "no-exit"})
+	got, err := flag.Source("generate/flags", "v1.0.0", []string{output, "no-exit"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,7 +55,7 @@ func TestSource(t *testing.T) {
 
 // No names is a list that failed, not a CLI whose flags are all free.
 func TestSourceRefusesNoFlags(t *testing.T) {
-	if got, err := Source("generate/flags", "v1.0.0", nil); err == nil {
+	if got, err := flag.Source("generate/flags", "v1.0.0", nil); err == nil {
 		t.Errorf("Source = %q, want an error", got)
 	}
 }

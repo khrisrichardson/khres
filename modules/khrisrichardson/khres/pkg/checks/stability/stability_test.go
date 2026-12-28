@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package stability
+package stability_test
 
 import (
 	"io"
@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/checks/stability"
 )
 
 // The packages of graph, by import path.
@@ -21,7 +23,7 @@ const (
 
 // graph has one violation: core, depended on by x and y, imports helper,
 // which depends on more than depends on it.
-var graph = []Package{
+var graph = []stability.Package{
 	{Path: x, Imports: []string{core, "fmt"}},
 	{Path: y, Imports: []string{core, core}},
 	{Path: core, Imports: []string{helper, "strings"}, Interfaces: 1, Types: 2},
@@ -29,10 +31,10 @@ var graph = []Package{
 }
 
 func TestAnalyze(t *testing.T) {
-	got := Analyze(graph)
+	got := stability.Analyze(graph)
 
-	want := Report{
-		Packages: []Measure{
+	want := stability.Report{
+		Packages: []stability.Measure{
 			{
 				Path: core, Afferent: 2, Efferent: 1,
 				Instability: 0.333, Abstractness: 0.5, Distance: 0.167,
@@ -44,7 +46,7 @@ func TestAnalyze(t *testing.T) {
 			{Path: x, Afferent: 1, Efferent: 1, Instability: 0.5, Abstractness: 0, Distance: 0.5},
 			{Path: y, Afferent: 1, Efferent: 1, Instability: 0.5, Abstractness: 0, Distance: 0.5},
 		},
-		Violations: []Violation{
+		Violations: []stability.Violation{
 			{Path: core, Instability: 0.333, DependsOn: helper, DependencyInstability: 0.667},
 		},
 	}
@@ -57,7 +59,7 @@ func TestAnalyze(t *testing.T) {
 func TestAnalyzeNoViolations(t *testing.T) {
 	// A chain that points toward stability: each package depends on a more
 	// stable one.
-	got := Analyze([]Package{
+	got := stability.Analyze([]stability.Package{
 		{Path: "r/cmd", Imports: []string{"r/service"}},
 		{Path: "r/service", Imports: []string{"r/model"}},
 		{Path: "r/model"},
@@ -69,7 +71,7 @@ func TestAnalyzeNoViolations(t *testing.T) {
 }
 
 func TestJSON(t *testing.T) {
-	b, err := Analyze(nil).JSON()
+	b, err := stability.Analyze(nil).JSON()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -90,12 +92,12 @@ func TestLoad(t *testing.T) {
 
 	open := func(name string) (io.ReadCloser, error) { return fsys.Open(name) }
 
-	got, err := Load(strings.NewReader(list), open)
+	got, err := stability.Load(strings.NewReader(list), open)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	want := []Package{
+	want := []stability.Package{
 		{Path: core, Interfaces: 1, Types: 3},
 		{Path: x, Imports: []string{core}},
 	}
@@ -109,11 +111,11 @@ func TestLoadErrors(t *testing.T) {
 	open := func(name string) (io.ReadCloser, error) { return fstest.MapFS{}.Open(name) }
 
 	missing := `{"ImportPath":"r/a","Dir":"r/a","GoFiles":["a.go"]}`
-	if _, err := Load(strings.NewReader(missing), open); err == nil {
+	if _, err := stability.Load(strings.NewReader(missing), open); err == nil {
 		t.Error("Load() with a missing file = nil error, want one")
 	}
 
-	if _, err := Load(strings.NewReader(`{`), open); err == nil {
+	if _, err := stability.Load(strings.NewReader(`{`), open); err == nil {
 		t.Error("Load() with malformed JSON = nil error, want one")
 	}
 }

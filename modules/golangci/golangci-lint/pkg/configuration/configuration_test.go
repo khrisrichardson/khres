@@ -1,11 +1,13 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package configuration
+package configuration_test
 
 import (
 	"strings"
 	"testing"
+
+	"github.com/khrisrichardson/khres/modules/golangci/golangci-lint/pkg/configuration"
 )
 
 // Configurations of a workspace.
@@ -25,12 +27,12 @@ func TestUsed(t *testing.T) {
 		`{"absolutePath":"/src/.golangci.yml","path":"../.golangci.yml"}`:  yamlName,
 		`{"absolutePath":"/src/a","path":""}`:                              "",
 	} {
-		if got, err := Used("a", printed); err != nil || got != want {
+		if got, err := configuration.Used("a", printed); err != nil || got != want {
 			t.Errorf("Used(%s) = %q, %v, want %q", printed, got, err, want)
 		}
 	}
 
-	if got, err := Used("a", "none"); err == nil {
+	if got, err := configuration.Used("a", "none"); err == nil {
 		t.Errorf("Used of no JSON = %q, want an error", got)
 	}
 }
@@ -45,12 +47,12 @@ func TestGoverning(t *testing.T) {
 	for dir, want := range map[string]string{
 		".": configs[0], "a": configs[0], "a/bc": configs[0], "a/b": configs[1], "a/b/c/d": configs[1],
 	} {
-		if got := Governing(dir, configs); got != want {
+		if got := configuration.Governing(dir, configs); got != want {
 			t.Errorf("%s: got %s, want %s", dir, got, want)
 		}
 	}
 
-	if got := Governing("a", configs[1:]); got != "" {
+	if got := configuration.Governing("a", configs[1:]); got != "" {
 		t.Errorf("a module below no configuration: got %s, want none", got)
 	}
 }
@@ -85,7 +87,7 @@ func TestChosen(t *testing.T) {
 		"not YAML":              {yamlName, "a: [", "read the configuration"},
 		"another format":        {".golangci.ini", "", "not .ini"},
 	} {
-		err := Chosen(c.config, []byte(c.contents))
+		err := configuration.Chosen(c.config, []byte(c.contents))
 		if (err == nil) != (c.want == "") || err != nil && !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%s: Chosen = %v, want %q", name, err, c.want)
 		}
@@ -96,7 +98,7 @@ func TestChosen(t *testing.T) {
 func TestMissing(t *testing.T) {
 	t.Parallel()
 
-	if err := Missing("a", "b/c"); !strings.Contains(err.Error(), "for a, b/c,") {
+	if err := configuration.Missing("a", "b/c"); !strings.Contains(err.Error(), "for a, b/c,") {
 		t.Errorf("Missing = %v, want both directories named", err)
 	}
 }

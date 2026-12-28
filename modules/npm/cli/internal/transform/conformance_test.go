@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package transform
+package transform_test
 
 import (
 	"testing"
@@ -10,6 +10,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/transform/transformtest"
 	"github.com/khrisrichardson/khres/modules/npm/cli/api"
 	"github.com/khrisrichardson/khres/modules/npm/cli/api/v1alpha1"
+	"github.com/khrisrichardson/khres/modules/npm/cli/internal/transform"
 )
 
 func TestConformance(t *testing.T) {
@@ -25,7 +26,7 @@ func TestConformance(t *testing.T) {
 				latest = versions[len(versions)-1]
 			}
 
-			return NewKind(WithLister(fakeLister{versions, latest})),
+			return transform.NewKind(transform.WithLister(fakeLister{versions, latest})),
 				"https://www.npmjs.com/package/widget"
 		},
 		Versions: []string{"1.0.0", "1.1.0"},

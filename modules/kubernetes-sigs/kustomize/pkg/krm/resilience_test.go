@@ -1,13 +1,15 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package krm
+package krm_test
 
 import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"sigs.k8s.io/kustomize/kyaml/yaml"
+
+	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm"
 )
 
 func TestIndex_MalformedYAMLResilience(t *testing.T) {
@@ -59,7 +61,7 @@ name: indented-wrong
 
 			// If kyaml recovers and returns a node, ensure Indexing doesn't crash.
 			assert.NotPanics(t, func() {
-				_ = NewIndex([]*yaml.RNode{node})
+				_ = krm.NewIndex([]*yaml.RNode{node})
 			})
 		})
 	}

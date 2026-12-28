@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package inventory
+package inventory_test
 
 import (
 	"slices"
@@ -10,6 +10,7 @@ import (
 
 	cdx "github.com/CycloneDX/cyclonedx-go"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/inventory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 )
 
@@ -39,7 +40,7 @@ func billOf(t *testing.T, lines []string, modules map[string]string) (*cdx.BOM, 
 		t.Fatal(err)
 	}
 
-	return BOM("w", pins, modules)
+	return inventory.BOM("w", pins, modules)
 }
 
 // Each form a value has is a component whose purl says all the value does.
@@ -216,12 +217,12 @@ func TestMarshalStable(t *testing.T) {
 	}
 
 	write := func() string {
-		b, err := BOM("w", pins, map[string]string{"go-sdk": sdk})
+		b, err := inventory.BOM("w", pins, map[string]string{"go-sdk": sdk})
 		if err != nil {
 			t.Fatal(err)
 		}
 
-		out, err := Marshal(b)
+		out, err := inventory.Marshal(b)
 		if err != nil {
 			t.Fatal(err)
 		}

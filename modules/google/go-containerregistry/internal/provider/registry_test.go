@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package provider
+package provider_test
 
 import (
 	"context"
@@ -23,6 +23,7 @@ import (
 	"github.com/google/go-containerregistry/pkg/v1/remote"
 
 	"github.com/khrisrichardson/khres/modules/google/go-containerregistry/api/v1alpha1"
+	"github.com/khrisrichardson/khres/modules/google/go-containerregistry/internal/provider"
 )
 
 // Sizes of the random images pushed to the test registry.
@@ -105,7 +106,7 @@ func TestRemoteListerAgainstRegistry(t *testing.T) {
 	imgDigest := pushImage(t, repo, tag3220)
 	idxDigest := pushIndex(t, repo, tag3238)
 
-	items, err := (&RemoteLister{}).List(ctx, cfg)
+	items, err := (&provider.RemoteLister{}).List(ctx, cfg)
 	if err != nil {
 		t.Fatalf("List: %v", err)
 	}
@@ -125,7 +126,7 @@ func TestRemoteListerAgainstRegistry(t *testing.T) {
 		t.Errorf("tags = %v, want [3.22.0 3.23.8]", tags)
 	}
 
-	got, err := (&RemoteLister{}).Digest(ctx, cfg, tag3220)
+	got, err := (&provider.RemoteLister{}).Digest(ctx, cfg, tag3220)
 	if err != nil {
 		t.Fatalf("Digest(image): %v", err)
 	}
@@ -135,7 +136,7 @@ func TestRemoteListerAgainstRegistry(t *testing.T) {
 	}
 
 	// A multi-arch tag resolves to the index digest, not to one platform's manifest.
-	got, err = (&RemoteLister{}).Digest(ctx, cfg, tag3238)
+	got, err = (&provider.RemoteLister{}).Digest(ctx, cfg, tag3238)
 	if err != nil {
 		t.Fatalf("Digest(index): %v", err)
 	}
@@ -151,13 +152,13 @@ func TestRemoteListerRegistryErrors(t *testing.T) {
 
 	pushImage(t, repo, tag3220)
 
-	_, err := (&RemoteLister{}).Digest(ctx, &v1alpha1.OciRepository{Name: repo}, "9.9.9")
+	_, err := (&provider.RemoteLister{}).Digest(ctx, &v1alpha1.OciRepository{Name: repo}, "9.9.9")
 	if err == nil || !strings.HasPrefix(err.Error(), "resolve the digest of ") {
 		t.Errorf("missing tag: err = %v, want a digest failure", err)
 	}
 
 	missing := &v1alpha1.OciRepository{Name: strings.TrimSuffix(repo, "alpine") + "nope"}
-	if _, err = (&RemoteLister{}).List(ctx, missing); err == nil ||
+	if _, err = (&provider.RemoteLister{}).List(ctx, missing); err == nil ||
 		!strings.HasPrefix(err.Error(), "list the tags of ") {
 		t.Errorf("missing repo: err = %v, want a listing failure", err)
 	}
@@ -196,7 +197,7 @@ func TestRemoteListerCreated(t *testing.T) {
 			t.Fatalf("push %s: %v", ref, err)
 		}
 
-		got, err := (&RemoteLister{}).Created(context.Background(),
+		got, err := (&provider.RemoteLister{}).Created(context.Background(),
 			&v1alpha1.OciRepository{Name: repo}, "v1")
 		if err != nil || !got.Equal(want) {
 			t.Errorf("Created of an image dated %s = %s, %v; want %s", created, got, err, want)
@@ -237,7 +238,7 @@ func TestRemoteListerAnnotations(t *testing.T) {
 		"v0.2.0": write(t, repo+":v0.2.0", pointer),
 		tag3238:  write(t, repo+":"+tag3238, annotated),
 	} {
-		listed, listErr := (&RemoteLister{}).Annotations(ctx, cfg, digest.String())
+		listed, listErr := (&provider.RemoteLister{}).Annotations(ctx, cfg, digest.String())
 		if listErr != nil || !maps.Equal(listed, want) {
 			t.Errorf("Annotations(%s) = %v, %v; want %v", tag, listed, listErr, want)
 		}
@@ -245,12 +246,12 @@ func TestRemoteListerAnnotations(t *testing.T) {
 
 	bare := pushImage(t, repo, tag3220)
 
-	got, err := (&RemoteLister{}).Annotations(ctx, cfg, bare.String())
+	got, err := (&provider.RemoteLister{}).Annotations(ctx, cfg, bare.String())
 	if err != nil || len(got) != 0 {
 		t.Errorf("Annotations(unannotated) = %v, %v; want none", got, err)
 	}
 
-	_, err = (&RemoteLister{}).Annotations(ctx, cfg, "sha256:"+strings.Repeat("0", 64))
+	_, err = (&provider.RemoteLister{}).Annotations(ctx, cfg, "sha256:"+strings.Repeat("0", 64))
 	if err == nil || !strings.HasPrefix(err.Error(), "read the manifest of ") {
 		t.Errorf("missing digest: err = %v, want a manifest failure", err)
 	}

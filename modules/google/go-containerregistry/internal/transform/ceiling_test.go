@@ -1,7 +1,7 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-package transform
+package transform_test
 
 import (
 	"context"
@@ -13,6 +13,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/google/go-containerregistry/api/v1alpha1"
 	"github.com/khrisrichardson/khres/modules/google/go-containerregistry/internal/provider"
+	"github.com/khrisrichardson/khres/modules/google/go-containerregistry/internal/transform"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm"
 	ktransform "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/transform"
 )
@@ -59,7 +60,7 @@ func ceilingEngine(
 		digest: digestABC,
 	}
 
-	return New(&v1alpha1.Transformer{Spec: v1alpha1.TransformerSpec{
+	return transform.New(&v1alpha1.Transformer{Spec: v1alpha1.TransformerSpec{
 		OciRepository: &v1alpha1.OciRepository{Name: imageAlpine},
 		GitRef:        gitRef,
 	}}, krm.NewIndex(items), lister)
