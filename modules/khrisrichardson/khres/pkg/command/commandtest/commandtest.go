@@ -149,6 +149,19 @@ func ended() []Case {
 			Want: &command.Result{},
 		},
 		{
+			Name:    "a tool silent when clean that prints a harmless line",
+			Request: silent(`echo 'note: err' >&2`), Want: &command.Result{Stderr: "note: err\n"},
+		},
+		{
+			Name:    "a tool silent when clean that prints an error",
+			Request: silent(`echo err >&2`),
+		},
+		{
+			Name:    "a tool silent when clean that prints an error beside a finding",
+			Request: silent(`echo out; echo err >&2`),
+			Want:    &command.Result{Found: true, Stdout: out, Stderr: "err\n"},
+		},
+		{
 			Name: "its arguments", Request: Shell(`printf '<%s>' "$@"`, "a b", "", "$HOME"),
 			Want: &command.Result{Stdout: "<a b><><$HOME>"},
 		},
@@ -192,11 +205,13 @@ func placed() []Case {
 }
 
 // silent returns the run of text by a tool that says it found something only by
-// printing.
+// printing, and whose line on standard error that starts with "note: " is harmless.
 func silent(text string) *command.Request {
 	return with(Shell(text), func(r *command.Request) {
 		r.Tool.Record = &cli.Record{CLI: r.Tool.Record.CLI, Framework: cli.Framework{
-			Flag: &cli.FlagCLI{SilentWhenClean: true},
+			Flag: &cli.FlagCLI{SilentWhenClean: true, Harmless: []cli.HarmlessLine{
+				{Prefix: "note: ", Reason: "a note"},
+			}},
 		}}
 	})
 }

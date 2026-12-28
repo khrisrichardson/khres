@@ -10,6 +10,10 @@ framework:
     - -incompatible
     goRuntime: true
     silentWhenClean: true
+    harmless:
+    - prefix: 'Ignoring internal package '
+      argument: -m
+      reason: a module's internal packages are no part of its API, and it compares the others
 install:
   source:
     module: .

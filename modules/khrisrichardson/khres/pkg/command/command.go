@@ -168,7 +168,9 @@ func (r *Request) Environment(places map[string]string) (map[string]string, erro
 
 // Ended returns the result of a run of r's tool that exited with status and
 // printed stdout and stderr. It fails when the tool's record gives status no
-// meaning: 0 always has one, and any other only when the record lists it.
+// meaning: 0 has one, and any other only when the record lists it. It also fails
+// when a tool that is silent when clean exits 0 with nothing found, yet prints on
+// standard error a line its record does not list as harmless.
 func (r *Request) Ended(status int, stdout, stderr string) (*Result, error) {
 	result := &Result{Status: status, Stdout: stdout, Stderr: stderr}
 
@@ -178,8 +180,15 @@ func (r *Request) Ended(status int, stdout, stderr string) (*Result, error) {
 	}
 
 	switch {
+	case status == 0 && flag.SilentWhenClean:
+		result.Found = strings.TrimSpace(stdout) != ""
+		unlisted := cli.Unlisted(flag.Harmless, r.Args, stderr)
+
+		if !result.Found && unlisted != "" {
+			return nil, Failed(errors.New(
+				"it found nothing, but printed what its record does not list as harmless"), unlisted)
+		}
 	case status == 0:
-		result.Found = flag.SilentWhenClean && stdout+stderr != ""
 	case slices.Contains(flag.ExitCodes.Findings, status):
 		result.Found = true
 	default:

@@ -30,6 +30,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
 
 	"dagger.io/dagger/core"
 
@@ -318,6 +319,8 @@ func (m *Deadcode) Run(ctx context.Context) (string, error) {
 // they print.
 //
 // deadcode exits 0 even when it has findings, so printing anything is findings.
+// With none, a line on standard error that tool.yaml does not list as harmless
+// means it could not run, since it may say what deadcode left out.
 // Any other status but 0 means it could not run, as does a source with no
 // files, which examined nothing.
 func (m *Deadcode) Check(ctx context.Context) error {
@@ -393,6 +396,10 @@ func (m *Deadcode) examine(ctx context.Context) (*sarif.Run, error) {
 		// deadcode exits 0 with findings, and what it printed is them.
 		outcome.Unparsed(run, stdout)
 	case code == 0:
+		if unlisted := cli.Unlisted(harmless, m.Args, stderr); unlisted != "" {
+			return run, fmt.Errorf("it found nothing, but printed:\n%s", unlisted)
+		}
+
 		run.Results = []*sarif.Result{}
 	default:
 		// The receipt records the status, so the reason is what deadcode said.
@@ -425,6 +432,10 @@ func examined(ctx context.Context, run *sarif.Run, dir *dagger.Directory, under 
 
 	return nil
 }
+
+// harmless are the lines deadcode prints on standard error though it left nothing
+// out, as tool.yaml records them.
+var harmless = []cli.HarmlessLine{}
 
 // versionFile is what Version writes: the arguments deadcode prints its version
 // with, as JSON, which Check reads.

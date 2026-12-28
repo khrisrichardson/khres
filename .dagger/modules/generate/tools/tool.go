@@ -54,6 +54,9 @@ type Tool struct {
 	DockerConfig bool
 
 	SilentWhenClean bool // a "flag" CLI prints nothing when it has no findings
+	// Harmless are the lines a CLI silent when clean prints on standard error
+	// though it left nothing out.
+	Harmless []record.HarmlessLine
 	// FindingsExitCodes are the statuses a "flag" CLI exits with when it found
 	// something, such as [1]; any other but 0 means it could not run.
 	FindingsExitCodes []int
