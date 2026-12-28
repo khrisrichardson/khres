@@ -340,6 +340,41 @@ func TestSeries(t *testing.T) {
 	}
 }
 
+// TestAsked_Found_Young checks which versions wait for their age alone: not one the policy
+// keeps the pin from too.
+func TestAsked_Found_Young(t *testing.T) {
+	const waiting = `{"updates":[{"newValue":"5.0.5","pendingChecks":true}]}`
+
+	for name, c := range map[string]struct {
+		rules, within, beyond string
+		want                  []string
+	}{
+		"passed over": {
+			anyVersion, `{"updates":[{"newValue":"5.0.5","pendingVersions":["5.0.6","5.0.7"]}]}`, "",
+			[]string{"5.0.6", "5.0.7"},
+		},
+		"every one":                {anyVersion, waiting, "", []string{patched}},
+		"a patch":                  {"", waiting, waiting, []string{patched}},
+		"one the policy keeps out": {"", "", waiting, nil},
+	} {
+		a := asking(t, c.rules, pinned(t, hono, "5.0.4"))
+		run := &a.Runs[0]
+
+		found, _ := a.Found(map[string]Answer{
+			run.Registry: answer(t, run, map[string]string{within(0): c.within, beyond(0): c.beyond}),
+		})
+
+		got := make([]string, 0, len(found[0].Young))
+		for i := range found[0].Young {
+			got = append(got, found[0].Young[i].Version)
+		}
+
+		if !slices.Equal(got, c.want) {
+			t.Errorf("%s: young = %v, want %v", name, got, c.want)
+		}
+	}
+}
+
 // TestAsked_Found_Digest checks that a version moves with what fixes its content.
 func TestAsked_Found_Digest(t *testing.T) {
 	action := pinned(t, "pkg:github/actions/checkout", "actions/checkout@"+commit)

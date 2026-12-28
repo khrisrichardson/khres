@@ -32,6 +32,10 @@ import (
 // does, costs its own pins, which have a warning that says so, and no others. A version
 // that the policy or the release-age floor holds back is named, with pendingChecks set.
 //
+// A release that fixes a known vulnerability of the one a pin is at, or would move to,
+// does not wait for its age, as osv.dev knows npm packages, crates, Wolfi packages and Go
+// modules. The policy still keeps a pin from it.
+//
 // Apply still has to say of an image how old it is, since few image registries do, and of
 // any version whether its signature rule accepts it. A Transformer's own policy is not
 // read here: state it in update-policy.yaml.
@@ -111,6 +115,11 @@ func (t *Transform) askAbout(
 	}
 
 	found, problems := asked.Found(answers)
+
+	if unknown := updates.TakeFixes(ctx, found, knownVulnerabilities); unknown != nil {
+		problems = append(problems, "which releases fix a known vulnerability is unknown, so "+
+			"each waited for its age: "+unknown.Error())
+	}
 
 	return &moves.LookedUp{Found: found, Problems: problems}, nil
 }

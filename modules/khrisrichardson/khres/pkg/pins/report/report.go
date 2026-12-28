@@ -61,6 +61,10 @@ type Found struct {
 	// Newer is a version newer than the one the pin moves to, passed over as too
 	// young, or empty.
 	Newer string
+	// Young are the versions the release age alone keeps the pin from, oldest first, or
+	// only the newest of them, for whoever finds that one fixes a known vulnerability.
+	// The report names only Newer.
+	Young []marker.Pin
 	// Waits is a version newer than To that something other than its age keeps the pin
 	// from, or nil. A pin that is Held by that alone has it as To.
 	Waits *Waits
