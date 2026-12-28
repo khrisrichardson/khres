@@ -16,7 +16,6 @@ path = [
   "**/.importvet.yaml",
   "**/api/v1alpha1/*_transformers.yaml",
   "**/dagger-module.toml",
-  "**/env.yaml",
   "**/go.mod",
   "**/go.sum",
   "**/tool.yaml",

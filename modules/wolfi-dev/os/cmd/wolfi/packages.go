@@ -32,7 +32,7 @@ import (
 // the build base's lock and the packages, so a move of any of them makes the
 // lock stale.
 //
-// A generator passes basePins and baseLock, this module's env.yaml and
+// A generator passes basePins and baseLock, this module's pinned.go and
 // apk.lock.json as its workspace holds them, and the lock is resolved from
 // them rather than from this module's own source: a reconcile that moves them
 // changes the workspace as it runs, and every caller's lock follows them in
@@ -42,7 +42,7 @@ func (*Wolfi) PackageLock(
 	packages []string,
 	// +optional
 	previous *dagger.File,
-	// This module's env.yaml, which pins wolfi-base, as the caller's workspace
+	// This module's pinned.go, which pins wolfi-base, as the caller's workspace
 	// holds it.
 	// +optional
 	basePins *dagger.File,
@@ -81,25 +81,26 @@ func (*Wolfi) PackageLock(
 
 // buildBase returns the pinned wolfi-base and the build base's lock, from
 // basePins and baseLock when given, and otherwise from this module's own
-// env.yaml and lock.
+// pinned.go and lock.
 func buildBase(
 	ctx context.Context, basePins, baseLock *dagger.File,
 ) (string, pkglock.Lock, error) {
-	base, err := pinned(baseSetter)
+	base := wolfiBasePin
+
 	if basePins != nil {
-		base, err = baseIn(ctx, basePins)
+		var err error
+		if base, err = baseIn(ctx, basePins); err != nil {
+			return "", pkglock.Lock{}, err
+		}
 	}
 
-	if err != nil {
-		return "", pkglock.Lock{}, err
-	}
-
-	var layer pkglock.Lock
 	if baseLock == nil {
-		layer, err = ownLock(ctx)
-	} else {
-		layer, err = readLock(ctx, baseLock)
+		layer, err := ownLock(ctx)
+
+		return base, layer, err
 	}
+
+	layer, err := readLock(ctx, baseLock)
 
 	return base, layer, err
 }
@@ -156,18 +157,13 @@ func lockedPackages(ctx context.Context, lock *dagger.File, packages []string) (
 func lockedOn(
 	ctx context.Context, held *pkglock.Lock, packages []string, platform core.Platform,
 ) ([]string, error) {
-	base, err := pinned(baseSetter)
-	if err != nil {
-		return nil, err
-	}
-
 	layer, err := ownLock(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	return locked(held, apkArchitecture(platform), packagesChecksum(base, &layer, packages),
-		packages, errStalePackageLock)
+	return locked(held, apkArchitecture(platform),
+		packagesChecksum(wolfiBasePin, &layer, packages), packages, errStalePackageLock)
 }
 
 // moves returns each package of packages that layer holds at another version,

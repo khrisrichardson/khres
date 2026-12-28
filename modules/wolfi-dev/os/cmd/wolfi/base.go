@@ -26,7 +26,7 @@ import (
 // release; this is its changelog. It is empty when no package moved.
 func (*Wolfi) BaseChanges(
 	ctx context.Context,
-	// This module's env.yaml as it was, such as before an upgrade.
+	// This module's pinned.go as it was, such as before an upgrade.
 	from *dagger.File,
 ) (string, error) {
 	was, err := baseIn(ctx, from)
@@ -34,17 +34,12 @@ func (*Wolfi) BaseChanges(
 		return "", fmt.Errorf("from: %w", err)
 	}
 
-	is, err := pinned(baseSetter)
-	if err != nil {
-		return "", err
-	}
-
 	before, err := baseVersions(ctx, was)
 	if err != nil {
 		return "", err
 	}
 
-	after, err := baseVersions(ctx, is)
+	after, err := baseVersions(ctx, wolfiBasePin)
 	if err != nil {
 		return "", err
 	}

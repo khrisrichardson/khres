@@ -21,13 +21,13 @@ import (
 // architecture, each package with its version and checksum.
 const wolfiLockFile = "apk.lock.json"
 
-// wolfiLockFiles is what WolfiLock reads, the wolfi module's env.yaml and
+// wolfiLockFiles is what WolfiLock reads, the wolfi module's pinned.go and
 // lock, which pin wolfi-base and the build base the lock is resolved on, and
 // writes, the lock, which it derives from them, wolfiPackages and the lock it
 // wrote before.
 var wolfiLockFiles = declaration.Files{
 	Inputs: []string{
-		"modules/wolfi-dev/os/cmd/wolfi/env.yaml",
+		"modules/wolfi-dev/os/cmd/wolfi/pinned.go",
 		"modules/wolfi-dev/os/cmd/wolfi/apk.lock.json",
 	},
 	Outputs: []declaration.Output{
@@ -37,7 +37,7 @@ var wolfiLockFiles = declaration.Files{
 
 // WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,
 // as the wolfi module's PackageLock resolves it from the wolfi module's
-// env.yaml and lock as the workspace holds them.
+// pinned.go and lock as the workspace holds them.
 //
 // The module installs exactly what the lock holds, every package at its locked
 // version, by passing wolfiLock to the wolfi module, so no dependency is
@@ -61,7 +61,7 @@ func (*Govulncheck) WolfiLock(ctx context.Context, ws *dagger.Workspace) (cs *da
 	}
 
 	opts := wolfi.WolfiPackageLockOpts{
-		BasePins: src.File("modules/wolfi-dev/os/cmd/wolfi/env.yaml"),
+		BasePins: src.File("modules/wolfi-dev/os/cmd/wolfi/pinned.go"),
 		BaseLock: src.File("modules/wolfi-dev/os/cmd/wolfi/apk.lock.json"),
 	}
 	if exists {

@@ -2,6 +2,6 @@
   "version": 1,
   "files": {
     "dagger.gen.go": "a3a7c893812104dbb80dc6fda7227c96f4d26ef21a4d470d7f68526f3f3790f5",
-    "npm.gen.go": "9f0749d62e5fb0d238f8e0c8f39a75d6df8d612bfffdc2ddf7e2ae3ebf1f5611"
+    "npm.gen.go": "45d7593763eead113c9ebf31f68f5dddf8e4d831563db89d16768ed5d03cc3bb"
   }
 }

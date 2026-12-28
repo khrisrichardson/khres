@@ -95,11 +95,6 @@ const apkCache = "/var/cache/apk"
 // cached returns the pinned wolfi-base image with the apk cache shared by every
 // install mounted, locked, so two installs never write it at once.
 func cached(ctx context.Context) (*dagger.Container, error) {
-	base, err := pinned(baseSetter)
-	if err != nil {
-		return nil, err
-	}
-
 	platform, err := core.DefaultPlatform(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("resolve default platform: %w", err)
@@ -107,7 +102,7 @@ func cached(ctx context.Context) (*dagger.Container, error) {
 
 	ctr := core.
 		NewContainer().
-		From(baseSetter+":"+base).
+		From(baseSetter+":"+wolfiBasePin).
 		WithMountedCache(
 			apkCache,
 			core.NewCacheVolume("/var/cache/apk/wolfi/"+string(platform)),
@@ -127,7 +122,7 @@ func uncached(ctr *dagger.Container) *dagger.Container {
 	return ctr.WithoutMount(apkCache)
 }
 
-// BuildBase returns the pinned image with the Wolfi packages env.yaml pins,
+// BuildBase returns the pinned image with the Wolfi packages pinned.go pins,
 // build-base, Wolfi's C toolchain, installed as a layer of its own, then the
 // given packages on top. Every
 // toolchain that compiles C, the Go toolchain for cgo and cargo for crates'
@@ -184,7 +179,7 @@ func addCommand(packages []string) []string {
 	return append([]string{apkBinary, "add", "--update-cache"}, packages...)
 }
 
-// baseSetter is wolfi-base's image repository, which this module's env.yaml pins a tag
+// baseSetter is wolfi-base's image repository, which this module's pinned.go pins a tag
 // and digest of, beside the Wolfi packages of the build-base layer, which apk.lock.json
 // locks with their dependencies.
 const baseSetter = wolfios.BaseSetter

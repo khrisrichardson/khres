@@ -34,9 +34,10 @@ var pinsFiles = pins.Files
 // wolfiLock, the lock for the wolfi module to install wolfiPackages from, and,
 // when the module pins Wolfi packages, its WolfiLock generator, which
 // writes that lock; with none, wolfiLock returns no lock. The module that
-// pins wolfi-base provides the image, and locks its own packages. For a
-// pinned.go, lock.gen.go also lists what it pins by name: the Wolfi packages, as
-// wolfiPackages, and the release assets a tool module installs, as releaseAssets.
+// pins wolfi-base provides the image, and locks its own packages, so it gets
+// neither. For a pinned.go, lock.gen.go also lists what it pins by name: the
+// Wolfi packages, as wolfiPackages, and the release assets a tool module
+// installs, as releaseAssets.
 // +generate
 func (*Generate) Pins(
 	ctx context.Context, ws *dagger.Workspace,

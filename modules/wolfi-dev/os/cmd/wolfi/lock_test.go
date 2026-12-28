@@ -177,7 +177,7 @@ func TestLocked(t *testing.T) {
 	}
 }
 
-// A stale lock of the build base installs the packages env.yaml pins, unlocked,
+// A stale lock of the build base installs the packages pinned.go pins, unlocked,
 // a current one what it holds, and any other error fails.
 func TestBaseLayer(t *testing.T) {
 	named := []string{pin(toolName, toolNew)}
