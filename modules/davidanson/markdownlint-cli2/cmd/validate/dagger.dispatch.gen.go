@@ -46,6 +46,7 @@ var functions = []functionSpec{
 	{Name: "documents", Receiver: "MarkdownlintCli2Validate", FnName: "Documents", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "lint", Receiver: "MarkdownlintCli2Validate", FnName: "Lint", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "lintReport", Receiver: "MarkdownlintCli2Validate", FnName: "LintReport", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "nonce": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "planted", Receiver: "MarkdownlintCli2Validate", FnName: "Planted", Args: map[string]argumentSpec{}},
 	{Name: "documents", Receiver: "Documents", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "document", Receiver: "Documents", FnName: "Document", Args: map[string]argumentSpec{"path": {Required: true, Default: "", Encoding: "string"}}},
 	{Name: "document", Receiver: "Document", FnName: "", Args: map[string]argumentSpec{}},

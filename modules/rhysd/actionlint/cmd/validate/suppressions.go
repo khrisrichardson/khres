@@ -30,10 +30,10 @@ const suppressionsProperty = "suppressions"
 // shellcheckKind is the kind of a problem ShellCheck found in a run: step.
 const shellcheckKind = "shellcheck"
 
-// control is a workflow with a directive ShellCheck reads, on whose Probe it
+// directiveWorkflow is a workflow with a directive ShellCheck reads, on whose Probe it
 // must comment. Without that, actionlint ran no ShellCheck, or says what it
 // found in a way this does not read, and would seem to read no directive at all.
-const control = `on: push
+const directiveWorkflow = `on: push
 jobs:
   control:
     runs-on: ubuntu-latest
@@ -133,7 +133,7 @@ func directives(ctx context.Context, contents string) ([]directive.Directive, er
 	}
 
 	written := directive.Written(contents)
-	probes := append([]string{directive.Probe(control), contents, probe},
+	probes := append([]string{directive.Probe(directiveWorkflow), contents, probe},
 		directive.Probes(contents, written)...)
 
 	// In no repository, so no actionlint.yaml hides what ShellCheck says of them.

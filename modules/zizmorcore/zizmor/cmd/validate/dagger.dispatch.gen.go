@@ -44,6 +44,7 @@ type functionSpec struct {
 var functions = []functionSpec{
 	{Name: "zizmorValidate", Receiver: "ZizmorValidate", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "audit", Receiver: "ZizmorValidate", FnName: "Audit", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "planted", Receiver: "ZizmorValidate", FnName: "Planted", Args: map[string]argumentSpec{}},
 }
 
 func main() {

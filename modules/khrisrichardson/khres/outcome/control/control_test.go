@@ -183,3 +183,43 @@ func TestJudgeRefuses(t *testing.T) {
 		})
 	}
 }
+
+// TestCheck checks that the check of the controls ends as they do, and could not run
+// when the version of their tool could not be read.
+func TestCheck(t *testing.T) {
+	t.Parallel()
+
+	const (
+		name    = "controls"
+		version = "v1.0.0"
+	)
+
+	wrong := all()
+	wrong[0].Run = ends(outcome.Clean)
+
+	for _, tc := range []struct {
+		name     string
+		version  string
+		err      error
+		controls []control.Control
+		want     outcome.Outcome
+	}{
+		{"as each must", version, nil, all(), outcome.Clean},
+		{"one passes a fault", version, nil, wrong, outcome.Findings},
+		{"no version", "", errors.New(broken), all(), outcome.CouldNotRun},
+		{"none", version, nil, nil, outcome.CouldNotRun},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			var got outcome.Outcome
+
+			ctx := outcome.Capture(t.Context(), func(run *sarif.Run) { got = outcome.Of(run) })
+			err := control.Check(ctx, name, tc.version, tc.err, tc.controls...)
+
+			if got != tc.want || (err == nil) != (tc.want == outcome.Clean) {
+				t.Errorf("ended %q with %v, want %q", got, err, tc.want)
+			}
+		})
+	}
+}

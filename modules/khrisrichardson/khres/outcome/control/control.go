@@ -56,6 +56,25 @@ type Control struct {
 	Run func(context.Context) error
 }
 
+// Check runs controls as the check called name does, records its receipt and
+// returns its error. version is that of the tool the controlled checks run, and err
+// why it could not be read, if it could not.
+func Check(ctx context.Context, name, version string, err error, controls ...Control) error {
+	run := outcome.NewRun(name, version)
+
+	if err == nil {
+		err = Judge(ctx, run, controls...)
+	}
+
+	if err != nil {
+		outcome.Failed(run, err)
+	}
+
+	outcome.Record(ctx, run)
+
+	return outcome.Err(run)
+}
+
 // Judge runs each of controls and fills run, the receipt of the check that runs
 // them, with each check controlled and with a result for each that did not end
 // as it must, or that lacks a control of one of the outcomes. The checks leave no

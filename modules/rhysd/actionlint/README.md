@@ -105,6 +105,7 @@ with no Dagger in it.
 | [`dagger call actionlint-validate --help`](cmd/validate)                           | lists the functions of `actionlint-validate`                                     |
 | `dagger check actionlint-validate/composite-actions/lint`                          | fails when actionlint finds a problem in the action's steps or cannot check them |
 | `dagger check actionlint-validate/composite-actions/suppressions`                  | fails when a ShellCheck directive has no rule, no reason or nothing to hide      |
+| [`dagger check actionlint-validate/planted`](cmd/validate/planted.go#L70)          | fails when a check of this module misses a planted problem                       |
 | `dagger check actionlint-validate/workflows/lint`                                  | fails when actionlint finds a problem in the workflow or cannot check it         |
 | `dagger check actionlint-validate/workflows/suppressions`                          | fails when a ShellCheck directive has no rule, no reason or nothing to hide      |
 | [`dagger generate --generator=actionlint/version -y`](cmd/actionlint/main.go#L409) | writes version.json: the first of --version, -version and version                |

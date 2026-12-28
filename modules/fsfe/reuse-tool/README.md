@@ -46,11 +46,12 @@ The check judges that a file names a license, not that it names the right one.
 
 <!-- BEGIN running -->
 
-| Command                                                            | What it does                                                        |
-| :----------------------------------------------------------------- | :------------------------------------------------------------------ |
-| [`dagger call reuse --help`](cmd/reuse)                            | lists the functions of `reuse`                                      |
-| [`dagger call reuse-validate --help`](cmd/validate)                | lists the functions of `reuse-validate`                             |
-| [`dagger check reuse-validate/licenses`](cmd/validate/main.go#L39) | fails when a file does not say its copyright holder and its license |
+| Command                                                              | What it does                                                        |
+| :------------------------------------------------------------------- | :------------------------------------------------------------------ |
+| [`dagger call reuse --help`](cmd/reuse)                              | lists the functions of `reuse`                                      |
+| [`dagger call reuse-validate --help`](cmd/validate)                  | lists the functions of `reuse-validate`                             |
+| [`dagger check reuse-validate/licenses`](cmd/validate/main.go#L39)   | fails when a file does not say its copyright holder and its license |
+| [`dagger check reuse-validate/planted`](cmd/validate/planted.go#L41) | fails when a check of this module misses a planted problem          |
 
 | Package                                             | Pinned by                     | Verified by                                                         | Value                                                                           |
 | :-------------------------------------------------- | :---------------------------- | :------------------------------------------------------------------ | :------------------------------------------------------------------------------ |
