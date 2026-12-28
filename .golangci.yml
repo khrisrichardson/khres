@@ -29,6 +29,10 @@ linters:
   disable:
   # unconfigured: dec-order, and the checks of it to turn on
   - decorder
+  # style: "That is, use fmt.Errorf("something bad") not
+  # fmt.Errorf("Something bad")"
+  # https://go.dev/wiki/CodeReviewComments#error-strings
+  - err113
   # deprecated: exhaustruct_v5
   - exhaustruct
   # style: "it's helpful to arrange when designing your data structures that
@@ -53,6 +57,10 @@ linters:
   # names and used as regular variables, just like the incoming parameters."
   # https://go.dev/doc/effective_go#named-results
   - nonamedreturns
+  # noise@2.16.0: 1843. go test runs packages at once already. The tests of all
+  # 234 take under two minutes on one machine, half of it in three that try every
+  # case, or thousands, and the longest of those shares its cases among the CPUs.
+  - paralleltest
   # noise@2.16.0: 60. Each is a field of another tool's format, such as go
   # list's ImportPath or GitHub's tag_name, whose name is not ours to choose.
   - tagliatelle
@@ -62,9 +70,7 @@ linters:
   # deprecated: wsl_v5
   - wsl
   # pending: https://github.com/khrisrichardson/khres/issues/107, which turns
-  # each of these on with its findings fixed, one pull request per linter.
-  - err113
-  - paralleltest
+  # it on with its findings fixed.
   - wrapcheck
   settings:
     goheader:
