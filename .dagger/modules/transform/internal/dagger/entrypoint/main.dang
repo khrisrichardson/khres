@@ -101,9 +101,9 @@ type Entrypoint implements ModuleEntrypoint {
           function("Pins", typeDef.withObject("Changeset"))
             .withDescription("Pins brings every pinned version in the workspace up to date.\n\nIt looks the pins up as Lookup does, and moves them to what that finds as Apply\ndoes, which confirms each version at its source again before it writes it.\n\nTo look them up, it runs every pin transformer the workspace has: each KRM\nfunction the kustomize module finds that pins a setter of the workspace, as its\nClaims say. Each runs on the output of the one before, and after those its\nmodule depends on, so Git tags come first. A pin moves only to a release\npublished at least releaseAgeDays before the day it runs, since a compromised\nrelease is usually found and pulled within days, and to none without a known\ndate. One whose new image or GitHub release asset its signature rule rejects,\nsuch as a release published unsigned, is held, and so is one whose publisher\nwithdrew the new version. The next run tries again.\n\nNo pin moves when one could not be looked up or confirmed, or when its source\ndoes not have what the lookup found, and the error names every such pin. For\neach source whose pins moved or held, Pins prints a line on standard error\nsaying why, which UpgradeNotes reads.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)
-            .withSourceMap(sourceMap("main.go", 108, 1))
+            .withSourceMap(sourceMap("main.go", 110, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 109, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 111, 23))
         )
         .withFunction(
           function("Registrations", typeDef.withObject("Changeset"))
@@ -115,8 +115,8 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("UpgradeNotes", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("UpgradeNotes returns, in Markdown, why each pin moved or held, from the log\nof one or more reconciles that ran Pins: a table for each reason, the moves\npast the release-age floor and the pins that held first. It returns nothing\nwhen the log holds no pin's record.")
-            .withSourceMap(sourceMap("main.go", 136, 1))
-            .withArg("log", typeDef.withObject("File"), description: "The reconciles' log, as their standard error printed it.", sourceMap: sourceMap("main.go", 139, 2))
+            .withSourceMap(sourceMap("main.go", 138, 1))
+            .withArg("log", typeDef.withObject("File"), description: "The reconciles' log, as their standard error printed it.", sourceMap: sourceMap("main.go", 141, 2))
         )
         .withConstructor(
           function("", typeDef.withObject("Transform"))

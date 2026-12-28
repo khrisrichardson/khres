@@ -10,13 +10,13 @@ import (
 	"maps"
 	"net/http"
 	"slices"
-	"strings"
 
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 )
 
 // securityDatabase is Wolfi's security database: for each package, the
@@ -29,13 +29,21 @@ const securityLimit = 64 << 20
 // advisoriesName keys Wolfi's section of the advisories file.
 const advisoriesName = "wolfi"
 
-// AdvisoryFiles are the files that pin Wolfi packages: each env.yaml.
-var AdvisoryFiles = []string{"**/" + khrespins.EnvFile}
+// AdvisoryFiles are the files that pin Wolfi packages: those a module pins its tools
+// in, in YAML and in Go.
+var AdvisoryFiles = khrespins.ModuleFiles
 
 // AdvisoryFloors are what Wolfi's source raises of AdvisoryFiles: the values
-// of their source setters, as a floor, which the pins' owner chooses.
+// of their pins, as a floor, which the pins' owner chooses.
 var AdvisoryFloors = []declaration.Output{
-	{Kind: declaration.Shared, Floor: true, Paths: AdvisoryFiles, Part: khrespins.SourceSetters()},
+	{
+		Kind: declaration.Shared, Floor: true, Paths: []string{"**/" + khrespins.EnvFile},
+		Part: khrespins.SourceSetters(),
+	},
+	{
+		Kind: declaration.Shared, Floor: true, Paths: []string{"**/" + khrespins.GoFile},
+		Part: khrespins.GoPins(),
+	},
 }
 
 //nolint:gochecknoinits // an owner registers its source in init, as a database/sql driver does
@@ -58,26 +66,38 @@ type fixes struct {
 	Packages map[string]map[string][]string `json:"packages"`
 }
 
-// pinnedVersions returns the Wolfi packages the env.yaml files of source pin,
+// pinnedVersions returns the Wolfi packages the AdvisoryFiles of source pin,
 // by name, each with the versions they pin, sorted.
 func pinnedVersions(ctx context.Context, source tree.Tree) (map[string][]string, error) {
-	envs, err := source.Glob(ctx, "**/"+khrespins.EnvFile)
-	if err != nil {
-		return nil, err
-	}
+	var files []string
 
-	pinned := map[string][]string{}
-
-	for _, file := range envs {
-		env, err := source.Contents(ctx, file)
+	for _, pattern := range AdvisoryFiles {
+		matched, err := source.Glob(ctx, pattern)
 		if err != nil {
 			return nil, err
 		}
 
-		for _, p := range pinsIn(env) {
-			if !slices.Contains(pinned[p.name], p.version) {
-				pinned[p.name] = append(pinned[p.name], p.version)
-				slices.Sort(pinned[p.name])
+		files = append(files, matched...)
+	}
+
+	pinned := map[string][]string{}
+
+	for _, file := range files {
+		contents, err := source.Contents(ctx, file)
+		if err != nil {
+			return nil, err
+		}
+
+		pins, err := pinsIn(ctx, file, contents)
+		if err != nil {
+			return nil, err
+		}
+
+		for i := range pins {
+			name, _ := Pinned(&pins[i])
+			if version := pins[i].Version; !slices.Contains(pinned[name], version) {
+				pinned[name] = append(pinned[name], version)
+				slices.Sort(pinned[name])
 			}
 		}
 	}
@@ -145,77 +165,66 @@ func securityFixes(
 	return out, nil
 }
 
-// raisePins returns env, an env.yaml, with each Wolfi pin whose package the
+// raisePins returns contents, the file name, with each Wolfi pin whose package the
 // section's fixes list moved to the highest fix above it, as Floor decides.
-func raisePins(section json.RawMessage, _, env string) (string, error) {
+func raisePins(section json.RawMessage, name, contents string) (string, error) {
 	var f fixes
 	if err := json.Unmarshal(section, &f); err != nil {
 		return "", fmt.Errorf("parse Wolfi's advisories: %w", err)
 	}
 
-	return raised(env, f.Packages)
+	return raised(name, contents, f.Packages)
 }
 
-// raised returns env, an env.yaml, with each Wolfi pin whose package fixes
+// raised returns contents, the file name, with each Wolfi pin whose package fixes
 // lists, by package and version, moved to the highest of those versions
 // above it, as Floor decides. A pin at or above every fix stays.
-func raised(env string, fixes map[string]map[string][]string) (string, error) {
-	var b strings.Builder
-
-	for line := range strings.Lines(env) {
-		for _, p := range pinsIn(line) {
-			versions := fixes[p.name]
-			if len(versions) == 0 {
-				continue
-			}
-
-			to, err := Floor(p.version, slices.Sorted(maps.Keys(versions)))
-			if err != nil {
-				return "", fmt.Errorf("%s: %w", p.name, err)
-			}
-
-			if to != p.version {
-				value := strings.Replace(p.value, p.version, to, 1)
-				line = strings.Replace(line, p.key+": "+p.value, p.key+": "+value, 1)
-			}
-		}
-
-		b.WriteString(line)
+func raised(name, contents string, fixes map[string]map[string][]string) (string, error) {
+	pins, err := pinsIn(context.Background(), name, contents)
+	if err != nil {
+		return "", err
 	}
 
-	return b.String(), nil
-}
+	var moved []marker.Pin
 
-// pin is a Wolfi package an env.yaml pins, on a line of it.
-type pin struct {
-	name, version, key, value string
-}
+	for i := range pins {
+		of, _ := Pinned(&pins[i])
 
-// pinsIn returns the Wolfi packages env pins, in the order of its lines.
-func pinsIn(env string) []pin {
-	var out []pin
-
-	for line := range strings.Lines(env) {
-		pins, ok := khrespins.Parse(line)
-		if !ok {
+		versions := fixes[of]
+		if len(versions) == 0 {
 			continue
 		}
 
-		for i := range pins {
-			if !IsSetter(pins[i].Setter) {
-				continue
-			}
+		to, err := Floor(pins[i].Version, slices.Sorted(maps.Keys(versions)))
+		if err != nil {
+			return "", fmt.Errorf("%s: %w", of, err)
+		}
 
-			name, err := Package(pins[i].Setter)
-			if err != nil {
-				continue
-			}
-
-			out = append(out, pin{
-				name: name, version: pins[i].Pinned(), key: pins[i].Key, value: pins[i].Value,
-			})
+		if to != pins[i].Version {
+			pins[i].Version = to
+			moved = append(moved, pins[i])
 		}
 	}
 
-	return out
+	if len(moved) == 0 {
+		return contents, nil
+	}
+
+	return marker.Write(name, contents, moved)
+}
+
+// pinsIn returns the Wolfi packages contents, the file name, pins, in the order of its
+// lines. It fails as pins.Marked does, as on a setter with no marker beside it, whose
+// pin nothing would raise.
+func pinsIn(ctx context.Context, name, contents string) ([]marker.Pin, error) {
+	marked, err := khrespins.Marked(ctx, tree.Files{name: contents})
+	if err != nil {
+		return nil, err
+	}
+
+	return slices.DeleteFunc(marked, func(p marker.Pin) bool {
+		_, ok := Pinned(&p)
+
+		return !ok
+	}), nil
 }

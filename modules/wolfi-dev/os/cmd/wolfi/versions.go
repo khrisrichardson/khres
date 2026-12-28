@@ -10,8 +10,6 @@ import (
 	"slices"
 
 	"chainguard.dev/apko/pkg/apk/apk"
-
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 )
 
 // Versions returns the versions of these packages that Wolfi has now.
@@ -31,7 +29,7 @@ func (*Wolfi) Versions(
 	// The packages' names, such as cosign-3.
 	names []string,
 ) ([]string, error) {
-	base, err := pins.Pinned(envFile, baseSetter)
+	base, err := pinned(baseSetter)
 	if err != nil {
 		return nil, err
 	}

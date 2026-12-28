@@ -34,24 +34,47 @@ const (
 
 // cosignPin is a Wolfi pin, as an env.yaml writes one, at cosign-3 3.1.6-r3.
 const cosignPin = "PACKAGES_WOLFI_DEV_OS_NAME_COSIGN_3: 3.1.6-r3 " +
-	"# kpt-set: ${https://packages.wolfi.dev/os?name=cosign-3}\n"
+	"# pin: pkg:apk/wolfi/cosign-3 # kpt-set: ${https://packages.wolfi.dev/os?name=cosign-3}\n"
+
+// cosignGo is the same pin, as a pinned.go writes one.
+const cosignGo = "package main\n\nconst cosignPin = \"3.1.6-r3\" // pin: pkg:apk/wolfi/cosign-3\n"
+
+// The files these tests pin packages in.
+const (
+	inYAML = "a/env.yaml"
+	inGo   = "b/pinned.go"
+)
 
 // A pin below a fix moves to the highest fix, and nothing else in the file
 // moves.
 func TestRaised(t *testing.T) {
-	env := "# A comment.\n" + cosignPin
 	fixes := map[string]map[string][]string{
 		cosignPackage: {fixVersion: {"CGA-88g7-m7jm-5mq7"}, "3.1.6-r9": {"CGA-gwwm-72h9-m3jr"}},
 	}
 
-	got, err := raised(env, fixes)
-	if err != nil {
-		t.Fatal(err)
-	}
+	for file, contents := range map[string]string{
+		inYAML: "# At 3.1.6-r3.\n" + cosignPin,
+		inGo:   strings.Replace(cosignGo, "const", "// At 3.1.6-r3.\nconst", 1),
+	} {
+		got, err := raised(file, contents, fixes)
+		if err != nil {
+			t.Fatal(err)
+		}
 
-	want := strings.Replace(env, ": 3.1.6-r3 ", ": "+fixVersion+" ", 1)
-	if got != want {
-		t.Errorf("raised =\n%s\nwant\n%s", got, want)
+		before, after, _ := strings.CutLast(contents, pinnedVersion)
+		if want := before + fixVersion + after; got != want {
+			t.Errorf("raised =\n%s\nwant\n%s", got, want)
+		}
+	}
+}
+
+// A pin whose setter has no marker beside it is an error, since nothing would raise it.
+func TestRaisedUnmarked(t *testing.T) {
+	unmarked := strings.Replace(cosignPin, "# pin: pkg:apk/wolfi/cosign-3 ", "", 1)
+
+	if got, err := raised(inYAML, unmarked, nil); err == nil ||
+		!strings.Contains(err.Error(), "has no marker beside it") {
+		t.Errorf("raised of a pin with no marker = %q, %v; want an error that says so", got, err)
 	}
 }
 
@@ -63,7 +86,7 @@ func TestRaisedStays(t *testing.T) {
 		"no fix":          {gitPackage: {"9-r0": {"CGA-3"}}},
 		"nothing":         nil,
 	} {
-		got, err := raised(cosignPin, fixes)
+		got, err := raised(inYAML, cosignPin, fixes)
 		if err != nil || got != cosignPin {
 			t.Errorf("%s: raised = %q, %v, want the pin as it was", name, got, err)
 		}
@@ -89,10 +112,13 @@ func TestSecurityFixes(t *testing.T) {
 }
 
 // Importing wolfios registers its source, which finds the pinned packages in
-// every env.yaml and raises them through the registry, and leaves other files
-// alone.
+// every env.yaml and pinned.go and raises them through the registry, and leaves other
+// files alone.
 func TestAdvisoriesRegistered(t *testing.T) {
-	source := tree.Files{"a/env.yaml": cosignPin, "b/env.yaml": "OTHER: 1 # kpt-set: ${x}\n"}
+	source := tree.Files{
+		inYAML: cosignPin, "b/env.yaml": "OTHER: 1 # kpt-set: ${x}\n",
+		inGo: strings.Replace(cosignGo, pinnedVersion, fixVersion, 1),
+	}
 
 	i := slices.IndexFunc(advisories.Sources(), func(s advisories.Source) bool {
 		return s.Name == advisoriesName
@@ -101,7 +127,7 @@ func TestAdvisoriesRegistered(t *testing.T) {
 		t.Fatalf("no %s source registered", advisoriesName)
 	}
 
-	want := map[string][]string{cosignPackage: {pinnedVersion}}
+	want := map[string][]string{cosignPackage: {pinnedVersion, fixVersion}}
 
 	pinned, err := advisories.Sources()[i].Pinned(context.Background(), source)
 	if err != nil || !maps.EqualFunc(pinned, want, slices.Equal) {
@@ -120,9 +146,11 @@ func TestAdvisoriesRegistered(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := advisories.Raise(file, "a/env.yaml", cosignPin)
-	if want := strings.Replace(cosignPin, pinnedVersion, fixVersion, 1); err != nil || got != want {
-		t.Errorf("Raise of an env.yaml = %q, %v, want %q", got, err, want)
+	for name, contents := range map[string]string{inYAML: cosignPin, inGo: cosignGo} {
+		got, err := advisories.Raise(file, name, contents)
+		if want := strings.Replace(contents, pinnedVersion, fixVersion, 1); err != nil || got != want {
+			t.Errorf("Raise of %s = %q, %v, want %q", name, got, err, want)
+		}
 	}
 
 	if got, err := advisories.Raise(file, "a/go.mod", cosignPin); err != nil || got != cosignPin {

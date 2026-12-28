@@ -74,13 +74,15 @@ func New(
 
 // pinsFiles is what Pins reads, every file a setter may be in and the pin
 // transformers it runs, and what it writes: the values of the setters that name
-// a source. It follows the network, so no change affects it.
+// a source, and of the pins Go files mark. It follows the network, so no change affects it.
 var pinsFiles = declaration.Files{
 	Inputs:  declaration.AllFiles,
 	Network: true,
 	Outputs: []declaration.Output{{
 		Kind: declaration.Shared, Paths: []string{"**/*.yaml", "**/*.yml"},
 		Part: khrespins.SourceSetters(),
+	}, {
+		Kind: declaration.Shared, Paths: []string{"**/*.go"}, Part: khrespins.GoPins(),
 	}},
 }
 

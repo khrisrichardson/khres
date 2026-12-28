@@ -18,7 +18,7 @@ func TestPartsRegistered(t *testing.T) {
 	}
 
 	importPath := reflect.TypeFor[Pin]().PkgPath()
-	for _, name := range []string{"SourceSetters", "FileSetters", "PinLines"} {
+	for _, name := range []string{"SourceSetters", "FileSetters", "PinLines", "GoPins"} {
 		if _, ok := declaration.RegisteredPart(declaration.PartKey{
 			ImportPath: importPath, Name: name,
 		}); !ok {
@@ -46,6 +46,38 @@ func TestSourceSettersOrder(t *testing.T) {
 
 	if _, err := SourceSetters().Order(unorderedSetter, "9", "10"); err == nil {
 		t.Error("Order of a setter with no registered order succeeded")
+	}
+}
+
+// A generator that owns a Go file's pins owns their values and nothing else of it, by
+// the names and the order of the setters their markers imply.
+func TestGoPins(t *testing.T) {
+	const (
+		before = "package a\n\nconst gitPin = \""
+		after  = "\" // pin: pkg:apk/wolfi/git\n"
+		setter = "https://packages.wolfi.dev/os?name=git"
+	)
+
+	masked, err := maskGoPins(before+"1.0-r0"+after, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := declaration.Masked{
+		Text:   before + declaration.Owned + after,
+		Values: []declaration.Value{{Name: setter, Content: "1.0-r0"}},
+		Ranges: []declaration.Range{{Name: setter, From: len(before), To: len(before) + len("1.0-r0")}},
+	}
+	if !reflect.DeepEqual(masked, want) {
+		t.Errorf("maskGoPins = %+v, want %+v", masked, want)
+	}
+
+	if _, err := maskGoPins("package a\n\n// pin: pkg:npm/prettier\n", nil); err == nil {
+		t.Error("maskGoPins of a marker beside no value succeeded")
+	}
+
+	if none, err := maskGoPins("no Go", nil); err != nil || none.Text != "no Go" {
+		t.Errorf("maskGoPins of a file with no marker = %+v, %v; want it as it is", none, err)
 	}
 }
 
