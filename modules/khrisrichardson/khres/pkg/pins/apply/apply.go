@@ -10,7 +10,8 @@
 // which version is new, and never what a version is. Each pin is judged alone.
 // One that is refused, or that could not be judged, is not written, and the
 // others are. A pin the report has no entry for could not be judged either. A
-// version the report holds back, as one released too recently, moves no pin. An image
+// version the report holds back, as one released too recently, moves no pin, and
+// Result.Held names it. An image
 // built too recently moves none either, whatever the report says of it, since a lookup
 // may not know when a registry's images were published.
 //
@@ -70,8 +71,11 @@ const (
 	RuleFollows   = "pin-follows-file"
 	RuleDowngrade = "pin-downgrade"
 	RuleOrder     = "pin-order-unknown"
-	// RuleTooNew is that of a pin that is held, and not refused.
+
+	// RuleTooNew and RuleReport are those of a pin that is held, and not refused: by its
+	// image's age, and by the report.
 	RuleTooNew = "pin-release-too-new"
+	RuleReport = "pin-held-by-report"
 )
 
 // floating matches a tag its publisher moves to each release: a name, as latest,
@@ -95,8 +99,9 @@ type Result struct {
 	Written map[string]string
 	// Refused are the pins that were judged and not written.
 	Refused []Refusal
-	// Held are the pins that wait, since what the report offers is too new. That is no
-	// fault: a later run moves them.
+	// Held are the pins that wait to move to a version, each with the version and why:
+	// it is too new, or the report holds it back. That is no fault. A pin that moved is
+	// among them too when there is a newer version it waits for.
 	Held []Refusal
 	// Unjudged says, of each pin that could not be judged, which and why, and
 	// what the report says went wrong, which may be of any pin.
@@ -170,9 +175,7 @@ func Run(ctx context.Context, source tree.Tree, text string, ask *Lookups) (*Res
 
 	for i := range entries {
 		of := about[i]
-		for k := range of {
-			r.Examined = append(r.Examined, of[k].File)
-		}
+		r.examine(&entries[i], of)
 
 		moves, err := r.judge(ctx, source, &entries[i], of, names, ask)
 		if err != nil {
@@ -201,6 +204,18 @@ func Run(ctx context.Context, source tree.Tree, text string, ask *Lookups) (*Res
 	}
 
 	return r, nil
+}
+
+// examine records the files of the pins of, which e is about, and the versions they wait
+// for since the report holds them back.
+func (r *Result) examine(e *entry, of []marker.Pin) {
+	for i := range of {
+		r.Examined = append(r.Examined, of[i].File)
+	}
+
+	for _, h := range e.held {
+		r.Held = append(r.Held, refusals(of, RuleReport, h.version+" waits: "+h.why)...)
+	}
 }
 
 // unlisted records each package of marked that entries say nothing of. A
@@ -284,7 +299,7 @@ func (r *Result) judge(
 		e.offered.NewDigest = ""
 	}
 
-	if e.offered == nil || *e.offered == (update{NewValue: e.version, NewDigest: e.digest}) {
+	if e.offered == nil || e.offered.NewValue == e.version && e.offered.NewDigest == e.digest {
 		return false, nil
 	}
 

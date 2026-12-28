@@ -157,7 +157,7 @@ func (e *ListEngine[M]) Follow(rule *UpdateRule) error {
 		}
 	}
 
-	e.Base.ReleasedBefore = cutoff
+	e.Base.ReleasedBefore, e.Base.AllowedVersions = cutoff, rule.AllowedVersions
 
 	return nil
 }

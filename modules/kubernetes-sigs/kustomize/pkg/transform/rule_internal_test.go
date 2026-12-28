@@ -80,11 +80,12 @@ func TestUpdateRules_HeldFrom(t *testing.T) {
 		reason, detail, young string
 	}{
 		"at the newest it allows": {
-			below, ver110, ver110, ReasonHeldPolicy, ver120 + outside, ver120,
+			below, ver110, ver110, ReasonHeldPolicy, ver120 + outside + ", < 1.2.0", ver120,
 		},
-		"behind it": {below, ver100, ver110, ReasonNewest, ver120 + outside, ""},
+		"behind it": {below, ver100, ver110, ReasonNewest, ver120 + outside + ", < 1.2.0", ""},
 		"it allows none": {
-			`{"allowedVersions": "~1.4.0"}`, ver100, ver100, ReasonHeldPolicy, ver120 + outside, ver120,
+			`{"allowedVersions": "~1.4.0"}`, ver100, ver100, ReasonHeldPolicy,
+			ver120 + outside + ", ~1.4.0", ver120,
 		},
 		"held": {
 			`{"held": true}`, ver100, ver100, ReasonHeldPolicy, ver120 + outside, ver120,
