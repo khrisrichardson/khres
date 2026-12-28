@@ -160,6 +160,8 @@ func (c *ClusterTemplate) Config(ctx context.Context) error {
 // release ships. Its receipt examines the template, and finds at it what the
 // next release says is wrong with it.
 // +check
+//
+//nolint:daggercontrol // judges as Config does, at a release that moves
 func (c *ClusterTemplate) Next(ctx context.Context) error {
 	return keep(ctx, "talos-validate clusters next", func(run *sarif.Run) error {
 		next, commit, err := pinnedCommit(nextSetter)
@@ -525,6 +527,8 @@ func (f *Fleet) Config(ctx context.Context) error {
 // configuration, and finds at each what the next release says is wrong with
 // it.
 // +check
+//
+//nolint:daggercontrol // judges as Config does, at a release that moves
 func (f *Fleet) Next(ctx context.Context) error {
 	return keep(ctx, "talos-validate fleets next", func(run *sarif.Run) error {
 		next, commit, err := pinnedCommit(nextSetter)

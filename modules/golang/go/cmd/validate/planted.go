@@ -25,7 +25,7 @@ const (
 	directivesCheck  = "dag://#GoValidate.directives"
 	localPathsCheck  = "dag://#GoValidate.localPaths"
 	replacesCheck    = "dag://#GoValidate.replaces"
-	testCheck        = "dag://#GoModule.test"
+	testCheck        = "dag://#GoValidateGoModule.test"
 )
 
 const (

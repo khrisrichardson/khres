@@ -99,6 +99,11 @@ Each package directory of
 there and built in, and enabled by name in the workspace configuration, so
 another repository's configuration runs without them:
 
+- `daggercontrol`: a Dagger check that is given something to judge, the
+  workspace or an item of a collection, has a control, a planted input on which
+  it must end as the control says, so a check that can find nothing is not taken
+  for one that found nothing. A check that plants its own inputs needs none. A
+  control that names no check of its module is reported too.
 - `daggerdoc`: a Dagger check or generator opens its doc comment with a one-line
   summary, the line Dagger shows. The file that declares a module's main object
   opens with its package doc, which Dagger shows as the module's description,

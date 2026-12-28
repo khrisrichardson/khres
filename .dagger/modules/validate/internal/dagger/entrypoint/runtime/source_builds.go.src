@@ -103,6 +103,8 @@ type SourceBuild struct {
 // reaches, with what fixes it.
 // +check
 // +cache="24h"
+//
+//nolint:daggercontrol // vuln-validate/planted controls the scanner it judges by
 func (b *SourceBuild) Vulnerabilities(ctx context.Context) error {
 	return keep(ctx, "validate source-builds", func(run *sarif.Run) error {
 		binary := generate.New().SourceBinary(b.Source, b.Path)
