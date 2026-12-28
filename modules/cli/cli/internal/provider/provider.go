@@ -115,7 +115,7 @@ func match(rel releases.Release, pattern string) (m *Metadata, ok bool, err erro
 	for _, a := range rel.Assets {
 		matched, err := path.Match(pattern, a.Name)
 		if err != nil {
-			return nil, false, err
+			return nil, false, fmt.Errorf("match %s against %q: %w", a.Name, pattern, err)
 		}
 
 		if !matched {

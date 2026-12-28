@@ -6,6 +6,7 @@ package transform
 import (
 	"context"
 	"errors"
+	"fmt"
 	"regexp"
 	"strings"
 	"sync/atomic"
@@ -220,7 +221,7 @@ func (e *failingEngine) Apply(items []*yaml.RNode) error {
 	for _, item := range items {
 		if err := item.PipeE(yaml.Lookup("data"),
 			yaml.SetField("v", yaml.NewStringRNode(e.value))); err != nil {
-			return err
+			return fmt.Errorf("set the value: %w", err)
 		}
 	}
 

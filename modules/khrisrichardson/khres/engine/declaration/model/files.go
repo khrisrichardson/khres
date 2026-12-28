@@ -604,7 +604,7 @@ func ownedValues(
 		if owns(at) {
 			b, err := json.Marshal(v)
 			if err != nil {
-				return err
+				return fmt.Errorf("encode %s: %w", strings.Join(at, "."), err)
 			}
 
 			*found = append(*found, Value{strings.Join(at, "."), string(b)})
@@ -754,7 +754,7 @@ func maskField(contents string, keys []string) (Masked, error) {
 
 		b, err := yaml.Marshal(node)
 		if err != nil {
-			return Masked{}, err
+			return Masked{}, fmt.Errorf("encode %s: %w", strings.Join(keys, "."), err)
 		}
 
 		name := strings.Join(keys, ".")

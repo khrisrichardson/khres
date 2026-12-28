@@ -228,7 +228,7 @@ func sourceRequires(ctx context.Context, t *tools.Tool) (map[string]string, erro
 
 	mod, err := modfile.ParseLax(file, []byte(contents), nil)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("read the module file: %w", err)
 	}
 
 	required := make(map[string]string, len(mod.Require))

@@ -250,17 +250,22 @@ func (c *Checkout) resolve(revision string) (*object.Commit, error) {
 func (c *Checkout) blob(hash plumbing.Hash) (contents []byte, err error) {
 	b, err := c.repository.BlobObject(hash)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("find blob %s: %w", hash, err)
 	}
 
 	r, err := b.Reader()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("open blob %s: %w", hash, err)
 	}
 
 	defer func() { err = errors.Join(err, r.Close()) }()
 
-	return io.ReadAll(r)
+	contents, err = io.ReadAll(r)
+	if err != nil {
+		return nil, fmt.Errorf("read blob %s: %w", hash, err)
+	}
+
+	return contents, nil
 }
 
 // untracked adds to out the files in dir, and below it, that rules, with those

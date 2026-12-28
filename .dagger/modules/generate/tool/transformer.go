@@ -156,7 +156,7 @@ func withDocument(existing, name, document string) (string, error) {
 		}
 
 		if err != nil {
-			return "", err
+			return "", fmt.Errorf("read the record: %w", err)
 		}
 
 		if doc.Metadata.Name == name {

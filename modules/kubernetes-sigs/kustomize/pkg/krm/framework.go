@@ -57,7 +57,7 @@ func ExecuteStandardPipeline(
 	// Each file keeps its own sequence indentation should it be re-serialized.
 	items, err := kio.LocalPackageReader{PackagePath: cfg.PackagePath, PreserveSeqIndent: true}.Read()
 	if err != nil {
-		return err
+		return fmt.Errorf("read the package %s: %w", cfg.PackagePath, err)
 	}
 
 	read := slices.Clone(items)
@@ -109,7 +109,7 @@ func writeResults(dir string, results framework.Results) error {
 
 	out, err := yaml.Marshal(results)
 	if err != nil {
-		return err
+		return fmt.Errorf("encode the results: %w", err)
 	}
 
 	return os.WriteFile(filepath.Join(dir, "results.yaml"), out, resultsFileMode)

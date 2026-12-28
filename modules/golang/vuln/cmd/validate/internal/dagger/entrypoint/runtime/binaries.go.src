@@ -444,7 +444,7 @@ const installedDB = "/lib/apk/db/installed"
 func packageFiles(db, name string) ([]string, error) {
 	installed, err := apko.ParseInstalled(strings.NewReader(db))
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("read the installed database: %w", err)
 	}
 
 	i := slices.IndexFunc(installed, func(p *apko.InstalledPackage) bool { return p.Name == name })

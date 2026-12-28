@@ -205,14 +205,19 @@ func readSchematicID(ctx context.Context, src *dagger.Directory, path string) (s
 func schematicID(contents string) (string, error) {
 	s, err := schematic.Unmarshal([]byte(contents))
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("read the schematic: %w", err)
 	}
 
-	if err := s.Validate(false); err != nil {
-		return "", err
+	if invalid := s.Validate(false); invalid != nil {
+		return "", fmt.Errorf("check the schematic: %w", invalid)
 	}
 
-	return s.ID()
+	id, err := s.ID()
+	if err != nil {
+		return "", fmt.Errorf("take the schematic's ID: %w", err)
+	}
+
+	return id, nil
 }
 
 // withSchematic returns a YAML file with every value whose template sets

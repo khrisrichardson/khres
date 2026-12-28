@@ -103,7 +103,7 @@ func readModule(
 	if err := sdk.DefaultGraphQLClient().MakeRequest(ctx, &graphql.Request{
 		Query: query, OpName: "Interface", Variables: map[string]any{"id": id},
 	}, resp); err != nil {
-		return compatibility.Module{}, err
+		return compatibility.Module{}, fmt.Errorf("query the interface: %w", err)
 	}
 
 	if len(resp.Errors) > 0 {

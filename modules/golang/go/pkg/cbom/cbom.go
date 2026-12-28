@@ -135,7 +135,12 @@ func BOM(r io.ReaderAt) (*cdx.BOM, error) {
 // conversion in cyclonedx-go v0.12.0 knows no cryptographic-asset component
 // type, and so rewrites every one to application.
 func Write(w io.Writer, bom *cdx.BOM) error {
-	return cdx.NewBOMEncoder(w, cdx.BOMFileFormatJSON).SetPretty(true).Encode(bom)
+	err := cdx.NewBOMEncoder(w, cdx.BOMFileFormatJSON).SetPretty(true).Encode(bom)
+	if err != nil {
+		return fmt.Errorf("write the BOM: %w", err)
+	}
+
+	return nil
 }
 
 // implemented is an asset and the import paths of the packages that implement

@@ -105,7 +105,7 @@ func yamlValues(contents string) ([]Value, error) {
 		}
 
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("read the YAML: %w", err)
 		}
 
 		values = appendScalars(values, &doc)

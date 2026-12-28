@@ -70,7 +70,7 @@ func (m *Npm) Overrides(
 
 	data, err := json.MarshalIndent(overridesOf(fixes), "", "  ")
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("encode the overrides: %w", err)
 	}
 
 	return core.NewDirectory().WithNewFile(overridesFile, string(data)+"\n").File(overridesFile), nil

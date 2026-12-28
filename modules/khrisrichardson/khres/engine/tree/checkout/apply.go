@@ -175,7 +175,12 @@ func write(root *os.Root, source fs.FS, name string) error {
 			return linkErr
 		}
 
-		return renameio.SymlinkRoot(root, target, name)
+		linkErr = renameio.SymlinkRoot(root, target, name)
+		if linkErr != nil {
+			return fmt.Errorf("link %s: %w", name, linkErr)
+		}
+
+		return nil
 	}
 
 	contents, err := fs.ReadFile(source, name)
@@ -190,7 +195,7 @@ func write(root *os.Root, source fs.FS, name string) error {
 
 	file, err := renameio.NewPendingFile(name, renameio.WithRoot(root), renameio.WithPermissions(mode))
 	if err != nil {
-		return err
+		return fmt.Errorf("prepare %s: %w", name, err)
 	}
 
 	if _, err := file.Write(contents); err != nil {

@@ -31,7 +31,7 @@ func run(args []string, out io.Writer) error {
 
 	job := flags.String("job", "", "the job the spans are of")
 	if err := flags.Parse(args); err != nil {
-		return err
+		return fmt.Errorf("read the flags: %w", err)
 	}
 
 	if *job == "" || flags.NArg() != 1 {
@@ -43,7 +43,12 @@ func run(args []string, out io.Writer) error {
 		return err
 	}
 
-	return json.NewEncoder(out).Encode(traced.Summarize(*job, spans))
+	err = json.NewEncoder(out).Encode(traced.Summarize(*job, spans))
+	if err != nil {
+		return fmt.Errorf("write the summary: %w", err)
+	}
+
+	return nil
 }
 
 func read(path string) ([]traced.Span, error) {

@@ -202,7 +202,7 @@ func fromSource(contents string, functions []*KrmFunction) (string, []*KrmFuncti
 		}
 
 		if err != nil {
-			return "", nil, err
+			return "", nil, fmt.Errorf("read the build: %w", err)
 		}
 
 		docs = append(docs, &doc)
@@ -210,7 +210,7 @@ func fromSource(contents string, functions []*KrmFunction) (string, []*KrmFuncti
 		found, err := kyaml.NewRNode(&doc).
 			Pipe(kyaml.Lookup("metadata", "annotations", functionAnnotation))
 		if err != nil {
-			return "", nil, err
+			return "", nil, fmt.Errorf("find the function annotation: %w", err)
 		}
 
 		if found == nil {
@@ -254,12 +254,12 @@ func fromSource(contents string, functions []*KrmFunction) (string, []*KrmFuncti
 
 	for _, doc := range docs {
 		if err := enc.Encode(doc); err != nil {
-			return "", nil, err
+			return "", nil, fmt.Errorf("write the build: %w", err)
 		}
 	}
 
 	if err := enc.Close(); err != nil {
-		return "", nil, err
+		return "", nil, fmt.Errorf("write the build: %w", err)
 	}
 
 	return out.String(), used, nil

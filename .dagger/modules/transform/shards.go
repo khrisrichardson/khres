@@ -311,8 +311,13 @@ func remarshal(v, out any) error {
 
 	b, err := json.Marshal(v)
 	if err != nil {
-		return err
+		return fmt.Errorf("encode %T: %w", v, err)
 	}
 
-	return json.Unmarshal(b, out)
+	err = json.Unmarshal(b, out)
+	if err != nil {
+		return fmt.Errorf("read it back into %T: %w", out, err)
+	}
+
+	return nil
 }

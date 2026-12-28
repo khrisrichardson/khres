@@ -168,7 +168,7 @@ func Edits(
 func Release(ctx context.Context, version string) (map[string]string, error) {
 	ref, err := name.ParseReference(engineImage + ":" + version)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("name the engine image of %q: %w", version, err)
 	}
 
 	desc, err := remote.Head(ref, remote.WithContext(ctx))
@@ -255,7 +255,7 @@ func pinnedFiles(ctx context.Context, t tree.Tree) ([]string, error) {
 func pinEngine(file, contents string, values map[string]string) (string, error) {
 	var doc yaml.Node
 	if err := yaml.Unmarshal([]byte(contents), &doc); err != nil {
-		return "", err
+		return "", fmt.Errorf("read %s: %w", file, err)
 	}
 
 	if err := markEngine(file, contents); err != nil {

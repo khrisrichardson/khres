@@ -132,12 +132,12 @@ func (d *RemoteDater) fetch(
 ) (*gogit.Repository, error) {
 	repo, err := gogit.Init(memory.NewStorage(), nil)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("start a repository in memory: %w", err)
 	}
 
 	remote, err := repo.CreateRemote(&config.RemoteConfig{Name: "origin", URLs: []string{d.URL}})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("name the remote: %w", err)
 	}
 
 	err = remote.FetchContext(ctx, &gogit.FetchOptions{

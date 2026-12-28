@@ -6,6 +6,7 @@ package krm
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -211,7 +212,7 @@ func TestExecuteStandardPipeline_PreservesSequenceIndent(t *testing.T) {
 				// As a setter does: the value changes, its comment stays.
 				version, err := item.Pipe(yaml.Lookup("version"))
 				if err != nil {
-					return err
+					return fmt.Errorf("find the version: %w", err)
 				}
 
 				version.YNode().Value = "v1.1.0"

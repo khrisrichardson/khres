@@ -34,7 +34,7 @@ func readNotes(receipt string) ([]Note, error) {
 	}
 
 	if err := json.Unmarshal([]byte(receipt), &read); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("read the receipt: %w", err)
 	}
 
 	var notes []Note

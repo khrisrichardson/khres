@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"os"
 	"reflect"
@@ -47,7 +48,7 @@ func TestMain(m *testing.M) {
 		Raise: func(section json.RawMessage, _, contents string) (string, error) {
 			fixes := map[string]string{}
 			if err := json.Unmarshal(section, &fixes); err != nil {
-				return "", err
+				return "", fmt.Errorf("read the section: %w", err)
 			}
 
 			for from, to := range fixes {

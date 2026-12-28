@@ -78,7 +78,7 @@ func stated(v *openvex.VEX) ([]string, error) {
 
 		b, err := json.Marshal(st)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("encode a statement: %w", err)
 		}
 
 		out = append(out, string(b))

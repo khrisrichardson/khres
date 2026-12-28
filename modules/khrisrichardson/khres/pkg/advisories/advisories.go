@@ -167,7 +167,7 @@ func Write(ctx context.Context, client *http.Client, source tree.Tree) ([]byte, 
 
 	contents, err := json.MarshalIndent(out, "", "  ")
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("encode the advisories: %w", err)
 	}
 
 	return append(contents, '\n'), nil

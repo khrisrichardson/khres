@@ -5,6 +5,7 @@ package auth
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"os/exec"
 	"strings"
@@ -49,7 +50,7 @@ var runHelper = func(ctx context.Context, name string, args ...string) (string, 
 
 	out, err := cmd.Output()
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("run %s: %w", name, err)
 	}
 
 	return strings.TrimSpace(string(out)), nil

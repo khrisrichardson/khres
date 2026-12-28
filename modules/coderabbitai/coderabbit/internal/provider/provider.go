@@ -171,7 +171,7 @@ func lastModified(ctx context.Context, client *http.Client, rawURL string) (time
 func head(ctx context.Context, client *http.Client, rawURL string) (*http.Response, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodHead, rawURL, http.NoBody)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("prepare the request: %w", err)
 	}
 
 	resp, err := client.Do(req)

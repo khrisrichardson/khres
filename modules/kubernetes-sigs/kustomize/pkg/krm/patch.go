@@ -44,7 +44,7 @@ func writeChanged(
 	for _, item := range after {
 		path, _, err := kioutil.GetFileAnnotations(item)
 		if err != nil {
-			return err
+			return fmt.Errorf("find a resource's file: %w", err)
 		}
 
 		if _, seen := byFile[path]; !seen {
@@ -57,7 +57,7 @@ func writeChanged(
 	for _, item := range read {
 		path, _, err := kioutil.GetFileAnnotations(item)
 		if err != nil {
-			return err
+			return fmt.Errorf("find a resource's file: %w", err)
 		}
 
 		if _, seen := byFile[path]; !seen {
@@ -98,10 +98,15 @@ func writeChanged(
 		return nil
 	}
 	// Through a pipeline, which drops the reader's annotations before writing.
-	return kio.Pipeline{
+	err := kio.Pipeline{
 		Inputs:  []kio.Reader{&kio.PackageBuffer{Nodes: rewrite}},
 		Outputs: []kio.Writer{kio.LocalPackageWriter{PackagePath: root}},
 	}.Execute()
+	if err != nil {
+		return fmt.Errorf("write the package %s: %w", root, err)
+	}
+
+	return nil
 }
 
 // fileEdits returns the scalar edits the function made to the resources of the
@@ -324,7 +329,7 @@ func documentLines(text string) ([]int, error) {
 			DisableUnwrapping:     len(parts) > 1,
 		}).Read()
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("read a document: %w", err)
 		}
 
 		for range nodes {

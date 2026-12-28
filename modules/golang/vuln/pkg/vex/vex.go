@@ -124,7 +124,7 @@ func Read(ctx context.Context, source tree.Tree) ([]Document, error) {
 func Encode(doc *openvex.Document) (string, error) {
 	var b bytes.Buffer
 	if err := doc.ToJSON(&b); err != nil {
-		return "", err
+		return "", fmt.Errorf("encode the document: %w", err)
 	}
 
 	return b.String(), nil
@@ -183,7 +183,7 @@ func maskStatements(contents string, _ []string) (declaration.Masked, error) {
 
 		var b bytes.Buffer
 		if compactErr := json.Compact(&b, value); compactErr != nil {
-			return declaration.Masked{}, compactErr
+			return declaration.Masked{}, fmt.Errorf("read %s: %w", field, compactErr)
 		}
 
 		masked.Values = append(masked.Values, declaration.Value{Name: field, Content: b.String()})
@@ -192,7 +192,7 @@ func maskStatements(contents string, _ []string) (declaration.Masked, error) {
 
 	text, err := json.Marshal(fields)
 	if err != nil {
-		return declaration.Masked{}, err
+		return declaration.Masked{}, fmt.Errorf("encode the other fields: %w", err)
 	}
 
 	// The fields it holds are left out, not replaced by Owned, so a
@@ -209,7 +209,7 @@ func fieldRanges(contents string) ([]declaration.Range, error) {
 	dec := json.NewDecoder(strings.NewReader(contents))
 	// The brace that opens the object.
 	if _, err := dec.Token(); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("read the document: %w", err)
 	}
 
 	var ranges []declaration.Range
@@ -217,12 +217,12 @@ func fieldRanges(contents string) ([]declaration.Range, error) {
 	for dec.More() {
 		key, err := dec.Token()
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("read a field's name: %w", err)
 		}
 
 		var value json.RawMessage
 		if err := dec.Decode(&value); err != nil {
-			return nil, err
+			return nil, fmt.Errorf("read %v: %w", key, err)
 		}
 
 		if name, ok := key.(string); ok && slices.Contains(documentFields, name) {

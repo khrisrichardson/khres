@@ -103,7 +103,7 @@ func documents(in string) ([]*yaml.Node, error) {
 		}
 
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("read the YAML: %w", err)
 		}
 
 		out = append(out, &doc)

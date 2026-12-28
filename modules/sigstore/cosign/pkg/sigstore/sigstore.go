@@ -15,6 +15,7 @@ package sigstore
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 
 	"github.com/sigstore/sigstore-go/pkg/bundle"
@@ -44,7 +45,7 @@ func SignedByWorkflow(identity, issuer, repo, tag string) bool {
 func Parse(contents []byte) (*bundle.Bundle, error) {
 	b := &bundle.Bundle{}
 	if err := b.UnmarshalJSON(contents); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("read the bundle: %w", err)
 	}
 
 	return b, nil
@@ -56,7 +57,7 @@ func Parse(contents []byte) (*bundle.Bundle, error) {
 func Signer(b *bundle.Bundle) (identity, issuer string, err error) {
 	content, err := b.VerificationContent()
 	if err != nil {
-		return "", "", err
+		return "", "", fmt.Errorf("read what verifies it: %w", err)
 	}
 
 	cert := content.Certificate()
@@ -66,7 +67,7 @@ func Signer(b *bundle.Bundle) (identity, issuer string, err error) {
 
 	summary, err := certificate.SummarizeCertificate(cert)
 	if err != nil {
-		return "", "", err
+		return "", "", fmt.Errorf("read the certificate: %w", err)
 	}
 
 	if summary.Issuer == "" {

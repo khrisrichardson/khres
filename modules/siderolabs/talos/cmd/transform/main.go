@@ -300,7 +300,11 @@ func addName(doc *kyaml.RNode) error {
 		id += "." + name.Value.YNode().Value
 	}
 
-	return doc.SetName(id)
+	if err := doc.SetName(id); err != nil {
+		return fmt.Errorf("name it %s: %w", id, err)
+	}
+
+	return nil
 }
 
 // stripNames removes what withNames added from every document kustomize built,
@@ -322,7 +326,7 @@ func stripNames(built string) (string, error) {
 
 		for _, field := range added {
 			if err := rn.PipeE(kyaml.Clear(field)); err != nil {
-				return err
+				return fmt.Errorf("clear %s: %w", field, err)
 			}
 		}
 
@@ -351,7 +355,7 @@ func mapDocuments(contents string, fn func(*kyaml.RNode) error) (string, error) 
 		DisableUnwrapping:     true,
 	}).Read()
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("read the documents: %w", err)
 	}
 
 	for _, doc := range docs {
@@ -366,7 +370,7 @@ func mapDocuments(contents string, fn func(*kyaml.RNode) error) (string, error) 
 
 	var out bytes.Buffer
 	if err := (kio.ByteWriter{Writer: &out}).Write(docs); err != nil {
-		return "", err
+		return "", fmt.Errorf("write the documents: %w", err)
 	}
 
 	return out.String(), nil

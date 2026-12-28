@@ -6,6 +6,7 @@ package advisories
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"maps"
 	"net/http"
 	"slices"
@@ -54,7 +55,7 @@ var fake = Source{
 			Pinned []string `json:"pinned"`
 		}
 		if err := json.Unmarshal(section, &s); err != nil {
-			return "", err
+			return "", fmt.Errorf("read the section: %w", err)
 		}
 
 		for _, p := range s.Pinned {

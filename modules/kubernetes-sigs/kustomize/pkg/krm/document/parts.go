@@ -10,6 +10,7 @@ package document
 
 import (
 	"errors"
+	"fmt"
 	"io"
 	"strings"
 
@@ -126,7 +127,7 @@ func ofKind(doc, apiVersion, kind string) (bool, error) {
 			return false, nil
 		}
 
-		return false, err
+		return false, fmt.Errorf("read a document's kind: %w", err)
 	}
 
 	return typed.APIVersion == apiVersion && typed.Kind == kind, nil

@@ -171,7 +171,7 @@ func smallestAbove(
 	for _, s := range versions {
 		v, parseErr := apko.ParseVersion(s)
 		if parseErr != nil {
-			return apko.Version{}, "", false, parseErr
+			return apko.Version{}, "", false, fmt.Errorf("read version %q: %w", s, parseErr)
 		}
 
 		if apko.CompareVersions(v, pinned) <= 0 {

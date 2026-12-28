@@ -88,9 +88,9 @@ func stampSPDX(doc []byte, modules []string, version string) ([]byte, error) {
 
 			locator, _ := ref["referenceLocator"].(string)
 
-			purl, err := packageurl.FromString(locator)
-			if err != nil {
-				return nil, fmt.Errorf("package %v: %w", pkg["name"], err)
+			purl, purlErr := packageurl.FromString(locator)
+			if purlErr != nil {
+				return nil, fmt.Errorf("package %v: %w", pkg["name"], purlErr)
 			}
 
 			purl.Version = version
@@ -98,7 +98,12 @@ func stampSPDX(doc []byte, modules []string, version string) ([]byte, error) {
 		}
 	}
 
-	return json.MarshalIndent(d, "", "  ")
+	encoded, err := json.MarshalIndent(d, "", "  ")
+	if err != nil {
+		return nil, fmt.Errorf("encode the document: %w", err)
+	}
+
+	return encoded, nil
 }
 
 // decode reads the JSON object doc, keeping its numbers as they are written.
@@ -108,7 +113,7 @@ func decode(doc []byte) (map[string]any, error) {
 
 	var d map[string]any
 	if err := dec.Decode(&d); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("read the document: %w", err)
 	}
 
 	return d, nil
@@ -143,7 +148,12 @@ func stampCycloneDX(doc []byte, modules []string, version string) ([]byte, error
 	}
 	stamp(d)
 
-	return json.MarshalIndent(d, "", "  ")
+	encoded, err := json.MarshalIndent(d, "", "  ")
+	if err != nil {
+		return nil, fmt.Errorf("encode the document: %w", err)
+	}
+
+	return encoded, nil
 }
 
 // ownModule reports whether name is one of modules.
