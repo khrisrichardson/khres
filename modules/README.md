@@ -221,7 +221,7 @@ generator's stale check is the check.
 
 <!-- BEGIN checks -->
 
-<details><summary>140 checks</summary>
+<details><summary>143 checks</summary>
 
 | Check                                                                                                                               | What it does                                                                                   |
 | :---------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
@@ -259,7 +259,9 @@ generator's stale check is the check.
 | [`grype-validate/images/vulnerabilities`](anchore/grype/cmd/validate/main.go#L121)                                                  | Vulnerabilities fails when the image has a vulnerability with a fix                            |
 | [`image-factory-validate/schematic`](siderolabs/image-factory/cmd/validate/main.go#L47)                                             | Schematic fails when the factory does not start and store a schematic                          |
 | [`importvet-validate/imports`](siderolabs/importvet/cmd/validate/main.go#L52)                                                       | Imports fails when a package imports a path an .importvet.yaml rule denies                     |
+| [`importvet-validate/planted`](siderolabs/importvet/cmd/validate/planted.go#L47)                                                    | Planted fails when a check of this module misses a planted problem                             |
 | [`krm-functions-catalog-validate/keys`](kptdev/krm-functions-catalog/cmd/validate/keys.go#L42)                                      | Keys fails when a pinned value's key does not mirror its kpt-set setter                        |
+| [`krm-functions-catalog-validate/planted`](kptdev/krm-functions-catalog/cmd/validate/planted.go#L50)                                | Planted fails when a check of this module misses a planted problem                             |
 | [`krm-functions-catalog-validate/setters`](kptdev/krm-functions-catalog/cmd/validate/setters.go#L53)                                | Setters fails when a kpt-set setter names no source, file or known policy                      |
 | [`krm-functions-catalog-validate/values`](kptdev/krm-functions-catalog/cmd/validate/values.go#L44)                                  | Values fails when a kpt-set setter writes two values                                           |
 | `kustomize-validate/basePatches`                                                                                                    | BasePatches fails when a base's patch changes no build that reaches it                         |
@@ -277,6 +279,7 @@ generator's stale check is the check.
 | [`talos-validate/patches`](siderolabs/talos/cmd/validate/main.go#L317)                                                              | Patches fails when a Talos config patch is not a single typed document                         |
 | [`talos-validate/ports`](siderolabs/talos/cmd/validate/ports.go#L45)                                                                | Ports fails when Talos has changed a file a port copies since the release it was compared with |
 | [`talos-validate/releases`](siderolabs/talos/cmd/validate/releases.go#L44)                                                          | Releases fails when talosctl or the boot image is not the clusters' newest Talos               |
+| [`tools-validate/planted`](golang/tools/cmd/validate/planted.go#L44)                                                                | Planted fails when a check of this module misses a planted problem                             |
 | [`tools-validate/unreachable`](golang/tools/cmd/validate/main.go#L60)                                                               | Unreachable fails when deadcode finds a function that nothing reaches                          |
 | [`vuln-validate/accepted-binaries`](golang/vuln/cmd/validate/binaries.go#L205)                                                      | AcceptedBinaries fails when a statement accepts for a binary what no pinned one reaches        |
 | `vuln-validate/binaries/vulnerabilities`                                                                                            | Vulnerabilities fails when a binary of the package reaches a known, unaccepted vulnerability   |

@@ -44,6 +44,7 @@ type functionSpec struct {
 var functions = []functionSpec{
 	{Name: "krmFunctionsCatalogValidate", Receiver: "KrmFunctionsCatalogValidate", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "keys", Receiver: "KrmFunctionsCatalogValidate", FnName: "Keys", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "planted", Receiver: "KrmFunctionsCatalogValidate", FnName: "Planted", Args: map[string]argumentSpec{}},
 	{Name: "setters", Receiver: "KrmFunctionsCatalogValidate", FnName: "Setters", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "values", Receiver: "KrmFunctionsCatalogValidate", FnName: "Values", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 }

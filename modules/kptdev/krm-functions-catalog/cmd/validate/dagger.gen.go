@@ -90,6 +90,13 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return nil, (*KrmFunctionsCatalogValidate).Keys(&parent, ctx, ws)
+		case "Planted":
+			var parent KrmFunctionsCatalogValidate
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return nil, (*KrmFunctionsCatalogValidate).Planted(&parent, ctx)
 		case "Setters":
 			var parent KrmFunctionsCatalogValidate
 			err = json.Unmarshal(parentJSON, &parent)
