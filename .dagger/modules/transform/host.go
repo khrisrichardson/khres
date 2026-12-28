@@ -141,11 +141,21 @@ const day = 24 * time.Hour
 // RFC 3339: the start of now's day, in UTC, less days, so every run of one day
 // passes the pin transformers the same cutoff.
 func releasedBefore(now time.Time, days int) (string, error) {
-	if days < 0 {
-		return "", fmt.Errorf("releaseAgeDays is %d: a release's age is not negative", days)
+	at, err := cutoff(now, days)
+	if err != nil {
+		return "", err
 	}
 
-	return now.UTC().Truncate(day).Add(-time.Duration(days) * day).Format(time.RFC3339), nil
+	return at.Format(time.RFC3339), nil
+}
+
+// cutoff returns the time releasedBefore writes.
+func cutoff(now time.Time, days int) (time.Time, error) {
+	if days < 0 {
+		return time.Time{}, fmt.Errorf("releaseAgeDays is %d: a release's age is not negative", days)
+	}
+
+	return now.UTC().Truncate(day).Add(-time.Duration(days) * day), nil
 }
 
 // attempt returns the credentials, the release-age floor and the update rules of a run
@@ -153,7 +163,7 @@ func releasedBefore(now time.Time, days int) (string, error) {
 func (t *Transform) attempt(
 	ctx context.Context, source tree.Tree, now time.Time,
 ) (opts kustomize.KustomizeKrmFunctionAttemptOpts, err error) {
-	cutoff, err := releasedBefore(now, t.ReleaseAgeDays)
+	before, err := releasedBefore(now, t.ReleaseAgeDays)
 	if err != nil {
 		return opts, err
 	}
@@ -170,7 +180,7 @@ func (t *Transform) attempt(
 		DockerConfig:   t.DockerConfig,
 		NpmToken:       t.NpmToken,
 		GitHubToken:    t.GitHubToken,
-		ReleasedBefore: cutoff,
+		ReleasedBefore: before,
 		UpdateRules:    stated,
 	}, nil
 }

@@ -7,6 +7,7 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestReleaseFiles(t *testing.T) {
@@ -35,6 +36,35 @@ func TestReleaseFiles(t *testing.T) {
 	RegisterReleaseFiles(read)
 
 	if _, _, err := look(t.Context(), file); err == nil {
+		t.Error("with two registered, the lookup answered")
+	}
+}
+
+func TestBuildDates(t *testing.T) {
+	registered := buildDateReaders
+
+	t.Cleanup(func() { buildDateReaders = registered })
+
+	buildDateReaders = nil
+	look := BuildDates()
+
+	if _, err := look(t.Context(), "x"); err == nil {
+		t.Error("with nothing registered, the lookup answered")
+	}
+
+	read := func(_ context.Context, image string) (time.Time, error) {
+		return time.Unix(int64(len(image)), 0), nil
+	}
+
+	RegisterBuildDates(read)
+
+	if at, err := look(t.Context(), "four"); err != nil || at.Unix() != 4 {
+		t.Errorf("the lookup = %v, %v, want what the registered one returns", at, err)
+	}
+
+	RegisterBuildDates(read)
+
+	if _, err := look(t.Context(), "x"); err == nil {
 		t.Error("with two registered, the lookup answered")
 	}
 }

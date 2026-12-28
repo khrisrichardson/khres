@@ -6,6 +6,7 @@ package apply
 import (
 	"context"
 	"fmt"
+	"time"
 )
 
 // ReadReleaseFile reads a file of a GitHub release, and the release with token
@@ -84,6 +85,35 @@ func RegisteredArchives() map[string]ReadArchive {
 	}
 
 	return out
+}
+
+// ReadBuildDate returns when image, a repository with a tag or a digest, says it was
+// built, and the zero time when it states no date that can be one. Its error is why
+// the registry cannot say.
+type ReadBuildDate func(ctx context.Context, image string) (time.Time, error)
+
+// buildDateReaders are what RegisterBuildDates registers.
+var buildDateReaders []ReadBuildDate
+
+// RegisterBuildDates registers what reads the build dates of images, so this package
+// needs no client of their registries. The package that reads them calls it in its
+// init.
+func RegisterBuildDates(read ReadBuildDate) {
+	buildDateReaders = append(buildDateReaders, read)
+}
+
+// BuildDates returns what reads the build date of an image, for what a program gives
+// as Lookups.TooNew. It asks the one reader registered, and cannot say when there is
+// none, or another whose answer could differ.
+func BuildDates() ReadBuildDate {
+	return func(ctx context.Context, image string) (time.Time, error) {
+		if n := len(buildDateReaders); n != 1 {
+			return time.Time{}, fmt.Errorf(
+				"%d packages register what reads the build dates of images, want one", n)
+		}
+
+		return buildDateReaders[0](ctx, image)
+	}
 }
 
 // Standing is how a version of a package stands at its source. Both fields are

@@ -11,6 +11,8 @@ import (
 	"maps"
 	"net/http"
 	"slices"
+	"strings"
+	"time"
 
 	"dagger.io/dagger/core"
 	"github.com/google/go-containerregistry/pkg/name"
@@ -52,6 +54,9 @@ type Applied struct {
 	// Reason names each pin that did not move, and why. It is empty when
 	// Outcome is clean.
 	Reason string
+	// Held names each pin that waits, and why: the build date that the image the report
+	// offers states is too recent, or is none. That is no fault, so it leaves Outcome as it is.
+	Held string
 	// Receipt is the run in SARIF 2.1.0: the files it examined and the pins it
 	// refused.
 	Receipt string
@@ -71,7 +76,10 @@ type Applied struct {
 // the engine's image is from dagger.toml, is refused too, naming the file to
 // change. Each pin is judged alone, so the others still move, and Outcome says
 // whether every one did. A version the report holds back, as one released too
-// recently, moves no pin, and is no fault.
+// recently, moves no pin, and is no fault. An image waits too, and Held says so, until
+// the build date it states is as long ago as a release must be before pins moves to it:
+// releaseAgeDays, or the days update-policy.yaml states. Only a tag that names no one
+// release does not wait.
 //
 // It moves the pins of a Git tag or branch and its commit, of a GitHub Action's commit,
 // of an image and its digest, of a file of a GitHub release or of CodeRabbit's and its
@@ -123,7 +131,7 @@ func (t *Transform) Apply(
 		out = out.WithNewFile(file, result.Written[file])
 	}
 
-	return appliedOf(run, out.Changes(source))
+	return appliedOf(run, result.Held, out.Changes(source))
 }
 
 // applyFile returns what moving source's pins as the file report says does.
@@ -160,7 +168,13 @@ func (t *Transform) applyReport(
 		return wolfi.New().Versions(ctx, names)
 	})
 
+	tooNew, err := t.tooNew(ctx, tree, time.Now())
+	if err != nil {
+		return nil, err
+	}
+
 	return pinsapply.Run(ctx, tree, report, &pinsapply.Lookups{
+		TooNew:   tooNew,
 		Versions: versions, Commit: gitTag, Tags: gitTags, Branch: gitBranch,
 		Contains: gitContains, Digest: imageDigest, File: pinsapply.ReleaseFiles(token),
 		Rejects: func(ctx context.Context, image string) (string, error) {
@@ -304,14 +318,25 @@ func receive(run *sarif.Run, result *pinsapply.Result) {
 	}
 }
 
-// appliedOf returns how run ended, beside the changes it made.
-func appliedOf(run *sarif.Run, changes *dagger.Changeset) (*Applied, error) {
+// appliedOf returns how run ended, beside held, the pins that wait, and the changes it
+// made.
+func appliedOf(
+	run *sarif.Run, held []pinsapply.Refusal, changes *dagger.Changeset,
+) (*Applied, error) {
 	receipt, err := json.Marshal(run)
 	if err != nil {
 		return nil, fmt.Errorf("write the receipt: %w", err)
 	}
 
-	a := &Applied{Outcome: outcome.Of(run).String(), Receipt: string(receipt), Changes: changes}
+	waits := make([]string, len(held))
+	for i, h := range held {
+		waits[i] = h.File + ": " + h.Message
+	}
+
+	a := &Applied{
+		Outcome: outcome.Of(run).String(), Held: strings.Join(waits, "\n"),
+		Receipt: string(receipt), Changes: changes,
+	}
 	if err := outcome.Err(run); err != nil {
 		a.Reason = err.Error()
 	}

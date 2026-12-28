@@ -10,7 +10,9 @@
 // which version is new, and never what a version is. Each pin is judged alone.
 // One that is refused, or that could not be judged, is not written, and the
 // others are. A pin the report has no entry for could not be judged either. A
-// version the report holds back, as one released too recently, moves no pin.
+// version the report holds back, as one released too recently, moves no pin. An image
+// built too recently moves none either, whatever the report says of it, since a lookup
+// may not know when a registry's images were published.
 //
 // An entry of the report is about every pin of its package at its version, or, when
 // it has a depType, about those of the file that names.
@@ -68,6 +70,8 @@ const (
 	RuleFollows   = "pin-follows-file"
 	RuleDowngrade = "pin-downgrade"
 	RuleOrder     = "pin-order-unknown"
+	// RuleTooNew is that of a pin that is held, and not refused.
+	RuleTooNew = "pin-release-too-new"
 )
 
 // floating matches a tag its publisher moves to each release: a name, as latest,
@@ -91,6 +95,9 @@ type Result struct {
 	Written map[string]string
 	// Refused are the pins that were judged and not written.
 	Refused []Refusal
+	// Held are the pins that wait, since what the report offers is too new. That is no
+	// fault: a later run moves them.
+	Held []Refusal
 	// Unjudged says, of each pin that could not be judged, which and why, and
 	// what the report says went wrong, which may be of any pin.
 	Unjudged []string
@@ -304,7 +311,7 @@ func (r *Result) judge(
 func (r *Result) lookUp(
 	ctx context.Context, source tree.Tree, e *entry, of []marker.Pin, ask *Lookups,
 ) (bool, error) {
-	look, orders := ask.of(&of[0], e)
+	look, orders := ask.of(of, e)
 	if look == nil {
 		r.unjudged(e, fmt.Sprintf("the report offers %s, and apply does not move %s yet",
 			e.offered.NewValue, kind(&of[0])))
@@ -330,6 +337,8 @@ func (r *Result) lookUp(
 	switch {
 	case err != nil:
 		r.unjudged(e, err.Error())
+	case rule == RuleTooNew:
+		r.Held = append(r.Held, refusals(of, rule, message)...)
 	case rule != "":
 		r.refuse(of, rule, message)
 	default:
@@ -363,11 +372,19 @@ func (r *Result) unjudged(e *entry, why string) {
 
 // refuse records that none of the pins of may move, by rule and why.
 func (r *Result) refuse(of []marker.Pin, rule, message string) {
+	r.Refused = append(r.Refused, refusals(of, rule, message)...)
+}
+
+// refusals returns one for each of the pins of, by rule and why.
+func refusals(of []marker.Pin, rule, message string) []Refusal {
+	out := make([]Refusal, len(of))
 	for i := range of {
-		r.Refused = append(r.Refused, Refusal{
+		out[i] = Refusal{
 			File: of[i].File, Rule: rule, Message: of[i].Symbol + ": " + message, Line: of[i].Line,
-		})
+		}
 	}
+
+	return out
 }
 
 // compareVersions orders two versions as cmp.Compare does. Its error is why they

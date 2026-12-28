@@ -17,6 +17,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
@@ -147,6 +148,61 @@ func Of(
 	}
 
 	return string(contents), nil
+}
+
+// Cutoffs returns the release-age floor's cutoff of each of source's pins: cutoff of the
+// days its update policy states for the pin, or of days when it states none or a
+// Transformer of the pin's own states its policy.
+func Cutoffs(
+	ctx context.Context, source tree.Tree, days int, cutoff func(days int) (time.Time, error),
+) (func(pin *marker.Pin) time.Time, error) {
+	floor, err := cutoff(days)
+	if err != nil {
+		return nil, err
+	}
+
+	p, err := stated(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+
+	pins, err := marked.Read(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+
+	transformers, err := khrespins.ExplicitTransformers(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+
+	type place struct {
+		file string
+		line int
+	}
+
+	own := map[place]time.Time{}
+
+	for i := range pins {
+		pin := &pins[i]
+
+		u := p.For(&pin.Pin)
+		if u.ReleaseAgeDays == nil || !follows(pin, transformers) {
+			continue
+		}
+
+		if own[place{pin.File, pin.Line}], err = cutoff(*u.ReleaseAgeDays); err != nil {
+			return nil, err
+		}
+	}
+
+	return func(pin *marker.Pin) time.Time {
+		if at, ok := own[place{pin.File, pin.Line}]; ok {
+			return at
+		}
+
+		return floor
+	}, nil
 }
 
 // setterOf returns the setter pin is looked up by, or nothing when nothing can look it
