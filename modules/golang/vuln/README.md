@@ -7,7 +7,7 @@
 
 | Module           | Path                                 | What it is                                                                                                                                                                                          |
 | :--------------- | :----------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `govulncheck`    | [`cmd/govulncheck`](cmd/govulncheck) | A Dagger module for govulncheck, from the Wolfi package govulncheck pinned in env.yaml                                                                                                              |
+| `govulncheck`    | [`cmd/govulncheck`](cmd/govulncheck) | A Dagger module for govulncheck, from the Wolfi package govulncheck pinned in pinned.go                                                                                                             |
 | `vuln-transform` | [`cmd/transform`](cmd/transform)     | A Dagger module that keeps the vulnerabilities vuln-validate accepts to those that still need accepting                                                                                             |
 | `vuln-validate`  | [`cmd/validate`](cmd/validate)       | A Dagger module that checks the workspace's Go code, every prebuilt tool binary, and every pinned Wolfi package, crate and npm tool for known vulnerabilities, with govulncheck and through osv.dev |
 
@@ -132,7 +132,7 @@ names it, and on one the crate's dependencies no longer have.
 
 ## npm
 
-An npm tool installs exactly what the `package-lock.json` beside its `env.yaml`
+An npm tool installs exactly what the `package-lock.json` beside its `pinned.go`
 locks. `vuln-validate/npm` reads each such lock and asks osv.dev about every
 version it locks from a registry, by the package's own name: an alias by the
 package it stands for, and one a mirror serves or another package bundles like
@@ -220,8 +220,8 @@ in it, and Restates tells whether an attested document already states the same.
 | [`dagger check vuln-validate/npm`](cmd/validate/npm.go#L66)                               | fails when an npm tool locks a package version that a later version fixes    |
 | [`dagger check vuln-validate/packages`](cmd/validate/packages.go#L50)                     | fails when a pinned Wolfi package has a vulnerability a later version fixes  |
 | [`dagger check vuln-validate/planted`](cmd/validate/planted.go#L79)                       | fails when a check of this module misses a planted vulnerability             |
-| [`dagger generate --generator=govulncheck/version -y`](cmd/govulncheck/main.go#L413)      | writes version.json: the first of --version, -version and version            |
-| `dagger generate --generator=govulncheck/wolfi-lock -y`                                   | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,          |
+| [`dagger generate --generator=govulncheck/version -y`](cmd/govulncheck/main.go#L406)      | writes version.json: the first of --version, -version and version            |
+| `dagger generate --generator=govulncheck/wolfi-lock -y`                                   | writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,         |
 | [`dagger generate --generator=vuln-transform/accepted -y`](cmd/transform/accepted.go#L47) | drops from the OpenVEX documents what no longer needs accepting              |
 
 | Package                     | Pinned by               | Verified by                                    | Value       |

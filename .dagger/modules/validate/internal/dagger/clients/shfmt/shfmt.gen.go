@@ -14,22 +14,22 @@ type ShfmtOpts struct {
 	//
 	// The source directory, usually the repository root.
 	//
-	Source *Directory // shfmt (../../main.go:76:2)
+	Source *Directory // shfmt (../../main.go:73:2)
 	//
 	// Directory inside source to run from.
 	//
 	//
 	// Default: "."
-	Path string // shfmt (../../main.go:80:2)
+	Path string // shfmt (../../main.go:77:2)
 	//
 	// Arguments to shfmt.
 	//
-	Args []string // shfmt (../../main.go:83:2)
+	Args []string // shfmt (../../main.go:80:2)
 }
 
-// New installs shfmt at the version pinned in env.yaml and, when
+// New installs shfmt at the version pinned in pinned.go and, when
 // source is given, mounts it with the working directory set to path inside it.
-func (r *Query) Shfmt(opts ...ShfmtOpts) *Shfmt { // shfmt (../../main.go:73:1)
+func (r *Query) Shfmt(opts ...ShfmtOpts) *Shfmt { // shfmt (../../main.go:70:1)
 	q := r.query.Select("shfmt")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument
@@ -55,14 +55,14 @@ func (r *Query) Shfmt(opts ...ShfmtOpts) *Shfmt { // shfmt (../../main.go:73:1)
 // New calls Shfmt on the default connection.
 // Use Connect(connection).Shfmt to call it on an explicit connection.
 //
-// New installs shfmt at the version pinned in env.yaml and, when
+// New installs shfmt at the version pinned in pinned.go and, when
 // source is given, mounts it with the working directory set to path inside it.
 func New(opts ...ShfmtOpts) *Shfmt {
 	return Connect().Shfmt(opts...)
 }
 
 // Shfmt runs shfmt against a source directory.
-type Shfmt struct { // shfmt (../../main.go:49:6)
+type Shfmt struct { // shfmt (../../main.go:46:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -98,12 +98,12 @@ type ShfmtBinaryOpts struct {
 	// The operating system and architecture to run it on, linux/amd64 or
 	// linux/arm64, or the container's own when it is empty.
 	//
-	Platform Platform // shfmt (../../main.go:102:2)
+	Platform Platform // shfmt (../../main.go:99:2)
 }
 
 // Binary returns shfmt itself, for another module to install in its own
 // container, or, from the package of another platform, for a host to run.
-func (r *Shfmt) Binary(opts ...ShfmtBinaryOpts) *File { // shfmt (../../main.go:98:1)
+func (r *Shfmt) Binary(opts ...ShfmtBinaryOpts) *File { // shfmt (../../main.go:95:1)
 	q := r.query.Select("binary")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `platform` optional argument
@@ -118,14 +118,14 @@ func (r *Shfmt) Binary(opts ...ShfmtBinaryOpts) *File { // shfmt (../../main.go:
 // Changes runs shfmt with the configured arguments and returns what it
 // changed in the source: the files it wrote, added or removed, and no other,
 // so applying them over a working tree leaves every other file as it was.
-func (r *Shfmt) Changes() *Changeset { // shfmt (../../main.go:499:1)
+func (r *Shfmt) Changes() *Changeset { // shfmt (../../main.go:489:1)
 	q := r.query.Select("changes")
 
 	return new(Changeset).WithGraphQLQuery(q)
 }
 
 // Check runs shfmt on the source and fails unless it ran clean. Its
-// receipt, a SARIF run, names the release of shfmt env.yaml pins, the
+// receipt, a SARIF run, names the release of shfmt pinned.go pins, the
 // files of the source it examined and its exit status, on the error when it
 // fails and in the trace either way. shfmt reports in text, which no parser
 // reads, so findings carry what it printed and no count of them: the arguments
@@ -136,7 +136,7 @@ func (r *Shfmt) Changes() *Changeset { // shfmt (../../main.go:499:1)
 // as https://github.com/mvdan/sh/blob/master/cmd/shfmt/shfmt.1.scd documents.
 // Any other status but 0 means it could not run, as does a source with no
 // files, which examined nothing.
-func (r *Shfmt) Check(ctx context.Context) error { // shfmt (../../main.go:267:1)
+func (r *Shfmt) Check(ctx context.Context) error { // shfmt (../../main.go:264:1)
 	if r.check != nil {
 		return nil
 	}
@@ -146,7 +146,7 @@ func (r *Shfmt) Check(ctx context.Context) error { // shfmt (../../main.go:267:1
 }
 
 // The container with shfmt as its entrypoint.
-func (r *Shfmt) Ctr() *Container { // shfmt (../../main.go:51:2)
+func (r *Shfmt) Ctr() *Container { // shfmt (../../main.go:48:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -207,9 +207,9 @@ func (r *Shfmt) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
-// Pinned returns the version of shfmt pinned in env.yaml, for a
+// Pinned returns the version of shfmt pinned in pinned.go, for a
 // module that must build against the same one.
-func (r *Shfmt) Pinned(ctx context.Context) (string, error) { // shfmt (../../main.go:113:1)
+func (r *Shfmt) Pinned(ctx context.Context) (string, error) { // shfmt (../../main.go:110:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -223,7 +223,7 @@ func (r *Shfmt) Pinned(ctx context.Context) (string, error) { // shfmt (../../ma
 
 // Run runs shfmt with the configured arguments and returns its output; it
 // fails when shfmt exits non-zero.
-func (r *Shfmt) Run(ctx context.Context) (string, error) { // shfmt (../../main.go:247:1)
+func (r *Shfmt) Run(ctx context.Context) (string, error) { // shfmt (../../main.go:244:1)
 	if r.run != nil {
 		return *r.run, nil
 	}
@@ -236,21 +236,21 @@ func (r *Shfmt) Run(ctx context.Context) (string, error) { // shfmt (../../main.
 }
 
 // Terminal opens an interactive shell where shfmt would run.
-func (r *Shfmt) Terminal() *Container { // shfmt (../../main.go:511:1)
+func (r *Shfmt) Terminal() *Container { // shfmt (../../main.go:501:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // Version writes version.json: the first of --version, -version and version
-// whose output names the release of shfmt env.yaml pins, which Check runs
+// whose output names the release of shfmt pinned.go pins, which Check runs
 // first, so a shfmt that cannot start could not run before it examines
 // anything. When none names it, it writes none, and Check notes that the
 // version went unprobed.
 //
 // Its stale check fails when a pin moved and the release no longer prints its
 // version the same way.
-func (r *Shfmt) Version(ws *Workspace) *Generator { // shfmt (../../main.go:409:1)
+func (r *Shfmt) Version(ws *Workspace) *Generator { // shfmt (../../main.go:402:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("version")
 	q = q.Arg("ws", ws)
@@ -260,7 +260,7 @@ func (r *Shfmt) Version(ws *Workspace) *Generator { // shfmt (../../main.go:409:
 
 // WithCtr returns a Shfmt running in ctr with the same arguments, such as
 // one with an environment variable set.
-func (r *Shfmt) WithCtr(ctr *Container) *Shfmt { // shfmt (../../main.go:119:1)
+func (r *Shfmt) WithCtr(ctr *Container) *Shfmt { // shfmt (../../main.go:116:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -274,7 +274,7 @@ func (r *Shfmt) WithCtr(ctr *Container) *Shfmt { // shfmt (../../main.go:119:1)
 // WithDirectory passes dir to shfmt after flag, or as a positional argument
 // when flag is "": it mounts dir at a path of its own under /arguments and
 // passes that path.
-func (r *Shfmt) WithDirectory(flag string, dir *Directory) *Shfmt { // shfmt (../../main.go:183:1)
+func (r *Shfmt) WithDirectory(flag string, dir *Directory) *Shfmt { // shfmt (../../main.go:180:1)
 	assertNotNil("dir", dir)
 	q := r.query.Select("withDirectory")
 	q = q.Arg("flag", flag)
@@ -289,7 +289,7 @@ func (r *Shfmt) WithDirectory(flag string, dir *Directory) *Shfmt { // shfmt (..
 // WithFile passes file to shfmt after flag, such as "-f", or as a positional
 // argument when flag is "": it mounts file at a path of its own under
 // /arguments, which keeps its name, and passes that path.
-func (r *Shfmt) WithFile(flag string, file *File) *Shfmt { // shfmt (../../main.go:163:1)
+func (r *Shfmt) WithFile(flag string, file *File) *Shfmt { // shfmt (../../main.go:160:1)
 	assertNotNil("file", file)
 	q := r.query.Select("withFile")
 	q = q.Arg("flag", flag)
@@ -304,7 +304,7 @@ func (r *Shfmt) WithFile(flag string, file *File) *Shfmt { // shfmt (../../main.
 // WithSecretFile passes secret to shfmt as a file: it mounts secret at a
 // path of its own under /run/secrets and passes that path after flag, or as a
 // positional argument when flag is "". The secret itself is never an argument.
-func (r *Shfmt) WithSecretFile(flag string, secret *Secret) *Shfmt { // shfmt (../../main.go:135:1)
+func (r *Shfmt) WithSecretFile(flag string, secret *Secret) *Shfmt { // shfmt (../../main.go:132:1)
 	assertNotNil("secret", secret)
 	q := r.query.Select("withSecretFile")
 	q = q.Arg("flag", flag)
@@ -318,7 +318,7 @@ func (r *Shfmt) WithSecretFile(flag string, secret *Secret) *Shfmt { // shfmt (.
 
 // WithSecretVariable passes secret to shfmt in the environment variable
 // name, such as a token it reads from it, and never as an argument.
-func (r *Shfmt) WithSecretVariable(name string, secret *Secret) *Shfmt { // shfmt (../../main.go:151:1)
+func (r *Shfmt) WithSecretVariable(name string, secret *Secret) *Shfmt { // shfmt (../../main.go:148:1)
 	assertNotNil("secret", secret)
 	q := r.query.Select("withSecretVariable")
 	q = q.Arg("name", name)
@@ -333,7 +333,7 @@ func (r *Shfmt) WithSecretVariable(name string, secret *Secret) *Shfmt { // shfm
 // WithStdin passes file to shfmt as its standard input, in place of any
 // passed before: it mounts file under /arguments, by its name, and redirects
 // standard input from it.
-func (r *Shfmt) WithStdin(file *File) *Shfmt { // shfmt (../../main.go:197:1)
+func (r *Shfmt) WithStdin(file *File) *Shfmt { // shfmt (../../main.go:194:1)
 	assertNotNil("file", file)
 	q := r.query.Select("withStdin")
 	q = q.Arg("file", file)
@@ -344,7 +344,7 @@ func (r *Shfmt) WithStdin(file *File) *Shfmt { // shfmt (../../main.go:197:1)
 	}
 }
 
-// WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,
+// WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,
 // as the wolfi module's PackageLock resolves it from the wolfi module's
 // env.yaml and lock as the workspace holds them.
 //

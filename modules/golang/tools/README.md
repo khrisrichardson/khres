@@ -7,7 +7,7 @@
 
 | Module           | Path                           | What it is                                                                                                          |
 | :--------------- | :----------------------------- | :------------------------------------------------------------------------------------------------------------------ |
-| `deadcode`       | [`cmd/deadcode`](cmd/deadcode) | A Dagger module for deadcode, built from source at the commit of the tag pinned in env.yaml                         |
+| `deadcode`       | [`cmd/deadcode`](cmd/deadcode) | A Dagger module for deadcode, built from source at the commit of the tag pinned in pinned.go                        |
 | `tools-validate` | [`cmd/validate`](cmd/validate) | A Dagger module that checks the workspace's Go modules with deadcode for functions nothing in the workspace reaches |
 
 <!-- END modules -->
@@ -30,7 +30,7 @@ it loads packages.
 | [`dagger call tools-validate --help`](cmd/validate)                            | lists the functions of `tools-validate`                           |
 | [`dagger check tools-validate/planted`](cmd/validate/planted.go#L44)           | fails when a check of this module misses a planted problem        |
 | [`dagger check tools-validate/unreachable`](cmd/validate/main.go#L60)          | fails when deadcode finds a function that nothing reaches         |
-| [`dagger generate --generator=deadcode/version -y`](cmd/deadcode/main.go#L472) | writes version.json: the first of --version, -version and version |
+| [`dagger generate --generator=deadcode/version -y`](cmd/deadcode/main.go#L448) | writes version.json: the first of --version, -version and version |
 
 | Package                   | Pinned by            | Verified by                                   | Value                                                   |
 | :------------------------ | :------------------- | :-------------------------------------------- | :------------------------------------------------------ |

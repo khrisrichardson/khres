@@ -17,8 +17,8 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/manifest"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	record "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
-	"dagger/generate/installs"
 	"dagger/generate/tools"
 )
 
@@ -75,7 +75,7 @@ type Answers struct {
 }
 
 // Edits returns the edits that start in base, the workspace, the module r asks for,
-// written for sdk: its tool.yaml, its env.yaml, for Wolfi packages an empty lock, and
+// written for sdk: its tool.yaml, its pinned.go, for Wolfi packages an empty lock, and
 // for a branch the Transformer that moves its pin.
 func Edits(
 	ctx context.Context, base tree.Tree, sdk tools.SDK, r *Request, a *Answers,
@@ -188,7 +188,7 @@ func unclaimed(ctx context.Context, base tree.Tree, t *tools.Tool) error {
 	return nil
 }
 
-// recorded returns the edits that write t's record r and its env.yaml, the pins of
+// recorded returns the edits that write t's record r and its pinned.go, the pins of
 // what it installs, in its module's directory: what this generator alone can write,
 // since only it resolves them. Tools writes the rest of the module from the record.
 // When it installs Wolfi packages, the module also starts with a lock that holds none.
@@ -198,14 +198,14 @@ func recorded(t *tools.Tool, r *record.Record) (tree.Edits, error) {
 		return nil, err
 	}
 
-	env, err := tools.Render("env.yaml.tmpl", t)
+	pinned, err := tools.Pins(t)
 	if err != nil {
 		return nil, err
 	}
 
 	edits := tree.Edits{
 		tree.Write(path.Join(t.Dir, record.File), record.Header+rec),
-		tree.Write(path.Join(t.Dir, installs.EnvFile), env),
+		tree.Write(path.Join(t.Dir, khrespins.GoFile), pinned),
 	}
 
 	// The packages an npm CLI runs with are npm's.

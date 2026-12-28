@@ -84,7 +84,7 @@ type Tool struct {
 	Runtime []Pin
 }
 
-// Pin is a package and the version env.yaml pins it at.
+// Pin is a package and the version pinned.go pins it at.
 type Pin struct {
 	Name    string // the package, e.g. "git"
 	Version string // its version, e.g. "2.52.0-r0"

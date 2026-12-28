@@ -507,7 +507,7 @@ efferent coupling nor measured.
 Package cli reads and writes the record a tool module is written from, its
 tool.yaml, and says which command-line framework a CLI reads its commands with.
 The tool generators write a module from its record, which keeps what they
-resolved, so that whether it still holds at the version env.yaml pins can be
+resolved, so that whether it still holds at the version pinned.go pins can be
 checked again.
 
 </details>

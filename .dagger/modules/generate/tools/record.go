@@ -63,7 +63,7 @@ func RecordOf(t *Tool, pkg, name string, named bool) *record.Record {
 }
 
 // FromRecord returns the tool module r records, all but its pinned versions,
-// which env.yaml holds and the pin transformers keep, in the project whose
+// which pinned.go holds and the pin transformers keep, in the project whose
 // directory is project, written for sdk.
 func FromRecord(r *record.Record, project string, sdk SDK) (*Tool, error) {
 	framework, err := r.Framework.Name()

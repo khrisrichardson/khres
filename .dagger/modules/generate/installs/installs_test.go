@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"go/format"
 	"io"
 	"maps"
 	"slices"
@@ -17,6 +18,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	record "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/generate/tools"
 )
@@ -43,31 +45,55 @@ var (
 	talosRelease = tools.Tool{
 		Install: record.InstallRelease, Repo: talosRepo, Ref: talosRef, Bin: "talosctl",
 		Release: "siderolabs/talos", Assets: []tools.Asset{
-			{Value: talosRef + "@sha256:aa", Name: "talosctl-linux-amd64"},
-			{Value: talosRef + "@sha256:bb", Name: "talosctl-linux-arm64"},
-			{Value: talosRef + "@sha256:cc", Name: "talosctl-darwin-arm64"},
+			{Value: talosRef + "@" + amd64Digest, Name: "talosctl-linux-amd64"},
+			{Value: talosRef + "@" + arm64Digest, Name: "talosctl-linux-arm64"},
+			{Value: talosRef + "@" + darwinDigest, Name: "talosctl-darwin-arm64"},
 		},
 	}
 )
 
+// The digests of the assets talosRelease pins.
+var (
+	amd64Digest  = "sha256:" + strings.Repeat("a", 64)
+	arm64Digest  = "sha256:" + strings.Repeat("b", 64)
+	darwinDigest = "sha256:" + strings.Repeat("c", 64)
+)
+
+// The pins of talosctl in each form, and of a package it runs with, as gofmt aligns them
+// in one group.
+var (
+	sourcePins = "\ttalosctlPin = \"" + talosRef + "@sha1:" + talosCommit +
+		"\" // pin: pkg:github/siderolabs/talos\n"
+	releasePins = releasePin("talosctlLinuxAmd64Pin ", amd64Digest, "talosctl-linux-amd64") +
+		releasePin("talosctlLinuxArm64Pin ", arm64Digest, "talosctl-linux-arm64") +
+		releasePin("talosctlDarwinArm64Pin", darwinDigest, "talosctl-darwin-arm64")
+)
+
+// releasePin returns the line that pins file, an asset of talosctl's release, at digest.
+func releasePin(name, digest, file string) string {
+	return "\t" + name + " = \"" + talosRef + "@" + digest +
+		"\" // pin: pkg:github/siderolabs/talos?file_name=" + file + "\n"
+}
+
+// pinnedGo returns the pinned.go that holds lines, as gofmt formats it.
+func pinnedGo(t *testing.T, lines ...string) string {
+	t.Helper()
+
+	src, err := format.Source([]byte("package main\n\nconst (\n" + strings.Join(lines, "") + ")\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return string(src)
+}
+
 const (
-	sourcePin = "GITHUB_COM_SIDEROLABS_TALOS_GIT: " + talosRef + "@sha1:" + talosCommit +
-		" # pin: pkg:github/siderolabs/talos" +
-		" # kpt-set: ${https://github.com/siderolabs/talos.git}@sha1:" +
-		"${https://github.com/siderolabs/talos.git?ref/hash/string}"
-	releasePins = "GITHUB_COM_SIDEROLABS_TALOS_RELEASES_LATEST_DOWNLOAD_TALOSCTL_LINUX_AMD64: " +
-		talosRef + "@sha256:aa # pin: pkg:github/siderolabs/talos?file_name=talosctl-linux-amd64" +
-		" # kpt-set: " +
-		"${https://github.com/siderolabs/talos/releases/latest/download/talosctl-linux-amd64}\n" +
-		"GITHUB_COM_SIDEROLABS_TALOS_RELEASES_LATEST_DOWNLOAD_TALOSCTL_LINUX_ARM64: " +
-		talosRef + "@sha256:bb # pin: pkg:github/siderolabs/talos?file_name=talosctl-linux-arm64" +
-		" # kpt-set: " +
-		"${https://github.com/siderolabs/talos/releases/latest/download/talosctl-linux-arm64}\n" +
-		"GITHUB_COM_SIDEROLABS_TALOS_RELEASES_LATEST_DOWNLOAD_TALOSCTL_DARWIN_ARM64: " +
-		talosRef + "@sha256:cc # pin: pkg:github/siderolabs/talos?file_name=talosctl-darwin-arm64" +
-		" # kpt-set: " +
-		"${https://github.com/siderolabs/talos/releases/latest/download/talosctl-darwin-arm64}"
-	gitPin      = "GIT: 2.52.0-r0 # kpt-set: ${https://packages.wolfi.dev/os?name=git}"
+	gitPins = "\t// git, to read a history.\n" +
+		"\tgitPin = \"2.52.0-r0\" // pin: pkg:apk/wolfi/git\n"
+	// vulnComment is vulnReason as withPins wraps it above a pin.
+	vulnComment = "\t// Built from source: its v1.14.8 release reaches GO-2026-7051, which\n" +
+		"\t// golang.org/x/net v0.64.0 fixes.\n"
+	minisign    = "\t// Built from source: it signs with minisign.\n"
 	noneQualify = "no prebuilt form qualifies: wolfi: no"
 	vulnReason  = "its v1.14.8 release reaches GO-2026-7051, which golang.org/x/net v0.64.0 fixes"
 )
@@ -87,8 +113,8 @@ func TestEdits(t *testing.T) {
 	)
 
 	files := tree.Files{
-		dir + record.File: head + cobra + "install:\n  release: {}\n",
-		dir + EnvFile:     releasePins + "\n" + gitPin + "\n",
+		dir + record.File:      head + cobra + "install:\n  release: {}\n",
+		dir + khrespins.GoFile: pinnedGo(t, releasePins, gitPins),
 	}
 
 	for _, reaches := range []bool{false, true} {
@@ -146,7 +172,7 @@ func TestEdits(t *testing.T) {
 func vulnerableEdits(t *testing.T, edits tree.Edits, dir string) {
 	t.Helper()
 
-	if len(edits) != 2 || edits[0].Path != dir+record.File || edits[1].Path != dir+EnvFile {
+	if len(edits) != 2 || edits[0].Path != dir+record.File || edits[1].Path != dir+khrespins.GoFile {
 		t.Fatalf("a vulnerable release gave the edits %v, want its record and its pins", edits)
 	}
 
@@ -160,7 +186,7 @@ func vulnerableEdits(t *testing.T, edits tree.Edits, dir string) {
 			edits[0].Contents, xnet, xnetFix)
 	}
 
-	want := builtFromSource + vulnReason + ".\n" + sourcePin + "\n" + gitPin + "\n"
+	want := pinnedGo(t, vulnComment, sourcePins, gitPins)
 	if edits[1].Contents != want {
 		t.Errorf("the pins are now\n%s\nwant\n%s", edits[1].Contents, want)
 	}
@@ -175,38 +201,61 @@ func TestWithPins(t *testing.T) {
 
 	cases := []struct {
 		name     string
-		env      string
+		pinned   string
 		was, now tools.Tool
 		why      reason
 		want     string
 	}{
 		{
-			"back to the release",
-			"# Built from source: " + vulnReason + ".\n" + sourcePin + "\n" + gitPin + "\n",
+			"back to the release", pinnedGo(t, vulnComment, sourcePins, gitPins),
 			talosSource, talosRelease,
 			reason{},
-			releasePins + "\n" + gitPin + "\n",
+			pinnedGo(t, releasePins, gitPins),
 		},
 		{
-			"to source, for a vulnerability", releasePins + "\n" + gitPin + "\n",
+			"to source, for a vulnerability", pinnedGo(t, releasePins, gitPins),
 			talosRelease, talosSource, vulnerable,
-			"# Built from source: " + vulnReason + ".\n" + sourcePin + "\n" + gitPin + "\n",
+			pinnedGo(t, vulnComment, sourcePins, gitPins),
 		},
 		{
-			"still source, for its own reason", "# Built from source: it signs with minisign.\n" +
-				sourcePin + "\n", talosSource, talosSource,
-			reason{text: noneQualify},
-			"# Built from source: it signs with minisign.\n" + sourcePin + "\n",
+			"after another package", pinnedGo(t, gitPins, releasePins),
+			talosRelease, talosSource, vulnerable,
+			pinnedGo(t, gitPins, vulnComment, sourcePins),
 		},
 		{
-			"still source, its vulnerability gone", "# Built from source: " + vulnReason + ".\n" +
-				sourcePin + "\n", talosSource, talosSource,
+			"still source, for its own reason", pinnedGo(t, minisign, sourcePins),
+			talosSource, talosSource,
 			reason{text: noneQualify},
-			"# Built from source: no prebuilt form qualifies: wolfi: no.\n" + sourcePin + "\n",
+			pinnedGo(t, minisign, sourcePins),
+		},
+		{
+			"still source, now for a vulnerability", pinnedGo(t, minisign, sourcePins),
+			talosSource, talosSource, vulnerable,
+			pinnedGo(t, vulnComment, sourcePins),
+		},
+		{
+			"still source, with no reason written", pinnedGo(t, sourcePins),
+			talosSource, talosSource,
+			reason{text: noneQualify},
+			pinnedGo(t, "\t// Built from source: no prebuilt form qualifies: wolfi: no.\n", sourcePins),
+		},
+		{
+			"still source, its vulnerability gone", pinnedGo(t, vulnComment, sourcePins),
+			talosSource, talosSource,
+			reason{text: noneQualify},
+			pinnedGo(t, "\t// Built from source: no prebuilt form qualifies: wolfi: no.\n", sourcePins),
+		},
+		{
+			"still source, its vulnerability named across lines",
+			pinnedGo(t, "\t// Built from source: its v1.14.8 release reaches\n\t// GO-2026-7051.\n",
+				sourcePins),
+			talosSource, talosSource,
+			reason{text: noneQualify},
+			pinnedGo(t, "\t// Built from source: no prebuilt form qualifies: wolfi: no.\n", sourcePins),
 		},
 	}
 	for _, c := range cases {
-		got, err := withPins(c.env, &c.was, &c.now, c.why)
+		got, err := withPins(c.pinned, &c.was, &c.now, c.why)
 		if err != nil {
 			t.Fatalf("%s: %v", c.name, err)
 		}
@@ -214,6 +263,13 @@ func TestWithPins(t *testing.T) {
 		if got != c.want {
 			t.Errorf("%s: withPins =\n%s\nwant\n%s", c.name, got, c.want)
 		}
+	}
+
+	// A line between them would be lost.
+	apart := strings.Replace(pinnedGo(t, releasePins), "\ttalosctlLinuxArm64Pin",
+		"\n\ttalosctlLinuxArm64Pin", 1)
+	if got, err := withPins(apart, &talosRelease, &talosSource, vulnerable); err == nil {
+		t.Errorf("withPins of pins apart from each other = %s, want an error", got)
 	}
 }
 
@@ -223,7 +279,7 @@ func TestReadPin(t *testing.T) {
 	source := talosSource
 	source.Ref, source.Commit = "", ""
 
-	err := readPin(&source, "# A comment.\n"+sourcePin+"\n"+gitPin+"\n")
+	err := readPin(&source, pinnedGo(t, minisign, sourcePins, gitPins))
 	if err != nil || source.Ref != talosRef || source.Commit != talosCommit {
 		t.Errorf("readPin = %q at %q, %v, want %s at %s",
 			source.Ref, source.Commit, err, talosRef, talosCommit)
@@ -231,13 +287,13 @@ func TestReadPin(t *testing.T) {
 
 	wolfi := tools.Tool{Install: record.InstallWolfi, Apk: "git"}
 
-	err = readPin(&wolfi, gitPin+"\n")
+	err = readPin(&wolfi, pinnedGo(t, gitPins))
 	if err != nil || wolfi.Ref != "v2.52.0" || wolfi.ApkVersion != "2.52.0-r0" {
 		t.Errorf("readPin = %q at %q, %v", wolfi.Ref, wolfi.ApkVersion, err)
 	}
 
-	if err = readPin(&source, gitPin+"\n"); err == nil {
-		t.Error("readPin found a pin env.yaml does not hold")
+	if err = readPin(&source, pinnedGo(t, gitPins)); err == nil {
+		t.Error("readPin found a pin pinned.go does not hold")
 	}
 }
 
@@ -352,7 +408,7 @@ func TestSourceFloors(t *testing.T) {
 		}
 
 		for _, named := range []bool{false, true} {
-			was, env := talosSource, "# Built from source: it signs with minisign.\n"+sourcePin+"\n"
+			was, pins := talosSource, pinnedGo(t, minisign, sourcePins)
 			was.Floors = c.was
 			r := record.Record{Install: record.Install{Named: named, Source: &record.SourceInstall{}}}
 
@@ -361,9 +417,9 @@ func TestSourceFloors(t *testing.T) {
 				f.Qualify[record.InstallRelease] = func(context.Context, *tools.Tool) error { return nil }
 			}
 
-			now, newEnv, err := installedNow(t.Context(), &r, &was, env, f)
-			if err != nil || newEnv != env || now.Install != record.InstallSource {
-				t.Fatalf("%s, named %v: %v, and env.yaml\n%s", c.name, named, err, newEnv)
+			now, nowPins, err := installedNow(t.Context(), &r, &was, pins, f)
+			if err != nil || nowPins != pins || now.Install != record.InstallSource {
+				t.Fatalf("%s, named %v: %v, and pinned.go\n%s", c.name, named, err, nowPins)
 			}
 
 			if !maps.Equal(now.Floors, c.want) || (now.Floors == nil) != (c.want == nil) {
@@ -440,10 +496,10 @@ func TestScanFails(t *testing.T) {
 		was.Floors = map[string]string{xnet: xnetFix}
 		r := record.Record{Install: record.Install{Named: named, Source: &record.SourceInstall{}}}
 
-		now, env, err := installedNow(t.Context(), &r, &was, sourcePin+"\n", f)
-		if !errors.Is(err, broken) || now != nil || env != "" {
+		now, pins, err := installedNow(t.Context(), &r, &was, pinnedGo(t, sourcePins), f)
+		if !errors.Is(err, broken) || now != nil || pins != "" {
 			t.Errorf("named %v: installedNow = %v, %q, %v, want nothing and %v",
-				named, now, env, err, broken)
+				named, now, pins, err, broken)
 		}
 	}
 }
@@ -541,16 +597,16 @@ func TestPinnedRepository(t *testing.T) {
 		"framework:\n  cobra:\n    depth: 3\n"
 
 	for name, tc := range map[string]struct {
-		record, env, commit string
+		record, pins, commit string
 	}{
 		record.InstallSource: {
 			cli + "install:\n  source:\n    module: .\n    main: ./cmd/talosctl\n",
-			sourcePin + "\n" + gitPin + "\n", talosCommit,
+			pinnedGo(t, sourcePins, gitPins), talosCommit,
 		},
-		record.InstallRelease: {cli + "install:\n  release: {}\n", releasePins + "\n", ""},
+		record.InstallRelease: {cli + "install:\n  release: {}\n", pinnedGo(t, releasePins), ""},
 		record.InstallWolfi: {
 			cli + "install:\n  wolfi:\n    apk: talosctl\n    binPath: /usr/bin/talosctl\n",
-			gitPin + "\nT: 1.14.8-r2 # kpt-set: ${https://packages.wolfi.dev/os?name=talosctl}\n", "",
+			pinnedGo(t, gitPins, "\tt = \"1.14.8-r2\" // pin: pkg:apk/wolfi/talosctl\n"), "",
 		},
 	} {
 		r, err := record.Parse(tc.record)
@@ -558,16 +614,16 @@ func TestPinnedRepository(t *testing.T) {
 			t.Fatalf("%s: %v", name, err)
 		}
 
-		pinned, err := tools.FromRecord(r, "modules/siderolabs/talos", tools.SDK{})
+		tool, err := tools.FromRecord(r, "modules/siderolabs/talos", tools.SDK{})
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
 
-		err = readPin(pinned, tc.env)
-		if err != nil || pinned.Repo != talosRepo || pinned.Ref != talosRef ||
-			pinned.Commit != tc.commit {
+		err = readPin(tool, tc.pins)
+		if err != nil || tool.Repo != talosRepo || tool.Ref != talosRef ||
+			tool.Commit != tc.commit {
 			t.Errorf("%s: pinned %s at %q, commit %q, %v; want %s, commit %q", name,
-				pinned.Repo, pinned.Ref, pinned.Commit, err, talosRef, tc.commit)
+				tool.Repo, tool.Ref, tool.Commit, err, talosRef, tc.commit)
 		}
 	}
 }

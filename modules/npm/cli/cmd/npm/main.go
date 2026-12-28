@@ -4,7 +4,7 @@
 // It installs npm packages the way this workspace's tools need them: from a
 // package.json and package-lock.json that lock every package by its integrity
 // hash, with npm ci, never running a package's lifecycle scripts. A tool module
-// keeps the two files beside its env.yaml, whose setters name the packages it
+// keeps the two files beside its pinned.go, whose pins name the packages it
 // needs; Package writes them for those pins, and Install installs from them.
 package main
 
@@ -23,6 +23,7 @@ import (
 	"dagger.io/dagger/core"
 
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 
 	"dagger/npm/internal/dagger"
 	"dagger/npm/internal/dagger/clients/wolfi"
@@ -58,7 +59,7 @@ func (*Npm) Container() (*dagger.Container, error) {
 }
 
 // Package returns a package.json that depends on exactly the npm packages
-// envFile, a tool module's env.yaml, pins, with the overrides of overrides, and
+// envFile, a tool module's pinned.go or env.yaml, pins, with the overrides of overrides, and
 // the package-lock.json npm resolves for them, without installing anything.
 //
 // With lock, the package-lock.json written before, npm keeps every version it
@@ -67,8 +68,9 @@ func (*Npm) Container() (*dagger.Container, error) {
 // something they depend on.
 func (m *Npm) Package(
 	ctx context.Context,
-	// The tool module's env.yaml, whose ${https://www.npmjs.com/package/<name>}
-	// setters name the packages.
+	// The tool module's pinned.go, whose pins' purls name the packages, as
+	// pkg:npm/<name>, or an env.yaml, whose ${https://www.npmjs.com/package/<name>}
+	// setters do.
 	envFile *dagger.File,
 	// The tool module's overrides.json, which Overrides writes: each
 	// vulnerable version of a package, as name@version, to the version that
@@ -87,7 +89,7 @@ func (m *Npm) Package(
 
 	fields := map[string]any{
 		"private":      true,
-		"description":  "the npm packages its module's env.yaml pins",
+		"description":  "the npm packages its module pins",
 		"dependencies": pins,
 	}
 
@@ -126,19 +128,25 @@ func (m *Npm) Package(
 }
 
 // Install installs the packages of a tool module's source, from the package.json
-// and package-lock.json Package wrote beside its env.yaml, and returns the image
+// and package-lock.json Package wrote beside its pins, and returns the image
 // with bin, an executable one of them provides, as its entrypoint. It fails when
-// package.json does not depend on exactly what env.yaml pins, since the lock
+// package.json does not depend on exactly what the module pins, since the lock
 // would install something else, and when an installed package's registry
 // signature or provenance does not verify.
 func (m *Npm) Install(
 	ctx context.Context,
-	// The tool module's source: its env.yaml, package.json and package-lock.json.
+	// The tool module's source: its pinned.go, or its env.yaml when it has none,
+	// package.json and package-lock.json.
 	source *dagger.Directory,
 	// The executable to run, from an installed package's bin.
 	bin string,
 ) (*dagger.Container, error) {
-	pins, err := npmPins(ctx, source.File("env.yaml"))
+	pinned, err := pinsFile(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+
+	pins, err := npmPins(ctx, source.File(pinned))
 	if err != nil {
 		return nil, err
 	}
@@ -156,8 +164,8 @@ func (m *Npm) Install(
 	}
 
 	if !maps.Equal(p.Dependencies, pins) {
-		return nil, fmt.Errorf("package.json depends on %v, but env.yaml pins %v: "+
-			"run the lock generator of the module that owns it", p.Dependencies, pins)
+		return nil, fmt.Errorf("package.json depends on %v, but %s pins %v: "+
+			"run the lock generator of the module that owns it", p.Dependencies, pinned, pins)
 	}
 
 	ctr, err := m.Container()
@@ -181,16 +189,72 @@ func (m *Npm) Install(
 		WithEntrypoint([]string{pathpkg.Join(app, "node_modules/.bin", bin)}), nil
 }
 
-// npmPins returns the npm packages env pins, by name, at their exact versions.
-func npmPins(ctx context.Context, env *dagger.File) (map[string]string, error) {
-	contents, err := env.Contents(ctx)
+// pinsFile returns the name of the file source, a tool module's, pins its packages in:
+// its pinned.go, or its env.yaml when it has none.
+func pinsFile(ctx context.Context, source *dagger.Directory) (string, error) {
+	inGo, err := source.Exists(ctx, khrespins.GoFile)
 	if err != nil {
-		return nil, fmt.Errorf("read env.yaml: %w", err)
+		return "", fmt.Errorf("look for %s: %w", khrespins.GoFile, err)
+	}
+
+	if inGo {
+		return khrespins.GoFile, nil
+	}
+
+	return khrespins.EnvFile, nil
+}
+
+// npmPins returns the npm packages file, a pinned.go or an env.yaml, pins, by name, at
+// their exact versions.
+func npmPins(ctx context.Context, file *dagger.File) (map[string]string, error) {
+	name, err := file.Name(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read the name of the file of pins: %w", err)
+	}
+
+	contents, err := file.Contents(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", name, err)
+	}
+
+	if strings.HasSuffix(name, ".go") {
+		return markedNpmPins(name, contents)
 	}
 
 	pins, err := parseNpmPins([]byte(contents))
 	if err != nil {
-		return nil, fmt.Errorf("env.yaml: %w", err)
+		return nil, fmt.Errorf("%s: %w", name, err)
+	}
+
+	return pins, nil
+}
+
+// markedNpmPins returns the npm packages that contents, the text of the Go file name,
+// marks, as a map of each package's name to its exact version. It fails on one marked
+// twice, and when none is.
+func markedNpmPins(name, contents string) (map[string]string, error) {
+	marked, err := marker.Read(name, contents)
+	if err != nil {
+		return nil, err
+	}
+
+	pins := map[string]string{}
+
+	for i := range marked {
+		npm, ok := marked[i].Npm()
+		if !ok {
+			continue
+		}
+
+		if _, twice := pins[npm]; twice {
+			return nil, fmt.Errorf("%s: line %d: %s is pinned twice", name, marked[i].Line, npm)
+		}
+
+		pins[npm] = marked[i].Version
+	}
+
+	if len(pins) == 0 {
+		return nil, fmt.Errorf("%s: %w", name, errNoNpmPins)
 	}
 
 	return pins, nil

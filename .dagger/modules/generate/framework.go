@@ -27,12 +27,12 @@ import (
 // source reads its commands with, as Tool finds it: cobra, kingpin or flag.
 //
 // It reads what the CLI's own packages import at the version the module's
-// env.yaml pins, and not the framework its record names, for a check to compare
+// pinned.go pins, and not the framework its record names, for a check to compare
 // the two. It fails for an npm CLI, which is not Go.
 func (*Generate) Framework(
 	ctx context.Context,
 	// The workspace's files, of which it reads the module's tool.yaml and
-	// env.yaml.
+	// pinned.go.
 	source *dagger.Directory,
 	// The tool module's directory in source.
 	module string,

@@ -428,7 +428,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Syft).Pinned(&parent)
+			return (*Syft).Pinned(&parent), nil
 		case "Scan":
 			var parent Syft
 			err = json.Unmarshal(parentJSON, &parent)

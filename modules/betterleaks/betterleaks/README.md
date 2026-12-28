@@ -5,10 +5,10 @@
 
 <!-- BEGIN modules -->
 
-| Module                 | Path                                 | What it is                                                                                                                                                                  |
-| :--------------------- | :----------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `betterleaks`          | [`cmd/betterleaks`](cmd/betterleaks) | A Dagger module for betterleaks, which finds secrets in code and Git history, built from source at the commit of the tag pinned in env.yaml, with one method per subcommand |
-| `betterleaks-validate` | [`cmd/validate`](cmd/validate)       | A Dagger module that checks the workspace, the commits a change adds, and its whole history, for secrets with betterleaks                                                   |
+| Module                 | Path                                 | What it is                                                                                                                                                                   |
+| :--------------------- | :----------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `betterleaks`          | [`cmd/betterleaks`](cmd/betterleaks) | A Dagger module for betterleaks, which finds secrets in code and Git history, built from source at the commit of the tag pinned in pinned.go, with one method per subcommand |
+| `betterleaks-validate` | [`cmd/validate`](cmd/validate)       | A Dagger module that checks the workspace, the commits a change adds, and its whole history, for secrets with betterleaks                                                    |
 
 <!-- END modules -->
 
@@ -30,7 +30,7 @@ betterleaks's `git` subcommand, the same rules and the same redaction, in the
 repository's own history: of a merge, such as the one a forge checks a pull
 request at, every commit it brings in over its first parent, and of any other
 commit, HEAD alone, as the commit-message checks read them. The `betterleaks`
-module installs Git, pinned in its `env.yaml`, for that subcommand.
+module installs Git, pinned in its `pinned.go`, for that subcommand.
 
 A commit is scanned once by that check, with the rules of its day. The
 `betterleaks-validate/history` check scans every commit again, so a rule added
@@ -67,7 +67,7 @@ its command line with kong, which no generator reads yet
 | [`dagger check betterleaks-validate/planted`](cmd/validate/planted.go#L56)               | fails when a check of this module misses a planted problem            |
 | [`dagger check betterleaks-validate/secrets`](cmd/validate/main.go#L60)                  | fails when betterleaks finds a secret in a file of the workspace      |
 | [`dagger generate --generator=betterleaks/bindings -y`](cmd/betterleaks/bindings.go#L39) | regenerates commands.gen.go from the pinned betterleaks               |
-| `dagger generate --generator=betterleaks/wolfi-lock -y`                                  | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,   |
+| `dagger generate --generator=betterleaks/wolfi-lock -y`                                  | writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,  |
 
 | Package                              | Pinned by               | Verified by                                    | Value                                                   |
 | :----------------------------------- | :---------------------- | :--------------------------------------------- | :------------------------------------------------------ |

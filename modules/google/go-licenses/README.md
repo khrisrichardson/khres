@@ -5,10 +5,10 @@
 
 <!-- BEGIN modules -->
 
-| Module                 | Path                                 | What it is                                                                                                             |
-| :--------------------- | :----------------------------------- | :--------------------------------------------------------------------------------------------------------------------- |
-| `go-licenses`          | [`cmd/go-licenses`](cmd/go-licenses) | A Dagger module for go-licenses, from the Wolfi package go-licenses pinned in env.yaml, with one method per subcommand |
-| `go-licenses-validate` | [`cmd/validate`](cmd/validate)       | A Dagger module that checks the licenses of the workspace's Go dependencies with go-licenses                           |
+| Module                 | Path                                 | What it is                                                                                                              |
+| :--------------------- | :----------------------------------- | :---------------------------------------------------------------------------------------------------------------------- |
+| `go-licenses`          | [`cmd/go-licenses`](cmd/go-licenses) | A Dagger module for go-licenses, from the Wolfi package go-licenses pinned in pinned.go, with one method per subcommand |
+| `go-licenses-validate` | [`cmd/validate`](cmd/validate)       | A Dagger module that checks the licenses of the workspace's Go dependencies with go-licenses                            |
 
 <!-- END modules -->
 
@@ -51,7 +51,7 @@ followed, nor are the packages an image installs.
 
 [`generate`](../../../.dagger/modules/generate) wrote the `go-licenses` module.
 It installs `go-licenses` from Wolfi's `go-licenses` package, at the version
-pinned in [`cmd/go-licenses/env.yaml`](cmd/go-licenses/env.yaml).
+pinned in [`cmd/go-licenses/pinned.go`](cmd/go-licenses/pinned.go).
 
 ## Running it
 
@@ -64,7 +64,7 @@ pinned in [`cmd/go-licenses/env.yaml`](cmd/go-licenses/env.yaml).
 | [`dagger check go-licenses-validate/modules/licenses`](cmd/validate/main.go#L115)        | fails when a dependency's license is missing, unknown or not allowed |
 | [`dagger check go-licenses-validate/planted`](cmd/validate/planted.go#L49)               | fails when a check of this module misses a planted problem           |
 | [`dagger generate --generator=go-licenses/bindings -y`](cmd/go-licenses/bindings.go#L39) | regenerates commands.gen.go from the pinned go-licenses              |
-| `dagger generate --generator=go-licenses/wolfi-lock -y`                                  | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,  |
+| `dagger generate --generator=go-licenses/wolfi-lock -y`                                  | writes apk.lock.json, the lock of the Wolfi packages pinned.go pins, |
 
 | Package                     | Pinned by               | Verified by                                    | Value       |
 | :-------------------------- | :---------------------- | :--------------------------------------------- | :---------- |

@@ -151,7 +151,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Markdownlint).Pinned(&parent)
+			return (*Markdownlint).Pinned(&parent), nil
 		case "Run":
 			var parent Markdownlint
 			err = json.Unmarshal(parentJSON, &parent)

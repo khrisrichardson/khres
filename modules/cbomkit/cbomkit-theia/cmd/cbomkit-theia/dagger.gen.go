@@ -166,7 +166,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*CbomkitTheia).Pinned(&parent)
+			return (*CbomkitTheia).Pinned(&parent), nil
 		case "Terminal":
 			var parent CbomkitTheia
 			err = json.Unmarshal(parentJSON, &parent)

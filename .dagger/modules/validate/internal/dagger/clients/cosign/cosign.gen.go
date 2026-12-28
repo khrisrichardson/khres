@@ -10,7 +10,7 @@ import (
 )
 
 // Cosign runs cosign in a container.
-type Cosign struct { // cosign (../../main.go:35:6)
+type Cosign struct { // cosign (../../main.go:32:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -546,12 +546,12 @@ type CosignBinaryOpts struct {
 	// The operating system and architecture to run it on, linux/amd64 or
 	// linux/arm64, or the container's own when it is empty.
 	//
-	Platform Platform // cosign (../../main.go:64:2)
+	Platform Platform // cosign (../../main.go:61:2)
 }
 
 // Binary returns cosign itself, for another module to install in its own
 // container, or, from the package of another platform, for a host to run.
-func (r *Cosign) Binary(opts ...CosignBinaryOpts) *File { // cosign (../../main.go:60:1)
+func (r *Cosign) Binary(opts ...CosignBinaryOpts) *File { // cosign (../../main.go:57:1)
 	q := r.query.Select("binary")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `platform` optional argument
@@ -689,7 +689,7 @@ func (r *Cosign) Clean(opts ...CosignCleanOpts) *CosignCommand { // cosign (../.
 }
 
 // The container with cosign as its entrypoint.
-func (r *Cosign) Ctr() *Container { // cosign (../../main.go:37:2)
+func (r *Cosign) Ctr() *Container { // cosign (../../main.go:34:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -1054,9 +1054,9 @@ func (r *Cosign) Login(opts ...CosignLoginOpts) *CosignCommand { // cosign (../.
 	}
 }
 
-// Pinned returns the version of cosign pinned in env.yaml, for a
+// Pinned returns the version of cosign pinned in pinned.go, for a
 // module that must build against the same one.
-func (r *Cosign) Pinned(ctx context.Context) (string, error) { // cosign (../../main.go:75:1)
+func (r *Cosign) Pinned(ctx context.Context) (string, error) { // cosign (../../main.go:72:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -1701,7 +1701,7 @@ func (r *Cosign) SigningConfig() *CosignSigningConfig { // cosign (../../command
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *Cosign) Terminal() *Container { // cosign (../../main.go:104:1)
+func (r *Cosign) Terminal() *Container { // cosign (../../main.go:101:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -2781,7 +2781,7 @@ func (r *Cosign) Version(opts ...CosignVersionOpts) *CosignCommand { // cosign (
 }
 
 // WithCtr returns a Cosign running in ctr.
-func (r *Cosign) WithCtr(ctr *Container) *Cosign { // cosign (../../main.go:80:1)
+func (r *Cosign) WithCtr(ctr *Container) *Cosign { // cosign (../../main.go:77:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -2795,7 +2795,7 @@ func (r *Cosign) WithCtr(ctr *Container) *Cosign { // cosign (../../main.go:80:1
 // WithDockerConfig returns a Cosign that logs in to registries with config,
 // a config.json as docker login writes it: it mounts config, and names its
 // directory in DOCKER_CONFIG, which cosign reads.
-func (r *Cosign) WithDockerConfig(config *Secret) *Cosign { // cosign (../../main.go:87:1)
+func (r *Cosign) WithDockerConfig(config *Secret) *Cosign { // cosign (../../main.go:84:1)
 	assertNotNil("config", config)
 	q := r.query.Select("withDockerConfig")
 	q = q.Arg("config", config)
@@ -2807,7 +2807,7 @@ func (r *Cosign) WithDockerConfig(config *Secret) *Cosign { // cosign (../../mai
 }
 
 // WithExec runs cosign with args and returns the Cosign left after it.
-func (r *Cosign) WithExec(args []string) *Cosign { // cosign (../../main.go:97:1)
+func (r *Cosign) WithExec(args []string) *Cosign { // cosign (../../main.go:94:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 
@@ -2817,7 +2817,7 @@ func (r *Cosign) WithExec(args []string) *Cosign { // cosign (../../main.go:97:1
 	}
 }
 
-// WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,
+// WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,
 // as the wolfi module's PackageLock resolves it from the wolfi module's
 // env.yaml and lock as the workspace holds them.
 //
@@ -4257,12 +4257,12 @@ type CosignOpts struct {
 	//
 	// A directory for cosign to work in.
 	//
-	Source *Directory // cosign (../../main.go:45:2)
+	Source *Directory // cosign (../../main.go:42:2)
 }
 
-// New installs cosign at the version pinned in env.yaml, with source
+// New installs cosign at the version pinned in pinned.go, with source
 // mounted at /mnt as the working directory when given.
-func (r *Query) Cosign(opts ...CosignOpts) *Cosign { // cosign (../../main.go:42:1)
+func (r *Query) Cosign(opts ...CosignOpts) *Cosign { // cosign (../../main.go:39:1)
 	q := r.query.Select("cosign")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument
@@ -4280,7 +4280,7 @@ func (r *Query) Cosign(opts ...CosignOpts) *Cosign { // cosign (../../main.go:42
 // New calls Cosign on the default connection.
 // Use Connect(connection).Cosign to call it on an explicit connection.
 //
-// New installs cosign at the version pinned in env.yaml, with source
+// New installs cosign at the version pinned in pinned.go, with source
 // mounted at /mnt as the working directory when given.
 func New(opts ...CosignOpts) *Cosign {
 	return Connect().Cosign(opts...)

@@ -2,11 +2,11 @@
 // Edit the template in .dagger/modules/generate, not this file.
 
 // Package main is a Dagger module for protolint, which lints Protocol Buffers
-// files, built from source at the commit of the tag pinned in env.yaml.
+// files, built from source at the commit of the tag pinned in pinned.go.
 //
 // It builds protolint from
 // https://github.com/yoheimuta/protolint
-// at the commit of the tag pinned in env.yaml, with this repository's own Go
+// at the commit of the tag pinned in pinned.go, with this repository's own Go
 // toolchain.
 // It runs in the pinned Wolfi image, so nothing but dagger is needed on the
 // host.
@@ -42,9 +42,6 @@ import (
 const (
 	// repo is the git repository protolint is built from.
 	repo = "https://github.com/yoheimuta/protolint"
-	// setter is the setter of the tag of repo to build, and of the commit it
-	// names, tag@sha1:<hex>, in env.yaml.
-	setter = "https://github.com/yoheimuta/protolint.git"
 	// module is the directory of repo whose go.mod protolint is built in.
 	module = "."
 	// pkg is the main package of protolint, relative to module.
@@ -78,7 +75,7 @@ type Protolint struct {
 	Stdin string
 }
 
-// New builds protolint at the tag pinned in env.yaml and, when
+// New builds protolint at the tag pinned in pinned.go and, when
 // source is given, mounts it with the working directory set to path inside it.
 func New(
 	// The source directory, usually the repository root.
@@ -93,17 +90,10 @@ func New(
 	// +default=["lint","."]
 	args []string,
 ) (*Protolint, error) {
-	command, err := fromSource()
-	if err != nil {
-		return nil, err
-	}
-
-	file := command.Binary(toolchain)
-
 	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{
 		Packages: wolfiPackages, Lock: wolfiLock(),
 	}).
-		WithFile(bin, file).
+		WithFile(bin, fromSource().Binary(toolchain)).
 		WithEntrypoint([]string{bin})
 	if source != nil {
 		ctr = ctr.WithMountedDirectory(mount, source).WithWorkdir(pathpkg.Join(mount, path))
@@ -124,24 +114,17 @@ func (m *Protolint) Binary(
 		return m.Ctr.File(bin), nil
 	}
 
-	command, err := fromSource()
+	command, err := fromSource().For(platform)
 	if err != nil {
-		return nil, err
-	}
-
-	if command, err = command.For(platform); err != nil {
 		return nil, err
 	}
 
 	return command.Binary(toolchain), nil
 }
 
-// fromSource returns the build of protolint from the source pinned in env.yaml.
-func fromSource() (*build.Command, error) {
-	_, commit, err := pinnedCommit(setter)
-	if err != nil {
-		return nil, err
-	}
+// fromSource returns the build of protolint from the source pinned in pinned.go.
+func fromSource() *build.Command {
+	_, commit, _ := strings.Cut(protolintPin, "@sha1:")
 
 	return &build.Command{
 		Repo: repo,
@@ -150,7 +133,7 @@ func fromSource() (*build.Command, error) {
 		Commit:  commit,
 		Module:  module,
 		Package: pkg,
-	}, nil
+	}
 }
 
 // toolchain returns this repository's own Go toolchain, with source as its working
@@ -159,15 +142,12 @@ func toolchain(source *core.Directory) *core.Container {
 	return gotool.New(gotool.GolangOpts{Source: source}).Ctr()
 }
 
-// Pinned returns the tag of protolint pinned in env.yaml, for a
+// Pinned returns the tag of protolint pinned in pinned.go, for a
 // module that must build against the same one.
-func (*Protolint) Pinned() (string, error) {
-	tag, _, err := pinnedCommit(setter)
-	if err != nil {
-		return "", err
-	}
+func (*Protolint) Pinned() string {
+	tag, _, _ := strings.Cut(protolintPin, "@")
 
-	return tag, nil
+	return tag
 }
 
 // WithCtr returns a Protolint running in ctr with the same arguments, such as
@@ -309,7 +289,7 @@ func (m *Protolint) Run(ctx context.Context) (string, error) {
 }
 
 // Check runs protolint on the source and fails unless it ran clean. Its
-// receipt, a SARIF run, names the release of protolint env.yaml pins, the
+// receipt, a SARIF run, names the release of protolint pinned.go pins, the
 // files of the source it examined and its exit status, on the error when it
 // fails and in the trace either way. protolint reports in text, which no parser
 // reads, so findings carry what it printed and no count of them: the arguments
@@ -336,26 +316,22 @@ func (m *Protolint) Check(ctx context.Context) error {
 // examine runs protolint on the source and returns its receipt, and why it could
 // not, if it could not.
 func (m *Protolint) examine(ctx context.Context) (*sarif.Run, error) {
-	version, err := m.Pinned()
+	version := m.Pinned()
 	run := outcome.NewRun("protolint", version)
 
-	if err != nil {
-		return run, err
-	}
-
-	if err = m.probe(ctx, run, version); err != nil {
+	if err := m.probe(ctx, run, version); err != nil {
 		return run, err
 	}
 
 	if m.Source != nil {
-		if err = examined(ctx, run, m.Source.Directory(m.Path), m.Path); err != nil {
+		if err := examined(ctx, run, m.Source.Directory(m.Path), m.Path); err != nil {
 			return run, err
 		}
 	}
 
 	// The files passed to protolint are examined too, by the paths it reads.
 	if m.Arguments != nil {
-		if err = examined(ctx, run, m.Arguments, argument.Root); err != nil {
+		if err := examined(ctx, run, m.Arguments, argument.Root); err != nil {
 			return run, err
 		}
 	}
@@ -454,7 +430,7 @@ type versionCommand struct {
 }
 
 // Version writes version.json: the first of --version, -version and version
-// whose output names the release of protolint env.yaml pins, which Check runs
+// whose output names the release of protolint pinned.go pins, which Check runs
 // first, so a protolint that cannot start could not run before it examines
 // anything. When none names it, it writes none, and Check notes that the
 // version went unprobed.
@@ -467,10 +443,7 @@ func (m *Protolint) Version(
 ) (cs *dagger.Changeset, err error) {
 	defer hold.Changes(ctx, versionFiles, &cs, &err)
 
-	version, err := m.Pinned()
-	if err != nil {
-		return nil, err
-	}
+	version := m.Pinned()
 
 	var found versionCommand
 

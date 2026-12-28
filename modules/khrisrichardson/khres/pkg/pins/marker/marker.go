@@ -26,6 +26,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"path"
 	"regexp"
 	"strings"
 
@@ -87,6 +88,17 @@ func (p *Pin) Of(kind, namespace string) (name string, ok bool) {
 	}
 
 	return of.Name, true
+}
+
+// Npm returns the name of the npm package pinned, with its scope, as @dprint/toml, and
+// false for any other pin.
+func (p *Pin) Npm() (name string, ok bool) {
+	of, err := packageurl.FromString(p.Purl)
+	if err != nil || of.Type != packageurl.TypeNPM {
+		return "", false
+	}
+
+	return path.Join(of.Namespace, of.Name), true
 }
 
 // Repository returns the repository of the image pinned, as registry/repository,

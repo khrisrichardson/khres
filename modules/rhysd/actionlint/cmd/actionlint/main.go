@@ -2,10 +2,10 @@
 // Edit the template in .dagger/modules/generate, not this file.
 
 // Package main is a Dagger module for actionlint, from the Wolfi package
-// actionlint pinned in env.yaml.
+// actionlint pinned in pinned.go.
 //
 // It installs actionlint from Wolfi's actionlint package, at the version pinned in
-// env.yaml.
+// pinned.go.
 // It runs in the pinned Wolfi image, so nothing but dagger is needed on the
 // host.
 package main
@@ -36,10 +36,7 @@ import (
 )
 
 const (
-	// setter is the setter of the version of actionlint, the Wolfi package that
-	// provides actionlint, in env.yaml.
-	setter = "https://packages.wolfi.dev/os?name=actionlint"
-	// bin is where the package installs actionlint.
+	// bin is where the Wolfi package actionlint installs actionlint.
 	bin = "/usr/bin/actionlint"
 	// mount is where the source directory is mounted.
 	mount = "/mnt"
@@ -68,7 +65,7 @@ type Actionlint struct {
 	Stdin string
 }
 
-// New installs actionlint at the version pinned in env.yaml and, when
+// New installs actionlint at the version pinned in pinned.go and, when
 // source is given, mounts it with the working directory set to path inside it.
 func New(
 	// The source directory, usually the repository root.
@@ -108,10 +105,10 @@ func (m *Actionlint) Binary(
 	return wolfi.New().Binary("actionlint", bin, wolfiPackages, wolfiLock(), platform)
 }
 
-// Pinned returns the version of actionlint pinned in env.yaml, for a
+// Pinned returns the version of actionlint pinned in pinned.go, for a
 // module that must build against the same one.
-func (*Actionlint) Pinned() (string, error) {
-	return pinned(setter)
+func (*Actionlint) Pinned() string {
+	return actionlintPin
 }
 
 // WithCtr returns a Actionlint running in ctr with the same arguments, such as
@@ -253,7 +250,7 @@ func (m *Actionlint) Run(ctx context.Context) (string, error) {
 }
 
 // Check runs actionlint on the source and fails unless it ran clean. Its
-// receipt, a SARIF run, names the release of actionlint env.yaml pins, the
+// receipt, a SARIF run, names the release of actionlint pinned.go pins, the
 // files of the source it examined and its exit status, on the error when it
 // fails and in the trace either way. actionlint reports in text, which no parser
 // reads, so findings carry what it printed and no count of them: the arguments
@@ -280,26 +277,22 @@ func (m *Actionlint) Check(ctx context.Context) error {
 // examine runs actionlint on the source and returns its receipt, and why it could
 // not, if it could not.
 func (m *Actionlint) examine(ctx context.Context) (*sarif.Run, error) {
-	version, err := m.Pinned()
+	version := m.Pinned()
 	run := outcome.NewRun("actionlint", version)
 
-	if err != nil {
-		return run, err
-	}
-
-	if err = m.probe(ctx, run, version); err != nil {
+	if err := m.probe(ctx, run, version); err != nil {
 		return run, err
 	}
 
 	if m.Source != nil {
-		if err = examined(ctx, run, m.Source.Directory(m.Path), m.Path); err != nil {
+		if err := examined(ctx, run, m.Source.Directory(m.Path), m.Path); err != nil {
 			return run, err
 		}
 	}
 
 	// The files passed to actionlint are examined too, by the paths it reads.
 	if m.Arguments != nil {
-		if err = examined(ctx, run, m.Arguments, argument.Root); err != nil {
+		if err := examined(ctx, run, m.Arguments, argument.Root); err != nil {
 			return run, err
 		}
 	}
@@ -398,7 +391,7 @@ type versionCommand struct {
 }
 
 // Version writes version.json: the first of --version, -version and version
-// whose output names the release of actionlint env.yaml pins, which Check runs
+// whose output names the release of actionlint pinned.go pins, which Check runs
 // first, so a actionlint that cannot start could not run before it examines
 // anything. When none names it, it writes none, and Check notes that the
 // version went unprobed.
@@ -411,10 +404,7 @@ func (m *Actionlint) Version(
 ) (cs *dagger.Changeset, err error) {
 	defer hold.Changes(ctx, versionFiles, &cs, &err)
 
-	version, err := m.Pinned()
-	if err != nil {
-		return nil, err
-	}
+	version := m.Pinned()
 
 	var found versionCommand
 

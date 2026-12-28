@@ -77,11 +77,11 @@ func FileSetters(file string) declaration.Part {
 	return fileSetters.Part(file)
 }
 
-// PinLines is which pins a file holds: the lines that name a source's setter,
-// with the comments above them, as workspace.Tidy is which requirements a
+// PinLines is which pins a file holds: the lines that name a source's setter, or
+// mark a pin in Go, with the comments above them, as workspace.Tidy is which requirements a
 // go.mod holds. It is a normalizer's claim, and its holder may add a pin or
 // drop one, as the form a tool module installs its CLI in calls for, but
-// not change the value of one it keeps, which SourceSetters owns.
+// not change the value of one it keeps, which SourceSetters or GoPins owns.
 func PinLines() declaration.Part {
 	return pinLines.Part()
 }

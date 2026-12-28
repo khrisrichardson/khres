@@ -12,6 +12,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	record "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/generate/installs"
 	"dagger/generate/tools"
@@ -76,7 +77,7 @@ func asked(change func(r *Request)) *Request {
 }
 
 // TestEdits checks what each kind of module starts from: its record names how it is
-// installed, its env.yaml pins that, only one that installs Wolfi packages gets a lock
+// installed, its pinned.go pins that, only one that installs Wolfi packages gets a lock
 // of them, and only a branch gets a Transformer.
 func TestEdits(t *testing.T) {
 	const transformers = branchProject + "/" + transformersFile
@@ -85,7 +86,7 @@ func TestEdits(t *testing.T) {
 		request *Request
 		wolfi   bool
 		install string            // the form its record names
-		pins    string            // what its env.yaml pins it at
+		pins    string            // what its pinned.go pins it at
 		also    map[string]string // what else is written, by path, and a part of it
 	}{
 		"from Wolfi": {asked(nil), true, record.InstallWolfi, "1.0.0-r0", map[string]string{
@@ -109,7 +110,8 @@ func TestEdits(t *testing.T) {
 		}
 
 		want := map[string]string{
-			widgetDir + "/" + record.File: "\n  " + tc.install + ":", widgetDir + "/env.yaml": tc.pins,
+			widgetDir + "/" + record.File:      "\n  " + tc.install + ":",
+			widgetDir + "/" + khrespins.GoFile: tc.pins,
 		}
 		maps.Copy(want, tc.also)
 

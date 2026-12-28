@@ -10,7 +10,7 @@ import (
 )
 
 // Gofumpt runs gofumpt against a source directory.
-type Gofumpt struct { // gofumpt (../../main.go:49:6)
+type Gofumpt struct { // gofumpt (../../main.go:46:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -46,12 +46,12 @@ type GofumptBinaryOpts struct {
 	// The operating system and architecture to run it on, linux/amd64 or
 	// linux/arm64, or the container's own when it is empty.
 	//
-	Platform Platform // gofumpt (../../main.go:102:2)
+	Platform Platform // gofumpt (../../main.go:99:2)
 }
 
 // Binary returns gofumpt itself, for another module to install in its own
 // container, or, from the package of another platform, for a host to run.
-func (r *Gofumpt) Binary(opts ...GofumptBinaryOpts) *File { // gofumpt (../../main.go:98:1)
+func (r *Gofumpt) Binary(opts ...GofumptBinaryOpts) *File { // gofumpt (../../main.go:95:1)
 	q := r.query.Select("binary")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `platform` optional argument
@@ -66,14 +66,14 @@ func (r *Gofumpt) Binary(opts ...GofumptBinaryOpts) *File { // gofumpt (../../ma
 // Changes runs gofumpt with the configured arguments and returns what it
 // changed in the source: the files it wrote, added or removed, and no other,
 // so applying them over a working tree leaves every other file as it was.
-func (r *Gofumpt) Changes() *Changeset { // gofumpt (../../main.go:504:1)
+func (r *Gofumpt) Changes() *Changeset { // gofumpt (../../main.go:494:1)
 	q := r.query.Select("changes")
 
 	return new(Changeset).WithGraphQLQuery(q)
 }
 
 // Check runs gofumpt on the source and fails unless it ran clean. Its
-// receipt, a SARIF run, names the release of gofumpt env.yaml pins, the
+// receipt, a SARIF run, names the release of gofumpt pinned.go pins, the
 // files of the source it examined and its exit status, on the error when it
 // fails and in the trace either way. gofumpt reports in text, which no parser
 // reads, so findings carry what it printed and no count of them: the arguments
@@ -85,7 +85,7 @@ func (r *Gofumpt) Changes() *Changeset { // gofumpt (../../main.go:504:1)
 // means it could not run, since it may say what gofumpt left out.
 // Any other status but 0 means it could not run, as does a source with no
 // files, which examined nothing.
-func (r *Gofumpt) Check(ctx context.Context) error { // gofumpt (../../main.go:268:1)
+func (r *Gofumpt) Check(ctx context.Context) error { // gofumpt (../../main.go:265:1)
 	if r.check != nil {
 		return nil
 	}
@@ -95,7 +95,7 @@ func (r *Gofumpt) Check(ctx context.Context) error { // gofumpt (../../main.go:2
 }
 
 // The container with gofumpt as its entrypoint.
-func (r *Gofumpt) Ctr() *Container { // gofumpt (../../main.go:51:2)
+func (r *Gofumpt) Ctr() *Container { // gofumpt (../../main.go:48:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -156,9 +156,9 @@ func (r *Gofumpt) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
-// Pinned returns the version of gofumpt pinned in env.yaml, for a
+// Pinned returns the version of gofumpt pinned in pinned.go, for a
 // module that must build against the same one.
-func (r *Gofumpt) Pinned(ctx context.Context) (string, error) { // gofumpt (../../main.go:113:1)
+func (r *Gofumpt) Pinned(ctx context.Context) (string, error) { // gofumpt (../../main.go:110:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -172,7 +172,7 @@ func (r *Gofumpt) Pinned(ctx context.Context) (string, error) { // gofumpt (../.
 
 // Run runs gofumpt with the configured arguments and returns its output; it
 // fails when gofumpt exits non-zero.
-func (r *Gofumpt) Run(ctx context.Context) (string, error) { // gofumpt (../../main.go:247:1)
+func (r *Gofumpt) Run(ctx context.Context) (string, error) { // gofumpt (../../main.go:244:1)
 	if r.run != nil {
 		return *r.run, nil
 	}
@@ -185,21 +185,21 @@ func (r *Gofumpt) Run(ctx context.Context) (string, error) { // gofumpt (../../m
 }
 
 // Terminal opens an interactive shell where gofumpt would run.
-func (r *Gofumpt) Terminal() *Container { // gofumpt (../../main.go:516:1)
+func (r *Gofumpt) Terminal() *Container { // gofumpt (../../main.go:506:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // Version writes version.json: the first of --version, -version and version
-// whose output names the release of gofumpt env.yaml pins, which Check runs
+// whose output names the release of gofumpt pinned.go pins, which Check runs
 // first, so a gofumpt that cannot start could not run before it examines
 // anything. When none names it, it writes none, and Check notes that the
 // version went unprobed.
 //
 // Its stale check fails when a pin moved and the release no longer prints its
 // version the same way.
-func (r *Gofumpt) Version(ws *Workspace) *Generator { // gofumpt (../../main.go:414:1)
+func (r *Gofumpt) Version(ws *Workspace) *Generator { // gofumpt (../../main.go:407:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("version")
 	q = q.Arg("ws", ws)
@@ -209,7 +209,7 @@ func (r *Gofumpt) Version(ws *Workspace) *Generator { // gofumpt (../../main.go:
 
 // WithCtr returns a Gofumpt running in ctr with the same arguments, such as
 // one with an environment variable set.
-func (r *Gofumpt) WithCtr(ctr *Container) *Gofumpt { // gofumpt (../../main.go:119:1)
+func (r *Gofumpt) WithCtr(ctr *Container) *Gofumpt { // gofumpt (../../main.go:116:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -223,7 +223,7 @@ func (r *Gofumpt) WithCtr(ctr *Container) *Gofumpt { // gofumpt (../../main.go:1
 // WithDirectory passes dir to gofumpt after flag, or as a positional argument
 // when flag is "": it mounts dir at a path of its own under /arguments and
 // passes that path.
-func (r *Gofumpt) WithDirectory(flag string, dir *Directory) *Gofumpt { // gofumpt (../../main.go:183:1)
+func (r *Gofumpt) WithDirectory(flag string, dir *Directory) *Gofumpt { // gofumpt (../../main.go:180:1)
 	assertNotNil("dir", dir)
 	q := r.query.Select("withDirectory")
 	q = q.Arg("flag", flag)
@@ -238,7 +238,7 @@ func (r *Gofumpt) WithDirectory(flag string, dir *Directory) *Gofumpt { // gofum
 // WithFile passes file to gofumpt after flag, such as "-f", or as a positional
 // argument when flag is "": it mounts file at a path of its own under
 // /arguments, which keeps its name, and passes that path.
-func (r *Gofumpt) WithFile(flag string, file *File) *Gofumpt { // gofumpt (../../main.go:163:1)
+func (r *Gofumpt) WithFile(flag string, file *File) *Gofumpt { // gofumpt (../../main.go:160:1)
 	assertNotNil("file", file)
 	q := r.query.Select("withFile")
 	q = q.Arg("flag", flag)
@@ -253,7 +253,7 @@ func (r *Gofumpt) WithFile(flag string, file *File) *Gofumpt { // gofumpt (../..
 // WithSecretFile passes secret to gofumpt as a file: it mounts secret at a
 // path of its own under /run/secrets and passes that path after flag, or as a
 // positional argument when flag is "". The secret itself is never an argument.
-func (r *Gofumpt) WithSecretFile(flag string, secret *Secret) *Gofumpt { // gofumpt (../../main.go:135:1)
+func (r *Gofumpt) WithSecretFile(flag string, secret *Secret) *Gofumpt { // gofumpt (../../main.go:132:1)
 	assertNotNil("secret", secret)
 	q := r.query.Select("withSecretFile")
 	q = q.Arg("flag", flag)
@@ -267,7 +267,7 @@ func (r *Gofumpt) WithSecretFile(flag string, secret *Secret) *Gofumpt { // gofu
 
 // WithSecretVariable passes secret to gofumpt in the environment variable
 // name, such as a token it reads from it, and never as an argument.
-func (r *Gofumpt) WithSecretVariable(name string, secret *Secret) *Gofumpt { // gofumpt (../../main.go:151:1)
+func (r *Gofumpt) WithSecretVariable(name string, secret *Secret) *Gofumpt { // gofumpt (../../main.go:148:1)
 	assertNotNil("secret", secret)
 	q := r.query.Select("withSecretVariable")
 	q = q.Arg("name", name)
@@ -282,7 +282,7 @@ func (r *Gofumpt) WithSecretVariable(name string, secret *Secret) *Gofumpt { // 
 // WithStdin passes file to gofumpt as its standard input, in place of any
 // passed before: it mounts file under /arguments, by its name, and redirects
 // standard input from it.
-func (r *Gofumpt) WithStdin(file *File) *Gofumpt { // gofumpt (../../main.go:197:1)
+func (r *Gofumpt) WithStdin(file *File) *Gofumpt { // gofumpt (../../main.go:194:1)
 	assertNotNil("file", file)
 	q := r.query.Select("withStdin")
 	q = q.Arg("file", file)
@@ -293,7 +293,7 @@ func (r *Gofumpt) WithStdin(file *File) *Gofumpt { // gofumpt (../../main.go:197
 	}
 }
 
-// WolfiLock writes apk.lock.json, the lock of the Wolfi packages env.yaml pins,
+// WolfiLock writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,
 // as the wolfi module's PackageLock resolves it from the wolfi module's
 // env.yaml and lock as the workspace holds them.
 //
@@ -321,22 +321,22 @@ type GofumptOpts struct {
 	//
 	// The source directory, usually the repository root.
 	//
-	Source *Directory // gofumpt (../../main.go:76:2)
+	Source *Directory // gofumpt (../../main.go:73:2)
 	//
 	// Directory inside source to run from.
 	//
 	//
 	// Default: "."
-	Path string // gofumpt (../../main.go:80:2)
+	Path string // gofumpt (../../main.go:77:2)
 	//
 	// Arguments to gofumpt.
 	//
-	Args []string // gofumpt (../../main.go:83:2)
+	Args []string // gofumpt (../../main.go:80:2)
 }
 
-// New installs gofumpt at the version pinned in env.yaml and, when
+// New installs gofumpt at the version pinned in pinned.go and, when
 // source is given, mounts it with the working directory set to path inside it.
-func (r *Query) Gofumpt(opts ...GofumptOpts) *Gofumpt { // gofumpt (../../main.go:73:1)
+func (r *Query) Gofumpt(opts ...GofumptOpts) *Gofumpt { // gofumpt (../../main.go:70:1)
 	q := r.query.Select("gofumpt")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument
@@ -362,7 +362,7 @@ func (r *Query) Gofumpt(opts ...GofumptOpts) *Gofumpt { // gofumpt (../../main.g
 // New calls Gofumpt on the default connection.
 // Use Connect(connection).Gofumpt to call it on an explicit connection.
 //
-// New installs gofumpt at the version pinned in env.yaml and, when
+// New installs gofumpt at the version pinned in pinned.go and, when
 // source is given, mounts it with the working directory set to path inside it.
 func New(opts ...GofumptOpts) *Gofumpt {
 	return Connect().Gofumpt(opts...)

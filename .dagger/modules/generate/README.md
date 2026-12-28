@@ -47,7 +47,7 @@ What the module gets:
 - A CLI whose own packages import cobra or kingpin, as `go list` reads them at
   the pinned commit, gets a bindings generator, with one method per subcommand.
   Any other CLI is flag-based, and gets `run`, `check` and `changes` instead.
-- Every Wolfi package its `env.yaml` pins, so a CLI that runs another program,
+- Every Wolfi package its `pinned.go` pins, so a CLI that runs another program,
   such as `git`, gets it from one pin there.
 - `pinned`, which returns the version it pins, so a module that must build
   against the same one reads it there rather than pinning it again.
@@ -61,7 +61,7 @@ dagger call generate tool --repo=github.com/example/tool \
 ```
 
 `tool` writes the module's `tool.yaml`, what it was asked for and what it found,
-and its `env.yaml`, the versions it resolved. A module that installs Wolfi
+and its `pinned.go`, the versions it resolved. A module that installs Wolfi
 packages also starts with an empty `apk.lock.json`, which its own generator
 fills. For `--branch`, `tool` also adds the project's `git/git` Transformer,
 which moves the pin along the branch rather than to the newest tag. The rest
@@ -89,7 +89,7 @@ bindings, or for an npm CLI, its lockfile.
 | `--npm-package`                       | For `--install=npm`, the npm package that publishes the CLI                                                                                                                                                                            |
 | `--args`                              | A flag CLI's default arguments, such as `./...`, when it is called with none                                                                                                                                                           |
 | `--go-runtime`                        | For a flag CLI that reads Go code, such as a linter: it runs in the Go toolchain, with the source mounted, which it needs to load packages                                                                                             |
-| `--packages`                          | Packages the CLI runs with besides itself, such as `git`: Wolfi packages, or npm packages for an npm CLI, each pinned in `env.yaml`                                                                                                    |
+| `--packages`                          | Packages the CLI runs with besides itself, such as `git`: Wolfi packages, or npm packages for an npm CLI, each pinned in `pinned.go`                                                                                                   |
 | `--environment`                       | Environment variables the CLI runs with, each `KEY=VALUE`, such as one that turns off its check for a newer release                                                                                                                    |
 | `--transformer-file`                  | For `--branch`, the YAML file, relative to `--project`, its Transformer is written to when no file of the project holds one of its kind yet                                                                                            |
 | `--flag-types`                        | The Dagger types of flags whose type a Cobra CLI does not declare, or declares wrong, each `[verbs ]--flag=Type[:ENV SOURCE]`, e.g. `sign --key=Secret`; `None` leaves a flag out, as one that takes a secret only on the command line |
@@ -107,31 +107,28 @@ layout of `tool.yaml` itself, rewritten from the same record, and a
 reviewer can tell them from the module's hand-written files. A new module also
 gets what it starts from, where it is missing: a `dagger-module.toml`, which the
 SDK fills in, a tidied `go.mod` and `go.sum`, which dependency updates move, and
-its project's README. It leaves `env.yaml` to the pin transformers. Its stale
+its project's README. It leaves `pinned.go` to the pin transformers. Its stale
 check fails on a module that drifted from its templates.
 
-A module reads what its `env.yaml` pins from Go, not from the file when it runs.
-`generate/pins` writes a `pins.gen.go` beside each Go module's `env.yaml`: what
-each setter writes, the tag and digest or commit of each that pins one, and the
-Wolfi packages, as apk add takes them. The module's `Pinned()` and its install
-read them through `pinned`, `pinnedDigest`, `pinnedCommit` and `wolfiPackages`,
-so it imports no package to read its own pins. The pin transformers move
-`env.yaml`, and the same reconcile writes `pins.gen.go` again; its stale check
-fails on a pin that moved without it. A depguard rule in `.golangci.yml` holds
-every other module to that: only a check, a pin transformer, this module's
-generator, and a module that reads another `env.yaml` than its own import the
-pins package.
+A module pins what it installs as Go constants in its `pinned.go`, each marked
+with its package, as `const gitPin = "2.56.1-r4" // pin: pkg:apk/wolfi/git`. Its
+code names the constants, so it imports no package to read its own pins, and the
+pin transformers move them where they stand. `generate/pins` writes a
+`lock.gen.go` beside them, which lists by name the Wolfi packages they pin, as
+apk add takes them, and the release assets a tool module installs. A depguard
+rule in `.golangci.yml` holds every module to that: only a check, a pin
+transformer, this module's generator, and a module that reads other pins than
+its own import the pins package.
 
-A module may pin its tools as Go constants instead, in a `pinned.go`, each with
-its marker, as `const gitPin = "2.56.1-r4" // pin: pkg:apk/wolfi/git`. Its code
-names the constants, so it has no `pins.gen.go`, and `lock.gen.go` has its
-`wolfiPackages`. A module with both files is an error.
+A module that pins its tools in an `env.yaml` instead, by setter, gets a
+`pins.gen.go`, which holds what each setter writes. A module with both files is
+an error.
 
 A record's framework can go stale without a template change: a later release of
 the CLI may move to another one, and the version a module installs can move
 without `tool` writing it again. `validate/frameworks`, one of this repository's
 own checks in [`.dagger/modules/validate`](../validate), asks this module's
-`framework` to read the CLI's imports again at the version `env.yaml` pins, as
+`framework` to read the CLI's imports again at the version `pinned.go` pins, as
 `tool` did, and fails on a record that names another framework. The record model
 and the rule that names a framework from imports live in
 [`pkg/cli`](../../../modules/khrisrichardson/khres/pkg/cli).
@@ -149,12 +146,12 @@ first, and they stay in the record while the CLI installs from a release.
 
 The form `tool` chooses can go stale too. `generate/installs` reads the network,
 so the weekly upgrade's reconcile runs it. It chooses the form again at the
-release `env.yaml` pins, for each module whose record doesn't mark the form
+release `pinned.go` pins, for each module whose record doesn't mark the form
 `named`. `tool` marks it so when it is asked for a form by `--install`. Installs
 holds a prebuilt form to one more test: a Wolfi package or release asset whose
 binary reaches a vulnerability that a tagged release fixes doesn't qualify, as
 `vuln-validate`'s `fixes` finds them. The module then builds from source, and
-`env.yaml` says why above its pin. Once the prebuilt form qualifies again it
+`pinned.go` says why above its pin. Once the prebuilt form qualifies again it
 comes first, so the module goes back to it, and the floors and the reason go
 with the source pin. A form is judged at the pinned release even when a later
 one is out, since the release-age floor holds a pin behind the latest on
@@ -169,7 +166,7 @@ by name or follows a branch, which keeps its form. The build it scans is the one
 the module runs, since both call golang/go's
 [`build`](../../../modules/golang/go/pkg/build) package.
 
-Installs owns the record's `install` field and which pins `env.yaml` holds, as
+Installs owns the record's `install` field and which pins `pinned.go` holds, as
 `pins.PinLines` grants: it may add or drop a pin, but the pin transformers own
 the value of every pin it keeps:
 

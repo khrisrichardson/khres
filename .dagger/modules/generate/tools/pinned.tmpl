@@ -1,0 +1,33 @@
+{{- /*
+The pinned.go of a tool module: a constant for what installs its CLI, or one for each
+platform's release asset, then one for each package the CLI runs with. Each has a line
+of its own in one group, which installs rewrites by the line.
+*/ -}}
+{{- define "pins" -}}
+{{- if eq .Install "wolfi" -}}
+	{{pinName .Bin}} = "{{.ApkVersion}}" // pin: {{purl (wolfiSetter .Apk)}}
+{{else if eq .Install "release" -}}
+{{- range .Assets -}}
+	{{pinName .Name}} = "{{.Value}}" // pin: {{purl (assetSetter $.Release .Name)}}
+{{end}}
+{{- else if eq .Install "npm" -}}
+	{{pinName .Bin}} = "{{.NpmVersion}}" // pin: {{purl (npmSetter .Npm)}}
+{{else -}}
+	{{pinName .Bin}} = "{{.Ref}}@sha1:{{.Commit}}" // pin: {{purl (sourceSetter .Repo)}}
+{{end}}
+{{- range .Runtime -}}
+{{- if eq $.Install "npm" -}}
+	{{pinName .Name}} = "{{.Version}}" // pin: {{purl (npmSetter .Name)}}
+{{else -}}
+	{{pinName .Name}} = "{{.Version}}" // pin: {{purl (wolfiSetter .Name)}}
+{{end}}
+{{- end}}
+{{- end -}}
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package main
+
+const (
+{{template "pins" . -}}
+)

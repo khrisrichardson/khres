@@ -7,7 +7,7 @@
 # fragments within a file, fenced code without a language, and the rest of its
 # default rules. relative-links adds what markdownlint does not check: that
 # every relative link names a file that exists, and a heading or line in it.
-# Both resolve from the packages the markdownlint module's env.yaml pins.
+# Both resolve from the packages the markdownlint module's pinned.go pins.
 customRules:
 - markdownlint-rule-relative-links
 config:

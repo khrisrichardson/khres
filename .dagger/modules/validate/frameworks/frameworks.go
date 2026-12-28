@@ -21,8 +21,8 @@ import (
 )
 
 // Inputs are the files Judge and its Finder read: each tool module's record, and
-// the env.yaml beside it that pins the version whose imports say the framework.
-var Inputs = []string{"**/" + cli.File, "**/env.yaml"}
+// the pinned.go beside it that pins the version whose imports say the framework.
+var Inputs = []string{"**/" + cli.File, "**/pinned.go"}
 
 // Check is the check as a value.
 var Check = &checks.Check{

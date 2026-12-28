@@ -12,6 +12,7 @@ import (
 
 	record "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 )
 
@@ -23,7 +24,6 @@ const goVersion = "1.27.4"
 
 // The templates the tests render by name.
 const (
-	envTmpl     = "env.yaml.tmpl"
 	mainTmpl    = "main.go.tmpl"
 	goModTmpl   = "go.mod.tmpl"
 	readmeTmpl  = "README.md.tmpl"
@@ -205,14 +205,14 @@ func TestRenderBranch(t *testing.T) {
 
 	main := rendered[mainTmpl]
 	for _, want := range []string{
-		"branch pinned in env.yaml", "branch@sha1:<hex>", "return commit, nil",
+		"branch pinned in pinned.go", "return commit\n",
 	} {
 		if !strings.Contains(main, want) {
 			t.Errorf("main.go lacks %q:\n%s", want, main)
 		}
 	}
 
-	if strings.Contains(main, "tag pinned in env.yaml") {
+	if strings.Contains(main, "tag pinned in pinned.go") {
 		t.Errorf("main.go names a tag:\n%s", main)
 	}
 
@@ -249,7 +249,7 @@ func renderable(t *testing.T, framework string, silent bool, install string) *To
 
 	tc.Apk, tc.ApkVersion, tc.BinPath = widget, "1.14.7-r0", "/usr/bin/widget"
 	tc.Release = ReleaseOf(tc)
-	tc.Assets = []Asset{{"v1.14.7@sha256:aa", "widget-linux-amd64"}}
+	tc.Assets = []Asset{{"v1.14.7@sha256:" + strings.Repeat("a", 64), "widget-linux-amd64"}}
 	tc.Npm, tc.NpmVersion = "@example/widget", "1.14.7"
 	tc.Env = map[string]string{widgetEnv: "false"}
 
@@ -267,27 +267,45 @@ const widgetEnv = "WIDGET_CHECK_FOR_APP_UPDATE"
 // testCommit stands in for the commit a tag names.
 const testCommit = "0123456789abcdef0123456789abcdef01234567"
 
-func TestEnvYAML(t *testing.T) {
+// The pins of each install form are constants, each on a line of its own in one group,
+// marked with its package.
+func TestPins(t *testing.T) {
+	const head = "// Copyright 2026 Khris Richardson\n// SPDX-License-Identifier: Apache-2.0\n\n" +
+		"package main\n\nconst (\n\t"
+
 	want := map[string]string{
-		record.InstallWolfi: "PACKAGES_WOLFI_DEV_OS_NAME_WIDGET: 1.14.7-r0 " +
-			"# pin: pkg:apk/wolfi/widget # kpt-set: " +
-			"${https://packages.wolfi.dev/os?name=widget}\n",
-		record.InstallRelease: "GITHUB_COM_EXAMPLE_WIDGET_RELEASES_LATEST_DOWNLOAD_WIDGET_LINUX_AMD64: " +
-			"v1.14.7@sha256:aa # pin: pkg:github/example/widget?file_name=widget-linux-amd64" +
-			" # kpt-set: " +
-			"${https://github.com/example/widget/releases/latest/download/widget-linux-amd64}\n",
-		record.InstallSource: "GITHUB_COM_EXAMPLE_WIDGET_GIT: v1.14.7@sha1:" + testCommit +
-			" # pin: pkg:github/example/widget # kpt-set: " +
-			"${https://github.com/example/widget.git}@sha1:" +
-			"${https://github.com/example/widget.git?ref/hash/string}\n",
-		record.InstallNpm: "WWW_NPMJS_COM_PACKAGE_EXAMPLE_WIDGET: 1.14.7 " +
-			"# pin: pkg:npm/@example/widget # kpt-set: " +
-			"${https://www.npmjs.com/package/@example/widget}\n",
+		record.InstallWolfi: `widgetPin = "1.14.7-r0" // pin: pkg:apk/wolfi/widget`,
+		record.InstallRelease: `widgetLinuxAmd64Pin = "v1.14.7@sha256:` + strings.Repeat("a", 64) +
+			`" // pin: pkg:github/example/widget?file_name=widget-linux-amd64`,
+		record.InstallSource: `widgetPin = "v1.14.7@sha1:` + testCommit +
+			`" // pin: pkg:github/example/widget`,
+		record.InstallNpm: `widgetPin = "1.14.7" // pin: pkg:npm/@example/widget`,
 	}
 	for install, w := range want {
-		got, err := Render(envTmpl, renderable(t, record.Flag, false, install))
-		if err != nil || got != w {
-			t.Errorf("%s env.yaml = %q, %v; want %q", install, got, err, w)
+		tc := renderable(t, record.Flag, false, install)
+
+		got, err := Pins(tc)
+		if err != nil || got != head+w+"\n)\n" {
+			t.Errorf("%s pinned.go = %q, %v; want %q", install, got, err, head+w+"\n)\n")
+		}
+
+		tc.Runtime = []Pin{{Name: "other", Version: "1.0.0"}}
+
+		lines, err := PinLines(tc)
+		if err != nil || !slices.Equal(lines, []string{w}) {
+			t.Errorf("%s: PinLines = %q, %v; want %q alone", install, lines, err, w)
+		}
+	}
+}
+
+// A pin's constant is its package's name in camel case, without what no Go name has.
+func TestPinName(t *testing.T) {
+	for name, want := range map[string]string{
+		"git": "gitPin", "go-licenses": "goLicensesPin", "@dprint/toml": "dprintTomlPin",
+		"talosctl-linux-amd64": "talosctlLinuxAmd64Pin", "markdownlint-cli2": "markdownlintCli2Pin",
+	} {
+		if got := pinName(name); got != want {
+			t.Errorf("pinName(%q) = %q, want %q", name, got, want)
 		}
 	}
 }
@@ -295,7 +313,7 @@ func TestEnvYAML(t *testing.T) {
 // templateNames lists the templates a module of framework is written from.
 func templateNames(framework string) []string {
 	names := []string{
-		"dagger-module.toml.tmpl", envTmpl, "gitignore.tmpl", goModTmpl, readmeTmpl,
+		"dagger-module.toml.tmpl", "gitignore.tmpl", goModTmpl, readmeTmpl,
 	}
 	if framework == record.Flag {
 		return append(names, flagTmpl)
@@ -304,63 +322,40 @@ func templateNames(framework string) []string {
 	return append(names, mainTmpl, commandTmpl, "bindings.go.tmpl")
 }
 
-// Every key env.yaml.tmpl writes mirrors its setter, as krm-functions-catalog-validate/keys
-// requires, however the tool module installs.
-func TestEnvKeysMirrorSetters(t *testing.T) {
-	for _, install := range installs {
-		tc := renderable(t, record.Flag, false, install)
-		tc.Runtime = []Pin{{Name: "other", Version: "1.0.0"}}
-
-		got, err := Render(envTmpl, tc)
-		if err != nil {
-			t.Fatal(err)
-		}
-
-		for line := range strings.Lines(got) {
-			pins, ok := khrespins.Parse(line)
-			if !ok || khrespins.MisnamedKey(&pins[0]) {
-				t.Errorf("%s env.yaml writes %q, whose key does not mirror its setter", install, line)
-			}
-		}
-	}
-}
-
 func TestComment(t *testing.T) {
-	got := comment(strings.Repeat("word ", 30))
+	got := Comment(strings.Repeat("word ", 30))
 	for line := range strings.Lines(got) {
 		line = strings.TrimSuffix(line, "\n")
 		if !strings.HasPrefix(line, "// ") || len(line) > commentWidth {
-			t.Errorf("comment wrote %q, want a // line of at most %d columns", line, commentWidth)
+			t.Errorf("Comment wrote %q, want a // line of at most %d columns", line, commentWidth)
 		}
 	}
 
-	if want := "// one two"; comment("one   two") != want {
-		t.Errorf("comment(%q) = %q, want %q", "one   two", comment("one   two"), want)
+	if want := "// one two"; Comment("one   two") != want {
+		t.Errorf("Comment(%q) = %q, want %q", "one   two", Comment("one   two"), want)
 	}
 }
 
-// A runtime package's pin follows the CLI's in env.yaml, whatever installs the
+// A runtime package's pin follows the CLI's in pinned.go, whatever installs the
 // CLI, and is one wolfios reads as an apk add argument, as the module installs it.
-func TestEnvYAMLRuntime(t *testing.T) {
-	const git = "PACKAGES_WOLFI_DEV_OS_NAME_GIT: 2.52.0-r0 # pin: pkg:apk/wolfi/git # kpt-set: " +
-		"${https://packages.wolfi.dev/os?name=git}\n"
-
+func TestPinsRuntime(t *testing.T) {
 	for _, install := range []string{
 		record.InstallWolfi, record.InstallRelease, record.InstallSource,
 	} {
 		tc := renderable(t, record.Cobra, false, install)
 		tc.Runtime = []Pin{{Name: "git", Version: "2.52.0-r0"}}
 
-		got, err := Render(envTmpl, tc)
+		got, err := Pins(tc)
 		if err != nil {
 			t.Fatal(err)
 		}
 
-		if !strings.HasSuffix(got, git) || strings.Count(got, "\n") != 2 {
-			t.Errorf("%s env.yaml = %q; want the CLI's pin, then %q", install, got, git)
+		pins, err := marker.Read(khrespins.GoFile, got)
+		if err != nil || len(pins) != 2 || pins[1].Symbol != "gitPin" {
+			t.Errorf("%s pinned.go = %q, %v; want the CLI's pin, then git's", install, got, err)
 		}
 
-		packages, err := wolfios.Packages([]byte(got))
+		packages, err := wolfios.PackagesOf(pins)
 		if err != nil {
 			t.Fatalf("%s: %v", install, err)
 		}
@@ -402,7 +397,7 @@ func TestRenderNpm(t *testing.T) {
 	tc.Runtime = []Pin{{Name: "widget-rules", Version: "5.1.4"}}
 	rendered := map[string]string{}
 
-	for _, name := range []string{flagTmpl, goModTmpl, envTmpl, readmeTmpl} {
+	for _, name := range []string{flagTmpl, goModTmpl, readmeTmpl} {
 		src, err := Render(name, tc)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
@@ -418,7 +413,7 @@ func TestRenderNpm(t *testing.T) {
 				`npm.New().Install(core.NewCurrentModule().Source(), bin)`,
 				"func (*Widget) Lock(ctx context.Context, ws *dagger.Workspace)",
 				"+generate", ") *Widget {", "return m.container().",
-				`setter = "https://www.npmjs.com/package/@example/widget"`,
+				"return widgetPin\n",
 				"ran := m.container().WithExec(m.Args,",
 				"func (m *Widget) Ctr() *dagger.Container {",
 				"func (m *Widget) Version(", "m.probe(ctx, run, version)",
@@ -428,12 +423,6 @@ func TestRenderNpm(t *testing.T) {
 			lacks: []string{"wolfios", "clients/wolfi", ") Binary(", "WithCtr", "m.Ctr", `"slices"`},
 		},
 		goModTmpl: {lacks: []string{wolfiModule}},
-		envTmpl: {has: []string{
-			"WWW_NPMJS_COM_PACKAGE_EXAMPLE_WIDGET: 1.14.7 # pin: pkg:npm/@example/widget # kpt-set: " +
-				"${https://www.npmjs.com/package/@example/widget}\n" +
-				"WWW_NPMJS_COM_PACKAGE_WIDGET_RULES: 5.1.4 # pin: pkg:npm/widget-rules # kpt-set: " +
-				"${https://www.npmjs.com/package/widget-rules}",
-		}},
 		readmeTmpl: {has: []string{
 			"[`@example/widget`](https://www.npmjs.com/package/@example/widget)", "`widget/lock`",
 		}},

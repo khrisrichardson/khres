@@ -21,7 +21,7 @@ import (
 )
 
 // FromSource are the tool modules that build their CLI from source, each
-// keyed by its directory. An item reads the module's record and the env.yaml
+// keyed by its directory. An item reads the module's record and the pinned.go
 // that pins the commit it builds.
 const FromSource = "cli:source-builds"
 
@@ -29,12 +29,12 @@ const FromSource = "cli:source-builds"
 // a CLI as its module does, each keyed by its directory: every one that installs
 // from a Wolfi package, and the first that builds from source. A build takes
 // minutes, and all are made by the same steps, so one shows it for them all. An
-// item reads the module's record, the env.yaml that pins what it installs, and
+// item reads the module's record, the pinned.go that pins what it installs, and
 // the locks beside it.
 const OnHost = "cli:host-installs"
 
 // pinsFile is the file beside a record that pins what the module installs.
-const pinsFile = "env.yaml"
+const pinsFile = "pinned.go"
 
 // locks are the files beside a record that lock what the module installs.
 const locks = "*.lock.json"

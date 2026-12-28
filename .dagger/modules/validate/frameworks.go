@@ -17,7 +17,7 @@ import (
 )
 
 // frameworksFiles is what Frameworks reads: each tool module's record, and the
-// env.yaml beside it that pins the version whose imports it reads.
+// pinned.go beside it that pins the version whose imports it reads.
 var frameworksFiles = declaration.Files{Inputs: frameworks.Inputs}
 
 // Frameworks fails when a tool module's record names a framework its CLI does not use.
@@ -29,7 +29,7 @@ var frameworksFiles = declaration.Files{Inputs: frameworks.Inputs}
 // tool.yaml, from which the module's bindings are written. A later release
 // can change framework, and the pin transformers move the version the module
 // installs without writing it again, so this has the generate module read the
-// imports again, at the version env.yaml pins.
+// imports again, at the version pinned.go pins.
 // +check
 func (*Validate) Frameworks(ctx context.Context, ws *dagger.Workspace) error {
 	src := frameworksFiles.Source(ws)

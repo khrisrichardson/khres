@@ -483,3 +483,16 @@ func TestUnfixed(t *testing.T) {
 		}
 	}
 }
+
+// Npm names a pin's npm package, with its scope, and no other pin's.
+func TestNpm(t *testing.T) {
+	for purl, want := range map[string]string{
+		npm: strings.TrimPrefix(npm, "pkg:npm/"), "pkg:npm/%40dprint/toml": "@dprint/toml",
+		"pkg:apk/wolfi/git": "", "not a purl": "",
+	} {
+		pin := Pin{Purl: purl}
+		if got, ok := pin.Npm(); got != want || ok != (want != "") {
+			t.Errorf("Npm of %s = %q, %t, want %q", purl, got, ok, want)
+		}
+	}
+}

@@ -5,9 +5,9 @@
 
 <!-- BEGIN modules -->
 
-| Module      | Path                             | What it is                                                                                                                       |
-| :---------- | :------------------------------- | :------------------------------------------------------------------------------------------------------------------------------- |
-| `protolint` | [`cmd/protolint`](cmd/protolint) | A Dagger module for protolint, which lints Protocol Buffers files, built from source at the commit of the tag pinned in env.yaml |
+| Module      | Path                             | What it is                                                                                                                        |
+| :---------- | :------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------- |
+| `protolint` | [`cmd/protolint`](cmd/protolint) | A Dagger module for protolint, which lints Protocol Buffers files, built from source at the commit of the tag pinned in pinned.go |
 
 <!-- END modules -->
 
@@ -18,7 +18,7 @@
 | Command                                                                          | What it does                                                      |
 | :------------------------------------------------------------------------------- | :---------------------------------------------------------------- |
 | [`dagger call protolint --help`](cmd/protolint)                                  | lists the functions of `protolint`                                |
-| [`dagger generate --generator=protolint/version -y`](cmd/protolint/main.go#L465) | writes version.json: the first of --version, -version and version |
+| [`dagger generate --generator=protolint/version -y`](cmd/protolint/main.go#L441) | writes version.json: the first of --version, -version and version |
 
 | Package                          | Pinned by            | Verified by                                   | Value                                                   |
 | :------------------------------- | :------------------- | :-------------------------------------------- | :------------------------------------------------------ |

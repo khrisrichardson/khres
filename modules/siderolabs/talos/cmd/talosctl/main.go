@@ -2,10 +2,10 @@
 // Edit the template in .dagger/modules/generate, not this file.
 
 // Package main is a Dagger module for talosctl, the Talos Linux CLI, from the
-// siderolabs/talos signed release assets pinned in env.yaml, with one method
+// siderolabs/talos signed release assets pinned in pinned.go, with one method
 // per subcommand.
 //
-// It downloads talosctl from the siderolabs/talos release pinned in env.yaml, for the
+// It downloads talosctl from the siderolabs/talos release pinned in pinned.go, for the
 // engine's platform, and installs it only once it matches its pinned sha256
 // digest.
 // It runs in the pinned Wolfi image, so nothing but dagger is needed on the
@@ -29,10 +29,6 @@ import (
 const (
 	// releases is where siderolabs/talos publishes its release assets.
 	releases = "https://github.com/siderolabs/talos/releases/download/"
-	// assetSetter, with a platform as linux-amd64, is the setter of the pinned
-	// release's tag and that platform's asset's digest, tag@sha256:<hex>, in
-	// env.yaml.
-	assetSetter = "https://github.com/siderolabs/talos/releases/latest/download/talosctl-"
 	// bin is where talosctl is installed.
 	bin = "/usr/local/bin/talosctl"
 	// mount is where a source directory is mounted.
@@ -45,7 +41,7 @@ type Talosctl struct {
 	Ctr *dagger.Container
 }
 
-// New installs talosctl at the release pinned in env.yaml, with source
+// New installs talosctl at the release pinned in pinned.go, with source
 // mounted at /mnt as the working directory when given.
 func New(
 	ctx context.Context,
@@ -78,7 +74,7 @@ func New(
 // container, or, from the release's asset for another platform, for a host to run.
 func (m *Talosctl) Binary(
 	// The operating system and architecture to run it on, as darwin/arm64, one whose
-	// asset env.yaml pins, or the container's own when it is empty.
+	// asset pinned.go pins, or the container's own when it is empty.
 	// +optional
 	platform dagger.Platform,
 ) (*dagger.File, error) {
@@ -92,27 +88,26 @@ func (m *Talosctl) Binary(
 // releaseFile returns the pinned release's asset for platform. The engine refuses a
 // download whose content does not match its pinned digest.
 func releaseFile(platform dagger.Platform) (*dagger.File, error) {
-	name := strings.ReplaceAll(string(platform), "/", "-")
+	name := "talosctl-" + strings.ReplaceAll(string(platform), "/", "-")
 
-	tag, digest, err := pinnedDigest(assetSetter + name)
-	if err != nil {
-		return nil, fmt.Errorf("talosctl is not pinned for %s: %w", platform, err)
+	pin, ok := releaseAssets[name]
+	if !ok {
+		return nil, fmt.Errorf("talosctl is not pinned for %s", platform)
 	}
 
-	return core.HTTP(releases+tag+"/talosctl-"+name,
+	tag, digest, _ := strings.Cut(pin, "@")
+
+	return core.HTTP(releases+tag+"/"+name,
 		dagger.HTTPOpts{Checksum: digest, Permissions: 0o755}), nil
 }
 
-// Pinned returns the release of talosctl pinned in env.yaml, for a
+// Pinned returns the release of talosctl pinned in pinned.go, for a
 // module that must build against the same one.
-func (*Talosctl) Pinned() (string, error) {
+func (*Talosctl) Pinned() string {
 	// Every platform's asset is from the same release.
-	tag, _, err := pinnedDigest(assetSetter + "linux-amd64")
-	if err != nil {
-		return "", err
-	}
+	tag, _, _ := strings.Cut(talosctlLinuxAmd64Pin, "@")
 
-	return tag, nil
+	return tag
 }
 
 // WithCtr returns a Talosctl running in ctr.

@@ -134,7 +134,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Protolint).Pinned(&parent)
+			return (*Protolint).Pinned(&parent), nil
 		case "Run":
 			var parent Protolint
 			err = json.Unmarshal(parentJSON, &parent)

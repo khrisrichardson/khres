@@ -16,6 +16,8 @@ import (
 	"strings"
 {{end}}
 {{- if eq .Install "source"}}
+	"strings"
+
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/build"
 {{- if .Files}}
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
@@ -47,7 +49,7 @@ type {{.Type}} struct {
 	Ctr *dagger.Container
 }
 
-// New {{template "verb" .}} {{.Bin}} at the {{template "version" .}} pinned in env.yaml, with source
+// New {{template "verb" .}} {{.Bin}} at the {{template "version" .}} pinned in pinned.go, with source
 // mounted at /mnt as the working directory when given.
 func New(
 {{- if eq .Install "release"}}

@@ -55,7 +55,7 @@ func New(
 }
 
 // Tool starts a tool module for a CLI: it writes the module's
-// tool.yaml, what it was asked for and what it found, and its env.yaml,
+// tool.yaml, what it was asked for and what it found, and its pinned.go,
 // the versions it resolved. The rest follows from those two:
 // generate/tools writes the module from its record,
 // dagger-generate/config records it in dagger.toml with the clients it
@@ -146,9 +146,9 @@ func (m *Generate) Tool(
 	goRuntime bool,
 	// Packages the CLI runs with besides itself: Wolfi packages, such as git
 	// for a CLI that reads a repository's history, or for an npm CLI, npm
-	// packages, such as a rule its configuration loads. env.yaml pins each at
+	// packages, such as a rule its configuration loads. pinned.go pins each at
 	// its latest version, beside the CLI, and the module installs every package
-	// of its kind env.yaml pins, so one added there later is installed too.
+	// of its kind pinned.go pins, so one added there later is installed too.
 	// +optional
 	packages []string,
 	// How the module installs the CLI: "auto", the first of "wolfi", "release"

@@ -79,7 +79,7 @@ func (r *Generate) Flags(ws *Workspace) *Generator { // generate (../../flags.go
 // source reads its commands with, as Tool finds it: cobra, kingpin or flag.
 //
 // It reads what the CLI's own packages import at the version the module's
-// env.yaml pins, and not the framework its record names, for a check to compare
+// pinned.go pins, and not the framework its record names, for a check to compare
 // the two. It fails for an npm CLI, which is not Go.
 func (r *Generate) Framework(ctx context.Context, source *Directory, module string) (string, error) { // generate (../../framework.go:32:1)
 	assertNotNil("source", source)
@@ -169,12 +169,12 @@ func (r *Generate) InstalledBinary(source *Directory, module string) *File { // 
 // qualifies of a Wolfi package of the pinned release, a signed GitHub release
 // asset, and a build from source. What qualifies changes: Wolfi packages a
 // release, a project starts signing, or a prebuilt binary turns out to reach
-// a known vulnerability. So Installs chooses again, at the release env.yaml
+// a known vulnerability. So Installs chooses again, at the release pinned.go
 // pins, for each module whose form was chosen rather than asked for by name,
 // and adds a test: a Wolfi package or release asset whose binary reaches a
 // vulnerability that a tagged release fixes does not qualify, as
 // vuln-validate's fixes finds them. The module then builds from source, and
-// env.yaml says why above its pin. A form is judged at the pinned release, not
+// pinned.go says why above its pin. A form is judged at the pinned release, not
 // at a later one: a pin waits for the release-age floor, and until it moves, a
 // later release changes nothing about the one the module installs. Once the
 // prebuilt form qualifies again it comes first, so the module goes back to it,
@@ -189,7 +189,7 @@ func (r *Generate) InstalledBinary(source *Directory, module string) *File { // 
 // source requires it itself; Installs then drops it, and says so.
 //
 // It writes the record's install form, which Tools writes the module from, and
-// the CLI's pins in env.yaml, which the pin transformers keep current from then
+// the CLI's pins in pinned.go, which the pin transformers keep current from then
 // on.
 func (r *Generate) Installs(ws *Workspace) *Generator { // generate (../../installs.go:84:1)
 	assertNotNil("ws", ws)
@@ -230,12 +230,17 @@ func (r *Generate) Inventory(ws *Workspace) *Generator { // generate (../../inve
 // env.yaml, and Pins writes the file again in the same reconcile; its stale
 // check fails when a pin moved and the file did not.
 //
-// Beside the env.yaml of each Dagger module, it writes lock.gen.go, with
+// A module that pins its tools in a pinned.go instead reads its constants as they
+// are, and gets no pins.gen.go.
+//
+// Beside the env.yaml or pinned.go of each Dagger module, it writes lock.gen.go, with
 // wolfiLock, the lock for the wolfi module to install wolfiPackages from, and,
-// when env.yaml pins Wolfi packages, the module's WolfiLock generator, which
-// writes that lock; with none, wolfiLock returns no lock. A module whose
-// env.yaml pins wolfi-base provides the image, and locks its own packages.
-func (r *Generate) Pins(ws *Workspace) *Generator { // generate (../../pins.go:36:1)
+// when the module pins Wolfi packages, its WolfiLock generator, which
+// writes that lock; with none, wolfiLock returns no lock. The module that
+// pins wolfi-base provides the image, and locks its own packages. For a
+// pinned.go, lock.gen.go also lists what it pins by name: the Wolfi packages, as
+// wolfiPackages, and the release assets a tool module installs, as releaseAssets.
+func (r *Generate) Pins(ws *Workspace) *Generator { // generate (../../pins.go:41:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("pins")
 	q = q.Arg("ws", ws)
@@ -322,9 +327,9 @@ type GenerateToolOpts struct {
 	//
 	// Packages the CLI runs with besides itself: Wolfi packages, such as git
 	// for a CLI that reads a repository's history, or for an npm CLI, npm
-	// packages, such as a rule its configuration loads. env.yaml pins each at
+	// packages, such as a rule its configuration loads. pinned.go pins each at
 	// its latest version, beside the CLI, and the module installs every package
-	// of its kind env.yaml pins, so one added there later is installed too.
+	// of its kind pinned.go pins, so one added there later is installed too.
 	//
 	Packages []string // generate (../../main.go:153:2)
 	//
@@ -370,7 +375,7 @@ type GenerateToolOpts struct {
 }
 
 // Tool starts a tool module for a CLI: it writes the module's
-// tool.yaml, what it was asked for and what it found, and its env.yaml,
+// tool.yaml, what it was asked for and what it found, and its pinned.go,
 // the versions it resolved. The rest follows from those two:
 // generate/tools writes the module from its record,
 // dagger-generate/config records it in dagger.toml with the clients it
@@ -490,7 +495,7 @@ func (r *Generate) Tool(ws *Workspace, repo string, pkg string, project string, 
 // new module also gets what it starts from, which others own once written: a
 // dagger-module.toml, which the SDK fills in; a go.mod and go.sum, tidied, which
 // dependency updates move; and, for a project without one, a README saying what
-// the tool is and how the module installs it. It leaves alone env.yaml, which
+// the tool is and how the module installs it. It leaves alone pinned.go, which
 // Tool writes and the pin transformers keep current, and an npm CLI's
 // package.json and package-lock.json, which its module's Lock writes, and
 // overrides.json, which its Overrides writes. Its stale check fails when a

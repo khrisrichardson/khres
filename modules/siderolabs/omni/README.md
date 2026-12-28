@@ -5,11 +5,11 @@
 
 <!-- BEGIN modules -->
 
-| Module          | Path                           | What it is                                                                                                                               |
-| :-------------- | :----------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------- |
-| `omni`          | [`cmd/omni`](cmd/omni)         | A Dagger module that runs Sidero Labs' Omni, which creates and manages Talos clusters, as a Dagger service                               |
-| `omni-validate` | [`cmd/validate`](cmd/validate) | A Dagger module that checks the workspace's Omni cluster templates with omnictl                                                          |
-| `omnictl`       | [`cmd/omnictl`](cmd/omnictl)   | A Dagger module for omnictl, the Omni CLI, built from source at the commit of the tag pinned in env.yaml, with one method per subcommand |
+| Module          | Path                           | What it is                                                                                                                                |
+| :-------------- | :----------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------- |
+| `omni`          | [`cmd/omni`](cmd/omni)         | A Dagger module that runs Sidero Labs' Omni, which creates and manages Talos clusters, as a Dagger service                                |
+| `omni-validate` | [`cmd/validate`](cmd/validate) | A Dagger module that checks the workspace's Omni cluster templates with omnictl                                                           |
+| `omnictl`       | [`cmd/omnictl`](cmd/omnictl)   | A Dagger module for omnictl, the Omni CLI, built from source at the commit of the tag pinned in pinned.go, with one method per subcommand |
 
 <!-- END modules -->
 

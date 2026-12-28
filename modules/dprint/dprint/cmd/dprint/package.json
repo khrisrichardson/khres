@@ -3,6 +3,6 @@
     "@dprint/toml": "0.11.3",
     "dprint": "0.67.2"
   },
-  "description": "the npm packages its module's env.yaml pins",
+  "description": "the npm packages its module pins",
   "private": true
 }

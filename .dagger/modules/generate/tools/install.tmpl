@@ -9,7 +9,7 @@ main.go.tmpl and flag.go.tmpl:
   source   built here, from the commit of the pinned tag, or of the head of the
            pinned branch, with this repository's Go toolchain
   npm      the CLI's npm package, installed by the npm module from the lockfile
-           the module's Lock generator writes for the npm packages env.yaml
+           the module's Lock generator writes for the npm packages pinned.go
            pins; a flag CLI only, since its commands are not Go to bind
 */ -}}
 
@@ -18,11 +18,11 @@ main.go.tmpl and flag.go.tmpl:
 {{- end -}}
 
 {{- define "summary" -}}
-{{- $from := "built from source at the commit of the tag pinned in env.yaml" -}}
-{{- if .Branch}}{{$from = "built from source at the commit of the branch pinned in env.yaml"}}{{end -}}
-{{- if eq .Install "wolfi"}}{{$from = printf "from the Wolfi package %s pinned in env.yaml" .Apk}}
-{{- else if eq .Install "release"}}{{$from = printf "from the %s signed release assets pinned in env.yaml" .Release}}
-{{- else if eq .Install "npm"}}{{$from = printf "from the npm package %s pinned in env.yaml" .Npm}}{{end -}}
+{{- $from := "built from source at the commit of the tag pinned in pinned.go" -}}
+{{- if .Branch}}{{$from = "built from source at the commit of the branch pinned in pinned.go"}}{{end -}}
+{{- if eq .Install "wolfi"}}{{$from = printf "from the Wolfi package %s pinned in pinned.go" .Apk}}
+{{- else if eq .Install "release"}}{{$from = printf "from the %s signed release assets pinned in pinned.go" .Release}}
+{{- else if eq .Install "npm"}}{{$from = printf "from the npm package %s pinned in pinned.go" .Npm}}{{end -}}
 {{- $about := "," -}}
 {{- if .About}}{{$about = printf ", %s," .About}}{{end -}}
 {{- $methods := "" -}}
@@ -33,17 +33,17 @@ main.go.tmpl and flag.go.tmpl:
 {{- define "doc" -}}
 {{- if eq .Install "wolfi" -}}
 // It installs {{.Bin}} from Wolfi's {{.Apk}} package, at the version pinned in
-// env.yaml.
+// pinned.go.
 {{- else if eq .Install "release" -}}
-// It downloads {{.Bin}} from the {{.Release}} release pinned in env.yaml, for the
+// It downloads {{.Bin}} from the {{.Release}} release pinned in pinned.go, for the
 // engine's platform, and installs it only once it matches its pinned sha256
 // digest.
 {{- else if eq .Install "npm" -}}
-{{comment (printf "It installs %s from the npm package %s, at the version pinned in env.yaml, through the npm module: with npm ci from the package.json and package-lock.json beside env.yaml, which lock every package by its integrity hash, and only once each package's npm registry signature verifies. The Lock generator writes the two files for every npm package env.yaml pins, and its stale check fails when a pin moves and they do not." .Bin .Npm)}}
+{{comment (printf "It installs %s from the npm package %s, at the version pinned in pinned.go, through the npm module: with npm ci from the package.json and package-lock.json beside pinned.go, which lock every package by its integrity hash, and only once each package's npm registry signature verifies. The Lock generator writes the two files for every npm package pinned.go pins, and its stale check fails when a pin moves and they do not." .Bin .Npm)}}
 {{- else -}}
 // It builds {{.Bin}} from
 // {{.Repo}}
-// at the commit of the {{template "ref" .}} pinned in env.yaml, with this repository's own Go
+// at the commit of the {{template "ref" .}} pinned in pinned.go, with this repository's own Go
 // toolchain.
 {{- end}}
 {{- if .GoRuntime}}
@@ -65,36 +65,19 @@ main.go.tmpl and flag.go.tmpl:
 
 {{- define "consts" -}}
 {{- if eq .Install "wolfi" -}}
-	// setter is the setter of the version of {{.Apk}}, the Wolfi package that
-	// provides {{.Bin}}, in env.yaml.
-	setter = "{{wolfiSetter .Apk}}"
-	// bin is where the package installs {{.Bin}}.
+	// bin is where the Wolfi package {{.Apk}} installs {{.Bin}}.
 	bin = "{{.BinPath}}"
 {{- else if eq .Install "release" -}}
 	// releases is where {{.Release}} publishes its release assets.
 	releases = "https://github.com/{{.Release}}/releases/download/"
-	// assetSetter, with a platform as linux-amd64, is the setter of the pinned
-	// release's tag and that platform's asset's digest, tag@sha256:<hex>, in
-	// env.yaml.
-	assetSetter = "{{assetSetter .Release (print .Bin "-")}}"
 	// bin is where {{.Bin}} is installed.
 	bin = "/usr/local/bin/{{.Bin}}"
 {{- else if eq .Install "npm" -}}
-	// setter is the setter of the version of {{.Npm}} in env.yaml.
-	setter = "{{npmSetter .Npm}}"
 	// bin is the executable {{.Npm}} provides, which the npm module runs.
 	bin = "{{.Bin}}"
 {{- else -}}
 	// repo is the git repository {{.Bin}} is built from.
 	repo = "{{.Repo}}"
-{{- if .Branch}}
-	// setter is the setter of the branch of repo to build, and of the commit
-	// at its head, branch@sha1:<hex>, in env.yaml.
-{{- else}}
-	// setter is the setter of the tag of repo to build, and of the commit it
-	// names, tag@sha1:<hex>, in env.yaml.
-{{- end}}
-	setter = "{{sourceSetter .Repo}}"
 	// module is the directory of repo whose go.mod {{.Bin}} is built in.
 	module = "{{.Module}}"
 	// pkg is the main package of {{.Bin}}, relative to module.
@@ -126,17 +109,10 @@ main.go.tmpl and flag.go.tmpl:
 		WithFile(bin, file).
 		WithEntrypoint([]string{bin})
 {{- else -}}
-	command, err := fromSource()
-	if err != nil {
-		return nil, err
-	}
-
-	file := command.Binary(toolchain)
-
 	ctr := wolfi.New().Container(wolfi.WolfiContainerOpts{
 		Packages: wolfiPackages, Lock: wolfiLock(),
 	}).
-		WithFile(bin, file).
+		WithFile(bin, fromSource().Binary(toolchain)).
 		WithEntrypoint([]string{bin})
 {{- end -}}
 {{- end -}}
@@ -167,24 +143,17 @@ func (m *{{.Type}}) Binary(
 		return m.Ctr.File(bin), nil
 	}
 
-	command, err := fromSource()
+	command, err := fromSource().For(platform)
 	if err != nil {
-		return nil, err
-	}
-
-	if command, err = command.For(platform); err != nil {
 		return nil, err
 	}
 
 	return command.Binary(toolchain), nil
 }
 
-// fromSource returns the build of {{.Bin}} from the source pinned in env.yaml.
-func fromSource() (*build.Command, error) {
-	{{if .Files}}tag{{else}}_{{end}}, commit, err := pinnedCommit(setter)
-	if err != nil {
-		return nil, err
-	}
+// fromSource returns the build of {{.Bin}} from the source pinned in pinned.go.
+func fromSource() *build.Command {
+	{{if .Files}}tag{{else}}_{{end}}, commit, _ := strings.Cut({{pinName .Bin}}, "@sha1:")
 
 	return &build.Command{
 		Repo: repo,
@@ -217,7 +186,7 @@ func fromSource() (*build.Command, error) {
 {{- end}}
 		},
 {{- end}}
-	}, nil
+	}
 }
 
 // toolchain returns this repository's own Go toolchain, with source as its working
@@ -247,7 +216,7 @@ func (m *{{.Type}}) Binary(
 // container, or, from the release's asset for another platform, for a host to run.
 func (m *{{.Type}}) Binary(
 	// The operating system and architecture to run it on, as darwin/arm64, one whose
-	// asset env.yaml pins, or the container's own when it is empty.
+	// asset pinned.go pins, or the container's own when it is empty.
 	// +optional
 	platform dagger.Platform,
 ) (*dagger.File, error) {
@@ -261,14 +230,16 @@ func (m *{{.Type}}) Binary(
 // releaseFile returns the pinned release's asset for platform. The engine refuses a
 // download whose content does not match its pinned digest.
 func releaseFile(platform dagger.Platform) (*dagger.File, error) {
-	name := strings.ReplaceAll(string(platform), "/", "-")
+	name := "{{.Bin}}-" + strings.ReplaceAll(string(platform), "/", "-")
 
-	tag, digest, err := pinnedDigest(assetSetter + name)
-	if err != nil {
-		return nil, fmt.Errorf("{{.Bin}} is not pinned for %s: %w", platform, err)
+	pin, ok := releaseAssets[name]
+	if !ok {
+		return nil, fmt.Errorf("{{.Bin}} is not pinned for %s", platform)
 	}
 
-	return core.HTTP(releases+tag+"/{{.Bin}}-"+name,
+	tag, digest, _ := strings.Cut(pin, "@")
+
+	return core.HTTP(releases+tag+"/"+name,
 		dagger.HTTPOpts{Checksum: digest, Permissions: 0o755}), nil
 }
 {{- end}}
@@ -276,39 +247,28 @@ func releaseFile(platform dagger.Platform) (*dagger.File, error) {
 
 {{- if .Branch}}
 // Pinned returns the commit {{.Bin}} is built from, the head of the branch
-// pinned in env.yaml when it was last moved, for a module that must build
+// pinned in pinned.go when it was last moved, for a module that must build
 // against the same one: the branch itself moves, so it names no one version.
 {{- else}}
-// Pinned returns the {{template "version" .}} of {{.Bin}} pinned in env.yaml, for a
+// Pinned returns the {{template "version" .}} of {{.Bin}} pinned in pinned.go, for a
 // module that must build against the same one.
 {{- end}}
-func (*{{.Type}}) Pinned() (string, error) {
+func (*{{.Type}}) Pinned() string {
 {{- if eq .Install "release"}}
 	// Every platform's asset is from the same release.
-	tag, _, err := pinnedDigest(assetSetter + "linux-amd64")
-	if err != nil {
-		return "", err
-	}
+	tag, _, _ := strings.Cut({{pinName (print .Bin "-linux-amd64")}}, "@")
 
-	return tag, nil
+	return tag
+{{- else if and (eq .Install "source") .Branch}}
+	_, commit, _ := strings.Cut({{pinName .Bin}}, "@sha1:")
+
+	return commit
 {{- else if eq .Install "source"}}
-{{- if .Branch}}
-	_, commit, err := pinnedCommit(setter)
-	if err != nil {
-		return "", err
-	}
+	tag, _, _ := strings.Cut({{pinName .Bin}}, "@")
 
-	return commit, nil
+	return tag
 {{- else}}
-	tag, _, err := pinnedCommit(setter)
-	if err != nil {
-		return "", err
-	}
-
-	return tag, nil
-{{- end}}
-{{- else}}
-	return pinned(setter)
+	return {{pinName .Bin}}
 {{- end}}
 }
 {{- end -}}

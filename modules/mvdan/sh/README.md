@@ -7,7 +7,7 @@
 
 | Module            | Path                             | What it is                                                                                 |
 | :---------------- | :------------------------------- | :----------------------------------------------------------------------------------------- |
-| `shfmt`           | [`cmd/shfmt`](cmd/shfmt)         | A Dagger module for shfmt, from the Wolfi package shfmt pinned in env.yaml                 |
+| `shfmt`           | [`cmd/shfmt`](cmd/shfmt)         | A Dagger module for shfmt, from the Wolfi package shfmt pinned in pinned.go                |
 | `shfmt-transform` | [`cmd/transform`](cmd/transform) | A Dagger module that formats the workspace's shell, in scripts and in Markdown, with shfmt |
 
 <!-- END modules -->
@@ -80,14 +80,14 @@ packages, and its finders read a tree.Tree, with no Dagger in it.
 
 <!-- BEGIN running -->
 
-| Command                                                                                    | What it does                                                        |
-| :----------------------------------------------------------------------------------------- | :------------------------------------------------------------------ |
-| [`dagger call shfmt --help`](cmd/shfmt)                                                    | lists the functions of `shfmt`                                      |
-| [`dagger call shfmt-transform --help`](cmd/transform)                                      | lists the functions of `shfmt-transform`                            |
-| [`dagger generate --generator=shfmt-transform/format -y`](cmd/transform/main.go#L43)       | formats every hand-written shell script with shfmt                  |
-| [`dagger generate --generator=shfmt-transform/markdown -y`](cmd/transform/markdown.go#L51) | formats the shell blocks of every hand-written Markdown file        |
-| [`dagger generate --generator=shfmt/version -y`](cmd/shfmt/main.go#L409)                   | writes version.json: the first of --version, -version and version   |
-| `dagger generate --generator=shfmt/wolfi-lock -y`                                          | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins, |
+| Command                                                                                    | What it does                                                         |
+| :----------------------------------------------------------------------------------------- | :------------------------------------------------------------------- |
+| [`dagger call shfmt --help`](cmd/shfmt)                                                    | lists the functions of `shfmt`                                       |
+| [`dagger call shfmt-transform --help`](cmd/transform)                                      | lists the functions of `shfmt-transform`                             |
+| [`dagger generate --generator=shfmt-transform/format -y`](cmd/transform/main.go#L43)       | formats every hand-written shell script with shfmt                   |
+| [`dagger generate --generator=shfmt-transform/markdown -y`](cmd/transform/markdown.go#L51) | formats the shell blocks of every hand-written Markdown file         |
+| [`dagger generate --generator=shfmt/version -y`](cmd/shfmt/main.go#L402)                   | writes version.json: the first of --version, -version and version    |
+| `dagger generate --generator=shfmt/wolfi-lock -y`                                          | writes apk.lock.json, the lock of the Wolfi packages pinned.go pins, |
 
 | Package               | Pinned by               | Verified by                                    | Value       |
 | :-------------------- | :---------------------- | :--------------------------------------------- | :---------- |

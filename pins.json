@@ -22,8 +22,8 @@
       "evidence": {
         "occurrences": [
           {
-            "location": "modules/rhysd/actionlint/cmd/actionlint/env.yaml",
-            "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_ACTIONLINT"
+            "location": "modules/rhysd/actionlint/cmd/actionlint/pinned.go",
+            "symbol": "actionlintPin"
           }
         ]
       }
@@ -54,8 +54,8 @@
       "evidence": {
         "occurrences": [
           {
-            "location": "modules/bufbuild/buf/cmd/buf/env.yaml",
-            "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_BUF"
+            "location": "modules/bufbuild/buf/cmd/buf/pinned.go",
+            "symbol": "bufPin"
           }
         ]
       }
@@ -102,8 +102,8 @@
       "evidence": {
         "occurrences": [
           {
-            "location": "modules/sigstore/cosign/cmd/cosign/env.yaml",
-            "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_COSIGN_3"
+            "location": "modules/sigstore/cosign/cmd/cosign/pinned.go",
+            "symbol": "cosignPin"
           }
         ]
       }
@@ -154,8 +154,8 @@
             "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_GIT"
           },
           {
-            "location": "modules/betterleaks/betterleaks/cmd/betterleaks/env.yaml",
-            "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_GIT"
+            "location": "modules/betterleaks/betterleaks/cmd/betterleaks/pinned.go",
+            "symbol": "gitPin"
           },
           {
             "location": "modules/coderabbitai/coderabbit/cmd/coderabbit/pinned.go",
@@ -198,8 +198,8 @@
       "evidence": {
         "occurrences": [
           {
-            "location": "modules/google/go-licenses/cmd/go-licenses/env.yaml",
-            "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_GO_LICENSES"
+            "location": "modules/google/go-licenses/cmd/go-licenses/pinned.go",
+            "symbol": "goLicensesPin"
           }
         ]
       }
@@ -214,8 +214,8 @@
       "evidence": {
         "occurrences": [
           {
-            "location": "modules/mvdan/gofumpt/cmd/gofumpt/env.yaml",
-            "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_GOFUMPT"
+            "location": "modules/mvdan/gofumpt/cmd/gofumpt/pinned.go",
+            "symbol": "gofumptPin"
           }
         ]
       }
@@ -230,8 +230,8 @@
       "evidence": {
         "occurrences": [
           {
-            "location": "modules/golang/vuln/cmd/govulncheck/env.yaml",
-            "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_GOVULNCHECK"
+            "location": "modules/golang/vuln/cmd/govulncheck/pinned.go",
+            "symbol": "govulncheckPin"
           }
         ]
       }
@@ -246,8 +246,8 @@
       "evidence": {
         "occurrences": [
           {
-            "location": "modules/anchore/grype/cmd/grype/env.yaml",
-            "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_GRYPE"
+            "location": "modules/anchore/grype/cmd/grype/pinned.go",
+            "symbol": "grypePin"
           }
         ]
       }
@@ -342,8 +342,8 @@
       "evidence": {
         "occurrences": [
           {
-            "location": "modules/mvdan/sh/cmd/shfmt/env.yaml",
-            "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_SHFMT"
+            "location": "modules/mvdan/sh/cmd/shfmt/pinned.go",
+            "symbol": "shfmtPin"
           }
         ]
       }
@@ -358,8 +358,8 @@
       "evidence": {
         "occurrences": [
           {
-            "location": "modules/anchore/syft/cmd/syft/env.yaml",
-            "symbol": "PACKAGES_WOLFI_DEV_OS_NAME_SYFT"
+            "location": "modules/anchore/syft/cmd/syft/pinned.go",
+            "symbol": "syftPin"
           }
         ]
       }
@@ -588,8 +588,8 @@
       "evidence": {
         "occurrences": [
           {
-            "location": "modules/betterleaks/betterleaks/cmd/betterleaks/env.yaml",
-            "symbol": "GITHUB_COM_BETTERLEAKS_BETTERLEAKS_GIT"
+            "location": "modules/betterleaks/betterleaks/cmd/betterleaks/pinned.go",
+            "symbol": "betterleaksPin"
           }
         ]
       }
@@ -604,8 +604,8 @@
       "evidence": {
         "occurrences": [
           {
-            "location": "modules/cbomkit/cbomkit-theia/cmd/cbomkit-theia/env.yaml",
-            "symbol": "GITHUB_COM_CBOMKIT_CBOMKIT_THEIA_GIT"
+            "location": "modules/cbomkit/cbomkit-theia/cmd/cbomkit-theia/pinned.go",
+            "symbol": "cbomkitTheiaPin"
           }
         ]
       }
@@ -764,8 +764,8 @@
       "evidence": {
         "occurrences": [
           {
-            "location": "modules/golang/exp/cmd/apidiff/env.yaml",
-            "symbol": "GITHUB_COM_GOLANG_EXP_GIT"
+            "location": "modules/golang/exp/cmd/apidiff/pinned.go",
+            "symbol": "apidiffPin"
           }
         ]
       }
@@ -780,8 +780,8 @@
       "evidence": {
         "occurrences": [
           {
-            "location": "modules/golang/tools/cmd/deadcode/env.yaml",
-            "symbol": "GITHUB_COM_GOLANG_TOOLS_GIT"
+            "location": "modules/golang/tools/cmd/deadcode/pinned.go",
+            "symbol": "deadcodePin"
           }
         ]
       }
@@ -872,8 +872,8 @@
       "evidence": {
         "occurrences": [
           {
-            "location": "modules/project-zot/zot/cmd/zot/env.yaml",
-            "symbol": "GITHUB_COM_PROJECT_ZOT_ZOT_GIT"
+            "location": "modules/project-zot/zot/cmd/zot/pinned.go",
+            "symbol": "zotPin"
           }
         ]
       }
@@ -888,8 +888,8 @@
       "evidence": {
         "occurrences": [
           {
-            "location": "modules/siderolabs/importvet/cmd/importvet/env.yaml",
-            "symbol": "GITHUB_COM_SIDEROLABS_IMPORTVET_GIT"
+            "location": "modules/siderolabs/importvet/cmd/importvet/pinned.go",
+            "symbol": "importvetPin"
           }
         ]
       }
@@ -904,8 +904,8 @@
       "evidence": {
         "occurrences": [
           {
-            "location": "modules/siderolabs/omni/cmd/omnictl/env.yaml",
-            "symbol": "GITHUB_COM_SIDEROLABS_OMNI_GIT"
+            "location": "modules/siderolabs/omni/cmd/omnictl/pinned.go",
+            "symbol": "omnictlPin"
           }
         ]
       }
@@ -926,8 +926,8 @@
       "evidence": {
         "occurrences": [
           {
-            "location": "modules/siderolabs/talos/cmd/talosctl/env.yaml",
-            "symbol": "GITHUB_COM_SIDEROLABS_TALOS_RELEASES_LATEST_DOWNLOAD_TALOSCTL_DARWIN_AMD64"
+            "location": "modules/siderolabs/talos/cmd/talosctl/pinned.go",
+            "symbol": "talosctlDarwinAmd64Pin"
           }
         ]
       }
@@ -948,8 +948,8 @@
       "evidence": {
         "occurrences": [
           {
-            "location": "modules/siderolabs/talos/cmd/talosctl/env.yaml",
-            "symbol": "GITHUB_COM_SIDEROLABS_TALOS_RELEASES_LATEST_DOWNLOAD_TALOSCTL_DARWIN_ARM64"
+            "location": "modules/siderolabs/talos/cmd/talosctl/pinned.go",
+            "symbol": "talosctlDarwinArm64Pin"
           }
         ]
       }
@@ -970,8 +970,8 @@
       "evidence": {
         "occurrences": [
           {
-            "location": "modules/siderolabs/talos/cmd/talosctl/env.yaml",
-            "symbol": "GITHUB_COM_SIDEROLABS_TALOS_RELEASES_LATEST_DOWNLOAD_TALOSCTL_LINUX_AMD64"
+            "location": "modules/siderolabs/talos/cmd/talosctl/pinned.go",
+            "symbol": "talosctlLinuxAmd64Pin"
           }
         ]
       }
@@ -992,8 +992,8 @@
       "evidence": {
         "occurrences": [
           {
-            "location": "modules/siderolabs/talos/cmd/talosctl/env.yaml",
-            "symbol": "GITHUB_COM_SIDEROLABS_TALOS_RELEASES_LATEST_DOWNLOAD_TALOSCTL_LINUX_ARM64"
+            "location": "modules/siderolabs/talos/cmd/talosctl/pinned.go",
+            "symbol": "talosctlLinuxArm64Pin"
           }
         ]
       }
@@ -1024,8 +1024,8 @@
       "evidence": {
         "occurrences": [
           {
-            "location": "modules/yoheimuta/protolint/cmd/protolint/env.yaml",
-            "symbol": "GITHUB_COM_YOHEIMUTA_PROTOLINT_GIT"
+            "location": "modules/yoheimuta/protolint/cmd/protolint/pinned.go",
+            "symbol": "protolintPin"
           }
         ]
       }
@@ -1040,8 +1040,8 @@
       "evidence": {
         "occurrences": [
           {
-            "location": "modules/conventional-changelog/commitlint/cmd/commitlint/env.yaml",
-            "symbol": "WWW_NPMJS_COM_PACKAGE_COMMITLINT_CONFIG_CONVENTIONAL"
+            "location": "modules/conventional-changelog/commitlint/cmd/commitlint/pinned.go",
+            "symbol": "commitlintConfigConventionalPin"
           }
         ]
       }
@@ -1056,8 +1056,8 @@
       "evidence": {
         "occurrences": [
           {
-            "location": "modules/dprint/dprint/cmd/dprint/env.yaml",
-            "symbol": "WWW_NPMJS_COM_PACKAGE_DPRINT_TOML"
+            "location": "modules/dprint/dprint/cmd/dprint/pinned.go",
+            "symbol": "dprintTomlPin"
           }
         ]
       }
@@ -1071,8 +1071,8 @@
       "evidence": {
         "occurrences": [
           {
-            "location": "modules/conventional-changelog/commitlint/cmd/commitlint/env.yaml",
-            "symbol": "WWW_NPMJS_COM_PACKAGE_COMMITLINT"
+            "location": "modules/conventional-changelog/commitlint/cmd/commitlint/pinned.go",
+            "symbol": "commitlintPin"
           }
         ]
       }
@@ -1086,8 +1086,8 @@
       "evidence": {
         "occurrences": [
           {
-            "location": "modules/dprint/dprint/cmd/dprint/env.yaml",
-            "symbol": "WWW_NPMJS_COM_PACKAGE_DPRINT"
+            "location": "modules/dprint/dprint/cmd/dprint/pinned.go",
+            "symbol": "dprintPin"
           }
         ]
       }
@@ -1101,8 +1101,8 @@
       "evidence": {
         "occurrences": [
           {
-            "location": "modules/davidanson/markdownlint-cli2/cmd/markdownlint/env.yaml",
-            "symbol": "WWW_NPMJS_COM_PACKAGE_MARKDOWNLINT_CLI2_FORMATTER_SARIF"
+            "location": "modules/davidanson/markdownlint-cli2/cmd/markdownlint/pinned.go",
+            "symbol": "markdownlintCli2FormatterSarifPin"
           }
         ]
       }
@@ -1116,8 +1116,8 @@
       "evidence": {
         "occurrences": [
           {
-            "location": "modules/davidanson/markdownlint-cli2/cmd/markdownlint/env.yaml",
-            "symbol": "WWW_NPMJS_COM_PACKAGE_MARKDOWNLINT_CLI2"
+            "location": "modules/davidanson/markdownlint-cli2/cmd/markdownlint/pinned.go",
+            "symbol": "markdownlintCli2Pin"
           }
         ]
       }
@@ -1131,8 +1131,8 @@
       "evidence": {
         "occurrences": [
           {
-            "location": "modules/davidanson/markdownlint-cli2/cmd/markdownlint/env.yaml",
-            "symbol": "WWW_NPMJS_COM_PACKAGE_MARKDOWNLINT_RULE_RELATIVE_LINKS"
+            "location": "modules/davidanson/markdownlint-cli2/cmd/markdownlint/pinned.go",
+            "symbol": "markdownlintRuleRelativeLinksPin"
           }
         ]
       }
@@ -1146,8 +1146,8 @@
       "evidence": {
         "occurrences": [
           {
-            "location": "modules/prettier/prettier/cmd/prettier/env.yaml",
-            "symbol": "WWW_NPMJS_COM_PACKAGE_PRETTIER"
+            "location": "modules/prettier/prettier/cmd/prettier/pinned.go",
+            "symbol": "prettierPin"
           }
         ]
       }

@@ -26,7 +26,7 @@ import (
 	"dagger/vuln-validate/internal/dagger"
 )
 
-// npmLock is the lock an npm tool's module writes beside its env.yaml.
+// npmLock is the lock an npm tool's module writes beside its pinned.go.
 const npmLock = "package-lock.json"
 
 // npmFiles is what Npm reads: any OpenVEX documents, which accept

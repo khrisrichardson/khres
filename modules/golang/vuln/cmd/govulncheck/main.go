@@ -2,10 +2,10 @@
 // Edit the template in .dagger/modules/generate, not this file.
 
 // Package main is a Dagger module for govulncheck, from the Wolfi package
-// govulncheck pinned in env.yaml.
+// govulncheck pinned in pinned.go.
 //
 // It installs govulncheck from Wolfi's govulncheck package, at the version pinned in
-// env.yaml.
+// pinned.go.
 // govulncheck reads Go code, so it runs in this repository's Go toolchain, with the source
 // mounted, and nothing but dagger is needed on the host.
 package main
@@ -37,10 +37,7 @@ import (
 )
 
 const (
-	// setter is the setter of the version of govulncheck, the Wolfi package that
-	// provides govulncheck, in env.yaml.
-	setter = "https://packages.wolfi.dev/os?name=govulncheck"
-	// bin is where the package installs govulncheck.
+	// bin is where the Wolfi package govulncheck installs govulncheck.
 	bin = "/usr/bin/govulncheck"
 	// mount is where the source directory is mounted.
 	mount = "/mnt"
@@ -69,7 +66,7 @@ type Govulncheck struct {
 	Stdin string
 }
 
-// New installs govulncheck at the version pinned in env.yaml and, when
+// New installs govulncheck at the version pinned in pinned.go and, when
 // source is given, mounts it with the working directory set to path inside it.
 func New(
 	// The source directory, usually the repository root.
@@ -112,10 +109,10 @@ func (m *Govulncheck) Binary(
 	return wolfi.New().Binary("govulncheck", bin, wolfiPackages, wolfiLock(), platform)
 }
 
-// Pinned returns the version of govulncheck pinned in env.yaml, for a
+// Pinned returns the version of govulncheck pinned in pinned.go, for a
 // module that must build against the same one.
-func (*Govulncheck) Pinned() (string, error) {
-	return pinned(setter)
+func (*Govulncheck) Pinned() string {
+	return govulncheckPin
 }
 
 // WithCtr returns a Govulncheck running in ctr with the same arguments, such as
@@ -257,7 +254,7 @@ func (m *Govulncheck) Run(ctx context.Context) (string, error) {
 }
 
 // Check runs govulncheck on the source and fails unless it ran clean. Its
-// receipt, a SARIF run, names the release of govulncheck env.yaml pins, the
+// receipt, a SARIF run, names the release of govulncheck pinned.go pins, the
 // files of the source it examined and its exit status, on the error when it
 // fails and in the trace either way. govulncheck reports in text, which no parser
 // reads, so findings carry what it printed and no count of them: the arguments
@@ -284,26 +281,22 @@ func (m *Govulncheck) Check(ctx context.Context) error {
 // examine runs govulncheck on the source and returns its receipt, and why it could
 // not, if it could not.
 func (m *Govulncheck) examine(ctx context.Context) (*sarif.Run, error) {
-	version, err := m.Pinned()
+	version := m.Pinned()
 	run := outcome.NewRun("govulncheck", version)
 
-	if err != nil {
-		return run, err
-	}
-
-	if err = m.probe(ctx, run, version); err != nil {
+	if err := m.probe(ctx, run, version); err != nil {
 		return run, err
 	}
 
 	if m.Source != nil {
-		if err = examined(ctx, run, m.Source.Directory(m.Path), m.Path); err != nil {
+		if err := examined(ctx, run, m.Source.Directory(m.Path), m.Path); err != nil {
 			return run, err
 		}
 	}
 
 	// The files passed to govulncheck are examined too, by the paths it reads.
 	if m.Arguments != nil {
-		if err = examined(ctx, run, m.Arguments, argument.Root); err != nil {
+		if err := examined(ctx, run, m.Arguments, argument.Root); err != nil {
 			return run, err
 		}
 	}
@@ -402,7 +395,7 @@ type versionCommand struct {
 }
 
 // Version writes version.json: the first of --version, -version and version
-// whose output names the release of govulncheck env.yaml pins, which Check runs
+// whose output names the release of govulncheck pinned.go pins, which Check runs
 // first, so a govulncheck that cannot start could not run before it examines
 // anything. When none names it, it writes none, and Check notes that the
 // version went unprobed.
@@ -415,10 +408,7 @@ func (m *Govulncheck) Version(
 ) (cs *dagger.Changeset, err error) {
 	defer hold.Changes(ctx, versionFiles, &cs, &err)
 
-	version, err := m.Pinned()
-	if err != nil {
-		return nil, err
-	}
+	version := m.Pinned()
 
 	var found versionCommand
 

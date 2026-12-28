@@ -25,6 +25,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration/model"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
@@ -41,10 +42,12 @@ const (
 	goModFile = "go.mod"
 )
 
-// Files is what Generator reads, each env.yaml and pinned.go and the go.mod and
-// dagger-module.toml beside it, and writes: the Go files beside each of a Go module.
+// Files is what Generator reads, each env.yaml and pinned.go and the go.mod,
+// dagger-module.toml and tool.yaml beside it, and writes: the Go files beside each of a Go module.
 var Files = declaration.Files{
-	Inputs: slices.Concat(khrespins.ModuleFiles, []string{"**/" + goModFile, "**/" + manifest.File}),
+	Inputs: slices.Concat(khrespins.ModuleFiles, []string{
+		"**/" + goModFile, "**/" + manifest.File, "**/" + cli.File,
+	}),
 	Outputs: []declaration.Output{
 		{
 			Kind: declaration.Exclusive, Beside: "**/" + khrespins.EnvFile,
@@ -268,7 +271,12 @@ func lockEdit(ctx context.Context, t tree.Tree, m *module, base string) (tree.Ed
 		return tree.Edit{}, err
 	}
 
-	code, err := lockCode(m, manifestFile, contents, base)
+	isTool, err := t.Exists(ctx, path.Join(m.dir, cli.File))
+	if err != nil {
+		return tree.Edit{}, err
+	}
+
+	code, err := lockCode(m, manifestFile, contents, base, isTool)
 	if err != nil {
 		return tree.Edit{}, err
 	}
@@ -291,17 +299,26 @@ type moduleLock struct {
 	// the Wolfi packages it pins, by name, each by the constant of its version.
 	InGo      bool
 	Constants []constant
+
+	// Assets are the GitHub release assets a tool module pins, by file name, each by the
+	// constant of its tag and digest.
+	Assets []constant
 }
 
-// constant is a Wolfi package and the name of the Go constant that pins its version.
+// constant is a Wolfi package or a release asset and the name of the Go constant that
+// pins it.
 type constant struct {
-	Package, Name string
+	Of, Name string
 }
 
 // lockCode returns lock.gen.go for m, the Dagger module that manifestContents, its
 // manifest at manifestFile, names. base is the file that pins wolfi-base, which the
 // module's lock is derived from; a module that pins Wolfi packages fails without one.
-func lockCode(m *module, manifestFile, manifestContents, base string) (string, error) {
+// isTool is whether m is a tool module, whose generated code installs release assets by
+// their names.
+func lockCode(
+	m *module, manifestFile, manifestContents, base string, isTool bool,
+) (string, error) {
 	packages, err := wolfios.PackagesOf(m.pins)
 	if err != nil && !errors.Is(err, wolfios.ErrNoPackages) {
 		return "", err
@@ -324,7 +341,13 @@ func lockCode(m *module, manifestFile, manifestContents, base string) (string, e
 	}
 
 	if lock.InGo {
-		if lock.Constants, err = constantsOf(m.pins); err != nil {
+		if lock.Constants, err = constantsOf(m.pins, wolfios.Pinned); err != nil {
+			return "", err
+		}
+	}
+
+	if lock.InGo && isTool {
+		if lock.Assets, err = constantsOf(m.pins, releaseAsset); err != nil {
 			return "", err
 		}
 	}
@@ -332,14 +355,24 @@ func lockCode(m *module, manifestFile, manifestContents, base string) (string, e
 	return generated.Go(templates, "lock.gen.go.tmpl", lock)
 }
 
-// constantsOf returns the Wolfi packages pins, those of a pinned.go, mark, sorted by
-// name. It fails on one whose version is not a constant of its own, which no other file
-// could name.
-func constantsOf(pins []marker.Pin) ([]constant, error) {
+// releaseAsset returns the file name of the GitHub release asset pin pins, and false for
+// any other pin.
+func releaseAsset(pin *marker.Pin) (string, bool) {
+	_, name, ok := pin.ReleaseFile()
+
+	return name, ok
+}
+
+// constantsOf returns what pins, those of a pinned.go, mark that named names, sorted by
+// that name. It fails on one that is not a constant of its own, which no other file could
+// name.
+func constantsOf(
+	pins []marker.Pin, named func(pin *marker.Pin) (name string, ok bool),
+) ([]constant, error) {
 	var constants []constant
 
 	for i := range pins {
-		name, ok := wolfios.Pinned(&pins[i])
+		name, ok := named(&pins[i])
 		if !ok {
 			continue
 		}
@@ -349,11 +382,11 @@ func constantsOf(pins []marker.Pin) ([]constant, error) {
 				pins[i].Line, name, pins[i].Symbol)
 		}
 
-		constants = append(constants, constant{Package: name, Name: pins[i].Symbol})
+		constants = append(constants, constant{Of: name, Name: pins[i].Symbol})
 	}
 
 	slices.SortFunc(constants, func(a, b constant) int {
-		return strings.Compare(a.Package, b.Package)
+		return strings.Compare(a.Of, b.Of)
 	})
 
 	return constants, nil

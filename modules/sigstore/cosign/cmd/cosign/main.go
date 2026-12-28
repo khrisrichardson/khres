@@ -2,11 +2,11 @@
 // Edit the template in .dagger/modules/generate, not this file.
 
 // Package main is a Dagger module for cosign, which signs and verifies
-// container images, from the Wolfi package cosign-3 pinned in env.yaml, with
+// container images, from the Wolfi package cosign-3 pinned in pinned.go, with
 // one method per subcommand.
 //
 // It installs cosign from Wolfi's cosign-3 package, at the version pinned in
-// env.yaml.
+// pinned.go.
 // It runs in the pinned Wolfi image, so nothing but dagger is needed on the
 // host. Bindings regenerates commands.gen.go for that version.
 package main
@@ -20,10 +20,7 @@ import (
 )
 
 const (
-	// setter is the setter of the version of cosign-3, the Wolfi package that
-	// provides cosign, in env.yaml.
-	setter = "https://packages.wolfi.dev/os?name=cosign-3"
-	// bin is where the package installs cosign.
+	// bin is where the Wolfi package cosign-3 installs cosign.
 	bin = "/usr/bin/cosign"
 	// mount is where a source directory is mounted.
 	mount = "/mnt"
@@ -37,7 +34,7 @@ type Cosign struct {
 	Ctr *dagger.Container
 }
 
-// New installs cosign at the version pinned in env.yaml, with source
+// New installs cosign at the version pinned in pinned.go, with source
 // mounted at /mnt as the working directory when given.
 func New(
 	// A directory for cosign to work in.
@@ -70,10 +67,10 @@ func (m *Cosign) Binary(
 	return wolfi.New().Binary("cosign-3", bin, wolfiPackages, wolfiLock(), platform)
 }
 
-// Pinned returns the version of cosign pinned in env.yaml, for a
+// Pinned returns the version of cosign pinned in pinned.go, for a
 // module that must build against the same one.
-func (*Cosign) Pinned() (string, error) {
-	return pinned(setter)
+func (*Cosign) Pinned() string {
+	return cosignPin
 }
 
 // WithCtr returns a Cosign running in ctr.

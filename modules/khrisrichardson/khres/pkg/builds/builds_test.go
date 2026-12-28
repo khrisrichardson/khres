@@ -18,7 +18,7 @@ import (
 func TestItems(t *testing.T) {
 	const (
 		built  = "a/built/tool.yaml"
-		pinned = "a/built/env.yaml"
+		pinned = "a/built/pinned.go"
 	)
 
 	const head = "cli:\n  repo: example.com/widget\n  pkg: .\n" +
@@ -28,9 +28,9 @@ func TestItems(t *testing.T) {
 		built:                  head + "  source:\n    module: .\n    main: .\n",
 		pinned:                 "A: v1\n",
 		"b/named/tool.yaml":    head + "  source:\n    module: .\n    main: .\n  named: true\n",
-		"b/named/env.yaml":     "B: v1\n",
+		"b/named/pinned.go":    "B: v1\n",
 		"c/packaged/tool.yaml": head + "  wolfi:\n    apk: widget\n    binPath: /usr/bin/widget\n",
-		"c/packaged/env.yaml":  "C: v1\n",
+		"c/packaged/pinned.go": "C: v1\n",
 	}
 
 	got, err := fromSource(t.Context(), files)
@@ -40,7 +40,7 @@ func TestItems(t *testing.T) {
 
 	want := map[string][]string{
 		"a/built": {built, pinned},
-		"b/named": {"b/named/tool.yaml", "b/named/env.yaml"},
+		"b/named": {"b/named/tool.yaml", "b/named/pinned.go"},
 	}
 	if !maps.EqualFunc(got, want, slices.Equal) {
 		t.Errorf("fromSource = %q, want %q", got, want)
@@ -54,7 +54,7 @@ func TestItems(t *testing.T) {
 	// Every one from a Wolfi package, and the first built from source alone.
 	want = map[string][]string{
 		"a/built":    {built, pinned, "a/built/*.lock.json"},
-		"c/packaged": {"c/packaged/tool.yaml", "c/packaged/env.yaml", "c/packaged/*.lock.json"},
+		"c/packaged": {"c/packaged/tool.yaml", "c/packaged/pinned.go", "c/packaged/*.lock.json"},
 	}
 	if !maps.EqualFunc(got, want, slices.Equal) {
 		t.Errorf("onHost = %q, want %q", got, want)

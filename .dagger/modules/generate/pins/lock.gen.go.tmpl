@@ -96,10 +96,20 @@ func wolfiLock() *core.File {
 {{- if .Constants}}
 var wolfiPackages = []string{
 {{- range .Constants}}
-	"{{.Package}}=" + {{.Name}},
+	"{{.Of}}=" + {{.Name}},
 {{- end}}
 }
 {{- else}}
 var wolfiPackages []string
 {{- end}}
+{{- end}}
+{{- if .Assets}}
+
+// releaseAssets are the GitHub release assets {{.PinsFile}} pins, each as
+// tag@sha256:<digest>, by file name.
+var releaseAssets = map[string]string{
+{{- range .Assets}}
+	"{{.Of}}": {{.Name}},
+{{- end}}
+}
 {{- end}}

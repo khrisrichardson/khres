@@ -1157,7 +1157,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Cosign).Pinned(&parent)
+			return (*Cosign).Pinned(&parent), nil
 		case "PublicKey":
 			var parent Cosign
 			err = json.Unmarshal(parentJSON, &parent)

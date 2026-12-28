@@ -4423,7 +4423,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Talosctl).Pinned(&parent)
+			return (*Talosctl).Pinned(&parent), nil
 		case "Processes":
 			var parent Talosctl
 			err = json.Unmarshal(parentJSON, &parent)

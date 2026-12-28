@@ -14,12 +14,12 @@ type ZotOpts struct {
 	//
 	// A directory for zot to work in.
 	//
-	Source *Directory // zot (../../main.go:55:2)
+	Source *Directory // zot (../../main.go:54:2)
 }
 
-// New builds zot at the tag pinned in env.yaml, with source
+// New builds zot at the tag pinned in pinned.go, with source
 // mounted at /mnt as the working directory when given.
-func (r *Query) Zot(opts ...ZotOpts) *Zot { // zot (../../main.go:52:1)
+func (r *Query) Zot(opts ...ZotOpts) *Zot { // zot (../../main.go:51:1)
 	q := r.query.Select("zot")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument
@@ -37,14 +37,14 @@ func (r *Query) Zot(opts ...ZotOpts) *Zot { // zot (../../main.go:52:1)
 // New calls Zot on the default connection.
 // Use Connect(connection).Zot to call it on an explicit connection.
 //
-// New builds zot at the tag pinned in env.yaml, with source
+// New builds zot at the tag pinned in pinned.go, with source
 // mounted at /mnt as the working directory when given.
 func New(opts ...ZotOpts) *Zot {
 	return Connect().Zot(opts...)
 }
 
 // Zot runs zot in a container.
-type Zot struct { // zot (../../main.go:45:6)
+type Zot struct { // zot (../../main.go:44:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -78,12 +78,12 @@ type ZotBinaryOpts struct {
 	// The operating system and architecture to build it for, as darwin/arm64, or
 	// the container's own when it is empty.
 	//
-	Platform Platform // zot (../../main.go:82:2)
+	Platform Platform // zot (../../main.go:74:2)
 }
 
 // Binary returns zot itself, for another module to install in its own
 // container, or, built for another platform, for a host to run.
-func (r *Zot) Binary(opts ...ZotBinaryOpts) *File { // zot (../../main.go:78:1)
+func (r *Zot) Binary(opts ...ZotBinaryOpts) *File { // zot (../../main.go:70:1)
 	q := r.query.Select("binary")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `platform` optional argument
@@ -108,7 +108,7 @@ func (r *Zot) Bindings(ws *Workspace) *Generator { // zot (../../bindings.go:39:
 }
 
 // The container with zot as its entrypoint.
-func (r *Zot) Ctr() *Container { // zot (../../main.go:47:2)
+func (r *Zot) Ctr() *Container { // zot (../../main.go:46:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -222,9 +222,9 @@ func (r *Zot) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
-// Pinned returns the tag of zot pinned in env.yaml, for a
+// Pinned returns the tag of zot pinned in pinned.go, for a
 // module that must build against the same one.
-func (r *Zot) Pinned(ctx context.Context) (string, error) { // zot (../../main.go:131:1)
+func (r *Zot) Pinned(ctx context.Context) (string, error) { // zot (../../main.go:116:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -284,7 +284,7 @@ func (r *Zot) Serve(opts ...ZotServeOpts) *ZotCommand { // zot (../../commands.g
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *Zot) Terminal() *Container { // zot (../../main.go:153:1)
+func (r *Zot) Terminal() *Container { // zot (../../main.go:135:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -312,7 +312,7 @@ func (r *Zot) VerifyFeature() *ZotVerifyFeature { // zot (../../commands.gen.go:
 }
 
 // WithCtr returns a Zot running in ctr.
-func (r *Zot) WithCtr(ctr *Container) *Zot { // zot (../../main.go:141:1)
+func (r *Zot) WithCtr(ctr *Container) *Zot { // zot (../../main.go:123:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -324,7 +324,7 @@ func (r *Zot) WithCtr(ctr *Container) *Zot { // zot (../../main.go:141:1)
 }
 
 // WithExec runs zot with args and returns the Zot left after it.
-func (r *Zot) WithExec(args []string) *Zot { // zot (../../main.go:146:1)
+func (r *Zot) WithExec(args []string) *Zot { // zot (../../main.go:128:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 

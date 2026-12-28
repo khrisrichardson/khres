@@ -35,7 +35,7 @@ import (
 const wolfiLockFile = "apk.lock.json"
 
 // installsFiles is what Installs reads and writes, beside each record: the
-// install form the record holds, and which pins env.yaml holds for it, not the
+// install form the record holds, and which pins pinned.go holds for it, not the
 // value of a pin it keeps. It reads the network: Wolfi, GitHub's releases and
 // the vulnerability database.
 var installsFiles = declaration.Files{
@@ -46,7 +46,7 @@ var installsFiles = declaration.Files{
 		},
 		{
 			Kind: declaration.Shared, Beside: "**/" + record.File,
-			Paths: []string{installs.EnvFile}, Part: khrespins.PinLines(),
+			Paths: []string{khrespins.GoFile}, Part: khrespins.PinLines(),
 		},
 	},
 	Network: true,
@@ -58,12 +58,12 @@ var installsFiles = declaration.Files{
 // qualifies of a Wolfi package of the pinned release, a signed GitHub release
 // asset, and a build from source. What qualifies changes: Wolfi packages a
 // release, a project starts signing, or a prebuilt binary turns out to reach
-// a known vulnerability. So Installs chooses again, at the release env.yaml
+// a known vulnerability. So Installs chooses again, at the release pinned.go
 // pins, for each module whose form was chosen rather than asked for by name,
 // and adds a test: a Wolfi package or release asset whose binary reaches a
 // vulnerability that a tagged release fixes does not qualify, as
 // vuln-validate's fixes finds them. The module then builds from source, and
-// env.yaml says why above its pin. A form is judged at the pinned release, not
+// pinned.go says why above its pin. A form is judged at the pinned release, not
 // at a later one: a pin waits for the release-age floor, and until it moves, a
 // later release changes nothing about the one the module installs. Once the
 // prebuilt form qualifies again it comes first, so the module goes back to it,
@@ -78,7 +78,7 @@ var installsFiles = declaration.Files{
 // source requires it itself; Installs then drops it, and says so.
 //
 // It writes the record's install form, which Tools writes the module from, and
-// the CLI's pins in env.yaml, which the pin transformers keep current from then
+// the CLI's pins in pinned.go, which the pin transformers keep current from then
 // on.
 // +generate
 func (m *Generate) Installs(
@@ -106,7 +106,7 @@ func (m *Generate) Installs(
 }
 
 // pinnedTool returns the tool r, the record at file in src, describes, at the
-// release the env.yaml beside it pins.
+// release the pinned.go beside it pins.
 func pinnedTool(
 	ctx context.Context, src *dagger.Directory, r *record.Record, file string,
 ) (*tools.Tool, error) {
@@ -128,7 +128,7 @@ func pinnedTool(
 func (*Generate) SourceBinary(
 	ctx context.Context,
 	// The workspace's files, of which it reads the module's tool.yaml and
-	// env.yaml.
+	// pinned.go.
 	source *dagger.Directory,
 	// The tool module's directory in source.
 	module string,
@@ -158,7 +158,7 @@ func (*Generate) SourceBinary(
 func (*Generate) InstalledBinary(
 	ctx context.Context,
 	// The workspace's files, of which it reads the module's tool.yaml, its
-	// env.yaml and, for a Wolfi package, its apk.lock.json.
+	// pinned.go and, for a Wolfi package, its apk.lock.json.
 	source *dagger.Directory,
 	// The tool module's directory in source.
 	module string,

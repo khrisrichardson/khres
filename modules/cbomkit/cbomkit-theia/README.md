@@ -5,9 +5,9 @@
 
 <!-- BEGIN modules -->
 
-| Module          | Path                                     | What it is                                                                                                                                                                                                                                                     |
-| :-------------- | :--------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cbomkit-theia` | [`cmd/cbomkit-theia`](cmd/cbomkit-theia) | A Dagger module for cbomkit-theia, which finds the certificates, keys and cryptographic configuration in a container image or directory and adds them to a CBOM, built from source at the commit of the tag pinned in env.yaml, with one method per subcommand |
+| Module          | Path                                     | What it is                                                                                                                                                                                                                                                      |
+| :-------------- | :--------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cbomkit-theia` | [`cmd/cbomkit-theia`](cmd/cbomkit-theia) | A Dagger module for cbomkit-theia, which finds the certificates, keys and cryptographic configuration in a container image or directory and adds them to a CBOM, built from source at the commit of the tag pinned in pinned.go, with one method per subcommand |
 
 <!-- END modules -->
 

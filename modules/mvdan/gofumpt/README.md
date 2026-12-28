@@ -5,10 +5,10 @@
 
 <!-- BEGIN modules -->
 
-| Module              | Path                             | What it is                                                                     |
-| :------------------ | :------------------------------- | :----------------------------------------------------------------------------- |
-| `gofumpt`           | [`cmd/gofumpt`](cmd/gofumpt)     | A Dagger module for gofumpt, from the Wolfi package gofumpt pinned in env.yaml |
-| `gofumpt-transform` | [`cmd/transform`](cmd/transform) | A Dagger module that formats the workspace's Go with gofumpt                   |
+| Module              | Path                             | What it is                                                                      |
+| :------------------ | :------------------------------- | :------------------------------------------------------------------------------ |
+| `gofumpt`           | [`cmd/gofumpt`](cmd/gofumpt)     | A Dagger module for gofumpt, from the Wolfi package gofumpt pinned in pinned.go |
+| `gofumpt-transform` | [`cmd/transform`](cmd/transform) | A Dagger module that formats the workspace's Go with gofumpt                    |
 
 <!-- END modules -->
 
@@ -48,13 +48,13 @@ There, run them one at a time, each with its own `--generator`.
 
 <!-- BEGIN running -->
 
-| Command                                                                                | What it does                                                        |
-| :------------------------------------------------------------------------------------- | :------------------------------------------------------------------ |
-| [`dagger call gofumpt --help`](cmd/gofumpt)                                            | lists the functions of `gofumpt`                                    |
-| [`dagger call gofumpt-transform --help`](cmd/transform)                                | lists the functions of `gofumpt-transform`                          |
-| [`dagger generate --generator=gofumpt-transform/format -y`](cmd/transform/main.go#L37) | formats every hand-written Go file with gofumpt, the stricter gofmt |
-| [`dagger generate --generator=gofumpt/version -y`](cmd/gofumpt/main.go#L414)           | writes version.json: the first of --version, -version and version   |
-| `dagger generate --generator=gofumpt/wolfi-lock -y`                                    | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins, |
+| Command                                                                                | What it does                                                         |
+| :------------------------------------------------------------------------------------- | :------------------------------------------------------------------- |
+| [`dagger call gofumpt --help`](cmd/gofumpt)                                            | lists the functions of `gofumpt`                                     |
+| [`dagger call gofumpt-transform --help`](cmd/transform)                                | lists the functions of `gofumpt-transform`                           |
+| [`dagger generate --generator=gofumpt-transform/format -y`](cmd/transform/main.go#L37) | formats every hand-written Go file with gofumpt, the stricter gofmt  |
+| [`dagger generate --generator=gofumpt/version -y`](cmd/gofumpt/main.go#L407)           | writes version.json: the first of --version, -version and version    |
+| `dagger generate --generator=gofumpt/wolfi-lock -y`                                    | writes apk.lock.json, the lock of the Wolfi packages pinned.go pins, |
 
 | Package                 | Pinned by               | Verified by                                    | Value       |
 | :---------------------- | :---------------------- | :--------------------------------------------- | :---------- |

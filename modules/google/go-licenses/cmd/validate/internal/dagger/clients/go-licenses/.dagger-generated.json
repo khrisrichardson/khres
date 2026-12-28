@@ -2,6 +2,6 @@
   "version": 1,
   "files": {
     "dagger.gen.go": "9b429a229c45c7a514477ea2496b2827513546667b6b15aed99a0ac76e7caa2e",
-    "go-licenses.gen.go": "41a2460ff774bcdccae035645a1f75e48d95cb75a4714cbc6effefc5d3d0771d"
+    "go-licenses.gen.go": "022119a9f09cf3449c36481140763faacaba524f848c79495e1292a7bcb0af92"
   }
 }

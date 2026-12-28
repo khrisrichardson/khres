@@ -5,6 +5,7 @@ package pins
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
@@ -72,6 +73,30 @@ func TestEdits(t *testing.T) {
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("Edits = %q, want %q", got, want)
+	}
+}
+
+// The lock.gen.go of a module with a tool.yaml, and of no other, lists the release assets
+// it pins.
+func TestEditsAssets(t *testing.T) {
+	const pin = "package main\n\nconst aPin = \"v1@" + assetDigest +
+		"\" // pin: pkg:github/a/b?file_name=b-linux-amd64\n"
+
+	files := tree.Files{"a/pinned.go": pin, aGoFile: aGoMod, "a/dagger-module.toml": aModule}
+
+	for _, isTool := range []bool{false, true} {
+		if isTool {
+			files["a/tool.yaml"] = "install:\n  release: {}\n"
+		}
+
+		edits, err := Edits(t.Context(), files)
+		if err != nil || len(edits) != 2 {
+			t.Fatalf("Edits = %v, %v, want pins.gen.go removed and lock.gen.go written", edits, err)
+		}
+
+		if strings.Contains(edits[1].Contents, `"b-linux-amd64": aPin`) != isTool {
+			t.Errorf("lock.gen.go of a tool module, %t:\n%s", isTool, edits[1].Contents)
+		}
 	}
 }
 

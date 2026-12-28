@@ -2,11 +2,11 @@
 // Edit the template in .dagger/modules/generate, not this file.
 
 // Package main is a Dagger module for syft, which generates software bills of
-// materials, from the Wolfi package syft pinned in env.yaml, with one method
+// materials, from the Wolfi package syft pinned in pinned.go, with one method
 // per subcommand.
 //
 // It installs syft from Wolfi's syft package, at the version pinned in
-// env.yaml.
+// pinned.go.
 // It runs in the pinned Wolfi image, so nothing but dagger is needed on the
 // host. Bindings regenerates commands.gen.go for that version.
 package main
@@ -20,10 +20,7 @@ import (
 )
 
 const (
-	// setter is the setter of the version of syft, the Wolfi package that
-	// provides syft, in env.yaml.
-	setter = "https://packages.wolfi.dev/os?name=syft"
-	// bin is where the package installs syft.
+	// bin is where the Wolfi package syft installs syft.
 	bin = "/usr/bin/syft"
 	// mount is where a source directory is mounted.
 	mount = "/mnt"
@@ -37,7 +34,7 @@ type Syft struct {
 	Ctr *dagger.Container
 }
 
-// New installs syft at the version pinned in env.yaml, with source
+// New installs syft at the version pinned in pinned.go, with source
 // mounted at /mnt as the working directory when given.
 func New(
 	// A directory for syft to work in.
@@ -72,10 +69,10 @@ func (m *Syft) Binary(
 	return wolfi.New().Binary("syft", bin, wolfiPackages, wolfiLock(), platform)
 }
 
-// Pinned returns the version of syft pinned in env.yaml, for a
+// Pinned returns the version of syft pinned in pinned.go, for a
 // module that must build against the same one.
-func (*Syft) Pinned() (string, error) {
-	return pinned(setter)
+func (*Syft) Pinned() string {
+	return syftPin
 }
 
 // WithCtr returns a Syft running in ctr.

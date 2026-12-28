@@ -5,10 +5,10 @@
 
 <!-- BEGIN modules -->
 
-| Module             | Path                             | What it is                                                                                                                        |
-| :----------------- | :------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------- |
-| `dprint`           | [`cmd/dprint`](cmd/dprint)       | A Dagger module for dprint, the code formatter whose plugins format each language, from the npm package dprint pinned in env.yaml |
-| `dprint-transform` | [`cmd/transform`](cmd/transform) | A Dagger module that formats the workspace's TOML with dprint                                                                     |
+| Module             | Path                             | What it is                                                                                                                         |
+| :----------------- | :------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------- |
+| `dprint`           | [`cmd/dprint`](cmd/dprint)       | A Dagger module for dprint, the code formatter whose plugins format each language, from the npm package dprint pinned in pinned.go |
+| `dprint-transform` | [`cmd/transform`](cmd/transform) | A Dagger module that formats the workspace's TOML with dprint                                                                      |
 
 <!-- END modules -->
 
@@ -16,11 +16,11 @@
 installs `dprint` from the npm package
 [`dprint`](https://www.npmjs.com/package/dprint), with `npm ci` from the
 `package.json` and `package-lock.json` its `dprint/lock` generator writes for
-every npm package `env.yaml` pins. Its `dprint/overrides` generator, which the
+every npm package `pinned.go` pins. Its `dprint/overrides` generator, which the
 weekly update runs, writes `overrides.json`: each version in the lock that a
 vulnerability osv.dev knows affects, to the version that fixes it, which the
 lock then installs instead, at the version pinned in
-[`cmd/dprint/env.yaml`](cmd/dprint/env.yaml).
+[`cmd/dprint/pinned.go`](cmd/dprint/pinned.go).
 
 ## Formatting TOML
 
@@ -37,9 +37,9 @@ dagger generate --generator=dprint-transform/format -y
 
 Its settings are in the workspace's [`dprint.json`](../../../dprint.json), below
 `toml`, and dprint fails on one it does not know. The plugin is an npm package
-that `env.yaml` pins beside dprint, so a run downloads none. `dprint.json` names
-no plugin, so dprint installed on a host needs the plugin's path, as this module
-gives it, with `--plugins`.
+that `pinned.go` pins beside dprint, so a run downloads none. `dprint.json`
+names no plugin, so dprint installed on a host needs the plugin's path, as this
+module gives it, with `--plugins`.
 
 When it finds no TOML file to format it could not run, and its stale check
 fails, since its search may be broken.
@@ -53,9 +53,9 @@ fails, since its search may be broken.
 | [`dagger call dprint --help`](cmd/dprint)                                             | lists the functions of `dprint`                                   |
 | [`dagger call dprint-transform --help`](cmd/transform)                                | lists the functions of `dprint-transform`                         |
 | [`dagger generate --generator=dprint-transform/format -y`](cmd/transform/main.go#L47) | formats every hand-written TOML file with dprint                  |
-| [`dagger generate --generator=dprint/lock -y`](cmd/dprint/main.go#L143)               | writes the lockfile for the npm packages env.yaml pins            |
-| [`dagger generate --generator=dprint/overrides -y`](cmd/dprint/main.go#L191)          | writes overrides.json, the fix of each vulnerable package version |
-| [`dagger generate --generator=dprint/version -y`](cmd/dprint/main.go#L453)            | writes version.json: the first of --version, -version and version |
+| [`dagger generate --generator=dprint/lock -y`](cmd/dprint/main.go#L141)               | writes the lockfile for the npm packages pinned.go pins           |
+| [`dagger generate --generator=dprint/overrides -y`](cmd/dprint/main.go#L189)          | writes overrides.json, the fix of each vulnerable package version |
+| [`dagger generate --generator=dprint/version -y`](cmd/dprint/main.go#L447)            | writes version.json: the first of --version, -version and version |
 
 | Package                | Pinned by | Verified by                                                     | Value    |
 | :--------------------- | :-------- | :-------------------------------------------------------------- | :------- |
