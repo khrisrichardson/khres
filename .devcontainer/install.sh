@@ -41,6 +41,6 @@ aarch64) platform=linux/arm64 ;;
 	;;
 esac
 cli=$(pinned "pkg:github/dagger/dagger?file_name=dagger_v*_$(echo "$platform" | tr / _).tar.gz")
-sh "$(dirname "$0")/../.github/install-dagger.sh" \
+sh "$(dirname "$0")/install-dagger.sh" \
 	"$cli" "$platform" /usr/local/bin
 dagger version
