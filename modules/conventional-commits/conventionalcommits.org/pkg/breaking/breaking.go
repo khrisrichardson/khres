@@ -35,6 +35,8 @@ type History struct {
 	Parent *core.GitRef
 	// Message is HEAD's message, or of a merge, that of the commit it merges in.
 	Message string
+	// Commit is the hash of the commit Message is of.
+	Commit string
 }
 
 // shallowFile is the file of a Git directory that lists the commits a shallow
@@ -70,6 +72,16 @@ func Read(
 		return nil, unreleased(run, tags, shallow)
 	}
 
+	commit, err := Commit(ctx, head)
+	if err != nil {
+		return nil, err
+	}
+
+	sha, err := commit.SHA(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read HEAD's hash: %w", err)
+	}
+
 	message, err := Message(ctx, head)
 	if err != nil {
 		return nil, err
@@ -80,7 +92,9 @@ func Read(
 		return nil, fmt.Errorf("read HEAD's parents: %w", err)
 	}
 
-	h := &History{Previous: previous, Release: repo.Tag(previous), Message: message}
+	h := &History{
+		Previous: previous, Release: repo.Tag(previous), Message: message, Commit: sha,
+	}
 	if len(parents) > 0 {
 		h.Parent = repo.Ref(parents[0])
 	}
@@ -120,8 +134,9 @@ func unreleased(run *sarif.Run, tags []string, shallow bool) error {
 
 // Judge fills run with each break since h's release that now, those HEAD shows,
 // holds and before, those its first parent shows, does not, unless HEAD's
-// message is marked breaking, with ! or a BREAKING CHANGE footer. A break the
-// parent shows already was judged when it landed.
+// message is marked breaking, with ! or a BREAKING CHANGE footer. Each is at the
+// commit the message is of. A break the parent shows already was judged when it
+// landed.
 func Judge[B interface {
 	comparable
 	fmt.Stringer
@@ -143,7 +158,10 @@ func Judge[B interface {
 			run.Results = append(run.Results, sarif.NewRuleResult("unmarked-break").
 				WithMessage(sarif.NewTextMessage(fmt.Sprintf("%s since %s, but HEAD's "+
 					"message is not marked breaking: mark it, with ! or a BREAKING CHANGE "+
-					"footer, so the release notes list the break", b, h.Previous))))
+					"footer, so the release notes list the break", b, h.Previous))).
+				WithLocations([]*sarif.Location{sarif.NewLocationWithPhysicalLocation(
+					sarif.NewPhysicalLocation().WithArtifactLocation(
+						sarif.NewSimpleArtifactLocation("git:" + h.Commit)))}))
 		}
 	}
 }

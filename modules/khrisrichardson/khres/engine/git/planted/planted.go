@@ -33,6 +33,8 @@ type Commit struct {
 	// Files are the contents of each file the commit adds or changes, by its path in
 	// the repository.
 	Files map[string]string
+	// Tag is a tag of the commit, or empty for none.
+	Tag string
 }
 
 // Write makes dir, an empty directory, a repository of commits, each on the one
@@ -66,6 +68,12 @@ func Write(dir string, commits ...Commit) ([]string, error) {
 		})
 		if err != nil {
 			return nil, fmt.Errorf("commit %q: %w", c.Message, err)
+		}
+
+		if c.Tag != "" {
+			if _, err := repository.CreateTag(c.Tag, hash, nil); err != nil {
+				return nil, fmt.Errorf("tag %q as %s: %w", c.Message, c.Tag, err)
+			}
 		}
 
 		hashes[i] = hash.String()
