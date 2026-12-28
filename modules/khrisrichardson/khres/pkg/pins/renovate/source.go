@@ -159,8 +159,8 @@ func gitHubSource(p *Pin, name string, file bool) (source, error) {
 }
 
 // named matches a version after the name of what it is a version of, as
-// codeql-bundle-v2.27.7.
-var named = regexp.MustCompile(`^(\D*?)(v?)\d+\.\d+\.\d+$`)
+// codeql-bundle-v2.27.7 or k8s/v1.2.3. The name may hold digits, and ends in none.
+var named = regexp.MustCompile(`^(.*?[^\d.])??(v?)\d+\.\d+\.\d+$`)
 
 // versioningOf returns how the versions of the series tag is one of order, or nothing for
 // one with no name before it. A repository may release several series, and a tag of
@@ -175,7 +175,7 @@ func versioningOf(tag string) string {
 }
 
 // release matches the numbers of a release, after a v or a name.
-var release = regexp.MustCompile(`^(\D*\d+\.\d+)\.\d+`)
+var release = regexp.MustCompile(`^((?:.*?[^\d.])??\d+\.\d+)\.\d+`)
 
 // allowed returns the versions p may move to, as Renovate reads allowedVersions, and
 // nothing when it may move to any. A pin the policy gives no range moves to patches

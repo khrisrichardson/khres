@@ -232,7 +232,10 @@ func TestAsked_Found(t *testing.T) {
 	const (
 		patch = `{"updates":[{"newValue":"5.0.5","releaseTimestamp":"2026-12-20T00:00:00Z",` +
 			`"pendingVersions":["5.0.6"]}]}`
-		major = `{"updates":[{"newValue":"6.1.0"}]}`
+		next  = "6.1.0"
+		major = `{"updates":[{"newValue":"` + next + `"}]}`
+		young = `{"updates":[{"newValue":"5.0.5","pendingChecks":true}]}`
+		none  = `{"warnings":[{"message":"no-result"}]}`
 	)
 
 	for name, c := range map[string]struct {
@@ -240,24 +243,36 @@ func TestAsked_Found(t *testing.T) {
 		within, beyond string
 		state          pinsreport.State
 		to, why        string
+		// waits is the version named beside the one the pin moves to, or waits for.
+		waits string
 	}{
 		"current": {rules: anyVersion, state: pinsreport.Current},
 		"moves":   {rules: anyVersion, within: patch, state: pinsreport.Moves, to: patched},
 		"a patch, and a major too": {
-			within: patch, beyond: major, state: pinsreport.Moves, to: patched,
+			within: patch, beyond: major, state: pinsreport.Moves, to: patched, waits: next,
+		},
+		"a patch too young, and a major too": {
+			within: young, beyond: major,
+			state: pinsreport.Held, to: patched, why: "too recently", waits: next,
+		},
+		"a patch, and nothing beyond it": {
+			within: patch, beyond: patch, state: pinsreport.Moves, to: patched,
+		},
+		"a patch, and what is beyond it unknown": {
+			within: patch, beyond: none, why: "holds back",
 		},
 		"only a major, held": {
-			beyond: major, state: pinsreport.Held, to: "6.1.0", why: "allows only patches",
+			beyond: major, state: pinsreport.Held, to: next, why: "allows only patches",
 		},
 		"too young": {
 			rules:  anyVersion,
-			within: `{"updates":[{"newValue":"5.0.5","pendingChecks":true}]}`,
+			within: young,
 			state:  pinsreport.Held, to: patched, why: "too recently",
 		},
 		"not looked up": {
-			rules: anyVersion, within: `{"warnings":[{"message":"no-result"}]}`, why: "no-result",
+			rules: anyVersion, within: none, why: "no-result",
 		},
-		"held back unknown": {beyond: `{"warnings":[{"message":"no-result"}]}`, why: "holds back"},
+		"held back unknown": {beyond: none, why: "holds back"},
 		"skipped": {
 			rules: anyVersion, within: `{"skipReason":"invalid-value"}`, why: "invalid-value",
 		},
@@ -285,10 +300,43 @@ func TestAsked_Found(t *testing.T) {
 				t.Errorf("found %+v, want state %d, to %q, for %q", f, c.state, c.to, c.why)
 			}
 
+			switch {
+			case c.waits == "" && f.Waits != nil:
+				t.Errorf("waits for %+v, want nothing", f.Waits)
+			case c.waits != "" && (f.Waits == nil || f.Waits.To.Version != c.waits ||
+				!strings.Contains(f.Waits.Why, "allows only patches")):
+				t.Errorf("waits for %+v, want %s by the policy", f.Waits, c.waits)
+			}
+
 			if name == "moves" && f.Newer != "5.0.6" {
 				t.Errorf("newer = %q, want the version passed over", f.Newer)
 			}
 		})
+	}
+}
+
+// TestSeries checks that a tag is ordered among those of its own series, whatever its name
+// holds, and moves to patches of it by default.
+func TestSeries(t *testing.T) {
+	for tag, c := range map[string]struct{ versioning, allowed string }{
+		"v1.2.3":              {"", `/^v1\.2\./`},
+		"1.2.3":               {"", `/^1\.2\./`},
+		"tools/v1.2.3":        {"regex:^tools/v(?", `/^tools/v1\.2\./`},
+		"k8s/v1.2.3":          {"regex:^k8s/v(?", `/^k8s/v1\.2\./`},
+		"modules/oci2/v1.2.3": {"regex:^modules/oci2/v(?", `/^modules/oci2/v1\.2\./`},
+		"k3s-1.2.3":           {"regex:^k3s-(?", `/^k3s-1\.2\./`},
+		"1.2.3.4":             {"", `/^1\.2\./`},
+		"v4":                  {"", `/^v4$/`},
+	} {
+		if got := versioningOf(tag); !strings.HasPrefix(got, c.versioning) ||
+			(got == "") != (c.versioning == "") {
+			t.Errorf("versioning of %s = %q, want %q", tag, got, c.versioning)
+		}
+
+		p := pinned(t, "pkg:github/o/r", tag)
+		if got := allowed(&p, &source{value: tag}, &policy.Update{}); got != c.allowed {
+			t.Errorf("allowed of %s = %s, want %s", tag, got, c.allowed)
+		}
 	}
 }
 

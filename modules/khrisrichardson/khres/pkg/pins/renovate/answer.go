@@ -152,7 +152,7 @@ func (a *Asked) foundOf(i int, deps map[string]*dependency) pinsreport.Found {
 		}
 	}
 
-	if !a.narrow[i] || f.State != pinsreport.Current {
+	if !a.narrow[i] {
 		return f
 	}
 
@@ -161,12 +161,20 @@ func (a *Asked) foundOf(i int, deps map[string]*dependency) pinsreport.Found {
 		return pinsreport.Found{Why: "what the update policy holds back is unknown: " + err.Error()}
 	}
 
-	if newer.State == pinsreport.Moves {
-		newer.State, newer.Older = pinsreport.Held, nil
-		newer.Why = cmp.Or(barred(&a.pins[i], newer.To.Version), kept(a.ranges[i]))
+	why := cmp.Or(barred(&a.pins[i], newer.To.Version), kept(a.ranges[i]))
+
+	switch {
+	case f.State == pinsreport.Current && newer.State == pinsreport.Moves:
+		newer.State, newer.Why, newer.Older = pinsreport.Held, why, nil
+
+		return newer
+	case f.State == pinsreport.Current:
+		return newer
+	case newer.State != pinsreport.Current && newer.To != f.To && newer.To.Version != f.Newer:
+		f.Waits = &pinsreport.Waits{To: newer.To, Why: why}
 	}
 
-	return newer
+	return f
 }
 
 // answered returns what dep, Renovate's answer to one question about pin i, says of it.
