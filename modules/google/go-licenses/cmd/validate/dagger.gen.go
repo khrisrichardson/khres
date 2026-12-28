@@ -156,6 +156,13 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*GoLicensesValidate).Modules(&parent, ctx, ws)
+		case "Planted":
+			var parent GoLicensesValidate
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return nil, (*GoLicensesValidate).Planted(&parent, ctx)
 		case "":
 			var parent GoLicensesValidate
 			err = json.Unmarshal(parentJSON, &parent)

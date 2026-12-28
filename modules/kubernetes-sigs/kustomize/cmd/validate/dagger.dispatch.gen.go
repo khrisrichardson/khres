@@ -45,6 +45,7 @@ var functions = []functionSpec{
 	{Name: "kustomizeValidate", Receiver: "KustomizeValidate", FnName: "", Args: map[string]argumentSpec{"builtElsewhere": {Required: false, Default: "", Encoding: "json"}}},
 	{Name: "basePatches", Receiver: "KustomizeValidate", FnName: "BasePatches", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "functions", Receiver: "KustomizeValidate", FnName: "Functions", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "planted", Receiver: "KustomizeValidate", FnName: "Planted", Args: map[string]argumentSpec{}},
 	{Name: "roots", Receiver: "KustomizeValidate", FnName: "Roots", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "krmFunctions", Receiver: "KrmFunctions", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "krmFunction", Receiver: "KrmFunctions", FnName: "KrmFunction", Args: map[string]argumentSpec{"path": {Required: true, Default: "", Encoding: "string"}}},

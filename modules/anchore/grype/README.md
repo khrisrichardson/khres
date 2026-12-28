@@ -73,6 +73,7 @@ does not by itself fix the verdict: a statement may be made or withdrawn later.
 | [`dagger call grype --help`](cmd/grype)                                           | lists the functions of `grype`                                      |
 | [`dagger call grype-validate --help`](cmd/validate)                               | lists the functions of `grype-validate`                             |
 | [`dagger check grype-validate/images/vulnerabilities`](cmd/validate/main.go#L121) | fails when the image has a vulnerability with a fix                 |
+| [`dagger check grype-validate/planted`](cmd/validate/planted.go#L54)              | fails when a check of this module misses a planted problem          |
 | [`dagger generate --generator=grype/bindings -y`](cmd/grype/bindings.go#L39)      | regenerates commands.gen.go from the pinned grype                   |
 | `dagger generate --generator=grype/wolfi-lock -y`                                 | writes apk.lock.json, the lock of the Wolfi packages env.yaml pins, |
 

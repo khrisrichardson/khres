@@ -131,6 +131,29 @@ func (r *CosignValidate) ImageRejection(ctx context.Context, source *Directory, 
 	return response, q.Execute(ctx)
 }
 
+// Planted fails when a check of this module misses a planted problem.
+//
+// It fails too when one reports a planted input with no problem, or passes one it
+// cannot judge.
+//
+// A change to how signatures are read or a rule is matched could have the check
+// accept any image, which reads as pins that are all signed. So this runs it over
+// planted workspaces that pin one released image, which is signed: under a rule
+// that names another signer, under one that names its own, and with nothing pinned,
+// which must end could not run. It does not read the workspace, so it says nothing
+// of whom the workspace's own rules name.
+//
+// It asks the image's registry for its signature and Sigstore for its trusted root,
+// as the check does, so it fails too when either cannot be reached.
+//
+// Its receipt examines each check, and finds each control that did not end as it
+// must.
+func (r *CosignValidate) Planted() *Check { // cosign-validate (../../planted.go:49:1)
+	q := r.query.Select("planted")
+
+	return new(Check).WithGraphQLQuery(q)
+}
+
 // ReleaseFileRejection returns why the first rule of source that governs a file
 // of a GitHub release rejects it, or nothing when that rule accepts it, as
 // Signatures verifies it.

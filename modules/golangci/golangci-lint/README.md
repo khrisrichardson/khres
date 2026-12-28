@@ -157,6 +157,7 @@ with a comment that gives the reason.
 | [`dagger check golangci-lint-validate/configured`](cmd/validate/configured.go#L60)             | fails when a linter that needs settings is on without them             |
 | [`dagger check golangci-lint-validate/modules/lint`](cmd/validate/main.go#L92)                 | fails when golangci-lint reports anything in the module, or cannot run |
 | [`dagger check golangci-lint-validate/modules/suppressions`](cmd/validate/suppressions.go#L51) | fails when a //nolint comment meant to be temporary is past its date   |
+| [`dagger check golangci-lint-validate/planted`](cmd/validate/planted.go#L61)                   | fails when a check of this module misses a planted problem             |
 | [`dagger generate --generator=golangci-lint-transform/format -y`](cmd/transform/main.go#L57)   | runs golangci-lint's formatters on every hand-written Go file          |
 | [`dagger generate --generator=golangci-lint/bindings -y`](cmd/golangci-lint/bindings.go#L32)   | regenerates commands.gen.go from the pinned golangci-lint              |
 
