@@ -47,8 +47,8 @@ const suppressionsProperty = "suppressions"
 //
 // Its receipt examines the script and finds each fault at its line, and its
 // suppressions property is how many directives there are. A script with none
-// passes, and one shfmt does not take for a script could not run, as Lint could
-// not.
+// passes. One shfmt does not take for a script could not run, and neither could one
+// whose .shellcheckrc holds what ShellCheck does not know, as Lint could not.
 // +check
 // +cache="24h"
 func (s *Script) Suppressions(ctx context.Context) error {
@@ -85,6 +85,10 @@ func (s *Script) examineSuppressions(ctx context.Context, run *sarif.Run) error 
 	count := 0
 
 	for _, file := range files {
+		if configErr := configured(ctx, s.Source, file); configErr != nil {
+			return configErr
+		}
+
 		contents, readErr := s.Source.File(file).Contents(ctx)
 		if readErr != nil {
 			return fmt.Errorf("read %s: %w", file, readErr)

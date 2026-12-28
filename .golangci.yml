@@ -159,14 +159,17 @@ linters:
           - github.com/khrisrichardson/khres/modules/dagger/dagger/pkg
           - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine
           - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome
-        # How a check ended is what almost every check imports, so it depends
-        # on nothing here.
+        # How a check ended is what almost every check imports, so its module
+        # depends on no other here.
         outcome:
+          list-mode: lax
           files:
           - "**/modules/khrisrichardson/khres/outcome/**"
           deny:
           - pkg: github.com/khrisrichardson/khres
-            desc: "the outcomes depend on nothing in this repository"
+            desc: "the outcomes depend on no other module of this repository"
+          allow:
+          - github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome
         # What a tool.yaml holds, and what names a source, depend on no module.
         records:
           list-mode: lax
