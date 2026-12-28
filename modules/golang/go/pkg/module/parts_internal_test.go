@@ -6,6 +6,7 @@ package module
 import (
 	"os"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -122,6 +123,77 @@ func TestGoModuleParts(t *testing.T) {
 				t.Errorf("Check = %v, want ok %v", err, c.ok)
 			}
 		})
+	}
+}
+
+// A go.mod's direct requirements and held versions are read by its grammar, in
+// every form go accepts: each value's range is its version in the file, and
+// what stands beside it, such as a reason, is not the owner's to change.
+func TestGoModuleValues(t *testing.T) {
+	const contents = `module example.com/x
+
+require example.com/one v1.0.0 // a reason
+require	example.com/two   v2.0.0+incompatible
+require( // why these
+	"example.com/three" v0.3.0
+	example.com/four "v0.4.0"
+	// Above it.
+	example.com/five v0.5.0 // indirect; a reason
+)
+
+replace example.com/one => example.com/one v1.0.1 // held
+replace (
+	"example.com/two" => "example.com/two" v2.0.1+incompatible
+	example.com/three v0.3.0 => example.com/three v0.3.1
+	example.com/four => example.com/fork v0.4.1
+	example.com/five => ../five
+)
+`
+
+	for _, c := range []struct {
+		part  declaration.Part
+		want  []declaration.Value
+		stays []string
+	}{
+		{
+			GoRequires(), []declaration.Value{
+				{Name: "example.com/one", Content: "v1.0.0"},
+				{Name: "example.com/two", Content: "v2.0.0+incompatible"},
+				{Name: "example.com/three", Content: "v0.3.0"},
+				{Name: "example.com/four", Content: "v0.4.0"},
+			}, []string{"// a reason", "// why these", "example.com/five v0.5.0"},
+		},
+		{
+			GoReplaces(), []declaration.Value{
+				{Name: "example.com/one", Content: "v1.0.1"},
+				{Name: "example.com/two", Content: "v2.0.1+incompatible"},
+			}, []string{"// held", "example.com/three v0.3.1", "example.com/fork v0.4.1", "../five"},
+		},
+	} {
+		masked, err := c.part.Mask(contents)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if !slices.Equal(masked.Values, c.want) {
+			t.Errorf("values = %v, want %v", masked.Values, c.want)
+		}
+
+		for i, r := range masked.Ranges {
+			if got := contents[r.From:r.To]; got != c.want[i].Content || r.Name != c.want[i].Name {
+				t.Errorf("range %d is %q of %s, want %v", i, got, r.Name, c.want[i])
+			}
+		}
+
+		for _, s := range c.stays {
+			if !strings.Contains(masked.Text, s) {
+				t.Errorf("the masked text lacks %q:\n%s", s, masked.Text)
+			}
+		}
+	}
+
+	if _, err := GoRequires().Mask("require example.com/one\n"); err == nil {
+		t.Error("a requirement with no version was read")
 	}
 }
 
