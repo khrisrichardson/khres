@@ -123,8 +123,9 @@ type entry struct {
 
 	// file is the one whose pins the entry is about, or empty for every file's.
 	file string
-	// offered is the version the report offers, or nil when it offers none or
-	// holds each back.
+	// offers are the versions the report offers and does not hold back.
+	offers []update
+	// offered is the one of offers that is judged, or that the pins move to.
 	offered *update
 	// held are the versions the report holds back.
 	held []heldBack
@@ -148,8 +149,8 @@ func (e *entry) covers(p *marker.Pin) bool {
 // readReport returns the entries of text, Renovate's report.json, by package
 // and version, and what the report says went wrong. It fails on a report that
 // cannot be trusted to say what moves: one that does not parse or holds no
-// package, one that names no package by its purl, and one that offers a package
-// several versions, in one entry or in two. Two entries may be about one package
+// package, one that names no package by its purl, and one that offers a package one
+// version with two digests, or has two entries for it. Two entries may be about one package
 // at one version when each names a file of its own.
 func readReport(text string) (entries []entry, problems []string, err error) {
 	var r report
@@ -216,7 +217,6 @@ func entryOf(d *dependency) (entry, error) {
 	// rebuilt tag names now still matters.
 	d.Updates = slices.DeleteFunc(d.Updates, func(u update) bool { return u.PendingChecks })
 	holds := len(d.Updates) < offers
-	d.Updates = withoutRebuilt(d)
 
 	purl, err := marker.Canonical(d.DepName)
 	if err != nil {
@@ -228,19 +228,12 @@ func entryOf(d *dependency) (entry, error) {
 		held: held,
 	}
 
-	switch {
-	case len(d.Updates) > 1:
-		offered := make([]string, len(d.Updates))
-		for i, u := range d.Updates {
-			offered[i] = u.NewValue
-		}
+	if e.offers, err = offersIn(d.Updates); err != nil {
+		return entry{}, fmt.Errorf("the report offers %s %w", &e, err)
+	}
 
-		return entry{}, fmt.Errorf("the report offers %s several versions, %s: configure the "+
-			"lookup to offer one", &e, strings.Join(offered, ", "))
-	case len(d.Updates) == 1:
-		e.offered = &update{
-			NewValue: d.Updates[0].NewValue, NewDigest: hexOf(d.Updates[0].NewDigest),
-		}
+	switch {
+	case len(e.offers) > 0:
 	case d.SkipReason != "" && d.SkipReason != disabled:
 		e.failed = "Renovate skipped it: " + d.SkipReason
 	case len(d.Warnings) > 0:
@@ -259,17 +252,24 @@ func entryOf(d *dependency) (entry, error) {
 	return e, nil
 }
 
-// withoutRebuilt returns d's updates without that of the version it is at, when
-// it has another. A publisher that rebuilt a tag and then released a newer one
-// has Renovate offer both, and a pin that moves on no longer needs the first.
-func withoutRebuilt(d *dependency) []update {
-	if len(d.Updates) < 2 {
-		return d.Updates
+// offersIn returns the version and digest of each of updates, once each. It fails when
+// two name one version with two digests, since nothing says which is right.
+func offersIn(updates []update) ([]update, error) {
+	var offers []update
+
+	for _, u := range updates {
+		digest := hexOf(u.NewDigest)
+
+		at := slices.IndexFunc(offers, func(o update) bool { return o.NewValue == u.NewValue })
+		if at < 0 {
+			offers = append(offers, update{NewValue: u.NewValue, NewDigest: digest})
+		} else if offers[at].NewDigest != digest {
+			return nil, fmt.Errorf("%s with two digests, %q and %q", u.NewValue, offers[at].NewDigest,
+				digest)
+		}
 	}
 
-	return slices.DeleteFunc(slices.Clone(d.Updates), func(u update) bool {
-		return u.NewValue == d.CurrentValue
-	})
+	return offers, nil
 }
 
 // hexOf returns digest without its algorithm.

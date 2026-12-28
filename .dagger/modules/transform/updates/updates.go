@@ -166,6 +166,44 @@ func Cutoffs(
 		return nil, err
 	}
 
+	following, err := followersOf(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+
+	own := map[place]time.Time{}
+
+	for at, pin := range following {
+		u := p.For(&pin)
+		if u.ReleaseAgeDays == nil {
+			continue
+		}
+
+		if own[at], err = cutoff(*u.ReleaseAgeDays); err != nil {
+			return nil, err
+		}
+	}
+
+	return func(pin *marker.Pin) time.Time {
+		if at, ok := own[placeOf(pin)]; ok {
+			return at
+		}
+
+		return floor
+	}, nil
+}
+
+// place is where a pin is.
+type place struct {
+	file string
+	line int
+}
+
+// placeOf returns the place of pin.
+func placeOf(pin *marker.Pin) place { return place{file: pin.File, line: pin.Line} }
+
+// followersOf returns the pins of source that follow its update policy.
+func followersOf(ctx context.Context, source tree.Tree) (map[place]marker.Pin, error) {
 	pins, err := marked.Read(ctx, source)
 	if err != nil {
 		return nil, err
@@ -176,33 +214,15 @@ func Cutoffs(
 		return nil, err
 	}
 
-	type place struct {
-		file string
-		line int
-	}
-
-	own := map[place]time.Time{}
+	following := map[place]marker.Pin{}
 
 	for i := range pins {
-		pin := &pins[i]
-
-		u := p.For(&pin.Pin)
-		if u.ReleaseAgeDays == nil || !follows(pin, transformers) {
-			continue
-		}
-
-		if own[place{pin.File, pin.Line}], err = cutoff(*u.ReleaseAgeDays); err != nil {
-			return nil, err
+		if follows(&pins[i], transformers) {
+			following[placeOf(&pins[i].Pin)] = pins[i].Pin
 		}
 	}
 
-	return func(pin *marker.Pin) time.Time {
-		if at, ok := own[place{pin.File, pin.Line}]; ok {
-			return at
-		}
-
-		return floor
-	}, nil
+	return following, nil
 }
 
 // setterOf returns the setter pin is looked up by, or nothing when nothing can look it

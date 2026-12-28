@@ -31,6 +31,7 @@ import (
 	"dagger/transform/internal/dagger"
 	cosignvalidate "dagger/transform/internal/dagger/clients/cosign-validate"
 	"dagger/transform/internal/dagger/clients/wolfi"
+	"dagger/transform/updates"
 )
 
 // applyFiles is what Apply reads: every file that may hold a marked pin or the
@@ -82,6 +83,11 @@ type Applied struct {
 // releaseAgeDays, or the days update-policy.yaml states. Only a tag that names no one
 // release does not wait.
 //
+// Of several versions the report offers a pin, it moves to the newest that
+// update-policy.yaml allows, and waits for each newer one, which Held names with the
+// rule. A pin that no rule gives a range takes patches alone, and without the file every
+// version is allowed.
+//
 // It moves the pins of a Git tag or branch and its commit, of a GitHub Action's commit,
 // of an image and its digest, of a file of a GitHub release or of CodeRabbit's and its
 // digest, and of a version alone. An Action's commit moves to one that a tag of a newer
@@ -99,7 +105,7 @@ type Applied struct {
 //
 // An update of another kind could not run, and says so. Apply fails, with nothing
 // to use, when the report does not parse, has an entry no pin matches, or offers a
-// pin several versions.
+// pin one version with two digests.
 // +cache="session"
 func (t *Transform) Apply(
 	ctx context.Context,
@@ -174,8 +180,13 @@ func (t *Transform) applyReport(
 		return nil, err
 	}
 
+	outside, err := updates.Outside(ctx, tree)
+	if err != nil {
+		return nil, err
+	}
+
 	return pinsapply.Run(ctx, tree, report, &pinsapply.Lookups{
-		TooNew:   tooNew,
+		Outside: outside, TooNew: tooNew,
 		Versions: versions, Commit: gitTag, Tags: gitTags, Branch: gitBranch,
 		Contains: gitContains, Digest: imageDigest, File: pinsapply.ReleaseFiles(token),
 		Rejects: func(ctx context.Context, image string) (string, error) {

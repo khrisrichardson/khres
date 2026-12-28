@@ -1,0 +1,117 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package updates
+
+import (
+	"maps"
+	"strings"
+	"testing"
+
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
+)
+
+// A version is allowed when it is in the range a rule states, or a patch of the pin's
+// when none does. A pre-release needs a rule that says so, unless the pin is at one.
+func TestKeeps(t *testing.T) {
+	const (
+		npm, apk = "pkg:npm/vitest", "pkg:apk/wolfi/git"
+		none     = "no rule of " + File
+
+		oldest, vitest, candidate, git = "1.0.0", "5.0.4", "6.0.0-rc.1", "2.56.1-r4"
+	)
+
+	below := policy.Update{AllowedVersions: "< 2.0.0", Description: "v2 has no generator"}
+	every := policy.Update{AllowedVersions: "*"}
+
+	for _, c := range []struct {
+		name         string
+		u            policy.Update
+		purl, at, to string
+		says         string
+	}{
+		{"in the range", below, npm, oldest, "v1.9.0", ""},
+		{"beyond it", below, npm, oldest, "2.0.0", "< 2.0.0: v2 has no generator"},
+		{"no version", below, npm, oldest, "canary", "< 2.0.0"},
+		{"a patch", policy.Update{}, npm, vitest, "5.0.5", ""},
+		{"a minor release", policy.Update{}, npm, vitest, "5.1.2", none},
+		{"no full version", policy.Update{}, npm, latest, latest, none},
+		{"an APK", policy.Update{}, apk, git, "2.56.1-r5", none + " says what it may move to"},
+		{
+			"an APK in a range",
+			policy.Update{AllowedVersions: "< 3.0.0-0"},
+			apk, git,
+			"2.56.1-r5", "< 3.0.0-0",
+		},
+		{"an APK that had no revision", every, apk, "2.56.1", "2.98.0-r0", ""},
+		{"any", every, npm, vitest, "6.0.0", ""},
+		{"any APK", every, apk, git, "2.98.0-r0", ""},
+		{"any name", every, npm, latest, latest, ""},
+		{"a pre-release", every, npm, vitest, candidate, "pre-release"},
+		{"a pre-release of one", every, npm, "6.0.0-beta.1", candidate, ""},
+		{
+			"a pre-release, allowed",
+			policy.Update{AllowedVersions: "*", PreReleases: true},
+			npm, vitest,
+			candidate, "",
+		},
+	} {
+		got := keeps(c.u, &marker.Pin{Purl: c.purl, Version: c.at}, c.to)
+		if (got == "") != (c.says == "") || !strings.Contains(got, c.says) {
+			t.Errorf("%s: keeps(%s to %s) = %q; want it to say %q", c.name, c.at, c.to, got, c.says)
+		}
+	}
+}
+
+// Pins of one package are kept from what any of them is. One with a Transformer of its
+// own does not follow the policy, and a source without one keeps none from any.
+func TestOutside(t *testing.T) {
+	stated := tree.Files{
+		toolFile: "apiVersion: github.com/v1alpha1\nkind: Transformer\n" +
+			"metadata:\n  name: " + next + "\n",
+		File: "packageRules:\n- description: why\n  matchDepNames: [pkg:npm/widget]\n" +
+			"  matchFileNames: [" + aFile + "]\n  allowedVersions: \"*\"\n",
+	}
+	maps.Copy(stated, files)
+
+	pins, err := khrespins.Marked(t.Context(), stated)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	at := map[string]marker.Pin{}
+	for i := range pins {
+		at[pins[i].File+" "+pins[i].Purl] = pins[i]
+	}
+
+	widgetA, widgetB := at[aFile+" pkg:npm/widget"], at[bFile+" pkg:npm/widget"]
+
+	of, err := Outside(t.Context(), stated)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if why := of([]marker.Pin{widgetA})("2.0.0"); why != "" {
+		t.Errorf("the pin its rule covers is kept from 2.0.0: %s", why)
+	}
+
+	if why := of([]marker.Pin{widgetA, widgetB})("2.0.0"); !strings.Contains(why, "~1.0.0") {
+		t.Errorf("both pins: %q; want the one with no rule to take patches alone", why)
+	}
+
+	if of([]marker.Pin{at[bFile+" pkg:github/example/tool"]}) != nil {
+		t.Error("a pin whose Transformer is explicit follows the policy")
+	}
+
+	if of, err := Outside(t.Context(), files); err != nil || of != nil {
+		t.Errorf("Outside without a policy = %v, %v; want none", of != nil, err)
+	}
+
+	stated[File] = "enabled: true\n"
+	if _, err := Outside(t.Context(), stated); err == nil {
+		t.Error("Outside of an option that is not a rule's: want an error")
+	}
+}

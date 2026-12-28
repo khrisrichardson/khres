@@ -25,7 +25,9 @@ const (
 	// written is the package of the pin that a file of the workspace writes.
 	written = "pkg:oci/engine?repository_url=registry.dagger.io/engine"
 
-	aFile, bFile = "a/env.yaml", "b/env.yaml"
+	aFile, bFile, toolFile = "a/env.yaml", "b/env.yaml", "c/tool.yaml"
+
+	latest = "latest"
 )
 
 var digest = strings.Repeat("0", 64)
@@ -177,7 +179,7 @@ func TestPatchesOnly(t *testing.T) {
 		"build metadata":     {npm, []string{"1.2.3+b7"}, patches},
 		"no patch":           {npm, []string{"v1.2"}, rule{Held: true}},
 		"a commit":           {npm, []string{strings.Repeat("1a", 20)}, rule{Held: true}},
-		"latest":             {npm, []string{"latest"}, rule{Held: true}},
+		latest:               {npm, []string{latest}, rule{Held: true}},
 		"versions that vary": {npm, []string{"1.2.3", "1.2.4"}, rule{Held: true}},
 		"an APK":             {"pkg:apk/wolfi/a", []string{"1.2.3-r0"}, rule{Held: true}},
 	} {
@@ -209,7 +211,7 @@ func TestRead(t *testing.T) {
 	}
 
 	stated := tree.Files{
-		"c/tool.yaml": "apiVersion: github.com/v1alpha1\nkind: Transformer\n" +
+		toolFile: "apiVersion: github.com/v1alpha1\nkind: Transformer\n" +
 			"metadata:\n  name: " + next + "\n",
 		File: "packageRules:\n- description: why\n  matchDepNames: [\"pkg:*/**\"]\n" +
 			"  minimumReleaseAge: 1 days\n",
@@ -273,7 +275,7 @@ func TestCutoffs(t *testing.T) {
 		return time.Unix(int64(days), 0), nil
 	}
 	stated := tree.Files{
-		"c/tool.yaml": "apiVersion: github.com/v1alpha1\nkind: Transformer\n" +
+		toolFile: "apiVersion: github.com/v1alpha1\nkind: Transformer\n" +
 			"metadata:\n  name: " + next + "\n",
 		File: "packageRules:\n- description: why\n  matchDepNames: [pkg:npm/widget, " +
 			"\"pkg:github/**\"]\n" +

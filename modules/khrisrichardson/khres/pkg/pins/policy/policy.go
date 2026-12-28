@@ -62,6 +62,8 @@ type Update struct {
 	// AllowedVersions is the range of versions it may move to, empty when no rule
 	// states one.
 	AllowedVersions string
+	// Description is that of the rule that states AllowedVersions.
+	Description string
 	// PreReleases is true when it may move to a pre-release.
 	PreReleases bool
 	// ReleaseAgeDays is how many days a release waits, nil when no rule states it.
@@ -109,7 +111,7 @@ func (p *Policy) For(pin *marker.Pin) Update {
 		}
 
 		if r.AllowedVersions != "" {
-			u.AllowedVersions = r.AllowedVersions
+			u.AllowedVersions, u.Description = r.AllowedVersions, r.Description
 		}
 
 		if r.IgnoreUnstable != nil {
