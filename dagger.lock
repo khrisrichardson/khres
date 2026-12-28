@@ -33,6 +33,7 @@
 ["","git-sha",["github.com/siderolabs/talos","refs/tags/v1.15.0"],"b56a020b643a687ead2080f28d8eceaf88e34185"]
 ["","git-sha",["github.com/siderolabs/talos","refs/tags/v1.15.0-beta.1"],"1cdb3b82b8ac0a56e9c191788a870cdea5257cf5"]
 ["","git-sha",["github.com/siderolabs/talos","refs/tags/v1.15.0-rc.0"],"0589c17680e5eeec00006e2f441222b0f18c7ee9"]
+["","git-sha",["github.com/siderolabs/talos","refs/tags/v1.16.0-alpha.0"],"88a74ecb3a85a105b670854ca3c70f1c618b35f5"]
 ["","git-sha",["github.com/sigstore/cosign","refs/tags/v3.1.6"],"252f10a80ba871152a12e5ee324ad1e02c85d079"]
 ["","git-sha",["github.com/yoheimuta/protolint","refs/tags/v0.59.1"],"16197ccc0462ba1fb4084435d788bdf05f52b5b5"]
 ["","oci-latest",["cgr.dev/chainguard/wolfi-base"],"latest"]

@@ -7,8 +7,8 @@ import "fmt"
 
 // pinnedValues is what each setter of env.yaml writes, by setter.
 var pinnedValues = map[string]string{
-	"https://github.com/siderolabs/talos.git?next":                 "v1.15.0",
-	"https://github.com/siderolabs/talos.git?next?ref/hash/string": "b56a020b643a687ead2080f28d8eceaf88e34185",
+	"https://github.com/siderolabs/talos.git?next":                 "v1.16.0-alpha.0",
+	"https://github.com/siderolabs/talos.git?next?ref/hash/string": "88a74ecb3a85a105b670854ca3c70f1c618b35f5",
 }
 
 // pinned returns what setter writes in env.yaml, and fails when env.yaml pins
@@ -25,7 +25,7 @@ func pinned(setter string) (string, error) {
 // pinnedCommits is the tag and the commit of each Git setter of env.yaml, by
 // setter.
 var pinnedCommits = map[string]struct{ tag, commit string }{
-	"https://github.com/siderolabs/talos.git?next": {tag: "v1.15.0", commit: "b56a020b643a687ead2080f28d8eceaf88e34185"},
+	"https://github.com/siderolabs/talos.git?next": {tag: "v1.16.0-alpha.0", commit: "88a74ecb3a85a105b670854ca3c70f1c618b35f5"},
 }
 
 // pinnedCommit returns the tag and the commit that setter, a Git setter, pins
