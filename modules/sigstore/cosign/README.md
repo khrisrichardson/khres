@@ -217,6 +217,7 @@ shares one reading of it.
 | [`dagger call cosign --help`](cmd/cosign)                                               | lists the functions of `cosign`                                     |
 | [`dagger call cosign-transform --help`](cmd/transform)                                  | lists the functions of `cosign-transform`                           |
 | [`dagger call cosign-validate --help`](cmd/validate)                                    | lists the functions of `cosign-validate`                            |
+| [`dagger check cosign-validate/planted`](cmd/validate/planted.go#L49)                   | fails when a check of this module misses a planted problem          |
 | [`dagger check cosign-validate/signatures`](cmd/validate/main.go#L71)                   | fails when a pin or a node's image is not signed by whom it must be |
 | [`dagger generate --generator=cosign-transform/policy -y`](cmd/transform/policy.go#L55) | drops from the workspace's policy every rule that governs nothing   |
 | [`dagger generate --generator=cosign/bindings -y`](cmd/cosign/bindings.go#L47)          | regenerates commands.gen.go from the pinned cosign                  |

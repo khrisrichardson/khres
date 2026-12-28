@@ -45,6 +45,7 @@ var functions = []functionSpec{
 	{Name: "daggerValidate", Receiver: "DaggerValidate", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "emptyDirectories", Receiver: "DaggerValidate", FnName: "EmptyDirectories", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "flags", Receiver: "DaggerValidate", FnName: "Flags", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "planted", Receiver: "DaggerValidate", FnName: "Planted", Args: map[string]argumentSpec{}},
 	{Name: "skips", Receiver: "DaggerValidate", FnName: "Skips", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 }
 

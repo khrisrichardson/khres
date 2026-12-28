@@ -481,6 +481,7 @@ dagger call cosign verify with-exec --args="$args,$REF" stdout
 | [`dagger call kustomize-validate --help`](cmd/validate)                                                | lists the functions of `kustomize-validate`                         |
 | `dagger check kustomize-validate/basePatches`                                                          | fails when a base's patch changes no build that reaches it          |
 | [`dagger check kustomize-validate/functions/reproducible`](cmd/validate/main.go#L116)                  | fails when the function's image does not build reproducibly         |
+| [`dagger check kustomize-validate/planted`](cmd/validate/planted.go#L71)                               | fails when a check of this module misses a planted problem          |
 | [`dagger generate --generator=kustomize-transform/examples -y`](cmd/transform/.dagger/examples.go#L55) | pins each KRM function's example package to its built digest        |
 | [`dagger generate --generator=kustomize-transform/markdown -y`](cmd/transform/.dagger/yaml.go#L71)     | lays out the YAML blocks of every hand-written Markdown file        |
 | [`dagger generate --generator=kustomize-transform/yaml -y`](cmd/transform/.dagger/yaml.go#L40)         | lays out every hand-written YAML file as kyaml writes it            |

@@ -104,6 +104,13 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return nil, (*DaggerValidate).Flags(&parent, ctx, ws)
+		case "Planted":
+			var parent DaggerValidate
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return nil, (*DaggerValidate).Planted(&parent, ctx)
 		case "Skips":
 			var parent DaggerValidate
 			err = json.Unmarshal(parentJSON, &parent)

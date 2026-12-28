@@ -221,7 +221,7 @@ generator's stale check is the check.
 
 <!-- BEGIN checks -->
 
-<details><summary>146 checks</summary>
+<details><summary>152 checks</summary>
 
 | Check                                                                                                                               | What it does                                                                                   |
 | :---------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
@@ -239,9 +239,11 @@ generator's stale check is the check.
 | [`conventionalcommits-org-validate/commits`](conventional-commits/conventionalcommits.org/cmd/validate/main.go#L113)                | Commits fails when HEAD's message breaks the grammar releases read it by                       |
 | [`conventionalcommits-org-validate/dagger-interfaces`](conventional-commits/conventionalcommits.org/cmd/validate/interfaces.go#L72) | DaggerInterfaces fails when HEAD breaks a Dagger interface unmarked                            |
 | [`conventionalcommits-org-validate/planted`](conventional-commits/conventionalcommits.org/cmd/validate/planted.go#L43)              | Planted fails when the check of commits misses a planted problem                               |
+| [`cosign-validate/planted`](sigstore/cosign/cmd/validate/planted.go#L49)                                                            | Planted fails when a check of this module misses a planted problem                             |
 | [`cosign-validate/signatures`](sigstore/cosign/cmd/validate/main.go#L71)                                                            | Signatures fails when a pin or a node's image is not signed by whom it must be                 |
 | [`dagger-validate/empty-directories`](dagger/dagger/cmd/validate/main.go#L39)                                                       | EmptyDirectories fails when the workspace has an empty directory                               |
 | [`dagger-validate/flags`](dagger/dagger/cmd/validate/flags.go#L40)                                                                  | Flags fails when an argument has the name of a flag Dagger's CLI has                           |
+| [`dagger-validate/planted`](dagger/dagger/cmd/validate/planted.go#L52)                                                              | Planted fails when a check of this module misses a planted problem                             |
 | [`dagger-validate/skips`](dagger/dagger/cmd/validate/skips.go#L35)                                                                  | Skips fails when a skip in dagger.toml names no function of its module                         |
 | [`exp-validate/exported-api`](golang/exp/cmd/validate/main.go#L64)                                                                  | ExportedAPI fails when HEAD breaks a Go library's exported API unmarked                        |
 | [`exp-validate/planted`](golang/exp/cmd/validate/planted.go#L48)                                                                    | Planted fails when the check of exported APIs misses a planted problem                         |
@@ -249,6 +251,7 @@ generator's stale check is the check.
 | [`git-validate/executables`](git/git/cmd/validate/main.go#L99)                                                                      | Executables fails when the workspace holds an executable binary                                |
 | [`git-validate/planted`](git/git/cmd/validate/planted.go#L43)                                                                       | Planted fails when a check of this module misses a planted problem                             |
 | [`go-licenses-validate/modules/licenses`](google/go-licenses/cmd/validate/main.go#L115)                                             | Licenses fails when a dependency's license is missing, unknown or not allowed                  |
+| [`go-licenses-validate/planted`](google/go-licenses/cmd/validate/planted.go#L49)                                                    | Planted fails when a check of this module misses a planted problem                             |
 | [`go-validate/build-constraints`](golang/go/cmd/validate/build_constraints.go#L75)                                                  | BuildConstraints fails when no build the checks run includes a Go file                         |
 | [`go-validate/changes`](golang/go/cmd/validate/changes.go#L45)                                                                      | Changes fails when go fmt's changes hold more or less than it wrote                            |
 | [`go-validate/directives`](golang/go/cmd/validate/directives.go#L52)                                                                | Directives fails when a Go module's go directive is not the one its kind calls for             |
@@ -259,7 +262,9 @@ generator's stale check is the check.
 | [`golangci-lint-validate/configured`](golangci/golangci-lint/cmd/validate/configured.go#L60)                                        | Configured fails when a linter that needs settings is on without them                          |
 | [`golangci-lint-validate/modules/lint`](golangci/golangci-lint/cmd/validate/main.go#L92)                                            | Lint fails when golangci-lint reports anything in the module, or cannot run                    |
 | [`golangci-lint-validate/modules/suppressions`](golangci/golangci-lint/cmd/validate/suppressions.go#L51)                            | Suppressions fails when a //nolint comment meant to be temporary is past its date              |
+| [`golangci-lint-validate/planted`](golangci/golangci-lint/cmd/validate/planted.go#L61)                                              | Planted fails when a check of this module misses a planted problem                             |
 | [`grype-validate/images/vulnerabilities`](anchore/grype/cmd/validate/main.go#L121)                                                  | Vulnerabilities fails when the image has a vulnerability with a fix                            |
+| [`grype-validate/planted`](anchore/grype/cmd/validate/planted.go#L54)                                                               | Planted fails when a check of this module misses a planted problem                             |
 | [`image-factory-validate/schematic`](siderolabs/image-factory/cmd/validate/main.go#L47)                                             | Schematic fails when the factory does not start and store a schematic                          |
 | [`importvet-validate/imports`](siderolabs/importvet/cmd/validate/main.go#L52)                                                       | Imports fails when a package imports a path an .importvet.yaml rule denies                     |
 | [`importvet-validate/planted`](siderolabs/importvet/cmd/validate/planted.go#L47)                                                    | Planted fails when a check of this module misses a planted problem                             |
@@ -269,6 +274,7 @@ generator's stale check is the check.
 | [`krm-functions-catalog-validate/values`](kptdev/krm-functions-catalog/cmd/validate/values.go#L44)                                  | Values fails when a kpt-set setter writes two values                                           |
 | `kustomize-validate/basePatches`                                                                                                    | BasePatches fails when a base's patch changes no build that reaches it                         |
 | [`kustomize-validate/functions/reproducible`](kubernetes-sigs/kustomize/cmd/validate/main.go#L116)                                  | Reproducible fails when the function's image does not build reproducibly                       |
+| [`kustomize-validate/planted`](kubernetes-sigs/kustomize/cmd/validate/planted.go#L71)                                               | Planted fails when a check of this module misses a planted problem                             |
 | [`markdownlint-cli2-validate/documents/shell-width`](davidanson/markdownlint-cli2/cmd/validate/width.go#L108)                       | ShellWidth fails when a shell block in the Markdown file has a line past Prettier's width      |
 | [`markdownlint-cli2-validate/lint`](davidanson/markdownlint-cli2/cmd/validate/main.go#L40)                                          | Lint fails when markdownlint reports a problem in the Markdown, or there is none               |
 | [`markdownlint-cli2-validate/planted`](davidanson/markdownlint-cli2/cmd/validate/planted.go#L47)                                    | Planted fails when a check of this module misses a planted problem                             |
