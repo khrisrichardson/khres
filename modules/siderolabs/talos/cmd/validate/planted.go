@@ -13,6 +13,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome/control"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/compat"
+	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/fleet"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/port"
 
 	"dagger/talos-validate/internal/dagger"
@@ -24,6 +25,7 @@ const (
 	portsCheck    = "dag://#TalosValidate.ports"
 	patchesCheck  = "dag://#TalosValidate.patches"
 	configCheck   = "dag://#TalosValidateClusterTemplate.config"
+	fleetCheck    = "dag://#TalosValidateFleet.config"
 )
 
 const (
@@ -62,13 +64,13 @@ func (p planted) directory() *core.Directory {
 //
 // A release of Talos that refuses a configuration another way could have a check find
 // nothing, which reads as clusters with no problem. So this runs the checks of pins,
-// ports, patches and a cluster template's configuration over planted files: some each
-// must report, one it must pass, and one that must end could not run. It does not read
-// the workspace.
+// ports, patches, and the configuration of a cluster template and of a fleet over planted
+// files: some each must report, one it must pass, and one that must end could not run. It
+// does not read the workspace.
 //
-// It does not control the checks that boot a cluster, read a fleet or try the next
-// Talos release. It clones the Talos repository, as the checks do, so it fails too when
-// that cannot be reached.
+// It does not control the check that boots a cluster, nor those that try the next Talos
+// release, which judge as those of configurations do, at a release that moves. It clones
+// the Talos repository, as the checks do, so it fails too when that cannot be reached.
 //
 // Its receipt examines each check, and finds each control that did not end as it must.
 // +check
@@ -77,7 +79,7 @@ func (v *TalosValidate) Planted(ctx context.Context) error {
 
 	return control.Check(ctx, "talos-validate planted", version, err, slices.Concat(
 		releasesControls(v.Releases), portsControls(v.Ports), patchesControls(v.Patches),
-		configControls(),
+		configControls(), fleetControls(),
 	)...)
 }
 
@@ -232,6 +234,60 @@ func configControls() []control.Control {
 			Check: configCheck, Input: "a template that does not parse",
 			Want: outcome.CouldNotRun, Says: plantedTemplate,
 			Run: on("kind: Cluster\n---\n[\n", typed),
+		},
+	}
+}
+
+// fleetControls returns the controls of the check of a fleet's configuration.
+func fleetControls() []control.Control {
+	const (
+		root     = "fleet"
+		document = root + "/document.yaml"
+		unbuilt  = root + "/unbuilt"
+		node     = root + "/" + fleet.Rendered + "/controlplane/planted.yaml"
+	)
+
+	// nodeOf returns a node's rendered configuration, at a Kubernetes version.
+	nodeOf := func(kubernetes string) string {
+		return "apiVersion: v1alpha1\nkind: UnattendedInstallConfig\ninstaller:\n" +
+			"  image: ghcr.io/siderolabs/installer:" + plantedTalos + "\n---\n" +
+			"apiVersion: v1alpha1\nkind: KubeletConfig\n" +
+			"image: ghcr.io/siderolabs/kubelet:" + kubernetes + "\n"
+	}
+
+	on := func(files planted, unbuilt ...string) func(context.Context) error {
+		f := &Fleet{
+			Path: root, Source: files.directory(), Documents: []string{document}, Unbuilt: unbuilt,
+		}
+
+		return f.Config
+	}
+
+	whole := planted{document: typed, node: nodeOf(plantedKubernetes)}
+
+	return []control.Control{
+		{
+			Check: fleetCheck, Input: "a document with no kind",
+			Want: outcome.Findings, At: document, Says: ruleDocumentNotTyped,
+			Run: on(planted{document: "machine: {}\n", node: nodeOf(plantedKubernetes)}),
+		},
+		{
+			Check: fleetCheck, Input: "a node whose Talos does not support its Kubernetes",
+			Want: outcome.Findings, At: node, Says: ruleKubernetesUnsupported,
+			Run: on(planted{document: typed, node: nodeOf(oldKubernetes)}),
+		},
+		{
+			Check: fleetCheck, Input: "a kustomization that nothing builds",
+			Want: outcome.Findings, At: unbuilt, Says: ruleUnbuiltKustomization,
+			Run: on(whole, unbuilt),
+		},
+		{
+			Check: fleetCheck, Input: "a fleet with nothing wrong",
+			Want: outcome.Clean, At: node, Run: on(whole),
+		},
+		{
+			Check: fleetCheck, Input: "a fleet with no node rendered",
+			Want: outcome.CouldNotRun, Says: "no node is rendered", Run: on(planted{document: typed}),
 		},
 	}
 }

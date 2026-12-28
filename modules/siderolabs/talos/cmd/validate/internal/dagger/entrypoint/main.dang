@@ -73,8 +73,8 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Planted", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Planted fails when a check of this module misses a planted problem.\n\nIt fails too when one reports a planted input with no problem, or passes one it\ncannot judge.\n\nA release of Talos that refuses a configuration another way could have a check find\nnothing, which reads as clusters with no problem. So this runs the checks of pins,\nports, patches and a cluster template's configuration over planted files: some each\nmust report, one it must pass, and one that must end could not run. It does not read\nthe workspace.\n\nIt does not control the checks that boot a cluster, read a fleet or try the next\nTalos release. It clones the Talos repository, as the checks do, so it fails too when\nthat cannot be reached.\n\nIts receipt examines each check, and finds each control that did not end as it must.")
-            .withSourceMap(sourceMap("planted.go", 75, 1))
+            .withDescription("Planted fails when a check of this module misses a planted problem.\n\nIt fails too when one reports a planted input with no problem, or passes one it\ncannot judge.\n\nA release of Talos that refuses a configuration another way could have a check find\nnothing, which reads as clusters with no problem. So this runs the checks of pins,\nports, patches, and the configuration of a cluster template and of a fleet over planted\nfiles: some each must report, one it must pass, and one that must end could not run. It\ndoes not read the workspace.\n\nIt does not control the check that boots a cluster, nor those that try the next Talos\nrelease, which judge as those of configurations do, at a release that moves. It clones\nthe Talos repository, as the checks do, so it fails too when that cannot be reached.\n\nIts receipt examines each check, and finds each control that did not end as it must.")
+            .withSourceMap(sourceMap("planted.go", 77, 1))
             .withCheck
         )
         .withFunction(
