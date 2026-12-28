@@ -10,7 +10,7 @@ import (
 )
 
 // New returns Renovate with source as the repository it reads.
-func (r *Query) Renovate(source *Directory) *Renovate { // renovate (../../main.go:48:1)
+func (r *Query) Renovate(source *Directory) *Renovate { // renovate (../../main.go:49:1)
 	assertNotNil("source", source)
 	q := r.query.Select("renovate")
 	q = q.Arg("source", source)
@@ -30,7 +30,7 @@ func New(source *Directory) *Renovate {
 }
 
 // Renovate runs Renovate on a source directory.
-type Renovate struct { // renovate (../../main.go:33:6)
+type Renovate struct { // renovate (../../main.go:34:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -59,7 +59,7 @@ func (r *Renovate) WithGraphQLQuery(q *querybuilder.Selection) *Renovate {
 }
 
 // The container with Renovate and the source.
-func (r *Renovate) Ctr() *Container { // renovate (../../main.go:35:2)
+func (r *Renovate) Ctr() *Container { // renovate (../../main.go:36:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -124,7 +124,10 @@ func (r *Renovate) UnmarshalJSON(bs []byte) error {
 //
 // Renovate exits with 0 when a registry refuses it, and then its report holds no
 // package at all. Read the end of its log before the report.
-func (r *Renovate) Lookup() *RenovateLookedUp { // renovate (../../main.go:86:1)
+//
+// Each session asks anew. Dagger would answer a later one with what an earlier one found,
+// since nothing Renovate is given says that a registry has a newer version.
+func (r *Renovate) Lookup() *RenovateLookedUp { // renovate (../../main.go:90:1)
 	q := r.query.Select("lookup")
 
 	return &RenovateLookedUp{
@@ -135,7 +138,7 @@ func (r *Renovate) Lookup() *RenovateLookedUp { // renovate (../../main.go:86:1)
 
 // Pinned returns the release of Renovate pinned in pinned.go, for a module that must
 // build against the same one.
-func (r *Renovate) Pinned(ctx context.Context) (string, error) { // renovate (../../main.go:61:1)
+func (r *Renovate) Pinned(ctx context.Context) (string, error) { // renovate (../../main.go:62:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -148,7 +151,7 @@ func (r *Renovate) Pinned(ctx context.Context) (string, error) { // renovate (..
 }
 
 // WithCtr returns a Renovate running in ctr.
-func (r *Renovate) WithCtr(ctr *Container) *Renovate { // renovate (../../main.go:68:1)
+func (r *Renovate) WithCtr(ctr *Container) *Renovate { // renovate (../../main.go:69:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -161,7 +164,7 @@ func (r *Renovate) WithCtr(ctr *Container) *Renovate { // renovate (../../main.g
 
 // WithGitHubToken returns a Renovate that reads GitHub's API with token, since GitHub
 // allows 60 reads an hour without one. The token needs no permission.
-func (r *Renovate) WithGitHubToken(token *Secret) *Renovate { // renovate (../../main.go:74:1)
+func (r *Renovate) WithGitHubToken(token *Secret) *Renovate { // renovate (../../main.go:75:1)
 	assertNotNil("token", token)
 	q := r.query.Select("withGitHubToken")
 	q = q.Arg("token", token)
@@ -179,7 +182,7 @@ func (r *Renovate) AsNode() Node {
 }
 
 // LookedUp is what one lookup wrote.
-type RenovateLookedUp struct { // renovate (../../main.go:39:6)
+type RenovateLookedUp struct { // renovate (../../main.go:40:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -255,14 +258,14 @@ func (r *RenovateLookedUp) UnmarshalJSON(bs []byte) error {
 
 // Its log, a JSON object a line. The line "Repository finished" has a result when
 // Renovate did not look every package up, as when a registry refused it.
-func (r *RenovateLookedUp) Log() *File { // renovate (../../main.go:44:2)
+func (r *RenovateLookedUp) Log() *File { // renovate (../../main.go:45:2)
 	q := r.query.Select("log")
 
 	return new(File).WithGraphQLQuery(q)
 }
 
 // Renovate's report.json: each package it read, and the versions newer than it.
-func (r *RenovateLookedUp) Report() *File { // renovate (../../main.go:41:2)
+func (r *RenovateLookedUp) Report() *File { // renovate (../../main.go:42:2)
 	q := r.query.Select("report")
 
 	return new(File).WithGraphQLQuery(q)

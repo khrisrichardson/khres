@@ -10,6 +10,7 @@ package main
 
 import (
 	"strings"
+	"time"
 
 	"dagger.io/dagger/core"
 
@@ -82,11 +83,15 @@ func (m *Renovate) WithGitHubToken(
 //
 // Renovate exits with 0 when a registry refuses it, and then its report holds no
 // package at all. Read the end of its log before the report.
+//
+// Each session asks anew. Dagger would answer a later one with what an earlier one found,
+// since nothing Renovate is given says that a registry has a newer version.
 // +cache="session"
 func (m *Renovate) Lookup() *LookedUp {
 	done := m.Ctr.
 		WithEnvVariable("LOG_LEVEL", "info").
 		WithEnvVariable("LOG_FORMAT", "json").
+		WithEnvVariable("ASKED_AT", time.Now().UTC().Format(time.RFC3339Nano)).
 		WithExec([]string{
 			command,
 			"--platform=local",
