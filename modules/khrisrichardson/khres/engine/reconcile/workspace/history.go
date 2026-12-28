@@ -15,10 +15,10 @@ import (
 	"golang.org/x/sync/errgroup"
 )
 
-// A Woke is what the change of one commit woke.
-type Woke struct {
+// A Replayed is what the change of one commit affected.
+type Replayed struct {
 	// Generators and Checks hold, for each generator and check the change
-	// woke, the paths of the change that woke it.
+	// affected, the paths of the change that affected it.
 	Generators map[string][]string
 	Checks     map[string][]string
 }
@@ -26,15 +26,15 @@ type Woke struct {
 // replaying is how many commits History replays at once.
 const replaying = 4
 
-// History returns what the change of each of commits woke, against its first
-// parent, in the order of commits: the generators Reach finds and the checks
+// History returns what the change of each of commits affected, against its first
+// parent, in the order of commits: the generators AffectedBy finds and the checks
 // Checks finds. Both are found as ws declares them now, so History answers
-// what each change would wake today, which is what a change to a declaration
+// what each change would affect today, which is what a change to a declaration
 // is judged by.
 func History(
 	ctx context.Context, ws *core.Workspace, commits []core.GitCommit,
-) ([]Woke, error) {
-	out := make([]Woke, len(commits))
+) ([]Replayed, error) {
+	out := make([]Replayed, len(commits))
 	g, gctx := errgroup.WithContext(ctx)
 	g.SetLimit(replaying)
 
@@ -50,47 +50,47 @@ func History(
 	return out, g.Wait()
 }
 
-// replay returns what the change of c woke.
+// replay returns what the change of c affected.
 func replay(
 	ctx context.Context, ws *core.Workspace, c *core.GitCommit,
-) (Woke, error) {
+) (Replayed, error) {
 	sha, err := c.SHA(ctx)
 	if err != nil {
-		return Woke{}, err
+		return Replayed{}, err
 	}
 
 	change := c.Changes()
 
-	r, err := Reach(ctx, ws, change)
+	r, err := AffectedBy(ctx, ws, change)
 	if err != nil {
-		return Woke{}, fmt.Errorf("%s: %w", sha, err)
+		return Replayed{}, fmt.Errorf("%s: %w", sha, err)
 	}
 
 	planned, err := Checks(ctx, ws, change, false)
 	if err != nil {
-		return Woke{}, fmt.Errorf("%s: %w", sha, err)
+		return Replayed{}, fmt.Errorf("%s: %w", sha, err)
 	}
 
-	w := Woke{Generators: r.Why, Checks: make(map[string][]string, len(planned))}
+	w := Replayed{Generators: r.Reasons, Checks: make(map[string][]string, len(planned))}
 	for _, p := range planned {
-		w.Checks[p.Name] = p.Why
+		w.Checks[p.Name] = p.Reasons
 	}
 
 	return w, nil
 }
 
-// Tally returns, in Markdown, how many of wakes woke each generator and each
-// check, the most woken first, and the paths that woke it most often, each
+// Tally returns, in Markdown, how many of commits affected each generator and each
+// check, the most affected first, and the paths that affected it most often, each
 // path counted once a commit. With durations, the seconds each module's check
-// job took, it adds a table of the check jobs: how many of wakes woke a check
+// job took, it adds a table of the check jobs: how many of commits affected a check
 // of each module, and the minutes of CI those took, the most first.
-func Tally(wakes []Woke, durations map[string]int) string {
+func Tally(commits []Replayed, durations map[string]int) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "**Wakes:** %d %s.\n", len(wakes), plural(len(wakes), "commit"))
-	gens := make([]map[string][]string, len(wakes))
+	fmt.Fprintf(&b, "**History:** %d %s.\n", len(commits), plural(len(commits), "commit"))
+	gens := make([]map[string][]string, len(commits))
 
-	checks := make([]map[string][]string, len(wakes))
-	for i, w := range wakes {
+	checks := make([]map[string][]string, len(commits))
+	for i, w := range commits {
 		gens[i], checks[i] = w.Generators, w.Checks
 	}
 
@@ -98,24 +98,24 @@ func Tally(wakes []Woke, durations map[string]int) string {
 	tallyTable(&b, "Check", checks)
 
 	if len(durations) > 0 {
-		jobTable(&b, wakes, durations)
+		jobTable(&b, commits, durations)
 	}
 
 	return b.String()
 }
 
-// topPaths is how many of the paths that woke a generator or check most often
+// topPaths is how many of the paths that affected a generator or check most often
 // its row names.
 const topPaths = 3
 
 // tallyTable writes to b the table of what, each row one of what that a
-// commit of woke woke, with the paths that woke it, out of every commit.
-func tallyTable(b *strings.Builder, what string, woke []map[string][]string) {
-	n := len(woke)
+// commit of affected affected, with the paths that affected it, out of every commit.
+func tallyTable(b *strings.Builder, what string, affected []map[string][]string) {
+	n := len(affected)
 	count := map[string]int{}
 	paths := map[string]map[string]int{}
 
-	for _, w := range woke {
+	for _, w := range affected {
 		for name, why := range w {
 			count[name]++
 			if paths[name] == nil {
@@ -132,19 +132,19 @@ func tallyTable(b *strings.Builder, what string, woke []map[string][]string) {
 		return
 	}
 
-	fmt.Fprintf(b, "\n| %s | Woken | Most often by |\n| :-- | --: | :-- |\n", what)
+	fmt.Fprintf(b, "\n| %s | Affected | Most often by |\n| :-- | --: | :-- |\n", what)
 
 	for _, name := range byCount(count) {
 		fmt.Fprintf(b, "| `%s` | %d of %d | %s |\n", name, count[name], n, top(paths[name]))
 	}
 }
 
-// jobTable writes to b the table of the check jobs of wakes, by module, with
+// jobTable writes to b the table of the check jobs of commits, by module, with
 // the seconds of durations each job took.
-func jobTable(b *strings.Builder, wakes []Woke, durations map[string]int) {
+func jobTable(b *strings.Builder, commits []Replayed, durations map[string]int) {
 	count := map[string]int{}
 
-	for _, w := range wakes {
+	for _, w := range commits {
 		modules := map[string]bool{}
 
 		for name := range w.Checks {
@@ -162,7 +162,7 @@ func jobTable(b *strings.Builder, wakes []Woke, durations map[string]int) {
 		minutes[module] = (n*durations[module] + 30) / 60
 	}
 
-	b.WriteString("\n| Check job | Woken | Job (s) | CI (min) |\n| :-- | --: | --: | --: |\n")
+	b.WriteString("\n| Check job | Affected | Job (s) | CI (min) |\n| :-- | --: | --: | --: |\n")
 
 	for _, module := range byCount(minutes) {
 		fmt.Fprintf(b, "| `%s` | %d | %d | %d |\n",
@@ -179,7 +179,7 @@ func byCount(count map[string]int) []string {
 
 // top returns the topPaths of paths counted most often, each with its count,
 // and how many more, or a dash for none: a change to what every commit
-// reaches, such as the Git history, names no path.
+// commits, such as the Git history, names no path.
 func top(paths map[string]int) string {
 	if len(paths) == 0 {
 		return "—"

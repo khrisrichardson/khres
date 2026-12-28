@@ -10,7 +10,7 @@ Talos's module can tell which those are, since it reads their documents.
 The two modules point one way: Talos builds on kustomize. When kustomize's check
 learned of the fleets by importing Talos's package, a part depended on its own
 consumer, and every workspace that checks its kustomizations built Talos's
-libraries to do it. The plan of what a change reaches has to know the same
+libraries to do it. The plan of what a change affects has to know the same
 thing, or it names checks that don't exist.
 
 ## Decision
@@ -32,7 +32,7 @@ A module that needs what another module finds takes it as a setting in
   or pinned. It writes to each one it finds, and nothing when there is none.
 - **The plan reads the same setting.** `kustomize:built-elsewhere`, which the
   root kustomizations exclude, is what `dagger.toml` says, so a change to the
-  setting alone reaches the checks it changes.
+  setting alone affects the checks it changes.
 - **No setting fails loudly.** A fleet with none fails: `roots/build` finds that
   its node doesn't build, and `basePatches` could not run.
 - **An entry leaves out no more than it must, and says what it leaves out.** The

@@ -2,7 +2,7 @@
 
 Each part of the graph at work, one step at a time: what the repository
 declares, what is generated from it, how a reconcile settles, which checks a
-change reaches, and how pins, images and CI fit in. Each step links to the
+change affects, and how pins, images and CI fit in. Each step links to the
 README that says how it works; the [README](../../README.md) says what khres is.
 
 ## Discovering what the repository declares
@@ -43,13 +43,14 @@ step with their sources.
 
 ## The reconcile reaches a fixed point
 
-A reconcile runs each generator a change wakes, then each that what those write
-wakes, until none changes anything. Before it runs, `reach` says what the change
-wakes; `reconciled` fails when a reconcile would change a committed file:
+A reconcile runs each generator a change affects, then each that what those
+write affects, until none changes anything. Before it runs, `affected` says what
+the change affects; `reconciled` fails when a reconcile would change a committed
+file:
 
 ```bash
 base=$(git merge-base HEAD origin/main)
-dagger call reconcile reach --base="$base"
+dagger call reconcile affected --base="$base"
 dagger call reconcile dagger-workspace --base="$base" -y
 dagger call reconcile reconciled --base="$base"
 ```
@@ -57,24 +58,24 @@ dagger call reconcile reconciled --base="$base"
 [`reconcile`](../../.dagger/modules/reconcile) says how the order is chosen and
 what a run that writes beyond its declaration does.
 
-## A change reaches only the checks it touches
+## A change affects only the checks it touches
 
-A check is reached through what it declares it reads, or the files it is built
-from. The plan for a change since a commit is the checks it reaches, by module,
-with the items of a collection it reaches only some of:
+A change affects a check through what it declares it reads, or the files it is
+built from. The plan for a change since a commit is the checks it affects, by
+module, with the items of a collection it affects only some of:
 
 ```bash
 dagger call reconcile plan --base="$(git merge-base HEAD origin/main)"
 ```
 
 The decision
-[a change runs what it reaches](../decisions/0009-a-change-runs-what-it-reaches.md)
+[a change runs what it affects](../decisions/0009-a-change-runs-what-it-affects.md)
 weighs this against running everything.
 
 ## Pins kept current
 
 The pins read the network, so a reconcile runs them only when asked. Without
-`-y`, it shows the pins' change, and what that change reaches, before applying
+`-y`, it shows the pins' change, and what that change affects, before applying
 it:
 
 ```bash
@@ -120,7 +121,7 @@ repository installs are scanned.
 ## CI runs the same checks
 
 [`.github/workflows`](../../.github/workflows) asks `reconcile plan` for the
-checks a change reaches, runs them with `dagger check`, one module's to a job,
+checks a change affects, runs them with `dagger check`, one module's to a job,
 and holds every generated file to its generator with `reconcile reconciled`, the
 same commands as above.
 

@@ -137,7 +137,7 @@ runs:
           # Each job's own caches over them: those of several shards hold
           # entries Go and golangci-lint name by what they hold, so the
           # caches never disagree where they overlap. A run that builds only
-          # what a change reaches keeps its working set whole, adding what
+          # what a change affects keeps its working set whole, adding what
           # it uses; with trim, a run that builds all of main keeps only what
           # it uses, so each working set is exact again.
           touch=true

@@ -37,7 +37,7 @@ type SDK struct {
 	// to the root of source. entrypoint is the directory of the entrypoint
 	// the SDK generated for the module, or "" for none. It returns nothing for
 	// a module another SDK writes, and an error where it cannot tell: an empty
-	// answer says that a change outside the module does not reach it.
+	// answer says that a change outside the module does not affect it.
 	Outside func(ctx context.Context, source tree.Tree, dir, entrypoint string) ([]string, error)
 }
 

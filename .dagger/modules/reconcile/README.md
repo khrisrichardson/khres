@@ -1,7 +1,7 @@
 # reconcile
 
 The workspace's planner: it runs the generators of every Dagger module of the
-workspace to a fixed point, and plans the checks a change reaches, through the
+workspace to a fixed point, and plans the checks a change affects, through the
 engine's [`reconcile`](../../../modules/khrisrichardson/khres/engine/reconcile)
 package. It is the workspace's own module, beside [`transform`](../transform),
 not the engine's, because it imports each package that registers a concept the
@@ -11,11 +11,11 @@ checks name.
 
 `reconcile dagger-workspace` regenerates what a change leaves out of date. The
 change is the checkout's uncommitted changes, or, with `--base`, everything
-since that commit; it runs the generators the change reaches and writes what
+since that commit; it runs the generators the change affects and writes what
 they generate:
 
 ```bash
-# what the changes reach
+# what the changes affect
 dagger call reconcile dagger-workspace -y
 # every generator
 dagger call reconcile dagger-workspace --all -y
@@ -23,15 +23,15 @@ dagger call reconcile dagger-workspace --all -y
 dagger call reconcile dagger-workspace --network -y
 ```
 
-The changes wake each generator that reads what they changed, or whose code they
-changed, and what each writes wakes the next, until none changes anything. Each
-declares what it reads and writes, and a run that writes beyond its declaration
-fails. A generator that writes a file another reads, or is built from, runs
-first, so an edit to a module's Go code runs `go-sdk/generate` before the
-module's own generators, and `transform/docs`, which reads what the others
+The changes affect each generator that reads what they changed, or whose code
+they changed, and what each writes affects the next, until none changes
+anything. Each declares what it reads and writes, and a run that writes beyond
+its declaration fails. A generator that writes a file another reads, or is built
+from, runs first, so an edit to a module's Go code runs `go-sdk/generate` before
+the module's own generators, and `transform/docs`, which reads what the others
 write, runs after them. A new generator, in a new module or an existing one, is
 found and run in the same reconcile. The decision
-[a change runs what it reaches](../../../docs/decisions/0009-a-change-runs-what-it-reaches.md)
+[a change runs what it affects](../../../docs/decisions/0009-a-change-runs-what-it-affects.md)
 says why.
 
 CI asks the same of a pull request, from the commit it is based on, and of a
@@ -39,11 +39,11 @@ push to main, from main's last commit that passed:
 
 ```bash
 base=$(git merge-base origin/main HEAD)
-# the checks the change reaches, by module
+# the checks the change affects, by module
 dagger call reconcile plan --base="$base"
-# what it wakes, and the paths it touches that no check narrower than the
+# what it affects, and the paths it touches that no check narrower than the
 # whole tree reads
-dagger call reconcile reach --base="$base"
+dagger call reconcile affected --base="$base"
 # fails when a generated file is out of date
 dagger call reconcile reconciled --base="$base"
 # every generator, ties broken the other way
@@ -54,7 +54,7 @@ dagger call reconcile reconciled --all --reverse
 repository's CI makes them jobs with `dagger call transform jobs --plan=<plan>`.
 It adds the cache volumes each job restores and keeps, since which it keeps,
 within what GitHub keeps for a repository, is its own policy. It spreads the
-lint and the tests of every Go module over several jobs, when a change reaches
+lint and the tests of every Go module over several jobs, when a change affects
 all of them, and runs the checks that read the Git history in one job, and those
 of the short modules in another. It fails when the plan names a check Dagger
 does not find.

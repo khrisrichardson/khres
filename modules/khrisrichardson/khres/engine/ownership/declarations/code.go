@@ -26,7 +26,7 @@ const manifest = "dagger-module.toml"
 // Code returns the patterns of the files each of the generators names is built
 // from, by its name: what the registered SDKs say a module is built from, in
 // its module's directory, with the SDK code generated into it, its manifests,
-// and what its manifest or its SDK says it is built from elsewhere. A change to any wakes it as a
+// and what its manifest or its SDK says it is built from elsewhere. A change to any affects it as a
 // change to what it reads does. An SDK's generator, which is Dagger's, is
 // built from nothing here. A module from elsewhere is built from what its pin
 // in dagger.toml names, so it is built from dagger.toml: a change to the pin
@@ -43,7 +43,7 @@ func Code(ctx context.Context, source tree.Tree, names []string) (map[string][]s
 
 // ClientCode returns the patterns of the files each module that the generators'
 // own use as a client is built from, directly or through another, by the
-// generator's name, as Code does for its own module: a change to any wakes the
+// generator's name, as Code does for its own module: a change to any affects the
 // generator, since their code does part of what it does, and the bindings
 // generated for it may not change. A client from elsewhere is built from
 // dagger.toml, which pins it.

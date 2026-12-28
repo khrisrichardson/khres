@@ -3,8 +3,8 @@
 ## Context
 
 The decision
-[a change runs what it reaches](0009-a-change-runs-what-it-reaches.md) plans by
-check: a change reaches a check or it doesn't, and a check that is reached runs
+[a change runs what it affects](0009-a-change-runs-what-it-affects.md) plans by
+check: a change affects a check or it doesn't, and a check that is affected runs
 whole. Most checks are small, so whole is cheap. Two are not.
 `golangci-lint-validate/lint` and `go-validate/test` each go through every Go
 module of the workspace, 78 of them then, for any change to any Go file, and
@@ -40,8 +40,8 @@ one item per unit.
   item holds its module and the modules of the repository its `go.mod` replaces
   by their directories, since those are what it builds and lints against, and
   each item is a check of its own.
-- **`reconcile plan` reaches items as it reaches checks**, from what each item
-  holds, and lists the items it reaches. A change to one Go module runs that
+- **`reconcile plan` selects items as it selects checks**, from what each item
+  holds, and lists the items it selects. A change to one Go module runs that
   module's items and those of the modules that replace it.
 - **The plan selects, until the engine is measured to do it as well.** CI
   selects checks with `dagger check --since` only once it is in a release the
@@ -60,7 +60,7 @@ one item per unit.
   would select every such check.
 - **A base ref that the check reads**, written by CI as `refs/khres/base`, for
   the check to diff against. Its best case is that no check changes shape. A
-  check that reads the history is reached by every change, under the plan and
+  check that reads the history is affected by every change, under the plan and
   under #15325 alike, and it narrows itself where neither can see it.
 - **One generated check function per module.** Its best case is that it needs no
   collections. It means a function per Go module for each tool, whose names
@@ -71,14 +71,14 @@ one item per unit.
 
 ## Costs
 
-- **A change to a shared module still reaches most items.** An item holds the
+- **A change to a shared module still affects most items.** An item holds the
   modules it replaces, so a change to `modules/khrisrichardson/khres/engine`
-  reaches every module that builds on it, three in four of them. The narrowing
+  affects every module that builds on it, three in four of them. The narrowing
   helps most where it is least needed, an edit in one leaf module.
 - **An item is judged with its module alone.** A finding that only a whole lint
   of a dependent module would show, such as an unused export, waits for the
   nightly run, as a declaration that misses a read does under the decision
-  [a change runs what it reaches](0009-a-change-runs-what-it-reaches.md).
+  [a change runs what it affects](0009-a-change-runs-what-it-affects.md).
 - **Making a check's object reads the workspace**: discovering the modules, and
   resolving each item's source. A plan pays that for every listed check.
 - **The engine selects a collection whole.** As #15325 has it, the engine

@@ -1,7 +1,7 @@
 # Moves, once a week, what nothing here moves: the pins, whose sources publish
 # new releases, and the update generator's requirements. reconcile
 # --network runs the generators that read the network, and every generator what
-# they write reaches, so the change it leaves is whole, as a laptop would leave
+# they write affects, so the change it leaves is whole, as a laptop would leave
 # it. The change goes to one branch, upgrades, and one pull request from it:
 # each week's run replaces the branch, so the pull request always holds the
 # newest change, and a week in which nothing moved closes it. The pull request
@@ -203,7 +203,7 @@ jobs:
         # string read as a command substitution that never runs.
         fence=$(printf '\140\140\140')
         body=$(printf '%s\n\n%s\n%s\n%s\n' \
-          "What \`reconcile --network\` moved this week, and every generated file it reaches." \
+          "What \`reconcile --network\` moved this week, and every generated file it affects." \
           "$fence" "$(git diff --stat HEAD~1)" "$fence")
         # Wolfi is rolling, so a moved wolfi-base digest names no release: the
         # packages it moved are its changelog.

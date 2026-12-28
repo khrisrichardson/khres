@@ -28,34 +28,34 @@ func Since(ws *core.Workspace, base string) *core.Changeset {
 	return now.Changes(then)
 }
 
-// A Planned is a check a change reaches. For the check of a collection's
-// items, Keys holds the keys of the items the change reaches, sorted,
-// and is nil when it reaches every one. Why holds the paths of the change that
-// woke it, sorted: those among what it reads, or of its code, or of the
-// items it reaches. It is empty for a check that reads the Git history, which
-// every change reaches.
+// A Planned is a check a change affects. For the check of a collection's
+// items, Keys holds the keys of the items the change affects, sorted,
+// and is nil when it affects every one. Reasons holds the paths of the change that
+// affected it, sorted: those among what it reads, or of its code, or of the
+// items it affects. It is empty for a check that reads the Git history, which
+// every change affects.
 type Planned struct {
-	Name string
-	Keys []string
-	Why  []string
+	Name    string
+	Keys    []string
+	Reasons []string
 }
 
-// Checks returns the checks of ws that change reaches, sorted, as a change
-// wakes a generator: through what each declares it reads, or the files it is
+// Checks returns the checks of ws that change affects, sorted, as a change
+// affects a generator: through what each declares it reads, or the files it is
 // built from, to which a check adds those of the modules it uses as clients.
 // What a Discovery finds counts as read at both ends of change, and
-// a change to what it reads to find them reaches a check only when it finds
-// something different: a YAML file that is not a cluster template reaches no
+// a change to what it reads to find them affects a check only when it finds
+// something different: a YAML file that is not a cluster template affects no
 // check of the templates, though finding them reads every one. Of the files a
-// Discovery with Holds finds, a change reaches a check only when it changes
+// Discovery with Holds finds, a change affects a check only when it changes
 // what the check holds of them: an edit to a YAML file that leaves its pins
-// alone reaches no check of the pins. Every change reaches a check that reads
+// alone affects no check of the pins. Every change affects a check that reads
 // the Git history, since a change is a commit, or one to come. A change to what
-// every item of a collection reads, or to the code of its module, reaches each
-// item; otherwise one reaches an item that is new, reads other files than
+// every item of a collection reads, or to the code of its module, affects each
+// item; otherwise one affects an item that is new, reads other files than
 // before, or reads a file it changes. An item it removes has nothing left to
-// check, so a change that only removes items reaches none of the others, and
-// one that reaches every item left reaches the check whole. One that removes
+// check, so a change that only removes items affects none of the others, and
+// one that affects every item left affects the check whole. One that removes
 // the last item fails here, as the checks are listed: a collection refuses to
 // have none, and says to leave its check out of what the workspace runs. With
 // all, change is ignored and every check is returned. The checks, and the code
@@ -87,7 +87,7 @@ func (l *live) checks(ctx context.Context) (ownership.Declarations, error) {
 }
 
 // planned returns those of checks, what each check declares it reads, by its
-// name, that change reaches, sorted, as Checks says.
+// name, that change affects, sorted, as Checks says.
 func (l *live) planned(
 	ctx context.Context, change *core.Changeset, checks ownership.Declarations,
 ) ([]Planned, error) {

@@ -258,7 +258,7 @@ func TestResolveOptional(t *testing.T) {
 		t.Fatalf("Resolve = %v; want nothing refused for an optional Discovery", err)
 	}
 
-	// What finding one reads stays read, so a change that adds one wakes it.
+	// What finding one reads stays read, so a change that adds one affects it.
 	if want := []string{goMods, goSources, moduleFiles}; !slices.Equal(whole.Inputs, want) {
 		t.Errorf("Inputs = %q, want %q", whole.Inputs, want)
 	}

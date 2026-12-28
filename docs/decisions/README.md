@@ -17,7 +17,7 @@ name, never its number.
 - [6. Judge the binary that ships, not the dependencies it declares](0006-judge-the-binary-that-ships.md)
 - [7. Upgrades move only the edges chosen](0007-upgrades-move-only-the-edges-chosen.md)
 - [8. Reproducible builds, attested by a workflow that runs none of them](0008-reproducible-and-attested-by-an-isolated-workflow.md)
-- [9. A change runs what it reaches](0009-a-change-runs-what-it-reaches.md)
+- [9. A change runs what it affects](0009-a-change-runs-what-it-affects.md)
 - [10. The Go SDK comes from a fork that mounts Go caches](0010-the-go-sdk-from-a-fork-with-go-caches.md)
 - [11. A check holds what it reads](0011-a-check-holds-what-it-reads.md)
 - [12. Releases are cut weekly, from the commits](0012-releases-are-cut-weekly-from-the-commits.md)

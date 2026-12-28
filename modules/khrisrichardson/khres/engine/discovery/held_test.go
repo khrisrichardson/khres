@@ -59,7 +59,7 @@ func TestReheld(t *testing.T) {
 
 	other := model.Files{Inputs: []string{model.Attributes}}
 	if Reheld(other, before, map[string]map[string]string{}) {
-		t.Error("Reheld reached a reader that reads nothing held by part")
+		t.Error("Reheld is true for a reader that reads nothing held by part")
 	}
 }
 

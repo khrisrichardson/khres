@@ -12,7 +12,7 @@ import (
 )
 
 // through counts each module once for a directory, however many of its
-// paths reach it, and breaks a tie by the directory's name.
+// paths affect it, and breaks a tie by the directory's name.
 func TestThrough(t *testing.T) {
 	byModule := map[string][]string{
 		"a": {"pkg/workspace/files.go", "pkg/workspace/pins.go", "a/a.go"},
@@ -34,22 +34,22 @@ func TestThrough(t *testing.T) {
 	}
 }
 
-// The summary's line counts what is reached and names the directory that
-// reaches the most modules; the generators and modules follow, folded away,
+// The summary's line counts what is affected and names the directory that
+// affects the most modules; the generators and modules follow, folded away,
 // and a list with nothing in it is left out.
-func TestReachedString(t *testing.T) {
-	r := Reached{
+func TestAffectedString(t *testing.T) {
+	r := Affected{
 		Generators: []string{"dagger-generate/tools", "go-sdk/generate"},
 		Modules:    []string{"a", "b"},
 		Of:         59,
 		Through:    "modules/khrisrichardson/khres/engine/workspace",
 		Most:       2,
-		Why:        map[string][]string{"go-sdk/generate": {"b/b.go"}},
+		Reasons:    map[string][]string{"go-sdk/generate": {"b/b.go"}},
 	}
 
-	want := "**Reconcile:** wakes 2 generators and generates the SDK code of 2 of 59 " +
+	want := "**Reconcile:** affects 2 generators and generates the SDK code of 2 of 59 " +
 		"modules, most through `modules/khrisrichardson/khres/engine/workspace` (2).\n" +
-		"\n<details><summary>Generators woken</summary>\n\n" +
+		"\n<details><summary>Generators affected</summary>\n\n" +
 		"- `dagger-generate/tools`\n- `go-sdk/generate`, by `b/b.go`\n\n</details>\n" +
 		"\n<details><summary>Modules whose SDK code is generated</summary>\n\n" +
 		"- `a`\n- `b`\n\n</details>\n"
@@ -57,16 +57,16 @@ func TestReachedString(t *testing.T) {
 		t.Errorf("String =\n%s\nwant\n%s", got, want)
 	}
 
-	one := Reached{Generators: []string{"transform/docs"}, Of: 59}
+	one := Affected{Generators: []string{"transform/docs"}, Of: 59}
 
-	want = "**Reconcile:** wakes 1 generator and generates the SDK code of 0 of 59 modules.\n" +
-		"\n<details><summary>Generators woken</summary>\n\n- `transform/docs`\n\n</details>\n"
+	want = "**Reconcile:** affects 1 generator and generates the SDK code of 0 of 59 modules.\n" +
+		"\n<details><summary>Generators affected</summary>\n\n- `transform/docs`\n\n</details>\n"
 	if got := one.String(); got != want {
 		t.Errorf("String =\n%s\nwant\n%s", got, want)
 	}
 }
 
-// A generator's line names the first paths that woke it, and counts the rest.
+// A generator's line names the first paths that affected it, and counts the rest.
 func TestBy(t *testing.T) {
 	for _, tc := range []struct {
 		paths []string
@@ -107,10 +107,10 @@ func TestUsers(t *testing.T) {
 	}
 }
 
-func TestReachedStringBindings(t *testing.T) {
-	r := Reached{Modules: []string{"lib"}, Bindings: []string{"a"}, Of: 3}
+func TestAffectedStringBindings(t *testing.T) {
+	r := Affected{Modules: []string{"lib"}, Bindings: []string{"a"}, Of: 3}
 
-	want := "**Reconcile:** wakes 0 generators and generates the SDK code of 1 of 3 " +
+	want := "**Reconcile:** affects 0 generators and generates the SDK code of 1 of 3 " +
 		"modules, and the client bindings of 1 more module.\n" +
 		"\n<details><summary>Modules whose SDK code is generated</summary>\n\n" +
 		"- `lib`\n\n</details>\n" +

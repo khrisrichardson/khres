@@ -22,9 +22,9 @@ type UnguardedReport struct {
 }
 
 // Unguarded returns the paths of change that no check of ws narrower than the
-// whole tree reaches, as Checks finds what reaches each: neither among what
-// it reads nor among the files it is built from. A check that reads every file
-// reaches every path, so it would make every path look guarded, and it is not
+// whole tree is affected by, as Checks finds what affects each: neither among
+// what it reads nor among the files it is built from. A check that reads every file
+// affects every path, so it would make every path look guarded, and it is not
 // counted.
 func Unguarded(
 	ctx context.Context, ws *core.Workspace, change *core.Changeset,
@@ -50,8 +50,8 @@ func Unguarded(
 }
 
 // unguardedPaths returns those of changed, sorted, that no check of planned, the
-// checks a change reaches with the paths that woke each, reaches but one that
-// checks, what each declares it reads, says reads every file.
+// checks a change affects with the paths that affected each, is affected by but
+// one that checks, what each declares it reads, says reads every file.
 func unguardedPaths(changed []string, planned []Planned, checks ownership.Declarations) []string {
 	guarded := map[string]bool{}
 
@@ -60,7 +60,7 @@ func unguardedPaths(changed []string, planned []Planned, checks ownership.Declar
 			continue
 		}
 
-		for _, path := range p.Why {
+		for _, path := range p.Reasons {
 			guarded[path] = true
 		}
 	}
@@ -78,7 +78,7 @@ func wholeTree(f model.Files) bool {
 	})
 }
 
-// String returns r in Markdown, in the form Reached's String takes: a bold
+// String returns r in Markdown, in the form Affected's String takes: a bold
 // lead, then each path, or a line saying every path is read by a narrower
 // check.
 func (r UnguardedReport) String() string {

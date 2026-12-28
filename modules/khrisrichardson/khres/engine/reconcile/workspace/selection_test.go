@@ -108,14 +108,14 @@ func linesOf(ctx context.Context, source tree.Tree, file string) ([]string, erro
 	return strings.Fields(contents), err
 }
 
-// same reports whether a and b are the same check, reached through the same
+// same reports whether a and b are the same check, affected through the same
 // files, with the same items: no Keys is every item, which an empty one is not.
 func same(a, b Planned) bool {
-	return a.Name == b.Name && slices.Equal(a.Why, b.Why) &&
+	return a.Name == b.Name && slices.Equal(a.Reasons, b.Reasons) &&
 		slices.Equal(a.Keys, b.Keys) && (a.Keys == nil) == (b.Keys == nil)
 }
 
-// TestSelected checks which checks a change reaches, and through which files:
+// TestSelected checks which checks a change affects, and through which files:
 // one for each way a check may read the workspace, and no other.
 func TestSelected(t *testing.T) {
 	register()
@@ -153,14 +153,14 @@ func TestSelected(t *testing.T) {
 			map[string]string{unread: "2"}, []Planned{log},
 		},
 		"a file a pattern names": {
-			map[string]string{plain: "2"}, []Planned{log, {Name: plainCheck, Why: []string{plain}}},
+			map[string]string{plain: "2"}, []Planned{log, {Name: plainCheck, Reasons: []string{plain}}},
 		},
 		"a file added that a pattern names": {
 			map[string]string{"plain/b.txt": "1"},
-			[]Planned{log, {Name: plainCheck, Why: []string{"plain/b.txt"}}},
+			[]Planned{log, {Name: plainCheck, Reasons: []string{"plain/b.txt"}}},
 		},
 		"a file removed that a pattern names": {
-			map[string]string{plain: ""}, []Planned{log, {Name: plainCheck, Why: []string{plain}}},
+			map[string]string{plain: ""}, []Planned{log, {Name: plainCheck, Reasons: []string{plain}}},
 		},
 		"a directory of a check's code, whose files that leaves out": {
 			map[string]string{"src/plain/new/c.gen": "1"}, []Planned{{Name: logCheck}},
@@ -170,15 +170,15 @@ func TestSelected(t *testing.T) {
 		},
 		"a file beside one a check leaves out": {
 			map[string]string{"part/c.out": "1", "part/c.txt": "1"},
-			[]Planned{log, {Name: plainCheck, Why: []string{"part/c.txt"}}},
+			[]Planned{log, {Name: plainCheck, Reasons: []string{"part/c.txt"}}},
 		},
 		"a check's own code": {
 			map[string]string{codeFile: "2"},
-			[]Planned{log, {Name: plainCheck, Why: []string{codeFile}}},
+			[]Planned{log, {Name: plainCheck, Reasons: []string{codeFile}}},
 		},
 		"a file a discovery finds": {
 			map[string]string{listedOne: "2"},
-			[]Planned{{Name: listedCheck, Why: []string{listedOne}}, log},
+			[]Planned{{Name: listedCheck, Reasons: []string{listedOne}}, log},
 		},
 		"a file no discovery finds": {
 			map[string]string{listedTwo: "2"}, []Planned{log},
@@ -189,11 +189,11 @@ func TestSelected(t *testing.T) {
 		},
 		"a file a discovery did not find before": {
 			map[string]string{list: listedOne + "\n" + listedTwo, listedTwo: "2"},
-			[]Planned{{Name: listedCheck, Why: []string{listedTwo}}, {Name: logCheck}},
+			[]Planned{{Name: listedCheck, Reasons: []string{listedTwo}}, {Name: logCheck}},
 		},
 		"a file a discovery finds no longer": {
 			map[string]string{list: listedTwo, listedOne: ""},
-			[]Planned{{Name: listedCheck, Why: []string{listedOne}}, log},
+			[]Planned{{Name: listedCheck, Reasons: []string{listedOne}}, log},
 		},
 		"what a discovery reads, and not what it finds": {
 			map[string]string{list: listedOne + "\n"}, []Planned{log},
@@ -207,11 +207,11 @@ func TestSelected(t *testing.T) {
 		},
 		"a file one item reads": {
 			map[string]string{member: "2"},
-			[]Planned{{Name: groupsCheck, Keys: []string{groupOne}, Why: []string{member}}, log},
+			[]Planned{{Name: groupsCheck, Keys: []string{groupOne}, Reasons: []string{member}}, log},
 		},
 		"every item": {
 			map[string]string{groupOne: member + "\n", groupTwo: member},
-			[]Planned{{Name: groupsCheck, Why: []string{groupOne, groupTwo}}, log},
+			[]Planned{{Name: groupsCheck, Reasons: []string{groupOne, groupTwo}}, log},
 		},
 		"an item removed": {
 			map[string]string{groupOne: ""}, []Planned{log},

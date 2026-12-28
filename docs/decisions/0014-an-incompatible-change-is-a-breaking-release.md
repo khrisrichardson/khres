@@ -89,8 +89,8 @@ it, not one or more releases ahead of it.
 - **The check reads the commit header.** A breaking change whose commit header,
   the one that lands, lacks `!` fails, and is fixed by amending the commit.
 - **Two comparisons per change.** The check compares the Go API of each library
-  module the change reaches, and the Dagger interface of each Dagger module it
-  reaches.
+  module the change affects, and the Dagger interface of each Dagger module it
+  affects.
 
 ## Evidence
 

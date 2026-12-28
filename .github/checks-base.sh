@@ -1,6 +1,6 @@
 #!/bin/sh
 # Prints the commit a run of check.yaml on a push to main checks from: the
-# commit of main's last successful run, so a push reaches what changed since
+# commit of main's last successful run, so a push covers what changed since
 # main last passed, however many pushes came between, and whether their runs
 # failed or gave way to a later push. It prints nothing, for every check and
 # every generator, when there is no such run, or when its commit is not one

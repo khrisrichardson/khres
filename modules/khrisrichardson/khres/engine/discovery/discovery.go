@@ -33,8 +33,8 @@ import (
 // reading those.
 //
 // A collection is a Discovery with Items: what it finds falls into items, each
-// a check of its own, such as a lint for each Go module, so a change reaches
-// the items it reaches, not the whole collection. A Files names one by its
+// a check of its own, such as a lint for each Go module, so a change affects
+// the items it affects, not the whole collection. A Files names one by its
 // stand-in as its Collection. A collection sets Items, not Find: Register
 // derives its Find from Items, the patterns of the files every item reads,
 // so a Files that reads its stand-in among its Inputs reads every item's
@@ -48,8 +48,8 @@ type Discovery struct {
 	// Within are the patterns of more files Find may read, which a Files
 	// that reads StandsIn does not read for them: a change to one changes
 	// what Find finds only where the file lies among what it finds, which
-	// such a Files reads already. They keep a Files from waking for a change
-	// that cannot reach it.
+	// such a Files reads already. So a change that cannot affect a Files does
+	// not select it.
 	Within []string
 	// Find returns the patterns of the files found in source, which holds at
 	// least the files From and Within name.
@@ -57,7 +57,7 @@ type Discovery struct {
 	// Holds, when it is set, returns what a reader holds of each file found,
 	// by its path, given files, the paths Find returned, and source, as Find
 	// had it: a part of the file that is all a reader reads of it. A change to
-	// a file found then reaches a reader only when it changes that part, and
+	// a file found then affects a reader only when it changes that part, and
 	// Resolve hands a reader that part alone. When it is nil, a reader holds
 	// each file found whole.
 	Holds func(ctx context.Context, source tree.Tree, files []string) (map[string]string, error)

@@ -1,6 +1,6 @@
-# CI runs the checks a change reaches, by Dagger, and holds every generated file
+# CI runs the checks a change affects, by Dagger, and holds every generated file
 # to what its generator writes. A pull request runs the checks what it changed
-# reaches, and reconciles from its base; a push to main does the same from
+# affects, and reconciles from its base; a push to main does the same from
 # main's last commit that passed, unless a pull request's run that passed
 # already checked each commit since from the one before. The nightly run runs
 # every check and every generator, in both orders, so a check a declaration
@@ -86,11 +86,11 @@ jobs:
           echo "Checks nothing again: $reused checked each commit since $BASE." >>"$GITHUB_STEP_SUMMARY"
         fi
   plan:
-    # The checks the change reaches, by module, from what each declares it
+    # The checks the change affects, by module, from what each declares it
     # reads and the files it is built from: reconcile plan asks the engine,
     # and transform jobs makes them jobs: it adds which cache volumes each job
     # restores and keeps, spreads a check of every Go module, when the change
-    # reaches every one, over several jobs, each with cache volumes of its own,
+    # affects every one, over several jobs, each with cache volumes of its own,
     # and runs every check that reads only the commits in one job, and the short
     # modules' checks in another, which is this repository's CI policy. It also
     # fails when a job names a check Dagger does not find, which dagger check
@@ -168,16 +168,16 @@ jobs:
           { echo 'A fix the advisories list since raises a pin in:'; echo; printf '    %s\n' "${lines[@]}"; } >>"$GITHUB_STEP_SUMMARY"
         fi
     # What the reconcile job will run, told before it runs, in the run's
-    # summary: the generators the change wakes, and the modules whose SDK code
-    # it generates again, with the directory that reaches the most, and the
+    # summary: the generators the change affects, and the modules whose SDK code
+    # it generates again, with the directory that affects the most, and the
     # paths it touches that no check narrower than the whole tree reads. It only
     # reports, so it fails nothing.
-    - name: reach
+    - name: affected
       if: needs.base.outputs.base != ''
       continue-on-error: true
       env:
         BASE: ${{ needs.base.outputs.base }}
-      run: bash .github/retry.sh dagger call reconcile reach --base="$BASE" >>"$GITHUB_STEP_SUMMARY"
+      run: bash .github/retry.sh dagger call reconcile affected --base="$BASE" >>"$GITHUB_STEP_SUMMARY"
     # Where the job's dagger commands spent their time, for the gate's summary.
     - if: always()
       continue-on-error: true
@@ -185,9 +185,9 @@ jobs:
       with:
         job: plan
   check:
-    # One job per module the change reaches, running its checks that the
-    # change reaches, and of a check for each item of a collection, the
-    # items it reaches; a shard's job runs its share of a check that
+    # One job per module the change affects, running its checks that the
+    # change affects, and of a check for each item of a collection, the
+    # items it affects; a shard's job runs its share of a check that
     # transform jobs spreads, and the shared job runs the checks of every
     # module that shares one. Each job builds what its module needs from its
     # pinned sources, starting from the cache volumes main last kept of the
@@ -233,7 +233,7 @@ jobs:
         if [ "${#checks[@]}" -gt 0 ]; then
           bash .github/retry.sh dagger check "${checks[@]}" || status=1
         fi
-        # The items of a collection the change reaches only some of run in a
+        # The items of a collection the change affects only some of run in a
         # dagger check of their own: an item filter narrows the whole command.
         while read -r collection; do
           mapfile -t args < <(jq -r '.check, (.dimension as $d | .keys[] | "--\($d)=\(.)")' <<<"$collection")

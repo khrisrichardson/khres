@@ -17,7 +17,7 @@ import (
 )
 
 // selected returns those of checks, what each check declares it reads, by its
-// name, that change reaches, sorted, as Checks says. code holds, by check, the
+// name, that change affects, sorted, as Checks says. code holds, by check, the
 // patterns of the files it is built from. It reads change alone, through the
 // tree package's ports, so which checks run is decided, and tested, with no
 // Dagger in it.
@@ -54,13 +54,13 @@ func selected(
 	for _, name := range slices.Sorted(maps.Keys(checks)) {
 		f := checks[name]
 
-		reached, why, err := s.reachesCheck(&f, code[name])
+		affected, why, err := s.affectsCheck(&f, code[name])
 		if err != nil {
 			return nil, err
 		}
 
-		if reached {
-			out = append(out, Planned{Name: name, Why: why})
+		if affected {
+			out = append(out, Planned{Name: name, Reasons: why})
 
 			continue
 		}
@@ -82,7 +82,7 @@ func selected(
 	return out, nil
 }
 
-// selection is a change as the checks it reaches are selected.
+// selection is a change as the checks it affects are selected.
 type selection struct {
 	change tree.Changes
 	// files are every file the change adds, modifies or removes. The directories that
@@ -103,26 +103,26 @@ func (s *selection) among(patterns []string) ([]string, error) {
 	return tree.Select(s.files, patterns, nil)
 }
 
-// reachesCheck reports whether the change reaches the check that declares f
+// affectsCheck reports whether the change affects the check that declares f
 // and is built from code: as Checks says, short of its items. When it does, it
 // returns the files of the change among what the check reads, or of its code.
-func (s *selection) reachesCheck(
+func (s *selection) affectsCheck(
 	f *model.Files, code []string,
-) (reached bool, why []string, err error) {
+) (affected bool, why []string, err error) {
 	patterns := slices.Concat(discovery.WithFound(*f, s.found[0], s.found[1]).Read(), code)
 
 	why, err = s.among(patterns)
-	reached = f.History && len(s.files) > 0 || discovery.Refound(*f, s.found[0], s.found[1]) ||
+	affected = f.History && len(s.files) > 0 || discovery.Refound(*f, s.found[0], s.found[1]) ||
 		discovery.Reheld(*f, s.held[0], s.held[1]) || len(why) > 0
 
-	return reached, why, err
+	return affected, why, err
 }
 
 // ofItems returns the check name, an item of each item of the collection kind
-// names, narrowed to the items the change reaches: whole when it reaches every
-// one. It reports whether the change reaches any.
+// names, narrowed to the items the change affects: whole when it affects every
+// one. It reports whether the change affects any.
 func (s *selection) ofItems(ctx context.Context, name, kind string) (Planned, bool, error) {
-	keys, patterns, every, err := s.itemsReached(ctx, kind)
+	keys, patterns, every, err := s.itemsAffected(ctx, kind)
 	if err != nil || len(keys) == 0 {
 		return Planned{}, false, err
 	}
@@ -136,13 +136,13 @@ func (s *selection) ofItems(ctx context.Context, name, kind string) (Planned, bo
 		keys = nil
 	}
 
-	return Planned{Name: name, Keys: keys, Why: why}, true, nil
+	return Planned{Name: name, Keys: keys, Reasons: why}, true, nil
 }
 
-// itemsReached returns the keys of the items of the collection kind names that
-// the change reaches, sorted, what those read at either end of it, and whether
+// itemsAffected returns the keys of the items of the collection kind names that
+// the change affects, sorted, what those read at either end of it, and whether
 // that is every item there is after it. It finds each collection's items once.
-func (s *selection) itemsReached(
+func (s *selection) itemsAffected(
 	ctx context.Context, kind string,
 ) (keys, patterns []string, every bool, err error) {
 	ends, ok := s.items[kind]
@@ -163,7 +163,7 @@ func (s *selection) itemsReached(
 		s.items[kind] = ends
 	}
 
-	return reachedItems(ctx, ends[0], ends[1],
+	return affectedItems(ctx, ends[0], ends[1],
 		func(_ context.Context, patterns []string) (bool, error) {
 			files, err := s.among(patterns)
 
@@ -171,14 +171,14 @@ func (s *selection) itemsReached(
 		})
 }
 
-// reachedItems returns what itemsReached does, given the items of a collection
+// affectedItems returns what itemsAffected does, given the items of a collection
 // before a change and after it, each by its key with the patterns of what it
-// reads, and reaches, which reports whether the change touches any file
+// reads, and affects, which reports whether the change touches any file
 // patterns match. Only an item there is after the change is among the keys:
 // dagger check fails for a key no item has.
-func reachedItems(
+func affectedItems(
 	ctx context.Context, before, after map[string][]string,
-	reaches func(ctx context.Context, patterns []string) (bool, error),
+	affects func(ctx context.Context, patterns []string) (bool, error),
 ) (keys, patterns []string, every bool, err error) {
 	items := slices.Sorted(maps.Keys(after))
 	hit := make([]bool, len(items))
@@ -193,8 +193,8 @@ func reachedItems(
 				return nil
 			}
 
-			reached, rerr := reaches(gctx, after[key])
-			hit[i] = reached
+			affected, rerr := affects(gctx, after[key])
+			hit[i] = affected
 
 			return rerr
 		})

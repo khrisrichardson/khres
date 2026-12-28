@@ -104,7 +104,7 @@ func TestSharedNetwork(t *testing.T) {
 	}
 }
 
-// A plan that reaches no member has no shared job.
+// A plan that selects no member has no shared job.
 func TestSharedNone(t *testing.T) {
 	plan := `[{"daggerModule":"lint","job":"lint","checks":["lint/files"],"collections":[]}]`
 	if jobs := sharedJobs(t, plan, testNetwork()); len(jobs) != 1 || jobs[0].Job != testModule {

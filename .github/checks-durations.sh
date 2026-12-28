@@ -3,7 +3,7 @@
 # successful run of check.yaml on main that ran any, by the job's name in
 # parentheses, its module or a shard of it, so the plan job can start the
 # slowest first. A run that reused a pull request's checks, or whose
-# change reached no module, ran none, so it looks past it. It prints {} when
+# change affected no module, ran none, so it looks past it. It prints {} when
 # none of main's last 20 successful runs ran one. It needs gh with a token that
 # can read the repository's actions, and GITHUB_REPOSITORY.
 set -eu

@@ -14,7 +14,7 @@ them: the Dagger client, OpenTelemetry, genqlient.
 Before it builds a module, the SDK generates the module's code from its scope:
 the files the module reads and the clients it binds. As released, it reads the
 scope through each client's module source, whose ID differs every run, so every
-reconcile generates every scope again, whether or not a change reached it.
+reconcile generates every scope again, whether or not a change affected it.
 
 dagger/go does not suit this workspace. Its cold check was slower here, it
 follows `replace` directives inside dependency modules, which the go command

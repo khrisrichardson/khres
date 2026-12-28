@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Package reconcile brings what generators write up to date with a change to
-// the workspace, as COSI's controllers reconcile resources: a change wakes
+// the workspace, as COSI's controllers reconcile resources: a change affects
 // each generator that reads what it changed, or whose code it changed, its own
-// or that of a module it uses as a client; the changes those make wake the
+// or that of a module it uses as a client; the changes those make affect the
 // next, until no generator changes anything.
 //
 // The generators declare what they read and write, in their model.Files, so
@@ -19,7 +19,7 @@
 // Generators may be built from each other through their clients, as one that
 // writes a module's bindings is from the module that pins what they are of, and
 // no order puts each after the other. None is needed: a change to a client
-// wakes what uses it, whatever ran first, so when nothing is left to run, each
+// affects what uses it, whatever ran first, so when nothing is left to run, each
 // generator last ran on what its clients are now. So a loop through a client is
 // not refused, as one of modules each built from what the other writes whole
 // is. Its generators run one at a time, since two that ran at once, each on
@@ -29,7 +29,7 @@
 // adapter implements over a workspace that runs them.
 //
 // A generator that fails, as one may on a workspace another has yet to bring
-// up to date, runs again when a change wakes it, as a controller is queued
+// up to date, runs again when a change affects it, as a controller is queued
 // again; the reconcile fails only for a generator whose last run failed. A
 // change a generator's declaration does not allow fails it at once.
 package reconcile
@@ -55,8 +55,8 @@ type Options struct {
 	All bool
 	// Network also runs the generators whose output changes with no change to
 	// the workspace, such as the pins, whose sources publish new versions.
-	// Without it, a Network generator runs only when it declares ChangeWakes
-	// and a change wakes it.
+	// Without it, a Network generator runs only when it declares OnChange
+	// and a change affects it.
 	Network bool
 	// Reverse breaks every tie of the order the other way: where nothing
 	// orders two generators, the later by name runs first. Generators whose
@@ -84,9 +84,9 @@ type Generator struct {
 	ClientCode []string
 }
 
-// WokenBy returns the patterns of the files a change to which wakes g: those it
+// AffectedBy returns the patterns of the files a change to which affects g: those it
 // reads, and those of its code and its clients'.
-func (g *Generator) WokenBy() []string {
+func (g *Generator) AffectedBy() []string {
 	return slices.Concat(g.Files.Read(), g.Code, g.ClientCode)
 }
 
@@ -108,9 +108,9 @@ type State[C any] interface {
 	Run(ctx context.Context, name string, gens ownership.Declarations) (C, error)
 	// Apply makes c the workspace's.
 	Apply(c C)
-	// Reaches reports whether c changes a file patterns match; with no
+	// Affects reports whether c changes a file patterns match; with no
 	// patterns, whether it changes any.
-	Reaches(ctx context.Context, c C, patterns []string) (bool, error)
+	Affects(ctx context.Context, c C, patterns []string) (bool, error)
 	// Changed returns the files c changes.
 	Changed(ctx context.Context, c C) ([]string, error)
 	// Declares reports whether c changes what declares the generators: the
@@ -127,11 +127,11 @@ type GeneratorError struct{ Err error }
 func (f GeneratorError) Error() string { return f.Err.Error() }
 func (f GeneratorError) Unwrap() error { return f.Err }
 
-// Settle runs the generators start reaches, or every one with opts.All, until
+// Settle runs the generators start affects, or every one with opts.All, until
 // none changes anything. What it runs next follows from the workspace and the
 // generators left to run, so should both be as they were before, it would go
 // round again for ever: the generators never settle. A generator that fails
-// runs again when a change wakes it; the reconcile fails, once nothing is left
+// runs again when a change affects it; the reconcile fails, once nothing is left
 // to run, for each whose last run failed.
 func Settle[C any](ctx context.Context, s State[C], start C, opts Options) error {
 	r, err := begin(ctx, s, start, opts)
@@ -186,14 +186,14 @@ type reconciler[C any] struct {
 	ran []string
 	// networked is the Network generators that have run, which run no more:
 	// one runs at most once a reconcile, so no change of its own, or of what
-	// its change wakes, runs it again, and a network check and the upgrade
-	// it answers never wake each other round.
+	// its change affects, runs it again, and a network check and the upgrade
+	// it answers never affect each other round.
 	networked map[string]bool
 	// failures is, by generator, the error of a last run that failed.
 	failures map[string]error
 }
 
-// begin returns a reconciler of the generators of s, with those start reaches
+// begin returns a reconciler of the generators of s, with those start affects
 // pending, or every one with opts.All, and with opts.Network every network
 // generator too.
 func begin[C any](ctx context.Context, s State[C], start C, opts Options) (*reconciler[C], error) {
@@ -219,14 +219,15 @@ func begin[C any](ctx context.Context, s State[C], start C, opts Options) (*reco
 	} else {
 		began = time.Now()
 
-		if err := wake(ctx, s, start, gens, "", r.pending); err != nil {
+		if err := markAffected(ctx, s, start, gens, "", r.pending); err != nil {
 			return nil, err
 		}
 
-		logStepf(opts.Log, began, "found what the change wakes: %s", strings.Join(woken(r.pending), ", "))
+		logStepf(opts.Log, began, "found what the change affects: %s",
+			strings.Join(pendingNames(r.pending), ", "))
 	}
 	// A network generator's sources change, not the workspace, so with
-	// opts.Network every one is pending, whatever the change wakes.
+	// opts.Network every one is pending, whatever the change affects.
 	if opts.Network {
 		for name, g := range gens {
 			if g.Files.Network {
@@ -239,7 +240,7 @@ func begin[C any](ctx context.Context, s State[C], start C, opts Options) (*reco
 }
 
 // take takes results, a batch's runs, in turn: a generator's own failure is
-// held until a change wakes it again, a change to a file another of the batch
+// held until a change affects it again, a change to a file another of the batch
 // changed before it leaves its generator pending, to run again on the result,
 // and any other change is applied to the workspace. It returns the results it
 // applied, and fails for a run that failed outside the generator itself, or
@@ -255,7 +256,7 @@ func (r *reconciler[C]) take(ctx context.Context, results []result[C]) ([]result
 		if f, ok := errors.AsType[GeneratorError](res.err); ok {
 			r.failures[res.name] = f.Err
 			logRun(r.opts.Log, res.name, res.began,
-				"failed, to run again when a change wakes it: "+f.Err.Error())
+				"failed, to run again when a change affects it: "+f.Err.Error())
 
 			continue
 		}
@@ -307,7 +308,7 @@ func (r *reconciler[C]) take(ctx context.Context, results []result[C]) ([]result
 }
 
 // follow finds the generators again when applied, the changes take applied,
-// change what declares them, marks pending what each change wakes, and fails
+// change what declares them, marks pending what each change affects, and fails
 // when the workspace and the generators pending are as they were before.
 func (r *reconciler[C]) follow(ctx context.Context, applied []result[C]) error {
 	began := time.Now()
@@ -324,12 +325,12 @@ func (r *reconciler[C]) follow(ctx context.Context, applied []result[C]) error {
 	for _, res := range applied {
 		began = time.Now()
 
-		if err := wake(ctx, r.s, res.change, r.gens, res.name, r.pending); err != nil {
+		if err := markAffected(ctx, r.s, res.change, r.gens, res.name, r.pending); err != nil {
 			return err
 		}
 
-		logStepf(r.opts.Log, began, "found what %s's change wakes: %s",
-			res.name, strings.Join(woken(r.pending), ", "))
+		logStepf(r.opts.Log, began, "found what %s's change affects: %s",
+			res.name, strings.Join(pendingNames(r.pending), ", "))
 		r.ran = append(r.ran, res.name)
 	}
 
@@ -407,8 +408,8 @@ func logStepf(log io.Writer, began time.Time, format string, args ...any) {
 	Logf(log, "  "+format+", in %s\n", append(args, time.Since(began).Round(Precision))...)
 }
 
-// woken returns the generators pending, by name.
-func woken(pending map[string]bool) []string {
+// pendingNames returns the generators pending, by name.
+func pendingNames(pending map[string]bool) []string {
 	var out []string
 
 	for name, p := range pending {
@@ -482,11 +483,11 @@ func ownershipOf(gens map[string]Generator) ownership.Declarations {
 // batch returns the pending generators to run next, at once, in p's order,
 // and none when none is left to run; a Network generator is left out once it
 // has run, as networked says, and without opts.Network unless it declares
-// ChangeWakes. Of the pending generators, it takes those no other pending one
+// OnChange. Of the pending generators, it takes those no other pending one
 // writes for, outside a group of them that write for each other, so one that
 // would run again once what feeds it ran waits for it: of each such group, the
 // first in p's order, and no two of one module, which are built from the same
-// code, so one's write into it would wake the other. None of them writes for
+// code, so one's write into it would affect the other. None of them writes for
 // another, so each reads the same workspace whether the others run before it
 // or beside it.
 func batch(
@@ -531,31 +532,31 @@ func batch(
 
 // runs reports whether a pending generator that declares f may run: any but a
 // Network generator, and that only once, and only with opts.Network unless
-// its declaration says a change wakes it.
+// its declaration says a change affects it.
 func runs(f model.Files, ran bool, opts Options) bool {
 	if !f.Network {
 		return true
 	}
 
-	return !ran && (opts.Network || f.ChangeWakes)
+	return !ran && (opts.Network || f.OnChange)
 }
 
-// Wakes returns the generators of gens that c wakes, sorted, as a reconcile
-// wakes them: those c reaches through what WokenBy returns.
-func Wakes[C any](
+// Affected returns the generators of gens that c affects, sorted, as a reconcile
+// affects them: those c affects through what AffectedBy returns.
+func Affected[C any](
 	ctx context.Context, s State[C], c C, gens map[string]Generator,
 ) ([]string, error) {
 	pending := map[string]bool{}
-	if err := wake(ctx, s, c, gens, "", pending); err != nil {
+	if err := markAffected(ctx, s, c, gens, "", pending); err != nil {
 		return nil, err
 	}
 
-	return woken(pending), nil
+	return pendingNames(pending), nil
 }
 
-// wake marks pending each generator but by that c reaches, through what its
-// WokenBy returns. It asks of every generator at once.
-func wake[C any](
+// markAffected marks pending each generator but by that c affects, through what its
+// AffectedBy returns. It asks of every generator at once.
+func markAffected[C any](
 	ctx context.Context, s State[C], c C,
 	gens map[string]Generator, by string, pending map[string]bool,
 ) error {
@@ -567,14 +568,14 @@ func wake[C any](
 		}
 	}
 
-	reached := make([]bool, len(names))
+	affected := make([]bool, len(names))
 	errs := make([]error, len(names))
 
 	var wg sync.WaitGroup
 	for i, name := range names {
 		wg.Go(func() {
 			g := gens[name]
-			reached[i], errs[i] = s.Reaches(ctx, c, g.WokenBy())
+			affected[i], errs[i] = s.Affects(ctx, c, g.AffectedBy())
 		})
 	}
 
@@ -585,7 +586,7 @@ func wake[C any](
 	}
 
 	for i, name := range names {
-		pending[name] = reached[i]
+		pending[name] = affected[i]
 	}
 
 	return nil
@@ -753,7 +754,7 @@ func (e edges) union(f edges) edges {
 // whole when the generator writes any such file whole. Generators of one module
 // are built from the same code, so a write into it orders none of them by code,
 // as a generator's write into what it reads or is built from orders nothing; it
-// wakes the others all the same. A claim that yields, such as a formatter's,
+// affects the others all the same. A claim that yields, such as a formatter's,
 // orders nothing either: whatever runs after it, its part is the one that gives
 // way.
 func derive[C any](
@@ -849,7 +850,7 @@ func filesOf[C any](
 // ordered returns names in an order in which each comes before those it has
 // an edge to, by code or data, but within a group of generators that reach
 // each other, which run in the order their code edges alone give, and again
-// as each wakes the others, until they settle. Groups run in turn, each when
+// as each affects the others, until they settle. Groups run in turn, each when
 // none it depends on is left. It is an error when a loop of code edges passes
 // through a file written whole: two generators each built from what the other
 // writes whole settle in no order. A loop of data edges is only generators

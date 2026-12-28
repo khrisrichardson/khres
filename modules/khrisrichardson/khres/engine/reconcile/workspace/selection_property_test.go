@@ -96,7 +96,7 @@ func judgeSelected(t *rapid.T) []string {
 				name, ok, p.Keys, affected, want)
 		}
 
-		for _, file := range p.Why {
+		for _, file := range p.Reasons {
 			was, before := d.before[file]
 			is, after := d.after[file]
 
@@ -227,7 +227,7 @@ func (d *drawn) affected(t *rapid.T, name string) (items []string, affected bool
 // match, in the order declared, or that it is built from.
 //
 // It leaves out the files a discovery reads to find those, which a check is handed too:
-// a change to one of them that alters nothing found reaches no check, by design, since
+// a change to one of them that alters nothing found affects no check, by design, since
 // what a check examines is what was found.
 func (d *drawn) handed(t *rapid.T, name string, source tree.Files) string {
 	var (

@@ -28,8 +28,8 @@ var acceptedFiles = declaration.Files{
 	Outputs: []declaration.Output{{
 		Kind: declaration.Shared, Paths: []string{"**/*.json"}, Part: vex.Statements(),
 	}},
-	Network:     true,
-	ChangeWakes: true,
+	Network:  true,
+	OnChange: true,
 }
 
 // Accepted drops from the OpenVEX documents what no longer needs accepting.

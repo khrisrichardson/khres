@@ -72,7 +72,7 @@ func shardJobs(t *testing.T, plan string) []testJob {
 	return jobs
 }
 
-// A plan that reaches every item of a spread check runs a job for each shard,
+// A plan that selects every item of a spread check runs a job for each shard,
 // which together hold every item once, each job keeping its own caches, and
 // the module's other checks run in the first.
 func TestShardsWhole(t *testing.T) {
@@ -130,7 +130,7 @@ func TestShardsWholePlaced(t *testing.T) {
 	}
 }
 
-// A plan that reaches only some items of a spread check runs them in one job,
+// A plan that selects only some items of a spread check runs them in one job,
 // which restores the caches of the shards they fall in and keeps none.
 func TestShardsSome(t *testing.T) {
 	keys := []string{testKeys[0], testKeys[len(testKeys)-1]}

@@ -23,12 +23,12 @@ written. A bug fix or a documentation change can go straight to a pull request.
 - **Tests.** New or changed behavior comes with tests in the same pull request:
   Go tests beside the code they test, in `*_test.go` files, which
   `go-validate/modules/test` runs, with the race detector, for every Go module
-  the change reaches. A change to a generator's output is covered by its stale
+  the change affects. A change to a generator's output is covered by its stale
   check, which fails when the committed files differ from what the generator
   writes.
-- **A passing `dagger check`.** CI runs every check the change reaches on each
+- **A passing `dagger check`.** CI runs every check the change affects on each
   pull request, as the decision
-  [a change runs what it reaches](docs/decisions/0009-a-change-runs-what-it-reaches.md)
+  [a change runs what it affects](docs/decisions/0009-a-change-runs-what-it-affects.md)
   describes; run them locally first, as
   [Getting started](README.md#getting-started) shows. Among them are
   golangci-lint, govulncheck, Grype, the secret scan and the stale checks of the
