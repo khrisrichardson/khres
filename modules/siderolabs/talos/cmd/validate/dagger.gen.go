@@ -337,6 +337,13 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return nil, (*TalosValidate).Patches(&parent, ctx, ws)
+		case "Planted":
+			var parent TalosValidate
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return nil, (*TalosValidate).Planted(&parent, ctx)
 		case "Ports":
 			var parent TalosValidate
 			err = json.Unmarshal(parentJSON, &parent)
