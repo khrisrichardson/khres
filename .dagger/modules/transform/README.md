@@ -77,15 +77,24 @@ A rule matches its pins by the purls their markers write, `matchDepNames`, or
 their files, `matchFileNames`, each exact or a pattern with `*` and `**`. It
 states a SemVer range or `"*"`, `allowedVersions`; whether pre-releases count,
 `ignoreUnstable: false`; the days a release waits, `minimumReleaseAge: 7 days`;
-or that no release moves the pin until someone approves it,
-`dependencyDashboardApproval: true`. `transform/pins` fails on any other option,
-on a rule or a name that no pin matches, and on two rules that tell apart pins
-of one source, since it looks a source up once. A pin whose setter names a
-Transformer follows that alone, but for whether it waits for approval.
+that a release with no known date may move the pin,
+`minimumReleaseAgeBehaviour: timestamp-optional`; or that no release moves the
+pin until someone approves it, `dependencyDashboardApproval: true`.
+`transform/pins` fails on any other option, on a rule or a name that no pin
+matches, and on two rules that tell apart pins of one source, since it looks a
+source up once. A pin whose setter names a Transformer follows that alone, but
+for whether it waits for approval.
 
 A pin that waits for approval is looked up as any other, and `apply` and
 `transform/pins` leave it where it is, a fix for a vulnerability included. That
 is for a pin a step of the workspace's own moves, or one a person should.
+
+`lookup-with-renovate` cannot tell how old a new commit of a Git branch is, nor
+a new archive from a host outside GitHub, since Renovate reads no date of
+either. Such a pin waits, and is reported as held for want of a release date,
+unless a rule says that it may move without one. A rule of
+`minimumReleaseAge: 0 days` leaves it nothing to wait for. An image waits for
+its build date instead, which `apply` reads.
 
 A rule may hold until a day, which `matchJsonata` states in this one form:
 
@@ -297,7 +306,10 @@ publisher's own word. An image dated after the floor's cutoff, that of
 `releaseAgeDays` or of the pin's `minimumReleaseAge` in `update-policy.yaml`,
 waits, and so does one with no known date, as a reproducible build that writes
 1970-01-01. Such a pin is in `held` too. A tag that names no one release, such
-as `latest`, moves as published, since it keeps no older build to wait on.
+as `latest`, moves as published, since it keeps no older build to wait on. Of
+any other pin `apply` takes the report's word: what `lookup` and
+`lookup-with-renovate` hold for its age stays, and a report from elsewhere that
+offers a version without its date moves the pin.
 
 An image that waits gives way to an older version the report offers. For a pin
 that takes patches alone, that is any newer patch. Another is offered only the

@@ -34,7 +34,10 @@ import (
 // Renovate asks each registry in a run of its own, all at once, and holds each pin to
 // what update-policy.yaml says of it. A registry that refuses, as one over its limit
 // does, costs its own pins, which have a warning that says so, and no others. A version
-// that the policy or the release-age floor holds back is named, with pendingChecks set.
+// that the policy or the release-age floor holds back is named, with pendingChecks set. So
+// is a new commit of a Git branch, or an archive from a host outside GitHub, since neither
+// has a date to tell its age by: it waits until a rule of the policy says that it may move
+// without one, by minimumReleaseAgeBehaviour: timestamp-optional.
 //
 // A release that fixes a known vulnerability of the one a pin is at, or would move to,
 // does not wait for its age, as osv.dev knows npm packages, crates, Wolfi packages and Go

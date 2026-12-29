@@ -709,12 +709,12 @@ packageRules that a pin lookup here follows, so a kind of pin Renovate takes
 over keeps its rules.
 
 It is a strict subset. A rule names its pins by name or by a pattern with \* and
-\*\*, and states a range, whether pre-releases count, an age in whole days and
-whether its pins wait for someone's approval. It may state the day it holds
-until. Read refuses any other option, a name or range that is a regular
-expression, a name that starts with ! to leave pins out, an age in another unit,
-any condition but a day, and a rule without a description, since what is passed
-over would look as if it held.
+\*\*, and states a range, whether pre-releases count, an age in whole days,
+whether a release needs a date to have that age, and whether its pins wait for
+someone's approval. It may state the day it holds until. Read refuses any other
+option, a name or range that is a regular expression, a name that starts with !
+to leave pins out, an age in another unit, any condition but a day, and a rule
+without a description, since what is passed over would look as if it held.
 
 A Policy has every rule, one whose day has passed too, so what is written from
 it does not change by itself. What looks for a newer version asks On for the
