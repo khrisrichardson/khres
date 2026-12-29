@@ -26,6 +26,8 @@ func TestSourcesIn(t *testing.T) {
 			"# A package, not built here.\nX_APK: 1.2.3-r0 # pin: pkg:apk/wolfi/x\n",
 		".github/workflows/a.yaml": "uses: actions/cache@" + commit +
 			" # pin: pkg:github/actions/cache\n",
+		"dagger.toml": "[modules.z]\nsource = \"github.com/z/z@" + commit +
+			"\" # pin: pkg:github/z/z@main\n",
 		"modules/y/y/cmd/y/pinned.go": "package main\n\nconst (\n" +
 			"\t// Built from source: it is rebuilt\n\t// with plugins.\n" +
 			"\ty = \"v1.2.3@sha1:" + commit + "\" // pin: pkg:github/y/y\n)\n",

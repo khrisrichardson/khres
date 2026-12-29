@@ -384,12 +384,13 @@ func TestMarked(t *testing.T) {
 }
 
 // MarkedAlone returns the pins no setter names: a Go file's, whose setter's text is
-// prose, and a YAML file's with a marker alone.
+// prose, a TOML file's, and a YAML file's with a marker alone.
 func TestMarkedAlone(t *testing.T) {
 	alone, err := MarkedAlone(t.Context(), tree.Files{
 		envPins:   markedGit + "X: 1.0.0 # pin: pkg:npm/x\n",
 		markedGo:  "package m\n\nconst v = \"1\" // pin: pkg:npm/y # kpt-set: ${y}\n",
 		otherFile: "G: 2.56.1-r4" + gitComment,
+		"z.toml":  "[a]\nb = \"1\" # pin: pkg:npm/z\n",
 	})
 
 	places := make([]string, 0, len(alone))
@@ -397,7 +398,8 @@ func TestMarkedAlone(t *testing.T) {
 		places = append(places, alone[i].File+" "+alone[i].Symbol)
 	}
 
-	if want := []string{markedGo + " v", envPins + " X"}; err != nil || !slices.Equal(places, want) {
+	want := []string{markedGo + " v", envPins + " X", "z.toml a.b"}
+	if err != nil || !slices.Equal(places, want) {
 		t.Errorf("MarkedAlone = %q, %v, want %q", places, err, want)
 	}
 

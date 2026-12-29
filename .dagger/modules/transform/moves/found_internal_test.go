@@ -164,6 +164,26 @@ func TestFoundKept(t *testing.T) {
 	}
 }
 
+// A branch keeps its name when it moves, so a run that failed, which moves nothing, can't
+// say that a pin of one is current.
+func TestFoundBranchInAFailedRun(t *testing.T) {
+	branch := "X: main@sha1:" + strings.Repeat("a", 40) + " # pin: pkg:github/siderolabs/talos\n"
+	result := Result{
+		Setter: foundTalos, File: foundFile, Reason: transform.ReasonNewest, Version: "main",
+	}
+
+	if got := findOne(t, branch, branch, nil, nil, result); got.State != pinsreport.Current {
+		t.Errorf("a run that did not fail: found %+v; want it current", got)
+	}
+
+	result.Failed = true
+
+	got := findOne(t, branch, branch, nil, nil, result)
+	if got.State != pinsreport.Unreadable || !strings.Contains(got.Why, "whether main is at") {
+		t.Errorf("a failed run: found %+v; want it unreadable, saying why", got)
+	}
+}
+
 // A pin that moved says to what, and which newer version was too young; one whose
 // new version its signature rule rejects is held, and one whose rule could not be
 // asked is unreadable.

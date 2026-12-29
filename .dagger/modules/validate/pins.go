@@ -18,7 +18,7 @@ import (
 	"dagger/validate/internal/dagger"
 )
 
-// pinsFiles is what Pins reads: the YAML and Go files a pin may be in, the
+// pinsFiles is what Pins reads: the YAML, Go and TOML files a pin may be in, the
 // .krmignore, which says which hold stale pins on purpose, and .gitattributes,
 // which says which files are generated.
 var pinsFiles = declaration.Files{
@@ -40,8 +40,8 @@ var pinsFiles = declaration.Files{
 //
 // A value with neither is a pin all the same when a digest or a full commit
 // fixes it: an image or a version at a sha256, a tag at a sha1, or a GitHub
-// Action at its commit. It must have a marker too, in every YAML and Go file but
-// Go's tests, those .krmignore lists and the generated ones. A version alone
+// Action or a Dagger module at its commit. It must have a marker too, in every YAML, Go
+// and TOML file but Go's tests, those .krmignore lists and the generated ones. A version alone
 // looks like any other string, so one with no marker is not found, and neither
 // is a digest inside a longer text, such as a script. A pinned.go is the
 // exception: it holds a module's pins and nothing else, so each of its strings

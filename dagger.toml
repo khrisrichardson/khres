@@ -5,7 +5,7 @@
 # volumes around the go build of every module built without dagger/go
 # (dagger/go-sdk#122) and generate a scope unchanged inputs leave cached. `decision://the-go-sdk-from-a-fork-with-go-caches` says when it returns to dagger/go-sdk.
 [modules.go-sdk]
-source = "github.com/khrisrichardson/go-sdk@20d090587f86cedff086726e96d1caf4686da09f"
+source = "github.com/khrisrichardson/go-sdk@20d090587f86cedff086726e96d1caf4686da09f" # pin: pkg:github/khrisrichardson/go-sdk@khres-v1.16.0
 
 # Every Go module of the workspace: the generated entrypoint, with unified
 # client bindings, targeting this Dagger release. Each module's process is

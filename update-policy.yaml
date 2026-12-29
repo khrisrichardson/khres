@@ -18,6 +18,10 @@ packageRules:
   matchDepNames:
   - pkg:github/**
   allowedVersions: "*"
+- description: The Go SDK's fork replays its changes onto each release on a new branch, so the pin moves by hand, as decision 10 says.
+  matchDepNames:
+  - pkg:github/khrisrichardson/go-sdk
+  dependencyDashboardApproval: true
 - description: The next Talos release of any kind, betas included, so the clusters are checked against it before it ships.
   matchFileNames:
   - modules/siderolabs/talos/cmd/validate/pinned.go

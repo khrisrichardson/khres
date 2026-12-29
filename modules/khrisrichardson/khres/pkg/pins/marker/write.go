@@ -18,7 +18,8 @@ var errPlace = errors.New("the pin's value is not where it was read, or does not
 // Write returns contents, the text of file, with each of moved, a pin Read
 // returned of it with another Version and Digest, written where it stands. It
 // replaces the version and what fixes its content, and nothing else: a name
-// before them, the quotes, the purl and every comment stay as written.
+// before them, the quotes, the purl and every comment stay as written. So does the branch
+// that a marker names, so a pin of one moves to another commit of it alone.
 //
 // It reads the result again, and fails unless the pins of moved, and they
 // alone, are what changed.
@@ -56,16 +57,26 @@ func Write(file, contents string, moved []Pin) (string, error) {
 	return out, nil
 }
 
+// held returns what of p its value holds: all that Value returns, but for a branch, which
+// its marker names.
+func (p *Pin) held() string {
+	if p.Branch {
+		return p.Digest
+	}
+
+	return p.Value()
+}
+
 // write returns contents with the string of h holding the value of pin.
 func (h *held) write(contents string, pin *Pin) (string, error) {
-	name, ok := strings.CutSuffix(h.value, h.Value())
+	name, ok := strings.CutSuffix(h.value, h.held())
 	if !ok {
 		return "", errPlace
 	}
 
 	token := h.token
 
-	if token.New, ok = h.written(name + pin.Value()); !ok || token.Old == "" {
+	if token.New, ok = h.written(name + pin.held()); !ok || token.Old == "" {
 		return "", errPlace
 	}
 

@@ -18,9 +18,15 @@ import (
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 )
 
-// MarkedPatterns are what Mismarked, Marked, MarkedAlone and Markers read: the YAML and Go
-// files, any of which may hold a marked pin, and the .krmignore.
-var MarkedPatterns = slices.Concat(Patterns, []string{"**/*.go"})
+// MarkedPatterns are what Mismarked, Marked, MarkedAlone and Markers read: the YAML, Go
+// and TOML files, any of which may hold a marked pin, and the .krmignore.
+var MarkedPatterns = slices.Concat(Patterns, []string{"**/*.go", "**/*.toml"})
+
+// setsNothing reports whether no setter writes file, by its name: in Go and in TOML, a
+// setter's text is prose.
+func setsNothing(file string) bool {
+	return strings.HasSuffix(file, ".go") || strings.HasSuffix(file, ".toml")
+}
 
 // holdsPin matches a pin's marker or setter.
 var holdsPin = regexp.MustCompile(marker.Key.Search() + "|" + setters.Default.Search())
@@ -83,7 +89,7 @@ func Mismarked(
 	return examined, found, nil
 }
 
-// MarkedAlone returns the pins of Marked that no setter names, as a Go file's: those
+// MarkedAlone returns the pins of Marked that no setter names, as a Go or TOML file's: those
 // Read does not return.
 func MarkedAlone(ctx context.Context, source tree.Tree) ([]marker.Pin, error) {
 	var alone []marker.Pin
@@ -97,8 +103,7 @@ func MarkedAlone(ctx context.Context, source tree.Tree) ([]marker.Pin, error) {
 		lines := strings.Split(contents, "\n")
 
 		for i := range of {
-			// In Go, a setter's text is prose.
-			if _, isSet := Parse(lines[of[i].Line-1]); !isSet || strings.HasSuffix(file, ".go") {
+			if _, isSet := Parse(lines[of[i].Line-1]); !isSet || setsNothing(file) {
 				alone = append(alone, of[i])
 			}
 		}
@@ -239,7 +244,7 @@ func wrongMarks(file, contents string) []string {
 		return []string{err.Error()}
 	}
 
-	if strings.HasSuffix(file, ".go") {
+	if setsNothing(file) {
 		return nil
 	}
 

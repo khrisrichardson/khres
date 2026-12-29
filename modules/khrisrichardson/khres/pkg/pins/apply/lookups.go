@@ -26,6 +26,9 @@ type Lookups struct {
 	// Contains reports whether descendant, a commit of the Git repository at url, is
 	// ancestor or comes after it.
 	Contains func(ctx context.Context, url, descendant, ancestor string) (bool, error)
+	// Uses reports whether the Git repository at url has, at commit, a GitHub Action, a
+	// workflow or a Dagger module at path. Without it, no path is looked up.
+	Uses func(ctx context.Context, url, commit, path string) (bool, error)
 	// Digest returns the digest, sha256:<hex>, that tag names in an image
 	// repository, the index's for an image of several platforms, and false when
 	// the repository has no such tag.
@@ -99,9 +102,9 @@ func (ask *Lookups) of(pins []marker.Pin, e *entry) (look lookup, orders bool) {
 			return func(ctx context.Context, e *entry) (rule, message string, err error) {
 				return ask.action(ctx, e, pins, address)
 			}, true
-		case named && e.offered.NewValue == e.version:
+		case named && (p.Branch || e.offered.NewValue == e.version):
 			return func(ctx context.Context, e *entry) (rule, message string, err error) {
-				return ask.branch(ctx, e, address)
+				return ask.branch(ctx, e, pins, address)
 			}, true
 		}
 	}

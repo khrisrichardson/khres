@@ -636,10 +636,11 @@ version@sha256:digest. A file is read and hashed here, and the value that holds
 its name at that version moves with it. So is an archive that a host outside
 GitHub serves, when a package registers how that host is read.
 
-It moves the commit of a GitHub Action, which has no version beside it, to one
-that a tag of a newer version names, and the commit pinned of a Git branch,
-which has the branch's name in place of a tag, to a later one on that branch. A
-tag that names another commit than it did is never taken for a branch.
+It moves the commit of a GitHub Action or a Dagger module, which has no version
+beside it, to one that a tag of a newer version names and that still has what
+the pin uses at its path, and the commit pinned of a Git branch, which has the
+branch's name in place of a tag, to a later one on that branch. A tag that names
+another commit than it did is never taken for a branch.
 
 It moves a version alone too: a package's, once its source has the version and
 its publisher has not withdrawn it, and a Git tag's that the repository has.
@@ -665,7 +666,7 @@ A component is one package at one version, named by its canonical Package URL
 - an image's digest is its purl's version, and its tag the tag qualifier;
 - a Git tag's commit is in the vcs\_url qualifier, since it names a commit and
   is not the hash of a file;
-- a GitHub Action's version is its commit;
+- the version of a GitHub Action or a Dagger module is its commit;
 - a file's SHA-256 is the component's hash, and the \* of a file\_name is
   replaced by the release's tag, so the purl has the file's real name.
 
@@ -691,15 +692,29 @@ and in Go a string literal:
 const goVersion = "1.27.5" // pin: pkg:golang/go
 ```
 
+and in TOML a string of one line, as the source of a module in dagger.toml:
+
+```text
+source = "github.com/o/r/dir@<commit>" # pin: pkg:github/o/r
+```
+
+Such a commit is that of a release, whose tag names it. One of a branch has the
+branch where a purl has a version, since the value has no place for it:
+
+```text
+source = "github.com/o/r/dir@<commit>" # pin: pkg:github/o/r@main
+```
+
 The value is the version alone, or the version with what fixes its content:
 version@sha256:digest for a file or an image, version@sha1:commit for a Git tag.
 Where another tool reads the value, it may start with a name, which must be the
 one the purl has: repository:tag@sha256:digest for an image, and
-owner/repository/path@commit for a GitHub Action, whose version is its commit. A
-marker that cannot be read, or that stands beside no value or several, is an
-error, never skipped, since a pin nobody reads goes stale unseen. A Go comment
-alone on its line that says something before the marker, as the examples above
-do, is text. Write moves a pin where it stands.
+owner/repository/path@commit for a GitHub Action, or
+github.com/owner/repository/path@commit for a Dagger module, whose version is
+its commit. A marker that cannot be read, or that stands beside no value or
+several, is an error, never skipped, since a pin nobody reads goes stale unseen.
+A Go or TOML comment alone on its line that says something before the marker, as
+the examples above do, is text. Write moves a pin where it stands.
 
 </details>
 

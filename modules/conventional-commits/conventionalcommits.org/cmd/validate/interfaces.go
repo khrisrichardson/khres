@@ -248,17 +248,17 @@ const fileName = "file_name"
 func packages(ps []marker.Pin) map[string][]marker.Pin {
 	out := map[string][]marker.Pin{}
 
-	for _, p := range ps {
-		name := p.Purl
+	for i := range ps {
+		name := ps[i].Purl
 
-		if of, err := packageurl.FromString(p.Purl); err == nil {
+		if of, err := packageurl.FromString(name); err == nil {
 			of.Qualifiers = slices.DeleteFunc(of.Qualifiers, func(q packageurl.Qualifier) bool {
 				return q.Key == fileName
 			})
 			name = of.ToString()
 		}
 
-		out[name] = append(out[name], p)
+		out[name] = append(out[name], ps[i])
 	}
 
 	return out
@@ -268,12 +268,12 @@ func packages(ps []marker.Pin) map[string][]marker.Pin {
 func version(ps []marker.Pin) string {
 	held := ""
 
-	for i, p := range ps {
-		if i > 0 && p.Version != held {
+	for i := range ps {
+		if i > 0 && ps[i].Version != held {
 			return ""
 		}
 
-		held = p.Version
+		held = ps[i].Version
 	}
 
 	return held

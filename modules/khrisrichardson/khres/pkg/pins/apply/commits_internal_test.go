@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 )
 
 // commitOf returns a commit whose object ID is c repeated.
@@ -22,6 +23,8 @@ type gitRepository struct {
 	address        string
 	tags, branches map[string]string
 	parents        map[string]string
+	// gone are the paths a commit no longer has, by commit.
+	gone map[string][]string
 	// down is what can't be asked of it, by the name of the Lookups' field.
 	down string
 }
@@ -51,6 +54,13 @@ func (r *gitRepository) lookups() *Lookups {
 
 			return r.tags, nil
 		},
+		Uses: func(_ context.Context, url, commit, path string) (bool, error) {
+			if r.down == "Uses" || url != r.address {
+				return false, errDown
+			}
+
+			return !slices.Contains(r.gone[commit], path), nil
+		},
 		Contains: func(_ context.Context, url, descendant, ancestor string) (bool, error) {
 			if r.down == "Contains" || url != r.address {
 				return false, errDown
@@ -66,6 +76,12 @@ func (r *gitRepository) lookups() *Lookups {
 		},
 	}
 }
+
+// modules is the purl of a repository of Dagger modules, at modulesAddress.
+const (
+	modules        = "pkg:github/o/modules"
+	modulesAddress = "https://github.com/o/modules"
+)
 
 // An Action moves, by its commit, only to one that a tag of a newer version names. Its
 // path in the repository, and what else uses the commit, stay.
@@ -152,6 +168,159 @@ func TestRunActions(t *testing.T) {
 				t.Errorf("Written = %q; want %q", got.Written, want)
 			}
 		})
+	}
+}
+
+// A Dagger module moves by its commit as an Action does, and only to a release that still
+// has it at its path: one that moved is named, and none of its repository's pins move.
+func TestRunModules(t *testing.T) {
+	const (
+		file   = "dagger.toml"
+		lint   = "modules/lint"
+		format = "modules/format"
+	)
+
+	pinned, newest := commitOf("1"), commitOf("2")
+
+	installs := func(commit string) string {
+		return "[modules.format] # why\nsource = 'github.com/o/modules/" + format + "@" + commit +
+			"' # pin: " + modules + "\n\n[modules.lint]\nsource = \"github.com/o/modules/" + lint + "@" +
+			commit + "\" # pin: " + modules + "\n[modules.root]\nsource = \"github.com/o/modules@" + commit +
+			"\" # pin: " + modules + "\n"
+	}
+
+	for name, tt := range map[string]struct {
+		gone       []string
+		down       string
+		rule, says string
+	}{
+		"each still there": {},
+		"one gone": {
+			gone: []string{lint}, rule: RulePath,
+			says: "v2.0.0 of " + modules + ", commit " + newest + ", has no GitHub Action, workflow or " +
+				"Dagger module at " + lint + ":",
+		},
+		"two gone":        {gone: []string{lint, format}, rule: RulePath, says: format + " and " + lint},
+		"no path to read": {down: "Uses", says: "look up " + format + " in v2.0.0"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			source := gitRepository{
+				address: modulesAddress, down: tt.down,
+				tags: map[string]string{"v1.0.0": pinned, "v2.0.0": newest},
+				gone: map[string][]string{newest: tt.gone},
+			}
+
+			got, err := Run(t.Context(), tree.Files{file: installs(pinned)},
+				reportOf(dep(t, modules, pinned, pinned, offer{newest, newest})), source.lookups())
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			judged(t, got, tt.rule, tt.says)
+
+			want := map[string]string{}
+			if tt.says == "" {
+				want[file] = installs(newest)
+			}
+
+			if !maps.Equal(got.Written, want) {
+				t.Errorf("Written = %q; want %q", got.Written, want)
+			}
+		})
+	}
+}
+
+// A module at a commit of a branch, which its marker names, moves along that branch alone,
+// and only to a commit that still has it.
+func TestRunModuleBranch(t *testing.T) {
+	const (
+		file   = "dagger.toml"
+		branch = "fork-v1.0.0"
+	)
+
+	pinned, head := commitOf("1"), commitOf("2")
+
+	installs := func(commit string) string {
+		return "a = \"github.com/o/modules/b@" + commit + "\" # pin: " + modules + "@" + branch + "\n"
+	}
+
+	for name, tt := range map[string]struct {
+		offered    offer
+		gone       []string
+		rule, says string
+	}{
+		"its head": {offered: offer{branch, head}},
+		"one that lacks it": {
+			offered: offer{branch, head}, gone: []string{"b"}, rule: RulePath, says: "at b:",
+		},
+		"to a tag": {
+			offered: offer{"fork-v1.1.0", head}, rule: RuleOrder, says: "at a commit of branch " + branch,
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			source := gitRepository{
+				address: modulesAddress, tags: map[string]string{"fork-v1.1.0": head},
+				branches: map[string]string{branch: head}, parents: map[string]string{head: pinned},
+				gone: map[string][]string{head: tt.gone},
+			}
+
+			got, err := Run(t.Context(), tree.Files{file: installs(pinned)},
+				reportOf(dep(t, modules, branch, pinned, tt.offered)), source.lookups())
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			judged(t, got, tt.rule, tt.says)
+
+			want := map[string]string{}
+			if tt.says == "" {
+				want[file] = installs(head)
+			}
+
+			if !maps.Equal(got.Written, want) {
+				t.Errorf("Written = %q; want %q", got.Written, want)
+			}
+		})
+	}
+}
+
+// A newer commit of a branch that waits for approval is named, since the branch stays.
+func TestRunBranchApproval(t *testing.T) {
+	const why = "a person moves it"
+
+	pinned, head := commitOf("1"), commitOf("2")
+
+	got, err := Run(t.Context(), tree.Files{
+		"a.yaml": "a: main@sha1:" + pinned + " # pin: " + modules + "\n",
+	}, reportOf(dep(t, modules, "main", pinned, offer{"main", head})), &Lookups{
+		Approval: func([]marker.Pin) string { return why },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := "a: main at " + head + " waits: " + why
+	if len(got.Held) != 1 || got.Held[0].Message != want || len(got.Written) != 0 {
+		t.Errorf("Run = %+v; want it held, saying %q", got, want)
+	}
+}
+
+// Without a lookup of paths, none is asked for.
+func TestRunModulesUnasked(t *testing.T) {
+	source := gitRepository{
+		address: modulesAddress,
+		tags:    map[string]string{"v1.0.0": commitOf("1"), "v2.0.0": commitOf("2")},
+	}
+	ask := source.lookups()
+	ask.Uses = nil
+
+	got, err := Run(t.Context(), tree.Files{
+		"dagger.toml": "a = \"github.com/o/modules/b@" + commitOf("1") + "\" # pin: " + modules + "\n",
+	}, reportOf(
+		dep(t, modules, commitOf("1"), commitOf("1"), offer{commitOf("2"), commitOf("2")}),
+	), ask)
+	if err != nil || len(got.Written) != 1 {
+		t.Errorf("Run = %+v, %v; want the pin moved", got, err)
 	}
 }
 

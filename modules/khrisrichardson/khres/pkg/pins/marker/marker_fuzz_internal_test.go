@@ -9,7 +9,7 @@ import (
 )
 
 // FuzzRead checks that every pin Read returns stands on a line that holds its
-// marker as written, in YAML and in Go, and that reading the same
+// marker as written, in YAML, in Go and in TOML, and that reading the same
 // text again returns as many.
 func FuzzRead(f *testing.F) {
 	for _, seed := range []string{
@@ -20,21 +20,25 @@ func FuzzRead(f *testing.F) {
 		"a: [ # pin: pkg:npm/x\n  v1]\n--- # pin: pkg:npm/x\n",
 		"package a\nconst a = \"v1\" // pin: pkg:golang/go\n",
 		"package a\nvar a = map[string]string{\n\t\"x\": `v1`, // pin: pkg:npm/x\n}\n",
+		"[[a]]\nb = { c = ['v1'] } # pin: pkg:npm/x\n",
+		"a = [ # pin: pkg:npm/x\n\"v1\", # why\n# pin: pkg:npm/x\n]\n",
 	} {
 		f.Add(seed)
 	}
 
 	f.Fuzz(func(t *testing.T, contents string) {
-		for _, file := range []string{yamlFile, goFile} {
+		for _, file := range []string{yamlFile, goFile, tomlFile} {
 			pins, err := Read(file, contents)
 			if err != nil {
 				continue
 			}
 
 			lines := strings.Split(contents, "\n")
-			for _, p := range pins {
+
+			for i := range pins {
+				p := &pins[i]
 				if p.Line < 1 || p.Line > len(lines) || !strings.Contains(lines[p.Line-1], p.Written) {
-					t.Errorf("Read(%s, %q) = %+v, which its line does not hold", file, contents, p)
+					t.Errorf("Read(%s, %q) = %+v, which its line does not hold", file, contents, *p)
 				}
 			}
 

@@ -54,13 +54,17 @@ func TestUnmarked(t *testing.T) {
 		"a key in Go": {
 			goFile, "package a\n\nvar v = map[string]int{\"" + image + "\": 1}\n", nil,
 		},
-		"a comment":         {goFile, "package a\n\n// " + image + "\nconst v = 1\n", nil},
-		"a digest alone":    {yamlFile, "a: sha256:" + sha256Hex + "\nb: " + sha1Hex + "\n", nil},
-		"a short commit":    {yamlFile, "uses: actions/cache@" + sha1Hex[:39] + "\n", nil},
-		"a longer digest":   {yamlFile, "image: " + image + "0\n", nil},
-		"no repository":     {yamlFile, "a: v1@" + sha1Hex + "\n", nil},
-		"inside a script":   {yamlFile, "run: docker pull " + image + "\n", nil},
-		"another file type": {"a/README.md", "image: " + image + "\n", nil},
+		"a comment":       {goFile, "package a\n\n// " + image + "\nconst v = 1\n", nil},
+		"a digest alone":  {yamlFile, "a: sha256:" + sha256Hex + "\nb: " + sha1Hex + "\n", nil},
+		"a short commit":  {yamlFile, "uses: actions/cache@" + sha1Hex[:39] + "\n", nil},
+		"a longer digest": {yamlFile, "image: " + image + "0\n", nil},
+		"no repository":   {yamlFile, "a: v1@" + sha1Hex + "\n", nil},
+		"inside a script": {yamlFile, "run: docker pull " + image + "\n", nil},
+		"a module in TOML": {
+			tomlFile, "# why\n[a]\nsource = \"" + module + "\"\nb = 1\n", []Value{{3, module}},
+		},
+		"a marked module in TOML": {tomlFile, "a = \"" + module + "\" # pin: " + repository + "\n", nil},
+		"another file type":       {"a/README.md", "image: " + image + "\n", nil},
 	} {
 		got, err := Unmarked(tt.file, tt.contents)
 		if err != nil || !slices.Equal(got, tt.want) {
@@ -81,6 +85,7 @@ func TestUnmarkedUnreadable(t *testing.T) {
 		{yamlFile, "a: [x@sha256:" + sha256Hex + "\n"},
 		{goFile, "const v = \"x@sha256:" + sha256Hex + "\"\n"},
 		{yamlFile, "a: 1.0.0 # pin: npm/x\n"},
+		{tomlFile, "a = x@sha256:" + sha256Hex + "\n"},
 	} {
 		got, err := Unmarked(tt.file, tt.contents)
 		if err == nil || !regexp.MustCompile("^"+tt.file+": ").MatchString(err.Error()) || got != nil {

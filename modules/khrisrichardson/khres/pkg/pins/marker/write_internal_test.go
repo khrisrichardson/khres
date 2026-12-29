@@ -23,8 +23,8 @@ func move(t *testing.T, file, contents string, line int, version, digest string)
 		t.Fatal(err)
 	}
 
-	for _, p := range pins {
-		if p.Line == line {
+	for i := range pins {
+		if p := pins[i]; p.Line == line {
 			p.Version, p.Digest = version, digest
 
 			return p
