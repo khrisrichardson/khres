@@ -40,14 +40,15 @@ var (
 		"which govulncheck can't read")
 )
 
-// ReleasedImages are the images a published release ships, and what they reach.
+// ReleasedImages are the images a published release ships.
 type ReleasedImages struct {
 	// Release is the release's tag.
 	Release string
 	// Images are the images, sorted, each by its digest.
 	Images []string
-	// Reached are the vulnerabilities they reach.
-	Reached []ImageVulnerability
+	// Database is the vulnerability database to scan them with, or nil for vuln.go.dev.
+	// +private
+	Database *dagger.Directory
 }
 
 // ImageVulnerability is a vulnerability a binary of Image reaches, with the module and
@@ -59,24 +60,14 @@ type ImageVulnerability struct {
 	Version       string
 }
 
-// ReleasedImages returns the images a published release ships, and the vulnerabilities
-// they reach, as Fixes and Unfixed find a binary's.
+// ReleasedImages returns the images a published release ships, whose reached says which
+// vulnerabilities they reach.
 //
-// It fails when there is no such release, when the release names no image, and when an
-// image holds no Go binary, or an executable that is no Go binary. govulncheck reads Go
-// binaries alone, so it is enough only for an image whose every executable is one. The
-// image's other files, such as its CA certificates, are data, which no scan reads.
+// The images are the subjects of the provenance the release carries. It fails when there
+// is no such release, and when the release names no image. It pulls none of them, so it
+// says nothing of whether their registry still has them.
 //
-// The checks scan what the workspace builds now, so once it has a fix they no longer
-// tell of the images a release published without it. This reads those: the images are
-// the subjects of the provenance the release carries, pulled by digest, and
-// govulncheck -mode binary reads each Go binary in them.
-//
-// It is no check, since nothing changes a published image: only a release built with
-// the fix clears what it finds.
-//
-// It runs once a session, since the release and the vulnerability database change with
-// no change here.
+// It runs once a session, since the release may change with no change here.
 // +cache="session"
 func (v *VulnValidate) ReleasedImages(
 	ctx context.Context,
@@ -109,12 +100,28 @@ func (v *VulnValidate) ReleasedImages(
 		return nil, fmt.Errorf("%s %s: %w", repository, release.TagName, err)
 	}
 
-	reached, err := scanImages(ctx, v.Database, images)
-	if err != nil {
-		return nil, err
-	}
+	return &ReleasedImages{Release: release.TagName, Images: images, Database: v.Database}, nil
+}
 
-	return &ReleasedImages{Release: release.TagName, Images: images, Reached: reached}, nil
+// Reached returns the vulnerabilities the images reach, as Fixes and Unfixed find a
+// binary's.
+//
+// It fails when an image holds no Go binary, or an executable that is no Go binary.
+// govulncheck reads Go binaries alone, so it is enough only for an image whose every
+// executable is one. The image's other files, such as its CA certificates, are data,
+// which no scan reads.
+//
+// The checks scan what the workspace builds now, so once it has a fix they no longer
+// tell of the images a release published without it. This reads those, pulled by digest,
+// and govulncheck -mode binary reads each Go binary in them.
+//
+// It is no check, since nothing changes a published image: only a release built with
+// the fix clears what it finds.
+//
+// It runs once a session, since the vulnerability database changes with no change here.
+// +cache="session"
+func (r *ReleasedImages) Reached(ctx context.Context) ([]ImageVulnerability, error) {
+	return scanImages(ctx, r.Database, r.Images)
 }
 
 // releaseOf returns the release of repository at tag, or its latest when tag is empty,

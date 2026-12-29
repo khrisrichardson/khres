@@ -61,6 +61,7 @@ var functions = []functionSpec{
 	{Name: "goModules", Receiver: "GoModules", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "module", Receiver: "GoModules", FnName: "Module", Args: map[string]argumentSpec{"path": {Required: true, Default: "", Encoding: "string"}}},
 	{Name: "releasedImages", Receiver: "ReleasedImages", FnName: "", Args: map[string]argumentSpec{}},
+	{Name: "reached", Receiver: "ReleasedImages", FnName: "Reached", Args: map[string]argumentSpec{}},
 	{Name: "prebuiltPackage", Receiver: "PrebuiltPackage", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "vulnerabilities", Receiver: "PrebuiltPackage", FnName: "Vulnerabilities", Args: map[string]argumentSpec{}},
 	{Name: "goModule", Receiver: "GoModule", FnName: "", Args: map[string]argumentSpec{}},

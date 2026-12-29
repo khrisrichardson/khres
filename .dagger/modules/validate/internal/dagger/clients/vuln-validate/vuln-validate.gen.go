@@ -405,33 +405,23 @@ type VulnValidateReleasedImagesOpts struct {
 	//
 	// The release's tag, or the latest release when it is empty.
 	//
-	Tag string // vuln-validate (../../released.go:87:2)
+	Tag string // vuln-validate (../../released.go:78:2)
 	//
 	// A GitHub token to read the release with. Without one GitHub limits how often
 	// an address may ask.
 	//
-	Token *Secret // vuln-validate (../../released.go:91:2)
+	Token *Secret // vuln-validate (../../released.go:82:2)
 }
 
-// ReleasedImages returns the images a published release ships, and the vulnerabilities
-// they reach, as Fixes and Unfixed find a binary's.
+// ReleasedImages returns the images a published release ships, whose reached says which
+// vulnerabilities they reach.
 //
-// It fails when there is no such release, when the release names no image, and when an
-// image holds no Go binary, or an executable that is no Go binary. govulncheck reads Go
-// binaries alone, so it is enough only for an image whose every executable is one. The
-// image's other files, such as its CA certificates, are data, which no scan reads.
+// The images are the subjects of the provenance the release carries. It fails when there
+// is no such release, and when the release names no image. It pulls none of them, so it
+// says nothing of whether their registry still has them.
 //
-// The checks scan what the workspace builds now, so once it has a fix they no longer
-// tell of the images a release published without it. This reads those: the images are
-// the subjects of the provenance the release carries, pulled by digest, and
-// govulncheck -mode binary reads each Go binary in them.
-//
-// It is no check, since nothing changes a published image: only a release built with
-// the fix clears what it finds.
-//
-// It runs once a session, since the release and the vulnerability database change with
-// no change here.
-func (r *VulnValidate) ReleasedImages(repository string, opts ...VulnValidateReleasedImagesOpts) *VulnValidateReleasedImages { // vuln-validate (../../released.go:81:1)
+// It runs once a session, since the release may change with no change here.
+func (r *VulnValidate) ReleasedImages(repository string, opts ...VulnValidateReleasedImagesOpts) *VulnValidateReleasedImages { // vuln-validate (../../released.go:72:1)
 	q := r.query.Select("releasedImages")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `tag` optional argument
@@ -929,7 +919,7 @@ func (r *VulnValidateGoModules) AsNode() Node {
 
 // ImageVulnerability is a vulnerability a binary of Image reaches, with the module and
 // version that fix it, as a Fix has them. Both are empty when no tagged release does.
-type VulnValidateImageVulnerability struct { // vuln-validate (../../released.go:55:6)
+type VulnValidateImageVulnerability struct { // vuln-validate (../../released.go:56:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -1007,7 +997,7 @@ func (r *VulnValidateImageVulnerability) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
-func (r *VulnValidateImageVulnerability) Image(ctx context.Context) (string, error) { // vuln-validate (../../released.go:56:2)
+func (r *VulnValidateImageVulnerability) Image(ctx context.Context) (string, error) { // vuln-validate (../../released.go:57:2)
 	if r.image != nil {
 		return *r.image, nil
 	}
@@ -1019,7 +1009,7 @@ func (r *VulnValidateImageVulnerability) Image(ctx context.Context) (string, err
 	return response, q.Execute(ctx)
 }
 
-func (r *VulnValidateImageVulnerability) Module(ctx context.Context) (string, error) { // vuln-validate (../../released.go:58:2)
+func (r *VulnValidateImageVulnerability) Module(ctx context.Context) (string, error) { // vuln-validate (../../released.go:59:2)
 	if r.module != nil {
 		return *r.module, nil
 	}
@@ -1031,7 +1021,7 @@ func (r *VulnValidateImageVulnerability) Module(ctx context.Context) (string, er
 	return response, q.Execute(ctx)
 }
 
-func (r *VulnValidateImageVulnerability) Version(ctx context.Context) (string, error) { // vuln-validate (../../released.go:59:2)
+func (r *VulnValidateImageVulnerability) Version(ctx context.Context) (string, error) { // vuln-validate (../../released.go:60:2)
 	if r.version != nil {
 		return *r.version, nil
 	}
@@ -1043,7 +1033,7 @@ func (r *VulnValidateImageVulnerability) Version(ctx context.Context) (string, e
 	return response, q.Execute(ctx)
 }
 
-func (r *VulnValidateImageVulnerability) Vulnerability(ctx context.Context) (string, error) { // vuln-validate (../../released.go:57:2)
+func (r *VulnValidateImageVulnerability) Vulnerability(ctx context.Context) (string, error) { // vuln-validate (../../released.go:58:2)
 	if r.vulnerability != nil {
 		return *r.vulnerability, nil
 	}
@@ -1370,7 +1360,7 @@ func (r *VulnValidatePrebuiltPackages) AsNode() Node {
 	return new(NodeClient).WithGraphQLQuery(r.query)
 }
 
-// ReleasedImages are the images a published release ships, and what they reach.
+// ReleasedImages are the images a published release ships.
 type VulnValidateReleasedImages struct { // vuln-validate (../../released.go:44:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
@@ -1456,8 +1446,23 @@ func (r *VulnValidateReleasedImages) Images(ctx context.Context) ([]string, erro
 	return response, q.Execute(ctx)
 }
 
-// Reached are the vulnerabilities they reach.
-func (r *VulnValidateReleasedImages) Reached(ctx context.Context) ([]VulnValidateImageVulnerability, error) { // vuln-validate (../../released.go:50:2)
+// Reached returns the vulnerabilities the images reach, as Fixes and Unfixed find a
+// binary's.
+//
+// It fails when an image holds no Go binary, or an executable that is no Go binary.
+// govulncheck reads Go binaries alone, so it is enough only for an image whose every
+// executable is one. The image's other files, such as its CA certificates, are data,
+// which no scan reads.
+//
+// The checks scan what the workspace builds now, so once it has a fix they no longer
+// tell of the images a release published without it. This reads those, pulled by digest,
+// and govulncheck -mode binary reads each Go binary in them.
+//
+// It is no check, since nothing changes a published image: only a release built with
+// the fix clears what it finds.
+//
+// It runs once a session, since the vulnerability database changes with no change here.
+func (r *VulnValidateReleasedImages) Reached(ctx context.Context) ([]VulnValidateImageVulnerability, error) { // vuln-validate (../../released.go:123:1)
 	q := r.query.Select("reached")
 
 	q = q.Select("id")

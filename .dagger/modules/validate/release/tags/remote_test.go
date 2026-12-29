@@ -125,14 +125,15 @@ func TestVersions(t *testing.T) {
 	}
 }
 
-// An image that is not there, or that only some may read, is told from a registry that
-// fails.
+// An image that is not there is told from one the registry refuses to speak of, and from a
+// registry that fails.
 func TestVersions_Unreadable(t *testing.T) {
 	t.Parallel()
 
-	for status, unpublished := range map[int]bool{
-		http.StatusNotFound: true, http.StatusForbidden: true, http.StatusUnauthorized: true,
-		http.StatusBadRequest: false,
+	for status, want := range map[int]error{
+		http.StatusNotFound:  tags.ErrUnpublished,
+		http.StatusForbidden: tags.ErrRefused, http.StatusUnauthorized: tags.ErrRefused,
+		http.StatusBadRequest: nil, http.StatusTooManyRequests: nil,
 	} {
 		t.Run(http.StatusText(status), func(t *testing.T) {
 			t.Parallel()
@@ -145,8 +146,63 @@ func TestVersions_Unreadable(t *testing.T) {
 
 			_, err := tags.Versions(
 				t.Context(), strings.TrimPrefix(host, "http://")+"/tool", "v0.2.0")
-			if err == nil || errors.Is(err, tags.ErrUnpublished) != unpublished {
-				t.Errorf("Versions = %v; want ErrUnpublished to be %t", err, unpublished)
+			if err == nil {
+				t.Fatal("Versions of an image the registry does not list = no error; want one")
+			}
+
+			for _, known := range []error{tags.ErrUnpublished, tags.ErrRefused} {
+				if errors.Is(err, known) != errors.Is(want, known) {
+					t.Errorf("Versions = %v; want it to be %v", err, want)
+				}
+			}
+		})
+	}
+}
+
+// githubs returns a registry that gives leave to pull as GitHub's does: for the image
+// "tool" alone. With that, it answers any other image with status.
+func githubs(t *testing.T, status int) string {
+	t.Helper()
+
+	var address string
+
+	address = serve(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Path == "/token" && r.URL.Query().Get("scope") == "repository:tool:pull":
+			_, _ = io.WriteString(w, `{"token":"leave"}`)
+		case r.URL.Path == "/token":
+			w.WriteHeader(http.StatusForbidden)
+		case r.Header.Get("Authorization") != "Bearer leave":
+			w.Header().Set("WWW-Authenticate", `Bearer realm="`+address+`/token",service="planted"`)
+			w.WriteHeader(http.StatusUnauthorized)
+		case r.URL.Path == "/v2/tool/tags/list":
+			_, _ = io.WriteString(w, `{"name":"tool","tags":["v0.2.0"]}`)
+		default:
+			w.WriteHeader(status)
+		}
+	}))
+
+	return strings.TrimPrefix(address, "http://")
+}
+
+func TestAbsent(t *testing.T) {
+	t.Parallel()
+
+	for status, want := range map[int]bool{
+		http.StatusNotFound: true, http.StatusForbidden: false, http.StatusBadRequest: false,
+	} {
+		t.Run(http.StatusText(status), func(t *testing.T) {
+			t.Parallel()
+
+			host := githubs(t, status)
+			if _, err := tags.Versions(t.Context(), host+"/gone", first); !errors.Is(
+				err, tags.ErrRefused) {
+				t.Errorf("Versions = %v; want ErrRefused", err)
+			}
+
+			absent, err := tags.Absent(t.Context(), host+"/gone", host+"/tool")
+			if absent != want || (err == nil) != want {
+				t.Errorf("Absent = %t, %v; want %t", absent, err, want)
 			}
 		})
 	}

@@ -418,10 +418,11 @@ jobs:
         job: private-requests
   release-tags:
     # On the nightly run, fails when a release's Git tag names another commit
-    # than the signed provenance of its images, or is gone, or when an image's
-    # provenance is missing or somebody else's. What it reads changes with no
-    # change here, so it is no check of a pull request. The run's summary gets
-    # the releases it compared.
+    # than the signed provenance of its images, or is gone, when the registry
+    # lost an image the release published, or when an image's provenance is
+    # missing or somebody else's. What it reads changes with no change here, so
+    # it is no check of a pull request. The run's summary gets the releases it
+    # compared.
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -442,7 +443,11 @@ jobs:
         engine: registry.dagger.io/engine:v1.0.0@sha256:9d95178c4495e08fa68a55cab610ff35a855cca13a19c3a77f3628c2ceb96da9 # pin: pkg:oci/engine?repository_url=registry.dagger.io/engine # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
         trace: "true"
     - name: release-tags
-      run: bash .github/retry.sh dagger call validate release-tags --repository="$GITHUB_REPOSITORY" --nonce="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >>"$GITHUB_STEP_SUMMARY"
+      env:
+        # Not a stored secret: GitHub mints this token for the job, and it can do
+        # only what permissions: above grants. It reads what each release published.
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: bash .github/retry.sh dagger call validate release-tags --repository="$GITHUB_REPOSITORY" --token=env://GITHUB_TOKEN --nonce="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >>"$GITHUB_STEP_SUMMARY"
     - if: always()
       continue-on-error: true
       uses: ./.github/actions/dagger/traced

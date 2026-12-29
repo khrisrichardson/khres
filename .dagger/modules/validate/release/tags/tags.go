@@ -28,6 +28,8 @@ const (
 	RuleMissing = "release-tag-missing"
 	// RuleNoImages is a tag with no image, which no release made.
 	RuleNoImages = "release-images-missing"
+	// RuleImageMissing is an image that a release published and that no longer has its version.
+	RuleImageMissing = "release-image-missing"
 	// RuleNoProvenance is an image that nobody signed provenance of.
 	RuleNoProvenance = "release-provenance-missing"
 	// RuleSigner is an image whose provenance somebody else signed.
@@ -66,9 +68,12 @@ type Image struct {
 
 // Compare returns what is wrong with the releases that commits, a Git repository's by the
 // tag that names each, and images have: a tag and each image of its version must name the
-// same commit, and neither may be without the other. Both hold the releases to compare and
-// no others.
-func Compare(commits map[string]string, images []Image) []checks.Finding {
+// same commit, and neither may be without the other. published holds the names of the images
+// that each release says it published, by its version, and each must be among images. All
+// three hold the releases to compare and no others.
+func Compare(
+	commits map[string]string, images []Image, published map[string][]string,
+) []checks.Finding {
 	of := map[string][]Image{}
 	for version := range commits {
 		of[version] = nil
@@ -84,14 +89,14 @@ func Compare(commits map[string]string, images []Image) []checks.Finding {
 	found := make([]checks.Finding, 0, len(versions))
 
 	for _, version := range versions {
-		found = append(found, compareOne(version, commits[version], of[version])...)
+		found = append(found, compareOne(version, commits[version], of[version], published[version])...)
 	}
 
 	return found
 }
 
 // compareOne is Compare of one version, whose tag names commit, or nothing when it has none.
-func compareOne(version, commit string, images []Image) []checks.Finding {
+func compareOne(version, commit string, images []Image, published []string) []checks.Finding {
 	var found []checks.Finding
 
 	add := func(rule, format string, args ...any) {
@@ -108,6 +113,13 @@ func compareOne(version, commit string, images []Image) []checks.Finding {
 	if commit == "" {
 		add(RuleMissing, "%d images have version %s, as %s does, and no Git tag names it: it was "+
 			"deleted, or its release ended before it was tagged", len(images), version, images[0].Name)
+	}
+
+	for _, name := range published {
+		if !slices.ContainsFunc(images, func(i Image) bool { return i.Name == name }) {
+			add(RuleImageMissing, "release %s published %s, and the registry has no public image of "+
+				"that name and version: it was deleted, or made private", version, name)
+		}
 	}
 
 	for i := range images {
