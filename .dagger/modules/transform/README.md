@@ -272,6 +272,11 @@ waits, and so does one with no known date, as a reproducible build that writes
 1970-01-01. Such a pin is in `held` too. A tag that names no one release, such
 as `latest`, moves as published, since it keeps no older build to wait on.
 
+An image that waits gives way to an older version the report offers. For a pin
+that takes patches alone, that is any newer patch. Another is offered only the
+newest patch of each minor release, so past 1.1.1, if it waits, comes the newest
+1.0 and never 1.1.0.
+
 Each pin is judged alone, so the others still move, and `apply` returns its
 outcome beside its changes: read it first, since the changes hold only the pins
 that moved. It moves the pins of a Git tag and its commit, the form of a tool

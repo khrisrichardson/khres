@@ -177,6 +177,24 @@ func versioningOf(tag string) string {
 // release matches the numbers of a release, after a v or a name.
 var release = regexp.MustCompile(`^((?:.*?[^\d.])??\d+\.\d+)\.\d+`)
 
+// patchVersioning returns how the patches of the series tag is one of order, each as a
+// minor release, or nothing for a tag that is no patch. Renovate offers the newest version
+// of each minor release and no other, so this has it offer every patch.
+func patchVersioning(tag string) string {
+	at := release.FindStringSubmatch(tag)
+	if at == nil {
+		return ""
+	}
+
+	// What follows the patch, as -alpine, says which variant it is, and stays.
+	variant := strings.TrimPrefix(tag, at[0])
+	if strings.HasPrefix(variant, ".") {
+		return ""
+	}
+
+	return `regex:^` + regexp.QuoteMeta(at[1]) + `\.(?<minor>\d+)` + regexp.QuoteMeta(variant) + `$`
+}
+
 // allowed returns the versions p may move to, as Renovate reads allowedVersions, and
 // nothing when it may move to any. A pin the policy gives no range moves to patches
 // only. One whose version has no patch number stays, as does a Wolfi package, whose

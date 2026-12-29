@@ -16,6 +16,7 @@
 package renovate
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -310,6 +311,9 @@ func (a *Asked) run(
 			Datasource: from.datasource, RegistryURL: from.url, Versioning: from.versioning,
 			CurrentValue: from.value, CurrentDigest: from.digest,
 		}
+		if from.datasource == images && update.AllowedVersions == "" {
+			question.Versioning = cmp.Or(patchVersioning(from.value), from.versioning)
+		}
 
 		config.PackageRules = append(config.PackageRules, rule)
 		packages = append(packages, question)
@@ -319,7 +323,7 @@ func (a *Asked) run(
 			rule.MatchDepTypes, rule.AllowedVersions = []string{beyond(i)}, ""
 			config.PackageRules = append(config.PackageRules, rule)
 
-			question.DepType = beyond(i)
+			question.DepType, question.Versioning = beyond(i), from.versioning
 			packages = append(packages, question)
 		}
 	}
