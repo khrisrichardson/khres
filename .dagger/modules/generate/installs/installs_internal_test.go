@@ -504,10 +504,10 @@ func TestScanFails(t *testing.T) {
 	}
 }
 
-// TestElsewhere checks that a module of a Wolfi package that asks for a build for other
-// hosts gets it at the commit the package was built from, whether its form was
-// chosen or asked for by name, that a later package moves it, and that it is left as it
-// was, with an error that names both commits, when a tag or the package names another.
+// TestElsewhere checks that a module of a Wolfi package gets a build for other hosts at
+// the commit the package was built from, whether its form was chosen or asked for by
+// name, that a later package moves it, and that it is left as it was, with an error that
+// names both commits, when a tag or the package names another.
 func TestElsewhere(t *testing.T) {
 	const (
 		file    = "modules/example/widget/cmd/widget/" + record.File
@@ -515,7 +515,6 @@ func TestElsewhere(t *testing.T) {
 		version = "example.com/widget.version"
 		head    = "cli:\n  repo: github.com/example/widget\n  pkg: cmd/widget\n" +
 			"framework:\n  flag: {}\ninstall:\n  wolfi:\n    apk: widget\n    binPath: /usr/bin/widget\n"
-		asked  = head + "    elsewhere: {}\n"
 		filled = head + "    elsewhere:\n      ref: v2.0.0\n      commit: " + talosCommit +
 			"\n      module: .\n      main: ./cmd/widget\n      variables:\n        " + version +
 			": 2.0.0\n      floors:\n        " + xnet + ": " + xnetFix + "\n"
@@ -528,13 +527,12 @@ func TestElsewhere(t *testing.T) {
 		recorded, built, tagged string
 		want                    string
 	}{
-		"asked for":             {asked, talosCommit, talosCommit, filled},
+		"not written yet":       {head, talosCommit, talosCommit, filled},
 		"as recorded":           {filled, talosCommit, talosCommit, ""},
 		"the package moved":     {earlier, talosCommit, talosCommit, filled},
 		"the tag moved":         {filled, other, other, ""},
 		"the tag alone moved":   {filled, talosCommit, other, ""},
-		"another commit packed": {asked, other, talosCommit, ""},
-		"not asked for":         {head, "", "", ""},
+		"another commit packed": {head, other, talosCommit, ""},
 	} {
 		for _, named := range []string{"", "  named: true\n"} {
 			files := tree.Files{
@@ -609,8 +607,8 @@ func refused(t *testing.T, name string, edits tree.Edits, err error, commits ...
 }
 
 // TestIdentity checks that what a package's build set is kept when it says what was
-// built, and not what is true of that build alone, and that a build that set no
-// variable to the release is an error.
+// built, and not what is true of that build alone, and that a build that records the
+// release neither in a variable nor as its version is an error.
 func TestIdentity(t *testing.T) {
 	kept := map[string]string{
 		"a.Bare": "1.2.3", "a.Tag": "v1.2.3", "a.Commit": talosCommit, "a.Short": talosCommit[:7],
@@ -623,14 +621,21 @@ func TestIdentity(t *testing.T) {
 	}
 	maps.Copy(given, kept)
 
-	got, err := identity(given, "v1.2.3", talosCommit)
+	got, err := identity(&Built{Commit: talosCommit, Variables: given}, "v1.2.3")
 	if err != nil || !maps.Equal(got, kept) {
 		t.Errorf("identity = %q, %v; want %q", got, err, kept)
 	}
 
-	for _, given := range []map[string]string{nil, {"a.Commit": talosCommit, "a.Version": "1.2.2"}} {
-		if got, err := identity(given, "v1.2.3", talosCommit); !errors.Is(err, ErrVersion) {
-			t.Errorf("identity of %q = %q, %v; want %v", given, got, err, ErrVersion)
+	for version, recorded := range map[string]bool{
+		"v1.2.3": true, "v1.2.3+dirty": true, "v1.2.30": false, "(devel)": false, "": false,
+	} {
+		got, err := identity(&Built{
+			Commit: talosCommit, Version: version,
+			Variables: map[string]string{"a.Commit": talosCommit, "a.Version": "1.2.2"},
+		}, "v1.2.3")
+		if recorded && (err != nil || len(got) != 1) || !recorded && !errors.Is(err, ErrVersion) {
+			t.Errorf("identity of a binary of %q = %q, %v; want it to pass = %t",
+				version, got, err, recorded)
 		}
 	}
 }

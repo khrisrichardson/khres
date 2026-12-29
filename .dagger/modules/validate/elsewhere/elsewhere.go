@@ -40,7 +40,7 @@ type Finder func(ctx context.Context, module string) (string, error)
 // Judge returns the judgment of each tool module's record in source: it finds each
 // whose build for other hosts is not of the release find gives. It fails when it can't
 // read a record or find a release, naming the record. It asks find only of a module
-// that has such a build.
+// that installs a Wolfi package.
 func Judge(ctx context.Context, source tree.Tree, find Finder) (*checks.Judgment, error) {
 	files, err := source.Glob(ctx, "**/"+cli.File)
 	if err != nil {
@@ -67,7 +67,8 @@ func Judge(ctx context.Context, source tree.Tree, find Finder) (*checks.Judgment
 }
 
 // differs returns how the build for other hosts that the record at file in source
-// names is not of the release its module pins, or "" when it is, or there is none.
+// names is not of the release its module pins, or "" when it is, or it installs no
+// Wolfi package.
 func differs(
 	ctx context.Context, source tree.Tree, file string, find Finder,
 ) (string, error) {
@@ -81,7 +82,7 @@ func differs(
 		return "", err
 	}
 
-	if record.Install.Wolfi == nil || record.Install.Wolfi.Elsewhere == nil {
+	if record.Install.Wolfi == nil {
 		return "", nil
 	}
 
@@ -91,8 +92,8 @@ func differs(
 	}
 
 	switch built := record.Install.Wolfi.Elsewhere; {
-	case built.Commit == "":
-		return "asks for a build for hosts Wolfi has no package for, and does not say how yet", nil
+	case built == nil:
+		return "builds nothing for hosts Wolfi has no package for", nil
 	case built.Ref != pinned:
 		return fmt.Sprintf("builds %s for hosts Wolfi has no package for, but pins the package of %s",
 			built.Ref, pinned), nil

@@ -12,3 +12,12 @@ install:
   wolfi:
     apk: grype
     binPath: /usr/bin/grype
+    elsewhere:
+      ref: v0.124.0
+      commit: f28c64817b91de352e6ecc6e90303b644c627b70
+      module: .
+      main: ./cmd/grype
+      variables:
+        main.version: 0.124.0
+      floors:
+        golang.org/x/net: v0.64.0

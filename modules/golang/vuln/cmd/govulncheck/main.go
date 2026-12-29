@@ -5,7 +5,8 @@
 // govulncheck pinned in pinned.go.
 //
 // It installs govulncheck from Wolfi's govulncheck package, at the version pinned in
-// pinned.go.
+// pinned.go. For a host Wolfi has no package for, such as one that runs macOS,
+// Binary builds the same release from source.
 // govulncheck reads Go code, so it runs in this repository's Go toolchain, with the source
 // mounted, and nothing but dagger is needed on the host.
 package main
@@ -25,6 +26,7 @@ import (
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/argument"
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/build"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
@@ -95,18 +97,53 @@ func New(
 }
 
 // Binary returns govulncheck itself, for another module to install in its own
-// container, or, from the package of another platform, for a host to run.
+// container, or, for a host to run, from the package of another platform, or built
+// from source for one Wolfi has no package for.
+//
+// The build from source is of the release the package ships, at the commit Wolfi
+// built it from. Its Go dependencies are that release's own, but for those that a
+// vulnerability scan has raised, which tool.yaml lists. Wolfi's package may raise
+// others.
 func (m *Govulncheck) Binary(
-	// The operating system and architecture to run it on, linux/amd64 or
-	// linux/arm64, or the container's own when it is empty.
+	// The operating system and architecture to run it on, as darwin/arm64, or the
+	// container's own when it is empty.
 	// +optional
 	platform dagger.Platform,
-) *dagger.File {
+) (*dagger.File, error) {
 	if platform == "" {
-		return m.Ctr.File(bin)
+		return m.Ctr.File(bin), nil
 	}
 
-	return wolfi.New().Binary("govulncheck", bin, wolfiPackages, wolfiLock(), platform)
+	if strings.HasPrefix(string(platform), "linux/") {
+		return wolfi.New().Binary("govulncheck", bin, wolfiPackages, wolfiLock(), platform), nil
+	}
+
+	command, err := fromSource().For(platform)
+	if err != nil {
+		return nil, err
+	}
+
+	return command.Binary(toolchain), nil
+}
+
+// fromSource returns the build of govulncheck from the source of the release that the
+// Wolfi package pinned in pinned.go ships.
+func fromSource() *build.Command {
+	return &build.Command{
+		Repo: "https://github.com/golang/vuln",
+		// The commit Wolfi built the package from, which the tag v1.11.0 names:
+		// generate/installs reads it from the package's SBOM, into tool.yaml.
+		Commit:  "039e9e7ff8de846d324f0c5d818718b35cb10194",
+		Tag:     "v1.11.0",
+		Module:  ".",
+		Package: "./cmd/govulncheck",
+	}
+}
+
+// toolchain returns this repository's own Go toolchain, with source as its working
+// directory.
+func toolchain(source *core.Directory) *core.Container {
+	return gotool.New(gotool.GolangOpts{Source: source}).Ctr()
 }
 
 // Pinned returns the version of govulncheck pinned in pinned.go, for a

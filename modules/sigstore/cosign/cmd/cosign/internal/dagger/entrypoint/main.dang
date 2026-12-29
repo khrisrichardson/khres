@@ -114,9 +114,9 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Binary", typeDef.withObject("File"))
-            .withDescription("Binary returns cosign itself, for another module to install in its own\ncontainer, or, for a host to run, from the package of another platform, or built\nfrom source for one Wolfi has no package for.")
-            .withSourceMap(sourceMap("main.go", 66, 1))
-            .withArg("platform", typeDef.withScalar("Platform").withOptional(true), description: "The operating system and architecture to run it on, as darwin/arm64, or the\ncontainer's own when it is empty.", sourceMap: sourceMap("main.go", 70, 2))
+            .withDescription("Binary returns cosign itself, for another module to install in its own\ncontainer, or, for a host to run, from the package of another platform, or built\nfrom source for one Wolfi has no package for.\n\nThe build from source is of the release the package ships, at the commit Wolfi\nbuilt it from. Its Go dependencies are that release's own, but for those that a\nvulnerability scan has raised, which tool.yaml lists. Wolfi's package may raise\nothers.")
+            .withSourceMap(sourceMap("main.go", 71, 1))
+            .withArg("platform", typeDef.withScalar("Platform").withOptional(true), description: "The operating system and architecture to run it on, as darwin/arm64, or the\ncontainer's own when it is empty.", sourceMap: sourceMap("main.go", 75, 2))
         )
         .withFunction(
           function("Bindings", typeDef.withObject("Changeset"))
@@ -205,7 +205,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Pinned returns the version of cosign pinned in pinned.go, for a\nmodule that must build against the same one.")
-            .withSourceMap(sourceMap("main.go", 115, 1))
+            .withSourceMap(sourceMap("main.go", 121, 1))
         )
         .withFunction(
           function("PublicKey", typeDef.withObject("CosignCommand"))
@@ -301,7 +301,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell in the container.")
-            .withSourceMap(sourceMap("main.go", 144, 1))
+            .withSourceMap(sourceMap("main.go", 150, 1))
         )
         .withFunction(
           function("Tree", typeDef.withObject("CosignCommand"))
@@ -454,20 +454,20 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("WithCtr", typeDef.withObject("Cosign"))
             .withDescription("WithCtr returns a Cosign running in ctr.")
-            .withSourceMap(sourceMap("main.go", 120, 1))
-            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 120, 24))
+            .withSourceMap(sourceMap("main.go", 126, 1))
+            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 126, 24))
         )
         .withFunction(
           function("WithDockerConfig", typeDef.withObject("Cosign"))
             .withDescription("WithDockerConfig returns a Cosign that logs in to registries with config,\na config.json as docker login writes it: it mounts config, and names its\ndirectory in DOCKER_CONFIG, which cosign reads.")
-            .withSourceMap(sourceMap("main.go", 127, 1))
-            .withArg("config", typeDef.withObject("Secret"), description: "The config.json.", sourceMap: sourceMap("main.go", 129, 2))
+            .withSourceMap(sourceMap("main.go", 133, 1))
+            .withArg("config", typeDef.withObject("Secret"), description: "The config.json.", sourceMap: sourceMap("main.go", 135, 2))
         )
         .withFunction(
           function("WithExec", typeDef.withObject("Cosign"))
             .withDescription("WithExec runs cosign with args and returns the Cosign left after it.")
-            .withSourceMap(sourceMap("main.go", 137, 1))
-            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 137, 27))
+            .withSourceMap(sourceMap("main.go", 143, 1))
+            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 143, 27))
         )
         .withFunction(
           function("WolfiLock", typeDef.withObject("Changeset"))

@@ -12,7 +12,9 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path"
 	"path/filepath"
+	"runtime/debug"
 	"slices"
 	"strings"
 
@@ -177,9 +179,8 @@ func wolfiContainer(t *tools.Tool, lock *dagger.File) *dagger.Container {
 }
 
 // wolfiSource returns what the Wolfi package t is installed from was built from, and
-// how: the commit its SBOM names, beside the one the release's tag names, and the
-// variables its binary's build information says its build set. pkg is the CLI's
-// main package, as its record has it.
+// how: the commit its SBOM names, beside the one the release's tag names, and what its
+// binary records of its version. pkg is the CLI's main package, as its record has it.
 func wolfiSource(ctx context.Context, t *tools.Tool, pkg string) (*installs.Built, error) {
 	_, tagged, module, main, err := resolve(ctx, t.Repo, t.Ref, "", pkg)
 	if err != nil {
@@ -198,22 +199,25 @@ func wolfiSource(ctx context.Context, t *tools.Tool, pkg string) (*installs.Buil
 		return nil, err
 	}
 
-	variables, err := builtVariables(ctx, ctr.File(t.BinPath))
+	info, err := recorded(ctx, ctr.File(t.BinPath))
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", t.BinPath, err)
+	}
+
+	variables, err := buildVariables(info, main)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", t.BinPath, err)
 	}
 
 	return &installs.Built{
-		Commit: commit, Tagged: tagged, Module: module, Main: main, Variables: variables,
+		Commit: commit, Tagged: tagged, Module: module, Main: main,
+		Version: info.Main.Version, Variables: variables,
 	}, nil
 }
 
-// builtVariables returns the string variables the build of bin, a Go binary, set, as
-// its build information records them. Go records none for a binary built with
-// -trimpath, though Wolfi's Go does.
-func builtVariables(
-	ctx context.Context, bin *dagger.File,
-) (variables map[string]string, err error) {
+// recorded returns what Go recorded of the build of bin, or an error for a binary that
+// no Go built.
+func recorded(ctx context.Context, bin *dagger.File) (info *debug.BuildInfo, err error) {
 	dir, err := os.MkdirTemp("", "buildinfo-")
 	if err != nil {
 		return nil, err
@@ -226,18 +230,46 @@ func builtVariables(
 		return nil, fmt.Errorf("export the binary: %w", err)
 	}
 
-	info, err := buildinfo.ReadFile(file)
-	if err != nil {
+	if info, err = buildinfo.ReadFile(file); err != nil {
 		return nil, fmt.Errorf("read how the binary was built: %w", err)
 	}
 
+	return info, nil
+}
+
+// errRebuild marks a package that a build of its release's source would not be the same
+// CLI as.
+var errRebuild = errors.New("a build from source would differ from the package")
+
+// pureTags are the build tags that have a command use Go's own resolver and user lookup,
+// which a build without cgo, as this repository's are, uses anyway.
+var pureTags = []string{"netgo", "osusergo"}
+
+// buildVariables returns the string variables that the build info tells of set. Go
+// records none of a binary built with -trimpath, though Wolfi's Go does. It fails with
+// errRebuild when that build was of another command than main, a package relative to its
+// module, or had build tags that a build from source here does not set.
+func buildVariables(info *debug.BuildInfo, main string) (map[string]string, error) {
+	if want := path.Join(info.Main.Path, main); info.Path != want {
+		return nil, fmt.Errorf("%w: it is of %s, not %s", errRebuild, info.Path, want)
+	}
+
+	var ldflags string
+
 	for _, setting := range info.Settings {
-		if setting.Key == "-ldflags" {
-			return steps.Variables(setting.Value)
+		switch setting.Key {
+		case "-ldflags":
+			ldflags = setting.Value
+		case "-tags":
+			for tag := range strings.SplitSeq(setting.Value, ",") {
+				if !slices.Contains(pureTags, tag) {
+					return nil, fmt.Errorf("%w: it has the build tag %s", errRebuild, tag)
+				}
+			}
 		}
 	}
 
-	return map[string]string{}, nil
+	return steps.Variables(ldflags)
 }
 
 // lookup finds the GitHub release of repo, owner/name, that a module may pin at

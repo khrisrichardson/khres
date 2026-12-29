@@ -18,3 +18,12 @@ install:
   wolfi:
     apk: syft
     binPath: /usr/bin/syft
+    elsewhere:
+      ref: v1.58.0
+      commit: 0849d9ac0695f61ecbfa508ae7371db90d35ddea
+      module: .
+      main: ./cmd/syft
+      variables:
+        main.version: 1.58.0
+      floors:
+        golang.org/x/net: v0.64.0

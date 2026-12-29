@@ -63,6 +63,11 @@ func New(
 // Binary returns cosign itself, for another module to install in its own
 // container, or, for a host to run, from the package of another platform, or built
 // from source for one Wolfi has no package for.
+//
+// The build from source is of the release the package ships, at the commit Wolfi
+// built it from. Its Go dependencies are that release's own, but for those that a
+// vulnerability scan has raised, which tool.yaml lists. Wolfi's package may raise
+// others.
 func (m *Cosign) Binary(
 	// The operating system and architecture to run it on, as darwin/arm64, or the
 	// container's own when it is empty.
@@ -93,6 +98,7 @@ func fromSource() *build.Command {
 		// The commit Wolfi built the package from, which the tag v3.1.7 names:
 		// generate/installs reads it from the package's SBOM, into tool.yaml.
 		Commit:  "b885999ed48e497e2d8992e9bb89a3b69eedf687",
+		Tag:     "v3.1.7",
 		Module:  ".",
 		Package: "./cmd/cosign",
 		// What Wolfi's build of the package sets, from tool.yaml.

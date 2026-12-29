@@ -228,6 +228,16 @@ func (t *Tool) Built() *Tool {
 	return &built
 }
 
+// Tag returns the tag of the release t's build from source records, or "" for one that
+// records none: a build of the release a Wolfi package ships has the tag, as Wolfi's has.
+func (t *Tool) Tag() string {
+	if t.Platform == "" {
+		return ""
+	}
+
+	return t.Ref
+}
+
 // ReleaseOf returns the GitHub repository of t's releases, owner/name.
 func ReleaseOf(t *Tool) string {
 	return strings.TrimPrefix(t.Repo, "https://github.com/")
