@@ -25,7 +25,9 @@
 # moves to the release dagger.toml's targetVersion names, the one the Go SDK
 # generates the modules for. @upgrade would never move it: its releases are
 # prereleases, newer than any release, so the version required now wins. With no
-# targetVersion, DAGGER_SDK_VERSION is empty and it stays. The indirect ones
+# targetVersion, DAGGER_SDK_VERSION is empty and it stays. So does a module that
+# GO_HELD names, a path a line: the workspace holds the versions of those, and
+# their hosts may not answer. The indirect ones
 # follow what the modules requiring them declare, which is how
 # k8s.io/apimachinery keeps the k8s.io/kube-openapi it was released with rather
 # than one built for the next release, which it does not compile against. A
@@ -55,6 +57,10 @@ modules=${GO_MODULES:?go-generate/update sets GO_MODULES}
 # module requires another, and floor the go directive they start from.
 libraries=${GO_LIBRARIES?go-generate/update sets GO_LIBRARIES}
 floor=${GO_LIBRARY_FLOOR:?go-generate/update sets GO_LIBRARY_FLOOR}
+
+# held are the paths of the modules the workspace holds itself, one a line, or
+# none.
+held=${GO_HELD-}
 
 # moves is a file of the versions to move to, a module's directory and a
 # requirement's path@version a line, or empty to find the newest. cutoff is the
@@ -93,31 +99,50 @@ young() {
 	expr "$1" \> "$cutoff" >/dev/null
 }
 
+# asked prints the direct requirements, "path version" a line on its input, that
+# are to be asked for: neither dagger.io/dagger nor a module of held, which it
+# says stay.
+asked() {
+	while read -r path version; do
+		if [ -z "$path" ] || [ "$path" = dagger.io/dagger ]; then
+			continue
+		elif printf '%s\n' "$held" | grep -qxF "$path"; then
+			echo "$path: stays at $version, since the workspace holds its versions" >&2
+		else
+			echo "$path $version"
+		fi
+	done
+}
+
 # aged prints path@version for each direct requirement, "path version" a line
 # in $1, that has a version to move to: the newest @upgrade reaches that was
 # published by the cutoff, stepping down from @upgrade until the oldest version
-# newer than the one required now.
+# newer than the one required now. It fails when go list does, as for a module
+# whose host does not answer, or a failed lookup would pass for nothing to move.
+# So no go list is in a pipeline, which has the status of its last command
+# alone, and each says what a failure does: BusyBox drops set -e in $(aged).
 aged() {
-	[ -n "$1" ] || return 0
+	required=$1
+	[ -n "$required" ] || return 0
 	# shellcheck disable=SC2046 # one argument per requirement
-	go list -m -f "{{.Path}} $published" $(printf '%s\n' "$1" | sed 's/ .*/@upgrade/') |
-		while read -r path target at; do
-			version=$(printf '%s\n' "$1" | awk -v p="$path" '$1 == p { print $2 }')
-			[ "$target" != "$version" ] || continue
-			lowest=
-			while young "$at"; do
-				[ -n "$lowest" ] || lowest=$(go list -m -f '{{.Version}}' "$path@>$version")
-				if [ "$target" = "$lowest" ]; then
-					echo "$path: every version newer than $version is younger than $cutoff" >&2
-					target=
-					break
-				fi
-				# The query prints two words.
-				set -- $(go list -m -f "$published" "$path@<$target")
-				target=$1 at=$2
-			done
-			[ -z "$target" ] || echo "$path@$target"
+	newest=$(go list -m -f "{{.Path}} $published" \
+		$(printf '%s\n' "$required" | sed 's/ .*/@upgrade/')) || return 1
+	printf '%s\n' "$newest" | while read -r path target at; do
+		version=$(printf '%s\n' "$required" | awk -v p="$path" '$1 == p { print $2 }')
+		[ "$target" != "$version" ] || continue
+		lowest=
+		while young "$at"; do
+			[ -n "$lowest" ] || lowest=$(go list -m -f '{{.Version}}' "$path@>$version") || exit 1
+			if [ "$target" = "$lowest" ]; then
+				echo "$path: every version newer than $version is younger than $cutoff" >&2
+				target=
+				break
+			fi
+			older=$(go list -m -f "$published" "$path@<$target") || exit 1
+			target=${older% *} at=${older#* }
 		done
+		[ -z "$target" ] || echo "$path@$target"
+	done
 }
 
 # directFormat is what go list -m prints of a direct requirement, one not
@@ -128,11 +153,11 @@ upgrade() {
 	if library "$1"; then directive=$floor; else directive=$host; fi
 	echo "== $1 (go $directive)"
 	go mod tidy
-	direct=$(go list -mod=mod -m -f "$directFormat" all | sed '/^$/d')
+	direct=$(go list -mod=mod -m -f "$directFormat" all)
 	if [ -n "$moves" ]; then
 		targets=$(awk -v dir="$1" '$1 == dir { print $2 }' "$moves")
 	else
-		targets=$(aged "$(printf '%s\n' "$direct" | grep -v '^dagger\.io/dagger ' || true)")
+		targets=$(aged "$(printf '%s\n' "$direct" | asked)")
 	fi
 	if [ -n "$sdk" ] && printf '%s\n' "$direct" | grep -q '^dagger\.io/dagger '; then
 		targets="$targets dagger.io/dagger@$sdk"

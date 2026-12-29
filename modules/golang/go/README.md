@@ -163,6 +163,11 @@ checks don't read that file, or each change to an update rule would run every
 test again. So name the same modules in both. Each fails when the directory
 holds a module that is not named.
 
+`go-generate/update` leaves a requirement on a module the directory holds at its
+version; `go-generate move-to` moves it to another one held there. It asks any
+other private module's own host for the newest version, and fails when that host
+does not answer.
+
 Dagger's own Go SDK, which builds each Dagger module, uses none of these
 settings.
 
@@ -443,10 +448,10 @@ directory.
 | [`dagger check go-validate/planted`](cmd/validate/planted.go#L67)                     | fails when a check of this module misses a planted problem                      |
 | [`dagger check go-validate/replaces`](cmd/validate/replaces.go#L36)                   | fails when a replace directive in any go.mod has no reason                      |
 | [`dagger generate --generator=go-generate/fix -y`](cmd/generate/fix.go#L37)           | runs go fix in every Go module                                                  |
-| [`dagger generate --generator=go-generate/modules -y`](cmd/generate/main.go#L121)     | writes the go.mod and go.sum of each hand-written module that has none          |
+| [`dagger generate --generator=go-generate/modules -y`](cmd/generate/main.go#L122)     | writes the go.mod and go.sum of each hand-written module that has none          |
 | [`dagger generate --generator=go-generate/replaces -y`](cmd/generate/replaces.go#L30) | writes each go.mod's replaces of the repository's own modules                   |
 | [`dagger generate --generator=go-generate/tidy -y`](cmd/generate/tidy.go#L40)         | runs go mod tidy in every Go module that is not a Dagger module                 |
-| [`dagger generate --generator=go-generate/update -y`](cmd/generate/update.go#L71)     | moves every Go module's direct requirements to their newest releases            |
+| [`dagger generate --generator=go-generate/update -y`](cmd/generate/update.go#L74)     | moves every Go module's direct requirements to their newest releases            |
 | [`dagger generate --generator=golang/bindings -y`](cmd/golang/bindings.go#L40)        | regenerates commands.gen.go from the pinned go                                  |
 | `dagger generate --generator=golang/wolfi-lock -y`                                    | writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,            |
 

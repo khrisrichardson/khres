@@ -125,7 +125,7 @@ func (r *GoGenerate) UnmarshalJSON(bs []byte) error {
 // go-sdk/generate and dependency updates own it from then on. A module whose
 // main.go is generated starts from what its generator writes.
 // Its stale check fails when a hand-written module has no go.mod.
-func (r *GoGenerate) Modules(ws *Workspace) *Generator { // go-generate (../../main.go:121:1)
+func (r *GoGenerate) Modules(ws *Workspace) *Generator { // go-generate (../../main.go:122:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("modules")
 	q = q.Arg("ws", ws)
@@ -140,7 +140,7 @@ func (r *GoGenerate) Modules(ws *Workspace) *Generator { // go-generate (../../m
 // one that moves requires it at a newer version. The rest is as update has it: each module
 // is tidied and has the go directive its kind calls for, and dagger.io/dagger moves to the
 // release dagger.toml's targetVersion names.
-func (r *GoGenerate) MoveTo(source *Directory, moves []string) *Changeset { // go-generate (../../update.go:102:1)
+func (r *GoGenerate) MoveTo(source *Directory, moves []string) *Changeset { // go-generate (../../update.go:105:1)
 	assertNotNil("source", source)
 	q := r.query.Select("moveTo")
 	q = q.Arg("source", source)
@@ -189,7 +189,8 @@ func (r *GoGenerate) Tidy(ws *Workspace) *Generator { // go-generate (../../tidy
 // pulled within days. dagger.io/dagger moves to the release dagger.toml's
 // targetVersion names, and stays where it is when dagger.toml sets none. The
 // indirect requirements follow what the direct ones declare. A module that GOPRIVATE of
-// update-policy.yaml's env names is asked for at its own host and no public one. A module's go
+// update-policy.yaml's env names is asked for at its own host and no public one, or not at
+// all when the privateModules setting holds it: it stays at its version then. A module's go
 // directive is the one
 // `decision://a-library-names-the-oldest-go-its-dependencies-allow` calls for.
 //
@@ -198,7 +199,7 @@ func (r *GoGenerate) Tidy(ws *Workspace) *Generator { // go-generate (../../tidy
 // needs, so set that rather than skip it.
 //
 // Its output follows the module proxy, not the tree.
-func (r *GoGenerate) Update(ws *Workspace) *Generator { // go-generate (../../update.go:71:1)
+func (r *GoGenerate) Update(ws *Workspace) *Generator { // go-generate (../../update.go:74:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("update")
 	q = q.Arg("ws", ws)
@@ -229,9 +230,10 @@ type GoGenerateOpts struct {
 	//
 	// The Go modules that update-policy.yaml's env names as private, laid out as a Go
 	// module proxy serves them, so that the generators need no access to their hosts. One that
-	// is not there is fetched from its own host.
+	// is not there is fetched from its own host. update leaves one that is there at its
+	// version, and move-to moves it.
 	//
-	PrivateModules *Directory // go-generate (../../main.go:67:2)
+	PrivateModules *Directory // go-generate (../../main.go:68:2)
 }
 
 // New sets what the generators follow.
