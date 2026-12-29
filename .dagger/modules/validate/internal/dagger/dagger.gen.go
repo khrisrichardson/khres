@@ -27,6 +27,9 @@ type Directory = core.Directory
 type File = core.File
 type ID = core.ID
 type Node = core.Node
+
+const ReturnTypeAny = core.ReturnTypeAny
+
 type Secret = core.Secret
 type Service = core.Service
 type Workspace = core.Workspace
