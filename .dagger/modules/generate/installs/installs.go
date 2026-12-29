@@ -16,6 +16,7 @@ import (
 	"path"
 	"slices"
 	"strings"
+	"time"
 
 	"golang.org/x/mod/semver"
 
@@ -43,7 +44,26 @@ type Forms struct {
 	// Source pins a tool to the source of its release, of which pkg is the main
 	// package, as its record has it.
 	Source func(ctx context.Context, t *tools.Tool, pkg string) error
+	// Built finds what the Wolfi package a tool is installed from was built from,
+	// of which pkg is the main package, as its record has it.
+	Built func(ctx context.Context, t *tools.Tool, pkg string) (*Built, error)
 }
+
+// Built is what Wolfi built a package from, and how.
+type Built struct {
+	// Commit is the commit the package's SBOM names, and Tagged the one the tag of
+	// the release it ships names now.
+	Commit, Tagged string
+	// Module is the directory of the go.mod the CLI is built in, and Main its
+	// main package relative to that.
+	Module, Main string
+	// Variables are the string variables the package's build sets.
+	Variables map[string]string
+}
+
+// ErrCommit marks a release whose tag, record and Wolfi package do not all name one
+// commit.
+var ErrCommit = errors.New("not one commit")
 
 // Fix is a vulnerability a binary reaches that a tagged release fixes, with
 // the module and version that fix it, as vuln-validate's fixes finds it.
@@ -54,7 +74,8 @@ type Fix struct {
 // Edits returns the edits that write how each tool module t records in a tool.yaml
 // installs its CLI now: the record's install form, and its pins in the pinned.go
 // beside it. A module whose form was chosen gets the one rechoose finds, and a
-// build from source that was not chosen the floors raiseSource finds. The modules
+// build from source that was not chosen the floors raiseSource finds. One from a Wolfi
+// package that asks for a build for other hosts gets the one elsewhere finds. The modules
 // are read for sdk. formsOf answers for a module's tool as it stands, and log is
 // told of what a build from source no longer requires.
 func Edits(
@@ -88,7 +109,7 @@ func reinstall(
 	formsOf func(was *tools.Tool) *Forms, log io.Writer,
 ) (tree.Edits, error) {
 	r, err := tools.ReadRecord(ctx, t, file)
-	if err != nil || (!r.Install.Chosen() && r.Install.Source == nil) {
+	if err != nil || !r.Install.Chosen() && !builds(&r.Install) {
 		return nil, err
 	}
 
@@ -128,6 +149,11 @@ func reinstall(
 	return edits, nil
 }
 
+// builds reports whether the module i records builds its CLI from source, for any host.
+func builds(i *record.Install) bool {
+	return i.Source != nil || i.Wolfi != nil && i.Wolfi.Elsewhere != nil
+}
+
 // stdlib is the module govulncheck names Go's standard library by.
 const stdlib = "stdlib"
 
@@ -154,7 +180,14 @@ func installedNow(
 	if !r.Install.Chosen() {
 		now := *was
 
-		if _, err := raiseSource(ctx, &now, f); err != nil {
+		var err error
+		if was.Install == record.InstallWolfi {
+			err = elsewhere(ctx, &now, r.CLI.Pkg, f)
+		} else {
+			_, err = raiseSource(ctx, &now, f)
+		}
+
+		if err != nil {
 			return nil, "", err
 		}
 
@@ -216,7 +249,11 @@ func rechoose(
 		if len(fixes) == 0 {
 			c.Install = form
 
-			return &c, reason{}, nil
+			if form == record.InstallWolfi && c.Elsewhere != nil {
+				err = elsewhere(ctx, &c, pkg, f)
+			}
+
+			return &c, reason{}, err
 		}
 
 		reached = append(reached, reachedBy{&c, form, fixes})
@@ -246,6 +283,82 @@ func rechoose(
 	}
 
 	return &c, reason{text: "no prebuilt form qualifies: " + strings.Join(unqualifiedBy, "; ")}, nil
+}
+
+// elsewhere gives t, installed from a Wolfi package, its build from source for a host
+// Wolfi has no package for, of the release the package ships: at the commit Wolfi
+// built the package from, with the variables that build set to say what it is, and the
+// floors raiseSource finds. pkg is the CLI's main package, as its record has it.
+//
+// It fails with ErrCommit when the release's tag names another commit than the
+// record of the same release does, or than the package was built from. A tag that
+// moves is for a person to look at, so nothing is written over the record.
+func elsewhere(ctx context.Context, t *tools.Tool, pkg string, f *Forms) error {
+	built, err := f.Built(ctx, t, pkg)
+	if err != nil {
+		return fmt.Errorf("find what %s %s was built from: %w", t.Apk, t.ApkVersion, err)
+	}
+
+	if was := t.Elsewhere; was.Ref == t.Ref && was.Commit != built.Tagged {
+		return fmt.Errorf("%w: %s records %s at %s, and the tag names %s now",
+			ErrCommit, record.File, t.Ref, was.Commit, built.Tagged)
+	}
+
+	if built.Commit != built.Tagged {
+		return fmt.Errorf("%w: Wolfi built %s %s from %s, and the tag %s names %s",
+			ErrCommit, t.Apk, t.ApkVersion, built.Commit, t.Ref, built.Tagged)
+	}
+
+	variables, err := identity(built.Variables, t.Ref, built.Commit)
+	if err != nil {
+		return fmt.Errorf("%s %s: %w", t.Apk, t.ApkVersion, err)
+	}
+
+	t.Elsewhere = &record.ElsewhereInstall{
+		Ref: t.Ref, Commit: built.Commit, Module: built.Module, Main: built.Main,
+		Variables: variables,
+	}
+
+	source := t.Built()
+	if _, err := raiseSource(ctx, source, f); err != nil {
+		return err
+	}
+
+	t.Elsewhere.Floors = source.Floors
+
+	return nil
+}
+
+// ErrVersion marks a package whose binary does not record how its build set the version
+// the CLI prints, so that a build of the same source would print another.
+var ErrVersion = errors.New("its binary records no variable that holds the release")
+
+// identity returns those of variables, which the build of a package set, that say what
+// was built: the release tag names, its commit, whole or shortened, or when. What
+// else a build sets, such as its platform, a path or the state of its checkout, is true
+// of that build alone. It fails with ErrVersion when none holds the release.
+func identity(variables map[string]string, tag, commit string) (map[string]string, error) {
+	const shortest = 7
+
+	kept, versioned := map[string]string{}, false
+
+	for name, value := range variables {
+		_, notDate := time.Parse(time.RFC3339, value)
+		version := strings.TrimPrefix(value, "v") == strings.TrimPrefix(tag, "v")
+		short := len(value) >= shortest && strings.HasPrefix(commit, value)
+
+		if version || short || notDate == nil {
+			kept[name] = value
+		}
+
+		versioned = versioned || version
+	}
+
+	if !versioned {
+		return nil, fmt.Errorf("%w %s: %q", ErrVersion, tag, variables)
+	}
+
+	return kept, nil
 }
 
 // confirmed returns those of found, what a prebuilt binary was found reaching,

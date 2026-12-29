@@ -15,6 +15,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/checks"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/collection"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	record "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
 
@@ -84,10 +85,10 @@ type SourceBuild struct {
 //
 // It fails too when the CLI could not be built or scanned.
 //
-// No prebuilt binary is pinned for such a CLI, so vuln-validate/binaries does
-// not read it. This builds it as generate/installs does to choose its floors,
-// with the symbol table that tells govulncheck which functions it holds, and
-// scans it. A floor fixes a vulnerability in a module the build uses, and
+// No prebuilt binary is pinned for such a CLI, or none for a host that runs macOS, so
+// vuln-validate/binaries does not read it. This builds it as generate/installs does to
+// choose its floors, with the symbol table that tells govulncheck which functions it
+// holds, and scans it. A floor fixes a vulnerability in a module the build uses, and
 // generate/installs finds it; one in Go's standard library is fixed by the Go
 // the workspace pins.
 //
@@ -121,7 +122,19 @@ func (b *SourceBuild) Vulnerabilities(ctx context.Context) error {
 			return err
 		}
 
-		judgeBuild(run, path.Join(b.Path, record.File), fixes, unfixed)
+		file := path.Join(b.Path, record.File)
+
+		contents, err := (treedirectory.Tree{Directory: b.Source}).Contents(ctx, file)
+		if err != nil {
+			return err
+		}
+
+		r, err := record.Parse(contents)
+		if err != nil {
+			return fmt.Errorf("%s: %w", file, err)
+		}
+
+		judgeBuild(run, file, builtCLI(path.Base(b.Path), &r.Install), fixes, unfixed)
 
 		return nil
 	})
@@ -162,24 +175,36 @@ func fixesOf(
 	return fixes, nil
 }
 
+// builtCLI names the build of name that i installs. One for a host Wolfi has no
+// package for is named with its commit: the inventory of pins lists the package, not
+// the source, so nothing else leads from a finding to what was built.
+func builtCLI(name string, i *record.Install) string {
+	if i.Wolfi != nil && i.Wolfi.Elsewhere != nil {
+		return fmt.Sprintf("%s %s, built from source at %s for a host Wolfi has no package for,",
+			name, i.Wolfi.Elsewhere.Ref, i.Wolfi.Elsewhere.Commit)
+	}
+
+	return name + ", built from source,"
+}
+
 // judgeBuild fills run with file, the record of the build examined, and a result
-// for each of fixes and of unfixed, the vulnerabilities it reaches that a tagged
-// release fixes and that none does.
-func judgeBuild(run *sarif.Run, file string, fixes []fix, unfixed []string) {
+// for each of fixes and of unfixed, the vulnerabilities built, the CLI, reaches that a
+// tagged release fixes and that none does.
+func judgeBuild(run *sarif.Run, file, built string, fixes []fix, unfixed []string) {
 	const rule = "source-build-reaches-vulnerability"
 
 	found := make([]checks.Finding, 0, len(fixes)+len(unfixed))
 	for i := range fixes {
 		found = append(found, checks.Finding{
-			URI: file, Rule: rule, Message: fixes[i].message(),
+			URI: file, Rule: rule, Message: built + " " + fixes[i].message(),
 		})
 	}
 
 	for _, id := range unfixed {
 		found = append(found, checks.Finding{
-			URI: file, Rule: rule, Message: fmt.Sprintf("the CLI built from source "+
-				"reaches %s, which no tagged release fixes, so there is no version to raise and no way "+
-				"to accept it yet: install another form of the CLI, or remove it", id),
+			URI: file, Rule: rule, Message: fmt.Sprintf("%s reaches %s, which no "+
+				"tagged release fixes, so there is no version to raise and no way "+
+				"to accept it yet: install another form of the CLI, or remove it", built, id),
 		})
 	}
 
@@ -188,14 +213,14 @@ func judgeBuild(run *sarif.Run, file string, fixes []fix, unfixed []string) {
 	judge(run, found)
 }
 
-// message says what f is and what to do about it.
+// message says what f is, after the CLI that reaches it, and what to do about it.
 func (f *fix) message() string {
 	if f.module == stdlib {
-		return fmt.Sprintf("the CLI built from source reaches %s in Go's standard library, which "+
+		return fmt.Sprintf("reaches %s in Go's standard library, which "+
 			"Go %s fixes: move the workspace's Go pin to it; no floor can fix this",
 			f.id, strings.TrimPrefix(f.version, "v"))
 	}
 
-	return fmt.Sprintf("the CLI built from source reaches %s, which %s %s fixes: "+
+	return fmt.Sprintf("reaches %s, which %s %s fixes: "+
 		"generate/installs writes the floor that builds with it", f.id, f.module, f.version)
 }

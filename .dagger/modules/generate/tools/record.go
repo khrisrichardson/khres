@@ -54,7 +54,9 @@ func RecordOf(t *Tool, pkg, name string, named bool) *record.Record {
 			Requires: t.Requires, Floors: t.Floors,
 		}
 	case record.InstallWolfi:
-		r.Install.Wolfi = &record.WolfiInstall{Apk: t.Apk, BinPath: t.BinPath}
+		r.Install.Wolfi = &record.WolfiInstall{
+			Apk: t.Apk, BinPath: t.BinPath, Elsewhere: t.Elsewhere,
+		}
 	case record.InstallNpm:
 		r.Install.Npm = &record.NpmInstall{Package: t.Npm}
 	default:
@@ -128,7 +130,7 @@ func FromRecord(r *record.Record, project string, sdk SDK) (*Tool, error) {
 		t.Requires, t.Floors = s.Requires, s.Floors
 	case r.Install.Wolfi != nil:
 		w := r.Install.Wolfi
-		t.Apk, t.BinPath = w.Apk, w.BinPath
+		t.Apk, t.BinPath, t.Elsewhere = w.Apk, w.BinPath, w.Elsewhere
 	case r.Install.Npm != nil:
 		t.Npm, t.Bin = r.Install.Npm.Package, NpmBin(r.Install.Npm.Package)
 	default:

@@ -313,7 +313,7 @@ calls, drawn from the clients `dagger.toml` records, which
 
 <!-- BEGIN dependencies -->
 
-<details><summary>83 dependencies</summary>
+<details><summary>84 dependencies</summary>
 
 ```mermaid
 flowchart LR
@@ -395,6 +395,7 @@ flowchart LR
   siderolabs_talos[siderolabs/talos] --> siderolabs_discovery_service[siderolabs/discovery-service]
   siderolabs_talos[siderolabs/talos] --> spf13_cobra[spf13/cobra]
   siderolabs_talos[siderolabs/talos] --> wolfi_dev_os[wolfi-dev/os]
+  sigstore_cosign[sigstore/cosign] --> golang_go[golang/go]
   sigstore_cosign[sigstore/cosign] --> spf13_cobra[spf13/cobra]
   sigstore_cosign[sigstore/cosign] --> wolfi_dev_os[wolfi-dev/os]
   yoheimuta_protolint[yoheimuta/protolint] --> golang_go[golang/go]

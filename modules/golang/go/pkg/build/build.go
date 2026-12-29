@@ -43,6 +43,9 @@ type Command struct {
 	// go.mod still requires, or the first that builds with this Go. go get
 	// sets each version as given, so one below what the build uses lowers it.
 	Floors map[string]string
+	// Variables is the value to give a string variable of the command, by its
+	// import path and name, as the project's own build sets its version.
+	Variables map[string]string
 	// Symbols keeps the binary's symbol table and debug information, which the
 	// build otherwise drops. The code is the same without them, but govulncheck
 	// then cannot tell which functions the binary holds, and reports
@@ -80,7 +83,9 @@ func (c *Command) Binary(
 		source = source.WithNewFile(path, c.Files[path])
 	}
 
-	build := steps.Build{Package: c.Package, Floors: c.Floors, Symbols: c.Symbols}
+	build := steps.Build{
+		Package: c.Package, Floors: c.Floors, Variables: c.Variables, Symbols: c.Symbols,
+	}
 
 	ctr := toolchain(source).WithWorkdir(c.Module)
 	if c.goos != "" {

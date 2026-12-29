@@ -19,6 +19,8 @@ func TestItems(t *testing.T) {
 	const (
 		built  = "a/built/tool.yaml"
 		pinned = "a/built/pinned.go"
+		both   = "d/both/tool.yaml"
+		beside = "d/both/pinned.go"
 	)
 
 	const head = "cli:\n  repo: example.com/widget\n  pkg: .\n" +
@@ -31,6 +33,9 @@ func TestItems(t *testing.T) {
 		"b/named/pinned.go":    "B: v1\n",
 		"c/packaged/tool.yaml": head + "  wolfi:\n    apk: widget\n    binPath: /usr/bin/widget\n",
 		"c/packaged/pinned.go": "C: v1\n",
+		both: head + "  wolfi:\n    apk: widget\n    binPath: /usr/bin/widget\n" +
+			"    elsewhere: {}\n",
+		beside: "D: v1\n",
 	}
 
 	got, err := fromSource(t.Context(), files)
@@ -41,6 +46,7 @@ func TestItems(t *testing.T) {
 	want := map[string][]string{
 		"a/built": {built, pinned},
 		"b/named": {"b/named/tool.yaml", "b/named/pinned.go"},
+		"d/both":  {both, beside},
 	}
 	if !maps.EqualFunc(got, want, slices.Equal) {
 		t.Errorf("fromSource = %q, want %q", got, want)
@@ -55,12 +61,13 @@ func TestItems(t *testing.T) {
 	want = map[string][]string{
 		"a/built":    {built, pinned, "a/built/*.lock.json"},
 		"c/packaged": {"c/packaged/tool.yaml", "c/packaged/pinned.go", "c/packaged/*.lock.json"},
+		"d/both":     {both, beside, "d/both/*.lock.json"},
 	}
 	if !maps.EqualFunc(got, want, slices.Equal) {
 		t.Errorf("onHost = %q, want %q", got, want)
 	}
 
-	files["d/broken/tool.yaml"] = "install: [\n"
+	files["e/broken/tool.yaml"] = "install: [\n"
 	if _, err := fromSource(t.Context(), files); err == nil {
 		t.Error("fromSource with a record that does not parse gave no error")
 	}

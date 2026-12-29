@@ -8,7 +8,25 @@ import (
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
+	record "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
 )
+
+// TestBuiltCLI checks that a build is named by its CLI, and one that no pin names by its
+// release and commit too.
+func TestBuiltCLI(t *testing.T) {
+	source := &record.Install{Source: &record.SourceInstall{}}
+	if got := builtCLI("widget", source); got != "widget, built from source," {
+		t.Errorf("builtCLI of a pinned source = %q", got)
+	}
+
+	elsewhere := &record.Install{Wolfi: &record.WolfiInstall{
+		Elsewhere: &record.ElsewhereInstall{Ref: "v2.0.1", Commit: "abc"},
+	}}
+	if got := builtCLI("widget", elsewhere); !strings.HasPrefix(got,
+		"widget v2.0.1, built from source at abc ") {
+		t.Errorf("builtCLI of a Wolfi package's source = %q", got)
+	}
+}
 
 // TestJudgeBuild checks that a build fails for each vulnerability it reaches,
 // saying what fixes it, a floor or the workspace's Go, or that nothing does.
@@ -48,7 +66,7 @@ func TestJudgeBuild(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			run := outcome.NewRun("validate source-builds", "test")
-			judgeBuild(run, file, c.fixes, c.unfixed)
+			judgeBuild(run, file, "widget v1 at abc", c.fixes, c.unfixed)
 
 			if how := run.Artifacts[0].Properties.Properties[outcome.Examined]; how !=
 				outcome.ExaminedGiven {
@@ -63,7 +81,12 @@ func TestJudgeBuild(t *testing.T) {
 			}
 
 			var said strings.Builder
+
 			for _, r := range run.Results {
+				if !strings.HasPrefix(*r.Message.Text, "widget v1 at abc reaches ") {
+					t.Errorf("a result does not open with the CLI: %s", *r.Message.Text)
+				}
+
 				said.WriteString(*r.Message.Text + "\n")
 			}
 

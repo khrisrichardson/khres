@@ -141,6 +141,18 @@ code to embed, with `files`, in which `{tag}`, `{commit}` and `{commit:8}` stand
 for the pinned tag and the commit it names. A build from source writes them
 first, and they stay in the record while the CLI installs from a release.
 
+Wolfi has packages for Linux alone. A record whose Wolfi install asks for
+`elsewhere: {}` has the module build the same release from source too, for a
+host that runs macOS. The package's pin stays the only one: `generate/installs`
+fills in `elsewhere` for the release that the pinned package ships, with the
+commit the package's SBOM says Wolfi built it from, the variables that build set
+to the release, the commit or a date, which the CLI prints as its version, and
+`floors` of its own. It refuses a package whose binary records no variable that
+holds the release, since the CLI would print another version when built here. It
+refuses a release whose tag names another commit than the SBOM, or than the
+record it wrote before. `validate/elsewhere` finds, with no network, a record
+that a moved pin left behind.
+
 The form `tool` chooses can go stale too. `generate/installs` reads the network,
 so the weekly upgrade's reconcile runs it. It chooses the form again at the
 release `pinned.go` pins, for each module whose record doesn't mark the form
