@@ -27,8 +27,8 @@ any YAML, Go or TOML file, or a direct requirement of a `go.mod`.
 
 | Check                                 | What it does                                                                              |
 | :------------------------------------ | :---------------------------------------------------------------------------------------- |
-| [`pins/held-fixes`](heldfixes.go#L51) | HeldFixes fails when update-policy.yaml keeps a pin from the fix of a known vulnerability |
-| [`pins/planted`](planted.go#L36)      | Planted fails when held-fixes misses a planted fix that a rule keeps out                  |
+| [`pins/held-fixes`](heldfixes.go#L62) | HeldFixes fails when update-policy.yaml keeps a pin from the fix of a known vulnerability |
+| [`pins/planted`](planted.go#L38)      | Planted fails when held-fixes misses a planted fix that a rule keeps out                  |
 | `<generator>/stale`                   | Fails when the generator would change a committed file                                    |
 
 </details>
@@ -338,9 +338,14 @@ across a major version too.
 vulnerabilities, the version that fixes them and the rule. A pin of a package
 that `advisories.json` was not asked about, as one a change just added, ends it
 as "could not run", as does a workspace without the file: write the file again
-with `dagger generate pins/advisories`. The check reads no network, but new
-advisories can make it fail on a change that has nothing to do with them. A
-workspace can skip it where changes land, in `dagger.toml`:
+with `dagger generate pins/advisories`. Go modules and Wolfi packages have a
+source of advisories. A marked pin of another kind, such as an image or an npm
+package, isn't judged, nor is a Wolfi package marked outside `env.yaml` and
+`pinned.go`. The check passes beside such pins, and a note of its receipt says
+how many there are of each kind. A workspace that has no others ends as "could
+not run". The check reads no network, but new advisories can make it fail on a
+change that has nothing to do with them. A workspace can skip it where changes
+land, in `dagger.toml`:
 
 ```toml
 [modules.pins]

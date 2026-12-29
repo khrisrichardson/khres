@@ -6,6 +6,7 @@ package main
 import (
 	"fmt"
 	"maps"
+	"slices"
 	"strings"
 	"testing"
 
@@ -137,5 +138,54 @@ func TestHeldFixesUnread(t *testing.T) {
 		if _, err := floors.Of(t.Context(), source); err == nil {
 			t.Errorf("%s: want an error", name)
 		}
+	}
+}
+
+// The marked pins that no source reads are counted by kind: an image's and an npm package's,
+// which none knows, and a Wolfi pin in a file that Wolfi's source does not read. A file with
+// only such pins was not examined, and one with a judged pin beside them was.
+func TestUnread(t *testing.T) {
+	const (
+		both, alone, elsewhere = "d/env.yaml", "e/env.yaml", "f/tools.yaml"
+
+		npm   = "b: 1.0.0 # pin: pkg:npm/widget\n"
+		wolfi = "a: 2.50.0-r0 # pin: " + plantedGit + "\n"
+	)
+
+	source := tree.Files{
+		both: wolfi + npm, alone: npm, elsewhere: wolfi,
+		plantedMod:  plantedPins[plantedMod],
+		floors.File: plantedAdvisories,
+	}
+
+	left, err := floors.Unread(t.Context(), source)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	const want = "pins that no source of advisories reads: 1 pkg:apk/wolfi, 2 pkg:npm"
+	if got := left.String(); got != want {
+		t.Errorf("Unread says %q; want %q", got, want)
+	}
+
+	if want := []string{alone, elsewhere}; !slices.Equal(left.Files, want) {
+		t.Errorf("Unread leaves %q; want %q", left.Files, want)
+	}
+
+	floored, err := floors.Of(t.Context(), source)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if want := []string{plantedMod, both}; !slices.Equal(floored.Files, want) {
+		t.Errorf("Of judged %q; want %q", floored.Files, want)
+	}
+}
+
+// With every marked pin read there is nothing to say.
+func TestUnreadNone(t *testing.T) {
+	left, err := floors.Unread(t.Context(), tree.Files(plantedPins))
+	if err != nil || left.String() != "" {
+		t.Errorf("Unread = %q, %v; want nothing", left, err)
 	}
 }

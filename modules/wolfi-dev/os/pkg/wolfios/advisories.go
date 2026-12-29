@@ -52,6 +52,7 @@ func init() {
 		Name:        advisoriesName,
 		Files:       AdvisoryFiles,
 		Outputs:     AdvisoryFloors,
+		Marks:       isWolfi,
 		Pinned:      pinnedVersions,
 		Fetch:       fetchFixes,
 		RaiseWithin: raisePins,
@@ -103,6 +104,13 @@ func pinnedVersions(ctx context.Context, source tree.Tree) (map[string][]string,
 	}
 
 	return pinned, nil
+}
+
+// isWolfi reports whether purl, as a marker has it, names a Wolfi package.
+func isWolfi(purl string) bool {
+	_, ok := Pinned(&marker.Pin{Purl: purl})
+
+	return ok
 }
 
 // fetchFixes returns Wolfi's section of the advisories file: the fixes the
