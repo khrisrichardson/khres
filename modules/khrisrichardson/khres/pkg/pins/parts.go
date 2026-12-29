@@ -31,7 +31,12 @@ var (
 	sourceSetters = &declaration.PartKind{
 		Name: "SourceSetters",
 		Mask: func(contents string, _ []string) (declaration.Masked, error) {
-			return maskSetters(contents, NamesSource)
+			alone, err := placedAlone(contents)
+			if err != nil {
+				return declaration.Masked{}, err
+			}
+
+			return maskSetters(contents, NamesSource, alone)
 		},
 		Owns:  "setter",
 		Keeps: keepsPins,
@@ -47,7 +52,7 @@ var (
 				file, ok := SetterFile(s)
 
 				return ok && file == args[0]
-			})
+			}, nil)
 		},
 		Owns: "setter",
 	}
@@ -57,8 +62,9 @@ var (
 // SourceSetters is the values of the setters that name a source, such as
 // ${https://github.com/siderolabs/talos.git}, which the pin transformers
 // resolve: in a value whose template has several setters, only the part each
-// writes. Their values are ordered as RegisterOrder registers for each
-// setter, so a floor may raise one.
+// writes. The values of the pins that a marker alone names, with no setter on the
+// line, are among them, each named as the setter its marker implies. Their values
+// are ordered as RegisterOrder registers for each setter, so a floor may raise one.
 func SourceSetters() declaration.Part {
 	return sourceSetters.Part()
 }
@@ -165,12 +171,7 @@ func maskGoPins(contents string, _ []string) (declaration.Masked, error) {
 	for i := range placed {
 		p := &placed[i]
 
-		// A marker that implies no setter names its value itself, which then has no order.
-		name, err := SetterOf(&p.Pin)
-		if err != nil {
-			name = p.Purl
-		}
-
+		name := valueName(&p.Pin)
 		masked.Values = append(masked.Values, declaration.Value{Name: name, Content: p.Value()})
 		masked.Ranges = append(masked.Ranges, declaration.Range{Name: name, From: p.From, To: p.To})
 
@@ -185,8 +186,57 @@ func maskGoPins(contents string, _ []string) (declaration.Masked, error) {
 	return masked, nil
 }
 
-// maskSetters masks the values of the setters mine reports true for.
-func maskSetters(contents string, mine func(setter string) bool) (declaration.Masked, error) {
+// valueName returns what a part names the value of p, a marked pin: the setter its marker
+// implies, or the package itself when it implies none, whose values then have no order.
+func valueName(p *marker.Pin) string {
+	if name, err := SetterOf(p); err == nil {
+		return name
+	}
+
+	return p.Purl
+}
+
+// placedAlone returns the pins of contents, a YAML file, that a marker names on a line with
+// no setter, by where their lines start.
+func placedAlone(contents string) (map[int]marker.Placed, error) {
+	starts := map[int]int{}
+	at, line := 0, 0
+
+	for text := range strings.Lines(contents) {
+		line++
+
+		if strings.Contains(text, marker.Key.Search()) &&
+			!strings.Contains(text, setters.Default.Search()) {
+			starts[line] = at
+		}
+
+		at += len(text)
+	}
+
+	alone := map[int]marker.Placed{}
+	if len(starts) == 0 {
+		return alone, nil
+	}
+
+	placed, err := marker.PlacedInYAML(contents)
+	if err != nil {
+		return nil, err
+	}
+
+	for i := range placed {
+		if start, ok := starts[placed[i].Line]; ok {
+			alone[start] = placed[i]
+		}
+	}
+
+	return alone, nil
+}
+
+// maskSetters masks the values of the setters mine reports true for, and of the pins of
+// alone, by where their lines start.
+func maskSetters(
+	contents string, mine func(setter string) bool, alone map[int]marker.Placed,
+) (declaration.Masked, error) {
 	var (
 		b      strings.Builder
 		masked declaration.Masked
@@ -196,6 +246,16 @@ func maskSetters(contents string, mine func(setter string) bool) (declaration.Ma
 	for line := range strings.Lines(contents) {
 		start := next
 		next += len(line)
+
+		if p, ok := alone[start]; ok {
+			name := valueName(&p.Pin)
+			masked.Values = append(masked.Values, declaration.Value{Name: name, Content: p.Value()})
+			masked.Ranges = append(masked.Ranges, declaration.Range{Name: name, From: p.From, To: p.To})
+
+			b.WriteString(contents[start:p.Start] + p.Name + declaration.Owned + contents[p.End:next])
+
+			continue
+		}
 
 		pins, ok := Parse(line)
 		if !ok {
