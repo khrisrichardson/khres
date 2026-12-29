@@ -15,9 +15,9 @@
 # the branch below it, whose commit main never holds, and since GitHub records
 # the head of a pull request, not the merge it checks. It prints nothing when
 # some commit has no such run, when BASE is empty, when main's commits since
-# BASE are not one line, or when a go.sum changed since BASE: only main keeps
-# cache volumes, keyed on every go.sum, so after a change to one, main runs its
-# own checks to keep them. It needs gh with a token that can read the
+# BASE are not one line, or when a go.sum changed since BASE or may have: only
+# main keeps cache volumes, keyed on every go.sum, so after a change to one, main
+# runs its own checks to keep them. It needs gh with a token that can read the
 # repository's actions and contents, GITHUB_REPOSITORY, GITHUB_SHA and BASE.
 set -eu
 repo=${GITHUB_REPOSITORY:?names the repository, as owner/name}
@@ -26,8 +26,10 @@ base=${BASE?names the commit the run checks from, or is empty}
 if [ -z "$base" ]; then
 	exit 0
 fi
-if gh api --paginate "repos/$repo/compare/$base...$head" --jq '.files[].filename' |
-	grep -qE '(^|/)go\.sum$'; then
+# On its own, since a pipeline has the status of its last command alone, and a
+# failed request would pass for no go.sum changed.
+changed=$(gh api --paginate "repos/$repo/compare/$base...$head" --jq '.files[].filename') || exit 0
+if printf '%s\n' "$changed" | grep -qE '(^|/)go\.sum$'; then
 	exit 0
 fi
 # Each step from a commit's tree to the next's, as <tree>-<tree>. GitHub lists
