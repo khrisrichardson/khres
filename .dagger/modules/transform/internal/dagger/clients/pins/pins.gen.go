@@ -224,9 +224,11 @@ func (r *Pins) Floors(ws *Workspace) *Generator { // pins (../../floors.go:42:1)
 // that a replace directive or Dagger's own Go SDK holds back, nor a vulnerability that
 // no version fixes. Vuln-validate finds what the code reaches of those.
 //
-// Its receipt examines each file whose pins it judged. A workspace with none has
-// nothing to examine, so the check could not run there.
-func (r *Pins) HeldFixes(ws *Workspace) *Check { // pins (../../heldfixes.go:51:1)
+// Its receipt examines each file with a pin it judged. A marked pin that no source of
+// advisories reads, as an image's, is judged by nothing here. A note of the receipt says
+// how many there are of each kind of package, and the check passes beside them. With no
+// other pin it judged nothing, so it could not run.
+func (r *Pins) HeldFixes(ws *Workspace) *Check { // pins (../../heldfixes.go:62:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("heldFixes")
 	q = q.Arg("ws", ws)
@@ -356,10 +358,11 @@ func (r *Pins) LookupRequirements(ws *Workspace) *PinsLookedUp { // pins (../../
 // This workspace keeps no fix out, so held-fixes passes here whether it can find one or
 // not. So this runs it on planted workspaces, by planted advisories: a pin below its fix
 // with no rule, with one of each kind, and with a rule on another pin that the fix would
-// move. Two have no advisories, or none of a pin. It does not read the workspace.
+// move. Two have no advisories, or none of a pin, and two have a pin that no source of
+// advisories reads. It does not read the workspace.
 //
 // Its receipt examines held-fixes, and finds each control that did not end as it must.
-func (r *Pins) Planted() *Check { // pins (../../planted.go:36:1)
+func (r *Pins) Planted() *Check { // pins (../../planted.go:38:1)
 	q := r.query.Select("planted")
 
 	return new(Check).WithGraphQLQuery(q)

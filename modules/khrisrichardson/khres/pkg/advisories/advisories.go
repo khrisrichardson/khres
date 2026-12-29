@@ -44,6 +44,10 @@ type Source struct {
 	// consumer declares the generator that applies the file with every
 	// source's Outputs, so a source states once what it raises.
 	Outputs []declaration.Output
+	// Marks reports whether Pinned names the package of purl where a marker of one of
+	// Files pins it. A source that reads no marked pin, but a form of its ecosystem's own
+	// such as go.mod, has none.
+	Marks func(purl string) bool
 	// Pinned returns the packages source pins in the source's ecosystem, by
 	// name, each with the versions it pins.
 	Pinned func(ctx context.Context, source tree.Tree) (map[string][]string, error)
@@ -275,6 +279,40 @@ func Unasked(ctx context.Context, file []byte, source tree.Tree) ([]string, erro
 	}
 
 	return unasked, nil
+}
+
+// Judged returns those of purls, the packages that markers of the file name pin, that a
+// registered source reads there, and whether a source reads name for pins of another form.
+// Nothing says of the others whether one has a known vulnerability.
+func Judged(name string, purls []string) (judged []string, otherwise bool, err error) {
+	if err := Refused(); err != nil {
+		return nil, false, err
+	}
+
+	for _, s := range Sources() {
+		reads, err := tree.AtOrUnder(name, s.Files)
+		if err != nil {
+			return nil, false, fmt.Errorf("%s: %w", s.Name, err)
+		}
+
+		if !reads {
+			continue
+		}
+
+		if s.Marks == nil {
+			otherwise = true
+
+			continue
+		}
+
+		for _, purl := range purls {
+			if s.Marks(purl) && !slices.Contains(judged, purl) {
+				judged = append(judged, purl)
+			}
+		}
+	}
+
+	return judged, otherwise, nil
 }
 
 // Raise returns contents, the file name, with each pin below a fix that file,

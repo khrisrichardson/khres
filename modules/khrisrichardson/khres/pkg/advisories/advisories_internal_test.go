@@ -241,6 +241,17 @@ func TestUnasked(t *testing.T) {
 	}
 }
 
+// A source that reads no marked pin judges none, and its file holds pins of another form.
+// A file that no source reads has neither.
+func TestJudged(t *testing.T) {
+	for name, want := range map[string]bool{"a/" + fakeFile: true, "a/other.txt": false} {
+		judged, otherwise, err := Judged(name, []string{"pkg:npm/alpha"})
+		if err != nil || len(judged) != 0 || otherwise != want {
+			t.Errorf("Judged(%s) = %q, %v, %v; want none, %v", name, judged, otherwise, err, want)
+		}
+	}
+}
+
 // A source that pins nothing was asked about nothing, which the file says with an empty
 // list.
 func TestAskedNothing(t *testing.T) {

@@ -8,6 +8,7 @@ package floors
 import (
 	"context"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -26,7 +27,7 @@ const File = "advisories.json"
 type Floored struct {
 	// Edits are the edits of the files with a pin that moves.
 	Edits tree.Edits
-	// Files are those whose pins were judged, in order, and Held the fixes that the
+	// Files are those with a pin that was judged, in order, and Held the fixes that the
 	// tree's update policy keeps out, by file and line.
 	Files []string
 	Held  []Held
@@ -80,13 +81,16 @@ func Of(ctx context.Context, source tree.Tree) (*Floored, error) {
 		return nil, err
 	}
 
-	for file := range read {
-		out.Files = append(out.Files, file)
+	unread, err := Unread(ctx, read)
+	if err != nil {
+		return nil, err
 	}
 
-	slices.Sort(out.Files)
+	for _, file := range slices.Sorted(maps.Keys(read)) {
+		if !slices.Contains(unread.Files, file) {
+			out.Files = append(out.Files, file)
+		}
 
-	for _, file := range out.Files {
 		raised, held, err := advisories.RaiseWithin(ctx, record,
 			&advisories.File{Name: file, Contents: read[file], Tree: read}, keeps)
 		if err != nil {

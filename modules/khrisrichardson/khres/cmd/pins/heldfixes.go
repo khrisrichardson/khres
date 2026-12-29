@@ -5,15 +5,19 @@ package main
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"slices"
 
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 
 	"dagger/pins/floors"
 	"dagger/pins/internal/dagger"
@@ -23,9 +27,14 @@ import (
 // heldFixRule is the rule of a fix that the update policy keeps out.
 const heldFixRule = "held-fix"
 
-// heldFixesFiles is what HeldFixes reads: what Floors reads, and changes nothing of.
+// unreadID names the note of the marked pins that no source of advisories reads.
+const unreadID = "pins-without-advisories"
+
+// heldFixesFiles is what HeldFixes reads: what Floors does, and the files with the marked
+// pins that no source of advisories reads, which it counts.
 var heldFixesFiles = declaration.Files{
-	Inputs: slices.Concat(advisorySourceFiles, []string{updates.File, floors.File}),
+	Inputs: slices.Concat(advisorySourceFiles,
+		[]string{khrespins.MarkedFiles, updates.File, floors.File}),
 }
 
 // HeldFixes fails when update-policy.yaml keeps a pin from the fix of a known vulnerability.
@@ -45,11 +54,16 @@ var heldFixesFiles = declaration.Files{
 // that a replace directive or Dagger's own Go SDK holds back, nor a vulnerability that
 // no version fixes. Vuln-validate finds what the code reaches of those.
 //
-// Its receipt examines each file whose pins it judged. A workspace with none has
-// nothing to examine, so the check could not run there.
+// Its receipt examines each file with a pin it judged. A marked pin that no source of
+// advisories reads, as an image's, is judged by nothing here. A note of the receipt says
+// how many there are of each kind of package, and the check passes beside them. With no
+// other pin it judged nothing, so it could not run.
 // +check
 func (*Pins) HeldFixes(ctx context.Context, ws *dagger.Workspace) error {
-	source := heldFixesFiles.Source(ws)
+	source, err := directory.Resolved(ctx, ws, heldFixesFiles)
+	if err != nil {
+		return fmt.Errorf("find the pins: %w", err)
+	}
 
 	return heldFixes(ctx, treedirectory.Tree{Directory: source})
 }
@@ -64,7 +78,7 @@ func heldFixes(ctx context.Context, source tree.Tree) error {
 		if floored, err = floors.Of(ctx, source); err == nil {
 			judgeHeld(run, floored)
 
-			err = floored.Unjudged()
+			err = errors.Join(floored.Unjudged(), noteUnread(ctx, run, source))
 		}
 	}
 
@@ -75,6 +89,30 @@ func heldFixes(ctx context.Context, source tree.Tree) error {
 	outcome.Record(ctx, run)
 
 	return outcome.Err(run)
+}
+
+// noteUnread notes on run how many marked pins of source nothing judged. It is an error
+// when run judged no other.
+func noteUnread(ctx context.Context, run *sarif.Run, source tree.Tree) error {
+	left, err := floors.Unread(ctx, source)
+	if err != nil {
+		return err
+	}
+
+	said := left.String()
+
+	switch {
+	case said == "":
+		return nil
+	case len(run.Artifacts) == 0:
+		return fmt.Errorf("nothing was judged: %s", said)
+	}
+
+	run.Invocations[0].AddToolExecutionNotification(sarif.NewNotification().WithLevel("note").
+		WithDescriptor(sarif.NewReportingDescriptorReference().WithID(unreadID)).
+		WithMessage(sarif.NewTextMessage(said)))
+
+	return nil
 }
 
 // judgeHeld fills run with the files floored judged and each fix held in them.

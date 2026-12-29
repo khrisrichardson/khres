@@ -5,6 +5,7 @@ package main
 
 import (
 	"context"
+	"maps"
 	"strings"
 
 	"dagger.io/dagger/core"
@@ -29,7 +30,8 @@ const heldFixesCheck = "dag://#Pins.heldFixes"
 // This workspace keeps no fix out, so held-fixes passes here whether it can find one or
 // not. So this runs it on planted workspaces, by planted advisories: a pin below its fix
 // with no rule, with one of each kind, and with a rule on another pin that the fix would
-// move. Two have no advisories, or none of a pin. It does not read the workspace.
+// move. Two have no advisories, or none of a pin, and two have a pin that no source of
+// advisories reads. It does not read the workspace.
 //
 // Its receipt examines held-fixes, and finds each control that did not end as it must.
 // +check
@@ -84,6 +86,21 @@ var plantedPins = map[string]string{
 	plantedWolfi: "package main\n\nconst gitPin = \"2.50.0-r0\" // pin: " + plantedGit + "\n",
 }
 
+// plantedAlone is a workspace whose one pin has no source of advisories, and plantedMixed
+// the same pin beside plantedPins.
+var (
+	plantedAlone = map[string]string{"d/env.yaml": "widget: 1.0.0 # pin: pkg:npm/widget\n"}
+	plantedMixed = merged(plantedPins, plantedAlone)
+)
+
+// merged returns the files of both workspaces.
+func merged(a, b map[string]string) map[string]string {
+	files := maps.Clone(a)
+	maps.Copy(files, b)
+
+	return files
+}
+
 // heldFixesControls returns the controls of HeldFixes.
 func heldFixesControls() []control.Control {
 	const (
@@ -117,6 +134,17 @@ func heldFixesControls() []control.Control {
 		held("a Wolfi pin that waits for approval", plantedWolfi, of(plantedGit)+approval),
 		held("a Wolfi pin with a range", plantedWolfi, of(plantedGit)+"  allowedVersions: \"< 3.0.0\"\n"),
 		{
+			Check: heldFixesCheck, Input: "a judged pin beside one with no source of advisories",
+			Want: outcome.Clean, At: plantedMod,
+			Run: heldFixesOf(plantedMixed, "", plantedAdvisories),
+		},
+		{
+			Check: heldFixesCheck, Input: "a pin with no source of advisories, alone",
+			Want: outcome.CouldNotRun, Says: "nothing was judged: pins that no source of " +
+				"advisories reads: 1 pkg:npm",
+			Run: heldFixesOf(plantedAlone, "", plantedAdvisories),
+		},
+		{
 			Check: heldFixesCheck, Input: "a policy that cannot be read",
 			Want: outcome.CouldNotRun, Says: updates.File,
 			Run: heldFixesOn("packageRules: 1\n", plantedAdvisories),
@@ -143,8 +171,13 @@ func heldFixesControls() []control.Control {
 // heldFixesOn returns a run of HeldFixes on a workspace of the planted pins with policy
 // as its update policy and record, when there is one, as its advisories.
 func heldFixesOn(policy, record string) func(context.Context) error {
+	return heldFixesOf(plantedPins, policy, record)
+}
+
+// heldFixesOf returns what heldFixesOn does, on a workspace of files.
+func heldFixesOf(files map[string]string, policy, record string) func(context.Context) error {
 	dir := core.NewDirectory().WithNewFile(updates.File, policy)
-	for name, contents := range plantedPins {
+	for name, contents := range files {
 		dir = dir.WithNewFile(name, contents)
 	}
 
