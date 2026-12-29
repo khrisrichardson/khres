@@ -487,7 +487,8 @@ each registered source, keyed by the source's name.
 
 The file also records which packages each source was asked about, so that one
 with no known vulnerability differs from one that nobody looked up. Unasked
-names those.
+names those. AskedOn returns the day the file was written, since the revision a
+source records of its database is no older for a file that was written long ago.
 
 </details>
 
@@ -871,7 +872,7 @@ cd modules/khrisrichardson/khres/pkg && go test ./...
 | Command                                                                        | What it does                                                                    |
 | :----------------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
 | [`dagger call pins --help`](cmd/pins)                                          | lists the functions of `pins`                                                   |
-| [`dagger check pins/held-fixes`](cmd/pins/heldfixes.go#L62)                    | fails when update-policy.yaml keeps a pin from the fix of a known vulnerability |
+| [`dagger check pins/held-fixes`](cmd/pins/heldfixes.go#L66)                    | fails when update-policy.yaml keeps a pin from the fix of a known vulnerability |
 | [`dagger check pins/planted`](cmd/pins/planted.go#L38)                         | fails when held-fixes misses a planted fix that a rule keeps out                |
 | [`dagger generate --generator=pins/advisories -y`](cmd/pins/advisories.go#L55) | writes advisories.json, the workspace's known vulnerabilities                   |
 | [`dagger generate --generator=pins/floors -y`](cmd/pins/floors.go#L42)         | raises every pin past its known vulnerabilities                                 |

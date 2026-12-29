@@ -27,7 +27,7 @@ any YAML, Go or TOML file, or a direct requirement of a `go.mod`.
 
 | Check                                 | What it does                                                                              |
 | :------------------------------------ | :---------------------------------------------------------------------------------------- |
-| [`pins/held-fixes`](heldfixes.go#L62) | HeldFixes fails when update-policy.yaml keeps a pin from the fix of a known vulnerability |
+| [`pins/held-fixes`](heldfixes.go#L66) | HeldFixes fails when update-policy.yaml keeps a pin from the fix of a known vulnerability |
 | [`pins/planted`](planted.go#L38)      | Planted fails when held-fixes misses a planted fix that a rule keeps out                  |
 | `<generator>/stale`                   | Fails when the generator would change a committed file                                    |
 
@@ -343,9 +343,11 @@ source of advisories. A marked pin of another kind, such as an image or an npm
 package, isn't judged, nor is a Wolfi package marked outside `env.yaml` and
 `pinned.go`. The check passes beside such pins, and a note of its receipt says
 how many there are of each kind. A workspace that has no others ends as "could
-not run". The check reads no network, but new advisories can make it fail on a
-change that has nothing to do with them. A workspace can skip it where changes
-land, in `dagger.toml`:
+not run". Another note says which day `advisories.json` was written. The check
+doesn't fail on an old file, so how often to write it is up to the workspace.
+The check reads no network, but new advisories can make it fail on a change that
+has nothing to do with them. A workspace can skip it where changes land, in
+`dagger.toml`:
 
 ```toml
 [modules.pins]

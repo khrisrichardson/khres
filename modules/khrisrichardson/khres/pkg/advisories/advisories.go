@@ -14,6 +14,8 @@
 //
 // The file also records which packages each source was asked about, so that one with
 // no known vulnerability differs from one that nobody looked up. Unasked names those.
+// AskedOn returns the day the file was written, since the revision a source records of its
+// database is no older for a file that was written long ago.
 package advisories
 
 import (
@@ -26,6 +28,7 @@ import (
 	"net/http"
 	"slices"
 	"sync"
+	"time"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
@@ -114,8 +117,15 @@ type Held struct {
 	Why     string
 }
 
-// askedKey keys what each source was asked about, which is no source's section.
-const askedKey = "asked"
+// askedKey keys what each source was asked about, and askedOnKey the day it was asked,
+// neither of which is a source's section.
+const (
+	askedKey   = "asked"
+	askedOnKey = "askedOn"
+)
+
+// now returns the time Write writes the day of, which a test replaces.
+var now = time.Now
 
 var (
 	// sources are the registered sources, by name.
@@ -149,8 +159,8 @@ func add(r map[string]Source, s *Source) error {
 			"or has two that raise", s.Name)
 	}
 
-	if s.Name == askedKey {
-		return fmt.Errorf("advisories: no source may be named %s", askedKey)
+	if s.Name == askedKey || s.Name == askedOnKey {
+		return fmt.Errorf("advisories: no source may be named %s", s.Name)
 	}
 
 	if len(s.Outputs) == 0 {
@@ -214,7 +224,8 @@ func Files() []string {
 }
 
 // Write returns the file of source's advisories: for each registered source,
-// by its name, its section, read through client, and the packages it was asked about.
+// by its name, its section, read through client, and the packages it was asked about, with
+// the day in UTC.
 func Write(ctx context.Context, client *http.Client, source tree.Tree) ([]byte, error) {
 	if err := Refused(); err != nil {
 		return nil, err
@@ -238,7 +249,7 @@ func Write(ctx context.Context, client *http.Client, source tree.Tree) ([]byte, 
 		slices.Sort(asked[s.Name])
 	}
 
-	out[askedKey] = asked
+	out[askedKey], out[askedOnKey] = asked, now().UTC().Format(time.DateOnly)
 
 	contents, err := json.MarshalIndent(out, "", "  ")
 	if err != nil {
@@ -246,6 +257,27 @@ func Write(ctx context.Context, client *http.Client, source tree.Tree) ([]byte, 
 	}
 
 	return append(contents, '\n'), nil
+}
+
+// AskedOn returns the day, in UTC, that file, the advisories Write wrote, was written, as
+// 2026-12-29, or "" when file does not say.
+func AskedOn(file []byte) (string, error) {
+	var read struct {
+		AskedOn string `json:"askedOn"`
+	}
+	if err := json.Unmarshal(file, &read); err != nil {
+		return "", fmt.Errorf("parse the advisories: %w", err)
+	}
+
+	if read.AskedOn == "" {
+		return "", nil
+	}
+
+	if _, err := time.Parse(time.DateOnly, read.AskedOn); err != nil {
+		return "", fmt.Errorf("the day of the advisories: %w", err)
+	}
+
+	return read.AskedOn, nil
 }
 
 // Unasked returns the packages source pins that file, the advisories Write wrote, was not

@@ -6,6 +6,7 @@ package main
 import (
 	"fmt"
 	"maps"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -179,6 +180,46 @@ func TestUnread(t *testing.T) {
 
 	if want := []string{plantedMod, both}; !slices.Equal(floored.Files, want) {
 		t.Errorf("Of judged %q; want %q", floored.Files, want)
+	}
+}
+
+// The day is that the advisories state, and one that states none is judged and said to be
+// undated. The day changes no edit, and one that cannot be read is an error.
+func TestAskedOn(t *testing.T) {
+	of := func(stated string) (*floors.Floored, error) {
+		source := tree.Files{
+			floors.File: strings.Replace(plantedAdvisories, "{", "{"+stated, 1),
+		}
+		maps.Copy(source, plantedPins)
+
+		return floors.Of(t.Context(), source)
+	}
+
+	undated, err := of("")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	dated, err := of(`"askedOn": "2026-12-01",`)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(undated.Edits) == 0 || !reflect.DeepEqual(dated.Edits, undated.Edits) {
+		t.Errorf("the edits are %v with a day and %v without; want the same",
+			dated.Edits, undated.Edits)
+	}
+
+	if got, want := asked(dated.AskedOn), floors.File+" was written on 2026-12-01"; got != want {
+		t.Errorf("asked = %q; want %q", got, want)
+	}
+
+	if got := asked(undated.AskedOn); !strings.Contains(got, "does not say when") {
+		t.Errorf("asked = %q; want it to say there is no day", got)
+	}
+
+	if got, err := of(`"askedOn": "lately",`); err == nil {
+		t.Errorf("Of = %+v; want an error for a day that cannot be read", got)
 	}
 }
 
