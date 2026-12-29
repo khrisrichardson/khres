@@ -12,12 +12,36 @@ import (
 	"fmt"
 
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
+	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories/marked"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/apply"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 	"github.com/khrisrichardson/khres/modules/npm/cli/pkg/registry"
 )
 
+// known are the npm packages that osv.dev knows the vulnerabilities of.
+var known = marked.OSV{
+	Ecosystem: osv.Npm,
+	Packages:  npm,
+	Releases:  releases(&registry.Registry{}),
+	// npm installs a deprecated version, with a warning.
+	TakesWithdrawn: true,
+}
+
 //nolint:gochecknoinits // a reader registers itself in init, as a database/sql driver does
 func init() {
+	marked.RegisterOrder(known.Packages)
+	advisories.Register(&advisories.Source{
+		Name:        "npm",
+		Files:       marked.Files,
+		Find:        known.Packages.Find,
+		Outputs:     marked.Floors,
+		Marks:       known.Packages.Marks,
+		Pinned:      known.Packages.Pinned,
+		Fetch:       known.Fetch,
+		RaiseWithin: known.RaiseWithin,
+	})
 	apply.RegisterVersions("pkg:npm/", standing(&registry.Registry{}))
 }
 
@@ -48,3 +72,32 @@ func standing(from *registry.Registry) apply.ReadVersion {
 		return apply.Standing{}, nil
 	}
 }
+
+// releases returns what lists the versions of a package that from has.
+func releases(
+	from *registry.Registry,
+) func(ctx context.Context, name string) ([]marked.Release, error) {
+	return func(ctx context.Context, name string) ([]marked.Release, error) {
+		doc, err := from.Document(ctx, name)
+		if errors.Is(err, fetch.ErrNotFound) {
+			return nil, nil
+		}
+
+		if err != nil {
+			return nil, err
+		}
+
+		out := make([]marked.Release, 0, len(doc.Versions))
+		for version, published := range doc.Versions {
+			out = append(out, marked.Release{
+				Version: version, Withdrawn: published.Deprecated != "",
+			})
+		}
+
+		return out, nil
+	}
+}
+
+// npm returns the name of the npm package pin is of, with its scope, and false for any other
+// pin.
+func npm(pin *marker.Pin) (name string, ok bool) { return pin.Npm() }

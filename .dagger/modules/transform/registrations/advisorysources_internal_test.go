@@ -12,8 +12,8 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
 )
 
-// advisoriesTree is a workspace with the advisories registry, two sources of
-// advisories, one of which names only another package's variables, and a
+// advisoriesTree is a workspace with the advisories registry, three sources of
+// advisories, two of which name only the same variables of another package, and a
 // consumer's Dagger module that applies them.
 func advisoriesTree() tree.Files {
 	registry := reflect.TypeFor[advisories.Source]().PkgPath()
@@ -29,6 +29,10 @@ func advisoriesTree() tree.Files {
 			"var Files, Floors = 1, 2\n\n" +
 			"func init() { advisories.Register(advisories.Source{Files: Files, Outputs: Floors}) }\n",
 		"tools/distro/distro.go": "package distro\n\nimport (\n\t\"" + registry + "\"\n" +
+			"\t\"example.com/tools/shared\"\n)\n\n" +
+			"func init() {\n\tadvisories.Register(advisories.Source{\n" +
+			"\t\tFiles: shared.Files, Outputs: shared.Outputs,\n\t})\n}\n",
+		"tools/registry/registry.go": "package registry\n\nimport (\n\t\"" + registry + "\"\n" +
 			"\t\"example.com/tools/shared\"\n)\n\n" +
 			"func init() {\n\tadvisories.Register(advisories.Source{\n" +
 			"\t\tFiles: shared.Files, Outputs: shared.Outputs,\n\t})\n}\n",
@@ -52,6 +56,7 @@ func TestAdvisorySources(t *testing.T) {
 
 	for _, want := range []string{
 		"\t_ \"example.com/tools/distro\"\n",
+		"\t_ \"example.com/tools/registry\"\n",
 		"\t\"example.com/tools/lang\"\n",
 		"\t\"example.com/tools/shared\"\n",
 		"var advisorySourceFiles = slices.Concat(shared.Files, lang.Files)\n",
