@@ -6,6 +6,7 @@ package configuration_test
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/khrisrichardson/khres/modules/golangci/golangci-lint/pkg/configuration"
 )
@@ -100,5 +101,34 @@ func TestMissing(t *testing.T) {
 
 	if err := configuration.Missing("a", "b/c"); !strings.Contains(err.Error(), "for a, b/c,") {
 		t.Errorf("Missing = %v, want both directories named", err)
+	}
+}
+
+// The time a run may take is read in each format, and a configuration that sets
+// none, or none above 0, sets no limit, as golangci-lint takes it.
+func TestTimeout(t *testing.T) {
+	t.Parallel()
+
+	for _, c := range []struct {
+		config, contents string
+		want             time.Duration
+	}{
+		{yamlName, "run:\n  timeout: 15m\n", 15 * time.Minute},
+		{jsonName, `{"run": {"timeout": "1m30s"}}`, 90 * time.Second},
+		{tomlName, "[run]\ntimeout = \"2s\"\n", 2 * time.Second},
+		{yamlName, "version: \"2\"\n", 0},
+		{yamlName, "run:\n  timeout: 0s\n", 0},
+		{yamlName, "run:\n  timeout: -1s\n", 0},
+	} {
+		got, err := configuration.Timeout(c.config, []byte(c.contents))
+		if err != nil || got != c.want {
+			t.Errorf("Timeout(%q) = %v, %v, want %v", c.contents, got, err, c.want)
+		}
+	}
+
+	for _, contents := range []string{"run:\n  timeout: soon\n", "run: [\n"} {
+		if got, err := configuration.Timeout(yamlName, []byte(contents)); err == nil {
+			t.Errorf("Timeout(%q) = %v, want an error", contents, got)
+		}
 	}
 }

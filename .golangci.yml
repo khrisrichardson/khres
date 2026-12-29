@@ -1,4 +1,10 @@
 version: "2"
+run:
+  # golangci-lint-validate ends the lint of a module that takes longer. The
+  # slowest took 7 minutes on a hosted runner with no cache, with every other
+  # module of its job linted beside it and the wait for them counted in, and a
+  # job may take 30.
+  timeout: 15m
 linters:
   # Every linter golangci-lint has is on. Turning one off takes a reason, one of:
   #   deprecated: <replacement>      golangci-lint replaced it with another

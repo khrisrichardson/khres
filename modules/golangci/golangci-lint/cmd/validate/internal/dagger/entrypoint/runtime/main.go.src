@@ -114,8 +114,9 @@ type GoModule struct {
 // It runs with the configuration golangci-lint finds, .golangci.yml or another
 // name it reads, in the module's directory or the nearest one above it. With
 // none, or one that sets nothing and gives no reason in a comment, it could not
-// run, as golangci-lint would then use its defaults without a word. Nothing is
-// capped. Its receipt is golangci-lint's own: what it found is the results of the SARIF
+// run, as golangci-lint would then use its defaults without a word. A run that is
+// not done within that configuration's run.timeout is ended, and could not run.
+// Nothing is capped. Its receipt is golangci-lint's own: what it found is the results of the SARIF
 // golangci-lint writes, and what it examined is the module's packages, as go
 // list names them, since golangci-lint loads packages and names no file it
 // read. golangci-lint exits 1 when it reports an issue, so any other non-zero

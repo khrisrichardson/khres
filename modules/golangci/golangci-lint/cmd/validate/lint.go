@@ -42,7 +42,8 @@ const sarifReport = "/tmp/golangci-lint.sarif"
 func (m *GoModule) examine(
 	ctx context.Context, lint *golangcilint.GolangciLint, run *sarif.Run, nonce string,
 ) error {
-	if err := m.configured(ctx, lint); err != nil {
+	allowed, err := m.configured(ctx, lint)
+	if err != nil {
 		return err
 	}
 
@@ -58,9 +59,18 @@ func (m *GoModule) examine(
 		return err
 	}
 
+	paths := make([]string, len(packages))
+	for i, p := range packages {
+		paths[i] = p.ImportPath
+	}
+
 	workdir, err := ctr.Workdir(ctx)
 	if err != nil {
 		return fmt.Errorf("find where golangci-lint runs: %w", err)
+	}
+
+	if ctr, err = allowed.on(ctx, ctr); err != nil {
+		return err
 	}
 
 	// Its paths are otherwise relative to the configuration it finds.
@@ -69,6 +79,10 @@ func (m *GoModule) examine(
 		Container(golangcilint.GolangciLintCommandContainerOpts{Expect: dagger.ReturnTypeAny})
 
 	code, err := ran.ExitCode(ctx)
+	if allowed.ended(err) {
+		return judge(run, stopped, "", allowed.String(), paths)
+	}
+
 	if err != nil {
 		return err
 	}
@@ -84,12 +98,7 @@ func (m *GoModule) examine(
 		return err
 	}
 
-	paths := make([]string, len(packages))
-	for i, p := range packages {
-		paths[i] = p.ImportPath
-	}
-
-	if err := judge(run, code, report, stderr, paths); err != nil {
+	if err := judge(run, code, report, allowed.reason(code, stderr), paths); err != nil {
 		return err
 	}
 
@@ -98,34 +107,42 @@ func (m *GoModule) examine(
 	return nil
 }
 
-// configured returns an error unless the workspace chose what lint, golangci-lint
-// in the module, checks there.
-func (m *GoModule) configured(ctx context.Context, lint *golangcilint.GolangciLint) error {
+// configured returns how long the workspace's configuration lets a run of lint,
+// golangci-lint in the module, take. It fails unless the workspace chose what lint
+// checks there.
+func (m *GoModule) configured(
+	ctx context.Context, lint *golangcilint.GolangciLint,
+) (limit, error) {
 	printed, err := lint.Config().
 		Path(golangcilint.GolangciLintConfigPathOpts{JSONFlag: true}).Stdout(ctx)
 	if err != nil {
-		return fmt.Errorf("find the configuration golangci-lint uses: %w", err)
+		return limit{}, fmt.Errorf("find the configuration golangci-lint uses: %w", err)
 	}
 
 	config, err := configuration.Used(m.Path, printed)
 	if err != nil {
-		return err
+		return limit{}, err
 	}
 
 	if config == "" {
-		return configuration.Missing(m.Path)
+		return limit{}, configuration.Missing(m.Path)
 	}
 
 	contents, err := m.Source.File(config).Contents(ctx)
 	if err != nil {
-		return fmt.Errorf("read %s: %w", config, err)
+		return limit{}, fmt.Errorf("read %s: %w", config, err)
 	}
 
-	if err := configuration.Chosen(config, []byte(contents)); err != nil {
-		return fmt.Errorf("%s: %w", config, err)
+	if err = configuration.Chosen(config, []byte(contents)); err != nil {
+		return limit{}, fmt.Errorf("%s: %w", config, err)
 	}
 
-	return nil
+	timeout, err := configuration.Timeout(config, []byte(contents))
+	if err != nil {
+		return limit{}, fmt.Errorf("%s: %w", config, err)
+	}
+
+	return limit{config: config, timeout: timeout}, nil
 }
 
 // toolchain returns the Go toolchain in the module, and the container lint runs
