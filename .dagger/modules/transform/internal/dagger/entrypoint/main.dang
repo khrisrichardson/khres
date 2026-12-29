@@ -81,8 +81,8 @@ type Entrypoint implements ModuleEntrypoint {
           function("CompareLookups", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("CompareLookups returns, in Markdown, each marked pin of the workspace that Lookup and\nLookupWithRenovate would have Apply treat differently, with what each comes to and why,\nand changes nothing.\n\nApply judges what either lookup offers, so the versions compared are the ones it would\nwrite. A pin that only one lookup knows a newer version of, or that one could not look\nup, is listed too, though both leave it where it is. The lookups run one after the\nother, so a release published in between is a difference that is neither's.\n\nThe rules of update-policy.yaml whose day has passed follow, since they are there to\nremove.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)
-            .withSourceMap(sourceMap("renovate.go", 87, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("renovate.go", 87, 57))
+            .withSourceMap(sourceMap("renovate.go", 90, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("renovate.go", 90, 57))
         )
         .withFunction(
           function("Docs", typeDef.withObject("Changeset"))
@@ -128,10 +128,10 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("LookupWithRenovate", typeDef.withObject("LookedUp"))
-            .withDescription("LookupWithRenovate reports what Lookup does, as Renovate finds it, and changes nothing.\n\nRenovate asks each registry in a run of its own, all at once, and holds each pin to\nwhat update-policy.yaml says of it. A registry that refuses, as one over its limit\ndoes, costs its own pins, which have a warning that says so, and no others. A version\nthat the policy or the release-age floor holds back is named, with pendingChecks set.\n\nA release that fixes a known vulnerability of the one a pin is at, or would move to,\ndoes not wait for its age, as osv.dev knows npm packages, crates, Wolfi packages and Go\nmodules. The policy still keeps a pin from it.\n\nApply still has to say of an image how old it is, since few image registries do, and of\nany version whether its signature rule accepts it. A Transformer's own policy is not\nread here: state it in update-policy.yaml.")
+            .withDescription("LookupWithRenovate reports what Lookup does, as Renovate finds it, and changes nothing.\n\nRenovate asks each registry in a run of its own, all at once, and holds each pin to\nwhat update-policy.yaml says of it. A registry that refuses, as one over its limit\ndoes, costs its own pins, which have a warning that says so, and no others. A version\nthat the policy or the release-age floor holds back is named, with pendingChecks set. So\nis a new commit of a Git branch, or an archive from a host outside GitHub, since neither\nhas a date to tell its age by: it waits until a rule of the policy says that it may move\nwithout one, by minimumReleaseAgeBehaviour: timestamp-optional.\n\nA release that fixes a known vulnerability of the one a pin is at, or would move to,\ndoes not wait for its age, as osv.dev knows npm packages, crates, Wolfi packages and Go\nmodules. The policy still keeps a pin from it.\n\nApply still has to say of an image how old it is, since few image registries do, and of\nany version whether its signature rule accepts it. A Transformer's own policy is not\nread here: state it in update-policy.yaml.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)
-            .withSourceMap(sourceMap("renovate.go", 47, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("renovate.go", 48, 23))
+            .withSourceMap(sourceMap("renovate.go", 50, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("renovate.go", 51, 23))
         )
         .withFunction(
           function("Pins", typeDef.withObject("Changeset"))

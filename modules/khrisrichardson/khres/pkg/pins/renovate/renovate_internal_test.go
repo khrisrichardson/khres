@@ -113,7 +113,8 @@ func TestAsk(t *testing.T) {
 			config:   []string{`"allowedVersions": "/^0\\.11\\./"`, `"minimumReleaseAge": "3 days"`},
 		},
 		"crate": {
-			pin: pinned(t, "pkg:cargo/taplo-cli", "0.10.0"), registry: "crates.io",
+			config: []string{`"minimumReleaseAgeBehaviour": "timestamp-required"`},
+			pin:    pinned(t, "pkg:cargo/taplo-cli", "0.10.0"), registry: "crates.io",
 			packages: []string{`"datasource": "crate"`},
 		},
 		"Wolfi package, whose build number is no patch": {
@@ -237,8 +238,10 @@ func TestAsked_Found(t *testing.T) {
 			`"pendingVersions":["5.0.6"]}]}`
 		next  = "6.1.0"
 		major = `{"updates":[{"newValue":"` + next + `"}]}`
-		young = `{"updates":[{"newValue":"5.0.5","pendingChecks":true}]}`
-		none  = `{"warnings":[{"message":"no-result"}]}`
+		young = `{"updates":[{"newValue":"5.0.5","releaseTimestamp":"2026-12-20T00:00:00Z",` +
+			`"pendingChecks":true}]}`
+		dateless = `{"updates":[{"newValue":"5.0.5","pendingChecks":true}]}`
+		none     = `{"warnings":[{"message":"no-result"}]}`
 	)
 
 	for name, c := range map[string]struct {
@@ -271,6 +274,10 @@ func TestAsked_Found(t *testing.T) {
 			rules:  anyVersion,
 			within: young,
 			state:  pinsreport.Held, to: patched, why: "too recently",
+		},
+		"with no date where others have one": {
+			rules: anyVersion, within: dateless,
+			state: pinsreport.Held, to: patched, why: "no release date",
 		},
 		"not looked up": {
 			rules: anyVersion, within: none, why: "no-result",
@@ -339,6 +346,77 @@ func TestSeries(t *testing.T) {
 		p := pinned(t, "pkg:github/o/r", tag)
 		if got := allowed(&p, &source{value: tag}, &policy.Update{}); got != c.allowed {
 			t.Errorf("allowed of %s = %s, want %s", tag, got, c.allowed)
+		}
+	}
+}
+
+// TestAsked_Found_Undated checks that a pin waits for a version whose source gives no date,
+// and is named, unless the policy says that it may move without one. An image waits for
+// apply to read its build date.
+func TestAsked_Found_Undated(t *testing.T) {
+	const (
+		option = "  minimumReleaseAgeBehaviour: "
+		branch = `{"updates":[{"newValue":"master","newDigest":"` + later + `"}]}`
+		next   = `{"updates":[{"newValue":"1.0.1"}]}`
+		noAge  = "no release date"
+
+		branches, archives, builds = "branch", "archive", "image"
+	)
+
+	of := map[string]Pin{
+		branches: pinned(t, "pkg:github/o/r", "master@sha1:"+commit),
+		archives: pinned(t, "pkg:generic/x.zip?download_url=https://example.com/latest/x.zip",
+			"1.0.0@sha256:"+digest),
+		builds: pinned(t, "pkg:oci/a?repository_url=ghcr.io/o/a", "1.0.0@sha256:"+digest),
+	}
+
+	for name, c := range map[string]struct {
+		pin, rules, within, beyond string
+		state                      pinsreport.State
+		why                        string
+	}{
+		branches:           {branches, anyVersion, branch, "", pinsreport.Held, noAge},
+		"branch, no rule":  {branches, "", branch, "", pinsreport.Held, noAge},
+		archives:           {archives, anyVersion, next, "", pinsreport.Held, noAge},
+		"archive, no rule": {archives, "", next, next, pinsreport.Held, noAge},
+		"archive the policy keeps out": {
+			archives, "", "", next, pinsreport.Held, "allows only patches",
+		},
+		"branch that may": {
+			branches, anyVersion + option + policy.DateOptional + "\n", branch, "", pinsreport.Moves, "",
+		},
+		"archive that may": {
+			archives, anyVersion + option + policy.DateOptional + "\n", next, "", pinsreport.Moves, "",
+		},
+		"archive that must not": {
+			archives, anyVersion + option + policy.DateRequired + "\n", next, "", pinsreport.Held, noAge,
+		},
+		"archive with no age to wait for": {
+			archives, anyVersion + "  minimumReleaseAge: 0 days\n", next, "", pinsreport.Moves, "",
+		},
+		builds: {builds, anyVersion, next, "", pinsreport.Moves, ""},
+	} {
+		a := asking(t, c.rules, of[c.pin])
+		run := &a.Runs[0]
+
+		found, problems := a.Found(map[string]Answer{
+			run.Registry: answer(t, run, map[string]string{within(0): c.within, beyond(0): c.beyond}),
+		})
+
+		f := &found[0]
+		if f.State != c.state || !strings.Contains(f.Why, c.why) || (c.why == "") != (f.Why == "") ||
+			len(problems) > 0 {
+			t.Errorf("%s: found %+v, problems %v; want state %d, for %q", name, f, problems, c.state,
+				c.why)
+		}
+
+		if f.To == f.Pin {
+			t.Errorf("%s: the version it waits for, or moves to, is not named: %+v", name, f)
+		}
+
+		// What a known vulnerability is fixed by does not wait, so it is among these.
+		if waits := c.why == noAge; waits != slices.Contains(f.Young, f.To) {
+			t.Errorf("%s: young = %+v, want what it waits for: %v", name, f.Young, waits)
 		}
 	}
 }

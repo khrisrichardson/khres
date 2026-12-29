@@ -83,6 +83,9 @@ type Asked struct {
 	// what the policy states of each.
 	narrow []bool
 	ranges []string
+	// dated is true of a pin that waits for a release with a date, though its source gives
+	// none: it has an age to wait for, and the policy does not say that it may move without.
+	dated []bool
 }
 
 // configuration is Renovate's, with the options used here.
@@ -162,6 +165,7 @@ func Ask(pins []Pin, rules *policy.Policy, releaseAgeDays int) (*Asked, error) {
 	a := &Asked{
 		pins: pins, sources: make([]source, len(pins)), unasked: make([]error, len(pins)),
 		narrow: make([]bool, len(pins)), ranges: make([]string, len(pins)),
+		dated: make([]bool, len(pins)),
 	}
 	of := map[string][]int{}
 
@@ -289,15 +293,18 @@ func (a *Asked) run(
 		rule := packageRule{
 			MatchDepTypes: []string{within(i)}, AllowedVersions: allowed(&a.pins[i], from, &update),
 			IgnoreUnstable: !update.PreReleases, MinimumReleaseAge: strconv.Itoa(days) + " days",
-			MinimumReleaseAgeBehaviour: "timestamp-required",
+			MinimumReleaseAgeBehaviour: policy.DateRequired,
 		}
 		if from.datasource == "custom."+newestDatasource {
 			config.CustomDatasources = map[string]customDatasource{newestDatasource: {Format: "plain"}}
 		}
 
-		if from.undated {
-			rule.MinimumReleaseAgeBehaviour = "timestamp-optional"
+		// What waits for want of a date is offered all the same, so that it is named.
+		if from.undated || update.Undated {
+			rule.MinimumReleaseAgeBehaviour = policy.DateOptional
 		}
+
+		a.dated[i] = from.undated && from.datasource != images && days > 0 && !update.Undated
 
 		// Nothing here can tell that an image is too new, so apply, which reads its build
 		// date, is given older ones to fall back on.

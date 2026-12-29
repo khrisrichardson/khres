@@ -133,6 +133,33 @@ func TestFor(t *testing.T) {
 	}
 }
 
+// A pin waits for a release with a date unless a rule says otherwise, and a later rule may
+// take that back.
+func TestFor_Undated(t *testing.T) {
+	const (
+		first = "packageRules:\n- description: a branch has no dates\n" +
+			"  matchDepNames: ['pkg:github/**']\n  minimumReleaseAgeBehaviour: "
+		second = "\n- description: but for one\n  matchDepNames: [" + leaks + "]\n" +
+			"  minimumReleaseAgeBehaviour: "
+	)
+
+	for contents, want := range map[string][2]bool{
+		first + DateRequired:                         {},
+		first + DateOptional:                         {true, true},
+		first + DateOptional + second + DateRequired: {true, false},
+		first + DateOptional + "\n" + approvals:      {true, true},
+		first + DateRequired + second + DateOptional: {false, true},
+	} {
+		p := parsed(t, contents)
+
+		for i, purl := range []string{talos, leaks} {
+			if got := p.For(&marker.Pin{Purl: purl, File: bareFile}).Undated; got != want[i] {
+				t.Errorf("%s by %q: undated %v, want %v", purl, contents, got, want[i])
+			}
+		}
+	}
+}
+
 // A rule holds until its day begins, in UTC, whatever the clock's zone. From then on the
 // rules before it decide, and Passed names it.
 func TestOn(t *testing.T) {
@@ -285,6 +312,7 @@ func TestUnmatchedMoves(t *testing.T) {
 	for contents, moves := range map[string]bool{
 		approval + "}": false, approval + ", allowedVersions: '*'}": true,
 		approval + ", ignoreUnstable: true}": true, approval + ", minimumReleaseAge: 1 day}": true,
+		approval + ", minimumReleaseAgeBehaviour: timestamp-optional}": true,
 	} {
 		p := parsed(t, contents)
 		if err := p.UnmatchedMoves(pins); (err != nil) != moves {
@@ -329,6 +357,7 @@ func TestReadRefuses(t *testing.T) {
 		named + "minimumReleaseAge: 3":                      notDays,
 		named + "minimumReleaseAge: 2 weeks":                notDays,
 		named + "minimumReleaseAge: -1 days":                notDays,
+		named + "minimumReleaseAgeBehaviour: optional":      `"optional" is neither`,
 		why + "matchDepNames: ['/^a/']}":                    notAName,
 		why + "matchDepNames: ['!a']}":                      notAName,
 		why + "matchFileNames: ['']}":                       notAName,

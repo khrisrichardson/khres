@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 	pinsreport "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/report"
 )
 
@@ -76,6 +77,11 @@ const (
 	// for only where that is known.
 	undated = "Some release(s) did not have a releaseTimestamp"
 )
+
+// noDate is why a pin waits for a version whose age nobody can tell.
+const noDate = "its source gives no release date, so its age is unknown, and no rule of the " +
+	"update policy lets it move without one, by minimumReleaseAgeBehaviour: " +
+	policy.DateOptional
 
 // refusal matches what Renovate logs of a request that a server refused, as
 //
@@ -201,8 +207,12 @@ func (a *Asked) foundOf(i int, s *said) pinsreport.Found {
 	}
 
 	if f.State == pinsreport.Moves {
-		if why := barred(&a.pins[i], f.To.Version); why != "" {
+		switch why := barred(&a.pins[i], f.To.Version); {
+		case why != "":
 			f.State, f.Why = pinsreport.Held, why
+		case a.dated[i]:
+			f.State, f.Why = pinsreport.Held, noDate
+			f.Young = append(f.Young, f.To)
 		}
 	}
 
@@ -321,6 +331,10 @@ func (a *Asked) offered(i int, updates []update) pinsreport.Found {
 		return pinsreport.Found{State: pinsreport.Current}
 	case u.PendingChecks:
 		f.State, f.Why = pinsreport.Held, "it was released too recently"
+		if u.ReleaseTimestamp == "" {
+			f.Why = noDate
+		}
+
 		f.Young = append(f.Young, f.To)
 
 		return f

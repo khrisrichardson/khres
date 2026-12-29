@@ -8,11 +8,12 @@
 // that a pin lookup here follows, so a kind of pin Renovate takes over keeps its rules.
 //
 // It is a strict subset. A rule names its pins by name or by a pattern with * and **,
-// and states a range, whether pre-releases count, an age in whole days and whether its
-// pins wait for someone's approval. It may state the day it holds until. Read refuses any
-// other option, a name or range that is a regular expression, a name that starts with ! to
-// leave pins out, an age in another unit, any condition but a day, and a rule without a
-// description, since what is passed over would look as if it held.
+// and states a range, whether pre-releases count, an age in whole days, whether a release
+// needs a date to have that age, and whether its pins wait for someone's approval. It may
+// state the day it holds until. Read refuses any other option, a name or range that is a
+// regular expression, a name that starts with ! to leave pins out, an age in another unit,
+// any condition but a day, and a rule without a description, since what is passed over
+// would look as if it held.
 //
 // A Policy has every rule, one whose day has passed too, so what is written from it does
 // not change by itself. What looks for a newer version asks On for the rules of its day.
@@ -43,6 +44,12 @@ import (
 
 // File is a workspace's update policy, from its root.
 const File = "update-policy.yaml"
+
+// What a rule's MinimumReleaseAgeBehaviour may be, in Renovate's words.
+const (
+	DateOptional = "timestamp-optional"
+	DateRequired = "timestamp-required"
+)
 
 // Policy is a workspace's rules for its pins. A later rule overrides an earlier one
 // that matches the same pin, option by option.
@@ -92,6 +99,10 @@ type Rule struct {
 	// MinimumReleaseAge is how long a release waits before a pin moves to it, in whole
 	// days, such as "7 days".
 	MinimumReleaseAge string `yaml:"minimumReleaseAge"`
+	// MinimumReleaseAgeBehaviour is timestamp-optional for pins that may move to a release
+	// whose source gives no date, as a Git branch does not, and timestamp-required for ones
+	// that wait then, as every pin does that no rule says it of.
+	MinimumReleaseAgeBehaviour string `yaml:"minimumReleaseAgeBehaviour"`
 	// DependencyDashboardApproval is true for pins that are looked up and move only when
 	// someone moves them, by hand or by a step of the workspace's own. A fix for a
 	// vulnerability waits as any other release does.
@@ -109,6 +120,8 @@ type Update struct {
 	PreReleases bool
 	// ReleaseAgeDays is how many days a release waits, nil when no rule states it.
 	ReleaseAgeDays *int
+	// Undated is true when it may move to a release whose source gives no date.
+	Undated bool
 	// Approval is the description of the rule that has it wait for approval, empty when
 	// it waits for none.
 	Approval string
@@ -183,6 +196,10 @@ func (p *Policy) For(pin *marker.Pin) Update {
 
 		if r.IgnoreUnstable != nil {
 			u.PreReleases = !*r.IgnoreUnstable
+		}
+
+		if r.MinimumReleaseAgeBehaviour != "" {
+			u.Undated = r.MinimumReleaseAgeBehaviour == DateOptional
 		}
 
 		if r.DependencyDashboardApproval != nil {
@@ -323,7 +340,8 @@ func (r *Rule) passed(now time.Time) bool {
 
 // moves reports whether r says which releases a pin moves to, or when.
 func (r *Rule) moves() bool {
-	return r.AllowedVersions != "" || r.IgnoreUnstable != nil || r.MinimumReleaseAge != ""
+	return r.AllowedVersions != "" || r.IgnoreUnstable != nil || r.MinimumReleaseAge != "" ||
+		r.MinimumReleaseAgeBehaviour != ""
 }
 
 // check returns why r is not one a lookup can follow, or nil.
@@ -338,7 +356,7 @@ func (r *Rule) check() error {
 
 	if !r.moves() && r.DependencyDashboardApproval == nil {
 		return errors.New("it states nothing; state allowedVersions, ignoreUnstable, " +
-			"minimumReleaseAge or dependencyDashboardApproval")
+			"minimumReleaseAge, minimumReleaseAgeBehaviour or dependencyDashboardApproval")
 	}
 
 	for _, name := range slices.Concat(r.MatchDepNames, r.MatchFileNames) {
@@ -354,6 +372,13 @@ func (r *Rule) check() error {
 	if isExpression(r.AllowedVersions) {
 		return fmt.Errorf("allowedVersions %q is a regular expression; state a range",
 			r.AllowedVersions)
+	}
+
+	switch r.MinimumReleaseAgeBehaviour {
+	case "", DateOptional, DateRequired:
+	default:
+		return fmt.Errorf("minimumReleaseAgeBehaviour %q is neither %s nor %s",
+			r.MinimumReleaseAgeBehaviour, DateOptional, DateRequired)
 	}
 
 	if r.MinimumReleaseAge != "" {
