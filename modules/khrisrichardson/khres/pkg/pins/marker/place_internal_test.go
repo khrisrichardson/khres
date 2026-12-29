@@ -34,8 +34,33 @@ func TestPlacedInGo(t *testing.T) {
 		}
 	}
 
+	if p := placed[1]; p.Name != "ghcr.io/a/zot:" || contents[p.Start] != '"' ||
+		contents[p.End-1] != '"' {
+		t.Errorf("the image is named %q, in %s; want its repository, and its quotes", p.Name,
+			contents[p.Start:p.End])
+	}
+
 	_, err = PlacedInGo("package a\n\n// pin: pkg:npm/prettier\n")
 	if !errors.Is(err, errBeside) || !strings.HasPrefix(err.Error(), "line 3: ") {
 		t.Errorf("PlacedInGo of a marker beside no value: %v, want line 3 and %v", err, errBeside)
+	}
+}
+
+// Each pin of a YAML file stands where its value does, plain or in quotes, in any of its
+// documents.
+func TestPlacedInYAML(t *testing.T) {
+	const contents = "é: 1.0-r0 # pin: pkg:apk/wolfi/git\n---\n- a: 'example.com/a:v1' " +
+		"# pin: pkg:oci/a?repository_url=example.com/a\n"
+
+	placed, err := PlacedInYAML(contents)
+	if err != nil || len(placed) != 2 {
+		t.Fatalf("PlacedInYAML = %+v, %v; want two pins", placed, err)
+	}
+
+	for i, want := range [][2]string{{"1.0-r0", "1.0-r0"}, {"v1", "'example.com/a:v1'"}} {
+		p := placed[i]
+		if got := [2]string{contents[p.From:p.To], contents[p.Start:p.End]}; got != want {
+			t.Errorf("pin %d stands at %q, want %q", i, got, want)
+		}
 	}
 }
