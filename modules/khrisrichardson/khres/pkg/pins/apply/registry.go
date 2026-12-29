@@ -87,6 +87,47 @@ func RegisteredArchives() map[string]ReadArchive {
 	return out
 }
 
+// ReadArchiveDate returns when the archive at address, which names the newest release's, was
+// published at version. Its error is why the host cannot say.
+type ReadArchiveDate func(ctx context.Context, address, version string) (time.Time, error)
+
+// archiveDater is what dates the archives that host serves.
+type archiveDater struct {
+	host string
+	read ReadArchiveDate
+}
+
+// archiveDaters are what RegisterArchiveDates registers.
+var archiveDaters []archiveDater
+
+// RegisterArchiveDates registers what says when the archives that host serves were
+// published, as RegisterArchives does what reads them. A lookup asks it, for a host that
+// no source of versions dates.
+func RegisterArchiveDates(host string, read ReadArchiveDate) {
+	archiveDaters = append(archiveDaters, archiveDater{host: host, read: read})
+}
+
+// RegisteredArchiveDates returns what dates archives, by the host that serves them. One
+// that two packages register cannot say, since their answers could differ.
+func RegisteredArchiveDates() map[string]ReadArchiveDate {
+	out := map[string]ReadArchiveDate{}
+
+	for _, r := range archiveDaters {
+		if _, ok := out[r.host]; ok {
+			out[r.host] = func(context.Context, string, string) (time.Time, error) {
+				return time.Time{}, fmt.Errorf("two packages register what dates the archives of %s",
+					r.host)
+			}
+
+			continue
+		}
+
+		out[r.host] = r.read
+	}
+
+	return out
+}
+
 // ReadBuildDate returns when image, a repository with a tag or a digest, says it was
 // built, and the zero time when it states no date that can be one. Its error is why
 // the registry cannot say.

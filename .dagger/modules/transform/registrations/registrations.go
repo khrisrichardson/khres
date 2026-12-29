@@ -59,11 +59,11 @@ var readerFunctions = []any{declarations.Generators, declarations.Checks}
 var (
 	lookupRegistries = []any{
 		pinsapply.RegisterReleaseFiles, pinsapply.RegisterArchives, pinsapply.RegisterVersions,
-		pinsapply.RegisterBuildDates,
+		pinsapply.RegisterBuildDates, pinsapply.RegisterArchiveDates,
 	}
 	lookupReaders = []any{
 		pinsapply.ReleaseFiles, pinsapply.RegisteredArchives, pinsapply.RegisteredVersions,
-		pinsapply.BuildDates,
+		pinsapply.BuildDates, pinsapply.RegisteredArchiveDates,
 	}
 )
 

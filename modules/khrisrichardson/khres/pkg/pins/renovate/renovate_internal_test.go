@@ -418,6 +418,10 @@ func TestAsked_Found_Undated(t *testing.T) {
 		if waits := c.why == noAge; waits != slices.Contains(f.Young, f.To) {
 			t.Errorf("%s: young = %+v, want what it waits for: %v", name, f.Young, waits)
 		}
+
+		if waits := c.why == noAge; waits != f.Undated {
+			t.Errorf("%s: undated = %v, want %v", name, f.Undated, waits)
+		}
 	}
 }
 

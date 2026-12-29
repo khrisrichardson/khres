@@ -141,9 +141,9 @@ and says why, and `cosign-validate` fails on an archive pin with no such rule.
 
 <!-- BEGIN library -->
 
-| Package                | What it does                                                                                                                                    | Plain Go |
-| :--------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
-| [`pkg/pins`](pkg/pins) | Registers how the archives of the CodeRabbit CLI's releases are looked up, so a program that moves pins reads them when it imports this package | no       |
+| Package                | What it does                                                                                                                                              | Plain Go |
+| :--------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| [`pkg/pins`](pkg/pins) | Registers how the archives of the CodeRabbit CLI's releases are looked up and dated, so a program that moves pins reads them when it imports this package | no       |
 
 <!-- END library -->
 

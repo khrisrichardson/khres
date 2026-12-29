@@ -143,6 +143,20 @@ func (h *HTTP) Sum(
 	return digest, recorded, true, nil
 }
 
+// PublishedAt returns when archive of the release version was published, as its
+// Last-Modified says.
+func (h *HTTP) PublishedAt(ctx context.Context, version, archive string) (time.Time, error) {
+	if !validVersion(version) || !v1alpha1.ValidArchive(archive) {
+		return time.Time{}, fmt.Errorf("%q of release %q names no archive", archive, version)
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+
+	return lastModified(ctx, cmp.Or(h.Client, fetch.RetryClient),
+		cmp.Or(h.Releases, v1alpha1.Releases)+"/"+version+"/"+archive)
+}
+
 // validVersion reports whether version can name a release: one path element.
 func validVersion(version string) bool {
 	return version != "" && version != "." && version != ".." &&
