@@ -474,6 +474,10 @@ source in init, as a part's owner registers the part, so a consumer that writes
 or applies the file names no ecosystem: it reads one section of the file for
 each registered source, keyed by the source's name.
 
+The file also records which packages each source was asked about, so that one
+with no known vulnerability differs from one that nobody looked up. Unasked
+names those.
+
 </details>
 
 <details><summary>pkg/builds</summary>

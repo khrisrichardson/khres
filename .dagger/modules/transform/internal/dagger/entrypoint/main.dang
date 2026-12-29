@@ -50,9 +50,9 @@ type Entrypoint implements ModuleEntrypoint {
           function("Advisories", typeDef.withObject("Changeset"))
             .withDescription("Advisories writes advisories.json, the workspace's known vulnerabilities.\n\nIt writes one section for each source of advisories an ecosystem registers,\nkeyed by the source's name: the advisories of every package the workspace\npins in that ecosystem, from its database, with the database's revision,\nand what applying them offline needs. Its output follows the databases,\nnot the tree, so a reconcile runs it only with --network, as the weekly\nupgrade does; the nightly run writes it too, and starts the upgrade when a\nfix it lists since raises a pin. Floors applies the file in every\nreconcile.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)
-            .withSourceMap(sourceMap("advisories.go", 56, 1))
+            .withSourceMap(sourceMap("advisories.go", 55, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("advisories.go", 57, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("advisories.go", 56, 23))
         )
         .withFunction(
           function("Apply", typeDef.withObject("Applied"))
@@ -93,17 +93,17 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Floors", typeDef.withObject("Changeset"))
-            .withDescription("Floors raises every pin past its known vulnerabilities.\n\nEach source of advisories an ecosystem registers raises each pin in its\nfiles that a vulnerability advisories.json records affects out of its\nreach, as the source decides, offline, and never down. A pin that a rule of\nupdate-policy.yaml keeps from its fix stays, and so does one whose fix would\nmove another past its rule: HeldFixes names each. It reads no\nvulnerability database, only the file, which Advisories rewrites with\n--network, so it runs in every reconcile, and its stale check holds every\nfile to the floors. With nothing below a floor, it changes nothing.")
-            .withSourceMap(sourceMap("floors.go", 46, 1))
+            .withDescription("Floors raises every pin past its known vulnerabilities.\n\nEach source of advisories an ecosystem registers raises each pin in its\nfiles that a vulnerability advisories.json records affects out of its\nreach, as the source decides, offline, and never down. A pin that a rule of\nupdate-policy.yaml keeps from its fix stays, and so does one whose fix would\nmove another past its rule: HeldFixes names each. It reads no\nvulnerability database, only the file, which Advisories rewrites with\n--network, so it runs in every reconcile, and its stale check holds every\nfile to the floors. With nothing below a floor, it changes nothing. A package that the\nfile was not asked about it leaves, and prints. It fails without the file.")
+            .withSourceMap(sourceMap("floors.go", 42, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("floors.go", 47, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("floors.go", 43, 23))
         )
         .withFunction(
           function("HeldFixes", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("HeldFixes fails when update-policy.yaml keeps a pin from the fix of a known vulnerability.\n\nFloors leaves such a pin where it is, and a reconcile goes on. This names every one:\nthe pin, its vulnerabilities, the version that fixes them and the rule, or the other\npin that the fix would move past its own rule. Change the rule to take the fix, or\nleave it and the check fails on.\n\nIt judges by advisories.json, as Floors does, and reads no network. A new advisory\ncan make it fail with no change to the workspace, so one that lands changes behind its\nchecks may skip this one there, and call it on a schedule.\n\nA pass does not mean that no pin has a known vulnerability. It does not name a fix\nthat a replace directive or Dagger's own Go SDK holds back, nor a vulnerability that\nno version fixes. Vuln-validate finds what the code reaches of those.\n\nIts receipt examines each file whose pins it judged. A workspace with none has\nnothing to examine, so the check could not run there.")
-            .withSourceMap(sourceMap("heldfixes.go", 49, 1))
+            .withDescription("HeldFixes fails when update-policy.yaml keeps a pin from the fix of a known vulnerability.\n\nFloors leaves such a pin where it is, and a reconcile goes on. This names every one:\nthe pin, its vulnerabilities, the version that fixes them and the rule, or the other\npin that the fix would move past its own rule. Change the rule to take the fix, or\nleave it and the check fails on.\n\nIt judges by the workspace's advisories.json, as Floors does, and reads no network.\nWithout the file, or with a pin of a package that the file was not asked about, it could\nnot run: write the file again with Advisories. A new advisory\ncan make it fail with no change to the workspace, so one that lands changes behind its\nchecks may skip this one there, and call it on a schedule.\n\nA pass does not mean that no pin has a known vulnerability. It does not name a fix\nthat a replace directive or Dagger's own Go SDK holds back, nor a vulnerability that\nno version fixes. Vuln-validate finds what the code reaches of those.\n\nIts receipt examines each file whose pins it judged. A workspace with none has\nnothing to examine, so the check could not run there.")
+            .withSourceMap(sourceMap("heldfixes.go", 51, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("heldfixes.go", 49, 50))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("heldfixes.go", 51, 50))
         )
         .withFunction(
           function("Jobs", typeDef.withKind(TypeDefKind.STRING_KIND))
@@ -143,8 +143,8 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Planted", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Planted fails when held-fixes misses a planted fix that a rule keeps out.\n\nIt fails too when held-fixes reports a fix that no rule keeps out, or passes a\nworkspace it cannot judge.\n\nThis workspace keeps no fix out, so held-fixes passes here whether it can find one or\nnot. So this runs it on planted workspaces, by planted advisories: a pin below its fix\nwith no rule, with one of each kind, and with a rule on another pin that the fix would\nmove. It does not read the workspace.\n\nIts receipt examines held-fixes, and finds each control that did not end as it must.")
-            .withSourceMap(sourceMap("planted.go", 34, 1))
+            .withDescription("Planted fails when held-fixes misses a planted fix that a rule keeps out.\n\nIt fails too when held-fixes reports a fix that no rule keeps out, or passes a\nworkspace it cannot judge.\n\nThis workspace keeps no fix out, so held-fixes passes here whether it can find one or\nnot. So this runs it on planted workspaces, by planted advisories: a pin below its fix\nwith no rule, with one of each kind, and with a rule on another pin that the fix would\nmove. Two have no advisories, or none of a pin. It does not read the workspace.\n\nIts receipt examines held-fixes, and finds each control that did not end as it must.")
+            .withSourceMap(sourceMap("planted.go", 36, 1))
             .withCheck
         )
         .withFunction(

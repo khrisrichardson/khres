@@ -79,10 +79,10 @@ func TestHeldFixes(t *testing.T) {
 		},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			source := tree.Files{updates.File: c.policy}
+			source := tree.Files{updates.File: c.policy, floors.File: plantedAdvisories}
 			maps.Copy(source, plantedPins)
 
-			floored, err := floors.Of(t.Context(), source, []byte(plantedAdvisories))
+			floored, err := floors.Of(t.Context(), source)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -131,10 +131,10 @@ func TestHeldFixesUnread(t *testing.T) {
 		"the policy":     {"packageRules: 1\n", plantedAdvisories},
 		"the advisories": {"", "{"},
 	} {
-		source := tree.Files{updates.File: c.policy}
+		source := tree.Files{updates.File: c.policy, floors.File: c.record}
 		maps.Copy(source, plantedPins)
 
-		if _, err := floors.Of(t.Context(), source, []byte(c.record)); err == nil {
+		if _, err := floors.Of(t.Context(), source); err == nil {
 			t.Errorf("%s: want an error", name)
 		}
 	}
