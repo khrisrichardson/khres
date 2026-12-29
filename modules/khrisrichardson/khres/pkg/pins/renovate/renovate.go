@@ -4,9 +4,10 @@
 // Package renovate has Renovate look up a workspace's marked pins. Ask writes what
 // Renovate is asked, a run for each registry, and Found reads its answers.
 //
-// Renovate stops at the first registry that refuses it, and says nothing of any
-// package it was asked about, those of other registries too. In a run of its own, a
-// registry that refuses costs its own pins and no others.
+// Renovate stops at the first registry that refuses it, whatever that one or another
+// answered before, and says nothing of any package it was asked about. In a run of its
+// own, a registry that refuses costs its own pins and no others. GitHub, and a host asked
+// for a file that names the newest version, cost only the pins they refuse to answer for.
 //
 // What a pin may move to is the update policy's to say, not Renovate's: each pin has a
 // rule here, of what the policy says of it. A pin the policy narrows is asked about
@@ -97,6 +98,13 @@ type configuration struct {
 	DependencyDashboard    bool                        `json:"dependencyDashboard"`
 	ConfigMigration        bool                        `json:"configMigration"`
 	OSVVulnerabilityAlerts bool                        `json:"osvVulnerabilityAlerts"`
+	LogLevelRemap          []logLevel                  `json:"logLevelRemap"`
+}
+
+// logLevel has Renovate log the messages that match at another level.
+type logLevel struct {
+	MatchMessage string `json:"matchMessage"`
+	NewLogLevel  string `json:"newLogLevel"`
 }
 
 type customManager struct {
@@ -190,6 +198,8 @@ func beyond(i int) string { return "newer than pin " + strconv.Itoa(i) }
 type Answer struct {
 	// Report is its report.json, and Log its log, a JSON object a line.
 	Report, Log string
+	// ExitCode is what it exited with.
+	ExitCode int
 	// Err is why it gave neither, or nil.
 	Err error
 }
@@ -198,7 +208,7 @@ type Answer struct {
 // them, and what went wrong that is about no one pin. A pin no answer is about could not
 // be looked up, and why says so.
 func (a *Asked) Found(answers map[string]Answer) (found []pinsreport.Found, problems []string) {
-	said := map[string]map[string]*dependency{}
+	answered := map[string]*said{}
 	refused := map[string]error{}
 
 	for _, run := range a.Runs {
@@ -209,10 +219,16 @@ func (a *Asked) Found(answers map[string]Answer) (found []pinsreport.Found, prob
 			continue
 		}
 
-		deps, wrong, err := read(&answer)
-		said[run.Registry], refused[run.Registry] = deps, err
+		s, err := read(&answer)
+		if err != nil {
+			refused[run.Registry] = err
 
-		for _, problem := range wrong {
+			continue
+		}
+
+		answered[run.Registry] = s
+
+		for _, problem := range s.problems {
 			problems = append(problems, run.Registry+": "+problem)
 		}
 	}
@@ -234,7 +250,7 @@ func (a *Asked) Found(answers map[string]Answer) (found []pinsreport.Found, prob
 			found[i].Why = fmt.Sprintf("Renovate could not look up the pins of %s: %v", registry,
 				refused[registry])
 		default:
-			found[i] = a.foundOf(i, said[registry])
+			found[i] = a.foundOf(i, answered[registry])
 		}
 
 		found[i].Pin = a.pins[i].Pin
@@ -254,6 +270,9 @@ func (a *Asked) run(
 			ManagerFilePatterns: []string{PackagesFile}, MatchStrings: []string{query},
 		}},
 		InternalChecksFilter: "strict",
+		// Of a package that GitHub or a download host refuses, Renovate reports only
+		// no-result. What the host answered it logs for debugging alone.
+		LogLevelRemap: []logLevel{{MatchMessage: `/\bstatusCode=[45]\d\d\b/`, NewLogLevel: "info"}},
 	}
 
 	var packages []asked

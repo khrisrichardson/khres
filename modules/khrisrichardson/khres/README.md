@@ -725,9 +725,11 @@ since what looks a pin up must not ask a public host about one.
 Package renovate has Renovate look up a workspace's marked pins. Ask writes what
 Renovate is asked, a run for each registry, and Found reads its answers.
 
-Renovate stops at the first registry that refuses it, and says nothing of any
-package it was asked about, those of other registries too. In a run of its own,
-a registry that refuses costs its own pins and no others.
+Renovate stops at the first registry that refuses it, whatever that one or
+another answered before, and says nothing of any package it was asked about. In
+a run of its own, a registry that refuses costs its own pins and no others.
+GitHub, and a host asked for a file that names the newest version, cost only the
+pins they refuse to answer for.
 
 What a pin may move to is the update policy's to say, not Renovate's: each pin
 has a rule here, of what the policy says of it. A pin the policy narrows is

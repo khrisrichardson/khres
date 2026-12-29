@@ -9,7 +9,6 @@ import (
 	"sync"
 
 	"dagger.io/dagger/core"
-	"golang.org/x/sync/errgroup"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
@@ -92,30 +91,8 @@ func (t *Transform) askAbout(
 		return nil, err
 	}
 
-	var (
-		lock    sync.Mutex
-		answers = map[string]pinsrenovate.Answer{}
-		all     errgroup.Group
-	)
-
-	for _, run := range asked.Runs {
-		all.Go(func() error {
-			answer := t.answerOf(ctx, &run)
-
-			lock.Lock()
-			defer lock.Unlock()
-
-			answers[run.Registry] = answer
-
-			return nil
-		})
-	}
-
-	if err := all.Wait(); err != nil {
-		return nil, err
-	}
-
-	found, problems := asked.Found(answers)
+	found, problems := asked.Found(answersTo(asked.Runs,
+		func(run *pinsrenovate.Run) pinsrenovate.Answer { return t.answerOf(ctx, run) }))
 
 	if unknown := updates.TakeFixes(ctx, found, knownVulnerabilities); unknown != nil {
 		problems = append(problems, "which releases fix a known vulnerability is unknown, so "+
@@ -123,6 +100,33 @@ func (t *Transform) askAbout(
 	}
 
 	return &moves.LookedUp{Found: found, Problems: problems}, nil
+}
+
+// answersTo returns what answer returns of each of runs, by its registry. It asks them all
+// at once.
+func answersTo(
+	runs []pinsrenovate.Run, answer func(*pinsrenovate.Run) pinsrenovate.Answer,
+) map[string]pinsrenovate.Answer {
+	var (
+		lock    sync.Mutex
+		answers = map[string]pinsrenovate.Answer{}
+		all     sync.WaitGroup
+	)
+
+	for i := range runs {
+		all.Go(func() {
+			said := answer(&runs[i])
+
+			lock.Lock()
+			defer lock.Unlock()
+
+			answers[runs[i].Registry] = said
+		})
+	}
+
+	all.Wait()
+
+	return answers
 }
 
 // answerOf returns what Renovate says when it is asked run.
@@ -144,6 +148,12 @@ func (t *Transform) answerOf(ctx context.Context, run *pinsrenovate.Run) pinsren
 	)
 
 	if answer.Log, err = looked.Log().Contents(ctx); err != nil {
+		answer.Err = declaration.Explain(err)
+
+		return answer
+	}
+
+	if answer.ExitCode, err = looked.ExitCode(ctx); err != nil {
 		answer.Err = declaration.Explain(err)
 
 		return answer

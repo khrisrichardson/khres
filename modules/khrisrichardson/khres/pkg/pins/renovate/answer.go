@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -55,40 +56,81 @@ type update struct {
 	PendingVersions  []string `json:"pendingVersions"`
 }
 
-// ended is the line of Renovate's log that says how it ended.
-type ended struct {
-	Message string `json:"msg"`
-	// Result is empty when it did all it was asked, or what stopped it, as
-	// external-host-error. Its command exits 0 all the same.
+// line is a line of Renovate's log.
+type line struct {
+	problem
+
+	// Result, on the line that says how Renovate ended, is empty when it did all it was
+	// asked, or what stopped it, as external-host-error. Its command exits 0 all the same.
 	Result   string `json:"result"`
 	ExitCode int    `json:"exitCode"`
 }
 
 const (
-	// finished is the message of the line ended is.
+	// finished is the message of the line that says how Renovate ended.
 	finished = "Repository finished"
+	// stopper is the message of the line that says which registry stopped it, and
+	// crashed of the one that says why one package was not looked up.
+	stopper, crashed = "Host error", "lookupUpdates error"
 	// undated starts the notice that a registry gives no release times, which is asked
 	// for only where that is known.
 	undated = "Some release(s) did not have a releaseTimestamp"
 )
 
-// read returns what answer says of each question, by its depType, and what went wrong
-// that is about none. It fails when Renovate did not do all it was asked.
-func read(answer *Answer) (deps map[string]*dependency, problems []string, err error) {
-	if answer.Err != nil {
-		return nil, nil, answer.Err
+// refusal matches what Renovate logs of a request that a server refused, as
+//
+//	GET https://example.com/VERSION = (code=ERR_NON_2XX_3XX_RESPONSE, statusCode=429 …)
+var refusal = regexp.MustCompile(`^([A-Z]+ \S+) = \(.*\bstatusCode=(\d+)`)
+
+// said is what Renovate said of the pins of one registry.
+type said struct {
+	// deps are its answers, by the depType of each question.
+	deps map[string]*dependency
+	// problems are what went wrong that is about no one question.
+	problems []string
+	// failures are the requests of the registry that failed, and why, in their order.
+	failures []string
+}
+
+// failure returns the failed request that names the package name, or else the first of
+// all, since GitHub's name no package, or nothing.
+func (s *said) failure(name string) string {
+	for _, failed := range s.failures {
+		if strings.Contains(failed, name) {
+			return failed
+		}
 	}
 
-	if err := completed(answer.Log); err != nil {
-		return nil, nil, err
+	if len(s.failures) > 0 {
+		return s.failures[0]
+	}
+
+	return ""
+}
+
+// read returns what answer says. It fails when Renovate did not do all it was asked.
+func read(answer *Answer) (*said, error) {
+	if answer.Err != nil {
+		return nil, answer.Err
+	}
+
+	failures, err := completed(answer.Log)
+	if err != nil {
+		return nil, err
+	}
+
+	// It exits with 1 when it logged an error, and an error about one package leaves the
+	// others looked up. Any other code or cause leaves what it says in doubt.
+	if answer.ExitCode != 0 && (answer.ExitCode != 1 || !strings.Contains(answer.Log, crashed)) {
+		return nil, fmt.Errorf("it exited with code %d", answer.ExitCode)
 	}
 
 	var d document
 	if err := json.Unmarshal([]byte(answer.Report), &d); err != nil {
-		return nil, nil, fmt.Errorf("read its report: %w", err)
+		return nil, fmt.Errorf("read its report: %w", err)
 	}
 
-	deps, logged := map[string]*dependency{}, d.Problems
+	s, logged := &said{deps: map[string]*dependency{}, failures: failures}, d.Problems
 
 	for _, repository := range d.Repositories {
 		logged = append(logged, repository.Problems...)
@@ -96,11 +138,11 @@ func read(answer *Answer) (deps map[string]*dependency, problems []string, err e
 		for _, files := range repository.PackageFiles {
 			for _, file := range files {
 				for _, dep := range file.Deps {
-					if deps[dep.DepType] != nil {
-						return nil, nil, fmt.Errorf("its report answers for %s twice", dep.DepName)
+					if s.deps[dep.DepType] != nil {
+						return nil, fmt.Errorf("its report answers for %s twice", dep.DepName)
 					}
 
-					deps[dep.DepType] = dep
+					s.deps[dep.DepType] = dep
 				}
 			}
 		}
@@ -116,33 +158,44 @@ func read(answer *Answer) (deps map[string]*dependency, problems []string, err e
 			says += ": " + p.Err.Message
 		}
 
-		problems = append(problems, says)
+		s.problems = append(s.problems, says)
 	}
 
-	return deps, problems, nil
+	return s, nil
 }
 
-// completed returns why log does not say that Renovate did all it was asked, or nil.
-func completed(log string) error {
-	for line := range strings.Lines(log) {
-		var e ended
-		if json.Unmarshal([]byte(line), &e) != nil || e.Message != finished {
+// completed returns the requests that log says failed. It fails when log does not say that
+// Renovate did all it was asked, with what stopped it.
+func completed(log string) (failures []string, err error) {
+	stopped := ""
+
+	for text := range strings.Lines(log) {
+		var l line
+		if json.Unmarshal([]byte(text), &l) != nil {
 			continue
 		}
 
-		if e.Result != "" || e.ExitCode != 0 {
-			return fmt.Errorf("it stopped with %s, exit code %d", e.Result, e.ExitCode)
+		switch at := refusal.FindStringSubmatch(l.Message); {
+		case len(at) > 2:
+			failures = append(failures, at[1]+" was answered with status "+at[2])
+		case l.Message == crashed:
+			failures = append(failures, strings.TrimSpace(l.Err.Message))
+		case l.Message == stopper:
+			stopped = ": " + l.Err.Message
+		case l.Message != finished:
+		case l.Result != "" || l.ExitCode != 0:
+			return nil, fmt.Errorf("it stopped with %s, exit code %d%s", l.Result, l.ExitCode, stopped)
+		default:
+			return failures, nil
 		}
-
-		return nil
 	}
 
-	return errors.New("its log does not say that it finished")
+	return nil, errors.New("its log does not say that it finished")
 }
 
-// foundOf returns what deps, the answers of its registry, say of pin i.
-func (a *Asked) foundOf(i int, deps map[string]*dependency) pinsreport.Found {
-	f, err := a.answered(i, deps[within(i)])
+// foundOf returns what its registry said of pin i.
+func (a *Asked) foundOf(i int, s *said) pinsreport.Found {
+	f, err := a.answered(i, s, within(i))
 	if err != nil {
 		return pinsreport.Found{Why: err.Error()}
 	}
@@ -161,7 +214,7 @@ func (a *Asked) foundOf(i int, deps map[string]*dependency) pinsreport.Found {
 		return f
 	}
 
-	newer, err := a.answered(i, deps[beyond(i)])
+	newer, err := a.answered(i, s, beyond(i))
 	if err != nil {
 		return pinsreport.Found{Why: "what the update policy holds back is unknown: " + err.Error()}
 	}
@@ -184,17 +237,24 @@ func (a *Asked) foundOf(i int, deps map[string]*dependency) pinsreport.Found {
 	return f
 }
 
-// answered returns what dep, Renovate's answer to one question about pin i, says of it.
-func (a *Asked) answered(i int, dep *dependency) (pinsreport.Found, error) {
-	from := &a.sources[i]
+// answered returns what Renovate's answer to question, one about pin i, says of it.
+func (a *Asked) answered(i int, s *said, question string) (pinsreport.Found, error) {
+	from, dep := &a.sources[i], s.deps[question]
+	unread := func(why string) error {
+		if failed := s.failure(from.name); failed != "" {
+			why += ": " + failed
+		}
+
+		return errors.New(why)
+	}
 
 	switch {
 	case dep == nil:
 		return pinsreport.Found{}, errors.New("no answer of Renovate's is about it")
 	case len(dep.Warnings) > 0:
-		return pinsreport.Found{}, errors.New(dep.Warnings[0].Message)
+		return pinsreport.Found{}, unread(dep.Warnings[0].Message)
 	case dep.SkipReason != "":
-		return pinsreport.Found{}, fmt.Errorf("skipped by Renovate: %s", dep.SkipReason)
+		return pinsreport.Found{}, unread("skipped by Renovate: " + dep.SkipReason)
 	case dep.CurrentValue != from.value || dep.CurrentDigest != from.digest:
 		return pinsreport.Found{}, fmt.Errorf("read by Renovate at %q, digest %q",
 			dep.CurrentValue, dep.CurrentDigest)
