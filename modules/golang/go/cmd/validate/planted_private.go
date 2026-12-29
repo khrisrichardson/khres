@@ -58,6 +58,11 @@ func privateControls() ([]control.Control, error) {
 		return nil, err
 	}
 
+	// The first line of go.sum ends in the hash of the right zip.
+	line, _, _ := strings.Cut(sum, "\n")
+	vouched := changed.WithNewFile(privateLibrary+"/@v/"+privateVersion+".ziphash",
+		line[strings.LastIndexByte(line, ' ')+1:])
+
 	another, _, err := privateModule("v1.1.0", "42")
 	if err != nil {
 		return nil, err
@@ -82,6 +87,10 @@ func privateControls() ([]control.Control, error) {
 		{
 			Check: testCheck, Input: "a private module that is not what go.sum says",
 			Want: outcome.CouldNotRun, Says: "checksum mismatch", Run: on(privateHost, changed),
+		},
+		{
+			Check: testCheck, Input: "a changed private module with the right one's .ziphash",
+			Want: outcome.CouldNotRun, Says: "checksum mismatch", Run: on(privateHost, vouched),
 		},
 		{
 			Check: testCheck, Input: "a private module without the version required",
