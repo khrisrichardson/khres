@@ -59,8 +59,8 @@ passed, and `release plan` reads the commits since the newest `v<semver>` tag:
   any other fails rather than move the tag.
 
 Weekly is the cadence of the published version, for those who take releases. A
-repository built on this one does not wait for it: it pins a commit through a
-signed OCI pointer, as the decision
+repository built on this one does not wait for it: it pins a commit, as the
+decision
 [repositories couple only through pins](0015-repositories-couple-only-through-pins.md)
 has it, and moves when it chooses. A break is found by the compatibility check
 of
