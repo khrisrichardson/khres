@@ -731,6 +731,21 @@ func (e edges) within(names []string) edges {
 	return out
 }
 
+// whole returns the edges of e through a whole write.
+func (e edges) whole() edges {
+	out := edges{}
+
+	for a, bs := range e {
+		for b, w := range bs {
+			if w.Whole {
+				out.add(a, b, w)
+			}
+		}
+	}
+
+	return out
+}
+
 // union returns the edges of e and f, an edge through a whole write standing
 // for any other.
 func (e edges) union(f edges) edges {
@@ -851,10 +866,12 @@ func filesOf[C any](
 // an edge to, by code or data, but within a group of generators that reach
 // each other, which run in the order their code edges alone give, and again
 // as each affects the others, until they settle. Groups run in turn, each when
-// none it depends on is left. It is an error when a loop of code edges passes
-// through a file written whole: two generators each built from what the other
-// writes whole settle in no order. A loop of data edges is only generators
-// that read what each other write, which run until they settle.
+// none it depends on is left. It is an error when every edge of a loop of code
+// edges is a file written whole: two generators each built from what the other
+// writes whole settle in no order, since neither has code before the other runs.
+// In a loop with an edge through a part of a file, as a requirement a floor raises
+// in a go.mod, that file is there, so its generators run until they settle, as
+// those of a loop of data edges do, which only read what each other write.
 //
 // With reverse, ties go the other way: a group's members, and groups nothing
 // orders, run by name from the last.
@@ -864,8 +881,9 @@ func ordered(names []string, code, data edges, reverse bool) ([]string, error) {
 		cmp = func(a, b string) int { return strings.Compare(b, a) }
 	}
 
-	for _, g := range components(names, code) {
-		if err := wholeLoop(g, code); err != nil {
+	whole := code.whole()
+	for _, g := range components(names, whole) {
+		if err := wholeLoop(g, whole); err != nil {
 			return nil, err
 		}
 	}
@@ -1050,36 +1068,25 @@ func components(names []string, after edges) [][]string {
 	return groups
 }
 
-// wholeLoop returns an error naming a loop of the group g that passes through
-// an edge written whole, if any: the edge, then the way back.
-func wholeLoop(g []string, after edges) error {
-	for _, a := range g {
-		for _, b := range slices.Sorted(maps.Keys(after[a])) {
-			e := after[a][b]
-			if !e.Whole || !slices.Contains(g, b) {
-				continue
-			}
-
-			loop := append([]string{a}, route(b, a, g, after)...)
-
-			steps := make([]string, 0, len(loop)-1)
-			for i, n := range loop[:len(loop)-1] {
-				w := after[n][loop[i+1]]
-
-				how := "writes"
-				if w.Whole {
-					how = "writes whole"
-				}
-
-				steps = append(steps, fmt.Sprintf("%s %s %s, of %s", n, how, w.File, loop[i+1]))
-			}
-
-			return errors.New("these generators are each built from what another writes " +
-				"whole, so they settle in no order: " + strings.Join(steps, "; "))
-		}
+// wholeLoop returns an error naming a loop of the group g, each built from what the one
+// before it writes whole, given their edges through a whole write, if g has two or more.
+func wholeLoop(g []string, whole edges) error {
+	if len(g) < 2 {
+		return nil
 	}
 
-	return nil
+	a := g[0]
+	b := slices.Sorted(maps.Keys(whole.within(g)[a]))[0]
+	loop := append([]string{a}, route(b, a, g, whole)...)
+
+	steps := make([]string, 0, len(loop)-1)
+	for i, n := range loop[:len(loop)-1] {
+		steps = append(steps, fmt.Sprintf("%s writes whole %s, of %s",
+			n, whole[n][loop[i+1]].File, loop[i+1]))
+	}
+
+	return errors.New("these generators are each built from what another writes " +
+		"whole, so they settle in no order: " + strings.Join(steps, "; "))
 }
 
 // route returns the shortest way from node one to node to within g through

@@ -146,9 +146,9 @@ such checks lives in a module others pin.
   unchanged.
 - The reconciler's model test checks it against every schedule of every system
   of two generators over three files, and of random larger ones: it settles
-  where every schedule settles, refuses a system only for a loop through a file
-  written whole, and reports a system that never settles only when one would go
-  round for ever.
+  where every schedule settles, refuses a system only when generators are each
+  built from what another of them writes whole, and reports a system that never
+  settles only when one would go round for ever.
 - `reconcile/conflicts` holds the pins and the engine's generator to different
   setters in the same files, and `dagger.toml`'s keys and layout to their
   owners.
