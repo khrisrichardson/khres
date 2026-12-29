@@ -18,6 +18,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path"
 	"slices"
 	"strings"
 	"time"
@@ -70,6 +71,37 @@ type Version struct {
 	Deprecated string `json:"deprecated"`
 	// Bin maps each executable the version provides to its script.
 	Bin map[string]string `json:"bin"`
+}
+
+// UnmarshalJSON reads a version as the registry has it. A package with one executable may
+// write its script alone, and then the executable has the package's name, without its
+// scope. A bin of any other form is one npm links nothing for, so it is none here, and does
+// not keep the package's other versions from being read.
+func (v *Version) UnmarshalJSON(data []byte) error {
+	var written struct {
+		Name       string          `json:"name"`
+		Deprecated string          `json:"deprecated"`
+		Bin        json.RawMessage `json:"bin"`
+	}
+
+	if err := json.Unmarshal(data, &written); err != nil {
+		return fmt.Errorf("read a version: %w", err)
+	}
+
+	*v = Version{Deprecated: written.Deprecated}
+
+	var script string
+	if err := json.Unmarshal(written.Bin, &script); err == nil && script != "" {
+		v.Bin = map[string]string{path.Base(written.Name): script}
+
+		return nil
+	}
+
+	if err := json.Unmarshal(written.Bin, &v.Bin); err != nil {
+		v.Bin = nil
+	}
+
+	return nil
 }
 
 // Document reads the document of package name from the registry. Its error is

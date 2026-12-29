@@ -5,6 +5,7 @@ package registry
 
 import (
 	"encoding/json"
+	"maps"
 	"strings"
 	"testing"
 )
@@ -79,6 +80,35 @@ func TestLatest(t *testing.T) {
 
 		if err != nil || got != tc.want {
 			t.Errorf("bin %q: got %q, %v; want %q", tc.bin, got, err, tc.want)
+		}
+	}
+}
+
+// A script alone is the executable of the package's own name, and a bin that npm reads
+// nothing from keeps no other version from being read.
+func TestVersionBin(t *testing.T) {
+	const script = "./bin/a.js"
+
+	var d Document
+	if err := json.Unmarshal([]byte(`{"versions": {
+		"1.0.0": {"name": "@o/tool", "bin": "`+script+`"},
+		"1.1.0": {"name": "tool", "bin": "`+script+`", "deprecated": "broken"},
+		"1.2.0": {"name": "@o/tool", "bin": {"other": "`+script+`"}},
+		"1.3.0": {"name": "@o/tool", "bin": ["`+script+`"]},
+		"1.4.0": {"name": "@o/tool"}}}`), &d); err != nil {
+		t.Fatal(err)
+	}
+
+	for version, want := range map[string]Version{
+		"1.0.0": {Bin: map[string]string{"tool": script}},
+		"1.1.0": {Bin: map[string]string{"tool": script}, Deprecated: "broken"},
+		"1.2.0": {Bin: map[string]string{"other": script}},
+		"1.3.0": {},
+		"1.4.0": {},
+	} {
+		got := d.Versions[version]
+		if !maps.Equal(got.Bin, want.Bin) || got.Deprecated != want.Deprecated {
+			t.Errorf("version %s = %+v, want %+v", version, got, want)
 		}
 	}
 }
