@@ -520,6 +520,10 @@
             "symbol": "jobs.reconcile.steps[0].uses"
           },
           {
+            "location": ".github/workflows/check.yaml",
+            "symbol": "jobs.release-tags.steps[0].uses"
+          },
+          {
             "location": ".github/workflows/codeql.yaml",
             "symbol": "jobs.analyze.steps[0].uses"
           },
@@ -680,6 +684,10 @@
           {
             "location": ".github/workflows/check.yaml",
             "symbol": "jobs.reconcile.steps[1].with.cli"
+          },
+          {
+            "location": ".github/workflows/check.yaml",
+            "symbol": "jobs.release-tags.steps[1].with.cli"
           },
           {
             "location": ".github/workflows/publish.yaml",
@@ -1257,6 +1265,10 @@
           {
             "location": ".github/workflows/check.yaml",
             "symbol": "jobs.reconcile.steps[1].with.engine"
+          },
+          {
+            "location": ".github/workflows/check.yaml",
+            "symbol": "jobs.release-tags.steps[1].with.engine"
           },
           {
             "location": ".github/workflows/publish.yaml",
