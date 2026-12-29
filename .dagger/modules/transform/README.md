@@ -173,9 +173,9 @@ are reported, and the outcome is could not run.
 [Renovate](../../../modules/renovatebot/renovate), and returns the same report.
 It gives Renovate each marked pin and what `update-policy.yaml` says of it, one
 run for each registry, all at once. A registry that refuses, as one over its
-limit does, costs its own pins, each with a warning that says so, and no others.
-It reads no Transformer, so a policy that one states is not applied, and it
-judges no signature: `apply` does.
+limit does, costs its own pins, each with a warning that says what it answered,
+and no others. It reads no Transformer, so a policy that one states is not
+applied, and it judges no signature: `apply` does.
 
 `transform`'s `lookup-requirements` has Renovate look up every module that a
 `go.mod` requires directly, each held to what `update-policy.yaml` says of it: a

@@ -6,6 +6,7 @@ package renovate
 import (
 	"encoding/json"
 	"errors"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -483,6 +484,185 @@ func TestAsked_Found_Refused(t *testing.T) {
 
 	if found, _ := a.Found(answers); found[0].State != pinsreport.Unreadable {
 		t.Errorf("a registry nobody asked: found %+v, want it unreadable", found[0])
+	}
+}
+
+// asRenovate answers run as Renovate 45.44.5 does. It asks the host of each package in
+// turn, and stops at the first that refuses, with no answer about any package. refusing
+// has the hosts that do, each with the number of requests it answers before.
+func asRenovate(t *testing.T, run *Run, refusing map[string]int) Answer {
+	t.Helper()
+
+	var packages []asked
+	if err := json.Unmarshal([]byte(run.Packages), &packages); err != nil {
+		t.Fatal(err)
+	}
+
+	hosts := map[string]string{"npm": "registry.npmjs.org", "crate": "index.crates.io"}
+	requests := map[string]int{}
+
+	for i := range packages {
+		p := &packages[i]
+
+		host := hosts[p.Datasource]
+		if host == "" {
+			host, _, _ = strings.Cut(p.PackageName, "/")
+		}
+
+		if answers, refuses := refusing[host]; refuses && requests[host] == answers {
+			return Answer{Report: `{"problems":[],"repositories":{}}`, Log: `{"level":40,` +
+				`"err":{"message":"Request failed with status code 429 (Too Many Requests): GET https://` +
+				host + `/x"},"msg":"Host error"}` + "\n" + `{"level":30,"result":"external-host-error",` +
+				`"exitCode":7,"msg":"Repository finished"}` + "\n"}
+		}
+
+		requests[host]++
+	}
+
+	const newer = `{"updates":[{"newValue":"` + patched + `"}]}`
+
+	fields := map[string]string{}
+	for i := range packages {
+		fields[packages[i].DepType] = newer
+	}
+
+	return answer(t, run, fields)
+}
+
+// TestAsked_Found_TooManyRequests checks that a registry over its limit costs each of its
+// own pins, which say so, and that every other pin is judged as when none refuses.
+func TestAsked_Found_TooManyRequests(t *testing.T) {
+	const crates, images, npm = "index.crates.io", "one.example", "registry.npmjs.org"
+
+	pins := []Pin{
+		pinned(t, hono, "5.0.4"),
+		pinned(t, "pkg:npm/vitest", "5.0.4"),
+		pinned(t, "pkg:cargo/dprint", "5.0.4"),
+		pinned(t, "pkg:oci/a?repository_url=one.example/o/a", "5.0.4"),
+		pinned(t, "pkg:oci/b?repository_url=one.example/o/b", "5.0.4"),
+		pinned(t, "pkg:oci/a?repository_url=two.example/o/a", "5.0.4"),
+	}
+	hosts := []string{npm, npm, crates, images, images, "two.example"}
+
+	a := asking(t, "packageRules: []\n", pins...)
+	found := func(refusing map[string]int) []pinsreport.Found {
+		answers := map[string]Answer{}
+		for i := range a.Runs {
+			answers[a.Runs[i].Registry] = asRenovate(t, &a.Runs[i], refusing)
+		}
+
+		found, problems := a.Found(answers)
+		if len(problems) > 0 {
+			t.Errorf("problems = %q, want none", problems)
+		}
+
+		return found
+	}
+	usual := found(nil)
+
+	for name, refusing := range map[string]map[string]int{
+		"none":                       {},
+		"one":                        {images: 0},
+		"two at once":                {npm: 0, crates: 0},
+		"one, after a few answers":   {npm: 3},
+		"one of images, after a few": {images: 2},
+	} {
+		t.Run(name, func(t *testing.T) {
+			for i, f := range found(refusing) {
+				if _, refuses := refusing[hosts[i]]; !refuses {
+					if f.State != pinsreport.Moves || !reflect.DeepEqual(f, usual[i]) {
+						t.Errorf("%s: found %+v, want %+v as usual", pins[i].Purl, f, usual[i])
+					}
+
+					continue
+				}
+
+				if f.State != pinsreport.Unreadable || !strings.Contains(f.Why, "429") ||
+					!strings.Contains(f.Why, hosts[i]) {
+					t.Errorf("%s: found %+v, want it unreadable for status 429 of %s", pins[i].Purl, f,
+						hosts[i])
+				}
+			}
+		})
+	}
+}
+
+// TestAsked_Found_Doubtful checks that no pin is current by the word of a Renovate that
+// failed, though its log says that it finished, or that left no report.
+func TestAsked_Found_Doubtful(t *testing.T) {
+	a := asking(t, anyVersion, pinned(t, hono, "5.0.4"))
+	run := &a.Runs[0]
+	good := answer(t, run, nil)
+
+	for name, c := range map[string]struct {
+		answer Answer
+		state  pinsreport.State
+		why    string
+	}{
+		"all is well": {answer: good, state: pinsreport.Current},
+		"an error about no package": {
+			answer: Answer{Report: good.Report, Log: clean, ExitCode: 1}, why: "exited with code 1",
+		},
+		"killed after an error about one": {
+			answer: Answer{
+				Report: good.Report, Log: `{"msg":"` + crashed + `"}` + "\n" + clean, ExitCode: 137,
+			},
+			why: "exited with code 137",
+		},
+		"an empty report": {answer: Answer{Log: clean}, why: "read its report"},
+		"no report": {
+			answer: Answer{Log: clean, Err: errors.New("no such file")}, why: "no such file",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			found, _ := a.Found(map[string]Answer{run.Registry: c.answer})
+			if f := &found[0]; f.State != c.state || !strings.Contains(f.Why, c.why) {
+				t.Errorf("found %+v, want state %d for %q", f, c.state, c.why)
+			}
+		})
+	}
+}
+
+// TestAsked_Found_NoResult checks that a pin of a host whose refusal does not stop
+// Renovate says what the host answered, and that the host's other pins are judged.
+func TestAsked_Found_NoResult(t *testing.T) {
+	const (
+		// These are lines of Renovate 45.44.5, each at the level its configuration here gives.
+		api = `{"level":30,"msg":"POST https://api.github.com/graphql = ` +
+			`(code=ERR_NON_2XX_3XX_RESPONSE, statusCode=429 retryCount=0, duration=28)"}` + "\n"
+		git = `{"level":50,"packageName":"https://github.com/o/main","err":{"message":"fatal: ` +
+			`unable to access 'https://github.com/o/main/': The requested URL returned error: 429\n"},` +
+			`"msg":"lookupUpdates error"}` + "\n"
+		noResult = `{"warnings":[{"message":"Failed to look up github-tags package o/r: no-result"}]}`
+	)
+
+	a := asking(t, anyVersion, pinned(t, "pkg:github/o/r", tagged),
+		pinned(t, "pkg:github/o/main", "main@sha1:"+commit), pinned(t, "pkg:github/o/s", tagged))
+	run := &a.Runs[0]
+
+	of := answer(t, run, map[string]string{
+		within(0): noResult, within(1): `{"skipReason":"internal-error","updates":[{}]}`,
+	})
+	of.Log, of.ExitCode = api+git+of.Log, 1
+
+	found, _ := a.Found(map[string]Answer{run.Registry: of})
+
+	for i, want := range []string{
+		"no-result: POST https://api.github.com/graphql was answered with status 429",
+		"internal-error: fatal: unable to access 'https://github.com/o/main/': " +
+			"The requested URL returned error: 429",
+	} {
+		if f := &found[i]; f.State != pinsreport.Unreadable || !strings.HasSuffix(f.Why, want) {
+			t.Errorf("found %+v, want it unreadable for %q", f, want)
+		}
+	}
+
+	if found[2].State != pinsreport.Current {
+		t.Errorf("found %+v, want the pin that was answered current", found[2])
+	}
+
+	if !strings.Contains(run.Config, `"matchMessage": "/\\bstatusCode=[45]\\d\\d\\b/"`) {
+		t.Errorf("Renovate is not told to log what a host refuses:\n%s", run.Config)
 	}
 }
 

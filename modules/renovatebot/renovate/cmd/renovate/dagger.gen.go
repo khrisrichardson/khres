@@ -68,9 +68,11 @@ func (r LookedUp) MarshalJSON() ([]byte, error) {
 	var concrete struct {
 		Report *dagger.File
 		Log    *dagger.File
+		Done   *dagger.Container
 	}
 	concrete.Report = r.Report
 	concrete.Log = r.Log
+	concrete.Done = r.Done
 	return json.Marshal(&concrete)
 }
 
@@ -78,6 +80,7 @@ func (r *LookedUp) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
 		Report *dagger.File
 		Log    *dagger.File
+		Done   *dagger.Container
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
@@ -85,6 +88,7 @@ func (r *LookedUp) UnmarshalJSON(bs []byte) error {
 	}
 	r.Report = concrete.Report
 	r.Log = concrete.Log
+	r.Done = concrete.Done
 	return nil
 }
 
@@ -109,6 +113,13 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 		switch fnName {
 		case "":
 			return &LookedUp{}, nil
+		case "ExitCode":
+			var parent LookedUp
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return (*LookedUp).ExitCode(&parent, ctx)
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

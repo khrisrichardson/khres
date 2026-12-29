@@ -9,6 +9,8 @@ package main
 // SPDX-License-Identifier: Apache-2.0
 
 import (
+	"context"
+	"fmt"
 	"strings"
 	"time"
 
@@ -41,8 +43,22 @@ type LookedUp struct {
 	// Renovate's report.json: each package it read, and the versions newer than it.
 	Report *dagger.File
 	// Its log, a JSON object a line. The line "Repository finished" has a result when
-	// Renovate did not look every package up, as when a registry refused it.
+	// Renovate did not look every package up, as when a registry refused it, and is
+	// missing when Renovate did not end by itself.
 	Log *dagger.File
+
+	// +private
+	Done *dagger.Container
+}
+
+// ExitCode returns the code Renovate exited with: 0 when it logged no error.
+func (l *LookedUp) ExitCode(ctx context.Context) (int, error) {
+	code, err := l.Done.ExitCode(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("read renovate's exit code: %w", err)
+	}
+
+	return code, nil
 }
 
 // New returns Renovate with source as the repository it reads.
@@ -82,7 +98,9 @@ func (m *Renovate) WithGitHubToken(
 // Lookup looks up what is newer than each package Renovate reads in the source.
 //
 // Renovate exits with 0 when a registry refuses it, and then its report holds no
-// package at all. Read the end of its log before the report.
+// package at all. It exits with 1 when it logged an error about one package, as when a Git
+// server refuses, and then its report holds the others. So its exit code fails nothing
+// here: read the end of its log before the report.
 //
 // Each session asks anew. Dagger would answer a later one with what an earlier one found,
 // since nothing Renovate is given says that a registry has a newer version.
@@ -99,7 +117,9 @@ func (m *Renovate) Lookup() *LookedUp {
 			"--onboarding=false",
 			"--report-type=file",
 			"--report-path=" + reportFile,
-		}, dagger.ContainerWithExecOpts{UseEntrypoint: true, RedirectStdout: logFile})
+		}, dagger.ContainerWithExecOpts{
+			UseEntrypoint: true, RedirectStdout: logFile, Expect: core.ReturnTypeAny,
+		})
 
-	return &LookedUp{Report: done.File(reportFile), Log: done.File(logFile)}
+	return &LookedUp{Report: done.File(reportFile), Log: done.File(logFile), Done: done}
 }

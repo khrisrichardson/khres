@@ -48,6 +48,7 @@ var functions = []functionSpec{
 	{Name: "withCtr", Receiver: "Renovate", FnName: "WithCtr", Args: map[string]argumentSpec{"ctr": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "withGitHubToken", Receiver: "Renovate", FnName: "WithGitHubToken", Args: map[string]argumentSpec{"token": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "lookedUp", Receiver: "LookedUp", FnName: "", Args: map[string]argumentSpec{}},
+	{Name: "exitCode", Receiver: "LookedUp", FnName: "ExitCode", Args: map[string]argumentSpec{}},
 }
 
 func main() {

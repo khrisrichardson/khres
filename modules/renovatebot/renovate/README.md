@@ -25,6 +25,10 @@ package at all. So `lookup` returns the log beside the report: read the result
 of its `Repository finished` line first. A caller that wants one registry's
 refusal to cost only its own packages asks each registry in a run of its own.
 
+When a Git server refuses, Renovate exits with 1 and its report names every
+other package. So `lookup` returns both files whatever the exit code is, with
+the code beside them as `exit-code`.
+
 GitHub's API allows few reads without a token. `with-git-hub-token` takes one,
 which needs no permission.
 

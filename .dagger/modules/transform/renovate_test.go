@@ -11,7 +11,74 @@ import (
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
+	pinsrenovate "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/renovate"
+	pinsreport "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/report"
+
+	"dagger/transform/moves"
 )
+
+// A lookup in which registries refuse could not run, and names each of their pins. Its
+// report has what the others answered.
+func TestAnswersTo(t *testing.T) {
+	const refused = `{"msg":"Host error","err":{"message":"status 429"}}
+{"msg":"Repository finished","result":"external-host-error","exitCode":7}`
+
+	source := tree.Files{"env.yaml": "A: 1.0.0 # pin: pkg:npm/widget\n" +
+		"B: 1.0.0 # pin: pkg:oci/b?repository_url=one.example/b\n" +
+		"C: 1.0.0 # pin: pkg:oci/c?repository_url=two.example/c\n"}
+
+	pins, err := renovatePins(t.Context(), source, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	asked, err := pinsrenovate.Ask(pins, &policy.Policy{}, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for name, refusing := range map[string][]string{
+		"none": nil, "one": {"one.example"}, "two at once": {"one.example", "two.example"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			// Renovate repeats what it was asked of a pin with nothing newer.
+			found, problems := asked.Found(answersTo(asked.Runs,
+				func(run *pinsrenovate.Run) pinsrenovate.Answer {
+					if slices.Contains(refusing, run.Registry) {
+						return pinsrenovate.Answer{Log: refused}
+					}
+
+					return pinsrenovate.Answer{
+						Log: `{"msg":"Repository finished"}`,
+						Report: `{"repositories":{"local":{"packageFiles":{"jsonata":[{"deps":` +
+							run.Packages + `}]}}}}`,
+					}
+				}))
+
+			run := outcome.NewRun("transform lookup-with-renovate", "v0.0.0")
+			lookedUp(run, &moves.LookedUp{Found: found, Problems: problems})
+
+			want, says := outcome.Clean, ""
+			if err := outcome.Err(run); err != nil {
+				says = err.Error()
+			}
+
+			if len(refusing) > 0 {
+				want = outcome.CouldNotRun
+			}
+
+			if got := outcome.Of(run); got != want || strings.Count(says, "429") != len(refusing) {
+				t.Errorf("outcome = %s for %q, want %s for the pins of %q", got, says, want, refusing)
+			}
+
+			if found[0].State != pinsreport.Current {
+				t.Errorf("found %+v, want the pin that was answered current", found[0])
+			}
+		})
+	}
+}
 
 // A commit pinned alone is given its tag, from tags read once for each repository. A
 // repository whose tags cannot be read costs its own pins, which say why.
