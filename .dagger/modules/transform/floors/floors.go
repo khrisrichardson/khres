@@ -18,6 +18,10 @@ import (
 	"dagger/transform/updates"
 )
 
+// File is the workspace's record of the known vulnerabilities of what it pins, from its
+// root, as advisories.Write returns it.
+const File = "advisories.json"
+
 // Floored is what the floors make of a tree.
 type Floored struct {
 	// Edits are the edits of the files with a pin that moves.
@@ -26,6 +30,19 @@ type Floored struct {
 	// tree's update policy keeps out, by file and line.
 	Files []string
 	Held  []Held
+	// Unasked are the packages pinned that File was not asked about, so nothing says
+	// whether one has a known vulnerability, each after its ecosystem.
+	Unasked []string
+}
+
+// Unjudged returns an error that names the packages that nothing was judged of, or nil.
+func (f *Floored) Unjudged() error {
+	if len(f.Unasked) == 0 {
+		return nil
+	}
+
+	return fmt.Errorf("%s was not asked about: %s; write it again with the advisories generator",
+		File, strings.Join(f.Unasked, ", "))
 }
 
 // Held is a fix that the update policy keeps out.
@@ -38,11 +55,16 @@ type Held struct {
 }
 
 // Of returns what the floors make of source: each pin that a registered source of
-// advisories raises, and that a vulnerability of record affects, raised out of its reach,
-// but where a rule of source's update policy keeps it. record is what advisories.Write
-// returns. It reads nothing else, so the same tree and record always give the same
-// result. The caller imports the packages that register the sources.
-func Of(ctx context.Context, source tree.Tree, record []byte) (*Floored, error) {
+// advisories raises, and that a vulnerability of source's File affects, raised out of its
+// reach, but where a rule of source's update policy keeps it. It fails without File. It
+// reads nothing else, so the same tree always gives the same result. The caller imports the
+// packages that register the sources.
+func Of(ctx context.Context, source tree.Tree) (*Floored, error) {
+	record, err := recorded(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+
 	keeps, err := keepsOf(ctx, source)
 	if err != nil {
 		return nil, err
@@ -54,6 +76,9 @@ func Of(ctx context.Context, source tree.Tree, record []byte) (*Floored, error) 
 	}
 
 	var out Floored
+	if out.Unasked, err = advisories.Unasked(ctx, record, source); err != nil {
+		return nil, err
+	}
 
 	for file := range read {
 		out.Files = append(out.Files, file)
@@ -82,6 +107,23 @@ func Of(ctx context.Context, source tree.Tree, record []byte) (*Floored, error) 
 	}
 
 	return &out, nil
+}
+
+// recorded returns source's File.
+func recorded(ctx context.Context, source tree.Tree) ([]byte, error) {
+	ok, err := source.Exists(ctx, File)
+	if err != nil {
+		return nil, err
+	}
+
+	if !ok {
+		return nil, fmt.Errorf("there is no %s, the known vulnerabilities of what the workspace "+
+			"pins; write it with the advisories generator", File)
+	}
+
+	contents, err := source.Contents(ctx, File)
+
+	return []byte(contents), err
 }
 
 // pinned returns the files of source that a registered source of advisories raises.

@@ -5,7 +5,7 @@ package main
 
 import (
 	"context"
-	_ "embed"
+	"fmt"
 	"slices"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
@@ -17,19 +17,14 @@ import (
 	"dagger/transform/updates"
 )
 
-// advisoriesJSON is advisories.json, which Advisories writes, Floors applies
-// and HeldFixes judges by.
-//
-//go:embed advisories.json
-var advisoriesJSON []byte
-
 // floorsFiles is what Floors writes: what every source of advisories raises,
 // as advisories.gen.go joins each source's outputs, of the files it reads too.
 // A source raises as a floor what another output owns, such as a module's
 // requirements or a pin's value, and owns none of it. It reads the update
-// policy, and advisories.json from this module.
+// policy, and the workspace's advisories.json.
 var floorsFiles = declaration.Files{
-	Inputs: slices.Concat(advisorySourceFiles, []string{updates.File}), Outputs: advisorySourceOutputs,
+	Inputs:  slices.Concat(advisorySourceFiles, []string{updates.File, floors.File}),
+	Outputs: advisorySourceOutputs,
 }
 
 // Floors raises every pin past its known vulnerabilities.
@@ -41,7 +36,8 @@ var floorsFiles = declaration.Files{
 // move another past its rule: HeldFixes names each. It reads no
 // vulnerability database, only the file, which Advisories rewrites with
 // --network, so it runs in every reconcile, and its stale check holds every
-// file to the floors. With nothing below a floor, it changes nothing.
+// file to the floors. With nothing below a floor, it changes nothing. A package that the
+// file was not asked about it leaves, and prints. It fails without the file.
 // +generate
 func (*Transform) Floors(
 	ctx context.Context, ws *dagger.Workspace,
@@ -50,9 +46,13 @@ func (*Transform) Floors(
 
 	source := floorsFiles.Source(ws)
 
-	floored, err := floors.Of(ctx, treedirectory.Tree{Directory: source}, advisoriesJSON)
+	floored, err := floors.Of(ctx, treedirectory.Tree{Directory: source})
 	if err != nil {
 		return nil, err
+	}
+
+	if err := floored.Unjudged(); err != nil {
+		fmt.Println(err)
 	}
 
 	return treedirectory.Edit(ctx, source, floored.Edits)

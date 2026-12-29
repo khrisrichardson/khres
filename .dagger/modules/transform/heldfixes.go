@@ -25,7 +25,7 @@ const heldFixRule = "held-fix"
 
 // heldFixesFiles is what HeldFixes reads: what Floors reads, and changes nothing of.
 var heldFixesFiles = declaration.Files{
-	Inputs: slices.Concat(advisorySourceFiles, []string{updates.File}),
+	Inputs: slices.Concat(advisorySourceFiles, []string{updates.File, floors.File}),
 }
 
 // HeldFixes fails when update-policy.yaml keeps a pin from the fix of a known vulnerability.
@@ -35,7 +35,9 @@ var heldFixesFiles = declaration.Files{
 // pin that the fix would move past its own rule. Change the rule to take the fix, or
 // leave it and the check fails on.
 //
-// It judges by advisories.json, as Floors does, and reads no network. A new advisory
+// It judges by the workspace's advisories.json, as Floors does, and reads no network.
+// Without the file, or with a pin of a package that the file was not asked about, it could
+// not run: write the file again with Advisories. A new advisory
 // can make it fail with no change to the workspace, so one that lands changes behind its
 // checks may skip this one there, and call it on a schedule.
 //
@@ -49,18 +51,20 @@ var heldFixesFiles = declaration.Files{
 func (*Transform) HeldFixes(ctx context.Context, ws *dagger.Workspace) error {
 	source := heldFixesFiles.Source(ws)
 
-	return heldFixes(ctx, treedirectory.Tree{Directory: source}, advisoriesJSON)
+	return heldFixes(ctx, treedirectory.Tree{Directory: source})
 }
 
-// heldFixes is HeldFixes of source, by record, the advisories.
-func heldFixes(ctx context.Context, source tree.Tree, record []byte) error {
+// heldFixes is HeldFixes of source.
+func heldFixes(ctx context.Context, source tree.Tree) error {
 	version, err := module.Version(ctx)
 	run := outcome.NewRun("transform held-fixes", version)
 
 	if err == nil {
 		var floored *floors.Floored
-		if floored, err = floors.Of(ctx, source, record); err == nil {
+		if floored, err = floors.Of(ctx, source); err == nil {
 			judgeHeld(run, floored)
+
+			err = floored.Unjudged()
 		}
 	}
 

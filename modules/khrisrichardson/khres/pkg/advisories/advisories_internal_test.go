@@ -188,6 +188,8 @@ func TestRegisterRefuses(t *testing.T) {
 
 			return s
 		}(),
+		"the name of what was asked": withOutputs(
+			askedKey, declaration.Output{Kind: declaration.Exclusive, Paths: fakeFiles}),
 		"no outputs": withOutputs("unraised"),
 		"an output outside its files": withOutputs(
 			"outside", declaration.Output{Kind: declaration.Exclusive, Paths: []string{"**/other.txt"}}),
@@ -208,5 +210,46 @@ func TestRegisterRefuses(t *testing.T) {
 
 	if _, err := Raise([]byte("{}"), fakeFile, ""); err == nil {
 		t.Error("Raise after a refused registration succeeded")
+	}
+}
+
+// Unasked names what the workspace pins now and the file was not asked about, and every
+// pin when the file does not say what it was asked about.
+func TestUnasked(t *testing.T) {
+	file, err := Write(t.Context(), nil, tree.Files{fakeFile: alpha})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for name, c := range map[string]struct {
+		file, pins string
+		want       []string
+	}{
+		"the same pins":  {string(file), alpha, nil},
+		"one fewer":      {string(file), "", nil},
+		"one more":       {string(file), alpha + "beta\n", []string{"fake beta"}},
+		"nothing stated": {`{"fake": {}}`, alpha, []string{"fake alpha"}},
+	} {
+		got, err := Unasked(t.Context(), []byte(c.file), tree.Files{fakeFile: c.pins})
+		if err != nil || !slices.Equal(got, c.want) {
+			t.Errorf("%s: %q, %v, want %q", name, got, err, c.want)
+		}
+	}
+
+	if _, err := Unasked(t.Context(), []byte("{"), tree.Files{fakeFile: alpha}); err == nil {
+		t.Error("a file that cannot be read has nothing unasked")
+	}
+}
+
+// A source that pins nothing was asked about nothing, which the file says with an empty
+// list.
+func TestAskedNothing(t *testing.T) {
+	file, err := Write(t.Context(), nil, tree.Files{fakeFile: ""})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !strings.Contains(string(file), `"`+fakeName+`": []`) {
+		t.Errorf("Write = %s, want an empty list of what %s was asked about", file, fakeName)
 	}
 }

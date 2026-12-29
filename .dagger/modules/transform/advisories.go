@@ -15,29 +15,28 @@ import (
 	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
 
-	"dagger.io/dagger/core"
-
+	"dagger/transform/floors"
 	"dagger/transform/internal/dagger"
 	"dagger/transform/updates"
 )
 
 // advisoriesFile is the known vulnerabilities of what the workspace pins, as
 // of the revision of each database it names, which Floors applies.
-const advisoriesFile = "advisories.json"
+const advisoriesFile = floors.File
 
 // advisoriesFiles is what Advisories reads, the files that pin what each
 // registered source reads advisories of, as advisories.gen.go joins them, and
-// the one that names the private Go modules, and
-// writes: the advisories, in this module. It follows the network, so no change
-// affects it.
+// the one that names the private Go modules, and writes: the advisories, at the
+// workspace's root. It follows the network, so no change affects it.
 var advisoriesFiles = declaration.Files{
 	Inputs:  slices.Concat(advisorySourceFiles, []string{updates.File}),
 	Network: true,
 	Outputs: []declaration.Output{
-		{Kind: declaration.Exclusive, InModule: true, Paths: []string{advisoriesFile}},
+		{Kind: declaration.Exclusive, Paths: []string{advisoriesFile}},
 	},
 }
 
@@ -58,15 +57,15 @@ func (*Transform) Advisories(
 ) (cs *dagger.Changeset, err error) {
 	defer hold.Changes(ctx, advisoriesFiles, &cs, &err)
 
-	contents, err := advisories.Write(ctx, fetch.RetryClient,
-		directory.Tree{Directory: advisoriesFiles.Source(ws)})
+	source := advisoriesFiles.Source(ws)
+
+	contents, err := advisories.Write(
+		ctx, fetch.RetryClient, treedirectory.Tree{Directory: source})
 	if err != nil {
 		return nil, err
 	}
 
-	file := core.NewDirectory().WithNewFile(advisoriesFile, string(contents)).File(advisoriesFile)
-
-	return advisoriesFiles.WithDaggerModuleFile(ctx, ws, advisoriesFile, file)
+	return treedirectory.Edit(ctx, source, tree.Edits{tree.Write(advisoriesFile, string(contents))})
 }
 
 // knownVulnerabilities returns the vulnerabilities osv.dev knows of each of releases that

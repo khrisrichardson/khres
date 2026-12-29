@@ -5,6 +5,7 @@ package main
 
 import (
 	"context"
+	"strings"
 
 	"dagger.io/dagger/core"
 
@@ -13,6 +14,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome/control"
 
+	"dagger/transform/floors"
 	"dagger/transform/updates"
 )
 
@@ -27,7 +29,7 @@ const heldFixesCheck = "dag://#Transform.heldFixes"
 // This workspace keeps no fix out, so held-fixes passes here whether it can find one or
 // not. So this runs it on planted workspaces, by planted advisories: a pin below its fix
 // with no rule, with one of each kind, and with a rule on another pin that the fix would
-// move. It does not read the workspace.
+// move. Two have no advisories, or none of a pin. It does not read the workspace.
 //
 // Its receipt examines held-fixes, and finds each control that did not end as it must.
 // +check
@@ -51,6 +53,10 @@ const (
 
 // plantedAdvisories are advisories of the planted pins, as advisories.json has them.
 const plantedAdvisories = `{
+  "asked": {
+    "go": ["example.com/gadget", "example.com/widget"],
+    "wolfi": ["git"]
+  },
   "go": {
     "vulnerabilities": [{
       "id": "GO-0000-0001",
@@ -120,18 +126,33 @@ func heldFixesControls() []control.Control {
 			Want: outcome.CouldNotRun, Says: "parse the advisories",
 			Run: heldFixesOn("", "{"),
 		},
+		{
+			Check: heldFixesCheck, Input: "a workspace with no advisories",
+			Want: outcome.CouldNotRun, Says: "there is no " + floors.File,
+			Run: heldFixesOn("", ""),
+		},
+		{
+			Check: heldFixesCheck, Input: "a pin that the advisories were not asked about",
+			Want: outcome.CouldNotRun, Says: "not asked about: go example.com/gadget;",
+			Run: heldFixesOn("", strings.Replace(
+				plantedAdvisories, `"example.com/gadget", `, "", 1)),
+		},
 	}
 }
 
 // heldFixesOn returns a run of HeldFixes on a workspace of the planted pins with policy
-// as its update policy, by record, the advisories.
+// as its update policy and record, when there is one, as its advisories.
 func heldFixesOn(policy, record string) func(context.Context) error {
 	dir := core.NewDirectory().WithNewFile(updates.File, policy)
 	for name, contents := range plantedPins {
 		dir = dir.WithNewFile(name, contents)
 	}
 
+	if record != "" {
+		dir = dir.WithNewFile(floors.File, record)
+	}
+
 	return func(ctx context.Context) error {
-		return heldFixes(ctx, treedirectory.Tree{Directory: dir}, []byte(record))
+		return heldFixes(ctx, treedirectory.Tree{Directory: dir})
 	}
 }

@@ -258,7 +258,7 @@ modules/anchore/syft/cmd/syft/apk.lock.json linguist-generated=true merge=genera
 modules/siderolabs/talos/cmd/talosctl/commands.gen.go linguist-generated=true merge=generated
 
 # transform/advisories
-.dagger/modules/transform/advisories.json linguist-generated=true merge=generated
+/advisories.json linguist-generated=true merge=generated
 
 # transform/registrations
 **/registrations.gen.go linguist-generated=true merge=generated

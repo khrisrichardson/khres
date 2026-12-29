@@ -30,7 +30,8 @@ const (
 	above    = "b/pins.txt"
 	affected = "v1\n"
 	fixed    = "v2\n"
-	record   = `{"test": {"v1": "v2"}}`
+	added    = "added"
+	record   = `{"test": {"v1": "v2"}, "asked": {"test": ["tool"]}}`
 )
 
 // TestMain registers the source of advisories the tests raise pins by.
@@ -39,8 +40,15 @@ func TestMain(m *testing.M) {
 		Name:    "test",
 		Files:   []string{pinned, "a/*.txt"},
 		Outputs: []declaration.Output{{Kind: declaration.Shared, Paths: []string{pinned}}},
-		Pinned: func(context.Context, tree.Tree) (map[string][]string, error) {
-			return nil, errors.New("not read")
+		Pinned: func(ctx context.Context, source tree.Tree) (map[string][]string, error) {
+			packages := map[string][]string{"tool": nil}
+			if ok, err := source.Exists(ctx, added); err != nil || ok {
+				packages["added"] = nil
+
+				return packages, err
+			}
+
+			return packages, nil
 		},
 		Fetch: func(
 			context.Context, *http.Client, map[string][]string,
@@ -67,9 +75,11 @@ func TestMain(m *testing.M) {
 // A pin below its floor is raised, once though two patterns find its file; one past it,
 // and a file no source raises, stay as they are. Both files with pins were judged.
 func TestOf(t *testing.T) {
-	source := tree.Files{below: affected, above: fixed, "b/other.txt": affected}
+	source := tree.Files{
+		below: affected, above: fixed, "b/other.txt": affected, floors.File: record,
+	}
 
-	got, err := floors.Of(t.Context(), source, []byte(record))
+	got, err := floors.Of(t.Context(), source)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -84,7 +94,7 @@ func TestOf(t *testing.T) {
 
 // With nothing below a floor there is nothing to edit.
 func TestOfNone(t *testing.T) {
-	got, err := floors.Of(t.Context(), tree.Files{below: fixed}, []byte(record))
+	got, err := floors.Of(t.Context(), tree.Files{below: fixed, floors.File: record})
 	if err != nil || len(got.Edits) != 0 || len(got.Held) != 0 {
 		t.Errorf("Of = %+v, %v; want no edit", got, err)
 	}
@@ -92,16 +102,38 @@ func TestOfNone(t *testing.T) {
 
 // A record it cannot read is an error, never a tree with nothing to raise.
 func TestOfUnread(t *testing.T) {
-	if got, err := floors.Of(t.Context(), tree.Files{below: affected}, []byte("{")); err == nil {
+	source := tree.Files{below: affected, floors.File: "{"}
+	if got, err := floors.Of(t.Context(), source); err == nil {
 		t.Errorf("Of = %+v; want an error", got)
+	}
+}
+
+// Without a record nothing is known, which is an error that says how to write one.
+func TestOfUnrecorded(t *testing.T) {
+	_, err := floors.Of(t.Context(), tree.Files{below: affected})
+	if err == nil || !strings.Contains(err.Error(), "advisories generator") {
+		t.Errorf("Of: %v; want an error that names the generator", err)
+	}
+}
+
+// A package the record was not asked about is named, and the pins of others still move.
+func TestOfUnasked(t *testing.T) {
+	got, err := floors.Of(t.Context(), tree.Files{below: affected, added: "", floors.File: record})
+	if err != nil || len(got.Edits) != 1 {
+		t.Fatalf("Of = %+v, %v; want one edit", got, err)
+	}
+
+	err = got.Unjudged()
+	if err == nil || !strings.Contains(err.Error(), "asked about: test added;") {
+		t.Errorf("Unjudged: %v; want it to name test added alone", err)
 	}
 }
 
 // A source of advisories that cannot hold a fix to the tree's rules fails when it would
 // raise a pin, rather than raise it past one unseen.
 func TestOfWithoutRules(t *testing.T) {
-	source := tree.Files{below: affected, updates.File: ""}
-	if got, err := floors.Of(t.Context(), source, []byte(record)); err == nil {
+	source := tree.Files{below: affected, updates.File: "", floors.File: record}
+	if got, err := floors.Of(t.Context(), source); err == nil {
 		t.Errorf("Of = %+v; want an error", got)
 	}
 }

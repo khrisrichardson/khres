@@ -13,10 +13,10 @@ under the project it wraps, in [`modules`](../../../modules).
 
 | Generator                                         | What it does                                                                  |
 | :------------------------------------------------ | :---------------------------------------------------------------------------- |
-| [`transform/advisories`](advisories.go#L56)       | Advisories writes advisories.json, the workspace's known vulnerabilities      |
+| [`transform/advisories`](advisories.go#L55)       | Advisories writes advisories.json, the workspace's known vulnerabilities      |
 | [`transform/attributes`](attributes.go#L44)       | Attributes marks in .gitattributes each file a generator writes whole         |
 | [`transform/docs`](docs.go#L76)                   | Docs writes the READMEs' reference tables from the code and the accepted list |
-| [`transform/floors`](floors.go#L46)               | Floors raises every pin past its known vulnerabilities                        |
+| [`transform/floors`](floors.go#L42)               | Floors raises every pin past its known vulnerabilities                        |
 | [`transform/pins`](main.go#L119)                  | Pins brings every pinned version in the workspace up to date                  |
 | [`transform/registrations`](registrations.go#L58) | Registrations writes the one list of packages that register with the engine   |
 
@@ -134,29 +134,31 @@ off, and a reconcile runs them only with `--network`, as
 [`upgrade.yaml`](../../../.github/workflows/upgrade.yaml) does each week,
 keeping one pull request of what moved.
 
-`transform/advisories` writes [`advisories.json`](advisories.json), one section
-for each source of advisories an ecosystem registers with the
+`transform/advisories` writes `advisories.json` at the workspace's root, one
+section for each source of advisories an ecosystem registers with the
 [advisories package](../../../modules/khrisrichardson/khres/pkg/advisories): the
 advisories of every package the workspace pins in that ecosystem, from its
 database, with the database's revision, and what applying them offline needs.
 The Go modules' source reads osv.dev, each advisory once, as the Go
 vulnerability database's record when it has one, each fix resolved to a tagged
 release, with the requirements of each fix's release; Wolfi's reads its security
-database. A reviewer sees which advisories arrived as a diff of that file.
-`transform/floors` reads only the file, so every reconcile runs it and its stale
-check holds the workspace to it: each source raises each pin in its files out of
-every range that affects it, a Go requirement to the smallest release that fixes
-it, with what that release needs, and a Wolfi pin to the highest version that
-fixes an advisory against it. Nothing moves down, replaced requirements and the
-Dagger SDK are held, and on a tree already above every floor it changes nothing.
-It owns no value it moves: each is a floor on a requirement `go-generate/update`
-owns or a pin `transform/pins` owns, which the reconcile holds to rises, in the
-order each value's kind registers. Neither generator names an ecosystem: each
-reads the registered sources, which `advisories.go` imports until registrations
-are generated. The nightly run writes the file from the network and applies it;
-when a fix listed since raises a pin, it starts the upgrade, which commits both,
-so a fix arrives the night its database lists it, as do the floors of a module
-no go.mod required when the file was last written.
+database. The file also names every package it was asked about, so one with no
+known vulnerability differs from one that nobody looked up. A reviewer sees
+which advisories arrived as a diff of that file. `transform/floors` reads only
+the file, so every reconcile runs it and its stale check holds the workspace to
+it: each source raises each pin in its files out of every range that affects it,
+a Go requirement to the smallest release that fixes it, with what that release
+needs, and a Wolfi pin to the highest version that fixes an advisory against it.
+Nothing moves down, replaced requirements and the Dagger SDK are held, and on a
+tree already above every floor it changes nothing. It owns no value it moves:
+each is a floor on a requirement `go-generate/update` owns or a pin
+`transform/pins` owns, which the reconcile holds to rises, in the order each
+value's kind registers. Neither generator names an ecosystem: each reads the
+registered sources, which `advisories.go` imports until registrations are
+generated. The nightly run writes the file from the network and applies it; when
+a fix listed since raises a pin, it starts the upgrade, which commits both, so a
+fix arrives the night its database lists it, as do the floors of a module no
+go.mod required when the file was last written.
 
 A rule of `update-policy.yaml` holds a floor too: a pin stays when the rule's
 range leaves the fix out or the pin waits for approval, and so does one whose
@@ -166,9 +168,12 @@ range cannot be read for an APK's version. With no rule, a pin takes its fix,
 across a major version too.
 
 `transform/held-fixes` fails and names each fix held that way: the pin, its
-vulnerabilities, the version that fixes them and the rule. It reads no network,
-but new advisories can make it fail on a change that has nothing to do with
-them. A workspace can skip it where changes land, in `dagger.toml`:
+vulnerabilities, the version that fixes them and the rule. A pin of a package
+that `advisories.json` was not asked about, as one a change just added, ends it
+as "could not run", as does a workspace without the file: write the file again
+with `dagger generate transform/advisories`. The check reads no network, but new
+advisories can make it fail on a change that has nothing to do with them. A
+workspace can skip it where changes land, in `dagger.toml`:
 
 ```toml
 [modules.transform]

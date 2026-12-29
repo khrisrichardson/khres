@@ -11,6 +11,9 @@
 // registers its source in init, as a part's owner registers the part, so a
 // consumer that writes or applies the file names no ecosystem: it reads one
 // section of the file for each registered source, keyed by the source's name.
+//
+// The file also records which packages each source was asked about, so that one with
+// no known vulnerability differs from one that nobody looked up. Unasked names those.
 package advisories
 
 import (
@@ -19,6 +22,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"slices"
 	"sync"
@@ -106,6 +110,9 @@ type Held struct {
 	Why     string
 }
 
+// askedKey keys what each source was asked about, which is no source's section.
+const askedKey = "asked"
+
 var (
 	// sources are the registered sources, by name.
 	sources = map[string]Source{}
@@ -136,6 +143,10 @@ func add(r map[string]Source, s *Source) error {
 		(s.Raise == nil) == (s.RaiseWithin == nil) {
 		return fmt.Errorf("advisories: source %q lacks a name, a file pattern or a step, "+
 			"or has two that raise", s.Name)
+	}
+
+	if s.Name == askedKey {
+		return fmt.Errorf("advisories: no source may be named %s", askedKey)
 	}
 
 	if len(s.Outputs) == 0 {
@@ -199,13 +210,13 @@ func Files() []string {
 }
 
 // Write returns the file of source's advisories: for each registered source,
-// by its name, its section, read through client.
+// by its name, its section, read through client, and the packages it was asked about.
 func Write(ctx context.Context, client *http.Client, source tree.Tree) ([]byte, error) {
 	if err := Refused(); err != nil {
 		return nil, err
 	}
 
-	out := map[string]json.RawMessage{}
+	out, asked := map[string]any{}, map[string][]string{}
 
 	for _, s := range Sources() {
 		pinned, err := s.Pinned(ctx, source)
@@ -213,10 +224,17 @@ func Write(ctx context.Context, client *http.Client, source tree.Tree) ([]byte, 
 			return nil, fmt.Errorf("%s: the pinned packages: %w", s.Name, err)
 		}
 
-		if out[s.Name], err = s.Fetch(ctx, client, pinned); err != nil {
+		section, err := s.Fetch(ctx, client, pinned)
+		if err != nil {
 			return nil, fmt.Errorf("%s: the advisories: %w", s.Name, err)
 		}
+
+		out[s.Name] = section
+		asked[s.Name] = slices.AppendSeq(make([]string, 0, len(pinned)), maps.Keys(pinned))
+		slices.Sort(asked[s.Name])
 	}
+
+	out[askedKey] = asked
 
 	contents, err := json.MarshalIndent(out, "", "  ")
 	if err != nil {
@@ -224,6 +242,39 @@ func Write(ctx context.Context, client *http.Client, source tree.Tree) ([]byte, 
 	}
 
 	return append(contents, '\n'), nil
+}
+
+// Unasked returns the packages source pins that file, the advisories Write wrote, was not
+// asked about, each after its source's name, in order. Nothing in file says whether one of
+// them has a known vulnerability.
+func Unasked(ctx context.Context, file []byte, source tree.Tree) ([]string, error) {
+	if err := Refused(); err != nil {
+		return nil, err
+	}
+
+	var read struct {
+		Asked map[string][]string `json:"asked"`
+	}
+	if err := json.Unmarshal(file, &read); err != nil {
+		return nil, fmt.Errorf("parse the advisories: %w", err)
+	}
+
+	var unasked []string
+
+	for _, s := range Sources() {
+		pinned, err := s.Pinned(ctx, source)
+		if err != nil {
+			return nil, fmt.Errorf("%s: the pinned packages: %w", s.Name, err)
+		}
+
+		for _, name := range slices.Sorted(maps.Keys(pinned)) {
+			if !slices.Contains(read.Asked[s.Name], name) {
+				unasked = append(unasked, s.Name+" "+name)
+			}
+		}
+	}
+
+	return unasked, nil
 }
 
 // Raise returns contents, the file name, with each pin below a fix that file,
