@@ -13,6 +13,8 @@ import (
 	"strings"
 	"time"
 
+	"golang.org/x/mod/module"
+
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/directive"
 	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 	daggertoml "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/dagger/toml"
@@ -57,7 +59,8 @@ var updateFiles = declaration.Files{
 // pulled within days. dagger.io/dagger moves to the release dagger.toml's
 // targetVersion names, and stays where it is when dagger.toml sets none. The
 // indirect requirements follow what the direct ones declare. A module that GOPRIVATE of
-// update-policy.yaml's env names is asked for at its own host and no public one. A module's go
+// update-policy.yaml's env names is asked for at its own host and no public one, or not at
+// all when the privateModules setting holds it: it stays at its version then. A module's go
 // directive is the one
 // `decision://a-library-names-the-oldest-go-its-dependencies-allow` calls for.
 //
@@ -162,6 +165,11 @@ func (g *GoGenerate) updated(
 
 	golang := with(nil)
 
+	held, err := g.privatePaths(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	version, err := golang.Env().WithExec([]string{"GOVERSION"}).Container().Stdout(ctx)
 	if err != nil {
 		return nil, err
@@ -180,12 +188,44 @@ func (g *GoGenerate) updated(
 		WithEnvVariable("GO_MODULES", strings.Join(dirs, "\n")).
 		WithEnvVariable("GO_LIBRARIES", strings.Join(libraries, "\n")).
 		WithEnvVariable("GO_LIBRARY_FLOOR", floor).
+		WithEnvVariable("GO_HELD", strings.Join(held, "\n")).
 		WithNewFile("/usr/local/bin/go-update", updateScript, core.ContainerWithNewFileOpts{
 			Permissions: 0o755,
 		}).
 		WithExec([]string{"go-update"}).
 		Directory(mount).
 		Changes(source), nil
+}
+
+// privatePaths returns the paths of the modules that PrivateModules holds a version of.
+func (g *GoGenerate) privatePaths(ctx context.Context) ([]string, error) {
+	if g.PrivateModules == nil {
+		return nil, nil
+	}
+
+	found, err := g.PrivateModules.Glob(ctx, "**/@v")
+	if err != nil {
+		return nil, fmt.Errorf("find the private modules: %w", err)
+	}
+
+	return heldPaths(found)
+}
+
+// heldPaths returns the paths of the modules whose directories of versions are found, as a
+// Go module proxy lays them out: example.com/!team/app/@v for example.com/Team/app.
+func heldPaths(found []string) ([]string, error) {
+	paths := make([]string, 0, len(found))
+
+	for _, dir := range found {
+		name, err := module.UnescapePath(path.Dir(strings.Trim(dir, "/")))
+		if err != nil {
+			return nil, fmt.Errorf("read the private modules: %w", err)
+		}
+
+		paths = append(paths, name)
+	}
+
+	return paths, nil
 }
 
 // releasedBefore returns the release-age floor's cutoff for a run at now, as

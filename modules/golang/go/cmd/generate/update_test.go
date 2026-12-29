@@ -4,6 +4,7 @@
 package main
 
 import (
+	"slices"
 	"testing"
 	"time"
 )
@@ -49,5 +50,18 @@ func TestOneMove(t *testing.T) {
 		if got := oneMove.MatchString(move); got != want {
 			t.Errorf("oneMove matches %q: %t; want %t", move, got, want)
 		}
+	}
+}
+
+// A module's path is its directory of versions, with a capital written as a proxy does.
+func TestHeldPaths(t *testing.T) {
+	got, err := heldPaths([]string{"example.com/!team/app/@v/", "example.com/lib/v2/@v"})
+	if want := []string{"example.com/Team/app", "example.com/lib/v2"}; err != nil ||
+		!slices.Equal(got, want) {
+		t.Errorf("heldPaths = %q, %v; want %q", got, err, want)
+	}
+
+	if got, err := heldPaths([]string{"example.com/Team/@v"}); err == nil {
+		t.Errorf("heldPaths of an unescaped path = %q, want an error", got)
 	}
 }

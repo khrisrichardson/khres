@@ -62,7 +62,8 @@ func New(
 	movedElsewhere bool,
 	// The Go modules that update-policy.yaml's env names as private, laid out as a Go
 	// module proxy serves them, so that the generators need no access to their hosts. One that
-	// is not there is fetched from its own host.
+	// is not there is fetched from its own host. update leaves one that is there at its
+	// version, and move-to moves it.
 	// +optional
 	privateModules *dagger.Directory,
 ) *GoGenerate {
