@@ -10,6 +10,9 @@ import (
 	"strings"
 	"testing"
 
+	"dagger/generate/generated"
+	"dagger/generate/generated/generatedtest"
+
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/manifest"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
@@ -71,6 +74,31 @@ func TestLockCode(t *testing.T) {
 		if !strings.Contains(code, want) {
 			t.Errorf("lock.gen.go lacks %q:\n%s", want, code)
 		}
+	}
+}
+
+// The template renders for a module that pins nothing, one that pins packages and assets,
+// and the one that pins wolfi-base, and between them they render each outcome of each
+// branch, so that no module is the first to.
+func TestTemplate(t *testing.T) {
+	counted, unrendered, err := generatedtest.Counted(templates)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, lock := range []moduleLock{
+		{},
+		{Packages: []constant{{"git", "gitPin"}}, Assets: []constant{{"b-linux-arm64", "armPin"}}},
+		{IsBase: true},
+	} {
+		lock.File, lock.Name, lock.Type = pinsFileName, "talosctl", "Talosctl"
+		if _, err := generated.Go(counted, "lock.gen.go.tmpl", lock); err != nil {
+			t.Error(err)
+		}
+	}
+
+	for _, outcome := range unrendered() {
+		t.Errorf("no case renders %s", outcome)
 	}
 }
 
