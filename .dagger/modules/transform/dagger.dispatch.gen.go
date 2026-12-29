@@ -43,23 +43,14 @@ type functionSpec struct {
 
 var functions = []functionSpec{
 	{Name: "transform", Receiver: "Transform", FnName: "", Args: map[string]argumentSpec{"sshPrivateKey": {Required: false, Default: "", Encoding: "string"}, "dockerConfig": {Required: false, Default: "", Encoding: "string"}, "npmToken": {Required: false, Default: "", Encoding: "string"}, "githubToken": {Required: false, Default: "", Encoding: "string"}, "releaseAgeDays": {Required: false, Default: "3", Encoding: "json"}, "privateModules": {Required: false, Default: "", Encoding: "string"}, "oneVersionGroups": {Required: false, Default: "", Encoding: "json"}, "anyVersionGroups": {Required: false, Default: "", Encoding: "json"}}},
-	{Name: "advisories", Receiver: "Transform", FnName: "Advisories", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
-	{Name: "apply", Receiver: "Transform", FnName: "Apply", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "report": {Required: false, Default: "", Encoding: "string"}}},
-	{Name: "applyRequirements", Receiver: "Transform", FnName: "ApplyRequirements", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "report": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "attributes", Receiver: "Transform", FnName: "Attributes", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "compareLookups", Receiver: "Transform", FnName: "CompareLookups", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "docs", Receiver: "Transform", FnName: "Docs", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
-	{Name: "floors", Receiver: "Transform", FnName: "Floors", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
-	{Name: "heldFixes", Receiver: "Transform", FnName: "HeldFixes", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "jobs", Receiver: "Transform", FnName: "Jobs", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "plan": {Required: true, Default: "", Encoding: "string"}}},
 	{Name: "lookup", Receiver: "Transform", FnName: "Lookup", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
-	{Name: "lookupRequirements", Receiver: "Transform", FnName: "LookupRequirements", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
-	{Name: "lookupWithRenovate", Receiver: "Transform", FnName: "LookupWithRenovate", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "pins", Receiver: "Transform", FnName: "Pins", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
-	{Name: "planted", Receiver: "Transform", FnName: "Planted", Args: map[string]argumentSpec{}},
 	{Name: "registrations", Receiver: "Transform", FnName: "Registrations", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "upgradeNotes", Receiver: "Transform", FnName: "UpgradeNotes", Args: map[string]argumentSpec{"log": {Required: false, Default: "", Encoding: "string"}}},
-	{Name: "applied", Receiver: "Applied", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "lookedUp", Receiver: "LookedUp", FnName: "", Args: map[string]argumentSpec{}},
 }
 

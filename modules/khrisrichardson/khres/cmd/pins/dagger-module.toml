@@ -1,0 +1,5 @@
+name = "pins"
+
+[entrypoint]
+kind = "dang"
+source = "./internal/dagger/entrypoint"

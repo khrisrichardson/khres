@@ -92,42 +92,6 @@ func (r *Transform) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
-func (r Applied) MarshalJSON() ([]byte, error) {
-	var concrete struct {
-		Outcome string
-		Reason  string
-		Held    string
-		Receipt string
-		Changes *dagger.Changeset
-	}
-	concrete.Outcome = r.Outcome
-	concrete.Reason = r.Reason
-	concrete.Held = r.Held
-	concrete.Receipt = r.Receipt
-	concrete.Changes = r.Changes
-	return json.Marshal(&concrete)
-}
-
-func (r *Applied) UnmarshalJSON(bs []byte) error {
-	var concrete struct {
-		Outcome string
-		Reason  string
-		Held    string
-		Receipt string
-		Changes *dagger.Changeset
-	}
-	err := json.Unmarshal(bs, &concrete)
-	if err != nil {
-		return err
-	}
-	r.Outcome = concrete.Outcome
-	r.Reason = concrete.Reason
-	r.Held = concrete.Held
-	r.Receipt = concrete.Receipt
-	r.Changes = concrete.Changes
-	return nil
-}
-
 func (r LookedUp) MarshalJSON() ([]byte, error) {
 	var concrete struct {
 		Outcome string
@@ -169,9 +133,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 	_ = inputArgs
 	if parentName == "" {
 		switch fnName {
-		case "Applied", "applied":
-			parentName = "Applied"
-			fnName = ""
 		case "LookedUp", "lookedUp":
 			parentName = "LookedUp"
 			fnName = ""
@@ -181,16 +142,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 		}
 	}
 	switch parentName {
-	case "Applied":
-		if fnName == "New" {
-			fnName = ""
-		}
-		switch fnName {
-		case "":
-			return &Applied{}, nil
-		default:
-			return nil, fmt.Errorf("unknown function %s", fnName)
-		}
 	case "LookedUp":
 		if fnName == "New" {
 			fnName = ""
@@ -206,62 +157,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			fnName = ""
 		}
 		switch fnName {
-		case "Advisories":
-			var parent Transform
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			var ws *core.Workspace
-			if inputArgs["ws"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["ws"]), &ws)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
-				}
-			}
-			return (*Transform).Advisories(&parent, ctx, ws)
-		case "Apply":
-			var parent Transform
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			var ws *core.Workspace
-			if inputArgs["ws"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["ws"]), &ws)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
-				}
-			}
-			var report *core.File
-			if inputArgs["report"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["report"]), &report)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg report", err))
-				}
-			}
-			return (*Transform).Apply(&parent, ctx, ws, report)
-		case "ApplyRequirements":
-			var parent Transform
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			var ws *core.Workspace
-			if inputArgs["ws"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["ws"]), &ws)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
-				}
-			}
-			var report *core.File
-			if inputArgs["report"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["report"]), &report)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg report", err))
-				}
-			}
-			return (*Transform).ApplyRequirements(&parent, ctx, ws, report)
 		case "Attributes":
 			var parent Transform
 			err = json.Unmarshal(parentJSON, &parent)
@@ -304,34 +199,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*Transform).Docs(&parent, ctx, ws)
-		case "Floors":
-			var parent Transform
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			var ws *core.Workspace
-			if inputArgs["ws"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["ws"]), &ws)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
-				}
-			}
-			return (*Transform).Floors(&parent, ctx, ws)
-		case "HeldFixes":
-			var parent Transform
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			var ws *core.Workspace
-			if inputArgs["ws"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["ws"]), &ws)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
-				}
-			}
-			return nil, (*Transform).HeldFixes(&parent, ctx, ws)
 		case "Jobs":
 			var parent Transform
 			err = json.Unmarshal(parentJSON, &parent)
@@ -367,34 +234,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*Transform).Lookup(&parent, ctx, ws)
-		case "LookupRequirements":
-			var parent Transform
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			var ws *core.Workspace
-			if inputArgs["ws"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["ws"]), &ws)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
-				}
-			}
-			return (*Transform).LookupRequirements(&parent, ctx, ws)
-		case "LookupWithRenovate":
-			var parent Transform
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			var ws *core.Workspace
-			if inputArgs["ws"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["ws"]), &ws)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg ws", err))
-				}
-			}
-			return (*Transform).LookupWithRenovate(&parent, ctx, ws)
 		case "Pins":
 			var parent Transform
 			err = json.Unmarshal(parentJSON, &parent)
@@ -409,13 +248,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*Transform).Pins(&parent, ctx, ws)
-		case "Planted":
-			var parent Transform
-			err = json.Unmarshal(parentJSON, &parent)
-			if err != nil {
-				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
-			}
-			return nil, (*Transform).Planted(&parent, ctx)
 		case "Registrations":
 			var parent Transform
 			err = json.Unmarshal(parentJSON, &parent)

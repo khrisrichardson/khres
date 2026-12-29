@@ -43,7 +43,9 @@ var registrationsFiles = declaration.Files{
 // declarations. A new registrant reaches every reader with no edit, and no two
 // readers' lists can differ, since each is the same file. A library or engine
 // module never reads them: one that does fails the generator, which names it,
-// since the registrants are this workspace's, not the module's.
+// since the registrants are this workspace's, not the module's. It may read the
+// two registries below, whose registrants others get with it, but fails when one
+// of those is a package of this workspace alone.
 //
 // In each module that looks up pins at their sources, as Apply does, it writes
 // lookups.gen.go the same way, which imports each package that registers how. A

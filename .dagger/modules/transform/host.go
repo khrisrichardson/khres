@@ -5,18 +5,23 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
 	"sync"
 	"time"
 
+	"dagger.io/dagger/core"
+
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	pinsapply "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/apply"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 
 	cosignvalidate "dagger/transform/internal/dagger/clients/cosign-validate"
 	"dagger/transform/internal/dagger/clients/kustomize"
+	"dagger/transform/internal/dagger/clients/pins"
 	"dagger/transform/moves"
 	"dagger/transform/updates"
 )
@@ -27,6 +32,15 @@ type host struct{ t *Transform }
 
 // host returns what runs the pin transformers for t.
 func (t *Transform) host() moves.Host[treedirectory.Tree] { return host{t} }
+
+// pinsModule returns the pins module with the settings of t.
+func (t *Transform) pinsModule() *pins.Pins {
+	return pins.New(pins.PinsOpts{
+		GitHubToken: t.GitHubToken, ReleaseAgeDays: t.ReleaseAgeDays,
+		PrivateModules:   t.PrivateModules,
+		OneVersionGroups: t.OneVersionGroups, AnyVersionGroups: t.AnyVersionGroups,
+	})
+}
 
 // Transformers returns the KRM functions the kustomize module finds in source, each
 // held to the release-age floor and to the update rules of workspace.
@@ -88,11 +102,37 @@ func (host) Edited(
 	return treedirectory.Tree{Directory: changes.After()}, nil
 }
 
-// Applied returns what Apply does with source and report.
+// Applied returns what the pins module does with source and report.
 func (h host) Applied(
 	ctx context.Context, source treedirectory.Tree, report string,
 ) (*pinsapply.Result, error) {
-	return h.t.applyReport(ctx, source.Directory, report)
+	applied := h.t.pinsModule().ApplyTo(source.Directory, core.NewFile("report.json", report))
+
+	details, err := applied.Details().Contents(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	result := &pinsapply.Result{Written: map[string]string{}}
+	if err = json.Unmarshal([]byte(details), result); err != nil {
+		return nil, fmt.Errorf("read what apply did: %w", err)
+	}
+
+	changes := applied.Changes()
+
+	files, err := changes.ModifiedPaths(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	after := changes.After()
+	for _, file := range files {
+		if result.Written[file], err = after.File(file).Contents(ctx); err != nil {
+			return nil, fmt.Errorf("read %s: %w", file, err)
+		}
+	}
+
+	return result, nil
 }
 
 // transformer is a KRM function, run with opts.
@@ -134,28 +174,16 @@ func (f *transformer) Attempt(
 	return out, nil
 }
 
-// day is how long a day is, which the release-age floor's cutoff is rounded to.
-const day = 24 * time.Hour
-
 // releasedBefore returns the release-age floor's cutoff for a run at now, as
 // RFC 3339: the start of now's day, in UTC, less days, so every run of one day
 // passes the pin transformers the same cutoff.
 func releasedBefore(now time.Time, days int) (string, error) {
-	at, err := cutoff(now, days)
+	at, err := policy.Cutoff(now, days)
 	if err != nil {
 		return "", err
 	}
 
 	return at.Format(time.RFC3339), nil
-}
-
-// cutoff returns the time releasedBefore writes.
-func cutoff(now time.Time, days int) (time.Time, error) {
-	if days < 0 {
-		return time.Time{}, fmt.Errorf("releaseAgeDays is %d: a release's age is not negative", days)
-	}
-
-	return now.UTC().Truncate(day).Add(-time.Duration(days) * day), nil
 }
 
 // attempt returns the credentials, the release-age floor and the update rules of a run

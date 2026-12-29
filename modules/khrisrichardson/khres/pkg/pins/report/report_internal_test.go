@@ -18,6 +18,10 @@ const (
 	was, next = "v1.0.0", "v1.1.0"
 	tooYoung  = "too young"
 	published = "2026-12-22T01:02:03Z"
+	// useB is what a publisher says of a package it gave up.
+	useB      = "use b"
+	flaw      = "GO-1"
+	patchOnly = "patches"
 )
 
 var (
@@ -32,8 +36,8 @@ func tagged(version string) marker.Pin {
 	}
 }
 
-// read returns the entries of the report of found.
-func read(t *testing.T, found ...Found) []dependency {
+// entriesOf returns the entries of the report of found.
+func entriesOf(t *testing.T, found ...Found) []dependency {
 	t.Helper()
 
 	text, err := Write(found, nil)
@@ -78,28 +82,28 @@ func TestWriteStates(t *testing.T) {
 		"an unknown state": {Found{State: Follows + 1, Why: "?"}, unread("?")},
 		"current":          {Found{State: Current}, base},
 		"withdrawn": {
-			Found{State: Current, Withdrawn: "use b"},
-			with(func(d *dependency) { d.Deprecation = "use b" }),
+			Found{State: Current, Withdrawn: useB},
+			with(func(d *dependency) { d.Deprecation = useB }),
 		},
 		"follows": {
 			Found{State: Follows},
 			with(func(d *dependency) { d.SkipReason = "disabled" }),
 		},
 		"moves": {
-			Found{State: Moves, To: tagged(next), Newer: "v1.2.0", Fixes: true, Why: "GO-1"},
+			Found{State: Moves, To: tagged(next), Newer: "v1.2.0", Fixes: true, Why: flaw},
 			with(func(d *dependency) {
 				d.Updates = []update{{
 					NewValue: next, NewDigest: commit, PendingVersions: []string{"v1.2.0"},
-					IsVulnerabilityAlert: true, PrBodyNotes: []string{"GO-1"},
+					IsVulnerabilityAlert: true, PrBodyNotes: []string{flaw},
 				}}
 			}),
 		},
 		"moves, and waits for a newer version": {
-			Found{State: Moves, To: tagged(next), Waits: &Waits{To: tagged("v2.0.0"), Why: "patches"}},
+			Found{State: Moves, To: tagged(next), Waits: &Waits{To: tagged("v2.0.0"), Why: patchOnly}},
 			with(func(d *dependency) {
 				d.Updates = []update{{NewValue: next, NewDigest: commit}, {
 					NewValue: "v2.0.0", NewDigest: commit, PendingChecks: true,
-					PrBodyNotes: []string{"patches"},
+					PrBodyNotes: []string{patchOnly},
 				}}
 			}),
 		},
@@ -127,7 +131,7 @@ func TestWriteStates(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			c.found.Pin = tagged(was)
 
-			if got := read(t, c.found); !reflect.DeepEqual(got, []dependency{c.want}) {
+			if got := entriesOf(t, c.found); !reflect.DeepEqual(got, []dependency{c.want}) {
 				t.Errorf("Write = %+v\nwant %+v", got, c.want)
 			}
 		})
@@ -140,7 +144,7 @@ func TestWriteFile(t *testing.T) {
 		Purl: purl + "?file_name=tool-%2A.zip", Version: was, Algorithm: "sha256", Digest: digest,
 	}
 
-	got := read(t, Found{Pin: pin, State: Current})
+	got := entriesOf(t, Found{Pin: pin, State: Current})
 	if len(got) != 1 || got[0].CurrentDigest != "sha256:"+digest ||
 		!strings.Contains(got[0].DepName, "tool-"+was+".zip") {
 		t.Errorf("Write = %+v", got)
@@ -181,7 +185,7 @@ func TestWriteOnce(t *testing.T) {
 			[]Found{at(first, was, Current), at(second, next, Held)}, []string{"", ""},
 		},
 	} {
-		deps := read(t, c.found...)
+		deps := entriesOf(t, c.found...)
 		files := make([]string, len(deps))
 
 		for i := range deps {

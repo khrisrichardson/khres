@@ -35,10 +35,10 @@ const (
 	testing    = "go-validate test"
 	moving     = "go-generate move-to"
 	updating   = "go-generate update"
-	lookingUp  = "transform lookup-requirements"
-	reporting  = "transform lookup-requirements, its report"
-	applying   = "transform apply-requirements"
-	advisories = "transform advisories"
+	lookingUp  = "pins lookup-requirements"
+	reporting  = "pins lookup-requirements, its report"
+	applying   = "pins apply-requirements"
+	advisories = "pins advisories"
 )
 
 // Cases returns the cases, in the order they run: each command told which modules are
@@ -84,20 +84,20 @@ func told() []Case {
 			Fails: true, Says: notFound, Host: Private, About: Library,
 		},
 		{
-			Name: lookingUp, Args: transform(Listed, lookup, "outcome"),
+			Name: lookingUp, Args: pins(Listed, lookup, "outcome"),
 			Says: "clean", Host: goProxy, About: list,
 		},
 		{
-			Name: reporting, Args: transform(Listed, lookup, "report", "export", "--path="+report),
+			Name: reporting, Args: pins(Listed, lookup, "report", "export", "--path="+report),
 			Says: report, Host: goProxy, About: list,
 		},
 		{
-			Name: applying, Args: transform(Listed, released, apply, "--report="+report,
+			Name: applying, Args: pins(Listed, released, apply, "--report="+report,
 				"changes", "as-patch", "contents"),
 			Says: moved, Host: goProxy, About: list,
 		},
 		{
-			Name: advisories, Args: transform(Listed, "advisories", "changeset", "as-patch", "contents"),
+			Name: advisories, Args: pins(Listed, "advisories", "changeset", "as-patch", "contents"),
 			Says: "advisories.json", Host: osv, About: Public,
 		},
 	}
@@ -112,19 +112,19 @@ func untold() []Case {
 		{Name: moving, Args: moveTo(Unlisted), Fails: true, Says: notFound, Host: goProxy},
 		{Name: updating, Args: update(Unlisted), Fails: true, Says: notFound, Host: goProxy},
 		{
-			Name: lookingUp, Args: transform(Unlisted, lookup, "outcome"),
+			Name: lookingUp, Args: pins(Unlisted, lookup, "outcome"),
 			Says: "could not run", Host: goProxy,
 		},
 		{
-			Name: reporting, Args: transform(Unlisted, lookup, "report", "export", "--path="+report),
+			Name: reporting, Args: pins(Unlisted, lookup, "report", "export", "--path="+report),
 			Says: report, Host: goProxy,
 		},
 		{
-			Name: applying, Args: transform(Unlisted, apply, "--report="+report, "reason"),
+			Name: applying, Args: pins(Unlisted, apply, "--report="+report, "reason"),
 			Fails: true, Says: notFound, Host: goProxy,
 		},
 		{
-			Name: advisories, Args: transform(Unlisted, "advisories", "changeset", "as-patch", "contents"),
+			Name: advisories, Args: pins(Unlisted, "advisories", "changeset", "as-patch", "contents"),
 			Fails: true, Says: "https://" + osv + "/v1/querybatch: 404 Not Found", Host: osv,
 		},
 	}
@@ -137,7 +137,7 @@ func untold() []Case {
 	return cases
 }
 
-// The functions of transform that more than one case calls.
+// The functions of pins that more than one case calls.
 const (
 	lookup = "lookup-requirements"
 	apply  = "apply-requirements"
@@ -165,6 +165,6 @@ func update(workspace string, settings ...string) []string {
 		append(settings, "update", "changeset", "as-patch", "contents")...)
 }
 
-func transform(workspace string, args ...string) []string {
-	return call(workspace, ".dagger/modules/transform", args...)
+func pins(workspace string, args ...string) []string {
+	return call(workspace, "modules/khrisrichardson/khres/cmd/pins", args...)
 }

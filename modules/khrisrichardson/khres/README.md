@@ -3,6 +3,14 @@
 
 # khrisrichardson/khres
 
+<!-- BEGIN modules -->
+
+| Module | Path                   | What it is                                                                                                                                        |
+| :----- | :--------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pins` | [`cmd/pins`](cmd/pins) | A Dagger module that looks up what is newer than a workspace's marked pins and moves them to it, and raises them past their known vulnerabilities |
+
+<!-- END modules -->
+
 The concepts this repository owns, rather than a tool it wraps. Each package is
 named for what it does, in established words, and depends only on the packages
 below it: `reference` on nothing here, `forge` on `reference`, and `checks` on
@@ -14,6 +22,9 @@ the generators, [`outcome`](outcome) holds how a check ended,
 [`suppression`](suppression) expires a comment that silences a linter for now.
 Each is a Go module of its own, so importing one brings in nothing the other
 packages need.
+
+[`cmd/pins`](cmd/pins) moves the pinned versions of any workspace. Its
+[README](cmd/pins/README.md) says how.
 
 <!-- BEGIN library -->
 
@@ -852,3 +863,17 @@ the comments, and gives it the reason of each.
 ```bash
 cd modules/khrisrichardson/khres/pkg && go test ./...
 ```
+
+## Running it
+
+<!-- BEGIN running -->
+
+| Command                                                                        | What it does                                                                    |
+| :----------------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
+| [`dagger call pins --help`](cmd/pins)                                          | lists the functions of `pins`                                                   |
+| [`dagger check pins/held-fixes`](cmd/pins/heldfixes.go#L51)                    | fails when update-policy.yaml keeps a pin from the fix of a known vulnerability |
+| [`dagger check pins/planted`](cmd/pins/planted.go#L36)                         | fails when held-fixes misses a planted fix that a rule keeps out                |
+| [`dagger generate --generator=pins/advisories -y`](cmd/pins/advisories.go#L55) | writes advisories.json, the workspace's known vulnerabilities                   |
+| [`dagger generate --generator=pins/floors -y`](cmd/pins/floors.go#L42)         | raises every pin past its known vulnerabilities                                 |
+
+<!-- END running -->

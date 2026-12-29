@@ -226,6 +226,9 @@ modules/npm/cli/cmd/npm/apk.lock.json linguist-generated=true merge=generated
 # omnictl/bindings
 modules/siderolabs/omni/cmd/omnictl/commands.gen.go linguist-generated=true merge=generated
 
+# pins/advisories
+/advisories.json linguist-generated=true merge=generated
+
 # prettier/lock
 modules/prettier/prettier/cmd/prettier/package.json linguist-generated=true merge=generated
 modules/prettier/prettier/cmd/prettier/package-lock.json linguist-generated=true merge=generated
@@ -256,9 +259,6 @@ modules/anchore/syft/cmd/syft/apk.lock.json linguist-generated=true merge=genera
 
 # talosctl/bindings
 modules/siderolabs/talos/cmd/talosctl/commands.gen.go linguist-generated=true merge=generated
-
-# transform/advisories
-/advisories.json linguist-generated=true merge=generated
 
 # transform/registrations
 **/registrations.gen.go linguist-generated=true merge=generated
