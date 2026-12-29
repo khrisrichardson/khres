@@ -97,7 +97,9 @@ func Of(
 	for i := range followed {
 		pin := &followed[i]
 
-		moves, err := ruleOf(p.For(&pin.Pin), cutoff)
+		u := p.For(&pin.Pin)
+
+		moves, err := ruleOf(&u, cutoff)
 		if err != nil {
 			return "", err
 		}
@@ -292,7 +294,7 @@ func patchesOnly(moves rule, pins []*marked.Pin) rule {
 }
 
 // ruleOf returns u as a pin transformer takes it.
-func ruleOf(u policy.Update, cutoff func(days int) (string, error)) (rule, error) {
+func ruleOf(u *policy.Update, cutoff func(days int) (string, error)) (rule, error) {
 	if u.PreReleases && u.AllowedVersions == "" {
 		return rule{}, fmt.Errorf(`%s: ignoreUnstable: false needs allowedVersions: "*"`, File)
 	}

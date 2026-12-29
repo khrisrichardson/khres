@@ -97,7 +97,8 @@ func Within(p *policy.Policy, pin *marker.Pin, versions []string) []string {
 func keptBy(p *policy.Policy, pins []marker.Pin) func(version string) string {
 	return func(version string) string {
 		for i := range pins {
-			if why := keeps(p.For(&pins[i]), &pins[i], version); why != "" {
+			u := p.For(&pins[i])
+			if why := keeps(&u, &pins[i], version); why != "" {
 				return why
 			}
 		}
@@ -107,7 +108,7 @@ func keptBy(p *policy.Policy, pins []marker.Pin) func(version string) string {
 }
 
 // keeps returns why u, what the policy says of pin, keeps it from version, or nothing.
-func keeps(u policy.Update, pin *marker.Pin, version string) string {
+func keeps(u *policy.Update, pin *marker.Pin, version string) string {
 	isAPK := strings.HasPrefix(pin.Purl, "pkg:apk/")
 	allowed, says := u.AllowedVersions, fmt.Sprintf("%s allows %s: %s", File, u.AllowedVersions,
 		u.Description)

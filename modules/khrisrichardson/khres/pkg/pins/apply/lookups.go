@@ -36,6 +36,12 @@ type Lookups struct {
 	// Approval returns why of, pins of one package, move only when someone approves it, or
 	// nothing when they need no approval. Without it, none does.
 	Approval func(of []marker.Pin) (why string)
+	// Group returns the name of the group that of, pins of one package, move with, or
+	// nothing when they move alone. Without it, every pin does.
+	Group func(of []marker.Pin) (name string)
+	// OneVersion says of a group, by its name, whether its pins are to be at one version.
+	// Those of a group it does not name are when they are at one now.
+	OneVersion map[string]bool
 	// Outside returns what says why the update policy keeps of, pins of one package, from
 	// a version, or nothing when it does not. It returns nil when something other than the
 	// policy says which versions they may move to. Without it, every version is allowed.

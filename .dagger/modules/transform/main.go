@@ -43,6 +43,12 @@ type Transform struct {
 
 	// +private
 	PrivateModules *dagger.Directory
+
+	// +private
+	OneVersionGroups []string
+
+	// +private
+	AnyVersionGroups []string
 }
 
 // New takes the credentials the transformers may need, and what pins follows.
@@ -70,6 +76,14 @@ func New(
 	// their hosts. One that is not there is fetched from its own host.
 	// +optional
 	privateModules *dagger.Directory,
+	// The groups of update-policy.yaml, each by its groupName, whose pins are to be at one
+	// version. Apply reports one whose pins are not.
+	// +optional
+	oneVersionGroups []string,
+	// The groups whose pins need not be at one version, though they are now. Those of a
+	// group in neither list stay at one version while they are at one.
+	// +optional
+	anyVersionGroups []string,
 ) *Transform {
 	return &Transform{
 		SSHPrivateKey:  sshPrivateKey,
@@ -78,6 +92,9 @@ func New(
 		GitHubToken:    githubToken,
 		ReleaseAgeDays: releaseAgeDays,
 		PrivateModules: privateModules,
+
+		OneVersionGroups: oneVersionGroups,
+		AnyVersionGroups: anyVersionGroups,
 	}
 }
 

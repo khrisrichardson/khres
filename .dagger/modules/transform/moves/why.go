@@ -25,8 +25,9 @@ type Record struct {
 	To   string `json:"to,omitempty"`
 	// Reason is the engine's reason, newest, floor, vulnerability, follows,
 	// held-floor, held-undated, held-policy or held-all-withdrawn, held-signature for
-	// a move hold took back, held-withdrawn for a release its publisher withdrew, or
-	// held-approval for one that waits for approval.
+	// a move hold took back, held-withdrawn for a release its publisher withdrew,
+	// held-approval for one that waits for approval, or held-group for one that waits for
+	// the rest of its group.
 	Reason string `json:"reason"`
 	// Detail says more of Reason.
 	Detail string `json:"detail,omitempty"`
@@ -41,9 +42,11 @@ const (
 	reasonHeldWithdrawn = "held-withdrawn"
 	// reasonHeldApproval is a move not made, since the update policy wants it approved.
 	reasonHeldApproval = "held-approval"
-	reasonHeldFloor    = "held-floor"
-	reasonHeldUndated  = "held-undated"
-	reasonHeldPolicy   = "held-policy"
+	// reasonHeldGroup is a move not made, since another pin of its group stays.
+	reasonHeldGroup   = "held-group"
+	reasonHeldFloor   = "held-floor"
+	reasonHeldUndated = "held-undated"
+	reasonHeldPolicy  = "held-policy"
 	// reasonHeldAllWithdrawn is a source whose publisher withdrew every release.
 	reasonHeldAllWithdrawn = "held-all-withdrawn"
 	// reasonCurrent and reasonUnreadable are of pins that stay, which get no
@@ -198,6 +201,7 @@ var reasonSections = []struct{ reason, heading string }{
 	{reasonHeldSignature, "Held, since the new release's signature rule rejects it"},
 	{reasonHeldWithdrawn, "Held, since its publisher withdrew the new release"},
 	{reasonHeldApproval, "Held, since the update policy leaves the move for someone to approve"},
+	{reasonHeldGroup, "Held, since another pin of its group stays"},
 	{reasonHeldAllWithdrawn, "Held, since its publisher withdrew every release"},
 	{reasonHeldFloor, "Held, since every newer release is younger than the release-age floor"},
 	{reasonHeldUndated, "Held, since the newest release has no known date"},
