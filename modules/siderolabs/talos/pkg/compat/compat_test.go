@@ -68,3 +68,21 @@ func TestReleases(t *testing.T) {
 		}
 	}
 }
+
+func TestRuns(t *testing.T) {
+	const release = "v1.14.8"
+
+	for setter, version := range map[string]string{
+		compat.Repo + ".git": release, compat.Image: release, compat.TalosctlPackage: "1.14.8-r0",
+		"ghcr.io/siderolabs/installer":                                 release,
+		"factory.talos.dev/metal-installer/" + strings.Repeat("a", 64): release,
+	} {
+		if got, ok := compat.Runs(setter, version); !ok || got != release {
+			t.Errorf("Runs(%s) = %q, %v, want %s", setter, got, ok, release)
+		}
+	}
+
+	if got, ok := compat.Runs("ghcr.io/siderolabs/omni", release); ok {
+		t.Errorf("Omni's image names Talos %s", got)
+	}
+}

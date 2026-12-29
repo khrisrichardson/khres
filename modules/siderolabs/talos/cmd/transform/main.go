@@ -36,7 +36,21 @@ import (
 const mount = "/mnt"
 
 // TalosTransform renders Talos fleets.
-type TalosTransform struct{}
+type TalosTransform struct {
+	// Clusters are the patterns of the files that pin each cluster.
+	Clusters []string // +private
+}
+
+// New returns a TalosTransform for the clusters whose files clusters names.
+func New(
+	// The files that pin each cluster's Talos and Kubernetes, one pattern a cluster, as
+	// "clusters/first/**". The update policy then holds each to the Kubernetes its own
+	// Talos supports.
+	// +optional
+	clusters []string,
+) *TalosTransform {
+	return &TalosTransform{Clusters: clusters}
+}
 
 // renderFiles is what Render reads, what the workspace's kustomizations build
 // from, and writes: each fleet's rendered directory, which is where a node's

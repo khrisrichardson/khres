@@ -44,7 +44,7 @@ they run:
 
 <!-- BEGIN checks -->
 
-<details><summary>10 checks</summary>
+<details><summary>11 checks</summary>
 
 | Check                                                     | What it does                                                                                   |
 | :-------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
@@ -113,6 +113,16 @@ machinery module at that tag, and `port` from that tag's `go.mod`.
     at that Kubernetes version, as the release's configuration generator tags
     them. The Kubernetes Transformer's version caps each, so an image Talos adds
     is pinned with no list to edit here.
+- `talos-transform/kubernetes-versions` writes the same range into the rules of
+  `update-policy.yaml`, for the pins of the files that its `clusters` setting
+  names, one pattern a cluster. It only narrows what the rules before it allow.
+  The rules stand between two comments, after the last rule someone wrote:
+
+  ```yaml
+  # BEGIN talos-transform/kubernetes-versions
+  # END talos-transform/kubernetes-versions
+  ```
+
 - `talos-transform/port` holds a Go module that ports Talos code, marked
   `//talos:ports github.com/siderolabs/talos@<release>`, at the versions the
   pinned release builds with: every module its imports reach from the publishers
@@ -266,10 +276,23 @@ go -C internal/integration test -v ./... -args -talos.endpoint="$ENDPOINT" \
 
 | Package                        | What it does                                                                                                                                                                                                                                | Plain Go |
 | :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------- |
+| [`pkg/bounds`](pkg/bounds)     | Keeps the Kubernetes a cluster pins within what its Talos supports, by rules of the update policy                                                                                                                                           | no       |
 | [`pkg/compat`](pkg/compat)     | Asks a Talos release which Kubernetes versions it supports, with Talos's own compatibility package, and which images a node of it runs at the Kubernetes version, with Talos's own configuration generator, so nothing here restates either | yes      |
 | [`pkg/fleet`](pkg/fleet)       | Finds the workspace's Talos fleets by their documents, not by where they are kept                                                                                                                                                           | no       |
 | [`pkg/port`](pkg/port)         | Reads the marks of the Go files that port Talos code                                                                                                                                                                                        | no       |
 | [`pkg/releases`](pkg/releases) | Finds the Talos releases a workspace pins, in YAML and Go                                                                                                                                                                                   | no       |
+
+<details><summary>pkg/bounds</summary>
+
+Package bounds keeps the Kubernetes a cluster pins within what its Talos
+supports, by rules of the update policy.
+
+A Talos release supports a range of Kubernetes versions, and says so itself. The
+rules stand in a region of the policy, after the ones people write, since a
+later rule's range replaces an earlier one's. So each states what the earlier
+ones allow too, and only ever narrows it.
+
+</details>
 
 <details><summary>pkg/compat</summary>
 
@@ -335,22 +358,23 @@ pin with no setter, as a Go constant, is read by its marker.
 
 <!-- BEGIN running -->
 
-| Command                                                                                            | What it does                                                                             |
-| :------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------- |
-| [`dagger call talos --help`](cmd/talos)                                                            | lists the functions of `talos`                                                           |
-| [`dagger call talos-transform --help`](cmd/transform)                                              | lists the functions of `talos-transform`                                                 |
-| [`dagger call talos-validate --help`](cmd/validate)                                                | lists the functions of `talos-validate`                                                  |
-| [`dagger call talosctl --help`](cmd/talosctl)                                                      | lists the functions of `talosctl`                                                        |
-| [`dagger check talos-validate/patches`](cmd/validate/main.go#L313)                                 | fails when a Talos config patch is not a single typed document                           |
-| [`dagger check talos-validate/planted`](cmd/validate/planted.go#L77)                               | fails when a check of this module misses a planted problem                               |
-| [`dagger check talos-validate/ports`](cmd/validate/ports.go#L45)                                   | fails when Talos has changed a file a port copies since the release it was compared with |
-| [`dagger check talos-validate/releases`](cmd/validate/releases.go#L44)                             | fails when talosctl or the boot image is not the clusters' newest Talos                  |
-| [`dagger generate --generator=talos-transform/built-elsewhere -y`](cmd/transform/elsewhere.go#L54) | writes the Talos fleets' directories into kustomize-validate's setting                   |
-| [`dagger generate --generator=talos-transform/kubernetes -y`](cmd/transform/kubernetes.go#L92)     | caps each Kubernetes Transformer, and the images following it, at what Talos supports    |
-| [`dagger generate --generator=talos-transform/port -y`](cmd/transform/port.go#L64)                 | holds each module that ports Talos code at the versions Talos builds with                |
-| [`dagger generate --generator=talos-transform/render -y`](cmd/transform/main.go#L68)               | writes each node's configuration for every Talos fleet in the workspace                  |
-| [`dagger generate --generator=talos-transform/schematic -y`](cmd/transform/schematic.go#L73)       | writes each Image Factory schematic's ID into its images' setters                        |
-| [`dagger generate --generator=talosctl/bindings -y`](cmd/talosctl/bindings.go#L48)                 | regenerates commands.gen.go from the pinned talosctl                                     |
+| Command                                                                                               | What it does                                                                             |
+| :---------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------- |
+| [`dagger call talos --help`](cmd/talos)                                                               | lists the functions of `talos`                                                           |
+| [`dagger call talos-transform --help`](cmd/transform)                                                 | lists the functions of `talos-transform`                                                 |
+| [`dagger call talos-validate --help`](cmd/validate)                                                   | lists the functions of `talos-validate`                                                  |
+| [`dagger call talosctl --help`](cmd/talosctl)                                                         | lists the functions of `talosctl`                                                        |
+| [`dagger check talos-validate/patches`](cmd/validate/main.go#L313)                                    | fails when a Talos config patch is not a single typed document                           |
+| [`dagger check talos-validate/planted`](cmd/validate/planted.go#L77)                                  | fails when a check of this module misses a planted problem                               |
+| [`dagger check talos-validate/ports`](cmd/validate/ports.go#L45)                                      | fails when Talos has changed a file a port copies since the release it was compared with |
+| [`dagger check talos-validate/releases`](cmd/validate/releases.go#L44)                                | fails when talosctl or the boot image is not the clusters' newest Talos                  |
+| [`dagger generate --generator=talos-transform/built-elsewhere -y`](cmd/transform/elsewhere.go#L54)    | writes the Talos fleets' directories into kustomize-validate's setting                   |
+| [`dagger generate --generator=talos-transform/kubernetes -y`](cmd/transform/kubernetes.go#L93)        | caps each Kubernetes Transformer, and the images following it, at what Talos supports    |
+| [`dagger generate --generator=talos-transform/kubernetes-versions -y`](cmd/transform/versions.go#L45) | holds each cluster's Kubernetes to the versions its Talos supports                       |
+| [`dagger generate --generator=talos-transform/port -y`](cmd/transform/port.go#L64)                    | holds each module that ports Talos code at the versions Talos builds with                |
+| [`dagger generate --generator=talos-transform/render -y`](cmd/transform/main.go#L82)                  | writes each node's configuration for every Talos fleet in the workspace                  |
+| [`dagger generate --generator=talos-transform/schematic -y`](cmd/transform/schematic.go#L73)          | writes each Image Factory schematic's ID into its images' setters                        |
+| [`dagger generate --generator=talosctl/bindings -y`](cmd/talosctl/bindings.go#L48)                    | regenerates commands.gen.go from the pinned talosctl                                     |
 
 | Package                                                       | Pinned by                     | Verified by                                                                            | Value                                                                             |
 | :------------------------------------------------------------ | :---------------------------- | :------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
