@@ -61,6 +61,10 @@ var updateFiles = declaration.Files{
 // directive is the one
 // `decision://a-library-names-the-oldest-go-its-dependencies-allow` calls for.
 //
+// With the movedElsewhere setting it moves nothing. It stays the generator that
+// go.mod's requirements belong to, which another that raises one past a vulnerability
+// needs, so set that rather than skip it.
+//
 // Its output follows the module proxy, not the tree.
 // +generate
 // +cache="session"
@@ -68,6 +72,14 @@ func (g *GoGenerate) Update(
 	ctx context.Context, ws *dagger.Workspace,
 ) (cs *dagger.Changeset, err error) {
 	defer hold.Changes(ctx, updateFiles, &cs, &err)
+
+	if g.MovedElsewhere {
+		fmt.Println("nothing moved: the movedElsewhere setting says that something else moves them")
+
+		source := updateFiles.Source(ws)
+
+		return source.Changes(source), nil
+	}
 
 	cutoff, err := releasedBefore(time.Now(), g.ReleaseAgeDays)
 	if err != nil {

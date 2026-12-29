@@ -108,7 +108,7 @@ func (r *GoGenerate) UnmarshalJSON(bs []byte) error {
 // go-sdk/generate and dependency updates own it from then on. A module whose
 // main.go is generated starts from what its generator writes.
 // Its stale check fails when a hand-written module has no go.mod.
-func (r *GoGenerate) Modules(ws *Workspace) *Generator { // go-generate (../../main.go:105:1)
+func (r *GoGenerate) Modules(ws *Workspace) *Generator { // go-generate (../../main.go:111:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("modules")
 	q = q.Arg("ws", ws)
@@ -123,7 +123,7 @@ func (r *GoGenerate) Modules(ws *Workspace) *Generator { // go-generate (../../m
 // one that moves requires it at a newer version. The rest is as update has it: each module
 // is tidied and has the go directive its kind calls for, and dagger.io/dagger moves to the
 // release dagger.toml's targetVersion names.
-func (r *GoGenerate) MoveTo(source *Directory, moves []string) *Changeset { // go-generate (../../update.go:90:1)
+func (r *GoGenerate) MoveTo(source *Directory, moves []string) *Changeset { // go-generate (../../update.go:102:1)
 	assertNotNil("source", source)
 	q := r.query.Select("moveTo")
 	q = q.Arg("source", source)
@@ -175,8 +175,12 @@ func (r *GoGenerate) Tidy(ws *Workspace) *Generator { // go-generate (../../tidy
 // directive is the one
 // `decision://a-library-names-the-oldest-go-its-dependencies-allow` calls for.
 //
+// With the movedElsewhere setting it moves nothing. It stays the generator that
+// go.mod's requirements belong to, which another that raises one past a vulnerability
+// needs, so set that rather than skip it.
+//
 // Its output follows the module proxy, not the tree.
-func (r *GoGenerate) Update(ws *Workspace) *Generator { // go-generate (../../update.go:67:1)
+func (r *GoGenerate) Update(ws *Workspace) *Generator { // go-generate (../../update.go:71:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("update")
 	q = q.Arg("ws", ws)
@@ -198,16 +202,25 @@ type GoGenerateOpts struct {
 	//
 	//
 	// Default: 3
-	ReleaseAgeDays int // go-generate (../../main.go:54:2)
+	ReleaseAgeDays int // go-generate (../../main.go:56:2)
+	//
+	// Whether something else moves the direct requirements, as one that applies a
+	// lookup's report does, so that update moves none.
+	//
+	MovedElsewhere bool // go-generate (../../main.go:60:2)
 }
 
 // New sets what the generators follow.
-func (r *Query) GoGenerate(opts ...GoGenerateOpts) *GoGenerate { // go-generate (../../main.go:49:1)
+func (r *Query) GoGenerate(opts ...GoGenerateOpts) *GoGenerate { // go-generate (../../main.go:51:1)
 	q := r.query.Select("goGenerate")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `releaseAgeDays` optional argument
 		if !querybuilder.IsZeroValue(opts[i].ReleaseAgeDays) {
 			q = q.Arg("releaseAgeDays", opts[i].ReleaseAgeDays)
+		}
+		// `movedElsewhere` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MovedElsewhere) {
+			q = q.Arg("movedElsewhere", opts[i].MovedElsewhere)
 		}
 	}
 

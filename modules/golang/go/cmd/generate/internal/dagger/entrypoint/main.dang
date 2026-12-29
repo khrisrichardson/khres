@@ -56,17 +56,17 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Modules", typeDef.withObject("Changeset"))
             .withDescription("Modules writes the go.mod and go.sum of each hand-written module that has none.\n\nA module is a directory dagger.toml records. The SDK writes no go.mod for a\nmodule inside another Go module, as many of the repository's are, so Modules\nwrites one: it requires the SDK and each of the repository's Go modules the\nmodule's hand-written Go imports, with their replaces, tidied. Replaces,\ngo-sdk/generate and dependency updates own it from then on. A module whose\nmain.go is generated starts from what its generator writes.\nIts stale check fails when a hand-written module has no go.mod.")
-            .withSourceMap(sourceMap("main.go", 105, 1))
+            .withSourceMap(sourceMap("main.go", 111, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 106, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 112, 23))
         )
         .withFunction(
           function("MoveTo", typeDef.withObject("Changeset"))
             .withDescription("MoveTo moves direct requirements of source's Go modules to the versions given.\n\nEach of moves is a go.mod's directory, a space, and a module path@version, such as\n\". golang.org/x/mod@v0.30.0\". Every other direct requirement stays where it is, unless\none that moves requires it at a newer version. The rest is as update has it: each module\nis tidied and has the go directive its kind calls for, and dagger.io/dagger moves to the\nrelease dagger.toml's targetVersion names.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)
-            .withSourceMap(sourceMap("update.go", 90, 1))
-            .withArg("source", typeDef.withObject("Directory"), description: "The workspace, whose Go modules may replace each other with their directories.", sourceMap: sourceMap("update.go", 93, 2))
-            .withArg("moves", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "The requirements that move.", sourceMap: sourceMap("update.go", 95, 2))
+            .withSourceMap(sourceMap("update.go", 102, 1))
+            .withArg("source", typeDef.withObject("Directory"), description: "The workspace, whose Go modules may replace each other with their directories.", sourceMap: sourceMap("update.go", 105, 2))
+            .withArg("moves", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "The requirements that move.", sourceMap: sourceMap("update.go", 107, 2))
         )
         .withFunction(
           function("Replaces", typeDef.withObject("Changeset"))
@@ -84,17 +84,18 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Update", typeDef.withObject("Changeset"))
-            .withDescription("Update moves every Go module's direct requirements to their newest releases.\n\nA requirement moves only to a version published by the release-age floor's\ncutoff, as releaseAgeDays sets it: a compromised release is usually found and\npulled within days. dagger.io/dagger moves to the release dagger.toml's\ntargetVersion names, and stays where it is when dagger.toml sets none. The\nindirect requirements follow what the direct ones declare. A module's go\ndirective is the one\n`decision://a-library-names-the-oldest-go-its-dependencies-allow` calls for.\n\nIts output follows the module proxy, not the tree.")
+            .withDescription("Update moves every Go module's direct requirements to their newest releases.\n\nA requirement moves only to a version published by the release-age floor's\ncutoff, as releaseAgeDays sets it: a compromised release is usually found and\npulled within days. dagger.io/dagger moves to the release dagger.toml's\ntargetVersion names, and stays where it is when dagger.toml sets none. The\nindirect requirements follow what the direct ones declare. A module's go\ndirective is the one\n`decision://a-library-names-the-oldest-go-its-dependencies-allow` calls for.\n\nWith the movedElsewhere setting it moves nothing. It stays the generator that\ngo.mod's requirements belong to, which another that raises one past a vulnerability\nneeds, so set that rather than skip it.\n\nIts output follows the module proxy, not the tree.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)
-            .withSourceMap(sourceMap("update.go", 67, 1))
+            .withSourceMap(sourceMap("update.go", 71, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("update.go", 68, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("update.go", 72, 23))
         )
         .withConstructor(
           function("", typeDef.withObject("GoGenerate"))
             .withDescription("New sets what the generators follow.")
-            .withSourceMap(sourceMap("main.go", 49, 1))
-            .withArg("releaseAgeDays", typeDef.withKind(TypeDefKind.INTEGER_KIND).withOptional(true), description: "How many days ago a release must have been published for update to move a\nrequirement to it, counted from the start of today in UTC.", defaultValue: ("3" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 54, 2))
+            .withSourceMap(sourceMap("main.go", 51, 1))
+            .withArg("releaseAgeDays", typeDef.withKind(TypeDefKind.INTEGER_KIND).withOptional(true), description: "How many days ago a release must have been published for update to move a\nrequirement to it, counted from the start of today in UTC.", defaultValue: ("3" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 56, 2))
+            .withArg("movedElsewhere", typeDef.withKind(TypeDefKind.BOOLEAN_KIND).withOptional(true), description: "Whether something else moves the direct requirements, as one that applies a\nlookup's report does, so that update moves none.", sourceMap: sourceMap("main.go", 60, 2))
         )
     ]
   }
