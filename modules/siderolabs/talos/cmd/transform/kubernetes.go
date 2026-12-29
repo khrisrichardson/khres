@@ -26,6 +26,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
+	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/bounds"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/compat"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/releases"
 	"github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg/inplace"
@@ -190,52 +191,24 @@ func talosTags(ctx context.Context, src *dagger.Directory) ([]string, error) {
 }
 
 // supported returns the SemVer constraint of the Kubernetes versions every Talos
-// release of tags supports: the newest of their minimums up to the oldest of their
-// bounds, which each release's newest version stays below. It also returns every
-// image any of them runs at the Kubernetes version, sorted.
+// release of tags supports, and every image any of them runs at the Kubernetes version,
+// as bounds.Common finds them.
 func supported(ctx context.Context, tags []string) (constraint string, images []string, err error) {
-	var lo, hi string
-
-	for _, tag := range tags {
-		oldest, bound, runs, err := kubernetesRelease(ctx, tag)
-		if err != nil {
-			return "", nil, fmt.Errorf("release %s of Talos: %w", tag, err)
-		}
-
-		for _, image := range runs {
-			if !slices.Contains(images, image) {
-				images = append(images, image)
-			}
-		}
-
-		if lo == "" || semver.Compare("v"+oldest, "v"+lo) > 0 {
-			lo = oldest
-		}
-
-		if hi == "" || semver.Compare("v"+bound, "v"+hi) < 0 {
-			hi = bound
-		}
+	common, err := bounds.Common(ctx, tags, kubernetesRelease)
+	if err != nil {
+		return "", nil, err
 	}
 
-	if semver.Compare("v"+lo, "v"+hi) >= 0 {
-		return "", nil, fmt.Errorf("releases %s of Talos support no Kubernetes version in common",
-			strings.Join(tags, ", "))
-	}
-
-	slices.Sort(images)
-
-	return ">= " + lo + ", < " + hi, images, nil
+	return ">= " + common.Oldest + ", < " + common.Bound, common.Images, nil
 }
 
 // kubernetesRelease asks Talos release tag, with its own packages, for the oldest
 // Kubernetes version it supports, the bound its newest stays below, and the images
 // a node of it runs at the Kubernetes version.
-func kubernetesRelease(
-	ctx context.Context, tag string,
-) (oldest, bound string, images []string, err error) {
+func kubernetesRelease(ctx context.Context, tag string) (bounds.Support, error) {
 	program, err := compat.KubernetesProgram(tag)
 	if err != nil {
-		return "", "", nil, err
+		return bounds.Support{}, err
 	}
 
 	tree := core.Git(compat.Repo).Tag(tag).Tree().
@@ -250,10 +223,12 @@ func kubernetesRelease(
 		WithExec([]string{bin}).
 		Stdout(ctx)
 	if err != nil {
-		return "", "", nil, declaration.Explain(err)
+		return bounds.Support{}, declaration.Explain(err)
 	}
 
-	return parseRelease(out)
+	oldest, bound, images, err := parseRelease(out)
+
+	return bounds.Support{Oldest: oldest, Bound: bound, Images: images}, err
 }
 
 // parseRelease reads what compat.KubernetesProgram prints: two versions on the

@@ -31,6 +31,11 @@ const (
 	// TalosctlPackage is the setter of talosctl's Wolfi package, whose versions
 	// are Talos's own.
 	TalosctlPackage = "https://packages.wolfi.dev/os?name=talosctl"
+
+	// installer is the repository of the image that installs Talos, and factory starts
+	// those of the images Image Factory builds.
+	installer = "ghcr.io/siderolabs/installer"
+	factory   = "factory.talos.dev/"
 )
 
 // Releases returns the Talos releases that pins, each a setter and the version
@@ -71,6 +76,20 @@ func Talosctl(setter, version string) (release string, ok bool) {
 		return "v" + upstream, true
 	default:
 		return "", false
+	}
+}
+
+// Runs returns the Talos release that setter pins at version, as the files of a cluster
+// name the Talos it runs: by a tag of the Talos repository, talosctl's binary, or an image
+// a machine boots or installs, Talos's own or one Image Factory builds. It is false for any
+// other setter.
+func Runs(setter, version string) (release string, ok bool) {
+	switch {
+	case setter == Repo+".git", setter == Image, setter == installer,
+		strings.HasPrefix(setter, factory):
+		return version, true
+	default:
+		return Talosctl(setter, version)
 	}
 }
 
