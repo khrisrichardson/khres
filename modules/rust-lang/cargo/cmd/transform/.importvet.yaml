@@ -14,13 +14,13 @@ rules:
 - action: allow
   regexp: ^github\.com/khrisrichardson/khres/modules/cli/cli/(api|api/v1alpha1|cmd/transform|internal/provider|internal/transform|pkg/releases|pkg/releases/asset)$
 - action: allow
-  regexp: ^github\.com/khrisrichardson/khres/modules/coderabbitai/coderabbit/(api|api/v1alpha1|cmd/transform|internal/provider|internal/transform)$
+  regexp: ^github\.com/khrisrichardson/khres/modules/coderabbitai/coderabbit/(api|api/v1alpha1|cmd/transform|internal/provider|internal/transform|pkg/archive)$
 - action: allow
   regexp: ^github\.com/khrisrichardson/khres/modules/git/git/(api|api/v1alpha1|cmd/transform|internal/auth|internal/gittest|internal/provider|internal/transform|pkg/repository/url|pkg/transform)$
 - action: allow
   regexp: ^github\.com/khrisrichardson/khres/modules/golang/go/pkg/fetch$
 - action: allow
-  regexp: ^github\.com/khrisrichardson/khres/modules/google/go-containerregistry/(api|api/v1alpha1|cmd/transform|internal/provider|internal/transform|pkg/created)$
+  regexp: ^github\.com/khrisrichardson/khres/modules/google/go-containerregistry/(api|api/v1alpha1|cmd/transform|internal/provider|internal/transform|pkg/created|pkg/image)$
 - action: allow
   regexp: ^github\.com/khrisrichardson/khres/modules/google/osv\.dev/pkg/osv$
 - action: allow
@@ -30,7 +30,7 @@ rules:
 - action: allow
   regexp: ^github\.com/khrisrichardson/khres/modules/npm/cli/(api|api/v1alpha1|cmd/transform|internal/provider|internal/transform|pkg/registry)$
 - action: allow
-  regexp: ^github\.com/khrisrichardson/khres/modules/rust-lang/cargo/(api|api/v1alpha1|cmd/transform|internal/provider|internal/transform)$
+  regexp: ^github\.com/khrisrichardson/khres/modules/rust-lang/cargo/(api|api/v1alpha1|cmd/transform|internal/provider|internal/transform|pkg/crate)$
 - action: allow
   regexp: ^github\.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg/inplace$
 - action: deny

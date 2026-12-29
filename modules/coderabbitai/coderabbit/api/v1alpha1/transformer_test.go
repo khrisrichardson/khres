@@ -13,29 +13,6 @@ import (
 // cli is the release URL the tests name.
 const cli = v1alpha1.Releases + "/latest/coderabbit-linux-x64.zip"
 
-// ParseURL reads the archive of a latest-release URL, and refuses any other
-// URL, such as one of a fixed version, another host, or the release
-// directory's own files.
-func TestParseURL(t *testing.T) {
-	if got, err := v1alpha1.ParseURL(cli); err != nil || got != "coderabbit-linux-x64.zip" {
-		t.Errorf("ParseURL(%q) = %q, %v; want coderabbit-linux-x64.zip", cli, got, err)
-	}
-
-	for _, bad := range []string{
-		v1alpha1.Releases + "/0.9.9/coderabbit-linux-x64.zip",
-		"http://" + v1alpha1.ReleaseHost + "/releases/latest/coderabbit-linux-x64.zip",
-		"https://example.com/releases/latest/coderabbit-linux-x64.zip",
-		v1alpha1.Releases + "/latest/VERSION",
-		v1alpha1.Releases + "/latest/SHA256SUMS",
-		v1alpha1.Releases + "/latest/",
-		cli + "?x=1",
-	} {
-		if got, err := v1alpha1.ParseURL(bad); err == nil {
-			t.Errorf("ParseURL(%q) = %q, want an error", bad, got)
-		}
-	}
-}
-
 // Default takes the archive from the name, and Validate refuses a Transformer
 // whose name gives none.
 func TestDefaultValidate(t *testing.T) {

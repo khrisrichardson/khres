@@ -18,7 +18,7 @@ rules:
 - action: allow
   regexp: ^github\.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/(pkg/krm|pkg/krm/fetch|pkg/transform|pkg/version|pkg/version/policy)$
 - action: allow
-  regexp: ^github\.com/khrisrichardson/khres/modules/rust-lang/cargo/api/v1alpha1$
+  regexp: ^github\.com/khrisrichardson/khres/modules/rust-lang/cargo/(api/v1alpha1|pkg/crate)$
 - action: allow
   regexp: ^github\.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg/inplace$
 - action: deny

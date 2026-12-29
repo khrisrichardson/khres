@@ -3,34 +3,32 @@
 
 package v1alpha1
 
-// The setter suffixes a Transformer writes after its image, each with a part of
-// the tag it resolves. The bare setter holds tag@digest.
+import "github.com/khrisrichardson/khres/modules/google/go-containerregistry/pkg/image"
+
+// The setter suffixes a Transformer writes after its image, which package image
+// describes.
 const (
-	// SuffixDigest is the digest the tag names.
-	SuffixDigest = "@digest"
-	// SuffixTag is the tag.
-	SuffixTag = ":tag"
-	// SuffixTagDigest is the tag and its digest, tag@digest.
-	SuffixTagDigest = ":tag@digest"
-	// SuffixName is the image's name, registry/repository.
-	SuffixName = "?name"
-	// SuffixNameTag is the image's name and tag.
-	SuffixNameTag = "?name:tag"
-	// SuffixNameDigest is the image's name and digest.
-	SuffixNameDigest = "?name@digest"
-	// SuffixNameTagDigest is the image's name, tag and digest.
-	SuffixNameTagDigest = "?name:tag@digest"
-	// SuffixAnnotation starts the suffix of one annotation of the manifest the
-	// tag names, ?annotation/<key>, such as
-	// ?annotation/org.opencontainers.image.revision.
-	SuffixAnnotation = "?annotation/"
+	// SuffixDigest is image.SuffixDigest.
+	SuffixDigest = image.SuffixDigest
+	// SuffixTag is image.SuffixTag.
+	SuffixTag = image.SuffixTag
+	// SuffixTagDigest is image.SuffixTagDigest.
+	SuffixTagDigest = image.SuffixTagDigest
+	// SuffixName is image.SuffixName.
+	SuffixName = image.SuffixName
+	// SuffixNameTag is image.SuffixNameTag.
+	SuffixNameTag = image.SuffixNameTag
+	// SuffixNameDigest is image.SuffixNameDigest.
+	SuffixNameDigest = image.SuffixNameDigest
+	// SuffixNameTagDigest is image.SuffixNameTagDigest.
+	SuffixNameTagDigest = image.SuffixNameTagDigest
+	// SuffixAnnotation is image.SuffixAnnotation.
+	SuffixAnnotation = image.SuffixAnnotation
 )
 
 var (
-	// TagSuffixes are the suffixes whose values name the tag, after the image's
-	// name or not.
-	TagSuffixes = []string{SuffixTag, SuffixTagDigest, SuffixNameTag, SuffixNameTagDigest}
-	// ContentSuffixes are the suffixes whose values name what the tag names, its
-	// digest, so a tag moved to another digest keeps the one and changes the other.
-	ContentSuffixes = []string{SuffixDigest, SuffixTagDigest, SuffixNameDigest, SuffixNameTagDigest}
+	// TagSuffixes are image.TagSuffixes.
+	TagSuffixes = image.TagSuffixes
+	// ContentSuffixes are image.ContentSuffixes.
+	ContentSuffixes = image.ContentSuffixes
 )

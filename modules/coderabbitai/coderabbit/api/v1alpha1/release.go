@@ -3,19 +3,25 @@
 
 package v1alpha1
 
-import (
-	"fmt"
-	"net/url"
-	"strings"
+import "github.com/khrisrichardson/khres/modules/coderabbitai/coderabbit/pkg/archive"
+
+const (
+	// ReleaseHost is archive.Host.
+	ReleaseHost = archive.Host
+	// Releases is archive.Releases.
+	Releases = archive.Releases
+	// SuffixTag is archive.SuffixTag.
+	SuffixTag = archive.SuffixTag
+	// SuffixDigest is archive.SuffixDigest.
+	SuffixDigest = archive.SuffixDigest
 )
 
-// ReleaseHost is the host CodeRabbit serves the CLI's releases from.
-const ReleaseHost = "cli.coderabbit.ai"
-
-// Releases is where CodeRabbit serves the CLI's releases: latest/VERSION names
-// the newest, and <version>/SHA256SUMS the digest of each archive of it, at
-// <version>/<archive>.
-const Releases = "https://" + ReleaseHost + "/releases"
+var (
+	// TagSuffixes are archive.TagSuffixes.
+	TagSuffixes = archive.TagSuffixes
+	// ContentSuffixes are archive.ContentSuffixes.
+	ContentSuffixes = archive.ContentSuffixes
+)
 
 // Release identifies one archive of the CodeRabbit CLI's releases.
 type Release struct {
@@ -31,47 +37,8 @@ type Release struct {
 	Archive string `json:"archive,omitempty" yaml:"archive,omitempty"`
 }
 
-// ParseURL returns the archive a latest-release URL names,
-// https://cli.coderabbit.ai/releases/latest/<archive>.
-func ParseURL(rawURL string) (archive string, err error) {
-	u, err := url.Parse(rawURL)
-	if err != nil {
-		return "", err
-	}
+// ParseURL is archive.ParseURL.
+func ParseURL(rawURL string) (name string, err error) { return archive.ParseURL(rawURL) }
 
-	parts := strings.Split(strings.TrimPrefix(u.Path, "/"), "/")
-	if u.Scheme != "https" || !strings.EqualFold(u.Hostname(), ReleaseHost) ||
-		u.RawQuery != "" || u.Fragment != "" || len(parts) != 3 ||
-		parts[0] != "releases" || parts[1] != "latest" || !ValidArchive(parts[2]) {
-		return "", fmt.Errorf("%s is not %s/latest/<archive>", rawURL, Releases)
-	}
-
-	return parts[2], nil
-}
-
-// ValidArchive reports whether archive is one file name: no path, and none of
-// the names VERSION and SHA256SUMS that the release directory keeps beside its
-// archives.
-func ValidArchive(archive string) bool {
-	return archive != "" && archive != "." && archive != ".." &&
-		archive != "VERSION" && archive != "SHA256SUMS" &&
-		!strings.ContainsAny(archive, "/\\?#:@")
-}
-
-// The suffixes a release setter may carry. Each pins part of what the bare
-// setter pins, version@digest.
-const (
-	// SuffixTag is the release's version.
-	SuffixTag = ":tag"
-	// SuffixDigest is the archive's digest.
-	SuffixDigest = "@digest"
-)
-
-var (
-	// TagSuffixes are the suffixes whose values name the version.
-	TagSuffixes = []string{SuffixTag}
-	// ContentSuffixes are the suffixes whose values name what the version names,
-	// the archive's digest, so a release whose archive was replaced keeps the one
-	// and changes the other.
-	ContentSuffixes = []string{SuffixDigest}
-)
+// ValidArchive is archive.ValidName.
+func ValidArchive(name string) bool { return archive.ValidName(name) }

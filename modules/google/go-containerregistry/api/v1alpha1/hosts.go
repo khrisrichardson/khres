@@ -3,21 +3,8 @@
 
 package v1alpha1
 
+import "github.com/khrisrichardson/khres/modules/google/go-containerregistry/pkg/image"
+
 // Hosts are the hosts this transformer's setters may name, the one list of
 // them: a setter that names one must be in its form, or the run fails.
-var Hosts = []string{
-	"cgr.dev",
-	"cr.step.sm",
-	"docker.io",
-	"gcr.io",
-	"ghcr.io",
-	"mirror.gcr.io",
-	"oci.external-secrets.io",
-	"public.ecr.aws",
-	"quay.io",
-	"reg.kyverno.io",
-	"registry.dagger.io",
-	"registry.gitlab.com",
-	"registry.k8s.io",
-	"us-docker.pkg.dev",
-}
+var Hosts = image.Hosts

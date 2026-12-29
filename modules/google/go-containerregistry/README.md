@@ -131,7 +131,16 @@ does: Chainguard publishes it only as `latest`.
 | Package                      | What it does                                                                                                                                              | Plain Go |
 | :--------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
 | [`pkg/created`](pkg/created) | Reads the build date a container image states from its registry                                                                                           | yes      |
+| [`pkg/image`](pkg/image)     | Reads the setters that pin an OCI image: the image one names, its suffix, and the reference by digest it is pinned to                                     | yes      |
 | [`pkg/pins`](pkg/pins)       | Registers how the build date of an image that a pin moves to is read, so a program that moves pins asks the image's registry when it imports this package | no       |
+
+<details><summary>pkg/image</summary>
+
+Package image reads the setters that pin an OCI image: the image one names, its
+suffix, and the reference by digest it is pinned to. It imports the standard
+library alone and reads no network.
+
+</details>
 
 <!-- END library -->
 
