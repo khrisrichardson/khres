@@ -52,7 +52,7 @@ func TestCompareAgrees(t *testing.T) {
 	}
 	other := followed("B", foundYoung, states, foundWas, foundTo, foundWas, foundWas)
 
-	if got, want := Compare(one, other), "A and B agree on 4 of 4 pins.\n"; got != want {
+	if got, want := Compare(one, other, nil), "A and B agree on 4 of 4 pins.\n"; got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
 }
@@ -94,11 +94,24 @@ func TestCompareDiffers(t *testing.T) {
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			got := Compare(tt.one, tt.other)
+			got := Compare(tt.one, tt.other, nil)
 			if !strings.Contains(got, tt.want) || !strings.Contains(got, "agree on 0 of 1 pins") {
 				t.Errorf("got:\n%s\nwant the row %s", got, tt.want)
 			}
 		})
+	}
+}
+
+// Each rule whose day has passed is listed last, whether or not the lookups differ.
+func TestComparePassed(t *testing.T) {
+	one := followed("A", foundTo, []pinsreport.State{pinsreport.Current}, foundWas)
+	other := followed("B", foundTo, []pinsreport.State{pinsreport.Current}, foundWas)
+	other.Found.Problems = []string{foundDown}
+
+	want := "A and B agree on 1 of 1 pins.\n\nWhat went wrong with B:\n\n- `connection refused`\n" +
+		"\nRules of the update policy whose day has passed, to remove:\n\n- `a \\| b`\n- `c`\n"
+	if got := Compare(one, other, []string{"a | b", "c"}); got != want {
+		t.Errorf("got:\n%s\nwant:\n%s", got, want)
 	}
 }
 
@@ -119,7 +132,7 @@ func TestCompareExplains(t *testing.T) {
 		"| `pkg:npm/prettier` | `3.10.3` | 2 | moves to `3.11.0` | " +
 		"stays, with `3.11.0` newer: `newest`; `un\\|signed 'x'` |\n" +
 		"\nWhat went wrong with B:\n\n- `connection refused`\n- `no answer`\n"
-	if got := Compare(one, other); got != want {
+	if got := Compare(one, other, nil); got != want {
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)
 	}
 }

@@ -87,6 +87,26 @@ A pin that waits for approval is looked up as any other, and `apply` and
 `transform/pins` leave it where it is, a fix for a vulnerability included. That
 is for a pin a step of the workspace's own moves, or one a person should.
 
+A rule may hold until a day, which `matchJsonata` states in this one form:
+
+```yaml
+- description: Version 2.1 fixes the generator, and is due in May.
+  matchDepNames:
+  - pkg:github/example/tool
+  matchJsonata:
+  - "$now() < '2027-06-01'"
+  allowedVersions: "< 2.0.0"
+```
+
+This one holds to the end of 31 May, in UTC. From 1 June the lookups, `apply`,
+`apply-requirements` and `transform/pins` go by the rules before it.
+`transform/floors` and `transform/held-fixes` follow it until someone removes
+it, since what they write or find must not change by itself.
+
+A caller finds the rules whose day has passed in the field `passed` of what a
+lookup returns, one a line, empty when there is none. They change neither its
+outcome nor its report.
+
 A pin that no rule gives a range moves to patches only, those with the major and
 minor version it is at. One at no such version stays where it is, as an APK, a
 GitHub Action pinned by its commit alone and `latest` do, and so do two pins of
@@ -180,8 +200,9 @@ applied, and it judges no signature: `apply` does.
 `transform`'s `compare-lookups` runs both, has `apply` judge what each offers,
 and returns a Markdown table of every pin the two come to different versions of,
 with why. It lists a pin that only one knows a newer version of, or that one
-could not look up, as well. `upgrade.yaml` puts it in its run's summary before
-it moves anything.
+could not look up, as well. The rules whose day has passed follow, so someone
+sees that they can go. `upgrade.yaml` puts it in its run's summary before it
+moves anything.
 
 `transform`'s `lookup-requirements` has Renovate look up every module that a
 `go.mod` requires directly, each held to what `update-policy.yaml` says of it: a

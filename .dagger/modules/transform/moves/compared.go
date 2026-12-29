@@ -37,11 +37,12 @@ type difference struct {
 // with what following each does and why: a pin that the two would leave at different
 // versions, that only one knows a newer version of, or that one could not look up. Pins
 // of one package that differ in the same way are one row, which counts them. What went
-// wrong in either follows the table.
+// wrong in either follows the table, and then passed, the rules of the update policy whose
+// day has passed.
 //
 // It compares what is written and not what is offered, since apply judges the age of an
 // image and who signed it, and holds back what a lookup that judges neither offers.
-func Compare(one, other *Followed) string {
+func Compare(one, other *Followed, passed []string) string {
 	rows, counts, all := differences(one, other)
 
 	agreed := all
@@ -74,6 +75,14 @@ func Compare(one, other *Followed) string {
 		for _, w := range wrong {
 			fmt.Fprintf(&b, "- %s\n", quoted(w))
 		}
+	}
+
+	if len(passed) > 0 {
+		b.WriteString("\nRules of the update policy whose day has passed, to remove:\n\n")
+	}
+
+	for _, rule := range passed {
+		fmt.Fprintf(&b, "- %s\n", quoted(rule))
 	}
 
 	return b.String()

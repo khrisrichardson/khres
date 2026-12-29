@@ -10,14 +10,17 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 
 	"dagger.io/dagger/core"
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 	pinsreport "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/report"
 
 	"dagger/transform/internal/dagger"
@@ -37,6 +40,10 @@ type LookedUp struct {
 	Reason string
 	// Receipt is the run in SARIF 2.1.0: the files whose pins it looked up.
 	Receipt string
+	// Passed names each rule of update-policy.yaml whose day has passed. It no longer holds
+	// a pin here, and is there to remove: a fix for a vulnerability that it leaves out still
+	// waits for that. It is no fault, so it leaves Outcome as it is.
+	Passed string
 	// Report is Renovate's report.json, whatever the outcome.
 	Report *dagger.File
 }
@@ -66,7 +73,9 @@ func (t *Transform) Lookup(ctx context.Context, ws *dagger.Workspace) (*LookedUp
 
 	run := outcome.NewRun("transform lookup", version)
 
-	found, err := moves.Lookup(ctx, t.host(), treedirectory.Tree{Directory: source})
+	workspace := treedirectory.Tree{Directory: source}
+
+	found, err := moves.Lookup(ctx, t.host(), workspace)
 	if err != nil {
 		outcome.Failed(run, declaration.Explain(err))
 		outcome.Record(ctx, run)
@@ -77,7 +86,7 @@ func (t *Transform) Lookup(ctx context.Context, ws *dagger.Workspace) (*LookedUp
 	lookedUp(run, found)
 	outcome.Record(ctx, run)
 
-	return lookedUpOf(run, found)
+	return lookedUpOf(ctx, run, found, workspace, time.Now())
 }
 
 // lookedUp fills run with the files of found, or with why not every pin was looked
@@ -98,18 +107,28 @@ func lookedUp(run *sarif.Run, found *moves.LookedUp) {
 	}
 }
 
-// lookedUpOf returns how run ended, beside the report of found.
-func lookedUpOf(run *sarif.Run, found *moves.LookedUp) (*LookedUp, error) {
+// lookedUpOf returns how run ended, beside the report of found and what lookedUpAs reads.
+func lookedUpOf(
+	ctx context.Context, run *sarif.Run, found *moves.LookedUp, source tree.Tree, now time.Time,
+) (*LookedUp, error) {
 	report, err := pinsreport.Write(found.Found, found.Problems)
 	if err != nil {
 		return nil, err
 	}
 
-	return lookedUpAs(run, report)
+	return lookedUpAs(ctx, run, report, source, now)
 }
 
-// lookedUpAs returns how run ended, beside report.
-func lookedUpAs(run *sarif.Run, report string) (*LookedUp, error) {
+// lookedUpAs returns how run ended, beside report and the rules of source's update policy
+// that have passed at now.
+func lookedUpAs(
+	ctx context.Context, run *sarif.Run, report string, source tree.Tree, now time.Time,
+) (*LookedUp, error) {
+	rules, err := policy.Stated(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+
 	receipt, err := json.Marshal(run)
 	if err != nil {
 		return nil, fmt.Errorf("write the receipt: %w", err)
@@ -117,6 +136,7 @@ func lookedUpAs(run *sarif.Run, report string) (*LookedUp, error) {
 
 	l := &LookedUp{
 		Outcome: outcome.Of(run).String(), Receipt: string(receipt),
+		Passed: strings.Join(rules.Passed(now), "\n"),
 		Report: core.NewFile("report.json", report),
 	}
 	if err := outcome.Err(run); err != nil {

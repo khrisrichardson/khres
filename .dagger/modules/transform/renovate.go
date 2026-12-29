@@ -9,6 +9,7 @@ import (
 	"maps"
 	"slices"
 	"sync"
+	"time"
 
 	"dagger.io/dagger/core"
 
@@ -55,7 +56,9 @@ func (t *Transform) LookupWithRenovate(
 
 	run := outcome.NewRun("transform lookup-with-renovate", version)
 
-	found, err := t.askRenovate(ctx, treedirectory.Tree{Directory: source})
+	workspace, now := treedirectory.Tree{Directory: source}, time.Now()
+
+	found, err := t.askRenovate(ctx, workspace, now)
 	if err != nil {
 		outcome.Failed(run, declaration.Explain(err))
 		outcome.Record(ctx, run)
@@ -66,7 +69,7 @@ func (t *Transform) LookupWithRenovate(
 	lookedUp(run, found)
 	outcome.Record(ctx, run)
 
-	return lookedUpOf(run, found)
+	return lookedUpOf(ctx, run, found, workspace, now)
 }
 
 // CompareLookups returns, in Markdown, each marked pin of the workspace that Lookup and
@@ -77,6 +80,9 @@ func (t *Transform) LookupWithRenovate(
 // write. A pin that only one lookup knows a newer version of, or that one could not look
 // up, is listed too, though both leave it where it is. The lookups run one after the
 // other, so a release published in between is a difference that is neither's.
+//
+// The rules of update-policy.yaml whose day has passed follow, since they are there to
+// remove.
 // +cache="session"
 func (t *Transform) CompareLookups(ctx context.Context, ws *dagger.Workspace) (string, error) {
 	source := treedirectory.Tree{Directory: lookupFiles.Source(ws)}
@@ -91,7 +97,8 @@ func (t *Transform) CompareLookups(ctx context.Context, ws *dagger.Workspace) (s
 		return "", err
 	}
 
-	if found, err = t.askRenovate(ctx, source); err != nil {
+	now := time.Now()
+	if found, err = t.askRenovate(ctx, source, now); err != nil {
 		return "", err
 	}
 
@@ -100,7 +107,12 @@ func (t *Transform) CompareLookups(ctx context.Context, ws *dagger.Workspace) (s
 		return "", err
 	}
 
-	return moves.Compare(transformers, asked), nil
+	rules, err := policy.Stated(ctx, source)
+	if err != nil {
+		return "", err
+	}
+
+	return moves.Compare(transformers, asked, rules.Passed(now)), nil
 }
 
 // follow returns what applying found, which the lookup called name found of source, does.
@@ -130,27 +142,29 @@ func (t *Transform) follow(
 	return &moves.Followed{Name: name, Found: found, Applied: applied, After: after}, nil
 }
 
-// askRenovate returns what Renovate finds of the marked pins of source.
-func (t *Transform) askRenovate(ctx context.Context, source tree.Tree) (*moves.LookedUp, error) {
+// askRenovate returns what Renovate finds of the marked pins of source at now.
+func (t *Transform) askRenovate(
+	ctx context.Context, source tree.Tree, now time.Time,
+) (*moves.LookedUp, error) {
 	pins, err := renovatePins(ctx, source, gitTags)
 	if err != nil {
 		return nil, err
 	}
 
-	return t.askAbout(ctx, source, pins)
+	return t.askAbout(ctx, source, pins, now)
 }
 
 // askAbout returns what Renovate finds of pins, each held to what the update policy of
-// source says of it.
+// source says of it at now.
 func (t *Transform) askAbout(
-	ctx context.Context, source tree.Tree, pins []pinsrenovate.Pin,
+	ctx context.Context, source tree.Tree, pins []pinsrenovate.Pin, now time.Time,
 ) (*moves.LookedUp, error) {
 	rules, err := policy.Stated(ctx, source)
 	if err != nil {
 		return nil, err
 	}
 
-	asked, err := pinsrenovate.Ask(pins, rules, t.ReleaseAgeDays)
+	asked, err := pinsrenovate.Ask(pins, rules.On(now), t.ReleaseAgeDays)
 	if err != nil {
 		return nil, err
 	}

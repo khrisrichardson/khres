@@ -20,6 +20,9 @@ import (
 // or nothing when no rule states a range that leaves it out, or has the pin wait for
 // approval. A source with no policy keeps none from any, so it returns nil.
 //
+// A rule that holds until a day keeps it past that day too: what asks here is read from the
+// workspace alone, and would change with no change to it.
+//
 // It is for a fix, which a pin takes unless a rule says otherwise. Outside is for any
 // release, which a pin takes only when a rule says so.
 func Kept(

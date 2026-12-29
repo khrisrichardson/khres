@@ -21,7 +21,7 @@ import (
 func (t *Transform) tooNew(
 	ctx context.Context, source tree.Tree, now time.Time,
 ) (func(ctx context.Context, of []marker.Pin, image string) (string, error), error) {
-	cutoffOf, err := updates.Cutoffs(ctx, source, t.ReleaseAgeDays,
+	cutoffOf, err := updates.Cutoffs(ctx, source, now, t.ReleaseAgeDays,
 		func(days int) (time.Time, error) { return cutoff(now, days) })
 	if err != nil {
 		return nil, err

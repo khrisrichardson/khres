@@ -710,10 +710,15 @@ over keeps its rules.
 
 It is a strict subset. A rule names its pins by name or by a pattern with \* and
 \*\*, and states a range, whether pre-releases count, an age in whole days and
-whether its pins wait for someone's approval. Read refuses any other option, a
-name or range that is a regular expression, a name that starts with ! to leave
-pins out, an age in another unit, and a rule without a description, since what
-is passed over would look as if it held.
+whether its pins wait for someone's approval. It may state the day it holds
+until. Read refuses any other option, a name or range that is a regular
+expression, a name that starts with ! to leave pins out, an age in another unit,
+any condition but a day, and a rule without a description, since what is passed
+over would look as if it held.
+
+A Policy has every rule, one whose day has passed too, so what is written from
+it does not change by itself. What looks for a newer version asks On for the
+rules of its day.
 
 It also names the workspace's private Go modules, in Renovate's env option,
 since what looks a pin up must not ask a public host about one.

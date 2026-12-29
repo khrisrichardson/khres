@@ -125,11 +125,13 @@ func (r LookedUp) MarshalJSON() ([]byte, error) {
 		Outcome string
 		Reason  string
 		Receipt string
+		Passed  string
 		Report  *dagger.File
 	}
 	concrete.Outcome = r.Outcome
 	concrete.Reason = r.Reason
 	concrete.Receipt = r.Receipt
+	concrete.Passed = r.Passed
 	concrete.Report = r.Report
 	return json.Marshal(&concrete)
 }
@@ -139,6 +141,7 @@ func (r *LookedUp) UnmarshalJSON(bs []byte) error {
 		Outcome string
 		Reason  string
 		Receipt string
+		Passed  string
 		Report  *dagger.File
 	}
 	err := json.Unmarshal(bs, &concrete)
@@ -148,6 +151,7 @@ func (r *LookedUp) UnmarshalJSON(bs []byte) error {
 	r.Outcome = concrete.Outcome
 	r.Reason = concrete.Reason
 	r.Receipt = concrete.Receipt
+	r.Passed = concrete.Passed
 	r.Report = concrete.Report
 	return nil
 }

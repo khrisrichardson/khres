@@ -25,7 +25,7 @@ func TestApproval(t *testing.T) {
 	}
 	maps.Copy(stated, files)
 
-	approval, err := Approval(t.Context(), stated)
+	approval, err := Approval(t.Context(), stated, passes)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -50,7 +50,7 @@ func TestApproval(t *testing.T) {
 	}
 
 	read := func(source tree.Files) string {
-		rules, err := Read(t.Context(), source, nil)
+		rules, err := Read(t.Context(), source, passes, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -66,7 +66,7 @@ func TestApproval(t *testing.T) {
 	}
 
 	stated[File] = notARule
-	if _, err := Approval(t.Context(), stated); err == nil {
+	if _, err := Approval(t.Context(), stated, passes); err == nil {
 		t.Error("Approval of an option that is not a rule's: want an error")
 	}
 }

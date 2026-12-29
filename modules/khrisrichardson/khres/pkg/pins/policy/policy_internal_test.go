@@ -4,8 +4,10 @@
 package policy
 
 import (
+	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
@@ -127,6 +129,80 @@ func TestFor(t *testing.T) {
 			(got.ReleaseAgeDays == nil) != (c.want.ReleaseAgeDays == nil) ||
 			got.ReleaseAgeDays != nil && *got.ReleaseAgeDays != *c.want.ReleaseAgeDays {
 			t.Errorf("%s in %s: %+v, want %+v", c.purl, c.file, got, c.want)
+		}
+	}
+}
+
+// A rule holds until its day begins, in UTC, whatever the clock's zone. From then on the
+// rules before it decide, and Passed names it.
+func TestOn(t *testing.T) {
+	const day = `packageRules:
+- description: any
+  matchDepNames: [pkg:npm/prettier]
+  allowedVersions: "*"
+- description: version 4 breaks the tables
+  matchDepNames: [pkg:npm/prettier]
+  matchJsonata: ["$now() < '2027-06-01'"]
+  allowedVersions: "< 4.0.0"
+`
+
+	p := parsed(t, day)
+	pin := &marker.Pin{Purl: "pkg:npm/prettier"}
+	june := time.Date(2027, time.June, 1, 0, 0, 0, 0, time.UTC)
+
+	for name, c := range map[string]struct {
+		now   time.Time
+		holds bool
+	}{
+		"long before":           {june.AddDate(-1, 0, 0), true},
+		"the end of 31 May":     {june.Add(-time.Nanosecond), true},
+		"the start of 1 June":   {june, false},
+		"long after":            {june.AddDate(1, 0, 0), false},
+		"1 June, 31 May in UTC": {june.Add(-time.Hour).In(time.FixedZone("", 2*60*60)), true},
+		"31 May, 1 June in UTC": {june.Add(time.Hour).In(time.FixedZone("", -2*60*60)), false},
+	} {
+		want, passed := anyVersion, []string{
+			"packageRules[1] (version 4 breaks the tables) held until 2027-06-01",
+		}
+		if c.holds {
+			want, passed = "< 4.0.0", nil
+		}
+
+		if got := p.On(c.now).For(pin).AllowedVersions; got != want {
+			t.Errorf("%s: the pin may move to %s, want %s", name, got, want)
+		}
+
+		if got := p.Passed(c.now); !slices.Equal(got, passed) {
+			t.Errorf("%s: Passed = %q, want %q", name, got, passed)
+		}
+	}
+
+	if got := p.For(pin).AllowedVersions; got != "< 4.0.0" {
+		t.Errorf("with no day the pin may move to %s, want the dated rule to hold", got)
+	}
+}
+
+// The one condition a rule may state is the day it holds until.
+func TestRead_Condition(t *testing.T) {
+	const rule = "packageRules:\n- description: why\n  matchDepNames: [pkg:npm/prettier]\n" +
+		"  allowedVersions: '*'\n  matchJsonata: "
+
+	for _, condition := range []string{
+		`["$now() > '2027-06-01'"]`,
+		`["$now() <= '2027-06-01'"]`,
+		`["'2027-06-01' > $now()"]`,
+		`["$now() < '2027-02-30'"]`,
+		`["$now() < '2027-6-1'"]`,
+		`["$now() < '2027-06-01T12:00:00Z'"]`,
+		`["$now() < '2027-06-01' or true"]`,
+		`["$now() < '2027-06-01'", "$now() < '2027-07-01'"]`,
+		`["currentVersion = '1.0.0'"]`,
+		`[""]`,
+		`[]`,
+	} {
+		if _, err := Read(rule + condition + "\n"); err == nil ||
+			!strings.Contains(err.Error(), "matchJsonata") {
+			t.Errorf("Read of matchJsonata %s = %v, want an error about it", condition, err)
 		}
 	}
 }

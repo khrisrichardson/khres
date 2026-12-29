@@ -131,12 +131,14 @@ func requirementLookups(
 	ctx context.Context, source treedirectory.Tree, required []requirements.Requirement,
 	targeted bool,
 ) (*pinsapply.Lookups, error) {
-	outside, err := updates.OutsideRequired(ctx, source)
+	now := time.Now()
+
+	outside, err := updates.OutsideRequired(ctx, source, now)
 	if err != nil {
 		return nil, err
 	}
 
-	approval, err := updates.Approval(ctx, source)
+	approval, err := updates.Approval(ctx, source, now)
 	if err != nil {
 		return nil, err
 	}
@@ -146,7 +148,7 @@ func requirementLookups(
 		return nil, err
 	}
 
-	listed, err := listVersions(ctx, requirementPins(required, targeted, rules), time.Now())
+	listed, err := listVersions(ctx, requirementPins(required, targeted, rules), now)
 	if err != nil {
 		return nil, err
 	}

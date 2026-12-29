@@ -168,7 +168,7 @@ func (t *Transform) attempt(
 		return opts, err
 	}
 
-	stated, err := updates.Read(ctx, source, func(days int) (string, error) {
+	stated, err := updates.Read(ctx, source, now, func(days int) (string, error) {
 		return releasedBefore(now, days)
 	})
 	if err != nil {

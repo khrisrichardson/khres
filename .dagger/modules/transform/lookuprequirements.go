@@ -60,7 +60,9 @@ func (t *Transform) LookupRequirements(
 
 	run := outcome.NewRun("transform lookup-requirements", version)
 
-	required, found, err := t.requirementsOf(ctx, source)
+	now := time.Now()
+
+	required, found, err := t.requirementsOf(ctx, source, now)
 	if err != nil {
 		outcome.Failed(run, declaration.Explain(err))
 		outcome.Record(ctx, run)
@@ -83,13 +85,13 @@ func (t *Transform) LookupRequirements(
 		return nil, err
 	}
 
-	return lookedUpAs(run, report)
+	return lookedUpAs(ctx, run, report, source, now)
 }
 
 // requirementsOf returns the direct requirements of source, and what Renovate finds of
-// each.
+// each at now.
 func (t *Transform) requirementsOf(
-	ctx context.Context, source tree.Tree,
+	ctx context.Context, source tree.Tree, now time.Time,
 ) ([]requirements.Requirement, *moves.LookedUp, error) {
 	all, targeted, err := required(ctx, source)
 	if err != nil {
@@ -103,14 +105,14 @@ func (t *Transform) requirementsOf(
 
 	pins := requirementPins(all, targeted, rules)
 
-	listed, err := listVersions(ctx, pins, time.Now())
+	listed, err := listVersions(ctx, pins, now)
 	if err != nil {
 		return nil, nil, err
 	}
 
-	withVersions(pins, listed, rules)
+	withVersions(pins, listed, rules.On(now))
 
-	found, err := t.askAbout(ctx, source, pins)
+	found, err := t.askAbout(ctx, source, pins, now)
 
 	return all, found, err
 }
