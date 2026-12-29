@@ -4,6 +4,7 @@
 package main
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
@@ -36,6 +37,8 @@ func TestRequirementPins(t *testing.T) {
 		if c.of.Replaced {
 			c.of.File = c.follows
 		}
+
+		c.of.Purl = "pkg:golang/" + strings.ToLower(c.of.Module)
 
 		got := requirementPins([]requirements.Requirement{c.of}, true, rules)[0]
 		if got.Module != c.of.Module || got.Follows != c.follows || got.Elsewhere != c.elsewhere {

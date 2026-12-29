@@ -110,6 +110,7 @@ func heldFixesControls() []control.Control {
 		rules    = "packageRules:\n- description: planted\n"
 		below    = "  allowedVersions: \"< 1.1.0\"\n"
 		approval = "  dependencyDashboardApproval: true\n"
+		disabled = "  enabled: false\n"
 	)
 
 	of := func(purl string) string { return rules + "  matchDepNames: [" + purl + "]\n" }
@@ -130,6 +131,7 @@ func heldFixesControls() []control.Control {
 		},
 		held("a range that leaves the fix out", plantedMod, of(plantedWidget)+below),
 		held("a pin that waits for approval", plantedMod, of(plantedWidget)+approval),
+		held("a pin that something else moves", plantedMod, of(plantedWidget)+disabled),
 		held("a fix that moves another pin past its range", plantedMod,
 			of(plantedGadget)+"  allowedVersions: \"< 0.5.0\"\n"),
 		held("a fix that moves a pin of a module that reads this one", plantedMod,

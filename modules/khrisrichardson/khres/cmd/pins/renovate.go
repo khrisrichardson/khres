@@ -26,7 +26,12 @@ import (
 func (p *Pins) askRenovate(
 	ctx context.Context, source tree.Tree, now time.Time,
 ) (*lookups.LookedUp, error) {
-	pins, err := renovatePins(ctx, source, gitTags)
+	rules, err := policy.Stated(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+
+	pins, err := renovatePins(ctx, source, rules.On(now), gitTags)
 	if err != nil {
 		return nil, err
 	}
@@ -132,10 +137,11 @@ func (p *Pins) answerOf(ctx context.Context, run *pinsrenovate.Run) pinsrenovate
 }
 
 // renovatePins returns the marked pins of source as Renovate is asked about them: each
-// with the file it is written from, and the tag, as tags reads a repository's, of one
-// that is a commit alone.
+// with the file it is written from, why rules leave it to something else, and the tag, as
+// tags reads a repository's, of one that is a commit alone. tags reads none for a pin that
+// is left to something else.
 func renovatePins(
-	ctx context.Context, source tree.Tree,
+	ctx context.Context, source tree.Tree, rules *policy.Policy,
 	tags func(ctx context.Context, url string) (map[string]string, error),
 ) ([]pinsrenovate.Pin, error) {
 	marked, err := khrespins.Marked(ctx, source)
@@ -157,6 +163,10 @@ func renovatePins(
 		if file, ok := khrespins.Followed(contents, marked[i].Line); ok {
 			pins[i].Follows = file
 
+			continue
+		}
+
+		if pins[i].Elsewhere = updates.Skips(rules, &marked[i]); pins[i].Elsewhere != "" {
 			continue
 		}
 

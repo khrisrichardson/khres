@@ -9,12 +9,12 @@
 //
 // It is a strict subset. A rule names its pins by name or by a pattern with * and **,
 // and states a range, whether pre-releases count, an age in whole days, whether a release
-// needs a date to have that age, whether its pins wait for someone's approval, and the
-// group they move with. It may state the day it holds until. Beside the rules, the policy
-// may state the age of every release that no rule states one for. Read refuses any other option,
-// a name or range that is a regular expression, a name that starts with ! to leave pins
-// out, an age in another unit, any condition but a day, and a rule without a description,
-// since what is passed over would look as if it held.
+// needs a date to have that age, whether its pins wait for someone's approval or are left
+// to something else, and the group they move with. It may state the day it holds until.
+// Beside the rules, the policy may state the age of every release that no rule states one
+// for. Read refuses any other option, a name or range that is a regular expression, a name
+// that starts with ! to leave pins out, an age in another unit, any condition but a day, and
+// a rule without a description, since what is passed over would look as if it held.
 //
 // A Policy has every rule, one whose day has passed too, so what is written from it does
 // not change by itself. What looks for a newer version asks On for the rules of its day.
@@ -95,6 +95,22 @@ func (p *Policy) Private(modulePath string) bool {
 	return module.MatchPrefixPatterns(p.Env.GoPrivate, modulePath)
 }
 
+// PrivatePackage reports whether purl is that of a Go module that Private reports. A purl
+// has a module's path in lower case, so the case of neither counts here: a module whose
+// path differs from a private one's in case alone is not asked about either.
+func (p *Policy) PrivatePackage(purl string) bool {
+	modulePath, ok := strings.CutPrefix(purl, "pkg:golang/")
+	if !ok {
+		return false
+	}
+
+	if end := strings.IndexAny(modulePath, "?#"); end >= 0 {
+		modulePath = modulePath[:end]
+	}
+
+	return module.MatchPrefixPatterns(strings.ToLower(p.Env.GoPrivate), strings.ToLower(modulePath))
+}
+
 // Rule is what the pins it matches may move to. It matches a pin that every matcher
 // it states does.
 type Rule struct {
@@ -127,6 +143,10 @@ type Rule struct {
 	// someone moves them, by hand or by a step of the workspace's own. A fix for a
 	// vulnerability waits as any other release does.
 	DependencyDashboardApproval *bool `yaml:"dependencyDashboardApproval"`
+	// Enabled is false for pins that something else moves. No registry is asked about one,
+	// and it stays where it is whatever is offered for it. A known vulnerability of one is
+	// still found.
+	Enabled *bool `yaml:"enabled"`
 	// GroupName names the group its pins move with: each of them, or none. Renovate puts
 	// the updates of a group in one pull request, and a pin that cannot move holds none of
 	// the others there.
@@ -150,6 +170,9 @@ type Update struct {
 	// Approval is the description of the rule that has it wait for approval, empty when
 	// it waits for none.
 	Approval string
+	// Disabled is the description of the rule that leaves it to something else, empty when
+	// it is looked up as any other.
+	Disabled string
 	// Group names the pins it moves with, empty when it moves alone.
 	Group string
 }
@@ -242,6 +265,13 @@ func (p *Policy) For(pin *marker.Pin) Update {
 			}
 		}
 
+		if r.Enabled != nil {
+			u.Disabled = ""
+			if !*r.Enabled {
+				u.Disabled = r.Description
+			}
+		}
+
 		if name, ok := r.group(); ok {
 			u.Group = name
 		}
@@ -304,8 +334,8 @@ func (p *Policy) Unmatched(pins []marker.Pin) error {
 }
 
 // UnmatchedMoves returns what Unmatched does of the rules that say which releases a pin
-// moves to, and leaves out one that only says whether it waits for approval, or with which
-// others it moves.
+// moves to, and leaves out one that only says whether it waits for approval, whether
+// something else moves it, or with which others it moves.
 func (p *Policy) UnmatchedMoves(pins []marker.Pin) error {
 	return p.namesNone(pins, (*Rule).moves)
 }
@@ -412,6 +442,12 @@ func (r *Rule) moves() bool {
 		r.MinimumReleaseAgeBehaviour != ""
 }
 
+// states reports whether r says anything of the pins it matches.
+func (r *Rule) states() bool {
+	return r.moves() || r.DependencyDashboardApproval != nil || r.Enabled != nil ||
+		!r.GroupName.IsZero()
+}
+
 // check returns why r is not one a lookup can follow, or nil.
 func (r *Rule) check() error {
 	if strings.TrimSpace(r.Description) == "" {
@@ -422,9 +458,10 @@ func (r *Rule) check() error {
 		return errors.New("it matches every pin; state matchDepNames or matchFileNames")
 	}
 
-	if !r.moves() && r.DependencyDashboardApproval == nil && r.GroupName.IsZero() {
+	if !r.states() {
 		return errors.New("it states nothing; state allowedVersions, ignoreUnstable, " +
-			"minimumReleaseAge, minimumReleaseAgeBehaviour, dependencyDashboardApproval or groupName")
+			"minimumReleaseAge, minimumReleaseAgeBehaviour, dependencyDashboardApproval, enabled " +
+			"or groupName")
 	}
 
 	for _, name := range slices.Concat(r.MatchDepNames, r.MatchFileNames) {

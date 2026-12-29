@@ -6,6 +6,7 @@
 package lookups
 
 import (
+	"fmt"
 	"slices"
 
 	pinsreport "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/report"
@@ -17,6 +18,26 @@ type LookedUp struct {
 	Found []pinsreport.Found
 	// Problems are what went wrong that is about no one pin.
 	Problems []string
+}
+
+// Skipped returns the packages that nothing was asked about since something else moves
+// them, each with why, once each and in their order.
+func (l *LookedUp) Skipped() []string {
+	var skipped []string
+
+	for i := range l.Found {
+		f := &l.Found[i]
+		if f.State != pinsreport.Skipped {
+			continue
+		}
+
+		says := fmt.Sprintf("%s at %s: %s", f.Pin.Named(), f.Pin.Version, f.Why)
+		if !slices.Contains(skipped, says) {
+			skipped = append(skipped, says)
+		}
+	}
+
+	return skipped
 }
 
 // Unread returns why each pin that was not looked up was not, with the Problems, or

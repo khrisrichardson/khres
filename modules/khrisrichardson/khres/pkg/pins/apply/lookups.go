@@ -36,6 +36,10 @@ type Lookups struct {
 	// Approval returns why of, pins of one package, move only when someone approves it, or
 	// nothing when they need no approval. Without it, none does.
 	Approval func(of []marker.Pin) (why string)
+	// Skipped returns why something else moves the pin, so that no lookup is asked about it
+	// and nothing here moves it, or nothing when that is not so. Without it, it is so of
+	// none.
+	Skipped func(pin *marker.Pin) (why string)
 	// Group returns the name of the group that of, pins of one package, move with, or
 	// nothing when they move alone. Without it, every pin does.
 	Group func(of []marker.Pin) (name string)

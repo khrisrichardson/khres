@@ -209,6 +209,11 @@ func (p *Pins) applyReport(
 		return nil, err
 	}
 
+	skipped, err := updates.Skipped(ctx, tree, now)
+	if err != nil {
+		return nil, err
+	}
+
 	group, oneVersion, err := updates.Groups(
 		ctx, tree, now, p.OneVersionGroups, p.AnyVersionGroups)
 	if err != nil {
@@ -216,8 +221,9 @@ func (p *Pins) applyReport(
 	}
 
 	return pinsapply.Run(ctx, tree, report, &pinsapply.Lookups{
-		Group: group, OneVersion: oneVersion, Approval: approval, Outside: outside, TooNew: tooNew,
-		Versions: versions, Commit: gitTag, Tags: gitTags, Branch: gitBranch,
+		Group: group, OneVersion: oneVersion, Approval: approval, Skipped: skipped,
+		Outside: outside, TooNew: tooNew, Versions: versions,
+		Commit: gitTag, Tags: gitTags, Branch: gitBranch,
 		Contains: gitContains, Uses: gitUses, Digest: imageDigest, File: pinsapply.ReleaseFiles(token),
 		Rejects: func(ctx context.Context, image string) (string, error) {
 			return cosignvalidate.New().ImageRejection(ctx, source, image)

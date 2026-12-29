@@ -99,10 +99,11 @@ their files, `matchFileNames`, each exact or a pattern with `*` and `**`. It
 states a SemVer range or `"*"`, `allowedVersions`; whether pre-releases count,
 `ignoreUnstable: false`; the days a release waits, `minimumReleaseAge: 7 days`;
 that a release with no known date may move the pin,
-`minimumReleaseAgeBehaviour: timestamp-optional`; or that no release moves the
-pin until someone approves it, `dependencyDashboardApproval: true`. Any other
-option is an error. A pin whose line names a kustomize Transformer follows that
-alone, but for whether it waits for approval.
+`minimumReleaseAgeBehaviour: timestamp-optional`; that no release moves the pin
+until someone approves it, `dependencyDashboardApproval: true`; or that
+something else moves the pin, `enabled: false`. Any other option is an error. A
+pin whose line names a kustomize Transformer follows that alone, but for whether
+it waits for approval or something else moves it.
 
 Above the rules, `minimumReleaseAge` states how long a release waits where no
 rule says otherwise, as Renovate's option of that name does at the top of its
@@ -130,6 +131,24 @@ needs a rule with `allowedVersions: "*"`.
 A pin that waits for approval is looked up as any other, and `apply` leaves it
 where it is, a fix for a vulnerability included. That is for a pin a step of the
 workspace's own moves, or one a person should.
+
+A pin that something else moves is one that no lookup here can read, as a tool
+on a private Git server, or that a script of the workspace's own moves:
+
+```yaml
+- description: The release job on our own server moves these.
+  matchDepNames:
+  - pkg:generic/*?vcs_url=git+https://git.example.com/**
+  enabled: false
+```
+
+No registry or repository is asked about such a pin. A lookup's report has it as
+skipped, the field `skipped` beside the report says which rule left it out, and
+the outcome is clean without it. `apply` leaves it where it is whatever a report
+offers, with each version in `held`, and `floors` doesn't raise it. `held-fixes`
+still judges it: a vulnerability is there whoever moves the pin. A later rule
+with `enabled: true` takes it back. A marked Go module that
+[`GOPRIVATE`](#go-modules) names is skipped in the same way, with no rule.
 
 A rule may hold until a day, which `matchJsonata` states in this one form:
 
@@ -173,12 +192,13 @@ rule with another name, or `null`, leaves a pin out. There are two kinds:
 
 - **At one version.** The pins move to the newest version that every one of them
   can move to, or stay. A `v` before the version makes no difference. A pin that
-  is behind the others may catch up.
+  is behind the others may catch up. One that something else moves keeps the
+  others at its version.
 - **At different versions.** The pins stay when one of them has a newer version
   it can't move to: it is too young, unsigned, withdrawn or unreadable, or it
   waits for approval. A pin that is up to date holds nothing back, and neither
-  does a version that the policy leaves out. To hold a whole group, write the
-  rule for all of its pins.
+  does a version that the policy leaves out, or a pin that something else moves.
+  To hold a whole group, write the rule for all of its pins.
 
 A group whose pins are at one version now is of the first kind. Two settings in
 `dagger.toml` say otherwise: `oneVersionGroups` names groups that must be at one
@@ -340,11 +360,11 @@ database lists it, as do the floors of a module no go.mod required when the file
 was last written.
 
 A rule of `update-policy.yaml` holds a floor too: a pin stays when the rule's
-range leaves the fix out or the pin waits for approval, and so does one whose
-fix would move another past its rule. It still takes the part of the fix that
-the rules allow. Any range but `"*"` holds every fix of a Wolfi pin, since a
-range cannot be read for an APK's version. With no rule, a pin takes its fix,
-across a major version too.
+range leaves the fix out, the pin waits for approval or something else moves it,
+and so does one whose fix would move another past its rule. It still takes the
+part of the fix that the rules allow. Any range but `"*"` holds every fix of a
+Wolfi pin, since a range cannot be read for an APK's version. With no rule, a
+pin takes its fix, across a major version too.
 
 `held-fixes` fails and names each fix held that way: the pin, its
 vulnerabilities, the version that fixes them and the rule. A pin of a package

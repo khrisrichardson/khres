@@ -143,6 +143,11 @@ func (p *Pins) requirementLookups(
 		return nil, err
 	}
 
+	skipped, err := updates.Skipped(ctx, source, now)
+	if err != nil {
+		return nil, err
+	}
+
 	group, oneVersion, err := updates.Groups(
 		ctx, source, now, p.OneVersionGroups, p.AnyVersionGroups)
 	if err != nil {
@@ -154,13 +159,14 @@ func (p *Pins) requirementLookups(
 		return nil, err
 	}
 
-	listed, err := listVersions(ctx, requirementPins(required, targeted, rules), now)
+	listed, err := listVersions(ctx, requirementPins(required, targeted, rules.On(now)), now)
 	if err != nil {
 		return nil, err
 	}
 
 	return &pinsapply.Lookups{
-		Group: group, OneVersion: oneVersion, Approval: approval, Outside: outside,
+		Group: group, OneVersion: oneVersion, Approval: approval, Skipped: skipped,
+		Outside:  outside,
 		Versions: map[string]pinsapply.ReadVersion{"pkg:golang/": listedVersion(listed)},
 	}, nil
 }

@@ -47,7 +47,8 @@ func followed(name, version string, states []pinsreport.State, after ...string) 
 }
 
 // Two lookups agree on a pin that following either leaves at one version, whether it is
-// the lookup or apply that holds it, and whatever version each offers.
+// the lookup or apply that holds it, and whatever version each offers. A pin that neither
+// asks about is one they agree on, whichever says why.
 func TestCompareAgrees(t *testing.T) {
 	states := []pinsreport.State{
 		pinsreport.Current, pinsreport.Moves, pinsreport.Held, pinsreport.Follows,
@@ -55,7 +56,7 @@ func TestCompareAgrees(t *testing.T) {
 	one := followed("A", foundTo, states, foundWas, foundTo, foundWas, foundWas)
 
 	states = []pinsreport.State{
-		pinsreport.Current, pinsreport.Moves, pinsreport.Moves, pinsreport.Follows,
+		pinsreport.Current, pinsreport.Moves, pinsreport.Moves, pinsreport.Skipped,
 	}
 	other := followed("B", foundYoung, states, foundWas, foundTo, foundWas, foundWas)
 

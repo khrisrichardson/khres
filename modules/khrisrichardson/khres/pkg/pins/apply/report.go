@@ -135,6 +135,8 @@ type entry struct {
 	held []heldBack
 	// failed is why Renovate could not look the package up, or empty.
 	failed string
+	// skipped is why something else moves its pins, or empty.
+	skipped string
 }
 
 func (e *entry) String() string {
@@ -143,6 +145,25 @@ func (e *entry) String() string {
 	}
 
 	return e.key.String() + " in " + e.file
+}
+
+// others returns the versions that e offers the pins of, which it is about, but for the one
+// they are at.
+func (e *entry) others(of []marker.Pin) []update {
+	others := make([]update, 0, len(e.offers))
+
+	for _, o := range e.offers {
+		// A version alone has nowhere to hold what the report says fixes its content.
+		if of[0].Digest == "" {
+			o.NewDigest = ""
+		}
+
+		if o.NewValue != e.version || o.NewDigest != e.digest {
+			others = append(others, o)
+		}
+	}
+
+	return others
 }
 
 // covers reports whether e is about p.
