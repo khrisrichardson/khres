@@ -334,8 +334,8 @@ from the clients `dagger.toml` records. It writes only between markers a README
 holds, and adds none: `validate/layout` fails on a project without a README, or
 whose README lacks a section the project can fill.
 
-The tables of checks and generators are
-[`dagger-generate/docs`](../../../modules/dagger/dagger)'s, in the same READMEs.
+[`dagger-generate/docs`](../../../modules/dagger/dagger) writes a table of
+checks or generators wherever a README marks a place for one.
 
 [`reconcile`](../reconcile) runs these generators, with every other module's, to
 a fixed point.
