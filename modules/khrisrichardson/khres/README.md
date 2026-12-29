@@ -59,6 +59,7 @@ packages need.
 | [`outcome`](outcome)                                                                 | Judges how a check ended from its receipt, a SARIF 2.1.0 run, and carries the receipt to whoever reads the check's result                                                                                                                                                                                                             | yes      |
 | [`outcome/control`](outcome/control)                                                 | Runs a check on planted inputs and judges whether it ended on each as it must                                                                                                                                                                                                                                                         | yes      |
 | [`pkg/advisories`](pkg/advisories)                                                   | Registers the sources of a workspace's known vulnerabilities, one for each ecosystem whose packages the workspace pins, and writes and applies the file that records them                                                                                                                                                             | no       |
+| [`pkg/advisories/marked`](pkg/advisories/marked)                                     | Finds the pins that a marker names as one ecosystem's packages, and raises each out of its known vulnerabilities, within the rules of a workspace                                                                                                                                                                                     | no       |
 | [`pkg/builds`](pkg/builds)                                                           | Registers with the engine's discovery the tool modules that build their CLI from source, and those that show whether a host installs one as its module does, each a collection whose every item a check runs for on its own                                                                                                           | yes      |
 | [`pkg/checks/stability`](pkg/checks/stability)                                       | Measures how stable each package of a repository is, and reports a package that depends on a less stable one, after Robert Martin's Stable Dependencies and Stable Abstractions principles                                                                                                                                            | yes      |
 | [`pkg/cli`](pkg/cli)                                                                 | Reads and writes the record a tool module is written from, its tool.yaml, and says which command-line framework a CLI reads its commands with                                                                                                                                                                                         | yes      |
@@ -489,6 +490,18 @@ The file also records which packages each source was asked about, so that one
 with no known vulnerability differs from one that nobody looked up. Unasked
 names those. AskedOn returns the day the file was written, since the revision a
 source records of its database is no older for a file that was written long ago.
+
+</details>
+
+<details><summary>pkg/advisories/marked</summary>
+
+Package marked finds the pins that a marker names as one ecosystem's packages,
+and raises each out of its known vulnerabilities, within the rules of a
+workspace.
+
+It is what the sources of advisories for such packages have in common. The
+ecosystem's package says how it names a package and how its database says what
+fixes one, and registers the source.
 
 </details>
 

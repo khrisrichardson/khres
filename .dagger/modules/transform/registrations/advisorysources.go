@@ -55,7 +55,11 @@ func advisorySources(ctx context.Context, source tree.Tree) (string, error) {
 		refs := make([]string, 0, len(sources))
 		for _, s := range sources {
 			ref := s.Fields[field]
-			refs = append(refs, names[ref.Package]+"."+ref.Name)
+
+			// Sources that pin their packages alike share one variable.
+			if name := names[ref.Package] + "." + ref.Name; !slices.Contains(refs, name) {
+				refs = append(refs, name)
+			}
 		}
 
 		return "slices.Concat(" + strings.Join(refs, ", ") + ")"

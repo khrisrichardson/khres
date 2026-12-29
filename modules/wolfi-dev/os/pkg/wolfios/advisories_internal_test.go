@@ -260,15 +260,15 @@ func TestPinnedVersions_EveryFile(t *testing.T) {
 		"a.toml": "cosign = \"9-r2\" # pin: pkg:apk/wolfi/cosign-3\n",
 	}
 
-	files, err := pinningFiles(t.Context(), source)
+	files, err := packages.Find(t.Context(), source)
 	if want := []string{inYAML, code, tools}; err != nil || !slices.Equal(files, want) {
-		t.Errorf("pinningFiles = %q, %v; want %q", files, err, want)
+		t.Errorf("Find = %q, %v; want %q", files, err, want)
 	}
 
-	pinned, err := pinnedVersions(t.Context(), source)
+	pinned, err := packages.Pinned(t.Context(), source)
 	if want := []string{pinnedVersion, "3.1.6-r4"}; err != nil || len(pinned) != 1 ||
 		!slices.Equal(pinned[cosignPackage], want) {
-		t.Errorf("pinnedVersions = %v, %v; want %s at %q", pinned, err, cosignPackage, want)
+		t.Errorf("Pinned = %v, %v; want %s at %q", pinned, err, cosignPackage, want)
 	}
 
 	record := []byte(`{"wolfi": {"packages": {"cosign-3": {"` + fixVersion + `": ["CGA-1"]}}}}`)

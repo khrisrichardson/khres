@@ -10,12 +10,34 @@ import (
 	"errors"
 
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
+	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories/marked"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/apply"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 	"github.com/khrisrichardson/khres/modules/rust-lang/cargo/internal/provider"
 )
 
+// known are the crates that osv.dev knows the vulnerabilities of.
+var known = marked.OSV{
+	Ecosystem: osv.CratesIO,
+	Packages:  crate,
+	Releases:  releases(&provider.Index{}),
+}
+
 //nolint:gochecknoinits // a reader registers itself in init, as a database/sql driver does
 func init() {
+	marked.RegisterOrder(known.Packages)
+	advisories.Register(&advisories.Source{
+		Name:        "cargo",
+		Files:       marked.Files,
+		Find:        known.Packages.Find,
+		Outputs:     marked.Floors,
+		Marks:       known.Packages.Marks,
+		Pinned:      known.Packages.Pinned,
+		Fetch:       known.Fetch,
+		RaiseWithin: known.RaiseWithin,
+	})
 	apply.RegisterVersions("pkg:cargo/", standing(&provider.Index{}))
 }
 
@@ -38,3 +60,29 @@ func standing(from *provider.Index) apply.ReadVersion {
 		return apply.Standing{}, nil
 	}
 }
+
+// releases returns what lists the versions of a crate that from has.
+func releases(
+	from *provider.Index,
+) func(ctx context.Context, name string) ([]marked.Release, error) {
+	return func(ctx context.Context, name string) ([]marked.Release, error) {
+		yanked, err := from.Versions(ctx, name)
+		if errors.Is(err, fetch.ErrNotFound) {
+			return nil, nil
+		}
+
+		if err != nil {
+			return nil, err
+		}
+
+		out := make([]marked.Release, 0, len(yanked))
+		for version, withdrawn := range yanked {
+			out = append(out, marked.Release{Version: version, Withdrawn: withdrawn})
+		}
+
+		return out, nil
+	}
+}
+
+// crate returns the name of the crate pin is of, and false for any other pin.
+func crate(pin *marker.Pin) (name string, ok bool) { return pin.Of("cargo", "") }

@@ -8,13 +8,16 @@ import (
 	"slices"
 
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/vulnerability"
-	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories/marked"
+	_ "github.com/khrisrichardson/khres/modules/npm/cli/pkg/pins"
+	_ "github.com/khrisrichardson/khres/modules/rust-lang/cargo/pkg/pins"
+	_ "github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 )
 
 // advisorySourceFiles are the patterns of the files every source of
 // advisories pins its packages in.
-var advisorySourceFiles = slices.Concat(vulnerability.Files, wolfios.AdvisoryFiles)
+var advisorySourceFiles = slices.Concat(vulnerability.Files, marked.Files)
 
 // advisorySourceOutputs are what every source of advisories raises of
 // those files.
-var advisorySourceOutputs = slices.Concat(vulnerability.Floors, wolfios.AdvisoryFloors)
+var advisorySourceOutputs = slices.Concat(vulnerability.Floors, marked.Floors)
