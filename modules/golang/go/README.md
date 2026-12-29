@@ -84,17 +84,27 @@ go run ./modules/golang/go/cmd/replaces
 
 `update` reads the module proxy, so its output changes over time with no change
 to the workspace: leave its stale check out, and run it when an upgrade is
-wanted. It moves a requirement only to a version published at least
-`releaseAgeDays` days before today, 3 unless set, since a compromised release is
-usually found and pulled within days:
+wanted:
 
 ```toml
 [modules.go-generate]
 check.skip = ["update/stale"]
-
-[modules.go-generate.settings]
-releaseAgeDays = 7
 ```
+
+It moves a requirement only to a version that is old enough, since a compromised
+release is usually found and pulled within days. The age is that of the whole
+workspace, which `minimumReleaseAge` states at the top of `update-policy.yaml`,
+at its root, and 3 days where nothing does:
+
+```yaml
+minimumReleaseAge: 7 days
+```
+
+A rule under `packageRules` may state another age for its own requirements. The
+ranges and approvals that rules state are for
+[`pins`](../../khrisrichardson/khres/cmd/pins), and `update` follows none. The
+age is no setting of the module, and Dagger says nothing of one in `dagger.toml`
+that the module does not have.
 
 With no Go module to work on, they change nothing. A formatter's generator fails
 there instead, but here `modules` may be writing the first `go.mod` at the same
@@ -267,6 +277,7 @@ a schedule, with a `--nonce` of its own for each run.
 | [`pkg/build`](pkg/build)                 | Builds a Go command from another project's source                                                                                                                                                                                                                                                                                                                                    | no       |
 | [`pkg/build/steps`](pkg/build/steps)     | Says which go commands build a Go command from source, for whatever runs them                                                                                                                                                                                                                                                                                                        | yes      |
 | [`pkg/cbom`](pkg/cbom)                   | Writes a cryptography bill of materials (CBOM) of a Go executable: the cryptographic algorithms and protocols it can run, as CycloneDX 1.6 cryptographic-asset components, each provided by the Go module that implements it                                                                                                                                                         | yes      |
+| [`pkg/cutoff`](pkg/cutoff)               | Says by when a release must have been published for a Go module's requirement to move to it, as the workspace's update policy states: a compromised release is usually found and pulled within days, so nothing moves to one that is too new                                                                                                                                         | no       |
 | [`pkg/directive`](pkg/directive)         | Checks the go directives of a repository's Go modules against `decision://a-library-names-the-oldest-go-its-dependencies-allow`: a library module, one another module of the repository requires, names the oldest Go its dependencies allow, and no older than the oldest supported Go release at its first patch, so a consumer on any Go that its dependencies admit can build it | yes      |
 | [`pkg/fetch`](pkg/fetch)                 | Reads over Go's net/http, sending a request that is safe to repeat again, with backoff, when it fails on the way, so a read survives a dropped connection or a busy server                                                                                                                                                                                                           | yes      |
 | [`pkg/golist`](pkg/golist)               | Reads the output of go list -json: one JSON object per package, as the go command writes it                                                                                                                                                                                                                                                                                          | yes      |
@@ -448,10 +459,10 @@ directory.
 | [`dagger check go-validate/planted`](cmd/validate/planted.go#L67)                     | fails when a check of this module misses a planted problem                      |
 | [`dagger check go-validate/replaces`](cmd/validate/replaces.go#L36)                   | fails when a replace directive in any go.mod has no reason                      |
 | [`dagger generate --generator=go-generate/fix -y`](cmd/generate/fix.go#L37)           | runs go fix in every Go module                                                  |
-| [`dagger generate --generator=go-generate/modules -y`](cmd/generate/main.go#L122)     | writes the go.mod and go.sum of each hand-written module that has none          |
+| [`dagger generate --generator=go-generate/modules -y`](cmd/generate/main.go#L112)     | writes the go.mod and go.sum of each hand-written module that has none          |
 | [`dagger generate --generator=go-generate/replaces -y`](cmd/generate/replaces.go#L30) | writes each go.mod's replaces of the repository's own modules                   |
 | [`dagger generate --generator=go-generate/tidy -y`](cmd/generate/tidy.go#L40)         | runs go mod tidy in every Go module that is not a Dagger module                 |
-| [`dagger generate --generator=go-generate/update -y`](cmd/generate/update.go#L74)     | moves every Go module's direct requirements to their newest releases            |
+| [`dagger generate --generator=go-generate/update -y`](cmd/generate/update.go#L75)     | moves every Go module's direct requirements to their newest releases            |
 | [`dagger generate --generator=golang/bindings -y`](cmd/golang/bindings.go#L40)        | regenerates commands.gen.go from the pinned go                                  |
 | `dagger generate --generator=golang/wolfi-lock -y`                                    | writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,            |
 

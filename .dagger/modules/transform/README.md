@@ -15,7 +15,7 @@ under the project it wraps, in [`modules`](../../../modules).
 | :------------------------------------------------ | :---------------------------------------------------------------------------- |
 | [`transform/attributes`](attributes.go#L44)       | Attributes marks in .gitattributes each file a generator writes whole         |
 | [`transform/docs`](docs.go#L76)                   | Docs writes the READMEs' reference tables from the code and the accepted list |
-| [`transform/pins`](main.go#L136)                  | Pins brings every pinned version in the workspace up to date                  |
+| [`transform/pins`](main.go#L127)                  | Pins brings every pinned version in the workspace up to date                  |
 | [`transform/registrations`](registrations.go#L60) | Registrations writes the one list of packages that register with the engine   |
 
 </details>
@@ -48,18 +48,13 @@ new version its publisher withdrew, as npm deprecates and crates.io yanks, is
 held too, and so is one whose publisher withdrew every version. The next run
 asks again, so the pin moves once its release passes.
 
-A pin moves only to a release published at least `releaseAgeDays` days before
-the day `transform/pins` runs, 3 unless set: a compromised release is usually
-found and pulled within days, so the floor keeps one out of the weekly upgrade.
-A release with no known date waits too. Each pin transformer gets the cutoff and
-moves its pin to the newest release published by then, as the
-[kustomize module](../../../modules/kubernetes-sigs/kustomize) describes. To
-wait a week:
-
-```toml
-[modules.transform.settings]
-releaseAgeDays = 7
-```
+A pin moves only to a release that was published long enough before the day
+`transform/pins` runs, 3 days unless `minimumReleaseAge` in `update-policy.yaml`
+says otherwise: a compromised release is usually found and pulled within days,
+so the floor keeps one out of the weekly upgrade. A release with no known date
+waits too. Each pin transformer gets the cutoff and moves its pin to the newest
+release published by then, as the
+[kustomize module](../../../modules/kubernetes-sigs/kustomize) describes.
 
 `transform` passes its settings on to `pins`. `transform/pins` fails on a rule
 of the policy, or a name in one, that no pin matches, and on two rules that tell

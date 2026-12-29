@@ -10,7 +10,8 @@
 // It is a strict subset. A rule names its pins by name or by a pattern with * and **,
 // and states a range, whether pre-releases count, an age in whole days, whether a release
 // needs a date to have that age, whether its pins wait for someone's approval, and the
-// group they move with. It may state the day it holds until. Read refuses any other option,
+// group they move with. It may state the day it holds until. Beside the rules, the policy
+// may state the age of every release that no rule states one for. Read refuses any other option,
 // a name or range that is a regular expression, a name that starts with ! to leave pins
 // out, an age in another unit, any condition but a day, and a rule without a description,
 // since what is passed over would look as if it held.
@@ -54,8 +55,27 @@ const (
 // Policy is a workspace's rules for its pins. A later rule overrides an earlier one
 // that matches the same pin, option by option.
 type Policy struct {
-	Env          Env    `yaml:"env"`
-	PackageRules []Rule `yaml:"packageRules"`
+	Env Env `yaml:"env"`
+	// MinimumReleaseAge is how long a release waits before anything of the workspace moves
+	// to it, in whole days, such as "7 days", where no rule states another age. ReleaseAgeDays
+	// reads it.
+	MinimumReleaseAge string `yaml:"minimumReleaseAge"`
+	PackageRules      []Rule `yaml:"packageRules"`
+}
+
+// unstatedDays is how many days a release waits in a workspace that states no age: a
+// compromised release is usually found and pulled within days.
+const unstatedDays = 3
+
+// ReleaseAgeDays returns how many days a release waits where no rule states an age: the
+// workspace's own minimumReleaseAge, or 3 without one.
+func (p *Policy) ReleaseAgeDays() int {
+	// Read refused an age days cannot read, but for none.
+	if n, err := days(p.MinimumReleaseAge); err == nil {
+		return n
+	}
+
+	return unstatedDays
 }
 
 // Env are the variables that a lookup runs with.
@@ -172,6 +192,12 @@ func Read(contents string) (*Policy, error) {
 
 	if err := checkPrivate(p.Env.GoPrivate); err != nil {
 		errs = append(errs, fmt.Errorf("env: %s: %w", GoPrivate, err))
+	}
+
+	if p.MinimumReleaseAge != "" {
+		if _, err := days(p.MinimumReleaseAge); err != nil {
+			errs = append(errs, err)
+		}
 	}
 
 	for i := range p.PackageRules {

@@ -17,9 +17,6 @@ type Pins struct {
 	GitHubToken *dagger.Secret
 
 	// +private
-	ReleaseAgeDays int
-
-	// +private
 	PrivateModules *dagger.Directory
 
 	// +private
@@ -35,12 +32,6 @@ func New(
 	// hour: the lookups ask it for releases, and apply for the digests of their files.
 	// +optional
 	githubToken *dagger.Secret,
-	// How many days ago a release must have been published for a pin to move to it,
-	// counted from the start of today in UTC. A rule of update-policy.yaml may state
-	// another age for its own pins.
-	// +optional
-	// +default=3
-	releaseAgeDays int,
 	// The Go modules that update-policy.yaml's env names as private, laid out as a Go
 	// module proxy serves them, so that apply-requirements needs no access to their
 	// hosts. One that is not there is fetched from its own host.
@@ -57,7 +48,6 @@ func New(
 ) *Pins {
 	return &Pins{
 		GitHubToken:      githubToken,
-		ReleaseAgeDays:   releaseAgeDays,
 		PrivateModules:   privateModules,
 		OneVersionGroups: oneVersionGroups,
 		AnyVersionGroups: anyVersionGroups,

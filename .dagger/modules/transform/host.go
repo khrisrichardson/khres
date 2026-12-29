@@ -36,8 +36,7 @@ func (t *Transform) host() moves.Host[treedirectory.Tree] { return host{t} }
 // pinsModule returns the pins module with the settings of t.
 func (t *Transform) pinsModule() *pins.Pins {
 	return pins.New(pins.PinsOpts{
-		GitHubToken: t.GitHubToken, ReleaseAgeDays: t.ReleaseAgeDays,
-		PrivateModules:   t.PrivateModules,
+		GitHubToken: t.GitHubToken, PrivateModules: t.PrivateModules,
 		OneVersionGroups: t.OneVersionGroups, AnyVersionGroups: t.AnyVersionGroups,
 	})
 }
@@ -191,7 +190,12 @@ func releasedBefore(now time.Time, days int) (string, error) {
 func (t *Transform) attempt(
 	ctx context.Context, source tree.Tree, now time.Time,
 ) (opts kustomize.KustomizeKrmFunctionAttemptOpts, err error) {
-	before, err := releasedBefore(now, t.ReleaseAgeDays)
+	rules, err := policy.Stated(ctx, source)
+	if err != nil {
+		return opts, err
+	}
+
+	before, err := releasedBefore(now, rules.ReleaseAgeDays())
 	if err != nil {
 		return opts, err
 	}

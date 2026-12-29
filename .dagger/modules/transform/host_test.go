@@ -32,13 +32,14 @@ func TestReleasedBefore(t *testing.T) {
 	}
 }
 
-// The pin transformers get the cutoff releaseAgeDays gives, and nothing runs with a
-// negative one. They get the update rules of a source that states them.
+// The pin transformers get the cutoff of the age the workspace's policy states, or of 3
+// days, and nothing runs under a policy that cannot be read. They get the update rules of a
+// source that states them.
 func TestAttempt(t *testing.T) {
 	now := time.Date(2026, 12, 12, 9, 0, 0, 0, time.UTC)
 
-	opts, err := (&Transform{ReleaseAgeDays: 7}).attempt(t.Context(), tree.Files{}, now)
-	if want := "2026-12-05T00:00:00Z"; err != nil || opts.ReleasedBefore != want {
+	opts, err := (&Transform{}).attempt(t.Context(), tree.Files{}, now)
+	if want := "2026-12-09T00:00:00Z"; err != nil || opts.ReleasedBefore != want {
 		t.Errorf("attempt = %s, %v; want %s", opts.ReleasedBefore, err, want)
 	}
 
@@ -50,19 +51,26 @@ func TestAttempt(t *testing.T) {
 
 	stated := tree.Files{
 		"env.yaml": "A: 1.0.0 # pin: pkg:npm/widget # kpt-set: ${" + setter + "}\n",
-		updates.File: "packageRules:\n- description: why\n  matchDepNames: [pkg:npm/widget]\n" +
+		updates.File: "minimumReleaseAge: 7 days\npackageRules:\n- description: why\n" +
+			"  matchDepNames: [pkg:npm/widget]\n" +
 			"  minimumReleaseAge: 1 days\n",
 	}
 
-	opts, err = (&Transform{ReleaseAgeDays: 7}).attempt(t.Context(), stated, now)
+	opts, err = (&Transform{}).attempt(t.Context(), stated, now)
+	if want := "2026-12-05T00:00:00Z"; opts.ReleasedBefore != want {
+		t.Errorf("attempt in a workspace that waits 7 days = %s; want %s", opts.ReleasedBefore, want)
+	}
+
 	if want := `{"` + setter + `":{"allowedVersions":"~1.0.0","releasedBefore":` +
 		`"2026-12-11T00:00:00Z"}}`; err != nil ||
 		opts.UpdateRules != want {
 		t.Errorf("attempt has the rules %s, %v; want %s", opts.UpdateRules, err, want)
 	}
 
-	opts, err = (&Transform{ReleaseAgeDays: -1}).attempt(t.Context(), tree.Files{}, now)
+	stated[updates.File] = "minimumReleaseAge: 2 weeks\n"
+
+	opts, err = (&Transform{}).attempt(t.Context(), stated, now)
 	if err == nil {
-		t.Errorf("attempt with releaseAgeDays -1 = %s, want an error", opts.ReleasedBefore)
+		t.Errorf("attempt with an age in weeks = %s, want an error", opts.ReleasedBefore)
 	}
 }

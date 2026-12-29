@@ -160,8 +160,8 @@ type asked struct {
 
 // Ask returns what Renovate is asked about pins, each held to what rules, the update
 // policy, says of it. A pin whose range the policy does not state may move to patches
-// only, and a release waits releaseAgeDays where it states no age.
-func Ask(pins []Pin, rules *policy.Policy, releaseAgeDays int) (*Asked, error) {
+// only.
+func Ask(pins []Pin, rules *policy.Policy) (*Asked, error) {
 	a := &Asked{
 		pins: pins, sources: make([]source, len(pins)), unasked: make([]error, len(pins)),
 		narrow: make([]bool, len(pins)), ranges: make([]string, len(pins)),
@@ -181,7 +181,7 @@ func Ask(pins []Pin, rules *policy.Policy, releaseAgeDays int) (*Asked, error) {
 	}
 
 	for _, registry := range slices.Sorted(maps.Keys(of)) {
-		run, err := a.run(registry, of[registry], rules, releaseAgeDays)
+		run, err := a.run(registry, of[registry], rules)
 		if err != nil {
 			return nil, err
 		}
@@ -265,9 +265,7 @@ func (a *Asked) Found(answers map[string]Answer) (found []pinsreport.Found, prob
 }
 
 // run returns what registry is asked about the pins at.
-func (a *Asked) run(
-	registry string, at []int, rules *policy.Policy, releaseAgeDays int,
-) (Run, error) {
+func (a *Asked) run(registry string, at []int, rules *policy.Policy) (Run, error) {
 	config := configuration{
 		EnabledManagers: []string{"custom.jsonata"},
 		CustomManagers: []customManager{{
@@ -285,7 +283,7 @@ func (a *Asked) run(
 	for _, i := range at {
 		from, update := &a.sources[i], rules.For(&a.pins[i].Pin)
 
-		days := releaseAgeDays
+		days := rules.ReleaseAgeDays()
 		if update.ReleaseAgeDays != nil {
 			days = *update.ReleaseAgeDays
 		}

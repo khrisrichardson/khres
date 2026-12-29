@@ -34,7 +34,7 @@ func TestAnswersTo(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	asked, err := pinsrenovate.Ask(pins, &policy.Policy{}, 0)
+	asked, err := pinsrenovate.Ask(pins, &policy.Policy{MinimumReleaseAge: "0 days"})
 	if err != nil {
 		t.Fatal(err)
 	}

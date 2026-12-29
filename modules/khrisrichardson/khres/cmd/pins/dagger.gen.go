@@ -47,13 +47,11 @@ func convertSlice[I any, O any](in []I, f func(I) O) []O {
 func (r Pins) MarshalJSON() ([]byte, error) {
 	var concrete struct {
 		GitHubToken      *dagger.Secret
-		ReleaseAgeDays   int
 		PrivateModules   *dagger.Directory
 		OneVersionGroups []string
 		AnyVersionGroups []string
 	}
 	concrete.GitHubToken = r.GitHubToken
-	concrete.ReleaseAgeDays = r.ReleaseAgeDays
 	concrete.PrivateModules = r.PrivateModules
 	concrete.OneVersionGroups = r.OneVersionGroups
 	concrete.AnyVersionGroups = r.AnyVersionGroups
@@ -63,7 +61,6 @@ func (r Pins) MarshalJSON() ([]byte, error) {
 func (r *Pins) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
 		GitHubToken      *dagger.Secret
-		ReleaseAgeDays   int
 		PrivateModules   *dagger.Directory
 		OneVersionGroups []string
 		AnyVersionGroups []string
@@ -73,7 +70,6 @@ func (r *Pins) UnmarshalJSON(bs []byte) error {
 		return err
 	}
 	r.GitHubToken = concrete.GitHubToken
-	r.ReleaseAgeDays = concrete.ReleaseAgeDays
 	r.PrivateModules = concrete.PrivateModules
 	r.OneVersionGroups = concrete.OneVersionGroups
 	r.AnyVersionGroups = concrete.AnyVersionGroups
@@ -379,13 +375,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg githubToken", err))
 				}
 			}
-			var releaseAgeDays int
-			if inputArgs["releaseAgeDays"] != nil {
-				err = json.Unmarshal([]byte(inputArgs["releaseAgeDays"]), &releaseAgeDays)
-				if err != nil {
-					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg releaseAgeDays", err))
-				}
-			}
 			var privateModules *core.Directory
 			if inputArgs["privateModules"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["privateModules"]), &privateModules)
@@ -407,7 +396,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg anyVersionGroups", err))
 				}
 			}
-			return New(githubToken, releaseAgeDays, privateModules, oneVersionGroups, anyVersionGroups), nil
+			return New(githubToken, privateModules, oneVersionGroups, anyVersionGroups), nil
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

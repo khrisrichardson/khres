@@ -39,9 +39,6 @@ type Transform struct {
 	GitHubToken *dagger.Secret
 
 	// +private
-	ReleaseAgeDays int
-
-	// +private
 	PrivateModules *dagger.Directory
 
 	// +private
@@ -66,11 +63,6 @@ func New(
 	// hour; pins needs it when a setter names a release asset.
 	// +optional
 	githubToken *dagger.Secret,
-	// How many days ago a release must have been published for pins to move a pin to
-	// it, counted from the start of today in UTC.
-	// +optional
-	// +default=3
-	releaseAgeDays int,
 	// The Go modules that update-policy.yaml's env names as private, laid out as a Go
 	// module proxy serves them, so that docs and apply-requirements need no access to
 	// their hosts. One that is not there is fetched from its own host.
@@ -90,7 +82,6 @@ func New(
 		DockerConfig:   dockerConfig,
 		NpmToken:       npmToken,
 		GitHubToken:    githubToken,
-		ReleaseAgeDays: releaseAgeDays,
 		PrivateModules: privateModules,
 
 		OneVersionGroups: oneVersionGroups,
@@ -120,8 +111,8 @@ var pinsFiles = declaration.Files{
 // To look them up, it runs every pin transformer the workspace has: each KRM
 // function the kustomize module finds that pins a setter of the workspace, as its
 // Claims say. Each runs on the output of the one before, and after those its
-// module depends on, so Git tags come first. A pin moves only to a release
-// published at least releaseAgeDays before the day it runs, since a compromised
+// module depends on, so Git tags come first. A pin moves only to a release as old
+// as minimumReleaseAge of update-policy.yaml, 3 days without one, since a compromised
 // release is usually found and pulled within days, and to none without a known
 // date. One whose new image or GitHub release asset its signature rule rejects,
 // such as a release published unsigned, is held, and so is one whose publisher

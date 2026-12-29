@@ -62,7 +62,7 @@ func (r *Pins) Advisories(ws *Workspace) *Generator { // pins (../../advisories.
 // whether every one did. A version the report holds back, as one released too
 // recently, moves no pin, and is no fault. An image waits too, and Held says so, until
 // the build date it states is as long ago as a release must be before a pin may move to it:
-// releaseAgeDays, or the days update-policy.yaml states. Only a tag that names no one
+// the days update-policy.yaml states, or 3. Only a tag that names no one
 // release does not wait.
 //
 // Of several versions the report offers a pin, it moves to the newest that
@@ -693,44 +693,32 @@ type PinsOpts struct {
 	// GitHub token for GitHub's API, which limits unauthenticated reads to 60 an
 	// hour: the lookups ask it for releases, and apply for the digests of their files.
 	//
-	GitHubToken *Secret // pins (../../main.go:37:2)
-	//
-	// How many days ago a release must have been published for a pin to move to it,
-	// counted from the start of today in UTC. A rule of update-policy.yaml may state
-	// another age for its own pins.
-	//
-	//
-	// Default: 3
-	ReleaseAgeDays int // pins (../../main.go:43:2)
+	GitHubToken *Secret // pins (../../main.go:34:2)
 	//
 	// The Go modules that update-policy.yaml's env names as private, laid out as a Go
 	// module proxy serves them, so that apply-requirements needs no access to their
 	// hosts. One that is not there is fetched from its own host.
 	//
-	PrivateModules *Directory // pins (../../main.go:48:2)
+	PrivateModules *Directory // pins (../../main.go:39:2)
 	//
 	// The groups of update-policy.yaml, each by its groupName, whose pins are to be at one
 	// version. Apply reports one whose pins are not.
 	//
-	OneVersionGroups []string // pins (../../main.go:52:2)
+	OneVersionGroups []string // pins (../../main.go:43:2)
 	//
 	// The groups whose pins need not be at one version, though they are now. Those of a
 	// group in neither list stay at one version while they are at one.
 	//
-	AnyVersionGroups []string // pins (../../main.go:56:2)
+	AnyVersionGroups []string // pins (../../main.go:47:2)
 }
 
 // New takes the credentials that lookups may need, and what moves the pins.
-func (r *Query) Pins(opts ...PinsOpts) *Pins { // pins (../../main.go:33:1)
+func (r *Query) Pins(opts ...PinsOpts) *Pins { // pins (../../main.go:30:1)
 	q := r.query.Select("pins")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `githubToken` optional argument
 		if !querybuilder.IsZeroValue(opts[i].GitHubToken) {
 			q = q.Arg("githubToken", opts[i].GitHubToken)
-		}
-		// `releaseAgeDays` optional argument
-		if !querybuilder.IsZeroValue(opts[i].ReleaseAgeDays) {
-			q = q.Arg("releaseAgeDays", opts[i].ReleaseAgeDays)
 		}
 		// `privateModules` optional argument
 		if !querybuilder.IsZeroValue(opts[i].PrivateModules) {

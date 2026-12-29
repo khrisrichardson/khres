@@ -45,16 +45,13 @@ dagger call pins lookup report export --path report.json
 dagger call pins apply --report report.json changes export --path .
 ```
 
-A workspace states its settings in its `dagger.toml`. `releaseAgeDays` is how
-many days a release waits before a pin moves to it, 3 unless set, since a
-compromised release is usually found and pulled within days. A GitHub token
-needs no permission, and saves the lookups from the 60 reads an hour that
-GitHub's API allows without one:
+A workspace states its settings in its `dagger.toml`. A GitHub token needs no
+permission, and saves the lookups from the 60 reads an hour that GitHub's API
+allows without one:
 
 ```toml
 [modules.pins.settings]
 githubToken = "env://GITHUB_TOKEN"
-releaseAgeDays = 7
 ```
 
 The lookup asks [Renovate](../../../../renovatebot/renovate) about each marked
@@ -106,6 +103,22 @@ that a release with no known date may move the pin,
 pin until someone approves it, `dependencyDashboardApproval: true`. Any other
 option is an error. A pin whose line names a kustomize Transformer follows that
 alone, but for whether it waits for approval.
+
+Above the rules, `minimumReleaseAge` states how long a release waits where no
+rule says otherwise, as Renovate's option of that name does at the top of its
+configuration:
+
+```yaml
+minimumReleaseAge: 7 days
+```
+
+Without it a release waits 3 days, since a compromised one is usually found and
+pulled within days. With `0 days` nothing waits past the end of the day, in UTC,
+that it was released on. It holds for every pin and every requirement of a
+`go.mod`, and [`go-generate`](../../../../golang/go)'s `update` and the pin
+transformers follow it too, so it is the one place to state the age. No module
+has a setting for it, and Dagger says nothing of a setting in `dagger.toml` that
+its module does not have: an age stated there holds for nothing.
 
 A pin that no rule gives a range moves to patches only, those with the major and
 minor version it is at. One at no such version stays where it is, as an APK, a
@@ -235,14 +248,13 @@ version of it in `held` with the rule's description.
 Renovate knows when a release was published only where its source says so, which
 few image registries do, so `apply` reads the build date a new image states in
 its config, linux/amd64's for one of several platforms. That date is the
-publisher's own word. An image dated after the floor's cutoff, that of
-`releaseAgeDays` or of the pin's `minimumReleaseAge` in `update-policy.yaml`,
-waits, and so does one with no known date, as a reproducible build that writes
-1970-01-01. Such a pin is in `held` too. A tag that names no one release, such
-as `latest`, moves as published, since it keeps no older build to wait on. Of
-any other pin `apply` takes the report's word: what `lookup` holds for its age
-stays, and a report from elsewhere that offers a version without its date moves
-the pin.
+publisher's own word. An image dated after the cutoff of the pin's
+`minimumReleaseAge`, a rule's or the workspace's, waits, and so does one with no
+known date, as a reproducible build that writes 1970-01-01. Such a pin is in
+`held` too. A tag that names no one release, such as `latest`, moves as
+published, since it keeps no older build to wait on. Of any other pin `apply`
+takes the report's word: what `lookup` holds for its age stays, and a report
+from elsewhere that offers a version without its date moves the pin.
 
 An image that waits gives way to an older version the report offers. For a pin
 that takes patches alone, that is any newer patch. Another is offered only the
