@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/Masterminds/semver/v3"
 
@@ -20,13 +21,13 @@ import (
 const anyVersion = "*"
 
 // Outside returns what says why source's update policy keeps pins of one package from a
-// version, as pkg/pins/apply asks it. A source with no policy keeps none from any. A pin
+// version at now, as pkg/pins/apply asks it. A source with no policy keeps none from any. A pin
 // that does not follow the policy has nothing that says so.
 //
 // It allows what Of has the transformers pick from: the range a rule states, or the
 // patches of the pin's version when none does.
 func Outside(
-	ctx context.Context, source tree.Tree,
+	ctx context.Context, source tree.Tree, now time.Time,
 ) (func(of []marker.Pin) func(version string) string, error) {
 	if ok, err := source.Exists(ctx, File); err != nil || !ok {
 		return nil, err
@@ -36,6 +37,8 @@ func Outside(
 	if err != nil {
 		return nil, err
 	}
+
+	p = p.On(now)
 
 	following, err := followersOf(ctx, source)
 	if err != nil {
@@ -60,7 +63,7 @@ const IsPrivate = "it is private, by GOPRIVATE of " + File +
 // OutsideRequired returns what Outside does for the direct requirements of source's go.mod
 // files, which all follow its update policy. A private one stays where it is.
 func OutsideRequired(
-	ctx context.Context, source tree.Tree,
+	ctx context.Context, source tree.Tree, now time.Time,
 ) (func(of []marker.Pin) func(version string) string, error) {
 	if ok, err := source.Exists(ctx, File); err != nil || !ok {
 		return nil, err
@@ -70,6 +73,8 @@ func OutsideRequired(
 	if err != nil {
 		return nil, err
 	}
+
+	p = p.On(now)
 
 	return func(of []marker.Pin) func(version string) string {
 		// A requirement's symbol is its module path.

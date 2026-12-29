@@ -176,17 +176,19 @@ func (t *Transform) applyReport(
 		return wolfi.New().Versions(ctx, names)
 	})
 
-	tooNew, err := t.tooNew(ctx, tree, time.Now())
+	now := time.Now()
+
+	tooNew, err := t.tooNew(ctx, tree, now)
 	if err != nil {
 		return nil, err
 	}
 
-	outside, err := updates.Outside(ctx, tree)
+	outside, err := updates.Outside(ctx, tree, now)
 	if err != nil {
 		return nil, err
 	}
 
-	approval, err := updates.Approval(ctx, tree)
+	approval, err := updates.Approval(ctx, tree, now)
 	if err != nil {
 		return nil, err
 	}

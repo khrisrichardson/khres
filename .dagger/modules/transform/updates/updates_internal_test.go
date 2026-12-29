@@ -74,7 +74,7 @@ func rulesOf(t *testing.T, listed ...string) (string, error) {
 
 	required := []marker.Pin{{File: "go.mod", Purl: "pkg:golang/example.com/b"}}
 
-	return Of(p, pins, required, []string{next}, func(days int) (string, error) {
+	return Of(p, passes, pins, required, []string{next}, func(days int) (string, error) {
 		if days == 0 {
 			return "", errors.New("no such day")
 		}
@@ -213,11 +213,11 @@ func TestRead(t *testing.T) {
 
 	patches := `{"` + next + `":{"allowedVersions":"~1.0.0"},"` + other +
 		`":{"allowedVersions":"~1.0.0"},"` + widget + `":{"allowedVersions":"~1.0.0"}}`
-	if got, err := Read(t.Context(), files, now); err != nil || got != patches {
+	if got, err := Read(t.Context(), files, passes, now); err != nil || got != patches {
 		t.Errorf("without a policy: %s, %v; want %s", got, err, patches)
 	}
 
-	if got, err := Read(t.Context(), tree.Files{}, now); err != nil || got != "" {
+	if got, err := Read(t.Context(), tree.Files{}, passes, now); err != nil || got != "" {
 		t.Errorf("without a pin: %s, %v", got, err)
 	}
 
@@ -232,12 +232,12 @@ func TestRead(t *testing.T) {
 	const waits = `{"allowedVersions":"~1.0.0","releasedBefore":"now"}`
 
 	want := `{"` + other + `":` + waits + `,"` + widget + `":` + waits + `}`
-	if got, err := Read(t.Context(), stated, now); err != nil || got != want {
+	if got, err := Read(t.Context(), stated, passes, now); err != nil || got != want {
 		t.Errorf("Read = %s, %v; want %s", got, err, want)
 	}
 
 	stated[File] = notARule
-	if got, err := Read(t.Context(), stated, now); err == nil ||
+	if got, err := Read(t.Context(), stated, passes, now); err == nil ||
 		!strings.HasPrefix(err.Error(), File+": ") {
 		t.Errorf("Read of an option that is not a rule's = %s, %v", got, err)
 	}
@@ -255,13 +255,13 @@ func TestReadMarkedAlone(t *testing.T) {
 	cutoff := func(int) (string, error) { return "", nil }
 
 	want := `{"` + other + `":{"allowedVersions":"*"}}`
-	if got, err := Read(t.Context(), source, cutoff); err != nil || got != want {
+	if got, err := Read(t.Context(), source, passes, cutoff); err != nil || got != want {
 		t.Errorf("Read = %s, %v; want %s", got, err, want)
 	}
 
 	source["b/env.yaml"] = pin("B", "pkg:npm/other", other)
 
-	if got, err := Read(t.Context(), source, cutoff); err == nil ||
+	if got, err := Read(t.Context(), source, passes, cutoff); err == nil ||
 		!strings.Contains(err.Error(), "a/pinned.go") || !strings.Contains(err.Error(), "b/env.yaml") {
 		t.Errorf("Read = %s, %v; want an error that names both files", got, err)
 	}
@@ -270,7 +270,7 @@ func TestReadMarkedAlone(t *testing.T) {
 	source = tree.Files{
 		File: rules, "a/pinned.go": strings.Replace(line, "npm/", "golang/go", 1) + "\n",
 	}
-	if got, err := Read(t.Context(), source, cutoff); err == nil {
+	if got, err := Read(t.Context(), source, passes, cutoff); err == nil {
 		t.Errorf("Read = %s; want an error", got)
 	}
 }
@@ -294,7 +294,7 @@ func TestCutoffs(t *testing.T) {
 	}
 	maps.Copy(stated, files)
 
-	cutoffOf, err := Cutoffs(t.Context(), stated, 3, day)
+	cutoffOf, err := Cutoffs(t.Context(), stated, passes, 3, day)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -308,7 +308,7 @@ func TestCutoffs(t *testing.T) {
 		}
 	}
 
-	if _, err := Cutoffs(t.Context(), stated, -1, day); err == nil {
+	if _, err := Cutoffs(t.Context(), stated, passes, -1, day); err == nil {
 		t.Error("Cutoffs of a negative age: want an error")
 	}
 }

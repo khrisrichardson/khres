@@ -90,7 +90,7 @@ func TestOutside(t *testing.T) {
 
 	widgetA, widgetB := at[aFile+" pkg:npm/widget"], at[bFile+" pkg:npm/widget"]
 
-	of, err := Outside(t.Context(), stated)
+	of, err := Outside(t.Context(), stated, passes)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,12 +107,12 @@ func TestOutside(t *testing.T) {
 		t.Error("a pin whose Transformer is explicit follows the policy")
 	}
 
-	if of, err := Outside(t.Context(), files); err != nil || of != nil {
+	if of, err := Outside(t.Context(), files, passes); err != nil || of != nil {
 		t.Errorf("Outside without a policy = %v, %v; want none", of != nil, err)
 	}
 
 	stated[File] = notARule
-	if _, err := Outside(t.Context(), stated); err == nil {
+	if _, err := Outside(t.Context(), stated, passes); err == nil {
 		t.Error("Outside of an option that is not a rule's: want an error")
 	}
 }
@@ -141,7 +141,7 @@ func TestOutsideRequired(t *testing.T) {
 	of, err := OutsideRequired(t.Context(), tree.Files{
 		File: "env:\n  GOPRIVATE: example.com/Team\npackageRules:\n- description: tested here\n" +
 			"  matchDepNames: ['pkg:golang/**']\n  allowedVersions: '*'\n",
-	})
+	}, passes)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -40,10 +40,10 @@ type rule struct {
 	Held            bool   `json:"held,omitempty"`
 }
 
-// Read returns the rules of source's update policy, as Of does. A source with none
+// Read returns the rules of source's update policy at now, as Of does. A source with none
 // states nothing, so its pins take patches only.
 func Read(
-	ctx context.Context, source tree.Tree, cutoff func(days int) (string, error),
+	ctx context.Context, source tree.Tree, now time.Time, cutoff func(days int) (string, error),
 ) (string, error) {
 	p, err := policy.Stated(ctx, source)
 	if err != nil {
@@ -65,10 +65,10 @@ func Read(
 		return "", err
 	}
 
-	return Of(p, pins, required, transformers, cutoff)
+	return Of(p, now, pins, required, transformers, cutoff)
 }
 
-// Of returns the rules p has for pins, a workspace's marked ones, as the pin
+// Of returns the rules p has at now for pins, a workspace's marked ones, as the pin
 // transformers read them, and "" when there are no pins. A pin whose range p does not
 // state may move to patches only. required are the requirements of its go.mod files,
 // which p has rules for too, and have none here. transformers are the names of the
@@ -78,8 +78,8 @@ func Read(
 // It fails for a rule, or a name in one, that no pin it could move matches, and for two
 // pins of one source that the policy tells apart.
 func Of(
-	p *policy.Policy, pins []marked.Pin, required []marker.Pin, transformers []string,
-	cutoff func(days int) (string, error),
+	p *policy.Policy, now time.Time, pins []marked.Pin, required []marker.Pin,
+	transformers []string, cutoff func(days int) (string, error),
 ) (string, error) {
 	followed := slices.DeleteFunc(slices.Clone(pins), func(pin marked.Pin) bool {
 		return !follows(&pin, transformers)
@@ -88,6 +88,7 @@ func Of(
 		return "", err
 	}
 
+	p = p.On(now)
 	rules := map[string]rule{}
 	sources := map[khrespins.Source][]*marked.Pin{}
 
@@ -138,11 +139,12 @@ func Of(
 	return string(contents), nil
 }
 
-// Cutoffs returns the release-age floor's cutoff of each of source's pins: cutoff of the
-// days its update policy states for the pin, or of days when it states none or a
+// Cutoffs returns the release-age floor's cutoff of each of source's pins at now: cutoff of
+// the days its update policy states for the pin, or of days when it states none or a
 // Transformer of the pin's own states its policy.
 func Cutoffs(
-	ctx context.Context, source tree.Tree, days int, cutoff func(days int) (time.Time, error),
+	ctx context.Context, source tree.Tree, now time.Time, days int,
+	cutoff func(days int) (time.Time, error),
 ) (func(pin *marker.Pin) time.Time, error) {
 	floor, err := cutoff(days)
 	if err != nil {
@@ -153,6 +155,8 @@ func Cutoffs(
 	if err != nil {
 		return nil, err
 	}
+
+	p = p.On(now)
 
 	following, err := followersOf(ctx, source)
 	if err != nil {

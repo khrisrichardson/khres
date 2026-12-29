@@ -79,10 +79,10 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("CompareLookups", typeDef.withKind(TypeDefKind.STRING_KIND))
-            .withDescription("CompareLookups returns, in Markdown, each marked pin of the workspace that Lookup and\nLookupWithRenovate would have Apply treat differently, with what each comes to and why,\nand changes nothing.\n\nApply judges what either lookup offers, so the versions compared are the ones it would\nwrite. A pin that only one lookup knows a newer version of, or that one could not look\nup, is listed too, though both leave it where it is. The lookups run one after the\nother, so a release published in between is a difference that is neither's.")
+            .withDescription("CompareLookups returns, in Markdown, each marked pin of the workspace that Lookup and\nLookupWithRenovate would have Apply treat differently, with what each comes to and why,\nand changes nothing.\n\nApply judges what either lookup offers, so the versions compared are the ones it would\nwrite. A pin that only one lookup knows a newer version of, or that one could not look\nup, is listed too, though both leave it where it is. The lookups run one after the\nother, so a release published in between is a difference that is neither's.\n\nThe rules of update-policy.yaml whose day has passed follow, since they are there to\nremove.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)
-            .withSourceMap(sourceMap("renovate.go", 81, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("renovate.go", 81, 57))
+            .withSourceMap(sourceMap("renovate.go", 87, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("renovate.go", 87, 57))
         )
         .withFunction(
           function("Docs", typeDef.withObject("Changeset"))
@@ -116,8 +116,8 @@ type Entrypoint implements ModuleEntrypoint {
           function("Lookup", typeDef.withObject("LookedUp"))
             .withDescription("Lookup reports, for every marked pin of the workspace, whether it is current, and\nchanges nothing.\n\nIt looks the pins up as Pins does and holds the versions Pins holds, so it says\nwhat Pins would do. The report is Renovate's report.json, with each package\nnamed by its purl, as Apply reads it. A pin that is current has no update. One\nthat moves has the version it moves to. One that is held has the version held\nback, with pendingChecks set and the reason in prBodyNotes. One written from a\nfile of the workspace, as the engine's image is from dagger.toml, is skipped.\n\nA pin whose source could not be read has a warning that says why, and never\nreads as current. The others are still reported, and Outcome says that the run\ncould not look up every pin. A version has a releaseTimestamp only where it is\nheld for its age, since the lookups report no other's.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)
-            .withSourceMap(sourceMap("lookup.go", 59, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("lookup.go", 59, 49))
+            .withSourceMap(sourceMap("lookup.go", 66, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("lookup.go", 66, 49))
         )
         .withFunction(
           function("LookupRequirements", typeDef.withObject("LookedUp"))
@@ -130,8 +130,8 @@ type Entrypoint implements ModuleEntrypoint {
           function("LookupWithRenovate", typeDef.withObject("LookedUp"))
             .withDescription("LookupWithRenovate reports what Lookup does, as Renovate finds it, and changes nothing.\n\nRenovate asks each registry in a run of its own, all at once, and holds each pin to\nwhat update-policy.yaml says of it. A registry that refuses, as one over its limit\ndoes, costs its own pins, which have a warning that says so, and no others. A version\nthat the policy or the release-age floor holds back is named, with pendingChecks set.\n\nA release that fixes a known vulnerability of the one a pin is at, or would move to,\ndoes not wait for its age, as osv.dev knows npm packages, crates, Wolfi packages and Go\nmodules. The policy still keeps a pin from it.\n\nApply still has to say of an image how old it is, since few image registries do, and of\nany version whether its signature rule accepts it. A Transformer's own policy is not\nread here: state it in update-policy.yaml.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)
-            .withSourceMap(sourceMap("renovate.go", 46, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("renovate.go", 47, 23))
+            .withSourceMap(sourceMap("renovate.go", 47, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("renovate.go", 48, 23))
         )
         .withFunction(
           function("Pins", typeDef.withObject("Changeset"))
@@ -177,11 +177,12 @@ type Entrypoint implements ModuleEntrypoint {
         .withField("Held", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Held names each pin that waits for a version, and why: the report holds the version\nback, the update policy wants someone to approve it, or the build date that the image\nit offers states is too recent or is none. That is no fault, so it leaves Outcome as\nit is.", sourceMap: sourceMap("applied.go", 62, 2))
         .withField("Receipt", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Receipt is the run in SARIF 2.1.0: the files it examined and the pins it\nrefused.", sourceMap: sourceMap("applied.go", 65, 2))
         .withField("Changes", typeDef.withObject("Changeset"), description: "Changes are the pins that moved.", sourceMap: sourceMap("applied.go", 67, 2)),
-      typeDef.withObject("LookedUp", description: "LookedUp is what Lookup found of the workspace's pins.", sourceMap: sourceMap("lookup.go", 31, 6))
-        .withField("Outcome", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Outcome is how the run ended: clean, when every pin was looked up, whether or\nnot it is current; or could not run, when one was not.", sourceMap: sourceMap("lookup.go", 34, 2))
-        .withField("Reason", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Reason names each pin that was not looked up, and why. It is empty when\nOutcome is clean.", sourceMap: sourceMap("lookup.go", 37, 2))
-        .withField("Receipt", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Receipt is the run in SARIF 2.1.0: the files whose pins it looked up.", sourceMap: sourceMap("lookup.go", 39, 2))
-        .withField("Report", typeDef.withObject("File"), description: "Report is Renovate's report.json, whatever the outcome.", sourceMap: sourceMap("lookup.go", 41, 2))
+      typeDef.withObject("LookedUp", description: "LookedUp is what Lookup found of the workspace's pins.", sourceMap: sourceMap("lookup.go", 34, 6))
+        .withField("Outcome", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Outcome is how the run ended: clean, when every pin was looked up, whether or\nnot it is current; or could not run, when one was not.", sourceMap: sourceMap("lookup.go", 37, 2))
+        .withField("Reason", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Reason names each pin that was not looked up, and why. It is empty when\nOutcome is clean.", sourceMap: sourceMap("lookup.go", 40, 2))
+        .withField("Receipt", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Receipt is the run in SARIF 2.1.0: the files whose pins it looked up.", sourceMap: sourceMap("lookup.go", 42, 2))
+        .withField("Passed", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Passed names each rule of update-policy.yaml whose day has passed. It no longer holds\na pin here, and is there to remove: a fix for a vulnerability that it leaves out still\nwaits for that. It is no fault, so it leaves Outcome as it is.", sourceMap: sourceMap("lookup.go", 46, 2))
+        .withField("Report", typeDef.withObject("File"), description: "Report is Renovate's report.json, whatever the outcome.", sourceMap: sourceMap("lookup.go", 48, 2))
     ]
   }
 

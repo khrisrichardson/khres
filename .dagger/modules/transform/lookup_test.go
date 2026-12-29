@@ -6,13 +6,44 @@ package main
 import (
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 	pinsreport "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/report"
 
 	"dagger/transform/moves"
 )
+
+// A rule whose day has passed is named beside the report, and is no fault.
+func TestLookedUpAs_Passed(t *testing.T) {
+	source := tree.Files{policy.File: "packageRules:\n- description: v4 breaks the tables\n" +
+		"  matchDepNames: [pkg:npm/prettier]\n  allowedVersions: < 4.0.0\n" +
+		"  matchJsonata: [\"$now() < '2027-06-01'\"]\n"}
+	day := time.Date(2027, time.June, 1, 0, 0, 0, 0, time.UTC)
+
+	for now, says := range map[time.Time]string{
+		day.Add(-time.Second): "", day: "(v4 breaks the tables) held until 2027-06-01",
+	} {
+		run := outcome.NewRun("transform lookup", "v0.0.0")
+		lookedUp(run, &moves.LookedUp{Found: []pinsreport.Found{{
+			State: pinsreport.Current, Pin: marker.Pin{File: "a/env.yaml"},
+		}}})
+
+		l, err := lookedUpAs(t.Context(), run, "{}", source, now)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if (l.Passed == "") != (says == "") || !strings.HasSuffix(l.Passed, says) ||
+			l.Outcome != outcome.Clean.String() || l.Reason != "" {
+			t.Errorf("at %s: %s for %q, passed %q; want it clean, and %q", now, l.Outcome, l.Reason,
+				l.Passed, says)
+		}
+	}
+}
 
 // Held and current pins are a clean run. One that could not be looked up, or a
 // transformer that failed, is not, and its report is still there.

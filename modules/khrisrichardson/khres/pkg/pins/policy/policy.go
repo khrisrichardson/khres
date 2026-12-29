@@ -9,10 +9,13 @@
 //
 // It is a strict subset. A rule names its pins by name or by a pattern with * and **,
 // and states a range, whether pre-releases count, an age in whole days and whether its
-// pins wait for someone's approval. Read refuses any other option, a name or range that
-// is a regular expression, a name that starts with ! to leave pins out, an age in
-// another unit, and a rule without a description, since what is passed over would look
-// as if it held.
+// pins wait for someone's approval. It may state the day it holds until. Read refuses any
+// other option, a name or range that is a regular expression, a name that starts with ! to
+// leave pins out, an age in another unit, any condition but a day, and a rule without a
+// description, since what is passed over would look as if it held.
+//
+// A Policy has every rule, one whose day has passed too, so what is written from it does
+// not change by itself. What looks for a newer version asks On for the rules of its day.
 //
 // It also names the workspace's private Go modules, in Renovate's env option, since
 // what looks a pin up must not ask a public host about one.
@@ -28,6 +31,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"go.yaml.in/yaml/v3"
 	"golang.org/x/mod/module"
@@ -76,6 +80,10 @@ type Rule struct {
 	// MatchFileNames are the files the pins are in, from the workspace's root, or
 	// patterns of them. They tell apart two pins of one package.
 	MatchFileNames []string `yaml:"matchFileNames"`
+	// MatchJsonata is the day the rule holds until, in UTC, as the one condition
+	// $now() < '2027-06-01'. That day it no longer holds. Renovate reads JSONata, where
+	// $now() is the time of the run.
+	MatchJsonata []string `yaml:"matchJsonata"`
 	// AllowedVersions is the range of versions a pin may move to, such as "< 2.0.0", or
 	// "*" for any newer one.
 	AllowedVersions string `yaml:"allowedVersions"`
@@ -193,6 +201,32 @@ func (p *Policy) For(pin *marker.Pin) Update {
 	return u
 }
 
+// On returns p with only the rules that hold at now: those that state no day, and those
+// whose day is still to come.
+func (p *Policy) On(now time.Time) *Policy {
+	on := *p
+	on.PackageRules = slices.DeleteFunc(slices.Clone(p.PackageRules), func(r Rule) bool {
+		return r.passed(now)
+	})
+
+	return &on
+}
+
+// Passed returns the rules of p whose day has passed at now, each by its place and
+// description, with the day.
+func (p *Policy) Passed(now time.Time) []string {
+	var passed []string
+
+	for i := range p.PackageRules {
+		if r := &p.PackageRules[i]; r.passed(now) {
+			until, _ := r.until()
+			passed = append(passed, p.name(i)+" held until "+until.Format(time.DateOnly))
+		}
+	}
+
+	return passed
+}
+
 // Unmatched returns an error that names each rule of p, and each name in one, that
 // matches none of pins, or nil. A misspelled name would otherwise leave its pins to
 // another rule, or to none, unseen.
@@ -257,6 +291,36 @@ func (r *Rule) matches(pin *marker.Pin) bool {
 		among(r.MatchFileNames, pin.File, match)
 }
 
+// untilDay matches the condition of a rule that holds until a day.
+var untilDay = regexp.MustCompile(`^\$now\(\) < '(\d{4}-\d{2}-\d{2})'$`)
+
+// until returns the start of the day r holds until, the zero time when it states none. It
+// fails for a condition that is not untilDay's.
+func (r *Rule) until() (time.Time, error) {
+	if r.MatchJsonata == nil {
+		return time.Time{}, nil
+	}
+
+	if len(r.MatchJsonata) == 1 {
+		if day := untilDay.FindStringSubmatch(r.MatchJsonata[0]); day != nil {
+			if until, err := time.Parse(time.DateOnly, day[1]); err == nil {
+				return until, nil
+			}
+		}
+	}
+
+	return time.Time{}, fmt.Errorf("matchJsonata %q is not the one condition of a day, as "+
+		"\"$now() < '2027-06-01'\"", r.MatchJsonata)
+}
+
+// passed reports whether the day r holds until has come at now.
+func (r *Rule) passed(now time.Time) bool {
+	// Read refused a condition until cannot read.
+	until, err := r.until()
+
+	return err == nil && !until.IsZero() && !now.Before(until)
+}
+
 // moves reports whether r says which releases a pin moves to, or when.
 func (r *Rule) moves() bool {
 	return r.AllowedVersions != "" || r.IgnoreUnstable != nil || r.MinimumReleaseAge != ""
@@ -281,6 +345,10 @@ func (r *Rule) check() error {
 		if err := checkName(name); err != nil {
 			return err
 		}
+	}
+
+	if _, err := r.until(); err != nil {
+		return err
 	}
 
 	if isExpression(r.AllowedVersions) {
