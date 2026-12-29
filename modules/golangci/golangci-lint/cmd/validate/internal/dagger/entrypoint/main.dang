@@ -68,7 +68,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Planted", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Planted fails when a check of this module misses a planted problem.\n\nIt fails too when one reports a planted input with no problem, or passes one it\ncannot judge.\n\nA release of golangci-lint that writes its report or lists its linters another\nway could have a check find nothing, which reads as code with no problem. So\nthis runs each check, on the pinned golangci-lint, over planted Go modules: one\nit must report, one it must pass, and one that must end could not run. It does\nnot read the workspace, so it says nothing of which linters the workspace's own\nconfiguration turns on.\n\nIts receipt examines each check, and finds each control that did not end as it\nmust.")
-            .withSourceMap(sourceMap("planted.go", 61, 1))
+            .withSourceMap(sourceMap("planted.go", 66, 1))
             .withCheck
         )
         .withFunction(
@@ -106,15 +106,15 @@ type Entrypoint implements ModuleEntrypoint {
       typeDef.withObject("GoModule", description: "GoModule is one Go module, with the files its lint reads. It is not\nnamed Module, which is Dagger's own type.", sourceMap: sourceMap("main.go", 98, 6))
         .withFunction(
           function("Lint", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Lint fails when golangci-lint reports anything in the module, or cannot run.\n\nIt runs with the configuration golangci-lint finds, .golangci.yml or another\nname it reads, in the module's directory or the nearest one above it. With\nnone, or one that sets nothing and gives no reason in a comment, it could not\nrun, as golangci-lint would then use its defaults without a word. Nothing is\ncapped. Its receipt is golangci-lint's own: what it found is the results of the SARIF\ngolangci-lint writes, and what it examined is the module's packages, as go\nlist names them, since golangci-lint loads packages and names no file it\nread. golangci-lint exits 1 when it reports an issue, so any other non-zero\nstatus, 1 with nothing found, or a report that does not read, is a run that\ncould not run, never a pass.")
-            .withSourceMap(sourceMap("main.go", 123, 1))
+            .withDescription("Lint fails when golangci-lint reports anything in the module, or cannot run.\n\nIt runs with the configuration golangci-lint finds, .golangci.yml or another\nname it reads, in the module's directory or the nearest one above it. With\nnone, or one that sets nothing and gives no reason in a comment, it could not\nrun, as golangci-lint would then use its defaults without a word. A run that is\nnot done within that configuration's run.timeout is ended, and could not run.\nNothing is capped. Its receipt is golangci-lint's own: what it found is the results of the SARIF\ngolangci-lint writes, and what it examined is the module's packages, as go\nlist names them, since golangci-lint loads packages and names no file it\nread. golangci-lint exits 1 when it reports an issue, so any other non-zero\nstatus, 1 with nothing found, or a report that does not read, is a run that\ncould not run, never a pass.")
+            .withSourceMap(sourceMap("main.go", 124, 1))
             .withCheck
         )
         .withFunction(
           function("LintReport", typeDef.withObject("File"))
             .withDescription("LintReport returns the SARIF 2.1.0 log of the run Lint judges, however it\nended: clean, with findings, or could not run, which only its invocation's\nexecutionSuccessful tells apart. A check that passes returns nothing, so this\nis where a caller reads what a clean one examined: each package of the\nmodule, given, since golangci-lint does not say what it read.")
-            .withSourceMap(sourceMap("main.go", 135, 1))
-            .withArg("nonce", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A value made for this one run. golangci-lint runs again for a new one, and the\nreport repeats it, as the nonce of its run's properties, so a report\nthat does is not an earlier run's.", sourceMap: sourceMap("main.go", 141, 2))
+            .withSourceMap(sourceMap("main.go", 136, 1))
+            .withArg("nonce", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A value made for this one run. golangci-lint runs again for a new one, and the\nreport repeats it, as the nonce of its run's properties, so a report\nthat does is not an earlier run's.", sourceMap: sourceMap("main.go", 142, 2))
         )
         .withFunction(
           function("Suppressions", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))

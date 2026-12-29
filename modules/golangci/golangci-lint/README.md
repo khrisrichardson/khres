@@ -36,6 +36,17 @@ version: "2"
 JSON has no comments, so that file has to be YAML or TOML. The check cannot tell
 whether a comment is a reason.
 
+The configuration also says how long the lint of one module may take:
+
+```yaml
+run:
+  timeout: 15m
+```
+
+A run that is not done by then is ended, and could not run. golangci-lint itself
+reads `run.timeout` only once its linters have ended, so on its own it never
+stops one that hangs. With no `run.timeout` there is no limit.
+
 `golangci-lint-validate/modules/suppressions` holds a `//nolint` comment meant
 to be removed later to its date. Such a comment says so in its reason, by any of
 `pending:`, `owner:` and `exp:`, and must then have all three. It fails after
@@ -146,6 +157,9 @@ check that passes then held the code to almost nothing. A repository that means
 to use the defaults says so in golangci-lint's own file: one that sets nothing,
 with a comment that gives the reason.
 
+It reads the time a repository gives a run too, for what runs golangci-lint to
+stop it then.
+
 </details>
 
 <!-- END library -->
@@ -160,9 +174,9 @@ with a comment that gives the reason.
 | [`dagger call golangci-lint-transform --help`](cmd/transform)                                  | lists the functions of `golangci-lint-transform`                       |
 | [`dagger call golangci-lint-validate --help`](cmd/validate)                                    | lists the functions of `golangci-lint-validate`                        |
 | [`dagger check golangci-lint-validate/configured`](cmd/validate/configured.go#L60)             | fails when a linter that needs settings is on without them             |
-| [`dagger check golangci-lint-validate/modules/lint`](cmd/validate/main.go#L123)                | fails when golangci-lint reports anything in the module, or cannot run |
+| [`dagger check golangci-lint-validate/modules/lint`](cmd/validate/main.go#L124)                | fails when golangci-lint reports anything in the module, or cannot run |
 | [`dagger check golangci-lint-validate/modules/suppressions`](cmd/validate/suppressions.go#L51) | fails when a //nolint comment meant to be temporary is past its date   |
-| [`dagger check golangci-lint-validate/planted`](cmd/validate/planted.go#L61)                   | fails when a check of this module misses a planted problem             |
+| [`dagger check golangci-lint-validate/planted`](cmd/validate/planted.go#L66)                   | fails when a check of this module misses a planted problem             |
 | [`dagger generate --generator=golangci-lint-transform/format -y`](cmd/transform/main.go#L57)   | runs golangci-lint's formatters on every hand-written Go file          |
 | [`dagger generate --generator=golangci-lint/bindings -y`](cmd/golangci-lint/bindings.go#L32)   | regenerates commands.gen.go from the pinned golangci-lint              |
 

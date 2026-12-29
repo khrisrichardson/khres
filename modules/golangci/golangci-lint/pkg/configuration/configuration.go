@@ -8,6 +8,9 @@
 // check that passes then held the code to almost nothing. A repository that
 // means to use the defaults says so in golangci-lint's own file: one that sets
 // nothing, with a comment that gives the reason.
+//
+// It reads the time a repository gives a run too, for what runs golangci-lint to
+// stop it then.
 package configuration
 
 import (
@@ -17,6 +20,7 @@ import (
 	"path"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/pelletier/go-toml/v2"
 	"go.yaml.in/yaml/v3"
@@ -83,6 +87,35 @@ func Decode(config string, contents []byte, v any) error {
 	}
 
 	return nil
+}
+
+// Timeout returns how long contents, those of config, let a run take, their
+// run.timeout, or 0 when they set no limit.
+//
+// golangci-lint itself reads the time only once its linters have ended, so one that
+// never ends is never stopped: runner.analyze in its pkg/goanalysis/runner.go runs
+// them without the limit. What runs golangci-lint has to stop it.
+func Timeout(config string, contents []byte) (time.Duration, error) {
+	var set struct {
+		Run struct {
+			Timeout string `toml:"timeout" yaml:"timeout"`
+		} `toml:"run" yaml:"run"`
+	}
+	if err := Decode(config, contents, &set); err != nil {
+		return 0, err
+	}
+
+	if set.Run.Timeout == "" {
+		return 0, nil
+	}
+
+	timeout, err := time.ParseDuration(set.Run.Timeout)
+	if err != nil {
+		return 0, fmt.Errorf("read run.timeout: %w", err)
+	}
+
+	// golangci-lint takes any that is not above 0 as no limit.
+	return max(timeout, 0), nil
 }
 
 // Missing returns the error that golangci-lint has no configuration for dirs.
