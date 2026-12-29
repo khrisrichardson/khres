@@ -44,6 +44,23 @@ func (r *GoGenerate) Fix(ws *Workspace) *Generator { // go-generate (../../fix.g
 	return new(Generator).WithGraphQLQuery(q)
 }
 
+// Held fails when a generator moves a requirement that movedElsewhere leaves to others.
+//
+// It fails too when it could not tell.
+//
+// Something else then says which version a requirement stays at, so one that a generator
+// moves goes past what holds it. So this runs tidy and then update, the generators that
+// rewrite a module's requirements, on a planted module that requires an old release. It
+// also runs update without the setting, which must move that requirement: if it does
+// not, the check could not run. It does not read the workspace.
+//
+// Its receipt examines each generator, and finds each that moved the requirement.
+func (r *GoGenerate) Held() *Check { // go-generate (../../held.go:57:1)
+	q := r.query.Select("held")
+
+	return new(Check).WithGraphQLQuery(q)
+}
+
 // A unique identifier for this GoGenerate.
 func (r *GoGenerate) ID(ctx context.Context) (ID, error) {
 	if r.id != nil {

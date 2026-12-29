@@ -54,6 +54,10 @@ they are. A workspace that moves its requirements so sets `movedElsewhere`, and
 movedElsewhere = true
 ```
 
+`go-generate/held` proves it: on a planted module that requires an old release,
+neither `tidy` nor `update` may move the requirement, and `update` without the
+setting must.
+
 `generate.skip` would leave the requirements with no generator they belong to,
 and a reconcile refuses one that raises a requirement no other owns, as
 `transform/floors` does past a known vulnerability.
@@ -425,25 +429,26 @@ directory.
 
 <!-- BEGIN running -->
 
-| Command                                                                               | What it does                                                            |
-| :------------------------------------------------------------------------------------ | :---------------------------------------------------------------------- |
-| [`dagger call go-generate --help`](cmd/generate)                                      | lists the functions of `go-generate`                                    |
-| [`dagger call go-validate --help`](cmd/validate)                                      | lists the functions of `go-validate`                                    |
-| [`dagger call golang --help`](cmd/golang)                                             | lists the functions of `golang`                                         |
-| [`dagger check go-validate/build-constraints`](cmd/validate/build_constraints.go#L75) | fails when no build the checks run includes a Go file                   |
-| [`dagger check go-validate/changes`](cmd/validate/changes.go#L45)                     | fails when go fmt's changes hold more or less than it wrote             |
-| [`dagger check go-validate/directives`](cmd/validate/directives.go#L52)               | fails when a Go module's go directive is not the one its kind calls for |
-| [`dagger check go-validate/local-paths`](cmd/validate/local_paths.go#L49)             | fails when HEAD's commit builds from a directory outside the repository |
-| [`dagger check go-validate/modules/test`](cmd/validate/main.go#L173)                  | fails when a test fails in the Go module, or its tests could not run    |
-| [`dagger check go-validate/planted`](cmd/validate/planted.go#L67)                     | fails when a check of this module misses a planted problem              |
-| [`dagger check go-validate/replaces`](cmd/validate/replaces.go#L36)                   | fails when a replace directive in any go.mod has no reason              |
-| [`dagger generate --generator=go-generate/fix -y`](cmd/generate/fix.go#L37)           | runs go fix in every Go module                                          |
-| [`dagger generate --generator=go-generate/modules -y`](cmd/generate/main.go#L121)     | writes the go.mod and go.sum of each hand-written module that has none  |
-| [`dagger generate --generator=go-generate/replaces -y`](cmd/generate/replaces.go#L30) | writes each go.mod's replaces of the repository's own modules           |
-| [`dagger generate --generator=go-generate/tidy -y`](cmd/generate/tidy.go#L40)         | runs go mod tidy in every Go module that is not a Dagger module         |
-| [`dagger generate --generator=go-generate/update -y`](cmd/generate/update.go#L71)     | moves every Go module's direct requirements to their newest releases    |
-| [`dagger generate --generator=golang/bindings -y`](cmd/golang/bindings.go#L40)        | regenerates commands.gen.go from the pinned go                          |
-| `dagger generate --generator=golang/wolfi-lock -y`                                    | writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,    |
+| Command                                                                               | What it does                                                                    |
+| :------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------ |
+| [`dagger call go-generate --help`](cmd/generate)                                      | lists the functions of `go-generate`                                            |
+| [`dagger call go-validate --help`](cmd/validate)                                      | lists the functions of `go-validate`                                            |
+| [`dagger call golang --help`](cmd/golang)                                             | lists the functions of `golang`                                                 |
+| [`dagger check go-generate/held`](cmd/generate/held.go#L57)                           | fails when a generator moves a requirement that movedElsewhere leaves to others |
+| [`dagger check go-validate/build-constraints`](cmd/validate/build_constraints.go#L75) | fails when no build the checks run includes a Go file                           |
+| [`dagger check go-validate/changes`](cmd/validate/changes.go#L45)                     | fails when go fmt's changes hold more or less than it wrote                     |
+| [`dagger check go-validate/directives`](cmd/validate/directives.go#L52)               | fails when a Go module's go directive is not the one its kind calls for         |
+| [`dagger check go-validate/local-paths`](cmd/validate/local_paths.go#L49)             | fails when HEAD's commit builds from a directory outside the repository         |
+| [`dagger check go-validate/modules/test`](cmd/validate/main.go#L173)                  | fails when a test fails in the Go module, or its tests could not run            |
+| [`dagger check go-validate/planted`](cmd/validate/planted.go#L67)                     | fails when a check of this module misses a planted problem                      |
+| [`dagger check go-validate/replaces`](cmd/validate/replaces.go#L36)                   | fails when a replace directive in any go.mod has no reason                      |
+| [`dagger generate --generator=go-generate/fix -y`](cmd/generate/fix.go#L37)           | runs go fix in every Go module                                                  |
+| [`dagger generate --generator=go-generate/modules -y`](cmd/generate/main.go#L121)     | writes the go.mod and go.sum of each hand-written module that has none          |
+| [`dagger generate --generator=go-generate/replaces -y`](cmd/generate/replaces.go#L30) | writes each go.mod's replaces of the repository's own modules                   |
+| [`dagger generate --generator=go-generate/tidy -y`](cmd/generate/tidy.go#L40)         | runs go mod tidy in every Go module that is not a Dagger module                 |
+| [`dagger generate --generator=go-generate/update -y`](cmd/generate/update.go#L71)     | moves every Go module's direct requirements to their newest releases            |
+| [`dagger generate --generator=golang/bindings -y`](cmd/golang/bindings.go#L40)        | regenerates commands.gen.go from the pinned go                                  |
+| `dagger generate --generator=golang/wolfi-lock -y`                                    | writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,            |
 
 | Package                 | Pinned by               | Verified by                                    | Value       |
 | :---------------------- | :---------------------- | :--------------------------------------------- | :---------- |

@@ -220,7 +220,7 @@ generator's stale check is the check.
 
 <!-- BEGIN checks -->
 
-<details><summary>154 checks</summary>
+<details><summary>155 checks</summary>
 
 | Check                                                                                                                               | What it does                                                                                   |
 | :---------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
@@ -249,6 +249,7 @@ generator's stale check is the check.
 | [`git-validate/conflict-markers`](git/git/cmd/validate/main.go#L43)                                                                 | ConflictMarkers fails when a file holds a conflict marker Git left                             |
 | [`git-validate/executables`](git/git/cmd/validate/main.go#L99)                                                                      | Executables fails when the workspace holds an executable binary                                |
 | [`git-validate/planted`](git/git/cmd/validate/planted.go#L43)                                                                       | Planted fails when a check of this module misses a planted problem                             |
+| [`go-generate/held`](golang/go/cmd/generate/held.go#L57)                                                                            | Held fails when a generator moves a requirement that movedElsewhere leaves to others           |
 | [`go-licenses-validate/modules/licenses`](google/go-licenses/cmd/validate/main.go#L143)                                             | Licenses fails when a dependency's license is missing, unknown or not allowed                  |
 | [`go-licenses-validate/planted`](google/go-licenses/cmd/validate/planted.go#L49)                                                    | Planted fails when a check of this module misses a planted problem                             |
 | [`go-validate/build-constraints`](golang/go/cmd/validate/build_constraints.go#L75)                                                  | BuildConstraints fails when no build the checks run includes a Go file                         |

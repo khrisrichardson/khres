@@ -16,6 +16,7 @@ import (
 )
 
 type Changeset = core.Changeset
+type Check = core.Check
 type Directory = core.Directory
 type Generator = core.Generator
 type ID = core.ID
