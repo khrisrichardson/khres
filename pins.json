@@ -285,6 +285,22 @@
       }
     },
     {
+      "bom-ref": "pkg:apk/wolfi/mitmproxy@12.3.2-r0",
+      "type": "application",
+      "group": "wolfi",
+      "name": "mitmproxy",
+      "version": "12.3.2-r0",
+      "purl": "pkg:apk/wolfi/mitmproxy@12.3.2-r0",
+      "evidence": {
+        "occurrences": [
+          {
+            "location": ".dagger/modules/validate/pinned.go",
+            "symbol": "mitmproxyPin"
+          }
+        ]
+      }
+    },
+    {
       "bom-ref": "pkg:apk/wolfi/nodejs-26@26.15.1-r0",
       "type": "application",
       "group": "wolfi",
