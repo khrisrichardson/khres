@@ -305,6 +305,46 @@ func TestRunGroupUnlisted(t *testing.T) {
 	}
 }
 
+// Each pin that a group keeps back is told of the one that can't move, and not of another
+// that waits for the same one, though the report lists that first.
+func TestRunGroupNamesWhatStays(t *testing.T) {
+	ask := &Lookups{
+		Group: func([]marker.Pin) string { return family },
+		Versions: map[string]ReadVersion{
+			npm: func(context.Context, string, string) (Standing, error) { return Standing{}, nil },
+		},
+	}
+
+	for name, last := range map[string]member{
+		"too young":          {at: familyAt, waits: familyNext},
+		"not looked up":      {at: familyAt, fails: true},
+		"no such version":    {at: familyAt},
+		"another at the end": {at: familyAt, offers: []string{familyLast}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			got, err := Run(t.Context(), groupTree(familyAt, familyAt, familyAt), reportOf(
+				dep(t, oneMember, familyAt, "", offer{familyNext, ""}),
+				dep(t, otherMember, familyAt, "", offer{familyNext, ""}),
+				last.entry(t, loner)), ask)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			told := map[string]bool{}
+
+			for _, kept := range got.Held {
+				if kept.Rule == RuleGroup && kept.File == groupFile {
+					told[kept.Message] = strings.Contains(kept.Message, loner+" at "+familyAt+" stays")
+				}
+			}
+
+			if len(told) != 2 || slices.Contains(slices.Collect(maps.Values(told)), false) {
+				t.Errorf("Held = %+v; want both others to wait for %s", got.Held, loner)
+			}
+		})
+	}
+}
+
 // A pin that takes what its version names now, and no other version, waits for no group.
 func TestNarrowKeepsVersion(t *testing.T) {
 	again := update{NewValue: familyNext, NewDigest: imageNew}

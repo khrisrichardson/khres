@@ -105,18 +105,26 @@ func (g *grouped) narrow() {
 			continue
 		}
 
-		for _, i := range members {
+		// What each member loses follows from what the report offers all of them, so none
+		// loses it before the last is judged.
+		kept := make([][]update, len(members))
+
+		for k, i := range members {
 			e := &g.entries[i]
-			e.offers = slices.DeleteFunc(slices.Clone(e.offers), func(o update) bool {
+			for _, o := range e.offers {
 				why := g.lacking(name, members, bare(o.NewValue))
 				if o.NewValue == e.version || why == "" {
-					return false
+					kept[k] = append(kept[k], o)
+
+					continue
 				}
 
 				g.left[i] = append(g.left[i], heldBack{version: o.NewValue, why: why})
+			}
+		}
 
-				return true
-			})
+		for k, i := range members {
+			g.entries[i].offers = kept[k]
 		}
 	}
 }
