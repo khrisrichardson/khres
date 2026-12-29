@@ -6,6 +6,7 @@ package tools
 import (
 	"go/parser"
 	"go/token"
+	"io/fs"
 	"slices"
 	"strings"
 	"testing"
@@ -483,6 +484,26 @@ func TestRenderNpm(t *testing.T) {
 			if strings.Contains(rendered[name], unwanted) {
 				t.Errorf("%s has %q:\n%s", name, unwanted, rendered[name])
 			}
+		}
+	}
+}
+
+// Each Go file a template writes names that template, for a reader who wants to change
+// what it says.
+func TestHeaderNamesTemplate(t *testing.T) {
+	names, err := fs.Glob(files, "*.go.tmpl")
+	if err != nil || len(names) == 0 {
+		t.Fatalf("templates %q, %v", names, err)
+	}
+
+	for _, name := range names {
+		contents, err := files.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if header := " from " + name + ". DO NOT EDIT.\n"; !strings.Contains(string(contents), header) {
+			t.Errorf("%s has no header that ends %q", name, header)
 		}
 	}
 }
