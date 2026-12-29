@@ -171,23 +171,50 @@ jobs:
           mapfile -t lines <<<"$raised"
           { echo 'A fix the advisories list since raises a pin in:'; echo; printf '    %s\n' "${lines[@]}"; } >>"$GITHUB_STEP_SUMMARY"
         fi
-    # What the reconcile job will run, told before it runs, in the run's
-    # summary: the generators the change affects, and the modules whose SDK code
-    # it generates again, with the directory that affects the most, and the
-    # paths it touches that no check narrower than the whole tree reads. It only
-    # reports, so it fails nothing.
-    - name: affected
-      if: needs.base.outputs.base != ''
-      continue-on-error: true
-      env:
-        BASE: ${{ needs.base.outputs.base }}
-      run: bash .github/retry.sh dagger call reconcile affected --base="$BASE" >>"$GITHUB_STEP_SUMMARY"
     # Where the job's dagger commands spent their time, for the gate's summary.
     - if: always()
       continue-on-error: true
       uses: ./.github/actions/dagger/traced
       with:
         job: plan
+  affected:
+    # What the reconcile job will run, in the run's summary: the generators the
+    # change affects, and the modules whose SDK code it generates again, with
+    # the directory that affects the most, and the paths it touches that no
+    # check narrower than the whole tree reads. It only reports, so it fails
+    # nothing, and no job waits for it, the gate included.
+    needs: base
+    if: needs.base.outputs.reused == '' && needs.base.outputs.base != ''
+    continue-on-error: true
+    runs-on: ubuntu-24.04
+    # Less than a pull request's run takes, which main stands on only once every
+    # job of it has ended.
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # pin: pkg:github/actions/checkout # kpt-set: actions/checkout@${https://github.com/actions/checkout.git?ref/hash/string}
+      with:
+        persist-credentials: false
+        # The whole history: Dagger reads a workspace's Git checkout, and the
+        # commit a pull request is based on, only from a clone that is not
+        # shallow.
+        fetch-depth: 0
+    # Without the cache volumes, as the plan.
+    - uses: ./.github/actions/dagger
+      with:
+        cli: v1.0.0@sha256:c904337c5b2bb118dfbb56531a36e927bc32310211a13550c2c23bcb2de7db9d # pin: pkg:github/dagger/dagger?file_name=dagger_v*_linux_amd64.tar.gz # kpt-set: ${dagger.toml}@${dagger.toml@linux/amd64}
+        engine: registry.dagger.io/engine:v1.0.0@sha256:9d95178c4495e08fa68a55cab610ff35a855cca13a19c3a77f3628c2ceb96da9 # pin: pkg:oci/engine?repository_url=registry.dagger.io/engine # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
+        trace: "true"
+    - name: affected
+      env:
+        BASE: ${{ needs.base.outputs.base }}
+      run: bash .github/retry.sh dagger call reconcile affected --base="$BASE" >>"$GITHUB_STEP_SUMMARY"
+    - if: always()
+      continue-on-error: true
+      uses: ./.github/actions/dagger/traced
+      with:
+        job: affected
   check:
     # One job per module the change affects, running its checks that the
     # change affects, and of a check for each item of a collection, the

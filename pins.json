@@ -481,6 +481,10 @@
         "occurrences": [
           {
             "location": ".github/workflows/check.yaml",
+            "symbol": "jobs.affected.steps[0].uses"
+          },
+          {
+            "location": ".github/workflows/check.yaml",
             "symbol": "jobs.base.steps[0].uses"
           },
           {
@@ -648,6 +652,10 @@
           {
             "location": ".devcontainer/install.yaml",
             "symbol": "DAGGER_TOML_LINUX_AMD64"
+          },
+          {
+            "location": ".github/workflows/check.yaml",
+            "symbol": "jobs.affected.steps[1].with.cli"
           },
           {
             "location": ".github/workflows/check.yaml",
@@ -1217,6 +1225,10 @@
           {
             "location": ".devcontainer/compose.yaml",
             "symbol": "services.engine.image"
+          },
+          {
+            "location": ".github/workflows/check.yaml",
+            "symbol": "jobs.affected.steps[1].with.engine"
           },
           {
             "location": ".github/workflows/check.yaml",
