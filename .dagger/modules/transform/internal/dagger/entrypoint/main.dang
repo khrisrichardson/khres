@@ -78,6 +78,13 @@ type Entrypoint implements ModuleEntrypoint {
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("attributes.go", 45, 23))
         )
         .withFunction(
+          function("CompareLookups", typeDef.withKind(TypeDefKind.STRING_KIND))
+            .withDescription("CompareLookups returns, in Markdown, each marked pin of the workspace that Lookup and\nLookupWithRenovate would have Apply treat differently, with what each comes to and why,\nand changes nothing.\n\nApply judges what either lookup offers, so the versions compared are the ones it would\nwrite. A pin that only one lookup knows a newer version of, or that one could not look\nup, is listed too, though both leave it where it is. The lookups run one after the\nother, so a release published in between is a difference that is neither's.")
+            .withCachePolicy(FunctionCachePolicy.PER_SESSION)
+            .withSourceMap(sourceMap("renovate.go", 81, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("renovate.go", 81, 57))
+        )
+        .withFunction(
           function("Docs", typeDef.withObject("Changeset"))
             .withDescription("Docs writes the READMEs' reference tables from the code and the accepted list.\n\nThe accepted\nvulnerabilities from vuln-validate, which reads the OpenVEX documents, and\nthe projects from the layout: each one's modules, and its KRM function, by\nname.\nA project's README holds a modules table: each module, with what the\nsummary of its package doc says it is; a running table: the commands that\nrun the project, and the packages it pins, each named by its marker, with what\nmoves it, which its setter says; and, for a project with Go packages others\nimport, a library table: each package, with what the summary of its package\ndoc says it does. Docs writes only between the markers a README holds, and adds\nnone: validate/layout fails when a project's README lacks a section it can\nfill.\n\nEach row is the first line of a function's doc comment, the summary Dagger\nshows in dagger check -l and dagger generate -l, so the tables cannot drift\nfrom the code. A README, or a document of docs, holds a table by its name,\nbetween <!-- BEGIN name --> and <!-- END name --> markers, so a table goes\nwhere its reader is, with its links relative to that file, and Prettier lays\nout the result. Each row links to the module or the function it names,\nfound with go/ast, and the longest tables are folded in a <details> element\nthat counts their rows. Its stale check fails when a committed table no\nlonger matches.\n\nA module's tables list every function of it, whatever this workspace's\ndagger.toml skips: a module's documentation is the module's, not one\nworkspace's choice of what to run.")
             .withSourceMap(sourceMap("docs.go", 76, 1))
@@ -123,8 +130,8 @@ type Entrypoint implements ModuleEntrypoint {
           function("LookupWithRenovate", typeDef.withObject("LookedUp"))
             .withDescription("LookupWithRenovate reports what Lookup does, as Renovate finds it, and changes nothing.\n\nRenovate asks each registry in a run of its own, all at once, and holds each pin to\nwhat update-policy.yaml says of it. A registry that refuses, as one over its limit\ndoes, costs its own pins, which have a warning that says so, and no others. A version\nthat the policy or the release-age floor holds back is named, with pendingChecks set.\n\nA release that fixes a known vulnerability of the one a pin is at, or would move to,\ndoes not wait for its age, as osv.dev knows npm packages, crates, Wolfi packages and Go\nmodules. The policy still keeps a pin from it.\n\nApply still has to say of an image how old it is, since few image registries do, and of\nany version whether its signature rule accepts it. A Transformer's own policy is not\nread here: state it in update-policy.yaml.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)
-            .withSourceMap(sourceMap("renovate.go", 43, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("renovate.go", 44, 23))
+            .withSourceMap(sourceMap("renovate.go", 46, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("renovate.go", 47, 23))
         )
         .withFunction(
           function("Pins", typeDef.withObject("Changeset"))

@@ -114,6 +114,24 @@ jobs:
         cache: "true"
         cli: v1.0.0@sha256:c904337c5b2bb118dfbb56531a36e927bc32310211a13550c2c23bcb2de7db9d # pin: pkg:github/dagger/dagger?file_name=dagger_v*_linux_amd64.tar.gz # kpt-set: ${dagger.toml}@${dagger.toml@linux/amd64}
         engine: registry.dagger.io/engine:v1.0.0@sha256:9d95178c4495e08fa68a55cab610ff35a855cca13a19c3a77f3628c2ceb96da9 # pin: pkg:oci/engine?repository_url=registry.dagger.io/engine # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
+    # transform/pins below moves the pins by what the workspace's transformers
+    # find. Renovate is asked the same first, of the same commit, and the run's
+    # summary names each pin the two differ on. It judges nothing: a comparison
+    # that fails is an annotation on the run, and the upgrade goes on.
+    - name: Compare Renovate's lookup with the transformers'
+      continue-on-error: true
+      timeout-minutes: 30
+      run: |
+        if ! bash .github/retry.sh dagger call transform compare-lookups \
+          2> "$RUNNER_TEMP/lookups.log" > "$RUNNER_TEMP/lookups.md"; then
+          tail -n 50 "$RUNNER_TEMP/lookups.log" >&2
+          exit 1
+        fi
+        tee -a "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/lookups.md"
+      env:
+        # Both lookups read GitHub's API with it.
+        GITHUB_TOKEN: ${{ github.token }}
+        NO_COLOR: "1"
     # wolfi-base's pin as it was, for the packages a moved digest moves.
     - run: cp modules/wolfi-dev/os/cmd/wolfi/pinned.go "$RUNNER_TEMP/wolfi-pinned.go"
     # Plain progress prints the reconcile's log, which names each generator it ran,
