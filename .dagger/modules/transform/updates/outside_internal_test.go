@@ -25,7 +25,7 @@ func TestKeeps(t *testing.T) {
 		oldest, vitest, candidate, git = "1.0.0", "5.0.4", "6.0.0-rc.1", "2.56.1-r4"
 	)
 
-	below := policy.Update{AllowedVersions: "< 2.0.0", Description: "v2 has no generator"}
+	below := policy.Update{AllowedVersions: belowTwo, Description: "v2 has no generator"}
 	every := policy.Update{AllowedVersions: "*"}
 
 	for _, c := range []struct {

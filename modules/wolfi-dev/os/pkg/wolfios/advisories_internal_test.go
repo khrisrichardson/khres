@@ -28,8 +28,10 @@ const (
 	gitPackage = "git"
 	// pinnedVersion is the version cosignPin pins.
 	pinnedVersion = "3.1.6-r3"
-	// firstAdvisory is an advisory a fix lists.
-	firstAdvisory = "CGA-1"
+	// firstAdvisory and the others are advisories that a fix lists.
+	firstAdvisory, secondAdvisory, thirdAdvisory = "CGA-1", "CGA-2", "CGA-3"
+	// ruled is why a pin stays.
+	ruled = "a rule"
 )
 
 // cosignPin is a Wolfi pin, as an env.yaml writes one, at cosign-3 3.1.6-r3.
@@ -56,7 +58,7 @@ func TestRaised(t *testing.T) {
 		inYAML: "# At 3.1.6-r3.\n" + cosignPin,
 		inGo:   strings.Replace(cosignGo, "const", "// At 3.1.6-r3.\nconst", 1),
 	} {
-		got, err := raised(file, contents, fixes)
+		got, _, err := raised(t.Context(), &advisories.File{Name: file, Contents: contents}, fixes, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -72,7 +74,8 @@ func TestRaised(t *testing.T) {
 func TestRaisedUnmarked(t *testing.T) {
 	unmarked := strings.Replace(cosignPin, "# pin: pkg:apk/wolfi/cosign-3 ", "", 1)
 
-	if got, err := raised(inYAML, unmarked, nil); err == nil ||
+	file := &advisories.File{Name: inYAML, Contents: unmarked}
+	if got, _, err := raised(t.Context(), file, nil, nil); err == nil ||
 		!strings.Contains(err.Error(), "has no marker beside it") {
 		t.Errorf("raised of a pin with no marker = %q, %v; want an error that says so", got, err)
 	}
@@ -82,13 +85,58 @@ func TestRaisedUnmarked(t *testing.T) {
 // floor never moves a pin down.
 func TestRaisedStays(t *testing.T) {
 	for name, fixes := range map[string]map[string]map[string][]string{
-		"every fix below": {cosignPackage: {"3.1.5-r0": {firstAdvisory}, pinnedVersion: {"CGA-2"}}},
-		"no fix":          {gitPackage: {"9-r0": {"CGA-3"}}},
-		"nothing":         nil,
+		"every fix below": {cosignPackage: {
+			"3.1.5-r0": {firstAdvisory}, pinnedVersion: {secondAdvisory},
+		}},
+		"no fix":  {gitPackage: {"9-r0": {thirdAdvisory}}},
+		"nothing": nil,
 	} {
-		got, err := raised(inYAML, cosignPin, fixes)
-		if err != nil || got != cosignPin {
+		got, held, err := raised(t.Context(),
+			&advisories.File{Name: inYAML, Contents: cosignPin}, fixes,
+			func(*advisories.Pin, string) string { return ruled })
+		if err != nil || got != cosignPin || len(held) != 0 {
 			t.Errorf("%s: raised = %q, %v, want the pin as it was", name, got, err)
+		}
+	}
+}
+
+// A pin that a rule keeps from its highest fix goes to the highest one it may take, and
+// what is held names the advisories that leaves.
+func TestRaisedWithin(t *testing.T) {
+	const part = "3.1.6-r9"
+
+	fixes := map[string]map[string][]string{cosignPackage: {
+		"3.1.6-r1": {"CGA-0"}, part: {firstAdvisory}, fixVersion: {thirdAdvisory, secondAdvisory},
+	}}
+	pin := advisories.Pin{
+		File: inGo, Line: 3, Name: cosignPackage, Purl: "pkg:apk/wolfi/cosign-3", Version: pinnedVersion,
+	}
+
+	for _, c := range []struct {
+		name  string
+		takes []string
+		to    string
+		left  []string
+	}{
+		{"part of the way", []string{part}, part, []string{secondAdvisory, thirdAdvisory}},
+		{"nowhere", nil, pinnedVersion, []string{firstAdvisory, secondAdvisory, thirdAdvisory}},
+	} {
+		got, held, err := raised(t.Context(), &advisories.File{Name: inGo, Contents: cosignGo}, fixes,
+			func(of *advisories.Pin, version string) string {
+				if *of == pin && slices.Contains(c.takes, version) {
+					return ""
+				}
+
+				return ruled
+			})
+		if want := strings.Replace(cosignGo, pinnedVersion, c.to, 1); err != nil || got != want {
+			t.Errorf("%s: raised = %q, %v; want %q", c.name, got, err, want)
+		}
+
+		if len(held) != 1 || held[0].Pin != pin || held[0].Kept != pin || held[0].Fix != fixVersion ||
+			held[0].Version != fixVersion || held[0].Why != ruled ||
+			!slices.Equal(held[0].Vulnerabilities, c.left) {
+			t.Errorf("%s: held = %+v; want %s for %v", c.name, held, fixVersion, c.left)
 		}
 	}
 }
@@ -105,7 +153,7 @@ func TestSecurityFixes(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	want := map[string][]string{fixVersion: {firstAdvisory, "CGA-2"}}
+	want := map[string][]string{fixVersion: {firstAdvisory, secondAdvisory}}
 	if len(got) != 1 || !maps.EqualFunc(got[cosignPackage], want, slices.Equal) {
 		t.Errorf("securityFixes = %v, want %s's %v", got, cosignPackage, want)
 	}

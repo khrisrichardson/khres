@@ -309,61 +309,72 @@ feed:
 // affects, from the versions their ranges fix p at, and false when no fix
 // clears every one of vulns that affects p's version.
 func Fix(p Package, vulns []*Vulnerability) (string, bool) {
-	var candidates []string
-
-	affected := false
-
-	for _, v := range vulns {
-		for _, a := range v.Affected {
-			if !a.names(p) {
-				continue
-			}
-
-			for _, r := range a.Ranges {
-				affected = affected || r.affects(p.Version)
-				for _, e := range r.Events {
-					if e.Fixed != "" && semver.Compare(canonical(e.Fixed), canonical(p.Version)) > 0 {
-						candidates = append(candidates, e.Fixed)
-					}
-				}
-			}
-		}
-	}
-
-	if !affected {
+	if len(Affecting(p, vulns)) == 0 {
 		return "", false
 	}
 
-	slices.SortFunc(candidates, func(a, b string) int {
-		return semver.Compare(canonical(a), canonical(b))
-	})
-
-	for _, c := range candidates {
-		if !anyAffects(p, c, vulns) {
-			return c, true
+	for _, fix := range fixesAbove(p, vulns) {
+		if len(Affecting(p.at(fix), vulns)) == 0 {
+			return fix, true
 		}
 	}
 
 	return "", false
 }
 
-// anyAffects reports whether any of vulns affects version of p.
-func anyAffects(p Package, version string, vulns []*Vulnerability) bool {
-	for _, v := range vulns {
-		for _, a := range v.Affected {
-			if !a.names(p) {
-				continue
-			}
+// FixWithin returns the version of p that the fewest of vulns affect, the smallest one of
+// several, of p's own and of those above it that their ranges fix p at and allowed takes.
+// It is for a package that may not move to what Fix returns.
+func FixWithin(p Package, vulns []*Vulnerability, allowed func(version string) bool) string {
+	best, left := p.Version, len(Affecting(p, vulns))
 
-			for _, r := range a.Ranges {
-				if r.affects(version) {
-					return true
-				}
+	for _, fix := range fixesAbove(p, vulns) {
+		if n := len(Affecting(p.at(fix), vulns)); n < left && allowed(fix) {
+			best, left = fix, n
+		}
+	}
+
+	return best
+}
+
+// Affecting returns the IDs of those of vulns whose ranges include p's version, in order.
+func Affecting(p Package, vulns []*Vulnerability) []string {
+	var ids []string
+
+	for _, v := range vulns {
+		if v.affects(p) {
+			ids = append(ids, v.ID)
+		}
+	}
+
+	return ids
+}
+
+// fixesAbove returns the versions above p's own that a range of vulns fixes p at,
+// smallest first.
+func fixesAbove(p Package, vulns []*Vulnerability) []string {
+	var fixes []string
+
+	for _, v := range vulns {
+		for _, fix := range v.fixedAt(p) {
+			if semver.Compare(canonical(fix), canonical(p.Version)) > 0 {
+				fixes = append(fixes, fix)
 			}
 		}
 	}
 
-	return false
+	slices.SortFunc(fixes, func(a, b string) int {
+		return semver.Compare(canonical(a), canonical(b))
+	})
+
+	return fixes
+}
+
+// at returns p at version.
+func (p Package) at(version string) Package {
+	p.Version = version
+
+	return p
 }
 
 // Vulnerability is the part of an osv.dev record Fix reads, what it affects,
@@ -374,6 +385,14 @@ type Vulnerability struct {
 	Modified string     `json:"modified,omitempty"`
 	Aliases  []string   `json:"aliases,omitempty"`
 	Affected []Affected `json:"affected"`
+}
+
+// affects reports whether a range of v includes p's version.
+func (v *Vulnerability) affects(p Package) bool {
+	return slices.ContainsFunc(v.Affected, func(a Affected) bool {
+		return a.names(p) &&
+			slices.ContainsFunc(a.Ranges, func(r Range) bool { return r.affects(p.Version) })
+	})
 }
 
 // fixedAt returns the versions v's ranges say fix p's package, sorted as

@@ -1,0 +1,77 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package updates
+
+import (
+	"context"
+	"fmt"
+	"strings"
+
+	"github.com/Masterminds/semver/v3"
+	"golang.org/x/mod/module"
+
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
+)
+
+// Kept returns what says why a rule of source's update policy keeps pin from a version,
+// or nothing when no rule states a range that leaves it out, or has the pin wait for
+// approval. A source with no policy keeps none from any, so it returns nil.
+//
+// It is for a fix, which a pin takes unless a rule says otherwise. Outside is for any
+// release, which a pin takes only when a rule says so.
+func Kept(
+	ctx context.Context, source tree.Tree,
+) (func(pin *marker.Pin, version string) (why string), error) {
+	if ok, err := source.Exists(ctx, File); err != nil || !ok {
+		return nil, err
+	}
+
+	p, err := Stated(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+
+	return func(pin *marker.Pin, version string) string {
+		return states(p.For(pin), pin, version)
+	}, nil
+}
+
+// states returns why u, what the policy says of pin, states that it may not move to
+// version, or nothing.
+func states(u policy.Update, pin *marker.Pin, version string) string {
+	if u.Approval != "" {
+		return fmt.Sprintf("%s leaves it for someone to approve: %s", File, u.Approval)
+	}
+
+	if u.AllowedVersions == "" || u.AllowedVersions == anyVersion {
+		return ""
+	}
+
+	if strings.HasPrefix(pin.Purl, "pkg:apk/") {
+		return fmt.Sprintf("%s allows %s, a range that cannot be read for an APK: %s",
+			File, u.AllowedVersions, u.Description)
+	}
+
+	// Go writes a commit between two releases as a pre-release of the later, and it is
+	// none, so a range has it when it has the release before.
+	if module.IsPseudoVersion(version) {
+		base, err := module.PseudoVersionBase(version)
+		if err != nil || base == "" {
+			base = "v0.0.0"
+		}
+
+		version = base
+	}
+
+	within, rangeErr := semver.NewConstraint(u.AllowedVersions)
+
+	v, err := semver.NewVersion(version)
+	if err != nil || rangeErr != nil || !within.Check(v) {
+		return fmt.Sprintf("%s allows %s: %s", File, u.AllowedVersions, u.Description)
+	}
+
+	return ""
+}

@@ -22,6 +22,8 @@ import (
 const (
 	fakeName = "fake"
 	fakeFile = "fake.txt"
+	// alpha is what a file that pins one word holds.
+	alpha = "alpha\n"
 )
 
 // fakeFiles are the files fake pins in.
@@ -95,21 +97,69 @@ func TestRegisteredSource(t *testing.T) {
 		t.Errorf("Raise of %s = %q, %v, want each word fixed", fakeFile, got, err)
 	}
 
-	if got, err := Raise(file, "a/other.txt", "alpha\n"); err != nil || got != "alpha\n" {
+	if got, err := Raise(file, "a/other.txt", alpha); err != nil || got != alpha {
 		t.Errorf("Raise of a file no source pins in = %q, %v, want it unchanged", got, err)
 	}
 
 	// At the root of the workspace too, and not a file whose name only ends the same.
-	if got, err := Raise(file, fakeFile, "alpha\n"); err != nil || got != "alpha+fixed\n" {
+	if got, err := Raise(file, fakeFile, alpha); err != nil || got != "alpha+fixed\n" {
 		t.Errorf("Raise of %s at the root = %q, %v, want its word fixed", fakeFile, got, err)
 	}
 
-	if got, err := Raise(file, "a/not"+fakeFile, "alpha\n"); err != nil || got != "alpha\n" {
+	if got, err := Raise(file, "a/not"+fakeFile, alpha); err != nil || got != alpha {
 		t.Errorf("Raise of not%s = %q, %v, want it unchanged", fakeFile, got, err)
 	}
 
 	if files := Files(); len(files) != 1 || files[0] != "**/"+fakeFile {
 		t.Errorf("Files = %v, want the fake source's", files)
+	}
+}
+
+// A source that raises within rules is given the file, its tree and the rules, and what it
+// holds is returned. One that cannot fails when it would raise a pin, and only then.
+func TestRaiseWithin(t *testing.T) {
+	const why = "a rule"
+
+	within := fake
+	within.Raise, within.RaiseWithin = nil, func(
+		ctx context.Context, _ json.RawMessage, file *File, keeps Keeps,
+	) (string, []Held, error) {
+		pin := Pin{File: file.Name, Name: strings.TrimSpace(file.Contents)}
+
+		other, err := file.Tree.Contents(ctx, "other")
+		if err != nil {
+			return "", nil, err
+		}
+
+		return other, []Held{{Pin: pin, Why: keeps(&pin, "2")}}, nil
+	}
+
+	within.Name = "within"
+	sources[within.Name] = within
+
+	t.Cleanup(func() { delete(sources, within.Name) })
+
+	section := json.RawMessage(`{"pinned": ["alpha"]}`)
+	keeps := func(pin *Pin, version string) string { return why + " of " + pin.Name + " " + version }
+
+	got, held, err := RaiseWithin(t.Context(), []byte(`{"within": {}}`), &File{
+		Name: fakeFile, Contents: alpha, Tree: tree.Files{"other": "raised\n"},
+	}, keeps)
+	if err != nil || got != "raised\n" || len(held) != 1 || held[0].Why != why+" of alpha 2" {
+		t.Errorf("raise = %q, %v, %v; want what the source returns", got, held, err)
+	}
+
+	for contents, fails := range map[string]bool{alpha: true, "beta\n": false} {
+		file := &File{Name: fakeFile, Contents: contents}
+
+		got, _, err := fake.raise(t.Context(), section, file, keeps)
+		if (err != nil) != fails || !fails && got != contents {
+			t.Errorf("raise of %q by a source that asks no rule = %q, %v", contents, got, err)
+		}
+
+		if _, _, err := fake.raise(t.Context(), section, file, nil); err != nil {
+			t.Errorf("raise of %q with no rules: %v", contents, err)
+		}
 	}
 }
 
@@ -128,7 +178,17 @@ func TestRegisterRefuses(t *testing.T) {
 	for name, s := range map[string]Source{
 		"no steps":     {Name: "empty", Files: []string{"**/x"}},
 		"a name twice": fake,
-		"no outputs":   withOutputs("unraised"),
+		"two that raise": func() Source {
+			s := fake
+			s.Name, s.RaiseWithin = "twice", func(
+				context.Context, json.RawMessage, *File, Keeps,
+			) (string, []Held, error) {
+				return "", nil, nil
+			}
+
+			return s
+		}(),
+		"no outputs": withOutputs("unraised"),
 		"an output outside its files": withOutputs(
 			"outside", declaration.Output{Kind: declaration.Exclusive, Paths: []string{"**/other.txt"}}),
 	} {

@@ -49,12 +49,12 @@ var AdvisoryFloors = []declaration.Output{
 //nolint:gochecknoinits // an owner registers its source in init, as a database/sql driver does
 func init() {
 	advisories.Register(&advisories.Source{
-		Name:    advisoriesName,
-		Files:   AdvisoryFiles,
-		Outputs: AdvisoryFloors,
-		Pinned:  pinnedVersions,
-		Fetch:   fetchFixes,
-		Raise:   raisePins,
+		Name:        advisoriesName,
+		Files:       AdvisoryFiles,
+		Outputs:     AdvisoryFloors,
+		Pinned:      pinnedVersions,
+		Fetch:       fetchFixes,
+		RaiseWithin: raisePins,
 	})
 }
 
@@ -170,27 +170,37 @@ func securityFixes(
 	return out, nil
 }
 
-// raisePins returns contents, the file name, with each Wolfi pin whose package the
-// section's fixes list moved to the highest fix above it, as Floor decides.
-func raisePins(section json.RawMessage, name, contents string) (string, error) {
+// raisePins returns what file holds with each Wolfi pin whose package the section's
+// fixes list moved to the highest fix above it that keeps lets it go to, as Floor
+// decides, and each pin that keeps holds below a higher one.
+func raisePins(
+	ctx context.Context, section json.RawMessage, file *advisories.File, keeps advisories.Keeps,
+) (string, []advisories.Held, error) {
 	var f fixes
 	if err := json.Unmarshal(section, &f); err != nil {
-		return "", fmt.Errorf("parse Wolfi's advisories: %w", err)
+		return "", nil, fmt.Errorf("parse Wolfi's advisories: %w", err)
 	}
 
-	return raised(name, contents, f.Packages)
+	return raised(ctx, file, f.Packages, keeps)
 }
 
-// raised returns contents, the file name, with each Wolfi pin whose package fixes
-// lists, by package and version, moved to the highest of those versions
-// above it, as Floor decides. A pin at or above every fix stays.
-func raised(name, contents string, fixes map[string]map[string][]string) (string, error) {
-	pins, err := pinsIn(context.Background(), name, contents)
+// raised returns what file holds with each Wolfi pin whose package fixes lists, by
+// package and version, moved to the highest of those versions above it that keeps lets
+// it go to, as Floor decides, and each pin that keeps holds below a higher one. A pin at
+// or above every fix stays.
+func raised(
+	ctx context.Context, file *advisories.File, fixes map[string]map[string][]string,
+	keeps advisories.Keeps,
+) (string, []advisories.Held, error) {
+	pins, err := pinsIn(ctx, file.Name, file.Contents)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 
-	var moved []marker.Pin
+	var (
+		moved []marker.Pin
+		held  []advisories.Held
+	)
 
 	for i := range pins {
 		of, _ := Pinned(&pins[i])
@@ -200,9 +210,13 @@ func raised(name, contents string, fixes map[string]map[string][]string) (string
 			continue
 		}
 
-		to, err := Floor(pins[i].Version, slices.Sorted(maps.Keys(versions)))
-		if err != nil {
-			return "", fmt.Errorf("%s: %w", of, err)
+		to, kept, floorErr := floorWithin(&pins[i], versions, keeps)
+		if floorErr != nil {
+			return "", nil, fmt.Errorf("%s: %w", of, floorErr)
+		}
+
+		if kept != nil {
+			held = append(held, *kept)
 		}
 
 		if to != pins[i].Version {
@@ -212,10 +226,63 @@ func raised(name, contents string, fixes map[string]map[string][]string) (string
 	}
 
 	if len(moved) == 0 {
-		return contents, nil
+		return file.Contents, held, nil
 	}
 
-	return marker.Write(name, contents, moved)
+	written, err := marker.Write(file.Name, file.Contents, moved)
+
+	return written, held, err
+}
+
+// floorWithin returns the version pin moves to: the highest of fixes, the advisories each
+// version of its package fixes, that keeps lets it go to, or its own when none is above
+// it. It returns the highest fix too when that is another, as held.
+func floorWithin(
+	pin *marker.Pin, fixes map[string][]string, keeps advisories.Keeps,
+) (string, *advisories.Held, error) {
+	versions := slices.Sorted(maps.Keys(fixes))
+
+	fix, err := Floor(pin.Version, versions)
+	if err != nil || fix == pin.Version || keeps == nil {
+		return fix, nil, err
+	}
+
+	of, _ := Pinned(pin)
+	at := advisories.Pin{
+		File: pin.File, Line: pin.Line, Name: of, Purl: pin.Written, Version: pin.Version,
+	}
+
+	why := keeps(&at, fix)
+	if why == "" {
+		return fix, nil, nil
+	}
+
+	to, err := Floor(pin.Version, slices.DeleteFunc(slices.Clone(versions), func(v string) bool {
+		return keeps(&at, v) != ""
+	}))
+	if err != nil {
+		return "", nil, err
+	}
+
+	var left []string
+
+	for _, version := range versions {
+		order, err := CompareVersions(version, to)
+		if err != nil {
+			return "", nil, err
+		}
+
+		if order > 0 {
+			left = append(left, fixes[version]...)
+		}
+	}
+
+	slices.Sort(left)
+
+	return to, &advisories.Held{
+		Pin: at, Fix: fix, Vulnerabilities: slices.Compact(left),
+		Kept: at, Version: fix, Why: why,
+	}, nil
 }
 
 // pinsIn returns the Wolfi packages contents, the file name, pins, in the order of its

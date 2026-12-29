@@ -54,6 +54,56 @@ type Source struct {
 	// section records raised to the fix, and never lowered. It reads no
 	// network, so a reconcile may apply the file in every run.
 	Raise func(section json.RawMessage, name, contents string) (string, error)
+	// RaiseWithin does what Raise does, but for a fix that would move any
+	// pin where keeps says it may not go: it leaves that one out and returns
+	// it. A pin that may go part of the way to its fix still does. With no
+	// keeps, every pin may go anywhere. A source has this or Raise, and one
+	// that only has Raise raises nothing within the rules of a workspace.
+	RaiseWithin func(
+		ctx context.Context, section json.RawMessage, file *File, keeps Keeps,
+	) (contents string, held []Held, err error)
+}
+
+// A File is a file whose pins a source raises.
+type File struct {
+	// Name is the file's path from the workspace's root.
+	Name string
+	// Contents is what it holds.
+	Contents string
+	// Tree is the workspace's files that the registered sources read, for a source
+	// whose raise of one file moves a pin of another, or nil to read this file alone.
+	Tree tree.Tree
+}
+
+// Pin is a version of a package that a file of the workspace pins.
+type Pin struct {
+	// File is the file, and Line the line in it, from 1.
+	File string
+	Line int
+	// Name is the package as its ecosystem names it, and Purl its package URL,
+	// without a version.
+	Name, Purl string
+	// Version is the version pinned.
+	Version string
+}
+
+// Keeps returns why pin may not move to version, as a rule of the workspace says it, or
+// "" when it may.
+type Keeps func(pin *Pin, version string) (why string)
+
+// Held is a fix that a workspace's rules keep a pin from.
+type Held struct {
+	// Pin is the pin that stays, and Fix the version that would fix it.
+	Pin Pin
+	Fix string
+	// Vulnerabilities are the IDs of those the fix would clear, once every pin
+	// that may move has.
+	Vulnerabilities []string
+	// Kept is the pin a rule keeps from Version: Pin itself, or another that the
+	// fix would move there. Why is what the rule says.
+	Kept    Pin
+	Version string
+	Why     string
 }
 
 var (
@@ -67,7 +117,8 @@ var (
 
 // Register registers s, the source of an ecosystem's advisories. The package
 // that knows the ecosystem registers it in init. It refuses a source that
-// lacks a name, a step or a file pattern, and a name registered already,
+// lacks a name, a step or a file pattern, one with both ways to raise, and a
+// name registered already,
 // since two sources would write one section; an init returns no error, so
 // Write and Raise fail with each it refused.
 func Register(s *Source) {
@@ -81,8 +132,10 @@ func Register(s *Source) {
 
 // add adds s to r, or returns why Register refuses it.
 func add(r map[string]Source, s *Source) error {
-	if s.Name == "" || len(s.Files) == 0 || s.Pinned == nil || s.Fetch == nil || s.Raise == nil {
-		return fmt.Errorf("advisories: source %q lacks a name, a file pattern or a step", s.Name)
+	if s.Name == "" || len(s.Files) == 0 || s.Pinned == nil || s.Fetch == nil ||
+		(s.Raise == nil) == (s.RaiseWithin == nil) {
+		return fmt.Errorf("advisories: source %q lacks a name, a file pattern or a step, "+
+			"or has two that raise", s.Name)
 	}
 
 	if len(s.Outputs) == 0 {
@@ -178,14 +231,30 @@ func Write(ctx context.Context, client *http.Client, source tree.Tree) ([]byte, 
 // source whose files name matches. A source the file has no section of raises
 // nothing.
 func Raise(file []byte, name, contents string) (string, error) {
+	raised, _, err := RaiseWithin(
+		context.Background(), file, &File{Name: name, Contents: contents}, nil)
+
+	return raised, err
+}
+
+// RaiseWithin returns what Raise does of pinned, but for each fix that would move a pin
+// where keeps says it may not go, which it leaves out and returns, in the order of the
+// sources and of what each names. It fails for a source that cannot leave one out.
+func RaiseWithin(
+	ctx context.Context, file []byte, pinned *File, keeps Keeps,
+) (string, []Held, error) {
 	if err := Refused(); err != nil {
-		return "", err
+		return "", nil, err
 	}
 
 	var sections map[string]json.RawMessage
 	if err := json.Unmarshal(file, &sections); err != nil {
-		return "", fmt.Errorf("parse the advisories: %w", err)
+		return "", nil, fmt.Errorf("parse the advisories: %w", err)
 	}
+
+	var held []Held
+
+	at := *pinned
 
 	for _, s := range Sources() {
 		section, ok := sections[s.Name]
@@ -193,22 +262,39 @@ func Raise(file []byte, name, contents string) (string, error) {
 			continue
 		}
 
-		pins, err := tree.AtOrUnder(name, s.Files)
+		pins, err := tree.AtOrUnder(at.Name, s.Files)
 		if err != nil {
-			return "", fmt.Errorf("%s: %w", s.Name, err)
+			return "", nil, fmt.Errorf("%s: %w", s.Name, err)
 		}
 
 		if !pins {
 			continue
 		}
 
-		raised, err := s.Raise(section, name, contents)
+		raised, kept, err := s.raise(ctx, section, &at, keeps)
 		if err != nil {
-			return "", fmt.Errorf("%s: %s: %w", s.Name, name, err)
+			return "", nil, fmt.Errorf("%s: %s: %w", s.Name, at.Name, err)
 		}
 
-		contents = raised
+		at.Contents, held = raised, append(held, kept...)
 	}
 
-	return contents, nil
+	return at.Contents, held, nil
+}
+
+// raise raises file's pins as s does, within keeps.
+func (s *Source) raise(
+	ctx context.Context, section json.RawMessage, file *File, keeps Keeps,
+) (string, []Held, error) {
+	if s.RaiseWithin != nil {
+		return s.RaiseWithin(ctx, section, file, keeps)
+	}
+
+	raised, err := s.Raise(section, file.Name, file.Contents)
+	if err == nil && keeps != nil && raised != file.Contents {
+		return "", nil, errors.New("it raises a pin without asking the workspace's rules, " +
+			"which its RaiseWithin would")
+	}
+
+	return raised, nil, err
 }
