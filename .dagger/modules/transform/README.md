@@ -17,7 +17,7 @@ under the project it wraps, in [`modules`](../../../modules).
 | [`transform/attributes`](attributes.go#L44)       | Attributes marks in .gitattributes each file a generator writes whole         |
 | [`transform/docs`](docs.go#L76)                   | Docs writes the READMEs' reference tables from the code and the accepted list |
 | [`transform/floors`](floors.go#L42)               | Floors raises every pin past its known vulnerabilities                        |
-| [`transform/pins`](main.go#L119)                  | Pins brings every pinned version in the workspace up to date                  |
+| [`transform/pins`](main.go#L136)                  | Pins brings every pinned version in the workspace up to date                  |
 | [`transform/registrations`](registrations.go#L58) | Registrations writes the one list of packages that register with the engine   |
 
 </details>
@@ -88,6 +88,48 @@ for whether it waits for approval.
 A pin that waits for approval is looked up as any other, and `apply` and
 `transform/pins` leave it where it is, a fix for a vulnerability included. That
 is for a pin a step of the workspace's own moves, or one a person should.
+
+Some pins are right only together, such as the `k8s.io` modules, or a chart and
+its images. `groupName` puts the pins of a rule in a group, and `apply`,
+`apply-requirements` and `transform/pins` then move each of them or none:
+
+```yaml
+- description: These are released together.
+  matchDepNames:
+  - pkg:golang/k8s.io/*
+  groupName: kubernetes
+- description: This one has no releases.
+  matchDepNames:
+  - pkg:golang/k8s.io/kube-openapi
+  groupName: null
+```
+
+A group is judged across the whole workspace, and `matchFileNames` or a later
+rule with another name, or `null`, leaves a pin out. There are two kinds:
+
+- **At one version.** The pins move to the newest version that every one of them
+  can move to, or stay. A `v` before the version makes no difference. A pin that
+  is behind the others may catch up.
+- **At different versions.** The pins stay when one of them has a newer version
+  it can't move to: it is too young, unsigned, withdrawn or unreadable, or it
+  waits for approval. A pin that is up to date holds nothing back, and neither
+  does a version that the policy leaves out. To hold a whole group, write the
+  rule for all of its pins.
+
+A group whose pins are at one version now is of the first kind. Two settings of
+`transform` in `dagger.toml` say otherwise: `oneVersionGroups` names groups that
+must be at one version, and `apply` reports one that has come apart, while
+`anyVersionGroups` names those that need not be.
+
+A security fix goes first. `transform/floors` raises the one pin that needs it,
+even where that takes a group apart, since it reads no source and can't tell
+which versions the others have. The next `apply` moves the others to that
+version, or reports the group when `oneVersionGroups` names it.
+
+Each held pin names the one that holds it, and why. The pins of markers and the
+requirements of `go.mod` files are applied apart, so a group that has both is
+judged as two. A family whose modules are released one by one, as the AWS SDK
+for Go, is no group: of many modules, one is nearly always too young.
 
 Renovate reads no date of a new commit of a Git branch, nor of a new archive
 from a host outside GitHub, so `lookup-with-renovate` reads them itself. A

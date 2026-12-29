@@ -194,8 +194,14 @@ func (t *Transform) applyReport(
 		return nil, err
 	}
 
+	group, oneVersion, err := updates.Groups(
+		ctx, tree, now, t.OneVersionGroups, t.AnyVersionGroups)
+	if err != nil {
+		return nil, err
+	}
+
 	return pinsapply.Run(ctx, tree, report, &pinsapply.Lookups{
-		Approval: approval, Outside: outside, TooNew: tooNew,
+		Group: group, OneVersion: oneVersion, Approval: approval, Outside: outside, TooNew: tooNew,
 		Versions: versions, Commit: gitTag, Tags: gitTags, Branch: gitBranch,
 		Contains: gitContains, Uses: gitUses, Digest: imageDigest, File: pinsapply.ReleaseFiles(token),
 		Rejects: func(ctx context.Context, image string) (string, error) {

@@ -38,13 +38,15 @@ func Kept(
 	}
 
 	return func(pin *marker.Pin, version string) string {
-		return states(p.For(pin), pin, version)
+		u := p.For(pin)
+
+		return states(&u, pin, version)
 	}, nil
 }
 
 // states returns why u, what the policy says of pin, states that it may not move to
 // version, or nothing.
-func states(u policy.Update, pin *marker.Pin, version string) string {
+func states(u *policy.Update, pin *marker.Pin, version string) string {
 	if u.Approval != "" {
 		return fmt.Sprintf("%s leaves it for someone to approve: %s", File, u.Approval)
 	}

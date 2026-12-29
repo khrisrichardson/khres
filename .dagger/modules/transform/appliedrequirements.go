@@ -90,7 +90,7 @@ func (t *Transform) moveRequirements(
 		return nil, nil, err
 	}
 
-	ask, err := requirementLookups(ctx, tree, required, targeted)
+	ask, err := t.requirementLookups(ctx, tree, required, targeted)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -127,7 +127,7 @@ func (t *Transform) moveRequirements(
 
 // requirementLookups returns what judges required, the direct requirements of source, of
 // which targeted says that dagger.toml names the release of Dagger's Go SDK.
-func requirementLookups(
+func (t *Transform) requirementLookups(
 	ctx context.Context, source treedirectory.Tree, required []requirements.Requirement,
 	targeted bool,
 ) (*pinsapply.Lookups, error) {
@@ -143,6 +143,12 @@ func requirementLookups(
 		return nil, err
 	}
 
+	group, oneVersion, err := updates.Groups(
+		ctx, source, now, t.OneVersionGroups, t.AnyVersionGroups)
+	if err != nil {
+		return nil, err
+	}
+
 	rules, err := policy.Stated(ctx, source)
 	if err != nil {
 		return nil, err
@@ -154,7 +160,7 @@ func requirementLookups(
 	}
 
 	return &pinsapply.Lookups{
-		Approval: approval, Outside: outside,
+		Group: group, OneVersion: oneVersion, Approval: approval, Outside: outside,
 		Versions: map[string]pinsapply.ReadVersion{"pkg:golang/": listedVersion(listed)},
 	}, nil
 }

@@ -60,7 +60,7 @@ func TestKeeps(t *testing.T) {
 			candidate, "",
 		},
 	} {
-		got := keeps(c.u, &marker.Pin{Purl: c.purl, Version: c.at}, c.to)
+		got := keeps(&c.u, &marker.Pin{Purl: c.purl, Version: c.at}, c.to)
 		if (got == "") != (c.says == "") || !strings.Contains(got, c.says) {
 			t.Errorf("%s: keeps(%s to %s) = %q; want it to say %q", c.name, c.at, c.to, got, c.says)
 		}

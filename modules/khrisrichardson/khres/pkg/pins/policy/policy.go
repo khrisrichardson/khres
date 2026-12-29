@@ -9,11 +9,11 @@
 //
 // It is a strict subset. A rule names its pins by name or by a pattern with * and **,
 // and states a range, whether pre-releases count, an age in whole days, whether a release
-// needs a date to have that age, and whether its pins wait for someone's approval. It may
-// state the day it holds until. Read refuses any other option, a name or range that is a
-// regular expression, a name that starts with ! to leave pins out, an age in another unit,
-// any condition but a day, and a rule without a description, since what is passed over
-// would look as if it held.
+// needs a date to have that age, whether its pins wait for someone's approval, and the
+// group they move with. It may state the day it holds until. Read refuses any other option,
+// a name or range that is a regular expression, a name that starts with ! to leave pins
+// out, an age in another unit, any condition but a day, and a rule without a description,
+// since what is passed over would look as if it held.
 //
 // A Policy has every rule, one whose day has passed too, so what is written from it does
 // not change by itself. What looks for a newer version asks On for the rules of its day.
@@ -107,6 +107,11 @@ type Rule struct {
 	// someone moves them, by hand or by a step of the workspace's own. A fix for a
 	// vulnerability waits as any other release does.
 	DependencyDashboardApproval *bool `yaml:"dependencyDashboardApproval"`
+	// GroupName names the group its pins move with: each of them, or none. Renovate puts
+	// the updates of a group in one pull request, and a pin that cannot move holds none of
+	// the others there.
+	// The name null takes a pin out of the group an earlier rule put it in.
+	GroupName yaml.Node `yaml:"groupName"`
 }
 
 // Update is what the rules say of one pin.
@@ -125,6 +130,8 @@ type Update struct {
 	// Approval is the description of the rule that has it wait for approval, empty when
 	// it waits for none.
 	Approval string
+	// Group names the pins it moves with, empty when it moves alone.
+	Group string
 }
 
 // Stated returns the policy source states, an empty one when it has no File.
@@ -209,6 +216,10 @@ func (p *Policy) For(pin *marker.Pin) Update {
 			}
 		}
 
+		if name, ok := r.group(); ok {
+			u.Group = name
+		}
+
 		// Read refused an age days cannot read, but for none.
 		if n, err := days(r.MinimumReleaseAge); err == nil {
 			u.ReleaseAgeDays = &n
@@ -216,6 +227,21 @@ func (p *Policy) For(pin *marker.Pin) Update {
 	}
 
 	return u
+}
+
+// Groups returns the names of the groups that p's rules put pins in, sorted.
+func (p *Policy) Groups() []string {
+	var names []string
+
+	for i := range p.PackageRules {
+		if name, _ := p.PackageRules[i].group(); name != "" {
+			names = append(names, name)
+		}
+	}
+
+	slices.Sort(names)
+
+	return slices.Compact(names)
 }
 
 // On returns p with only the rules that hold at now: those that state no day, and those
@@ -252,7 +278,8 @@ func (p *Policy) Unmatched(pins []marker.Pin) error {
 }
 
 // UnmatchedMoves returns what Unmatched does of the rules that say which releases a pin
-// moves to, and leaves out one that only says whether it waits for approval.
+// moves to, and leaves out one that only says whether it waits for approval, or with which
+// others it moves.
 func (p *Policy) UnmatchedMoves(pins []marker.Pin) error {
 	return p.namesNone(pins, (*Rule).moves)
 }
@@ -338,6 +365,21 @@ func (r *Rule) passed(now time.Time) bool {
 	return err == nil && !until.IsZero() && !now.Before(until)
 }
 
+// group returns the name of the group r puts its pins in, empty when it takes them out of
+// one, and false when it says nothing of that, or what is no name.
+func (r *Rule) group() (name string, ok bool) {
+	const null, text = "!!null", "!!str"
+
+	switch r.GroupName.ShortTag() {
+	case null:
+		return "", !r.GroupName.IsZero()
+	case text:
+		return r.GroupName.Value, strings.TrimSpace(r.GroupName.Value) != ""
+	}
+
+	return "", false
+}
+
 // moves reports whether r says which releases a pin moves to, or when.
 func (r *Rule) moves() bool {
 	return r.AllowedVersions != "" || r.IgnoreUnstable != nil || r.MinimumReleaseAge != "" ||
@@ -354,9 +396,9 @@ func (r *Rule) check() error {
 		return errors.New("it matches every pin; state matchDepNames or matchFileNames")
 	}
 
-	if !r.moves() && r.DependencyDashboardApproval == nil {
+	if !r.moves() && r.DependencyDashboardApproval == nil && r.GroupName.IsZero() {
 		return errors.New("it states nothing; state allowedVersions, ignoreUnstable, " +
-			"minimumReleaseAge, minimumReleaseAgeBehaviour or dependencyDashboardApproval")
+			"minimumReleaseAge, minimumReleaseAgeBehaviour, dependencyDashboardApproval or groupName")
 	}
 
 	for _, name := range slices.Concat(r.MatchDepNames, r.MatchFileNames) {
@@ -372,6 +414,10 @@ func (r *Rule) check() error {
 	if isExpression(r.AllowedVersions) {
 		return fmt.Errorf("allowedVersions %q is a regular expression; state a range",
 			r.AllowedVersions)
+	}
+
+	if _, ok := r.group(); !ok && !r.GroupName.IsZero() {
+		return errors.New("groupName is not a name, or null for none")
 	}
 
 	switch r.MinimumReleaseAgeBehaviour {

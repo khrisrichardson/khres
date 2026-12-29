@@ -46,12 +46,14 @@ func convertSlice[I any, O any](in []I, f func(I) O) []O {
 
 func (r Transform) MarshalJSON() ([]byte, error) {
 	var concrete struct {
-		SSHPrivateKey  *dagger.Secret
-		DockerConfig   *dagger.File
-		NpmToken       *dagger.Secret
-		GitHubToken    *dagger.Secret
-		ReleaseAgeDays int
-		PrivateModules *dagger.Directory
+		SSHPrivateKey    *dagger.Secret
+		DockerConfig     *dagger.File
+		NpmToken         *dagger.Secret
+		GitHubToken      *dagger.Secret
+		ReleaseAgeDays   int
+		PrivateModules   *dagger.Directory
+		OneVersionGroups []string
+		AnyVersionGroups []string
 	}
 	concrete.SSHPrivateKey = r.SSHPrivateKey
 	concrete.DockerConfig = r.DockerConfig
@@ -59,17 +61,21 @@ func (r Transform) MarshalJSON() ([]byte, error) {
 	concrete.GitHubToken = r.GitHubToken
 	concrete.ReleaseAgeDays = r.ReleaseAgeDays
 	concrete.PrivateModules = r.PrivateModules
+	concrete.OneVersionGroups = r.OneVersionGroups
+	concrete.AnyVersionGroups = r.AnyVersionGroups
 	return json.Marshal(&concrete)
 }
 
 func (r *Transform) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
-		SSHPrivateKey  *dagger.Secret
-		DockerConfig   *dagger.File
-		NpmToken       *dagger.Secret
-		GitHubToken    *dagger.Secret
-		ReleaseAgeDays int
-		PrivateModules *dagger.Directory
+		SSHPrivateKey    *dagger.Secret
+		DockerConfig     *dagger.File
+		NpmToken         *dagger.Secret
+		GitHubToken      *dagger.Secret
+		ReleaseAgeDays   int
+		PrivateModules   *dagger.Directory
+		OneVersionGroups []string
+		AnyVersionGroups []string
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
@@ -81,6 +87,8 @@ func (r *Transform) UnmarshalJSON(bs []byte) error {
 	r.GitHubToken = concrete.GitHubToken
 	r.ReleaseAgeDays = concrete.ReleaseAgeDays
 	r.PrivateModules = concrete.PrivateModules
+	r.OneVersionGroups = concrete.OneVersionGroups
+	r.AnyVersionGroups = concrete.AnyVersionGroups
 	return nil
 }
 
@@ -484,7 +492,21 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg privateModules", err))
 				}
 			}
-			return New(sshPrivateKey, dockerConfig, npmToken, githubToken, releaseAgeDays, privateModules), nil
+			var oneVersionGroups []string
+			if inputArgs["oneVersionGroups"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["oneVersionGroups"]), &oneVersionGroups)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg oneVersionGroups", err))
+				}
+			}
+			var anyVersionGroups []string
+			if inputArgs["anyVersionGroups"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["anyVersionGroups"]), &anyVersionGroups)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg anyVersionGroups", err))
+				}
+			}
+			return New(sshPrivateKey, dockerConfig, npmToken, githubToken, releaseAgeDays, privateModules, oneVersionGroups, anyVersionGroups), nil
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

@@ -335,6 +335,7 @@ func TestReadRefuses(t *testing.T) {
 		notAName = "neither a name"
 		notAPath = "does not start a module path"
 		noWhy    = "no description"
+		notGroup = "groupName is not a name"
 		regex    = "regular expression"
 	)
 
@@ -348,6 +349,9 @@ func TestReadRefuses(t *testing.T) {
 		"env: {GOPRIVATE: 'example.com/[a'}":                "cannot be read",
 		"packageRules: []\n---\na: b":                       "one YAML document",
 		listed + "{description: a, matchDepNames: [a]}":     "(a): it states nothing",
+		named + "groupName: [a]":                            notGroup,
+		named + "groupName: ''":                             notGroup,
+		named + "groupName: 3":                              notGroup,
 		listed + "{description: a, allowedVersions: a}":     "it matches every pin",
 		listed + "{matchDepNames: [a], allowedVersions: a}": noWhy,
 		listed + "{description: ' ', matchDepNames: [a]}":   noWhy,
@@ -415,5 +419,25 @@ func TestPolicy_Private(t *testing.T) {
 
 	if parsed(t, "").Private("example.com/team") {
 		t.Error("a module is private without a policy")
+	}
+}
+
+// The last rule that names a pin's group says it, and null takes the pin out of any.
+func TestFor_Group(t *testing.T) {
+	const (
+		family = "- {description: a, matchDepNames: ['pkg:npm/**'], groupName: family}\n"
+		out    = "- {description: b, matchDepNames: [pkg:npm/a], groupName: null}\n"
+		other  = "- {description: c, matchDepNames: [pkg:npm/a], groupName: other}\n"
+		silent = "- {description: d, matchDepNames: [pkg:npm/a], allowedVersions: '*'}\n"
+	)
+
+	for stated, want := range map[string]string{
+		family: "family", family + out: "", family + other: "other", family + out + other: "other",
+		family + silent: "family", silent: "",
+	} {
+		p := parsed(t, "packageRules:\n"+stated)
+		if got := p.For(&marker.Pin{Purl: "pkg:npm/a"}).Group; got != want {
+			t.Errorf("Group = %q, want %q, by:\n%s", got, want, stated)
+		}
 	}
 }

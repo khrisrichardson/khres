@@ -36,6 +36,11 @@
 // a pin holds nothing that fixes its content, whatever its source publishes, so
 // that it moved says that the version is published and nothing of what is in it.
 //
+// Pins of one group move together or not at all. Those that are to be at one version end
+// at one. In any other group, a pin that has a newer version it can't move to keeps the
+// others where they are, and one that has none doesn't. A version that the update policy
+// leaves out is no newer one here.
+//
 // An update of any other kind of pin could not run, and says so. A pin whose
 // setter names a file of the workspace is refused: it is written from that file,
 // so it moves when the file does.
@@ -75,14 +80,16 @@ const (
 	RuleOrder     = "pin-order-unknown"
 	RuleStrayed   = "requirement-strayed"
 	RulePath      = "pin-path-missing"
+	RuleApart     = "pin-group-apart"
 
-	// RuleTooNew, RulePolicy, RuleApproval and RuleReport are those of a pin that is held,
-	// and not refused: by its image's age, by the versions the update policy allows, until
-	// someone approves it, and by the report.
+	// RuleTooNew, RulePolicy, RuleApproval, RuleReport and RuleGroup are those of a pin that
+	// is held, and not refused: by its image's age, by the versions the update policy allows,
+	// until someone approves it, by the report, and by another pin of its group.
 	RuleTooNew   = "pin-release-too-new"
 	RulePolicy   = "pin-outside-policy"
 	RuleApproval = "pin-awaits-approval"
 	RuleReport   = "pin-held-by-report"
+	RuleGroup    = "pin-held-by-group"
 )
 
 // floating matches a tag its publisher moves to each release: a name, as latest,
@@ -107,9 +114,9 @@ type Result struct {
 	// Refused are the pins that were judged and not written.
 	Refused []Refusal
 	// Held are the pins that wait to move to a version, each with the version and why:
-	// it is too new, the update policy does not allow it or wants it approved, or the report
-	// holds it back. That is no fault. A pin that moved is among them too when there is a
-	// newer version it waits for.
+	// it is too new, the update policy does not allow it or wants it approved, the report
+	// holds it back, or its group does not move. That is no fault. A pin that moved is among
+	// them too when there is a newer version it waits for.
 	Held []Refusal
 	// Unjudged says, of each pin that could not be judged, which and why, and
 	// what the report says went wrong, which may be of any pin.
@@ -204,26 +211,45 @@ func (r *Result) judgeAll(
 		return nil, errors.Join(stale...)
 	}
 
-	var moved []marker.Pin
+	together := groupsOf(all, entries, about, ask)
+	together.narrow()
 
 	for i := range entries {
-		of := about[i]
-		r.examine(&entries[i], of)
+		r.examine(&entries[i], about[i])
 
-		moves, err := r.judge(ctx, source, &entries[i], of, names, ask)
+		var err error
+
+		together.moves[i], err = r.judge(ctx, source, &entries[i], about[i], names, ask)
 		if err != nil {
 			return nil, err
 		}
 
-		if moves {
-			for k := range of {
-				p := of[k]
-				p.Version, p.Digest = entries[i].offered.NewValue, entries[i].offered.NewDigest
+		if !together.moves[i] {
+			together.keep(i, r)
+		}
+	}
 
-				names.move(&of[k], &p, entries[i].file)
+	together.hold(r)
+	together.apart(r)
 
-				moved = append(moved, p)
-			}
+	if err := together.wait(ctx, source, r); err != nil {
+		return nil, err
+	}
+
+	var moved []marker.Pin
+
+	for i := range entries {
+		if !together.moves[i] {
+			continue
+		}
+
+		for k := range about[i] {
+			p := about[i][k]
+			p.Version, p.Digest = entries[i].offered.NewValue, entries[i].offered.NewDigest
+
+			names.move(&about[i][k], &p, entries[i].file)
+
+			moved = append(moved, p)
 		}
 	}
 

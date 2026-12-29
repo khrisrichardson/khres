@@ -49,7 +49,7 @@ func TestStates(t *testing.T) {
 		{"approval", approval, golang, "v1.0.1", "someone to approve: someone reads it first"},
 		{"approval of an APK", approval, apk, "1.9.0-r0", "someone to approve"},
 	} {
-		got := states(c.u, &marker.Pin{Purl: c.purl}, c.to)
+		got := states(&c.u, &marker.Pin{Purl: c.purl}, c.to)
 		if (got == "") != (c.says == "") || !strings.Contains(got, c.says) {
 			t.Errorf("%s: states(%s) = %q; want it to say %q", c.name, c.to, got, c.says)
 		}

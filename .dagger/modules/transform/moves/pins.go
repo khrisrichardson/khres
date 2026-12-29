@@ -66,8 +66,8 @@ func Pins[T tree.Tree](
 }
 
 // staying returns the pins that stay because their publisher withdrew the version
-// offered, or because it is too new or waits for approval, none of which says anything
-// against the report.
+// offered, or because it is too new or waits for approval or for its group, none of which
+// says anything against the report.
 // It fails when any other was refused, or could not be judged.
 func staying(applied *pinsapply.Result) ([]pinsapply.Refusal, error) {
 	if err := applied.Err(); err != nil {
@@ -81,13 +81,14 @@ func staying(applied *pinsapply.Result) ([]pinsapply.Refusal, error) {
 
 	// The lookup has a record already of what its report holds back.
 	for _, h := range applied.Held {
-		if h.Rule == pinsapply.RuleTooNew || h.Rule == pinsapply.RuleApproval {
+		switch h.Rule {
+		case pinsapply.RuleTooNew, pinsapply.RuleApproval, pinsapply.RuleGroup:
 			stay = append(stay, h)
 		}
 	}
 
 	for _, r := range applied.Refused {
-		if r.Rule == pinsapply.RuleWithdrawn {
+		if r.Rule == pinsapply.RuleWithdrawn || r.Rule == pinsapply.RuleApart {
 			stay = append(stay, r)
 		} else {
 			wrong = append(wrong, fmt.Sprintf("%s: %s: %s", r.File, r.Rule, r.Message))
@@ -133,6 +134,8 @@ func (l *LookedUp) recordsWithout(stay []pinsapply.Refusal) []Record {
 				records[k].Reason, records[k].To = reasonHeldFloor, ""
 			case pinsapply.RuleApproval:
 				records[k].Reason = reasonHeldApproval
+			case pinsapply.RuleGroup, pinsapply.RuleApart:
+				records[k].Reason = reasonHeldGroup
 			}
 		}
 	}
