@@ -175,6 +175,14 @@ func (t *Transform) askAbout(
 	found, problems := asked.Found(answersTo(asked.Runs,
 		func(run *pinsrenovate.Run) pinsrenovate.Answer { return t.answerOf(ctx, run) }))
 
+	cutoffOf, err := updates.Cutoffs(ctx, source, now, t.ReleaseAgeDays,
+		func(days int) (time.Time, error) { return cutoff(now, days) })
+	if err != nil {
+		return nil, err
+	}
+
+	updates.TakeDates(ctx, found, cutoffOf, updates.Dates{Branch: oldEnough, Archive: archiveDate})
+
 	if unknown := updates.TakeFixes(ctx, found, knownVulnerabilities); unknown != nil {
 		problems = append(problems, "which releases fix a known vulnerability is unknown, so "+
 			"each waited for its age: "+unknown.Error())

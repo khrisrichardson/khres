@@ -68,6 +68,9 @@ type Found struct {
 	// Waits is a version newer than To that something other than its age keeps the pin
 	// from, or nil. A pin that is Held by that alone has it as To.
 	Waits *Waits
+	// Undated is true of a pin that is Held only since its source gives no date of To, for
+	// whoever can tell it another way.
+	Undated bool
 	// Withdrawn says that the package's publisher withdrew every version, the pin's too,
 	// with the publisher's own message when it gave one, or is empty.
 	Withdrawn string

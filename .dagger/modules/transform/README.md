@@ -89,9 +89,12 @@ A pin that waits for approval is looked up as any other, and `apply` and
 `transform/pins` leave it where it is, a fix for a vulnerability included. That
 is for a pin a step of the workspace's own moves, or one a person should.
 
-`lookup-with-renovate` cannot tell how old a new commit of a Git branch is, nor
-a new archive from a host outside GitHub, since Renovate reads no date of
-either. Such a pin waits, and is reported as held for want of a release date,
+Renovate reads no date of a new commit of a Git branch, nor of a new archive
+from a host outside GitHub, so `lookup-with-renovate` reads them itself. A
+branch's pin moves to the newest commit that is old enough by its commit date,
+which its committer writes. An archive has the date that the package which reads
+its host registers, as CodeRabbit's does its `Last-Modified`. Where nothing
+dates it, the pin waits, and is reported as held for want of a release date,
 unless a rule says that it may move without one. A rule of
 `minimumReleaseAge: 0 days` leaves it nothing to wait for. An image waits for
 its build date instead, which `apply` reads.

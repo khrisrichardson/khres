@@ -211,7 +211,7 @@ func (a *Asked) foundOf(i int, s *said) pinsreport.Found {
 		case why != "":
 			f.State, f.Why = pinsreport.Held, why
 		case a.dated[i]:
-			f.State, f.Why = pinsreport.Held, noDate
+			f.State, f.Why, f.Undated = pinsreport.Held, noDate, true
 			f.Young = append(f.Young, f.To)
 		}
 	}

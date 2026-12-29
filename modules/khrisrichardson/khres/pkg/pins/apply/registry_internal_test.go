@@ -100,3 +100,34 @@ func TestRegisteredArchives(t *testing.T) {
 		t.Errorf("a host two packages register = %v, want an error naming it", err)
 	}
 }
+
+func TestRegisteredArchiveDates(t *testing.T) {
+	registered := archiveDaters
+
+	t.Cleanup(func() { archiveDaters = registered })
+
+	archiveDaters = nil
+
+	const one, two = "one.example.com", "two.example.com"
+
+	read := func(_ context.Context, address, version string) (time.Time, error) {
+		return time.Unix(int64(len(address+version)), 0), nil
+	}
+
+	RegisterArchiveDates(one, read)
+	RegisterArchiveDates(two, read)
+	RegisterArchiveDates(two, read)
+
+	got := RegisteredArchiveDates()
+	if len(got) != 2 {
+		t.Fatalf("%d hosts are registered, want 2", len(got))
+	}
+
+	if at, err := got[one](t.Context(), "a", "1.0"); err != nil || at.Unix() != 4 {
+		t.Errorf("a host's dater = %v, %v, want what the registered one says", at, err)
+	}
+
+	if _, err := got[two](t.Context(), "a", "1"); err == nil || !strings.Contains(err.Error(), two) {
+		t.Errorf("a host two packages register = %v, want an error naming it", err)
+	}
+}

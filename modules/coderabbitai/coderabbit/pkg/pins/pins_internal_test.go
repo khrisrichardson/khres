@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/khrisrichardson/khres/modules/coderabbitai/coderabbit/api/v1alpha1"
 	"github.com/khrisrichardson/khres/modules/coderabbitai/coderabbit/internal/provider"
@@ -54,8 +55,46 @@ func TestSums(t *testing.T) {
 	}
 }
 
+// An archive is dated at the version asked for, whatever release its address names.
+func TestDates(t *testing.T) {
+	const address = v1alpha1.Releases + "/latest/x.zip"
+
+	published := time.Date(2026, 12, 8, 20, 49, 30, 0, time.UTC)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/1.2.3/x.zip":
+			w.Header().Set("Last-Modified", published.Format(http.TimeFormat))
+		case "/1.2.4/x.zip":
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(srv.Close)
+
+	read := dates(&provider.HTTP{Client: srv.Client(), Releases: srv.URL})
+
+	if at, err := read(t.Context(), address, "1.2.3"); err != nil || !at.Equal(published) {
+		t.Errorf("dates = %v, %v, want %v", at, err, published)
+	}
+
+	for what, asked := range map[string][2]string{
+		"a version with no date":   {address, "1.2.4"},
+		"a version the host lacks": {address, "9.9.9"},
+		"no version":               {address, "../1.2.3"},
+		"another host's archive":   {srv.URL + "/latest/x.zip", "1.2.3"},
+	} {
+		if at, err := read(t.Context(), asked[0], asked[1]); err == nil {
+			t.Errorf("%s = %v, want an error", what, at)
+		}
+	}
+}
+
 func TestRegistered(t *testing.T) {
 	if apply.RegisteredArchives()[v1alpha1.ReleaseHost] == nil {
 		t.Errorf("nothing reads the archives of %s", v1alpha1.ReleaseHost)
+	}
+
+	if apply.RegisteredArchiveDates()[v1alpha1.ReleaseHost] == nil {
+		t.Errorf("nothing dates the archives of %s", v1alpha1.ReleaseHost)
 	}
 }
