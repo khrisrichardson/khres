@@ -108,6 +108,27 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*GoGenerate).Modules(&parent, ctx, ws)
+		case "MoveTo":
+			var parent GoGenerate
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var source *core.Directory
+			if inputArgs["source"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["source"]), &source)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg source", err))
+				}
+			}
+			var moves []string
+			if inputArgs["moves"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["moves"]), &moves)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg moves", err))
+				}
+			}
+			return (*GoGenerate).MoveTo(&parent, ctx, source, moves)
 		case "Replaces":
 			var parent GoGenerate
 			err = json.Unmarshal(parentJSON, &parent)

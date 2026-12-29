@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"path"
+	"regexp"
 	"strings"
 	"time"
 
@@ -68,13 +69,56 @@ func (g *GoGenerate) Update(
 ) (cs *dagger.Changeset, err error) {
 	defer hold.Changes(ctx, updateFiles, &cs, &err)
 
-	source := updateFiles.Source(ws)
-
 	cutoff, err := releasedBefore(time.Now(), g.ReleaseAgeDays)
 	if err != nil {
 		return nil, err
 	}
 
+	return updated(ctx, updateFiles.Source(ws), func(ctr *core.Container) *core.Container {
+		return ctr.WithEnvVariable("RELEASED_BEFORE", cutoff)
+	})
+}
+
+// MoveTo moves direct requirements of source's Go modules to the versions given.
+//
+// Each of moves is a go.mod's directory, a space, and a module path@version, such as
+// ". golang.org/x/mod@v0.30.0". Every other direct requirement stays where it is, unless
+// one that moves requires it at a newer version. The rest is as update has it: each module
+// is tidied and has the go directive its kind calls for, and dagger.io/dagger moves to the
+// release dagger.toml's targetVersion names.
+// +cache="session"
+func (*GoGenerate) MoveTo(
+	ctx context.Context,
+	// The workspace, whose Go modules may replace each other with their directories.
+	source *dagger.Directory,
+	// The requirements that move.
+	moves []string,
+) (*dagger.Changeset, error) {
+	for _, move := range moves {
+		if !oneMove.MatchString(move) {
+			return nil, fmt.Errorf(
+				"%q is not a directory, a space, and a module path@version", move)
+		}
+	}
+
+	return updated(ctx, source, func(ctr *core.Container) *core.Container {
+		return ctr.WithNewFile(movesFile, strings.Join(moves, "\n")+"\n").
+			WithEnvVariable("GO_MOVES", movesFile)
+	})
+}
+
+// movesFile is where the Go container has the moves MoveTo is given, and oneMove matches
+// one of them.
+const movesFile = "/etc/go-moves"
+
+var oneMove = regexp.MustCompile(`^[^\s-]\S* [^\s@-][^\s@]*@v\S+$`)
+
+// updated returns what the update script changes in source, whose Go modules' requirements
+// move to the versions choosing has it take.
+func updated(
+	ctx context.Context, source *dagger.Directory,
+	choosing func(ctr *core.Container) *core.Container,
+) (*dagger.Changeset, error) {
 	mods, err := gomodule.GoModules(ctx, source)
 	if err != nil {
 		return nil, err
@@ -112,13 +156,13 @@ func (g *GoGenerate) Update(
 	}
 
 	return golang.Ctr().
+		With(choosing).
 		WithDirectory(mount, source).
 		WithWorkdir(mount).
 		WithEnvVariable("DAGGER_SDK_VERSION", sdk).
 		WithEnvVariable("GO_MODULES", strings.Join(dirs, "\n")).
 		WithEnvVariable("GO_LIBRARIES", strings.Join(libraries, "\n")).
 		WithEnvVariable("GO_LIBRARY_FLOOR", floor).
-		WithEnvVariable("RELEASED_BEFORE", cutoff).
 		WithNewFile("/usr/local/bin/go-update", updateScript, core.ContainerWithNewFileOpts{
 			Permissions: 0o755,
 		}).

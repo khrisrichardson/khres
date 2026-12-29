@@ -14,6 +14,9 @@
 # (module paths starting "dagger") with the Go its go directive names, and one
 # it cannot run fails its codegen.
 #
+# GO_MOVES, when it is set, names a file of the versions to move to, and only the
+# requirements it names move. Without it every direct requirement does.
+#
 # Only direct requirements move, each to @upgrade: its newest release, or the
 # version required now when that is newer. A version published after
 # RELEASED_BEFORE, the release-age floor's cutoff, is passed over for the newest
@@ -53,8 +56,13 @@ modules=${GO_MODULES:?go-generate/update sets GO_MODULES}
 libraries=${GO_LIBRARIES?go-generate/update sets GO_LIBRARIES}
 floor=${GO_LIBRARY_FLOOR:?go-generate/update sets GO_LIBRARY_FLOOR}
 
-# cutoff is the release-age floor's cutoff, an RFC 3339 time in UTC.
-cutoff=${RELEASED_BEFORE:?go-generate/update sets RELEASED_BEFORE}
+# moves is a file of the versions to move to, a module's directory and a
+# requirement's path@version a line, or empty to find the newest. cutoff is the
+# release-age floor's cutoff those are held to, an RFC 3339 time in UTC.
+moves=${GO_MOVES-}
+if [ -z "$moves" ]; then
+	cutoff=${RELEASED_BEFORE:?go-generate/update sets RELEASED_BEFORE}
+fi
 
 # published is what go list -m prints of a version: it and when it was
 # published, in the cutoff's form.
@@ -121,13 +129,17 @@ upgrade() {
 	echo "== $1 (go $directive)"
 	go mod tidy
 	direct=$(go list -mod=mod -m -f "$directFormat" all | sed '/^$/d')
-	moves=$(aged "$(printf '%s\n' "$direct" | grep -v '^dagger\.io/dagger ' || true)")
-	if [ -n "$sdk" ] && printf '%s\n' "$direct" | grep -q '^dagger\.io/dagger '; then
-		moves="$moves dagger.io/dagger@$sdk"
-	fi
 	if [ -n "$moves" ]; then
+		targets=$(awk -v dir="$1" '$1 == dir { print $2 }' "$moves")
+	else
+		targets=$(aged "$(printf '%s\n' "$direct" | grep -v '^dagger\.io/dagger ' || true)")
+	fi
+	if [ -n "$sdk" ] && printf '%s\n' "$direct" | grep -q '^dagger\.io/dagger '; then
+		targets="$targets dagger.io/dagger@$sdk"
+	fi
+	if [ -n "$targets" ]; then
 		# shellcheck disable=SC2086 # one argument per module
-		go get $moves
+		go get $targets
 	fi
 	go mod edit -go="$directive"
 }

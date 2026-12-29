@@ -61,6 +61,14 @@ type Entrypoint implements ModuleEntrypoint {
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 106, 23))
         )
         .withFunction(
+          function("MoveTo", typeDef.withObject("Changeset"))
+            .withDescription("MoveTo moves direct requirements of source's Go modules to the versions given.\n\nEach of moves is a go.mod's directory, a space, and a module path@version, such as\n\". golang.org/x/mod@v0.30.0\". Every other direct requirement stays where it is, unless\none that moves requires it at a newer version. The rest is as update has it: each module\nis tidied and has the go directive its kind calls for, and dagger.io/dagger moves to the\nrelease dagger.toml's targetVersion names.")
+            .withCachePolicy(FunctionCachePolicy.PER_SESSION)
+            .withSourceMap(sourceMap("update.go", 90, 1))
+            .withArg("source", typeDef.withObject("Directory"), description: "The workspace, whose Go modules may replace each other with their directories.", sourceMap: sourceMap("update.go", 93, 2))
+            .withArg("moves", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "The requirements that move.", sourceMap: sourceMap("update.go", 95, 2))
+        )
+        .withFunction(
           function("Replaces", typeDef.withObject("Changeset"))
             .withDescription("Replaces writes each go.mod's replaces of the repository's own modules.\n\nThe repository's modules are not published, and Go reads no replace but the\nmain module's, so each module replaces every other one it builds with by its\ndirectory: those it requires or its packages import, and those they do in\nturn. An import comes before its requirement, which go mod tidy adds only\nonce the replace is there.\n\nIts stale check fails when a go.mod's replaces are not those its\nrequirements and imports give.")
             .withSourceMap(sourceMap("replaces.go", 30, 1))
@@ -78,9 +86,9 @@ type Entrypoint implements ModuleEntrypoint {
           function("Update", typeDef.withObject("Changeset"))
             .withDescription("Update moves every Go module's direct requirements to their newest releases.\n\nA requirement moves only to a version published by the release-age floor's\ncutoff, as releaseAgeDays sets it: a compromised release is usually found and\npulled within days. dagger.io/dagger moves to the release dagger.toml's\ntargetVersion names, and stays where it is when dagger.toml sets none. The\nindirect requirements follow what the direct ones declare. A module's go\ndirective is the one\n`decision://a-library-names-the-oldest-go-its-dependencies-allow` calls for.\n\nIts output follows the module proxy, not the tree.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)
-            .withSourceMap(sourceMap("update.go", 66, 1))
+            .withSourceMap(sourceMap("update.go", 67, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("update.go", 67, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("update.go", 68, 23))
         )
         .withConstructor(
           function("", typeDef.withObject("GoGenerate"))

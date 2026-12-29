@@ -5,6 +5,7 @@ package updates
 
 import (
 	"maps"
+	"slices"
 	"strings"
 	"testing"
 
@@ -113,5 +114,23 @@ func TestOutside(t *testing.T) {
 	stated[File] = notARule
 	if _, err := Outside(t.Context(), stated); err == nil {
 		t.Error("Outside of an option that is not a rule's: want an error")
+	}
+}
+
+// Of the versions there are, the ones in the range a rule states are allowed, in order.
+func TestWithin(t *testing.T) {
+	const good, next = "v1.9.0", "v1.10.0"
+
+	p, err := policy.Read("packageRules:\n- description: v2 is another tool\n" +
+		"  matchDepNames: ['pkg:golang/**']\n  allowedVersions: '< 2.0.0'\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	pin := marker.Pin{Purl: "pkg:golang/example.com/x", Version: "v1.2.0"}
+	got := Within(p, &pin, []string{good, next, "v2.0.0+incompatible"})
+
+	if want := []string{good, next}; !slices.Equal(got, want) {
+		t.Errorf("Within = %q; want %q", got, want)
 	}
 }

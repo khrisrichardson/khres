@@ -45,6 +45,7 @@ var functions = []functionSpec{
 	{Name: "goGenerate", Receiver: "GoGenerate", FnName: "", Args: map[string]argumentSpec{"releaseAgeDays": {Required: false, Default: "3", Encoding: "json"}}},
 	{Name: "fix", Receiver: "GoGenerate", FnName: "Fix", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "modules", Receiver: "GoGenerate", FnName: "Modules", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "moveTo", Receiver: "GoGenerate", FnName: "MoveTo", Args: map[string]argumentSpec{"source": {Required: false, Default: "", Encoding: "string"}, "moves": {Required: true, Default: "", Encoding: "json"}}},
 	{Name: "replaces", Receiver: "GoGenerate", FnName: "Replaces", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "tidy", Receiver: "GoGenerate", FnName: "Tidy", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "update", Receiver: "GoGenerate", FnName: "Update", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},

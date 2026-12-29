@@ -44,6 +44,10 @@ dagger call golang --source=. with-work-dir --path=path/to/module test \
   [upgrades move only the edges chosen](../../../docs/decisions/0007-upgrades-move-only-the-edges-chosen.md)
   says.
 
+`move-to` does what `update` does with versions chosen elsewhere: it moves the
+requirements it is given, each to the version given, and leaves the others where
+they are.
+
 ```bash
 dagger generate go-generate/tidy -y
 ```
@@ -379,7 +383,7 @@ directory.
 | [`dagger generate --generator=go-generate/modules -y`](cmd/generate/main.go#L105)     | writes the go.mod and go.sum of each hand-written module that has none  |
 | [`dagger generate --generator=go-generate/replaces -y`](cmd/generate/replaces.go#L30) | writes each go.mod's replaces of the repository's own modules           |
 | [`dagger generate --generator=go-generate/tidy -y`](cmd/generate/tidy.go#L40)         | runs go mod tidy in every Go module that is not a Dagger module         |
-| [`dagger generate --generator=go-generate/update -y`](cmd/generate/update.go#L66)     | moves every Go module's direct requirements to their newest releases    |
+| [`dagger generate --generator=go-generate/update -y`](cmd/generate/update.go#L67)     | moves every Go module's direct requirements to their newest releases    |
 | [`dagger generate --generator=golang/bindings -y`](cmd/golang/bindings.go#L40)        | regenerates commands.gen.go from the pinned go                          |
 | `dagger generate --generator=golang/wolfi-lock -y`                                    | writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,    |
 

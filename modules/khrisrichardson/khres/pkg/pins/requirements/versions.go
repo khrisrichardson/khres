@@ -30,6 +30,11 @@ func (v *Versions) NewerThan(version string) []string {
 	})
 }
 
+// Has reports whether version is one of v.
+func (v *Versions) Has(version string) bool {
+	return slices.Contains(v.Listed, version)
+}
+
 // ReadVersions returns what listed, the output of go list -m -e -versions -json, says of
 // each module, by its path.
 func ReadVersions(listed string) (map[string]*Versions, error) {

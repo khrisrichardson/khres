@@ -63,6 +63,14 @@ type Entrypoint implements ModuleEntrypoint {
             .withArg("report", typeDef.withObject("File"), description: "Renovate's report.json.", sourceMap: sourceMap("applied.go", 115, 2))
         )
         .withFunction(
+          function("ApplyRequirements", typeDef.withObject("Applied"))
+            .withDescription("ApplyRequirements moves the modules that the workspace's go.mod files require directly\nto the versions a lookup report offers.\n\nThe report is the one lookup-requirements writes. Each requirement is judged as apply\njudges a pin: it moves to the newest version offered that update-policy.yaml allows, once\nGo lists that version, and it waits for one the report holds back. Go then moves them,\ntidies every module and sets its go directive, as go-generate/update does, and\ndagger.io/dagger follows dagger.toml's targetVersion.\n\nA module that moves may require another at a newer version than that one is to be at, as\none that is held. Then nothing moves, and Reason names both.")
+            .withCachePolicy(FunctionCachePolicy.PER_SESSION)
+            .withSourceMap(sourceMap("appliedrequirements.go", 44, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("appliedrequirements.go", 46, 2))
+            .withArg("report", typeDef.withObject("File"), description: "Renovate's report.json.", sourceMap: sourceMap("appliedrequirements.go", 48, 2))
+        )
+        .withFunction(
           function("Attributes", typeDef.withObject("Changeset"))
             .withDescription("Attributes marks in .gitattributes each file a generator writes whole.\n\nIt reads what every generator declares it writes, as the reconcile reads it,\nand writes the region of the root .gitattributes between # BEGIN generated\nand # END generated: each file an Exclusive output of a generator names,\nunder a comment that names the generator, marked linguist-generated and\nmerge=generated. So a new generator's files are marked once it is\nregistered. An output that writes a .gitattributes of its own, as\ngenerate/tools does in each tool module, marks its files\nthere. It fails on an entry kept by hand outside the region that marks a\nfile no generator declares it writes, naming it, and on a .gitattributes\nthat holds no region. Its stale check fails when the region no longer\nmatches what the generators declare.")
             .withSourceMap(sourceMap("attributes.go", 44, 1))
@@ -101,8 +109,8 @@ type Entrypoint implements ModuleEntrypoint {
           function("LookupRequirements", typeDef.withObject("LookedUp"))
             .withDescription("LookupRequirements reports, for every module a go.mod of the workspace requires\ndirectly, whether it is current, and changes nothing.\n\nRenovate looks them up, each held to what update-policy.yaml says of it: a rule names a\nmodule by its purl, as pkg:golang/golang.org/x/mod. The report is Renovate's\nreport.json, with the requirements of each go.mod under that file, as Renovate's own\nhas them. A new major version is held, since it is another module by another path, and\nso is a version its authors withdrew, which Go does not list. A requirement that a\nreplace directive reads from elsewhere is skipped, as is Dagger's Go SDK where\ndagger.toml's targetVersion names its release.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)
-            .withSourceMap(sourceMap("lookuprequirements.go", 45, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("lookuprequirements.go", 46, 23))
+            .withSourceMap(sourceMap("lookuprequirements.go", 50, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("lookuprequirements.go", 51, 23))
         )
         .withFunction(
           function("LookupWithRenovate", typeDef.withObject("LookedUp"))

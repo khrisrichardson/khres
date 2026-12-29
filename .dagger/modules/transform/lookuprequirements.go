@@ -19,6 +19,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 	pinsrenovate "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/renovate"
 	pinsreport "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/report"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/requirements"
@@ -26,10 +27,14 @@ import (
 	"dagger/transform/internal/dagger"
 	gotool "dagger/transform/internal/dagger/clients/golang"
 	"dagger/transform/moves"
+	"dagger/transform/updates"
 )
 
 // daggerSDK is the module path of Dagger's Go SDK, which moves with dagger.toml.
 const daggerSDK = "dagger.io/dagger"
+
+// goCommand is the Go command, run in the pinned Go container.
+const goCommand = "go"
 
 // LookupRequirements reports, for every module a go.mod of the workspace requires
 // directly, whether it is current, and changes nothing.
@@ -85,33 +90,53 @@ func (t *Transform) LookupRequirements(
 func (t *Transform) requirementsOf(
 	ctx context.Context, source tree.Tree,
 ) ([]requirements.Requirement, *moves.LookedUp, error) {
-	required, err := requirements.Read(ctx, source)
+	all, targeted, err := required(ctx, source)
 	if err != nil {
 		return nil, nil, err
 	}
 
-	config, err := source.Contents(ctx, declaration.Config)
-	if err != nil {
-		return nil, nil, fmt.Errorf("read %s: %w", declaration.Config, err)
-	}
-
-	_, err = daggertoml.TargetVersion(config)
-	if err != nil && !errors.Is(err, daggertoml.ErrNoTargetVersion) {
-		return nil, nil, err
-	}
-
-	pins := requirementPins(required, err == nil)
+	pins := requirementPins(all, targeted)
 
 	listed, err := listVersions(ctx, pins, time.Now())
 	if err != nil {
 		return nil, nil, err
 	}
 
-	withVersions(pins, listed)
+	rules, err := updates.Stated(ctx, source)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	withVersions(pins, listed, rules)
 
 	found, err := t.askAbout(ctx, source, pins)
 
-	return required, found, err
+	return all, found, err
+}
+
+// errUnlisted is why a module is not known that Go was asked about and says nothing of.
+var errUnlisted = errors.New("go list says nothing of it")
+
+// required returns the direct requirements of source, and whether its dagger.toml names the
+// release of Dagger's Go SDK, which that requirement then follows.
+func required(
+	ctx context.Context, source tree.Tree,
+) (all []requirements.Requirement, targeted bool, err error) {
+	if all, err = requirements.Read(ctx, source); err != nil {
+		return nil, false, err
+	}
+
+	config, err := source.Contents(ctx, declaration.Config)
+	if err != nil {
+		return nil, false, fmt.Errorf("read %s: %w", declaration.Config, err)
+	}
+
+	_, err = daggertoml.TargetVersion(config)
+	if errors.Is(err, daggertoml.ErrNoTargetVersion) {
+		return all, false, nil
+	}
+
+	return all, err == nil, err
 }
 
 // listVersions returns what Go lists of the module of each of pins that is looked up. now
@@ -135,7 +160,7 @@ func listVersions(
 
 	listed, err := gotool.New(gotool.GolangOpts{Source: empty}).Ctr().
 		WithEnvVariable("LISTED_AT", now.UTC().Format(time.RFC3339Nano)).
-		WithExec(append([]string{"go", "list", "-m", "-e", "-versions", "-json"},
+		WithExec(append([]string{goCommand, "list", "-m", "-e", "-versions", "-json"},
 			slices.Sorted(maps.Keys(modules))...)).
 		Stdout(ctx)
 	if err != nil {
@@ -145,8 +170,11 @@ func listVersions(
 	return requirements.ReadVersions(listed)
 }
 
-// withVersions gives each of pins that is looked up what listed says of its module.
-func withVersions(pins []pinsrenovate.Pin, listed map[string]*requirements.Versions) {
+// withVersions gives each of pins that is looked up what listed says of its module, and
+// which of its versions rules allow.
+func withVersions(
+	pins []pinsrenovate.Pin, listed map[string]*requirements.Versions, rules *policy.Policy,
+) {
 	for i := range pins {
 		if pins[i].Follows != "" {
 			continue
@@ -154,11 +182,12 @@ func withVersions(pins []pinsrenovate.Pin, listed map[string]*requirements.Versi
 
 		switch of := listed[pins[i].Module]; {
 		case of == nil:
-			pins[i].Untold = errors.New("go list says nothing of it")
+			pins[i].Untold = errUnlisted
 		case of.Err != nil:
 			pins[i].Untold = of.Err
 		default:
 			pins[i].Newer = of.NewerThan(pins[i].Version)
+			pins[i].Within = updates.Within(rules, &pins[i].Pin, pins[i].Newer)
 		}
 	}
 }

@@ -6,6 +6,7 @@ package updates
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/Masterminds/semver/v3"
@@ -48,16 +49,45 @@ func Outside(
 			}
 		}
 
-		return func(version string) string {
-			for i := range of {
-				if why := keeps(p.For(&of[i]), &of[i], version); why != "" {
-					return why
-				}
-			}
-
-			return ""
-		}
+		return keptBy(p, of)
 	}, nil
+}
+
+// OutsideRequired returns what Outside does for the direct requirements of source's go.mod
+// files, which all follow its update policy.
+func OutsideRequired(
+	ctx context.Context, source tree.Tree,
+) (func(of []marker.Pin) func(version string) string, error) {
+	if ok, err := source.Exists(ctx, File); err != nil || !ok {
+		return nil, err
+	}
+
+	p, err := Stated(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+
+	return func(of []marker.Pin) func(version string) string { return keptBy(p, of) }, nil
+}
+
+// Within returns those of versions that p allows pin, in their order.
+func Within(p *policy.Policy, pin *marker.Pin, versions []string) []string {
+	why := keptBy(p, []marker.Pin{*pin})
+
+	return slices.DeleteFunc(slices.Clone(versions), func(v string) bool { return why(v) != "" })
+}
+
+// keptBy returns what says why p keeps any of pins from a version, or nothing.
+func keptBy(p *policy.Policy, pins []marker.Pin) func(version string) string {
+	return func(version string) string {
+		for i := range pins {
+			if why := keeps(p.For(&pins[i]), &pins[i], version); why != "" {
+				return why
+			}
+		}
+
+		return ""
+	}
 }
 
 // keeps returns why u, what the policy says of pin, keeps it from version, or nothing.

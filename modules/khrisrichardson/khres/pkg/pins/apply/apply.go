@@ -72,6 +72,7 @@ const (
 	RuleFollows   = "pin-follows-file"
 	RuleDowngrade = "pin-downgrade"
 	RuleOrder     = "pin-order-unknown"
+	RuleStrayed   = "requirement-strayed"
 
 	// RuleTooNew, RulePolicy, RuleApproval and RuleReport are those of a pin that is held,
 	// and not refused: by its image's age, by the versions the update policy allows, until
@@ -149,14 +150,45 @@ func Run(ctx context.Context, source tree.Tree, text string, ask *Lookups) (*Res
 		return nil, err
 	}
 
+	names, err := namesOf(ctx, source, marked, entries)
+	if err != nil {
+		return nil, err
+	}
+
+	r := &Result{Written: map[string]string{}, Unjudged: problems}
+
+	now, err := r.judgeAll(ctx, source, marked, entries, names, ask)
+	if err != nil {
+		return nil, err
+	}
+
+	moved := map[string][]marker.Pin{}
+	for i := range now {
+		moved[now[i].File] = append(moved[now[i].File], now[i])
+	}
+
+	if err := r.write(ctx, source, moved, names); err != nil {
+		return nil, err
+	}
+
+	return r, nil
+}
+
+// judgeAll records in r what becomes of all, the pins of source that entries are about,
+// and returns the ones that move, each as it is then. It fails when an entry is about none
+// of them.
+func (r *Result) judgeAll(
+	ctx context.Context, source tree.Tree, all []marker.Pin, entries []entry, names *fileNames,
+	ask *Lookups,
+) ([]marker.Pin, error) {
 	about := make([][]marker.Pin, len(entries))
 
 	var stale []error
 
 	for i := range entries {
-		for k := range marked {
-			if entries[i].covers(&marked[k]) {
-				about[i] = append(about[i], marked[k])
+		for k := range all {
+			if entries[i].covers(&all[k]) {
+				about[i] = append(about[i], all[k])
 			}
 		}
 
@@ -170,13 +202,7 @@ func Run(ctx context.Context, source tree.Tree, text string, ask *Lookups) (*Res
 		return nil, errors.Join(stale...)
 	}
 
-	names, err := namesOf(ctx, source, marked, entries)
-	if err != nil {
-		return nil, err
-	}
-
-	r := &Result{Written: map[string]string{}, Unjudged: problems}
-	moved := map[string][]marker.Pin{}
+	var moved []marker.Pin
 
 	for i := range entries {
 		of := about[i]
@@ -194,21 +220,17 @@ func Run(ctx context.Context, source tree.Tree, text string, ask *Lookups) (*Res
 
 				names.move(&of[k], &p, entries[i].file)
 
-				moved[p.File] = append(moved[p.File], p)
+				moved = append(moved, p)
 			}
 		}
 	}
 
-	r.unlisted(marked, entries)
+	r.unlisted(all, entries)
 
 	slices.Sort(r.Examined)
 	r.Examined = slices.Compact(r.Examined)
 
-	if err := r.write(ctx, source, moved, names); err != nil {
-		return nil, err
-	}
-
-	return r, nil
+	return moved, nil
 }
 
 // examine records the files of the pins of, which e is about, and the versions they wait

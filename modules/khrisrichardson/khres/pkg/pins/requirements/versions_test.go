@@ -37,6 +37,10 @@ func TestReadVersions(t *testing.T) {
 		}
 	}
 
+	if of["example.com/a"].Has("v0.20.0") || !of["example.com/a"].Has(middle) {
+		t.Errorf("a version is listed that is not, or %s is not", middle)
+	}
+
 	if none := of["example.com/none"]; none.Err != nil || len(none.Listed) != 0 {
 		t.Errorf("a module with no versions: %+v", none)
 	}

@@ -201,10 +201,6 @@ func allowed(p *Pin, from *source, update *policy.Update) string {
 // allowedModule is allowed for p, a requirement of a Go module. It moves to a version Go
 // lists: Renovate offers the ones a module's authors withdrew too.
 func allowedModule(p *Pin, allowed string) string {
-	if allowed != "" && allowed != "*" {
-		return allowed
-	}
-
 	patches := ""
 	if at := release.FindStringSubmatch(p.Version); len(at) > 1 {
 		patches = at[1] + "."
@@ -212,8 +208,13 @@ func allowedModule(p *Pin, allowed string) string {
 
 	to := []string{regexp.QuoteMeta(p.Version)}
 
-	for _, version := range p.Newer {
-		if allowed == "*" || patches != "" && strings.HasPrefix(version, patches) {
+	newer := p.Newer
+	if allowed != "" && allowed != "*" {
+		newer = p.Within
+	}
+
+	for _, version := range newer {
+		if allowed != "" || patches != "" && strings.HasPrefix(version, patches) {
 			to = append(to, regexp.QuoteMeta(version))
 		}
 	}
