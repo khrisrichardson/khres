@@ -10,7 +10,7 @@ import (
 )
 
 // Cosign runs cosign in a container.
-type Cosign struct { // cosign (../../main.go:32:6)
+type Cosign struct { // cosign (../../main.go:40:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -543,15 +543,16 @@ func (r *Cosign) AttestBlob(opts ...CosignAttestBlobOpts) *CosignCommand { // co
 // CosignBinaryOpts contains options for Cosign.Binary
 type CosignBinaryOpts struct {
 	//
-	// The operating system and architecture to run it on, linux/amd64 or
-	// linux/arm64, or the container's own when it is empty.
+	// The operating system and architecture to run it on, as darwin/arm64, or the
+	// container's own when it is empty.
 	//
-	Platform Platform // cosign (../../main.go:61:2)
+	Platform Platform // cosign (../../main.go:70:2)
 }
 
 // Binary returns cosign itself, for another module to install in its own
-// container, or, from the package of another platform, for a host to run.
-func (r *Cosign) Binary(opts ...CosignBinaryOpts) *File { // cosign (../../main.go:57:1)
+// container, or, for a host to run, from the package of another platform, or built
+// from source for one Wolfi has no package for.
+func (r *Cosign) Binary(opts ...CosignBinaryOpts) *File { // cosign (../../main.go:66:1)
 	q := r.query.Select("binary")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `platform` optional argument
@@ -689,7 +690,7 @@ func (r *Cosign) Clean(opts ...CosignCleanOpts) *CosignCommand { // cosign (../.
 }
 
 // The container with cosign as its entrypoint.
-func (r *Cosign) Ctr() *Container { // cosign (../../main.go:34:2)
+func (r *Cosign) Ctr() *Container { // cosign (../../main.go:42:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -1056,7 +1057,7 @@ func (r *Cosign) Login(opts ...CosignLoginOpts) *CosignCommand { // cosign (../.
 
 // Pinned returns the version of cosign pinned in pinned.go, for a
 // module that must build against the same one.
-func (r *Cosign) Pinned(ctx context.Context) (string, error) { // cosign (../../main.go:72:1)
+func (r *Cosign) Pinned(ctx context.Context) (string, error) { // cosign (../../main.go:115:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -1701,7 +1702,7 @@ func (r *Cosign) SigningConfig() *CosignSigningConfig { // cosign (../../command
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *Cosign) Terminal() *Container { // cosign (../../main.go:101:1)
+func (r *Cosign) Terminal() *Container { // cosign (../../main.go:144:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -2781,7 +2782,7 @@ func (r *Cosign) Version(opts ...CosignVersionOpts) *CosignCommand { // cosign (
 }
 
 // WithCtr returns a Cosign running in ctr.
-func (r *Cosign) WithCtr(ctr *Container) *Cosign { // cosign (../../main.go:77:1)
+func (r *Cosign) WithCtr(ctr *Container) *Cosign { // cosign (../../main.go:120:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -2795,7 +2796,7 @@ func (r *Cosign) WithCtr(ctr *Container) *Cosign { // cosign (../../main.go:77:1
 // WithDockerConfig returns a Cosign that logs in to registries with config,
 // a config.json as docker login writes it: it mounts config, and names its
 // directory in DOCKER_CONFIG, which cosign reads.
-func (r *Cosign) WithDockerConfig(config *Secret) *Cosign { // cosign (../../main.go:84:1)
+func (r *Cosign) WithDockerConfig(config *Secret) *Cosign { // cosign (../../main.go:127:1)
 	assertNotNil("config", config)
 	q := r.query.Select("withDockerConfig")
 	q = q.Arg("config", config)
@@ -2807,7 +2808,7 @@ func (r *Cosign) WithDockerConfig(config *Secret) *Cosign { // cosign (../../mai
 }
 
 // WithExec runs cosign with args and returns the Cosign left after it.
-func (r *Cosign) WithExec(args []string) *Cosign { // cosign (../../main.go:94:1)
+func (r *Cosign) WithExec(args []string) *Cosign { // cosign (../../main.go:137:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 
@@ -4257,12 +4258,12 @@ type CosignOpts struct {
 	//
 	// A directory for cosign to work in.
 	//
-	Source *Directory // cosign (../../main.go:42:2)
+	Source *Directory // cosign (../../main.go:50:2)
 }
 
 // New installs cosign at the version pinned in pinned.go, with source
 // mounted at /mnt as the working directory when given.
-func (r *Query) Cosign(opts ...CosignOpts) *Cosign { // cosign (../../main.go:39:1)
+func (r *Query) Cosign(opts ...CosignOpts) *Cosign { // cosign (../../main.go:47:1)
 	q := r.query.Select("cosign")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument

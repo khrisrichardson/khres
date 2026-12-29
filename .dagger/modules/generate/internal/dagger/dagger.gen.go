@@ -24,6 +24,7 @@ type GitRepositoryTagsOpts = core.GitRepositoryTagsOpts
 type HTTPOpts = core.HTTPOpts
 type ID = core.ID
 type Node = core.Node
+type Platform = core.Platform
 type Secret = core.Secret
 type Workspace = core.Workspace
 

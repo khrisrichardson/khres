@@ -207,6 +207,30 @@ type Install struct {
 type WolfiInstall struct {
 	Apk     string `yaml:"apk"`
 	BinPath string `yaml:"binPath"`
+	// Elsewhere is the build from source for a host Wolfi has no package for,
+	// such as one that runs macOS, when the module has one. A record asks for
+	// it with an empty one, elsewhere: {}, and generate/installs fills it in.
+	Elsewhere *ElsewhereInstall `yaml:"elsewhere,omitempty"`
+}
+
+// ElsewhereInstall is the build from source of the release a Wolfi package
+// ships. The package's pin is the one that moves, so Ref and Commit are no pin of
+// their own: generate/installs writes both for the package pinned.go pins.
+type ElsewhereInstall struct {
+	// Ref is the tag of the release the package ships.
+	Ref string `yaml:"ref"`
+	// Commit is the commit Wolfi built the package from, which Ref names.
+	Commit string `yaml:"commit"`
+	// Module is the directory of the go.mod the CLI is built in, and Main its
+	// main package relative to that.
+	Module string `yaml:"module"`
+	Main   string `yaml:"main"`
+	// Variables are the string variables Wolfi's build of the package sets to the
+	// release, its commit or a date, each by its import path and name: what the CLI
+	// prints as its version.
+	Variables map[string]string `yaml:"variables,omitempty"`
+	// Floors are as SourceInstall's.
+	Floors map[string]string `yaml:"floors,omitempty"`
 }
 
 // SourceInstall is a CLI built from source: the directory of the go.mod it is

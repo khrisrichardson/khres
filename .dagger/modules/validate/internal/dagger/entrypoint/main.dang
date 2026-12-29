@@ -72,6 +72,13 @@ type Entrypoint implements ModuleEntrypoint {
             .withCheck
         )
         .withFunction(
+          function("Elsewhere", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
+            .withDescription("Elsewhere fails when a tool module builds another release for macOS than it installs on Linux.\n\nIt fails too when it could not read a record or a pin.\n\nWolfi has packages for Linux alone, so a module that installs one can also build the\nsame release from source, for a host that runs macOS. The package's pin in\npinned.go is the one that moves, and generate/installs writes the source of that\nrelease in the module's tool.yaml. So a pin that moved without it leaves two hosts\nwith two versions of one CLI, which this finds with no network.\n\nIts receipt examines each tool module's record, and finds each whose build is of\nanother release than its pin names, or is asked for and not written yet.")
+            .withSourceMap(sourceMap("elsewhere.go", 34, 1))
+            .withCheck
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("elsewhere.go", 34, 49))
+        )
+        .withFunction(
           function("Frameworks", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Frameworks fails when a tool module's record names a framework its CLI does not use.\n\nIt fails too when it could not read a record or the CLI's imports.\n\ngenerate tool finds a CLI's framework from what the CLI's own\npackages import, cobra, kingpin, kong or none of them, and records it in the module's\ntool.yaml, from which the module's bindings are written. A later release\ncan change framework, and the pin transformers move the version the module\ninstalls without writing it again, so this has the generate module read the\nimports again, at the version pinned.go pins.")
             .withSourceMap(sourceMap("frameworks.go", 34, 1))
@@ -168,8 +175,8 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("SourceBuilds", typeDef.withObject("SourceBuilds"))
             .withDescription("SourceBuilds returns the tool modules that build their CLI from source, each\nchecked by a check of its own that holds only what says how to build it.")
-            .withSourceMap(sourceMap("source_builds.go", 42, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("source_builds.go", 42, 52))
+            .withSourceMap(sourceMap("source_builds.go", 43, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("source_builds.go", 43, 52))
         )
         .withFunction(
           function("ToolModulesGenerated", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
@@ -204,18 +211,18 @@ type Entrypoint implements ModuleEntrypoint {
         .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the tool modules' directories, relative to the workspace.", sourceMap: sourceMap("host_installs.go", 71, 2))
         .withCollectionKeys("Paths")
         .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any tool's check may read.", sourceMap: sourceMap("host_installs.go", 73, 2)),
-      typeDef.withObject("SourceBuilds", description: "SourceBuilds are the tool modules that build their CLI from source, keyed by\ndirectory.", sourceMap: sourceMap("source_builds.go", 54, 6))
+      typeDef.withObject("SourceBuilds", description: "SourceBuilds are the tool modules that build their CLI from source, keyed by\ndirectory.", sourceMap: sourceMap("source_builds.go", 55, 6))
         .withCollection
         .withFunction(
           function("SourceBuild", typeDef.withObject("SourceBuild"))
             .withDescription("SourceBuild returns the build of the tool module at dir.")
-            .withSourceMap(sourceMap("source_builds.go", 64, 1))
-            .withArg("dir", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("source_builds.go", 64, 57))
+            .withSourceMap(sourceMap("source_builds.go", 65, 1))
+            .withArg("dir", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("source_builds.go", 65, 57))
         )
         .withCollectionGet("SourceBuild")
-        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the tool modules' directories, relative to the workspace.", sourceMap: sourceMap("source_builds.go", 57, 2))
+        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the tool modules' directories, relative to the workspace.", sourceMap: sourceMap("source_builds.go", 58, 2))
         .withCollectionKeys("Paths")
-        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any build's check may read.", sourceMap: sourceMap("source_builds.go", 59, 2)),
+        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any build's check may read.", sourceMap: sourceMap("source_builds.go", 60, 2)),
       typeDef.withObject("HostInstall", description: "HostInstall is one tool a host can install.", sourceMap: sourceMap("host_installs.go", 88, 6))
         .withFunction(
           function("Same", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
@@ -225,16 +232,16 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the tool module's directory, relative to the workspace.", sourceMap: sourceMap("host_installs.go", 90, 2))
         .withField("Source", typeDef.withObject("Directory"), description: "Source holds the module's record, its pins and lock, and Go's.", sourceMap: sourceMap("host_installs.go", 92, 2)),
-      typeDef.withObject("SourceBuild", description: "SourceBuild is one CLI a tool module builds from source.", sourceMap: sourceMap("source_builds.go", 74, 6))
+      typeDef.withObject("SourceBuild", description: "SourceBuild is one CLI a tool module builds from source.", sourceMap: sourceMap("source_builds.go", 75, 6))
         .withFunction(
           function("Vulnerabilities", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Vulnerabilities fails when the CLI reaches a known vulnerability.\n\nIt fails too when the CLI could not be built or scanned.\n\nNo prebuilt binary is pinned for such a CLI, so vuln-validate/binaries does\nnot read it. This builds it as generate/installs does to choose its floors,\nwith the symbol table that tells govulncheck which functions it holds, and\nscans it. A floor fixes a vulnerability in a module the build uses, and\ngenerate/installs finds it; one in Go's standard library is fixed by the Go\nthe workspace pins.\n\nOne that no tagged release fixes fails it too, as it does\nvuln-validate/binaries, though no floor or pin can clear it. Nor can a\nstatement accept it yet: vuln-validate/binaries takes only those about a\nprebuilt binary. What is left is another form of the CLI, or none.\n\nIt finds a CLI by its module's tool.yaml, so it does not cover one that other\ncode builds from source, as talos-validate builds the next release's talosctl.\n\nIts receipt examines the module's record, and finds each vulnerability the CLI\nreaches, with what fixes it.")
+            .withDescription("Vulnerabilities fails when the CLI reaches a known vulnerability.\n\nIt fails too when the CLI could not be built or scanned.\n\nNo prebuilt binary is pinned for such a CLI, or none for a host that runs macOS, so\nvuln-validate/binaries does not read it. This builds it as generate/installs does to\nchoose its floors, with the symbol table that tells govulncheck which functions it\nholds, and scans it. A floor fixes a vulnerability in a module the build uses, and\ngenerate/installs finds it; one in Go's standard library is fixed by the Go\nthe workspace pins.\n\nOne that no tagged release fixes fails it too, as it does\nvuln-validate/binaries, though no floor or pin can clear it. Nor can a\nstatement accept it yet: vuln-validate/binaries takes only those about a\nprebuilt binary. What is left is another form of the CLI, or none.\n\nIt finds a CLI by its module's tool.yaml, so it does not cover one that other\ncode builds from source, as talos-validate builds the next release's talosctl.\n\nIts receipt examines the module's record, and finds each vulnerability the CLI\nreaches, with what fixes it.")
             .withCachePolicy(FunctionCachePolicy.DEFAULT, timeToLive: "24h")
-            .withSourceMap(sourceMap("source_builds.go", 106, 1))
+            .withSourceMap(sourceMap("source_builds.go", 107, 1))
             .withCheck
         )
-        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the tool module's directory, relative to the workspace.", sourceMap: sourceMap("source_builds.go", 76, 2))
-        .withField("Source", typeDef.withObject("Directory"), description: "Source holds the module's record and its pins.", sourceMap: sourceMap("source_builds.go", 78, 2))
+        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the tool module's directory, relative to the workspace.", sourceMap: sourceMap("source_builds.go", 77, 2))
+        .withField("Source", typeDef.withObject("Directory"), description: "Source holds the module's record and its pins.", sourceMap: sourceMap("source_builds.go", 79, 2))
     ]
   }
 

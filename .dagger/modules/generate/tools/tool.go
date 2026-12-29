@@ -69,6 +69,16 @@ type Tool struct {
 	Apk        string // the Wolfi package, e.g. "widget-3"
 	ApkVersion string // its pinned version, e.g. "3.1.6-r0"
 	BinPath    string // where it installs the CLI, e.g. "/usr/bin/widget"
+	// Elsewhere is the build from source for a host Wolfi has no package for, or
+	// nil when the module has none.
+	Elsewhere *record.ElsewhereInstall
+
+	// Platform is what a source build is for, e.g. "darwin/arm64", or the engine's
+	// own when it is empty.
+	Platform string
+	// Variables are the string variables a source build sets, by import path and
+	// name.
+	Variables map[string]string
 
 	Release string  // the GitHub repository of the release, e.g. "example/widget"
 	Assets  []Asset // the pinned assets, linux/amd64 first
@@ -191,6 +201,31 @@ func (t *Tool) Raised() map[string]string {
 	source := record.SourceInstall{Requires: t.Requires, Floors: t.Floors}
 
 	return source.Raised()
+}
+
+// elsewherePlatform is the platform a build for a host Wolfi has no package for is
+// scanned on: one of the two that run macOS, for which Go builds the same packages.
+const elsewherePlatform = "darwin/arm64"
+
+// Builds reports whether t's module builds its CLI from source, on the engine's
+// platform or on one Wolfi has no package for.
+func (t *Tool) Builds() bool {
+	return t.Install == record.InstallSource || t.Elsewhere != nil && t.Elsewhere.Commit != ""
+}
+
+// Built returns t as it is built from source: t itself, or, for a CLI from a Wolfi
+// package, its build for a host Wolfi has no package for.
+func (t *Tool) Built() *Tool {
+	if t.Install != record.InstallWolfi || t.Elsewhere == nil {
+		return t
+	}
+
+	built, e := *t, t.Elsewhere
+	built.Install, built.Platform, built.Elsewhere = record.InstallSource, elsewherePlatform, nil
+	built.Ref, built.Commit, built.Module, built.Pkg = e.Ref, e.Commit, e.Module, e.Main
+	built.Variables, built.Requires, built.Floors = e.Variables, nil, e.Floors
+
+	return &built
 }
 
 // ReleaseOf returns the GitHub repository of t's releases, owner/name.

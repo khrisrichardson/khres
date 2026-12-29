@@ -15,7 +15,7 @@ import (
 	"fmt"
 	"strings"
 {{end}}
-{{- if eq .Install "source"}}
+{{- if .Builds}}
 	"strings"
 
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/build"
@@ -23,12 +23,12 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
 {{- end}}
 {{end}}
-{{- if ne .Install "wolfi"}}
+{{- if or .Builds (ne .Install "wolfi")}}
 	"dagger.io/dagger/core"
 {{end}}
 	"dagger/{{.Name}}/internal/dagger"
 	"dagger/{{.Name}}/internal/dagger/clients/wolfi"
-{{- if eq .Install "source"}}
+{{- if .Builds}}
 	gotool "dagger/{{.Name}}/internal/dagger/clients/golang"
 {{- end}}
 )

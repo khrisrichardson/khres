@@ -8,6 +8,7 @@ package all
 import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/checks"
 
+	"dagger/validate/elsewhere"
 	"dagger/validate/frameworks"
 	"dagger/validate/layout"
 	"dagger/validate/leaks"
@@ -22,5 +23,7 @@ var Commands = &checks.Check{
 
 // Checks returns each check.
 func Checks() []*checks.Check {
-	return []*checks.Check{Commands, frameworks.Check, layout.Check, leaks.Check, modules.Generated}
+	return []*checks.Check{
+		Commands, elsewhere.Check, frameworks.Check, layout.Check, leaks.Check, modules.Generated,
+	}
 }

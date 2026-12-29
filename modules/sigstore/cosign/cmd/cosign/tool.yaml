@@ -22,3 +22,12 @@ install:
   wolfi:
     apk: cosign-3
     binPath: /usr/bin/cosign
+    elsewhere:
+      ref: v3.1.7
+      commit: b885999ed48e497e2d8992e9bb89a3b69eedf687
+      module: .
+      main: ./cmd/cosign
+      variables:
+        sigs.k8s.io/release-utils/version.buildDate: "2026-12-17T21:01:06Z"
+        sigs.k8s.io/release-utils/version.gitCommit: b885999ed48e497e2d8992e9bb89a3b69eedf687
+        sigs.k8s.io/release-utils/version.gitVersion: v3.1.7
