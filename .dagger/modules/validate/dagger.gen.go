@@ -475,6 +475,13 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg repository", err))
 				}
 			}
+			var token *core.Secret
+			if inputArgs["token"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["token"]), &token)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg token", err))
+				}
+			}
 			var nonce string
 			if inputArgs["nonce"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["nonce"]), &nonce)
@@ -482,7 +489,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg nonce", err))
 				}
 			}
-			return (*Validate).ReleaseTags(&parent, ctx, ws, repository, nonce)
+			return (*Validate).ReleaseTags(&parent, ctx, ws, repository, token, nonce)
 		case "Released":
 			var parent Validate
 			err = json.Unmarshal(parentJSON, &parent)

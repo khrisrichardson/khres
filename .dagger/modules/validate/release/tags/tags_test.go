@@ -40,8 +40,9 @@ func TestCompare(t *testing.T) {
 	}
 
 	for name, c := range map[string]struct {
-		tags   map[string]string
-		images []tags.Image
+		tags      map[string]string
+		images    []tags.Image
+		published map[string][]string
 		// want are the ref and the rule of each finding, and says is in the first.
 		want []string
 		says string
@@ -76,6 +77,25 @@ func TestCompare(t *testing.T) {
 			},
 			says: commitA,
 		},
+		"published, and there": {
+			tags:      map[string]string{first: commitA},
+			images:    []tags.Image{image(first, commitA)},
+			published: map[string][]string{first: {tool}},
+		},
+		"one of two published is gone": {
+			tags:      map[string]string{first: commitA},
+			images:    []tags.Image{image(first, commitA)},
+			published: map[string][]string{first: {tool, tool + "-gone"}},
+			want:      []string{"refs/tags/v0.2.0 release-image-missing"}, says: tool + "-gone, and",
+		},
+		"published, and there at another version alone": {
+			tags: map[string]string{first: commitA, next: commitA},
+			images: []tags.Image{
+				image(next, commitA), {Name: tool + "-other", Version: first, Commits: []string{commitA}},
+			},
+			published: map[string][]string{first: {tool}, next: {tool}},
+			want:      []string{"refs/tags/v0.2.0 release-image-missing"}, says: "release v0.2.0",
+		},
 		"signed by another": {
 			tags: map[string]string{first: commitA},
 			images: []tags.Image{
@@ -92,7 +112,7 @@ func TestCompare(t *testing.T) {
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			found := tags.Compare(c.tags, c.images)
+			found := tags.Compare(c.tags, c.images, c.published)
 
 			got := make([]string, len(found))
 			for i := range found {

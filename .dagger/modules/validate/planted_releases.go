@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 
@@ -68,19 +69,31 @@ func (*Validate) PlantedReleases(ctx context.Context) (err error) {
 
 	defer func() { err = errors.Join(err, images.Close()) }()
 
-	controls, plantErr := releaseTagsControls(ctx, images.Address)
+	// It answers that it is a registry, and refuses anything else.
+	refusing := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v2/" {
+			w.WriteHeader(http.StatusForbidden)
+		}
+	}))
+	defer refusing.Close()
+
+	controls, plantErr := releaseTagsControls(
+		ctx, images.Address, strings.TrimPrefix(refusing.URL, "http://"))
 
 	return control.Check(ctx, "validate planted-releases", version,
 		errors.Join(versionErr, plantErr), controls...)
 }
 
 // releaseTagsControls plants images in the registry at address and returns the controls of
-// ReleaseTags on them.
-func releaseTagsControls(ctx context.Context, address string) ([]control.Control, error) {
+// ReleaseTags on them, and on the registry at refusing, which refuses to say what it has.
+func releaseTagsControls(
+	ctx context.Context, address, refusing string,
+) ([]control.Control, error) {
 	built, another := strings.Repeat("a", 40), strings.Repeat("b", 40) //nolint:mnd // of a commit
 
 	signed, fork, stranger, unsigned :=
 		address+"/signed", address+"/fork", address+"/stranger", address+"/unsigned"
+	absent := address + "/absent"
 	tool := withKeys(cosign.New().Ctr())
 
 	group, planting := errgroup.WithContext(ctx)
@@ -97,9 +110,26 @@ func releaseTagsControls(ctx context.Context, address string) ([]control.Control
 		return nil, err
 	}
 
-	// on returns a run of ReleaseTags on the one image, and on a repository whose tags name
-	// commits, or on none.
-	on := func(image string, commits map[string]string) func(context.Context) error {
+	// says returns what a release says it published: images, each by its digest.
+	says := func(images ...string) func() ([]string, error) {
+		return func() ([]string, error) {
+			listed := make([]string, len(images))
+			for i, image := range images {
+				listed[i] = image + "@sha256:0"
+			}
+
+			return listed, nil
+		}
+	}
+	fails := func(why string) func() ([]string, error) {
+		return func() ([]string, error) { return nil, errors.New(why) }
+	}
+
+	// on returns a run of ReleaseTags on the one image, on a repository whose tags name
+	// commits, or on none, and on a release that published what published returns.
+	on := func(
+		image string, commits map[string]string, published func() ([]string, error),
+	) func(context.Context) error {
 		return func(ctx context.Context) error {
 			git := httptest.NewServer(tags.Remote(commits))
 			defer git.Close()
@@ -111,8 +141,13 @@ func releaseTagsControls(ctx context.Context, address string) ([]control.Control
 
 			_, err := (&releases{
 				remote: at, source: plantedSource, since: plantedRelease, cosign: tool,
-				images: func(context.Context, []string) ([]string, error) {
-					return []string{image}, nil
+				built: func(context.Context) ([]string, error) { return []string{image}, nil },
+				listed: func(_ context.Context, tag string) ([]string, error) {
+					if tag != plantedRelease {
+						return nil, errors.New(noRelease)
+					}
+
+					return published()
 				},
 				signer: verifiedBy(signerKey), anyone: verifiedBy(otherKey),
 			}).compare(ctx)
@@ -121,7 +156,7 @@ func releaseTagsControls(ctx context.Context, address string) ([]control.Control
 		}
 	}
 
-	const later = "v1.1.0"
+	const later, noProvenance = "v1.1.0", "the release has no provenance"
 
 	ref, tagged := tags.Ref(plantedRelease), map[string]string{plantedRelease: built}
 	ends := func(
@@ -135,23 +170,31 @@ func releaseTagsControls(ctx context.Context, address string) ([]control.Control
 
 	return []control.Control{
 		ends(outcome.Findings, "a tag moved to another commit", ref, tags.RuleMoved,
-			on(signed, map[string]string{plantedRelease: another})),
+			on(signed, map[string]string{plantedRelease: another}, says(signed))),
 		ends(outcome.Findings, "a release whose tag was deleted", ref, tags.RuleMissing,
-			on(signed, map[string]string{})),
+			on(signed, map[string]string{}, says(signed))),
 		ends(outcome.Findings, "a tag that no image has", tags.Ref(later), tags.RuleNoImages,
-			on(signed, map[string]string{plantedRelease: built, later: another})),
+			on(signed, map[string]string{plantedRelease: built, later: another}, says(signed))),
+		ends(outcome.Findings, "a published image that the registry lost", ref,
+			tags.RuleImageMissing, on(signed, tagged, says(signed, absent))),
 		ends(outcome.Findings, "an image with no provenance", ref, tags.RuleNoProvenance,
-			on(unsigned, tagged)),
+			on(unsigned, tagged, says(unsigned))),
 		ends(outcome.Findings, "provenance that somebody else signed", ref, tags.RuleSigner,
-			on(stranger, tagged)),
+			on(stranger, tagged, says(stranger))),
 		ends(outcome.Findings, "provenance of another repository", ref, tags.RuleSource,
-			on(fork, tagged)),
+			on(fork, tagged, says(fork))),
 		ends(outcome.Clean, "a tag that names the commit its image was built from", ref, "",
-			on(signed, tagged)),
+			on(signed, tagged, says(signed))),
+		ends(outcome.CouldNotRun, "images whose release is gone", "",
+			errUnlisted.Error(), on(signed, tagged, fails(noRelease))),
+		ends(outcome.CouldNotRun, "a release that carries no provenance", "", noProvenance,
+			on(signed, tagged, fails(noProvenance))),
+		ends(outcome.CouldNotRun, "a registry that refuses to say what it has", "",
+			tags.ErrRefused.Error(), on(refusing+"/tool", tagged, says(refusing+"/tool"))),
 		ends(outcome.CouldNotRun, "a registry with no image to read", "",
-			tags.ErrUnpublished.Error(), on(address+"/absent", tagged)),
+			tags.ErrUnpublished.Error(), on(absent, tagged, says(absent))),
 		ends(outcome.CouldNotRun, "a repository that is not there", "", "list the tags of",
-			on(signed, nil)),
+			on(signed, nil, says(signed))),
 	}, nil
 }
 
