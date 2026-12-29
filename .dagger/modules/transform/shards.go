@@ -31,8 +31,9 @@ import (
 // made knowingly. This is this repository's CI policy, beside which volumes each
 // job restores and keeps, not the plan's.
 var shardCounts = map[string]int{
-	"golangci-lint-validate/modules/lint": 4,
-	"go-validate/modules/test":            3,
+	"golangci-lint-validate/modules/lint":   4,
+	"go-validate/modules/test":              3,
+	"vuln-validate/modules/vulnerabilities": 3,
 }
 
 // items returns the dimension that selects the items of the check named

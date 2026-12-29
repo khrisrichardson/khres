@@ -124,15 +124,15 @@ check covers, each with the reason and what stands in for it.
   from run to run, too little to compress and push a new copy for. A cache that
   cannot be downloaded starts that namespace cold. The engine's own cache starts
   empty, so a job still builds each tool and image from pinned inputs, one
-  module's checks to a job. The lint and the tests of every Go module, when a
-  change affects more of them than one shard holds, run in a job for each shard
-  of the modules, ranges of their sorted directories, each shard with cache
-  volumes of its own: one runner did not lint 110 of them in its 30 minutes. The
-  checks that read the Git history, which every change affects, run together in
-  one job. A pull request runs only the checks its change affects, a push to
-  main those its change since main last passed affects, or none when its pull
-  request's run already checked the same tree, and the nightly run every one. A
-  job's time is bounded only by its timeout
+  module's checks to a job. The lint, the tests and the vulnerability scan of
+  every Go module, when a change affects more of them than one shard holds, run
+  in a job for each shard of the modules, ranges of their sorted directories,
+  each shard with cache volumes of its own: one runner did not lint 110 of them
+  in its 30 minutes. The checks that read the Git history, which every change
+  affects, run together in one job. A pull request runs only the checks its
+  change affects, a push to main those its change since main last passed
+  affects, or none when its pull request's run already checked the same tree,
+  and the nightly run every one. A job's time is bounded only by its timeout
   ([concurrency is bounded once, at the engine](../docs/decisions/0003-concurrency-is-bounded-once-at-the-engine.md)).
   A pull request saves no cache, and one from a fork gets a token that cannot
   push one, even with its workflow edited. What can write main's cache is code
