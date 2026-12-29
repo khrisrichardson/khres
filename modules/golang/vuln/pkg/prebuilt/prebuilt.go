@@ -17,7 +17,7 @@ import (
 	"fmt"
 	"slices"
 
-	release "github.com/khrisrichardson/khres/modules/cli/cli/api/v1alpha1"
+	"github.com/khrisrichardson/khres/modules/cli/cli/pkg/releases/asset"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
@@ -50,7 +50,7 @@ type Package struct {
 	// name=version.
 	Wolfi []string
 	// Assets are the files of a GitHub release.
-	Assets []release.Asset
+	Assets []asset.Asset
 }
 
 // Find returns the packages source pins, by their Package URLs, each file of a
@@ -102,12 +102,12 @@ func packageOf(pin *marker.Pin) (*Package, error) {
 		return nil, nil //nolint:nilnil // no package, and nothing wrong
 	}
 
-	asset, err := release.AssetOf(repository, name, pin.Version, pin.Algorithm+":"+pin.Digest)
+	file, err := asset.Of(repository, name, pin.Version, pin.Algorithm+":"+pin.Digest)
 	if err != nil {
 		return nil, err
 	}
 
-	return &Package{Purl: purl, Assets: []release.Asset{asset}}, nil
+	return &Package{Purl: purl, Assets: []asset.Asset{file}}, nil
 }
 
 // add adds what file pins of one to the package of its Purl in found, once.
@@ -124,9 +124,9 @@ func add(found map[string]*Package, one *Package, file string) {
 		of.Wolfi = insert(of.Wolfi, version)
 	}
 
-	for _, asset := range one.Assets {
-		if !slices.Contains(of.Assets, asset) {
-			of.Assets = append(of.Assets, asset)
+	for _, file := range one.Assets {
+		if !slices.Contains(of.Assets, file) {
+			of.Assets = append(of.Assets, file)
 		}
 	}
 }

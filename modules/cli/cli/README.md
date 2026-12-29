@@ -101,10 +101,11 @@ not check who signed the asset, or whether the asset is good enough to install.
 
 <!-- BEGIN library -->
 
-| Package                        | What it does                                                                                                                           | Plain Go |
-| :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------------- | :------- |
-| [`pkg/pins`](pkg/pins)         | Registers how the pins of a GitHub release's files are looked up, so a program that moves pins reads them when it imports this package | no       |
-| [`pkg/releases`](pkg/releases) | Reads GitHub releases through GitHub's REST API                                                                                        | yes      |
+| Package                                    | What it does                                                                                                                            | Plain Go |
+| :----------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| [`pkg/pins`](pkg/pins)                     | Registers how the pins of a GitHub release's files are looked up, so a program that moves pins reads them when it imports this package  | no       |
+| [`pkg/releases`](pkg/releases)             | Reads GitHub releases through GitHub's REST API                                                                                         | yes      |
+| [`pkg/releases/asset`](pkg/releases/asset) | Names one file of a GitHub release: its owner, repository and name, the release's tag and the file's digest, and where GitHub serves it | yes      |
 
 <details><summary>pkg/releases</summary>
 
@@ -113,6 +114,16 @@ Package releases reads GitHub releases through GitHub's REST API.
 It is a Go package, not a Dagger module, so the cli/cli transformer reads
 releases in process, with no CLI in its image, and any other Go code that
 decides from a project's releases needs no Dagger call to read them.
+
+</details>
+
+<details><summary>pkg/releases/asset</summary>
+
+Package asset names one file of a GitHub release: its owner, repository and
+name, the release's tag and the file's digest, and where GitHub serves it.
+
+It imports the standard library alone and reads no network, so any code that
+names or checks a release's file may import it.
 
 </details>
 

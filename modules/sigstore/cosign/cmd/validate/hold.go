@@ -12,7 +12,7 @@ import (
 
 	"github.com/google/go-containerregistry/pkg/name"
 
-	release "github.com/khrisrichardson/khres/modules/cli/cli/api/v1alpha1"
+	"github.com/khrisrichardson/khres/modules/cli/cli/pkg/releases/asset"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
@@ -137,7 +137,7 @@ func (*CosignValidate) ReleaseFileRejection(
 	digest string,
 ) (string, error) {
 	owner, repo, _ := strings.Cut(repository, "/")
-	if !release.ValidOwner(owner) || !release.ValidRepo(repo) || !release.ValidAsset(file) {
+	if !asset.ValidOwner(owner) || !asset.ValidRepo(repo) || !asset.ValidName(file) {
 		return "", fmt.Errorf("%s of %s names no file of a GitHub release", file, repository)
 	}
 
@@ -146,7 +146,7 @@ func (*CosignValidate) ReleaseFileRejection(
 		return "", err
 	}
 
-	return rejection(newVerifier().release(ctx, rules, &release.Asset{
+	return rejection(newVerifier().release(ctx, rules, &asset.Asset{
 		Owner: owner, Repo: repo, Name: file, Tag: tag, Digest: digest,
 	}))
 }
@@ -208,7 +208,7 @@ func rulesOf(ctx context.Context, source *dagger.Directory) ([]policy.Rule, erro
 // setters, of those asked about, that write it.
 type candidate struct {
 	image, ref string
-	asset      *release.Asset
+	asset      *asset.Asset
 	setters    []string
 }
 
@@ -261,7 +261,7 @@ func candidates(pins []khrespins.Pin, names []string) ([]candidate, error) {
 			continue
 		}
 
-		assets, err := release.PinnedAssets(pinned)
+		assets, err := asset.PinnedAssets(pinned)
 		if err != nil {
 			return nil, err
 		}

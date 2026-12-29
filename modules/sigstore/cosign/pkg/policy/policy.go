@@ -25,7 +25,7 @@ import (
 
 	"dagger.io/dagger/core"
 
-	release "github.com/khrisrichardson/khres/modules/cli/cli/api/v1alpha1"
+	"github.com/khrisrichardson/khres/modules/cli/cli/pkg/releases/asset"
 	coderabbit "github.com/khrisrichardson/khres/modules/coderabbitai/coderabbit/api/v1alpha1"
 	oci "github.com/khrisrichardson/khres/modules/google/go-containerregistry/api/v1alpha1"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
@@ -390,9 +390,9 @@ func embeddedImage(p *khrespins.Pin) (string, bool) {
 // ReleaseAssets returns every GitHub release asset pins pin, each once, by the
 // name it has at its version. It fails on one that no sha256 fixes, and on a file
 // outside GitHub that none does, which Archives would leave out.
-func ReleaseAssets(pins []marker.Pin) ([]release.Asset, error) {
+func ReleaseAssets(pins []marker.Pin) ([]asset.Asset, error) {
 	var (
-		assets []release.Asset
+		assets []asset.Asset
 		errs   []error
 	)
 
@@ -410,7 +410,7 @@ func ReleaseAssets(pins []marker.Pin) ([]release.Asset, error) {
 			continue
 		}
 
-		a, err := release.AssetOf(repository, name, p.Version, p.Algorithm+":"+p.Digest)
+		a, err := asset.Of(repository, name, p.Version, p.Algorithm+":"+p.Digest)
 		if err != nil {
 			errs = append(errs, fmt.Errorf("%s: line %d: %w", p.File, p.Line, err))
 
@@ -531,12 +531,12 @@ func Source(setter string) (string, bool) {
 		return source, true
 	}
 
-	rawURL, _ := release.SplitSetter(setter)
+	rawURL, _ := asset.SplitSetter(setter)
 
-	owner, repo, _, err := release.ParseURL(rawURL)
+	owner, repo, _, err := asset.ParseURL(rawURL)
 	if err != nil {
 		return "", false
 	}
 
-	return release.ReleaseHost + "/" + owner + "/" + repo, true
+	return asset.Host + "/" + owner + "/" + repo, true
 }
