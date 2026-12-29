@@ -92,8 +92,8 @@ type said struct {
 	failures []string
 }
 
-// failure returns the failed request that names the package name, or else the first of
-// all, since GitHub's name no package, or nothing.
+// failure returns the failed request that names the package name, or nothing. When none
+// does, as none to GitHub's API does, it returns the first of all and says so.
 func (s *said) failure(name string) string {
 	for _, failed := range s.failures {
 		if strings.Contains(failed, name) {
@@ -102,7 +102,7 @@ func (s *said) failure(name string) string {
 	}
 
 	if len(s.failures) > 0 {
-		return s.failures[0]
+		return "the first request to its registry that failed: " + s.failures[0]
 	}
 
 	return ""
@@ -258,6 +258,9 @@ func (a *Asked) answered(i int, s *said, question string) (pinsreport.Found, err
 	case dep.CurrentValue != from.value || dep.CurrentDigest != from.digest:
 		return pinsreport.Found{}, fmt.Errorf("read by Renovate at %q, digest %q",
 			dep.CurrentValue, dep.CurrentDigest)
+	case from.datasource != images && movedTag(dep) != "":
+		return pinsreport.Found{}, fmt.Errorf("%s now names commit %s, and the pin has %s: its "+
+			"publisher moved the tag, or the pin was never of it", from.value, movedTag(dep), from.digest)
 	case len(dep.Updates) > 1 && from.datasource != images:
 		return pinsreport.Found{}, fmt.Errorf("offered %d versions, want one", len(dep.Updates))
 	case len(dep.Updates) == 0:
@@ -265,6 +268,24 @@ func (a *Asked) answered(i int, s *said, question string) (pinsreport.Found, err
 	}
 
 	return a.offered(i, dep.Updates), nil
+}
+
+// movedTag returns the commit that the Git tag dep is at names now, when that is another
+// than its own and newer versions are offered beside it, or nothing. Offered alone, it is
+// for apply to refuse, which reads the tag itself.
+func movedTag(dep *dependency) string {
+	if len(dep.Updates) < 2 {
+		return ""
+	}
+
+	for i := range dep.Updates {
+		u := &dep.Updates[i]
+		if u.NewValue == dep.CurrentValue && u.NewDigest != "" && u.NewDigest != dep.CurrentDigest {
+			return u.NewDigest
+		}
+	}
+
+	return ""
 }
 
 // offered returns what updates, one or more versions newer than pin i from the oldest,

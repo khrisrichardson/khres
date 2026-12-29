@@ -423,7 +423,11 @@ func TestAsked_Found_Digest(t *testing.T) {
 // TestAsked_Found_Refused checks that a registry that refuses costs its own pins and no
 // others, whatever it answered before, and that no pin is left out.
 func TestAsked_Found_Refused(t *testing.T) {
-	const stopped = `{"msg":"Repository finished","result":"external-host-error","exitCode":7}`
+	const (
+		stopped = `{"msg":"Repository finished","result":"external-host-error","exitCode":7}`
+		// A Git repository on a host other than GitHub has no lookup.
+		noRegistry = "no registry Renovate reads"
+	)
 
 	pins := []Pin{
 		pinned(t, hono, "5.0.4"),
@@ -438,6 +442,9 @@ func TestAsked_Found_Refused(t *testing.T) {
 			Untold: errors.New("the repository could not be read"),
 		},
 		{Module: "example.com/team/lib", Elsewhere: "it is private"},
+		pinned(t, "pkg:bitbucket/o/r", tagged+"@sha1:"+commit),
+		pinned(t, "pkg:generic/r?vcs_url=git%2Bhttps://git.example/o/r", tagged+"@sha1:"+commit),
+		pinned(t, "pkg:generic/r?vcs_url=git%2Bhttps://git.example/o/r", tagged),
 	}
 	a := asking(t, anyVersion, pins...)
 
@@ -471,11 +478,14 @@ func TestAsked_Found_Refused(t *testing.T) {
 		{why: "external-host-error"},
 		{why: "external-host-error"},
 		{why: "does not say that it finished"},
-		{why: "no registry"},
+		{why: noRegistry},
 		{state: pinsreport.Follows, why: "dagger.toml"},
 		{why: "no tag"},
 		{why: "could not be read"},
 		{state: pinsreport.Follows, why: "it is private"},
+		{why: noRegistry},
+		{why: noRegistry},
+		{why: noRegistry},
 	} {
 		if f := &found[i]; f.State != want.state || !strings.Contains(f.Why, want.why) {
 			t.Errorf("%s: found %+v, want state %d for %q", pins[i].Purl, f, want.state, want.why)
@@ -589,6 +599,34 @@ func TestAsked_Found_TooManyRequests(t *testing.T) {
 	}
 }
 
+// TestAsked_Found_MovedTag checks that a pin of a tag that names another commit now says
+// so, beside whichever versions are newer.
+func TestAsked_Found_MovedTag(t *testing.T) {
+	const (
+		// Renovate 45.44.5 offers the tag's commit after the versions newer than it.
+		moved = `{"newValue":"` + tagged + `","newDigest":"` + later + `"}`
+		next  = `{"newValue":"v4.3.2","newDigest":"` + later + `"}`
+		third = `{"newValue":"v4.3.3","newDigest":"` + later + `"}`
+	)
+
+	for name, c := range map[string]struct{ updates, why string }{
+		"a moved tag":      {next + "," + moved, tagged + " now names commit " + later},
+		"two new versions": {next + "," + third, "offered 2 versions"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			a := asking(t, anyVersion, pinned(t, "pkg:github/o/r", tagged+"@sha1:"+commit))
+			run := &a.Runs[0]
+
+			found, _ := a.Found(map[string]Answer{run.Registry: answer(t, run, map[string]string{
+				within(0): `{"updates":[` + c.updates + `]}`,
+			})})
+			if f := &found[0]; f.State != pinsreport.Unreadable || !strings.Contains(f.Why, c.why) {
+				t.Errorf("found %+v, want it unreadable for %q", f, c.why)
+			}
+		})
+	}
+}
+
 // TestAsked_Found_Doubtful checks that no pin is current by the word of a Renovate that
 // failed, though its log says that it finished, or that left no report.
 func TestAsked_Found_Doubtful(t *testing.T) {
@@ -650,7 +688,8 @@ func TestAsked_Found_NoResult(t *testing.T) {
 	found, _ := a.Found(map[string]Answer{run.Registry: of})
 
 	for i, want := range []string{
-		"no-result: POST https://api.github.com/graphql was answered with status 429",
+		"no-result: the first request to its registry that failed: " +
+			"POST https://api.github.com/graphql was answered with status 429",
 		"internal-error: fatal: unable to access 'https://github.com/o/main/': " +
 			"The requested URL returned error: 429",
 	} {
