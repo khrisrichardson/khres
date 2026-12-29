@@ -7,6 +7,7 @@ package registrations
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"path"
@@ -20,6 +21,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/declarations"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	pinsapply "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/apply"
 	"github.com/khrisrichardson/khres/pkg/project"
@@ -96,31 +98,42 @@ func Edits(ctx context.Context, source tree.Tree) (tree.Edits, error) {
 
 // A use is one registry whose registrants a reader imports: the file each
 // reading module gets, the functions that read the registry, and the file's
-// contents.
+// contents. A registry with registries, the functions a package registers through, may
+// be read by a module that others load, when each registrant is a package they get with it.
 type use struct {
-	file     string
-	readers  []any
-	contents func(ctx context.Context, source tree.Tree) (string, error)
+	file       string
+	readers    []any
+	registries []any
+	contents   func(ctx context.Context, source tree.Tree) (string, error)
 }
 
 // uses are the registries Edits writes a file for: the engine's,
 // which every reader of the declarations needs, the lookups', which moving a pin
 // asks, and the advisories', which declare what applying the advisories reads and
-// writes.
+// writes. The last two are of packages that know a source, whatever the workspace. The
+// engine's is of this workspace's declarations, so no module that others load reads it.
 var uses = []use{
 	{file: File, readers: readerFunctions, contents: engineRegistrations},
-	{file: LookupsFile, readers: lookupReaders, contents: lookupRegistrations},
-	{file: AdvisorySourcesFile, readers: advisoryReaders, contents: advisorySources},
+	{
+		file: LookupsFile, readers: lookupReaders,
+		registries: lookupRegistries, contents: lookupRegistrations,
+	},
+	{
+		file: AdvisorySourcesFile, readers: advisoryReaders,
+		registries: []any{advisories.Register}, contents: advisorySources,
+	},
 }
 
 // registrations returns the file of each use in each Dagger module of source
 // that reads its registry, by its path.
 func registrations(ctx context.Context, source tree.Tree) (map[string]string, error) {
-	var refused []string
+	var refused []error
 
 	out := map[string]string{}
 
-	for _, u := range uses {
+	for i := range uses {
+		u := &uses[i]
+
 		reads, err := functionsOf(u.readers)
 		if err != nil {
 			return nil, err
@@ -140,9 +153,15 @@ func registrations(ctx context.Context, source tree.Tree) (map[string]string, er
 			return nil, err
 		}
 
+		own, err := u.own(ctx, source)
+		if err != nil {
+			return nil, err
+		}
+
 		for _, dir := range modules {
-			if _, ok := project.Of(dir); ok {
-				refused = append(refused, dir)
+			if _, ok := project.Of(dir); ok && own != "" {
+				refused = append(refused, fmt.Errorf("%s reads a registry, and is a module that "+
+					"others load, but %s: read it from a module of the workspace instead", dir, own))
 
 				continue
 			}
@@ -152,15 +171,36 @@ func registrations(ctx context.Context, source tree.Tree) (map[string]string, er
 	}
 
 	if len(refused) > 0 {
-		slices.Sort(refused)
-
-		return nil, fmt.Errorf(
-			"%s read a registry, but a library or engine module "+
-				"names no workspace's registrants: read it from a module of the "+
-				"workspace instead", strings.Join(slices.Compact(refused), ", "))
+		return nil, errors.Join(refused...)
 	}
 
 	return out, nil
+}
+
+// own returns what of the registry of u is source's own, which a module that others load
+// can't name, or nothing when each registrant is a package of a project.
+func (u *use) own(ctx context.Context, source tree.Tree) (string, error) {
+	if u.registries == nil {
+		return "what registers is the workspace's to choose", nil
+	}
+
+	functions, err := functionsOf(u.registries)
+	if err != nil {
+		return "", err
+	}
+
+	registrants, err := registration.Registrants(ctx, source, functions...)
+	if err != nil {
+		return "", err
+	}
+
+	for _, r := range registrants {
+		if _, ok := project.Of(r.Dir); !ok {
+			return r.ImportPath + ", which registers with it, is the workspace's own", nil
+		}
+	}
+
+	return "", nil
 }
 
 // leftOver returns the files of source that Edits wrote before and that
@@ -170,7 +210,9 @@ func leftOver(
 ) ([]string, error) {
 	var out []string
 
-	for _, u := range uses {
+	for i := range uses {
+		u := &uses[i]
+
 		files, err := source.Glob(ctx, "**/"+u.file)
 		if err != nil {
 			return nil, fmt.Errorf("find %s files: %w", u.file, err)

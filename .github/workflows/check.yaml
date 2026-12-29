@@ -152,8 +152,8 @@ jobs:
         network=$(bash .github/retry.sh dagger call reconcile plan --network)
         echo "modules=$(jq -c '[.[].daggerModule]' <<<"$network")" >>"$GITHUB_OUTPUT"
     # On the nightly run, whether a fix the databases list since main's
-    # advisories were written raises a pin: transform/advisories writes the
-    # advisories from the network, and transform/floors, which reads only
+    # advisories were written raises a pin: pins/advisories writes the
+    # advisories from the network, and pins/floors, which reads only
     # them, raises each pin below a fix. When it raises one, the upgrade job
     # starts upgrade.yaml, whose reconcile --network writes both in its pull
     # request, so a fix arrives the night its database lists it rather than on
@@ -162,9 +162,9 @@ jobs:
     - id: floors
       if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
       run: |
-        bash .github/retry.sh dagger generate -y transform/advisories >&2
+        bash .github/retry.sh dagger generate -y pins/advisories >&2
         before=$(git status --porcelain)
-        bash .github/retry.sh dagger generate -y transform/floors >&2
+        bash .github/retry.sh dagger generate -y pins/floors >&2
         raised=$(comm -13 <(sort <<<"$before") <(git status --porcelain | sort))
         if [ -n "$raised" ]; then
           echo "raised=true" >>"$GITHUB_OUTPUT"

@@ -20,15 +20,7 @@ const ArtifactDimensionKindCollection = core.ArtifactDimensionKindCollection
 type Artifacts = core.Artifacts
 type Changeset = core.Changeset
 type Directory = core.Directory
-type DirectoryExistsOpts = core.DirectoryExistsOpts
-
-const ExistsTypeRegularType = core.ExistsTypeRegularType
-
 type File = core.File
-type GitCommit = core.GitCommit
-type GitRefLogOpts = core.GitRefLogOpts
-type GitRepositoryBranchesOpts = core.GitRepositoryBranchesOpts
-type GitRepositoryTagsOpts = core.GitRepositoryTagsOpts
 type ID = core.ID
 type Node = core.Node
 type Secret = core.Secret

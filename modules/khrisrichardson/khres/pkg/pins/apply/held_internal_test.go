@@ -4,6 +4,7 @@
 package apply
 
 import (
+	"encoding/json"
 	"slices"
 	"testing"
 
@@ -68,5 +69,20 @@ func TestRunNamesHeld(t *testing.T) {
 				t.Errorf("Written = %v; want the pins moved: %v", got.Written, tt.moves)
 			}
 		})
+	}
+}
+
+// A result's JSON holds what did not move and why, by the names a caller reads them by, and
+// not the text of the files that did.
+func TestResultJSON(t *testing.T) {
+	text, err := json.Marshal(&Result{
+		Examined: []string{"a"}, Written: map[string]string{"a": "moved"},
+		Held: []Refusal{{File: "a", Rule: RuleTooNew, Message: "waits", Line: 2}},
+	})
+
+	want := `{"examined":["a"],"refused":null,"held":[{"file":"a","rule":"` + RuleTooNew +
+		`","message":"waits","line":2}],"unjudged":null}`
+	if err != nil || string(text) != want {
+		t.Errorf("Marshal = %s, %v; want %s", text, err, want)
 	}
 }

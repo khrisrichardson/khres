@@ -100,27 +100,29 @@ var floating = regexp.MustCompile(`^(?:[A-Za-z]+(?:-[A-Za-z]+)*|v?\d{1,3}(?:\.\d
 // A Refusal is a pin that must not move as the report says, by which rule, and
 // why.
 type Refusal struct {
-	File, Rule, Message string
+	File    string `json:"file"`
+	Rule    string `json:"rule"`
+	Message string `json:"message"`
 	// Line is the pin's line in File, from 1.
-	Line int
+	Line int `json:"line"`
 }
 
-// Result is what one run did.
+// Result is what one run did. Its JSON leaves out Written, which the files say.
 type Result struct {
 	// Examined are the files whose pins the report has an entry for, sorted.
-	Examined []string
+	Examined []string `json:"examined"`
 	// Written are the files whose pins moved, with their new text.
-	Written map[string]string
+	Written map[string]string `json:"-"`
 	// Refused are the pins that were judged and not written.
-	Refused []Refusal
+	Refused []Refusal `json:"refused"`
 	// Held are the pins that wait to move to a version, each with the version and why:
 	// it is too new, the update policy does not allow it or wants it approved, the report
 	// holds it back, or its group does not move. That is no fault. A pin that moved is among
 	// them too when there is a newer version it waits for.
-	Held []Refusal
+	Held []Refusal `json:"held"`
 	// Unjudged says, of each pin that could not be judged, which and why, and
 	// what the report says went wrong, which may be of any pin.
-	Unjudged []string
+	Unjudged []string `json:"unjudged"`
 }
 
 // Err returns why the run could not judge every pin, or nil when it did. It

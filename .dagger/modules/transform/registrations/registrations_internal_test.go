@@ -171,6 +171,35 @@ func TestRegistrationsPairsLookups(t *testing.T) {
 	}
 }
 
+// A module that others load may ask the lookups while each of them is a project's package,
+// which they get with it, and not once one is the workspace's own.
+func TestRegistrationsOfALibraryLookups(t *testing.T) {
+	const reader = "modules/example/tool/cmd/tool"
+
+	files := lookupsTree()
+	asks := files[".dagger/modules/other/main.go"]
+	files[path.Join(reader, "main.go")] = asks
+
+	got, err := registrations(t.Context(), files)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	file := got[path.Join(reader, LookupsFile)]
+	if !strings.Contains(file, "example.com/tool/pkg/files") {
+		t.Errorf("the library module's lookups are %q; want the project's", file)
+	}
+
+	files[".dagger/pkg/go.mod"] = "module example.com/own\n"
+	files[".dagger/pkg/files/files.go"] = files["modules/example/tool/pkg/files/files.go"]
+
+	_, err = registrations(t.Context(), files)
+	if err == nil || !strings.Contains(err.Error(), reader) ||
+		!strings.Contains(err.Error(), "example.com/own/files") {
+		t.Errorf("registrations = %v; want a refusal naming %s and the workspace's package", err, reader)
+	}
+}
+
 // Edits writes each reader its registry's file, and removes the file of a
 // registry a module no longer reads.
 func TestEdits(t *testing.T) {

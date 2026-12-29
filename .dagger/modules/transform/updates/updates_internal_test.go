@@ -9,7 +9,6 @@ import (
 	"maps"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
@@ -28,8 +27,6 @@ const (
 	aFile, bFile, toolFile = "a/env.yaml", "b/env.yaml", "c/tool.yaml"
 
 	latest = "latest"
-	// belowTwo is a range that a rule states.
-	belowTwo = "< 2.0.0"
 	// notARule is a policy with an option that is not a rule's.
 	notARule = "enabled: true\n"
 )
@@ -272,43 +269,5 @@ func TestReadMarkedAlone(t *testing.T) {
 	}
 	if got, err := Read(t.Context(), source, passes, cutoff); err == nil {
 		t.Errorf("Read = %s; want an error", got)
-	}
-}
-
-// Each pin's cutoff is that of the days its rule states, or of the workspace's. A pin
-// whose Transformer is explicit has the workspace's, though a rule covers it too.
-func TestCutoffs(t *testing.T) {
-	day := func(days int) (time.Time, error) {
-		if days < 0 {
-			return time.Time{}, errors.New("no such day")
-		}
-
-		return time.Unix(int64(days), 0), nil
-	}
-	stated := tree.Files{
-		toolFile: "apiVersion: github.com/v1alpha1\nkind: Transformer\n" +
-			"metadata:\n  name: " + next + "\n",
-		File: "packageRules:\n- description: why\n  matchDepNames: [pkg:npm/widget, " +
-			"\"pkg:github/**\"]\n" +
-			"  minimumReleaseAge: 7 days\n",
-	}
-	maps.Copy(stated, files)
-
-	cutoffOf, err := Cutoffs(t.Context(), stated, passes, 3, day)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	for pin, want := range map[marker.Pin]int64{
-		{File: aFile, Line: 1}: 7, {File: aFile, Line: 2}: 3,
-		{File: bFile, Line: 1}: 7, {File: bFile, Line: 2}: 3,
-	} {
-		if got := cutoffOf(&pin).Unix(); got != want {
-			t.Errorf("%s:%d has the cutoff of %d days; want %d", pin.File, pin.Line, got, want)
-		}
-	}
-
-	if _, err := Cutoffs(t.Context(), stated, passes, -1, day); err == nil {
-		t.Error("Cutoffs of a negative age: want an error")
 	}
 }

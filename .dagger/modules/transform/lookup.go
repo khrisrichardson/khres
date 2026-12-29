@@ -24,6 +24,7 @@ import (
 	pinsreport "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/report"
 
 	"dagger/transform/internal/dagger"
+	"dagger/transform/internal/dagger/clients/pins"
 	"dagger/transform/moves"
 )
 
@@ -100,7 +101,8 @@ func lookedUp(run *sarif.Run, found *moves.LookedUp) {
 	slices.Sort(files)
 
 	outcome.Reported(run, outcome.KindFile, slices.Compact(files)...)
-	judge(run, nil)
+	run.Results = []*sarif.Result{}
+	run.Invocations[0].WithExecutionSuccessful(true)
 
 	if wrong := found.Unread(); len(wrong) > 0 {
 		outcome.Failed(run, errors.New(strings.Join(wrong, "\n")))
@@ -144,4 +146,18 @@ func lookedUpAs(
 	}
 
 	return l, nil
+}
+
+// CompareLookups returns, in Markdown, each marked pin of the workspace that the pins
+// module's apply would treat differently by what Lookup finds than by what that module's own
+// lookup does, with what each comes to and why, and changes nothing.
+// +cache="session"
+func (t *Transform) CompareLookups(ctx context.Context, ws *dagger.Workspace) (string, error) {
+	found, err := t.Lookup(ctx, ws)
+	if err != nil {
+		return "", err
+	}
+
+	return t.pinsModule().CompareLookups(ctx, ws, found.Report,
+		pins.PinsCompareLookupsOpts{From: "The transformers"})
 }

@@ -60,7 +60,7 @@ setting must.
 
 `generate.skip` would leave the requirements with no generator they belong to,
 and a reconcile refuses one that raises a requirement no other owns, as
-`transform/floors` does past a known vulnerability.
+`pins/floors` does past a known vulnerability.
 
 ```bash
 dagger generate go-generate/tidy -y
@@ -158,7 +158,7 @@ privateModules = "./private"
 ```
 
 `go-generate` and `transform` take only `privateModules`, and read the names
-from [`update-policy.yaml`](../../../.dagger/modules/transform/README.md). The
+from [`update-policy.yaml`](../../khrisrichardson/khres/cmd/pins/README.md). The
 checks don't read that file, or each change to an update rule would run every
 test again. So name the same modules in both. Each fails when the directory
 holds a module that is not named.
