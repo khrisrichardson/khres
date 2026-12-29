@@ -529,7 +529,7 @@
         "occurrences": [
           {
             "location": ".github/workflows/upgrade.yaml",
-            "symbol": "jobs.upgrade.steps[4].uses"
+            "symbol": "jobs.upgrade.steps[5].uses"
           }
         ]
       }

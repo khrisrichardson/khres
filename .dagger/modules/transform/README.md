@@ -177,6 +177,12 @@ limit does, costs its own pins, each with a warning that says what it answered,
 and no others. It reads no Transformer, so a policy that one states is not
 applied, and it judges no signature: `apply` does.
 
+`transform`'s `compare-lookups` runs both, has `apply` judge what each offers,
+and returns a Markdown table of every pin the two come to different versions of,
+with why. It lists a pin that only one knows a newer version of, or that one
+could not look up, as well. `upgrade.yaml` puts it in its run's summary before
+it moves anything.
+
 `transform`'s `lookup-requirements` has Renovate look up every module that a
 `go.mod` requires directly, each held to what `update-policy.yaml` says of it: a
 rule names one by its purl, as `pkg:golang/golang.org/x/mod`. Renovate chooses

@@ -6,6 +6,8 @@ package main
 import (
 	"context"
 	"fmt"
+	"maps"
+	"slices"
 	"sync"
 
 	"dagger.io/dagger/core"
@@ -18,6 +20,7 @@ import (
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 	pinsrenovate "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/renovate"
+	pinsreport "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/report"
 
 	"dagger/transform/internal/dagger"
 	"dagger/transform/internal/dagger/clients/renovate"
@@ -64,6 +67,67 @@ func (t *Transform) LookupWithRenovate(
 	outcome.Record(ctx, run)
 
 	return lookedUpOf(run, found)
+}
+
+// CompareLookups returns, in Markdown, each marked pin of the workspace that Lookup and
+// LookupWithRenovate would have Apply treat differently, with what each comes to and why,
+// and changes nothing.
+//
+// Apply judges what either lookup offers, so the versions compared are the ones it would
+// write. A pin that only one lookup knows a newer version of, or that one could not look
+// up, is listed too, though both leave it where it is. The lookups run one after the
+// other, so a release published in between is a difference that is neither's.
+// +cache="session"
+func (t *Transform) CompareLookups(ctx context.Context, ws *dagger.Workspace) (string, error) {
+	source := treedirectory.Tree{Directory: lookupFiles.Source(ws)}
+
+	found, err := moves.Lookup(ctx, t.host(), source)
+	if err != nil {
+		return "", err
+	}
+
+	transformers, err := t.follow(ctx, "The transformers", source, found)
+	if err != nil {
+		return "", err
+	}
+
+	if found, err = t.askRenovate(ctx, source); err != nil {
+		return "", err
+	}
+
+	asked, err := t.follow(ctx, "Renovate", source, found)
+	if err != nil {
+		return "", err
+	}
+
+	return moves.Compare(transformers, asked), nil
+}
+
+// follow returns what applying found, which the lookup called name found of source, does.
+func (t *Transform) follow(
+	ctx context.Context, name string, source treedirectory.Tree, found *moves.LookedUp,
+) (*moves.Followed, error) {
+	report, err := pinsreport.Write(found.Found, found.Problems)
+	if err != nil {
+		return nil, err
+	}
+
+	applied, err := t.applyReport(ctx, source.Directory, report)
+	if err != nil {
+		return nil, fmt.Errorf("apply what %s found: %w", name, err)
+	}
+
+	moved := source.Directory
+	for _, file := range slices.Sorted(maps.Keys(applied.Written)) {
+		moved = moved.WithNewFile(file, applied.Written[file])
+	}
+
+	after, err := khrespins.Marked(ctx, treedirectory.Tree{Directory: moved})
+	if err != nil {
+		return nil, err
+	}
+
+	return &moves.Followed{Name: name, Found: found, Applied: applied, After: after}, nil
 }
 
 // askRenovate returns what Renovate finds of the marked pins of source.
