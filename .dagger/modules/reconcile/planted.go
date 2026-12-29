@@ -5,6 +5,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"slices"
 
 	"dagger.io/dagger/core"
@@ -17,12 +18,18 @@ import (
 	"dagger/reconcile/internal/dagger"
 )
 
-// The checks that Planted controls, by DAG link.
+// What Planted controls, by DAG link: the module's checks, and reconciled, which is a
+// function CI calls.
 const (
 	conflictsCheck = "dag://#Reconcile.conflicts"
 	pathsCheck     = "dag://#Reconcile.paths"
 	skipsCheck     = "dag://#Reconcile.skips"
+	reconciledCall = "dag://#Reconcile.reconciled"
 )
+
+// plantedFiles is what Planted reads: the workspace's configuration, for the SDK it
+// records.
+var plantedFiles = declaration.Files{Inputs: []string{declaration.Config}}
 
 // Planted fails when a check of what modules declare misses a planted problem.
 //
@@ -32,18 +39,30 @@ const (
 // A release of Dagger that lists a workspace's functions another way could have a check
 // find none, which reads as modules with no problem. So this runs the checks of
 // conflicts, paths and skips on planted workspaces, each with a small module: one each
-// must report, one it must pass, and one that must end could not run. It does not read
-// the workspace.
+// must report, one it must pass, and one that must end could not run.
+//
+// It runs a reconcile, too, on planted Go modules, whose code the SDK the workspace's
+// dagger.toml records generates: after a change to one, the bindings of the module that
+// has it as a client must be found out of date, and code that no change reaches only by
+// a reconcile of everything. An SDK that recorded clients or directories another way
+// could have a reconcile leave out what a change reaches, which reads as code that is up
+// to date.
 //
 // Its receipt examines each of those checks, and finds each control that did not end as
 // it must.
 // +check
-func (r *Reconcile) Planted(ctx context.Context) error {
+//
+//nolint:daggercontrol // it plants its inputs, and reads the workspace for the SDK to run
+func (r *Reconcile) Planted(ctx context.Context, ws *dagger.Workspace) error {
 	version, err := module.Version(ctx)
 
-	return control.Check(ctx, "reconcile planted", version, err, slices.Concat(
-		conflictsControls(r.Conflicts), pathsControls(r.Paths), skipsControls(r.Skips),
-	)...)
+	config, readErr := plantedFiles.Source(ws).File(declaration.Config).Contents(ctx)
+
+	return control.Check(ctx, "reconcile planted", version, errors.Join(err, readErr),
+		slices.Concat(
+			conflictsControls(r.Conflicts), pathsControls(r.Paths), skipsControls(r.Skips),
+			reconciledControls(config),
+		)...)
 }
 
 // workspaceCheck is a check of a workspace.

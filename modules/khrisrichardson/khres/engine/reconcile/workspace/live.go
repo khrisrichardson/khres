@@ -31,13 +31,15 @@ import (
 // Reconcile returns the change that brings what the generators of ws write up
 // to date with start, a change to it: what the generators start affects make,
 // in turn, until none changes anything. With opts.All, start is ignored and
-// every generator runs. Each generator's change is held to its declaration.
+// every generator runs. Each generator's change is held to its declaration. An
+// SDK's generator writes the code of the modules the changes reach, as
+// declarations.Reached finds them, and with opts.All of every module.
 func Reconcile(
 	ctx context.Context, ws *core.Workspace, start *core.Changeset, opts reconcile.Options,
 ) (*core.Changeset, error) {
 	view := unchanged(ws)
 
-	s := &live{ws: view, log: opts.Log}
+	s := &live{ws: view, log: opts.Log, since: sinceStart(start, opts)}
 	if err := reconcile.Settle[*core.Changeset](ctx, s, start, opts); err != nil {
 		return nil, err
 	}
@@ -64,6 +66,8 @@ type live struct {
 	// entrypoints are the patterns of the modules' entrypoints, as the
 	// generators were last found.
 	entrypoints []string
+	// since is what changed so far.
+	since since[*core.Changeset]
 }
 
 func (l *live) Generators(ctx context.Context) (map[string]reconcile.Generator, error) {
@@ -124,7 +128,16 @@ func (l *live) Written(
 func (l *live) Run(
 	ctx context.Context, name string, gens ownership.Declarations,
 ) (*core.Changeset, error) {
-	found, err := l.ws.Artifacts().FilterPath(strings.Split(name, "/")).AsGenerators(ctx)
+	ws, writes, err := l.reachedBy(ctx, name)
+	if err != nil {
+		return nil, err
+	}
+
+	if !writes {
+		return core.NewChangeset(), nil
+	}
+
+	found, err := ws.Artifacts().FilterPath(strings.Split(name, "/")).AsGenerators(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("find %s: %w", name, err)
 	}
@@ -155,6 +168,7 @@ func (l *live) Run(
 
 func (l *live) Apply(c *core.Changeset) {
 	l.ws = l.ws.WithChanges(c)
+	l.since.add(c)
 }
 
 func (*live) Affects(ctx context.Context, c *core.Changeset, patterns []string) (bool, error) {
@@ -194,6 +208,45 @@ func (l *live) Declares(ctx context.Context, c *core.Changeset) (bool, error) {
 	return slices.ContainsFunc(changed, func(name string) bool {
 		return !strings.HasSuffix(name, "/") && !rules.Generated(name)
 	}), nil
+}
+
+// reachedBy returns the workspace to run the generator name on, and false when
+// the changes so far leave it nothing to write. For an SDK's generator it is
+// the workspace with a configuration that names only the modules they reach, as
+// the generator writes the code of each module the configuration names; for any
+// other it is the workspace. What the generator then changes is told from that
+// configuration, so its change leaves the workspace's own as it is, and one
+// that did not would fail the generator's declaration, which does not have it.
+func (l *live) reachedBy(ctx context.Context, name string) (*core.Workspace, bool, error) {
+	source := l.source()
+
+	r, ok, err := l.since.reach(ctx, treedirectory.Tree{Directory: source}, name, l.Changed)
+	if err != nil {
+		return nil, false, err
+	}
+
+	if !ok {
+		return l.ws, true, nil
+	}
+
+	reconcile.Logf(l.log, "  %s: %s\n", name, r)
+
+	if r.Every != "" || len(r.Modules) == 0 {
+		return l.ws, r.Every != "", nil
+	}
+
+	config, err := source.File(model.Config).Contents(ctx)
+	if err != nil {
+		return nil, false, fmt.Errorf("read %s: %w", model.Config, err)
+	}
+
+	short, err := r.Shorten(config)
+	if err != nil {
+		return nil, false, err
+	}
+
+	return l.ws.WithChanges(core.NewDirectory().WithNewFile(model.Config, short).
+		Changes(core.NewDirectory().WithNewFile(model.Config, config))), true, nil
 }
 
 func (l *live) source() *core.Directory {

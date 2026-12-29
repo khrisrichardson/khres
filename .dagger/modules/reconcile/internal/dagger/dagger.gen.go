@@ -18,6 +18,7 @@ import (
 const ArtifactDimensionKindCollection = core.ArtifactDimensionKindCollection
 
 type Changeset = core.Changeset
+type Directory = core.Directory
 type GitRefLogOpts = core.GitRefLogOpts
 type ID = core.ID
 type Node = core.Node

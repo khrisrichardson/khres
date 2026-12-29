@@ -63,6 +63,13 @@ affects it too: a change that moves a pin affects the pruning of the accepted
 vulnerabilities. A reconcile runs each one at most once, so an upgrade and the
 network generators its change affects never affect each other round.
 
+An SDK's generator writes the code of many modules, each from that module and
+its clients, so a change has it write the code of the modules the change
+reaches: each it has a file of, each built from what it changes, and each that
+has one of those as a client, however far. A change to a file that does not say
+which modules it reaches, such as `dagger.toml` or a library's `go.mod`, has it
+write the code of every module, and so does the nightly run.
+
 A change affects a check the same way: `reconcile plan` lists the checks that
 read what a pull request changed, or whose code it changed, and CI runs those,
 with one reconcile from the pull request's base in place of a stale check per
