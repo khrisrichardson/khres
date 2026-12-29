@@ -25,8 +25,9 @@
 // that holds its name at that version moves with it. So is an archive that a host
 // outside GitHub serves, when a package registers how that host is read.
 //
-// It moves the commit of a GitHub Action, which has no version beside it, to one that a
-// tag of a newer version names, and the commit pinned of a Git branch, which has the
+// It moves the commit of a GitHub Action or a Dagger module, which has no version beside
+// it, to one that a tag of a newer version names and that still has what the pin uses at
+// its path, and the commit pinned of a Git branch, which has the
 // branch's name in place of a tag, to a later one on that branch. A tag that names
 // another commit than it did is never taken for a branch.
 //
@@ -73,6 +74,7 @@ const (
 	RuleDowngrade = "pin-downgrade"
 	RuleOrder     = "pin-order-unknown"
 	RuleStrayed   = "requirement-strayed"
+	RulePath      = "pin-path-missing"
 
 	// RuleTooNew, RulePolicy, RuleApproval and RuleReport are those of a pin that is held,
 	// and not refused: by its image's age, by the versions the update policy allows, until
@@ -342,7 +344,13 @@ func (r *Result) judge(
 	if ask.Approval != nil {
 		if why := ask.Approval(of); why != "" {
 			for i := range offers {
-				r.Held = append(r.Held, refusals(of, RuleApproval, offers[i].NewValue+" waits: "+why)...)
+				to := offers[i].NewValue
+				if to == e.version {
+					// A branch, or a tag that moves, stays, and what it names does not.
+					to += " at " + offers[i].NewDigest
+				}
+
+				r.Held = append(r.Held, refusals(of, RuleApproval, to+" waits: "+why)...)
 			}
 
 			return false, nil

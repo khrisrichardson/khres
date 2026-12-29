@@ -11,7 +11,7 @@
 //   - an image's digest is its purl's version, and its tag the tag qualifier;
 //   - a Git tag's commit is in the vcs_url qualifier, since it names a commit
 //     and is not the hash of a file;
-//   - a GitHub Action's version is its commit;
+//   - the version of a GitHub Action or a Dagger module is its commit;
 //   - a file's SHA-256 is the component's hash, and the * of a file_name is
 //     replaced by the release's tag, so the purl has the file's real name.
 //
@@ -85,6 +85,13 @@ func BOM(name string, marked []marker.Pin, modules map[string]string) (*cdx.BOM,
 
 	for _, module := range slices.Sorted(maps.Keys(modules)) {
 		symbol := "modules." + module + ".source"
+
+		// A marked one is among the components already, by its marker's purl.
+		if slices.ContainsFunc(marked, func(p marker.Pin) bool {
+			return p.File == configFile && p.Symbol == symbol
+		}) {
+			continue
+		}
 
 		c, err := installed(modules[module])
 		if err == nil {

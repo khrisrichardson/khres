@@ -165,7 +165,9 @@ func Cutoffs(
 
 	own := map[place]time.Time{}
 
-	for at, pin := range following {
+	for at := range following {
+		pin := following[at]
+
 		u := p.For(&pin)
 		if u.ReleaseAgeDays == nil {
 			continue

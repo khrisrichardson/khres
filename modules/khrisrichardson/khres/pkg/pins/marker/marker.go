@@ -11,14 +11,24 @@
 //
 //	const goVersion = "1.27.5" // pin: pkg:golang/go
 //
+// and in TOML a string of one line, as the source of a module in dagger.toml:
+//
+//	source = "github.com/o/r/dir@<commit>" # pin: pkg:github/o/r
+//
+// Such a commit is that of a release, whose tag names it. One of a branch has the branch
+// where a purl has a version, since the value has no place for it:
+//
+//	source = "github.com/o/r/dir@<commit>" # pin: pkg:github/o/r@main
+//
 // The value is the version alone, or the version with what fixes its content:
 // version@sha256:digest for a file or an image, version@sha1:commit for a Git
 // tag. Where another tool reads the value, it may start with a name, which must
 // be the one the purl has: repository:tag@sha256:digest for an image, and
-// owner/repository/path@commit for a GitHub Action, whose version is its commit.
+// owner/repository/path@commit for a GitHub Action, or github.com/owner/repository/path@commit
+// for a Dagger module, whose version is its commit.
 // A marker that cannot be read, or that stands beside no value or several,
-// is an error, never skipped, since a pin nobody reads goes stale unseen. A Go
-// comment alone on its line that says something before the marker, as the
+// is an error, never skipped, since a pin nobody reads goes stale unseen. A Go or
+// TOML comment alone on its line that says something before the marker, as the
 // examples above do, is text. Write moves a pin where it stands.
 package marker
 
@@ -46,19 +56,26 @@ type Pin struct {
 	File string
 	Line int
 	// Symbol names the value in File: the path of a YAML value's keys, as
-	// spec.version, or the name of the Go declaration and field it is given to.
+	// spec.version, that of a TOML one's, or the name of the Go declaration and field it is
+	// given to.
 	Symbol string
 	// Written is the purl as the marker writes it, and Purl its canonical
 	// form, which two markers of one package share.
 	Written, Purl string
 	// Version is the version the value pins, and Algorithm and Digest what
 	// fixes its content: sha256, or sha1 for a commit. Both are empty when
-	// the value is a version alone. A GitHub Action's version is its commit.
+	// the value is a version alone. The version of a GitHub Action or a Dagger module is its
+	// commit.
 	Version, Algorithm, Digest string
+	// Path is where the GitHub Action or the Dagger module pinned is in its repository, and
+	// empty for one at its root and for any other pin.
+	Path string
+	// Branch is true of a commit whose marker names the branch it is of, which is Version.
+	Branch bool
 }
 
 // Value returns the version with what fixes its content, as version@sha256:digest,
-// the version alone when nothing does, and the commit of a GitHub Action.
+// the version alone when nothing does, and the commit of a GitHub Action or a Dagger module.
 func (p *Pin) Value() string {
 	if p.Digest == "" || p.Digest == p.Version {
 		return p.Version
@@ -68,8 +85,8 @@ func (p *Pin) Value() string {
 }
 
 // TagCommit returns the commit a Git tag or branch is pinned at, as a tool
-// built from source is, and false for any other pin, a GitHub Action's too,
-// which has no tag.
+// built from source is, and false for any other pin. A GitHub Action's or a Dagger
+// module's has one only when its marker names its branch.
 func (p *Pin) TagCommit() (string, bool) {
 	if p.Algorithm != sha1 || p.Digest == p.Version {
 		return "", false
@@ -79,7 +96,8 @@ func (p *Pin) TagCommit() (string, bool) {
 }
 
 // CommitAlone returns the address of the GitHub repository whose commit is pinned with no
-// version beside it, as a GitHub Action's is, and false for any other pin.
+// version beside it, as a GitHub Action's and a Dagger module's are, and false for any other
+// pin.
 func (p *Pin) CommitAlone() (address string, ok bool) {
 	of, err := packageurl.FromString(p.Purl)
 	if err != nil || of.Type != packageurl.TypeGithub || p.Digest == "" || p.Digest != p.Version {
@@ -245,7 +263,7 @@ var errBreaks = errors.New("a line ends in a character other than a newline, so 
 	"would name a pin's line")
 
 // Read returns the pins of file, whose text is contents, in the order it holds
-// them. A file that is neither YAML nor Go, by its name, has none.
+// them. A file that is neither YAML, Go nor TOML, by its name, has none.
 func Read(file, contents string) ([]Pin, error) {
 	found, err := readHeld(file, contents)
 	if err != nil {
@@ -293,6 +311,8 @@ func readHeld(file, contents string) ([]held, error) {
 		read = readYAML
 	case strings.HasSuffix(file, ".go"):
 		read = readGo
+	case strings.HasSuffix(file, ".toml"):
+		read = readTOML
 	default:
 		return nil, nil
 	}
@@ -327,21 +347,26 @@ func pinOf(comment, value string) (pin Pin, ok bool, err error) {
 			Key.Comment("<purl>"))
 	}
 
-	p, err := parse(written)
+	p, err := parsePackage(written)
 	if err != nil {
 		return Pin{}, false, err
 	}
 
+	branch := p.Version
+	p.Version = ""
 	pin = Pin{Written: written, Purl: p.ToString()}
 
 	switch p.Type {
 	case packageurl.TypeGithub:
 		var isAction bool
 
-		pin.Digest, isAction, err = actionCommit(p.Namespace+"/"+p.Name, value)
-		if err != nil || isAction {
+		pin.Path, pin.Digest, isAction, err = sourceCommit(p.Namespace+"/"+p.Name, value)
+		if err == nil && isAction {
 			pin.Version, pin.Algorithm = pin.Digest, sha1
+			err = pin.onBranch(branch)
+		}
 
+		if err != nil || isAction {
 			return pin, true, err
 		}
 	case packageurl.TypeOCI:
@@ -350,30 +375,68 @@ func pinOf(comment, value string) (pin Pin, ok bool, err error) {
 		}
 	}
 
+	if branch != "" {
+		return Pin{}, false, errVersioned(written, branch)
+	}
+
 	pin.Version, pin.Algorithm, pin.Digest, err = split(value)
 
 	return pin, true, err
 }
 
-// actionCommit returns the commit of value, a GitHub Action as a workflow uses
-// it, owner/repository/path@commit, and false when value is a version, which
-// may hold a slash too, as kustomize/v5.0.0@sha1:commit does. It fails for an
-// Action of another repository than repository, and for one at a tag or a
-// short commit, which do not fix its content.
-func actionCommit(repository, value string) (commit string, ok bool, err error) {
-	name, commit, isAt := strings.Cut(value, "@")
-	within := strings.HasPrefix(strings.ToLower(name)+"/", strings.ToLower(repository)+"/")
+// release matches a version that a tag names, or a commit, neither of which is a branch.
+var release = regexp.MustCompile(`^(?:v?\d+\.\d+\.\d+.*|[0-9a-f]{40})$`)
 
-	switch {
-	case !within && (!isAt || strings.Contains(commit, ":")):
-		return "", false, nil
-	case !within:
-		return "", false, fmt.Errorf("%q is not of %s, which its purl names", value, repository)
-	case !digests[sha1].MatchString(commit):
-		return "", false, fmt.Errorf("%q does not end in @ and a full commit", value)
+// onBranch makes p, a commit alone, one of branch, what its marker has where a purl has a
+// version, and leaves it as it is when that is empty.
+func (p *Pin) onBranch(branch string) error {
+	if release.MatchString(branch) {
+		return fmt.Errorf("%q names %s, which is no branch: leave out a release's version, since "+
+			"the tag that names the commit says it", p.Written, branch)
 	}
 
-	return commit, true, nil
+	if branch != "" {
+		p.Version, p.Branch = branch, true
+	}
+
+	return nil
+}
+
+// errVersioned returns why written, a purl of version, is no marker of a value that holds
+// a version itself.
+func errVersioned(written, version string) error {
+	return fmt.Errorf("%q names version %q, which its value says", written, version)
+}
+
+// onGitHub starts the source of a Dagger module in a GitHub repository.
+const onGitHub = "github.com/"
+
+// sourceCommit returns the commit of value and the path in repository that it uses: a
+// GitHub Action as a workflow uses it, owner/repository/path@commit, or a Dagger module as
+// dagger.toml does, with github.com/ before that. It returns false when value is a version,
+// which may hold a slash too, as kustomize/v5.0.0@sha1:commit does. It fails for a source in
+// another repository than repository, and for one at a tag or a short commit, which do not
+// fix its content.
+func sourceCommit(repository, value string) (within, commit string, ok bool, err error) {
+	name, commit, isAt := strings.Cut(value, "@")
+
+	// An address with a // in it, as a Kustomize remote's, names no source of its own.
+	if !strings.Contains(name, "//") {
+		name = strings.TrimPrefix(name, onGitHub)
+	}
+
+	isWithin := strings.HasPrefix(strings.ToLower(name)+"/", strings.ToLower(repository)+"/")
+
+	switch {
+	case !isWithin && (!isAt || strings.Contains(commit, ":")):
+		return "", "", false, nil
+	case !isWithin:
+		return "", "", false, fmt.Errorf("%q is not of %s, which its purl names", value, repository)
+	case !digests[sha1].MatchString(commit):
+		return "", "", false, fmt.Errorf("%q does not end in @ and a full commit", value)
+	}
+
+	return strings.Trim(name[len(repository):], "/"), commit, true, nil
 }
 
 // imageVersion returns value without the repository an image reference starts
@@ -429,6 +492,16 @@ func Readable(written string) (string, error) {
 
 // parse reads written as Canonical does.
 func parse(written string) (packageurl.PackageURL, error) {
+	p, err := parsePackage(written)
+	if err == nil && p.Version != "" {
+		err = errVersioned(written, p.Version)
+	}
+
+	return p, err
+}
+
+// parsePackage reads written as parse does, with the version it may name.
+func parsePackage(written string) (packageurl.PackageURL, error) {
 	p, err := packageurl.FromString(written)
 	if err != nil {
 		return p, fmt.Errorf("%q: %w", written, err)
@@ -436,10 +509,6 @@ func parse(written string) (packageurl.PackageURL, error) {
 
 	if _, known := packageurl.KnownTypes[p.Type]; !known {
 		return p, fmt.Errorf("%q: purl has no type %q", written, p.Type)
-	}
-
-	if p.Version != "" {
-		return p, fmt.Errorf("%q names version %q, which its value says", written, p.Version)
 	}
 
 	qualifiers := p.Qualifiers.Map()

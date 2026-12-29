@@ -41,8 +41,8 @@ func PlacedInGo(contents string) ([]Placed, error) {
 
 		// Inside its quotes. A value written with an escape is all of what they hold.
 		p := Placed{Pin: h.Pin, From: before + 1, To: before + len(h.token.Old) - 1}
-		if strings.HasSuffix(contents[p.From:p.To], h.Value()) {
-			p.From = p.To - len(h.Value())
+		if strings.HasSuffix(contents[p.From:p.To], h.held()) {
+			p.From = p.To - len(h.held())
 		}
 
 		p.File, placed[i] = "", p

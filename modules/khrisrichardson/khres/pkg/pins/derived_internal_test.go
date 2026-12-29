@@ -54,6 +54,12 @@ func TestSetLines(t *testing.T) {
 		"pkg:github/siderolabs/talos?file_name=talosctl-linux-amd64": {
 			"v1.14.9" + aDigest, talos + "/releases/latest/download/talosctl-linux-amd64", "",
 		},
+		// A commit alone stands after its repository, wherever in it the pin points.
+		"pkg:github/o/r": {
+			"github.com/o/r/a/b" + strings.Replace(aCommit, "sha1:", "", 1),
+			"https://github.com/o/r.git",
+			"o/r@${https://github.com/o/r.git?ref/hash/string}",
+		},
 		// A subpath says what of the source is used, whose versions are the source's.
 		talosSource + "#cmd/talosctl": {
 			"v1.14.9" + aCommit, talos + ".git",
@@ -93,7 +99,8 @@ func TestSetLines(t *testing.T) {
 			t.Errorf("%s: %q after its line; want %q", purl, rest, file)
 		}
 
-		if set, ok := Parse(line); !ok || set[0].Value != p.Value() || set[0].Template != got {
+		if set, ok := Parse(line); !ok || !strings.HasSuffix(set[0].Value, p.Value()) ||
+			set[0].Template != got {
 			t.Errorf("%s: Parse(%s) = %+v; want %s to write %q", purl, line, set, got, p.Value())
 		}
 
@@ -131,13 +138,11 @@ func TestSetLinesRefuses(t *testing.T) {
 	for purl, value := range map[string]string{
 		"pkg:github/o/r?file_name=a.zip":                               aVersion,
 		"pkg:generic/a.zip?download_url=https://cli.example.dev/a.zip": aVersion,
-		"pkg:github/actions/checkout": "actions/checkout" +
-			strings.Replace(aCommit, "sha1:", "", 1),
-		"pkg:github/o/r?file_name=b.zip":       aVersion + aCommit,
-		"pkg:github/o/fixed":                   aVersion + aDigest,
-		"pkg:npm/tool":                         "1.0.0" + aDigest,
-		"pkg:apk/wolfi/git":                    "1.0-r0" + aCommit,
-		"pkg:oci/x?repository_url=ghcr.io/o/x": aVersion + aCommit,
+		"pkg:github/o/r?file_name=b.zip":                               aVersion + aCommit,
+		"pkg:github/o/fixed":                                           aVersion + aDigest,
+		"pkg:npm/tool":                                                 "1.0.0" + aDigest,
+		"pkg:apk/wolfi/git":                                            "1.0-r0" + aCommit,
+		"pkg:oci/x?repository_url=ghcr.io/o/x":                         aVersion + aCommit,
 	} {
 		got, err := SetLines("a", markedAs(t, value, purl))
 		if err == nil || !strings.Contains(err.Error(), purl) {

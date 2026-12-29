@@ -89,13 +89,14 @@ type Applied struct {
 // rule. A pin that no rule gives a range takes patches alone, and without the file every
 // version is allowed.
 //
-// It moves the pins of a Git tag or branch and its commit, of a GitHub Action's commit,
-// of an image and its digest, of a file of a GitHub release or of CodeRabbit's and its
-// digest, and of a version alone. An Action's commit moves to one that a tag of a newer
-// version names, and a branch's to a later one on the branch. An image's tag may keep its
-// name and move its digest only when it names no one release, as latest and 3.20 do. A
-// release's Git tag never may. A file is downloaded and hashed, and refused when its
-// bytes are not what the report, GitHub or a checksum file of the release says.
+// It moves the pins of a Git tag or branch and its commit, of a GitHub Action's or a
+// Dagger module's commit, of an image and its digest, of a file of a GitHub release or of
+// CodeRabbit's and its digest, and of a version alone. An Action's or a module's commit
+// moves to one that a tag of a newer version names and that still has it at its path, and
+// a branch's to a later one on the branch. An image's tag may keep its name and move its
+// digest only when it names no one release, as latest and 3.20 do. A release's Git tag
+// never may. A file is downloaded and hashed, and refused when its bytes are not what the
+// report, GitHub or a checksum file of the release says.
 //
 // A version alone is that of a Wolfi or npm package, a crate, or a Git tag. It
 // moves when its source has it: Wolfi's signed index for every architecture, npm's
@@ -196,7 +197,7 @@ func (t *Transform) applyReport(
 	return pinsapply.Run(ctx, tree, report, &pinsapply.Lookups{
 		Approval: approval, Outside: outside, TooNew: tooNew,
 		Versions: versions, Commit: gitTag, Tags: gitTags, Branch: gitBranch,
-		Contains: gitContains, Digest: imageDigest, File: pinsapply.ReleaseFiles(token),
+		Contains: gitContains, Uses: gitUses, Digest: imageDigest, File: pinsapply.ReleaseFiles(token),
 		Rejects: func(ctx context.Context, image string) (string, error) {
 			return cosignvalidate.New().ImageRejection(ctx, source, image)
 		},
@@ -299,6 +300,32 @@ func gitContains(ctx context.Context, url, descendant, ancestor string) (bool, e
 	repo := core.Git(url)
 
 	return repo.Ref(descendant).Contains(ctx, repo.Ref(ancestor))
+}
+
+// used are the files one of which a directory has when it holds what a pin of a commit
+// uses: a GitHub Action, or a Dagger module, whose older ones have a dagger.json.
+var used = []string{"action.yml", "action.yaml", "dagger-module.toml", "dagger.json"}
+
+// gitUses reports whether the Git repository at url has, at commit, a directory at path
+// that holds one of used, or a file there, as a reusable workflow is.
+func gitUses(ctx context.Context, url, commit, path string) (bool, error) {
+	at := core.Git(url).Ref(commit).Tree()
+
+	isFile, err := at.Exists(ctx, path, core.DirectoryExistsOpts{
+		ExpectedType: core.ExistsTypeRegularType,
+	})
+	if err != nil || isFile {
+		return isFile, err
+	}
+
+	for _, name := range used {
+		has, err := at.Exists(ctx, path+"/"+name)
+		if err != nil || has {
+			return has, err
+		}
+	}
+
+	return false, nil
 }
 
 // imageDigest returns the digest tag names in an image repository, the index's

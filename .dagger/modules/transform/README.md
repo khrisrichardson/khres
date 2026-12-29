@@ -274,14 +274,18 @@ is from `dagger.toml`: the refusal names the file to change. An image's tag that
 names no one release, such as `latest` or `3.20`, may keep its name and move its
 digest; one that does, such as `v1.2.3`, may not.
 
-A GitHub Action is pinned by its commit alone, so `apply` reads the tags of its
-repository: the new commit must be one that a tag of a newer version names. A
-forge may serve a fork's commit under the name of the repository it came from,
-and one that no tag names is refused. So is a move whose order is unknown, as
-when no tag with a version names the pinned commit. The commit pinned of a
-branch moves only forward along it, to one the branch holds and that comes after
-the pinned one, so a rewritten branch is refused. All of this is asked of Git,
-and of no forge's API.
+A GitHub Action, or a Dagger module that a `dagger.toml` installs, is pinned by
+its commit alone, so `apply` reads the tags of its repository: the new commit
+must be one that a tag of a newer version names, and what the pin uses must
+still be at its path there. When it moved or was removed, none of the
+repository's pins move, and the refusal names the path. A forge may serve a
+fork's commit under the name of the repository it came from, and one that no tag
+names is refused. So is a move whose order is unknown, as when no tag with a
+version names the pinned commit. The commit pinned of a branch, with the
+branch's name before it or, in a `dagger.toml`, in its marker, moves only
+forward along it, to one the branch holds and that comes after the pinned one,
+so a rewritten branch is refused. All of this is asked of Git, and of no forge's
+API.
 
 A file of a GitHub release is downloaded and hashed, so its digest never comes
 from the report alone. One whose bytes differ from what the report, GitHub or a
@@ -327,12 +331,12 @@ newest patch of each minor release, so past 1.1.1, if it waits, comes the newest
 Each pin is judged alone, so the others still move, and `apply` returns its
 outcome beside its changes: read it first, since the changes hold only the pins
 that moved. It moves the pins of a Git tag and its commit, the form of a tool
-built from source, of a branch and its commit, of a GitHub Action's commit, of
-an image and its digest, and of a release's file and its digest; an update of
-another kind, a pin the report has no entry for, a download that failed or was
-cut short, or a signature that could not be checked could not run, and the
-outcome says so. So does a problem the report lists, which may be of any pin.
-`transform/pins` takes none of the moves then.
+built from source, of a branch and its commit, of the commit of a GitHub Action
+or a Dagger module, of an image and its digest, and of a release's file and its
+digest; an update of another kind, a pin the report has no entry for, a download
+that failed or was cut short, or a signature that could not be checked could not
+run, and the outcome says so. So does a problem the report lists, which may be
+of any pin. `transform/pins` takes none of the moves then.
 
 `transform/pins` reads `GITHUB_TOKEN` from the environment, as the module's
 settings in [`dagger.toml`](../../../dagger.toml) name it, for the transformers

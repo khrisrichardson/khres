@@ -67,13 +67,14 @@ func (t *tables) sourcesTable(ctx context.Context, dir string) (string, error) {
 
 // sourcesIn returns the tools built from source that pins pin: one for each Git
 // tag or branch pinned at a commit, with the reason the comment above it gives.
-// One with no reason fails, so none is built from source unsaid.
+// One with no reason fails, so none is built from source unsaid. A Dagger module or a
+// GitHub Action pinned at a branch's commit is no tool, and Dagger or GitHub runs it.
 func sourcesIn(pins []marked.Pin) ([]builtFromSource, error) {
 	var found []builtFromSource
 
 	for i := range pins {
 		p := &pins[i]
-		if _, ok := p.TagCommit(); !ok {
+		if _, ok := p.TagCommit(); !ok || p.Branch {
 			continue
 		}
 

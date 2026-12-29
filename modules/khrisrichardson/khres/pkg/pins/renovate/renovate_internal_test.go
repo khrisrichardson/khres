@@ -143,6 +143,13 @@ func TestAsk(t *testing.T) {
 			pin: pinned(t, "pkg:github/o/r", "master@sha1:"+commit), registry: forge,
 			packages: []string{`"datasource": "git-refs"`, `"packageName": "https://github.com/o/r"`},
 		},
+		"commit of a branch its marker names, as a release's": {
+			pin:      pinned(t, "pkg:github/o/r@tool-v1.2.3", "o/r/a@"+commit),
+			registry: forge, packages: []string{
+				`"datasource": "git-refs"`, `"currentValue": "tool-v1.2.3"`,
+				`"currentDigest": "` + commit,
+			},
+		},
 		"Action, by the tag of its commit": {
 			pin: action, registry: forge,
 			packages: []string{`"currentValue": "v4.3.1"`, `"currentDigest": "` + commit},
@@ -182,6 +189,14 @@ func TestAsk(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// TestAsk_Branch checks that no range is asked about for a branch, whatever its name.
+func TestAsk_Branch(t *testing.T) {
+	run := asking(t, "", pinned(t, "pkg:github/o/r@tool-v1.2.3", "o/r/a@"+commit)).Runs[0]
+	if n := strings.Count(run.Packages, "depName"); n != 1 {
+		t.Errorf("%d questions, want one", n)
 	}
 }
 

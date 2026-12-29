@@ -141,7 +141,7 @@ func gitHubSource(p *Pin, name string, file bool) (source, error) {
 	case tagged:
 		s.digest = commit
 
-		if !digits.MatchString(p.Version) {
+		if p.Branch || !digits.MatchString(p.Version) {
 			s.datasource, s.name, s.undated = "git-refs", "https://github.com/"+name, true
 		}
 	case p.Digest != "" && p.Untold != nil:
@@ -205,7 +205,7 @@ func allowed(p *Pin, from *source, update *policy.Update) string {
 	}
 
 	switch at := release.FindStringSubmatch(from.value); {
-	case update.AllowedVersions == "*", !digits.MatchString(from.value):
+	case update.AllowedVersions == "*", p.Branch, !digits.MatchString(from.value):
 		return ""
 	case update.AllowedVersions != "":
 		return update.AllowedVersions

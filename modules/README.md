@@ -149,6 +149,22 @@ starts with a name, which must be the purl's:
 uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # pin: pkg:github/github/codeql-action # kpt-set: github/codeql-action/init@${https://github.com/github/codeql-action.git?ref/hash/string}
 ```
 
+So has the source of a module that a `dagger.toml` installs at a commit, with no
+setter, since none writes TOML:
+
+```toml
+[modules.shfmt]
+source = "github.com/khrisrichardson/khres/modules/mvdan/sh/cmd/shfmt@d4d1f8338893cd397c3be8c65085e83a7ecbafca" # pin: pkg:github/khrisrichardson/khres
+```
+
+Its release is the tag that names the commit, as an Action's is. The marker of a
+branch's commit ends in the branch, as `@main`, where a purl has a version. The
+lookups find a newer commit, and `transform`'s `apply` writes it and leaves the
+rest of the file as it is. When the module is no longer at that path there,
+`apply` refuses and names the path. Dagger's `install`, `module update` and
+`lock update` keep the comment, and `validate/planted` fails if a release of
+Dagger stops doing so.
+
 An image's marker names the image, whatever its tag follows, as an installer
 image's tag follows its project's Git tags. A version within an address has a
 setter and no marker, since it pins no package. Neither has an image whose
@@ -165,8 +181,8 @@ setter that names a file, as the Dagger engine's and CLI's name `dagger.toml`,
 names no package, so there it asks only that a value fixed by a digest has a
 purl, and `generate/engine`, which writes those, fails on a wrong one. It fails
 too on a value with neither comment that a digest or a full commit fixes, such
-as `name:tag@sha256:…` or `owner/repository@<commit>`, in any YAML or Go file
-but tests, examples and generated files.
+as `name:tag@sha256:…` or `owner/repository@<commit>`, in any YAML, Go or TOML
+file but tests, examples and generated files.
 
 The pin transformers and the Dagger modules read setters with one library,
 [`kptdev/krm-functions-catalog`](kptdev/krm-functions-catalog), so they agree on

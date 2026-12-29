@@ -7,17 +7,19 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strings"
 
 	"golang.org/x/mod/semver"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 )
 
-// action looks up the commit e offers of a GitHub Action, whose version is its commit,
-// among the tags of the Git repository at address. A forge may serve a commit that only
-// a fork holds under the name of the repository it was forked from, so one that no tag
-// names is refused. A commit alone has no order, so the newest version that tags it
-// gives it one.
+// action looks up the commit e offers of a GitHub Action or a Dagger module, whose
+// version is its commit, among the tags of the Git repository at address. A forge may
+// serve a commit that only a fork holds under the name of the repository it was forked
+// from, so one that no tag names is refused. A commit alone has no order, so the newest
+// version that tags it gives it one. What a pin uses may have moved or gone in the new
+// version, so each path of pins is looked up there too.
 func (ask *Lookups) action(
 	ctx context.Context, e *entry, pins []marker.Pin, address string,
 ) (rule, message string, err error) {
@@ -63,6 +65,48 @@ func (ask *Lookups) action(
 		}
 	}
 
+	return ask.paths(ctx, e, pins, address, nowOf+after)
+}
+
+// paths looks up what pins, those e is about, use in the Git repository at address, at the
+// commit e offers, which is version.
+func (ask *Lookups) paths(
+	ctx context.Context, e *entry, pins []marker.Pin, address, version string,
+) (rule, message string, err error) {
+	if ask.Uses == nil {
+		return "", "", nil
+	}
+
+	var used []string
+
+	for i := range pins {
+		if pins[i].Path != "" {
+			used = append(used, pins[i].Path)
+		}
+	}
+
+	slices.Sort(used)
+
+	var gone []string
+
+	for _, path := range slices.Compact(used) {
+		has, err := ask.Uses(ctx, address, e.offered.NewDigest, path)
+		if err != nil {
+			return "", "", fmt.Errorf("look up %s in %s of %s: %w", path, version, e.purl, err)
+		}
+
+		if !has {
+			gone = append(gone, path)
+		}
+	}
+
+	if len(gone) > 0 {
+		return RulePath, fmt.Sprintf("%s of %s, commit %s, has no GitHub Action, workflow or Dagger "+
+			"module at %s: it moved or was removed, so find out where it is now, then write its "+
+			"new path and commit in the pin by hand", version, e.purl, e.offered.NewDigest,
+			strings.Join(gone, " and ")), nil
+	}
+
 	return "", "", nil
 }
 
@@ -98,11 +142,17 @@ func newestOf(tags []string) (name, version string) {
 // repository at address. The branch may have gained commits since the report was
 // written, so the commit need only be on it. The pinned commit must come before it:
 // when it does not, the branch was rewritten. A name that is a tag's, or no branch's, is
-// a release's tag, which does not move.
+// a release's tag, which does not move. What a pin uses must be at its path there too, as
+// action says.
 func (ask *Lookups) branch(
-	ctx context.Context, e *entry, address string,
+	ctx context.Context, e *entry, pins []marker.Pin, address string,
 ) (rule, message string, err error) {
 	name, offered := e.version, e.offered.NewDigest
+
+	if e.offered.NewValue != name {
+		return RuleOrder, fmt.Sprintf("%s is pinned at a commit of branch %s, and the report offers "+
+			"%s: to leave the branch, edit the pin by hand", e.purl, name, e.offered.NewValue), nil
+	}
 
 	_, isTag, err := ask.Commit(ctx, address, name)
 	if err != nil {
@@ -137,5 +187,5 @@ func (ask *Lookups) branch(
 		}
 	}
 
-	return "", "", nil
+	return ask.paths(ctx, e, pins, address, "branch "+name)
 }

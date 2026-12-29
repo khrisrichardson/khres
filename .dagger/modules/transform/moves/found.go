@@ -141,7 +141,14 @@ func keptPin(was *marked.Pin, r *Result) pinsreport.Found {
 	case reasonHeldAllWithdrawn:
 		return pinsreport.Found{State: pinsreport.Current, Withdrawn: r.Detail}
 	case reasonNewest, reasonFloor, reasonVulnerability, reasonFollows:
-		if !r.Failed || r.Version == was.Version {
+		_, atCommit := was.TagCommit()
+
+		switch {
+		case r.Failed && r.Version == was.Version && atCommit:
+			// A branch moves to another commit under one name, and what failed names none.
+			return pinsreport.Found{Why: "the lookup of other pins failed, so whether " +
+				was.Version + " is at another commit now is unknown"}
+		case !r.Failed || r.Version == was.Version:
 			// Another line of its file moved, and this one was there already.
 			return pinsreport.Found{State: pinsreport.Current}
 		}

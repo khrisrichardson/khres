@@ -73,12 +73,26 @@ func marked(purl string) string {
 	return "PLANTED: 1.0.0 # " + "pin: " + purl + "\n"
 }
 
+// plantedModule returns the source of a module at a commit whose object ID is digit
+// repeated.
+func plantedModule(digit string) string {
+	const commitSize = 40
+
+	return "github.com/example/planted@" + strings.Repeat(digit, commitSize)
+}
+
 // pinsControls returns the controls of check, which reads pins' markers.
 func pinsControls(check workspaceCheck) []control.Control {
 	const (
 		rule       = "pin-marker"
 		digestSize = 64
 	)
+
+	// config is a dagger.toml that installs a module at a commit, with marker after it.
+	config := func(marker string) *core.Workspace {
+		return core.NewDirectory().WithNewFile(declaration.Config,
+			"[modules.planted]\nsource = \""+plantedModule("a")+"\""+marker+"\n").AsWorkspace()
+	}
 
 	fixed := "image: example.com/planted:1.0.0@sha256:" + strings.Repeat("a", digestSize) + "\n"
 
@@ -104,6 +118,21 @@ func pinsControls(check workspaceCheck) []control.Control {
 			Check: pinsCheck, Input: "a pin whose marker names its package",
 			Want: outcome.Clean, At: plantedPins,
 			Run: check.on(map[string]string{plantedPins: marked("pkg:apk/wolfi/planted")}),
+		},
+		{
+			Check: pinsCheck, Input: "a module at a commit with no marker",
+			Want: outcome.Findings, At: declaration.Config, Says: rule,
+			Run: func(ctx context.Context) error { return check(ctx, config("")) },
+		},
+		{
+			// Dagger keeps the comment on the line it writes. Without it, the check would
+			// report the commit.
+			Check: pinsCheck, Input: "a marked module that Dagger moved to another commit",
+			Want: outcome.Clean, At: declaration.Config,
+			Run: func(ctx context.Context) error {
+				return check(ctx, config(" # "+"pin: pkg:github/example/planted").
+					WithConfigValue("modules.planted.source", plantedModule("b")))
+			},
 		},
 		{
 			Check: pinsCheck, Input: "a workspace with no pin",

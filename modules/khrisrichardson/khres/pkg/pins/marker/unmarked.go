@@ -36,7 +36,7 @@ type Value struct {
 // a full commit fixes and that have no marker, in the order it holds them:
 // repository:tag@sha256:digest, version@sha256:digest, tag@sha1:commit and
 // owner/repository@commit. The whole value is one of these; one inside a longer
-// text, such as a script, is not found. A file that is neither YAML nor Go, by
+// text, such as a script, is not found. A file that is neither YAML, Go nor TOML, by
 // its name, has none.
 func Unmarked(file, contents string) ([]Value, error) {
 	var (
@@ -49,6 +49,8 @@ func Unmarked(file, contents string) ([]Value, error) {
 		values, err = yamlValues(contents)
 	case strings.HasSuffix(file, ".go"):
 		values, err = goStrings(contents)
+	case strings.HasSuffix(file, ".toml"):
+		values, err = tomlStrings(contents)
 	}
 
 	if err != nil {

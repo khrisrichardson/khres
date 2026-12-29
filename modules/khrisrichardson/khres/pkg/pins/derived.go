@@ -90,7 +90,12 @@ func SetLines(key string, p *marker.Pin) (string, error) {
 		return "", err
 	}
 
-	lines := fmt.Sprintf("%s: %s %s %s\n", key, strconv.Quote(p.Value()), marker.Key.Comment(source),
+	value := p.Value()
+	if repository, ok := commitAlone(p); ok {
+		value = repository + "@" + value
+	}
+
+	lines := fmt.Sprintf("%s: %s %s %s\n", key, strconv.Quote(value), marker.Key.Comment(source),
 		setters.Default.Comment(template))
 
 	setter, _ := BareSetter(template)
@@ -102,16 +107,34 @@ func SetLines(key string, p *marker.Pin) (string, error) {
 	return lines, nil
 }
 
+// commitAlone returns the GitHub repository, as owner/name, whose commit p pins with no
+// version beside it, and false for any other pin.
+func commitAlone(p *marker.Pin) (repository string, ok bool) {
+	address, ok := p.CommitAlone()
+
+	return strings.TrimPrefix(address, "https://github.com/"), ok
+}
+
 // templateOf returns the setter comment that writes p's Value as p holds it: a version
-// alone, a Git tag with its commit, or an image's tag or a file's release with its
-// digest. It fails where SetterOf does, and for a pin no setter writes in its form,
-// as a file that no digest fixes.
+// alone, a Git tag with its commit, a commit alone after its repository, or an image's tag
+// or a file's release with its digest. It fails where SetterOf does, and for a pin no
+// setter writes in its form, as a file that no digest fixes.
 func templateOf(p *marker.Pin) (string, error) {
 	setter, err := SetterOf(p)
 	if err != nil {
 		return "", err
 	}
 
+	if repository, ok := commitAlone(p); ok && strings.HasSuffix(setter, ".git") {
+		return repository + "@${" + setter + commitSuffix + "}", nil
+	}
+
+	return versionTemplate(p, setter)
+}
+
+// versionTemplate returns what templateOf does for p, a pin that has a version, or a
+// digest of something other than a commit, whose setter is setter.
+func versionTemplate(p *marker.Pin, setter string) (string, error) {
 	_, isTagCommit := p.TagCommit()
 	_, isImage := p.Repository()
 	isGitHub := strings.HasPrefix(p.Purl, "pkg:github/")

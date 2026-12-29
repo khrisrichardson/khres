@@ -223,7 +223,7 @@ func TestReadNamesUnreadLine(t *testing.T) {
 	}
 }
 
-// Only YAML and Go hold pins, and a file without a marker is not parsed.
+// Only YAML, Go and TOML hold pins, and a file without a marker is not parsed.
 func TestReadOtherFiles(t *testing.T) {
 	for file, contents := range map[string]string{
 		"README.md":   "a: v1 # pin: " + npm + "\n",

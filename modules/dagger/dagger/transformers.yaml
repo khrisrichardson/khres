@@ -1,0 +1,16 @@
+# Copyright 2026 Khris Richardson
+# SPDX-License-Identifier: Apache-2.0
+
+apiVersion: git.git.khres.dev/v1alpha1
+kind: Transformer
+metadata:
+  name: https://github.com/khrisrichardson/go-sdk.git
+  annotations:
+    config.kubernetes.io/local-config: "true"
+spec:
+  # The fork has no tag, so the pin of the Go SDK in dagger.toml follows the branch
+  # that its marker names.
+  gitRepository:
+    ref:
+      type: branch
+      name: khres-v1.16.0

@@ -20,6 +20,9 @@ clients = ["./m/a"]
 is-module = true
 name = "b"
 
+[modules.elsewhere]
+source = "github.com/o/r/m@v1"   # a comment after a value stays beside it
+
 [modules.b]
 source = "m/b"
 
@@ -55,6 +58,9 @@ x = 1
 is-module = true
 name = "a"
 clients = ["./m/c", "./m/z"]
+
+[modules.elsewhere]
+source = "github.com/o/r/m@v1"   # a comment after a value stays beside it
 
 [modules.b]
 source = "m/b"

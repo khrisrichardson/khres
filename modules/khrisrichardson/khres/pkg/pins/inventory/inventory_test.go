@@ -171,6 +171,42 @@ func TestInstalled(t *testing.T) {
 	}
 }
 
+// A module with a marker is one component, by the package its marker names, and the
+// marker of another file's key of that name leaves it as it is.
+func TestInstalledMarked(t *testing.T) {
+	const deep = "github.com/o/r/a/b@" + commit
+
+	for file, want := range map[string]string{
+		"dagger.toml":   "pkg:github/o/r@" + commit,
+		"a/dagger.toml": "pkg:github/o/r@" + commit + " pkg:github/o/r@" + commit + "#a/b",
+	} {
+		pins, err := marker.Read(file, "[modules.deep]\nsource = \""+deep+"\" # pin: pkg:github/o/r\n")
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		b, err := inventory.BOM("w", pins, map[string]string{"deep": deep})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		got := make([]string, 0, len(*b.Components))
+
+		for i := range *b.Components {
+			c := &(*b.Components)[i]
+			got = append(got, c.PackageURL)
+
+			if places := *c.Evidence.Occurrences; len(places) != 1 {
+				t.Errorf("%s: %s is at %v; want one place", file, c.PackageURL, places)
+			}
+		}
+
+		if strings.Join(got, " ") != want {
+			t.Errorf("%s: components = %q, want %q", file, got, want)
+		}
+	}
+}
+
 // What the inventory could only write wrong is refused, with its place.
 func TestRefused(t *testing.T) {
 	for name, tt := range map[string]struct {
