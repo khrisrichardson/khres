@@ -126,6 +126,42 @@ load a module's packages do so. `go-validate/directives` does not need to: it
 reads only go.mod and go.sum files. None of this cuts a check's network: a
 program a test runs can still reach it.
 
+## Private modules
+
+Go asks its public proxy and checksum database about every module it does not
+have, by name. `with-private` names those it must never ask about, as
+`GOPRIVATE` does. It also takes a directory of them, laid out as a Go module
+proxy serves them, for a build that can't reach their hosts, or should hold no
+credentials for them:
+
+```text
+example.com/team/app/@v/v1.2.0.info
+example.com/team/app/@v/v1.2.0.mod
+example.com/team/app/@v/v1.2.0.zip
+```
+
+A version that is not in the directory is fetched from the module's own host. Go
+checks each zip against `go.sum`. A `.ziphash` beside one is ignored, since Go
+would trust it in place of the zip.
+
+The checks that load a module's packages take both as settings: `go-validate`,
+`golangci-lint-validate`, `vuln-validate` and `go-licenses-validate`:
+
+```toml
+[modules.go-validate.settings]
+private = "example.com/team"
+privateModules = "./private"
+```
+
+`go-generate` and `transform` take only `privateModules`, and read the names
+from [`update-policy.yaml`](../../../.dagger/modules/transform/README.md). The
+checks don't read that file, or each change to an update rule would run every
+test again. So name the same modules in both. Each fails when the directory
+holds a module that is not named.
+
+Dagger's own Go SDK, which builds each Dagger module, uses none of these
+settings.
+
 ## Tests that did not run
 
 go test passes when a test was skipped, and when one never started, as when a
@@ -398,11 +434,11 @@ directory.
 | [`dagger check go-validate/changes`](cmd/validate/changes.go#L45)                     | fails when go fmt's changes hold more or less than it wrote             |
 | [`dagger check go-validate/directives`](cmd/validate/directives.go#L52)               | fails when a Go module's go directive is not the one its kind calls for |
 | [`dagger check go-validate/local-paths`](cmd/validate/local_paths.go#L49)             | fails when HEAD's commit builds from a directory outside the repository |
-| [`dagger check go-validate/modules/test`](cmd/validate/main.go#L148)                  | fails when a test fails in the Go module, or its tests could not run    |
+| [`dagger check go-validate/modules/test`](cmd/validate/main.go#L173)                  | fails when a test fails in the Go module, or its tests could not run    |
 | [`dagger check go-validate/planted`](cmd/validate/planted.go#L67)                     | fails when a check of this module misses a planted problem              |
 | [`dagger check go-validate/replaces`](cmd/validate/replaces.go#L36)                   | fails when a replace directive in any go.mod has no reason              |
 | [`dagger generate --generator=go-generate/fix -y`](cmd/generate/fix.go#L37)           | runs go fix in every Go module                                          |
-| [`dagger generate --generator=go-generate/modules -y`](cmd/generate/main.go#L111)     | writes the go.mod and go.sum of each hand-written module that has none  |
+| [`dagger generate --generator=go-generate/modules -y`](cmd/generate/main.go#L121)     | writes the go.mod and go.sum of each hand-written module that has none  |
 | [`dagger generate --generator=go-generate/replaces -y`](cmd/generate/replaces.go#L30) | writes each go.mod's replaces of the repository's own modules           |
 | [`dagger generate --generator=go-generate/tidy -y`](cmd/generate/tidy.go#L40)         | runs go mod tidy in every Go module that is not a Dagger module         |
 | [`dagger generate --generator=go-generate/update -y`](cmd/generate/update.go#L71)     | moves every Go module's direct requirements to their newest releases    |

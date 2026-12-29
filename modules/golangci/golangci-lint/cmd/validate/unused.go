@@ -15,7 +15,6 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"github.com/khrisrichardson/khres/modules/golangci/golangci-lint/pkg/configuration"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/collection"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
 	"dagger/golangci-lint-validate/internal/dagger"
@@ -50,7 +49,7 @@ const (
 // error, since what its exclusions suppress is then not known. Entries that
 // exclude by path alone, those of linters.exclusions.paths and paths-except,
 // are not rules: it says how many there are, and counts none.
-func (*GolangciLintValidate) UnusedExclusions(
+func (v *GolangciLintValidate) UnusedExclusions(
 	ctx context.Context,
 	ws *dagger.Workspace,
 	// The directories of the Go modules to count in, or all when none is
@@ -69,10 +68,12 @@ func (*GolangciLintValidate) UnusedExclusions(
 		return "", errors.New("refuse counts in every Go module, so it takes no modules")
 	}
 
-	keys, root, err := collection.Root(ctx, ws, modulesFiles)
+	linted, err := v.Modules(ctx, ws)
 	if err != nil {
 		return "", err
 	}
+
+	keys, root := linted.Paths, linted.Root
 
 	if modules, err = countedIn(modules, keys); err != nil {
 		return "", err
@@ -110,7 +111,7 @@ func (*GolangciLintValidate) UnusedExclusions(
 			}
 		}
 
-		if err := c.run(ctx, root, nonce); err != nil {
+		if err := c.run(ctx, linted, nonce); err != nil {
 			return "", err
 		}
 
@@ -200,9 +201,9 @@ func (c *count) String() string {
 	return s.String()
 }
 
-// run lints each module of c and fills in what its exclusions suppressed.
-func (c *count) run(ctx context.Context, root *dagger.Directory, nonce string) error {
-	contents, err := root.File(c.config).Contents(ctx)
+// run lints each module of c, one of linted, and fills in what its exclusions suppressed.
+func (c *count) run(ctx context.Context, linted *GoModules, nonce string) error {
+	contents, err := linted.Root.File(c.config).Contents(ctx)
 	if err != nil {
 		return fmt.Errorf("read %s: %w", c.config, err)
 	}
@@ -225,12 +226,10 @@ func (c *count) run(ctx context.Context, root *dagger.Directory, nonce string) e
 
 	for i, module := range c.modules {
 		g.Go(func() error {
-			source, err := collection.Source(gctx, root, modulesFiles, module)
+			m, err := linted.Module(gctx, module)
 			if err != nil {
 				return fmt.Errorf("%s: %w", module, err)
 			}
-
-			m := &GoModule{Path: module, Source: source}
 
 			tallies[i], err = m.suppressed(gctx, c, string(derived), nonce)
 			if err != nil {
@@ -262,7 +261,8 @@ func (m *GoModule) suppressed(
 		return nil, fmt.Errorf("find %s: %w", config, err)
 	}
 
-	given := &GoModule{Path: m.Path, Source: m.Source.WithNewFile(config, derived)}
+	given := *m
+	given.Source = m.Source.WithNewFile(config, derived)
 	lint := golangcilint.New(golangcilint.GolangciLintOpts{Source: given.Source, Path: given.Path})
 	_, ctr := given.toolchain(lint, nonce)
 

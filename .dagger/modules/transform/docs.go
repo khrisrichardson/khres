@@ -11,6 +11,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 
 	"dagger/transform/docs"
 	"dagger/transform/internal/dagger"
@@ -72,7 +73,7 @@ var docsFiles = declaration.Files{
 // dagger.toml skips: a module's documentation is the module's, not one
 // workspace's choice of what to run.
 // +generate
-func (*Transform) Docs(
+func (t *Transform) Docs(
 	ctx context.Context, ws *dagger.Workspace,
 ) (cs *dagger.Changeset, err error) {
 	defer hold.Changes(ctx, docsFiles, &cs, &err)
@@ -84,8 +85,15 @@ func (*Transform) Docs(
 		return nil, err
 	}
 
+	rules, err := policy.Stated(ctx, treedirectory.Tree{Directory: source})
+	if err != nil {
+		return nil, err
+	}
+
+	golang := t.toolchain(source, rules)
+
 	edits, changed, err := docs.Edits(ctx, treedirectory.Tree{Directory: source}, tabled,
-		answers(source, docsFiles.Artifacts(ws), skipped))
+		answers(source, golang, docsFiles.Artifacts(ws), skipped))
 	if err != nil {
 		return nil, err
 	}
@@ -112,9 +120,10 @@ func (*Transform) Docs(
 // answers returns what the tables of source ask of Dagger: the functions
 // among artifacts, with those skipped, which the workspace's configuration
 // leaves out of them, the KRM functions, the packages of a Go module and the
-// accepted vulnerabilities.
+// accepted vulnerabilities. golang is the Go toolchain with source.
 func answers(
-	source *dagger.Directory, artifacts *dagger.Artifacts, skipped []skip.Function,
+	source *dagger.Directory, golang *gotool.Golang, artifacts *dagger.Artifacts,
+	skipped []skip.Function,
 ) *docs.Answers {
 	return &docs.Answers{
 		Functions: func(ctx context.Context, directive string) ([]function.Function, error) {
@@ -124,7 +133,7 @@ func answers(
 			return krmFunctions(ctx, source)
 		},
 		Packages: func(ctx context.Context, dir string) (string, error) {
-			return gotool.New(gotool.GolangOpts{Source: source}).WithWorkDir(dir).Ctr().
+			return golang.WithWorkDir(dir).Ctr().
 				WithExec([]string{"go", "list", "-deps", "-test", "-json", "./..."}).
 				Stdout(ctx)
 		},

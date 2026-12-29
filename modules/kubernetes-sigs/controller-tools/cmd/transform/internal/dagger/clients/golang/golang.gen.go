@@ -20,6 +20,7 @@ type Golang struct { // golang (../../main.go:26:6)
 	buildVersion *string
 	id           *ID
 	pinned       *string
+	private      *string
 	workDir      *string
 }
 type WithGolangFunc func(r *Golang) *Golang
@@ -94,7 +95,7 @@ func (r *Golang) BuildVersion(ctx context.Context, binary *File) (string, error)
 // Changes returns what the commands run so far, with WithExec, changed in the
 // source mounted at /mnt: the files they wrote, added or removed, and no
 // other.
-func (r *Golang) Changes() *Changeset { // golang (../../main.go:148:1)
+func (r *Golang) Changes() *Changeset { // golang (../../main.go:142:1)
 	q := r.query.Select("changes")
 
 	return new(Changeset).WithGraphQLQuery(q)
@@ -274,8 +275,8 @@ func (r *Golang) Mod() *GolangMod { // golang (../../commands.gen.go:13:1)
 // Modules returns the modules that the Go module in the working directory
 // needs, as go mod download fetches them, for WithModules. The step that fetches
 // them has the network, and holds the source's go.mod, go.sum and go.work files
-// and no other.
-func (r *Golang) Modules() *Directory { // golang (../../modules.go:42:1)
+// and no other. It takes the private modules from where WithPrivate says.
+func (r *Golang) Modules() *Directory { // golang (../../modules.go:46:1)
 	q := r.query.Select("modules")
 
 	return new(Directory).WithGraphQLQuery(q)
@@ -283,7 +284,7 @@ func (r *Golang) Modules() *Directory { // golang (../../modules.go:42:1)
 
 // Pinned returns the version of Wolfi's Go package pinned in pinned.go, for a
 // module that must build against the same Go.
-func (r *Golang) Pinned(ctx context.Context) (string, error) { // golang (../../main.go:89:1)
+func (r *Golang) Pinned(ctx context.Context) (string, error) { // golang (../../main.go:91:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -293,6 +294,26 @@ func (r *Golang) Pinned(ctx context.Context) (string, error) { // golang (../../
 
 	q = q.Bind(&response)
 	return response, q.Execute(ctx)
+}
+
+// The modules asked of no public host, set by WithPrivate as a value of GOPRIVATE.
+func (r *Golang) Private(ctx context.Context) (string, error) { // golang (../../main.go:37:2)
+	if r.private != nil {
+		return *r.private, nil
+	}
+	q := r.query.Select("private")
+
+	var response string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
+}
+
+// The private modules themselves, set by WithPrivate.
+func (r *Golang) PrivateModules() *Directory { // golang (../../main.go:40:2)
+	q := r.query.Select("privateModules")
+
+	return new(Directory).WithGraphQLQuery(q)
 }
 
 // Run prepares the "go run" command.
@@ -325,7 +346,7 @@ func (r *Golang) Telemetry() *GolangCommand { // golang (../../commands.gen.go:1
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *Golang) Terminal() *Container { // golang (../../main.go:158:1)
+func (r *Golang) Terminal() *Container { // golang (../../main.go:152:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -375,8 +396,9 @@ func (r *Golang) Vet() *GolangCommand { // golang (../../commands.gen.go:205:1)
 	}
 }
 
-// WithCtr replaces the container, keeping the source and working directory.
-func (r *Golang) WithCtr(ctr *Container) *Golang { // golang (../../main.go:137:1)
+// WithCtr replaces the container, keeping the source, the working directory and the
+// private modules.
+func (r *Golang) WithCtr(ctr *Container) *Golang { // golang (../../main.go:132:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -388,7 +410,7 @@ func (r *Golang) WithCtr(ctr *Container) *Golang { // golang (../../main.go:137:
 }
 
 // WithEnv sets an environment variable for every command that follows.
-func (r *Golang) WithEnv(name string, value string) *Golang { // golang (../../main.go:128:1)
+func (r *Golang) WithEnv(name string, value string) *Golang { // golang (../../main.go:126:1)
 	q := r.query.Select("withEnv")
 	q = q.Arg("name", name)
 	q = q.Arg("value", value)
@@ -400,7 +422,7 @@ func (r *Golang) WithEnv(name string, value string) *Golang { // golang (../../m
 }
 
 // WithExec appends raw arguments to the Go toolchain entrypoint.
-func (r *Golang) WithExec(args []string) *Golang { // golang (../../main.go:115:1)
+func (r *Golang) WithExec(args []string) *Golang { // golang (../../main.go:117:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 
@@ -414,7 +436,7 @@ func (r *Golang) WithExec(args []string) *Golang { // golang (../../main.go:115:
 // modules, which Modules returned, and never download one: a command that needs
 // another fails, and names it. GOPROXY is where they are, as a file URL. Only go
 // mod still reaches the module proxy.
-func (r *Golang) WithModules(modules *Directory) *Golang { // golang (../../modules.go:62:1)
+func (r *Golang) WithModules(modules *Directory) *Golang { // golang (../../modules.go:71:1)
 	assertNotNil("modules", modules)
 	q := r.query.Select("withModules")
 	q = q.Arg("modules", modules)
@@ -425,9 +447,50 @@ func (r *Golang) WithModules(modules *Directory) *Golang { // golang (../../modu
 	}
 }
 
+// GolangWithPrivateOpts contains options for Golang.WithPrivate
+type GolangWithPrivateOpts struct {
+	//
+	// The private modules, as GOPRIVATE names them: a comma-separated list of
+	// patterns, each a prefix of a module's path, such as example.com/team.
+	//
+	Patterns string // golang (../../private.go:45:2)
+	//
+	// The private modules themselves, as a Go module proxy serves them: a version of
+	// example.com/team/app is example.com/team/app/@v/v1.0.0.info, .mod and .zip.
+	//
+	Modules *Directory // golang (../../private.go:49:2)
+}
+
+// WithPrivate has every command that follows ask no public host about the modules that
+// patterns names, a value of GOPRIVATE: neither a module proxy nor a checksum database.
+// It takes them from modules, a directory laid out as a Go module proxy, and one that is
+// not there from its own host. go.sum still says what each must hold. Without patterns or
+// modules it changes nothing.
+//
+// It fails when modules holds one that patterns does not name, since the public hosts
+// would be asked about that one.
+func (r *Golang) WithPrivate(opts ...GolangWithPrivateOpts) *Golang { // golang (../../private.go:40:1)
+	q := r.query.Select("withPrivate")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `patterns` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Patterns) {
+			q = q.Arg("patterns", opts[i].Patterns)
+		}
+		// `modules` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Modules) {
+			q = q.Arg("modules", opts[i].Modules)
+		}
+	}
+
+	return &Golang{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
 // WithWorkDir sets the working directory. A relative path is relative to the
 // source mounted at /mnt; an absolute path is used as given.
-func (r *Golang) WithWorkDir(path string) *Golang { // golang (../../main.go:95:1)
+func (r *Golang) WithWorkDir(path string) *Golang { // golang (../../main.go:97:1)
 	q := r.query.Select("withWorkDir")
 	q = q.Arg("path", path)
 
@@ -1007,7 +1070,7 @@ type GolangOpts struct {
 	//
 	// The source directory containing the Go project.
 	//
-	Source *Directory // golang (../../main.go:48:2)
+	Source *Directory // golang (../../main.go:54:2)
 }
 
 // New returns a Go toolchain container, with source mounted at /mnt when given,
@@ -1018,7 +1081,7 @@ type GolangOpts struct {
 // /go/bin, which is on PATH, and the module and build caches are shared by every
 // module building on it. Both caches are safe for concurrent use, so the volumes
 // are not locked.
-func (r *Query) Golang(opts ...GolangOpts) *Golang { // golang (../../main.go:45:1)
+func (r *Query) Golang(opts ...GolangOpts) *Golang { // golang (../../main.go:51:1)
 	q := r.query.Select("golang")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument

@@ -34,6 +34,10 @@ import (
 type GoLicensesValidate struct {
 	// Allowed are the licenses a dependency may have.
 	Allowed []string
+	// Private names the modules asked of no public host, as GOPRIVATE does.
+	Private string
+	// PrivateModules are the private modules the caller gives, if any.
+	PrivateModules *dagger.Directory
 }
 
 // New returns the checks, allowing the licenses allowed.
@@ -43,8 +47,18 @@ func New(
 	// licenses a repository can use is its own to say.
 	// +optional
 	allowed []string,
+	// The Go modules to ask no public host about, a value of GOPRIVATE, such as
+	// example.com/team: the one the update policy states, when it does.
+	// +optional
+	private string,
+	// Those modules, laid out as a Go module proxy serves them, so that the check
+	// needs no access to their hosts. One that is not there is fetched from its own.
+	// +optional
+	privateModules *dagger.Directory,
 ) *GoLicensesValidate {
-	return &GoLicensesValidate{Allowed: allowed}
+	return &GoLicensesValidate{
+		Allowed: allowed, Private: private, PrivateModules: privateModules,
+	}
 }
 
 // installed is where go-licenses is put in the Go toolchain's container.
@@ -64,7 +78,10 @@ func (v *GoLicensesValidate) Modules(
 		return nil, err
 	}
 
-	return &GoModules{Paths: paths, Root: root, Allowed: v.Allowed}, nil
+	return &GoModules{
+		Paths: paths, Root: root, Allowed: v.Allowed,
+		Private: v.Private, PrivateModules: v.PrivateModules,
+	}, nil
 }
 
 // GoModules are the workspace's Go modules, keyed by directory.
@@ -76,7 +93,11 @@ type GoModules struct {
 	// Root holds what any module's check may read.
 	Root *dagger.Directory
 	// Allowed are the licenses a dependency may have.
-	Allowed              []string
+	Allowed []string
+	// Private names the modules asked of no public host, as GOPRIVATE does.
+	Private string
+	// PrivateModules are the private modules the caller gives, if any.
+	PrivateModules       *dagger.Directory
 	daggerCollectionBase string
 }
 
@@ -88,7 +109,10 @@ func (m *GoModules) Module(ctx context.Context, path string) (*GoModule, error) 
 		return nil, err
 	}
 
-	return &GoModule{Path: path, Source: source, Allowed: m.Allowed}, nil
+	return &GoModule{
+		Path: path, Source: source, Allowed: m.Allowed,
+		Private: m.Private, PrivateModules: m.PrivateModules,
+	}, nil
 }
 
 // GoModule is one Go module, with the packages it builds from. It is not named
@@ -100,6 +124,10 @@ type GoModule struct {
 	Source *dagger.Directory
 	// Allowed are the licenses a dependency may have.
 	Allowed []string
+	// Private names the modules asked of no public host, as GOPRIVATE does.
+	Private string
+	// PrivateModules are the private modules the caller gives, if any.
+	PrivateModules *dagger.Directory
 }
 
 // Licenses fails when a dependency's license is missing, unknown or not allowed.
@@ -128,7 +156,8 @@ func (m *GoModule) licensesRun(ctx context.Context) *sarif.Run {
 
 	// go-licenses runs the go command, which its own image lacks, so it runs in the Go
 	// toolchain's container, which is given the modules, so it downloads none.
-	g := gotool.New(gotool.GolangOpts{Source: m.Source}).WithWorkDir(m.Path)
+	g := gotool.New(gotool.GolangOpts{Source: m.Source}).WithWorkDir(m.Path).
+		WithPrivate(gotool.GolangWithPrivateOpts{Patterns: m.Private, Modules: m.PrivateModules})
 	checker = checker.WithCtr(g.WithModules(g.Modules()).Ctr().
 		WithFile(installed, checker.Binary()).WithEntrypoint([]string{installed}))
 

@@ -45,6 +45,8 @@ type GoGenerate struct {
 	ReleaseAgeDays int
 	// +private
 	MovedElsewhere bool
+	// +private
+	PrivateModules *dagger.Directory
 }
 
 // New sets what the generators follow.
@@ -58,8 +60,16 @@ func New(
 	// lookup's report does, so that update moves none.
 	// +optional
 	movedElsewhere bool,
+	// The Go modules that update-policy.yaml's env names as private, laid out as a Go
+	// module proxy serves them, so that the generators need no access to their hosts. One that
+	// is not there is fetched from its own host.
+	// +optional
+	privateModules *dagger.Directory,
 ) *GoGenerate {
-	return &GoGenerate{ReleaseAgeDays: releaseAgeDays, MovedElsewhere: movedElsewhere}
+	return &GoGenerate{
+		ReleaseAgeDays: releaseAgeDays, MovedElsewhere: movedElsewhere,
+		PrivateModules: privateModules,
+	}
 }
 
 // goMod is this module's own go.mod. A module Modules starts gets the same go
@@ -108,7 +118,7 @@ var modulesFiles = declaration.Files{
 // main.go is generated starts from what its generator writes.
 // Its stale check fails when a hand-written module has no go.mod.
 // +generate
-func (*GoGenerate) Modules(
+func (g *GoGenerate) Modules(
 	ctx context.Context, ws *dagger.Workspace,
 ) (cs *dagger.Changeset, err error) {
 	defer hold.Changes(ctx, modulesFiles, &cs, &err)
@@ -140,7 +150,7 @@ func (*GoGenerate) Modules(
 		return nil, err
 	}
 
-	golang, err := toolchain(ctx, src)
+	golang, err := g.toolchain(ctx, src)
 	if err != nil {
 		return nil, err
 	}

@@ -76,7 +76,7 @@ func controls() []control.Control {
 // allowing returns a run of Licenses on the planted module that allows licenses.
 func allowing(licenses ...string) func(context.Context) error {
 	return func(ctx context.Context) error {
-		modules, err := New(licenses).Modules(ctx, core.NewDirectory().
+		modules, err := (&GoLicensesValidate{Allowed: licenses}).Modules(ctx, core.NewDirectory().
 			WithNewFile("go.mod", plantedGoMod).
 			WithNewFile("go.sum", plantedGoSum).
 			WithNewFile("main.go", plantedProgram).

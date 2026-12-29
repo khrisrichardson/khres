@@ -15,9 +15,9 @@ under the project it wraps, in [`modules`](../../../modules).
 | :------------------------------------------------ | :---------------------------------------------------------------------------- |
 | [`transform/advisories`](advisories.go#L56)       | Advisories writes advisories.json, the workspace's known vulnerabilities      |
 | [`transform/attributes`](attributes.go#L44)       | Attributes marks in .gitattributes each file a generator writes whole         |
-| [`transform/docs`](docs.go#L75)                   | Docs writes the READMEs' reference tables from the code and the accepted list |
+| [`transform/docs`](docs.go#L76)                   | Docs writes the READMEs' reference tables from the code and the accepted list |
 | [`transform/floors`](floors.go#L46)               | Floors raises every pin past its known vulnerabilities                        |
-| [`transform/pins`](main.go#L110)                  | Pins brings every pinned version in the workspace up to date                  |
+| [`transform/pins`](main.go#L119)                  | Pins brings every pinned version in the workspace up to date                  |
 | [`transform/registrations`](registrations.go#L58) | Registrations writes the one list of packages that register with the engine   |
 
 </details>
@@ -212,9 +212,11 @@ env:
 No public host is then asked about a module whose path starts so.
 `lookup-requirements` skips it and stays clean, `apply-requirements` leaves it
 to whatever else moves it, `transform/advisories` looks up no vulnerability of
-it, and `go-generate` has Go read it from its own host. Dagger's Go SDK, which
-tidies the Dagger modules, and the checks that download modules do not read the
-list.
+it, and `go-generate` has Go read it from its own host, or from the directory
+that the `privateModules` setting names. The checks that download modules take
+the list as
+[a setting of their own](../../../modules/golang/go/README.md#private-modules).
+Dagger's Go SDK, which tidies the Dagger modules, does not read it.
 
 `transform`'s `apply` moves pins to the versions a lookup report offers,
 Renovate's `report.json` with each package named by its purl, as `pins.json`

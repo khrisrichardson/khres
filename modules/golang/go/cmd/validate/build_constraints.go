@@ -73,7 +73,7 @@ const (
 // finds each that no build includes, at its constraint.
 // +check
 func (v *GoValidate) BuildConstraints(ctx context.Context, ws *dagger.Workspace) error {
-	run := buildConstraintsRun(ctx, ws, buildConstraintsFiles, v.Builds)
+	run := v.buildConstraintsRun(ctx, ws, buildConstraintsFiles)
 	outcome.Record(ctx, run)
 
 	return outcome.Err(run)
@@ -93,7 +93,7 @@ func (v *GoValidate) BuildConstraintsReport(
 	// +optional
 	nonce string,
 ) (*core.File, error) {
-	run := buildConstraintsRun(ctx, ws, buildConstraintsFiles, v.Builds)
+	run := v.buildConstraintsRun(ctx, ws, buildConstraintsFiles)
 	outcome.Repeat(run, nonce)
 
 	log, err := outcome.Log(run)
@@ -106,27 +106,27 @@ func (v *GoValidate) BuildConstraintsReport(
 
 // buildConstraintsRun returns the receipt of BuildConstraints with the declared builds,
 // which reads what files declares, however it ended.
-func buildConstraintsRun(
-	ctx context.Context, ws *dagger.Workspace, files declaration.Files, builds []string,
+func (v *GoValidate) buildConstraintsRun(
+	ctx context.Context, ws *dagger.Workspace, files declaration.Files,
 ) *sarif.Run {
 	src := files.Source(ws)
 
 	return receipt(ctx, "go-validate build-constraints", func(run *sarif.Run) error {
-		outcome.Property(run, buildsProperty, slices.Concat([]string{}, builds))
+		outcome.Property(run, buildsProperty, slices.Concat([]string{}, v.Builds))
 
-		declared, err := declaredBuilds(builds)
+		declared, err := declaredBuilds(v.Builds)
 		if err != nil {
 			return err
 		}
 
-		return buildConstraints(ctx, src, declared, run)
+		return v.judgeConstraints(ctx, src, declared, run)
 	})
 }
 
-// buildConstraints fills run with each Go file of src that the go command does not
+// judgeConstraints fills run with each Go file of src that the go command does not
 // ignore, each that neither a build the checks run nor one of declared includes, and
 // what go vet finds in the rest, and returns why it could not run, if it could not.
-func buildConstraints(
+func (v *GoValidate) judgeConstraints(
 	ctx context.Context, src *core.Directory, declared []declaredBuild, run *sarif.Run,
 ) error {
 	mods, err := module.GoModContents(ctx, src)
@@ -180,7 +180,7 @@ func buildConstraints(
 		runs = append(runs, vets...)
 	}
 
-	vetted, err := vetAll(ctx, src, runs)
+	vetted, err := v.vetAll(ctx, src, runs)
 	if err != nil {
 		return err
 	}

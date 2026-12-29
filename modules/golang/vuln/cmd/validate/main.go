@@ -26,6 +26,10 @@ import (
 type VulnValidate struct {
 	// Database is the vulnerability database the caller gives, if any.
 	Database *dagger.Directory
+	// Private names the modules asked of no public host, as GOPRIVATE does.
+	Private string
+	// PrivateModules are the private modules the caller gives, if any.
+	PrivateModules *dagger.Directory
 }
 
 // New returns the checks, scanning with database when one is given.
@@ -38,8 +42,18 @@ func New(
 	// crates and npm tools read osv.dev either way.
 	// +optional
 	database *dagger.Directory,
+	// The Go modules to ask no public host about, a value of GOPRIVATE, such as
+	// example.com/team: the one the update policy states, when it does.
+	// +optional
+	private string,
+	// Those modules, laid out as a Go module proxy serves them, so that the check
+	// needs no access to their hosts. One that is not there is fetched from its own.
+	// +optional
+	privateModules *dagger.Directory,
 ) *VulnValidate {
-	return &VulnValidate{Database: database}
+	return &VulnValidate{
+		Database: database, Private: private, PrivateModules: privateModules,
+	}
 }
 
 // modulesFiles is what the check of each Go module reads: the
@@ -59,7 +73,10 @@ func (v *VulnValidate) Modules(ctx context.Context, ws *dagger.Workspace) (*GoMo
 		return nil, err
 	}
 
-	return &GoModules{Paths: paths, Root: root, Database: v.Database}, nil
+	return &GoModules{
+		Paths: paths, Root: root, Database: v.Database,
+		Private: v.Private, PrivateModules: v.PrivateModules,
+	}, nil
 }
 
 // GoModules are the workspace's Go modules, keyed by directory.
@@ -72,6 +89,10 @@ type GoModules struct {
 	Root *dagger.Directory
 	// Database is the vulnerability database the caller gives, if any.
 	Database *dagger.Directory
+	// Private names the modules asked of no public host, as GOPRIVATE does.
+	Private string
+	// PrivateModules are the private modules the caller gives, if any.
+	PrivateModules *dagger.Directory
 }
 
 // Module returns the Go module at path.
@@ -82,7 +103,10 @@ func (m *GoModules) Module(ctx context.Context, path string) (*GoModule, error) 
 		return nil, err
 	}
 
-	return &GoModule{Path: path, Source: source, Database: m.Database}, nil
+	return &GoModule{
+		Path: path, Source: source, Database: m.Database,
+		Private: m.Private, PrivateModules: m.PrivateModules,
+	}, nil
 }
 
 // GoModule is one Go module, with the packages its code reaches. It is not
@@ -95,6 +119,10 @@ type GoModule struct {
 	Source *dagger.Directory
 	// Database is the vulnerability database the caller gives, if any.
 	Database *dagger.Directory
+	// Private names the modules asked of no public host, as GOPRIVATE does.
+	Private string
+	// PrivateModules are the private modules the caller gives, if any.
+	PrivateModules *dagger.Directory
 }
 
 // Vulnerabilities fails when the module's code reaches a known vulnerability.
@@ -152,7 +180,8 @@ func (m *GoModule) vulnerabilitiesRun(ctx context.Context, nonce string) *sarif.
 
 	// govulncheck runs in the Go toolchain's container, which is given the
 	// modules, so it downloads none.
-	g := gotool.New(gotool.GolangOpts{Source: m.Source}).WithWorkDir(m.Path)
+	g := gotool.New(gotool.GolangOpts{Source: m.Source}).WithWorkDir(m.Path).
+		WithPrivate(gotool.GolangWithPrivateOpts{Patterns: m.Private, Modules: m.PrivateModules})
 	ctr := g.WithCtr(scanner.Ctr()).WithModules(g.Modules()).Ctr()
 	scanner = scanner.WithCtr(declaration.WithNonce(ctr, nonce))
 

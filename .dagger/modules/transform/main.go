@@ -40,6 +40,9 @@ type Transform struct {
 
 	// +private
 	ReleaseAgeDays int
+
+	// +private
+	PrivateModules *dagger.Directory
 }
 
 // New takes the credentials the transformers may need, and what pins follows.
@@ -62,6 +65,11 @@ func New(
 	// +optional
 	// +default=3
 	releaseAgeDays int,
+	// The Go modules that update-policy.yaml's env names as private, laid out as a Go
+	// module proxy serves them, so that docs and apply-requirements need no access to
+	// their hosts. One that is not there is fetched from its own host.
+	// +optional
+	privateModules *dagger.Directory,
 ) *Transform {
 	return &Transform{
 		SSHPrivateKey:  sshPrivateKey,
@@ -69,6 +77,7 @@ func New(
 		NpmToken:       npmToken,
 		GitHubToken:    githubToken,
 		ReleaseAgeDays: releaseAgeDays,
+		PrivateModules: privateModules,
 	}
 }
 

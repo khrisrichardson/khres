@@ -46,21 +46,27 @@ func convertSlice[I any, O any](in []I, f func(I) O) []O {
 
 func (r GoValidate) MarshalJSON() ([]byte, error) {
 	var concrete struct {
-		EveryTest bool
-		MaySkip   []string
-		Builds    []string
+		EveryTest      bool
+		MaySkip        []string
+		Builds         []string
+		Private        string
+		PrivateModules *dagger.Directory
 	}
 	concrete.EveryTest = r.EveryTest
 	concrete.MaySkip = r.MaySkip
 	concrete.Builds = r.Builds
+	concrete.Private = r.Private
+	concrete.PrivateModules = r.PrivateModules
 	return json.Marshal(&concrete)
 }
 
 func (r *GoValidate) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
-		EveryTest bool
-		MaySkip   []string
-		Builds    []string
+		EveryTest      bool
+		MaySkip        []string
+		Builds         []string
+		Private        string
+		PrivateModules *dagger.Directory
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
@@ -69,29 +75,37 @@ func (r *GoValidate) UnmarshalJSON(bs []byte) error {
 	r.EveryTest = concrete.EveryTest
 	r.MaySkip = concrete.MaySkip
 	r.Builds = concrete.Builds
+	r.Private = concrete.Private
+	r.PrivateModules = concrete.PrivateModules
 	return nil
 }
 
 func (r GoModules) MarshalJSON() ([]byte, error) {
 	var concrete struct {
-		Paths     []string
-		Root      *dagger.Directory
-		EveryTest bool
-		MaySkip   []string
+		Paths          []string
+		Root           *dagger.Directory
+		EveryTest      bool
+		MaySkip        []string
+		Private        string
+		PrivateModules *dagger.Directory
 	}
 	concrete.Paths = r.Paths
 	concrete.Root = r.Root
 	concrete.EveryTest = r.EveryTest
 	concrete.MaySkip = r.MaySkip
+	concrete.Private = r.Private
+	concrete.PrivateModules = r.PrivateModules
 	return json.Marshal(&concrete)
 }
 
 func (r *GoModules) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
-		Paths     []string
-		Root      *dagger.Directory
-		EveryTest bool
-		MaySkip   []string
+		Paths          []string
+		Root           *dagger.Directory
+		EveryTest      bool
+		MaySkip        []string
+		Private        string
+		PrivateModules *dagger.Directory
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
@@ -101,29 +115,37 @@ func (r *GoModules) UnmarshalJSON(bs []byte) error {
 	r.Root = concrete.Root
 	r.EveryTest = concrete.EveryTest
 	r.MaySkip = concrete.MaySkip
+	r.Private = concrete.Private
+	r.PrivateModules = concrete.PrivateModules
 	return nil
 }
 
 func (r GoModule) MarshalJSON() ([]byte, error) {
 	var concrete struct {
-		Path      string
-		Source    *dagger.Directory
-		EveryTest bool
-		MaySkip   []string
+		Path           string
+		Source         *dagger.Directory
+		EveryTest      bool
+		MaySkip        []string
+		Private        string
+		PrivateModules *dagger.Directory
 	}
 	concrete.Path = r.Path
 	concrete.Source = r.Source
 	concrete.EveryTest = r.EveryTest
 	concrete.MaySkip = r.MaySkip
+	concrete.Private = r.Private
+	concrete.PrivateModules = r.PrivateModules
 	return json.Marshal(&concrete)
 }
 
 func (r *GoModule) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
-		Path      string
-		Source    *dagger.Directory
-		EveryTest bool
-		MaySkip   []string
+		Path           string
+		Source         *dagger.Directory
+		EveryTest      bool
+		MaySkip        []string
+		Private        string
+		PrivateModules *dagger.Directory
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
@@ -133,6 +155,8 @@ func (r *GoModule) UnmarshalJSON(bs []byte) error {
 	r.Source = concrete.Source
 	r.EveryTest = concrete.EveryTest
 	r.MaySkip = concrete.MaySkip
+	r.Private = concrete.Private
+	r.PrivateModules = concrete.PrivateModules
 	return nil
 }
 
@@ -436,7 +460,21 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg builds", err))
 				}
 			}
-			return New(everyTest, maySkip, builds), nil
+			var private string
+			if inputArgs["private"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["private"]), &private)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg private", err))
+				}
+			}
+			var privateModules *core.Directory
+			if inputArgs["privateModules"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["privateModules"]), &privateModules)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg privateModules", err))
+				}
+			}
+			return New(everyTest, maySkip, builds, private, privateModules), nil
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

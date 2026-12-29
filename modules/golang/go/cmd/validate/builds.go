@@ -206,14 +206,17 @@ func vettings(b declaredBuild, files []string, modules moduleIgnores) ([]vetting
 }
 
 // vetAll returns what each of runs finds in src, all at once.
-func vetAll(ctx context.Context, src *core.Directory, runs []vetting) ([]finding, error) {
+func (v *GoValidate) vetAll(
+	ctx context.Context, src *core.Directory, runs []vetting,
+) ([]finding, error) {
+	golang := v.toolchain(src)
 	found := make([][]finding, len(runs))
 	errs := make([]error, len(runs))
 
 	var wg sync.WaitGroup
 	for i := range runs {
 		wg.Go(func() {
-			found[i], errs[i] = runs[i].vet(ctx, src)
+			found[i], errs[i] = runs[i].vet(ctx, golang)
 			if errs[i] != nil {
 				errs[i] = fmt.Errorf("go vet for %s in %s: %w", runs[i].build.name, runs[i].module, errs[i])
 			}
@@ -225,10 +228,10 @@ func vetAll(ctx context.Context, src *core.Directory, runs []vetting) ([]finding
 	return slices.Concat(found...), errors.Join(errs...)
 }
 
-// vet returns what go vet finds in src: it compiles the packages with their tests, so
-// one that does not build is a finding too.
-func (v *vetting) vet(ctx context.Context, src *core.Directory) ([]finding, error) {
-	g := gotool.New(gotool.GolangOpts{Source: src}).WithWorkDir(v.module)
+// vet returns what go vet finds in the source of golang: it compiles the packages with
+// their tests, so one that does not build is a finding too.
+func (v *vetting) vet(ctx context.Context, golang *gotool.Golang) ([]finding, error) {
+	g := golang.WithWorkDir(v.module)
 	g = g.WithModules(g.Modules())
 
 	proxy, err := g.Ctr().EnvVariable(ctx, "GOPROXY")

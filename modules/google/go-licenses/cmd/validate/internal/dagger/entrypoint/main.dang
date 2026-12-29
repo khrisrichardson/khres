@@ -55,8 +55,8 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Modules", typeDef.withObject("GoModules"))
             .withDescription("Modules returns the workspace's Go modules, each checked by a check of its own\nthat holds the packages it builds from.")
-            .withSourceMap(sourceMap("main.go", 58, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 59, 23))
+            .withSourceMap(sourceMap("main.go", 72, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 73, 23))
         )
         .withFunction(
           function("Planted", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
@@ -65,35 +65,43 @@ type Entrypoint implements ModuleEntrypoint {
             .withCheck
         )
         .withField("Allowed", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Allowed are the licenses a dependency may have.", sourceMap: sourceMap("main.go", 35, 2))
+        .withField("Private", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Private names the modules asked of no public host, as GOPRIVATE does.", sourceMap: sourceMap("main.go", 37, 2))
+        .withField("PrivateModules", typeDef.withObject("Directory"), description: "PrivateModules are the private modules the caller gives, if any.", sourceMap: sourceMap("main.go", 39, 2))
         .withConstructor(
           function("", typeDef.withObject("GoLicensesValidate"))
             .withDescription("New returns the checks, allowing the licenses allowed.")
-            .withSourceMap(sourceMap("main.go", 39, 1))
-            .withArg("allowed", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), description: "The licenses a dependency may have, as go-licenses names them, by SPDX\nidentifier, such as Apache-2.0. The check can't run without one, since which\nlicenses a repository can use is its own to say.", sourceMap: sourceMap("main.go", 44, 2))
+            .withSourceMap(sourceMap("main.go", 43, 1))
+            .withArg("allowed", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), description: "The licenses a dependency may have, as go-licenses names them, by SPDX\nidentifier, such as Apache-2.0. The check can't run without one, since which\nlicenses a repository can use is its own to say.", sourceMap: sourceMap("main.go", 48, 2))
+            .withArg("private", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The Go modules to ask no public host about, a value of GOPRIVATE, such as\nexample.com/team: the one the update policy states, when it does.", sourceMap: sourceMap("main.go", 52, 2))
+            .withArg("privateModules", typeDef.withObject("Directory").withOptional(true), description: "Those modules, laid out as a Go module proxy serves them, so that the check\nneeds no access to their hosts. One that is not there is fetched from its own.", sourceMap: sourceMap("main.go", 56, 2))
         ),
-      typeDef.withObject("GoModules", description: "GoModules are the workspace's Go modules, keyed by directory.", sourceMap: sourceMap("main.go", 71, 6))
+      typeDef.withObject("GoModules", description: "GoModules are the workspace's Go modules, keyed by directory.", sourceMap: sourceMap("main.go", 88, 6))
         .withCollection
         .withFunction(
           function("Module", typeDef.withObject("GoModule"))
             .withDescription("Module returns the Go module at path.")
-            .withSourceMap(sourceMap("main.go", 83, 1))
-            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 83, 49))
+            .withSourceMap(sourceMap("main.go", 104, 1))
+            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 104, 49))
         )
         .withCollectionGet("Module")
-        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the modules' directories, relative to the workspace.", sourceMap: sourceMap("main.go", 74, 2))
+        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the modules' directories, relative to the workspace.", sourceMap: sourceMap("main.go", 91, 2))
         .withCollectionKeys("Paths")
-        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any module's check may read.", sourceMap: sourceMap("main.go", 76, 2))
-        .withField("Allowed", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Allowed are the licenses a dependency may have.", sourceMap: sourceMap("main.go", 78, 2)),
-      typeDef.withObject("GoModule", description: "GoModule is one Go module, with the packages it builds from. It is not named\nModule, which is Dagger's own type.", sourceMap: sourceMap("main.go", 94, 6))
+        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any module's check may read.", sourceMap: sourceMap("main.go", 93, 2))
+        .withField("Allowed", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Allowed are the licenses a dependency may have.", sourceMap: sourceMap("main.go", 95, 2))
+        .withField("Private", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Private names the modules asked of no public host, as GOPRIVATE does.", sourceMap: sourceMap("main.go", 97, 2))
+        .withField("PrivateModules", typeDef.withObject("Directory"), description: "PrivateModules are the private modules the caller gives, if any.", sourceMap: sourceMap("main.go", 99, 2)),
+      typeDef.withObject("GoModule", description: "GoModule is one Go module, with the packages it builds from. It is not named\nModule, which is Dagger's own type.", sourceMap: sourceMap("main.go", 118, 6))
         .withFunction(
           function("Licenses", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Licenses fails when a dependency's license is missing, unknown or not allowed.\n\nIt fails too when go-licenses could not tell.\n\ngo-licenses finds the license file of each package the module builds or tests\nwith, directly or not, and names its license from its full text. Where the file only\ngives notice of a license, the check names it with go-licenses' own classifier. The\nmodules of the workspace itself are left out: their license is the repository's own.\nIts receipt examines the module's go.mod and each library go-licenses names, and finds\neach whose license is refused, in that go.mod. A dependency go-licenses does not name\nis one it did not read, so the check could not run.")
-            .withSourceMap(sourceMap("main.go", 115, 1))
+            .withSourceMap(sourceMap("main.go", 143, 1))
             .withCheck
         )
-        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the module's directory, relative to the workspace.", sourceMap: sourceMap("main.go", 96, 2))
-        .withField("Source", typeDef.withObject("Directory"), description: "Source holds the module's Go packages and those of the modules it replaces.", sourceMap: sourceMap("main.go", 98, 2))
-        .withField("Allowed", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Allowed are the licenses a dependency may have.", sourceMap: sourceMap("main.go", 100, 2))
+        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the module's directory, relative to the workspace.", sourceMap: sourceMap("main.go", 120, 2))
+        .withField("Source", typeDef.withObject("Directory"), description: "Source holds the module's Go packages and those of the modules it replaces.", sourceMap: sourceMap("main.go", 122, 2))
+        .withField("Allowed", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Allowed are the licenses a dependency may have.", sourceMap: sourceMap("main.go", 124, 2))
+        .withField("Private", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Private names the modules asked of no public host, as GOPRIVATE does.", sourceMap: sourceMap("main.go", 126, 2))
+        .withField("PrivateModules", typeDef.withObject("Directory"), description: "PrivateModules are the private modules the caller gives, if any.", sourceMap: sourceMap("main.go", 128, 2))
     ]
   }
 

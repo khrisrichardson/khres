@@ -23,7 +23,26 @@ import (
 )
 
 // GolangciLintValidate lints the workspace's Go modules.
-type GolangciLintValidate struct{}
+type GolangciLintValidate struct {
+	// Private names the modules asked of no public host, as GOPRIVATE does.
+	Private string
+	// PrivateModules are the private modules the caller gives, if any.
+	PrivateModules *dagger.Directory
+}
+
+// New returns the checks.
+func New(
+	// The Go modules to ask no public host about, a value of GOPRIVATE, such as
+	// example.com/team: the one the update policy states, when it does.
+	// +optional
+	private string,
+	// Those modules, laid out as a Go module proxy serves them, so that the check
+	// needs no access to their hosts. One that is not there is fetched from its own.
+	// +optional
+	privateModules *dagger.Directory,
+) *GolangciLintValidate {
+	return &GolangciLintValidate{Private: private, PrivateModules: privateModules}
+}
 
 // modulesFiles is what the lint of each Go module reads: golangci-lint's
 // configurations, and the module's Go packages and those of the modules it
@@ -35,7 +54,7 @@ var modulesFiles = declaration.Files{
 
 // Modules returns the workspace's Go modules, each linted by a check of its
 // own that holds the files it lints.
-func (*GolangciLintValidate) Modules(
+func (v *GolangciLintValidate) Modules(
 	ctx context.Context, ws *dagger.Workspace,
 ) (*GoModules, error) {
 	paths, root, err := collection.Root(ctx, ws, modulesFiles)
@@ -43,7 +62,9 @@ func (*GolangciLintValidate) Modules(
 		return nil, err
 	}
 
-	return &GoModules{Paths: paths, Root: root}, nil
+	return &GoModules{
+		Paths: paths, Root: root, Private: v.Private, PrivateModules: v.PrivateModules,
+	}, nil
 }
 
 // GoModules are the workspace's Go modules, keyed by directory.
@@ -53,7 +74,11 @@ type GoModules struct {
 	// +keys
 	Paths []string
 	// Root holds what any module's lint may read.
-	Root                 *dagger.Directory
+	Root *dagger.Directory
+	// Private names the modules asked of no public host, as GOPRIVATE does.
+	Private string
+	// PrivateModules are the private modules the caller gives, if any.
+	PrivateModules       *dagger.Directory
 	daggerCollectionBase string
 }
 
@@ -65,7 +90,9 @@ func (m *GoModules) Module(ctx context.Context, path string) (*GoModule, error) 
 		return nil, err
 	}
 
-	return &GoModule{Path: path, Source: source}, nil
+	return &GoModule{
+		Path: path, Source: source, Private: m.Private, PrivateModules: m.PrivateModules,
+	}, nil
 }
 
 // GoModule is one Go module, with the files its lint reads. It is not
@@ -76,6 +103,10 @@ type GoModule struct {
 	// Source holds golangci-lint's configuration, and the module's Go packages
 	// and those of the modules it replaces.
 	Source *dagger.Directory
+	// Private names the modules asked of no public host, as GOPRIVATE does.
+	Private string
+	// PrivateModules are the private modules the caller gives, if any.
+	PrivateModules *dagger.Directory
 }
 
 // Lint fails when golangci-lint reports anything in the module, or cannot run.

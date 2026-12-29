@@ -4,6 +4,8 @@
 package main
 
 import (
+	"context"
+
 	"dagger.io/dagger/core"
 
 	"dagger/golang/internal/dagger"
@@ -25,9 +27,11 @@ const (
 // fetch downloads the build list of the Go module in the working directory,
 // first into the shared module cache, over the network, and then from there into
 // an empty one, which alone tells what this module needs. It is one step, since
-// the shared cache may be gone by the time a second one runs.
+// the shared cache may be gone by the time a second one runs. The empty one asks that
+// cache for the private modules too, which GOPRIVATE would have it ask their hosts for.
 const fetch = "go mod download && " +
-	"GOMODCACHE=" + unpacked + " GOPROXY=file://" + moduleCache + downloads + " GOSUMDB=off " +
+	goPrivate + "= GOMODCACHE=" + unpacked + " " +
+	"GOPROXY=file://" + moduleCache + downloads + " GOSUMDB=off " +
 	"go mod download && " +
 	// A Go module that requires no other downloads nothing.
 	"mkdir -p " + unpacked + downloads + " && cp -R " + unpacked + downloads + " " + fetched
@@ -38,8 +42,8 @@ var moduleFiles = []string{"**/go.mod", "**/go.sum", "go.work", "go.work.sum"}
 // Modules returns the modules that the Go module in the working directory
 // needs, as go mod download fetches them, for WithModules. The step that fetches
 // them has the network, and holds the source's go.mod, go.sum and go.work files
-// and no other.
-func (m *Golang) Modules() *dagger.Directory {
+// and no other. It takes the private modules from where WithPrivate says.
+func (m *Golang) Modules(ctx context.Context) (*dagger.Directory, error) {
 	source := m.Source
 	if source == nil {
 		source = core.NewDirectory()
@@ -48,11 +52,16 @@ func (m *Golang) Modules() *dagger.Directory {
 	files := core.NewDirectory().WithDirectory(".", source,
 		dagger.DirectoryWithDirectoryOpts{Include: moduleFiles})
 
-	return New(files).Ctr.
+	g, err := New(files).WithPrivate(ctx, m.Private, m.PrivateModules)
+	if err != nil {
+		return nil, err
+	}
+
+	return g.Ctr.
 		WithWorkdir(workDir(m.WorkDir)).
 		WithMountedTemp(unpacked, dagger.ContainerWithMountedTempOpts{Disk: true}).
 		WithExec([]string{"sh", "-c", fetch}).
-		Directory(fetched)
+		Directory(fetched), nil
 }
 
 // WithModules has every command that follows take the modules it needs from
@@ -66,6 +75,8 @@ func (m *Golang) WithModules(modules *dagger.Directory) *Golang {
 		WithMountedTemp(moduleCache, dagger.ContainerWithMountedTempOpts{Disk: true}).
 		WithMountedDirectory(moduleCache+downloads, modules).
 		WithEnvVariable("GOPROXY", "file://"+moduleCache+downloads).
+		// The private ones are there too, and GOPRIVATE would have Go ask their hosts.
+		WithEnvVariable(goPrivate, "").
 		// The step that fetched them checked them.
 		WithEnvVariable("GOSUMDB", "off"))
 }

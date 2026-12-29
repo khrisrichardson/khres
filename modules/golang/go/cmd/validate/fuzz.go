@@ -39,7 +39,7 @@ import (
 // The targets run one after another, since go test fuzzes one with every processor,
 // and without the race detector, which tries several times fewer inputs. Inputs that
 // reached new code stay in Go's cache, where the next run starts from them.
-func (*GoValidate) Fuzz(
+func (v *GoValidate) Fuzz(
 	ctx context.Context, ws *dagger.Workspace,
 	// How long to fuzz each target, as go test's -fuzztime takes it.
 	// +default="30s"
@@ -60,7 +60,7 @@ func (*GoValidate) Fuzz(
 	var fuzzed []trial
 
 	if err == nil {
-		fuzzed, err = fuzz(ctx, root, paths, each, nonce, run)
+		fuzzed, err = v.fuzzTargets(ctx, root, paths, each, nonce, run)
 	}
 
 	if err != nil {
@@ -72,10 +72,10 @@ func (*GoValidate) Fuzz(
 	return table(fuzzed), outcome.Err(run)
 }
 
-// fuzz fuzzes each target of the Go modules at paths of root, into run, and returns
+// fuzzTargets fuzzes each target of the Go modules at paths of root, into run, and returns
 // what each came to. One that could not run keeps no other from it, and the error says
 // too what the others found, which a run that could not run does not list.
-func fuzz(
+func (v *GoValidate) fuzzTargets(
 	ctx context.Context, root *dagger.Directory, paths []string, each, nonce string,
 	run *sarif.Run,
 ) ([]trial, error) {
@@ -100,7 +100,7 @@ func fuzz(
 				return nil, err
 			}
 
-			g, module = gotool.New(gotool.GolangOpts{Source: source}).WithWorkDir(t.module), t.module
+			g, module = v.toolchain(source).WithWorkDir(t.module), t.module
 			g = g.WithModules(g.Modules())
 			g = g.WithCtr(declaration.WithNonce(g.Ctr(), nonce))
 		}

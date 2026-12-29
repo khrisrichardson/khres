@@ -48,9 +48,11 @@ func (r GoGenerate) MarshalJSON() ([]byte, error) {
 	var concrete struct {
 		ReleaseAgeDays int
 		MovedElsewhere bool
+		PrivateModules *dagger.Directory
 	}
 	concrete.ReleaseAgeDays = r.ReleaseAgeDays
 	concrete.MovedElsewhere = r.MovedElsewhere
+	concrete.PrivateModules = r.PrivateModules
 	return json.Marshal(&concrete)
 }
 
@@ -58,6 +60,7 @@ func (r *GoGenerate) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
 		ReleaseAgeDays int
 		MovedElsewhere bool
+		PrivateModules *dagger.Directory
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
@@ -65,6 +68,7 @@ func (r *GoGenerate) UnmarshalJSON(bs []byte) error {
 	}
 	r.ReleaseAgeDays = concrete.ReleaseAgeDays
 	r.MovedElsewhere = concrete.MovedElsewhere
+	r.PrivateModules = concrete.PrivateModules
 	return nil
 }
 
@@ -195,7 +199,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg movedElsewhere", err))
 				}
 			}
-			return New(releaseAgeDays, movedElsewhere), nil
+			var privateModules *core.Directory
+			if inputArgs["privateModules"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["privateModules"]), &privateModules)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg privateModules", err))
+				}
+			}
+			return New(releaseAgeDays, movedElsewhere, privateModules), nil
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}
