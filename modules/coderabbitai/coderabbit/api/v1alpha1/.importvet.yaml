@@ -10,7 +10,7 @@ rules:
 - action: deny
   regexp: ^github\.com/khrisrichardson/khres/
 - action: allow
-  regexp: ^github\.com/khrisrichardson/khres/modules/coderabbitai/coderabbit/api/v1alpha1$
+  regexp: ^github\.com/khrisrichardson/khres/modules/coderabbitai/coderabbit/(api/v1alpha1|pkg/archive)$
 - action: allow
   regexp: ^github\.com/khrisrichardson/khres/modules/golang/go/pkg/fetch$
 - action: allow

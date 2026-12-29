@@ -12,15 +12,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/khrisrichardson/khres/modules/coderabbitai/coderabbit/api/v1alpha1"
 	"github.com/khrisrichardson/khres/modules/coderabbitai/coderabbit/internal/provider"
+	"github.com/khrisrichardson/khres/modules/coderabbitai/coderabbit/pkg/archive"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/apply"
 )
 
 // An archive is read at the version asked for, whatever release its address names,
 // with the digest that release's SHA256SUMS records beside that of its bytes.
 func TestSums(t *testing.T) {
-	const body, address = "the archive", v1alpha1.Releases + "/latest/x.zip"
+	const body, address = "the archive", archive.Releases + "/latest/x.zip"
 
 	recorded := strings.Repeat("a", 64)
 	served := map[string]string{
@@ -57,7 +57,7 @@ func TestSums(t *testing.T) {
 
 // An archive is dated at the version asked for, whatever release its address names.
 func TestDates(t *testing.T) {
-	const address = v1alpha1.Releases + "/latest/x.zip"
+	const address = archive.Releases + "/latest/x.zip"
 
 	published := time.Date(2026, 12, 8, 20, 49, 30, 0, time.UTC)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -90,11 +90,11 @@ func TestDates(t *testing.T) {
 }
 
 func TestRegistered(t *testing.T) {
-	if apply.RegisteredArchives()[v1alpha1.ReleaseHost] == nil {
-		t.Errorf("nothing reads the archives of %s", v1alpha1.ReleaseHost)
+	if apply.RegisteredArchives()[archive.Host] == nil {
+		t.Errorf("nothing reads the archives of %s", archive.Host)
 	}
 
-	if apply.RegisteredArchiveDates()[v1alpha1.ReleaseHost] == nil {
-		t.Errorf("nothing dates the archives of %s", v1alpha1.ReleaseHost)
+	if apply.RegisteredArchiveDates()[archive.Host] == nil {
+		t.Errorf("nothing dates the archives of %s", archive.Host)
 	}
 }

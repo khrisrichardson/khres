@@ -113,9 +113,18 @@ change.
 
 <!-- BEGIN library -->
 
-| Package                | What it does                                                                                                                                    | Plain Go |
-| :--------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
-| [`pkg/pins`](pkg/pins) | Registers how the version a crate is pinned at is looked up, so a program that moves pins asks the crates.io index when it imports this package | no       |
+| Package                  | What it does                                                                                                                                    | Plain Go |
+| :----------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| [`pkg/crate`](pkg/crate) | Names a crate of crates.io: its page, its file in the index and each version's download                                                         | yes      |
+| [`pkg/pins`](pkg/pins)   | Registers how the version a crate is pinned at is looked up, so a program that moves pins asks the crates.io index when it imports this package | no       |
+
+<details><summary>pkg/crate</summary>
+
+Package crate names a crate of crates.io: its page, its file in the index and
+each version's download. It imports the standard library alone and reads no
+network.
+
+</details>
 
 <!-- END library -->
 

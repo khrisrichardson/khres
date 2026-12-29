@@ -26,8 +26,8 @@ import (
 	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/modules/cli/cli/pkg/releases/asset"
-	coderabbit "github.com/khrisrichardson/khres/modules/coderabbitai/coderabbit/api/v1alpha1"
-	oci "github.com/khrisrichardson/khres/modules/google/go-containerregistry/api/v1alpha1"
+	coderabbit "github.com/khrisrichardson/khres/modules/coderabbitai/coderabbit/pkg/archive"
+	oci "github.com/khrisrichardson/khres/modules/google/go-containerregistry/pkg/image"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/attributes"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"

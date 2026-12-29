@@ -34,7 +34,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
-	cargo "github.com/khrisrichardson/khres/modules/rust-lang/cargo/api/v1alpha1"
+	cargo "github.com/khrisrichardson/khres/modules/rust-lang/cargo/pkg/crate"
 
 	"dagger/vuln-validate/internal/dagger"
 )

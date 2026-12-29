@@ -12,7 +12,7 @@ rules:
 - action: allow
   regexp: ^github\.com/khrisrichardson/khres/modules/golang/go/pkg/fetch$
 - action: allow
-  regexp: ^github\.com/khrisrichardson/khres/modules/google/go-containerregistry/(api/v1alpha1|pkg/created)$
+  regexp: ^github\.com/khrisrichardson/khres/modules/google/go-containerregistry/(api/v1alpha1|pkg/created|pkg/image)$
 - action: allow
   regexp: ^github\.com/khrisrichardson/khres/modules/google/osv\.dev/pkg/osv$
 - action: allow
