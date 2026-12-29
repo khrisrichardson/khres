@@ -14,8 +14,8 @@ any YAML, Go or TOML file, or a direct requirement of a `go.mod`.
 
 | Generator                              | What it does                                                             |
 | :------------------------------------- | :----------------------------------------------------------------------- |
-| [`pins/advisories`](advisories.go#L55) | Advisories writes advisories.json, the workspace's known vulnerabilities |
-| [`pins/floors`](floors.go#L42)         | Floors raises every pin past its known vulnerabilities                   |
+| [`pins/advisories`](advisories.go#L56) | Advisories writes advisories.json, the workspace's known vulnerabilities |
+| [`pins/floors`](floors.go#L43)         | Floors raises every pin past its known vulnerabilities                   |
 
 </details>
 
@@ -351,15 +351,15 @@ vulnerabilities, the version that fixes them and the rule. A pin of a package
 that `advisories.json` was not asked about, as one a change just added, ends it
 as "could not run", as does a workspace without the file: write the file again
 with `dagger generate pins/advisories`. Go modules and Wolfi packages have a
-source of advisories. A marked pin of another kind, such as an image or an npm
-package, isn't judged, nor is a Wolfi package marked outside `env.yaml` and
-`pinned.go`. The check passes beside such pins, and a note of its receipt says
-how many there are of each kind. A workspace that has no others ends as "could
-not run". Another note says which day `advisories.json` was written. The check
-doesn't fail on an old file, so how often to write it is up to the workspace.
-The check reads no network, but new advisories can make it fail on a change that
-has nothing to do with them. A workspace can skip it where changes land, in
-`dagger.toml`:
+source of advisories; a Wolfi package's is read in every YAML and Go file. A
+marked pin of another kind, such as an image or an npm package, isn't judged,
+nor is a Wolfi package marked in TOML. The check passes beside such pins, and a
+note of its receipt says how many there are of each kind. A workspace that has
+no others ends as "could not run". Another note says which day `advisories.json`
+was written. The check doesn't fail on an old file, so how often to write it is
+up to the workspace. The check reads no network, but new advisories can make it
+fail on a change that has nothing to do with them. A workspace can skip it where
+changes land, in `dagger.toml`:
 
 ```toml
 [modules.pins]

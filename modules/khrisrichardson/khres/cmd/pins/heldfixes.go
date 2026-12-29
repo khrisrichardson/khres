@@ -76,19 +76,25 @@ func (*Pins) HeldFixes(ctx context.Context, ws *dagger.Workspace) error {
 func heldFixes(ctx context.Context, source tree.Tree) error {
 	version, err := module.Version(ctx)
 	run := outcome.NewRun("pins held-fixes", version)
+	askedOn := ""
 
 	if err == nil {
 		var floored *floors.Floored
 		if floored, err = floors.Of(ctx, source); err == nil {
 			judgeHeld(run, floored)
-			note(run, askedOnID, asked(floored.AskedOn))
 
-			err = errors.Join(floored.Unjudged(), noteUnread(ctx, run, source))
+			err = errors.Join(floored.Unjudged(), noteUnread(ctx, run, source, floored.Judged))
+			askedOn = asked(floored.AskedOn)
 		}
 	}
 
 	if err != nil {
 		outcome.Failed(run, declaration.Explain(err))
+	}
+
+	// After the reason that it could not run, which the outcome says in this order.
+	if askedOn != "" {
+		note(run, askedOnID, askedOn)
 	}
 
 	outcome.Record(ctx, run)
@@ -97,8 +103,8 @@ func heldFixes(ctx context.Context, source tree.Tree) error {
 }
 
 // noteUnread notes on run how many marked pins of source nothing judged. It is an error
-// when run judged no other.
-func noteUnread(ctx context.Context, run *sarif.Run, source tree.Tree) error {
+// when no other was judged.
+func noteUnread(ctx context.Context, run *sarif.Run, source tree.Tree, judged bool) error {
 	left, err := floors.Unread(ctx, source)
 	if err != nil {
 		return err
@@ -109,7 +115,7 @@ func noteUnread(ctx context.Context, run *sarif.Run, source tree.Tree) error {
 	switch {
 	case said == "":
 		return nil
-	case len(run.Artifacts) == 0:
+	case !judged:
 		return fmt.Errorf("nothing was judged: %s", said)
 	}
 

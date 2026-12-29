@@ -87,10 +87,13 @@ var plantedPins = map[string]string{
 }
 
 // plantedAlone is a workspace whose one pin has no source of advisories, and plantedMixed
-// the same pin beside plantedPins.
+// the same pin beside plantedPins. plantedEmpty is one whose go.mod
+// requires nothing, and plantedTools one whose Wolfi pin only a marker names.
 var (
 	plantedAlone = map[string]string{"d/env.yaml": "widget: 1.0.0 # pin: pkg:npm/widget\n"}
 	plantedMixed = merged(plantedPins, plantedAlone)
+	plantedEmpty = map[string]string{plantedMod: "module example.com/a\n\ngo 1.27\n"}
+	plantedTools = map[string]string{"e/tools.yaml": "git: 2.50.0-r0 # pin: " + plantedGit + "\n"}
 )
 
 // merged returns the files of both workspaces.
@@ -134,6 +137,11 @@ func heldFixesControls() []control.Control {
 		held("a Wolfi pin that waits for approval", plantedWolfi, of(plantedGit)+approval),
 		held("a Wolfi pin with a range", plantedWolfi, of(plantedGit)+"  allowedVersions: \"< 3.0.0\"\n"),
 		{
+			Check: heldFixesCheck, Input: "a Wolfi pin in another YAML file, named by a marker alone",
+			Want: outcome.Findings, At: "e/tools.yaml", Says: heldFixRule,
+			Run: heldFixesOf(plantedTools, of(plantedGit)+approval, plantedAdvisories),
+		},
+		{
 			Check: heldFixesCheck, Input: "a judged pin beside one with no source of advisories",
 			Want: outcome.Clean, At: plantedMod,
 			Run: heldFixesOf(plantedMixed, "", plantedAdvisories),
@@ -143,6 +151,17 @@ func heldFixesControls() []control.Control {
 			Want: outcome.CouldNotRun, Says: "nothing was judged: pins that no source of " +
 				"advisories reads: 1 pkg:npm",
 			Run: heldFixesOf(plantedAlone, "", plantedAdvisories),
+		},
+		{
+			Check: heldFixesCheck, Input: "such a pin beside a go.mod that requires nothing",
+			Want: outcome.CouldNotRun, Says: "successfully: nothing was judged: pins that no " +
+				"source of advisories reads: 1 pkg:npm",
+			Run: heldFixesOf(merged(plantedEmpty, plantedAlone), "", plantedAdvisories),
+		},
+		{
+			Check: heldFixesCheck, Input: "a go.mod that requires nothing, alone",
+			Want: outcome.Clean, At: plantedMod,
+			Run: heldFixesOf(plantedEmpty, "", plantedAdvisories),
 		},
 		{
 			Check: heldFixesCheck, Input: "a policy that cannot be read",

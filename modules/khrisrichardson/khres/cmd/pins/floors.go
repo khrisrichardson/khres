@@ -9,6 +9,7 @@ import (
 	"slices"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 
@@ -44,7 +45,10 @@ func (*Pins) Floors(
 ) (cs *dagger.Changeset, err error) {
 	defer hold.Changes(ctx, floorsFiles, &cs, &err)
 
-	source := floorsFiles.Source(ws)
+	source, err := directory.Resolved(ctx, ws, floorsFiles)
+	if err != nil {
+		return nil, fmt.Errorf("find the pins: %w", err)
+	}
 
 	floored, err := floors.Of(ctx, treedirectory.Tree{Directory: source})
 	if err != nil {

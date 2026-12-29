@@ -40,7 +40,7 @@ func (r *Pins) WithGraphQLQuery(q *querybuilder.Selection) *Pins {
 // upgrade does; the nightly run writes it too, and starts the upgrade when a
 // fix it lists since raises a pin. Floors applies the file in every
 // reconcile.
-func (r *Pins) Advisories(ws *Workspace) *Generator { // pins (../../advisories.go:55:1)
+func (r *Pins) Advisories(ws *Workspace) *Generator { // pins (../../advisories.go:56:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("advisories")
 	q = q.Arg("ws", ws)
@@ -199,7 +199,7 @@ func (r *Pins) CompareLookups(ctx context.Context, ws *Workspace, report *File, 
 // --network, so it runs in every reconcile, and its stale check holds every
 // file to the floors. With nothing below a floor, it changes nothing. A package that the
 // file was not asked about it leaves, and prints. It fails without the file.
-func (r *Pins) Floors(ws *Workspace) *Generator { // pins (../../floors.go:42:1)
+func (r *Pins) Floors(ws *Workspace) *Generator { // pins (../../floors.go:43:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("floors")
 	q = q.Arg("ws", ws)

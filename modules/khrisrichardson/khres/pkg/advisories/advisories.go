@@ -39,11 +39,16 @@ type Source struct {
 	// Name keys the source's section of the file, such as "go".
 	Name string
 	// Files are the patterns of the files that pin the source's packages,
-	// which Pinned reads and Raise raises.
+	// which Pinned reads and Raise raises. A source with Find may have a stand-in
+	// among them, for files that a pattern cannot name.
 	Files []string
+	// Find returns the files of source that pin the source's packages and that it raises,
+	// for a source whose Files have a stand-in. Without it, they are those that Files match.
+	Find func(ctx context.Context, source tree.Tree) ([]string, error)
 	// Outputs are what Raise writes of those files: the part of each it
 	// raises as a floor, and any part it may also change, such as what a
-	// normalizer derives. Each names its files by patterns among Files. A
+	// normalizer derives. Each names its files by patterns among Files, or, for a
+	// source with Find, by patterns of the files it finds, which are all it raises. A
 	// consumer declares the generator that applies the file with every
 	// source's Outputs, so a source states once what it raises.
 	Outputs []declaration.Output
@@ -169,7 +174,7 @@ func add(r map[string]Source, s *Source) error {
 
 	for _, o := range s.Outputs {
 		for _, p := range o.Paths {
-			if !slices.Contains(s.Files, p) {
+			if s.Find == nil && !slices.Contains(s.Files, p) {
 				return fmt.Errorf("advisories: source %q raises %s, which is not among its files", s.Name, p)
 			}
 		}
@@ -207,8 +212,8 @@ func Sources() []Source {
 	return out
 }
 
-// Files returns the patterns of the files some registered source raises, each
-// once.
+// Files returns the patterns and stand-ins of the files some registered source raises, each
+// once. Pinning finds the files themselves.
 func Files() []string {
 	var out []string
 
@@ -221,6 +226,49 @@ func Files() []string {
 	}
 
 	return out
+}
+
+// Pinning returns the files of source that pin the packages of a registered source,
+// sorted, each once.
+func Pinning(ctx context.Context, source tree.Tree) ([]string, error) {
+	var out []string
+
+	for _, s := range Sources() {
+		var (
+			files []string
+			err   error
+		)
+
+		if s.Find != nil {
+			files, err = s.Find(ctx, source)
+		} else {
+			files, err = source.Matching(ctx, s.Files)
+		}
+
+		if err != nil {
+			return nil, fmt.Errorf("%s: the files that pin its packages: %w", s.Name, err)
+		}
+
+		out = append(out, files...)
+	}
+
+	slices.Sort(out)
+
+	return slices.Compact(out), nil
+}
+
+// reads reports whether s raises the file name when it pins a package of s.
+func (s *Source) reads(name string) (bool, error) {
+	patterns := s.Files
+
+	if s.Find != nil {
+		patterns = nil
+		for i := range s.Outputs {
+			patterns = append(patterns, s.Outputs[i].Paths...)
+		}
+	}
+
+	return tree.AtOrUnder(name, patterns)
 }
 
 // Write returns the file of source's advisories: for each registered source,
@@ -322,7 +370,7 @@ func Judged(name string, purls []string) (judged []string, otherwise bool, err e
 	}
 
 	for _, s := range Sources() {
-		reads, err := tree.AtOrUnder(name, s.Files)
+		reads, err := s.reads(name)
 		if err != nil {
 			return nil, false, fmt.Errorf("%s: %w", s.Name, err)
 		}
@@ -383,7 +431,7 @@ func RaiseWithin(
 			continue
 		}
 
-		pins, err := tree.AtOrUnder(at.Name, s.Files)
+		pins, err := s.reads(at.Name)
 		if err != nil {
 			return "", nil, fmt.Errorf("%s: %w", s.Name, err)
 		}

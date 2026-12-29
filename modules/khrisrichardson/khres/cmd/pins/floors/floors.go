@@ -31,6 +31,9 @@ type Floored struct {
 	// tree's update policy keeps out, by file and line.
 	Files []string
 	Held  []Held
+	// Judged is whether a source of advisories found a pin. A file may have none, as a
+	// go.mod that requires nothing.
+	Judged bool
 	// Unasked are the packages pinned that File was not asked about, so nothing says
 	// whether one has a known vulnerability, each after its ecosystem.
 	Unasked []string
@@ -87,6 +90,10 @@ func Of(ctx context.Context, source tree.Tree) (*Floored, error) {
 		return nil, err
 	}
 
+	if out.Judged, err = pinsAny(ctx, source); err != nil {
+		return nil, err
+	}
+
 	unread, err := Unread(ctx, read)
 	if err != nil {
 		return nil, err
@@ -119,6 +126,22 @@ func Of(ctx context.Context, source tree.Tree) (*Floored, error) {
 	return &out, nil
 }
 
+// pinsAny returns whether a registered source of advisories finds a pin in source.
+func pinsAny(ctx context.Context, source tree.Tree) (bool, error) {
+	for _, s := range advisories.Sources() {
+		pinned, err := s.Pinned(ctx, source)
+		if err != nil {
+			return false, fmt.Errorf("%s: the pinned packages: %w", s.Name, err)
+		}
+
+		if len(pinned) > 0 {
+			return true, nil
+		}
+	}
+
+	return false, nil
+}
+
 // recorded returns source's File.
 func recorded(ctx context.Context, source tree.Tree) ([]byte, error) {
 	ok, err := source.Exists(ctx, File)
@@ -140,20 +163,14 @@ func recorded(ctx context.Context, source tree.Tree) ([]byte, error) {
 func pinned(ctx context.Context, source tree.Tree) (tree.Files, error) {
 	read := tree.Files{}
 
-	for _, pattern := range advisories.Files() {
-		files, err := source.Glob(ctx, pattern)
-		if err != nil {
+	files, err := advisories.Pinning(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+
+	for _, file := range files {
+		if read[file], err = source.Contents(ctx, file); err != nil {
 			return nil, err
-		}
-
-		for _, file := range files {
-			if _, ok := read[file]; ok {
-				continue
-			}
-
-			if read[file], err = source.Contents(ctx, file); err != nil {
-				return nil, err
-			}
 		}
 	}
 
