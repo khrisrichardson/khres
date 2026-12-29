@@ -20,7 +20,6 @@ import (
 
 	"dagger/transform/internal/dagger"
 	gogenerate "dagger/transform/internal/dagger/clients/go-generate"
-	gotool "dagger/transform/internal/dagger/clients/golang"
 	"dagger/transform/updates"
 )
 
@@ -45,7 +44,7 @@ var applyRequirementsFiles = declaration.Files{
 // A private module, one that GOPRIVATE of update-policy.yaml's env names, stays too:
 // something else moves it, and no public host is asked about it.
 // +cache="session"
-func (*Transform) ApplyRequirements(
+func (t *Transform) ApplyRequirements(
 	ctx context.Context,
 	ws *dagger.Workspace,
 	// Renovate's report.json.
@@ -60,7 +59,7 @@ func (*Transform) ApplyRequirements(
 
 	run := outcome.NewRun("transform apply-requirements", version)
 
-	moves, changes, err := moveRequirements(ctx, source, report)
+	moves, changes, err := t.moveRequirements(ctx, source, report)
 	if err != nil {
 		outcome.Failed(run, declaration.Explain(err))
 		outcome.Record(ctx, run)
@@ -76,7 +75,7 @@ func (*Transform) ApplyRequirements(
 
 // moveRequirements returns what becomes of source's requirements by report, and the
 // changes that move them, which are none when one strayed.
-func moveRequirements(
+func (t *Transform) moveRequirements(
 	ctx context.Context, source *dagger.Directory, report *dagger.File,
 ) (*pinsapply.RequirementMoves, *dagger.Changeset, error) {
 	text, err := report.Contents(ctx)
@@ -112,12 +111,13 @@ func moveRequirements(
 		moved[i] = path.Dir(m.File) + " " + m.Module + "@" + m.Version
 	}
 
-	changes, err := gogenerate.New().MoveTo(source, moved).Sync(ctx)
+	changes, err := gogenerate.New(gogenerate.GoGenerateOpts{PrivateModules: t.PrivateModules}).
+		MoveTo(source, moved).Sync(ctx)
 	if err != nil {
 		return nil, nil, fmt.Errorf("move the requirements: %w", err)
 	}
 
-	strayed, err := refuseStrayed(ctx, moves, changes.After(), targeted)
+	strayed, err := t.refuseStrayed(ctx, moves, changes.After(), targeted)
 	if err != nil || strayed {
 		return moves, none, err
 	}
@@ -184,7 +184,7 @@ func listedVersion(listed map[string]*requirements.Versions) pinsapply.ReadVersi
 // refuseStrayed refuses in moves each requirement of after, the workspace once they moved,
 // that is at another version than moves has it at, naming what requires it there, and
 // reports whether there is one.
-func refuseStrayed(
+func (t *Transform) refuseStrayed(
 	ctx context.Context, moves *pinsapply.RequirementMoves, after *dagger.Directory,
 	targeted bool,
 ) (bool, error) {
@@ -211,10 +211,9 @@ func refuseStrayed(
 
 		graph, ok := graphs[s.File]
 		if !ok {
-			graph, err = gotool.New(gotool.GolangOpts{Source: after}).
+			graph, err = t.toolchain(after, rules).
 				WithWorkDir(path.Dir(s.File)).Ctr().
 				WithEnvVariable("GOWORK", "off").
-				WithEnvVariable(policy.GoPrivate, rules.Env.GoPrivate).
 				WithExec([]string{goCommand, "mod", "graph"}).
 				Stdout(ctx)
 			if err != nil {

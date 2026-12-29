@@ -37,7 +37,7 @@ var tidyFiles = declaration.Files{
 //
 // Its stale check fails when a go.mod or go.sum is not what tidying writes.
 // +generate
-func (*GoGenerate) Tidy(
+func (g *GoGenerate) Tidy(
 	ctx context.Context, ws *dagger.Workspace,
 ) (cs *dagger.Changeset, err error) {
 	defer hold.Changes(ctx, tidyFiles, &cs, &err)
@@ -61,7 +61,7 @@ func (*GoGenerate) Tidy(
 		return slices.Contains(daggerModules, m.Path)
 	})
 
-	golang, err := toolchain(ctx, src)
+	golang, err := g.toolchain(ctx, src)
 	if err != nil {
 		return nil, err
 	}

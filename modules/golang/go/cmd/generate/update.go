@@ -86,7 +86,7 @@ func (g *GoGenerate) Update(
 		return nil, err
 	}
 
-	return updated(ctx, updateFiles.Source(ws), func(ctr *core.Container) *core.Container {
+	return g.updated(ctx, updateFiles.Source(ws), func(ctr *core.Container) *core.Container {
 		return ctr.WithEnvVariable("RELEASED_BEFORE", cutoff)
 	})
 }
@@ -99,7 +99,7 @@ func (g *GoGenerate) Update(
 // is tidied and has the go directive its kind calls for, and dagger.io/dagger moves to the
 // release dagger.toml's targetVersion names.
 // +cache="session"
-func (*GoGenerate) MoveTo(
+func (g *GoGenerate) MoveTo(
 	ctx context.Context,
 	// The workspace, whose Go modules may replace each other with their directories.
 	source *dagger.Directory,
@@ -113,7 +113,7 @@ func (*GoGenerate) MoveTo(
 		}
 	}
 
-	return updated(ctx, source, func(ctr *core.Container) *core.Container {
+	return g.updated(ctx, source, func(ctr *core.Container) *core.Container {
 		return ctr.WithNewFile(movesFile, strings.Join(moves, "\n")+"\n").
 			WithEnvVariable("GO_MOVES", movesFile)
 	})
@@ -127,7 +127,7 @@ var oneMove = regexp.MustCompile(`^[^\s-]\S* [^\s@-][^\s@]*@v\S+$`)
 
 // updated returns what the update script changes in source, whose Go modules' requirements
 // move to the versions choosing has it take.
-func updated(
+func (g *GoGenerate) updated(
 	ctx context.Context, source *dagger.Directory,
 	choosing func(ctr *core.Container) *core.Container,
 ) (*dagger.Changeset, error) {
@@ -155,7 +155,7 @@ func updated(
 		return nil, err
 	}
 
-	with, err := toolchain(ctx, source)
+	with, err := g.toolchain(ctx, source)
 	if err != nil {
 		return nil, err
 	}

@@ -57,7 +57,7 @@ const (
 // nothing, which reads as Go code with no problem. So this runs each check, on the
 // pinned toolchain, over planted Go modules: some it must report, one it must pass,
 // and one it cannot read, which must end could not run. They require nothing it would
-// download. It does not read the workspace.
+// download: a private module comes from a directory. It does not read the workspace.
 //
 // The check changes is not among them: it runs on a planted module itself.
 //
@@ -92,7 +92,13 @@ func plantedControls(ctx context.Context) ([]control.Control, error) {
 		return nil, err
 	}
 
-	out := append(testControls(), constraintsControls()...)
+	private, err := privateControls()
+	if err != nil {
+		return nil, err
+	}
+
+	out := append(testControls(), private...)
+	out = append(out, constraintsControls()...)
 	out = append(out, directives...)
 	out = append(out, localPaths...)
 

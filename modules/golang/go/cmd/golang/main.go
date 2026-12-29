@@ -32,6 +32,12 @@ type Golang struct {
 
 	// The working directory set by WithWorkDir; empty means the source mount.
 	WorkDir string
+
+	// The modules asked of no public host, set by WithPrivate as a value of GOPRIVATE.
+	Private string
+
+	// The private modules themselves, set by WithPrivate.
+	PrivateModules *dagger.Directory
 }
 
 // New returns a Go toolchain container, with source mounted at /mnt when given,
@@ -77,11 +83,7 @@ func New(
 		ctr = ctr.WithDirectory(mount, source)
 	}
 
-	return &Golang{
-		Ctr:     ctr.WithWorkdir(mount),
-		Source:  source,
-		WorkDir: "",
-	}
+	return &Golang{Ctr: ctr.WithWorkdir(mount), Source: source}
 }
 
 // Pinned returns the version of Wolfi's Go package pinned in pinned.go, for a
@@ -95,11 +97,11 @@ func (*Golang) Pinned() string {
 func (m *Golang) WithWorkDir(path string) *Golang {
 	target := workDir(path)
 
-	return &Golang{
-		Ctr:     m.Ctr.WithWorkdir(target),
-		Source:  m.Source,
-		WorkDir: target,
-	}
+	out := *m
+	out.Ctr = m.Ctr.WithWorkdir(target)
+	out.WorkDir = target
+
+	return &out
 }
 
 // workDir resolves path against the source mount at /mnt unless it is absolute.
@@ -117,29 +119,21 @@ func (m *Golang) WithExec(args []string) *Golang {
 		return m
 	}
 
-	return &Golang{
-		Ctr:     m.Ctr.WithExec(args, dagger.ContainerWithExecOpts{UseEntrypoint: true}),
-		Source:  m.Source,
-		WorkDir: m.WorkDir,
-	}
+	return m.WithCtr(m.Ctr.WithExec(args, dagger.ContainerWithExecOpts{UseEntrypoint: true}))
 }
 
 // WithEnv sets an environment variable for every command that follows.
 func (m *Golang) WithEnv(name, value string) *Golang {
-	return &Golang{
-		Ctr:     m.Ctr.WithEnvVariable(name, value),
-		Source:  m.Source,
-		WorkDir: m.WorkDir,
-	}
+	return m.WithCtr(m.Ctr.WithEnvVariable(name, value))
 }
 
-// WithCtr replaces the container, keeping the source and working directory.
+// WithCtr replaces the container, keeping the source, the working directory and the
+// private modules.
 func (m *Golang) WithCtr(ctr *dagger.Container) *Golang {
-	return &Golang{
-		Ctr:     ctr,
-		Source:  m.Source,
-		WorkDir: m.WorkDir,
-	}
+	out := *m
+	out.Ctr = ctr
+
+	return &out
 }
 
 // Changes returns what the commands run so far, with WithExec, changed in the

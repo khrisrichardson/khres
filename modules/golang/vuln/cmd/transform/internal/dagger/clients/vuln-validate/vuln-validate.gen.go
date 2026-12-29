@@ -19,16 +19,34 @@ type VulnValidateOpts struct {
 	// vuln.go.dev, and the verdict follows the day too. The checks of packages,
 	// crates and npm tools read osv.dev either way.
 	//
-	Database *Directory // vuln-validate (../../main.go:40:2)
+	Database *Directory // vuln-validate (../../main.go:44:2)
+	//
+	// The Go modules to ask no public host about, a value of GOPRIVATE, such as
+	// example.com/team: the one the update policy states, when it does.
+	//
+	Private string // vuln-validate (../../main.go:48:2)
+	//
+	// Those modules, laid out as a Go module proxy serves them, so that the check
+	// needs no access to their hosts. One that is not there is fetched from its own.
+	//
+	PrivateModules *Directory // vuln-validate (../../main.go:52:2)
 }
 
 // New returns the checks, scanning with database when one is given.
-func (r *Query) VulnValidate(opts ...VulnValidateOpts) *VulnValidate { // vuln-validate (../../main.go:32:1)
+func (r *Query) VulnValidate(opts ...VulnValidateOpts) *VulnValidate { // vuln-validate (../../main.go:36:1)
 	q := r.query.Select("vulnValidate")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `database` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Database) {
 			q = q.Arg("database", opts[i].Database)
+		}
+		// `private` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Private) {
+			q = q.Arg("private", opts[i].Private)
+		}
+		// `privateModules` optional argument
+		if !querybuilder.IsZeroValue(opts[i].PrivateModules) {
+			q = q.Arg("privateModules", opts[i].PrivateModules)
 		}
 	}
 
@@ -56,6 +74,7 @@ type VulnValidate struct { // vuln-validate (../../main.go:26:6)
 
 	accepted *string
 	id       *ID
+	private  *string
 }
 
 func (r *VulnValidate) WithGraphQLQuery(q *querybuilder.Selection) *VulnValidate {
@@ -255,7 +274,7 @@ func (r *VulnValidate) UnmarshalJSON(bs []byte) error {
 
 // Modules returns the workspace's Go modules, each checked by a check of its
 // own that holds the packages its code reaches.
-func (r *VulnValidate) Modules(ws *Workspace) *VulnValidateGoModules { // vuln-validate (../../main.go:56:1)
+func (r *VulnValidate) Modules(ws *Workspace) *VulnValidateGoModules { // vuln-validate (../../main.go:70:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("modules")
 	q = q.Arg("ws", ws)
@@ -338,6 +357,26 @@ func (r *VulnValidate) Planted() *Check { // vuln-validate (../../planted.go:79:
 	q := r.query.Select("planted")
 
 	return new(Check).WithGraphQLQuery(q)
+}
+
+// Private names the modules asked of no public host, as GOPRIVATE does.
+func (r *VulnValidate) Private(ctx context.Context) (string, error) { // vuln-validate (../../main.go:30:2)
+	if r.private != nil {
+		return *r.private, nil
+	}
+	q := r.query.Select("private")
+
+	var response string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
+}
+
+// PrivateModules are the private modules the caller gives, if any.
+func (r *VulnValidate) PrivateModules() *Directory { // vuln-validate (../../main.go:32:2)
+	q := r.query.Select("privateModules")
+
+	return new(Directory).WithGraphQLQuery(q)
 }
 
 // Pruned returns the changes that drop from the OpenVEX documents of source
@@ -557,15 +596,16 @@ func (r *VulnValidateFix) AsNode() Node {
 
 // GoModule is one Go module, with the packages its code reaches. It is not
 // named Module, which is Dagger's own type.
-type VulnValidateGoModule struct { // vuln-validate (../../main.go:90:6)
+type VulnValidateGoModule struct { // vuln-validate (../../main.go:114:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
 	// field again.
 	refetchID bool
 
-	id   *ID
-	path *string
+	id      *ID
+	path    *string
+	private *string
 }
 
 func (r *VulnValidateGoModule) WithGraphQLQuery(q *querybuilder.Selection) *VulnValidateGoModule {
@@ -578,7 +618,7 @@ func (r *VulnValidateGoModule) WithGraphQLQuery(q *querybuilder.Selection) *Vuln
 }
 
 // Database is the vulnerability database the caller gives, if any.
-func (r *VulnValidateGoModule) Database() *Directory { // vuln-validate (../../main.go:97:2)
+func (r *VulnValidateGoModule) Database() *Directory { // vuln-validate (../../main.go:121:2)
 	q := r.query.Select("database")
 
 	return new(Directory).WithGraphQLQuery(q)
@@ -640,7 +680,7 @@ func (r *VulnValidateGoModule) UnmarshalJSON(bs []byte) error {
 }
 
 // Path is the module's directory, relative to the workspace.
-func (r *VulnValidateGoModule) Path(ctx context.Context) (string, error) { // vuln-validate (../../main.go:92:2)
+func (r *VulnValidateGoModule) Path(ctx context.Context) (string, error) { // vuln-validate (../../main.go:116:2)
 	if r.path != nil {
 		return *r.path, nil
 	}
@@ -652,9 +692,29 @@ func (r *VulnValidateGoModule) Path(ctx context.Context) (string, error) { // vu
 	return response, q.Execute(ctx)
 }
 
+// Private names the modules asked of no public host, as GOPRIVATE does.
+func (r *VulnValidateGoModule) Private(ctx context.Context) (string, error) { // vuln-validate (../../main.go:123:2)
+	if r.private != nil {
+		return *r.private, nil
+	}
+	q := r.query.Select("private")
+
+	var response string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
+}
+
+// PrivateModules are the private modules the caller gives, if any.
+func (r *VulnValidateGoModule) PrivateModules() *Directory { // vuln-validate (../../main.go:125:2)
+	q := r.query.Select("privateModules")
+
+	return new(Directory).WithGraphQLQuery(q)
+}
+
 // Source holds the module's Go packages and those of the modules it
 // replaces.
-func (r *VulnValidateGoModule) Source() *Directory { // vuln-validate (../../main.go:95:2)
+func (r *VulnValidateGoModule) Source() *Directory { // vuln-validate (../../main.go:119:2)
 	q := r.query.Select("source")
 
 	return new(Directory).WithGraphQLQuery(q)
@@ -671,7 +731,7 @@ func (r *VulnValidateGoModule) Source() *Directory { // vuln-validate (../../mai
 // SARIF govulncheck exits 0 whatever it finds, so any other status, or a
 // report that does not read, is a run that could not run, never a pass. So is
 // a database given that is not one.
-func (r *VulnValidateGoModule) Vulnerabilities() *Check { // vuln-validate (../../main.go:113:1)
+func (r *VulnValidateGoModule) Vulnerabilities() *Check { // vuln-validate (../../main.go:141:1)
 	q := r.query.Select("vulnerabilities")
 
 	return new(Check).WithGraphQLQuery(q)
@@ -684,7 +744,7 @@ type VulnValidateGoModuleVulnerabilitiesReportOpts struct {
 	// report repeats it, as the nonce of its run's properties, so a report
 	// that does is not an earlier run's.
 	//
-	Nonce string // vuln-validate (../../main.go:135:2)
+	Nonce string // vuln-validate (../../main.go:163:2)
 }
 
 // VulnerabilitiesReport returns the SARIF 2.1.0 log of the run Vulnerabilities
@@ -695,7 +755,7 @@ type VulnValidateGoModuleVulnerabilitiesReportOpts struct {
 // Its tool's driver has govulncheck's own properties, which name the
 // vulnerability database it used and when that was last modified, if it says,
 // and the digest of the one the caller gave.
-func (r *VulnValidateGoModule) VulnerabilitiesReport(opts ...VulnValidateGoModuleVulnerabilitiesReportOpts) *File { // vuln-validate (../../main.go:129:1)
+func (r *VulnValidateGoModule) VulnerabilitiesReport(opts ...VulnValidateGoModuleVulnerabilitiesReportOpts) *File { // vuln-validate (../../main.go:157:1)
 	q := r.query.Select("vulnerabilitiesReport")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `nonce` optional argument
@@ -714,7 +774,7 @@ func (r *VulnValidateGoModule) AsNode() Node {
 }
 
 // GoModules are the workspace's Go modules, keyed by directory.
-type VulnValidateGoModules struct { // vuln-validate (../../main.go:67:6)
+type VulnValidateGoModules struct { // vuln-validate (../../main.go:84:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -742,7 +802,7 @@ func (r *VulnValidateGoModules) WithGraphQLQuery(q *querybuilder.Selection) *Vul
 }
 
 // Module returns the Go module at path.
-func (r *VulnValidateGoModules) Get(key string) *VulnValidateGoModule { // vuln-validate (../../main.go:79:1)
+func (r *VulnValidateGoModules) Get(key string) *VulnValidateGoModule { // vuln-validate (../../main.go:100:1)
 	q := r.query.Select("get")
 	q = q.Arg("key", key)
 

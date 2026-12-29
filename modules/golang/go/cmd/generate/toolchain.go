@@ -15,7 +15,7 @@ import (
 
 // toolchain returns what gives the Go toolchain a source to run in, or none for nil. It
 // asks no public host about a module that workspace's update policy names as private.
-func toolchain(
+func (g *GoGenerate) toolchain(
 	ctx context.Context, workspace *dagger.Directory,
 ) (func(source *dagger.Directory) *gotool.Golang, error) {
 	kept, err := private.Of(ctx, treedirectory.Tree{Directory: workspace})
@@ -24,11 +24,7 @@ func toolchain(
 	}
 
 	return func(source *dagger.Directory) *gotool.Golang {
-		golang := gotool.New(gotool.GolangOpts{Source: source})
-		if kept == "" {
-			return golang
-		}
-
-		return golang.WithEnv(private.Variable, kept)
+		return gotool.New(gotool.GolangOpts{Source: source}).
+			WithPrivate(gotool.GolangWithPrivateOpts{Patterns: kept, Modules: g.PrivateModules})
 	}, nil
 }

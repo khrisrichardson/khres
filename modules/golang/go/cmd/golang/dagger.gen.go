@@ -46,21 +46,27 @@ func convertSlice[I any, O any](in []I, f func(I) O) []O {
 
 func (r Golang) MarshalJSON() ([]byte, error) {
 	var concrete struct {
-		Ctr     *dagger.Container
-		Source  *dagger.Directory
-		WorkDir string
+		Ctr            *dagger.Container
+		Source         *dagger.Directory
+		WorkDir        string
+		Private        string
+		PrivateModules *dagger.Directory
 	}
 	concrete.Ctr = r.Ctr
 	concrete.Source = r.Source
 	concrete.WorkDir = r.WorkDir
+	concrete.Private = r.Private
+	concrete.PrivateModules = r.PrivateModules
 	return json.Marshal(&concrete)
 }
 
 func (r *Golang) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
-		Ctr     *dagger.Container
-		Source  *dagger.Directory
-		WorkDir string
+		Ctr            *dagger.Container
+		Source         *dagger.Directory
+		WorkDir        string
+		Private        string
+		PrivateModules *dagger.Directory
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
@@ -69,6 +75,8 @@ func (r *Golang) UnmarshalJSON(bs []byte) error {
 	r.Ctr = concrete.Ctr
 	r.Source = concrete.Source
 	r.WorkDir = concrete.WorkDir
+	r.Private = concrete.Private
+	r.PrivateModules = concrete.PrivateModules
 	return nil
 }
 
@@ -290,7 +298,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			if err != nil {
 				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
 			}
-			return (*Golang).Modules(&parent), nil
+			return (*Golang).Modules(&parent, ctx)
 		case "Pinned":
 			var parent Golang
 			err = json.Unmarshal(parentJSON, &parent)
@@ -410,6 +418,27 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*Golang).WithModules(&parent, modules), nil
+		case "WithPrivate":
+			var parent Golang
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var patterns string
+			if inputArgs["patterns"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["patterns"]), &patterns)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg patterns", err))
+				}
+			}
+			var modules *core.Directory
+			if inputArgs["modules"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["modules"]), &modules)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg modules", err))
+				}
+			}
+			return (*Golang).WithPrivate(&parent, ctx, patterns, modules)
 		case "WithWorkDir":
 			var parent Golang
 			err = json.Unmarshal(parentJSON, &parent)

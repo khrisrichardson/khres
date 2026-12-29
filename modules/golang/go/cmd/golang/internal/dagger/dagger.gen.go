@@ -21,6 +21,7 @@ type ContainerWithEnvVariableOpts = core.ContainerWithEnvVariableOpts
 type ContainerWithExecOpts = core.ContainerWithExecOpts
 type ContainerWithMountedTempOpts = core.ContainerWithMountedTempOpts
 type Directory = core.Directory
+type DirectoryFilterOpts = core.DirectoryFilterOpts
 type DirectoryWithDirectoryOpts = core.DirectoryWithDirectoryOpts
 type File = core.File
 type ID = core.ID

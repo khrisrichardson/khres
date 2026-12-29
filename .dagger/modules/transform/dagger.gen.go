@@ -51,12 +51,14 @@ func (r Transform) MarshalJSON() ([]byte, error) {
 		NpmToken       *dagger.Secret
 		GitHubToken    *dagger.Secret
 		ReleaseAgeDays int
+		PrivateModules *dagger.Directory
 	}
 	concrete.SSHPrivateKey = r.SSHPrivateKey
 	concrete.DockerConfig = r.DockerConfig
 	concrete.NpmToken = r.NpmToken
 	concrete.GitHubToken = r.GitHubToken
 	concrete.ReleaseAgeDays = r.ReleaseAgeDays
+	concrete.PrivateModules = r.PrivateModules
 	return json.Marshal(&concrete)
 }
 
@@ -67,6 +69,7 @@ func (r *Transform) UnmarshalJSON(bs []byte) error {
 		NpmToken       *dagger.Secret
 		GitHubToken    *dagger.Secret
 		ReleaseAgeDays int
+		PrivateModules *dagger.Directory
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
@@ -77,6 +80,7 @@ func (r *Transform) UnmarshalJSON(bs []byte) error {
 	r.NpmToken = concrete.NpmToken
 	r.GitHubToken = concrete.GitHubToken
 	r.ReleaseAgeDays = concrete.ReleaseAgeDays
+	r.PrivateModules = concrete.PrivateModules
 	return nil
 }
 
@@ -455,7 +459,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg releaseAgeDays", err))
 				}
 			}
-			return New(sshPrivateKey, dockerConfig, npmToken, githubToken, releaseAgeDays), nil
+			var privateModules *core.Directory
+			if inputArgs["privateModules"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["privateModules"]), &privateModules)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg privateModules", err))
+				}
+			}
+			return New(sshPrivateKey, dockerConfig, npmToken, githubToken, releaseAgeDays, privateModules), nil
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

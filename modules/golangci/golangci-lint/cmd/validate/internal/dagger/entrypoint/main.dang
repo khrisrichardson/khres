@@ -62,8 +62,8 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Modules", typeDef.withObject("GoModules"))
             .withDescription("Modules returns the workspace's Go modules, each linted by a check of its\nown that holds the files it lints.")
-            .withSourceMap(sourceMap("main.go", 37, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 38, 23))
+            .withSourceMap(sourceMap("main.go", 56, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 57, 23))
         )
         .withFunction(
           function("Planted", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
@@ -74,37 +74,47 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("UnusedExclusions", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("UnusedExclusions lists each exclusion rule of the workspace's golangci-lint\nconfigurations that suppresses nothing in any Go module, with its file and\nline, under how many modules it was counted in.\n\nThe counts are golangci-lint's own. It lints each module with the\nconfiguration it uses there, in which each linter of a rule, and each\nalternative its path lists, is a rule of its own, so one file of a list is\ncounted apart from the others. It takes the first rule that matches a\nfinding, so one that an earlier rule always answers for suppresses nothing.\n\nWith refuse it fails when it lists one. Without, it is a list to read: a rule\nmay be unused because it is for a file of another platform or build tag,\nwhich this run did not lint. A module that does not lint or compile is an\nerror, since what its exclusions suppress is then not known. Entries that\nexclude by path alone, those of linters.exclusions.paths and paths-except,\nare not rules: it says how many there are, and counts none.")
-            .withSourceMap(sourceMap("unused.go", 53, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("unused.go", 55, 2))
-            .withArg("modules", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), description: "The directories of the Go modules to count in, or all when none is\ngiven. An exclusion unused in some may be used in the others.", sourceMap: sourceMap("unused.go", 59, 2))
-            .withArg("nonce", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A value made for this one run. golangci-lint runs again for a new one.", sourceMap: sourceMap("unused.go", 62, 2))
-            .withArg("refuse", typeDef.withKind(TypeDefKind.BOOLEAN_KIND).withOptional(true), description: "Fail when an exclusion suppresses nothing, as a scheduled run does. It\nneeds every module, since one left out may use what the others do not.", sourceMap: sourceMap("unused.go", 66, 2))
+            .withSourceMap(sourceMap("unused.go", 52, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("unused.go", 54, 2))
+            .withArg("modules", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), description: "The directories of the Go modules to count in, or all when none is\ngiven. An exclusion unused in some may be used in the others.", sourceMap: sourceMap("unused.go", 58, 2))
+            .withArg("nonce", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A value made for this one run. golangci-lint runs again for a new one.", sourceMap: sourceMap("unused.go", 61, 2))
+            .withArg("refuse", typeDef.withKind(TypeDefKind.BOOLEAN_KIND).withOptional(true), description: "Fail when an exclusion suppresses nothing, as a scheduled run does. It\nneeds every module, since one left out may use what the others do not.", sourceMap: sourceMap("unused.go", 65, 2))
         )
-        .withConstructor(function("", typeDef.withObject("GolangciLintValidate"))),
-      typeDef.withObject("GoModules", description: "GoModules are the workspace's Go modules, keyed by directory.", sourceMap: sourceMap("main.go", 50, 6))
+        .withField("Private", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Private names the modules asked of no public host, as GOPRIVATE does.", sourceMap: sourceMap("main.go", 27, 2))
+        .withField("PrivateModules", typeDef.withObject("Directory"), description: "PrivateModules are the private modules the caller gives, if any.", sourceMap: sourceMap("main.go", 29, 2))
+        .withConstructor(
+          function("", typeDef.withObject("GolangciLintValidate"))
+            .withDescription("New returns the checks.")
+            .withSourceMap(sourceMap("main.go", 33, 1))
+            .withArg("private", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The Go modules to ask no public host about, a value of GOPRIVATE, such as\nexample.com/team: the one the update policy states, when it does.", sourceMap: sourceMap("main.go", 37, 2))
+            .withArg("privateModules", typeDef.withObject("Directory").withOptional(true), description: "Those modules, laid out as a Go module proxy serves them, so that the check\nneeds no access to their hosts. One that is not there is fetched from its own.", sourceMap: sourceMap("main.go", 41, 2))
+        ),
+      typeDef.withObject("GoModules", description: "GoModules are the workspace's Go modules, keyed by directory.", sourceMap: sourceMap("main.go", 71, 6))
         .withCollection
         .withFunction(
           function("Module", typeDef.withObject("GoModule"))
             .withDescription("Module returns the Go module at path.")
-            .withSourceMap(sourceMap("main.go", 60, 1))
-            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 60, 49))
+            .withSourceMap(sourceMap("main.go", 85, 1))
+            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 85, 49))
         )
         .withCollectionGet("Module")
-        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the modules' directories, relative to the workspace.", sourceMap: sourceMap("main.go", 53, 2))
+        .withField("Paths", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Paths are the modules' directories, relative to the workspace.", sourceMap: sourceMap("main.go", 74, 2))
         .withCollectionKeys("Paths")
-        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any module's lint may read.", sourceMap: sourceMap("main.go", 55, 2)),
-      typeDef.withObject("GoModule", description: "GoModule is one Go module, with the files its lint reads. It is not\nnamed Module, which is Dagger's own type.", sourceMap: sourceMap("main.go", 71, 6))
+        .withField("Root", typeDef.withObject("Directory"), description: "Root holds what any module's lint may read.", sourceMap: sourceMap("main.go", 76, 2))
+        .withField("Private", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Private names the modules asked of no public host, as GOPRIVATE does.", sourceMap: sourceMap("main.go", 78, 2))
+        .withField("PrivateModules", typeDef.withObject("Directory"), description: "PrivateModules are the private modules the caller gives, if any.", sourceMap: sourceMap("main.go", 80, 2)),
+      typeDef.withObject("GoModule", description: "GoModule is one Go module, with the files its lint reads. It is not\nnamed Module, which is Dagger's own type.", sourceMap: sourceMap("main.go", 98, 6))
         .withFunction(
           function("Lint", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Lint fails when golangci-lint reports anything in the module, or cannot run.\n\nIt runs with the configuration golangci-lint finds, .golangci.yml or another\nname it reads, in the module's directory or the nearest one above it. With\nnone, or one that sets nothing and gives no reason in a comment, it could not\nrun, as golangci-lint would then use its defaults without a word. Nothing is\ncapped. Its receipt is golangci-lint's own: what it found is the results of the SARIF\ngolangci-lint writes, and what it examined is the module's packages, as go\nlist names them, since golangci-lint loads packages and names no file it\nread. golangci-lint exits 1 when it reports an issue, so any other non-zero\nstatus, 1 with nothing found, or a report that does not read, is a run that\ncould not run, never a pass.")
-            .withSourceMap(sourceMap("main.go", 92, 1))
+            .withSourceMap(sourceMap("main.go", 123, 1))
             .withCheck
         )
         .withFunction(
           function("LintReport", typeDef.withObject("File"))
             .withDescription("LintReport returns the SARIF 2.1.0 log of the run Lint judges, however it\nended: clean, with findings, or could not run, which only its invocation's\nexecutionSuccessful tells apart. A check that passes returns nothing, so this\nis where a caller reads what a clean one examined: each package of the\nmodule, given, since golangci-lint does not say what it read.")
-            .withSourceMap(sourceMap("main.go", 104, 1))
-            .withArg("nonce", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A value made for this one run. golangci-lint runs again for a new one, and the\nreport repeats it, as the nonce of its run's properties, so a report\nthat does is not an earlier run's.", sourceMap: sourceMap("main.go", 110, 2))
+            .withSourceMap(sourceMap("main.go", 135, 1))
+            .withArg("nonce", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A value made for this one run. golangci-lint runs again for a new one, and the\nreport repeats it, as the nonce of its run's properties, so a report\nthat does is not an earlier run's.", sourceMap: sourceMap("main.go", 141, 2))
         )
         .withFunction(
           function("Suppressions", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
@@ -113,8 +123,10 @@ type Entrypoint implements ModuleEntrypoint {
             .withSourceMap(sourceMap("suppressions.go", 51, 1))
             .withCheck
         )
-        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the module's directory, relative to the workspace.", sourceMap: sourceMap("main.go", 73, 2))
-        .withField("Source", typeDef.withObject("Directory"), description: "Source holds golangci-lint's configuration, and the module's Go packages\nand those of the modules it replaces.", sourceMap: sourceMap("main.go", 76, 2))
+        .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the module's directory, relative to the workspace.", sourceMap: sourceMap("main.go", 100, 2))
+        .withField("Source", typeDef.withObject("Directory"), description: "Source holds golangci-lint's configuration, and the module's Go packages\nand those of the modules it replaces.", sourceMap: sourceMap("main.go", 103, 2))
+        .withField("Private", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Private names the modules asked of no public host, as GOPRIVATE does.", sourceMap: sourceMap("main.go", 105, 2))
+        .withField("PrivateModules", typeDef.withObject("Directory"), description: "PrivateModules are the private modules the caller gives, if any.", sourceMap: sourceMap("main.go", 107, 2))
     ]
   }
 

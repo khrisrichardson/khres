@@ -108,7 +108,7 @@ func (r *GoGenerate) UnmarshalJSON(bs []byte) error {
 // go-sdk/generate and dependency updates own it from then on. A module whose
 // main.go is generated starts from what its generator writes.
 // Its stale check fails when a hand-written module has no go.mod.
-func (r *GoGenerate) Modules(ws *Workspace) *Generator { // go-generate (../../main.go:111:1)
+func (r *GoGenerate) Modules(ws *Workspace) *Generator { // go-generate (../../main.go:121:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("modules")
 	q = q.Arg("ws", ws)
@@ -203,16 +203,22 @@ type GoGenerateOpts struct {
 	//
 	//
 	// Default: 3
-	ReleaseAgeDays int // go-generate (../../main.go:56:2)
+	ReleaseAgeDays int // go-generate (../../main.go:58:2)
 	//
 	// Whether something else moves the direct requirements, as one that applies a
 	// lookup's report does, so that update moves none.
 	//
-	MovedElsewhere bool // go-generate (../../main.go:60:2)
+	MovedElsewhere bool // go-generate (../../main.go:62:2)
+	//
+	// The Go modules that update-policy.yaml's env names as private, laid out as a Go
+	// module proxy serves them, so that the generators need no access to their hosts. One that
+	// is not there is fetched from its own host.
+	//
+	PrivateModules *Directory // go-generate (../../main.go:67:2)
 }
 
 // New sets what the generators follow.
-func (r *Query) GoGenerate(opts ...GoGenerateOpts) *GoGenerate { // go-generate (../../main.go:51:1)
+func (r *Query) GoGenerate(opts ...GoGenerateOpts) *GoGenerate { // go-generate (../../main.go:53:1)
 	q := r.query.Select("goGenerate")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `releaseAgeDays` optional argument
@@ -222,6 +228,10 @@ func (r *Query) GoGenerate(opts ...GoGenerateOpts) *GoGenerate { // go-generate 
 		// `movedElsewhere` optional argument
 		if !querybuilder.IsZeroValue(opts[i].MovedElsewhere) {
 			q = q.Arg("movedElsewhere", opts[i].MovedElsewhere)
+		}
+		// `privateModules` optional argument
+		if !querybuilder.IsZeroValue(opts[i].PrivateModules) {
+			q = q.Arg("privateModules", opts[i].PrivateModules)
 		}
 	}
 

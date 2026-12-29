@@ -56,9 +56,9 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Modules", typeDef.withObject("Changeset"))
             .withDescription("Modules writes the go.mod and go.sum of each hand-written module that has none.\n\nA module is a directory dagger.toml records. The SDK writes no go.mod for a\nmodule inside another Go module, as many of the repository's are, so Modules\nwrites one: it requires the SDK and each of the repository's Go modules the\nmodule's hand-written Go imports, with their replaces, tidied. Replaces,\ngo-sdk/generate and dependency updates own it from then on. A module whose\nmain.go is generated starts from what its generator writes.\nIts stale check fails when a hand-written module has no go.mod.")
-            .withSourceMap(sourceMap("main.go", 111, 1))
+            .withSourceMap(sourceMap("main.go", 121, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 112, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 122, 23))
         )
         .withFunction(
           function("MoveTo", typeDef.withObject("Changeset"))
@@ -93,9 +93,10 @@ type Entrypoint implements ModuleEntrypoint {
         .withConstructor(
           function("", typeDef.withObject("GoGenerate"))
             .withDescription("New sets what the generators follow.")
-            .withSourceMap(sourceMap("main.go", 51, 1))
-            .withArg("releaseAgeDays", typeDef.withKind(TypeDefKind.INTEGER_KIND).withOptional(true), description: "How many days ago a release must have been published for update to move a\nrequirement to it, counted from the start of today in UTC.", defaultValue: ("3" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 56, 2))
-            .withArg("movedElsewhere", typeDef.withKind(TypeDefKind.BOOLEAN_KIND).withOptional(true), description: "Whether something else moves the direct requirements, as one that applies a\nlookup's report does, so that update moves none.", sourceMap: sourceMap("main.go", 60, 2))
+            .withSourceMap(sourceMap("main.go", 53, 1))
+            .withArg("releaseAgeDays", typeDef.withKind(TypeDefKind.INTEGER_KIND).withOptional(true), description: "How many days ago a release must have been published for update to move a\nrequirement to it, counted from the start of today in UTC.", defaultValue: ("3" :: Dagger.JSON!), sourceMap: sourceMap("main.go", 58, 2))
+            .withArg("movedElsewhere", typeDef.withKind(TypeDefKind.BOOLEAN_KIND).withOptional(true), description: "Whether something else moves the direct requirements, as one that applies a\nlookup's report does, so that update moves none.", sourceMap: sourceMap("main.go", 62, 2))
+            .withArg("privateModules", typeDef.withObject("Directory").withOptional(true), description: "The Go modules that update-policy.yaml's env names as private, laid out as a Go\nmodule proxy serves them, so that the generators need no access to their hosts. One that\nis not there is fetched from its own host.", sourceMap: sourceMap("main.go", 67, 2))
         )
     ]
   }

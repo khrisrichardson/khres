@@ -34,7 +34,7 @@ var fixFiles = declaration.Files{
 //
 // Its stale check fails when go fix would still rewrite a Go file.
 // +generate
-func (*GoGenerate) Fix(
+func (g *GoGenerate) Fix(
 	ctx context.Context, ws *dagger.Workspace,
 ) (cs *dagger.Changeset, err error) {
 	defer hold.Changes(ctx, fixFiles, &cs, &err)
@@ -49,7 +49,7 @@ func (*GoGenerate) Fix(
 		return nil, err
 	}
 
-	golang, err := toolchain(ctx, src)
+	golang, err := g.toolchain(ctx, src)
 	if err != nil {
 		return nil, err
 	}

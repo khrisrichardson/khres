@@ -36,6 +36,10 @@ type GoValidate struct {
 	MaySkip []string
 	// Builds are the builds of the workspace's Go code that no check runs.
 	Builds []string
+	// Private names the modules asked of no public host, as GOPRIVATE does.
+	Private string
+	// PrivateModules are the private modules the caller gives, if any.
+	PrivateModules *dagger.Directory
 }
 
 // New returns the checks.
@@ -56,8 +60,19 @@ func New(
 	// none. One that includes no file the checks leave out is a finding.
 	// +optional
 	builds []string,
+	// The Go modules to ask no public host about, a value of GOPRIVATE, such as
+	// example.com/team: the one the update policy states, when it does.
+	// +optional
+	private string,
+	// Those modules, laid out as a Go module proxy serves them, so that the check
+	// needs no access to their hosts. One that is not there is fetched from its own.
+	// +optional
+	privateModules *dagger.Directory,
 ) *GoValidate {
-	return &GoValidate{EveryTest: everyTest, MaySkip: maySkip, Builds: builds}
+	return &GoValidate{
+		EveryTest: everyTest, MaySkip: maySkip, Builds: builds,
+		Private: private, PrivateModules: privateModules,
+	}
 }
 
 // modulesFiles is what the tests of each Go module with a test read: the module's Go
@@ -77,6 +92,7 @@ func (v *GoValidate) Modules(ctx context.Context, ws *dagger.Workspace) (*GoModu
 
 	return &GoModules{
 		Paths: paths, Root: root, EveryTest: v.EveryTest, MaySkip: v.MaySkip,
+		Private: v.Private, PrivateModules: v.PrivateModules,
 	}, nil
 }
 
@@ -92,6 +108,10 @@ type GoModules struct {
 	EveryTest bool
 	// MaySkip are the tests that may skip all the same.
 	MaySkip []string
+	// Private names the modules asked of no public host, as GOPRIVATE does.
+	Private string
+	// PrivateModules are the private modules the caller gives, if any.
+	PrivateModules *dagger.Directory
 }
 
 // Module returns the Go module at path.
@@ -104,6 +124,7 @@ func (m *GoModules) Module(ctx context.Context, path string) (*GoModule, error) 
 
 	return &GoModule{
 		Path: path, Source: source, EveryTest: m.EveryTest, MaySkip: m.MaySkip,
+		Private: m.Private, PrivateModules: m.PrivateModules,
 	}, nil
 }
 
@@ -119,6 +140,10 @@ type GoModule struct {
 	EveryTest bool
 	// MaySkip are the tests that may skip all the same.
 	MaySkip []string
+	// Private names the modules asked of no public host, as GOPRIVATE does.
+	Private string
+	// PrivateModules are the private modules the caller gives, if any.
+	PrivateModules *dagger.Directory
 }
 
 // Test fails when a test fails in the Go module, or its tests could not run.
@@ -186,7 +211,8 @@ func (m *GoModule) TestReport(
 // testRun returns the receipt of a run of the module's tests, however it ended,
 // whose tests are given nonce when the caller made one.
 func (m *GoModule) testRun(ctx context.Context, nonce string) *sarif.Run {
-	g := gotool.New(gotool.GolangOpts{Source: m.Source}).WithWorkDir(m.Path)
+	g := gotool.New(gotool.GolangOpts{Source: m.Source}).WithWorkDir(m.Path).
+		WithPrivate(gotool.GolangWithPrivateOpts{Patterns: m.Private, Modules: m.PrivateModules})
 	g = g.WithModules(g.Modules())
 
 	// After the modules are fetched, which a new nonce leaves cached.

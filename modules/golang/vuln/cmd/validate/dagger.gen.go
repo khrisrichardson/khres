@@ -46,21 +46,29 @@ func convertSlice[I any, O any](in []I, f func(I) O) []O {
 
 func (r VulnValidate) MarshalJSON() ([]byte, error) {
 	var concrete struct {
-		Database *dagger.Directory
+		Database       *dagger.Directory
+		Private        string
+		PrivateModules *dagger.Directory
 	}
 	concrete.Database = r.Database
+	concrete.Private = r.Private
+	concrete.PrivateModules = r.PrivateModules
 	return json.Marshal(&concrete)
 }
 
 func (r *VulnValidate) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
-		Database *dagger.Directory
+		Database       *dagger.Directory
+		Private        string
+		PrivateModules *dagger.Directory
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
 		return err
 	}
 	r.Database = concrete.Database
+	r.Private = concrete.Private
+	r.PrivateModules = concrete.PrivateModules
 	return nil
 }
 
@@ -126,21 +134,27 @@ func (r *Fix) UnmarshalJSON(bs []byte) error {
 
 func (r GoModules) MarshalJSON() ([]byte, error) {
 	var concrete struct {
-		Paths    []string
-		Root     *dagger.Directory
-		Database *dagger.Directory
+		Paths          []string
+		Root           *dagger.Directory
+		Database       *dagger.Directory
+		Private        string
+		PrivateModules *dagger.Directory
 	}
 	concrete.Paths = r.Paths
 	concrete.Root = r.Root
 	concrete.Database = r.Database
+	concrete.Private = r.Private
+	concrete.PrivateModules = r.PrivateModules
 	return json.Marshal(&concrete)
 }
 
 func (r *GoModules) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
-		Paths    []string
-		Root     *dagger.Directory
-		Database *dagger.Directory
+		Paths          []string
+		Root           *dagger.Directory
+		Database       *dagger.Directory
+		Private        string
+		PrivateModules *dagger.Directory
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
@@ -149,6 +163,8 @@ func (r *GoModules) UnmarshalJSON(bs []byte) error {
 	r.Paths = concrete.Paths
 	r.Root = concrete.Root
 	r.Database = concrete.Database
+	r.Private = concrete.Private
+	r.PrivateModules = concrete.PrivateModules
 	return nil
 }
 
@@ -214,21 +230,27 @@ func (r *PrebuiltPackage) UnmarshalJSON(bs []byte) error {
 
 func (r GoModule) MarshalJSON() ([]byte, error) {
 	var concrete struct {
-		Path     string
-		Source   *dagger.Directory
-		Database *dagger.Directory
+		Path           string
+		Source         *dagger.Directory
+		Database       *dagger.Directory
+		Private        string
+		PrivateModules *dagger.Directory
 	}
 	concrete.Path = r.Path
 	concrete.Source = r.Source
 	concrete.Database = r.Database
+	concrete.Private = r.Private
+	concrete.PrivateModules = r.PrivateModules
 	return json.Marshal(&concrete)
 }
 
 func (r *GoModule) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
-		Path     string
-		Source   *dagger.Directory
-		Database *dagger.Directory
+		Path           string
+		Source         *dagger.Directory
+		Database       *dagger.Directory
+		Private        string
+		PrivateModules *dagger.Directory
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
@@ -237,6 +259,8 @@ func (r *GoModule) UnmarshalJSON(bs []byte) error {
 	r.Path = concrete.Path
 	r.Source = concrete.Source
 	r.Database = concrete.Database
+	r.Private = concrete.Private
+	r.PrivateModules = concrete.PrivateModules
 	return nil
 }
 
@@ -623,7 +647,21 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg database", err))
 				}
 			}
-			return New(database), nil
+			var private string
+			if inputArgs["private"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["private"]), &private)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg private", err))
+				}
+			}
+			var privateModules *core.Directory
+			if inputArgs["privateModules"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["privateModules"]), &privateModules)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg privateModules", err))
+				}
+			}
+			return New(database, private, privateModules), nil
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}
