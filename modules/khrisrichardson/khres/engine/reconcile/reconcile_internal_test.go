@@ -517,6 +517,38 @@ func TestReconcileCycle(t *testing.T) {
 	}
 }
 
+// A generator that writes whole a file of another's code settles with it when the other
+// writes back only a part, as a floor does of a go.mod, and in either order.
+func TestReconcilePartCycle(t *testing.T) {
+	const registrations, floors = "a/registrations", "b/floors"
+
+	for _, reverse := range []bool{false, true} {
+		f := &fake{
+			files: map[string]string{inFile: "1", "a/go.mod": "", "b/gen.go": ""},
+			gens: func(map[string]string) map[string]fakeGen {
+				a := copies(inFile, "b/gen.go", "")
+				a.Code = []string{"a/*"}
+				b := copies("b/gen.go", "a/go.mod", "")
+				b.Code = []string{"b/*"}
+				b.Files.Outputs[0].Kind, b.Files.Outputs[0].Part = model.Shared, model.Regions()
+
+				return map[string]fakeGen{registrations: a, floors: b}
+			},
+		}
+
+		if err := Settle[delta](
+			context.Background(), f, nil, Options{All: true, Reverse: reverse},
+		); err != nil {
+			t.Fatalf("reverse %v: %v", reverse, err)
+		}
+
+		if f.files["b/gen.go"] == "" || f.files["a/go.mod"] != f.files["b/gen.go"] {
+			t.Errorf("reverse %v: ran %v giving %v, want both on what the other wrote last",
+				reverse, f.ran, f.files)
+		}
+	}
+}
+
 // Generators each built from what the other writes whole through a client run
 // until they settle, each last on what the other wrote, in either order: a
 // change inside a client affects what uses it, and no loop through one is refused.

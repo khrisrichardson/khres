@@ -152,9 +152,8 @@ func (sys system) reachable(s0 uint8) (fixed map[uint8]bool, loops bool) {
 	return fixed, loops
 }
 
-// wholeLoop reports whether the generators of sys built from each other's
-// output loop through one that writes its output whole: the reconciler
-// refuses such a system.
+// wholeLoop reports whether generators of sys are each built from what another
+// of them writes whole, in a loop: the reconciler refuses such a system.
 func (sys system) wholeLoop() bool {
 	n := len(sys.gens)
 
@@ -162,7 +161,7 @@ func (sys system) wholeLoop() bool {
 	for a := range reach {
 		reach[a] = make([]bool, n)
 		for b, g := range sys.gens {
-			reach[a][b] = a != b && g.builtFrom(sys.gens[a].out)
+			reach[a][b] = a != b && sys.gens[a].whole && g.builtFrom(sys.gens[a].out)
 		}
 	}
 
@@ -174,11 +173,9 @@ func (sys system) wholeLoop() bool {
 		}
 	}
 
-	for a, g := range sys.gens {
-		for b := range n {
-			if g.whole && reach[a][b] && reach[b][a] && sys.gens[b].builtFrom(g.out) {
-				return true
-			}
+	for a := range n {
+		if reach[a][a] {
+			return true
 		}
 	}
 
@@ -266,7 +263,7 @@ func (sys system) check(st *stats) error {
 
 // checkRun checks one reconcile from s0 against every schedule from it: it
 // settles, or reports that it never does, only when some schedule never
-// settles; it refuses a system only when it loops through a whole write; and
+// settles; it refuses a system only when it loops through whole writes alone; and
 // what it settles at is a fixed point, the only one when only one is
 // reachable. A reconcile from what changed settles where every generator
 // running would.
@@ -285,14 +282,14 @@ func (sys system) checkRun(s0 uint8, start []int, all, whole bool, st *stats) er
 		return nil
 	case got.err != nil && strings.Contains(got.err.Error(), "built from what another writes whole"):
 		if !whole {
-			return fmt.Errorf("%s: refused a loop through a whole write it has not", where)
+			return fmt.Errorf("%s: refused a loop through whole writes that it has not", where)
 		}
 
 		return nil
 	case got.err != nil:
 		return fmt.Errorf("%s: %w", where, got.err)
 	case whole:
-		return fmt.Errorf("%s: took a loop through a whole write", where)
+		return fmt.Errorf("%s: took a loop through whole writes", where)
 	case !sys.fixed(got.state):
 		return fmt.Errorf("%s: settled at %03b, where a generator still changes it", where, got.state)
 	case len(fixed) == 1 && !fixed[got.state]:
