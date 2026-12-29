@@ -30,6 +30,9 @@ const heldFixRule = "held-fix"
 // unreadID names the note of the marked pins that no source of advisories reads.
 const unreadID = "pins-without-advisories"
 
+// askedOnID names the note of the day the advisories were written.
+const askedOnID = "advisories-asked-on"
+
 // heldFixesFiles is what HeldFixes reads: what Floors does, and the files with the marked
 // pins that no source of advisories reads, which it counts.
 var heldFixesFiles = declaration.Files{
@@ -44,7 +47,8 @@ var heldFixesFiles = declaration.Files{
 // pin that the fix would move past its own rule. Change the rule to take the fix, or
 // leave it and the check fails on.
 //
-// It judges by the workspace's advisories.json, as Floors does, and reads no network.
+// It judges by the workspace's advisories.json, as Floors does, and reads no network. A
+// note of its receipt says which day that file was written, however long ago.
 // Without the file, or with a pin of a package that the file was not asked about, it could
 // not run: write the file again with Advisories. A new advisory
 // can make it fail with no change to the workspace, so one that lands changes behind its
@@ -77,6 +81,7 @@ func heldFixes(ctx context.Context, source tree.Tree) error {
 		var floored *floors.Floored
 		if floored, err = floors.Of(ctx, source); err == nil {
 			judgeHeld(run, floored)
+			note(run, askedOnID, asked(floored.AskedOn))
 
 			err = errors.Join(floored.Unjudged(), noteUnread(ctx, run, source))
 		}
@@ -108,11 +113,25 @@ func noteUnread(ctx context.Context, run *sarif.Run, source tree.Tree) error {
 		return fmt.Errorf("nothing was judged: %s", said)
 	}
 
-	run.Invocations[0].AddToolExecutionNotification(sarif.NewNotification().WithLevel("note").
-		WithDescriptor(sarif.NewReportingDescriptorReference().WithID(unreadID)).
-		WithMessage(sarif.NewTextMessage(said)))
+	note(run, unreadID, said)
 
 	return nil
+}
+
+// asked says when the advisories were written, given the day they state.
+func asked(day string) string {
+	if day == "" {
+		return floors.File + " does not say when it was written"
+	}
+
+	return floors.File + " was written on " + day
+}
+
+// note adds the note id to run, which says text and leaves its outcome as it is.
+func note(run *sarif.Run, id, text string) {
+	run.Invocations[0].AddToolExecutionNotification(sarif.NewNotification().WithLevel("note").
+		WithDescriptor(sarif.NewReportingDescriptorReference().WithID(id)).
+		WithMessage(sarif.NewTextMessage(text)))
 }
 
 // judgeHeld fills run with the files floored judged and each fix held in them.

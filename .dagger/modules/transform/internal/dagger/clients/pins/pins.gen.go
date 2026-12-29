@@ -214,7 +214,8 @@ func (r *Pins) Floors(ws *Workspace) *Generator { // pins (../../floors.go:42:1)
 // pin that the fix would move past its own rule. Change the rule to take the fix, or
 // leave it and the check fails on.
 //
-// It judges by the workspace's advisories.json, as Floors does, and reads no network.
+// It judges by the workspace's advisories.json, as Floors does, and reads no network. A
+// note of its receipt says which day that file was written, however long ago.
 // Without the file, or with a pin of a package that the file was not asked about, it could
 // not run: write the file again with Advisories. A new advisory
 // can make it fail with no change to the workspace, so one that lands changes behind its
@@ -228,7 +229,7 @@ func (r *Pins) Floors(ws *Workspace) *Generator { // pins (../../floors.go:42:1)
 // advisories reads, as an image's, is judged by nothing here. A note of the receipt says
 // how many there are of each kind of package, and the check passes beside them. With no
 // other pin it judged nothing, so it could not run.
-func (r *Pins) HeldFixes(ws *Workspace) *Check { // pins (../../heldfixes.go:62:1)
+func (r *Pins) HeldFixes(ws *Workspace) *Check { // pins (../../heldfixes.go:66:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("heldFixes")
 	q = q.Arg("ws", ws)

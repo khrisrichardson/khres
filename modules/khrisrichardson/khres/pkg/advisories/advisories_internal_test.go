@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
@@ -238,6 +239,26 @@ func TestUnasked(t *testing.T) {
 
 	if _, err := Unasked(t.Context(), []byte("{"), tree.Files{fakeFile: alpha}); err == nil {
 		t.Error("a file that cannot be read has nothing unasked")
+	}
+}
+
+// The file states the day it was written in UTC, which AskedOn returns.
+func TestAskedOn(t *testing.T) {
+	was := now
+
+	t.Cleanup(func() { now = was })
+
+	now = func() time.Time {
+		return time.Date(2026, 12, 31, 20, 0, 0, 0, time.FixedZone("west", -8*60*60))
+	}
+
+	file, err := Write(t.Context(), nil, tree.Files{fakeFile: alpha})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got, err := AskedOn(file); err != nil || got != "2027-01-01" {
+		t.Errorf("AskedOn = %q, %v; want 2027-01-01", got, err)
 	}
 }
 
