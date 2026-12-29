@@ -4,9 +4,11 @@
 package renovate
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"reflect"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -740,6 +742,86 @@ func TestAsked_Found_Older(t *testing.T) {
 			if f := &found[0]; f.State != c.state || f.To.Version != c.to || f.Newer != c.newer ||
 				!slices.Equal(older, c.older) {
 				t.Errorf("found %+v", f)
+			}
+		})
+	}
+}
+
+// TestPatchVersioning checks which tags are patches of the series a tag is one of.
+func TestPatchVersioning(t *testing.T) {
+	for tag, c := range map[string]struct {
+		// patch is a tag of the series, and others are not.
+		patch  string
+		others []string
+	}{
+		"v1.2.3": {
+			"v1.2.10", []string{"1.2.4", "v1.4.0", "v1x2.4", "v1.2.4-rc.1", "v1.2.4.1"},
+		},
+		"1.2.3": {"1.2.10", []string{"v1.2.4", "11.2.4", "1.2.4-alpine"}},
+		"1.2.3-alpine3.20": {
+			"1.2.4-alpine3.20", []string{"1.2.4", "1.2.4-alpine3x20", "1.2.4-alpine3.21"},
+		},
+		"tool.x-v1.2.3_a.b": {
+			"tool.x-v1.2.4_a.b", []string{"toolyx-v1.2.4_a.b", "tool.x-v1.2.4_acb"},
+		},
+		"1.2.3.4": {},
+		"v1.2":    {},
+		"latest":  {},
+	} {
+		got := patchVersioning(tag)
+		if c.patch == "" {
+			if got != "" {
+				t.Errorf("the versioning of %s is %s, want none", tag, got)
+			}
+
+			continue
+		}
+
+		pattern, ok := strings.CutPrefix(got, "regex:")
+		if !ok {
+			t.Errorf("the versioning of %s is %q, want a pattern", tag, got)
+
+			continue
+		}
+
+		of := regexp.MustCompile(pattern)
+		if !of.MatchString(tag) || !of.MatchString(c.patch) {
+			t.Errorf("%s: %s leaves out %s or %s", tag, pattern, tag, c.patch)
+		}
+
+		for _, other := range c.others {
+			if of.MatchString(other) {
+				t.Errorf("%s: %s matches %s", tag, pattern, other)
+			}
+		}
+	}
+}
+
+// TestAsk_Patches checks that Renovate is asked for every patch of an image that may move
+// to patches only, and of no other pin.
+func TestAsk_Patches(t *testing.T) {
+	const patches = `"versioning": "regex:^v1\\.0\\.(?<minor>\\d+)$"`
+
+	image := pinned(t, "pkg:oci/a?repository_url=ghcr.io/o/a", "v1.0.0")
+
+	for name, c := range map[string]struct {
+		rules string
+		pin   Pin
+		want  int
+	}{
+		"an image":              {pin: image, want: 1},
+		"an image of any kind":  {rules: anyVersion, pin: image},
+		"an image with a range": {rules: strings.Replace(anyVersion, "'*'", "~1.0", 1), pin: image},
+		"an npm package":        {pin: pinned(t, hono, "v1.0.0")},
+	} {
+		t.Run(name, func(t *testing.T) {
+			run := plain(t, asking(t, cmp.Or(c.rules, "packageRules: []\n"), c.pin).Runs[0])
+
+			// What is newer than the patches is asked for in the usual order.
+			within, _, _ := strings.Cut(run.Packages, "newer than")
+			if n := strings.Count(run.Packages, "versioning"); n != c.want ||
+				strings.Contains(within, patches) != (c.want == 1) {
+				t.Errorf("%d versionings, want %d, of the patches:\n%s", n, c.want, run.Packages)
 			}
 		})
 	}
