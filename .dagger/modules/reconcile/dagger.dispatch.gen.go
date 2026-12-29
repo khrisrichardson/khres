@@ -49,7 +49,7 @@ var functions = []functionSpec{
 	{Name: "history", Receiver: "Reconcile", FnName: "History", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "since": {Required: true, Default: "", Encoding: "string"}, "until": {Required: false, Default: "", Encoding: "string"}, "durations": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "paths", Receiver: "Reconcile", FnName: "Paths", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "plan", Receiver: "Reconcile", FnName: "Plan", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "base": {Required: false, Default: "", Encoding: "string"}, "network": {Required: false, Default: "", Encoding: "json"}}},
-	{Name: "planted", Receiver: "Reconcile", FnName: "Planted", Args: map[string]argumentSpec{}},
+	{Name: "planted", Receiver: "Reconcile", FnName: "Planted", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "reconciled", Receiver: "Reconcile", FnName: "Reconciled", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "base": {Required: false, Default: "", Encoding: "string"}, "all": {Required: false, Default: "", Encoding: "json"}, "reverse": {Required: false, Default: "", Encoding: "json"}}},
 	{Name: "skips", Receiver: "Reconcile", FnName: "Skips", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 }

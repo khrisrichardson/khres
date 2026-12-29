@@ -7,6 +7,7 @@ import (
 	"errors"
 	"maps"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/dagger/toml"
@@ -22,6 +23,7 @@ const (
 const (
 	modDir    = ".dagger/modules/mod"
 	modModule = "mod"
+	sdkModule = "go-sdk"
 )
 
 func TestModules(t *testing.T) {
@@ -61,7 +63,7 @@ source = "modules/o/r/cmd/tool"
 source = "github.com/dagger/go-sdk@v1.0.0"
 `)
 
-	want := map[string]string{"go-sdk": "github.com/dagger/go-sdk@v1.0.0"}
+	want := map[string]string{sdkModule: "github.com/dagger/go-sdk@v1.0.0"}
 	if err != nil || !maps.Equal(got, want) {
 		t.Errorf("Elsewhere = %v, %v, want %v", got, err, want)
 	}
@@ -249,5 +251,129 @@ paths = ["d"]
 
 	if _, err := toml.ListSetting("[modules", toolModule, list); err == nil {
 		t.Error("ListSetting parsed a malformed dagger.toml")
+	}
+}
+
+// The directories of the scopes tests' dagger.toml, scopeP another SDK's: scopeA
+// and scopeP have scopeB as a client.
+const (
+	scopeA = "cmd/a"
+	scopeB = "cmd/b"
+	scopeP = "cmd/p"
+)
+
+// Only the directories to keep stay recorded, each as it was, and so does every
+// other value: the modules, the SDK's own settings, and another SDK's
+// directories.
+func TestWithScopes(t *testing.T) {
+	const config = `[modules.a]
+source = "cmd/a"
+[modules.a.settings]
+strict = ["yes"]
+[sdks.go]
+module = "go-sdk"
+[sdks.go.scopes."cmd/a"]
+is-module = true
+clients = ["./cmd/b"]
+[sdks.go.scopes."./cmd/b"]
+is-module = true
+[sdks.python.scopes."cmd/p"]
+is-module = true
+clients = ["./cmd/b"]
+`
+
+	both := []string{scopeA, scopeB}
+
+	scopes, err := toml.Scopes(config, "go")
+	if err != nil || !slices.Equal(scopes, both) {
+		t.Errorf("Scopes = %q, %v, want %q", scopes, err, both)
+	}
+
+	for name, tc := range map[string]struct{ keep, scopes, clients []string }{
+		"the first":     {both[:1], both[:1], []string{scopeA, scopeP}},
+		"the second":    {both[1:], both[1:], []string{scopeP}},
+		"both":          {both, both, []string{scopeA, scopeP}},
+		"none":          {nil, nil, []string{scopeP}},
+		"one not there": {[]string{"cmd/c"}, nil, []string{scopeP}},
+	} {
+		short, err := toml.WithScopes(config, "go", tc.keep)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if got, err := toml.Scopes(short, "go"); err != nil || !slices.Equal(got, tc.scopes) {
+			t.Errorf("%s: Scopes = %q, %v, want %q", name, got, err, tc.scopes)
+		}
+
+		if clients, err := toml.Clients(short); err != nil ||
+			!slices.Equal(slices.Sorted(maps.Keys(clients)), tc.clients) {
+			t.Errorf("%s: Clients = %v, %v, want those of %q", name, clients, err, tc.clients)
+		}
+
+		if sdks, err := toml.SDKModules(short); err != nil || sdks["go"] != sdkModule {
+			t.Errorf("%s: SDKModules = %v, %v, want them as they were", name, sdks, err)
+		}
+
+		if set, err := toml.ListSetting(short, "a", "strict"); err != nil || len(set) != 1 {
+			t.Errorf("%s: the module's setting is %q, %v, want it as it was", name, set, err)
+		}
+	}
+
+	if _, err := toml.Scopes("[", "go"); err == nil {
+		t.Error("Scopes read a file that is not TOML")
+	}
+
+	if _, err := toml.WithScopes("[", "go", nil); err == nil {
+		t.Error("WithScopes read a file that is not TOML")
+	}
+}
+
+// Alone, an SDK keeps its module's entry whole, and no other module, SDK or
+// directory is left; an SDK that is no module of the configuration's is an error.
+func TestSDKAlone(t *testing.T) {
+	const config = `[modules.go-sdk]
+source = "github.com/dagger/go-sdk@v1"
+[modules.go-sdk.settings]
+targetVersion = "v1.0.0"
+[modules.lib]
+source = "lib"
+[sdks.go]
+module = "go-sdk"
+[sdks.go.scopes.lib]
+name = "lib"
+[sdks.other]
+module = "gone"
+`
+
+	alone, err := toml.SDKAlone(config, "go")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if v, err := toml.TargetVersion(alone); err != nil || v != "v1.0.0" {
+		t.Errorf("TargetVersion = %q, %v, in\n%s", v, err, alone)
+	}
+
+	if from, err := toml.Elsewhere(alone); err != nil ||
+		from[sdkModule] != "github.com/dagger/go-sdk@v1" {
+		t.Errorf("Elsewhere = %v, %v, in\n%s", from, err, alone)
+	}
+
+	for _, gone := range []string{"lib", "scopes", "other"} {
+		if strings.Contains(alone, gone) {
+			t.Errorf("it holds %s:\n%s", gone, alone)
+		}
+	}
+
+	for name, contents := range map[string]string{
+		"a module that is gone": "other", "an SDK not there": "none",
+	} {
+		if alone, err := toml.SDKAlone(config, contents); err == nil {
+			t.Errorf("%s: SDKAlone = %q, want an error", name, alone)
+		}
+	}
+
+	if _, err := toml.SDKAlone("[", "go"); err == nil {
+		t.Error("SDKAlone read a broken dagger.toml")
 	}
 }

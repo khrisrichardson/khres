@@ -8,6 +8,7 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
+	"maps"
 	"path"
 	"slices"
 	"strings"
@@ -272,4 +273,87 @@ func Skips(contents string) ([]Skip, error) {
 	})
 
 	return out, nil
+}
+
+// SDKAlone returns a dagger.toml that records only the SDK named sdk, with the
+// entry of the module it is as contents has it, and no directory to generate
+// code in.
+func SDKAlone(contents, sdk string) (string, error) {
+	type recorded struct {
+		Module string `toml:"module"`
+	}
+
+	var config struct {
+		Modules map[string]any      `toml:"modules"`
+		SDKs    map[string]recorded `toml:"sdks"`
+	}
+	// Lenient: Dagger owns dagger.toml's keys, and this reads only the few it needs.
+	if err := toml.Unmarshal([]byte(contents), &config); err != nil {
+		return "", fmt.Errorf("parse dagger.toml: %w", err)
+	}
+
+	of := config.SDKs[sdk]
+
+	module, ok := config.Modules[of.Module]
+	if !ok {
+		return "", fmt.Errorf("dagger.toml: no module is the SDK %s", sdk)
+	}
+
+	config.Modules = map[string]any{of.Module: module}
+	config.SDKs = map[string]recorded{sdk: of}
+
+	alone, err := toml.Marshal(config)
+	if err != nil {
+		return "", fmt.Errorf("write dagger.toml: %w", err)
+	}
+
+	return string(alone), nil
+}
+
+// Scopes returns the directories dagger.toml records for the SDK named sdk to
+// generate code in, sorted.
+func Scopes(contents, sdk string) ([]string, error) {
+	var config struct {
+		SDKs map[string]struct {
+			Scopes map[string]any `toml:"scopes"`
+		} `toml:"sdks"`
+	}
+	// Lenient: Dagger owns dagger.toml's keys, and this reads only the few it needs.
+	if err := toml.Unmarshal([]byte(contents), &config); err != nil {
+		return nil, fmt.Errorf("parse dagger.toml: %w", err)
+	}
+
+	scopes := make([]string, 0, len(config.SDKs[sdk].Scopes))
+	for dir := range config.SDKs[sdk].Scopes {
+		scopes = append(scopes, path.Clean(dir))
+	}
+
+	slices.Sort(scopes)
+
+	return scopes, nil
+}
+
+// WithScopes returns dagger.toml with only those of the directories it records
+// for the SDK named sdk that keep has, and every other value as it was. It keeps
+// no comment, so it is for Dagger to read, not to write back.
+func WithScopes(contents, sdk string, keep []string) (string, error) {
+	var config map[string]any
+	if err := toml.Unmarshal([]byte(contents), &config); err != nil {
+		return "", fmt.Errorf("parse dagger.toml: %w", err)
+	}
+
+	sdks, _ := config["sdks"].(map[string]any)
+	recorded, _ := sdks[sdk].(map[string]any)
+	scopes, _ := recorded["scopes"].(map[string]any)
+
+	maps.DeleteFunc(scopes, func(dir string, _ any) bool {
+		return !slices.Contains(keep, path.Clean(dir))
+	})
+
+	short, err := toml.Marshal(config)
+	if err != nil {
+		return "", fmt.Errorf("write dagger.toml: %w", err)
+	}
+
+	return string(short), nil
 }

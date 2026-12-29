@@ -33,7 +33,9 @@ its declaration fails. A generator that writes a file another reads, or is built
 from, runs first, so an edit to a module's Go code runs `go-sdk/generate` before
 the module's own generators, and `transform/docs`, which reads what the others
 write, runs after them. A new generator, in a new module or an existing one, is
-found and run in the same reconcile. The decision
+found and run in the same reconcile. `go-sdk/generate` writes the SDK code of
+the modules the changes reach, or of every module when they don't tell which,
+and the reconcile's log says which and why. The decision
 [a change runs what it affects](../../../docs/decisions/0009-a-change-runs-what-it-affects.md)
 says why.
 

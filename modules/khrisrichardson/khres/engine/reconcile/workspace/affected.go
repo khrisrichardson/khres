@@ -15,11 +15,11 @@ import (
 
 	"dagger.io/dagger/core"
 
-	daggertoml "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/dagger/toml"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration/model"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/declarations"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/declarations/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/reconcile"
+	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 )
 
 // Affected is what a change affects of a reconcile, found before anything runs.
@@ -35,10 +35,14 @@ type Affected struct {
 	// affects, sorted: the modules whose SDK code is generated again.
 	Modules []string
 	// Bindings are the directories of the modules, of those Modules leaves
-	// out, that use one of Modules as a client, sorted: their client bindings
-	// are generated again, since a client's bindings record where in its code
-	// each function is.
+	// out, whose SDK code is generated again though their own code did not
+	// change, sorted: those that use one of Modules as a client, directly or
+	// through another, since a client's bindings record where in its code each
+	// function is.
 	Bindings []string
+	// Every, when set, is why the SDK code of every module is generated,
+	// whatever modules' code the change affects.
+	Every string
 	// Of is how many modules the workspace has.
 	Of int
 	// Through is the directory, of those the change touches, that affects the
@@ -105,38 +109,50 @@ func AffectedBy(ctx context.Context, ws *core.Workspace, change *core.Changeset)
 	slices.Sort(r.Modules)
 	r.Through, r.Most = through(byModule)
 
-	config, err := source.File(model.Config).Contents(ctx)
-	if err != nil {
-		return Affected{}, fmt.Errorf("read %s: %w", model.Config, err)
-	}
-
-	clients, err := daggertoml.Clients(config)
-	if err != nil {
+	if r.Bindings, r.Every, err = l.generated(ctx, change, r.Generators, r.Modules); err != nil {
 		return Affected{}, err
 	}
-
-	r.Bindings = users(r.Modules, clients)
 
 	return r, nil
 }
 
-// users returns, sorted, the directories of clients, by the module that uses
-// them, whose modules use one of changed as a client and are not themselves
-// among changed.
-func users(changed []string, clients map[string][]string) []string {
-	var out []string
+// generated returns the modules whose SDK code those of generators that are an
+// SDK's write again for change, besides those of own, the ones whose own code it
+// changes, or why they write the code of every module.
+func (l *live) generated(
+	ctx context.Context, change *core.Changeset, generators, own []string,
+) (bindings []string, every string, err error) {
+	so := since[*core.Changeset]{changes: []*core.Changeset{change}}
+	source := treedirectory.Tree{Directory: l.source()}
 
-	for dir, used := range clients {
-		if slices.Contains(changed, dir) {
-			continue
+	for _, name := range generators {
+		r, ok, err := so.reach(ctx, source, name, l.Changed)
+		if err != nil {
+			return nil, "", err
 		}
 
-		if slices.ContainsFunc(used, func(c string) bool { return slices.Contains(changed, c) }) {
-			out = append(out, dir)
+		switch {
+		case !ok:
+		case r.Every != "":
+			return nil, r.Every, nil
+		default:
+			bindings = append(bindings, besides(own, r.Modules)...)
 		}
 	}
 
-	slices.Sort(out)
+	return bindings, "", nil
+}
+
+// besides returns the modules of reached that are not among own, those whose own
+// code changed.
+func besides(own, reached []string) []string {
+	var out []string
+
+	for _, dir := range reached {
+		if !slices.Contains(own, dir) {
+			out = append(out, dir)
+		}
+	}
 
 	return out
 }
@@ -223,10 +239,16 @@ func (r Affected) String() string {
 	var b strings.Builder
 
 	n := len(r.Generators)
-	fmt.Fprintf(&b, "**Reconcile:** affects %d %s and generates the SDK code of %d of %d modules",
-		n, plural(n, "generator"), len(r.Modules), r.Of)
+	fmt.Fprintf(&b, "**Reconcile:** affects %d %s and generates the SDK code of ",
+		n, plural(n, "generator"))
 
-	if r.Most > 0 {
+	if r.Every != "" {
+		fmt.Fprintf(&b, "every module, %d, since %s", r.Of, r.Every)
+	} else {
+		fmt.Fprintf(&b, "%d of %d modules", len(r.Modules), r.Of)
+	}
+
+	if r.Every == "" && r.Most > 0 {
 		fmt.Fprintf(&b, ", most through `%s` (%d)", r.Through, r.Most)
 	}
 
@@ -241,7 +263,7 @@ func (r Affected) String() string {
 		names []string
 	}{
 		{"Generators affected", r.Generators},
-		{"Modules whose SDK code is generated", r.Modules},
+		{"Modules whose code the change affects", r.Modules},
 		{"Modules whose client bindings are generated", r.Bindings},
 	} {
 		if len(list.names) == 0 {

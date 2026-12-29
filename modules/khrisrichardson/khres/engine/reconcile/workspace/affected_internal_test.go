@@ -51,7 +51,7 @@ func TestAffectedString(t *testing.T) {
 		"modules, most through `modules/khrisrichardson/khres/engine/workspace` (2).\n" +
 		"\n<details><summary>Generators affected</summary>\n\n" +
 		"- `dagger-generate/tools`\n- `go-sdk/generate`, by `b/b.go`\n\n</details>\n" +
-		"\n<details><summary>Modules whose SDK code is generated</summary>\n\n" +
+		"\n<details><summary>Modules whose code the change affects</summary>\n\n" +
 		"- `a`\n- `b`\n\n</details>\n"
 	if got := r.String(); got != want {
 		t.Errorf("String =\n%s\nwant\n%s", got, want)
@@ -83,27 +83,23 @@ func TestBy(t *testing.T) {
 	}
 }
 
-// A module that uses a changed module as a client has its bindings generated
-// again; a changed module is counted once, among the changed.
-func TestUsers(t *testing.T) {
-	const lib, base = "lib", "base"
-
-	clients := map[string][]string{
-		"a":  {lib},
-		"b":  {lib, "other"},
-		"c":  {"other"},
-		lib:  {base},
-		base: nil,
+// What the SDK's generator writes besides the modules whose own code changed is
+// listed apart.
+func TestBesides(t *testing.T) {
+	got := besides([]string{"b"}, []string{"a", "b", "z"})
+	if want := []string{"a", "z"}; !slices.Equal(got, want) {
+		t.Errorf("besides = %q, want %q", got, want)
 	}
-	got := users([]string{lib, base}, clients)
+}
 
-	want := []string{"a", "b"}
-	if !slices.Equal(got, want) {
-		t.Errorf("users = %q, want %q", got, want)
-	}
+// Every module's code is said once, with why.
+func TestAffectedStringEvery(t *testing.T) {
+	r := Affected{Of: 3, Through: "pkg", Most: 1, Every: "x changed"}
 
-	if got := users(nil, clients); len(got) != 0 {
-		t.Errorf("users of nothing = %q, want none", got)
+	want := "**Reconcile:** affects 0 generators and generates the SDK code of every module, 3, " +
+		"since x changed.\n"
+	if got := r.String(); got != want {
+		t.Errorf("String =\n%s\nwant\n%s", got, want)
 	}
 }
 
@@ -112,7 +108,7 @@ func TestAffectedStringBindings(t *testing.T) {
 
 	want := "**Reconcile:** affects 0 generators and generates the SDK code of 1 of 3 " +
 		"modules, and the client bindings of 1 more module.\n" +
-		"\n<details><summary>Modules whose SDK code is generated</summary>\n\n" +
+		"\n<details><summary>Modules whose code the change affects</summary>\n\n" +
 		"- `lib`\n\n</details>\n" +
 		"\n<details><summary>Modules whose client bindings are generated</summary>\n\n" +
 		"- `a`\n\n</details>\n"
