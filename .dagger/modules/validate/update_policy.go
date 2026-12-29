@@ -22,7 +22,7 @@ import (
 )
 
 // updatePolicyFile is the workspace's update policy, from its root.
-const updatePolicyFile = "update-policy.yaml"
+const updatePolicyFile = policy.File
 
 // updatePolicyFiles is what UpdatePolicy reads: the policy, and what finding the
 // marked pins and the requirements of each go.mod reads.

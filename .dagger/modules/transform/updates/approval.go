@@ -9,6 +9,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 )
 
 // Approval returns what says why source's update policy has pins of one package wait for
@@ -18,7 +19,7 @@ import (
 func Approval(
 	ctx context.Context, source tree.Tree,
 ) (func(of []marker.Pin) (why string), error) {
-	p, err := Stated(ctx, source)
+	p, err := policy.Stated(ctx, source)
 	if err != nil {
 		return nil, err
 	}

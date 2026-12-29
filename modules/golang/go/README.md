@@ -227,6 +227,7 @@ a schedule, with a `--nonce` of its own for each run.
 | [`pkg/golist`](pkg/golist)               | Reads the output of go list -json: one JSON object per package, as the go command writes it                                                                                                                                                                                                                                                                                          | yes      |
 | [`pkg/install`](pkg/install)             | Installs on the host, with no container, the tools whose modules build them from source: the commit the module pins, with the go commands the module builds it with, so the binary is the one the module runs                                                                                                                                                                        | no       |
 | [`pkg/module`](pkg/module)               | Holds Go's concepts of a Dagger workspace: its Go files, go.mod and go.sum files, by GoSources, GoMods, GoSums and GoModFiles; its Go modules, each go.mod outside a vendor directory as go work use -r finds them, with GoModules and GoModulesIn, and Each and EachChange to run a step in each at once; and GoLayout, where its Go code lies                                      | no       |
+| [`pkg/private`](pkg/private)             | Says which Go modules a workspace keeps private, so that no public host is asked about one: not a module proxy, a checksum database or a database of vulnerabilities                                                                                                                                                                                                                 | yes      |
 | [`pkg/registration`](pkg/registration)   | Finds the Go packages of a tree that register with a registry: those whose init function calls one of the registry's functions, as a database/sql driver registers itself                                                                                                                                                                                                            | yes      |
 | [`pkg/replaces`](pkg/replaces)           | Writes the replaces of a repository's own Go modules, from any tree                                                                                                                                                                                                                                                                                                                  | no       |
 | [`pkg/vulnerability`](pkg/vulnerability) | Registers with the advisories package the source of the known vulnerabilities of the Go modules a workspace requires: their records from osv.dev, each vulnerability once, as the Go vulnerability database's record when there is one, and the requirements of each release that fixes one, so a floor raises go.mod offline                                                        | no       |
@@ -346,6 +347,17 @@ Dagger SDK, and GoModules and EachChange take Dagger's types.
 
 </details>
 
+<details><summary>pkg/private</summary>
+
+Package private says which Go modules a workspace keeps private, so that no
+public host is asked about one: not a module proxy, a checksum database or a
+database of vulnerabilities.
+
+The workspace's update policy names them, as Renovate's env option does, in the
+form of the go command's own GOPRIVATE.
+
+</details>
+
 <details><summary>pkg/registration</summary>
 
 Package registration finds the Go packages of a tree that register with a
@@ -389,7 +401,7 @@ directory.
 | [`dagger check go-validate/modules/test`](cmd/validate/main.go#L148)                  | fails when a test fails in the Go module, or its tests could not run    |
 | [`dagger check go-validate/planted`](cmd/validate/planted.go#L67)                     | fails when a check of this module misses a planted problem              |
 | [`dagger check go-validate/replaces`](cmd/validate/replaces.go#L36)                   | fails when a replace directive in any go.mod has no reason              |
-| [`dagger generate --generator=go-generate/fix -y`](cmd/generate/fix.go#L36)           | runs go fix in every Go module                                          |
+| [`dagger generate --generator=go-generate/fix -y`](cmd/generate/fix.go#L37)           | runs go fix in every Go module                                          |
 | [`dagger generate --generator=go-generate/modules -y`](cmd/generate/main.go#L111)     | writes the go.mod and go.sum of each hand-written module that has none  |
 | [`dagger generate --generator=go-generate/replaces -y`](cmd/generate/replaces.go#L30) | writes each go.mod's replaces of the repository's own modules           |
 | [`dagger generate --generator=go-generate/tidy -y`](cmd/generate/tidy.go#L40)         | runs go mod tidy in every Go module that is not a Dagger module         |

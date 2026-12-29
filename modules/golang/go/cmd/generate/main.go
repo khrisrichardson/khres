@@ -27,6 +27,7 @@ import (
 	"golang.org/x/mod/modfile"
 
 	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/private"
 	daggertoml "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/dagger/toml"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	attributesdirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/attributes/directory"
@@ -35,7 +36,6 @@ import (
 	"dagger.io/dagger/core"
 
 	"dagger/go-generate/internal/dagger"
-	gotool "dagger/go-generate/internal/dagger/clients/golang"
 )
 
 // GoGenerate writes the workspace's Go modules, and what Go's tools rewrite in
@@ -91,7 +91,7 @@ const unpublished = "v0.0.0-00010101000000-000000000000"
 // module starts from, which others own once written.
 var modulesFiles = declaration.Files{
 	Inputs: slices.Concat(gomodule.PackageFiles,
-		[]string{declaration.AttributesFiles, declaration.Config, "**/" + moduleFile}),
+		[]string{declaration.AttributesFiles, declaration.Config, private.File, "**/" + moduleFile}),
 	Outputs: []declaration.Output{{
 		Kind: declaration.Shared, Beside: "**/" + moduleFile,
 		Paths: []string{goModFile, "go.sum"}, Part: declaration.Seed(),
@@ -140,6 +140,11 @@ func (*GoGenerate) Modules(
 		return nil, err
 	}
 
+	golang, err := toolchain(ctx, src)
+	if err != nil {
+		return nil, err
+	}
+
 	out := src
 	for _, dir := range slices.Sorted(maps.Keys(names)) {
 		has, err := started(ctx, src, dir)
@@ -160,7 +165,7 @@ func (*GoGenerate) Modules(
 
 		files, err := gomodule.WithGoMod(ctx, out, out.Directory(dir), dir, mod,
 			func(source *core.Directory) *core.Changeset {
-				return gotool.New(gotool.GolangOpts{Source: source}).
+				return golang(source).
 					WithWorkDir(dir).
 					WithEnv("GOWORK", "off").
 					Mod().

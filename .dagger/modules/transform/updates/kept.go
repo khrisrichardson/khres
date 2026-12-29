@@ -29,7 +29,7 @@ func Kept(
 		return nil, err
 	}
 
-	p, err := Stated(ctx, source)
+	p, err := policy.Stated(ctx, source)
 	if err != nil {
 		return nil, err
 	}

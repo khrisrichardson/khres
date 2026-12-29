@@ -5,14 +5,15 @@ package main
 
 import (
 	"context"
+	"slices"
 
 	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/private"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
 
 	"dagger/go-generate/internal/dagger"
-	gotool "dagger/go-generate/internal/dagger/clients/golang"
 )
 
 // fixFiles is what Fix reads, the Go packages, and writes: what go fix
@@ -20,7 +21,7 @@ import (
 // from the code and the go directive alone, so only a change here changes
 // what it writes.
 var fixFiles = declaration.Files{
-	Inputs: gomodule.PackageFiles,
+	Inputs: slices.Concat(gomodule.PackageFiles, []string{private.File}),
 	Outputs: []declaration.Output{{
 		Kind: declaration.Shared, Paths: []string{gomodule.GoSources}, Part: declaration.Layout(),
 	}},
@@ -48,9 +49,14 @@ func (*GoGenerate) Fix(
 		return nil, err
 	}
 
+	golang, err := toolchain(ctx, src)
+	if err != nil {
+		return nil, err
+	}
+
 	return gomodule.EachChange(ctx, src, mods,
 		func(_ context.Context, m gomodule.GoModule) (*dagger.Changeset, error) {
-			return gotool.New(gotool.GolangOpts{Source: src}).WithWorkDir(m.Path).
+			return golang(src).WithWorkDir(m.Path).
 				Fix().WithExec([]string{"./..."}).Changes(), nil
 		})
 }

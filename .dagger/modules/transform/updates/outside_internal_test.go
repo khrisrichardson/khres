@@ -134,3 +134,26 @@ func TestWithin(t *testing.T) {
 		t.Errorf("Within = %q; want %q", got, want)
 	}
 }
+
+// A private module stays where it is whatever a rule allows, and any other moves as the
+// rules say.
+func TestOutsideRequired(t *testing.T) {
+	of, err := OutsideRequired(t.Context(), tree.Files{
+		File: "env:\n  GOPRIVATE: example.com/Team\npackageRules:\n- description: tested here\n" +
+			"  matchDepNames: ['pkg:golang/**']\n  allowedVersions: '*'\n",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for path, want := range map[string]string{
+		"example.com/Team/lib": IsPrivate, "example.com/other": "",
+	} {
+		pin := marker.Pin{
+			Symbol: path, Purl: "pkg:golang/" + strings.ToLower(path), Version: "v1.0.0",
+		}
+		if why := of([]marker.Pin{pin})("v1.1.0"); why != want {
+			t.Errorf("%s is kept from v1.1.0 since %q; want %q", path, why, want)
+		}
+	}
+}

@@ -23,7 +23,6 @@ import (
 	"dagger.io/dagger/core"
 
 	"dagger/go-generate/internal/dagger"
-	gotool "dagger/go-generate/internal/dagger/clients/golang"
 )
 
 // updateScript updates the Go modules, run in the pinned Go container at the
@@ -57,7 +56,8 @@ var updateFiles = declaration.Files{
 // cutoff, as releaseAgeDays sets it: a compromised release is usually found and
 // pulled within days. dagger.io/dagger moves to the release dagger.toml's
 // targetVersion names, and stays where it is when dagger.toml sets none. The
-// indirect requirements follow what the direct ones declare. A module's go
+// indirect requirements follow what the direct ones declare. A module that GOPRIVATE of
+// update-policy.yaml's env names is asked for at its own host and no public one. A module's go
 // directive is the one
 // `decision://a-library-names-the-oldest-go-its-dependencies-allow` calls for.
 //
@@ -155,14 +155,19 @@ func updated(
 		return nil, err
 	}
 
-	golang := gotool.New()
-
-	toolchain, err := golang.Env().WithExec([]string{"GOVERSION"}).Container().Stdout(ctx)
+	with, err := toolchain(ctx, source)
 	if err != nil {
 		return nil, err
 	}
 
-	floor, err := directive.Floor(strings.TrimSpace(toolchain))
+	golang := with(nil)
+
+	version, err := golang.Env().WithExec([]string{"GOVERSION"}).Container().Stdout(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	floor, err := directive.Floor(strings.TrimSpace(version))
 	if err != nil {
 		return nil, err
 	}

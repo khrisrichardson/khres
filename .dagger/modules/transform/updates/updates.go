@@ -29,7 +29,7 @@ import (
 )
 
 // File is the workspace's update policy, from its root.
-const File = "update-policy.yaml"
+const File = policy.File
 
 // rule is what a pin transformer lets the pins of one source move to: kustomize's
 // UpdateRule, which refuses a field that it doesn't know.
@@ -45,7 +45,7 @@ type rule struct {
 func Read(
 	ctx context.Context, source tree.Tree, cutoff func(days int) (string, error),
 ) (string, error) {
-	p, err := Stated(ctx, source)
+	p, err := policy.Stated(ctx, source)
 	if err != nil {
 		return "", err
 	}
@@ -66,25 +66,6 @@ func Read(
 	}
 
 	return Of(p, pins, required, transformers, cutoff)
-}
-
-// Stated returns the policy source states, an empty one when it has no File.
-func Stated(ctx context.Context, source tree.Tree) (*policy.Policy, error) {
-	if ok, err := source.Exists(ctx, File); err != nil || !ok {
-		return &policy.Policy{}, err
-	}
-
-	contents, err := source.Contents(ctx, File)
-	if err != nil {
-		return nil, err
-	}
-
-	p, err := policy.Read(contents)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", File, err)
-	}
-
-	return p, nil
 }
 
 // Of returns the rules p has for pins, a workspace's marked ones, as the pin
@@ -168,7 +149,7 @@ func Cutoffs(
 		return nil, err
 	}
 
-	p, err := Stated(ctx, source)
+	p, err := policy.Stated(ctx, source)
 	if err != nil {
 		return nil, err
 	}

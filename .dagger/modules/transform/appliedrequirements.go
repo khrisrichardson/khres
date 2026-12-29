@@ -15,6 +15,7 @@ import (
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	pinsapply "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/apply"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/requirements"
 
 	"dagger/transform/internal/dagger"
@@ -40,6 +41,9 @@ var applyRequirementsFiles = declaration.Files{
 //
 // A module that moves may require another at a newer version than that one is to be at, as
 // one that is held. Then nothing moves, and Reason names both.
+//
+// A private module, one that GOPRIVATE of update-policy.yaml's env names, stays too:
+// something else moves it, and no public host is asked about it.
 // +cache="session"
 func (*Transform) ApplyRequirements(
 	ctx context.Context,
@@ -137,7 +141,12 @@ func requirementLookups(
 		return nil, err
 	}
 
-	listed, err := listVersions(ctx, requirementPins(required, targeted), time.Now())
+	rules, err := policy.Stated(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+
+	listed, err := listVersions(ctx, requirementPins(required, targeted, rules), time.Now())
 	if err != nil {
 		return nil, err
 	}
@@ -184,6 +193,11 @@ func refuseStrayed(
 		return false, err
 	}
 
+	rules, err := policy.Stated(ctx, treedirectory.Tree{Directory: after})
+	if err != nil {
+		return false, err
+	}
+
 	refused := false
 	graphs := map[string]string{}
 
@@ -200,6 +214,7 @@ func refuseStrayed(
 			graph, err = gotool.New(gotool.GolangOpts{Source: after}).
 				WithWorkDir(path.Dir(s.File)).Ctr().
 				WithEnvVariable("GOWORK", "off").
+				WithEnvVariable(policy.GoPrivate, rules.Env.GoPrivate).
 				WithExec([]string{goCommand, "mod", "graph"}).
 				Stdout(ctx)
 			if err != nil {
