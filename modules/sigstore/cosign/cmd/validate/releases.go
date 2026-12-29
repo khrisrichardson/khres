@@ -13,7 +13,7 @@ import (
 	"github.com/sigstore/sigstore-go/pkg/bundle"
 	"github.com/sigstore/sigstore-go/pkg/verify"
 
-	release "github.com/khrisrichardson/khres/modules/cli/cli/api/v1alpha1"
+	"github.com/khrisrichardson/khres/modules/cli/cli/pkg/releases/asset"
 	// Dagger's generated code in this package imports its own core.
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
 	"github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/policy"
@@ -25,7 +25,7 @@ import (
 // itself needs no pin: it is checked against that digest and Sigstore's trusted
 // root. With no rule, it names the bundle's signer, the rule to add once the signer
 // is the one the project says it is.
-func (v *verifier) release(ctx context.Context, rules []policy.Rule, a *release.Asset) error {
+func (v *verifier) release(ctx context.Context, rules []policy.Rule, a *asset.Asset) error {
 	r, ok := policy.Match(rules, a.Repository())
 
 	k := key(r, a.URL()+"@"+a.Digest)
@@ -44,7 +44,7 @@ func (v *verifier) release(ctx context.Context, rules []policy.Rule, a *release.
 }
 
 func (v *verifier) verifyRelease(
-	ctx context.Context, r policy.Rule, governed bool, a *release.Asset,
+	ctx context.Context, r policy.Rule, governed bool, a *asset.Asset,
 ) error {
 	// A rule that skips or denies decides without a bundle, which a project
 	// that signs nothing does not publish.

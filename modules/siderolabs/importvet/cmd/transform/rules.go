@@ -54,7 +54,8 @@ var rulesFiles = declaration.Files{
 // this workspace's code only through each other. The reached packages outside
 // every function's module are the KRM libraries, and each Transformer API,
 // which consumers import for its types, depends on this workspace's code only
-// through them, and its tests on the API too. A package that no KRM function
+// through them and the reached packages in its own module's pkg directory, and
+// its tests on the API too. A package that no KRM function
 // reaches is free of these rules, even in a module that holds a library, so it may
 // depend on Dagger, as one that registers a concept with the engine does.
 //
@@ -248,11 +249,25 @@ func rules(
 				ImportPath: f.Path + "/" + below(f.Module, f.API), Module: f.Path,
 			}
 			files[pathpkg.Join(f.API, config)] = apiRules(own, slices.Concat(
-				[]golist.Package{api}, libraries))
+				[]golist.Package{api}, published(f.Path, reached), libraries))
 		}
 	}
 
 	return files, nil
+}
+
+// published returns the packages of reached in the pkg directory of module, a
+// module's path: those it publishes for other code to import.
+func published(module string, reached []golist.Package) []golist.Package {
+	var out []golist.Package
+
+	for _, p := range reached {
+		if p.Module == module && strings.HasPrefix(p.ImportPath, module+"/pkg/") {
+			out = append(out, p)
+		}
+	}
+
+	return out
 }
 
 // functionRules returns the rule file of the KRM function in dir: it, and
@@ -279,16 +294,17 @@ func functionRules(dir, own string, reached []golist.Package) string {
 // apiRules returns the rule file of a KRM function's Transformer API, which
 // consumers import for its types: it, and everything it imports, never depends
 // on Dagger, and depends on the workspace's code, whose module paths start
-// with own, only through allowed, the API itself, which its tests import, and the
-// libraries.
+// with own, only through allowed: the API itself, which its tests import, what
+// its module publishes, and the libraries.
 func apiRules(own string, allowed []golist.Package) string {
 	var b strings.Builder
 	b.WriteString(generated + "#\n")
 	b.WriteString("# The Transformer API, which consumers import for its types. It, and\n" +
 		"# everything it imports, may depend on this workspace's own code only\n" +
-		"# through itself, for its tests, and the KRM libraries, the packages the\n" +
-		"# KRM functions import outside every KRM function's module, and never on\n" +
-		"# Dagger. importvet applies the last rule that matches.\n")
+		"# through itself, for its tests, the packages of its own module's pkg\n" +
+		"# directory that the KRM functions import, and the KRM libraries, those\n" +
+		"# they import outside every KRM function's module, and never on Dagger.\n" +
+		"# importvet applies the last rule that matches.\n")
 	b.WriteString("rules:\n")
 	writeRule(&b, "deny", "^"+regexp.QuoteMeta(own))
 	writeAllowed(&b, allowed)

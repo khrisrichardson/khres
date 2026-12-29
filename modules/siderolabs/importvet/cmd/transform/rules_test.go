@@ -164,9 +164,29 @@ func TestRulesDenyDaggerToAReachedPackage(t *testing.T) {
 	}
 }
 
+// A Transformer API may import what its own module publishes, the packages of
+// its pkg directory that a KRM function reaches, and not another function's.
+func TestRulesAllowWhatTheModulePublishes(t *testing.T) {
+	const published = own + git + "/pkg/repository"
+
+	files, err := rules(sample, append(slices.Clone(reached),
+		golist.Package{ImportPath: published, Module: own + git}))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got := denied(t, files, git+"/api/v1alpha1", []string{published}); len(got) > 0 {
+		t.Errorf("a Transformer API may not import %s, which its module publishes", published)
+	}
+
+	if got := denied(t, files, apk+"/api/v1alpha1", []string{published}); len(got) != 1 {
+		t.Errorf("a Transformer API may import %s, which another function's module publishes",
+			published)
+	}
+}
+
 // What a KRM function does not reach is denied to it, and a KRM function's
-// own packages to a Transformer API, which reaches the workspace only through
-// the libraries.
+// own internal packages to a Transformer API.
 func TestRulesDenyWhatIsNotReached(t *testing.T) {
 	files, err := rules(sample, reached)
 	if err != nil {

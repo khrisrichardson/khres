@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	release "github.com/khrisrichardson/khres/modules/cli/cli/api/v1alpha1"
+	"github.com/khrisrichardson/khres/modules/cli/cli/pkg/releases/asset"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 )
 
@@ -24,7 +24,7 @@ func TestReleaseAssets(t *testing.T) {
 		[2]string{"latest" + sum, "pkg:oci/wolfi-base?repository_url=" + wolfiBase},
 		[2]string{"v1.0.0", "pkg:github/o/r"},
 	)
-	want := []release.Asset{
+	want := []asset.Asset{
 		{
 			Owner: "siderolabs", Repo: "talos", Name: "talosctl-linux-amd64",
 			Tag: "v1.14.7", Digest: sum[1:],
