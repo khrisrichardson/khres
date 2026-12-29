@@ -112,6 +112,12 @@ type Entrypoint implements ModuleEntrypoint {
             .withCheck
         )
         .withFunction(
+          function("PlantedReleases", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
+            .withDescription("PlantedReleases fails when ReleaseTags misses a planted problem in a release.\n\nIt fails too when ReleaseTags reports releases with none, or passes ones it cannot judge.\n\nIt plants a Git repository's tags and a registry of images, which last as long as the\ncheck, and signs the images' provenance with keys made for it. So nothing leaves the\nengine, and it says nothing of what only a real release has: that cosign tells one\nworkflow's signature from another's.\n\nIts receipt examines ReleaseTags, by its DAG link, and finds each control that did not\nend as it must.")
+            .withSourceMap(sourceMap("planted_releases.go", 56, 1))
+            .withCheck
+        )
+        .withFunction(
           function("PrivateModuleRequests", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("PrivateModuleRequests runs the commands that look up, move, scan and test Go modules on\na workspace that requires a private one, and fails when the private module's name goes\nto any host but its own. It returns a Markdown table of what each asked.\n\nThe commands are those of the workspace, as they are: lookup-requirements,\napply-requirements and advisories of transform, update and move-to of go-generate, and\nmodules/test of go-validate. They run in a second engine, whose every container and\nfunction sends what it asks through a proxy that records it, mitmproxy. The proxy\nanswers a request that names the private module with 404, so the name goes no further,\nand passes on any other, so this needs the network.\n\nA command that asks nothing sends no name, so nothing found is not enough. This could\nnot run, and does not pass, when a command did not end as it must, when a request it has\nto make was not recorded, or when the same command, told nothing of private modules, was\nnot seen to send the name to the public host it asks.\n\nIt shows nothing of the checksum database. Go asks that about a module only once a\nproxy has it, and none has a private one, so no run here ever asked, told or not. Nor\ndoes it see a request that goes past HTTPS_PROXY, as one over SSH does.\n\nIt is not a check, since it starts an engine with nothing cached and takes minutes.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)
@@ -137,6 +143,15 @@ type Entrypoint implements ModuleEntrypoint {
             .withArg("previous", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The tag of the release before, or empty when there is none, which leaves\nnothing to have shipped a vulnerability already.", sourceMap: sourceMap("released.go", 148, 2))
             .withArg("token", typeDef.withObject("Secret").withOptional(true), description: "A GitHub token to read the release before with.", sourceMap: sourceMap("released.go", 151, 2))
             .withArg("database", typeDef.withObject("Directory").withOptional(true), description: "The Go vulnerability database to scan with, as released takes one.", sourceMap: sourceMap("released.go", 154, 2))
+        )
+        .withFunction(
+          function("ReleaseTags", typeDef.withKind(TypeDefKind.STRING_KIND))
+            .withDescription("ReleaseTags fails when the Git tag of a release names another commit than the one its\nimages were built from. It returns a Markdown table of the releases it compared.\n\nA release's tag is what a consumer pins, and nothing signs it. Its images carry signed\nprovenance, which names the repository, the workflow and the commit. So this lists the\nrelease tags of the repository and the versions of its images in the registry, from\nv0.2.0 on, and verifies the provenance of each image as publish.yaml's on main. It finds\na tag that names another commit, one that is gone though images have its version, one that\nno image has, and an image whose provenance is missing, is of another repository or was\nsigned by anyone else.\n\nWhat it cannot see: the version is only the tag of the image, and no part of what is\nsigned. Whoever can write both the registry's tags and the repository's could have both\nname an older release, and this would pass. GitHub's rules for this repository forbid the\nsecond: nobody may move or delete a release's tag there. And an image that the registry\nhas lost in every version is only named, as below.\n\nIt looks for the images of the functions that the workspace has, and that the repository\nhad at each release's commit. One the registry has no public image of, as one no release\nhas published yet, is named under the table and left out. It could not run when that is so\nof every one, or when the registry, the repository or Sigstore cannot be asked.\n\nIt is not a check, since what it reads changes with no change here.")
+            .withCachePolicy(FunctionCachePolicy.PER_SESSION)
+            .withSourceMap(sourceMap("release_tags.go", 71, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("release_tags.go", 73, 2))
+            .withArg("repository", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The GitHub repository that makes the releases, as owner/name.", sourceMap: sourceMap("release_tags.go", 75, 2))
+            .withArg("nonce", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A value made for this one run, which its receipt repeats.", sourceMap: sourceMap("release_tags.go", 78, 2))
         )
         .withFunction(
           function("Released", typeDef.withKind(TypeDefKind.STRING_KIND))
