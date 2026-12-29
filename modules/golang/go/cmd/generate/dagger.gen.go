@@ -102,6 +102,13 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*GoGenerate).Fix(&parent, ctx, ws)
+		case "Held":
+			var parent GoGenerate
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			return nil, (*GoGenerate).Held(&parent, ctx)
 		case "Modules":
 			var parent GoGenerate
 			err = json.Unmarshal(parentJSON, &parent)

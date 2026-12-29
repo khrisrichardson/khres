@@ -44,6 +44,7 @@ type functionSpec struct {
 var functions = []functionSpec{
 	{Name: "goGenerate", Receiver: "GoGenerate", FnName: "", Args: map[string]argumentSpec{"releaseAgeDays": {Required: false, Default: "3", Encoding: "json"}, "movedElsewhere": {Required: false, Default: "", Encoding: "json"}, "privateModules": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "fix", Receiver: "GoGenerate", FnName: "Fix", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "held", Receiver: "GoGenerate", FnName: "Held", Args: map[string]argumentSpec{}},
 	{Name: "modules", Receiver: "GoGenerate", FnName: "Modules", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "moveTo", Receiver: "GoGenerate", FnName: "MoveTo", Args: map[string]argumentSpec{"source": {Required: false, Default: "", Encoding: "string"}, "moves": {Required: true, Default: "", Encoding: "json"}}},
 	{Name: "replaces", Receiver: "GoGenerate", FnName: "Replaces", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
