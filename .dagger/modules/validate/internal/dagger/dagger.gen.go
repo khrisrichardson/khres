@@ -15,14 +15,20 @@ import (
 	"github.com/dagger/querybuilder"
 )
 
+const CacheSharingModeLocked = core.CacheSharingModeLocked
+
+type CacheVolume = core.CacheVolume
 type Changeset = core.Changeset
 type Container = core.Container
+type ContainerAsServiceOpts = core.ContainerAsServiceOpts
 type ContainerWithExecOpts = core.ContainerWithExecOpts
+type ContainerWithMountedCacheOpts = core.ContainerWithMountedCacheOpts
 type Directory = core.Directory
 type File = core.File
 type ID = core.ID
 type Node = core.Node
 type Secret = core.Secret
+type Service = core.Service
 type Workspace = core.Workspace
 
 // Client borrows a shared connection. Its API contains only the bound module.

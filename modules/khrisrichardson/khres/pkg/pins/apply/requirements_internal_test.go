@@ -208,12 +208,24 @@ func TestRequirements_Stale(t *testing.T) {
 }
 
 // Once Go has moved the requirements, one that is where the report has it did not stray,
-// and one that what moved requires at a newer version did, with why it was held.
+// and one that what moved requires at a newer version did, with why it is not to be there:
+// a held one, and a private one, which the report offers no version.
 func TestRequirementMoves_Strayed(t *testing.T) {
+	t.Run("held", func(t *testing.T) { strays(t, pinsreport.Held, "as "+textModule) })
+	t.Run("private", func(t *testing.T) {
+		strays(t, pinsreport.Follows, "the report offers it no such version")
+	})
+}
+
+// strays checks that textModule, which the report has in state, strays when what moved
+// requires it newer, and that the refusal gives why.
+func strays(t *testing.T, state pinsreport.State, why string) {
+	t.Helper()
+
 	source := requiring()
 
 	m, err := Requirements(t.Context(), source, requirementsReport(t, source,
-		map[string]pinsreport.State{netModule: pinsreport.Moves, textModule: pinsreport.Held}), listing())
+		map[string]pinsreport.State{netModule: pinsreport.Moves, textModule: state}), listing())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -251,7 +263,7 @@ func TestRequirementMoves_Strayed(t *testing.T) {
 	}
 
 	for _, says := range []string{
-		textModule, atLater, atFirst, netModule + "@" + atNext, "as " + textModule,
+		textModule, atLater, atFirst, netModule + "@" + atNext, why,
 	} {
 		if !strings.Contains(m.Refused[0].Message, says) {
 			t.Errorf("the refusal says %q; want it to name %q", m.Refused[0].Message, says)

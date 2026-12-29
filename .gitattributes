@@ -114,6 +114,7 @@ modules/dagger/dagger/pkg/dagger/flag/taken.gen.go linguist-generated=true merge
 /pins.json linguist-generated=true merge=generated
 
 # generate/pins
+.dagger/modules/validate/lock.gen.go linguist-generated=true merge=generated
 modules/anchore/grype/cmd/grype/lock.gen.go linguist-generated=true merge=generated
 modules/anchore/syft/cmd/syft/lock.gen.go linguist-generated=true merge=generated
 modules/betterleaks/betterleaks/cmd/betterleaks/lock.gen.go linguist-generated=true merge=generated
@@ -263,6 +264,9 @@ modules/siderolabs/talos/cmd/talosctl/commands.gen.go linguist-generated=true me
 **/registrations.gen.go linguist-generated=true merge=generated
 **/lookups.gen.go linguist-generated=true merge=generated
 **/advisories.gen.go linguist-generated=true merge=generated
+
+# validate/wolfi-lock
+.dagger/modules/validate/apk.lock.json linguist-generated=true merge=generated
 
 # wolfi/lock
 modules/wolfi-dev/os/cmd/wolfi/apk.lock.json linguist-generated=true merge=generated

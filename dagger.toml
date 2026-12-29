@@ -280,6 +280,7 @@ clients = [
   "./modules/kubernetes-sigs/kustomize/cmd/kustomize",
   "./modules/mvdan/sh/cmd/shfmt",
   "./modules/sigstore/cosign/cmd/cosign",
+  "./modules/wolfi-dev/os/cmd/wolfi",
 ]
 
 [modules.talosctl]
