@@ -66,12 +66,17 @@ var tmpl = template.Must(template.New("").Funcs(template.FuncMap{
 // Render executes the named template with data, a Go file as generated.Go
 // renders one.
 func Render(name string, data any) (string, error) {
+	return executed(tmpl, name, data)
+}
+
+// executed is Render of the template that t has by name.
+func executed(t *template.Template, name string, data any) (string, error) {
 	if strings.HasSuffix(name, ".go.tmpl") {
-		return generated.Go(tmpl, name, data)
+		return generated.Go(t, name, data)
 	}
 
 	var buf bytes.Buffer
-	if err := tmpl.ExecuteTemplate(&buf, name, data); err != nil {
+	if err := t.ExecuteTemplate(&buf, name, data); err != nil {
 		return "", fmt.Errorf("render %s: %w", name, err)
 	}
 

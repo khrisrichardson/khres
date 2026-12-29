@@ -9,6 +9,9 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"text/template"
+
+	"dagger/generate/generated/generatedtest"
 
 	record "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
@@ -48,22 +51,40 @@ var installs = []string{
 	record.InstallWolfi, record.InstallRelease, record.InstallSource, record.InstallNpm,
 }
 
-// Every template renders, for every framework, and the Go ones parse as Go.
+// Every template renders, for every framework, and the Go ones parse as Go. The cases
+// render each outcome of each branch, so that no module is the first to.
 func TestRender(t *testing.T) {
+	counted, unrendered, err := generatedtest.Counted(tmpl)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	check := func(label string, tc *Tool) {
+		for _, name := range templateNames(tc.Framework) {
+			checkRendered(t, counted, label+" "+tc.Install+"/"+tc.Framework+"/"+name, name, tc)
+		}
+	}
+
 	for _, install := range installs {
 		for _, framework := range []string{record.Cobra, record.Kingpin, record.Kong, record.Flag} {
-			for _, silent := range []bool{false, true} {
-				if silent && framework != record.Flag ||
-					install == record.InstallNpm && framework != record.Flag {
-					continue
-				}
-
-				tc := renderable(t, framework, silent, install)
-				for _, name := range templateNames(framework) {
-					checkRendered(t, install+"/"+framework+"/"+name, name, tc)
-				}
+			if install == record.InstallNpm && framework != record.Flag {
+				continue
 			}
+
+			check("plain", renderable(t, framework, false, install))
 		}
+
+		check("silent", renderable(t, record.Flag, true, install))
+	}
+
+	for _, framework := range []string{record.Cobra, record.Kong, record.Flag} {
+		check("full", full(t, framework, record.InstallSource))
+	}
+
+	check("full", full(t, record.Flag, record.InstallNpm))
+
+	for _, outcome := range unrendered() {
+		t.Errorf("no case renders %s", outcome)
 	}
 }
 
@@ -148,11 +169,11 @@ func TestRenderArguments(t *testing.T) {
 }
 
 // checkRendered fails t unless template name renders tc as Go that parses, with
-// every field resolved, and, for the module's main file, its environment set.
-func checkRendered(t *testing.T, label, name string, tc *Tool) {
+// every field resolved, and, for the module's main file, its environment set, if any.
+func checkRendered(t *testing.T, of *template.Template, label, name string, tc *Tool) {
 	t.Helper()
 
-	src, err := Render(name, tc)
+	src, err := executed(of, name, tc)
 	if err != nil {
 		t.Errorf("%s: %v", label, err)
 
@@ -163,7 +184,7 @@ func checkRendered(t *testing.T, label, name string, tc *Tool) {
 		t.Errorf("%s: unresolved template field:\n%s", label, src)
 	}
 
-	if (name == mainTmpl || name == flagTmpl) &&
+	if (name == mainTmpl || name == flagTmpl) && tc.Env != nil &&
 		!strings.Contains(src, `ctr.WithEnvVariable("`+widgetEnv+`", "false")`) {
 		t.Errorf("%s sets no %s", label, widgetEnv)
 	}
@@ -244,7 +265,10 @@ func renderable(t *testing.T, framework string, silent bool, install string) *To
 	tc.Commit = testCommit
 
 	if silent {
-		tc.Harmless = []record.HarmlessLine{{Prefix: "note: ", Argument: "-m", Reason: "a note"}}
+		tc.Harmless = []record.HarmlessLine{
+			{Prefix: "note: ", Argument: "-m", Reason: "a note"},
+			{Prefix: "hint: ", Reason: "a hint"},
+		}
 	}
 
 	tc.Apk, tc.ApkVersion, tc.BinPath = widget, "1.14.7-r0", "/usr/bin/widget"
@@ -256,6 +280,27 @@ func renderable(t *testing.T, framework string, silent bool, install string) *To
 	if install == record.InstallSource {
 		tc.Requires = map[string]string{"example.com/built": "v0.5.0", "example.com/both": "v0.2.0"}
 		tc.Floors = map[string]string{"example.com/built": "v0.4.0", "example.com/both": "v0.3.0"}
+	}
+
+	return tc
+}
+
+// full returns renderable's module with what that leaves out: all that a record may say of
+// a CLI besides, a branch to build it from, and what it runs with. It has none of what a
+// module may lack, an environment and floors.
+func full(t *testing.T, framework, install string) *Tool {
+	t.Helper()
+
+	tc := renderable(t, framework, false, install)
+	tc.About, tc.Files = "the widget CLI", map[string]string{"data/tag": "{tag}"}
+	tc.FlagTypes, tc.DockerConfig = signingKeys, true
+	tc.Args, tc.GoRuntime, tc.FindingsExitCodes = []string{"./..."}, true, []int{1, 2}
+	tc.FindingsExitCodesDocumentation = "https://example.com/widget/exit"
+	tc.Runtime = []Pin{{Name: "other", Version: "1.0.0"}}
+	tc.Env, tc.Requires, tc.Floors = nil, nil, nil
+
+	if install == record.InstallSource {
+		tc.Ref, tc.Branch = mainBranch, mainBranch
 	}
 
 	return tc
@@ -313,7 +358,7 @@ func TestPinName(t *testing.T) {
 // templateNames lists the templates a module of framework is written from.
 func templateNames(framework string) []string {
 	names := []string{
-		"dagger-module.toml.tmpl", "gitignore.tmpl", goModTmpl, readmeTmpl,
+		"dagger-module.toml.tmpl", "gitignore.tmpl", goModTmpl, "pinned.tmpl", readmeTmpl,
 	}
 	if framework == record.Flag {
 		return append(names, flagTmpl)
