@@ -11,3 +11,10 @@ install:
   wolfi:
     apk: go-licenses
     binPath: /usr/bin/go-licenses
+    elsewhere:
+      ref: v2.0.1
+      commit: 3e084b0caf710f7bfead967567539214f598c0a2
+      module: .
+      main: .
+      floors:
+        golang.org/x/text: v0.39.0

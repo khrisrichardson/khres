@@ -29,6 +29,10 @@ type Command struct {
 	// Commit is the commit to build. It is not a tag or a branch, which can
 	// move.
 	Commit string
+	// Tag is the release's tag, which must name Commit, or empty. With one, the binary
+	// records the release and Commit as Go does for a build in a checkout of the tag,
+	// and a command that prints the version Go recorded prints it.
+	Tag string
 	// Module is the directory of the go.mod the command is built in, relative to
 	// the root of the repository.
 	Module string
@@ -87,7 +91,16 @@ func (c *Command) Binary(
 		Package: c.Package, Floors: c.Floors, Variables: c.Variables, Symbols: c.Symbols,
 	}
 
-	ctr := toolchain(source).WithWorkdir(c.Module)
+	ctr := toolchain(source)
+	if c.Tag != "" {
+		// The toolchain leaves out .git and every vendor directory. Go reads the release
+		// from the first, and counts a file missing from the second as a change. A checkout
+		// of a commit has no tag.
+		ctr = ctr.WithDirectory(".", source).
+			WithExec([]string{"git", "tag", "--force", c.Tag})
+	}
+
+	ctr = ctr.WithWorkdir(c.Module)
 	if c.goos != "" {
 		ctr = ctr.WithEnvVariable("GOOS", c.goos).WithEnvVariable("GOARCH", c.goarch)
 	}

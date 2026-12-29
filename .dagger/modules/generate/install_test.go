@@ -9,6 +9,7 @@ import (
 	"maps"
 	"net/http"
 	"path"
+	"runtime/debug"
 	"slices"
 	"strings"
 	"testing"
@@ -114,5 +115,42 @@ func TestReleaseAssets(t *testing.T) {
 				t.Errorf("pinned for %q; want %q", got, c.want)
 			}
 		})
+	}
+}
+
+// TestBuildVariables checks that a package's build is read when a build from source would
+// be of the same command, and refused, by what it met, when it would not.
+func TestBuildVariables(t *testing.T) {
+	const name, module = "main.version", "example.com/widget"
+
+	for _, tc := range []struct {
+		path, main, tags, says string
+	}{
+		{module + "/cmd/widget", "./cmd/widget", "netgo,osusergo", ""},
+		{module, ".", "", ""},
+		{module + "/cmd/gadget", "./cmd/widget", "", "cmd/gadget"},
+		{module, ".", "netgo,fancy", "fancy"},
+	} {
+		info := &debug.BuildInfo{
+			Path: tc.path, Main: debug.Module{Path: module},
+			Settings: []debug.BuildSetting{{Key: "-ldflags", Value: "-w -X " + name + "=1.0.0"}},
+		}
+		if tc.tags != "" {
+			info.Settings = append(info.Settings, debug.BuildSetting{Key: "-tags", Value: tc.tags})
+		}
+
+		got, err := buildVariables(info, tc.main)
+		if tc.says == "" {
+			if err != nil || got[name] != "1.0.0" {
+				t.Errorf("%+v: buildVariables = %q, %v", tc, got, err)
+			}
+
+			continue
+		}
+
+		if !errors.Is(err, errRebuild) || !strings.Contains(err.Error(), tc.says) {
+			t.Errorf("%+v: buildVariables = %q, %v; want %v that names %s",
+				tc, got, err, errRebuild, tc.says)
+		}
 	}
 }

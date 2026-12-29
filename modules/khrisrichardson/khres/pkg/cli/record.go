@@ -208,8 +208,7 @@ type WolfiInstall struct {
 	Apk     string `yaml:"apk"`
 	BinPath string `yaml:"binPath"`
 	// Elsewhere is the build from source for a host Wolfi has no package for,
-	// such as one that runs macOS, when the module has one. A record asks for
-	// it with an empty one, elsewhere: {}, and generate/installs fills it in.
+	// such as one that runs macOS, which generate/installs writes.
 	Elsewhere *ElsewhereInstall `yaml:"elsewhere,omitempty"`
 }
 
@@ -226,8 +225,8 @@ type ElsewhereInstall struct {
 	Module string `yaml:"module"`
 	Main   string `yaml:"main"`
 	// Variables are the string variables Wolfi's build of the package sets to the
-	// release, its commit or a date, each by its import path and name: what the CLI
-	// prints as its version.
+	// release, its commit or a date, each by its import path and name: what a CLI
+	// that does not print the version Go recorded prints.
 	Variables map[string]string `yaml:"variables,omitempty"`
 	// Floors are as SourceInstall's.
 	Floors map[string]string `yaml:"floors,omitempty"`

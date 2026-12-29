@@ -14,12 +14,12 @@ type SyftOpts struct {
 	//
 	// A directory for syft to work in.
 	//
-	Source *Directory // syft (../../main.go:42:2)
+	Source *Directory // syft (../../main.go:50:2)
 }
 
 // New installs syft at the version pinned in pinned.go, with source
 // mounted at /mnt as the working directory when given.
-func (r *Query) Syft(opts ...SyftOpts) *Syft { // syft (../../main.go:39:1)
+func (r *Query) Syft(opts ...SyftOpts) *Syft { // syft (../../main.go:47:1)
 	q := r.query.Select("syft")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument
@@ -44,7 +44,7 @@ func New(opts ...SyftOpts) *Syft {
 }
 
 // Syft runs syft in a container.
-type Syft struct { // syft (../../main.go:32:6)
+type Syft struct { // syft (../../main.go:40:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -207,15 +207,21 @@ func (r *Syft) Attest(opts ...SyftAttestOpts) *SyftCommand { // syft (../../comm
 // SyftBinaryOpts contains options for Syft.Binary
 type SyftBinaryOpts struct {
 	//
-	// The operating system and architecture to run it on, linux/amd64 or
-	// linux/arm64, or the container's own when it is empty.
+	// The operating system and architecture to run it on, as darwin/arm64, or the
+	// container's own when it is empty.
 	//
-	Platform Platform // syft (../../main.go:63:2)
+	Platform Platform // syft (../../main.go:77:2)
 }
 
 // Binary returns syft itself, for another module to install in its own
-// container, or, from the package of another platform, for a host to run.
-func (r *Syft) Binary(opts ...SyftBinaryOpts) *File { // syft (../../main.go:59:1)
+// container, or, for a host to run, from the package of another platform, or built
+// from source for one Wolfi has no package for.
+//
+// The build from source is of the release the package ships, at the commit Wolfi
+// built it from. Its Go dependencies are that release's own, but for those that a
+// vulnerability scan has raised, which tool.yaml lists. Wolfi's package may raise
+// others.
+func (r *Syft) Binary(opts ...SyftBinaryOpts) *File { // syft (../../main.go:73:1)
 	q := r.query.Select("binary")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `platform` optional argument
@@ -303,7 +309,7 @@ func (r *Syft) Convert(opts ...SyftConvertOpts) *SyftCommand { // syft (../../co
 }
 
 // The container with syft as its entrypoint.
-func (r *Syft) Ctr() *Container { // syft (../../main.go:34:2)
+func (r *Syft) Ctr() *Container { // syft (../../main.go:42:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -402,7 +408,7 @@ func (r *Syft) Login(opts ...SyftLoginOpts) *SyftCommand { // syft (../../comman
 
 // Pinned returns the version of syft pinned in pinned.go, for a
 // module that must build against the same one.
-func (r *Syft) Pinned(ctx context.Context) (string, error) { // syft (../../main.go:74:1)
+func (r *Syft) Pinned(ctx context.Context) (string, error) { // syft (../../main.go:127:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -556,7 +562,7 @@ func (r *Syft) Scan(opts ...SyftScanOpts) *SyftCommand { // syft (../../commands
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *Syft) Terminal() *Container { // syft (../../main.go:103:1)
+func (r *Syft) Terminal() *Container { // syft (../../main.go:156:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -590,7 +596,7 @@ func (r *Syft) Version(opts ...SyftVersionOpts) *SyftCommand { // syft (../../co
 }
 
 // WithCtr returns a Syft running in ctr.
-func (r *Syft) WithCtr(ctr *Container) *Syft { // syft (../../main.go:79:1)
+func (r *Syft) WithCtr(ctr *Container) *Syft { // syft (../../main.go:132:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -604,7 +610,7 @@ func (r *Syft) WithCtr(ctr *Container) *Syft { // syft (../../main.go:79:1)
 // WithDockerConfig returns a Syft that logs in to registries with config,
 // a config.json as docker login writes it: it mounts config, and names its
 // directory in DOCKER_CONFIG, which syft reads.
-func (r *Syft) WithDockerConfig(config *Secret) *Syft { // syft (../../main.go:86:1)
+func (r *Syft) WithDockerConfig(config *Secret) *Syft { // syft (../../main.go:139:1)
 	assertNotNil("config", config)
 	q := r.query.Select("withDockerConfig")
 	q = q.Arg("config", config)
@@ -616,7 +622,7 @@ func (r *Syft) WithDockerConfig(config *Secret) *Syft { // syft (../../main.go:8
 }
 
 // WithExec runs syft with args and returns the Syft left after it.
-func (r *Syft) WithExec(args []string) *Syft { // syft (../../main.go:96:1)
+func (r *Syft) WithExec(args []string) *Syft { // syft (../../main.go:149:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 

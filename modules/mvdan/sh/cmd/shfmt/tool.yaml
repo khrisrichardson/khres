@@ -14,3 +14,10 @@ install:
   wolfi:
     apk: shfmt
     binPath: /usr/bin/shfmt
+    elsewhere:
+      ref: v3.15.0
+      commit: 967d10da4ad3279b595dfe8cb514839b2c443314
+      module: .
+      main: ./cmd/shfmt
+      variables:
+        main.version: v3.15.0

@@ -328,7 +328,7 @@ source = "modules/mvdan/gofumpt/cmd/gofumpt"
 [sdks.go.scopes."modules/mvdan/gofumpt/cmd/gofumpt"]
 is-module = true
 name = "gofumpt"
-clients = ["./modules/wolfi-dev/os/cmd/wolfi"]
+clients = ["./modules/golang/go/cmd/golang", "./modules/wolfi-dev/os/cmd/wolfi"]
 
 [modules.gofumpt-transform]
 source = "modules/mvdan/gofumpt/cmd/transform"
@@ -344,7 +344,7 @@ source = "modules/mvdan/sh/cmd/shfmt"
 [sdks.go.scopes."modules/mvdan/sh/cmd/shfmt"]
 is-module = true
 name = "shfmt"
-clients = ["./modules/wolfi-dev/os/cmd/wolfi"]
+clients = ["./modules/golang/go/cmd/golang", "./modules/wolfi-dev/os/cmd/wolfi"]
 
 [modules.shfmt-transform]
 source = "modules/mvdan/sh/cmd/transform"
@@ -413,7 +413,7 @@ source = "modules/rhysd/actionlint/cmd/actionlint"
 [sdks.go.scopes."modules/rhysd/actionlint/cmd/actionlint"]
 is-module = true
 name = "actionlint"
-clients = ["./modules/wolfi-dev/os/cmd/wolfi"]
+clients = ["./modules/golang/go/cmd/golang", "./modules/wolfi-dev/os/cmd/wolfi"]
 
 [modules.actionlint-validate]
 source = "modules/rhysd/actionlint/cmd/validate"
@@ -470,10 +470,7 @@ source = "modules/anchore/syft/cmd/syft"
 [sdks.go.scopes."modules/anchore/syft/cmd/syft"]
 is-module = true
 name = "syft"
-clients = [
-  "./modules/spf13/cobra/cmd/generate",
-  "./modules/wolfi-dev/os/cmd/wolfi",
-]
+clients = ["./modules/golang/go/cmd/golang", "./modules/spf13/cobra/cmd/generate", "./modules/wolfi-dev/os/cmd/wolfi"]
 
 [modules.cosign]
 source = "modules/sigstore/cosign/cmd/cosign"
@@ -507,10 +504,7 @@ source = "modules/anchore/grype/cmd/grype"
 [sdks.go.scopes."modules/anchore/grype/cmd/grype"]
 is-module = true
 name = "grype"
-clients = [
-  "./modules/spf13/cobra/cmd/generate",
-  "./modules/wolfi-dev/os/cmd/wolfi",
-]
+clients = ["./modules/golang/go/cmd/golang", "./modules/spf13/cobra/cmd/generate", "./modules/wolfi-dev/os/cmd/wolfi"]
 
 [modules.wolfi]
 source = "modules/wolfi-dev/os/cmd/wolfi"
@@ -677,10 +671,7 @@ source = "modules/bufbuild/buf/cmd/buf"
 [sdks.go.scopes."modules/bufbuild/buf/cmd/buf"]
 is-module = true
 name = "buf"
-clients = [
-  "./modules/spf13/cobra/cmd/generate",
-  "./modules/wolfi-dev/os/cmd/wolfi",
-]
+clients = ["./modules/golang/go/cmd/golang", "./modules/spf13/cobra/cmd/generate", "./modules/wolfi-dev/os/cmd/wolfi"]
 
 [modules.cbomkit-theia]
 source = "modules/cbomkit/cbomkit-theia/cmd/cbomkit-theia"
@@ -887,10 +878,7 @@ source = "modules/google/go-licenses/cmd/go-licenses"
 [sdks.go.scopes."modules/google/go-licenses/cmd/go-licenses"]
 is-module = true
 name = "go-licenses"
-clients = [
-  "./modules/spf13/cobra/cmd/generate",
-  "./modules/wolfi-dev/os/cmd/wolfi",
-]
+clients = ["./modules/golang/go/cmd/golang", "./modules/spf13/cobra/cmd/generate", "./modules/wolfi-dev/os/cmd/wolfi"]
 
 [modules.dprint]
 source = "modules/dprint/dprint/cmd/dprint"

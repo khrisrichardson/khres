@@ -4,7 +4,7 @@ main.go.tmpl and flag.go.tmpl:
 
   wolfi    the Wolfi package that ships the CLI's release, built with a Go no
            older than this workspace's; for a host Wolfi has no package for,
-           the same release built from source, when tool.yaml says elsewhere
+           the same release built from source, as tool.yaml says elsewhere
   release  the CLI's GitHub release asset for the engine's platform, refused
            unless it matches its pinned digest
   source   built here, from the commit of the pinned tag, or of the head of the
@@ -156,6 +156,9 @@ func fromSource() *build.Command {
 		// commit a moved tag names, so the move shows in review.
 {{- end}}
 		Commit:  {{if and .Platform (not .Files)}}"{{.Commit}}"{{else}}commit{{end}},
+{{- if .Platform}}
+		Tag:     {{if .Files}}tag{{else}}"{{.Ref}}"{{end}},
+{{- end}}
 		Module:  {{if .Platform}}"{{.Module}}"{{else}}module{{end}},
 		Package: {{if .Platform}}"{{.Pkg}}"{{else}}pkg{{end}},
 {{- if .Files}}
@@ -226,6 +229,11 @@ func (m *{{.Type}}) Binary(
 // Binary returns {{.Bin}} itself, for another module to install in its own
 // container, or, for a host to run, from the package of another platform, or built
 // from source for one Wolfi has no package for.
+//
+// The build from source is of the release the package ships, at the commit Wolfi
+// built it from. Its Go dependencies are that release's own, but for those that a
+// vulnerability scan has raised, which tool.yaml lists. Wolfi's package may raise
+// others.
 func (m *{{.Type}}) Binary(
 	// The operating system and architecture to run it on, as darwin/arm64, or the
 	// container's own when it is empty.

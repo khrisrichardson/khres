@@ -2,6 +2,6 @@
   "version": 1,
   "files": {
     "dagger.gen.go": "2847ad8b1aedbb5578b3cb84c5199cfdc6291a9711b9053709a06407effeab2f",
-    "govulncheck.gen.go": "80e3c951849b98fd1047b42f613dced0e472f86fc00a1b433af5fe9a5940a69e"
+    "govulncheck.gen.go": "7ecb6ea0f29e215c592ddd6eb739070d28ec0cec415ed9fe364d75da834293a9"
   }
 }

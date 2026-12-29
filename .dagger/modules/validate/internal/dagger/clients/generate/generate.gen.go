@@ -155,7 +155,7 @@ func (r *Generate) UnmarshalJSON(bs []byte) error {
 // InstalledBinary returns the CLI of the tool module at module in source, as the
 // module installs it from a Wolfi package or a build from source: the binary its
 // container runs, for a check to compare with another way of installing it.
-func (r *Generate) InstalledBinary(source *Directory, module string) *File { // generate (../../installs.go:194:1)
+func (r *Generate) InstalledBinary(source *Directory, module string) *File { // generate (../../installs.go:193:1)
 	assertNotNil("source", source)
 	q := r.query.Select("installedBinary")
 	q = q.Arg("source", source)
@@ -189,20 +189,19 @@ func (r *Generate) InstalledBinary(source *Directory, module string) *File { // 
 // record says the build requires stays raised to that version until the pinned
 // source requires it itself; Installs then drops it, and says so.
 //
-// Wolfi has packages for Linux alone. A module that installs one, and whose record
-// asks for elsewhere, also builds the release that package ships from source, for a
-// host that runs macOS. Installs writes how: the commit the package's SBOM says
-// Wolfi built it from, which the release's tag must name too, the variables
-// that build set to the release, the commit or a date, and floors of its own. A package
-// whose binary records no variable that holds the release is an error, since its CLI
-// would print another version when built here. When the package's pin moves, so does all of
-// that. A tag that names another commit than the record of the same release is an
-// error that names both, and changes nothing.
+// Wolfi has packages for Linux alone. A module that installs one also builds the release
+// that package ships from source, for a host that runs macOS. Installs writes how: the
+// commit the package's SBOM says Wolfi built it from, which the release's tag must name
+// too, the variables that build set to the release, the commit or a date, and floors of
+// its own. A package whose binary records the release neither in a variable nor as the
+// version Go recorded is an error, since nothing then shows what the build must print.
+// When the package's pin moves, so does all of that. A tag that names another commit
+// than the record of the same release is an error that names both, and changes nothing.
 //
 // It writes the record's install form, which Tools writes the module from, and
 // the CLI's pins in pinned.go, which the pin transformers keep current from then
 // on.
-func (r *Generate) Installs(ws *Workspace) *Generator { // generate (../../installs.go:94:1)
+func (r *Generate) Installs(ws *Workspace) *Generator { // generate (../../installs.go:93:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("installs")
 	q = q.Arg("ws", ws)
@@ -232,7 +231,7 @@ func (r *Generate) Inventory(ws *Workspace) *Generator { // generate (../../inve
 
 // PinnedRelease returns the tag of the release that the tool module at module in source
 // installs, as its pinned.go pins it: that of a Wolfi package is the one it ships.
-func (r *Generate) PinnedRelease(ctx context.Context, source *Directory, module string) (string, error) { // generate (../../installs.go:135:1)
+func (r *Generate) PinnedRelease(ctx context.Context, source *Directory, module string) (string, error) { // generate (../../installs.go:134:1)
 	assertNotNil("source", source)
 	if r.pinnedRelease != nil {
 		return *r.pinnedRelease, nil
@@ -274,7 +273,7 @@ func (r *Generate) Pins(ws *Workspace) *Generator { // generate (../../pins.go:3
 // to choose the record's floors, for a check to scan again. The one the module
 // installs is the same but for the symbols, without which govulncheck reports
 // vulnerabilities a binary does not reach.
-func (r *Generate) SourceBinary(source *Directory, module string) *File { // generate (../../installs.go:164:1)
+func (r *Generate) SourceBinary(source *Directory, module string) *File { // generate (../../installs.go:163:1)
 	assertNotNil("source", source)
 	q := r.query.Select("sourceBinary")
 	q = q.Arg("source", source)

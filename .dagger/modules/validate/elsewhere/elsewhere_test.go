@@ -20,21 +20,23 @@ const (
 	gadget = "modules/a/gadget/cmd/gadget"
 	head   = "cli:\n  repo: github.com/a/b\n  pkg: cmd/b\nframework:\n  flag: {}\n" +
 		"install:\n  wolfi:\n    apk: b\n    binPath: /usr/bin/b\n"
+	source = "cli:\n  repo: github.com/a/c\n  pkg: cmd/c\nframework:\n  flag: {}\n" +
+		"install:\n  source: {}\n"
 	built = head + "    elsewhere:\n      ref: v1.0.0\n      commit: abc\n      module: .\n" +
 		"      main: ./cmd/b\n"
 )
 
-// Judge examines every record, asks which release is pinned of a module with a build for
-// other hosts alone, and finds one of another release and one not written yet.
+// Judge examines every record, asks which release is pinned of a module that installs a
+// Wolfi package alone, and finds one of another release and one not written yet.
 func TestJudge(t *testing.T) {
 	for name, tc := range map[string]struct {
 		record, pinned, says string
 	}{
 		"the release pinned": {built, "v1.0.0", ""},
 		"another release":    {built, "v1.0.1", "builds v1.0.0 for hosts Wolfi has no"},
-		"not written yet":    {head + "    elsewhere: {}\n", "v1.0.0", "does not say how yet"},
+		"not written yet":    {head, "v1.0.0", "builds nothing for hosts Wolfi has no"},
 	} {
-		files := tree.Files{widget + "/" + cli.File: tc.record, gadget + "/" + cli.File: head}
+		files := tree.Files{widget + "/" + cli.File: tc.record, gadget + "/" + cli.File: source}
 
 		got, err := elsewhere.Judge(t.Context(), files,
 			func(_ context.Context, module string) (string, error) {
