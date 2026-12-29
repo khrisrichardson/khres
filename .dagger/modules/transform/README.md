@@ -13,7 +13,7 @@ under the project it wraps, in [`modules`](../../../modules).
 
 | Generator                                         | What it does                                                                  |
 | :------------------------------------------------ | :---------------------------------------------------------------------------- |
-| [`transform/advisories`](advisories.go#L54)       | Advisories writes advisories.json, the workspace's known vulnerabilities      |
+| [`transform/advisories`](advisories.go#L56)       | Advisories writes advisories.json, the workspace's known vulnerabilities      |
 | [`transform/attributes`](attributes.go#L44)       | Attributes marks in .gitattributes each file a generator writes whole         |
 | [`transform/docs`](docs.go#L75)                   | Docs writes the READMEs' reference tables from the code and the accepted list |
 | [`transform/floors`](floors.go#L46)               | Floors raises every pin past its known vulnerabilities                        |
@@ -193,12 +193,28 @@ has Go move them, tidy every module and set its go directive. A module that
 moves may require another at a newer version than that one is to be at, as one
 the policy holds. Then nothing moves, and `reason` names both. A workspace that
 uses it sets `movedElsewhere` for `go-generate`, whose `update` then moves none:
-`update` reads neither a report nor the policy.
+`update` reads no report, and none of the policy's rules.
 
 A refusal does not fail the call of either: a run with a pin or a requirement
 refused has the `outcome` `findings`, one that could not judge them all has
 `could not run`, and `dagger call` exits 0. A job that applies a report should
 read `outcome` and fail on anything but `clean`.
+
+A workspace names its private Go modules in `update-policy.yaml` too, as
+Renovate's own [`env`](https://docs.renovatebot.com/configuration-options/#env)
+option does, in the pattern form of Go's `GOPRIVATE`:
+
+```yaml
+env:
+  GOPRIVATE: example.com/team,*.example.net
+```
+
+No public host is then asked about a module whose path starts so.
+`lookup-requirements` skips it and stays clean, `apply-requirements` leaves it
+to whatever else moves it, `transform/advisories` looks up no vulnerability of
+it, and `go-generate` has Go read it from its own host. Dagger's Go SDK, which
+tidies the Dagger modules, and the checks that download modules do not read the
+list.
 
 `transform`'s `apply` moves pins to the versions a lookup report offers,
 Renovate's `report.json` with each package named by its purl, as `pins.json`

@@ -715,6 +715,9 @@ name or range that is a regular expression, a name that starts with ! to leave
 pins out, an age in another unit, and a rule without a description, since what
 is passed over would look as if it held.
 
+It also names the workspace's private Go modules, in Renovate's env option,
+since what looks a pin up must not ask a public host about one.
+
 </details>
 
 <details><summary>pkg/pins/renovate</summary>

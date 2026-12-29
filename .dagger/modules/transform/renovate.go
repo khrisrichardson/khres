@@ -17,6 +17,7 @@ import (
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 	pinsrenovate "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/renovate"
 
 	"dagger/transform/internal/dagger"
@@ -81,7 +82,7 @@ func (t *Transform) askRenovate(ctx context.Context, source tree.Tree) (*moves.L
 func (t *Transform) askAbout(
 	ctx context.Context, source tree.Tree, pins []pinsrenovate.Pin,
 ) (*moves.LookedUp, error) {
-	rules, err := updates.Stated(ctx, source)
+	rules, err := policy.Stated(ctx, source)
 	if err != nil {
 		return nil, err
 	}

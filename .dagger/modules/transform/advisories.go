@@ -6,6 +6,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	packageurl "github.com/package-url/packageurl-go"
@@ -29,10 +30,11 @@ const advisoriesFile = "advisories.json"
 
 // advisoriesFiles is what Advisories reads, the files that pin what each
 // registered source reads advisories of, as advisories.gen.go joins them, and
+// the one that names the private Go modules, and
 // writes: the advisories, in this module. It follows the network, so no change
 // affects it.
 var advisoriesFiles = declaration.Files{
-	Inputs:  advisorySourceFiles,
+	Inputs:  slices.Concat(advisorySourceFiles, []string{updates.File}),
 	Network: true,
 	Outputs: []declaration.Output{
 		{Kind: declaration.Exclusive, InModule: true, Paths: []string{advisoriesFile}},

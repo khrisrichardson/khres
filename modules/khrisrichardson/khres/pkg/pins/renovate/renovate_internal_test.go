@@ -434,6 +434,7 @@ func TestAsked_Found_Refused(t *testing.T) {
 			Pin:    pinned(t, "pkg:github/actions/checkout", "actions/checkout@"+later).Pin,
 			Untold: errors.New("the repository could not be read"),
 		},
+		{Module: "example.com/team/lib", Elsewhere: "it is private"},
 	}
 	a := asking(t, anyVersion, pins...)
 
@@ -441,6 +442,10 @@ func TestAsked_Found_Refused(t *testing.T) {
 
 	for i := range a.Runs {
 		run := &a.Runs[i]
+		if strings.Contains(run.Config+run.Packages, "example.com/team") {
+			t.Errorf("%s is asked about a pin that something else moves", run.Registry)
+		}
+
 		of := answer(t, run, nil)
 
 		switch run.Registry {
@@ -467,6 +472,7 @@ func TestAsked_Found_Refused(t *testing.T) {
 		{state: pinsreport.Follows, why: "dagger.toml"},
 		{why: "no tag"},
 		{why: "could not be read"},
+		{state: pinsreport.Follows, why: "it is private"},
 	} {
 		if f := &found[i]; f.State != want.state || !strings.Contains(f.Why, want.why) {
 			t.Errorf("%s: found %+v, want state %d for %q", pins[i].Purl, f, want.state, want.why)

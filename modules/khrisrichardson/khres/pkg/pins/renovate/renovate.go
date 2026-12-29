@@ -50,6 +50,9 @@ type Pin struct {
 	// Follows is the file of the workspace the pin is written from, which is not looked
 	// up, or empty.
 	Follows string
+	// Elsewhere is why the pin is not looked up though it may have a newer version, since
+	// something else moves it, or empty.
+	Elsewhere string
 	// Tag is the Git tag that names the commit of a pin with no version beside it, as a
 	// GitHub Action's, or empty when none does.
 	Tag string
@@ -154,7 +157,7 @@ func Ask(pins []Pin, rules *policy.Policy, releaseAgeDays int) (*Asked, error) {
 	of := map[string][]int{}
 
 	for i := range pins {
-		if pins[i].Follows != "" {
+		if pins[i].Follows != "" || pins[i].Elsewhere != "" {
 			continue
 		}
 
@@ -223,6 +226,8 @@ func (a *Asked) Found(answers map[string]Answer) (found []pinsreport.Found, prob
 		case a.pins[i].Follows != "":
 			found[i].State = pinsreport.Follows
 			found[i].Why = "it is written from " + a.pins[i].Follows
+		case a.pins[i].Elsewhere != "":
+			found[i].State, found[i].Why = pinsreport.Follows, a.pins[i].Elsewhere
 		case a.unasked[i] != nil:
 			found[i].Why = a.unasked[i].Error()
 		case refused[registry] != nil:

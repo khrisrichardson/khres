@@ -13,27 +13,55 @@
 // is a regular expression, a name that starts with ! to leave pins out, an age in
 // another unit, and a rule without a description, since what is passed over would look
 // as if it held.
+//
+// It also names the workspace's private Go modules, in Renovate's env option, since
+// what looks a pin up must not ask a public host about one.
 package policy
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
+	"path"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
 
 	"go.yaml.in/yaml/v3"
+	"golang.org/x/mod/module"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/pattern"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 )
+
+// File is a workspace's update policy, from its root.
+const File = "update-policy.yaml"
 
 // Policy is a workspace's rules for its pins. A later rule overrides an earlier one
 // that matches the same pin, option by option.
 type Policy struct {
+	Env          Env    `yaml:"env"`
 	PackageRules []Rule `yaml:"packageRules"`
+}
+
+// Env are the variables that a lookup runs with.
+type Env struct {
+	// GoPrivate names the workspace's private Go modules, as GOPRIVATE does for the go
+	// command: patterns of the start of a module path, separated by commas.
+	GoPrivate string `yaml:"GOPRIVATE"`
+}
+
+// GoPrivate is the go command's variable for its private modules. With it set, Go reads
+// one from its own host, and never asks a module proxy or a checksum database about it.
+const GoPrivate = "GOPRIVATE"
+
+// Private reports whether the Go module of that path is a private one, as the go command
+// reads GoPrivate. No public host is to be asked about it.
+func (p *Policy) Private(modulePath string) bool {
+	return module.MatchPrefixPatterns(p.Env.GoPrivate, modulePath)
 }
 
 // Rule is what the pins it matches may move to. It matches a pin that every matcher
@@ -78,6 +106,25 @@ type Update struct {
 	Approval string
 }
 
+// Stated returns the policy source states, an empty one when it has no File.
+func Stated(ctx context.Context, source tree.Tree) (*Policy, error) {
+	if ok, err := source.Exists(ctx, File); err != nil || !ok {
+		return &Policy{}, err
+	}
+
+	contents, err := source.Contents(ctx, File)
+	if err != nil {
+		return nil, err
+	}
+
+	p, err := Read(contents)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", File, err)
+	}
+
+	return p, nil
+}
+
 // Read returns the policy contents state. It fails on an option that is not a Rule's,
 // and on a rule that matches or states nothing.
 func Read(contents string) (*Policy, error) {
@@ -94,6 +141,10 @@ func Read(contents string) (*Policy, error) {
 	}
 
 	var errs []error
+
+	if err := checkPrivate(p.Env.GoPrivate); err != nil {
+		errs = append(errs, fmt.Errorf("env: %s: %w", GoPrivate, err))
+	}
 
 	for i := range p.PackageRules {
 		if err := p.PackageRules[i].check(); err != nil {
@@ -241,6 +292,27 @@ func (r *Rule) check() error {
 		_, err := days(r.MinimumReleaseAge)
 
 		return err
+	}
+
+	return nil
+}
+
+// checkPrivate returns why a pattern of patterns, a value of GOPRIVATE, can match no
+// module path, or nil. Go passes over such a one, and the path it is for goes to public
+// hosts with nothing said.
+func checkPrivate(patterns string) error {
+	if patterns == "" {
+		return nil
+	}
+
+	for of := range strings.SplitSeq(patterns, ",") {
+		if of == "" || strings.HasPrefix(of, "/") || strings.ContainsAny(of, " \t\r\n:@") {
+			return fmt.Errorf("%q does not start a module path; state one as example.com/team", of)
+		}
+
+		if _, err := path.Match(of, ""); err != nil {
+			return fmt.Errorf("%q is a pattern that cannot be read", of)
+		}
 	}
 
 	return nil

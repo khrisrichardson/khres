@@ -38,8 +38,8 @@ const (
 	Moves
 	// Held is a pin with a newer version that it does not move to yet.
 	Held
-	// Follows is a pin written from a file of the workspace, which no lookup
-	// moves.
+	// Follows is a pin that no lookup moves: one written from a file of the
+	// workspace, or that something else moves.
 	Follows
 )
 

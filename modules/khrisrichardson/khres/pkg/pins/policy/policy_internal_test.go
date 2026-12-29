@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 )
 
@@ -228,12 +229,19 @@ func TestReadRefuses(t *testing.T) {
 		why      = listed + "{allowedVersions: '*', description: why, "
 		notDays  = "whole number of days"
 		notAName = "neither a name"
+		notAPath = "does not start a module path"
 		noWhy    = "no description"
 		regex    = "regular expression"
 	)
 
 	for contents, want := range map[string]string{
 		"extends: [config:recommended]":                     "field extends not found",
+		"env: {GOPROXY: example.com}":                       "field GOPROXY not found",
+		"env: {GOPRIVATE: 'https://example.com/team'}":      notAPath,
+		"env: {GOPRIVATE: 'example.com/a, example.com/b'}":  notAPath,
+		"env: {GOPRIVATE: 'example.com/a,'}":                notAPath,
+		"env: {GOPRIVATE: '/example.com'}":                  notAPath,
+		"env: {GOPRIVATE: 'example.com/[a'}":                "cannot be read",
 		"packageRules: []\n---\na: b":                       "one YAML document",
 		listed + "{description: a, matchDepNames: [a]}":     "(a): it states nothing",
 		listed + "{description: a, allowedVersions: a}":     "it matches every pin",
@@ -257,5 +265,50 @@ func TestReadRefuses(t *testing.T) {
 
 	if p := parsed(t, "# no rule yet\n"); len(p.PackageRules) != 0 {
 		t.Errorf("an empty policy has rules: %+v", p)
+	}
+}
+
+// TestStated checks that a workspace's policy is read, that one without a policy states
+// nothing, and that an error names the file.
+func TestStated(t *testing.T) {
+	const modules = "example.com/team,*.example.net"
+
+	p, err := Stated(t.Context(), tree.Files{File: "env:\n  GOPRIVATE: \"" + modules + "\"\n"})
+	if err != nil || p.Env.GoPrivate != modules {
+		t.Errorf("Stated = %+v, %v; want %s private", p, err, modules)
+	}
+
+	p, err = Stated(t.Context(), tree.Files{})
+	if err != nil || p.Env.GoPrivate != "" || len(p.PackageRules) != 0 {
+		t.Errorf("Stated without a policy = %+v, %v; want an empty one", p, err)
+	}
+
+	if _, err = Stated(t.Context(), tree.Files{File: "extends: []"}); err == nil ||
+		!strings.Contains(err.Error(), File) {
+		t.Errorf("Stated of what is no policy: %v; want an error that names %s", err, File)
+	}
+}
+
+// TestPolicy_Private checks that a module is private by the start of its path, as Go
+// reads GOPRIVATE, and that none is without it.
+func TestPolicy_Private(t *testing.T) {
+	p := parsed(t, "env: {GOPRIVATE: 'example.com/team,*.internal.example'}")
+
+	for path, want := range map[string]bool{
+		"example.com/team":            true,
+		"example.com/team/lib/v2":     true,
+		"git.internal.example/x":      true,
+		"example.com/teammate":        false,
+		"example.com":                 false,
+		"golang.org/x/mod":            false,
+		"github.com/example.com/team": false,
+	} {
+		if got := p.Private(path); got != want {
+			t.Errorf("Private(%s) = %t; want %t", path, got, want)
+		}
+	}
+
+	if parsed(t, "").Private("example.com/team") {
+		t.Error("a module is private without a policy")
 	}
 }

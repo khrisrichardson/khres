@@ -36,7 +36,7 @@ func (r *GoGenerate) WithGraphQLQuery(q *querybuilder.Selection) *GoGenerate {
 // maps.Copy for a loop that copies a map, keeping what the code does.
 //
 // Its stale check fails when go fix would still rewrite a Go file.
-func (r *GoGenerate) Fix(ws *Workspace) *Generator { // go-generate (../../fix.go:36:1)
+func (r *GoGenerate) Fix(ws *Workspace) *Generator { // go-generate (../../fix.go:37:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("fix")
 	q = q.Arg("ws", ws)
@@ -171,7 +171,8 @@ func (r *GoGenerate) Tidy(ws *Workspace) *Generator { // go-generate (../../tidy
 // cutoff, as releaseAgeDays sets it: a compromised release is usually found and
 // pulled within days. dagger.io/dagger moves to the release dagger.toml's
 // targetVersion names, and stays where it is when dagger.toml sets none. The
-// indirect requirements follow what the direct ones declare. A module's go
+// indirect requirements follow what the direct ones declare. A module that GOPRIVATE of
+// update-policy.yaml's env names is asked for at its own host and no public one. A module's go
 // directive is the one
 // `decision://a-library-names-the-oldest-go-its-dependencies-allow` calls for.
 //

@@ -45,7 +45,8 @@ const goCommand = "go"
 // has them. A new major version is held, since it is another module by another path, and
 // so is a version its authors withdrew, which Go does not list. A requirement that a
 // replace directive reads from elsewhere is skipped, as is Dagger's Go SDK where
-// dagger.toml's targetVersion names its release.
+// dagger.toml's targetVersion names its release. So is a private module, one that
+// GOPRIVATE of update-policy.yaml's env names: no public host is asked about it.
 // +cache="session"
 func (t *Transform) LookupRequirements(
 	ctx context.Context, ws *dagger.Workspace,
@@ -95,14 +96,14 @@ func (t *Transform) requirementsOf(
 		return nil, nil, err
 	}
 
-	pins := requirementPins(all, targeted)
-
-	listed, err := listVersions(ctx, pins, time.Now())
+	rules, err := policy.Stated(ctx, source)
 	if err != nil {
 		return nil, nil, err
 	}
 
-	rules, err := updates.Stated(ctx, source)
+	pins := requirementPins(all, targeted, rules)
+
+	listed, err := listVersions(ctx, pins, time.Now())
 	if err != nil {
 		return nil, nil, err
 	}
@@ -147,7 +148,7 @@ func listVersions(
 	modules := map[string]bool{}
 
 	for i := range pins {
-		if pins[i].Follows == "" {
+		if pins[i].Follows == "" && pins[i].Elsewhere == "" {
 			modules[pins[i].Module] = true
 		}
 	}
@@ -176,7 +177,7 @@ func withVersions(
 	pins []pinsrenovate.Pin, listed map[string]*requirements.Versions, rules *policy.Policy,
 ) {
 	for i := range pins {
-		if pins[i].Follows != "" {
+		if pins[i].Follows != "" || pins[i].Elsewhere != "" {
 			continue
 		}
 
@@ -193,8 +194,10 @@ func withVersions(
 }
 
 // requirementPins returns required as Renovate is asked about them. targeted says that
-// dagger.toml names the release of Dagger's Go SDK.
-func requirementPins(required []requirements.Requirement, targeted bool) []pinsrenovate.Pin {
+// dagger.toml names the release of Dagger's Go SDK, and rules which modules are private.
+func requirementPins(
+	required []requirements.Requirement, targeted bool, rules *policy.Policy,
+) []pinsrenovate.Pin {
 	pins := make([]pinsrenovate.Pin, len(required))
 
 	for i := range required {
@@ -205,6 +208,8 @@ func requirementPins(required []requirements.Requirement, targeted bool) []pinsr
 			pins[i].Follows = required[i].File
 		case targeted && required[i].Module == daggerSDK:
 			pins[i].Follows = declaration.Config
+		case rules.Private(required[i].Module):
+			pins[i].Elsewhere = updates.IsPrivate
 		}
 	}
 

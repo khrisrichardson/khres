@@ -8,6 +8,7 @@ import (
 	"slices"
 
 	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/private"
 	daggertoml "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/dagger/toml"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery/directory"
@@ -15,7 +16,6 @@ import (
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 
 	"dagger/go-generate/internal/dagger"
-	gotool "dagger/go-generate/internal/dagger/clients/golang"
 )
 
 // tidyFiles is what Tidy reads, the Go packages and the dagger.toml that names
@@ -23,7 +23,7 @@ import (
 // each module. The module proxy serves a version as it was first published, so
 // only a change here changes what it writes.
 var tidyFiles = declaration.Files{
-	Inputs: slices.Concat(gomodule.PackageFiles, []string{declaration.Config}),
+	Inputs: slices.Concat(gomodule.PackageFiles, []string{declaration.Config, private.File}),
 	Outputs: []declaration.Output{{
 		Kind: declaration.Shared, Paths: gomodule.GoModFiles, Part: gomodule.Tidy(),
 	}},
@@ -61,9 +61,14 @@ func (*GoGenerate) Tidy(
 		return slices.Contains(daggerModules, m.Path)
 	})
 
+	golang, err := toolchain(ctx, src)
+	if err != nil {
+		return nil, err
+	}
+
 	return gomodule.EachChange(ctx, src, mods,
 		func(_ context.Context, m gomodule.GoModule) (*dagger.Changeset, error) {
-			return gotool.New(gotool.GolangOpts{Source: src}).WithWorkDir(m.Path).
+			return golang(src).WithWorkDir(m.Path).
 				Mod().Tidy().Changes(), nil
 		})
 }

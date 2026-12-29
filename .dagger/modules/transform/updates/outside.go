@@ -32,7 +32,7 @@ func Outside(
 		return nil, err
 	}
 
-	p, err := Stated(ctx, source)
+	p, err := policy.Stated(ctx, source)
 	if err != nil {
 		return nil, err
 	}
@@ -53,8 +53,12 @@ func Outside(
 	}, nil
 }
 
+// IsPrivate is why a private module is not looked up, nor moved by a lookup's report.
+const IsPrivate = "it is private, by GOPRIVATE of " + File +
+	", so no public host is asked about it and something else moves it"
+
 // OutsideRequired returns what Outside does for the direct requirements of source's go.mod
-// files, which all follow its update policy.
+// files, which all follow its update policy. A private one stays where it is.
 func OutsideRequired(
 	ctx context.Context, source tree.Tree,
 ) (func(of []marker.Pin) func(version string) string, error) {
@@ -62,12 +66,19 @@ func OutsideRequired(
 		return nil, err
 	}
 
-	p, err := Stated(ctx, source)
+	p, err := policy.Stated(ctx, source)
 	if err != nil {
 		return nil, err
 	}
 
-	return func(of []marker.Pin) func(version string) string { return keptBy(p, of) }, nil
+	return func(of []marker.Pin) func(version string) string {
+		// A requirement's symbol is its module path.
+		if slices.ContainsFunc(of, func(pin marker.Pin) bool { return p.Private(pin.Symbol) }) {
+			return func(string) string { return IsPrivate }
+		}
+
+		return keptBy(p, of)
+	}, nil
 }
 
 // Within returns those of versions that p allows pin, in their order.
