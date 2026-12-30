@@ -16,7 +16,7 @@ const day = 24 * time.Hour
 // so every run of one day has the same one. It fails for a negative age.
 func Cutoff(now time.Time, days int) (time.Time, error) {
 	if days < 0 {
-		return time.Time{}, fmt.Errorf("releaseAgeDays is %d: a release's age is not negative", days)
+		return time.Time{}, fmt.Errorf("a release's age is not negative, as %d days is", days)
 	}
 
 	return now.UTC().Truncate(day).Add(-time.Duration(days) * day), nil

@@ -125,7 +125,7 @@ func (r *GoGenerate) UnmarshalJSON(bs []byte) error {
 // go-sdk/generate and dependency updates own it from then on. A module whose
 // main.go is generated starts from what its generator writes.
 // Its stale check fails when a hand-written module has no go.mod.
-func (r *GoGenerate) Modules(ws *Workspace) *Generator { // go-generate (../../main.go:122:1)
+func (r *GoGenerate) Modules(ws *Workspace) *Generator { // go-generate (../../main.go:112:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("modules")
 	q = q.Arg("ws", ws)
@@ -140,7 +140,7 @@ func (r *GoGenerate) Modules(ws *Workspace) *Generator { // go-generate (../../m
 // one that moves requires it at a newer version. The rest is as update has it: each module
 // is tidied and has the go directive its kind calls for, and dagger.io/dagger moves to the
 // release dagger.toml's targetVersion names.
-func (r *GoGenerate) MoveTo(source *Directory, moves []string) *Changeset { // go-generate (../../update.go:105:1)
+func (r *GoGenerate) MoveTo(source *Directory, moves []string) *Changeset { // go-generate (../../update.go:107:1)
 	assertNotNil("source", source)
 	q := r.query.Select("moveTo")
 	q = q.Arg("source", source)
@@ -185,10 +185,12 @@ func (r *GoGenerate) Tidy(ws *Workspace) *Generator { // go-generate (../../tidy
 // Update moves every Go module's direct requirements to their newest releases.
 //
 // A requirement moves only to a version published by the release-age floor's
-// cutoff, as releaseAgeDays sets it: a compromised release is usually found and
-// pulled within days. dagger.io/dagger moves to the release dagger.toml's
-// targetVersion names, and stays where it is when dagger.toml sets none. The
-// indirect requirements follow what the direct ones declare. A module that GOPRIVATE of
+// cutoff, as minimumReleaseAge of update-policy.yaml sets it, the workspace's or that of a
+// rule for the requirement, 3 days without either: a compromised release is usually found
+// and pulled within days. Nothing else that a rule states is followed here.
+// dagger.io/dagger moves to the release dagger.toml's targetVersion names, and stays where
+// it is when dagger.toml sets none. The indirect requirements follow what the direct ones
+// declare. A module that GOPRIVATE of
 // update-policy.yaml's env names is asked for at its own host and no public one, or not at
 // all when the privateModules setting holds it: it stays at its version then. A module's go
 // directive is the one
@@ -199,7 +201,7 @@ func (r *GoGenerate) Tidy(ws *Workspace) *Generator { // go-generate (../../tidy
 // needs, so set that rather than skip it.
 //
 // Its output follows the module proxy, not the tree.
-func (r *GoGenerate) Update(ws *Workspace) *Generator { // go-generate (../../update.go:74:1)
+func (r *GoGenerate) Update(ws *Workspace) *Generator { // go-generate (../../update.go:75:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("update")
 	q = q.Arg("ws", ws)
@@ -216,34 +218,23 @@ func (r *GoGenerate) AsNode() Node {
 // GoGenerateOpts contains options for Query.GoGenerate
 type GoGenerateOpts struct {
 	//
-	// How many days ago a release must have been published for update to move a
-	// requirement to it, counted from the start of today in UTC.
-	//
-	//
-	// Default: 3
-	ReleaseAgeDays int // go-generate (../../main.go:58:2)
-	//
 	// Whether something else moves the direct requirements, as one that applies a
 	// lookup's report does, so that update moves none.
 	//
-	MovedElsewhere bool // go-generate (../../main.go:62:2)
+	MovedElsewhere bool // go-generate (../../main.go:55:2)
 	//
 	// The Go modules that update-policy.yaml's env names as private, laid out as a Go
 	// module proxy serves them, so that the generators need no access to their hosts. One that
 	// is not there is fetched from its own host. update leaves one that is there at its
 	// version, and move-to moves it.
 	//
-	PrivateModules *Directory // go-generate (../../main.go:68:2)
+	PrivateModules *Directory // go-generate (../../main.go:61:2)
 }
 
 // New sets what the generators follow.
-func (r *Query) GoGenerate(opts ...GoGenerateOpts) *GoGenerate { // go-generate (../../main.go:53:1)
+func (r *Query) GoGenerate(opts ...GoGenerateOpts) *GoGenerate { // go-generate (../../main.go:51:1)
 	q := r.query.Select("goGenerate")
 	for i := len(opts) - 1; i >= 0; i-- {
-		// `releaseAgeDays` optional argument
-		if !querybuilder.IsZeroValue(opts[i].ReleaseAgeDays) {
-			q = q.Arg("releaseAgeDays", opts[i].ReleaseAgeDays)
-		}
 		// `movedElsewhere` optional argument
 		if !querybuilder.IsZeroValue(opts[i].MovedElsewhere) {
 			q = q.Arg("movedElsewhere", opts[i].MovedElsewhere)

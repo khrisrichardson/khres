@@ -15,12 +15,14 @@ import (
 
 	"golang.org/x/mod/module"
 
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/cutoff"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/directive"
 	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 	daggertoml "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/dagger/toml"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	attributesdirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/attributes/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
+	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 
 	"dagger.io/dagger/core"
 
@@ -35,9 +37,6 @@ var updateScript string
 
 // mount is where the workspace is mounted in the Go container.
 const mount = "/mnt"
-
-// day is how long a day is, which the release-age floor is counted in.
-const day = 24 * time.Hour
 
 // updateFiles is what Update reads, every Go module, and what it writes: each
 // module's direct requirements, and what go mod tidy derives from them. It
@@ -55,10 +54,12 @@ var updateFiles = declaration.Files{
 // Update moves every Go module's direct requirements to their newest releases.
 //
 // A requirement moves only to a version published by the release-age floor's
-// cutoff, as releaseAgeDays sets it: a compromised release is usually found and
-// pulled within days. dagger.io/dagger moves to the release dagger.toml's
-// targetVersion names, and stays where it is when dagger.toml sets none. The
-// indirect requirements follow what the direct ones declare. A module that GOPRIVATE of
+// cutoff, as minimumReleaseAge of update-policy.yaml sets it, the workspace's or that of a
+// rule for the requirement, 3 days without either: a compromised release is usually found
+// and pulled within days. Nothing else that a rule states is followed here.
+// dagger.io/dagger moves to the release dagger.toml's targetVersion names, and stays where
+// it is when dagger.toml sets none. The indirect requirements follow what the direct ones
+// declare. A module that GOPRIVATE of
 // update-policy.yaml's env names is asked for at its own host and no public one, or not at
 // all when the privateModules setting holds it: it stays at its version then. A module's go
 // directive is the one
@@ -76,21 +77,22 @@ func (g *GoGenerate) Update(
 ) (cs *dagger.Changeset, err error) {
 	defer hold.Changes(ctx, updateFiles, &cs, &err)
 
+	source := updateFiles.Source(ws)
+
 	if g.MovedElsewhere {
 		fmt.Println("nothing moved: the movedElsewhere setting says that something else moves them")
-
-		source := updateFiles.Source(ws)
 
 		return source.Changes(source), nil
 	}
 
-	cutoff, err := releasedBefore(time.Now(), g.ReleaseAgeDays)
+	floored, ruled, err := cutoff.Of(ctx, treedirectory.Tree{Directory: source}, time.Now())
 	if err != nil {
 		return nil, err
 	}
 
-	return g.updated(ctx, updateFiles.Source(ws), func(ctr *core.Container) *core.Container {
-		return ctr.WithEnvVariable("RELEASED_BEFORE", cutoff)
+	return g.updated(ctx, source, func(ctr *core.Container) *core.Container {
+		return ctr.WithEnvVariable("RELEASED_BEFORE", floored).
+			WithEnvVariable("RULED_BEFORE", strings.Join(ruled, "\n"))
 	})
 }
 
@@ -226,17 +228,6 @@ func heldPaths(found []string) ([]string, error) {
 	}
 
 	return paths, nil
-}
-
-// releasedBefore returns the release-age floor's cutoff for a run at now, as
-// RFC 3339: the start of now's day, in UTC, less days, so every run of one day
-// has the same cutoff.
-func releasedBefore(now time.Time, days int) (string, error) {
-	if days < 0 {
-		return "", fmt.Errorf("releaseAgeDays is %d: a release's age is not negative", days)
-	}
-
-	return now.UTC().Truncate(day).Add(-time.Duration(days) * day).Format(time.RFC3339), nil
 }
 
 // targetVersion returns the Dagger release source's dagger.toml generates its

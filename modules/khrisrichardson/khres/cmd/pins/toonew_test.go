@@ -80,7 +80,7 @@ func TestTooNew(t *testing.T) {
 		t.Fatalf("Marked = %+v, %v; want two pins", pins, err)
 	}
 
-	tooNew, err := (&Pins{ReleaseAgeDays: 3}).tooNew(t.Context(), source, now)
+	tooNew, err := tooNewAt(t.Context(), source, now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,9 +106,5 @@ func TestTooNew(t *testing.T) {
 
 	if why, err := tooNew(t.Context(), pins, repository+":none"); err == nil {
 		t.Errorf("tooNew of no image = %q; want an error", why)
-	}
-
-	if _, err := (&Pins{ReleaseAgeDays: -1}).tooNew(t.Context(), source, now); err == nil {
-		t.Error("tooNew with a negative age: want an error")
 	}
 }

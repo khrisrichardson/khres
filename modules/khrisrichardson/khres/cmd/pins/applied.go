@@ -85,7 +85,7 @@ type Applied struct {
 // whether every one did. A version the report holds back, as one released too
 // recently, moves no pin, and is no fault. An image waits too, and Held says so, until
 // the build date it states is as long ago as a release must be before a pin may move to it:
-// releaseAgeDays, or the days update-policy.yaml states. Only a tag that names no one
+// the days update-policy.yaml states, or 3. Only a tag that names no one
 // release does not wait.
 //
 // Of several versions the report offers a pin, it moves to the newest that
@@ -194,7 +194,7 @@ func (p *Pins) applyReport(
 
 	now := time.Now()
 
-	tooNew, err := p.tooNew(ctx, tree, now)
+	tooNew, err := tooNewAt(ctx, tree, now)
 	if err != nil {
 		return nil, err
 	}

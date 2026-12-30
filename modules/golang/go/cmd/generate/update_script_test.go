@@ -57,7 +57,7 @@ func TestUpdateScript(t *testing.T) {
 	} {
 		for kind, run := range shells {
 			t.Run(name+"/"+kind, func(t *testing.T) {
-				out, err := runUpdate(t, run, fails)
+				out, err := runUpdate(t, run, fails, "")
 
 				if failed := err != nil; failed != (fails != "") {
 					t.Errorf("the script ended with %v:\n%s", err, out)
@@ -71,9 +71,27 @@ func TestUpdateScript(t *testing.T) {
 	}
 }
 
+// A requirement that has a cutoff of its own is held to it, in its own module alone.
+func TestUpdateScript_Ruled(t *testing.T) {
+	const young, old = " 2026-12-25T00:00:00Z", " 2026-11-01T00:00:00Z"
+
+	for ruled, want := range map[string]string{
+		". a" + young:                   "moved a@v1.2.0 b@v1.1.0\n",
+		". a" + young + "\n. b" + young: "moved a@v1.2.0 b@v1.2.0\n",
+		"lib a" + young:                 "moved a@v1.1.0 b@v1.1.0\n",
+		". b" + old:                     "moved a@v1.1.0\n",
+	} {
+		out, err := runUpdate(t, []string{shell}, "", ruled)
+		if err != nil || !strings.Contains(out, want) {
+			t.Errorf("with %q the script ended with %v, want %q:\n%s", ruled, err, want, out)
+		}
+	}
+}
+
 // runUpdate runs the script with run on a module of the stand-in's, which refuses the
-// query that fails names, and returns what it printed.
-func runUpdate(t *testing.T, run []string, fails string) (string, error) {
+// query that fails names, and returns what it printed. ruled are the requirements with a
+// cutoff of their own.
+func runUpdate(t *testing.T, run []string, fails, ruled string) (string, error) {
 	t.Helper()
 
 	dir, bin := t.TempDir(), t.TempDir()
@@ -99,6 +117,7 @@ func runUpdate(t *testing.T, run []string, fails string) (string, error) {
 		"GO_HELD=other\nheld",
 		"GO_LIBRARY_FLOOR=1.26.0",
 		"RELEASED_BEFORE=2026-12-10T00:00:00Z",
+		"RULED_BEFORE=" + ruled,
 	}
 
 	out, err := cmd.CombinedOutput()

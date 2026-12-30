@@ -44,7 +44,7 @@ func (p *Pins) askAbout(
 		return nil, err
 	}
 
-	asked, err := pinsrenovate.Ask(pins, rules.On(now), p.ReleaseAgeDays)
+	asked, err := pinsrenovate.Ask(pins, rules.On(now))
 	if err != nil {
 		return nil, err
 	}
@@ -52,7 +52,7 @@ func (p *Pins) askAbout(
 	found, problems := asked.Found(answersTo(asked.Runs,
 		func(run *pinsrenovate.Run) pinsrenovate.Answer { return p.answerOf(ctx, run) }))
 
-	cutoffOf, err := updates.Cutoffs(ctx, source, now, p.ReleaseAgeDays)
+	cutoffOf, err := updates.Cutoffs(ctx, source, now)
 	if err != nil {
 		return nil, err
 	}

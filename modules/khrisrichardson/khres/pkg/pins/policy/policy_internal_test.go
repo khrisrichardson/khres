@@ -347,6 +347,10 @@ func TestReadRefuses(t *testing.T) {
 		"env: {GOPRIVATE: 'example.com/a,'}":                notAPath,
 		"env: {GOPRIVATE: '/example.com'}":                  notAPath,
 		"env: {GOPRIVATE: 'example.com/[a'}":                "cannot be read",
+		"minimumReleaseAge: 3":                              notDays,
+		"minimumReleaseAge: 2 weeks":                        notDays,
+		"minimumReleaseAge: -1 days":                        notDays,
+		"releaseAgeDays: 3":                                 "field releaseAgeDays not found",
 		"packageRules: []\n---\na: b":                       "one YAML document",
 		listed + "{description: a, matchDepNames: [a]}":     "(a): it states nothing",
 		named + "groupName: [a]":                            notGroup,
@@ -374,6 +378,27 @@ func TestReadRefuses(t *testing.T) {
 
 	if p := parsed(t, "# no rule yet\n"); len(p.PackageRules) != 0 {
 		t.Errorf("an empty policy has rules: %+v", p)
+	}
+}
+
+// TestPolicy_ReleaseAgeDays checks that a release waits as long as the policy says of the
+// workspace, three days when it says nothing, and that no rule's age is the workspace's.
+func TestPolicy_ReleaseAgeDays(t *testing.T) {
+	for contents, want := range map[string]int{
+		"":                          3,
+		"minimumReleaseAge: 0 days": 0,
+		"minimumReleaseAge: 1 day":  1,
+		"minimumReleaseAge: 7 days": 7,
+		rules:                       3,
+	} {
+		p := parsed(t, contents)
+		if got := p.ReleaseAgeDays(); got != want {
+			t.Errorf("ReleaseAgeDays of %q = %d; want %d", contents, got, want)
+		}
+
+		if got := p.On(time.Now()).ReleaseAgeDays(); got != want {
+			t.Errorf("ReleaseAgeDays of the rules of today of %q = %d; want %d", contents, got, want)
+		}
 	}
 }
 

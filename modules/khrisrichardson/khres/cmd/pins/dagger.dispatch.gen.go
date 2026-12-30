@@ -42,7 +42,7 @@ type functionSpec struct {
 }
 
 var functions = []functionSpec{
-	{Name: "pins", Receiver: "Pins", FnName: "", Args: map[string]argumentSpec{"githubToken": {Required: false, Default: "", Encoding: "string"}, "releaseAgeDays": {Required: false, Default: "3", Encoding: "json"}, "privateModules": {Required: false, Default: "", Encoding: "string"}, "oneVersionGroups": {Required: false, Default: "", Encoding: "json"}, "anyVersionGroups": {Required: false, Default: "", Encoding: "json"}}},
+	{Name: "pins", Receiver: "Pins", FnName: "", Args: map[string]argumentSpec{"githubToken": {Required: false, Default: "", Encoding: "string"}, "privateModules": {Required: false, Default: "", Encoding: "string"}, "oneVersionGroups": {Required: false, Default: "", Encoding: "json"}, "anyVersionGroups": {Required: false, Default: "", Encoding: "json"}}},
 	{Name: "advisories", Receiver: "Pins", FnName: "Advisories", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "apply", Receiver: "Pins", FnName: "Apply", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "report": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "applyRequirements", Receiver: "Pins", FnName: "ApplyRequirements", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "report": {Required: false, Default: "", Encoding: "string"}}},

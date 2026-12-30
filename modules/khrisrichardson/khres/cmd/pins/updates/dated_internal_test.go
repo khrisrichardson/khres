@@ -35,7 +35,7 @@ func TestDated(t *testing.T) {
 	// Each reports whether the dated rule holds at now.
 	holds := map[string]func(now time.Time) (bool, error){
 		"Cutoffs": func(now time.Time) (bool, error) {
-			of, err := Cutoffs(t.Context(), source, now, 3)
+			of, err := Cutoffs(t.Context(), source, now)
 			if err != nil {
 				return false, err
 			}

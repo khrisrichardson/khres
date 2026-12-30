@@ -54,7 +54,7 @@ func asking(t *testing.T, rules string, pins ...Pin) *Asked {
 		t.Fatal(err)
 	}
 
-	a, err := Ask(pins, p, 3)
+	a, err := Ask(pins, p)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -226,6 +226,17 @@ func TestAsk_Policy(t *testing.T) {
 		"a range": {rules: below, questions: 2, wants: []string{
 			`"allowedVersions": "< 6.0.0"`, `"ignoreUnstable": false`, `"minimumReleaseAge": "7 days"`,
 		}},
+		"no age, which is three days": {rules: anyVersion, questions: 1, wants: []string{
+			`"minimumReleaseAge": "3 days"`,
+		}},
+		"the workspace's age": {
+			rules: "minimumReleaseAge: 14 days\n" + anyVersion, questions: 1,
+			wants: []string{`"minimumReleaseAge": "14 days"`},
+		},
+		"a rule's age over the workspace's": {
+			rules: "minimumReleaseAge: 14 days\n" + below, questions: 2,
+			wants: []string{`"minimumReleaseAge": "7 days"`},
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			run := plain(t, asking(t, c.rules, pinned(t, hono, "5.0.4")).Runs[0])

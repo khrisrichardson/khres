@@ -42,8 +42,6 @@ import (
 // them.
 type GoGenerate struct {
 	// +private
-	ReleaseAgeDays int
-	// +private
 	MovedElsewhere bool
 	// +private
 	PrivateModules *dagger.Directory
@@ -51,11 +49,6 @@ type GoGenerate struct {
 
 // New sets what the generators follow.
 func New(
-	// How many days ago a release must have been published for update to move a
-	// requirement to it, counted from the start of today in UTC.
-	// +optional
-	// +default=3
-	releaseAgeDays int,
 	// Whether something else moves the direct requirements, as one that applies a
 	// lookup's report does, so that update moves none.
 	// +optional
@@ -67,10 +60,7 @@ func New(
 	// +optional
 	privateModules *dagger.Directory,
 ) *GoGenerate {
-	return &GoGenerate{
-		ReleaseAgeDays: releaseAgeDays, MovedElsewhere: movedElsewhere,
-		PrivateModules: privateModules,
-	}
+	return &GoGenerate{MovedElsewhere: movedElsewhere, PrivateModules: privateModules}
 }
 
 // goMod is this module's own go.mod. A module Modules starts gets the same go

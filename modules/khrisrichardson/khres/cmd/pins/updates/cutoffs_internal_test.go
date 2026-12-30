@@ -44,8 +44,9 @@ func pin(key, purl, setter string) string {
 	return key + ": 1.0.0 # pin: " + purl + " # kpt-set: ${" + setter + "}\n"
 }
 
-// Each pin's cutoff is that of the days its rule states, or of the workspace's. A pin
-// whose Transformer is explicit has the workspace's, though a rule covers it too.
+// Each pin's cutoff is that of the days its rule states, or of the workspace's, 3 where the
+// policy states none. A pin whose Transformer is explicit has the workspace's, though a rule
+// covers it too.
 func TestCutoffs(t *testing.T) {
 	stated := tree.Files{
 		toolFile: "apiVersion: github.com/v1alpha1\nkind: Transformer\n" +
@@ -56,21 +57,25 @@ func TestCutoffs(t *testing.T) {
 	}
 	maps.Copy(stated, files)
 
-	cutoffOf, err := Cutoffs(t.Context(), stated, passes, 3)
-	if err != nil {
-		t.Fatal(err)
-	}
+	rules := stated[File]
 
-	for pin, days := range map[marker.Pin]int{
-		{File: aFile, Line: 1}: 7, {File: aFile, Line: 2}: 3,
-		{File: bFile, Line: 1}: 7, {File: bFile, Line: 2}: 3,
+	for age, workspace := range map[string]int{
+		"": 3, "minimumReleaseAge: 14 days\n": 14, "minimumReleaseAge: 0 days\n": 0,
 	} {
-		if got, want := cutoffOf(&pin), passes.AddDate(0, 0, -days); !got.Equal(want) {
-			t.Errorf("%s:%d has the cutoff %s; want %s", pin.File, pin.Line, got, want)
-		}
-	}
+		stated[File] = age + rules
 
-	if _, err := Cutoffs(t.Context(), stated, passes, -1); err == nil {
-		t.Error("Cutoffs of a negative age: want an error")
+		cutoffOf, err := Cutoffs(t.Context(), stated, passes)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		for pin, days := range map[marker.Pin]int{
+			{File: aFile, Line: 1}: 7, {File: aFile, Line: 2}: workspace,
+			{File: bFile, Line: 1}: 7, {File: bFile, Line: 2}: workspace,
+		} {
+			if got, want := cutoffOf(&pin), passes.AddDate(0, 0, -days); !got.Equal(want) {
+				t.Errorf("under %q, %s:%d has the cutoff %s; want %s", age, pin.File, pin.Line, got, want)
+			}
+		}
 	}
 }

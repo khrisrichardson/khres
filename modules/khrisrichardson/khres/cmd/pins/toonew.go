@@ -15,13 +15,13 @@ import (
 	"dagger/pins/updates"
 )
 
-// tooNew returns what says why pins of source wait to move to an image at now: the build
+// tooNewAt returns what says why pins of source wait to move to an image at now: the build
 // date the image states is after the release-age floor's cutoff of one of them, or it
 // states none that can be true.
-func (p *Pins) tooNew(
+func tooNewAt(
 	ctx context.Context, source tree.Tree, now time.Time,
 ) (func(ctx context.Context, of []marker.Pin, image string) (string, error), error) {
-	cutoffOf, err := updates.Cutoffs(ctx, source, now, p.ReleaseAgeDays)
+	cutoffOf, err := updates.Cutoffs(ctx, source, now)
 	if err != nil {
 		return nil, err
 	}
