@@ -25,6 +25,7 @@ const (
 	apartAt, apartNext = "0.5.0", "0.6.0"
 
 	whyGone, whyApprove = "it is gone", "someone approves"
+	whySkipped          = "a script moves it"
 
 	groupFile, lonerFile = "group/env.yaml", "loner/env.yaml"
 )
@@ -67,6 +68,8 @@ type groupCase struct {
 	outside, missing string
 	// approve is true when other's moves wait for someone's approval.
 	approve bool
+	// skip is true when something else moves other.
+	skip bool
 	// to are the versions they end at, and says what is said of what stays.
 	to   [2]string
 	says string
@@ -87,6 +90,13 @@ func (tt *groupCase) lookups() *Lookups {
 		Approval: func(of []marker.Pin) string {
 			if tt.approve && of[0].Purl == otherMember {
 				return whyApprove
+			}
+
+			return ""
+		},
+		Skipped: func(pin *marker.Pin) string {
+			if tt.skip && pin.Purl == otherMember {
+				return whySkipped
 			}
 
 			return ""
@@ -137,6 +147,7 @@ func (tt *groupCase) saysOf(t *testing.T, got *Result) {
 // The pins of a group move together or stay together, and what keeps one of them says so
 // of the others. A pin of no group moves in every case.
 func TestRunGroups(t *testing.T) {
+	stayed := otherMember + " at " + familyAt + " stays: " + whySkipped
 	one, needNot := map[string]bool{family: true}, map[string]bool{family: false}
 	next := []string{familyNext}
 
@@ -190,6 +201,26 @@ func TestRunGroups(t *testing.T) {
 		"one could not be looked up": {
 			one: member{at: familyAt, offers: next}, other: member{at: familyAt, fails: true},
 			to: [2]string{familyAt, familyAt}, says: "no answer",
+		},
+		"something else moves one": {
+			one: member{at: familyAt, offers: next}, other: member{at: familyAt}, skip: true,
+			to: [2]string{familyAt, familyAt}, says: stayed,
+		},
+		"something else moves one, which the report offers it too": {
+			one: member{at: familyAt, offers: next}, other: member{at: familyAt, offers: next},
+			skip: true,
+			to:   [2]string{familyAt, familyAt}, says: stayed,
+		},
+		"at different versions, something else moves one that is offered another": {
+			one:   member{at: familyAt, offers: next},
+			other: member{at: apartAt, offers: []string{apartNext}},
+			skip:  true,
+			to:    [2]string{familyNext, apartAt}, says: whySkipped, rule: RulePolicy,
+		},
+		"at different versions, something else moves one that could not be looked up": {
+			one: member{at: familyAt, offers: next}, other: member{at: apartAt, fails: true},
+			skip: true,
+			to:   [2]string{familyNext, apartAt},
 		},
 		"at different versions, both move": {
 			one:   member{at: familyAt, offers: next},

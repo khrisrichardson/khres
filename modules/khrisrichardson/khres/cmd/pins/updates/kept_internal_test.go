@@ -25,6 +25,7 @@ func TestStates(t *testing.T) {
 	below := policy.Update{AllowedVersions: belowTwo, Description: "v2 has no generator"}
 	every := policy.Update{AllowedVersions: "*"}
 	approval := policy.Update{AllowedVersions: "*", Approval: "someone reads it first"}
+	disabled := policy.Update{AllowedVersions: "*", Disabled: "a script moves it"}
 
 	for _, c := range []struct {
 		name     string
@@ -47,6 +48,7 @@ func TestStates(t *testing.T) {
 		{"no version", below, golang, "canary", "allows < 2.0.0"},
 		{"an APK in it", below, apk, "1.9.0-r0", "< 2.0.0, a range that cannot be read for an APK: v2"},
 		{"approval", approval, golang, "v1.0.1", "someone to approve: someone reads it first"},
+		{"disabled", disabled, golang, "v1.0.1", "to something else, by enabled: false: a script"},
 		{"approval of an APK", approval, apk, "1.9.0-r0", "someone to approve"},
 	} {
 		got := states(&c.u, &marker.Pin{Purl: c.purl}, c.to)

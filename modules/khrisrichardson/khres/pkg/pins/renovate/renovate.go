@@ -248,7 +248,7 @@ func (a *Asked) Found(answers map[string]Answer) (found []pinsreport.Found, prob
 			found[i].State = pinsreport.Follows
 			found[i].Why = "it is written from " + a.pins[i].Follows
 		case a.pins[i].Elsewhere != "":
-			found[i].State, found[i].Why = pinsreport.Follows, a.pins[i].Elsewhere
+			found[i].State, found[i].Why = pinsreport.Skipped, a.pins[i].Elsewhere
 		case a.unasked[i] != nil:
 			found[i].Why = a.unasked[i].Error()
 		case refused[registry] != nil:

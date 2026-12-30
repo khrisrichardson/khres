@@ -93,7 +93,7 @@ func TestWriteApplies(t *testing.T) {
 	source := tree.Files{}
 	states := map[string]report.State{
 		"moves": report.Moves, "held": report.Held, "current": report.Current,
-		"follows": report.Follows, "unreadable": report.Unreadable,
+		"follows": report.Follows, "skipped": report.Skipped, "unreadable": report.Unreadable,
 	}
 
 	for name := range states {

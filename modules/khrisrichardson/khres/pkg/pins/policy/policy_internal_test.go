@@ -87,6 +87,8 @@ func TestMatchPackage(t *testing.T) {
 		"pkg:npm/@scope/*": "pkg:npm/@scope/a",
 		"pkg:oci/talos?repository_url=ghcr.io/siderolabs/*": talosImage,
 		"pkg:oci/**": talosImage,
+		"pkg:generic/*?vcs_url=git+https://git.example/**": "pkg:generic/a" +
+			"?vcs_url=git%2Bhttps://git.example/b/a",
 	} {
 		if !matchPackage(name, canonical(t, purl)) {
 			t.Errorf("%q does not match %q", name, purl)
@@ -359,7 +361,7 @@ func TestReadRefuses(t *testing.T) {
 		listed + "{description: a, allowedVersions: a}":     "it matches every pin",
 		listed + "{matchDepNames: [a], allowedVersions: a}": noWhy,
 		listed + "{description: ' ', matchDepNames: [a]}":   noWhy,
-		named + "enabled: false":                            "field enabled not found",
+		named + "enabled: maybe":                            "cannot unmarshal",
 		named + "allowedVersions: /^1/":                     regex,
 		named + "allowedVersions: '!/^1/'":                  regex,
 		named + "minimumReleaseAge: 3":                      notDays,
@@ -444,6 +446,43 @@ func TestPolicy_Private(t *testing.T) {
 
 	if parsed(t, "").Private("example.com/team") {
 		t.Error("a module is private without a policy")
+	}
+}
+
+// A rule leaves its pins to something else, and a later one takes that back.
+func TestFor_Disabled(t *testing.T) {
+	const (
+		ours   = "ours"
+		off    = "- {description: " + ours + ", matchDepNames: ['pkg:npm/**'], enabled: false}\n"
+		on     = "- {description: b, matchDepNames: [pkg:npm/a], enabled: true}\n"
+		silent = "- {description: d, matchDepNames: [pkg:npm/a], allowedVersions: '*'}\n"
+	)
+
+	for stated, want := range map[string]string{
+		off: ours, off + on: "", on + off: ours, off + silent: ours, silent: "",
+	} {
+		p := parsed(t, "packageRules:\n"+stated)
+		if got := p.For(&marker.Pin{Purl: "pkg:npm/a"}).Disabled; got != want {
+			t.Errorf("Disabled = %q, want %q, by:\n%s", got, want, stated)
+		}
+	}
+}
+
+// A purl is a private module's by its path, whatever the case of either, and of no other
+// type.
+func TestPolicy_PrivatePackage(t *testing.T) {
+	p := parsed(t, "env: {GOPRIVATE: 'example.com/Team'}")
+
+	for purl, want := range map[string]bool{
+		"pkg:golang/example.com/team":          true,
+		"pkg:golang/example.com/team/lib#cmd":  true,
+		"pkg:golang/example.com/team?type=a/b": true,
+		"pkg:golang/example.com/teammate":      false,
+		"pkg:npm/example.com/team":             false,
+	} {
+		if got := p.PrivatePackage(purl); got != want {
+			t.Errorf("PrivatePackage(%s) = %t; want %t", purl, got, want)
+		}
 	}
 }
 

@@ -46,7 +46,8 @@ const goCommand = "go"
 // so is a version its authors withdrew, which Go does not list. A requirement that a
 // replace directive reads from elsewhere is skipped, as is Dagger's Go SDK where
 // dagger.toml's targetVersion names its release. So is a private module, one that
-// GOPRIVATE of update-policy.yaml's env names: no public host is asked about it.
+// GOPRIVATE of update-policy.yaml's env names, and one that a rule of it leaves to
+// something else by enabled: false: no public host is asked about either.
 // +cache="session"
 func (p *Pins) LookupRequirements(
 	ctx context.Context, ws *dagger.Workspace,
@@ -85,7 +86,7 @@ func (p *Pins) LookupRequirements(
 		return nil, err
 	}
 
-	return lookedUpAs(ctx, run, report, source, now)
+	return lookedUpAs(ctx, run, found, report, source, now)
 }
 
 // requirementsOf returns the direct requirements of source, and what Renovate finds of
@@ -103,6 +104,7 @@ func (p *Pins) requirementsOf(
 		return nil, nil, err
 	}
 
+	rules = rules.On(now)
 	pins := requirementPins(all, targeted, rules)
 
 	listed, err := listVersions(ctx, pins, now)
@@ -110,7 +112,7 @@ func (p *Pins) requirementsOf(
 		return nil, nil, err
 	}
 
-	withVersions(pins, listed, rules.On(now))
+	withVersions(pins, listed, rules)
 
 	found, err := p.askAbout(ctx, source, pins, now)
 
@@ -196,7 +198,7 @@ func withVersions(
 }
 
 // requirementPins returns required as Renovate is asked about them. targeted says that
-// dagger.toml names the release of Dagger's Go SDK, and rules which modules are private.
+// dagger.toml names the release of Dagger's Go SDK, and rules which modules something else moves.
 func requirementPins(
 	required []requirements.Requirement, targeted bool, rules *policy.Policy,
 ) []pinsrenovate.Pin {
@@ -210,8 +212,8 @@ func requirementPins(
 			pins[i].Follows = required[i].File
 		case targeted && required[i].Module == daggerSDK:
 			pins[i].Follows = declaration.Config
-		case rules.Private(required[i].Module):
-			pins[i].Elsewhere = updates.IsPrivate
+		default:
+			pins[i].Elsewhere = updates.Skips(rules, &required[i].Pin)
 		}
 	}
 

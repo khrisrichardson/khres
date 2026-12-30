@@ -17,8 +17,9 @@ import (
 )
 
 // Kept returns what says why a rule of source's update policy keeps pin from a version,
-// or nothing when no rule states a range that leaves it out, or has the pin wait for
-// approval. A source with no policy keeps none from any, so it returns nil.
+// or nothing when no rule states a range that leaves it out, has the pin wait for
+// approval, or leaves it to something else. A source with no policy keeps none from any, so
+// it returns nil.
 //
 // A rule that holds until a day keeps it past that day too: what asks here is read from the
 // workspace alone, and would change with no change to it.
@@ -47,6 +48,10 @@ func Kept(
 // states returns why u, what the policy says of pin, states that it may not move to
 // version, or nothing.
 func states(u *policy.Update, pin *marker.Pin, version string) string {
+	if u.Disabled != "" {
+		return leftBy(u.Disabled)
+	}
+
 	if u.Approval != "" {
 		return fmt.Sprintf("%s leaves it for someone to approve: %s", File, u.Approval)
 	}

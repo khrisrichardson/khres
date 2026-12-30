@@ -135,8 +135,8 @@ func (g *grouped) lacking(name string, members []int, version string) string {
 	for _, i := range members {
 		if e := &g.entries[i]; !reaches(e, version) {
 			why := "the report does not offer it that version"
-			if e.failed != "" {
-				why = e.failed
+			if known := cmp.Or(e.skipped, e.failed); known != "" {
+				why = known
 			}
 
 			for _, h := range e.held {
@@ -175,8 +175,8 @@ func (g *grouped) hold(r *Result) {
 
 // staying returns why the pins of members, the group name's, may not move as they would, or
 // nothing when they may. Those that are to be at one version must end at one. Of any other
-// group, no member may stay that has a newer version it can't move to. One that has none
-// keeps nothing back.
+// group, no member may stay that has a newer version it can't move to. One that has none, or
+// that something else moves, keeps nothing back.
 func (g *grouped) staying(name string, members []int) string {
 	if pin := g.unlisted[name]; pin != "" {
 		return fmt.Sprintf("group %s moves together, and the report has no entry for %s", name, pin)
@@ -251,6 +251,12 @@ func (g *grouped) apart(r *Result) {
 // keep records why the pins of the entry at i stay, which r may say, and whether that is
 // for a version the update policy allows them.
 func (g *grouped) keep(i int, r *Result) {
+	if why := g.entries[i].skipped; why != "" {
+		g.why[i] = why
+
+		return
+	}
+
 	why, stopped := g.stopping(i, r)
 	if stopped {
 		g.why[i], g.stopped[i] = why, true

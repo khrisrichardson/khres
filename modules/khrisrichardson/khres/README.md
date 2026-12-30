@@ -663,7 +663,8 @@ it.
 Pins of one group move together or not at all. Those that are to be at one
 version end at one. In any other group, a pin that has a newer version it can't
 move to keeps the others where they are, and one that has none doesn't. A
-version that the update policy leaves out is no newer one here.
+version that the update policy leaves out is no newer one here, and a pin that
+something else moves has none.
 
 An update of any other kind of pin could not run, and says so. A pin whose
 setter names a file of the workspace is refused: it is written from that file,
@@ -747,12 +748,12 @@ over keeps its rules.
 It is a strict subset. A rule names its pins by name or by a pattern with \* and
 \*\*, and states a range, whether pre-releases count, an age in whole days,
 whether a release needs a date to have that age, whether its pins wait for
-someone's approval, and the group they move with. It may state the day it holds
-until. Beside the rules, the policy may state the age of every release that no
-rule states one for. Read refuses any other option, a name or range that is a
-regular expression, a name that starts with ! to leave pins out, an age in
-another unit, any condition but a day, and a rule without a description, since
-what is passed over would look as if it held.
+someone's approval or are left to something else, and the group they move with.
+It may state the day it holds until. Beside the rules, the policy may state the
+age of every release that no rule states one for. Read refuses any other option,
+a name or range that is a regular expression, a name that starts with ! to leave
+pins out, an age in another unit, any condition but a day, and a rule without a
+description, since what is passed over would look as if it held.
 
 A Policy has every rule, one whose day has passed too, so what is written from
 it does not change by itself. What looks for a newer version asks On for the

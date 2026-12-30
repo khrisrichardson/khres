@@ -79,7 +79,7 @@ func TestWriteStates(t *testing.T) {
 	}{
 		"unreadable":       {Found{Why: "refused"}, unread("refused")},
 		"nothing said":     {Found{}, unread("nothing says why")},
-		"an unknown state": {Found{State: Follows + 1, Why: "?"}, unread("?")},
+		"an unknown state": {Found{State: Skipped + 1, Why: "?"}, unread("?")},
 		"current":          {Found{State: Current}, base},
 		"withdrawn": {
 			Found{State: Current, Withdrawn: useB},
@@ -87,6 +87,10 @@ func TestWriteStates(t *testing.T) {
 		},
 		"follows": {
 			Found{State: Follows},
+			with(func(d *dependency) { d.SkipReason = "disabled" }),
+		},
+		"skipped": {
+			Found{State: Skipped, Why: "a script moves it"},
 			with(func(d *dependency) { d.SkipReason = "disabled" }),
 		},
 		"moves": {

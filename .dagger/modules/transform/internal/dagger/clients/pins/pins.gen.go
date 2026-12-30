@@ -299,9 +299,11 @@ func (r *Pins) UnmarshalJSON(bs []byte) error {
 // it. A pin that is current has no update. One that moves has the version it moves to. One
 // that is held has the version held back, with pendingChecks set and the reason in
 // prBodyNotes. One written from a file of the workspace, as the engine's image is from
-// dagger.toml, is skipped. A pin whose source could not be read has a warning that says why,
-// and never reads as current. The others are still reported, and Outcome says that the run
-// could not look up every pin.
+// dagger.toml, is skipped, and so is one that a rule of update-policy.yaml leaves to
+// something else, by enabled: false, or a Go module that GOPRIVATE there names: no registry
+// is asked about it, and Skipped says why. A pin whose source could not be read has a warning
+// that says why, and never reads as current. The others are still reported, and Outcome says
+// that the run could not look up every pin.
 //
 // Renovate asks each registry in a run of its own, all at once, and holds each pin to
 // what update-policy.yaml says of it. A registry that refuses, as one over its limit
@@ -318,7 +320,7 @@ func (r *Pins) UnmarshalJSON(bs []byte) error {
 // Apply still has to say of an image how old it is, since few image registries do, and of
 // any version whether its signature rule accepts it. A Transformer's own policy is not
 // read here: state it in update-policy.yaml.
-func (r *Pins) Lookup(ws *Workspace) *PinsLookedUp { // pins (../../lookup.go:78:1)
+func (r *Pins) Lookup(ws *Workspace) *PinsLookedUp { // pins (../../lookup.go:84:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("lookup")
 	q = q.Arg("ws", ws)
@@ -339,8 +341,9 @@ func (r *Pins) Lookup(ws *Workspace) *PinsLookedUp { // pins (../../lookup.go:78
 // so is a version its authors withdrew, which Go does not list. A requirement that a
 // replace directive reads from elsewhere is skipped, as is Dagger's Go SDK where
 // dagger.toml's targetVersion names its release. So is a private module, one that
-// GOPRIVATE of update-policy.yaml's env names: no public host is asked about it.
-func (r *Pins) LookupRequirements(ws *Workspace) *PinsLookedUp { // pins (../../lookuprequirements.go:51:1)
+// GOPRIVATE of update-policy.yaml's env names, and one that a rule of it leaves to
+// something else by enabled: false: no public host is asked about either.
+func (r *Pins) LookupRequirements(ws *Workspace) *PinsLookedUp { // pins (../../lookuprequirements.go:52:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("lookupRequirements")
 	q = q.Arg("ws", ws)
@@ -552,6 +555,7 @@ type PinsLookedUp struct { // pins (../../lookup.go:34:6)
 	passed  *string
 	reason  *string
 	receipt *string
+	skipped *string
 }
 
 func (r *PinsLookedUp) WithGraphQLQuery(q *querybuilder.Selection) *PinsLookedUp {
@@ -675,10 +679,25 @@ func (r *PinsLookedUp) Receipt(ctx context.Context) (string, error) { // pins (.
 }
 
 // Report is Renovate's report.json, whatever the outcome.
-func (r *PinsLookedUp) Report() *File { // pins (../../lookup.go:48:2)
+func (r *PinsLookedUp) Report() *File { // pins (../../lookup.go:52:2)
 	q := r.query.Select("report")
 
 	return new(File).WithGraphQLQuery(q)
+}
+
+// Skipped names each pin that no registry was asked about, since a rule of
+// update-policy.yaml says that something else moves it, or GOPRIVATE there that it is
+// private, and which. It is no fault, so it leaves Outcome as it is.
+func (r *PinsLookedUp) Skipped(ctx context.Context) (string, error) { // pins (../../lookup.go:50:2)
+	if r.skipped != nil {
+		return *r.skipped, nil
+	}
+	q := r.query.Select("skipped")
+
+	var response string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
 }
 
 // AsNode returns this PinsLookedUp as a Node.

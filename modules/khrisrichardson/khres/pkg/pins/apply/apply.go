@@ -39,7 +39,7 @@
 // Pins of one group move together or not at all. Those that are to be at one version end
 // at one. In any other group, a pin that has a newer version it can't move to keeps the
 // others where they are, and one that has none doesn't. A version that the update policy
-// leaves out is no newer one here.
+// leaves out is no newer one here, and a pin that something else moves has none.
 //
 // An update of any other kind of pin could not run, and says so. A pin whose
 // setter names a file of the workspace is refused: it is written from that file,
@@ -47,6 +47,7 @@
 package apply
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -213,6 +214,10 @@ func (r *Result) judgeAll(
 		return nil, errors.Join(stale...)
 	}
 
+	for i := range entries {
+		r.skip(&entries[i], about[i], ask)
+	}
+
 	together := groupsOf(all, entries, about, ask)
 	together.narrow()
 
@@ -261,6 +266,52 @@ func (r *Result) judgeAll(
 	r.Examined = slices.Compact(r.Examined)
 
 	return moved, nil
+}
+
+// skip leaves the pins of, which e is about, where they are when something else moves them,
+// and records the versions that e has for them. That e could not look one up is no fault
+// then, unless e is about a pin too that nothing else moves.
+func (r *Result) skip(e *entry, of []marker.Pin, ask *Lookups) {
+	if ask.Skipped == nil {
+		return
+	}
+
+	all := true
+
+	for i := range of {
+		why := ask.Skipped(&of[i])
+		e.skipped, all = cmp.Or(e.skipped, why), all && why != ""
+	}
+
+	if e.skipped == "" {
+		return
+	}
+
+	offers := e.others(of)
+	for _, h := range e.held {
+		offers = append(offers, update{NewValue: h.version})
+	}
+
+	r.leave(e, offers, of, RulePolicy, e.skipped)
+
+	e.offers, e.held = nil, nil
+	if all {
+		e.failed = ""
+	}
+}
+
+// leave records that the pins of, which e is about, do not move to any of offers, by rule
+// and why.
+func (r *Result) leave(e *entry, offers []update, of []marker.Pin, rule, why string) {
+	for i := range offers {
+		to := offers[i].NewValue
+		if to == e.version && offers[i].NewDigest != "" {
+			// A branch, or a tag that moves, stays, and what it names does not.
+			to += " at " + offers[i].NewDigest
+		}
+
+		r.Held = append(r.Held, refusals(of, rule, to+" waits: "+why)...)
+	}
 }
 
 // examine records the files of the pins of, which e is about, and the versions they wait
@@ -351,19 +402,7 @@ func (r *Result) judge(
 		return false, nil
 	}
 
-	offers := make([]update, 0, len(e.offers))
-
-	for _, o := range e.offers {
-		// A version alone has nowhere to hold what the report says fixes its content.
-		if of[0].Digest == "" {
-			o.NewDigest = ""
-		}
-
-		if o.NewValue != e.version || o.NewDigest != e.digest {
-			offers = append(offers, o)
-		}
-	}
-
+	offers := e.others(of)
 	if len(offers) == 0 {
 		return false, nil
 	}
@@ -371,15 +410,7 @@ func (r *Result) judge(
 	// What moves such a pin may write it from a file too, so this is asked first.
 	if ask.Approval != nil {
 		if why := ask.Approval(of); why != "" {
-			for i := range offers {
-				to := offers[i].NewValue
-				if to == e.version {
-					// A branch, or a tag that moves, stays, and what it names does not.
-					to += " at " + offers[i].NewDigest
-				}
-
-				r.Held = append(r.Held, refusals(of, RuleApproval, to+" waits: "+why)...)
-			}
+			r.leave(e, offers, of, RuleApproval, why)
 
 			return false, nil
 		}

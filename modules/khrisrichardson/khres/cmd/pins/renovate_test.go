@@ -17,7 +17,71 @@ import (
 	pinsreport "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/report"
 
 	"dagger/pins/lookups"
+	"dagger/pins/updates"
 )
+
+// A pin that a rule leaves to something else is in no question, neither to a registry nor
+// to the repository it is a commit of. The lookup is clean without it, names it with the
+// rule, and still could not run when the registry of another refuses.
+func TestLookup_Skipped(t *testing.T) {
+	const rules = "env: {GOPRIVATE: git.example/team}\npackageRules:\n" +
+		"- description: a script moves them\n  enabled: false\n" +
+		"  matchDepNames: ['pkg:github/hidden/**', 'pkg:oci/hidden?repository_url=git.example/**']\n"
+
+	stated, err := policy.Read(rules)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	source := tree.Files{"env.yaml": "A: 1.0.0 # pin: pkg:npm/widget\n" +
+		"B: 1.0.0 # pin: pkg:oci/hidden?repository_url=git.example/hidden\n" +
+		"C: hidden/tool@" + strings.Repeat("a", 40) + " # pin: pkg:github/hidden/tool\n" +
+		"D: v1.0.0 # pin: pkg:golang/git.example/team/lib\n"}
+
+	pins, err := renovatePins(t.Context(), source, stated,
+		func(_ context.Context, url string) (map[string]string, error) {
+			t.Errorf("read the tags of %s, which a rule leaves to something else", url)
+
+			return nil, errors.ErrUnsupported
+		})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	asked, err := pinsrenovate.Ask(pins, stated)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(asked.Runs) != 1 ||
+		strings.Contains(asked.Runs[0].Config+asked.Runs[0].Packages, "hidden") {
+		t.Errorf("asked %+v; want the registry of the public pin alone, about it alone", asked.Runs)
+	}
+
+	for want, answer := range map[outcome.Outcome]pinsrenovate.Answer{
+		outcome.Clean: {
+			Log: `{"msg":"Repository finished"}`,
+			Report: `{"repositories":{"local":{"packageFiles":{"jsonata":[{"deps":` +
+				asked.Runs[0].Packages + `}]}}}}`,
+		},
+		outcome.CouldNotRun: {Err: errors.New("status 429")},
+	} {
+		found, problems := asked.Found(map[string]pinsrenovate.Answer{asked.Runs[0].Registry: answer})
+		of := &lookups.LookedUp{Found: found, Problems: problems}
+		run := outcome.NewRun("pins lookup", "v0.0.0")
+		lookedUp(run, of)
+
+		if got := outcome.Of(run); got != want || len(of.Unread()) > 1 {
+			t.Errorf("outcome = %s for %q; want %s, and the public pin alone", got, of.Unread(), want)
+		}
+
+		skipped := of.Skipped()
+		if len(skipped) != 3 || !strings.HasSuffix(skipped[0], "false: a script moves them") ||
+			!strings.HasSuffix(skipped[2], updates.IsPrivate) {
+			t.Errorf("Skipped = %q; want the three others, each with its reason", skipped)
+		}
+	}
+}
 
 // A lookup in which registries refuse could not run, and names each of their pins. Its
 // report has what the others answered.
@@ -29,7 +93,7 @@ func TestAnswersTo(t *testing.T) {
 		"B: 1.0.0 # pin: pkg:oci/b?repository_url=one.example/b\n" +
 		"C: 1.0.0 # pin: pkg:oci/c?repository_url=two.example/c\n"}
 
-	pins, err := renovatePins(t.Context(), source, nil)
+	pins, err := renovatePins(t.Context(), source, &policy.Policy{}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -98,7 +162,7 @@ func TestRenovatePins(t *testing.T) {
 
 	var asked []string
 
-	pins, err := renovatePins(t.Context(), source,
+	pins, err := renovatePins(t.Context(), source, &policy.Policy{},
 		func(_ context.Context, url string) (map[string]string, error) {
 			asked = append(asked, url)
 			if strings.HasSuffix(url, "/gone") {

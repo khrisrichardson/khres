@@ -38,9 +38,11 @@ const (
 	Moves
 	// Held is a pin with a newer version that it does not move to yet.
 	Held
-	// Follows is a pin that no lookup moves: one written from a file of the
-	// workspace, or that something else moves.
+	// Follows is a pin that no lookup moves, since it is written from a file of the
+	// workspace.
 	Follows
+	// Skipped is a pin that no lookup asks about, since something else moves it.
+	Skipped
 )
 
 // Found is what a lookup found of one pin.
@@ -323,7 +325,7 @@ func dependencyOf(f *Found) dependency {
 				PrBodyNotes: []string{f.Waits.Why},
 			})
 		}
-	case Follows:
+	case Follows, Skipped:
 		d.SkipReason = "disabled"
 	case Unreadable:
 		d.unread(why(f))

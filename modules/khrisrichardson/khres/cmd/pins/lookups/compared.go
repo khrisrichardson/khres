@@ -184,7 +184,13 @@ func (s *stand) agrees(o *stand) bool {
 		return false
 	}
 
-	return a == b || knowsNewer(a) && knowsNewer(b)
+	return a == b || knowsNewer(a) && knowsNewer(b) || leftAlone(a) && leftAlone(b)
+}
+
+// leftAlone reports whether a lookup that found state asked nothing about the pin. A report
+// says so of one written from a file and of one that something else moves in the same way.
+func leftAlone(state pinsreport.State) bool {
+	return state == pinsreport.Follows || state == pinsreport.Skipped
 }
 
 // knowsNewer reports whether a lookup that found state knows a newer version of the pin.

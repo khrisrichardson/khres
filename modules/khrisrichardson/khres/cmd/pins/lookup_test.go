@@ -32,7 +32,7 @@ func TestLookedUpAs_Passed(t *testing.T) {
 			State: pinsreport.Current, Pin: marker.Pin{File: "a/env.yaml"},
 		}}})
 
-		l, err := lookedUpAs(t.Context(), run, "{}", source, now)
+		l, err := lookedUpAs(t.Context(), run, &lookups.LookedUp{}, "{}", source, now)
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -590,7 +590,7 @@ func TestAsked_Found_Refused(t *testing.T) {
 		{state: pinsreport.Follows, why: "dagger.toml"},
 		{why: "no tag"},
 		{why: "could not be read"},
-		{state: pinsreport.Follows, why: "it is private"},
+		{state: pinsreport.Skipped, why: "it is private"},
 		{why: noRegistry},
 		{why: noRegistry},
 		{why: noRegistry},

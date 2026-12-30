@@ -44,6 +44,10 @@ type LookedUp struct {
 	// a pin here, and is there to remove: a fix for a vulnerability that it leaves out still
 	// waits for that. It is no fault, so it leaves Outcome as it is.
 	Passed string
+	// Skipped names each pin that no registry was asked about, since a rule of
+	// update-policy.yaml says that something else moves it, or GOPRIVATE there that it is
+	// private, and which. It is no fault, so it leaves Outcome as it is.
+	Skipped string
 	// Report is Renovate's report.json, whatever the outcome.
 	Report *dagger.File
 }
@@ -55,9 +59,11 @@ type LookedUp struct {
 // it. A pin that is current has no update. One that moves has the version it moves to. One
 // that is held has the version held back, with pendingChecks set and the reason in
 // prBodyNotes. One written from a file of the workspace, as the engine's image is from
-// dagger.toml, is skipped. A pin whose source could not be read has a warning that says why,
-// and never reads as current. The others are still reported, and Outcome says that the run
-// could not look up every pin.
+// dagger.toml, is skipped, and so is one that a rule of update-policy.yaml leaves to
+// something else, by enabled: false, or a Go module that GOPRIVATE there names: no registry
+// is asked about it, and Skipped says why. A pin whose source could not be read has a warning
+// that says why, and never reads as current. The others are still reported, and Outcome says
+// that the run could not look up every pin.
 //
 // Renovate asks each registry in a run of its own, all at once, and holds each pin to
 // what update-policy.yaml says of it. A registry that refuses, as one over its limit
@@ -128,13 +134,14 @@ func lookedUpOf(
 		return nil, err
 	}
 
-	return lookedUpAs(ctx, run, report, source, now)
+	return lookedUpAs(ctx, run, found, report, source, now)
 }
 
-// lookedUpAs returns how run ended, beside report and the rules of source's update policy
-// that have passed at now.
+// lookedUpAs returns how run ended, beside report, the pins of found that were skipped, and
+// the rules of source's update policy that have passed at now.
 func lookedUpAs(
-	ctx context.Context, run *sarif.Run, report string, source tree.Tree, now time.Time,
+	ctx context.Context, run *sarif.Run, found *lookups.LookedUp, report string,
+	source tree.Tree, now time.Time,
 ) (*LookedUp, error) {
 	rules, err := policy.Stated(ctx, source)
 	if err != nil {
@@ -148,8 +155,9 @@ func lookedUpAs(
 
 	l := &LookedUp{
 		Outcome: outcome.Of(run).String(), Receipt: string(receipt),
-		Passed: strings.Join(rules.Passed(now), "\n"),
-		Report: core.NewFile("report.json", report),
+		Passed:  strings.Join(rules.Passed(now), "\n"),
+		Skipped: strings.Join(found.Skipped(), "\n"),
+		Report:  core.NewFile("report.json", report),
 	}
 	if err := outcome.Err(run); err != nil {
 		l.Reason = err.Error()
