@@ -28,6 +28,8 @@ import (
 	"github.com/google/go-containerregistry/pkg/v1/static"
 	"github.com/google/go-containerregistry/pkg/v1/types"
 	"github.com/sigstore/sigstore/pkg/signature"
+
+	"github.com/khrisrichardson/khres/modules/google/go-containerregistry/pkg/login"
 )
 
 // signedImage is an image in a registry of a test's own.
@@ -38,7 +40,12 @@ type signedImage struct {
 	refused string
 	// referrers answers for the image's referrers when it is not "".
 	referrers string
+	// opensWith is what the registry wants of reader, once it is not "".
+	opensWith string
 }
+
+// reader is the user of a registry that wants a login.
+const reader = "reader"
 
 // newImage pushes an unsigned image of two platforms to a new registry.
 func newImage(t *testing.T) *signedImage {
@@ -48,6 +55,14 @@ func newImage(t *testing.T) *signedImage {
 	served := registry.New(registry.Logger(log.New(io.Discard, "", 0)),
 		registry.WithReferrersSupport(true))
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if user, password, _ := r.BasicAuth(); i.opensWith != "" &&
+			(user != reader || password != i.opensWith) {
+			w.Header().Set("WWW-Authenticate", `Basic realm="private"`)
+			w.WriteHeader(http.StatusUnauthorized)
+
+			return
+		}
+
 		if i.refused != "" && strings.Contains(r.URL.Path, i.refused) {
 			w.WriteHeader(http.StatusForbidden)
 
@@ -380,5 +395,32 @@ func TestRejection(t *testing.T) {
 
 	if reason, failed := rejection(nil); reason != "" || failed != nil {
 		t.Errorf("rejection(nil) = %q, %v; want neither", reason, failed)
+	}
+}
+
+// The signature of an image whose registry wants a login is read with the login the context
+// has, and one that the registry refuses leaves the image neither accepted nor rejected.
+func TestVerifyImageLogsIn(t *testing.T) {
+	i := newImage(t)
+	i.opensWith = "opens"
+
+	for password, opens := range map[string]bool{"": false, "wrong": false, i.opensWith: true} {
+		ctx := t.Context()
+
+		if password != "" {
+			logins, err := login.Parse(fmt.Sprintf(`{"auths":{%q:{"auth":%q}}}`, i.repo.RegistryStr(),
+				base64.StdEncoding.EncodeToString([]byte(reader+":"+password))))
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			ctx = login.With(ctx, logins)
+		}
+
+		// The image is unsigned, which only one who may read it can tell.
+		_, err := verifyImage(ctx, i.ref(), checkOpts{})
+		if err == nil || unreachable(err) == opens {
+			t.Errorf("verifyImage() with the password %q = %v; want it read: %t", password, err, opens)
+		}
 	}
 }

@@ -54,8 +54,13 @@ func (p *Pins) askAbout(
 		return nil, err
 	}
 
+	logins, err := p.logins(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	found, problems := asked.Found(answersTo(asked.Runs,
-		func(run *pinsrenovate.Run) pinsrenovate.Answer { return p.answerOf(ctx, run) }))
+		func(run *pinsrenovate.Run) pinsrenovate.Answer { return p.answerOf(ctx, run, logins) }))
 
 	cutoffOf, err := updates.Cutoffs(ctx, source, now)
 	if err != nil {
@@ -101,8 +106,11 @@ func answersTo(
 	return answers
 }
 
-// answerOf returns what Renovate says when it is asked run.
-func (p *Pins) answerOf(ctx context.Context, run *pinsrenovate.Run) pinsrenovate.Answer {
+// answerOf returns what Renovate says when it is asked run, with the login that logins has
+// to its registry, if any.
+func (p *Pins) answerOf(
+	ctx context.Context, run *pinsrenovate.Run, logins *registryLogins,
+) pinsrenovate.Answer {
 	source := core.NewDirectory().
 		WithNewFile(pinsrenovate.ConfigFile, run.Config).
 		WithNewFile(pinsrenovate.PackagesFile, run.Packages)
@@ -112,12 +120,20 @@ func (p *Pins) answerOf(ctx context.Context, run *pinsrenovate.Run) pinsrenovate
 		tool = tool.WithGitHubToken(p.GitHubToken)
 	}
 
-	looked := tool.Lookup()
+	var answer pinsrenovate.Answer
 
-	var (
-		answer pinsrenovate.Answer
-		err    error
-	)
+	username, password, ok, err := logins.of(run.Registry)
+	if err != nil {
+		answer.Err = err
+
+		return answer
+	}
+
+	if ok {
+		tool = tool.WithLogin(run.Registry, username, password)
+	}
+
+	looked := tool.Lookup()
 
 	if answer.Log, err = looked.Log().Contents(ctx); err != nil {
 		answer.Err = declaration.Explain(err)

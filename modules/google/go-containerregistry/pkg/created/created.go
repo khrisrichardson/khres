@@ -10,9 +10,10 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/google/go-containerregistry/pkg/authn"
 	"github.com/google/go-containerregistry/pkg/crane"
 	ggcrv1 "github.com/google/go-containerregistry/pkg/v1"
+
+	"github.com/khrisrichardson/khres/modules/google/go-containerregistry/pkg/login"
 )
 
 // amd64 is the platform whose config At reads from an image of several platforms.
@@ -26,10 +27,11 @@ const firstImage = 2013
 // At returns the build date that image, a repository with a tag or a digest, states in
 // its config, the linux/amd64 one for an image of several platforms, and the zero time
 // when that is before there were images. The date is its publisher's word, which nothing
-// here checks. It authenticates from the Docker config, as the crane CLI does.
+// here checks. It logs in with the logins ctx has, by login.With, and without them from the
+// Docker config, as the crane CLI does.
 func At(ctx context.Context, image string) (time.Time, error) {
 	raw, err := crane.Config(image, crane.WithContext(ctx),
-		crane.WithAuthFromKeychain(authn.DefaultKeychain), crane.WithPlatform(amd64))
+		crane.WithAuthFromKeychain(login.Keychain), crane.WithPlatform(amd64))
 	if err != nil {
 		return time.Time{}, fmt.Errorf("read the config of %s: %w", image, err)
 	}

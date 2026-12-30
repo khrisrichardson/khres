@@ -10,7 +10,7 @@ import (
 )
 
 // CosignValidate checks signatures with cosign's verification code.
-type CosignValidate struct { // cosign-validate (../../main.go:29:6)
+type CosignValidate struct { // cosign-validate (../../main.go:30:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -39,7 +39,7 @@ func (r *CosignValidate) WithGraphQLQuery(q *querybuilder.Selection) *CosignVali
 //
 // It says what ImageRejection says of an image: an archive no rule governs is
 // rejected.
-func (r *CosignValidate) ArchiveRejection(ctx context.Context, source *Directory, address string) (string, error) { // cosign-validate (../../hold.go:162:1)
+func (r *CosignValidate) ArchiveRejection(ctx context.Context, source *Directory, address string) (string, error) { // cosign-validate (../../hold.go:172:1)
 	assertNotNil("source", source)
 	if r.archiveRejection != nil {
 		return *r.archiveRejection, nil
@@ -116,7 +116,7 @@ func (r *CosignValidate) UnmarshalJSON(bs []byte) error {
 // the image cannot be verified, such as when its registry cannot be reached,
 // since what was not read is neither accepted nor rejected. A lookup that moves
 // a pin to a new image asks before it does.
-func (r *CosignValidate) ImageRejection(ctx context.Context, source *Directory, image string) (string, error) { // cosign-validate (../../hold.go:100:1)
+func (r *CosignValidate) ImageRejection(ctx context.Context, source *Directory, image string) (string, error) { // cosign-validate (../../hold.go:105:1)
 	assertNotNil("source", source)
 	if r.imageRejection != nil {
 		return *r.imageRejection, nil
@@ -160,7 +160,7 @@ func (r *CosignValidate) Planted() *Check { // cosign-validate (../../planted.go
 //
 // It says what ImageRejection says of an image, and fails when it does: a file no
 // rule governs is rejected, and one that could not be verified is neither.
-func (r *CosignValidate) ReleaseFileRejection(ctx context.Context, source *Directory, repository string, tag string, file string, digest string) (string, error) { // cosign-validate (../../hold.go:126:1)
+func (r *CosignValidate) ReleaseFileRejection(ctx context.Context, source *Directory, repository string, tag string, file string, digest string) (string, error) { // cosign-validate (../../hold.go:136:1)
 	assertNotNil("source", source)
 	if r.releaseFileRejection != nil {
 		return *r.releaseFileRejection, nil
@@ -208,7 +208,7 @@ func (r *CosignValidate) ReleaseFileRejection(ctx context.Context, source *Direc
 // it found is a result each, at the pin, or at the node for an image the node
 // pins. A registry, release host or trusted root that cannot be reached is why
 // it could not run.
-func (r *CosignValidate) Signatures(ws *Workspace) *Check { // cosign-validate (../../main.go:71:1)
+func (r *CosignValidate) Signatures(ws *Workspace) *Check { // cosign-validate (../../main.go:86:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("signatures")
 	q = q.Arg("ws", ws)
@@ -223,7 +223,7 @@ type CosignValidateSignaturesReportOpts struct {
 	// report repeats it, as the nonce of its run's properties, so a report
 	// that does is not an earlier run's.
 	//
-	Nonce string // cosign-validate (../../main.go:90:2)
+	Nonce string // cosign-validate (../../main.go:105:2)
 }
 
 // SignaturesReport returns the SARIF 2.1.0 log of the run Signatures judges,
@@ -231,7 +231,7 @@ type CosignValidateSignaturesReportOpts struct {
 // invocation's executionSuccessful tells apart. A check that passes returns
 // nothing, so this is where a caller reads what a clean one examined, and how
 // many of each node's images are held to a signature.
-func (r *CosignValidate) SignaturesReport(ws *Workspace, opts ...CosignValidateSignaturesReportOpts) *File { // cosign-validate (../../main.go:83:1)
+func (r *CosignValidate) SignaturesReport(ws *Workspace, opts ...CosignValidateSignaturesReportOpts) *File { // cosign-validate (../../main.go:98:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("signaturesReport")
 	for i := len(opts) - 1; i >= 0; i-- {
@@ -403,9 +403,25 @@ func (r *CosignValidateUnverifiedPin) AsNode() Node {
 	return new(NodeClient).WithGraphQLQuery(r.query)
 }
 
-// CosignValidate checks signatures with cosign's verification code.
-func (r *Query) CosignValidate() *CosignValidate { // cosign-validate (../../:0:0)
+// CosignValidateOpts contains options for Query.CosignValidate
+type CosignValidateOpts struct {
+	//
+	// A Docker configuration, the config.json docker login writes, with the login to
+	// each image registry that wants one. Each registry gets its own login alone. Its
+	// logins must be in the file: one that a credential helper keeps can't be read here.
+	//
+	DockerConfig *Secret // cosign-validate (../../main.go:41:2)
+}
+
+// New takes the logins that the registries of the images may want.
+func (r *Query) CosignValidate(opts ...CosignValidateOpts) *CosignValidate { // cosign-validate (../../main.go:36:1)
 	q := r.query.Select("cosignValidate")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `dockerConfig` optional argument
+		if !querybuilder.IsZeroValue(opts[i].DockerConfig) {
+			q = q.Arg("dockerConfig", opts[i].DockerConfig)
+		}
+	}
 
 	return &CosignValidate{
 		query:     q,
@@ -416,7 +432,7 @@ func (r *Query) CosignValidate() *CosignValidate { // cosign-validate (../../:0:
 // New calls CosignValidate on the default connection.
 // Use Connect(connection).CosignValidate to call it on an explicit connection.
 //
-// CosignValidate checks signatures with cosign's verification code.
-func New() *CosignValidate {
-	return Connect().CosignValidate()
+// New takes the logins that the registries of the images may want.
+func New(opts ...CosignValidateOpts) *CosignValidate {
+	return Connect().CosignValidate(opts...)
 }

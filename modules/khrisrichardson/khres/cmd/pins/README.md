@@ -55,6 +55,22 @@ allows without one:
 githubToken = "env://GITHUB_TOKEN"
 ```
 
+A registry of images that wants a login, or that allows more with one, as Docker
+Hub does, is given a Docker configuration, the `config.json` that `docker login`
+writes:
+
+```toml
+[modules.pins.settings]
+dockerConfig = "file:///home/reader/.docker/config.json"
+```
+
+Each registry gets its own login and no other's. The file must hold the logins
+themselves: one whose `credsStore` or `credHelpers` leaves them to a program is
+refused, and [`docker-config`](../../../../docker/cli/cmd/docker-config) writes
+one from a user name and a password. Without a login, or with a wrong one, a pin
+of a registry that wants one is reported as one that could not be looked up,
+never as current.
+
 The lookup asks [Renovate](../../../../renovatebot/renovate) about each marked
 pin, held to what `update-policy.yaml` says of it, in one run for each registry,
 all at once. The report is Renovate's `report.json`, with each package named by

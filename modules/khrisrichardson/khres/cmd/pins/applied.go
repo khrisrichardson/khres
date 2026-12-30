@@ -22,6 +22,7 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
+	"github.com/khrisrichardson/khres/modules/google/go-containerregistry/pkg/login"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
@@ -183,6 +184,13 @@ func (p *Pins) applyReport(
 		}
 	}
 
+	logins, err := p.logins(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	ctx = logins.with(ctx)
+
 	tree := treedirectory.Tree{Directory: source}
 
 	versions := pinsapply.RegisteredVersions()
@@ -220,23 +228,25 @@ func (p *Pins) applyReport(
 		return nil, err
 	}
 
+	verifies := cosignvalidate.New(cosignvalidate.CosignValidateOpts{DockerConfig: p.DockerConfig})
+
 	return pinsapply.Run(ctx, tree, report, &pinsapply.Lookups{
 		Group: group, OneVersion: oneVersion, Approval: approval, Skipped: skipped,
 		Outside: outside, TooNew: tooNew, Versions: versions,
 		Commit: gitTag, Tags: gitTags, Branch: gitBranch,
 		Contains: gitContains, Uses: gitUses, Digest: imageDigest, File: pinsapply.ReleaseFiles(token),
 		Rejects: func(ctx context.Context, image string) (string, error) {
-			return cosignvalidate.New().ImageRejection(ctx, source, image)
+			return verifies.ImageRejection(ctx, source, image)
 		},
 		RejectsFile: func(
 			ctx context.Context, file pinsapply.ReleaseFile, digest string,
 		) (string, error) {
-			return cosignvalidate.New().
+			return verifies.
 				ReleaseFileRejection(ctx, source, file.Repository, file.Tag, file.Name, digest)
 		},
 		Archives: pinsapply.RegisteredArchives(),
 		RejectsArchive: func(ctx context.Context, address string) (string, error) {
-			return cosignvalidate.New().ArchiveRejection(ctx, source, address)
+			return verifies.ArchiveRejection(ctx, source, address)
 		},
 	})
 }
@@ -363,7 +373,8 @@ func imageDigest(ctx context.Context, repository, tag string) (digest string, ok
 		return "", false, fmt.Errorf("name the repository: %w", err)
 	}
 
-	desc, err := remote.Head(of.Tag(tag), remote.WithContext(ctx))
+	desc, err := remote.Head(of.Tag(tag),
+		remote.WithContext(ctx), remote.WithAuthFromKeychain(login.Keychain))
 	if err == nil {
 		return desc.Digest.String(), true, nil
 	}

@@ -132,6 +132,7 @@ does: Chainguard publishes it only as `latest`.
 | :--------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
 | [`pkg/created`](pkg/created) | Reads the build date a container image states from its registry                                                                                           | yes      |
 | [`pkg/image`](pkg/image)     | Reads the setters that pin an OCI image: the image one names, its suffix, and the reference by digest it is pinned to                                     | yes      |
+| [`pkg/login`](pkg/login)     | Reads the registry logins of a Docker configuration, and gives them to what asks a registry by the context of the call, so none is ever written to a file | yes      |
 | [`pkg/pins`](pkg/pins)       | Registers how the build date of an image that a pin moves to is read, so a program that moves pins asks the image's registry when it imports this package | no       |
 
 <details><summary>pkg/image</summary>

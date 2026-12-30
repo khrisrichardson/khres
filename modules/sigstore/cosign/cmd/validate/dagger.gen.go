@@ -45,16 +45,22 @@ func convertSlice[I any, O any](in []I, f func(I) O) []O {
 }
 
 func (r CosignValidate) MarshalJSON() ([]byte, error) {
-	var concrete struct{}
+	var concrete struct {
+		DockerConfig *dagger.Secret
+	}
+	concrete.DockerConfig = r.DockerConfig
 	return json.Marshal(&concrete)
 }
 
 func (r *CosignValidate) UnmarshalJSON(bs []byte) error {
-	var concrete struct{}
+	var concrete struct {
+		DockerConfig *dagger.Secret
+	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
 		return err
 	}
+	r.DockerConfig = concrete.DockerConfig
 	return nil
 }
 
@@ -101,8 +107,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			fnName = ""
 		}
 		switch fnName {
-		case "":
-			return &CosignValidate{}, nil
 		case "ArchiveRejection":
 			var parent CosignValidate
 			err = json.Unmarshal(parentJSON, &parent)
@@ -250,6 +254,20 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*CosignValidate).Unverified(&parent, ctx, source, names)
+		case "":
+			var parent CosignValidate
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var dockerConfig *core.Secret
+			if inputArgs["dockerConfig"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["dockerConfig"]), &dockerConfig)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg dockerConfig", err))
+				}
+			}
+			return New(dockerConfig), nil
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

@@ -36,6 +36,9 @@ const (
 type Renovate struct {
 	// The container with Renovate and the source.
 	Ctr *dagger.Container
+
+	// +private
+	HostRules *dagger.Secret
 }
 
 // LookedUp is what one lookup wrote.
@@ -92,7 +95,10 @@ func (m *Renovate) WithGitHubToken(
 	// The token.
 	token *dagger.Secret,
 ) *Renovate {
-	return m.WithCtr(m.Ctr.WithSecretVariable("GITHUB_COM_TOKEN", token))
+	out := *m
+	out.Ctr = m.Ctr.WithSecretVariable("GITHUB_COM_TOKEN", token)
+
+	return &out
 }
 
 // Lookup looks up what is newer than each package Renovate reads in the source.

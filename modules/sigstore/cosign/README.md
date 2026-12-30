@@ -46,6 +46,14 @@ decides, a `keyless` rule is verified against its issuer and subject, and an
 image no rule matches is allowed, so the nodes' last rule denies every other
 image. So a pin that no node would accept fails before it lands.
 
+A registry that wants a login gets one from a Docker configuration, the
+`config.json` that `docker login` writes, which must hold the logins themselves:
+
+```toml
+[modules.cosign-validate.settings]
+dockerConfig = "file:///home/reader/.docker/config.json"
+```
+
 A node that names images and has no such policy fails: nothing would demand a
 signature of any. To leave a node unverified on purpose, say so in its own
 policy, with a rule that skips every image and the reason beside it:
@@ -218,7 +226,7 @@ shares one reading of it.
 | [`dagger call cosign-transform --help`](cmd/transform)                                  | lists the functions of `cosign-transform`                            |
 | [`dagger call cosign-validate --help`](cmd/validate)                                    | lists the functions of `cosign-validate`                             |
 | [`dagger check cosign-validate/planted`](cmd/validate/planted.go#L49)                   | fails when a check of this module misses a planted problem           |
-| [`dagger check cosign-validate/signatures`](cmd/validate/main.go#L71)                   | fails when a pin or a node's image is not signed by whom it must be  |
+| [`dagger check cosign-validate/signatures`](cmd/validate/main.go#L86)                   | fails when a pin or a node's image is not signed by whom it must be  |
 | [`dagger generate --generator=cosign-transform/policy -y`](cmd/transform/policy.go#L55) | drops from the workspace's policy every rule that governs nothing    |
 | [`dagger generate --generator=cosign/bindings -y`](cmd/cosign/bindings.go#L47)          | regenerates commands.gen.go from the pinned cosign                   |
 | `dagger generate --generator=cosign/wolfi-lock -y`                                      | writes apk.lock.json, the lock of the Wolfi packages pinned.go pins, |
