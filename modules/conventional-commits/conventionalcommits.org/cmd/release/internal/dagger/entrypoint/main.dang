@@ -5,7 +5,7 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
-        include: ["conventional-commits/conventionalcommits.org/pkg/go.mod", "conventional-commits/conventionalcommits.org/pkg/release/*.go", "conventional-commits/conventionalcommits.org/pkg/release/*.h", "conventional-commits/conventionalcommits.org/pkg/release/*.s", "conventional-commits/conventionalcommits.org/pkg/release/*.syso", "khrisrichardson/khres/engine/declaration/*.go", "khrisrichardson/khres/engine/declaration/*.h", "khrisrichardson/khres/engine/declaration/*.s", "khrisrichardson/khres/engine/declaration/*.syso", "khrisrichardson/khres/engine/declaration/model/*.go", "khrisrichardson/khres/engine/declaration/model/*.h", "khrisrichardson/khres/engine/declaration/model/*.s", "khrisrichardson/khres/engine/declaration/model/*.syso", "khrisrichardson/khres/engine/go.mod"],
+        include: ["cli/cli/go.mod", "cli/cli/pkg/runs/*.go", "cli/cli/pkg/runs/*.h", "cli/cli/pkg/runs/*.s", "cli/cli/pkg/runs/*.syso", "conventional-commits/conventionalcommits.org/pkg/go.mod", "conventional-commits/conventionalcommits.org/pkg/release/*.go", "conventional-commits/conventionalcommits.org/pkg/release/*.h", "conventional-commits/conventionalcommits.org/pkg/release/*.s", "conventional-commits/conventionalcommits.org/pkg/release/*.syso", "golang/go/pkg/fetch/*.go", "golang/go/pkg/fetch/*.h", "golang/go/pkg/fetch/*.s", "golang/go/pkg/fetch/*.syso", "golang/go/pkg/go.mod", "khrisrichardson/khres/engine/declaration/*.go", "khrisrichardson/khres/engine/declaration/*.h", "khrisrichardson/khres/engine/declaration/*.s", "khrisrichardson/khres/engine/declaration/*.syso", "khrisrichardson/khres/engine/declaration/model/*.go", "khrisrichardson/khres/engine/declaration/model/*.h", "khrisrichardson/khres/engine/declaration/model/*.s", "khrisrichardson/khres/engine/declaration/model/*.syso", "khrisrichardson/khres/engine/go.mod"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))
@@ -46,6 +46,18 @@ type Entrypoint implements ModuleEntrypoint {
   pub types: [TypeDef!]! {
     [
       typeDef.withObject("Release", description: "Release plans the repository's releases from its history.", sourceMap: sourceMap("main.go", 22, 6))
+        .withFunction(
+          function("Checked", typeDef.withKind(TypeDefKind.STRING_KIND))
+            .withDescription("Checked fails unless a commit's checks passed on GitHub, and waits for them while they run.\n\nThey are the run of a GitHub Actions workflow that the push of the commit started. It\nreturns the run that passed. It fails at once when the run ended any other way, as one\nthat a later push replaced in the queue does, and when there is none. It fails after\nlimit when the run has not ended by then.\n\nIt is no check, since a run ends with no change here: a release asks it before it is\nplanned. It runs once a session, for the same reason.")
+            .withCachePolicy(FunctionCachePolicy.PER_SESSION)
+            .withSourceMap(sourceMap("checked.go", 26, 1))
+            .withArg("repository", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The GitHub repository, as owner/name.", sourceMap: sourceMap("checked.go", 29, 2))
+            .withArg("commit", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The commit to release, by its full hash.", sourceMap: sourceMap("checked.go", 31, 2))
+            .withArg("workflow", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The file name of the workflow that checks a commit, such as check.yaml.", sourceMap: sourceMap("checked.go", 33, 2))
+            .withArg("limit", typeDef.withKind(TypeDefKind.STRING_KIND), description: "How long to wait for a run that has not ended, such as 90m. 0s asks once.", sourceMap: sourceMap("checked.go", 35, 2))
+            .withArg("branch", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The branch that the commit was pushed to.", defaultValue: ("\"main\"" :: Dagger.JSON!), sourceMap: sourceMap("checked.go", 39, 2))
+            .withArg("token", typeDef.withObject("Secret").withOptional(true), description: "A GitHub token to read the runs with. Without one GitHub limits how often an address\nmay ask.", sourceMap: sourceMap("checked.go", 43, 2))
+        )
         .withFunction(
           function("Plan", typeDef.withObject("Plan"))
             .withDescription("Plan returns the release HEAD makes after the newest release, the highest of\nthe repository's v<semver> tags, from the commits since it: whether one is\ndue, its version and its notes, as package release decides them from their\nConventional Commits headers, their authors and the paths they change.")

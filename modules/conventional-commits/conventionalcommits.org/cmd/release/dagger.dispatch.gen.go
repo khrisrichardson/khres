@@ -43,6 +43,7 @@ type functionSpec struct {
 
 var functions = []functionSpec{
 	{Name: "release", Receiver: "Release", FnName: "", Args: map[string]argumentSpec{}},
+	{Name: "checked", Receiver: "Release", FnName: "Checked", Args: map[string]argumentSpec{"repository": {Required: true, Default: "", Encoding: "string"}, "commit": {Required: true, Default: "", Encoding: "string"}, "workflow": {Required: true, Default: "", Encoding: "string"}, "limit": {Required: true, Default: "", Encoding: "string"}, "branch": {Required: false, Default: "\"main\"", Encoding: "string"}, "token": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "plan", Receiver: "Release", FnName: "Plan", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "plan", Receiver: "Plan", FnName: "", Args: map[string]argumentSpec{}},
 }

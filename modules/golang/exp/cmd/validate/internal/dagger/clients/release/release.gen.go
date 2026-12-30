@@ -35,7 +35,8 @@ type Release struct { // release (../../main.go:22:6)
 	// field again.
 	refetchID bool
 
-	id *ID
+	checked *string
+	id      *ID
 }
 
 func (r *Release) WithGraphQLQuery(q *querybuilder.Selection) *Release {
@@ -45,6 +46,56 @@ func (r *Release) WithGraphQLQuery(q *querybuilder.Selection) *Release {
 		// must be reevaluated.
 		refetchID: true,
 	}
+}
+
+// ReleaseCheckedOpts contains options for Release.Checked
+type ReleaseCheckedOpts struct {
+	//
+	// The branch that the commit was pushed to.
+	//
+	//
+	// Default: "main"
+	Branch string // release (../../checked.go:39:2)
+	//
+	// A GitHub token to read the runs with. Without one GitHub limits how often an address
+	// may ask.
+	//
+	Token *Secret // release (../../checked.go:43:2)
+}
+
+// Checked fails unless a commit's checks passed on GitHub, and waits for them while they run.
+//
+// They are the run of a GitHub Actions workflow that the push of the commit started. It
+// returns the run that passed. It fails at once when the run ended any other way, as one
+// that a later push replaced in the queue does, and when there is none. It fails after
+// limit when the run has not ended by then.
+//
+// It is no check, since a run ends with no change here: a release asks it before it is
+// planned. It runs once a session, for the same reason.
+func (r *Release) Checked(ctx context.Context, repository string, commit string, workflow string, limit string, opts ...ReleaseCheckedOpts) (string, error) { // release (../../checked.go:26:1)
+	if r.checked != nil {
+		return *r.checked, nil
+	}
+	q := r.query.Select("checked")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `branch` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Branch) {
+			q = q.Arg("branch", opts[i].Branch)
+		}
+		// `token` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Token) {
+			q = q.Arg("token", opts[i].Token)
+		}
+	}
+	q = q.Arg("repository", repository)
+	q = q.Arg("commit", commit)
+	q = q.Arg("workflow", workflow)
+	q = q.Arg("limit", limit)
+
+	var response string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
 }
 
 // A unique identifier for this Release.

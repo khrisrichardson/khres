@@ -20,6 +20,7 @@ type GitRefLogOpts = core.GitRefLogOpts
 type GitRepositoryTagsOpts = core.GitRepositoryTagsOpts
 type ID = core.ID
 type Node = core.Node
+type Secret = core.Secret
 type Workspace = core.Workspace
 
 // Client borrows a shared connection. Its API contains only the bound module.

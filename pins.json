@@ -533,7 +533,7 @@
           },
           {
             "location": ".github/workflows/release.yaml",
-            "symbol": "jobs.plan.steps[1].uses"
+            "symbol": "jobs.plan.steps[0].uses"
           },
           {
             "location": ".github/workflows/released.yaml",
@@ -695,7 +695,7 @@
           },
           {
             "location": ".github/workflows/release.yaml",
-            "symbol": "jobs.plan.steps[2].with.cli"
+            "symbol": "jobs.plan.steps[1].with.cli"
           },
           {
             "location": ".github/workflows/released.yaml",
@@ -1276,7 +1276,7 @@
           },
           {
             "location": ".github/workflows/release.yaml",
-            "symbol": "jobs.plan.steps[2].with.engine"
+            "symbol": "jobs.plan.steps[1].with.engine"
           },
           {
             "location": ".github/workflows/released.yaml",

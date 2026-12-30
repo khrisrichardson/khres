@@ -3,16 +3,16 @@
 
 # Cuts a release once a week, when there is something to release, and only a
 # release publishes images. It releases main's newest commit, once its checks
-# have passed, and release plan reads the commits since the last release: a feature,
-# a fix, a performance change or a breaking change, as their Conventional
-# Commits headers say, calls for one, and gives it its semantic version and its
-# notes. validate release-adds then scans the images the commit builds, and
-# stops a release that would ship a vulnerability the last one doesn't.
-# publish.yaml builds them again on another machine and, if each comes out the
-# same, pushes, signs and attests them, tagged with the version. The release tags
-# the commit and carries each image's SLSA provenance. Wednesday leaves Monday's
-# upgrade time to merge; a run started by hand, or by released.yaml for a
-# security fix, cuts a release at once.
+# have passed, which it waits for, and release plan reads the commits since the
+# last release: a feature, a fix, a performance change or a breaking change, as
+# their Conventional Commits headers say, calls for one, and gives it its
+# semantic version and its notes. validate release-adds then scans the images
+# the commit builds, and stops a release that would ship a vulnerability the
+# last one doesn't. publish.yaml builds them again on another machine and, if
+# each comes out the same, pushes, signs and attests them, tagged with the
+# version. The release tags the commit and carries each image's SLSA provenance.
+# Wednesday leaves Monday's upgrade time to merge; a run started by hand, or by
+# released.yaml for a security fix, cuts a release at once.
 name: release
 on:
   schedule:
@@ -26,7 +26,8 @@ permissions:
 jobs:
   plan:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    # 45 for its own work, after the 90 it may wait for the commit's checks.
+    timeout-minutes: 135
     permissions:
       contents: read
       # To find the commit's check run.
@@ -37,22 +38,6 @@ jobs:
       previous: ${{ steps.plan.outputs.previous }}
       images: ${{ steps.images.outputs.images }}
     steps:
-    # The commit is the one the run is on, never one a step finds, so the job
-    # runs only code main already holds. A commit whose checks failed, or are
-    # still running, is not released; the next run, or one by hand, releases a
-    # later commit once its checks pass.
-    - name: Make sure the commit's checks passed
-      env:
-        GH_TOKEN: ${{ github.token }}
-        REPO: ${{ github.repository }}
-        SHA: ${{ github.sha }}
-      run: |
-        passed=$(gh run list -R "$REPO" --workflow check.yaml --branch main --event push \
-          --commit "$SHA" --status success --limit 1 --json headSha --jq length)
-        if [ "$passed" != 1 ]; then
-          echo "The checks of $SHA have not passed" >&2
-          exit 1
-        fi
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # pin: pkg:github/actions/checkout # kpt-set: actions/checkout@${https://github.com/actions/checkout.git?ref/hash/string}
       with:
         persist-credentials: false
@@ -65,6 +50,19 @@ jobs:
       with:
         cli: v1.0.0@sha256:c904337c5b2bb118dfbb56531a36e927bc32310211a13550c2c23bcb2de7db9d # pin: pkg:github/dagger/dagger?file_name=dagger_v*_linux_amd64.tar.gz # kpt-set: ${dagger.toml}@${dagger.toml@linux/amd64}
         engine: registry.dagger.io/engine:v1.0.0@sha256:9d95178c4495e08fa68a55cab610ff35a855cca13a19c3a77f3628c2ceb96da9 # pin: pkg:oci/engine?repository_url=registry.dagger.io/engine # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
+    # The commit is the one the run is on, never one a step finds, so the job
+    # runs only code main already holds, and a merge during the wait changes
+    # nothing. A commit whose checks failed is not released; the next run, or one
+    # by hand, releases a later commit. A run of check.yaml on main takes up to
+    # 45 minutes, and may first wait for the run before it, so 90 covers both.
+    - name: Wait for the commit's checks to pass
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        REPO: ${{ github.repository }}
+        SHA: ${{ github.sha }}
+      run: |
+        bash .github/retry.sh dagger call release checked --repository="$REPO" \
+          --commit="$SHA" --workflow=check.yaml --limit=90m --token=env://GITHUB_TOKEN
     - id: plan
       name: Plan the release from the commits since the last
       # The plan is an object, so each field is asked for by name; the engine
