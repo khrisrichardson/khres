@@ -834,12 +834,13 @@ func TestAsked_Found_NoResult(t *testing.T) {
 }
 
 // TestAsked_Found_Problems checks that what went wrong in a run is passed on, but for the
-// notice of a registry that gives no release times.
+// notices of a registry that gives no release times and of a host at an internal address.
 func TestAsked_Found_Problems(t *testing.T) {
 	a := asking(t, anyVersion, pinned(t, hono, "5.0.4"))
 	of := answer(t, &a.Runs[0], nil)
 	of.Report = strings.TrimSuffix(of.Report, "}") + `,"problems":[{"msg":"` + undated +
-		`, proceeding"},{"msg":"lookup failure","err":{"message":"timed out"}}]}`
+		`, proceeding"},{"msg":"` + internal + `, which"},` +
+		`{"msg":"lookup failure","err":{"message":"timed out"}}]}`
 
 	_, problems := a.Found(map[string]Answer{a.Runs[0].Registry: of})
 	if len(problems) != 1 || problems[0] != "registry.npmjs.org: lookup failure: timed out" {

@@ -174,6 +174,20 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*Renovate).WithGitHubToken(&parent, token), nil
+		case "WithInternalHost":
+			var parent Renovate
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var host string
+			if inputArgs["host"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["host"]), &host)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg host", err))
+				}
+			}
+			return (*Renovate).WithInternalHost(&parent, ctx, host)
 		case "WithLogin":
 			var parent Renovate
 			err = json.Unmarshal(parentJSON, &parent)

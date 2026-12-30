@@ -45,6 +45,10 @@ dagger call renovate --source=. \
 
 The login goes to that host alone, and is in neither the report nor the log.
 
+Renovate warns of each request to an internal address, as a registry of a
+private network has, and says that a later major version refuses them.
+`with-internal-host` permits one host.
+
 Renovate is licensed under the AGPL-3.0. It runs here as a program in its own
 image, unchanged, and no module links to it.
 

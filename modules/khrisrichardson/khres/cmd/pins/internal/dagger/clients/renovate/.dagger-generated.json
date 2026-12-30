@@ -2,6 +2,6 @@
   "version": 1,
   "files": {
     "dagger.gen.go": "49e84d40a67b9f3bb02309e53fa8dd2129ff439a9ca1b656d4967cd05fa520dc",
-    "renovate.gen.go": "be976983ed55ce282143154e5360bbb16744f683854789c39ee94482abc08388"
+    "renovate.gen.go": "82e2c395309137708203845c1f034da696b8baa163c499991db0460f7b897d6b"
   }
 }

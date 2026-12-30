@@ -17,15 +17,16 @@ import (
 	"dagger/renovate/internal/dagger"
 )
 
-// hostRules is the environment variable Renovate reads its logins from.
+// hostRules is the environment variable Renovate reads its rules about hosts from.
 const hostRules = "RENOVATE_HOST_RULES"
 
-// hostRule is a login of Renovate's, as its hostRules option has one.
+// hostRule is a rule of Renovate's hostRules option. One with no login permits the host,
+// also at an internal address.
 type hostRule struct {
 	MatchHost string `json:"matchHost"`
-	HostType  string `json:"hostType"`
-	Username  string `json:"username"`
-	Password  string `json:"password"`
+	HostType  string `json:"hostType,omitempty"`
+	Username  string `json:"username,omitempty"`
+	Password  string `json:"password,omitempty"`
 }
 
 // WithLogin returns a Renovate that logs in to registry, of images, beside any other it was
@@ -56,29 +57,62 @@ func (m *Renovate) WithLogin(
 		return nil, fmt.Errorf("identify the password: %w", err)
 	}
 
-	before, named := "", []string{registry, username, string(id)}
-
-	if m.HostRules != nil {
-		if before, err = m.HostRules.Plaintext(ctx); err != nil {
-			return nil, fmt.Errorf("read the logins before: %w", err)
-		}
-
-		var name string
-		if name, err = m.HostRules.Name(ctx); err != nil {
-			return nil, fmt.Errorf("name the logins before: %w", err)
-		}
-
-		named = append(named, name)
+	rule, err := loginRule(registry, username, plaintext)
+	if err != nil {
+		return nil, err
 	}
 
-	rules, err := withRule(before, registry, username, plaintext)
+	return m.withHostRule(ctx, rule, registry, username, string(id))
+}
+
+// WithInternalHost returns a Renovate that may ask host at an internal address, as one of
+// a private network has.
+//
+// Renovate warns of each request to such an address that nothing permits, and says that a
+// later major version refuses them. This permits host alone, and neither one below it in
+// the same domain nor another that it redirects to.
+// +cache="session"
+func (m *Renovate) WithInternalHost(
+	ctx context.Context,
+	// The host, with its port if it has one, such as registry.example.com:5000.
+	host string,
+) (*Renovate, error) {
+	if err := isHost(host); err != nil {
+		return nil, err
+	}
+
+	return m.withHostRule(ctx, &hostRule{MatchHost: address(host)}, host)
+}
+
+// withHostRule returns a Renovate with rule after the host rules it has. What names tell
+// rule from any other, and hold no secret.
+func (m *Renovate) withHostRule(
+	ctx context.Context, rule *hostRule, names ...string,
+) (*Renovate, error) {
+	before := ""
+
+	if m.HostRules != nil {
+		var err error
+		if before, err = m.HostRules.Plaintext(ctx); err != nil {
+			return nil, fmt.Errorf("read the host rules before: %w", err)
+		}
+
+		name, err := m.HostRules.Name(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("name the host rules before: %w", err)
+		}
+
+		names = append(names, name)
+	}
+
+	rules, err := withRule(before, rule)
 	if err != nil {
 		return nil, err
 	}
 
 	// The engine records a secret's name, so it is made of the password's ID, and of
 	// nothing the password could be guessed from.
-	sum := sha256.Sum256([]byte(strings.Join(named, "\n")))
+	sum := sha256.Sum256([]byte(strings.Join(names, "\n")))
 
 	out := *m
 	out.HostRules = core.SetSecret("renovate-host-rules-"+hex.EncodeToString(sum[:]), rules)
@@ -87,47 +121,60 @@ func (m *Renovate) WithLogin(
 	return &out, nil
 }
 
-// withRule returns before, the value of hostRules, with the login of username to registry
-// after what it has.
-func withRule(before, registry, username, password string) (string, error) {
-	switch {
-	case registry == "" || strings.ContainsAny(registry, "/@ \t\r\n"):
-		return "", fmt.Errorf("%q is not a registry's host, such as ghcr.io", registry)
-	case username == "":
-		return "", errors.New("the user name is empty")
-	case password == "":
-		return "", errors.New("the password is empty")
+// isHost returns an error unless host is one, with its port if it has one.
+func isHost(host string) error {
+	if host == "" || strings.ContainsAny(host, "/@ \t\r\n") {
+		return fmt.Errorf("%q is not a host, such as ghcr.io", host)
 	}
 
+	return nil
+}
+
+// loginRule returns the rule of the login of username to registry.
+func loginRule(registry, username, password string) (*hostRule, error) {
+	if err := isHost(registry); err != nil {
+		return nil, err
+	}
+
+	switch "" {
+	case username:
+		return nil, errors.New("the user name is empty")
+	case password:
+		return nil, errors.New("the password is empty")
+	}
+
+	return &hostRule{
+		MatchHost: address(registry), HostType: "docker", Username: username, Password: password,
+	}, nil
+}
+
+// withRule returns before, the value of hostRules, with rule after what it has. It refuses
+// a second login to one registry.
+func withRule(before string, rule *hostRule) (string, error) {
 	rules := make([]hostRule, 0, 1)
 
 	if before != "" {
 		if err := json.Unmarshal([]byte(before), &rules); err != nil {
-			return "", fmt.Errorf("parse the logins before: %w", err)
+			return "", fmt.Errorf("parse the host rules before: %w", err)
 		}
 	}
 
-	for _, rule := range rules {
-		if rule.MatchHost == address(registry) {
-			return "", fmt.Errorf("%s has a login already", registry)
+	for _, other := range rules {
+		if rule.Username != "" && other.Username != "" && other.MatchHost == rule.MatchHost {
+			return "", fmt.Errorf("%s has a login already", rule.MatchHost)
 		}
 	}
 
-	rules = append(rules, hostRule{
-		MatchHost: address(registry), HostType: "docker",
-		Username: username, Password: password,
-	})
-
-	out, err := json.Marshal(rules) //nolint:gosec // Renovate reads its passwords from here
+	out, err := json.Marshal(append(rules, *rule)) //nolint:gosec // Renovate reads its passwords here
 	if err != nil {
-		return "", fmt.Errorf("write the logins: %w", err)
+		return "", fmt.Errorf("write the host rules: %w", err)
 	}
 
 	return string(out), nil
 }
 
-// address returns what Renovate matches registry by. It takes a host alone for every host
-// below it too, and an address for that host alone.
+// address returns what Renovate matches registry, or any other host, by. It takes a host
+// alone for every host below it too, and an address for that host alone.
 func address(registry string) string {
 	switch registry {
 	case "docker.io", "registry-1.docker.io":

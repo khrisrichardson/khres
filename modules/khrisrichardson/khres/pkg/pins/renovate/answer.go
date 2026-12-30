@@ -76,6 +76,9 @@ const (
 	// undated starts the notice that a registry gives no release times, which is asked
 	// for only where that is known.
 	undated = "Some release(s) did not have a releaseTimestamp"
+	// internal starts the notice of a request to an internal address, as a registry of a
+	// private network has, which Renovate makes all the same.
+	internal = "HTTP request to an internal host"
 )
 
 // noDate is why a pin waits for a version whose age nobody can tell.
@@ -154,8 +157,16 @@ func read(answer *Answer) (*said, error) {
 		}
 	}
 
+	s.problems = wrong(logged)
+
+	return s, nil
+}
+
+// wrong returns what each of logged says went wrong, without the notices of a request that
+// was made or a date that was not given.
+func wrong(logged []problem) (problems []string) {
 	for _, p := range logged {
-		if strings.HasPrefix(p.Message, undated) {
+		if strings.HasPrefix(p.Message, undated) || strings.HasPrefix(p.Message, internal) {
 			continue
 		}
 
@@ -164,10 +175,10 @@ func read(answer *Answer) (*said, error) {
 			says += ": " + p.Err.Message
 		}
 
-		s.problems = append(s.problems, says)
+		problems = append(problems, says)
 	}
 
-	return s, nil
+	return problems
 }
 
 // completed returns the requests that log says failed. It fails when log does not say that

@@ -18,17 +18,33 @@ func TestWithRule(t *testing.T) {
 		both = first + "," + hub + "]"
 	)
 
-	got, err := withRule("", "registry.example:5000", user, `a"b`)
+	login := func(registry, username, password string) *hostRule {
+		rule, err := loginRule(registry, username, password)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		return rule
+	}
+
+	got, err := withRule("", login("registry.example:5000", user, `a"b`))
 	if err != nil || got != one {
 		t.Fatalf("withRule = %s, %v; want %s", got, err, one)
 	}
 
-	if got, err = withRule(got, "docker.io", user, "c"); err != nil || got != both {
+	if got, err = withRule(got, login("docker.io", user, "c")); err != nil || got != both {
 		t.Errorf("withRule after another = %s, %v; want %s", got, err, both)
 	}
 
-	if again, err := withRule(got, "registry-1.docker.io", "writer", "d"); err == nil {
-		t.Errorf("a second login to one registry = %s; want an error", again)
+	if got, err = withRule(got, login("registry-1.docker.io", "writer", "d")); err == nil {
+		t.Errorf("a second login to one registry = %s; want an error", got)
+	}
+
+	const permitted = first + `,{"matchHost":"https://registry.example:5000/"}]`
+	if got, err = withRule(one, &hostRule{
+		MatchHost: address("registry.example:5000"),
+	}); err != nil || got != permitted {
+		t.Errorf("withRule of a host with a login = %s, %v; want %s", got, err, permitted)
 	}
 
 	for _, c := range [][3]string{
@@ -39,8 +55,8 @@ func TestWithRule(t *testing.T) {
 		{"registry.example", "", "c"},
 		{"registry.example", user, ""},
 	} {
-		if got, err := withRule("", c[0], c[1], c[2]); err == nil {
-			t.Errorf("withRule of %q = %s; want an error", c, got)
+		if got, err := loginRule(c[0], c[1], c[2]); err == nil {
+			t.Errorf("loginRule of %q = %+v; want an error", c, got)
 		}
 	}
 }

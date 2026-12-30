@@ -177,6 +177,22 @@ func (r *Renovate) WithGitHubToken(token *Secret) *Renovate { // renovate (../..
 	}
 }
 
+// WithInternalHost returns a Renovate that may ask host at an internal address, as one of
+// a private network has.
+//
+// Renovate warns of each request to such an address that nothing permits, and says that a
+// later major version refuses them. This permits host alone, and neither one below it in
+// the same domain nor another that it redirects to.
+func (r *Renovate) WithInternalHost(host string) *Renovate { // renovate (../../login.go:75:1)
+	q := r.query.Select("withInternalHost")
+	q = q.Arg("host", host)
+
+	return &Renovate{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
 // WithLogin returns a Renovate that logs in to registry, of images, beside any other it was
 // given a login for.
 //
@@ -185,7 +201,7 @@ func (r *Renovate) WithGitHubToken(token *Secret) *Renovate { // renovate (../..
 // gets it as it does from docker login. Renovate reads it from its environment, and it is
 // in neither the report nor the log. A wrong one is found by the lookup, which the
 // registry then refuses.
-func (r *Renovate) WithLogin(registry string, username string, password *Secret) *Renovate { // renovate (../../login.go:40:1)
+func (r *Renovate) WithLogin(registry string, username string, password *Secret) *Renovate { // renovate (../../login.go:41:1)
 	assertNotNil("password", password)
 	q := r.query.Select("withLogin")
 	q = q.Arg("registry", registry)
