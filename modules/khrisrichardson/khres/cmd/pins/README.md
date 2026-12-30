@@ -465,6 +465,27 @@ to whatever else moves it, `advisories` looks up no vulnerability of it, and
 as [a setting of their own](../../../../golang/go/README.md#private-modules).
 Dagger's Go SDK, which tidies the Dagger modules, does not read it.
 
+### Mirrors of npm's registry
+
+A `package-lock.json` can lock a package from another registry than npm's own. A
+public package can have the same name, so `advisories` and
+[`vuln-validate/npm`](../../../../golang/vuln/README.md#npm) ask no public
+database about it, and don't judge it. When that registry is a mirror of npm's,
+say so in `update-policy.yaml`, and its packages are judged as npm's own:
+
+```yaml
+registryAliases:
+  npm.example.com/npm-remote: registry.npmjs.org
+```
+
+The key is a host, or a path under one, which one server needs that holds a
+mirror and a private registry. It matches whole path elements. A mirror of any
+other registry is an error, since nothing here reads it. The option and its
+meaning are
+[Renovate's](https://docs.renovatebot.com/configuration-options/#registryaliases),
+for a cache of a public registry, but Renovate itself doesn't follow it for npm
+packages.
+
 ## Known vulnerabilities
 
 `advisories` writes `advisories.json` at the workspace's root, one section for
@@ -491,12 +512,12 @@ module withdraws a release with a `retract` line in the `go.mod` of its newest
 one.
 
 An npm tool or a crate runs what its lock locks, so the file covers that as
-well: every package that a `package-lock.json` of the workspace locks from a
-registry, and every crate that the `Cargo.lock` published in a pinned crate
-locks. The section of the crates also lists what each pinned one locks, read
-from crates.io, or `null` for one that publishes no `Cargo.lock`. `floors`
-raises none of these. A change that locks another package leaves the file
-without it until `advisories` runs again.
+well: every package that a `package-lock.json` of the workspace locks from npm's
+own registry or [a mirror of it](#mirrors-of-npms-registry), and every crate
+that the `Cargo.lock` published in a pinned crate locks. The section of the
+crates also lists what each pinned one locks, read from crates.io, or `null` for
+one that publishes no `Cargo.lock`. `floors` raises none of these. A change that
+locks another package leaves the file without it until `advisories` runs again.
 
 The file also names every package it was asked about, so one with no known
 vulnerability differs from one that nobody looked up. A reviewer sees which

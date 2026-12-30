@@ -56,13 +56,15 @@ func (*VulnValidate) Packages(ctx context.Context, ws *dagger.Workspace) error {
 	version, versionErr := module.Version(ctx)
 	run := outcome.NewRun("vuln-validate packages", version)
 
-	return datedReceipt(ctx, run, versionErr, func(run *sarif.Run) (string, error) {
+	return notedReceipt(ctx, run, versionErr, func(run *sarif.Run) ([]note, error) {
 		src, err := directory.Resolved(ctx, ws, packagesFiles)
 		if err != nil {
-			return "", err
+			return nil, err
 		}
 
-		return judgePackages(ctx, run, treedirectory.Tree{Directory: src})
+		written, err := judgePackages(ctx, run, treedirectory.Tree{Directory: src})
+
+		return dated(written), err
 	})
 }
 

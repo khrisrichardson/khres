@@ -178,15 +178,36 @@ names it, and on one the crate's dependencies no longer have.
 An npm tool installs exactly what the `package-lock.json` beside its `pinned.go`
 locks. `vuln-validate/npm` reads each such lock and judges every version it
 locks from a registry, by `advisories.json` or, without it, by osv.dev, and by
-the package's own name: an alias by the package it stands for, and one a mirror
-serves or another package bundles like any other. A vulnerability a later
-version fixes fails until the tool's `overrides` generator, which the weekly
-upgrade runs, overrides the version with its fix, and the lock follows; a
-nightly run that fails here starts that upgrade early. One the overrides cannot
-clear fails unless an OpenVEX statement says a package the lock installs at its
-root, as `pkg:npm/<name>`, is `not_affected` by it, and why. As for a crate, a
-statement fails once the lock no longer has its vulnerability. A vulnerability
-no version fixes yet does not fail.
+the package's own name: an alias by the package it stands for, and one that
+another package bundles like any other. A vulnerability a later version fixes
+fails until the tool's `overrides` generator, which the weekly upgrade runs,
+overrides the version with its fix, and the lock follows; a nightly run that
+fails here starts that upgrade early. One the overrides cannot clear fails
+unless an OpenVEX statement says a package the lock installs at its root, as
+`pkg:npm/<name>`, is `not_affected` by it, and why. As for a crate, a statement
+fails once the lock no longer has its vulnerability. A vulnerability no version
+fixes yet does not fail.
+
+Only a package from npm's own registry is judged. One from any other registry or
+host can share its name with a public package, so no public database is asked
+about it, and it takes none of that package's vulnerabilities. A note of the
+receipt counts those packages and names each. A lock that has no others isn't
+examined, and when no lock was, the check could not run.
+
+A package is from where its lock's `resolved` says. When that is npm's own
+registry, or isn't there, as under `omit-lockfile-registry-resolved`, it is from
+the registry that the `.npmrc` beside the lock sets, for the package's scope or
+for all: npm
+[reads](https://docs.npmjs.com/cli/v11/configuring-npm/package-lock-json#packages)
+`registry.npmjs.org` in a lock as whichever registry is set. A registry with a
+`${VARIABLE}` in it counts as another one, and one set for a scope with a
+variable in its name counts for every scope that no other line names. A registry
+that a line whose whole key is a variable sets, or that only a user's own
+`~/.npmrc` or the environment sets can't be seen here, so state it in the
+project's `.npmrc`: otherwise the name of a private package can still be sent.
+
+A mirror of npm's registry counts as npm's own once `update-policy.yaml`
+[names it](../../khrisrichardson/khres/cmd/pins/README.md#mirrors-of-npms-registry).
 
 ## Accepted
 
@@ -206,9 +227,10 @@ or npm tool once its locked dependencies no longer have it, and the statement
 goes once it names no product. A document it changes takes its next `version`
 and a `last_updated`, as the specification asks. Like the checks it judges by
 `advisories.json` when there is one, and it keeps every statement about a crate
-or an npm tool while the file lacks a package of that kind. For the binaries it
-reads the network, so the weekly upgrade's networked reconcile runs it. It never
-adds a statement: accepting a vulnerability takes a person, and a reason.
+or an npm tool while a package of that kind was not judged, as one that the file
+lacks or that is from another registry than npm's own. For the binaries it reads
+the network, so the weekly upgrade's networked reconcile runs it. It never adds
+a statement: accepting a vulnerability takes a person, and a reason.
 
 `vuln-validate`'s `accepted` renders what the documents accept as a Markdown
 table, for any README that holds a `vulnerabilities` region.
@@ -291,12 +313,12 @@ in it, and Restates tells whether an attested document already states the same.
 | `dagger check vuln-validate/binaries/vulnerabilities`                                     | fails when a binary of the package reaches a known, unaccepted vulnerability |
 | [`dagger check vuln-validate/crates`](cmd/validate/crates.go#L67)                         | fails when a pinned crate locks a dependency that a later version fixes      |
 | `dagger check vuln-validate/modules/vulnerabilities`                                      | fails when the module's code reaches a known vulnerability                   |
-| [`dagger check vuln-validate/npm`](cmd/validate/npm.go#L63)                               | fails when an npm tool locks a package version that a later version fixes    |
+| [`dagger check vuln-validate/npm`](cmd/validate/npm.go#L68)                               | fails when an npm tool locks a package version that a later version fixes    |
 | [`dagger check vuln-validate/packages`](cmd/validate/packages.go#L55)                     | fails when a pinned Wolfi package has a vulnerability a later version fixes  |
 | [`dagger check vuln-validate/planted`](cmd/validate/planted.go#L80)                       | fails when a check of this module misses a planted vulnerability             |
 | [`dagger generate --generator=govulncheck/version -y`](cmd/govulncheck/main.go#L443)      | writes version.json: the first of --version, -version and version            |
 | `dagger generate --generator=govulncheck/wolfi-lock -y`                                   | writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,         |
-| [`dagger generate --generator=vuln-transform/accepted -y`](cmd/transform/accepted.go#L47) | drops from the OpenVEX documents what no longer needs accepting              |
+| [`dagger generate --generator=vuln-transform/accepted -y`](cmd/transform/accepted.go#L51) | drops from the OpenVEX documents what no longer needs accepting              |
 
 | Package                     | Pinned by               | Verified by                                    | Value       |
 | :-------------------------- | :---------------------- | :--------------------------------------------- | :---------- |

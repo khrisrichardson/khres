@@ -49,28 +49,19 @@ func init() {
 	apply.RegisterVersions("pkg:npm/", standing(&registry.Registry{}))
 }
 
-// locked returns the packages that the locks of source lock from a registry, by name, each
-// with the versions they lock.
+// locked returns the packages that the locks of source lock from npm's own registry, by name,
+// each with the versions they lock. It leaves out those of any other, which osv.dev is not to
+// be asked about.
 func locked(ctx context.Context, source tree.Tree) (map[string][]string, error) {
-	files, err := source.Matching(ctx, lock.Files)
+	locks, err := lock.In(ctx, source)
 	if err != nil {
-		return nil, fmt.Errorf("find the locks: %w", err)
+		return nil, err
 	}
 
 	out := map[string][]string{}
 
-	for _, file := range lock.Own(files) {
-		contents, err := source.Contents(ctx, file)
-		if err != nil {
-			return nil, fmt.Errorf("read %s: %w", file, err)
-		}
-
-		packages, err := lock.Packages([]byte(contents))
-		if err != nil {
-			return nil, fmt.Errorf("%s: %w", file, err)
-		}
-
-		for _, p := range packages {
+	for i := range locks {
+		for _, p := range locks[i].Packages {
 			out[p.Name] = append(out[p.Name], p.Version)
 		}
 	}

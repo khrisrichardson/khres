@@ -11,20 +11,24 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 
 	"dagger/vuln-transform/internal/dagger"
 	vulnvalidate "dagger/vuln-transform/internal/dagger/clients/vuln-validate"
 )
 
-// acceptedFiles is what Accepted reads: the pins, which name the binaries and
-// crates, the npm tools' locks, the OpenVEX documents, wherever the workspace
-// keeps them, and the vulnerability databases, which change with no change
-// here; and what it writes: the statements of each OpenVEX document, which it
-// finds among the JSON files by their @context. A change to the pins or the
-// locks wakes it, so an upgrade, or any change that moves a pin, drops what
-// the new versions no longer need accepted.
+// acceptedFiles is what Accepted reads: the pins, which name the binaries and crates,
+// the npm tools' locks, the registries that .npmrc files and the update policy name,
+// since no public database is to be asked about a package of another one, the OpenVEX
+// documents, wherever the workspace keeps them, and the vulnerability databases, which
+// change with no change here; and what it writes: the statements of each OpenVEX
+// document, which it finds among the JSON files by their @context. A change to the pins
+// or the locks wakes it, so an upgrade, or any change that moves a pin, drops what the
+// new versions no longer need accepted.
 var acceptedFiles = declaration.Files{
-	Inputs: []string{pins.MarkedFiles, "**/package-lock.json", vex.Documents},
+	Inputs: []string{
+		pins.MarkedFiles, "**/package-lock.json", "**/.npmrc", policy.File, vex.Documents,
+	},
 	Outputs: []declaration.Output{{
 		Kind: declaration.Shared, Paths: []string{"**/*.json"}, Part: vex.Statements(),
 	}},

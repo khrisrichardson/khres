@@ -4,9 +4,18 @@
 package main
 
 import (
+	"bytes"
+	"fmt"
+	"io"
+	"net/http"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 )
 
 const (
@@ -40,6 +49,122 @@ func TestLockVerdict_Npm(t *testing.T) {
 	}
 }
 
+// elsewhere returns lockedWorkspace with its vulnerable package locked from another registry
+// than npm's own.
+func elsewhere() tree.Files {
+	const at = `"version": "` + oldVersion + `"`
+
+	workspace := lockedWorkspace()
+	workspace[npmLockFile] = strings.Replace(workspace[npmLockFile],
+		at, at+`, "resolved": "https://npm.example.com/mirror/widget.tgz"`, 1)
+
+	return workspace
+}
+
+// A package that is locked from another registry is in no request, and takes nothing of the
+// public package of its name, but is named as not judged, by the file as without it.
+func TestNpmFindings_Elsewhere(t *testing.T) {
+	online(t)
+
+	answer := fetch.RetryClient.Transport
+
+	answering(t, func(r *http.Request) (*http.Response, error) {
+		sent := ""
+
+		if r.Body != nil {
+			body, err := io.ReadAll(r.Body)
+			if err != nil {
+				return nil, fmt.Errorf("read the request: %w", err)
+			}
+
+			sent, r.Body = string(body), io.NopCloser(bytes.NewReader(body))
+		}
+
+		if strings.Contains(r.URL.String()+sent, lockedNpm) {
+			t.Errorf("asked %s about %s: %s", r.URL, lockedNpm, sent)
+		}
+
+		return answer.RoundTrip(r)
+	})
+
+	recorded := elsewhere()
+	recorded[advisories.Recording] = recordedAdvisories()
+
+	for _, workspace := range []tree.Files{elsewhere(), recorded} {
+		// Named once, though two locks have it.
+		workspace["b/package-lock.json"] = workspace[npmLockFile]
+
+		judged, err := npmFindings(t.Context(), workspace)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if len(judged.found) != 0 || len(judged.unasked) != 0 ||
+			!slices.Equal(judged.elsewhere, []string{lockedNpm + " " + oldVersion}) ||
+			len(judged.examined) != 2 {
+			t.Errorf("npmFindings = %+v, want %s named as not judged alone", judged, lockedNpm)
+		}
+	}
+}
+
+// Once the update policy says that the registry mirrors npm's own, the package is judged as
+// any other.
+func TestNpmFindings_Mirror(t *testing.T) {
+	online(t)
+
+	workspace := elsewhere()
+	workspace[policy.File] = "registryAliases: {npm.example.com/mirror: registry.npmjs.org}"
+
+	judged, err := npmFindings(t.Context(), workspace)
+	if err != nil || len(judged.found) != 1 || judged.found[0].id != npmID ||
+		len(judged.elsewhere) != 0 {
+		t.Errorf("npmFindings = %+v, %v; want %s found", judged, err, npmID)
+	}
+}
+
+// A lock with no package from npm's own registry was not examined, and a workspace with no
+// other lock can't be judged. The error names the packages.
+func TestNpmFindings_NoneOfNpms(t *testing.T) {
+	offline(t)
+
+	workspace := lockedWorkspace()
+	workspace["a/.npmrc"] = "registry=https://npm.example.com/"
+
+	_, err := npmFindings(t.Context(), workspace)
+	if err == nil || !strings.Contains(err.Error(), "tool 2.0.0, widget 1.0.0") {
+		t.Errorf("npmFindings = %v, want an error naming what was not judged", err)
+	}
+
+	workspace["b/package-lock.json"] = lockedWorkspace()[npmLockFile]
+	workspace[advisories.Recording] = recordedAdvisories()
+
+	judged, err := npmFindings(t.Context(), workspace)
+	if err != nil || !slices.Equal(judged.examined, []string{"b/package-lock.json"}) ||
+		len(judged.found) != 1 {
+		t.Errorf("npmFindings = %+v, %v; want the other lock judged alone", judged, err)
+	}
+}
+
+// The note counts the packages, names each and says how to name a mirror.
+func TestPassedOver(t *testing.T) {
+	if got := passedOver(nil); len(got) != 0 {
+		t.Errorf("passedOver of none = %v", got)
+	}
+
+	got := passedOver([]string{"a 1.0.0", "b 2.0.0"})
+	if len(got) != 1 {
+		t.Fatalf("passedOver = %v, want one note", got)
+	}
+
+	for _, want := range []string{
+		"2 locked", "a 1.0.0, b 2.0.0", "registryAliases of update-policy.yaml",
+	} {
+		if !strings.Contains(got[0].text, want) {
+			t.Errorf("passedOver = %q, want it to say %q", got[0].text, want)
+		}
+	}
+}
+
 // npmRoots names each package a lock installs at its root, sorted, and fails
 // on a lock that installs none.
 func TestNpmRoots(t *testing.T) {
@@ -66,12 +191,17 @@ func TestPrune_Npm(t *testing.T) {
 	unjudged := npm
 	unjudged.unasked = []string{lockedNpm}
 
-	changed, err := prune(doc, nil, map[lockKind]judgedLocks{npmKind: unjudged, crateKind: crates})
-	if err != nil || changed {
-		t.Fatalf("prune with a package not judged = %v, %v; want no change", changed, err)
+	passed := npm
+	passed.elsewhere = []string{lockedNpm}
+
+	for _, judged := range []judgedLocks{unjudged, passed} {
+		changed, err := prune(doc, nil, map[lockKind]judgedLocks{npmKind: judged, crateKind: crates})
+		if err != nil || changed {
+			t.Fatalf("prune with a package not judged = %v, %v; want no change", changed, err)
+		}
 	}
 
-	changed, err = prune(doc, nil, map[lockKind]judgedLocks{npmKind: npm, crateKind: crates})
+	changed, err := prune(doc, nil, map[lockKind]judgedLocks{npmKind: npm, crateKind: crates})
 	if err != nil || !changed {
 		t.Fatalf("prune = %v, %v; want a change", changed, err)
 	}

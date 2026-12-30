@@ -407,8 +407,11 @@ func TestVerdictUnjudged(t *testing.T) {
 		t.Errorf("verdict = %v, want the statement that outlives its finding", got)
 	}
 
-	judged.unasked = []string{lockedNpm}
-	if got := judged.verdict(npmKind, acc, ""); len(got) != 0 {
-		t.Errorf("verdict with a package unjudged = %v, want nothing", got)
+	for _, judged := range []judgedLocks{
+		{unasked: []string{lockedNpm}}, {elsewhere: []string{lockedNpm}},
+	} {
+		if got := judged.verdict(npmKind, acc, ""); len(got) != 0 {
+			t.Errorf("verdict with a package unjudged = %v, want nothing", got)
+		}
 	}
 }

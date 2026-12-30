@@ -99,6 +99,8 @@ func TestLocked(t *testing.T) {
 	source := tree.Files{
 		"package-lock.json": lockOf("0.1.0"), "a/package-lock.json": lockOf("0.2.0"),
 		"a/node_modules/b/package-lock.json": lockOf("0.3.0"),
+		// From a registry of the workspace's own, so osv.dev is not to be asked about it.
+		"b/package-lock.json": lockOf("0.4.0"), "b/.npmrc": "registry=https://npm.example.com/",
 	}
 
 	got, err := locked(t.Context(), source)

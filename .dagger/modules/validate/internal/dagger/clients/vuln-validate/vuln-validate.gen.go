@@ -294,20 +294,22 @@ func (r *VulnValidate) Modules(ws *Workspace) *VulnValidateGoModules { // vuln-v
 // with why.
 //
 // An npm tool installs exactly what its package-lock.json locks, so Npm judges each
-// version locked from a registry, a mirror's and a bundled package's too, by the
-// package's own name. The workspace's advisories.json says which vulnerabilities affect
-// it, and Npm reads no network. A package that the file was not asked about ends it as
-// could not run. Without the file it asks osv.dev. One no version fixes yet does not
-// fail. One a later version fixes clears when the tool's module's overrides generator,
-// which the weekly upgrade runs, overrides the version with its fix, and its lock
-// follows. A nightly run that fails here starts that upgrade early. An accepted
-// vulnerability fails once the tool's lock no longer has it, so the statements never
-// outlive their findings.
+// version locked from npm's own registry, or from a mirror of it that registryAliases of
+// update-policy.yaml names, by the package's own name. A package from any other registry
+// or host may share its name with a public one, so no public database is asked about it
+// and a note names it as not judged. The workspace's advisories.json says which
+// vulnerabilities affect a package, and Npm reads no network. A package that the file was
+// not asked about ends it as could not run. Without the file it asks osv.dev. One no
+// version fixes yet does not fail. One a later version fixes clears when the tool's
+// module's overrides generator, which the weekly upgrade runs, overrides the version with
+// its fix, and its lock follows. A nightly run that fails here starts that upgrade early.
+// An accepted vulnerability fails once the tool's lock no longer has it, unless a package
+// was not judged, so the statements never outlive their findings.
 //
 // Its receipt examines each package-lock.json, and finds each package with
 // vulnerabilities no statement accepts, and each statement that accepts what
 // no lock has or gives no reason. A note says which day advisories.json was written.
-func (r *VulnValidate) Npm(ws *Workspace) *Check { // vuln-validate (../../npm.go:63:1)
+func (r *VulnValidate) Npm(ws *Workspace) *Check { // vuln-validate (../../npm.go:68:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("npm")
 	q = q.Arg("ws", ws)

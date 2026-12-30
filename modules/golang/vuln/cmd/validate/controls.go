@@ -13,6 +13,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome/control"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 	npmlock "github.com/khrisrichardson/khres/modules/npm/cli/pkg/lock"
 
 	"dagger/vuln-validate/internal/dagger"
@@ -311,7 +312,26 @@ func npmControls(check workspaceCheck) []control.Control {
 		})
 	}
 
+	// from is of a second lock, of a version with a vulnerability, from another registry.
+	from := func(says string) func(context.Context) error {
+		return check.on(map[string]string{
+			lock:                          lockOf("3", neverFixed),
+			"planted/own/" + npmlock.File: lockOf("3", "0.0.8"),
+			"planted/own/.npmrc":          "registry=https://npm.example.com/mirror/\n",
+			policy.File:                   says,
+		})
+	}
+
 	return []control.Control{
+		{
+			Check: npmCheck, Input: "a lock of another registry's package, of a public one's name",
+			Want: outcome.Clean, At: lock, Run: from("packageRules: []\n"),
+		},
+		{
+			Check: npmCheck, Input: "a lock of a package with a vulnerability, from a mirror",
+			Want: outcome.Findings, At: "pkg:npm/" + name, Says: ruleLockFixed,
+			Run: from("registryAliases: {npm.example.com/mirror: registry.npmjs.org}\n"),
+		},
 		{
 			Check: npmCheck, Input: "a lock of a package with a vulnerability since fixed",
 			Want: outcome.Findings, At: "pkg:npm/" + name, Says: ruleLockFixed, Run: on("3", "0.0.8"),
