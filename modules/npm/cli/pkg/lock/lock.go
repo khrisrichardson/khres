@@ -82,12 +82,10 @@ func In(ctx context.Context, source tree.Tree) ([]Locked, error) {
 		return nil, fmt.Errorf("the mirrors of npm's registry: %w", err)
 	}
 
-	mirrors := stated.Mirrors(policy.NpmRegistry)
-
 	var out []Locked
 
 	for _, file := range own(files) {
-		set := registries{mirrors: mirrors}
+		set := registries{stated: stated}
 
 		if beside := path.Join(path.Dir(file), settingsFile); slices.Contains(files, beside) {
 			settings, readErr := source.Contents(ctx, beside)

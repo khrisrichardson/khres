@@ -6,8 +6,6 @@ package lock
 import (
 	"cmp"
 	"encoding/json"
-	"net/url"
-	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -20,8 +18,8 @@ const settingsFile = ".npmrc"
 
 // registries are where the packages of a lock are installed from when it does not say.
 type registries struct {
-	// mirrors are the places that npm's own registry is mirrored at.
-	mirrors []string
+	// stated is the update policy, which names the mirrors of npm's own registry.
+	stated *policy.Policy
 	// all is the registry set for every package, and scoped those set for the packages of a
 	// scope, by the scope with its @. One is "" when none is set.
 	all    string
@@ -111,7 +109,7 @@ func plain(text string) string {
 // npm reports whether the package name that a lock resolves from resolved, or from nowhere
 // it says when that is empty, is from npm's own registry or a mirror of it.
 func (r *registries) npm(name, resolved string) bool {
-	if resolved != "" && !isAt(placeOf(resolved), policy.NpmRegistry) {
+	if resolved != "" && !policy.IsAt(resolved, policy.NpmRegistry) {
 		return r.mirrored(resolved)
 	}
 
@@ -130,36 +128,5 @@ func (r *registries) npm(name, resolved string) bool {
 
 // mirrored reports whether address is npm's own registry or a mirror of it.
 func (r *registries) mirrored(address string) bool {
-	place := placeOf(address)
-	if isAt(place, policy.NpmRegistry) {
-		return true
-	}
-
-	for _, mirror := range r.mirrors {
-		if isAt(place, mirror) {
-			return true
-		}
-	}
-
-	return false
-}
-
-// placeOf returns the host of address, a URL, in lower case, with its path, or "" for what
-// is no URL of a host, or has one of npm's ${variables}, which only npm knows the value of.
-func placeOf(address string) string {
-	u, err := url.Parse(address)
-	if err != nil || u.Host == "" || strings.Contains(address, "${") {
-		return ""
-	}
-
-	host := strings.ToLower(u.Host)
-	host = strings.TrimSuffix(host, map[string]string{"https": ":443", "http": ":80"}[u.Scheme])
-
-	return host + strings.TrimSuffix(path.Clean("/"+u.Path), "/")
-}
-
-// isAt reports whether place is registry, a host or a path under one, or under it, by whole
-// path elements.
-func isAt(place, registry string) bool {
-	return strings.HasPrefix(place+"/", registry+"/")
+	return policy.IsAt(address, policy.NpmRegistry) || r.stated.Mirrored(address, policy.NpmRegistry)
 }

@@ -16,7 +16,8 @@ import (
 // MarkedIn returns the pins Marked does of the files directly in dir, a directory
 // of source, such as a module's own: not those of the directories below it. It
 // fails where one of those files has a marker or a setter that Marked fails for,
-// and reads no other file.
+// and reads no other file. It reads no update policy either: a pin that names a mirror is of
+// that mirror here, where what is pinned is installed from.
 func MarkedIn(ctx context.Context, source tree.Tree, dir string) ([]marker.Pin, error) {
 	own := tree.Files{}
 

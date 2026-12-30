@@ -107,6 +107,10 @@ func Of(ctx context.Context, source tree.Tree) (*Floored, error) {
 	}
 
 	for _, file := range slices.Sorted(maps.Keys(read)) {
+		if file == updates.File {
+			continue
+		}
+
 		if !slices.Contains(unread.Files, file) {
 			out.Files = append(out.Files, file)
 		}
@@ -209,13 +213,23 @@ func recorded(ctx context.Context, source tree.Tree) ([]byte, error) {
 	return []byte(contents), err
 }
 
-// pinned returns the files of source that a registered source of advisories raises.
+// pinned returns the files of source that a registered source of advisories raises, and its
+// update policy, which names the mirrors that a pin may name.
 func pinned(ctx context.Context, source tree.Tree) (tree.Files, error) {
 	read := tree.Files{}
 
 	files, err := advisories.Pinning(ctx, source)
 	if err != nil {
 		return nil, err
+	}
+
+	ok, err := source.Exists(ctx, updates.File)
+	if err != nil {
+		return nil, err
+	}
+
+	if ok {
+		files = append(files, updates.File)
 	}
 
 	for _, file := range files {

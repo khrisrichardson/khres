@@ -42,7 +42,13 @@ func Write(file, contents string, moved []Pin) (string, error) {
 			return "", fmt.Errorf("%s: line %d: %w", file, moved[i].Line, err)
 		}
 
+		was := want[at]
+
 		want[at] = moved[i]
+		if moved[i].Purl == Public(was.Purl, func(string, []string) bool { return true }) {
+			// It names a mirror, and was read as the public package.
+			want[at].Purl = was.Purl
+		}
 	}
 
 	got, err := Read(file, out)

@@ -181,14 +181,10 @@ func OtherRegistry(purl string) (address string, ok bool) {
 		return "", false
 	}
 
-	public := publicRegistries[of.Type]
-	if public == nil {
-		public = publicRegistries[of.Type+"/"+of.Namespace]
-	}
-
+	public := publicOf(&of)
 	qualifiers := of.Qualifiers.Map()
 
-	if address = qualifiers["repository_url"]; address != "" && !onHost(address, public) {
+	if address = qualifiers[repositoryURL]; address != "" && !onHost(address, public) {
 		return address, true
 	}
 
@@ -198,6 +194,37 @@ func OtherRegistry(purl string) (address string, ok bool) {
 	}
 
 	return address, true
+}
+
+// publicOf returns the hosts of the public registry of the type and the namespace of a purl.
+func publicOf(of *packageurl.PackageURL) []string {
+	if public := publicRegistries[of.Type]; public != nil {
+		return public
+	}
+
+	return publicRegistries[of.Type+"/"+of.Namespace]
+}
+
+// Public returns purl, or that of the package of the same name of the public registry of its
+// type, when mirrored says that its repository_url is a mirror of that registry, whose hosts
+// it is given. A download_url stays, since it names one file.
+func Public(purl string, mirrored func(address string, public []string) bool) string {
+	of, err := packageurl.FromString(purl)
+	if err != nil {
+		return purl
+	}
+
+	qualifiers := of.Qualifiers.Map()
+
+	address, public := qualifiers[repositoryURL], publicOf(&of)
+	if address == "" || !mirrored(address, public) {
+		return purl
+	}
+
+	delete(qualifiers, repositoryURL)
+	of.Qualifiers = packageurl.QualifiersFromMap(qualifiers)
+
+	return of.ToString()
 }
 
 // onHost reports whether address, with or without its scheme, is on one of hosts.
@@ -234,7 +261,7 @@ func (p *Pin) Repository() (string, bool) {
 		return "", false
 	}
 
-	repository := of.Qualifiers.Map()["repository_url"]
+	repository := of.Qualifiers.Map()[repositoryURL]
 
 	return repository, repository != ""
 }
@@ -315,6 +342,9 @@ func (p *Pin) Named() string {
 
 // fileName is the purl qualifier that names a file of a release.
 const fileName = "file_name"
+
+// repositoryURL is the purl qualifier that names a package's registry.
+const repositoryURL = "repository_url"
 
 // vcsURL is the purl qualifier that says where a package's source is.
 const vcsURL = "vcs_url"
@@ -476,7 +506,7 @@ func pinOf(comment, value string) (pin Pin, ok bool, err error) {
 			return pin, true, err
 		}
 	case packageurl.TypeOCI:
-		if value, err = imageVersion(p.Qualifiers.Map()["repository_url"], value); err != nil {
+		if value, err = imageVersion(p.Qualifiers.Map()[repositoryURL], value); err != nil {
 			return Pin{}, false, err
 		}
 	case packageurl.TypeApk:

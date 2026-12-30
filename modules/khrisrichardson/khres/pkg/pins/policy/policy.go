@@ -30,6 +30,7 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"net/url"
 	"path"
 	"regexp"
 	"slices"
@@ -59,9 +60,9 @@ const (
 type Policy struct {
 	Env Env `yaml:"env"`
 	// RegistryAliases has, by the place of a mirror, a host or a path under one, the
-	// registry it mirrors, which can only be NpmRegistry. Mirrors reads it. Unlike the
-	// rules, it says nothing to Renovate here: Renovate's option of this name means the
-	// same, for a pull-through cache, but Renovate doesn't follow it for npm packages.
+	// registry it mirrors, one of mirrorable. Mirrored reads it. Unlike the rules, it says
+	// nothing to Renovate here: Renovate's option of this name means the same, for a
+	// pull-through cache, but Renovate doesn't follow it for these packages.
 	RegistryAliases map[string]string `yaml:"registryAliases"`
 	// MinimumReleaseAge is how long a release waits before anything of the workspace moves
 	// to it, in whole days, such as "7 days", where no rule states another age. ReleaseAgeDays
@@ -70,18 +71,58 @@ type Policy struct {
 	PackageRules      []Rule `yaml:"packageRules"`
 }
 
-// NpmRegistry is the host of npm's own registry, the one that a mirror can be of.
+// NpmRegistry is the host of npm's own registry.
 const NpmRegistry = "registry.npmjs.org"
 
-// Mirrors returns the places of the mirrors of registry, sorted.
-func (p *Policy) Mirrors(registry string) []string {
-	return slices.Sorted(func(yield func(string) bool) {
-		for place, of := range p.RegistryAliases {
-			if of == registry && !yield(strings.TrimSuffix(place, "/")) {
-				return
-			}
+// mirrorable are the hosts of the public registries that a mirror can be of: those of npm,
+// of crates.io, its index and its downloads, and of Wolfi.
+var mirrorable = []string{
+	NpmRegistry, "crates.io", "index.crates.io", "static.crates.io", "packages.wolfi.dev",
+}
+
+// Mirrored reports whether address, a URL, is at a mirror of the registry whose hosts are
+// public: at the place of one, or under it, by whole path elements. One with a ${variable},
+// as npm's settings may have, is at none.
+func (p *Policy) Mirrored(address string, public ...string) bool {
+	for place, of := range p.RegistryAliases {
+		if slices.Contains(public, of) && IsAt(address, strings.TrimSuffix(place, "/")) {
+			return true
 		}
-	})
+	}
+
+	return false
+}
+
+// IsAt reports whether address, a URL, is at place, a host or a path under one, or under it,
+// by whole path elements.
+func IsAt(address, place string) bool {
+	u, err := url.Parse(address)
+	if err != nil || u.Host == "" || strings.Contains(address, "${") {
+		return false
+	}
+
+	host := strings.ToLower(u.Host)
+	host = strings.TrimSuffix(host, map[string]string{"https": ":443", "http": ":80"}[u.Scheme])
+
+	return strings.HasPrefix(host+strings.TrimSuffix(path.Clean("/"+u.Path), "/")+"/", place+"/")
+}
+
+// Public returns pins with the Purl of each that names a mirror of the public registry of its
+// type made that of the public package, so that it is looked up as that. Written stays, and
+// so does every other pin.
+func (p *Policy) Public(pins []marker.Pin) []marker.Pin {
+	for i := range pins {
+		pins[i].Purl = marker.Public(pins[i].Purl, func(address string, public []string) bool {
+			// A purl may leave out the scheme.
+			if !strings.Contains(address, "://") {
+				address = "https://" + address
+			}
+
+			return p.Mirrored(address, public...)
+		})
+	}
+
+	return pins
 }
 
 // unstatedDays is how many days a release waits in a workspace that states no age: a
@@ -263,9 +304,11 @@ func Read(contents string) (*Policy, error) {
 func (p *Policy) For(pin *marker.Pin) Update {
 	var u Update
 
+	of := &p.Public([]marker.Pin{*pin})[0]
+
 	for i := range p.PackageRules {
 		r := &p.PackageRules[i]
-		if !r.matches(pin) {
+		if !r.matches(of) {
 			continue
 		}
 
@@ -367,6 +410,8 @@ func (p *Policy) UnmatchedMoves(pins []marker.Pin) error {
 func (p *Policy) namesNone(pins []marker.Pin, about func(r *Rule) bool) error {
 	var errs []error
 
+	pins = p.Public(slices.Clone(pins))
+
 	for i := range p.PackageRules {
 		r := &p.PackageRules[i]
 		if !about(r) {
@@ -376,7 +421,7 @@ func (p *Policy) namesNone(pins []marker.Pin, about func(r *Rule) bool) error {
 		before := len(errs)
 
 		for _, name := range r.MatchDepNames {
-			names := func(pin marker.Pin) bool { return matchPackage(name, pin.Purl) }
+			names := func(pin marker.Pin) bool { return matchPin(name, &pin) }
 			if !slices.ContainsFunc(pins, names) {
 				errs = append(errs, fmt.Errorf("%s: %q names no pin's package", p.name(i), name))
 			}
@@ -405,13 +450,12 @@ func (p *Policy) name(i int) string {
 
 // matches reports whether r is about the pin.
 func (r *Rule) matches(pin *marker.Pin) bool {
-	among := func(names []string, value string, is func(name, value string) bool) bool {
-		return len(names) == 0 ||
-			slices.ContainsFunc(names, func(name string) bool { return is(name, value) })
+	among := func(names []string, is func(name string) bool) bool {
+		return len(names) == 0 || slices.ContainsFunc(names, is)
 	}
 
-	return among(r.MatchDepNames, pin.Purl, matchPackage) &&
-		among(r.MatchFileNames, pin.File, match)
+	return among(r.MatchDepNames, func(name string) bool { return matchPin(name, pin) }) &&
+		among(r.MatchFileNames, func(name string) bool { return match(name, pin.File) })
 }
 
 // untilDay matches the condition of a rule that holds until a day.
@@ -556,9 +600,9 @@ func checkMirrors(aliases map[string]string) []error {
 			strings.Contains(place, "://"):
 			errs = append(errs, fmt.Errorf("registryAliases: %q is no host, in lower case, or path "+
 				"under one; state one as npm.example.com/mirror", place))
-		case of != NpmRegistry:
+		case !slices.Contains(mirrorable, of):
 			errs = append(errs, fmt.Errorf("registryAliases: %s mirrors %q, and only a mirror of %s "+
-				"is read", place, of, NpmRegistry))
+				"is read", place, of, strings.Join(mirrorable, ", ")))
 		}
 	}
 
@@ -583,6 +627,18 @@ func checkName(name string) error {
 // between slashes, or the exclusion of one.
 func isExpression(value string) bool {
 	return strings.HasPrefix(strings.TrimPrefix(value, "!"), "/")
+}
+
+// matchPin reports whether name, a purl or a pattern of them, is about pin's package, as the
+// public one that a mirror has or as the marker writes it.
+func matchPin(name string, pin *marker.Pin) bool {
+	if matchPackage(name, pin.Purl) {
+		return true
+	}
+
+	written, err := marker.Canonical(pin.Written)
+
+	return err == nil && matchPackage(name, written)
 }
 
 // matchPackage reports whether name, a purl or a pattern of them, is about purl, a

@@ -465,26 +465,56 @@ to whatever else moves it, `advisories` looks up no vulnerability of it, and
 as [a setting of their own](../../../../golang/go/README.md#private-modules).
 Dagger's Go SDK, which tidies the Dagger modules, does not read it.
 
-### Mirrors of npm's registry
+### Mirrors of public registries
 
-A `package-lock.json` can lock a package from another registry than npm's own. A
-public package can have the same name, so `advisories` and
-[`vuln-validate/npm`](../../../../golang/vuln/README.md#npm) ask no public
-database about it, and don't judge it. When that registry is a mirror of npm's,
-say so in `update-policy.yaml`, and its packages are judged as npm's own:
+A pin's purl can name another registry than the public one, by its
+`repository_url`, and a `package-lock.json` can lock a package from one. A
+public package can have the same name, so no public registry or database is
+asked about such a package. `lookup` reports the pin as not looked up,
+`held-fixes` says that no source of advisories reads it, and
+[`vuln-validate/npm`](../../../../golang/vuln/README.md#npm) doesn't judge the
+locked package. When that registry is a mirror of the public one, say so in
+`update-policy.yaml`:
 
 ```yaml
 registryAliases:
   npm.example.com/npm-remote: registry.npmjs.org
+  npm.example.com/crates-remote: index.crates.io
 ```
 
+A pin of `pkg:npm/prettier?repository_url=https://npm.example.com/npm-remote` is
+then looked up as `pkg:npm/prettier`: its versions, its age and its advisories
+are the public package's. `apply` writes its new version and leaves its marker
+as written. A package locked from the mirror is judged as npm's own.
+
+A rule's `matchDepNames` matches such a pin by both purls: the one that its
+marker writes, with the `repository_url`, and the public one. So a rule that
+names the mirror still holds once the mirror is stated here, and a rule for the
+public package then holds for the pin too.
+
 The key is a host, or a path under one, which one server needs that holds a
-mirror and a private registry. It matches whole path elements. A mirror of any
-other registry is an error, since nothing here reads it. The option and its
-meaning are
+mirror and a private registry. It matches whole path elements. The value is the
+host of the registry mirrored, and it counts for that kind of package alone:
+
+| Packages | Value                                                   |
+| -------- | ------------------------------------------------------- |
+| npm      | `registry.npmjs.org`                                    |
+| crates   | `crates.io`, or `index.crates.io` or `static.crates.io` |
+| Wolfi    | `packages.wolfi.dev`                                    |
+
+A mirror of any other registry is an error, since nothing here would read it:
+
+- An image's purl always names its registry, which is the one asked.
+- A Go module's path says where it is from, and `GOPRIVATE` names the private
+  ones.
+- A `pkg:github` pin of another server is of that server's repository.
+
+A pin whose purl has a `download_url` elsewhere is still not looked up, since
+that names one file. The mirror changes only what a pin is looked up as, and not
+where a tool module installs it from. The option and its meaning are
 [Renovate's](https://docs.renovatebot.com/configuration-options/#registryaliases),
-for a cache of a public registry, but Renovate itself doesn't follow it for npm
-packages.
+for a cache of a public registry, but Renovate itself doesn't follow it for
+these packages.
 
 ## Known vulnerabilities
 
@@ -513,7 +543,7 @@ one.
 
 An npm tool or a crate runs what its lock locks, so the file covers that as
 well: every package that a `package-lock.json` of the workspace locks from npm's
-own registry or [a mirror of it](#mirrors-of-npms-registry), and every crate
+own registry or [a mirror of it](#mirrors-of-public-registries), and every crate
 that the `Cargo.lock` published in a pinned crate locks. The section of the
 crates also lists what each pinned one locks, read from crates.io, or `null` for
 one that publishes no `Cargo.lock`. `floors` raises none of these. A change that

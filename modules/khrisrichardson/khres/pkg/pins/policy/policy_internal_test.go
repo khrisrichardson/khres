@@ -457,20 +457,123 @@ func TestPolicy_Private(t *testing.T) {
 	}
 }
 
-// The mirrors of a registry are the places that registryAliases gives it, sorted.
-func TestPolicy_Mirrors(t *testing.T) {
-	p := parsed(t, `registryAliases:
+// mirrors names a mirror of each public registry that one can be of.
+const mirrors = `registryAliases:
   npm.example.com:8443/Mirror/: registry.npmjs.org
-  a.example: registry.npmjs.org
-`)
+  a.example/npm: registry.npmjs.org
+  a.example/crates: crates.io
+  a.example/index: index.crates.io
+  a.example/files: static.crates.io
+  a.example/wolfi: packages.wolfi.dev
+`
 
-	want := []string{"a.example", "npm.example.com:8443/Mirror"}
-	if got := p.Mirrors(NpmRegistry); !slices.Equal(got, want) {
-		t.Errorf("Mirrors = %q, want %q", got, want)
+// An address is at a mirror of a registry by the host and the whole path elements that
+// registryAliases gives it, and at none of another.
+func TestPolicy_Mirrored(t *testing.T) {
+	p := parsed(t, mirrors)
+
+	for address, want := range map[string]bool{
+		"https://a.example/npm":                          true,
+		"https://A.example:443/npm/x/-/x-1.tgz":          true,
+		"https://npm.example.com:8443/Mirror/x":          true,
+		"https://npm.example.com/Mirror/x":               false,
+		"https://a.example/npm-private/x":                false,
+		"https://a.example/npm/../crates":                false,
+		"https://a.example.example.org/npm":              false,
+		"https://a.example":                              false,
+		"https://a.example/crates":                       false,
+		"https://a.example/npm/${NAME}":                  false,
+		"a.example/npm":                                  false,
+		"https://registry.npmjs.org":                     false,
+		"https://other.example/a.example/npm":            false,
+		"https://a.example/npm?x=https://a.example/npm/": true,
+	} {
+		if got := p.Mirrored(address, NpmRegistry); got != want {
+			t.Errorf("Mirrored(%s) = %t, want %t", address, got, want)
+		}
+	}
+}
+
+// A pin that names a mirror of its own type's public registry is of the public package, and
+// keeps what its marker writes. One that names anything else stays, and so does a file's.
+func TestPolicy_Public(t *testing.T) {
+	p := parsed(t, mirrors)
+
+	const (
+		npm, crate, git = "pkg:npm/%40o/a", "pkg:cargo/a", "pkg:apk/wolfi/git"
+		at              = "?repository_url="
+	)
+
+	for purl, want := range map[string]string{
+		npm + at + "https://a.example/npm":               npm,
+		npm + at + "a.example/npm":                       npm,
+		npm + at + "https://a.example/npm&vers=1":        npm + "?vers=1",
+		crate + at + "https://a.example/crates":          crate,
+		crate + at + "sparse%2Bhttps://a.example/index/": crate,
+		crate + at + "https://a.example/files":           crate,
+		git + at + "https://a.example/wolfi/os":          git,
+
+		npm + at + "https://a.example/npm-private":  "",
+		npm + at + "https://a.example.org/npm":      "",
+		npm + at + "https://a.example/crates":       "",
+		npm + at + "https://registry.npmjs.org":     "",
+		crate + at + "https://a.example/npm":        "",
+		git + at + "https://a.example/npm":          "",
+		"pkg:apk/alpine/git" + at + "a.example/npm": "",
+		"pkg:github/o/a" + at + "a.example/npm":     "",
+		"pkg:golang/o/a" + at + "a.example/npm":     "",
+		"pkg:oci/a" + at + "a.example/npm":          "",
+		npm + "?download_url=https://a.example/npm": "",
+		npm:       "",
+		"no purl": "",
+	} {
+		if want == "" {
+			want = purl
+		}
+
+		got := p.Public([]marker.Pin{{Written: purl, Purl: purl}})[0]
+		if got.Written != purl || readable(t, got.Purl) != readable(t, want) {
+			t.Errorf("Public of %s = %s, written %s; want %s", purl, got.Purl, got.Written, want)
+		}
 	}
 
-	if got := p.Mirrors("registry.example.com"); len(got) != 0 {
-		t.Errorf("Mirrors of a registry with none = %q", got)
+	named := npm + at + "https://a.example/npm"
+	if got := parsed(t, "").Public([]marker.Pin{{Purl: named}})[0].Purl; got != named {
+		t.Errorf("Public with no mirror named = %s", got)
+	}
+}
+
+// readable returns purl as marker.Readable does, or as it is when it is none.
+func readable(t *testing.T, purl string) string {
+	t.Helper()
+
+	if out, err := marker.Readable(purl); err == nil {
+		return out
+	}
+
+	return purl
+}
+
+// A rule is about a pin that names a mirror by the public package's name and by the name
+// that the marker writes, whether or not the pin was read with the policy.
+func TestFor_Mirrored(t *testing.T) {
+	const public, written = "pkg:npm/a", "pkg:npm/a?repository_url=https://a.example/npm"
+
+	for _, name := range []string{public, "pkg:npm/*", written} {
+		p := parsed(t, mirrors+"packageRules:\n- {description: ours, matchDepNames: ['"+name+
+			"'], enabled: false}\n")
+
+		for _, purl := range []string{public, written} {
+			pin := marker.Pin{Written: written, Purl: purl}
+			if got := p.For(&pin).Disabled; got != "ours" || pin.Purl != purl {
+				t.Errorf("Disabled of %s = %q by a rule for %s", pin.Purl, got, name)
+			}
+
+			pins := []marker.Pin{pin}
+			if err := p.Unmatched(pins); err != nil || pins[0].Purl != purl {
+				t.Errorf("Unmatched: %v, leaving %s; want %s", err, pins[0].Purl, purl)
+			}
+		}
 	}
 }
 

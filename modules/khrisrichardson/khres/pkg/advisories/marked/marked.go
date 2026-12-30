@@ -19,6 +19,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 )
 
 // Files are the files that may pin a package: every one with a marked pin.
@@ -97,7 +98,7 @@ func (p Packages) Pinned(ctx context.Context, source tree.Tree) (map[string][]st
 			return nil, err
 		}
 
-		pins, err := p.in(ctx, file, contents)
+		pins, err := p.in(ctx, source, file, contents)
 		if err != nil {
 			return nil, err
 		}
@@ -121,7 +122,7 @@ func (p Packages) Pinned(ctx context.Context, source tree.Tree) (map[string][]st
 func (p Packages) Raise(
 	ctx context.Context, file *advisories.File, keeps advisories.Keeps, fix Fixer,
 ) (string, []advisories.Held, error) {
-	pins, err := p.in(ctx, file.Name, file.Contents)
+	pins, err := p.in(ctx, file.Tree, file.Name, file.Contents)
 	if err != nil {
 		return "", nil, err
 	}
@@ -228,11 +229,27 @@ func leaves(pin *advisories.Pin, version string, ids []string) []advisories.Held
 	return []advisories.Held{{Pin: *pin, Vulnerabilities: ids, Kept: *pin, Version: version}}
 }
 
-// in returns the pins of p that contents, the file name, has, in the order of its lines. It
+// in returns the pins of p that contents, the file name of source, has, in the order of its
+// lines. The mirrors are those of source's update policy, and none without a source. It
 // fails as pins.Marked does, as on a setter with no marker beside it, whose pin nothing
 // would raise.
-func (p Packages) in(ctx context.Context, name, contents string) ([]marker.Pin, error) {
-	pins, err := khrespins.Marked(ctx, tree.Files{name: contents})
+func (p Packages) in(
+	ctx context.Context, source tree.Tree, name, contents string,
+) ([]marker.Pin, error) {
+	alone := tree.Files{name: contents}
+
+	if source != nil {
+		ok, err := source.Exists(ctx, policy.File)
+		if err == nil && ok {
+			alone[policy.File], err = source.Contents(ctx, policy.File)
+		}
+
+		if err != nil {
+			return nil, fmt.Errorf("the mirrors that %s names: %w", name, err)
+		}
+	}
+
+	pins, err := khrespins.Marked(ctx, alone)
 	if err != nil {
 		return nil, err
 	}

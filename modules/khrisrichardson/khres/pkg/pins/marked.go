@@ -15,6 +15,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/attributes"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 )
 
@@ -110,8 +111,22 @@ func MarkedAlone(ctx context.Context, source tree.Tree) ([]marker.Pin, error) {
 
 		return nil
 	})
+	if err != nil {
+		return nil, err
+	}
 
-	return alone, err
+	return public(ctx, source, alone)
+}
+
+// public returns marked, pins of source, each that names a mirror as the public package that
+// it has, by source's update policy.
+func public(ctx context.Context, source tree.Tree, marked []marker.Pin) ([]marker.Pin, error) {
+	stated, err := policy.Stated(ctx, source)
+	if err != nil {
+		return nil, fmt.Errorf("the mirrors that the pins name: %w", err)
+	}
+
+	return stated.Public(marked), nil
 }
 
 // Marked returns the marked pins of the files of source with a marker or a
@@ -119,6 +134,9 @@ func MarkedAlone(ctx context.Context, source tree.Tree) ([]marker.Pin, error) {
 // finds something wrong with a line that has either, so it never returns the
 // pins without one whose setter has no marker. A value with neither is for
 // Mismarked alone to find.
+//
+// The Purl of a pin that names a mirror of a public registry, by source's update policy, is
+// that of the public package, so what looks it up asks for that. Its Written names the mirror.
 func Marked(ctx context.Context, source tree.Tree) ([]marker.Pin, error) {
 	var (
 		marked []marker.Pin
@@ -147,7 +165,7 @@ func Marked(ctx context.Context, source tree.Tree) ([]marker.Pin, error) {
 		return nil, errors.Join(wrong...)
 	}
 
-	return marked, nil
+	return public(ctx, source, marked)
 }
 
 // Markers returns the marked pins of the files Marked reads, as Marked does,
@@ -162,8 +180,11 @@ func Markers(ctx context.Context, source tree.Tree) ([]marker.Pin, error) {
 
 		return err
 	})
+	if err != nil {
+		return nil, err
+	}
 
-	return marked, err
+	return public(ctx, source, marked)
 }
 
 // eachMarked calls visit with each file of source that holds a pin's marker or
