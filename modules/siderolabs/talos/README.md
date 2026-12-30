@@ -287,10 +287,9 @@ go -C internal/integration test -v ./... -args -talos.endpoint="$ENDPOINT" \
 Package bounds keeps the Kubernetes a cluster pins within what its Talos
 supports, by rules of the update policy.
 
-A Talos release supports a range of Kubernetes versions, and says so itself. The
-rules stand in a region of the policy, after the ones people write, since a
-later rule's range replaces an earlier one's. So each states what the earlier
-ones allow too, and only ever narrows it.
+A Talos release supports a range of Kubernetes versions, and says so itself. It
+reads the Talos releases that a cluster's files pin, and limits writes the
+rules.
 
 </details>
 
