@@ -73,7 +73,7 @@ func (*Pins) Advisories(
 }
 
 // knownVulnerabilities returns the vulnerabilities osv.dev knows of each of releases that
-// has any, today and not as of advisories.json, which has only what the workspace pins now.
+// has any, today and not as of advisories.json, which has what the workspace pinned then.
 func knownVulnerabilities(
 	ctx context.Context, releases []updates.Release,
 ) (map[updates.Release][]string, error) {
