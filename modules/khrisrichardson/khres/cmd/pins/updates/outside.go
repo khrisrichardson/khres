@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/Masterminds/semver/v3"
+	"golang.org/x/mod/module"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
@@ -119,12 +120,7 @@ func keeps(u *policy.Update, pin *marker.Pin, version string) string {
 	v, err := semver.NewVersion(version)
 
 	if allowed == anyVersion {
-		// An APK's revision reads as a pre-release, and is none.
-		if err != nil || isAPK || v.Prerelease() == "" || u.PreReleases || preRelease(pin.Version) {
-			return ""
-		}
-
-		return "it is a pre-release, and no rule of " + File + " says ignoreUnstable: false"
+		return unstable(u, pin, version)
 	}
 
 	within, rangeErr := semver.NewConstraint(allowed)
@@ -133,6 +129,18 @@ func keeps(u *policy.Update, pin *marker.Pin, version string) string {
 	}
 
 	return ""
+}
+
+// unstable returns why u keeps pin, a release, from version, a pre-release, or nothing.
+func unstable(u *policy.Update, pin *marker.Pin, version string) string {
+	// An APK's revision reads as a pre-release, as does a commit that Go writes between two
+	// releases, and neither is one.
+	if strings.HasPrefix(pin.Purl, "pkg:apk/") || module.IsPseudoVersion(version) ||
+		!preRelease(version) || u.PreReleases || preRelease(pin.Version) {
+		return ""
+	}
+
+	return "it is a pre-release, and no rule of " + File + " says ignoreUnstable: false"
 }
 
 // preRelease reports whether version is a pre-release.

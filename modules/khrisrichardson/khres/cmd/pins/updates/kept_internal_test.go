@@ -25,6 +25,7 @@ func TestStates(t *testing.T) {
 	below := policy.Update{AllowedVersions: belowTwo, Description: "v2 has no generator"}
 	every := policy.Update{AllowedVersions: "*"}
 	approval := policy.Update{AllowedVersions: "*", Approval: "someone reads it first"}
+	unstable := policy.Update{AllowedVersions: "*", PreReleases: true}
 	disabled := policy.Update{AllowedVersions: "*", Disabled: "a script moves it"}
 
 	for _, c := range []struct {
@@ -34,10 +35,12 @@ func TestStates(t *testing.T) {
 		says     string
 	}{
 		{"no rule, a new major version", policy.Update{}, golang, "v2.0.0", ""},
-		{"no rule, a pre-release", policy.Update{}, golang, candidate, ""},
+		{"no rule, a pre-release", policy.Update{}, golang, candidate, "it is a pre-release"},
+		{"no rule, a commit", policy.Update{}, golang, commit, ""},
 		{"no rule, an APK", policy.Update{}, apk, "3.0.0-r0", ""},
 		{"any, a commit", every, golang, early, ""},
-		{"any, a pre-release", every, golang, candidate, ""},
+		{"any, a pre-release", every, golang, candidate, "says ignoreUnstable: false"},
+		{"pre-releases too", unstable, golang, candidate, ""},
 		{"any, an APK", every, apk, "3.0.0-r0", ""},
 		{"in the range", below, golang, "v1.9.0", ""},
 		{"beyond it", below, golang, "v2.0.0", "allows < 2.0.0: v2 has no generator"},
@@ -58,8 +61,8 @@ func TestStates(t *testing.T) {
 	}
 }
 
-// A rule keeps the pins it matches and no other, a source without a policy keeps none, and
-// one with a policy that cannot be read is an error.
+// A rule keeps the pins it matches and no other, a source without a policy keeps a release
+// from a pre-release alone, and one with a policy that cannot be read is an error.
 func TestKept(t *testing.T) {
 	kept, err := Kept(t.Context(), tree.Files{
 		File: "packageRules:\n- description: why\n  matchDepNames: [pkg:npm/widget]\n" +
@@ -76,8 +79,23 @@ func TestKept(t *testing.T) {
 		}
 	}
 
-	if kept, err := Kept(t.Context(), tree.Files{}); err != nil || kept != nil {
-		t.Errorf("Kept without a policy = %v, %v; want none", kept != nil, err)
+	kept, err = Kept(t.Context(), tree.Files{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, c := range []struct {
+		from, to string
+		keeps    bool
+	}{
+		{"1.4.0", "2.4.0", false},
+		{"1.4.0", "2.4.0-rc.1", true},
+		{"2.4.0-beta.1", "2.4.0-rc.1", false},
+	} {
+		why := kept(&marker.Pin{Purl: "pkg:cargo/widget", Version: c.from}, c.to)
+		if (why != "") != c.keeps {
+			t.Errorf("without a policy, from %s to %s: %q; want a reason: %v", c.from, c.to, why, c.keeps)
+		}
 	}
 
 	if _, err := Kept(t.Context(), tree.Files{File: notARule}); err == nil {

@@ -393,7 +393,9 @@ range leaves the fix out, the pin waits for approval or something else moves it,
 and so does one whose fix would move another past its rule. It still takes the
 part of the fix that the rules allow. Any range but `"*"` holds every fix of a
 Wolfi pin, since a range cannot be read for an APK's version. With no rule, a
-pin takes its fix, across a major version too.
+pin takes its fix, across a major version too, but a release doesn't take a
+pre-release: that needs a rule with `ignoreUnstable: false`, or a range that
+names one.
 
 `held-fixes` fails and names each fix held that way: the pin, its
 vulnerabilities, the version that fixes them and the rule. A pin of a package
