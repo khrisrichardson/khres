@@ -590,11 +590,25 @@ type Range struct {
 	Events []Event `json:"events"`
 }
 
-// Event is one bound of a Range; exactly one of its fields is set.
+// Event is one bound of a Range; exactly one of its fields is set, but for Ends.
 type Event struct {
 	Introduced   string `json:"introduced,omitempty"`
 	Fixed        string `json:"fixed,omitempty"`
 	LastAffected string `json:"last_affected,omitempty"`
+	// Ends is the version that fixes, where the range ends, when it is no release to move
+	// to. Fixed is then the release to move to instead, or empty for none. No record of
+	// osv.dev has it: FixedBy sets it.
+	Ends string `json:"ends,omitempty"`
+}
+
+// FixedBy returns e, a fix, with release as the one to move to, or none when that is empty.
+// The range ends where it did.
+func (e Event) FixedBy(release string) Event {
+	if release == e.Fixed {
+		return e
+	}
+
+	return Event{Fixed: release, Ends: e.Fixed}
 }
 
 // affects reports whether r includes version: the last event at or below it, in
@@ -618,8 +632,8 @@ func (r *Range) affects(version string) bool {
 			if e.Introduced == "0" || semver.Compare(v, canonical(e.Introduced)) >= 0 {
 				in = true
 			}
-		case e.Fixed != "":
-			if semver.Compare(v, canonical(e.Fixed)) >= 0 {
+		case e.Ends != "" || e.Fixed != "":
+			if semver.Compare(v, canonical(e.version())) >= 0 {
 				in = false
 			}
 		case e.LastAffected != "":
@@ -634,6 +648,10 @@ func (r *Range) affects(version string) bool {
 
 // version returns the version e is at, "0" for the start of all versions.
 func (e Event) version() string {
+	if e.Ends != "" {
+		return e.Ends
+	}
+
 	return e.Introduced + e.Fixed + e.LastAffected
 }
 
