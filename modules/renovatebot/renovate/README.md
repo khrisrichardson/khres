@@ -32,6 +32,19 @@ the code beside them as `exit-code`.
 GitHub's API allows few reads without a token. `with-git-hub-token` takes one,
 which needs no permission.
 
+A private registry wants a login, and Docker Hub allows more with one.
+`with-login` takes the login of one registry, and may be called again for
+another:
+
+```bash
+dagger call renovate --source=. \
+	with-login --registry=registry.example.com --username=reader \
+	--password=env://REGISTRY_PASSWORD \
+	lookup report export --path report.json
+```
+
+The login goes to that host alone, and is in neither the report nor the log.
+
 Renovate is licensed under the AGPL-3.0. It runs here as a program in its own
 image, unchanged, and no module links to it.
 

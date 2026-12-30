@@ -1,0 +1,177 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package login_test
+
+import (
+	"encoding/base64"
+	"errors"
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/google/go-containerregistry/pkg/name"
+	"github.com/google/go-containerregistry/pkg/registry"
+	"github.com/google/go-containerregistry/pkg/v1/empty"
+	"github.com/google/go-containerregistry/pkg/v1/remote"
+	"github.com/google/go-containerregistry/pkg/v1/remote/transport"
+
+	"github.com/khrisrichardson/khres/modules/google/go-containerregistry/pkg/login"
+)
+
+// The one login that private accepts.
+const (
+	reader = "reader"
+	opens  = "opens"
+)
+
+// config returns a Docker configuration with the login of reader with password to address.
+func config(address, password string) string {
+	auth := base64.StdEncoding.EncodeToString([]byte(reader + ":" + password))
+
+	return fmt.Sprintf(`{"auths":{%q:{"auth":%q}}}`, address, auth)
+}
+
+// parse returns the logins of contents.
+func parse(t *testing.T, contents string) *login.Logins {
+	t.Helper()
+
+	logins, err := login.Parse(contents)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return logins
+}
+
+// private returns the host of a registry that answers reader with opens alone, and what
+// says how many requests came with any login.
+func private(t *testing.T) (host string, tried func() int) {
+	t.Helper()
+
+	serve := registry.New(registry.Logger(log.New(io.Discard, "", 0)))
+	count := 0
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		username, password, ok := r.BasicAuth()
+		if ok {
+			count++
+		}
+
+		if username != reader || password != opens {
+			w.Header().Set("WWW-Authenticate", `Basic realm="private"`)
+			w.WriteHeader(http.StatusUnauthorized)
+
+			return
+		}
+
+		serve.ServeHTTP(w, r)
+	}))
+	t.Cleanup(server.Close)
+
+	return strings.TrimPrefix(server.URL, "http://"), func() int { return count }
+}
+
+// A login is found by its registry's host however the configuration writes it, and Docker
+// Hub's by any of its names. A registry without one has none, and a token alone is no user
+// name and password.
+func TestOf(t *testing.T) {
+	const port = "registry.example:5000"
+
+	for _, c := range []struct{ address, registry string }{
+		{port, port},
+		{"https://" + port + "/v2/", port},
+		{"https://index.docker.io/v1/", "docker.io"},
+		{"https://index.docker.io/v1/", "index.docker.io"},
+	} {
+		username, password, ok, err := parse(t, config(c.address, opens)).Of(c.registry)
+		if username != reader || password != opens || !ok || err != nil {
+			t.Errorf("the login to %s of %s = %q, %t, %v", c.registry, c.address, username, ok, err)
+		}
+	}
+
+	for _, other := range []string{"registry.example", "other.example", "docker.io"} {
+		if _, _, ok, err := parse(t, config(port, opens)).Of(other); ok || err != nil {
+			t.Errorf("the login to %s = %t, %v; want none", other, ok, err)
+		}
+	}
+
+	token := parse(t, `{"auths":{"registry.example":{"identitytoken":"t"}}}`)
+	if _, _, ok, err := token.Of("registry.example"); ok || err == nil {
+		t.Errorf("a token alone = %t, %v; want an error", ok, err)
+	}
+}
+
+// A configuration that leaves its logins to a helper is refused, as is one that holds none.
+func TestParseRefuses(t *testing.T) {
+	for _, contents := range []string{
+		`{"credsStore":"desktop"}`,
+		`{"credHelpers":{"registry.example":"example"}}`,
+		`{"auths":`,
+		`{"auths":{}}`,
+		"",
+	} {
+		if _, err := login.Parse(contents); err == nil {
+			t.Errorf("%q was read", contents)
+		}
+	}
+}
+
+// Keychain opens a registry with the login the context has to it. A wrong password is
+// refused, and a login to another registry is not tried.
+func TestKeychain(t *testing.T) {
+	host, tried := private(t)
+
+	repository, err := name.NewRepository(host + "/o/x")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ask := func(contents string) error {
+		_, err := remote.Head(repository.Tag("v1"), remote.WithAuthFromKeychain(login.Keychain),
+			remote.WithContext(login.With(t.Context(), parse(t, contents))))
+		if err != nil {
+			return fmt.Errorf("ask for the tag: %w", err)
+		}
+
+		return nil
+	}
+
+	status := func(err error) int {
+		if refused, ok := errors.AsType[*transport.Error](err); ok {
+			return refused.StatusCode
+		}
+
+		return 0
+	}
+
+	if err := ask(config("other.example", opens)); status(err) != http.StatusUnauthorized {
+		t.Errorf("with a login to another registry: %v, want it refused", err)
+	}
+
+	if n := tried(); n != 0 {
+		t.Errorf("the login to another registry was tried %d times", n)
+	}
+
+	if err := ask(config(host, "wrong")); status(err) != http.StatusUnauthorized {
+		t.Errorf("with a wrong password: %v, want it refused", err)
+	}
+
+	if tried() == 0 {
+		t.Error("the wrong password was never tried")
+	}
+
+	if err := remote.Write(repository.Tag("v1"), empty.Image,
+		remote.WithAuthFromKeychain(login.Keychain),
+		remote.WithContext(login.With(t.Context(), parse(t, config(host, opens))))); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := ask(config(host, opens)); err != nil {
+		t.Errorf("with the login: %v", err)
+	}
+}

@@ -13,6 +13,7 @@ require (
 	github.com/khrisrichardson/khres/modules/coderabbitai/coderabbit/pkg/pins v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/dagger/dagger/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/golang/go/pkg v0.0.0-00010101000000-000000000000
+	github.com/khrisrichardson/khres/modules/google/go-containerregistry v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/google/go-containerregistry/pkg/pins v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/google/osv.dev/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine v0.0.0-00010101000000-000000000000
@@ -53,7 +54,6 @@ require (
 	github.com/grpc-ecosystem/grpc-gateway/v2 v2.34.0 // indirect
 	github.com/khrisrichardson/khres/modules/cli/cli v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/modules/coderabbitai/coderabbit v0.0.0-00010101000000-000000000000 // indirect
-	github.com/khrisrichardson/khres/modules/google/go-containerregistry v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/modules/npm/cli v0.0.0-00010101000000-000000000000 // indirect

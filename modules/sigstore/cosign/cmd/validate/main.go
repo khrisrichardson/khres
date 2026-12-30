@@ -11,6 +11,7 @@ import (
 	"slices"
 	"sync"
 
+	"github.com/khrisrichardson/khres/modules/google/go-containerregistry/pkg/login"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
@@ -26,7 +27,21 @@ import (
 )
 
 // CosignValidate checks signatures with cosign's verification code.
-type CosignValidate struct{}
+type CosignValidate struct {
+	// +private
+	DockerConfig *dagger.Secret
+}
+
+// New takes the logins that the registries of the images may want.
+func New(
+	// A Docker configuration, the config.json docker login writes, with the login to
+	// each image registry that wants one. Each registry gets its own login alone. Its
+	// logins must be in the file: one that a credential helper keeps can't be read here.
+	// +optional
+	dockerConfig *dagger.Secret,
+) *CosignValidate {
+	return &CosignValidate{DockerConfig: dockerConfig}
+}
 
 // signaturesFiles is what Signatures reads: the pins and the rendered nodes,
 // .gitattributes, which says which files are generated, and the signatures and
@@ -68,8 +83,8 @@ var signaturesFiles = declaration.Files{
 // pins. A registry, release host or trusted root that cannot be reached is why
 // it could not run.
 // +check
-func (*CosignValidate) Signatures(ctx context.Context, ws *dagger.Workspace) error {
-	run := signaturesRun(ctx, ws, signaturesFiles)
+func (v *CosignValidate) Signatures(ctx context.Context, ws *dagger.Workspace) error {
+	run := v.signaturesRun(ctx, ws, signaturesFiles)
 	outcome.Record(ctx, run)
 
 	return outcome.Err(run)
@@ -80,7 +95,7 @@ func (*CosignValidate) Signatures(ctx context.Context, ws *dagger.Workspace) err
 // invocation's executionSuccessful tells apart. A check that passes returns
 // nothing, so this is where a caller reads what a clean one examined, and how
 // many of each node's images are held to a signature.
-func (*CosignValidate) SignaturesReport(
+func (v *CosignValidate) SignaturesReport(
 	ctx context.Context,
 	ws *dagger.Workspace,
 	// A value made for this one run. The check runs again for a new one, and the
@@ -89,7 +104,7 @@ func (*CosignValidate) SignaturesReport(
 	// +optional
 	nonce string,
 ) (*core.File, error) {
-	run := signaturesRun(ctx, ws, signaturesFiles)
+	run := v.signaturesRun(ctx, ws, signaturesFiles)
 	outcome.Repeat(run, nonce)
 
 	log, err := outcome.Log(run)
@@ -100,25 +115,49 @@ func (*CosignValidate) SignaturesReport(
 	return core.NewFile("signatures.sarif", log), nil
 }
 
+// loggedIn returns a context whose calls to registries log in with v's logins.
+func (v *CosignValidate) loggedIn(ctx context.Context) (context.Context, error) {
+	if v.DockerConfig == nil {
+		return ctx, nil
+	}
+
+	contents, err := v.DockerConfig.Plaintext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read the Docker configuration: %w", err)
+	}
+
+	logins, err := login.Parse(contents)
+	if err != nil {
+		return nil, err
+	}
+
+	return login.With(ctx, logins), nil
+}
+
 // signaturesRun returns the receipt of Signatures, which reads what files
 // declares, however it ended.
-func signaturesRun(
+func (v *CosignValidate) signaturesRun(
 	ctx context.Context, ws *dagger.Workspace, files declaration.Files,
 ) *sarif.Run {
-	v := newVerifier()
+	verifies := newVerifier()
 
 	return receipt(ctx, "cosign-validate signatures", func(run *sarif.Run) error {
-		src, err := directory.Resolved(ctx, ws, files)
+		loggedIn, err := v.loggedIn(ctx)
 		if err != nil {
 			return err
 		}
 
-		pinned, pinFindings, err := v.pins(ctx, src)
+		src, err := directory.Resolved(loggedIn, ws, files)
 		if err != nil {
 			return err
 		}
 
-		nodes, nodeFindings, err := v.nodes(ctx, src)
+		pinned, pinFindings, err := verifies.pins(loggedIn, src)
+		if err != nil {
+			return err
+		}
+
+		nodes, nodeFindings, err := verifies.nodes(loggedIn, src)
 		if err != nil {
 			return err
 		}

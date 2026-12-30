@@ -37,13 +37,18 @@ type UnverifiedPin struct {
 // pinned. A value whose template writes an image around its setters, as
 // registry.k8s.io/kube-apiserver:${https://github.com/kubernetes/kubernetes.git}
 // does, counts against each setter it names.
-func (*CosignValidate) Unverified(
+func (v *CosignValidate) Unverified(
 	ctx context.Context,
 	// The workspace's pins and the policy files, as they would be.
 	source *dagger.Directory,
 	// The setters to verify the values of.
 	names []string,
 ) ([]UnverifiedPin, error) {
+	ctx, err := v.loggedIn(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	rules, err := rulesOf(ctx, source)
 	if err != nil {
 		return nil, err
@@ -59,15 +64,15 @@ func (*CosignValidate) Unverified(
 		return nil, err
 	}
 
-	v := newVerifier()
+	verifies := newVerifier()
 	reasons := map[string]string{}
 
 	for _, c := range found {
 		var err error
 		if c.asset != nil {
-			err = v.release(ctx, rules, c.asset)
+			err = verifies.release(ctx, rules, c.asset)
 		} else {
-			err = v.pinned(ctx, rules, c.image, []string{c.ref})
+			err = verifies.pinned(ctx, rules, c.image, []string{c.ref})
 		}
 
 		if err == nil {
@@ -97,7 +102,7 @@ func (*CosignValidate) Unverified(
 // since what was not read is neither accepted nor rejected. A lookup that moves
 // a pin to a new image asks before it does.
 // +cache="session"
-func (*CosignValidate) ImageRejection(
+func (v *CosignValidate) ImageRejection(
 	ctx context.Context,
 	// The workspace's policy files, and .gitattributes.
 	source *dagger.Directory,
@@ -106,6 +111,11 @@ func (*CosignValidate) ImageRejection(
 ) (string, error) {
 	if _, err := name.NewDigest(image); err != nil {
 		return "", fmt.Errorf("the image must be named by its digest: %w", err)
+	}
+
+	ctx, err := v.loggedIn(ctx)
+	if err != nil {
+		return "", err
 	}
 
 	rules, err := rulesOf(ctx, source)

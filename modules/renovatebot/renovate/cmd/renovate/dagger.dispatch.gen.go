@@ -47,6 +47,7 @@ var functions = []functionSpec{
 	{Name: "pinned", Receiver: "Renovate", FnName: "Pinned", Args: map[string]argumentSpec{}},
 	{Name: "withCtr", Receiver: "Renovate", FnName: "WithCtr", Args: map[string]argumentSpec{"ctr": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "withGitHubToken", Receiver: "Renovate", FnName: "WithGitHubToken", Args: map[string]argumentSpec{"token": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "withLogin", Receiver: "Renovate", FnName: "WithLogin", Args: map[string]argumentSpec{"registry": {Required: true, Default: "", Encoding: "string"}, "username": {Required: true, Default: "", Encoding: "string"}, "password": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "lookedUp", Receiver: "LookedUp", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "exitCode", Receiver: "LookedUp", FnName: "ExitCode", Args: map[string]argumentSpec{}},
 }

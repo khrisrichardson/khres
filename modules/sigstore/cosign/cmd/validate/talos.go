@@ -19,9 +19,9 @@
 //     tag with one request and fetches its manifest by digest with another,
 //     which a registry CDN such as registry.k8s.io can route to backends that
 //     disagree, while remote.Get fetches a tag's manifest in one request.
-//   - A registry is read directly and without a login, not through a node's
-//     mirrors and credentials, and one on this host or a private address by
-//     plain HTTP.
+//   - A registry is read directly, with the login this module was given for it,
+//     if any, not through a node's mirrors and credentials, and one on this host
+//     or a private address by plain HTTP.
 //   - A registry that fails to list referrers is not asked for the tag that
 //     lists them in place of the API, as containerd asks for it. Step 2 reads
 //     that same tag.
@@ -89,6 +89,7 @@ import (
 	"github.com/sigstore/sigstore/pkg/signature"
 	"github.com/sigstore/sigstore/pkg/signature/payload"
 
+	"github.com/khrisrichardson/khres/modules/google/go-containerregistry/pkg/login"
 	"github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/policy"
 )
 
@@ -277,7 +278,9 @@ func verifyImage(ctx context.Context, image string, co checkOpts) (string, error
 		return "", fmt.Errorf("failed to parse image reference: %w", err)
 	}
 
-	opts := []remote.Option{remote.WithContext(ctx)}
+	opts := []remote.Option{
+		remote.WithContext(ctx), remote.WithAuthFromKeychain(login.Keychain),
+	}
 
 	desc, err := remote.Head(ref, opts...)
 	if err != nil {

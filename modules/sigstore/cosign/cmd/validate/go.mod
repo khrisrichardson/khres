@@ -13,6 +13,7 @@ require (
 	github.com/khrisrichardson/khres/modules/cli/cli v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/dagger/dagger/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/golang/go/pkg v0.0.0-00010101000000-000000000000
+	github.com/khrisrichardson/khres/modules/google/go-containerregistry v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg v0.0.0-00010101000000-000000000000
@@ -86,7 +87,6 @@ require (
 	github.com/jedisct1/go-minisign v0.0.0-20230811132847-661be99b8267 // indirect
 	github.com/jsimonetti/rtnetlink/v2 v2.3.1-0.20261201114230-2a87fb8014a4 // indirect
 	github.com/khrisrichardson/khres/modules/coderabbitai/coderabbit v0.0.0-00010101000000-000000000000 // indirect
-	github.com/khrisrichardson/khres/modules/google/go-containerregistry v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg v0.0.0-00010101000000-000000000000 // indirect
 	github.com/klauspost/compress v1.20.5 // indirect
@@ -190,8 +190,6 @@ replace (
 	github.com/cyberphone/json-canonicalization => github.com/cyberphone/json-canonicalization v0.0.0-20261011152517-32a48195b9b2
 	github.com/digitorus/pkcs7 => github.com/digitorus/pkcs7 v0.0.0-20261207145846-7cfcfa4eef35
 	github.com/digitorus/timestamp => github.com/digitorus/timestamp v0.0.0-20250524132541-c45532741eea
-	github.com/docker/cli => github.com/docker/cli v29.10.1+incompatible
-	github.com/docker/docker-credential-helpers => github.com/docker/docker-credential-helpers v0.9.8
 	github.com/go-openapi/analysis => github.com/go-openapi/analysis v1.0.1
 	github.com/go-openapi/errors => github.com/go-openapi/errors v0.22.9
 	github.com/go-openapi/loads => github.com/go-openapi/loads v0.25.3
@@ -228,7 +226,6 @@ replace (
 	github.com/sigstore/sigstore => github.com/sigstore/sigstore v1.11.4
 	github.com/sigstore/sigstore-go => github.com/sigstore/sigstore-go v1.4.1
 	github.com/sigstore/timestamp-authority/v2 => github.com/sigstore/timestamp-authority/v2 v2.2.0
-	github.com/sirupsen/logrus => github.com/sirupsen/logrus v1.10.2
 	github.com/theupdateframework/go-tuf/v2 => github.com/theupdateframework/go-tuf/v2 v2.6.0
 	github.com/transparency-dev/formats => github.com/transparency-dev/formats v0.1.1
 	github.com/transparency-dev/merkle => github.com/transparency-dev/merkle v0.0.2

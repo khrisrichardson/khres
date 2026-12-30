@@ -10,7 +10,7 @@ import (
 )
 
 // New returns Renovate with source as the repository it reads.
-func (r *Query) Renovate(source *Directory) *Renovate { // renovate (../../main.go:65:1)
+func (r *Query) Renovate(source *Directory) *Renovate { // renovate (../../main.go:68:1)
 	assertNotNil("source", source)
 	q := r.query.Select("renovate")
 	q = q.Arg("source", source)
@@ -129,7 +129,7 @@ func (r *Renovate) UnmarshalJSON(bs []byte) error {
 //
 // Each session asks anew. Dagger would answer a later one with what an earlier one found,
 // since nothing Renovate is given says that a registry has a newer version.
-func (r *Renovate) Lookup() *RenovateLookedUp { // renovate (../../main.go:108:1)
+func (r *Renovate) Lookup() *RenovateLookedUp { // renovate (../../main.go:114:1)
 	q := r.query.Select("lookup")
 
 	return &RenovateLookedUp{
@@ -140,7 +140,7 @@ func (r *Renovate) Lookup() *RenovateLookedUp { // renovate (../../main.go:108:1
 
 // Pinned returns the release of Renovate pinned in pinned.go, for a module that must
 // build against the same one.
-func (r *Renovate) Pinned(ctx context.Context) (string, error) { // renovate (../../main.go:78:1)
+func (r *Renovate) Pinned(ctx context.Context) (string, error) { // renovate (../../main.go:81:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -153,7 +153,7 @@ func (r *Renovate) Pinned(ctx context.Context) (string, error) { // renovate (..
 }
 
 // WithCtr returns a Renovate running in ctr.
-func (r *Renovate) WithCtr(ctr *Container) *Renovate { // renovate (../../main.go:85:1)
+func (r *Renovate) WithCtr(ctr *Container) *Renovate { // renovate (../../main.go:88:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -166,10 +166,31 @@ func (r *Renovate) WithCtr(ctr *Container) *Renovate { // renovate (../../main.g
 
 // WithGitHubToken returns a Renovate that reads GitHub's API with token, since GitHub
 // allows 60 reads an hour without one. The token needs no permission.
-func (r *Renovate) WithGitHubToken(token *Secret) *Renovate { // renovate (../../main.go:91:1)
+func (r *Renovate) WithGitHubToken(token *Secret) *Renovate { // renovate (../../main.go:94:1)
 	assertNotNil("token", token)
 	q := r.query.Select("withGitHubToken")
 	q = q.Arg("token", token)
+
+	return &Renovate{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// WithLogin returns a Renovate that logs in to registry, of images, beside any other it was
+// given a login for.
+//
+// The login goes to that host and to no other, not even one below it in the same domain,
+// but for a registry that has another host issue its tokens, as Docker Hub does: that one
+// gets it as it does from docker login. Renovate reads it from its environment, and it is
+// in neither the report nor the log. A wrong one is found by the lookup, which the
+// registry then refuses.
+func (r *Renovate) WithLogin(registry string, username string, password *Secret) *Renovate { // renovate (../../login.go:40:1)
+	assertNotNil("password", password)
+	q := r.query.Select("withLogin")
+	q = q.Arg("registry", registry)
+	q = q.Arg("username", username)
+	q = q.Arg("password", password)
 
 	return &Renovate{
 		query:     q,
@@ -184,7 +205,7 @@ func (r *Renovate) AsNode() Node {
 }
 
 // LookedUp is what one lookup wrote.
-type RenovateLookedUp struct { // renovate (../../main.go:42:6)
+type RenovateLookedUp struct { // renovate (../../main.go:45:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -205,7 +226,7 @@ func (r *RenovateLookedUp) WithGraphQLQuery(q *querybuilder.Selection) *Renovate
 }
 
 // ExitCode returns the code Renovate exited with: 0 when it logged no error.
-func (r *RenovateLookedUp) ExitCode(ctx context.Context) (int, error) { // renovate (../../main.go:55:1)
+func (r *RenovateLookedUp) ExitCode(ctx context.Context) (int, error) { // renovate (../../main.go:58:1)
 	if r.exitCode != nil {
 		return *r.exitCode, nil
 	}
@@ -275,14 +296,14 @@ func (r *RenovateLookedUp) UnmarshalJSON(bs []byte) error {
 // Its log, a JSON object a line. The line "Repository finished" has a result when
 // Renovate did not look every package up, as when a registry refused it, and is
 // missing when Renovate did not end by itself.
-func (r *RenovateLookedUp) Log() *File { // renovate (../../main.go:48:2)
+func (r *RenovateLookedUp) Log() *File { // renovate (../../main.go:51:2)
 	q := r.query.Select("log")
 
 	return new(File).WithGraphQLQuery(q)
 }
 
 // Renovate's report.json: each package it read, and the versions newer than it.
-func (r *RenovateLookedUp) Report() *File { // renovate (../../main.go:44:2)
+func (r *RenovateLookedUp) Report() *File { // renovate (../../main.go:47:2)
 	q := r.query.Select("report")
 
 	return new(File).WithGraphQLQuery(q)

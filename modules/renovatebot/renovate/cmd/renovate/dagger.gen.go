@@ -46,21 +46,25 @@ func convertSlice[I any, O any](in []I, f func(I) O) []O {
 
 func (r Renovate) MarshalJSON() ([]byte, error) {
 	var concrete struct {
-		Ctr *dagger.Container
+		Ctr       *dagger.Container
+		HostRules *dagger.Secret
 	}
 	concrete.Ctr = r.Ctr
+	concrete.HostRules = r.HostRules
 	return json.Marshal(&concrete)
 }
 
 func (r *Renovate) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
-		Ctr *dagger.Container
+		Ctr       *dagger.Container
+		HostRules *dagger.Secret
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
 		return err
 	}
 	r.Ctr = concrete.Ctr
+	r.HostRules = concrete.HostRules
 	return nil
 }
 
@@ -170,6 +174,34 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*Renovate).WithGitHubToken(&parent, token), nil
+		case "WithLogin":
+			var parent Renovate
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var registry string
+			if inputArgs["registry"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registry"]), &registry)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registry", err))
+				}
+			}
+			var username string
+			if inputArgs["username"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["username"]), &username)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg username", err))
+				}
+			}
+			var password *core.Secret
+			if inputArgs["password"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["password"]), &password)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg password", err))
+				}
+			}
+			return (*Renovate).WithLogin(&parent, ctx, registry, username, password)
 		case "":
 			var parent Renovate
 			err = json.Unmarshal(parentJSON, &parent)

@@ -17,6 +17,9 @@ type Pins struct {
 	GitHubToken *dagger.Secret
 
 	// +private
+	DockerConfig *dagger.Secret
+
+	// +private
 	PrivateModules *dagger.Directory
 
 	// +private
@@ -32,6 +35,12 @@ func New(
 	// hour: the lookups ask it for releases, and apply for the digests of their files.
 	// +optional
 	githubToken *dagger.Secret,
+	// A Docker configuration, the config.json docker login writes, with the login to
+	// each image registry that wants one, or that allows more with one, as Docker Hub does.
+	// The lookups and apply log in with it, each registry with its own login alone. Its
+	// logins must be in the file: one that a credential helper keeps can't be read here.
+	// +optional
+	dockerConfig *dagger.Secret,
 	// The Go modules that update-policy.yaml's env names as private, laid out as a Go
 	// module proxy serves them, so that apply-requirements needs no access to their
 	// hosts. One that is not there is fetched from its own host.
@@ -48,6 +57,7 @@ func New(
 ) *Pins {
 	return &Pins{
 		GitHubToken:      githubToken,
+		DockerConfig:     dockerConfig,
 		PrivateModules:   privateModules,
 		OneVersionGroups: oneVersionGroups,
 		AnyVersionGroups: anyVersionGroups,
