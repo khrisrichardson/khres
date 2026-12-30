@@ -10,9 +10,12 @@
 # the commit builds, and stops a release that would ship a vulnerability the
 # last one doesn't. publish.yaml builds them again on another machine and, if
 # each comes out the same, pushes, signs and attests them, tagged with the
-# version. The release tags the commit and carries each image's SLSA provenance.
-# Wednesday leaves Monday's upgrade time to merge; a run started by hand, or by
-# released.yaml for a security fix, cuts a release at once.
+# version. The release tags the commit and carries an archive of its source, whose
+# SLSA provenance this workflow signs, and each image's provenance. It is a draft
+# until the archive verifies from it, so a run that breaks publishes no release.
+# One with no image to publish is made all the same. Wednesday leaves Monday's
+# upgrade time to merge; a run started by hand, or by released.yaml for a security
+# fix, cuts a release at once.
 name: release
 on:
   schedule:
@@ -85,23 +88,9 @@ jobs:
           echo "$notes"
           echo "$delimiter"
         } >>"$GITHUB_OUTPUT"
-    # The commit's checks may have scanned its images days ago, or not at all
-    # when it changed only a document. Nothing is published yet, so a release
-    # that would add a known vulnerability stops here, and the next run after
-    # main has the fix releases it.
-    - name: Make sure the images add no known vulnerability
-      if: steps.plan.outputs.version != ''
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        REPO: ${{ github.repository }}
-        PREVIOUS: ${{ steps.plan.outputs.previous }}
-      run: |
-        summary=$(bash .github/retry.sh dagger call validate release-adds \
-          --repository="$REPO" --previous="$PREVIOUS" --token=env://GITHUB_TOKEN)
-        echo "$summary"
-        echo "$summary" >>"$GITHUB_STEP_SUMMARY"
     # publish.yaml builds the images again on a machine of its own, and pushes
-    # none unless each has the digest it has here. Both name them alike.
+    # none unless each has the digest it has here. Both name them alike. With no
+    # KRM function there is none to build, scan or publish.
     - id: images
       name: Build the images to compare
       if: steps.plan.outputs.version != ''
@@ -112,14 +101,32 @@ jobs:
           --registry="$REGISTRY" \
           --within=github.com/khrisrichardson/khres/modules \
           --prefix=khres-)
-        images=$(jq -er 'if length > 0 then join(",") else error("no images") end' <<<"$refs")
+        images=$(jq -er 'join(",")' <<<"$refs")
         echo "images=$images" >>"$GITHUB_OUTPUT"
+        if [ -z "$images" ]; then
+          echo "No KRM function, so the release publishes no image" >>"$GITHUB_STEP_SUMMARY"
+        fi
+    # The commit's checks may have scanned its images days ago, or not at all
+    # when it changed only a document. Nothing is published yet, so a release
+    # that would add a known vulnerability stops here, and the next run after
+    # main has the fix releases it.
+    - name: Make sure the images add no known vulnerability
+      if: steps.images.outputs.images != ''
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        REPO: ${{ github.repository }}
+        PREVIOUS: ${{ steps.plan.outputs.previous }}
+      run: |
+        summary=$(bash .github/retry.sh dagger call validate release-adds \
+          --repository="$REPO" --previous="$PREVIOUS" --token=env://GITHUB_TOKEN)
+        echo "$summary"
+        echo "$summary" >>"$GITHUB_STEP_SUMMARY"
   publish:
     # Publishes the release's images by publish.yaml, which says how to verify
     # them. A reusable workflow, so that it signs as itself. A caller grants
     # what the workflow's jobs ask for, and publish.yaml says why each asks.
     needs: plan
-    if: needs.plan.outputs.version != ''
+    if: needs.plan.outputs.images != ''
     permissions:
       contents: read
       packages: write
@@ -129,8 +136,55 @@ jobs:
     with:
       tag: ${{ needs.plan.outputs.version }}
       expected: ${{ needs.plan.outputs.images }}
+  source:
+    # Archives the commit's source and signs the archive's SLSA provenance, which
+    # names the commit and this workflow, so what vouches for a release doesn't
+    # rest on it having an image. The archive's name is part of what is signed, and
+    # holds the version. A job of its own, so that nothing the commit holds runs
+    # where the provenance is signed. GitHub makes archives of a tag too, but
+    # doesn't promise that their bytes stay the same.
+    needs: plan
+    if: needs.plan.outputs.version != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # To mint the OIDC token the provenance's signing certificate is issued for.
+      id-token: write
+      # To record the attestation with GitHub's attestation service.
+      attestations: write
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # pin: pkg:github/actions/checkout # kpt-set: actions/checkout@${https://github.com/actions/checkout.git?ref/hash/string}
+      with:
+        persist-credentials: false
+    - name: Archive the commit's source
+      run: |
+        mkdir "$RUNNER_TEMP/source"
+        git archive --format=tar.gz --prefix="khres-$VERSION/" \
+          --output="$RUNNER_TEMP/source/khres-$VERSION.tar.gz" "$GITHUB_SHA"
+    - id: attest
+      uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # pin: pkg:github/actions/attest # kpt-set: actions/attest@${https://github.com/actions/attest.git?ref/hash/string}
+      with:
+        subject-path: ${{ runner.temp }}/source/khres-${{ needs.plan.outputs.version }}.tar.gz
+    # Beside the archive, so that whoever checks it needs no answer from GitHub's
+    # API, nor a login.
+    - name: Name the signed provenance after the archive
+      env:
+        BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+      run: cp "$BUNDLE" "$RUNNER_TEMP/source/khres-$VERSION.tar.gz.sigstore.json"
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # pin: pkg:github/actions/upload-artifact # kpt-set: actions/upload-artifact@${https://github.com/actions/upload-artifact.git?ref/hash/string}
+      with:
+        name: source
+        path: ${{ runner.temp }}/source
+        if-no-files-found: error
+        retention-days: 1
   release:
-    needs: [plan, publish]
+    needs: [plan, publish, source]
+    # publish is skipped when there is no image, and a job that needs a skipped one
+    # is skipped too, unless its condition says otherwise.
+    if: ${{ !cancelled() && !failure() && needs.plan.outputs.version != '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -141,23 +195,29 @@ jobs:
       # To read the images' provenance from GitHub's attestation service.
       attestations: read
     steps:
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # pin: pkg:github/actions/download-artifact # kpt-set: actions/download-artifact@${https://github.com/actions/download-artifact.git?ref/hash/string}
+      with:
+        name: source
+        path: ${{ runner.temp }}/assets
     - name: Gather each image's provenance
+      if: needs.plan.outputs.images != ''
       env:
         GH_TOKEN: ${{ github.token }}
         OWNER: ${{ github.repository_owner }}
         IMAGES: ${{ needs.publish.outputs.images }}
         ASSETS: ${{ runner.temp }}/assets
       run: |
-        mkdir -p "$ASSETS"
         cd "$ASSETS" || exit 1
         jq -r '.[] | "\(.name) \(.digest)"' <<<"$IMAGES" |
         while read -r name digest; do
           gh attestation download "oci://$name@$digest" --owner "$OWNER" \
             --predicate-type https://slsa.dev/provenance/v1
           mv "$digest.jsonl" "${name##*/}.intoto.jsonl"
-          echo "$name@$digest" >>images.txt
+          echo "$name@$digest" >>"$RUNNER_TEMP/images.txt"
         done
-    - name: Cut the release
+    # A release takes no file once it is published, so it is a draft until it has
+    # them all. A draft of this version that a broken run left behind goes first.
+    - name: Draft the release
       env:
         GH_TOKEN: ${{ github.token }}
         REPO: ${{ github.repository }}
@@ -174,13 +234,45 @@ jobs:
             printf '\nThe previous release is [%s](%s/%s/releases/tag/%s).\n' \
               "$PREVIOUS" "$SERVER" "$REPO" "$PREVIOUS"
           fi
-          printf '\n## Images\n\nEach signed and attested by publish.yaml from %s:\n\n' "$SHA"
           # A backtick, from an octal escape: one in a single-quoted string
           # reads as a command substitution that never runs.
           tick=$(printf '\140')
-          while read -r image; do
-            printf -- '- %s%s%s\n' "$tick" "$image" "$tick"
-          done <"$ASSETS/images.txt"
+          printf '\n## Source\n\n%s holds the source of %s, signed by release.yaml.\n' \
+            "${tick}khres-$VERSION.tar.gz$tick" "$SHA"
+          if [ -s "$RUNNER_TEMP/images.txt" ]; then
+            printf '\n## Images\n\nEach signed and attested by publish.yaml from %s:\n\n' "$SHA"
+            while read -r image; do
+              printf -- '- %s%s%s\n' "$tick" "$image" "$tick"
+            done <"$RUNNER_TEMP/images.txt"
+          fi
         } >"$RUNNER_TEMP/release.md"
-        gh release create "$VERSION" -R "$REPO" --target "$SHA" --title "$VERSION" \
-          --notes-file "$RUNNER_TEMP/release.md" "$ASSETS"/*.intoto.jsonl
+        left=$(gh api --paginate "repos/$REPO/releases?per_page=100" \
+          --jq '.[] | select(.draft and .tag_name == env.VERSION) | .id')
+        for id in $left; do
+          gh api --method DELETE "repos/$REPO/releases/$id"
+        done
+        gh release create "$VERSION" -R "$REPO" --draft --target "$SHA" --title "$VERSION" \
+          --notes-file "$RUNNER_TEMP/release.md" "$ASSETS"/*
+    # As whoever takes the release checks it, on the files the draft holds: signed
+    # by this workflow on main, from this commit, under this version's name.
+    - name: Verify the source from the draft, and publish it
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+        ARCHIVE: khres-${{ needs.plan.outputs.version }}.tar.gz
+        VERSION: ${{ needs.plan.outputs.version }}
+        SHA: ${{ github.sha }}
+        IDENTITY: >-
+          ${{ github.server_url }}/${{ github.repository }}/.github/workflows/release.yaml@refs/heads/main
+      run: |
+        mkdir "$RUNNER_TEMP/drafted"
+        cd "$RUNNER_TEMP/drafted" || exit 1
+        gh release download "$VERSION" -R "$REPO" --pattern "$ARCHIVE*"
+        signed=$(gh attestation verify "$ARCHIVE" --bundle "$ARCHIVE.sigstore.json" \
+          --repo "$REPO" --cert-identity "$IDENTITY" --source-digest "$SHA" \
+          --format json --jq '.[].verificationResult.statement.subject[].name')
+        if [ "$signed" != "$ARCHIVE" ]; then
+          echo "The provenance of $ARCHIVE is signed for $signed" >&2
+          exit 1
+        fi
+        gh release edit "$VERSION" -R "$REPO" --draft=false
