@@ -153,6 +153,17 @@ func TestUnfixed(t *testing.T) {
 			held: "@example/widget 1.0.0 has GHSA-0000-0000-0001, which 1.2.0 fixes, " +
 				"but PLANTED-0000-0002 names that version: pin another",
 		},
+		"a fix that brings in a version named": {
+			files: plantedPins,
+			record: strings.Replace(
+				besides(goVulnerability, "Go", "example.com/gizmo", `"versions": ["1.5.0"]`),
+				`{"example.com/gadget": "v0.5.0"}`,
+				`{"example.com/gadget": "v0.5.0", "example.com/gizmo": "v1.5.0"}`, 1),
+			moved: "2.50.0-r1",
+			held: "example.com/widget v1.0.0 has GO-0000-0001, which v1.2.0 fixes. " +
+				"That brings in example.com/gizmo v1.5.0 in " + plantedMod +
+				", but PLANTED-0000-0002 names that version: pin another",
+		},
 		"a version named": {
 			files: plantedNodes, record: plantedMalicious,
 			held: "@example/widget 1.0.0 is a version that MAL-0000-0001 names, " +
