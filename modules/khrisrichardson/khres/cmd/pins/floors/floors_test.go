@@ -19,7 +19,6 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
 
 	"dagger/pins/floors"
-	"dagger/pins/updates"
 )
 
 // The files of the test's source of advisories, whose pins are lines of a version, and
@@ -55,17 +54,20 @@ func TestMain(m *testing.M) {
 		) (json.RawMessage, error) {
 			return nil, errors.New("not read")
 		},
-		Raise: func(section json.RawMessage, _, contents string) (string, error) {
+		RaiseWithin: func(
+			_ context.Context, section json.RawMessage, file *advisories.File, _ advisories.Keeps,
+		) (string, []advisories.Held, error) {
 			fixes := map[string]string{}
 			if err := json.Unmarshal(section, &fixes); err != nil {
-				return "", fmt.Errorf("read the section: %w", err)
+				return "", nil, fmt.Errorf("read the section: %w", err)
 			}
 
+			contents := file.Contents
 			for from, to := range fixes {
 				contents = strings.ReplaceAll(contents, from, to)
 			}
 
-			return contents, nil
+			return contents, nil, nil
 		},
 	})
 
@@ -126,14 +128,5 @@ func TestOfUnasked(t *testing.T) {
 	err = got.Unjudged()
 	if err == nil || !strings.Contains(err.Error(), "asked about: test added;") {
 		t.Errorf("Unjudged: %v; want it to name test added alone", err)
-	}
-}
-
-// A source of advisories that cannot hold a fix to the tree's rules fails when it would
-// raise a pin, rather than raise it past one unseen.
-func TestOfWithoutRules(t *testing.T) {
-	source := tree.Files{below: affected, updates.File: "", floors.File: record}
-	if got, err := floors.Of(t.Context(), source); err == nil {
-		t.Errorf("Of = %+v; want an error", got)
 	}
 }

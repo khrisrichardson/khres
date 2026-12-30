@@ -163,6 +163,9 @@ var plantedMalicious = `{"asked": {"npm": ["@example/widget"]}, "npm": {"vulnera
   "affected": [{"package": {"ecosystem": "npm", "name": "@example/widget"}, ` + affectsOne + `}]
 }]}}`
 
+// plantedCandidate is plantedAdvisories with a pre-release for each fix.
+var plantedCandidate = strings.ReplaceAll(plantedAdvisories, "1.2.0", "1.2.0-rc.1")
+
 // plantedNodeOf returns the files of a workspace that pins the npm package to value.
 func plantedNodeOf(value string) map[string]string {
 	return map[string]string{plantedNodeFile: "widget: " + value + " # pin: " + plantedNpm + "\n"}
@@ -260,6 +263,27 @@ func heldFixesControls() []control.Control {
 			Want: outcome.Findings, At: plantedNodeFile, Says: heldFixRule,
 			Run: heldFixesOf(plantedNodeOf("1.0.0@sha256:"+plantedChecksum), "",
 				plantedAdvisories),
+		},
+		{
+			Check: heldFixesCheck, Input: "a release of npm that only a pre-release fixes",
+			Want: outcome.Findings, At: plantedNodeFile, Says: heldFixRule,
+			Run: heldFixesOf(plantedNodes, "", plantedCandidate),
+		},
+		{
+			Check: heldFixesCheck, Input: "a crate that only a pre-release fixes",
+			Want: outcome.Findings, At: plantedRustFile, Says: heldFixRule,
+			Run: heldFixesOf(plantedRusts, "", plantedCandidate),
+		},
+		{
+			Check: heldFixesCheck, Input: "a Go module that only a pre-release fixes",
+			Want: outcome.Findings, At: plantedMod, Says: heldFixRule,
+			Run: heldFixesOn("", plantedCandidate),
+		},
+		{
+			Check: heldFixesCheck, Input: "a pre-release that a rule takes",
+			Want: outcome.Clean, At: plantedNodeFile,
+			Run: heldFixesOf(plantedNodes, of(plantedNpm)+"  ignoreUnstable: false\n",
+				plantedCandidate),
 		},
 		{
 			Check: heldFixesCheck, Input: "an npm package pinned to a tag",

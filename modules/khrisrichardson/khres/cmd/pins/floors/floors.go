@@ -211,11 +211,11 @@ func pinned(ctx context.Context, source tree.Tree) (tree.Files, error) {
 	return read, nil
 }
 
-// keepsOf returns what says why source's update policy keeps a pin from a version, or nil
-// when source has none.
+// keepsOf returns what says why source's update policy keeps a pin from a version, or why it
+// keeps a release from a pre-release when source has none.
 func keepsOf(ctx context.Context, source tree.Tree) (advisories.Keeps, error) {
 	kept, err := updates.Kept(ctx, source)
-	if err != nil || kept == nil {
+	if err != nil {
 		return nil, err
 	}
 
