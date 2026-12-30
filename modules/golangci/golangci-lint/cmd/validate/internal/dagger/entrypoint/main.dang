@@ -124,7 +124,7 @@ type Entrypoint implements ModuleEntrypoint {
             .withCheck
         )
         .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the module's directory, relative to the workspace.", sourceMap: sourceMap("main.go", 100, 2))
-        .withField("Source", typeDef.withObject("Directory"), description: "Source holds golangci-lint's configuration, and the module's Go packages\nand those of the modules it replaces.", sourceMap: sourceMap("main.go", 103, 2))
+        .withField("Source", typeDef.withObject("Directory"), description: "Source holds golangci-lint's configuration, and the module's Go packages\nand those they import of the modules it replaces.", sourceMap: sourceMap("main.go", 103, 2))
         .withField("Private", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Private names the modules asked of no public host, as GOPRIVATE does.", sourceMap: sourceMap("main.go", 105, 2))
         .withField("PrivateModules", typeDef.withObject("Directory"), description: "PrivateModules are the private modules the caller gives, if any.", sourceMap: sourceMap("main.go", 107, 2))
     ]

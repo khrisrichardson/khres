@@ -76,7 +76,7 @@ func New(
 }
 
 // modulesFiles is what the tests of each Go module with a test read: the module's Go
-// packages, those of the modules it replaces, and every file of its own
+// packages, those they import of the modules it replaces, and every file of its own
 // module, which its tests may open as they run, as module.Tests finds them. A
 // test that opens a file outside its own module finds nothing there.
 var modulesFiles = declaration.Files{Collection: module.Tests}
@@ -133,8 +133,8 @@ func (m *GoModules) Module(ctx context.Context, path string) (*GoModule, error) 
 type GoModule struct {
 	// Path is the module's directory, relative to the workspace.
 	Path string
-	// Source holds the module's Go packages, those of the modules it
-	// replaces, and every file of its own module.
+	// Source holds the module's Go packages, those they import of the modules
+	// it replaces, and every file of its own module.
 	Source *dagger.Directory
 	// EveryTest is whether a test that did not run is a finding.
 	EveryTest bool

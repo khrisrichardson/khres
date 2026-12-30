@@ -45,16 +45,19 @@ var modules = tree.Files{
 	lib + "/data.json": "{}\n",
 }
 
+// libMod is what every module that replaces lib reads of it.
+var libMod = []string{lib + "/go.mod", lib + "/go.sum"}
+
 // libPackages are what loading lib's packages reads.
 var libPackages = []string{lib + "/**/*.go", lib + "/**/go.mod", lib + "/**/go.sum"}
 
 // appPackages are what loading app's packages reads: its own, with what it
-// embeds, and lib's, which it replaces.
+// embeds, and the go.mod of lib, which it replaces and imports nothing of.
 var appPackages = slices.Concat([]string{
 	app + "/**/*.go", app + "/**/go.mod", app + "/**/go.sum", app + "/env.yaml", app + "/env.yaml/**",
-}, libPackages)
+}, libMod)
 
-// Each module's packages are its own, what it embeds, and those of each
+// Each module's packages are its own, what it embeds, and those it imports of each
 // module its replaces reach.
 func TestPackages(t *testing.T) {
 	got, err := PackagesIn(t.Context(), modules)
@@ -198,23 +201,89 @@ func TestStandInsRegistered(t *testing.T) {
 }
 
 func TestReached(t *testing.T) {
-	replaces := map[string][]string{
-		"a": {lib, "b"},
-		"b": {lib},
-		lib: {"base"},
+	by := func(dirs ...string) []replacement {
+		out := make([]replacement, 0, len(dirs))
+		for _, dir := range dirs {
+			out = append(out, replacement{module: "example.com/" + dir, dir: dir})
+		}
+
+		return out
+	}
+	replaces := map[string][]replacement{
+		"a": by(lib, "b"),
+		"b": by(lib),
+		lib: by("base"),
 		"c": nil,
 	}
-	if got, want := reached("a", replaces), []string{"a", "b", "base", lib}; !slices.Equal(got, want) {
+
+	if got, want := reached("a", replaces), by("b", "base", lib); !slices.Equal(got, want) {
 		t.Errorf("reached(a) = %v, want %v", got, want)
 	}
 
-	if got, want := reached("c", replaces), []string{"c"}; !slices.Equal(got, want) {
+	if got, want := reached("c", replaces), by(); !slices.Equal(got, want) {
 		t.Errorf("reached(c) = %v, want %v", got, want)
 	}
 
-	cyclic := map[string][]string{"x": {"y"}, "y": {"x"}}
-	if got, want := reached("x", cyclic), []string{"x", "y"}; !slices.Equal(got, want) {
+	cyclic := map[string][]replacement{"x": by("y"), "y": by("x")}
+	if got, want := reached("x", cyclic), by("x", "y"); !slices.Equal(got, want) {
 		t.Errorf("reached(x) = %v, want %v", got, want)
+	}
+}
+
+// A module reads the packages of a library that its own packages and tests import, directly or
+// through others, with what those embed, and none that only the library's tests import.
+func TestPackagesImported(t *testing.T) {
+	const library = "lib/core"
+
+	source := tree.Files{
+		app + "/go.mod":        "module example.com/app\n\nreplace example.com/lib => ../lib\n",
+		app + "/main.go":       "package main\n\nimport \"example.com/lib/core\"\n",
+		app + "/deep/d.go":     "package deep\n\nimport named `example.com/lib/raw`\n",
+		app + mainTest:         "package main\n\nimport _ \"example.com/lib/testing\"\n",
+		app + "/none.go":       "package main\n\nimport \"example.com/library\"\n",
+		app + "/check/go.mod":  "module check\n",
+		app + "/check/main.go": "package main\n\nimport \"example.com/lib/checked\"\n",
+
+		lib + "/go.mod":        "module example.com/lib\n\nreplace example.com/base => ../base\n",
+		lib + "/lib.go":        libPackage,
+		library + "/core.go":   "package core\n\n//go:embed core.txt\nvar text string\n",
+		library + "/more.go":   "//go:build plan9\n\npackage core\n\nimport \"example.com/base\"\n",
+		library + "/core.txt":  "",
+		library + "/c_test.go": "package core\n\nimport \"example.com/lib/fixtures\"\n",
+		"lib/raw/raw.go":       "package raw\n",
+		"lib/testing/t.go":     "package testing\n",
+		"lib/fixtures/f.go":    "package fixtures\n",
+		"lib/checked/c.go":     "package checked\n",
+		"lib/unused/u.go":      "package unused\n\nimport \"example.com/lib/core\"\n",
+
+		"base/go.mod":      "module example.com/base\n",
+		"base/base.go":     "package base\n",
+		"base/other/o.go":  "package other\n",
+		"library/go.mod":   "module example.com/library\n",
+		"library/found.go": "package library\n",
+	}
+
+	got, err := PackagesIn(t.Context(), source)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := sorted(slices.Concat(libMod, []string{
+		app + "/**/*.go", app + "/**/go.mod", app + "/**/go.sum",
+		library + "/*.go", library + "/core.txt", library + "/core.txt/**", "lib/raw/*.go",
+		"lib/testing/*.go", "base/go.mod", "base/go.sum", "base/*.go",
+	}))
+	if !slices.Equal(got[app], want) {
+		t.Errorf("packages = %q, want %q", got[app], want)
+	}
+
+	// An import that a change adds, of a package it adds too, brings the package in.
+	source[app+"/none.go"] = "package main\n\nimport \"example.com/lib/fresh\"\n"
+	source["lib/fresh/f.go"] = "package fresh\n"
+
+	if got, err = PackagesIn(t.Context(), source); err != nil ||
+		!slices.Contains(got[app], "lib/fresh/*.go") {
+		t.Errorf("packages after the import = %q, %v; want lib/fresh among them", got[app], err)
 	}
 }
 

@@ -64,7 +64,7 @@ func New(
 const installed = "/usr/local/bin/go-licenses"
 
 // modulesFiles is what the check of each Go module reads: the module's Go packages
-// and those of the modules it replaces, which module.Packages finds.
+// and those they import of the modules it replaces, which module.Packages finds.
 var modulesFiles = declaration.Files{Collection: module.Packages}
 
 // Modules returns the workspace's Go modules, each checked by a check of its own
@@ -118,7 +118,8 @@ func (m *GoModules) Module(ctx context.Context, path string) (*GoModule, error) 
 type GoModule struct {
 	// Path is the module's directory, relative to the workspace.
 	Path string
-	// Source holds the module's Go packages and those of the modules it replaces.
+	// Source holds the module's Go packages and those they import of the modules it
+	// replaces.
 	Source *dagger.Directory
 	// Allowed are the licenses a dependency may have.
 	Allowed []string

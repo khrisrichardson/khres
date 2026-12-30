@@ -61,7 +61,7 @@ pinned in [`cmd/go-licenses/pinned.go`](cmd/go-licenses/pinned.go).
 | :--------------------------------------------------------------------------------------- | :------------------------------------------------------------------- |
 | [`dagger call go-licenses --help`](cmd/go-licenses)                                      | lists the functions of `go-licenses`                                 |
 | [`dagger call go-licenses-validate --help`](cmd/validate)                                | lists the functions of `go-licenses-validate`                        |
-| [`dagger check go-licenses-validate/modules/licenses`](cmd/validate/main.go#L143)        | fails when a dependency's license is missing, unknown or not allowed |
+| [`dagger check go-licenses-validate/modules/licenses`](cmd/validate/main.go#L144)        | fails when a dependency's license is missing, unknown or not allowed |
 | [`dagger check go-licenses-validate/planted`](cmd/validate/planted.go#L49)               | fails when a check of this module misses a planted problem           |
 | [`dagger generate --generator=go-licenses/bindings -y`](cmd/go-licenses/bindings.go#L39) | regenerates commands.gen.go from the pinned go-licenses              |
 | `dagger generate --generator=go-licenses/wolfi-lock -y`                                  | writes apk.lock.json, the lock of the Wolfi packages pinned.go pins, |

@@ -179,7 +179,7 @@ type Entrypoint implements ModuleEntrypoint {
             .withArg("nonce", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A value made for this one run. The tests run again for a new one, and the\nreport repeats it, as the nonce of its run's properties, so a report\nthat does is not an earlier run's.", sourceMap: sourceMap("main.go", 198, 2))
         )
         .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the module's directory, relative to the workspace.", sourceMap: sourceMap("main.go", 135, 2))
-        .withField("Source", typeDef.withObject("Directory"), description: "Source holds the module's Go packages, those of the modules it\nreplaces, and every file of its own module.", sourceMap: sourceMap("main.go", 138, 2))
+        .withField("Source", typeDef.withObject("Directory"), description: "Source holds the module's Go packages, those they import of the modules\nit replaces, and every file of its own module.", sourceMap: sourceMap("main.go", 138, 2))
         .withField("EveryTest", typeDef.withKind(TypeDefKind.BOOLEAN_KIND), description: "EveryTest is whether a test that did not run is a finding.", sourceMap: sourceMap("main.go", 140, 2))
         .withField("MaySkip", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "MaySkip are the tests that may skip all the same.", sourceMap: sourceMap("main.go", 142, 2))
         .withField("Private", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Private names the modules asked of no public host, as GOPRIVATE does.", sourceMap: sourceMap("main.go", 144, 2))
