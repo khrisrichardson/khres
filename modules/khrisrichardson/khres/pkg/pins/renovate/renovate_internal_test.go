@@ -558,7 +558,7 @@ func TestAsked_Found_Refused(t *testing.T) {
 		// A Git repository that is not read by https has no lookup.
 		noRegistry = "no registry Renovate reads"
 		// Nor has a package of another registry, whose name may be another's in public.
-		ownRegistry = "its registry is https://npm.example"
+		ownRegistry = "it is from https://npm.example"
 	)
 
 	pins := []Pin{
@@ -576,6 +576,7 @@ func TestAsked_Found_Refused(t *testing.T) {
 		{Module: "example.com/team/lib", Elsewhere: "it is private"},
 		pinned(t, "pkg:generic/r?vcs_url=git%2Bssh://git@git.example/o/r", tagged+"@sha1:"+commit),
 		pinned(t, "pkg:npm/internal-tool?repository_url=https://npm.example", "1.0.0"),
+		pinned(t, "pkg:cargo/internal-tool?download_url=https://npm.example/x", "1.0.0"),
 	}
 	a := asking(t, anyVersion, pins...)
 
@@ -616,6 +617,7 @@ func TestAsked_Found_Refused(t *testing.T) {
 		{why: "could not be read"},
 		{state: pinsreport.Skipped, why: "it is private"},
 		{why: noRegistry},
+		{why: ownRegistry},
 		{why: ownRegistry},
 	} {
 		if f := &found[i]; f.State != want.state || !strings.Contains(f.Why, want.why) {

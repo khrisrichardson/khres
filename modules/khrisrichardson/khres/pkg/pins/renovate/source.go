@@ -40,7 +40,8 @@ const images = "docker"
 const wolfi = "https://packages.wolfi.dev/os?arch=x86_64"
 
 // sourceOf returns where p is looked up, and why nowhere when it is. That is never at another
-// registry than the one its purl names, where the same name is another package.
+// registry than the one its purl names, or says that it is downloaded from, where the same
+// name is another package.
 func sourceOf(p *Pin) (source, error) {
 	if p.Module != "" {
 		if p.Untold != nil {
@@ -58,7 +59,7 @@ func sourceOf(p *Pin) (source, error) {
 	}
 
 	if address, elsewhere := marker.OtherRegistry(p.Purl); elsewhere {
-		return source{}, fmt.Errorf("its registry is %s, and only the public one of %s is "+
+		return source{}, fmt.Errorf("it is from %s, and only the public registry of %s is "+
 			"asked: say in the update policy, by enabled: false, that something else moves it",
 			address, of.Type)
 	}
