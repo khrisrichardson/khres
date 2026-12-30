@@ -32,8 +32,9 @@ type Floored struct {
 	// by file and line.
 	Files []string
 	Held  []Held
-	// Unfixed says of each package with known vulnerabilities that no version fixes which it
-	// has at the version that some of Files pin, each once, sorted.
+	// Unfixed says of each package with known vulnerabilities that no version fixes, or only
+	// one that has others, which it has at the version that some of Files pin, each once,
+	// sorted.
 	Unfixed []string
 	// Judged is whether a source of advisories found a pin. A file may have none, as a
 	// go.mod that requires nothing.
@@ -153,6 +154,18 @@ func (f *Floored) hold(held []advisories.Held) {
 
 		left := slices.DeleteFunc(slices.Clone(h.Vulnerabilities),
 			func(id string) bool { return slices.Contains(h.Named, id) })
+		for _, t := range h.Trades {
+			fixes := slices.DeleteFunc(slices.Clone(t.Fixes),
+				func(id string) bool { return !slices.Contains(left, id) })
+			if len(fixes) == 0 {
+				continue
+			}
+
+			f.Unfixed = append(f.Unfixed, fmt.Sprintf("%s %s has %s, which %s fixes, but that has %s",
+				h.Pin.Name, h.Version, strings.Join(fixes, ", "), t.Version, strings.Join(t.Has, ", ")))
+			left = slices.DeleteFunc(left, func(id string) bool { return slices.Contains(fixes, id) })
+		}
+
 		if len(left) > 0 {
 			f.Unfixed = append(f.Unfixed, fmt.Sprintf("%s %s has %s, which no version fixes",
 				h.Pin.Name, h.Version, strings.Join(left, ", ")))

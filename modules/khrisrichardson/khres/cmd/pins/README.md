@@ -27,7 +27,7 @@ any YAML, Go or TOML file, or a direct requirement of a `go.mod`.
 
 | Check                                       | What it does                                                                              |
 | :------------------------------------------ | :---------------------------------------------------------------------------------------- |
-| [`pins/held-fixes`](heldfixes.go#L78)       | HeldFixes fails when update-policy.yaml keeps a pin from the fix of a known vulnerability |
+| [`pins/held-fixes`](heldfixes.go#L80)       | HeldFixes fails when update-policy.yaml keeps a pin from the fix of a known vulnerability |
 | [`pins/planted`](planted.go#L46)            | Planted fails when held-fixes or update-policy misses a planted problem                   |
 | [`pins/update-policy`](updatepolicy.go#L46) | UpdatePolicy fails when update-policy.yaml has a rule that no pin or requirement matches  |
 | `<generator>/stale`                         | Fails when the generator would change a committed file                                    |
@@ -405,10 +405,12 @@ with `dagger generate pins/advisories`.
 
 Not every vulnerability has a fix. When no version is free of all that is known
 of a package, its pin moves to the one that the fewest affect, and the check
-passes with a note that names those left. A record may also name a single
-version and no range, as one of a malicious release does. The check fails on a
-pin of that version, and the pin stays: nothing says which version to take, so
-choose one.
+passes with a note that names those left, and the version, if any, that fixes
+one but has another. A record may also name a single version and no range, as
+one of a malicious release does. The check fails on a pin of that version, and
+the pin stays: nothing says which version to take, so choose one. Nor does a pin
+move to such a version, whatever else that fixes: the fix is held, with the
+record as the reason.
 
 A pin with a checksum stays too, as `1.0.0@sha256:…`, since the checksum is of
 the version it has: the check fails until both are written. A range or a tag,

@@ -326,16 +326,81 @@ func Fix(p Package, vulns []*Vulnerability) (string, bool) {
 // several, of p's own and of those above it that their ranges fix p at and allowed takes,
 // or any when allowed is nil. It is for a package that may not move to what Fix returns, or
 // that no version clears.
+//
+// Of the versions above, one that Naming finds a vulnerability of counts without it, and
+// comes after any other with as few. So a caller can say what such a release would fix, and
+// must have allowed refuse it, as Refusal does: the release may be malicious.
 func FixWithin(p Package, vulns []*Vulnerability, allowed func(version string) bool) string {
-	best, left := p.Version, len(Affecting(p, vulns))
+	best, left, named := p.Version, len(Affecting(p, vulns)), false
 
 	for _, fix := range fixesAbove(p, vulns) {
-		if n := len(Affecting(p.at(fix), vulns)); n < left && (allowed == nil || allowed(fix)) {
-			best, left = fix, n
+		if allowed != nil && !allowed(fix) {
+			continue
+		}
+
+		names := len(Naming(p.at(fix), vulns))
+
+		n := len(Affecting(p.at(fix), vulns)) - names
+		if n < left || n == left && named && names == 0 {
+			best, left, named = fix, n, names > 0
 		}
 	}
 
 	return best
+}
+
+// Refusal returns why nothing may move to p's version, which vulnerabilities of vulns name
+// alone, as the record of a malicious release does, or "" when none does.
+func Refusal(p Package, vulns []*Vulnerability) string {
+	named := Naming(p, vulns)
+
+	switch len(named) {
+	case 0:
+		return ""
+	case 1:
+		return named[0] + " names that version: pin another"
+	default:
+		return strings.Join(named, ", ") + " name that version: pin another"
+	}
+}
+
+// Trade is a version that fixes some of the vulnerabilities of a package's version, and has
+// others itself.
+type Trade struct {
+	Version string
+	// Fixes are the IDs of those that Version is free of, and Has of those that affect it.
+	Fixes, Has []string
+}
+
+// Trades returns the versions above p's own that fix a vulnerability of it and have another,
+// but for one that Naming finds a vulnerability of. Each vulnerability is among the Fixes of
+// the smallest one alone.
+func Trades(p Package, vulns []*Vulnerability) []Trade {
+	var trades []Trade
+
+	left := Affecting(p, vulns)
+
+	for _, fix := range fixesAbove(p, vulns) {
+		has := Affecting(p.at(fix), vulns)
+		if len(has) == 0 || len(Naming(p.at(fix), vulns)) > 0 {
+			continue
+		}
+
+		t := Trade{Version: fix, Has: has}
+
+		for _, id := range left {
+			if !slices.Contains(has, id) {
+				t.Fixes = append(t.Fixes, id)
+			}
+		}
+
+		if len(t.Fixes) > 0 {
+			trades = append(trades, t)
+			left = slices.DeleteFunc(left, func(id string) bool { return slices.Contains(t.Fixes, id) })
+		}
+	}
+
+	return trades
 }
 
 // Affecting returns the IDs of those of vulns that affect p's version, in order.

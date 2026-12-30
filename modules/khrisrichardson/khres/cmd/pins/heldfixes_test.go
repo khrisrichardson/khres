@@ -115,7 +115,8 @@ func TestHeldFixes(t *testing.T) {
 }
 
 // A pin with a fix and a second vulnerability that no version fixes takes the fix, and what
-// is left is said of the version it ends at. A version that a record names is held.
+// is left is said of the version it ends at. A version that a record names is held, and is no
+// fix. A pin whose fix has another vulnerability stays, and both are said.
 func TestUnfixed(t *testing.T) {
 	const left = " 1.2.0 has PLANTED-0000-0002, which no version fixes"
 
@@ -139,6 +140,18 @@ func TestUnfixed(t *testing.T) {
 			moved:  "example.com/widget v1.2.0",
 			unfixed: "example.com/widget v1.2.0 has PLANTED-0000-0002, " +
 				"which no version fixes",
+		},
+		"a fix with another": {
+			files:  plantedNodes,
+			record: besides(npmVulnerability, "npm", "@example/widget", affectsNew),
+			unfixed: "@example/widget 1.0.0 has GHSA-0000-0000-0001, which 1.2.0 fixes, " +
+				"but that has PLANTED-0000-0002",
+		},
+		"a fix named": {
+			files:  plantedNodes,
+			record: besides(npmVulnerability, "npm", "@example/widget", affectsFix),
+			held: "@example/widget 1.0.0 has GHSA-0000-0000-0001, which 1.2.0 fixes, " +
+				"but PLANTED-0000-0002 names that version: pin another",
 		},
 		"a version named": {
 			files: plantedNodes, record: plantedMalicious,
