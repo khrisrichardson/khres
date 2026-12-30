@@ -44,14 +44,36 @@ type result struct {
 func receipt(
 	ctx context.Context, run *sarif.Run, err error, fill func(run *sarif.Run) error,
 ) error {
+	return datedReceipt(ctx, run, err, func(run *sarif.Run) (string, error) {
+		return "", fill(run)
+	})
+}
+
+// askedOnID names the note of the day the advisories that a check judged by were written.
+const askedOnID = "advisories-asked-on"
+
+// datedReceipt is receipt for a check whose fill also returns when what it judged by was
+// written, which a note of run says, or "" for nothing.
+func datedReceipt(
+	ctx context.Context, run *sarif.Run, err error, fill func(run *sarif.Run) (string, error),
+) error {
+	written := ""
+
 	if err == nil {
-		err = fill(run)
+		written, err = fill(run)
 	}
 
 	if err != nil {
 		// A guard's error path is never a pass: what failed is why it could
 		// not run, and the receipt says so.
 		outcome.Failed(run, declaration.Explain(err))
+	}
+
+	// After the reason that it could not run, which the outcome says in this order.
+	if written != "" {
+		run.Invocations[0].AddToolExecutionNotification(sarif.NewNotification().WithLevel("note").
+			WithDescriptor(sarif.NewReportingDescriptorReference().WithID(askedOnID)).
+			WithMessage(sarif.NewTextMessage(written)))
 	}
 
 	outcome.Record(ctx, run)

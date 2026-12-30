@@ -598,6 +598,24 @@ func TestVulnerabilities(t *testing.T) {
 	}
 }
 
+// Fixed names each vulnerability that affects the version, with what fixes it, a release to
+// move to or not, and no other.
+func TestFixed(t *testing.T) {
+	const above, unfixed, below, other, ends = "ABOVE", "UNFIXED", "BELOW", "OTHER", "ENDS"
+
+	got := Fixed(Package{Ecosystem: Go, Name: xnet, Version: netVersion}, []*Vulnerability{
+		vuln(above, xnet, semverRange("+0", "-"+netFix)),
+		vuln(unfixed, xnet, semverRange("+0")),
+		vuln(below, xnet, semverRange("+0", "-0.9.0")),
+		vuln(other, curlName, semverRange("+0", "-"+netFix)),
+		vuln(ends, xnet, endingAtFix(afterFix)),
+	})
+	if want := map[string][]string{above: {netFix}, unfixed: nil, ends: {netFix}}; !maps.EqualFunc(
+		got, want, slices.Equal) {
+		t.Errorf("Fixed = %v, want %v", got, want)
+	}
+}
+
 // pages is an http.RoundTripper that answers a query about a package with the page its token
 // names, and every other request with 404.
 type pages struct {

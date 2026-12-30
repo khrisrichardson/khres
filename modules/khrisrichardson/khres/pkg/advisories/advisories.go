@@ -15,7 +15,8 @@
 // The file also records which packages each source was asked about, so that one with
 // no known vulnerability differs from one that nobody looked up. Unasked names those.
 // The file covers what a lock locks beside the pins, where a source can read that, so
-// that a check of it can judge by the file. AskedOn returns the day the file was written, since
+// that a check of it can judge by the file, as Recorded reads it, or by what Ask asks now
+// where there is no file. AskedOn returns the day the file was written, since
 // the revision a source records of its database is no older for a file that was written long
 // ago.
 package advisories
@@ -355,10 +356,7 @@ func (s *Source) ask(
 		return nil, nil, fmt.Errorf("the pinned packages: %w", err)
 	}
 
-	var (
-		locked  map[string][]string
-		brought []string
-	)
+	var locked map[string][]string
 
 	if s.Locked != nil {
 		if locked, err = s.Locked(ctx, source); err != nil {
@@ -366,21 +364,29 @@ func (s *Source) ask(
 		}
 	}
 
-	covered = Join(covered, locked)
+	return s.askAbout(ctx, client, Join(covered, locked))
+}
 
-	if section, err = s.Fetch(ctx, client, covered); err != nil {
+// askAbout returns s's section of the advisories of packages, read through client, and the
+// packages it covers, sorted: those, and what the section brings in.
+func (s *Source) askAbout(
+	ctx context.Context, client *http.Client, packages map[string][]string,
+) (section json.RawMessage, names []string, err error) {
+	if section, err = s.Fetch(ctx, client, packages); err != nil {
 		return nil, nil, fmt.Errorf("the advisories: %w", err)
 	}
 
-	names = slices.AppendSeq(make([]string, 0, len(covered)), maps.Keys(covered))
+	names = slices.AppendSeq(make([]string, 0, len(packages)), maps.Keys(packages))
 
 	if s.Brings != nil {
-		if brought, err = s.Brings(section); err != nil {
+		brought, err := s.Brings(section)
+		if err != nil {
 			return nil, nil, fmt.Errorf("what the section brings in: %w", err)
 		}
+
+		names = append(names, brought...)
 	}
 
-	names = append(names, brought...)
 	slices.Sort(names)
 
 	return section, slices.Compact(names), nil

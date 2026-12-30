@@ -6,7 +6,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"slices"
 	"time"
 
 	openvex "github.com/openvex/go-vex/pkg/vex"
@@ -44,12 +43,14 @@ func (v *VulnValidate) Pruned(
 		return nil, err
 	}
 
-	_, _, crates, err := pinnedCrateFindings(ctx, source)
+	workspace := treedirectory.Tree{Directory: source}
+
+	_, crates, err := pinnedCrateFindings(ctx, workspace)
 	if err != nil {
 		return nil, err
 	}
 
-	_, npm, err := npmFindings(ctx, source)
+	npm, err := npmFindings(ctx, workspace)
 	if err != nil {
 		return nil, err
 	}
@@ -58,7 +59,8 @@ func (v *VulnValidate) Pruned(
 	now := time.Now().UTC().Truncate(time.Second)
 
 	for _, doc := range docs {
-		changed, pruneErr := prune(doc.Document, binaries, slices.Concat(crates, npm))
+		changed, pruneErr := prune(doc.Document, binaries,
+			map[lockKind]judgedLocks{crateKind: *crates, npmKind: *npm})
 		if pruneErr != nil {
 			return nil, fmt.Errorf("%s: %w", doc.File, pruneErr)
 		}
@@ -85,16 +87,22 @@ func (v *VulnValidate) Pruned(
 // vulnerability no longer holds, as binaries and locked find it, and each
 // statement left with no product, and reports whether it dropped anything.
 // A binary's holds while a finding of binaries matches it and no tagged
-// release fixes that finding; a crate's or npm tool's while locked has it.
-func prune(doc *openvex.Document, binaries []finding, locked []lockFinding) (bool, error) {
+// release fixes that finding; a crate's or npm tool's while locked has it,
+// or has a package of its kind that was not judged.
+func prune(
+	doc *openvex.Document, binaries []finding, locked map[lockKind]judgedLocks,
+) (bool, error) {
 	open := map[string]bool{}
 	for _, f := range binaries {
 		open[f.binary+" "+f.id] = !f.fixed
 	}
 
 	held := map[string]bool{}
-	for _, f := range locked {
-		held[string(f.kind)+" "+f.owner+" "+f.id] = true
+
+	for kind, judged := range locked {
+		for _, f := range judged.found {
+			held[string(kind)+" "+f.owner+" "+f.id] = true
+		}
 	}
 
 	changed := false
@@ -119,7 +127,8 @@ func prune(doc *openvex.Document, binaries []finding, locked []lockFinding) (boo
 
 			holds := open[a.Binary+" "+id]
 			if kind, owner := a.lockOwner(); kind != "" {
-				holds = held[string(kind)+" "+owner+" "+id]
+				// What a statement accepts may be of a package that nothing judged.
+				holds = held[string(kind)+" "+owner+" "+id] || len(locked[kind].unasked) > 0
 			}
 
 			if holds {

@@ -59,10 +59,19 @@ func TestPrune_Npm(t *testing.T) {
 	product := npmKind.product(prettier)
 	doc := document(statement(ghsa1, product), statement(ghsa2, product))
 
-	changed, err := prune(doc, nil, []lockFinding{
-		{kind: npmKind, owner: prettier, id: ghsa1},
-		{kind: crateKind, owner: prettier, id: ghsa2},
-	})
+	npm := judgedLocks{found: []lockFinding{{kind: npmKind, owner: prettier, id: ghsa1}}}
+	crates := judgedLocks{found: []lockFinding{{kind: crateKind, owner: prettier, id: ghsa2}}}
+
+	// While a package that some npm tool locks was not judged, either may still hold.
+	unjudged := npm
+	unjudged.unasked = []string{lockedNpm}
+
+	changed, err := prune(doc, nil, map[lockKind]judgedLocks{npmKind: unjudged, crateKind: crates})
+	if err != nil || changed {
+		t.Fatalf("prune with a package not judged = %v, %v; want no change", changed, err)
+	}
+
+	changed, err = prune(doc, nil, map[lockKind]judgedLocks{npmKind: npm, crateKind: crates})
 	if err != nil || !changed {
 		t.Fatalf("prune = %v, %v; want a change", changed, err)
 	}

@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"maps"
-	"net/http"
 	"slices"
 	"strings"
 
@@ -16,13 +15,15 @@ import (
 	"golang.org/x/mod/semver"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
-	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
 	"github.com/khrisrichardson/khres/modules/golang/vuln/pkg/vex"
 	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery/directory"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories/marked"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 	cargolock "github.com/khrisrichardson/khres/modules/rust-lang/cargo/pkg/lock"
@@ -31,10 +32,10 @@ import (
 )
 
 // cratesFiles is what Crates reads: any OpenVEX documents, which accept
-// vulnerabilities, the pins, and crates.io and osv.dev, which change with no
-// change here.
+// vulnerabilities, the pins, and the workspace's advisories, or, with none, crates.io and
+// osv.dev, which change with no change here.
 var cratesFiles = declaration.Files{
-	Inputs:  []string{vex.OptionalDocuments, khrespins.MarkedFiles},
+	Inputs:  []string{vex.OptionalDocuments, khrespins.MarkedFiles, advisories.Recording},
 	Network: true,
 }
 
@@ -44,104 +45,137 @@ var cratesFiles = declaration.Files{
 // the workspace accepts it for that crate: that the crate, as pkg:cargo/<name>,
 // is not_affected, with why.
 //
-// cargo install --locked builds a crate with exactly the dependencies the
-// Cargo.lock published in it locks, so those are what each pinned crate runs.
-// Crates reads that Cargo.lock from the .crate file crates.io serves, checked
-// against the SHA-256 in the crates.io index, and asks osv.dev, in one query,
-// which vulnerabilities affect each locked version. One no version fixes yet,
-// such as a notice that a crate is unmaintained, does not fail. One a later
-// version fixes can only clear when the crate's own release locks that version,
-// so the pin moves to such a release, or OpenVEX statements accept the crate's
-// vulnerabilities by ID, with why. An accepted vulnerability fails once the
+// cargo install --locked builds a crate with exactly the dependencies the Cargo.lock
+// published in it locks, so those are what each pinned crate runs. The workspace's
+// advisories.json says what each pinned version locks and which vulnerabilities affect
+// that, and Crates reads no network. A crate that the file was not asked about ends it
+// as could not run. Without the file Crates reads that Cargo.lock from the .crate file
+// crates.io serves, checked against the SHA-256 in the crates.io index, and asks
+// osv.dev. One no version fixes yet, such as a notice that a crate is unmaintained, does
+// not fail. One a later version fixes can only clear when the crate's own release locks
+// that version, so the pin moves to such a release, or OpenVEX statements accept the
+// crate's vulnerabilities by ID, with why. An accepted vulnerability fails once the
 // crate's dependencies no longer have it, so the statements never outlive their
 // findings, and a new ID fails until one accepts it.
 //
-// Its receipt examines each pinned crate version, as pkg:cargo/<name>@<version>, or,
+// Its receipt examines each pinned crate version that it judged, as pkg:cargo/<name>@<version>, or,
 // in a workspace that pins none, each file whose pins it read. It finds each crate with
 // vulnerabilities no statement accepts, and each statement that accepts what no crate
-// locks or gives no reason.
+// locks or gives no reason. A note says which day advisories.json was written.
 // +check
 // +cache="24h"
 func (*VulnValidate) Crates(ctx context.Context, ws *dagger.Workspace) error {
 	version, versionErr := module.Version(ctx)
 	run := outcome.NewRun("vuln-validate crates", version)
 
-	return receipt(ctx, run, versionErr, func(run *sarif.Run) error {
+	return datedReceipt(ctx, run, versionErr, func(run *sarif.Run) (string, error) {
 		src, err := directory.Resolved(ctx, ws, cratesFiles)
 		if err != nil {
-			return err
+			return "", err
 		}
 
 		acc, err := readAccepted(ctx, src)
 		if err != nil {
-			return err
+			return "", err
 		}
 
-		pins, crates, found, err := pinnedCrateFindings(ctx, src)
+		pins, judged, err := pinnedCrateFindings(ctx, treedirectory.Tree{Directory: src})
 		if err != nil {
-			return err
+			return "", err
 		}
 
-		examined := make([]string, 0, len(crates))
-		for _, c := range crates {
-			examined = append(examined, cratePURL(c))
-		}
+		outcome.Reported(run, outcome.KindPackage, judged.examined...)
 
-		outcome.Reported(run, outcome.KindPackage, examined...)
-
-		if len(crates) == 0 {
+		if len(pinnedCrates(pins)) == 0 {
 			outcome.Reported(run, outcome.KindFile, pinFiles(pins)...)
 		}
 
 		judgePinned(run,
-			lockVerdict(crateKind, found, acc, "move the pin to a release that locks them"))
+			judged.verdict(crateKind, acc, "move the pin to a release that locks them"))
 
-		return nil
+		return judged.written, unjudged(judged.unasked)
 	})
 }
 
-// pinnedCrateFindings returns the pins of src, each crate version among them, and the
-// vulnerabilities a later version fixes in the dependencies each locks. A workspace need
-// pin no crate, but one with no pin at all was not read.
+// pinnedCrateFindings returns the pins of workspace, and what is judged of the crates among
+// them: the vulnerabilities a later version fixes in the dependencies each locks. A
+// workspace need pin no crate, but one with no pin at all was not read.
 func pinnedCrateFindings(
-	ctx context.Context, src *dagger.Directory,
-) ([]marker.Pin, []pinnedCrate, []lockFinding, error) {
-	pins, err := khrespins.Marked(ctx, treedirectory.Tree{Directory: src})
+	ctx context.Context, workspace tree.Tree,
+) ([]marker.Pin, *judgedLocks, error) {
+	pins, err := khrespins.Marked(ctx, workspace)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, err
 	}
 
 	if len(pins) == 0 {
-		return nil, nil, nil, errors.New("nothing is pinned; the search must be wrong")
+		return nil, nil, errors.New("nothing is pinned; the search must be wrong")
 	}
 
 	crates := pinnedCrates(pins)
 	if len(crates) == 0 {
-		return pins, nil, nil, nil
+		return pins, &judgedLocks{}, nil
 	}
 
-	locked := map[pinnedCrate][]osv.Package{}
+	pinned := map[string][]string{}
+	for _, c := range crates {
+		pinned[c.name] = append(pinned[c.name], c.version)
+	}
+
+	answer, err := answerOf(ctx, workspace, cratesSource, pinned)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	section, err := decoded[marked.Section](answer)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	judged := &judgedLocks{written: writtenOn(answer)}
 	read := make([]pinnedCrate, 0, len(crates))
+	locked := map[pinnedCrate][]osv.Package{}
 
 	var all []osv.Package
 
 	for _, c := range crates {
-		lock, lockErr := cargoLock(ctx, fetch.RetryClient, c)
-		if lockErr != nil {
-			return nil, nil, nil, fmt.Errorf("crate %s %s: %w", c.name, c.version, lockErr)
+		locks, known := section.Locked[c.name+"@"+c.version]
+
+		switch {
+		case !known:
+			judged.unasked = append(judged.unasked, "what "+c.name+" "+c.version+" locks")
+
+			continue
+		case locks == nil:
+			return nil, nil, fmt.Errorf("crate %s %s: %w", c.name, c.version, cargolock.ErrNone)
 		}
 
+		judged.unasked = append(judged.unasked, answer.Unasked(locks)...)
+		judged.examined = append(judged.examined, cratePURL(c))
 		read = append(read, c)
-		locked[c] = lock
-		all = append(all, lock...)
+		locked[c] = cratesOf(locks)
+		all = append(all, locked[c]...)
 	}
 
-	fixed, err := osv.FixedAt(ctx, fetch.RetryClient, all)
-	if err != nil {
-		return nil, nil, nil, err
+	slices.Sort(judged.unasked)
+	judged.unasked = slices.Compact(judged.unasked)
+	judged.found = crateFindings(read, locked, fixedIn(section, all))
+
+	return pins, judged, nil
+}
+
+// cratesOf returns the crates of locks, by name, each with its versions, as osv.dev names
+// them, in order.
+func cratesOf(locks map[string][]string) []osv.Package {
+	var out []osv.Package
+
+	for _, name := range slices.Sorted(maps.Keys(locks)) {
+		for _, version := range locks[name] {
+			out = append(out, osv.Package{Ecosystem: osv.CratesIO, Name: name, Version: version})
+		}
 	}
 
-	return pins, read, crateFindings(crates, locked, fixed), nil
+	return out
 }
 
 // pinFiles returns the files that hold pins, once each, in order.
@@ -175,22 +209,6 @@ func pinnedCrates(pins []marker.Pin) []pinnedCrate {
 	return slices.SortedFunc(maps.Keys(seen), func(a, b pinnedCrate) int {
 		return strings.Compare(a.name+" "+a.version, b.name+" "+b.version)
 	})
-}
-
-// cargoLock returns the crates.io packages the Cargo.lock published in c locks, as osv.dev
-// names them, reading the .crate file with client.
-func cargoLock(ctx context.Context, client *http.Client, c pinnedCrate) ([]osv.Package, error) {
-	packages, err := cargolock.Published(ctx, client, c.name, c.version)
-	if err != nil {
-		return nil, fmt.Errorf("what it locks: %w", err)
-	}
-
-	out := make([]osv.Package, len(packages))
-	for i, p := range packages {
-		out[i] = osv.Package{Ecosystem: osv.CratesIO, Name: p.Name, Version: p.Version}
-	}
-
-	return out, nil
 }
 
 // crateFindings returns, for each crate, the vulnerabilities of its locked
