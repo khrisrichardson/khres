@@ -73,6 +73,7 @@ packages need.
 | [`pkg/pins/inventory`](pkg/pins/inventory)                                           | Writes the pins of a workspace as a CycloneDX 1.6 bill of materials, from the values the marker package reads and the sources dagger.toml names                                                                                                                                                                                       | yes      |
 | [`pkg/pins/marker`](pkg/pins/marker)                                                 | Reads the pins of a file by their marker: a string value with a comment on its line that names the value's package by its Package URL (purl, ECMA-427), without a version                                                                                                                                                             | yes      |
 | [`pkg/pins/policy`](pkg/pins/policy)                                                 | Reads which releases a workspace lets each of its pins move to, and how long one waits                                                                                                                                                                                                                                                | yes      |
+| [`pkg/pins/policy/limits`](pkg/pins/policy/limits)                                   | Writes rules into a workspace's update policy that keep pins within a range that something other than a person sets                                                                                                                                                                                                                   | yes      |
 | [`pkg/pins/renovate`](pkg/pins/renovate)                                             | Has Renovate look up a workspace's marked pins                                                                                                                                                                                                                                                                                        | yes      |
 | [`pkg/pins/report`](pkg/pins/report)                                                 | Writes what a lookup found of a workspace's marked pins as Renovate's report.json, the form pkg/pins/apply reads                                                                                                                                                                                                                      | yes      |
 | [`pkg/pins/requirements`](pkg/pins/requirements)                                     | Reads the direct requirements of a workspace's Go modules, each as a pin the update policy and the lookup know                                                                                                                                                                                                                        | no       |
@@ -775,6 +776,17 @@ rules of its day.
 
 It also names the workspace's private Go modules, in Renovate's env option,
 since what looks a pin up must not ask a public host about one.
+
+</details>
+
+<details><summary>pkg/pins/policy/limits</summary>
+
+Package limits writes rules into a workspace's update policy that keep pins
+within a range that something other than a person sets.
+
+The rules stand in a region of the policy, after the ones people write, since a
+later rule's range replaces an earlier one's. So each states what the earlier
+ones allow too, and only ever narrows it.
 
 </details>
 
