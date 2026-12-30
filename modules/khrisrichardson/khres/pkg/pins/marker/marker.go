@@ -654,9 +654,12 @@ func parsePackage(written string) (packageurl.PackageURL, error) {
 
 // login matches an address with a login before its host: anything there in one of http or
 // https, whose user may be a token, and a password in any other, since a user alone is
-// part of an SSH address. An image's address has no scheme, and no user.
-var login = regexp.MustCompile(
-	`(?i)https?://[^/?#\s]*@|://[^/?#\s:@]*:[^/?#\s@]*@|repository_url=[^/?#&\s]*@`)
+// part of an SSH address. An image's address has no scheme, and no user. A password may hold
+// a character that would end the host, as a slash, so what follows a first colon and is no
+// port is one up to any later @.
+var login = regexp.MustCompile(`(?i)https?://[^/?#\s]*@|://[^/?#\s:@]*:[^/?#\s@]*@|` +
+	`repository_url=[^/?#&\s]*@|` +
+	`(?:://|repository_url=)[^/?#&\s:@]*:[0-9]*[^0-9/?#&\s]\S*@`)
 
 // escaped matches a character of a purl that is written by its code, as %40 is.
 var escaped = regexp.MustCompile(`%[0-9A-Fa-f]{2}`)
