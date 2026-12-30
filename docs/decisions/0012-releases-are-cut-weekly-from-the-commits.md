@@ -46,11 +46,18 @@ passed, and `release plan` reads the commits since the newest `v<semver>` tag:
   with no scope follow the groups, listed open. The contributors close the
   notes, authors and co-authors by name, and a mention in a commit's prose is
   put in a code span, so the notes credit and notify nobody they do not mean to.
+- **Its source.** An archive of the commit's files, whose SLSA provenance
+  `release.yaml` signs with no key to keep. The provenance names the commit, the
+  workflow and the archive, and the archive's name holds the version. So what
+  vouches for a tag is signed, and needs no image, nor GitHub's API to read it.
 - **Its images.** Only a release publishes: `publish.yaml` builds the commit's
   images, signs and attests them, and tags each with the version. A push to main
-  checks, and publishes nothing.
-- **Its assets.** Each image's SLSA provenance, as `publish.yaml` signed it, and
-  the notes name each image by digest.
+  checks, and publishes nothing. A release with no image to publish is made all
+  the same.
+- **Its assets.** The archive and its signed provenance, and each image's SLSA
+  provenance, as `publish.yaml` signed it; the notes name each image by digest.
+  The release is a draft until it holds them all and the archive verifies from
+  it, so a run that breaks publishes none.
 - **Its tags are written once.** The release is immutable, as the repository's
   setting makes every release, so its Git tag and assets cannot change, and a
   ruleset forbids moving or deleting any `v*` tag. The registry has no such
@@ -86,6 +93,12 @@ images are built from, so a week whose only change is the upgrade is released.
 - **One flat list per section.** Its best case is notes that need no rule to
   read. Most releases hold dozens of changes across several dozen tool modules,
   and a flat list gives a reader no way to skip to the part they use.
+- **The archives GitHub makes of a tag.** Their best case is nothing to attach.
+  GitHub does not promise that their bytes stay the same, so a signature of one
+  can stop matching.
+- **A signed tag.** Its best case is that `git` itself checks it. It takes a key
+  to keep, or a tool each reader must install, and says who tagged, not what
+  built the release.
 - **Notes written by hand.** Their best case is prose shaped for the release.
   Each pull request's summary is already prose, and written when the change was
   understood best; a second account of it costs time each week and can drift
