@@ -67,9 +67,12 @@ dockerConfig = "file:///home/reader/.docker/config.json"
 Each registry gets its own login and no other's. The file must hold the logins
 themselves: one whose `credsStore` or `credHelpers` leaves them to a program is
 refused, and [`docker-config`](../../../../docker/cli/cmd/docker-config) writes
-one from a user name and a password. Without a login, or with a wrong one, a pin
-of a registry that wants one is reported as one that could not be looked up,
-never as current.
+one from a user name and a password. A registry has one login for all of its
+repositories, so a file with two for one, or with an entry that holds none, is
+refused too. A registry on `localhost` or a private IP address may be asked over
+plain `http`, with its login. Without a login, or with a wrong one, a pin of a
+registry that wants one is reported as one that could not be looked up, never as
+current.
 
 The lookup asks [Renovate](../../../../renovatebot/renovate) about each marked
 pin, held to what `update-policy.yaml` says of it, in one run for each registry,

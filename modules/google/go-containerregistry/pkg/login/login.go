@@ -9,9 +9,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/docker/cli/cli/config/configfile"
+	"github.com/docker/cli/cli/config/credentials"
 	"github.com/docker/cli/cli/config/types"
 	"github.com/google/go-containerregistry/pkg/authn"
 	"github.com/google/go-containerregistry/pkg/name"
@@ -22,15 +25,17 @@ var errHelper = errors.New("the Docker configuration keeps logins with a credent
 	"(credsStore or credHelpers), which is a program that is not here: give one whose auths " +
 	"hold them")
 
-// Logins are the registry logins of a Docker configuration.
-type Logins struct{ file *configfile.ConfigFile }
+// Logins are the registry logins of a Docker configuration, each by its registry's host.
+type Logins struct{ byHost map[string]types.AuthConfig }
 
 // errNone is why a configuration without a login is refused: whoever gives one means to log
 // in somewhere.
 var errNone = errors.New("the Docker configuration holds no login")
 
 // Parse returns the logins that contents, a Docker config.json, holds. It refuses one
-// that leaves any to a credential helper, and one that holds none.
+// that leaves any to a credential helper, one that holds none, and one with an entry that
+// has no login or a second one to the same registry, since a registry gets one login
+// whatever repository of it is asked for.
 func Parse(contents string) (*Logins, error) {
 	file := configfile.New("")
 	if err := file.LoadFromReader(strings.NewReader(contents)); err != nil {
@@ -44,19 +49,47 @@ func Parse(contents string) (*Logins, error) {
 		return nil, errNone
 	}
 
-	return &Logins{file: file}, nil
+	logins := &Logins{byHost: map[string]types.AuthConfig{}}
+
+	for _, address := range slices.Sorted(maps.Keys(file.AuthConfigs)) {
+		found := file.AuthConfigs[address]
+		found.ServerAddress = ""
+
+		if found == (types.AuthConfig{}) {
+			return nil, fmt.Errorf("the Docker configuration names %s with no login", address)
+		}
+
+		host := hostOf(address)
+		if had, ok := logins.byHost[host]; ok && had != found {
+			return nil, fmt.Errorf("the Docker configuration holds more than one login to %s: "+
+				"give one with the login to use", host)
+		}
+
+		logins.byHost[host] = found
+	}
+
+	return logins, nil
+}
+
+// hostOf returns the host of address, a registry however a Docker configuration writes it,
+// and one name for each of Docker Hub's.
+func hostOf(address string) string {
+	switch host := strings.ToLower(credentials.ConvertToHostname(address)); host {
+	case "docker.io", "registry-1.docker.io":
+		return name.DefaultRegistry
+	default:
+		return host
+	}
 }
 
 // Of returns the user name and the password or token of the login to registry, a host
 // such as ghcr.io, and whether there is one. A login that is a token alone, with no user
 // name, is an error, since only the registry's own protocol takes it.
 func (l *Logins) Of(registry string) (username, password string, ok bool, err error) {
-	found, err := l.at(registry)
+	found, ok := l.byHost[hostOf(registry)]
 
 	switch {
-	case err != nil:
-		return "", "", false, err
-	case found == types.AuthConfig{}:
+	case !ok:
 		return "", "", false, nil
 	case found.Username == "" || found.Password == "":
 		return "", "", false, fmt.Errorf(
@@ -64,25 +97,6 @@ func (l *Logins) Of(registry string) (username, password string, ok bool, err er
 	}
 
 	return found.Username, found.Password, true, nil
-}
-
-// at returns what the configuration holds for address, a registry or a repository of one,
-// and nothing when it holds none.
-func (l *Logins) at(address string) (types.AuthConfig, error) {
-	switch address {
-	case "docker.io", name.DefaultRegistry, "registry-1.docker.io":
-		address = authn.DefaultAuthKey
-	}
-
-	found, err := l.file.GetAuthConfig(address)
-	if err != nil {
-		return types.AuthConfig{}, fmt.Errorf("read the login to %s: %w", address, err)
-	}
-
-	// It names the address also when it has no login there.
-	found.ServerAddress = ""
-
-	return found, nil
 }
 
 // key is what With keeps logins under.
@@ -122,18 +136,11 @@ func (keychain) ResolveContext(
 		return auth, nil
 	}
 
-	for _, address := range []string{target.String(), target.RegistryStr()} {
-		found, err := logins.at(address)
-		if err != nil {
-			return nil, err
-		}
-
-		if found != (types.AuthConfig{}) {
-			return authn.FromConfig(authn.AuthConfig{
-				Username: found.Username, Password: found.Password, Auth: found.Auth,
-				IdentityToken: found.IdentityToken, RegistryToken: found.RegistryToken,
-			}), nil
-		}
+	if found, ok := logins.byHost[hostOf(target.RegistryStr())]; ok {
+		return authn.FromConfig(authn.AuthConfig{
+			Username: found.Username, Password: found.Password,
+			IdentityToken: found.IdentityToken, RegistryToken: found.RegistryToken,
+		}), nil
 	}
 
 	return authn.Anonymous, nil
