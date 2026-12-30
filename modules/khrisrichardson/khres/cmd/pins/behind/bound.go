@@ -11,10 +11,19 @@ import (
 	"strings"
 
 	"github.com/Masterminds/semver/v3"
+
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 )
 
-// full matches a whole version: its three numbers, and what makes it a pre-release.
+// full matches a whole version: its three numbers, and what follows them.
 var full = regexp.MustCompile(`^v?(\d+)\.(\d+)\.(\d+)(-[0-9A-Za-z.-]+)?(?:\+.*)?$`)
+
+// prerelease matches what follows the numbers of a pre-release, such as -rc.1, and leaves out
+// what a package or an image adds after it. A -dev counts only with a number, since some images
+// of a release have a -dev beside them, with more tools in it.
+var prerelease = regexp.MustCompile(`^(?i:(-(?:` +
+	`(?:alpha|beta|canary|milestone|m|next|nightly|preview|pre|rc|snapshot)(?:[.-]?\d+(?:\.\d+)*)?` +
+	`|dev[.-]?\d+(?:\.\d+)*))(?:[.-].*)?)$`)
 
 // bound is the newest that a client may be.
 type bound struct {
@@ -23,18 +32,18 @@ type bound struct {
 	newest *semver.Version
 }
 
-// boundOf returns the bound that template, of a client, has for a server at version.
-func boundOf(template, version string) (bound, error) {
-	of := full.FindStringSubmatch(version)
+// boundOf returns the bound that template, of a client, has for server.
+func boundOf(template string, server *marker.Pin) (bound, error) {
+	of := full.FindStringSubmatch(server.Version)
 	if of == nil {
-		return bound{}, fmt.Errorf("its version %q is not a whole one, as v1.2.3", version)
+		return bound{}, fmt.Errorf("its version %q is not a whole one, as v1.2.3", server.Version)
 	}
 
 	whole := strings.HasSuffix(template, "."+patch)
 	text := strings.NewReplacer(major, of[1], minor, of[2], patch, of[3]).Replace(template)
 
 	if whole {
-		text += of[4]
+		text += unreleased(server.Purl, of[4])
 	}
 
 	is, err := semver.NewVersion(text)
@@ -48,6 +57,24 @@ func boundOf(template, version string) (bound, error) {
 	}
 
 	return b, nil
+}
+
+// unreleased returns what of suffix, which follows the numbers of a version of purl, makes it
+// a pre-release, or "" for nothing. Go modules, npm packages and crates have semantic
+// versions, where any suffix does. Elsewhere it may as well say how the release was
+// packaged, as the -r0 of a Wolfi package and the -debian-12 of an image do.
+func unreleased(purl, suffix string) string {
+	for _, semantic := range []string{"pkg:cargo/", "pkg:golang/", "pkg:npm/"} {
+		if strings.HasPrefix(purl, semantic) {
+			return suffix
+		}
+	}
+
+	if of := prerelease.FindStringSubmatch(suffix); of != nil {
+		return of[1]
+	}
+
+	return ""
 }
 
 // String returns what the newest version is, to print.
