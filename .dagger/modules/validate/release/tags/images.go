@@ -8,7 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"slices"
+	"time"
 
 	"github.com/google/go-containerregistry/pkg/authn"
 	"github.com/google/go-containerregistry/pkg/name"
@@ -21,6 +21,8 @@ const (
 	// predicateKey is the annotation of a Sigstore bundle, stored beside an image, that says
 	// what kind of statement it holds.
 	predicateKey = "dev.sigstore.bundle.predicateType"
+	// signedKey is the annotation of one that says when it was stored. Nobody signs it.
+	signedKey = "org.opencontainers.image.created"
 	// provenanceType is the kind of SLSA provenance.
 	provenanceType = "https://slsa.dev/provenance/v1"
 )
@@ -94,10 +96,10 @@ func list(ctx context.Context, image string, options ...remote.Option) ([]string
 	return nil, fmt.Errorf("list the tags of %s: %w", image, err)
 }
 
-// Attested returns the reference by digest of image at version, and whether anyone signed
-// provenance of it. Who did is for its caller to verify.
-func Attested(ctx context.Context, image, version string) (ref string, ok bool, err error) {
-	tag, err := name.NewTag(image + ":" + version)
+// Attested returns the reference by digest of i, and whether anyone signed provenance of it.
+// Who did is for its caller to verify. It sets when the last was signed.
+func (i *Image) Attested(ctx context.Context) (ref string, ok bool, err error) {
+	tag, err := name.NewTag(i.Name + ":" + i.Version)
 	if err != nil {
 		return "", false, fmt.Errorf("read an image's name: %w", err)
 	}
@@ -119,7 +121,26 @@ func Attested(ctx context.Context, image, version string) (ref string, ok bool, 
 		return "", false, fmt.Errorf("read what is signed of %s: %w", digest, err)
 	}
 
-	return digest.String(), slices.ContainsFunc(beside.Manifests, func(d ggcrv1.Descriptor) bool {
-		return d.Annotations[predicateKey] == provenanceType
-	}), nil
+	i.Signed, ok = signedAt(beside.Manifests)
+
+	return digest.String(), ok, nil
+}
+
+// signedAt returns when the last provenance among beside was stored, or no time when none
+// says, and whether there is any.
+func signedAt(beside []ggcrv1.Descriptor) (last time.Time, ok bool) {
+	for i := range beside {
+		if beside[i].Annotations[predicateKey] != provenanceType {
+			continue
+		}
+
+		ok = true
+
+		at, err := time.Parse(time.RFC3339, beside[i].Annotations[signedKey])
+		if err == nil && at.After(last) {
+			last = at
+		}
+	}
+
+	return last, ok
 }

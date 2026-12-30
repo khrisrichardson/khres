@@ -47,12 +47,9 @@ func (*Release) Checked(
 		return "", fmt.Errorf("read the limit: %w", err)
 	}
 
-	var plain string
-
-	if token != nil {
-		if plain, err = token.Plaintext(ctx); err != nil {
-			return "", fmt.Errorf("read the GitHub token: %w", err)
-		}
+	plain, err := plaintext(ctx, token)
+	if err != nil {
+		return "", err
 	}
 
 	run, err := runs.Passed(ctx, nil, &runs.Query{

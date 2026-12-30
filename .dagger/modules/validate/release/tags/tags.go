@@ -1,18 +1,19 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package tags compares the commit that each release's Git tag names with the one its
-// images' provenance does. It reads a remote's tags and a registry's images. Whether a
-// provenance verifies is for its caller to ask, and Commits reads one that did.
+// Package tags compares the commit that each release's Git tag names with what is signed
+// about the release: GitHub's statement of it, the provenance of the archive of its source,
+// and that of its images. It reads a remote's tags, a registry's images and the files of an
+// archive. Whether a statement verifies is for its caller to ask.
 package tags
 
 import (
 	"encoding/json"
 	"fmt"
-	"maps"
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/go-git/go-git/v5/plumbing"
 	"golang.org/x/mod/semver"
@@ -22,19 +23,29 @@ import (
 
 // The rules of what Compare finds.
 const (
-	// RuleMoved is a tag that names another commit than its release's images do.
+	// RuleMoved is a tag that names another commit than the signed provenance of its
+	// release's source or of an image does.
 	RuleMoved = "release-tag-moved"
-	// RuleMissing is a release with images and no tag.
+	// RuleMissing is a release with no tag.
 	RuleMissing = "release-tag-missing"
-	// RuleNoImages is a tag with no image, which no release made.
-	RuleNoImages = "release-images-missing"
+	// RuleNoRelease is a tag that no release has.
+	RuleNoRelease = "release-missing"
+	// RuleNoStatement is a release that GitHub signed no statement of with its tag and the
+	// commit the tag names.
+	RuleNoStatement = "release-statement-missing"
+	// RuleNoArchive is a release without the archive of its source.
+	RuleNoArchive = "release-archive-missing"
+	// RuleOther is an archive whose provenance is of another file, as another version's.
+	RuleOther = "release-archive-other"
+	// RuleContent is an archive whose files are not those of the commit.
+	RuleContent = "release-archive-content"
 	// RuleImageMissing is an image that a release published and that no longer has its version.
 	RuleImageMissing = "release-image-missing"
-	// RuleNoProvenance is an image that nobody signed provenance of.
+	// RuleNoProvenance is an image, or an archive, that nobody signed provenance of.
 	RuleNoProvenance = "release-provenance-missing"
-	// RuleSigner is an image whose provenance somebody else signed.
+	// RuleSigner is one whose provenance somebody else signed.
 	RuleSigner = "release-provenance-signer"
-	// RuleSource is an image whose provenance names a commit of another repository, or none.
+	// RuleSource is one whose provenance names a commit of another repository, or none.
 	RuleSource = "release-provenance-source"
 )
 
@@ -62,79 +73,113 @@ type Image struct {
 	// Commits are the ones that provenance signed by who must names. An image that two
 	// commits build alike has provenance from each.
 	Commits []string
+	// Signed is when the last of its provenance was stored, as whoever stored it says.
+	Signed time.Time
 	// Refused is the rule by which it has none, or empty, and Why says more.
 	Refused, Why string
 }
 
-// Compare returns what is wrong with the releases that commits, a Git repository's by the
-// tag that names each, and images have: a tag and each image of its version must name the
-// same commit, and neither may be without the other. published holds the names of the images
-// that each release says it published, by its version, and each must be among images. All
-// three hold the releases to compare and no others.
-func Compare(
-	commits map[string]string, images []Image, published map[string][]string,
-) []checks.Finding {
-	of := map[string][]Image{}
-	for version := range commits {
-		of[version] = nil
-	}
+// Release is what is known of one version.
+type Release struct {
+	Version string
+	// Commit is the one that its Git tag names, or empty when it has no tag.
+	Commit string
+	// Made says that a release has the version, and Stated that GitHub signed a statement of
+	// it that names the tag and Commit.
+	Made, Stated bool
+	// Archive is that of the source, or nil when the release is older than any.
+	Archive *Archive
+	// Images are those that the registry has of the version, and Published the names of those
+	// that the release says it published.
+	Images    []Image
+	Published []string
+}
 
-	for i := range images {
-		of[images[i].Version] = append(of[images[i].Version], images[i])
-	}
+// making is longer than it takes from signing the first image of a release to publishing it.
+const making = 2 * time.Hour
 
-	versions := slices.Collect(maps.Keys(of))
-	semver.Sort(versions)
+// Underway reports whether r may be a release that is still being made at now. Its images
+// come first, and its tag and the release once they are there, so before that it looks like
+// one whose tag and release were deleted.
+func (r *Release) Underway(now time.Time) bool {
+	return (r.Commit == "" || !r.Made) && slices.ContainsFunc(r.Images, func(i Image) bool {
+		return now.Sub(i.Signed) < making
+	})
+}
 
-	found := make([]checks.Finding, 0, len(versions))
+// Compare returns what is wrong with releases, by their version: each must have a tag and a
+// release, GitHub's statement, an archive if any of its age does, and the images it says it
+// published. All that is signed must name the commit of the tag.
+func Compare(releases []Release) []checks.Finding {
+	found := make([]checks.Finding, 0, len(releases))
 
-	for _, version := range versions {
-		found = append(found, compareOne(version, commits[version], of[version], published[version])...)
+	for i := range releases {
+		r := &releases[i]
+		add := func(rule, format string, args ...any) {
+			found = append(found, checks.Finding{
+				URI: Ref(r.Version), Rule: rule, Message: fmt.Sprintf(format, args...),
+			})
+		}
+
+		r.compareTag(add)
+		r.compareArchive(add)
+		r.compareImages(add)
 	}
 
 	return found
 }
 
-// compareOne is Compare of one version, whose tag names commit, or nothing when it has none.
-func compareOne(version, commit string, images []Image, published []string) []checks.Finding {
-	var found []checks.Finding
-
-	add := func(rule, format string, args ...any) {
-		found = append(found, checks.Finding{
-			URI: Ref(version), Rule: rule, Message: fmt.Sprintf(format, args...),
-		})
+// compareTag adds what is wrong with the tag of r.
+func (r *Release) compareTag(add func(rule, format string, args ...any)) {
+	switch {
+	case r.Commit == "" && r.Made:
+		add(RuleMissing, "release %s has no Git tag: it was deleted", r.Version)
+	case r.Commit == "":
+		add(RuleMissing, "%d images have version %s, as %s does, and neither a Git tag nor a "+
+			"release has it: they were deleted, or the release ended before it was made",
+			len(r.Images), r.Version, r.Images[0].Name)
+	case !r.Made:
+		add(RuleNoRelease, "tag %s names commit %s, and no release has it: it was deleted, or "+
+			"nobody made one", r.Version, r.Commit)
+	case !r.Stated:
+		add(RuleNoStatement, "tag %s names commit %s, and GitHub signed no statement that release "+
+			"%s was made from it: the tag was moved, or the release is not immutable",
+			r.Version, r.Commit, r.Version)
 	}
+}
 
-	if len(images) == 0 {
-		add(RuleNoImages, "tag %s names commit %s, and no image has that version: no release made it, "+
-			"or its images are gone", version, commit)
+// compareArchive adds what is wrong with the archive of r's source.
+func (r *Release) compareArchive(add func(rule, format string, args ...any)) {
+	switch {
+	case r.Archive == nil:
+	case r.Archive.Refused != "":
+		add(r.Archive.Refused, "the source of release %s: %s", r.Version, r.Archive.Why)
+	case r.Commit != "" && r.Archive.Commit != r.Commit:
+		add(RuleMoved, "tag %s names commit %s, and the provenance of its release's source says "+
+			"%s", r.Version, r.Commit, r.Archive.Commit)
 	}
+}
 
-	if commit == "" {
-		add(RuleMissing, "%d images have version %s, as %s does, and no Git tag names it: it was "+
-			"deleted, or its release ended before it was tagged", len(images), version, images[0].Name)
-	}
-
-	for _, name := range published {
-		if !slices.ContainsFunc(images, func(i Image) bool { return i.Name == name }) {
+// compareImages adds what is wrong with the images of r.
+func (r *Release) compareImages(add func(rule, format string, args ...any)) {
+	for _, name := range r.Published {
+		if !slices.ContainsFunc(r.Images, func(i Image) bool { return i.Name == name }) {
 			add(RuleImageMissing, "release %s published %s, and the registry has no public image of "+
-				"that name and version: it was deleted, or made private", version, name)
+				"that name and version: it was deleted, or made private", r.Version, name)
 		}
 	}
 
-	for i := range images {
-		image := &images[i]
+	for i := range r.Images {
+		image := &r.Images[i]
 
 		switch {
 		case image.Refused != "":
-			add(image.Refused, "%s:%s: %s", image.Name, version, image.Why)
-		case commit != "" && !slices.Contains(image.Commits, commit):
+			add(image.Refused, "%s:%s: %s", image.Name, r.Version, image.Why)
+		case r.Commit != "" && !slices.Contains(image.Commits, r.Commit):
 			add(RuleMoved, "tag %s names commit %s, and the provenance of %s says it was built from %s",
-				version, commit, image.Name, strings.Join(image.Commits, " and "))
+				r.Version, r.Commit, image.Name, strings.Join(image.Commits, " and "))
 		}
 	}
-
-	return found
 }
 
 // Commits returns the commits of repository, as https://github.com/example/tool, that the

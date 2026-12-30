@@ -27,14 +27,41 @@ The newest release is supported, and main is, as the next release. Only a
 release publishes images: each week in which a feature, a fix or a breaking
 change landed, [a release](https://github.com/khrisrichardson/khres/releases)
 tags main's newest commit, once its checks pass, publishes its images, tagged
-with the version, and carries each image's provenance, as the decision
+with the version, and carries its source and the provenance of both, as the
+decision
 [releases are cut weekly, from the commits](docs/decisions/0012-releases-are-cut-weekly-from-the-commits.md)
 says. A fix reaches the images with the next week's release, or at once, by a
 release cut by hand.
 
-A release's tag is not signed, but the provenance of its images is, and names
-the commit they were built from. To check a tag, or a commit you pin, ask that
-an image of the release was built from it:
+A release's tag is not signed, but what the release was made from is. Each
+release after v0.4.0 carries an archive of its source, with provenance that
+names the commit, the workflow that made it, and the archive, whose name holds
+the version. To check a tag, or a commit you pin, ask that the release's archive
+was made from it. This needs no login, and no image:
+
+```bash
+version=v0.5.0
+repository=https://github.com/khrisrichardson/khres
+workflow=.github/workflows/release.yaml@refs/heads/main
+commit=$(git ls-remote "$repository" "refs/tags/$version" | cut -f1)
+archive=khres-$version.tar.gz
+curl -fL --remote-name-all \
+	"$repository/releases/download/$version/$archive"{,.sigstore.json}
+signed=$(gh attestation verify "$archive" --bundle "$archive.sigstore.json" \
+	--repo khrisrichardson/khres --source-digest "$commit" \
+	--cert-identity "$repository/$workflow" \
+	--format json --jq '.[].verificationResult.statement.subject[].name')
+test "$signed" = "$archive" && echo "$version is $commit"
+```
+
+It prints the version and its commit only when all four agree: the commit, this
+repository, the workflow that signed, and the version. The last is the archive's
+name in what was signed, so an older release's archive under a new name fails.
+What it trusts is Sigstore's public certificates, which `gh` fetches, and which
+vouch that GitHub ran that workflow on this repository's main branch.
+
+An older release has no such archive. Ask instead that one of its images was
+built from the commit, which needs a login:
 
 ```bash
 version=v0.3.0
@@ -45,11 +72,15 @@ gh attestation verify "oci://ghcr.io/khrisrichardson/khres-git-git:$version" \
 	--cert-identity https://github.com/khrisrichardson/khres/.github/workflows/publish.yaml@refs/heads/main
 ```
 
-The version is only the image's tag, which is not signed either: whoever could
+There the version is only the image's tag, which is not signed: whoever could
 write both the registry and this repository's tags could have both name an older
-release. This repository's rules let nobody move or delete a release's tag. Each
-night `validate release-tags` checks every release from v0.2.0 on this way, and
-that its tag is still there.
+release. This repository's rules let nobody move or delete a release's tag.
+
+Each night `validate release-tags` checks every release from v0.2.0 on both
+ways, as far as each has an archive and images. It checks too that the tag is
+still there, that the archive holds the commit's files, and that GitHub signed a
+statement of the release with that tag and commit, as it does of each release
+that can't be changed.
 
 ## After a release
 

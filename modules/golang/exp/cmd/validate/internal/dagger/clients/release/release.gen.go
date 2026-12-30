@@ -168,6 +168,90 @@ func (r *Release) Plan(ws *Workspace) *ReleasePlan { // release (../../main.go:4
 	}
 }
 
+// ReleasePublishedOpts contains options for Release.Published
+type ReleasePublishedOpts struct {
+	//
+	// A GitHub token to read the releases with. Without one GitHub limits how often an
+	// address may ask.
+	//
+	Token *Secret // release (../../published.go:36:2)
+}
+
+// Published returns the releases that a GitHub repository has published, from the newest.
+//
+// A draft is left out. It fails for a release with a file that GitHub gives no digest of. It
+// runs once a session, since a release may be made with no change here.
+func (r *Release) Published(ctx context.Context, repository string, opts ...ReleasePublishedOpts) ([]ReleasePublished, error) { // release (../../published.go:29:1)
+	q := r.query.Select("published")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `token` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Token) {
+			q = q.Arg("token", opts[i].Token)
+		}
+	}
+	q = q.Arg("repository", repository)
+
+	q = q.Select("id")
+
+	type published struct {
+		Id ID
+	}
+
+	convert := func(fields []published) []ReleasePublished {
+		out := []ReleasePublished{}
+
+		for i := range fields {
+			val := ReleasePublished{id: &fields[i].Id}
+			val.query = selectNode(q.Root(), fields[i].Id, "ReleasePublished")
+			out = append(out, val)
+		}
+
+		return out
+	}
+	var response []published
+
+	q = q.Bind(&response)
+
+	err := q.Execute(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return convert(response), nil
+}
+
+// ReleaseStatementsOpts contains options for Release.Statements
+type ReleaseStatementsOpts struct {
+	//
+	// A GitHub token to read them with. Without one GitHub limits how often an address may
+	// ask.
+	//
+	Token *Secret // release (../../published.go:92:2)
+}
+
+// Statements returns what GitHub signed about the releases that a repository made from a commit.
+//
+// GitHub signs one statement of each immutable release. It names the release's tag, its
+// commit and its files. Each is returned as a Sigstore bundle, in JSON, and verified by
+// nothing here: it is for its caller to verify. There is none of a commit that no immutable
+// release was made from. It runs once a session, as published does.
+func (r *Release) Statements(ctx context.Context, repository string, commit string, opts ...ReleaseStatementsOpts) ([]string, error) { // release (../../published.go:83:1)
+	q := r.query.Select("statements")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `token` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Token) {
+			q = q.Arg("token", opts[i].Token)
+		}
+	}
+	q = q.Arg("repository", repository)
+	q = q.Arg("commit", commit)
+
+	var response []string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
+}
+
 // AsNode returns this Release as a Node.
 // This is a local type conversion — no GraphQL call.
 func (r *Release) AsNode() Node {
@@ -309,5 +393,111 @@ func (r *ReleasePlan) Version(ctx context.Context) (string, error) { // release 
 // AsNode returns this ReleasePlan as a Node.
 // This is a local type conversion — no GraphQL call.
 func (r *ReleasePlan) AsNode() Node {
+	return new(NodeClient).WithGraphQLQuery(r.query)
+}
+
+// Published is a release that a GitHub repository has published.
+type ReleasePublished struct { // release (../../published.go:16:6)
+	query *querybuilder.Selection
+	// refetchID is set when this object is built through a field marked
+	// @reevaluate: it fetches its ID on every use, so each use evaluates that
+	// field again.
+	refetchID bool
+
+	id      *ID
+	version *string
+}
+
+func (r *ReleasePublished) WithGraphQLQuery(q *querybuilder.Selection) *ReleasePublished {
+	return &ReleasePublished{
+		query: q,
+		// The query's origin is unknown: it may go through a field that
+		// must be reevaluated.
+		refetchID: true,
+	}
+}
+
+// Files are what it carries, each as its name, an @ and its sha256 digest, as GitHub
+// gives it.
+func (r *ReleasePublished) Files(ctx context.Context) ([]string, error) { // release (../../published.go:21:2)
+	q := r.query.Select("files")
+
+	var response []string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
+}
+
+// A unique identifier for this ReleasePublished.
+func (r *ReleasePublished) ID(ctx context.Context) (ID, error) {
+	if r.id != nil {
+		return *r.id, nil
+	}
+	q := r.query.Select("id")
+
+	var response ID
+
+	q = q.Bind(&response)
+	if r.refetchID {
+		return response, q.Execute(ctx)
+	}
+	return memoizedID(ctx, r.query, func() (ID, error) {
+		err := q.Execute(ctx)
+		return response, err
+	})
+}
+
+// XXX_GraphQLType is an internal function. It returns the native GraphQL type name
+func (r *ReleasePublished) XXX_GraphQLType() string {
+	return "ReleasePublished"
+}
+
+// XXX_GraphQLIDType is an internal function. It returns the native GraphQL type name for the ID of this object
+func (r *ReleasePublished) XXX_GraphQLIDType() string {
+	return "ID"
+}
+
+// XXX_GraphQLID is an internal function. It returns the underlying type ID
+func (r *ReleasePublished) XXX_GraphQLID(ctx context.Context) (string, error) {
+	id, err := r.ID(ctx)
+	if err != nil {
+		return "", err
+	}
+	return string(id), nil
+}
+
+func (r *ReleasePublished) MarshalJSON() ([]byte, error) {
+	id, err := r.ID(marshalCtx)
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(id)
+}
+func (r *ReleasePublished) UnmarshalJSON(bs []byte) error {
+	var id string
+	err := json.Unmarshal(bs, &id)
+	if err != nil {
+		return err
+	}
+	*r = ReleasePublished{query: selectNode(Connect().QueryBuilder(), id, "ReleasePublished")}
+	return nil
+}
+
+// Version is the Git tag it was made at.
+func (r *ReleasePublished) Version(ctx context.Context) (string, error) { // release (../../published.go:18:2)
+	if r.version != nil {
+		return *r.version, nil
+	}
+	q := r.query.Select("version")
+
+	var response string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
+}
+
+// AsNode returns this ReleasePublished as a Node.
+// This is a local type conversion — no GraphQL call.
+func (r *ReleasePublished) AsNode() Node {
 	return new(NodeClient).WithGraphQLQuery(r.query)
 }

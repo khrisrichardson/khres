@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/go-containerregistry/pkg/name"
 	"github.com/google/go-containerregistry/pkg/registry"
@@ -211,12 +212,14 @@ func TestAbsent(t *testing.T) {
 func TestAttested(t *testing.T) {
 	t.Parallel()
 
-	const key = "dev.sigstore.bundle.predicateType"
+	const key, signed = "dev.sigstore.bundle.predicateType", "2026-12-23T14:32:16Z"
 
 	host := strings.TrimPrefix(serve(t, quiet()), "http://")
 
 	provenance := push(t, host, "tool:"+first, nil, nil)
-	push(t, host, "tool:beside", provenance, map[string]string{key: "https://slsa.dev/provenance/v1"})
+	push(t, host, "tool:beside", provenance, map[string]string{
+		key: "https://slsa.dev/provenance/v1", "org.opencontainers.image.created": signed,
+	})
 
 	other := push(t, host, "tool:"+next, nil, nil)
 	push(t, host, "tool:beside-other", other, map[string]string{key: "https://spdx.dev/Document"})
@@ -228,7 +231,9 @@ func TestAttested(t *testing.T) {
 		first: {provenance.Digest.String(), true},
 		next:  {other.Digest.String(), false},
 	} {
-		ref, ok, err := tags.Attested(t.Context(), host+"/tool", version)
+		image := tags.Image{Name: host + "/tool", Version: version}
+
+		ref, ok, err := image.Attested(t.Context())
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -236,9 +241,14 @@ func TestAttested(t *testing.T) {
 		if ref != host+"/tool@"+want.digest || ok != want.ok {
 			t.Errorf("Attested(%s) = %s, %t; want %s, %t", version, ref, ok, want.digest, want.ok)
 		}
+
+		if got := image.Signed.Format(time.RFC3339); (got == signed) != want.ok {
+			t.Errorf("%s was signed at %s; want %s: %t", version, got, signed, want.ok)
+		}
 	}
 
-	if _, _, err := tags.Attested(t.Context(), host+"/tool", "v9.0.0"); err == nil {
+	absent := tags.Image{Name: host + "/tool", Version: "v9.0.0"}
+	if _, _, err := absent.Attested(t.Context()); err == nil {
 		t.Error("Attested of a version the image has not = no error; want one")
 	}
 }
