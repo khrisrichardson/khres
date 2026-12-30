@@ -65,14 +65,26 @@ is held has the version held back, with `pendingChecks` set and the reason in
 others are reported, and the outcome is could not run. The lookup judges no
 signature: `apply` does.
 
-Renovate reads no date of a new commit of a Git branch, nor of a new archive
-from a host outside GitHub, so `lookup` reads them itself. A branch's pin moves
-to the newest commit that is old enough by its commit date, which its committer
-writes. An archive has the date that the package which reads its host registers,
-as CodeRabbit's does its `Last-Modified`. Where nothing dates it, the pin waits,
-and is reported as held for want of a release date, unless a rule says that it
-may move without one. A rule of `minimumReleaseAge: 0 days` leaves it nothing to
-wait for. An image waits for its build date instead, which `apply` reads.
+A pin may be of a Git repository on any host that answers by https without a
+login. Its purl has the address:
+
+```yaml
+T: v1.4.0 # pin: pkg:generic/t?vcs_url=git+https://git.example/o/t
+```
+
+`apply` takes a new tag only when that host says it names the commit the report
+has.
+
+Renovate reads no date of a new commit of a Git branch, of a new tag outside
+GitHub, nor of a new archive there, so `lookup` reads them itself. A branch's
+pin moves to the newest commit that is old enough by its commit date, and a tag
+is as old as the commit it names. The committer writes that date, so someone who
+can push a tag can make it look older than it is. An archive has the date that
+the package which reads its host registers, as CodeRabbit's does its
+`Last-Modified`. Where nothing dates it, the pin waits, and is reported as held
+for want of a release date, unless a rule says that it may move without one. A
+rule of `minimumReleaseAge: 0 days` leaves it nothing to wait for. An image
+waits for its build date instead, which `apply` reads.
 
 `compare-lookups` compares another lookup's report with this one's. `apply`
 judges what each offers, and a Markdown table has every pin that the two come to

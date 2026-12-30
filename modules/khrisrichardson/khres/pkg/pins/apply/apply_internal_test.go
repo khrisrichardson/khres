@@ -272,6 +272,34 @@ func TestRunMoves(t *testing.T) {
 	}
 }
 
+// A pin of a repository on another host than GitHub moves as one there does, held to the
+// commit its own host says the tag names.
+func TestRunMovesOnAnyHost(t *testing.T) {
+	const (
+		address = "https://git.example/o/r"
+		purl    = "pkg:generic/r?vcs_url=git+" + address
+	)
+
+	for commit, moves := range map[string]bool{omniNew: true, zotNew: false} {
+		ask := lookups("")
+		ask.Commit = func(_ context.Context, url, tag string) (string, bool, error) {
+			return omniNew, url == address && tag == now, nil
+		}
+
+		got, err := Run(t.Context(), tree.Files{
+			omniFile: "R: " + was + "@sha1:" + omniOld + " # pin: " + purl + "\n",
+		}, reportOf(dep(t, purl, was, omniOld, offer{now, commit})), ask)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if _, moved := got.Written[omniFile]; moved != moves || got.Err() != nil ||
+			!moves && (len(got.Refused) != 1 || got.Refused[0].Rule != RuleCommit) {
+			t.Errorf("at %s: Run = %+v; want it to move: %t", commit, got, moves)
+		}
+	}
+}
+
 // A pin that must not move is refused by its rule and stays, and another of the
 // same report still moves.
 func TestRunRefuses(t *testing.T) {

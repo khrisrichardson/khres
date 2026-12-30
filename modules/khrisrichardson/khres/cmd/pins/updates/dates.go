@@ -6,7 +6,6 @@ package updates
 import (
 	"context"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
@@ -20,6 +19,8 @@ type Dates struct {
 	// was. When none was, it returns no commit, and when offered was committed.
 	Branch func(ctx context.Context, url, offered, pinned string, cutoff time.Time) (
 		commit string, at time.Time, err error)
+	// Tag returns when the commit that tag names in the Git repository at url was committed.
+	Tag func(ctx context.Context, url, tag string) (time.Time, error)
 	// Archive returns when the archive at address was published at version, or the zero time
 	// when nothing knows how its host dates one.
 	Archive func(ctx context.Context, address, version string) (time.Time, error)
@@ -47,32 +48,37 @@ func TakeDates(
 	}
 }
 
-// takeDate is TakeDates of one pin.
-func takeDate(
+// datedBy returns what f waits for and when dates says that it was published, or the zero
+// time when nothing says so. Of a branch it returns the newest commit old enough by cutoff.
+func datedBy(
 	ctx context.Context, f *pinsreport.Found, cutoff time.Time, dates Dates,
-) error {
-	const github = "pkg:github/"
+) (to marker.Pin, at time.Time, err error) {
+	to = f.To
+	archive, isArchive := f.Pin.Archive()
+	repository, inGit := f.Pin.GitRepository()
 
-	var (
-		at  time.Time
-		err error
-	)
-
-	to := f.To
-
-	if address, ok := f.Pin.Archive(); ok {
-		at, err = dates.Archive(ctx, address, to.Version)
-	} else if repository, onGitHub := strings.CutPrefix(f.Pin.Purl, github); onGitHub {
+	switch {
+	case isArchive:
+		at, err = dates.Archive(ctx, archive, to.Version)
+	case inGit && to.Version != f.Pin.Version:
+		at, err = dates.Tag(ctx, repository, to.Version)
+	case inGit:
 		var commit string
 
-		repository, _, _ = strings.Cut(repository, "#")
-
-		commit, at, err = dates.Branch(
-			ctx, "https://github.com/"+repository, to.Digest, f.Pin.Digest, cutoff)
+		commit, at, err = dates.Branch(ctx, repository, to.Digest, f.Pin.Digest, cutoff)
 		if commit != "" {
 			to.Digest = commit
 		}
 	}
+
+	return to, at, err
+}
+
+// takeDate is TakeDates of one pin.
+func takeDate(
+	ctx context.Context, f *pinsreport.Found, cutoff time.Time, dates Dates,
+) error {
+	to, at, err := datedBy(ctx, f, cutoff, dates)
 
 	switch {
 	case err != nil:

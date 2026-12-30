@@ -64,9 +64,6 @@ import (
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 )
 
-// github starts the purl of a GitHub repository.
-const github = "pkg:github/"
-
 // The rules a pin is refused by.
 const (
 	RuleMissing   = "pin-version-missing"
@@ -627,7 +624,7 @@ func versionOf(tag string) (name, version string) {
 func kind(p *marker.Pin) string {
 	scheme, _, _ := strings.Cut(p.Purl, "/")
 
-	if scheme != strings.TrimSuffix(github, "/") {
+	if scheme != "pkg:github" {
 		return scheme + " pins"
 	}
 

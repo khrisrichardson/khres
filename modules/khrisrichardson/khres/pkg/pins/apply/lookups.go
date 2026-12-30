@@ -104,7 +104,7 @@ type lookup func(ctx context.Context, e *entry) (rule, message string, err error
 // source can.
 func (ask *Lookups) of(pins []marker.Pin, e *entry) (look lookup, orders bool) {
 	p := &pins[0]
-	if address, ok := repositoryOf(p); ok {
+	if address, ok := p.GitRepository(); ok {
 		_, named := p.TagCommit()
 
 		switch {
@@ -120,16 +120,6 @@ func (ask *Lookups) of(pins []marker.Pin, e *entry) (look lookup, orders bool) {
 	}
 
 	return ask.ordered(pins), false
-}
-
-// repositoryOf returns the address of the GitHub repository p pins a tag, a branch or a
-// commit of, and false when it pins something else, as a file of a release.
-func repositoryOf(p *marker.Pin) (address string, ok bool) {
-	// What a subpath names is a part of the source, whose versions are the source's.
-	purl, _, _ := strings.Cut(p.Purl, "#")
-	repository, onGitHub := strings.CutPrefix(purl, github)
-
-	return "https://github.com/" + repository, onGitHub && !strings.Contains(repository, "?")
 }
 
 // ordered returns the lookup for pins, of one package whose versions have an order, or
@@ -153,7 +143,7 @@ func (ask *Lookups) ordered(pins []marker.Pin) lookup {
 		return ask.archive(address)
 	}
 
-	address, inGit := repositoryOf(p)
+	address, inGit := p.GitRepository()
 	_, fixed := p.TagCommit()
 
 	switch {

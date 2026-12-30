@@ -107,6 +107,37 @@ func (p *Pin) CommitAlone() (address string, ok bool) {
 	return "https://github.com/" + of.Namespace + "/" + of.Name, true
 }
 
+// inGit starts the address of a Git repository in a purl's vcs_url, as SPDX writes it.
+const inGit = "git+"
+
+// GitRepository returns the address of the Git repository p pins a tag, a branch or a
+// commit of: that of pkg:github/o/r or pkg:bitbucket/o/r, and on any other host the
+// vcs_url of a pkg:generic, as pkg:generic/r?vcs_url=git+https://git.example/o/r. It is
+// false for a pin of anything else, as a file of a release, and for an address that is not
+// read by https.
+func (p *Pin) GitRepository() (address string, ok bool) {
+	of, err := packageurl.FromString(p.Purl)
+	if err != nil {
+		return "", false
+	}
+
+	qualifiers := of.Qualifiers.Map()
+	repository := of.Namespace + "/" + of.Name
+
+	switch of.Type {
+	case packageurl.TypeGithub:
+		return "https://github.com/" + repository, len(qualifiers) == 0
+	case packageurl.TypeBitbucket:
+		return "https://bitbucket.org/" + repository, len(qualifiers) == 0
+	case packageurl.TypeGeneric:
+		address, ok = strings.CutPrefix(qualifiers[vcsURL], inGit)
+
+		return address, ok && len(qualifiers) == 1 && strings.HasPrefix(address, "https://")
+	default:
+		return "", false
+	}
+}
+
 // Of returns the name of the package pinned, when its purl is of kind, a purl's
 // type, and namespace, as git for pkg:apk/wolfi/git of apk and wolfi, and false
 // for any other pin.
@@ -219,6 +250,9 @@ func (p *Pin) Named() string {
 
 // fileName is the purl qualifier that names a file of a release.
 const fileName = "file_name"
+
+// vcsURL is the purl qualifier that says where a package's source is.
+const vcsURL = "vcs_url"
 
 // afterV finds the * of a file name that has the v of a version before it.
 var afterV = regexp.MustCompile(`(^|[^A-Za-z0-9])v\*`)

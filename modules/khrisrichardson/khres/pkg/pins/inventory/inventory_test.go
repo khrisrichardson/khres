@@ -69,6 +69,11 @@ func TestComponent(t *testing.T) {
 			purl: "pkg:github/o/r@v1.1.0?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fo%2Fr%40" + commit,
 			kind: cdx.ComponentTypeApplication, version: "v1.1.0",
 		},
+		"a Git tag on another host": {
+			line: "v1.1.0@sha1:" + commit + " # pin: pkg:generic/r?vcs_url=git+https://git.example/o/r",
+			purl: "pkg:generic/r@v1.1.0?vcs_url=git%2Bhttps:%2F%2Fgit.example%2Fo%2Fr%40" + commit,
+			kind: cdx.ComponentTypeApplication, version: "v1.1.0",
+		},
 		"an Action": {
 			line: "actions/cache/save@" + commit + " # pin: pkg:github/actions/cache",
 			purl: "pkg:github/actions/cache@" + commit, version: commit,
@@ -219,7 +224,7 @@ func TestRefused(t *testing.T) {
 			want:  envFile + ": line 2: ",
 		},
 		"a commit of no known repository": {
-			lines: []string{"v1@sha1:" + commit + " # pin: pkg:npm/x"}, want: "no repository is known",
+			lines: []string{"v1@sha1:" + commit + " # pin: pkg:npm/x"}, want: "names no Git repository",
 		},
 		"an image at a commit": {
 			lines: []string{"v1@sha1:" + commit + " # pin: pkg:oci/x?repository_url=ghcr.io/o/x"},

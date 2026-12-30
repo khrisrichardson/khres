@@ -16,14 +16,19 @@ import (
 )
 
 // A pin that waits only for want of a date moves once what it waits for is old enough, and
-// a branch's to an older commit when the newest is not. Whatever else a pin waits for, its
+// a branch's to an older commit when the newest is not.
+// A tag is as old as its commit. Whatever else a pin waits for, its
 // date changes nothing.
 func TestTakeDates(t *testing.T) {
 	const (
 		was, middle, head = "aaaa", "bbbb", "cccc"
 
 		newest, address = "https://example.com/latest/x.zip", "https://github.com/o/r"
+		tagAddress      = "https://git.example/o/r"
 		noDate, noHost  = "no date", "the host is down"
+
+		// tooLate is the first second after the cutoff.
+		tooLate = "2026-12-20T00:00:01Z"
 	)
 
 	cutoff := time.Date(2026, 12, 20, 0, 0, 0, 0, time.UTC)
@@ -33,6 +38,8 @@ func TestTakeDates(t *testing.T) {
 		Purl: "pkg:generic/x.zip?download_url=" + newest, Version: "2.0.0", Digest: was,
 		Algorithm: "sha256",
 	}
+
+	tag := marker.Pin{Purl: "pkg:generic/r?vcs_url=git+" + tagAddress, Version: "0.4.0", Digest: was}
 
 	waits := func(pin marker.Pin, version, digest string) pinsreport.Found {
 		to := pin
@@ -44,6 +51,7 @@ func TestTakeDates(t *testing.T) {
 	}
 	of := map[string]pinsreport.Found{
 		"branch": waits(branch, "main", head), "archive": waits(archive, "2.0.1", ""),
+		"tag": waits(tag, "0.4.1", head),
 	}
 	old := waits(branch, "main", head)
 	old.Undated = false
@@ -58,7 +66,7 @@ func TestTakeDates(t *testing.T) {
 		to, newer, reason string
 	}{
 		"a new archive": {
-			found: of["archive"], when: late, state: pinsreport.Held, reason: "2026-12-20T00:00:01Z",
+			found: of["archive"], when: late, state: pinsreport.Held, reason: tooLate,
 		},
 		"an archive at the cutoff": {found: of["archive"], when: cutoff, state: pinsreport.Moves},
 		"an archive with no date":  {found: of["archive"], state: pinsreport.Held, reason: noDate},
@@ -75,9 +83,15 @@ func TestTakeDates(t *testing.T) {
 		},
 		"a branch of new commits": {
 			found: of["branch"], when: late, state: pinsreport.Held, to: head,
-			reason: "2026-12-20T00:00:01Z",
+			reason: tooLate,
 		},
 		"a branch nobody can read": {found: of["branch"], err: errors.New(noHost), reason: noHost},
+		"an old tag":               {found: of["tag"], when: early, state: pinsreport.Moves, to: head},
+		"a new tag": {
+			found: of["tag"], when: late, state: pinsreport.Held, to: head,
+			reason: tooLate,
+		},
+		"a tag nobody can read": {found: of["tag"], err: errors.New(noHost), reason: noHost},
 		"one that waits for more": {
 			found: old, when: early, state: pinsreport.Held, to: head, reason: noDate,
 		},
@@ -93,6 +107,13 @@ func TestTakeDates(t *testing.T) {
 				}
 
 				return c.commit, c.when, c.err
+			},
+			Tag: func(_ context.Context, url, tagged string) (time.Time, error) {
+				if url != tagAddress || tagged != "0.4.1" {
+					t.Errorf("%s: asked of tag %s of %s", name, tagged, url)
+				}
+
+				return c.when, c.err
 			},
 			Archive: func(_ context.Context, url, version string) (time.Time, error) {
 				if url != newest || version != "2.0.1" {

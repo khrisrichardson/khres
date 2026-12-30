@@ -524,3 +524,39 @@ func TestPin_CommitAlone(t *testing.T) {
 		}
 	}
 }
+
+// A pin of a Git repository has its address on any host that answers by https, and a pin
+// of something else has none.
+func TestPin_GitRepository(t *testing.T) {
+	const (
+		address  = "https://git.example/o/r"
+		download = "download_url=https://git.example/r"
+	)
+
+	for purl, want := range map[string]string{
+		"pkg:github/o/r":      "https://github.com/o/r",
+		"pkg:github/o/r#part": "https://github.com/o/r",
+		"pkg:bitbucket/o/r":   "https://bitbucket.org/o/r",
+		"pkg:generic/r?vcs_url=git+https://git.example/o/r":     "https://git.example/o/r",
+		"pkg:generic/r?vcs_url=git%2Bhttps://git.example/r":     "https://git.example/r",
+		"pkg:github/o/r?file_name=r.zip":                        "",
+		"pkg:generic/r?vcs_url=git+ssh://git@git.example/o/r":   "",
+		"pkg:generic/r?vcs_url=git+http://git.example/o/r":      "",
+		"pkg:generic/r?vcs_url=" + address:                      "",
+		"pkg:generic/r?" + download:                             "",
+		"pkg:generic/r?" + download + "&vcs_url=git+" + address: "",
+		"pkg:generic/r": "",
+		"pkg:npm/r":     "",
+		"r":             "",
+	} {
+		canonical, err := Canonical(purl)
+		if err != nil {
+			canonical = purl
+		}
+
+		p := Pin{Purl: canonical}
+		if got, ok := p.GitRepository(); ok != (want != "") || ok && got != want {
+			t.Errorf("%s: GitRepository = %q, %t; want %q", purl, got, ok, want)
+		}
+	}
+}

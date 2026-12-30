@@ -202,11 +202,12 @@ func component(pin *marker.Pin) (*cdx.Component, error) {
 		kind = cdx.ComponentTypeFile
 		hashes = &[]cdx.Hash{{Algorithm: cdx.HashAlgoSHA256, Value: pin.Digest}}
 	case atCommit:
-		if p.Type != packageurl.TypeGithub {
-			return nil, fmt.Errorf("%s has a commit, and no repository is known for its type", pin.Purl)
+		address, ok := pin.GitRepository()
+		if !ok {
+			return nil, fmt.Errorf("%s has a commit, and names no Git repository", pin.Purl)
 		}
 
-		qualifiers[vcsURL] = "git+https://github.com/" + p.Namespace + "/" + p.Name + "@" + commit
+		qualifiers[vcsURL] = "git+" + address + "@" + commit
 	}
 
 	if pattern, ok := qualifiers[fileName]; ok {

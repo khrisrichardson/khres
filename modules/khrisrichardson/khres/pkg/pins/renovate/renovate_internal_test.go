@@ -99,6 +99,8 @@ func answer(t *testing.T, run *Run, fields map[string]string) Answer {
 
 // TestAsk checks what Renovate is told of a pin of each kind.
 func TestAsk(t *testing.T) {
+	const ofRefs = `"datasource": "git-refs"`
+
 	action := pinned(t, "pkg:github/actions/checkout", "actions/checkout@"+commit)
 	action.Tag = tagged
 
@@ -141,12 +143,32 @@ func TestAsk(t *testing.T) {
 		},
 		"Git branch and its commit": {
 			pin: pinned(t, "pkg:github/o/r", "master@sha1:"+commit), registry: forge,
-			packages: []string{`"datasource": "git-refs"`, `"packageName": "https://github.com/o/r"`},
+			packages: []string{ofRefs, `"packageName": "https://github.com/o/r"`},
+		},
+		"Git tag on another host, with no release time": {
+			pin: pinned(t, "pkg:generic/r?vcs_url=git+https://git.example/o/r.git",
+				"r-v1.2.3@sha1:"+commit),
+			registry: "git.example",
+			packages: []string{
+				`"datasource": "git-tags"`, `"packageName": "https://git.example/o/r.git"`,
+				`"versioning": "regex:^r-v(?`, `"currentDigest": "` + commit,
+			},
+			config: []string{
+				`"allowedVersions": "/^r-v1\\.2\\./"`, `"minimumReleaseAgeBehaviour": "timestamp-optional"`,
+			},
+		},
+		"Git tag on another host, with no commit": {
+			pin: pinned(t, "pkg:bitbucket/o/r", "1.2.3"), registry: "bitbucket.org",
+			packages: []string{`"datasource": "git-tags"`, `"packageName": "https://bitbucket.org/o/r"`},
+		},
+		"Git branch on another host": {
+			pin:      pinned(t, "pkg:generic/r?vcs_url=git+https://git.example/o/r", "master@sha1:"+commit),
+			registry: "git.example", packages: []string{ofRefs},
 		},
 		"commit of a branch its marker names, as a release's": {
 			pin:      pinned(t, "pkg:github/o/r@tool-v1.2.3", "o/r/a@"+commit),
 			registry: forge, packages: []string{
-				`"datasource": "git-refs"`, `"currentValue": "tool-v1.2.3"`,
+				ofRefs, `"currentValue": "tool-v1.2.3"`,
 				`"currentDigest": "` + commit,
 			},
 		},
@@ -533,7 +555,7 @@ func TestAsked_Found_Digest(t *testing.T) {
 func TestAsked_Found_Refused(t *testing.T) {
 	const (
 		stopped = `{"msg":"Repository finished","result":"external-host-error","exitCode":7}`
-		// A Git repository on a host other than GitHub has no lookup.
+		// A Git repository that is not read by https has no lookup.
 		noRegistry = "no registry Renovate reads"
 	)
 
@@ -550,9 +572,7 @@ func TestAsked_Found_Refused(t *testing.T) {
 			Untold: errors.New("the repository could not be read"),
 		},
 		{Module: "example.com/team/lib", Elsewhere: "it is private"},
-		pinned(t, "pkg:bitbucket/o/r", tagged+"@sha1:"+commit),
-		pinned(t, "pkg:generic/r?vcs_url=git%2Bhttps://git.example/o/r", tagged+"@sha1:"+commit),
-		pinned(t, "pkg:generic/r?vcs_url=git%2Bhttps://git.example/o/r", tagged),
+		pinned(t, "pkg:generic/r?vcs_url=git%2Bssh://git@git.example/o/r", tagged+"@sha1:"+commit),
 	}
 	a := asking(t, anyVersion, pins...)
 
@@ -591,8 +611,6 @@ func TestAsked_Found_Refused(t *testing.T) {
 		{why: "no tag"},
 		{why: "could not be read"},
 		{state: pinsreport.Skipped, why: "it is private"},
-		{why: noRegistry},
-		{why: noRegistry},
 		{why: noRegistry},
 	} {
 		if f := &found[i]; f.State != want.state || !strings.Contains(f.Why, want.why) {
