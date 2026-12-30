@@ -9,6 +9,7 @@ require (
 	github.com/dagger/querybuilder v0.0.0-20260402040506-574a5e81cb59
 	github.com/khrisrichardson/khres/modules/cli/cli v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/conventional-commits/conventionalcommits.org/pkg v0.0.0-00010101000000-000000000000
+	github.com/khrisrichardson/khres/modules/dagger/dagger/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine v0.0.0-00010101000000-000000000000
 	github.com/vektah/gqlparser/v2 v2.5.67
 	go.opentelemetry.io/otel v1.48.0
@@ -26,6 +27,7 @@ require (
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/khrisrichardson/khres/modules/golang/go/pkg v0.0.0-00010101000000-000000000000 // indirect
 	github.com/mitchellh/go-homedir v1.1.0 // indirect
+	github.com/moby/patternmatcher v0.6.1 // indirect
 	github.com/pelletier/go-toml/v2 v2.4.3 // indirect
 	github.com/sosodev/duration v1.4.0 // indirect
 	go.opentelemetry.io/auto/sdk v1.2.2 // indirect
@@ -39,7 +41,7 @@ require (
 	golang.org/x/net v0.64.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
-	golang.org/x/text v0.44.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20260928230214-8a89bd6388cc // indirect
 	google.golang.org/grpc v1.86.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
@@ -50,6 +52,7 @@ require (
 replace (
 	github.com/khrisrichardson/khres/modules/cli/cli => ../../../../cli/cli
 	github.com/khrisrichardson/khres/modules/conventional-commits/conventionalcommits.org/pkg => ../../pkg
+	github.com/khrisrichardson/khres/modules/dagger/dagger/pkg => ../../../../dagger/dagger/pkg
 	github.com/khrisrichardson/khres/modules/git/git => ../../../../git/git
 	github.com/khrisrichardson/khres/modules/golang/go/pkg => ../../../../golang/go/pkg
 	github.com/khrisrichardson/khres/modules/google/osv.dev/pkg => ../../../../google/osv.dev/pkg

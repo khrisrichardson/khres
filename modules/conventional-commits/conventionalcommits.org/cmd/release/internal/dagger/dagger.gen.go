@@ -16,6 +16,7 @@ import (
 )
 
 type GitCommit = core.GitCommit
+type GitRef = core.GitRef
 type GitRefLogOpts = core.GitRefLogOpts
 type GitRepositoryTagsOpts = core.GitRepositoryTagsOpts
 type ID = core.ID

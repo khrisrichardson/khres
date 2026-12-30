@@ -18,6 +18,11 @@ trailers of the keys it knows. From the commits since the last release it
 decides whether another is due, its semantic version, and its notes. It reads no
 repository: its caller gives it the commits.
 
+Given `--repository`, `release plan` ends the notes with how to pin the release:
+the commit, the form for a Dagger module and for a Go module, and each module of
+the previous release that is no longer in its directory, with its new one where
+a Dagger module of the same name has one.
+
 `conventionalcommits-org-validate/commits` holds HEAD to that grammar. Its
 header must parse as a release reads it, without the `(#N)` suffix a squash
 merge appends. Its trailers are read with `git interpret-trailers --parse`, as
@@ -52,6 +57,7 @@ run of a GitHub Actions workflow, and stops the release unless they pass.
 
 ```bash
 dagger call release plan # the release HEAD makes, if one is due
+dagger call release plan --repository=github.com/khrisrichardson/khres notes
 cd modules/conventional-commits/conventionalcommits.org/pkg && go test ./...
 ```
 

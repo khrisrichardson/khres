@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"strings"
 
+	"dagger.io/dagger/core"
 	"golang.org/x/mod/semver"
 
 	"github.com/khrisrichardson/khres/modules/conventional-commits/conventionalcommits.org/pkg/release"
@@ -45,7 +46,22 @@ type Plan struct {
 // the repository's v<semver> tags, from the commits since it: whether one is
 // due, its version and its notes, as package release decides them from their
 // Conventional Commits headers, their authors and the paths they change.
-func (*Release) Plan(ctx context.Context, ws *dagger.Workspace) (*Plan, error) {
+//
+// With a repository the notes also say how another one pins the release's Dagger modules and
+// Go modules, by the commit, and which of the previous release's moved or went.
+func (*Release) Plan(
+	ctx context.Context,
+	ws *dagger.Workspace,
+	// The repository's address, as github.com/owner/name.
+	// +optional
+	repository string,
+) (*Plan, error) {
+	if repository != "" {
+		if err := checkRepository(repository); err != nil {
+			return nil, err
+		}
+	}
+
 	head := planFiles.Git(ws).Head()
 	repo := head.AsRepository()
 
@@ -56,9 +72,48 @@ func (*Release) Plan(ctx context.Context, ws *dagger.Workspace) (*Plan, error) {
 
 	last := newest(tags)
 
-	opts := dagger.GitRefLogOpts{Limit: maxCommits}
+	commits, err := since(ctx, head, last)
+	if err != nil {
+		return nil, err
+	}
+
+	sha, err := head.CommitSHA(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	version, notes, due, err := release.Plan(last, commits)
+	if err != nil {
+		return nil, err
+	}
+
+	p := &Plan{Version: version, Notes: notes, Commit: sha, Previous: last}
+	if !due || repository == "" {
+		return p, nil
+	}
+
+	var before *core.GitRef
 	if last != "" {
-		opts.Base = repo.Tag(last)
+		before = repo.Tag(last)
+	}
+
+	how, err := pinning(ctx, repository, p, head, before)
+	if err != nil {
+		return nil, err
+	}
+
+	if how != "" {
+		p.Notes += "\n" + how
+	}
+
+	return p, nil
+}
+
+// since returns the commits of head's history since the release last, or all when last is "".
+func since(ctx context.Context, head *core.GitRef, last string) ([]release.Commit, error) {
+	opts := core.GitRefLogOpts{Limit: maxCommits}
+	if last != "" {
+		opts.Base = head.AsRepository().Tag(last)
 	}
 
 	log, err := head.Log(ctx, opts)
@@ -77,17 +132,7 @@ func (*Release) Plan(ctx context.Context, ws *dagger.Workspace) (*Plan, error) {
 		}
 	}
 
-	sha, err := head.CommitSHA(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	version, notes, _, err := release.Plan(last, commits)
-	if err != nil {
-		return nil, err
-	}
-
-	return &Plan{Version: version, Notes: notes, Commit: sha, Previous: last}, nil
+	return commits, nil
 }
 
 // commit returns c as package release reads it: its hash, message and author.

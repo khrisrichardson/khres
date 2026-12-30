@@ -28,7 +28,7 @@ func New() *Release {
 }
 
 // Release plans the repository's releases from its history.
-type Release struct { // release (../../main.go:22:6)
+type Release struct { // release (../../main.go:23:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -153,13 +153,30 @@ func (r *Release) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
+// ReleasePlanOpts contains options for Release.Plan
+type ReleasePlanOpts struct {
+	//
+	// The repository's address, as github.com/owner/name.
+	//
+	Repository string // release (../../main.go:57:2)
+}
+
 // Plan returns the release HEAD makes after the newest release, the highest of
 // the repository's v<semver> tags, from the commits since it: whether one is
 // due, its version and its notes, as package release decides them from their
 // Conventional Commits headers, their authors and the paths they change.
-func (r *Release) Plan(ws *Workspace) *ReleasePlan { // release (../../main.go:48:1)
+//
+// With a repository the notes also say how another one pins the release's Dagger modules and
+// Go modules, by the commit, and which of the previous release's moved or went.
+func (r *Release) Plan(ws *Workspace, opts ...ReleasePlanOpts) *ReleasePlan { // release (../../main.go:52:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("plan")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `repository` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Repository) {
+			q = q.Arg("repository", opts[i].Repository)
+		}
+	}
 	q = q.Arg("ws", ws)
 
 	return &ReleasePlan{
@@ -259,7 +276,7 @@ func (r *Release) AsNode() Node {
 }
 
 // Plan is the release HEAD makes after the newest release.
-type ReleasePlan struct { // release (../../main.go:32:6)
+type ReleasePlan struct { // release (../../main.go:33:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -283,7 +300,7 @@ func (r *ReleasePlan) WithGraphQLQuery(q *querybuilder.Selection) *ReleasePlan {
 }
 
 // Commit is HEAD's hash, the commit the release tags.
-func (r *ReleasePlan) Commit(ctx context.Context) (string, error) { // release (../../main.go:39:2)
+func (r *ReleasePlan) Commit(ctx context.Context) (string, error) { // release (../../main.go:40:2)
 	if r.commit != nil {
 		return *r.commit, nil
 	}
@@ -351,7 +368,7 @@ func (r *ReleasePlan) UnmarshalJSON(bs []byte) error {
 }
 
 // Notes are the release's notes, in Markdown, or "" when none is due.
-func (r *ReleasePlan) Notes(ctx context.Context) (string, error) { // release (../../main.go:37:2)
+func (r *ReleasePlan) Notes(ctx context.Context) (string, error) { // release (../../main.go:38:2)
 	if r.notes != nil {
 		return *r.notes, nil
 	}
@@ -364,7 +381,7 @@ func (r *ReleasePlan) Notes(ctx context.Context) (string, error) { // release (.
 }
 
 // Previous is the newest release's version, or "" when there is none.
-func (r *ReleasePlan) Previous(ctx context.Context) (string, error) { // release (../../main.go:41:2)
+func (r *ReleasePlan) Previous(ctx context.Context) (string, error) { // release (../../main.go:42:2)
 	if r.previous != nil {
 		return *r.previous, nil
 	}
@@ -378,7 +395,7 @@ func (r *ReleasePlan) Previous(ctx context.Context) (string, error) { // release
 
 // Version is the release's semantic version, or "" when no commit since
 // the newest release calls for one.
-func (r *ReleasePlan) Version(ctx context.Context) (string, error) { // release (../../main.go:35:2)
+func (r *ReleasePlan) Version(ctx context.Context) (string, error) { // release (../../main.go:36:2)
 	if r.version != nil {
 		return *r.version, nil
 	}

@@ -69,17 +69,21 @@ jobs:
     - id: plan
       name: Plan the release from the commits since the last
       # The plan is an object, so each field is asked for by name; the engine
-      # computes the plan once, and answers the second call from its cache.
+      # computes the plan once, and answers the next call from its cache. Given
+      # the repository, the notes say how to pin what it releases.
       # The notes span lines, so their output ends at a delimiter they cannot
       # hold.
+      env:
+        REPOSITORY: github.com/${{ github.repository }}
       run: |
-        version=$(bash .github/retry.sh dagger call release plan version)
+        plan=(dagger call release plan --repository="$REPOSITORY")
+        version=$(bash .github/retry.sh "${plan[@]}" version)
         if [ -z "$version" ]; then
           echo "Nothing since the last release calls for another"
           exit 0
         fi
-        notes=$(bash .github/retry.sh dagger call release plan notes)
-        previous=$(bash .github/retry.sh dagger call release plan previous)
+        notes=$(bash .github/retry.sh "${plan[@]}" notes)
+        previous=$(bash .github/retry.sh "${plan[@]}" previous)
         delimiter=notes-$(od -An -tx1 -N16 /dev/urandom | tr -d ' \n')
         {
           echo "version=$version"
