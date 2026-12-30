@@ -61,7 +61,6 @@ var functions = []functionSpec{
 	{Name: "sourceBuilds", Receiver: "Validate", FnName: "SourceBuilds", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "toolModulesGenerated", Receiver: "Validate", FnName: "ToolModulesGenerated", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "trees", Receiver: "Validate", FnName: "Trees", Args: map[string]argumentSpec{}},
-	{Name: "updatePolicy", Receiver: "Validate", FnName: "UpdatePolicy", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "wolfiLock", Receiver: "Validate", FnName: "WolfiLock", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "hostInstalls", Receiver: "HostInstalls", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "hostInstall", Receiver: "HostInstalls", FnName: "HostInstall", Args: map[string]argumentSpec{"tool": {Required: true, Default: "", Encoding: "string"}}},

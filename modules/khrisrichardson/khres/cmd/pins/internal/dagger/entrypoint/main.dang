@@ -117,9 +117,16 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Planted", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Planted fails when held-fixes misses a planted fix that a rule keeps out.\n\nIt fails too when held-fixes reports a fix that no rule keeps out, or passes a\nworkspace it cannot judge.\n\nThis workspace keeps no fix out, so held-fixes passes here whether it can find one or\nnot. So this runs it on planted workspaces, by planted advisories: a pin below its fix\nwith no rule, with one of each kind, and with a rule on another pin that the fix would\nmove. Two have no advisories, or none of a pin, and two have a pin that no source of\nadvisories reads. It does not read the workspace.\n\nIts receipt examines held-fixes, and finds each control that did not end as it must.")
-            .withSourceMap(sourceMap("planted.go", 38, 1))
+            .withDescription("Planted fails when held-fixes or update-policy misses a planted problem.\n\nIt fails too when held-fixes reports a fix that no rule keeps out, when update-policy\nreports a rule that a pin matches, or when either passes a workspace it cannot judge.\n\nThis workspace keeps no fix out, so held-fixes passes here whether it can find one or\nnot. So this runs it on planted workspaces, by planted advisories: a pin below its fix\nwith no rule, with one of each kind, and with a rule on another pin that the fix would\nmove. Two have no advisories, or none of a pin, and two have a pin that no source of\nadvisories reads.\n\nUpdate-policy runs on a pin with a rule that names it, with one that misspells it and\nwith no policy. Planted does not read the workspace.\n\nIts receipt examines both checks, and finds each control that did not end as it must.")
+            .withSourceMap(sourceMap("planted.go", 45, 1))
             .withCheck
+        )
+        .withFunction(
+          function("UpdatePolicy", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
+            .withDescription("UpdatePolicy fails when update-policy.yaml has a rule that no pin or requirement matches.\n\nA misspelled name leaves the pins it was meant for to another rule, or to none, and\nnothing else says so: a lookup, apply and floors go by the rules that match. So a hold\nwith a wrong name holds nothing. A name whose last pin was removed is found too.\n\nA rule matches the marked pins, and the modules each go.mod requires. A rule that\ncannot be read is found as well.\n\nIts receipt examines the policy, and finds each rule and each name in one that\nmatches nothing. A workspace without a policy has nothing to examine, so the\ncheck could not run there.")
+            .withSourceMap(sourceMap("updatepolicy.go", 46, 1))
+            .withCheck
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("updatepolicy.go", 46, 48))
         )
         .withConstructor(
           function("", typeDef.withObject("Pins"))

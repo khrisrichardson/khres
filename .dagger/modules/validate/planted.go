@@ -23,7 +23,6 @@ import (
 // The checks that Planted controls, by DAG link.
 const (
 	pinsCheck           = "dag://#Validate.pins"
-	updatePolicyCheck   = "dag://#Validate.updatePolicy"
 	layoutCheck         = "dag://#Validate.layout"
 	goroutineLeaksCheck = "dag://#Validate.goroutineLeaks"
 )
@@ -45,8 +44,8 @@ func (v *Validate) Planted(ctx context.Context) error {
 	version, err := module.Version(ctx)
 
 	return control.Check(ctx, "validate planted", version, err, slices.Concat(
-		pinsControls(v.Pins), updatePolicyControls(v.UpdatePolicy),
-		layoutControls(v.Layout), goroutineLeaksControls(v.GoroutineLeaks),
+		pinsControls(v.Pins), layoutControls(v.Layout),
+		goroutineLeaksControls(v.GoroutineLeaks),
 		toolModulesGeneratedControls(v.ToolModulesGenerated), frameworksControls(v.Frameworks),
 	)...)
 }
@@ -144,37 +143,6 @@ func pinsControls(check workspaceCheck) []control.Control {
 
 // examinedNothing is what a check says that found nothing to judge.
 const examinedNothing = "it examined nothing"
-
-// updatePolicyControls returns the controls of check, which reads the update policy.
-func updatePolicyControls(check workspaceCheck) []control.Control {
-	on := func(rules string) func(context.Context) error {
-		return check.on(map[string]string{
-			updatePolicyFile: "packageRules:\n" + rules,
-			plantedPins:      marked("pkg:apk/wolfi/planted"),
-		})
-	}
-
-	rule := func(name string) string {
-		return "- description: Planted.\n  matchDepNames:\n  - " + name + "\n  allowedVersions: \"*\"\n"
-	}
-
-	return []control.Control{
-		{
-			Check: updatePolicyCheck, Input: "a rule that names no pin",
-			Want: outcome.Findings, At: updatePolicyFile, Says: "update-policy",
-			Run: on(rule("pkg:apk/wolfi/plantd")),
-		},
-		{
-			Check: updatePolicyCheck, Input: "a rule that names a pin",
-			Want: outcome.Clean, At: updatePolicyFile, Run: on(rule("pkg:apk/wolfi/planted")),
-		},
-		{
-			Check: updatePolicyCheck, Input: "a workspace with no policy",
-			Want: outcome.CouldNotRun, Says: updatePolicyFile,
-			Run: check.on(map[string]string{plantedPins: marked("pkg:apk/wolfi/planted")}),
-		},
-	}
-}
 
 // layoutControls returns the controls of check, which reads each project's README.
 func layoutControls(check workspaceCheck) []control.Control {
