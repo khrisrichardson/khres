@@ -1,0 +1,234 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package marked
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
+)
+
+// The package these tests pin, the file that pins it, its version there, and later ones of
+// it: two of the same major version and one of each of the next two.
+const (
+	widget = "@example/widget"
+	file   = "a/tools.yaml"
+	first  = "1.0.0"
+	second = "1.2.0"
+	third  = "1.3.0"
+	major  = "2.0.0"
+	last   = "3.0.0"
+	pinned = "widget: " + first + " # pin: pkg:npm/%40example/widget\n"
+)
+
+// npm is the ecosystem these tests judge, whose registry has a withdrawn 1.2.0.
+var npm = OSV{
+	Ecosystem: osv.Npm,
+	Packages:  (*marker.Pin).Npm,
+	Releases: func(context.Context, string) ([]Release, error) {
+		return []Release{
+			{Version: first},
+			{Version: second, Withdrawn: true},
+			{Version: major},
+			{Version: "1.10.0"},
+			{Version: "1.3.0-rc.1"},
+			{Version: third},
+			{Version: last, Withdrawn: true},
+		}, nil
+	},
+}
+
+// vulnerable returns the record id of a vulnerability of the package name of ecosystem, with
+// a range that events bound.
+func vulnerable(id, ecosystem, name string, events ...osv.Event) *osv.Vulnerability {
+	a := osv.Affected{Ranges: []osv.Range{{Type: "SEMVER", Events: events}}}
+	a.Package.Ecosystem, a.Package.Name = ecosystem, name
+
+	return &osv.Vulnerability{ID: id, Modified: "2026-01-0" + id, Affected: []osv.Affected{a}}
+}
+
+// since0 returns the events of a range from the first version to each of fixed.
+func since0(fixed ...string) []osv.Event {
+	events := make([]osv.Event, 0, 1+len(fixed))
+	events = append(events, osv.Event{Introduced: "0"})
+
+	for _, version := range fixed {
+		events = append(events, osv.Event{Fixed: version})
+	}
+
+	return events
+}
+
+// raise returns what npm makes of pinned by known, within keeps.
+func raise(
+	t *testing.T, contents string, keeps advisories.Keeps, known ...*osv.Vulnerability,
+) (string, []advisories.Held) {
+	t.Helper()
+
+	section, err := json.Marshal(Section{Vulnerabilities: known})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got, held, err := npm.RaiseWithin(t.Context(), section,
+		&advisories.File{Name: file, Contents: contents}, keeps)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return got, held
+}
+
+// A pin moves to the smallest version that nothing affects, and one that no version clears,
+// that nothing affects or that is of another kind stays.
+func TestRaise(t *testing.T) {
+	const crate = "widget: " + first + " # pin: pkg:cargo/widget\n"
+
+	for name, c := range map[string]struct {
+		contents, to string
+		known        []*osv.Vulnerability
+	}{
+		"two fixes": {pinned, third, []*osv.Vulnerability{
+			vulnerable("1", osv.Npm, widget, since0(second)...),
+			vulnerable("2", osv.Npm, widget, since0(third)...),
+		}},
+		"no fix": {pinned, first, []*osv.Vulnerability{
+			vulnerable("1", osv.Npm, widget, since0()...),
+		}},
+		"already fixed": {pinned, first, []*osv.Vulnerability{
+			vulnerable("1", osv.Npm, widget, since0("0.9.0")...),
+		}},
+		"a crate of the name": {crate, first, []*osv.Vulnerability{
+			vulnerable("1", osv.Npm, "widget", since0(second)...),
+		}},
+	} {
+		got, held := raise(t, c.contents, nil, c.known...)
+		if want := strings.Replace(c.contents, first, c.to, 1); got != want || len(held) != 0 {
+			t.Errorf("%s: raised to %q, holding %v; want %q", name, got, held, want)
+		}
+	}
+}
+
+// A pin that a rule keeps from its fix goes as far as it may, and is held with what still
+// affects it there.
+func TestRaise_Held(t *testing.T) {
+	below := func(limit string) advisories.Keeps {
+		return func(pin *advisories.Pin, version string) string {
+			if pin.Name != widget || Compare(version, limit) >= 0 {
+				return "a rule"
+			}
+
+			return ""
+		}
+	}
+
+	known := []*osv.Vulnerability{
+		vulnerable("1", osv.Npm, widget, since0(second)...),
+		vulnerable("2", osv.Npm, widget, since0(major)...),
+	}
+
+	for limit, want := range map[string]struct {
+		to   string
+		left []string
+	}{
+		"1.0.1": {first, []string{"1", "2"}},
+		major:   {second, []string{"2"}},
+	} {
+		got, held := raise(t, pinned, below(limit), known...)
+		if got != strings.Replace(pinned, first, want.to, 1) {
+			t.Errorf("below %s: raised to %q; want %s", limit, got, want.to)
+		}
+
+		if len(held) != 1 || held[0].Fix != major || held[0].Pin.Line != 1 ||
+			held[0].Why != "a rule" || !slices.Equal(held[0].Vulnerabilities, want.left) {
+			t.Errorf("below %s: held %+v; want 2.0.0 for %v", limit, held, want.left)
+		}
+	}
+}
+
+// A fix is the release that the advisory names, or the next good one of its major version
+// when that was withdrawn, and none when the registry never had it.
+func TestRelease(t *testing.T) {
+	releases, _ := npm.Releases(t.Context(), widget)
+	gone, serves := npm, npm
+	serves.TakesWithdrawn = true
+
+	for _, c := range []struct {
+		of        *OSV
+		fix, want string
+	}{
+		{&serves, third, third},
+		{&serves, second, third},
+		{&serves, "1.1.0", ""},
+		{&serves, last, last},
+		{&gone, last, ""},
+	} {
+		if got := c.of.release(c.fix, releases); got != c.want {
+			t.Errorf("release of %s, taking withdrawn ones: %v = %q; want %q",
+				c.fix, c.of.TakesWithdrawn, got, c.want)
+		}
+	}
+}
+
+// The section has each vulnerability once, with its ranges of the pinned packages alone, and
+// each fix a release to move to.
+func TestTrimmed(t *testing.T) {
+	both := vulnerable("1", osv.Npm, widget, since0("1.1.0", second)...)
+	both.Affected = append(both.Affected,
+		vulnerable("1", osv.Npm, "other", since0("9.0.0")...).Affected...)
+
+	found := map[osv.Package][]*osv.Vulnerability{
+		{Ecosystem: osv.Npm, Name: widget}: {both, vulnerable("2", osv.CratesIO, widget)},
+		{Ecosystem: osv.Npm, Name: "next"}: {both},
+	}
+
+	got, err := npm.trimmed(t.Context(), found, map[string][]string{widget: {"1.10.0", first}})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(got.Vulnerabilities) != 1 || got.Modified != "2026-01-01" ||
+		len(got.Vulnerabilities[0].Affected) != 1 ||
+		!slices.Equal(got.Vulnerabilities[0].Affected[0].Ranges[0].Events, since0(third)) {
+		t.Errorf("trimmed = %+v; want the one range of %s, fixed at 1.3.0", got, widget)
+	}
+
+	unread := npm
+	unread.Releases = func(context.Context, string) ([]Release, error) {
+		return nil, errors.ErrUnsupported
+	}
+
+	_, err = unread.trimmed(t.Context(), found, map[string][]string{widget: {first}})
+	if !errors.Is(err, errors.ErrUnsupported) {
+		t.Errorf("trimmed with a registry that cannot be read = %v; want its error", err)
+	}
+}
+
+// Every YAML and Go file with a pin of the ecosystem is read, and no TOML file.
+func TestPinned(t *testing.T) {
+	source := tree.Files{
+		file: pinned, "b.toml": "widget = \"2.0.0\" # pin: pkg:npm/%40example/widget\n",
+		"c.go":   "package c\n\nconst pin = \"1.2.0\" // pin: pkg:npm/%40example/widget\n",
+		"d.yaml": "widget: 3.0.0 # pin: pkg:cargo/widget\n",
+	}
+
+	files, err := npm.Packages.Find(t.Context(), source)
+	if want := []string{file, "c.go"}; err != nil || !slices.Equal(files, want) {
+		t.Errorf("Find = %q, %v; want %q", files, err, want)
+	}
+
+	got, err := npm.Packages.Pinned(t.Context(), source)
+	if want := []string{first, second}; err != nil || len(got) != 1 ||
+		!slices.Equal(got[widget], want) {
+		t.Errorf("Pinned = %v, %v; want %s at %q", got, err, widget, want)
+	}
+}

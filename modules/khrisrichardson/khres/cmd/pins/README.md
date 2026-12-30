@@ -341,23 +341,25 @@ workspace pins in that ecosystem, from its database, with the database's
 revision, and what applying them offline needs. The Go modules' source reads
 osv.dev, each advisory once, as the Go vulnerability database's record when it
 has one, each fix resolved to a tagged release, with the requirements of each
-fix's release; Wolfi's reads its security database. The file also names every
-package it was asked about, so one with no known vulnerability differs from one
-that nobody looked up. A reviewer sees which advisories arrived as a diff of
-that file. `floors` reads only the file, so every reconcile runs it and its
-stale check holds the workspace to it: each source raises each pin in its files
-out of every range that affects it, a Go requirement to the smallest release
-that fixes it, with what that release needs, and a Wolfi pin to the highest
-version that fixes an advisory against it. Nothing moves down, replaced
-requirements and the Dagger SDK are held, and on a tree already above every
-floor it changes nothing. It owns no value it moves: each is a floor on a
-requirement `go-generate/update` owns or a pin that the lookups move, which the
-reconcile holds to rises, in the order each value's kind registers. Neither
-generator names an ecosystem: each reads the registered sources. The nightly run
-writes the file from the network and applies it; when a fix listed since raises
-a pin, it starts the upgrade, which commits both, so a fix arrives the night its
-database lists it, as do the floors of a module no go.mod required when the file
-was last written.
+fix's release; Wolfi's reads its security database. Those of npm packages and
+crates read osv.dev too. In place of a fix that its publisher withdrew they name
+the next release of the same major version. The file also names every package it
+was asked about, so one with no known vulnerability differs from one that nobody
+looked up. A reviewer sees which advisories arrived as a diff of that file.
+`floors` reads only the file, so every reconcile runs it and its stale check
+holds the workspace to it: each source raises each pin in its files out of every
+range that affects it, a Go requirement to the smallest release that fixes it,
+with what that release needs, an npm package or a crate to the smallest version
+that nothing known affects, and a Wolfi pin to the highest version that fixes an
+advisory against it. Nothing moves down, replaced requirements and the Dagger
+SDK are held, and on a tree already above every floor it changes nothing. It
+owns no value it moves: each is a floor on a requirement `go-generate/update`
+owns or a pin that the lookups move, which the reconcile holds to rises, in the
+order each value's kind registers. Neither generator names an ecosystem: each
+reads the registered sources. The nightly run writes the file from the network
+and applies it; when a fix listed since raises a pin, it starts the upgrade,
+which commits both, so a fix arrives the night its database lists it, as do the
+floors of a module no go.mod required when the file was last written.
 
 A rule of `update-policy.yaml` holds a floor too: a pin stays when the rule's
 range leaves the fix out, the pin waits for approval or something else moves it,
@@ -370,11 +372,11 @@ pin takes its fix, across a major version too.
 vulnerabilities, the version that fixes them and the rule. A pin of a package
 that `advisories.json` was not asked about, as one a change just added, ends it
 as "could not run", as does a workspace without the file: write the file again
-with `dagger generate pins/advisories`. Go modules and Wolfi packages have a
-source of advisories; a Wolfi package's is read in every YAML and Go file. A
-marked pin of another kind, such as an image or an npm package, isn't judged,
-nor is a Wolfi package marked in TOML. The check passes beside such pins, and a
-note of its receipt says how many there are of each kind. A workspace that has
+with `dagger generate pins/advisories`. Go modules, Wolfi packages, npm packages
+and crates have a source of advisories; all but a Go module's are read in every
+YAML and Go file. A marked pin of another kind, such as an image or a tool on
+GitHub, isn't judged, nor is one in TOML. The check passes beside such pins, and
+a note of its receipt says how many there are of each kind. A workspace that has
 no others ends as "could not run". Another note says which day `advisories.json`
 was written. The check doesn't fail on an old file, so how often to write it is
 up to the workspace. The check reads no network, but new advisories can make it

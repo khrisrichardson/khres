@@ -6,8 +6,11 @@ package pins
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
+	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/apply"
 	"github.com/khrisrichardson/khres/modules/rust-lang/cargo/internal/provider"
 )
@@ -52,5 +55,31 @@ func TestStanding(t *testing.T) {
 func TestRegistered(t *testing.T) {
 	if apply.RegisteredVersions()["pkg:cargo/"] == nil {
 		t.Error("crates' versions have no reader")
+	}
+}
+
+// Importing this package registers its source of advisories, which raises a pin with a
+// marker alone, and orders its versions, so floors may write it.
+func TestAdvisories(t *testing.T) {
+	const (
+		pin    = "widget: 1.0.0 # pin: pkg:cargo/widget\n"
+		record = `{"cargo": {"vulnerabilities": [{"id": "A-1", "affected": [{
+			"package": {"ecosystem": "crates.io", "name": "widget"},
+			"ranges": [{"type": "SEMVER", "events": [{"introduced": "0"}, {"fixed": "1.10.0"}]}]
+		}]}]}}`
+	)
+
+	got, err := advisories.Raise([]byte(record), "tools.yaml", pin)
+	if want := strings.Replace(pin, "1.0.0", "1.10.0", 1); err != nil || got != want {
+		t.Errorf("Raise = %q, %v; want %q", got, err, want)
+	}
+
+	compare, ok := khrespins.OrderOf("https://crates.io/crates/widget")
+	if !ok {
+		t.Fatal("no order is registered")
+	}
+
+	if order, err := compare("1.9.0", "1.10.0"); err != nil || order >= 0 {
+		t.Errorf("1.9.0 against 1.10.0 = %d, %v; want it below", order, err)
 	}
 }

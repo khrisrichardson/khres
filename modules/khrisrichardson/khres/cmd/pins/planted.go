@@ -42,7 +42,7 @@ func (*Pins) Planted(ctx context.Context) error {
 }
 
 // The files of the planted workspaces, and the packages they pin: widget, whose fix needs
-// a newer gadget, and git, from Wolfi.
+// a newer gadget, git, from Wolfi, an npm package and a crate.
 const (
 	plantedMod    = "a/go.mod"
 	plantedReader = "b/go.mod"
@@ -51,12 +51,16 @@ const (
 	plantedWidget = "pkg:golang/example.com/widget"
 	plantedGadget = "pkg:golang/example.com/gadget"
 	plantedGit    = "pkg:apk/wolfi/git"
+	plantedNpm    = "pkg:npm/%40example/widget"
+	plantedCrate  = "pkg:cargo/widget"
 )
 
 // plantedAdvisories are advisories of the planted pins, as advisories.json has them.
 const plantedAdvisories = `{
   "asked": {
+    "cargo": ["widget"],
     "go": ["example.com/gadget", "example.com/widget"],
+    "npm": ["@example/widget"],
     "wolfi": ["git"]
   },
   "go": {
@@ -72,6 +76,20 @@ const plantedAdvisories = `{
       "example.com/gadget@v0.5.0": {}
     }
   },
+  "cargo": {"vulnerabilities": [{
+    "id": "RUSTSEC-0000-0001",
+    "affected": [{
+      "package": {"ecosystem": "crates.io", "name": "widget"},
+      "ranges": [{"type": "SEMVER", "events": [{"introduced": "0"}, {"fixed": "1.2.0"}]}]
+    }]
+  }]},
+  "npm": {"vulnerabilities": [{
+    "id": "GHSA-0000-0000-0001",
+    "affected": [{
+      "package": {"ecosystem": "npm", "name": "@example/widget"},
+      "ranges": [{"type": "SEMVER", "events": [{"introduced": "0"}, {"fixed": "1.2.0"}]}]
+    }]
+  }]},
   "wolfi": {"packages": {"git": {"2.50.0-r1": ["CVE-0000-0001"]}}}
 }`
 
@@ -88,11 +106,14 @@ var plantedPins = map[string]string{
 
 // plantedAlone is a workspace whose one pin has no source of advisories, and plantedMixed
 // the same pin beside plantedPins. plantedEmpty is one whose go.mod
-// requires nothing, and plantedTools one whose Wolfi pin only a marker names.
+// requires nothing, plantedNodes, plantedRusts and plantedTools each one
+// whose pin of an npm package, a crate or a Wolfi package only a marker names.
 var (
-	plantedAlone = map[string]string{"d/env.yaml": "widget: 1.0.0 # pin: pkg:npm/widget\n"}
+	plantedAlone = map[string]string{"d/env.yaml": "widget: v1.0.0 # pin: pkg:github/example/widget\n"}
 	plantedMixed = merged(plantedPins, plantedAlone)
 	plantedEmpty = map[string]string{plantedMod: "module example.com/a\n\ngo 1.27\n"}
+	plantedNodes = map[string]string{"f/env.yaml": "widget: 1.0.0 # pin: " + plantedNpm + "\n"}
+	plantedRusts = map[string]string{"g/env.yaml": "widget: 1.0.0 # pin: " + plantedCrate + "\n"}
 	plantedTools = map[string]string{"e/tools.yaml": "git: 2.50.0-r0 # pin: " + plantedGit + "\n"}
 )
 
@@ -144,6 +165,16 @@ func heldFixesControls() []control.Control {
 			Run: heldFixesOf(plantedTools, of(plantedGit)+approval, plantedAdvisories),
 		},
 		{
+			Check: heldFixesCheck, Input: "an npm package that waits for approval",
+			Want: outcome.Findings, At: "f/env.yaml", Says: heldFixRule,
+			Run: heldFixesOf(plantedNodes, of(plantedNpm)+approval, plantedAdvisories),
+		},
+		{
+			Check: heldFixesCheck, Input: "a crate that waits for approval",
+			Want: outcome.Findings, At: "g/env.yaml", Says: heldFixRule,
+			Run: heldFixesOf(plantedRusts, of(plantedCrate)+approval, plantedAdvisories),
+		},
+		{
 			Check: heldFixesCheck, Input: "a judged pin beside one with no source of advisories",
 			Want: outcome.Clean, At: plantedMod,
 			Run: heldFixesOf(plantedMixed, "", plantedAdvisories),
@@ -151,13 +182,13 @@ func heldFixesControls() []control.Control {
 		{
 			Check: heldFixesCheck, Input: "a pin with no source of advisories, alone",
 			Want: outcome.CouldNotRun, Says: "nothing was judged: pins that no source of " +
-				"advisories reads: 1 pkg:npm",
+				"advisories reads: 1 pkg:github",
 			Run: heldFixesOf(plantedAlone, "", plantedAdvisories),
 		},
 		{
 			Check: heldFixesCheck, Input: "such a pin beside a go.mod that requires nothing",
 			Want: outcome.CouldNotRun, Says: "successfully: nothing was judged: pins that no " +
-				"source of advisories reads: 1 pkg:npm",
+				"source of advisories reads: 1 pkg:github",
 			Run: heldFixesOf(merged(plantedEmpty, plantedAlone), "", plantedAdvisories),
 		},
 		{
