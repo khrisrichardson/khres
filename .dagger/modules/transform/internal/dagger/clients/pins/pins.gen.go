@@ -34,12 +34,12 @@ func (r *Pins) WithGraphQLQuery(q *querybuilder.Selection) *Pins {
 //
 // It writes one section for each source of advisories an ecosystem registers,
 // keyed by the source's name: the advisories of every package the workspace
-// pins in that ecosystem, from its database, with the database's revision,
-// and what applying them offline needs. Its output follows the databases,
-// not the tree, so a reconcile runs it only with --network, as the weekly
-// upgrade does; the nightly run writes it too, and starts the upgrade when a
-// fix it lists since raises a pin. Floors applies the file in every
-// reconcile.
+// pins in that ecosystem, and of those that its lock files and its pins lock,
+// from its database, with the database's revision, and what applying them
+// offline needs. Its output follows the databases, not the tree, so a
+// reconcile runs it only with --network, as the weekly upgrade does; the
+// nightly run writes it too, and starts the upgrade when a fix it lists since
+// raises a pin. Floors applies the file in every reconcile.
 func (r *Pins) Advisories(ws *Workspace) *Generator { // pins (../../advisories.go:57:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("advisories")

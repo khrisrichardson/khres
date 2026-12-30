@@ -30,12 +30,12 @@ import (
 // of the revision of each database it names, which Floors applies.
 const advisoriesFile = floors.File
 
-// advisoriesFiles is what Advisories reads, the files that pin what each
-// registered source reads advisories of, as advisories.gen.go joins them, and
-// the one that names the private Go modules, and writes: the advisories, at the
-// workspace's root. It follows the network, so no change affects it.
+// advisoriesFiles is what Advisories reads, the files that pin what each registered
+// source reads advisories of and those that lock more of it, as advisories.gen.go joins
+// them, and the one that names the private Go modules, and writes: the advisories, at
+// the workspace's root. It follows the network, so no change affects it.
 var advisoriesFiles = declaration.Files{
-	Inputs:  slices.Concat(advisorySourceFiles, []string{updates.File}),
+	Inputs:  slices.Concat(advisorySourceFiles, advisorySourceLocks, []string{updates.File}),
 	Network: true,
 	Outputs: []declaration.Output{
 		{Kind: declaration.Exclusive, Paths: []string{advisoriesFile}},
@@ -46,12 +46,12 @@ var advisoriesFiles = declaration.Files{
 //
 // It writes one section for each source of advisories an ecosystem registers,
 // keyed by the source's name: the advisories of every package the workspace
-// pins in that ecosystem, from its database, with the database's revision,
-// and what applying them offline needs. Its output follows the databases,
-// not the tree, so a reconcile runs it only with --network, as the weekly
-// upgrade does; the nightly run writes it too, and starts the upgrade when a
-// fix it lists since raises a pin. Floors applies the file in every
-// reconcile.
+// pins in that ecosystem, and of those that its lock files and its pins lock,
+// from its database, with the database's revision, and what applying them
+// offline needs. Its output follows the databases, not the tree, so a
+// reconcile runs it only with --network, as the weekly upgrade does; the
+// nightly run writes it too, and starts the upgrade when a fix it lists since
+// raises a pin. Floors applies the file in every reconcile.
 // +generate
 // +cache="session"
 func (*Pins) Advisories(

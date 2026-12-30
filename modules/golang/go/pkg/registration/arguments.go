@@ -46,6 +46,15 @@ type Registration struct {
 func Registrations(
 	ctx context.Context, source tree.Tree, fn Function, fields ...string,
 ) ([]Registration, error) {
+	return RegistrationsWith(ctx, source, fn, fields, nil)
+}
+
+// RegistrationsWith returns what Registrations does for fields, with the variable each call
+// passes for those of optional that it sets. One that it does not set is not among its
+// Fields, and one set to anything but a package-level variable is refused all the same.
+func RegistrationsWith(
+	ctx context.Context, source tree.Tree, fn Function, fields, optional []string,
+) ([]Registration, error) {
 	if len(fields) == 0 {
 		return nil, errors.New("find registrations: no field to read")
 	}
@@ -75,7 +84,7 @@ func Registrations(
 				return nil, err
 			}
 
-			set, ok, err := initArguments(file, contents, r.ImportPath, fn, fields)
+			set, ok, err := initArguments(file, contents, r.ImportPath, fn, fields, optional)
 			if err != nil {
 				return nil, err
 			}
@@ -101,10 +110,10 @@ func Registrations(
 }
 
 // initArguments returns the variables the Go file named file, of the package
-// importPath, passes for fields in the first call of fn in its init, and
-// whether it calls fn there.
+// importPath, passes for fields, and for those of optional it sets, in the first
+// call of fn in its init, and whether it calls fn there.
 func initArguments(
-	file, contents, importPath string, fn Function, fields []string,
+	file, contents, importPath string, fn Function, fields, optional []string,
 ) (set map[string]Reference, found bool, err error) {
 	fset := token.NewFileSet()
 
@@ -123,7 +132,7 @@ func initArguments(
 		return nil, false, nil
 	}
 
-	set, err = arguments(fset, call, importPath, imported, fn, fields)
+	set, err = arguments(fset, call, importPath, imported, fn, fields, optional)
 
 	return set, err == nil, err
 }
@@ -156,10 +165,10 @@ func initCall(f *ast.File, imported map[string]string, fn Function) *ast.CallExp
 }
 
 // arguments returns the variables call, a call of fn in a file of the package
-// importPath, sets fields of its one struct literal to.
+// importPath, sets fields, and those of optional it sets, of its one struct literal to.
 func arguments(
 	fset *token.FileSet, call *ast.CallExpr, importPath string,
-	imported map[string]string, fn Function, fields []string,
+	imported map[string]string, fn Function, fields, optional []string,
 ) (map[string]Reference, error) {
 	where := fset.Position(call.Pos()).String()
 
@@ -186,7 +195,7 @@ func arguments(
 		}
 
 		key, ok := kv.Key.(*ast.Ident)
-		if !ok || !slices.Contains(fields, key.Name) {
+		if !ok || !slices.Contains(fields, key.Name) && !slices.Contains(optional, key.Name) {
 			continue
 		}
 

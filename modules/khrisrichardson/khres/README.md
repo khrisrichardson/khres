@@ -561,8 +561,10 @@ each registered source, keyed by the source's name.
 
 The file also records which packages each source was asked about, so that one
 with no known vulnerability differs from one that nobody looked up. Unasked
-names those. AskedOn returns the day the file was written, since the revision a
-source records of its database is no older for a file that was written long ago.
+names those. The file covers what a lock locks beside the pins, where a source
+can read that, so that a check of it can judge by the file. AskedOn returns the
+day the file was written, since the revision a source records of its database is
+no older for a file that was written long ago.
 
 </details>
 

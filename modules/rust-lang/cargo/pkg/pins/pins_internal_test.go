@@ -4,6 +4,13 @@
 package pins
 
 import (
+	"archive/tar"
+	"bytes"
+	"compress/gzip"
+	"crypto/sha256"
+	"errors"
+	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -81,5 +88,67 @@ func TestAdvisories(t *testing.T) {
 
 	if order, err := compare("1.9.0", "1.10.0"); err != nil || order >= 0 {
 		t.Errorf("1.9.0 against 1.10.0 = %d, %v; want it below", order, err)
+	}
+}
+
+// published is crates.io with the crate tool, whose version 1.0.0 is file.
+type published struct{ file []byte }
+
+// RoundTrip answers r with the index's file of the crate, or the crate itself.
+func (p published) RoundTrip(r *http.Request) (*http.Response, error) {
+	body := p.file
+	if r.URL.Host == "index.crates.io" {
+		body = fmt.Appendf(nil, `{"vers":"1.0.0","cksum":"%x"}`, sha256.Sum256(p.file))
+	}
+
+	return &http.Response{
+		StatusCode: http.StatusOK, Header: http.Header{}, Request: r,
+		Body: io.NopCloser(bytes.NewReader(body)),
+	}, nil
+}
+
+// crateOf returns a .crate file that holds contents as the file name.
+func crateOf(t *testing.T, name, contents string) []byte {
+	t.Helper()
+
+	var buf bytes.Buffer
+
+	gz := gzip.NewWriter(&buf)
+	tw := tar.NewWriter(gz)
+
+	head := tw.WriteHeader(&tar.Header{Name: name, Mode: 0o644, Size: int64(len(contents))})
+	_, body := tw.Write([]byte(contents))
+
+	if err := errors.Join(head, body, tw.Close(), gz.Close()); err != nil {
+		t.Fatal(err)
+	}
+
+	return buf.Bytes()
+}
+
+// A crate's lock is read by name, each crate with every version it locks, and a crate that
+// publishes none has none, which is no error.
+func TestLocks(t *testing.T) {
+	const (
+		tool   = "tool"
+		first  = "1.0.0"
+		source = "source = \"registry+https://github.com/rust-lang/crates.io-index\"\n"
+		locked = "version = 4\n[[package]]\nname = \"syn\"\nversion = \"1.0.0\"\n" + source +
+			"[[package]]\nname = \"syn\"\nversion = \"2.0.0\"\n" + source
+	)
+
+	for file, want := range map[string]string{
+		"tool-1.0.0/Cargo.lock": "1.0.0 2.0.0", "tool-1.0.0/Cargo.toml": "",
+	} {
+		client := &http.Client{Transport: published{crateOf(t, file, locked)}}
+
+		got, ok, err := locks(t.Context(), client, tool, first)
+		if err != nil || ok != (want != "") || strings.Join(got["syn"], " ") != want {
+			t.Errorf("with a %s: locks = %v, %v, %v; want syn at %q", file, got, ok, err, want)
+		}
+
+		if _, _, err := locks(t.Context(), client, tool, "2.0.0"); err == nil {
+			t.Error("locks read a version that the index does not have")
+		}
 	}
 }

@@ -14,8 +14,10 @@
 //
 // The file also records which packages each source was asked about, so that one with
 // no known vulnerability differs from one that nobody looked up. Unasked names those.
-// AskedOn returns the day the file was written, since the revision a source records of its
-// database is no older for a file that was written long ago.
+// The file covers what a lock locks beside the pins, where a source can read that, so
+// that a check of it can judge by the file. AskedOn returns the day the file was written, since
+// the revision a source records of its database is no older for a file that was written long
+// ago.
 package advisories
 
 import (
@@ -59,15 +61,22 @@ type Source struct {
 	// Pinned returns the packages source pins in the source's ecosystem, by
 	// name, each with the versions it pins.
 	Pinned func(ctx context.Context, source tree.Tree) (map[string][]string, error)
+	// Locks are the patterns of the files that lock packages of the source beside the pinned
+	// ones, and Locked returns those that source's lock, as Pinned returns the pinned ones.
+	// The advisories cover them too, but Raise raises none of these files and Unasked names
+	// none of these packages. A source has both or neither.
+	Locks  []string
+	Locked func(ctx context.Context, source tree.Tree) (map[string][]string, error)
 	// Fetch returns the source's section: the advisories of pinned, read
 	// from its database through client, with the revision of the database
 	// it read and whatever Raise needs to apply them offline to the
-	// versions pinned holds.
+	// versions pinned holds. What Locked returns is among pinned.
 	Fetch func(
 		ctx context.Context, client *http.Client, pinned map[string][]string,
 	) (json.RawMessage, error)
-	// Brings returns the packages that section covers beside the pinned ones, since a fix
-	// would bring them in, by name. A source whose fixes bring none in has none.
+	// Brings returns the packages that section covers beside those Fetch was given, since a
+	// fix would bring them in or a pinned version locks them, by name. A source with none of
+	// either has none.
 	Brings func(section json.RawMessage) ([]string, error)
 	// Raise returns contents, the file name, with each pin below a fix that
 	// section records raised to the fix, and never lowered. It reads no
@@ -182,6 +191,11 @@ func add(r map[string]Source, s *Source) error {
 			"or has two that raise", s.Name)
 	}
 
+	if (len(s.Locks) == 0) != (s.Locked == nil) {
+		return fmt.Errorf("advisories: source %q has files that lock packages or reads them, "+
+			"and not both", s.Name)
+	}
+
 	if s.Name == askedKey || s.Name == askedOnKey {
 		return fmt.Errorf("advisories: no source may be named %s", s.Name)
 	}
@@ -217,15 +231,28 @@ func Refused() error {
 
 // Sources returns the registered sources, sorted by name.
 func Sources() []Source {
+	registered := registered()
+
+	out := make([]Source, len(registered))
+	for i, s := range registered {
+		out[i] = *s
+	}
+
+	return out
+}
+
+// registered returns what Sources does, each a copy of its own.
+func registered() []*Source {
 	mu.Lock()
 	defer mu.Unlock()
 
-	out := make([]Source, 0, len(sources))
-	for _, s := range sources {
-		out = append(out, s)
+	out := make([]*Source, 0, len(sources))
+	for name := range sources {
+		s := sources[name]
+		out = append(out, &s)
 	}
 
-	slices.SortFunc(out, func(a, b Source) int { return cmp.Compare(a.Name, b.Name) })
+	slices.SortFunc(out, func(a, b *Source) int { return cmp.Compare(a.Name, b.Name) })
 
 	return out
 }
@@ -235,7 +262,7 @@ func Sources() []Source {
 func Files() []string {
 	var out []string
 
-	for _, s := range Sources() {
+	for _, s := range registered() {
 		for _, f := range s.Files {
 			if !slices.Contains(out, f) {
 				out = append(out, f)
@@ -251,7 +278,7 @@ func Files() []string {
 func Pinning(ctx context.Context, source tree.Tree) ([]string, error) {
 	var out []string
 
-	for _, s := range Sources() {
+	for _, s := range registered() {
 		var (
 			files []string
 			err   error
@@ -290,8 +317,8 @@ func (s *Source) reads(name string) (bool, error) {
 }
 
 // Write returns the file of source's advisories: for each registered source,
-// by its name, its section, read through client, and the packages it was asked about, those
-// that a fix would bring in with the pinned ones, with the day in UTC.
+// by its name, its section, read through client, and the packages it was asked about, with
+// the day in UTC. Those are the pinned ones, the locked ones and what its section brings in.
 func Write(ctx context.Context, client *http.Client, source tree.Tree) ([]byte, error) {
 	if err := Refused(); err != nil {
 		return nil, err
@@ -299,31 +326,13 @@ func Write(ctx context.Context, client *http.Client, source tree.Tree) ([]byte, 
 
 	out, asked := map[string]any{}, map[string][]string{}
 
-	for _, s := range Sources() {
-		pinned, err := s.Pinned(ctx, source)
+	for _, s := range registered() {
+		section, names, err := s.ask(ctx, client, source)
 		if err != nil {
-			return nil, fmt.Errorf("%s: the pinned packages: %w", s.Name, err)
+			return nil, fmt.Errorf("%s: %w", s.Name, err)
 		}
 
-		section, err := s.Fetch(ctx, client, pinned)
-		if err != nil {
-			return nil, fmt.Errorf("%s: the advisories: %w", s.Name, err)
-		}
-
-		out[s.Name] = section
-		asked[s.Name] = slices.AppendSeq(make([]string, 0, len(pinned)), maps.Keys(pinned))
-
-		if s.Brings != nil {
-			brought, err := s.Brings(section)
-			if err != nil {
-				return nil, fmt.Errorf("%s: what the fixes bring in: %w", s.Name, err)
-			}
-
-			asked[s.Name] = append(asked[s.Name], brought...)
-		}
-
-		slices.Sort(asked[s.Name])
-		asked[s.Name] = slices.Compact(asked[s.Name])
+		out[s.Name], asked[s.Name] = section, names
 	}
 
 	out[askedKey], out[askedOnKey] = asked, now().UTC().Format(time.DateOnly)
@@ -334,6 +343,63 @@ func Write(ctx context.Context, client *http.Client, source tree.Tree) ([]byte, 
 	}
 
 	return append(contents, '\n'), nil
+}
+
+// ask returns s's section of source's advisories, read through client, and the packages it
+// covers, sorted.
+func (s *Source) ask(
+	ctx context.Context, client *http.Client, source tree.Tree,
+) (section json.RawMessage, names []string, err error) {
+	covered, err := s.Pinned(ctx, source)
+	if err != nil {
+		return nil, nil, fmt.Errorf("the pinned packages: %w", err)
+	}
+
+	var (
+		locked  map[string][]string
+		brought []string
+	)
+
+	if s.Locked != nil {
+		if locked, err = s.Locked(ctx, source); err != nil {
+			return nil, nil, fmt.Errorf("the locked packages: %w", err)
+		}
+	}
+
+	covered = Join(covered, locked)
+
+	if section, err = s.Fetch(ctx, client, covered); err != nil {
+		return nil, nil, fmt.Errorf("the advisories: %w", err)
+	}
+
+	names = slices.AppendSeq(make([]string, 0, len(covered)), maps.Keys(covered))
+
+	if s.Brings != nil {
+		if brought, err = s.Brings(section); err != nil {
+			return nil, nil, fmt.Errorf("what the section brings in: %w", err)
+		}
+	}
+
+	names = append(names, brought...)
+	slices.Sort(names)
+
+	return section, slices.Compact(names), nil
+}
+
+// Join returns the packages of each of all, by name, each with every version they have of it,
+// sorted, once. It changes none of them.
+func Join(all ...map[string][]string) map[string][]string {
+	out := map[string][]string{}
+
+	for _, packages := range all {
+		for name, versions := range packages {
+			joined := slices.Concat(out[name], versions)
+			slices.Sort(joined)
+			out[name] = slices.Compact(joined)
+		}
+	}
+
+	return out
 }
 
 // AskedOn returns the day, in UTC, that file, the advisories Write wrote, was written, as
@@ -374,7 +440,7 @@ func Unasked(ctx context.Context, file []byte, source tree.Tree) ([]string, erro
 
 	var unasked []string
 
-	for _, s := range Sources() {
+	for _, s := range registered() {
 		pinned, err := s.Pinned(ctx, source)
 		if err != nil {
 			return nil, fmt.Errorf("%s: the pinned packages: %w", s.Name, err)
@@ -398,7 +464,7 @@ func Judged(name string, purls []string) (judged []string, otherwise bool, err e
 		return nil, false, err
 	}
 
-	for _, s := range Sources() {
+	for _, s := range registered() {
 		reads, err := s.reads(name)
 		if err != nil {
 			return nil, false, fmt.Errorf("%s: %w", s.Name, err)
@@ -454,7 +520,7 @@ func RaiseWithin(
 
 	at := *pinned
 
-	for _, s := range Sources() {
+	for _, s := range registered() {
 		section, ok := sections[s.Name]
 		if !ok {
 			continue

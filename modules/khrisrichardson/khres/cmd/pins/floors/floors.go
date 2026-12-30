@@ -175,7 +175,10 @@ func (f *Floored) hold(held []advisories.Held) {
 
 // pinsAny returns whether a registered source of advisories finds a pin in source.
 func pinsAny(ctx context.Context, source tree.Tree) (bool, error) {
-	for _, s := range advisories.Sources() {
+	sources := advisories.Sources()
+	for i := range sources {
+		s := &sources[i]
+
 		pinned, err := s.Pinned(ctx, source)
 		if err != nil {
 			return false, fmt.Errorf("%s: the pinned packages: %w", s.Name, err)

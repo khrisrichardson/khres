@@ -27,6 +27,8 @@ const (
 	alpha = "alpha\n"
 	// gamma is the word that fixing one brings in.
 	gamma = "gamma"
+	// beta is another word that a file may pin.
+	beta = "beta"
 )
 
 // fakeFiles are the files fake pins in.
@@ -245,6 +247,12 @@ func TestRegisterRefuses(t *testing.T) {
 		"the name of what was asked": withOutputs(
 			askedKey, declaration.Output{Kind: declaration.Exclusive, Paths: fakeFiles}),
 		"no outputs": withOutputs("unraised"),
+		"lock files that it does not read": func() Source {
+			s := fake
+			s.Name, s.Locks = "unread", fakeFiles
+
+			return s
+		}(),
 		"an output outside its files": withOutputs(
 			"outside", declaration.Output{Kind: declaration.Exclusive, Paths: []string{"**/other.txt"}}),
 	} {
@@ -337,5 +345,80 @@ func TestAskedNothing(t *testing.T) {
 
 	if !strings.Contains(string(file), `"`+fakeName+`": []`) {
 		t.Errorf("Write = %s, want an empty list of what %s was asked about", file, fakeName)
+	}
+}
+
+// A source's advisories cover what its lock files lock beside the pins, and the file says so,
+// though Unasked asks only for the pins. A pin that is locked at another version has both.
+func TestLocked(t *testing.T) {
+	var fetched map[string][]string
+
+	locks := fake
+	locks.Name, locks.Locks, locks.Brings = "locks", []string{"**/fake.lock"}, nil
+	locks.Pinned = func(context.Context, tree.Tree) (map[string][]string, error) {
+		return map[string][]string{beta: {"2"}}, nil
+	}
+	locks.Locked = func(ctx context.Context, source tree.Tree) (map[string][]string, error) {
+		contents, err := source.Contents(ctx, "fake.lock")
+
+		return map[string][]string{beta: {"2", "1"}, strings.TrimSpace(contents): {"3"}}, err
+	}
+	locks.Fetch = func(
+		_ context.Context, _ *http.Client, pinned map[string][]string,
+	) (json.RawMessage, error) {
+		fetched = pinned
+
+		return json.RawMessage("{}"), nil
+	}
+
+	if err := add(map[string]Source{}, &locks); err != nil {
+		t.Fatal(err)
+	}
+
+	sources[locks.Name] = locks
+
+	t.Cleanup(func() { delete(sources, locks.Name) })
+
+	file, err := Write(t.Context(), nil, tree.Files{fakeFile: "", "fake.lock": gamma + "\n"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := map[string][]string{beta: {"1", "2"}, gamma: {"3"}}
+	if !maps.EqualFunc(fetched, want, slices.Equal) {
+		t.Errorf("Fetch was given %v, want %v", fetched, want)
+	}
+
+	var read struct {
+		Asked map[string][]string `json:"asked"`
+	}
+	if err = json.Unmarshal(file, &read); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := read.Asked[locks.Name]; !slices.Equal(got, []string{beta, gamma}) {
+		t.Errorf("asked = %q, want the pinned package and the locked one", got)
+	}
+
+	unasked, err := Unasked(t.Context(), []byte(`{"asked": {"locks": ["beta"]}}`),
+		tree.Files{fakeFile: "", "fake.lock": gamma})
+	if err != nil || len(unasked) != 0 {
+		t.Errorf("Unasked = %q, %v; want nothing of what is only locked", unasked, err)
+	}
+
+	if _, err := Write(t.Context(), nil, tree.Files{fakeFile: ""}); err == nil ||
+		!strings.Contains(err.Error(), "locks: the locked packages") {
+		t.Errorf("Write with a lock that cannot be read = %v, want an error naming it", err)
+	}
+}
+
+// Join joins the versions of a package, sorted, and leaves what it is given as it was.
+func TestJoin(t *testing.T) {
+	a := map[string][]string{gamma: {"2", "1"}}
+
+	got := Join(a, map[string][]string{gamma: {"3", "1"}, beta: nil})
+	if want := map[string][]string{gamma: {"1", "2", "3"}, beta: nil}; !maps.EqualFunc(
+		got, want, slices.Equal) || !slices.Equal(a[gamma], []string{"2", "1"}) {
+		t.Errorf("Join = %v, want %v, and its argument unchanged: %v", got, want, a)
 	}
 }

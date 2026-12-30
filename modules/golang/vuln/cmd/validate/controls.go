@@ -11,6 +11,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome/control"
+	npmlock "github.com/khrisrichardson/khres/modules/npm/cli/pkg/lock"
 
 	"dagger/vuln-validate/internal/dagger"
 )
@@ -230,7 +231,7 @@ func cratesControls(check workspaceCheck) []control.Control {
 func npmControls(check workspaceCheck) []control.Control {
 	const (
 		name = "minimist"
-		lock = "planted/" + npmLock
+		lock = "planted/" + npmlock.File
 	)
 
 	on := func(lockVersion, version string) func(context.Context) error {

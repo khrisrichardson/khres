@@ -8,6 +8,7 @@ package pins
 import (
 	"context"
 	"errors"
+	"net/http"
 
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
 	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
@@ -16,6 +17,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/apply"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 	"github.com/khrisrichardson/khres/modules/rust-lang/cargo/internal/provider"
+	"github.com/khrisrichardson/khres/modules/rust-lang/cargo/pkg/lock"
 )
 
 // known are the crates that osv.dev knows the vulnerabilities of.
@@ -23,6 +25,7 @@ var known = marked.OSV{
 	Ecosystem: osv.CratesIO,
 	Packages:  crate,
 	Releases:  releases(&provider.Index{}),
+	Locks:     locks,
 }
 
 //nolint:gochecknoinits // a reader registers itself in init, as a database/sql driver does
@@ -36,9 +39,32 @@ func init() {
 		Marks:       known.Packages.Marks,
 		Pinned:      known.Packages.Pinned,
 		Fetch:       known.Fetch,
+		Brings:      known.Brings,
 		RaiseWithin: known.RaiseWithin,
 	})
 	apply.RegisterVersions("pkg:cargo/", standing(&provider.Index{}))
+}
+
+// locks returns the crates that the Cargo.lock published in version of the crate name locks,
+// by name, each with the versions of it, and false when it publishes none.
+func locks(ctx context.Context, client *http.Client, name, version string) (
+	locked map[string][]string, ok bool, err error,
+) {
+	packages, err := lock.Published(ctx, client, name, version)
+	if errors.Is(err, lock.ErrNone) {
+		return nil, false, nil
+	}
+
+	if err != nil {
+		return nil, false, err
+	}
+
+	locked = map[string][]string{}
+	for _, p := range packages {
+		locked[p.Name] = append(locked[p.Name], p.Version)
+	}
+
+	return locked, true, nil
 }
 
 // standing returns what reads how a version of a crate stands in from.
