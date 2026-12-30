@@ -6,6 +6,7 @@ package main
 import (
 	"context"
 	"maps"
+	"slices"
 	"strings"
 
 	"dagger.io/dagger/core"
@@ -19,26 +20,33 @@ import (
 	"dagger/pins/updates"
 )
 
-// heldFixesCheck is the check that Planted controls, by DAG link.
-const heldFixesCheck = "dag://#Pins.heldFixes"
+// The checks that Planted controls, by DAG link.
+const (
+	heldFixesCheck    = "dag://#Pins.heldFixes"
+	updatePolicyCheck = "dag://#Pins.updatePolicy"
+)
 
-// Planted fails when held-fixes misses a planted fix that a rule keeps out.
+// Planted fails when held-fixes or update-policy misses a planted problem.
 //
-// It fails too when held-fixes reports a fix that no rule keeps out, or passes a
-// workspace it cannot judge.
+// It fails too when held-fixes reports a fix that no rule keeps out, when update-policy
+// reports a rule that a pin matches, or when either passes a workspace it cannot judge.
 //
 // This workspace keeps no fix out, so held-fixes passes here whether it can find one or
 // not. So this runs it on planted workspaces, by planted advisories: a pin below its fix
 // with no rule, with one of each kind, and with a rule on another pin that the fix would
 // move. Two have no advisories, or none of a pin, and two have a pin that no source of
-// advisories reads. It does not read the workspace.
+// advisories reads.
 //
-// Its receipt examines held-fixes, and finds each control that did not end as it must.
+// Update-policy runs on a pin with a rule that names it, with one that misspells it and
+// with no policy. Planted does not read the workspace.
+//
+// Its receipt examines both checks, and finds each control that did not end as it must.
 // +check
 func (*Pins) Planted(ctx context.Context) error {
 	version, err := module.Version(ctx)
 
-	return control.Check(ctx, "pins planted", version, err, heldFixesControls()...)
+	return control.Check(ctx, "pins planted", version, err,
+		slices.Concat(heldFixesControls(), updatePolicyControls())...)
 }
 
 // The files of the planted workspaces, and the packages they pin: widget, whose fix needs
@@ -239,5 +247,40 @@ func heldFixesOf(files map[string]string, policy, record string) func(context.Co
 
 	return func(ctx context.Context) error {
 		return heldFixes(ctx, treedirectory.Tree{Directory: dir})
+	}
+}
+
+// updatePolicyControls returns the controls of UpdatePolicy.
+func updatePolicyControls() []control.Control {
+	on := func(files map[string]string) func(context.Context) error {
+		dir := core.NewDirectory()
+		for name, contents := range merged(plantedAlone, files) {
+			dir = dir.WithNewFile(name, contents)
+		}
+
+		return func(ctx context.Context) error {
+			return updatePolicy(ctx, treedirectory.Tree{Directory: dir})
+		}
+	}
+
+	naming := func(purl string) func(context.Context) error {
+		return on(map[string]string{updates.File: "packageRules:\n- description: planted\n" +
+			"  matchDepNames: [" + purl + "]\n  allowedVersions: \"< 1.1.0\"\n"})
+	}
+
+	return []control.Control{
+		{
+			Check: updatePolicyCheck, Input: "a rule that misspells a pin",
+			Want: outcome.Findings, At: updates.File, Says: updatePolicyRule,
+			Run: naming("pkg:github/example/wigdet"),
+		},
+		{
+			Check: updatePolicyCheck, Input: "a rule that names a pin",
+			Want: outcome.Clean, At: updates.File, Run: naming("pkg:github/example/widget"),
+		},
+		{
+			Check: updatePolicyCheck, Input: "a workspace with no policy",
+			Want: outcome.CouldNotRun, Says: updates.File, Run: on(nil),
+		},
 	}
 }

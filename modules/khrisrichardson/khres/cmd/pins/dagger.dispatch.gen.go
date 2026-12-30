@@ -53,6 +53,7 @@ var functions = []functionSpec{
 	{Name: "lookup", Receiver: "Pins", FnName: "Lookup", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "lookupRequirements", Receiver: "Pins", FnName: "LookupRequirements", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "planted", Receiver: "Pins", FnName: "Planted", Args: map[string]argumentSpec{}},
+	{Name: "updatePolicy", Receiver: "Pins", FnName: "UpdatePolicy", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "applied", Receiver: "Applied", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "lookedUp", Receiver: "LookedUp", FnName: "", Args: map[string]argumentSpec{}},
 }

@@ -23,13 +23,14 @@ any YAML, Go or TOML file, or a direct requirement of a `go.mod`.
 
 <!-- BEGIN checks -->
 
-<details><summary>4 checks</summary>
+<details><summary>5 checks</summary>
 
-| Check                                 | What it does                                                                              |
-| :------------------------------------ | :---------------------------------------------------------------------------------------- |
-| [`pins/held-fixes`](heldfixes.go#L66) | HeldFixes fails when update-policy.yaml keeps a pin from the fix of a known vulnerability |
-| [`pins/planted`](planted.go#L38)      | Planted fails when held-fixes misses a planted fix that a rule keeps out                  |
-| `<generator>/stale`                   | Fails when the generator would change a committed file                                    |
+| Check                                       | What it does                                                                              |
+| :------------------------------------------ | :---------------------------------------------------------------------------------------- |
+| [`pins/held-fixes`](heldfixes.go#L66)       | HeldFixes fails when update-policy.yaml keeps a pin from the fix of a known vulnerability |
+| [`pins/planted`](planted.go#L45)            | Planted fails when held-fixes or update-policy misses a planted problem                   |
+| [`pins/update-policy`](updatepolicy.go#L46) | UpdatePolicy fails when update-policy.yaml has a rule that no pin or requirement matches  |
+| `<generator>/stale`                         | Fails when the generator would change a committed file                                    |
 
 </details>
 
@@ -120,6 +121,16 @@ that it was released on. It holds for every pin and every requirement of a
 transformers follow it too, so it is the one place to state the age. No module
 has a setting for it, and Dagger says nothing of a setting in `dagger.toml` that
 its module does not have: an age stated there holds for nothing.
+
+A pattern's `*` is one path element of a purl and `**` any number of them. It
+has to write a purl's `vcs_url` as `git+https`, while an exact name may also
+escape it, as `git%2Bhttps`. `pkg:generic/**/git.example.com/**` matches each
+such pin of a whole server.
+
+A rule whose name no pin has does nothing, and its pins follow another rule or
+none. `update-policy` fails and names each such rule, and each name in one that
+matches neither a marked pin nor a requirement of a `go.mod`. It could not run
+in a workspace without the file, where every pin moves to patches only.
 
 A pin that no rule gives a range moves to patches only, those with the major and
 minor version it is at. One at no such version stays where it is, as an APK, a

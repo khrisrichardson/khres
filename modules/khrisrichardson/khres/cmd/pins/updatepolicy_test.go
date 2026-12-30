@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 )
 
 // A rule, or one name of a rule, that matches no pin is a finding of its own, and so
@@ -24,31 +25,31 @@ func TestUnmatchedRules(t *testing.T) {
 	}
 
 	for name, c := range map[string]struct {
-		policy string
-		wants  []string
+		rules string
+		wants []string
 	}{
-		"every name matches": {policy: rule("pkg:npm/**")},
+		"every name matches": {rules: rule("pkg:npm/**")},
 		"the last pin of a kind is gone": {
-			policy: rule("pkg:cargo/**, pkg:npm/**"),
-			wants:  []string{`"pkg:cargo/**" names no pin's package`},
+			rules: rule("pkg:cargo/**, pkg:npm/**"),
+			wants: []string{`"pkg:cargo/**" names no pin's package`},
 		},
-		"a requirement of a go.mod": {policy: rule("pkg:golang/example.com/b")},
+		"a requirement of a go.mod": {rules: rule("pkg:golang/example.com/b")},
 		"a requirement read from a directory": {
-			policy: rule("pkg:golang/example.com/local"),
-			wants:  []string{`"pkg:golang/example.com/local" names no pin`},
+			rules: rule("pkg:golang/example.com/local"),
+			wants: []string{`"pkg:golang/example.com/local" names no pin`},
 		},
 		"two rules": {
-			policy: rule("pkg:cargo/**") + rule("pkg:npm/wigdet"),
-			wants:  []string{`"pkg:cargo/**" names no pin`, `"pkg:npm/wigdet" names no pin`},
+			rules: rule("pkg:cargo/**") + rule("pkg:npm/wigdet"),
+			wants: []string{`"pkg:cargo/**" names no pin`, `"pkg:npm/wigdet" names no pin`},
 		},
 		"a rule that states nothing": {
-			policy: "- description: why\n  matchDepNames: [pkg:npm/**]\n",
-			wants:  []string{"it states nothing"},
+			rules: "- description: why\n  matchDepNames: [pkg:npm/**]\n",
+			wants: []string{"it states nothing"},
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			found, err := unmatchedRules(t.Context(), tree.Files{
-				"env.yaml": pinned, "go.mod": required, updatePolicyFile: "packageRules:\n" + c.policy,
+				"tools.yaml": pinned, "go.mod": required, policy.File: "packageRules:\n" + c.rules,
 			})
 			if err != nil {
 				t.Fatal(err)
@@ -59,8 +60,8 @@ func TestUnmatchedRules(t *testing.T) {
 			}
 
 			for i, want := range c.wants {
-				if !strings.Contains(found[i].Message, want) || found[i].URI != updatePolicyFile {
-					t.Errorf("found %v, want one of %s that says %q", found[i], updatePolicyFile, want)
+				if !strings.Contains(found[i].message, want) || found[i].uri != policy.File {
+					t.Errorf("found %v, want one of %s that says %q", found[i], policy.File, want)
 				}
 			}
 		})
@@ -73,7 +74,7 @@ func TestUnmatchedRules_CannotJudge(t *testing.T) {
 	for name, files := range map[string]tree.Files{
 		"no policy": {},
 		"an unreadable pin": {
-			"env.yaml": "A: 1.0.0 # pin: widget\n", updatePolicyFile: "packageRules: []\n",
+			"tools.yaml": "A: 1.0.0 # pin: widget\n", policy.File: "packageRules: []\n",
 		},
 	} {
 		t.Run(name, func(t *testing.T) {

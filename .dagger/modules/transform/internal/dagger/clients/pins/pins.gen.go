@@ -354,20 +354,43 @@ func (r *Pins) LookupRequirements(ws *Workspace) *PinsLookedUp { // pins (../../
 	}
 }
 
-// Planted fails when held-fixes misses a planted fix that a rule keeps out.
+// Planted fails when held-fixes or update-policy misses a planted problem.
 //
-// It fails too when held-fixes reports a fix that no rule keeps out, or passes a
-// workspace it cannot judge.
+// It fails too when held-fixes reports a fix that no rule keeps out, when update-policy
+// reports a rule that a pin matches, or when either passes a workspace it cannot judge.
 //
 // This workspace keeps no fix out, so held-fixes passes here whether it can find one or
 // not. So this runs it on planted workspaces, by planted advisories: a pin below its fix
 // with no rule, with one of each kind, and with a rule on another pin that the fix would
 // move. Two have no advisories, or none of a pin, and two have a pin that no source of
-// advisories reads. It does not read the workspace.
+// advisories reads.
 //
-// Its receipt examines held-fixes, and finds each control that did not end as it must.
-func (r *Pins) Planted() *Check { // pins (../../planted.go:38:1)
+// Update-policy runs on a pin with a rule that names it, with one that misspells it and
+// with no policy. Planted does not read the workspace.
+//
+// Its receipt examines both checks, and finds each control that did not end as it must.
+func (r *Pins) Planted() *Check { // pins (../../planted.go:45:1)
 	q := r.query.Select("planted")
+
+	return new(Check).WithGraphQLQuery(q)
+}
+
+// UpdatePolicy fails when update-policy.yaml has a rule that no pin or requirement matches.
+//
+// A misspelled name leaves the pins it was meant for to another rule, or to none, and
+// nothing else says so: a lookup, apply and floors go by the rules that match. So a hold
+// with a wrong name holds nothing. A name whose last pin was removed is found too.
+//
+// A rule matches the marked pins, and the modules each go.mod requires. A rule that
+// cannot be read is found as well.
+//
+// Its receipt examines the policy, and finds each rule and each name in one that
+// matches nothing. A workspace without a policy has nothing to examine, so the
+// check could not run there.
+func (r *Pins) UpdatePolicy(ws *Workspace) *Check { // pins (../../updatepolicy.go:46:1)
+	assertNotNil("ws", ws)
+	q := r.query.Select("updatePolicy")
+	q = q.Arg("ws", ws)
 
 	return new(Check).WithGraphQLQuery(q)
 }
