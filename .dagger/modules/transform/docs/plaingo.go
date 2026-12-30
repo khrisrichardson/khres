@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 
+	mdtable "github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/markdown/table"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/golist"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 	daggertoml "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/dagger/toml"
@@ -96,6 +97,59 @@ func moduleOf(mods []module.GoModule, dir string) (module.GoModule, bool) {
 	}
 
 	return found, depth >= 0
+}
+
+// gettingLibraries returns what gettingLibrary does of each of mods that holds one of the Go
+// packages in dirs, each once.
+func gettingLibraries(mods []module.GoModule, dirs []string) (string, error) {
+	var (
+		b    strings.Builder
+		seen []string
+	)
+
+	for _, dir := range dirs {
+		m, ok := moduleOf(mods, dir)
+		if !ok {
+			return "", fmt.Errorf("the Go package in %s lies in no Go module", dir)
+		}
+
+		if slices.Contains(seen, m.Path) {
+			continue
+		}
+
+		seen = append(seen, m.Path)
+
+		b.WriteString("\n" + gettingLibrary(&m, mods))
+	}
+
+	return b.String(), nil
+}
+
+// gettingLibrary returns, folded, the command by which another repository requires m, with
+// each other of mods that m requires: go get takes the commit of m alone, and what joins m to
+// the others here, their replace directives, holds in this repository only.
+func gettingLibrary(m *module.GoModule, mods []module.GoModule) string {
+	top, _, _ := strings.Cut(m.Path, "/")
+	at := strings.TrimSuffix(m.Module, m.Path) + top
+
+	get := []string{m.Module}
+
+	for _, required := range slices.Sorted(slices.Values(m.Requires)) {
+		if slices.ContainsFunc(mods, func(of module.GoModule) bool { return of.Module == required }) {
+			get = append(get, required)
+		}
+	}
+
+	for i, one := range get {
+		if below, ok := strings.CutPrefix(one, at+"/"); ok {
+			one = "$at/" + below
+		}
+
+		get[i] = `"` + one + `@$COMMIT"`
+	}
+
+	return mdtable.Folded("```bash\n# COMMIT is the one that a release's notes name.\nat="+at+
+		"\ngo get "+strings.Join(get, " \\\n\t")+"\n```\n", "go get "+m.Path)
 }
 
 // plainGoTable returns a Markdown table of the workspace's Go modules that

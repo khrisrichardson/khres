@@ -67,6 +67,17 @@ Omni instance.
 | :--------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
 | [`pkg/cluster/template`](pkg/cluster/template) | Finds and reads Omni cluster templates in this workspace, so that what makes a YAML file a template, and what a template holds, is stated once, here, for every check of a template | no       |
 
+<details><summary>go get modules/siderolabs/omni/pkg</summary>
+
+```bash
+# COMMIT is the one that a release's notes name.
+at=github.com/khrisrichardson/khres/modules
+go get "$at/siderolabs/omni/pkg@$COMMIT" \
+	"$at/khrisrichardson/khres/engine@$COMMIT"
+```
+
+</details>
+
 <details><summary>pkg/cluster/template</summary>
 
 Package template finds and reads Omni cluster templates in this workspace, so

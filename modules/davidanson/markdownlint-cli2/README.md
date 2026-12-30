@@ -42,6 +42,17 @@ dagger call markdownlint --source=. --args=:README.md run
 | [`pkg/markdown`](pkg/markdown)               | Registers hand-written Markdown with the engine's discovery                                                                                                                        | no       |
 | [`pkg/markdown/fenced`](pkg/markdown/fenced) | Finds the fenced code blocks of Markdown, by the language each names, and writes other code in their place, so that a formatter of a language can format what Markdown holds of it | yes      |
 
+<details><summary>go get modules/davidanson/markdownlint-cli2/pkg</summary>
+
+```bash
+# COMMIT is the one that a release's notes name.
+at=github.com/khrisrichardson/khres/modules
+go get "$at/davidanson/markdownlint-cli2/pkg@$COMMIT" \
+	"$at/khrisrichardson/khres/engine@$COMMIT"
+```
+
+</details>
+
 <details><summary>pkg/markdown</summary>
 
 Package markdown registers hand-written Markdown with the engine's discovery.

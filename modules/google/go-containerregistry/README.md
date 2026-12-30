@@ -135,6 +135,38 @@ does: Chainguard publishes it only as `latest`.
 | [`pkg/login`](pkg/login)     | Reads the registry logins of a Docker configuration, and gives them to what asks a registry by the context of the call, so none is ever written to a file | yes      |
 | [`pkg/pins`](pkg/pins)       | Registers how the build date of an image that a pin moves to is read, so a program that moves pins asks the image's registry when it imports this package | no       |
 
+<details><summary>go get modules/google/go-containerregistry</summary>
+
+```bash
+# COMMIT is the one that a release's notes name.
+at=github.com/khrisrichardson/khres/modules
+go get "$at/google/go-containerregistry@$COMMIT" \
+	"$at/git/git@$COMMIT" \
+	"$at/golang/go/pkg@$COMMIT" \
+	"$at/kptdev/krm-functions-catalog/pkg@$COMMIT" \
+	"$at/kubernetes-sigs/kustomize@$COMMIT" \
+	"$at/yaml/go-yaml/pkg@$COMMIT"
+```
+
+</details>
+
+<details><summary>go get modules/google/go-containerregistry/pkg/pins</summary>
+
+```bash
+# COMMIT is the one that a release's notes name.
+at=github.com/khrisrichardson/khres/modules
+go get "$at/google/go-containerregistry/pkg/pins@$COMMIT" \
+	"$at/golang/go/pkg@$COMMIT" \
+	"$at/google/go-containerregistry@$COMMIT" \
+	"$at/khrisrichardson/khres/engine@$COMMIT" \
+	"$at/khrisrichardson/khres/pkg@$COMMIT" \
+	"$at/kptdev/krm-functions-catalog/pkg@$COMMIT" \
+	"$at/kubernetes-sigs/kustomize@$COMMIT" \
+	"$at/yaml/go-yaml/pkg@$COMMIT"
+```
+
+</details>
+
 <details><summary>pkg/image</summary>
 
 Package image reads the setters that pin an OCI image: the image one names, its

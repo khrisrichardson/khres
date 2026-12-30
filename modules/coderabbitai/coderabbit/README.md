@@ -146,6 +146,37 @@ and says why, and `cosign-validate` fails on an archive pin with no such rule.
 | [`pkg/archive`](pkg/archive) | Names one archive of the CodeRabbit CLI's releases, and the setters that pin it                                                                           | yes      |
 | [`pkg/pins`](pkg/pins)       | Registers how the archives of the CodeRabbit CLI's releases are looked up and dated, so a program that moves pins reads them when it imports this package | no       |
 
+<details><summary>go get modules/coderabbitai/coderabbit</summary>
+
+```bash
+# COMMIT is the one that a release's notes name.
+at=github.com/khrisrichardson/khres/modules
+go get "$at/coderabbitai/coderabbit@$COMMIT" \
+	"$at/golang/go/pkg@$COMMIT" \
+	"$at/kptdev/krm-functions-catalog/pkg@$COMMIT" \
+	"$at/kubernetes-sigs/kustomize@$COMMIT" \
+	"$at/yaml/go-yaml/pkg@$COMMIT"
+```
+
+</details>
+
+<details><summary>go get modules/coderabbitai/coderabbit/pkg/pins</summary>
+
+```bash
+# COMMIT is the one that a release's notes name.
+at=github.com/khrisrichardson/khres/modules
+go get "$at/coderabbitai/coderabbit/pkg/pins@$COMMIT" \
+	"$at/coderabbitai/coderabbit@$COMMIT" \
+	"$at/golang/go/pkg@$COMMIT" \
+	"$at/khrisrichardson/khres/engine@$COMMIT" \
+	"$at/khrisrichardson/khres/pkg@$COMMIT" \
+	"$at/kptdev/krm-functions-catalog/pkg@$COMMIT" \
+	"$at/kubernetes-sigs/kustomize@$COMMIT" \
+	"$at/yaml/go-yaml/pkg@$COMMIT"
+```
+
+</details>
+
 <details><summary>pkg/archive</summary>
 
 Package archive names one archive of the CodeRabbit CLI's releases, and the

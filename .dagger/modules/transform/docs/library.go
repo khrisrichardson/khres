@@ -24,7 +24,8 @@ import (
 // project in dir, each linked from the README in dir, with the summary of its
 // package doc: what each package does, as its own doc says, so a README
 // cannot list a package it does not describe, nor miss one, and whether it is
-// plain Go, depending on none of Dagger's code. Below the table,
+// plain Go, depending on none of Dagger's code. Below the table is the command
+// that gets each Go module of the library into another repository, and
 // each package doc that says more than its summary is folded whole in a
 // <details> element, as go doc shows it, so the README explains a package only
 // in its own words.
@@ -37,9 +38,21 @@ func (t *tables) libraryTable(ctx context.Context, dir string) (string, error) {
 		return "", fmt.Errorf("find the library of %s: %w", dir, err)
 	}
 
+	library := project.Library(dir, files)
+
+	mods, err := t.goModules(ctx)
+	if err != nil {
+		return "", err
+	}
+
+	getting, err := gettingLibraries(mods, library)
+	if err != nil {
+		return "", err
+	}
+
 	var pkgs []libraryPackage
 
-	for _, pkg := range project.Library(dir, files) {
+	for _, pkg := range library {
 		p, err := t.packageSummary(ctx, pkg, files)
 		if err != nil {
 			return "", err
@@ -56,7 +69,7 @@ func (t *tables) libraryTable(ctx context.Context, dir string) (string, error) {
 		return "", fmt.Errorf("%s holds no Go package of a library", dir)
 	}
 
-	return libraryRows(dir, pkgs)
+	return libraryRows(dir, pkgs, getting)
 }
 
 // A libraryPackage is a Go package of a project's library: its directory, from
@@ -164,9 +177,9 @@ func docBody(text string) string {
 }
 
 // libraryRows returns the table of pkgs, each linked from the README in dir,
-// and, below it, each package doc that says more than its summary, folded
-// under the package's path.
-func libraryRows(dir string, pkgs []libraryPackage) (string, error) {
+// and, below it, getting, the commands that get its Go modules, and each package
+// doc that says more than its summary, folded under the package's path.
+func libraryRows(dir string, pkgs []libraryPackage, getting string) (string, error) {
 	var b, bodies strings.Builder
 	b.WriteString("| Package | What it does | Plain Go |\n| :--- | :--- | :--- |\n")
 
@@ -190,7 +203,7 @@ func libraryRows(dir string, pkgs []libraryPackage) (string, error) {
 		}
 	}
 
-	return b.String() + bodies.String(), nil
+	return b.String() + getting + bodies.String(), nil
 }
 
 // firstSentence returns text up to the end of its first sentence, without its

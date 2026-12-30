@@ -9,6 +9,16 @@
 | :------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------- |
 | [`pkg/osv`](pkg/osv) | Finds the known vulnerabilities of package versions in osv.dev, the database osv-scanner reads, and so the one OpenSSF Scorecard counts, and the smallest version of each package that fixes them | yes      |
 
+<details><summary>go get modules/google/osv.dev/pkg</summary>
+
+```bash
+# COMMIT is the one that a release's notes name.
+at=github.com/khrisrichardson/khres/modules
+go get "$at/google/osv.dev/pkg@$COMMIT"
+```
+
+</details>
+
 <details><summary>pkg/osv</summary>
 
 Package osv finds the known vulnerabilities of package versions in osv.dev, the

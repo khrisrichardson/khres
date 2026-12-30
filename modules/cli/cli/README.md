@@ -108,6 +108,38 @@ not check who signed the asset, or whether the asset is good enough to install.
 | [`pkg/releases/asset`](pkg/releases/asset) | Names one file of a GitHub release: its owner, repository and name, the release's tag and the file's digest, and where GitHub serves it              | yes      |
 | [`pkg/runs`](pkg/runs)                     | Reads, through GitHub's REST API, whether the GitHub Actions workflow that a push started on a commit passed, and waits for a run that has not ended | yes      |
 
+<details><summary>go get modules/cli/cli/pkg/pins</summary>
+
+```bash
+# COMMIT is the one that a release's notes name.
+at=github.com/khrisrichardson/khres/modules
+go get "$at/cli/cli/pkg/pins@$COMMIT" \
+	"$at/cli/cli@$COMMIT" \
+	"$at/golang/go/pkg@$COMMIT" \
+	"$at/khrisrichardson/khres/engine@$COMMIT" \
+	"$at/khrisrichardson/khres/pkg@$COMMIT" \
+	"$at/kptdev/krm-functions-catalog/pkg@$COMMIT" \
+	"$at/kubernetes-sigs/kustomize@$COMMIT" \
+	"$at/yaml/go-yaml/pkg@$COMMIT"
+```
+
+</details>
+
+<details><summary>go get modules/cli/cli</summary>
+
+```bash
+# COMMIT is the one that a release's notes name.
+at=github.com/khrisrichardson/khres/modules
+go get "$at/cli/cli@$COMMIT" \
+	"$at/git/git@$COMMIT" \
+	"$at/golang/go/pkg@$COMMIT" \
+	"$at/kptdev/krm-functions-catalog/pkg@$COMMIT" \
+	"$at/kubernetes-sigs/kustomize@$COMMIT" \
+	"$at/yaml/go-yaml/pkg@$COMMIT"
+```
+
+</details>
+
 <details><summary>pkg/releases</summary>
 
 Package releases reads GitHub releases through GitHub's REST API.

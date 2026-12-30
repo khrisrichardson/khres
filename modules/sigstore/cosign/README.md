@@ -173,6 +173,25 @@ release is declared here, never read from its signature.
 | [`pkg/policy`](pkg/policy)           | Reads who may sign each image, GitHub release asset and CodeRabbit release archive the workspace pins, from rules in the format of Talos's ImageVerificationConfig, and matches each pin to the rule that governs it, as a Talos node matches an image | no       |
 | [`pkg/sigstore`](pkg/sigstore)       | Reads Sigstore bundles: who signed an artifact, keyless, from the bundle published beside it, as a GitHub release publishes one beside each asset                                                                                                      | yes      |
 
+<details><summary>go get modules/sigstore/cosign/pkg</summary>
+
+```bash
+# COMMIT is the one that a release's notes name.
+at=github.com/khrisrichardson/khres/modules
+go get "$at/sigstore/cosign/pkg@$COMMIT" \
+	"$at/cli/cli@$COMMIT" \
+	"$at/coderabbitai/coderabbit@$COMMIT" \
+	"$at/golang/go/pkg@$COMMIT" \
+	"$at/google/go-containerregistry@$COMMIT" \
+	"$at/khrisrichardson/khres/engine@$COMMIT" \
+	"$at/khrisrichardson/khres/pkg@$COMMIT" \
+	"$at/kptdev/krm-functions-catalog/pkg@$COMMIT" \
+	"$at/kubernetes-sigs/kustomize@$COMMIT" \
+	"$at/yaml/go-yaml/pkg@$COMMIT"
+```
+
+</details>
+
 <details><summary>pkg/attestation</summary>
 
 Package attestation reads what cosign verify-attestation prints: a DSSE envelope

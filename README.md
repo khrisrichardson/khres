@@ -144,6 +144,25 @@ dagger call git-validate --help
 dagger call git-validate conflict-markers-report contents
 ```
 
+### From another repository
+
+Another repository pins a module of this one by its directory and a commit, as
+the decision
+[repositories couple only through pins](docs/decisions/0015-repositories-couple-only-through-pins.md)
+says. The notes of
+[a release](https://github.com/khrisrichardson/khres/releases) name its commit,
+and each module that moved or went since the one before. To check that a commit
+is the release's, run the command in [`SECURITY.md`](SECURITY.md#versions).
+
+```bash
+at=github.com/khrisrichardson/khres/modules
+dagger install "$at/git/git/cmd/validate@$COMMIT"
+```
+
+A Go module needs each other one of this repository that it requires, at the
+same commit. The README of each project with a library has the whole command,
+under its table of packages.
+
 ### Without Dagger
 
 Much of the logic is plain Go, in modules that depend on none of Dagger's code.

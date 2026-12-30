@@ -58,7 +58,7 @@ func TestLibraryRows(t *testing.T) {
 	got, err := libraryRows("modules/a/b", []libraryPackage{
 		{dir: "modules/a/b/pkg/x", summary: "Inputs `x.yaml`", body: "It caches.\n", plainGo: true},
 		{dir: "modules/a/b/pkg/x/y", summary: "Outputs y"},
-	})
+	}, "\ngetting\n")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,9 +66,57 @@ func TestLibraryRows(t *testing.T) {
 	want := "| Package | What it does | Plain Go |\n| :--- | :--- | :--- |\n" +
 		"| [`pkg/x`](pkg/x) | Inputs `x.yaml` | yes |\n" +
 		"| [`pkg/x/y`](pkg/x/y) | Outputs y | no |\n" +
-		"\n<details><summary>pkg/x</summary>\n\nIt caches.\n\n</details>\n"
+		"\ngetting\n\n<details><summary>pkg/x</summary>\n\nIt caches.\n\n</details>\n"
 	if got != want {
 		t.Errorf("libraryRows =\n%s\nwant\n%s", got, want)
+	}
+}
+
+// The command names the Go module, then each other module of the workspace that it requires,
+// indirectly too, and none of elsewhere.
+func TestGettingLibrary(t *testing.T) {
+	const repository = "example.com/o/r/"
+
+	one := module.GoModule{
+		Path: "modules/a/b", Module: repository + "modules/a/b",
+		Requires: []string{
+			repository + "modules/e", "example.com/other", repository + "lib/d", repository + "modules/c",
+		},
+	}
+	mods := []module.GoModule{
+		one,
+		{Path: "modules/c", Module: repository + "modules/c"},
+		{Path: "lib/d", Module: repository + "lib/d"},
+		{Path: "modules/e", Module: repository + "modules/e"},
+		{Path: "modules/f", Module: repository + "modules/f"},
+	}
+
+	want := "<details><summary>go get modules/a/b</summary>\n\n```bash\n" +
+		"# COMMIT is the one that a release's notes name.\nat=example.com/o/r/modules\n" +
+		"go get \"$at/a/b@$COMMIT\" \\\n\t\"example.com/o/r/lib/d@$COMMIT\" \\\n" +
+		"\t\"$at/c@$COMMIT\" \\\n\t\"$at/e@$COMMIT\"\n```\n\n</details>\n"
+	if got := gettingLibrary(&one, mods); got != want {
+		t.Errorf("gettingLibrary =\n%s\nwant\n%s", got, want)
+	}
+}
+
+// Each Go module that holds a package is there once, and a package in none fails.
+func TestGettingLibraries(t *testing.T) {
+	a := module.GoModule{Path: "modules/x", Module: "example.com/modules/x"}
+	b := module.GoModule{Path: "modules/x/z", Module: "example.com/modules/x/z"}
+	mods := []module.GoModule{a, b}
+
+	got, err := gettingLibraries(mods, []string{"modules/x/x", "modules/x/y", "modules/x/z"})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if want := "\n" + gettingLibrary(&a, mods) + "\n" + gettingLibrary(&b, mods); got != want {
+		t.Errorf("gettingLibraries =\n%s\nwant\n%s", got, want)
+	}
+
+	if got, err := gettingLibraries(mods, []string{"modules/c"}); err == nil {
+		t.Errorf("gettingLibraries of a package in no Go module = %q, want an error", got)
 	}
 }
 

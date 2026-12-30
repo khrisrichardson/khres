@@ -41,6 +41,17 @@ written.
 | [`pkg/krmignore`](pkg/krmignore) | Reads a package's .krmignore as kyaml's LocalPackageReader does when a KRM function reads the package, with the gitignore matcher kyaml reads it with, so whatever looks for what the functions change skips what they skip | yes      |
 | [`pkg/setters`](pkg/setters)     | Reads and writes setters: a YAML scalar's line comment, # \<key>: \<template>, whose template is the value with each part a setter writes as ${setter}, as kpt's apply-setters function reads them                          | yes      |
 
+<details><summary>go get modules/kptdev/krm-functions-catalog/pkg</summary>
+
+```bash
+# COMMIT is the one that a release's notes name.
+at=github.com/khrisrichardson/khres/modules
+go get "$at/kptdev/krm-functions-catalog/pkg@$COMMIT" \
+	"$at/yaml/go-yaml/pkg@$COMMIT"
+```
+
+</details>
+
 <details><summary>pkg/setters</summary>
 
 Package setters reads and writes setters: a YAML scalar's line comment, #
