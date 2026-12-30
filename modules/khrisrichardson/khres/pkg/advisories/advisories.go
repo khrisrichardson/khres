@@ -126,7 +126,8 @@ type Held struct {
 	// have others.
 	Trades []Trade
 	// Kept is the pin a rule keeps from Version: Pin itself, or another that the
-	// fix would move there. Why is what the rule says.
+	// fix would move there, or a package that the fix would bring in, which nothing
+	// pins yet and has no version. Why is what the rule says.
 	Kept    Pin
 	Version string
 	Why     string

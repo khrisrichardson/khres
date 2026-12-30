@@ -383,13 +383,14 @@ revision, and what applying them offline needs. The Go modules' source reads
 osv.dev, each advisory once, as the Go vulnerability database's record when it
 has one, each fix resolved to a tagged release, with the requirements of each
 fix's release. It covers the modules that such a release would bring in as well,
-so a raise that adds a requirement needs no second run. Wolfi's reads its
-security database. Those of npm packages and crates read osv.dev too. In place
-of a fix that its publisher withdrew they name the next release of the same
-major version. The file also names every package it was asked about, so one with
-no known vulnerability differs from one that nobody looked up. A reviewer sees
-which advisories arrived as a diff of that file. `floors` reads only the file,
-so every reconcile runs it and its stale check holds the workspace to it: each
+so a raise that adds a requirement needs no second run, and one that would add a
+version that a record names is held. Wolfi's reads its security database. Those
+of npm packages and crates read osv.dev too. In place of a fix that its
+publisher withdrew they name the next release of the same major version. The
+file also names every package it was asked about, so one with no known
+vulnerability differs from one that nobody looked up. A reviewer sees which
+advisories arrived as a diff of that file. `floors` reads only the file, so
+every reconcile runs it and its stale check holds the workspace to it: each
 source raises each pin in its files out of every range that affects it, a Go
 requirement to the smallest release that fixes it, with what that release needs,
 an npm package or a crate to the smallest version that nothing known affects,

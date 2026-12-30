@@ -253,6 +253,11 @@ func message(h *advisories.Held) string {
 		return fix + ", but " + h.Why
 	}
 
+	if h.Kept.Version == "" {
+		return fmt.Sprintf("%s. That brings in %s %s in %s, but %s",
+			fix, h.Kept.Name, h.Version, h.Kept.File, h.Why)
+	}
+
 	return fmt.Sprintf("%s. That moves %s from %s to %s in %s, but %s",
 		fix, h.Kept.Name, h.Kept.Version, h.Version, h.Kept.File, h.Why)
 }
