@@ -27,8 +27,8 @@ any YAML, Go or TOML file, or a direct requirement of a `go.mod`.
 
 | Check                                       | What it does                                                                              |
 | :------------------------------------------ | :---------------------------------------------------------------------------------------- |
-| [`pins/held-fixes`](heldfixes.go#L66)       | HeldFixes fails when update-policy.yaml keeps a pin from the fix of a known vulnerability |
-| [`pins/planted`](planted.go#L45)            | Planted fails when held-fixes or update-policy misses a planted problem                   |
+| [`pins/held-fixes`](heldfixes.go#L78)       | HeldFixes fails when update-policy.yaml keeps a pin from the fix of a known vulnerability |
+| [`pins/planted`](planted.go#L46)            | Planted fails when held-fixes or update-policy misses a planted problem                   |
 | [`pins/update-policy`](updatepolicy.go#L46) | UpdatePolicy fails when update-policy.yaml has a rule that no pin or requirement matches  |
 | `<generator>/stale`                         | Fails when the generator would change a committed file                                    |
 
@@ -397,16 +397,25 @@ pin takes its fix, across a major version too.
 vulnerabilities, the version that fixes them and the rule. A pin of a package
 that `advisories.json` was not asked about, as one a change just added, ends it
 as "could not run", as does a workspace without the file: write the file again
-with `dagger generate pins/advisories`. Go modules, Wolfi packages, npm packages
-and crates have a source of advisories; all but a Go module's are read in every
-YAML and Go file. A marked pin of another kind, such as an image or a tool on
-GitHub, isn't judged, nor is one in TOML. The check passes beside such pins, and
-a note of its receipt says how many there are of each kind. A workspace that has
-no others ends as "could not run". Another note says which day `advisories.json`
-was written. The check doesn't fail on an old file, so how often to write it is
-up to the workspace. The check reads no network, but new advisories can make it
-fail on a change that has nothing to do with them. A workspace can skip it where
-changes land, in `dagger.toml`:
+with `dagger generate pins/advisories`.
+
+Not every vulnerability has a fix. When no version is free of all that is known
+of a package, its pin moves to the one that the fewest affect, and the check
+passes with a note that names those left. A record may also name a single
+version and no range, as one of a malicious release does. The check fails on a
+pin of that version, and the pin stays: nothing says which version to take, so
+choose one.
+
+Go modules, Wolfi packages, npm packages and crates have a source of advisories;
+all but a Go module's are read in every YAML and Go file. A marked pin of
+another kind, such as an image or a tool on GitHub, isn't judged, nor is one in
+TOML. The check passes beside such pins, and a note of its receipt says how many
+there are of each kind. A workspace that has no others ends as "could not run".
+Another note says which day `advisories.json` was written. The check doesn't
+fail on an old file, so how often to write it is up to the workspace. The check
+reads no network, but new advisories can make it fail on a change that has
+nothing to do with them. A workspace can skip it where changes land, in
+`dagger.toml`:
 
 ```toml
 [modules.pins]

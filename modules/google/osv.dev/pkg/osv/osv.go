@@ -323,13 +323,14 @@ func Fix(p Package, vulns []*Vulnerability) (string, bool) {
 }
 
 // FixWithin returns the version of p that the fewest of vulns affect, the smallest one of
-// several, of p's own and of those above it that their ranges fix p at and allowed takes.
-// It is for a package that may not move to what Fix returns.
+// several, of p's own and of those above it that their ranges fix p at and allowed takes,
+// or any when allowed is nil. It is for a package that may not move to what Fix returns, or
+// that no version clears.
 func FixWithin(p Package, vulns []*Vulnerability, allowed func(version string) bool) string {
 	best, left := p.Version, len(Affecting(p, vulns))
 
 	for _, fix := range fixesAbove(p, vulns) {
-		if n := len(Affecting(p.at(fix), vulns)); n < left && allowed(fix) {
+		if n := len(Affecting(p.at(fix), vulns)); n < left && (allowed == nil || allowed(fix)) {
 			best, left = fix, n
 		}
 	}
@@ -337,12 +338,29 @@ func FixWithin(p Package, vulns []*Vulnerability, allowed func(version string) b
 	return best
 }
 
-// Affecting returns the IDs of those of vulns whose ranges include p's version, in order.
+// Affecting returns the IDs of those of vulns that affect p's version, in order.
 func Affecting(p Package, vulns []*Vulnerability) []string {
 	var ids []string
 
 	for _, v := range vulns {
 		if v.affects(p) {
+			ids = append(ids, v.ID)
+		}
+	}
+
+	return ids
+}
+
+// Naming returns the IDs of those of vulns that affect p's version by its name alone, in
+// order: no range includes it, so another version of p is free of them. A record of a
+// malicious release is one.
+func Naming(p Package, vulns []*Vulnerability) []string {
+	var ids []string
+
+	for _, v := range vulns {
+		if v.affects(p) && !slices.ContainsFunc(v.Affected, func(a Affected) bool {
+			return a.names(p) && a.ranges(p.Version)
+		}) {
 			ids = append(ids, v.ID)
 		}
 	}
@@ -387,11 +405,13 @@ type Vulnerability struct {
 	Affected []Affected `json:"affected"`
 }
 
-// affects reports whether a range of v includes p's version.
+// affects reports whether v names p's version, or a range of v includes it.
 func (v *Vulnerability) affects(p Package) bool {
 	return slices.ContainsFunc(v.Affected, func(a Affected) bool {
 		return a.names(p) &&
-			slices.ContainsFunc(a.Ranges, func(r Range) bool { return r.affects(p.Version) })
+			(a.ranges(p.Version) || slices.ContainsFunc(a.Versions, func(version string) bool {
+				return canonical(version) == canonical(p.Version)
+			}))
 	})
 }
 
@@ -417,14 +437,25 @@ func (v *Vulnerability) fixedAt(p Package) []string {
 	return slices.Compact(slices.Sorted(slices.Values(versions)))
 }
 
-// Affected is a package a vulnerability affects, and the ranges of its
-// versions it affects.
+// Affected is a package a vulnerability affects, and the versions of it that it
+// affects: those that Ranges include, and each of Versions.
 type Affected struct {
 	Package struct {
 		Ecosystem string `json:"ecosystem"`
 		Name      string `json:"name"`
 	} `json:"package"`
-	Ranges []Range `json:"ranges"`
+	Ranges   []Range  `json:"ranges"`
+	Versions []string `json:"versions,omitempty"`
+}
+
+// Unranged returns those of a's Versions that none of its Ranges includes.
+func (a *Affected) Unranged() []string {
+	return slices.DeleteFunc(slices.Clone(a.Versions), a.ranges)
+}
+
+// ranges reports whether one of a's Ranges includes version.
+func (a *Affected) ranges(version string) bool {
+	return slices.ContainsFunc(a.Ranges, func(r Range) bool { return r.affects(version) })
 }
 
 // names reports whether a names p's package.

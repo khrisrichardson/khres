@@ -114,6 +114,67 @@ func TestHeldFixes(t *testing.T) {
 	}
 }
 
+// A pin with a fix and a second vulnerability that no version fixes takes the fix, and what
+// is left is said of the version it ends at. A version that a record names is held.
+func TestUnfixed(t *testing.T) {
+	const left = " 1.2.0 has PLANTED-0000-0002, which no version fixes"
+
+	for name, c := range map[string]struct {
+		files                        map[string]string
+		record, moved, unfixed, held string
+	}{
+		"npm": {
+			files:  plantedNodes,
+			record: besides(npmVulnerability, "npm", "@example/widget", affectsAll),
+			moved:  "widget: 1.2.0", unfixed: "@example/widget" + left,
+		},
+		"a crate": {
+			files:  plantedRusts,
+			record: besides(crateVulnerability, "crates.io", "widget", affectsAll),
+			moved:  "widget: 1.2.0", unfixed: "widget" + left,
+		},
+		"a Go module": {
+			files:  plantedPins,
+			record: besides(goVulnerability, "Go", "example.com/widget", affectsAll),
+			moved:  "example.com/widget v1.2.0",
+			unfixed: "example.com/widget v1.2.0 has PLANTED-0000-0002, " +
+				"which no version fixes",
+		},
+		"a version named": {
+			files: plantedNodes, record: plantedMalicious,
+			held: "@example/widget 1.0.0 is a version that MAL-0000-0001 names, " +
+				"with no fix: pin another",
+		},
+	} {
+		source := tree.Files{floors.File: c.record}
+		maps.Copy(source, c.files)
+
+		floored, err := floors.Of(t.Context(), source)
+		if err != nil {
+			t.Errorf("%s: %v", name, err)
+
+			continue
+		}
+
+		var edits, held strings.Builder
+		for _, e := range floored.Edits {
+			edits.WriteString(e.Contents)
+		}
+
+		for _, h := range floored.Held {
+			held.WriteString(h.Message)
+		}
+
+		if !strings.Contains(edits.String(), c.moved) || (c.moved == "") != (edits.Len() == 0) {
+			t.Errorf("%s: the edits are %q; want them to have %q", name, &edits, c.moved)
+		}
+
+		if got := strings.Join(floored.Unfixed, "; "); got != c.unfixed || held.String() != c.held {
+			t.Errorf("%s: unfixed %q, held %q; want %q and %q", name, got, &held, c.unfixed, c.held)
+		}
+	}
+}
+
 // messages returns what run finds, each at its file and line, a line each.
 func messages(run *sarif.Run) string {
 	found := make([]string, len(run.Results))

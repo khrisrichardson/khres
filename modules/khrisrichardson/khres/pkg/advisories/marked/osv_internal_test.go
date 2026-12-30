@@ -18,7 +18,7 @@ import (
 )
 
 // The package these tests pin, the file that pins it, its version there, and later ones of
-// it: two of the same major version and one of each of the next two.
+// it: two of the same major version and one of each of the next two. aRule is why a pin stays.
 const (
 	widget = "@example/widget"
 	file   = "a/tools.yaml"
@@ -27,6 +27,7 @@ const (
 	third  = "1.3.0"
 	major  = "2.0.0"
 	last   = "3.0.0"
+	aRule  = "a rule"
 	pinned = "widget: " + first + " # pin: pkg:npm/%40example/widget\n"
 )
 
@@ -88,32 +89,66 @@ func raise(
 	return got, held
 }
 
-// A pin moves to the smallest version that nothing affects, and one that no version clears,
-// that nothing affects or that is of another kind stays.
+// naming returns the record id of a vulnerability of widget that names versions, and has no
+// range.
+func naming(id string, versions ...string) *osv.Vulnerability {
+	v := vulnerable(id, osv.Npm, widget)
+	v.Affected[0].Ranges, v.Affected[0].Versions = nil, versions
+
+	return v
+}
+
+// A pin moves to the smallest version that nothing affects, or the fewest vulnerabilities
+// do, and what is left is held with no fix. One that nothing affects or that is of another
+// kind stays.
 func TestRaise(t *testing.T) {
 	const crate = "widget: " + first + " # pin: pkg:cargo/widget\n"
 
 	for name, c := range map[string]struct {
 		contents, to string
 		known        []*osv.Vulnerability
+		left, named  []string
 	}{
 		"two fixes": {pinned, third, []*osv.Vulnerability{
 			vulnerable("1", osv.Npm, widget, since0(second)...),
 			vulnerable("2", osv.Npm, widget, since0(third)...),
-		}},
+		}, nil, nil},
 		"no fix": {pinned, first, []*osv.Vulnerability{
 			vulnerable("1", osv.Npm, widget, since0()...),
-		}},
+		}, []string{"1"}, nil},
+		"one of two has no fix": {pinned, second, []*osv.Vulnerability{
+			vulnerable("1", osv.Npm, widget, since0()...),
+			vulnerable("2", osv.Npm, widget, since0(second)...),
+		}, []string{"1"}, nil},
+		"a version named": {
+			pinned, first,
+			[]*osv.Vulnerability{naming("1", first, major)},
+			[]string{"1"},
+			[]string{"1"},
+		},
+		"a version named, and a fix of another": {pinned, second, []*osv.Vulnerability{
+			naming("1", first), vulnerable("2", osv.Npm, widget, since0(second)...),
+		}, nil, nil},
 		"already fixed": {pinned, first, []*osv.Vulnerability{
 			vulnerable("1", osv.Npm, widget, since0("0.9.0")...),
-		}},
+		}, nil, nil},
 		"a crate of the name": {crate, first, []*osv.Vulnerability{
 			vulnerable("1", osv.Npm, "widget", since0(second)...),
-		}},
+		}, nil, nil},
 	} {
 		got, held := raise(t, c.contents, nil, c.known...)
-		if want := strings.Replace(c.contents, first, c.to, 1); got != want || len(held) != 0 {
-			t.Errorf("%s: raised to %q, holding %v; want %q", name, got, held, want)
+		if want := strings.Replace(c.contents, first, c.to, 1); got != want {
+			t.Errorf("%s: raised to %q; want %q", name, got, want)
+		}
+
+		if len(c.left) == 0 && len(held) == 0 {
+			continue
+		}
+
+		if len(held) != 1 || held[0].Fix != "" || held[0].Version != c.to ||
+			!slices.Equal(held[0].Vulnerabilities, c.left) || !slices.Equal(held[0].Named, c.named) {
+			t.Errorf("%s: held %+v; want %v at %s, of which %v name it",
+				name, held, c.left, c.to, c.named)
 		}
 	}
 }
@@ -124,7 +159,7 @@ func TestRaise_Held(t *testing.T) {
 	below := func(limit string) advisories.Keeps {
 		return func(pin *advisories.Pin, version string) string {
 			if pin.Name != widget || Compare(version, limit) >= 0 {
-				return "a rule"
+				return aRule
 			}
 
 			return ""
@@ -149,9 +184,24 @@ func TestRaise_Held(t *testing.T) {
 		}
 
 		if len(held) != 1 || held[0].Fix != major || held[0].Pin.Line != 1 ||
-			held[0].Why != "a rule" || !slices.Equal(held[0].Vulnerabilities, want.left) {
+			held[0].Why != aRule || !slices.Equal(held[0].Vulnerabilities, want.left) {
 			t.Errorf("below %s: held %+v; want 2.0.0 for %v", limit, held, want.left)
 		}
+	}
+}
+
+// A pin that a rule keeps from its fix is held with only what that would clear, apart from
+// what no version fixes.
+func TestRaise_HeldAndUnfixed(t *testing.T) {
+	got, held := raise(t, pinned, func(*advisories.Pin, string) string { return aRule },
+		vulnerable("1", osv.Npm, widget, since0()...),
+		vulnerable("2", osv.Npm, widget, since0(second)...))
+
+	if got != pinned || len(held) != 2 ||
+		held[0].Fix != "" || !slices.Equal(held[0].Vulnerabilities, []string{"1"}) ||
+		held[1].Fix != second || !slices.Equal(held[1].Vulnerabilities, []string{"2"}) {
+		t.Errorf("raised to %q, holding %+v; want 1 with no fix, and 2 kept from %s",
+			got, held, second)
 	}
 }
 

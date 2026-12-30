@@ -115,8 +115,8 @@ func (p Packages) Pinned(ctx context.Context, source tree.Tree) (map[string][]st
 }
 
 // Raise returns what file holds with each pin of one of p moved to the version fix returns
-// of those that keeps lets it go to, and each pin that keeps holds below another. With no
-// keeps, a pin may go anywhere.
+// of those that keeps lets it go to, and each pin that keeps holds below another or that
+// fix leaves something of. With no keeps, a pin may go anywhere.
 func (p Packages) Raise(
 	ctx context.Context, file *advisories.File, keeps advisories.Keeps, fix Fixer,
 ) (string, []advisories.Held, error) {
@@ -138,9 +138,7 @@ func (p Packages) Raise(
 			return "", nil, fmt.Errorf("%s: %w", name, fixErr)
 		}
 
-		if kept != nil {
-			held = append(held, *kept)
-		}
+		held = append(held, kept...)
 
 		if to != pins[i].Version {
 			pins[i].Version = to
@@ -159,22 +157,27 @@ func (p Packages) Raise(
 
 // within returns the version that pin, of the package name, moves to: the one that fix
 // returns when keeps lets it go there, or the one fix returns of those it may go to, with
-// the other as held.
+// the other as held. What still affects the pin with every version allowed is held too, with
+// no fix.
 func within(
 	pin *marker.Pin, name string, keeps advisories.Keeps, fix Fixer,
-) (string, *advisories.Held, error) {
-	to, _, err := fix(name, pin.Version, func(string) bool { return true })
-	if err != nil || to == pin.Version || keeps == nil {
-		return to, nil, err
+) (string, []advisories.Held, error) {
+	to, unfixed, err := fix(name, pin.Version, func(string) bool { return true })
+	if err != nil {
+		return "", nil, err
 	}
 
 	at := advisories.Pin{
 		File: pin.File, Line: pin.Line, Name: name, Purl: pin.Written, Version: pin.Version,
 	}
 
-	why := keeps(&at, to)
+	why := ""
+	if keeps != nil && to != pin.Version {
+		why = keeps(&at, to)
+	}
+
 	if why == "" {
-		return to, nil, nil
+		return to, leaves(&at, to, unfixed), nil
 	}
 
 	part, left, err := fix(name, pin.Version, func(v string) bool { return keeps(&at, v) == "" })
@@ -182,9 +185,28 @@ func within(
 		return "", nil, err
 	}
 
-	return part, &advisories.Held{
-		Pin: at, Fix: to, Vulnerabilities: left, Kept: at, Version: to, Why: why,
-	}, nil
+	fixed := slices.DeleteFunc(slices.Clone(left),
+		func(id string) bool { return slices.Contains(unfixed, id) })
+	held := leaves(&at, part, slices.DeleteFunc(left,
+		func(id string) bool { return !slices.Contains(unfixed, id) }))
+
+	if len(fixed) > 0 {
+		held = append(held, advisories.Held{
+			Pin: at, Fix: to, Vulnerabilities: fixed, Kept: at, Version: to, Why: why,
+		})
+	}
+
+	return part, held, nil
+}
+
+// leaves returns pin as held at version by ids, which no version fixes, or nothing without
+// any.
+func leaves(pin *advisories.Pin, version string, ids []string) []advisories.Held {
+	if len(ids) == 0 {
+		return nil
+	}
+
+	return []advisories.Held{{Pin: *pin, Vulnerabilities: ids, Kept: *pin, Version: version}}
 }
 
 // in returns the pins of p that contents, the file name, has, in the order of its lines. It

@@ -28,9 +28,13 @@ type Floored struct {
 	// Edits are the edits of the files with a pin that moves.
 	Edits tree.Edits
 	// Files are those with a pin that was judged, in order, and Held the fixes that the
-	// tree's update policy keeps out, by file and line.
+	// tree's update policy keeps out, and the pins of a version that a vulnerability names,
+	// by file and line.
 	Files []string
 	Held  []Held
+	// Unfixed says of each package with known vulnerabilities that no version fixes which it
+	// has at the version that some of Files pin, each once, sorted.
+	Unfixed []string
 	// Judged is whether a source of advisories found a pin. A file may have none, as a
 	// go.mod that requires nothing.
 	Judged bool
@@ -51,13 +55,15 @@ func (f *Floored) Unjudged() error {
 		File, strings.Join(f.Unasked, ", "))
 }
 
-// Held is a fix that the update policy keeps out.
+// Held is a fix that the update policy keeps out, or, when Named, a pin of a version that a
+// vulnerability names, with no fix.
 type Held struct {
 	// File and Line are where the pin is, and Message says what it has, what would fix
 	// it and what the policy says.
 	File    string
 	Line    int
 	Message string
+	Named   bool
 }
 
 // Of returns what the floors make of source: each pin that a registered source of
@@ -116,14 +122,42 @@ func Of(ctx context.Context, source tree.Tree) (*Floored, error) {
 
 		slices.SortStableFunc(held, func(a, b advisories.Held) int { return a.Pin.Line - b.Pin.Line })
 
-		for i := range held {
-			out.Held = append(out.Held, Held{
-				File: file, Line: held[i].Pin.Line, Message: message(&held[i]),
-			})
-		}
+		out.hold(held)
 	}
 
+	slices.Sort(out.Unfixed)
+	out.Unfixed = slices.Compact(out.Unfixed)
+
 	return &out, nil
+}
+
+// hold adds held, the pins of one file that stay with known vulnerabilities, to f.
+func (f *Floored) hold(held []advisories.Held) {
+	for i := range held {
+		h := &held[i]
+		at := Held{File: h.Pin.File, Line: h.Pin.Line}
+
+		if h.Fix != "" {
+			at.Message = message(h)
+			f.Held = append(f.Held, at)
+
+			continue
+		}
+
+		if len(h.Named) > 0 {
+			at.Named = true
+			at.Message = fmt.Sprintf("%s %s is a version that %s names, with no fix: pin another",
+				h.Pin.Name, h.Version, strings.Join(h.Named, ", "))
+			f.Held = append(f.Held, at)
+		}
+
+		left := slices.DeleteFunc(slices.Clone(h.Vulnerabilities),
+			func(id string) bool { return slices.Contains(h.Named, id) })
+		if len(left) > 0 {
+			f.Unfixed = append(f.Unfixed, fmt.Sprintf("%s %s has %s, which no version fixes",
+				h.Pin.Name, h.Version, strings.Join(left, ", ")))
+		}
+	}
 }
 
 // pinsAny returns whether a registered source of advisories finds a pin in source.

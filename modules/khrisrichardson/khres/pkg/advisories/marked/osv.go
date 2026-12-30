@@ -79,7 +79,8 @@ func (o *OSV) Fetch(
 }
 
 // RaiseWithin returns what Packages.Raise does of file by section, which Fetch returned:
-// each pin that a vulnerability affects moves to the smallest version that none does.
+// each pin that a vulnerability affects moves to the smallest version that none does, or
+// that the fewest do when none is free of them.
 func (o *OSV) RaiseWithin(
 	ctx context.Context, section json.RawMessage, file *advisories.File, keeps advisories.Keeps,
 ) (string, []advisories.Held, error) {
@@ -88,29 +89,29 @@ func (o *OSV) RaiseWithin(
 		return "", nil, fmt.Errorf("parse the %s advisories: %w", o.Ecosystem, err)
 	}
 
-	return o.Packages.Raise(ctx, file, keeps, func(
+	raised, held, err := o.Packages.Raise(ctx, file, keeps, func(
 		name, version string, allowed func(version string) bool,
 	) (string, []string, error) {
 		p := osv.Package{Ecosystem: o.Ecosystem, Name: name, Version: version}
 
-		// A pin that no version clears stays where it is.
-		fix, ok := osv.Fix(p, known.Vulnerabilities)
-		if !ok {
-			return version, nil, nil
-		}
+		p.Version = osv.FixWithin(p, known.Vulnerabilities, allowed)
 
-		if !allowed(fix) {
-			p.Version = osv.FixWithin(p, known.Vulnerabilities, allowed)
-
-			return p.Version, osv.Affecting(p, known.Vulnerabilities), nil
-		}
-
-		return fix, nil, nil
+		return p.Version, osv.Affecting(p, known.Vulnerabilities), nil
 	})
+
+	for i := range held {
+		if held[i].Fix == "" {
+			held[i].Named = osv.Naming(osv.Package{
+				Ecosystem: o.Ecosystem, Name: held[i].Pin.Name, Version: held[i].Version,
+			}, known.Vulnerabilities)
+		}
+	}
+
+	return raised, held, err
 }
 
 // trimmed returns found, each vulnerability once, sorted by ID, with only its ranges of the
-// packages of pinned, each fix as release returns it.
+// packages of pinned, each fix as release returns it, and the versions it names outside them.
 func (o *OSV) trimmed(
 	ctx context.Context, found map[osv.Package][]*osv.Vulnerability, pinned map[string][]string,
 ) (*Section, error) {
@@ -142,6 +143,7 @@ func (o *OSV) trimmed(
 				}
 			}
 
+			a.Versions = a.Unranged()
 			a.Ranges = o.released(a.Ranges, releases[name])
 			kept.Affected = append(kept.Affected, a)
 		}
