@@ -221,6 +221,14 @@ func TestReadRefusesLogin(t *testing.T) {
 		image + "user%3A" + hidden + "%40registry.example%2Fo%2Fr",
 		image + hidden + "@registry.example:5000/o/r",
 		"pkg:oci/r?arch=amd64&repository_url=user:" + hidden + "@registry.example/o/r",
+		repository + "git+https://user:" + hidden + "?a@git.example/o/r",
+		repository + "git+https://user:" + hidden + "/a@git.example/o/r",
+		repository + "git+https://user:" + hidden + "#a@git.example/o/r",
+		repository + "git+https://user:" + hidden + "%2Fa@git.example/o/r",
+		repository + "git+https://user:1" + hidden + "/a@git.example/o/r",
+		repository + "git+ssh://git:" + hidden + "/a@git.example/o/r",
+		image + "user:" + hidden + "/a@registry.example/o/r",
+		image + "user:" + hidden + "?a@registry.example/o/r",
 	} {
 		for file, contents := range map[string]string{
 			yamlFile: "\nr: v1.0.0 # pin: " + purl + "\n",
@@ -244,6 +252,7 @@ func TestReadRefusesLogin(t *testing.T) {
 		repository + "git+https://git.example/o/r",
 		repository + "git+ssh://git@git.example/o/r",
 		repository + "git+https://git.example/@o/r",
+		repository + "git+https://git.example:8443/@o/r",
 		image + "registry.example:5000/o/r",
 	} {
 		if _, err := Canonical(purl); err != nil {
