@@ -27,6 +27,8 @@ import (
 const (
 	reader = "reader"
 	opens  = "opens"
+	// other opens nothing.
+	other = "other"
 )
 
 // config returns a Docker configuration with the login of reader with password to address.
@@ -34,6 +36,13 @@ func config(address, password string) string {
 	auth := base64.StdEncoding.EncodeToString([]byte(reader + ":" + password))
 
 	return fmt.Sprintf(`{"auths":{%q:{"auth":%q}}}`, address, auth)
+}
+
+// two returns a Docker configuration with the login of reader to first, and one with
+// password to second.
+func two(first, second, password string) string {
+	return strings.TrimSuffix(config(first, opens), "}}") + "," +
+		strings.TrimPrefix(config(second, password), `{"auths":{`)
 }
 
 // parse returns the logins of contents.
@@ -85,6 +94,8 @@ func TestOf(t *testing.T) {
 	for _, c := range []struct{ address, registry string }{
 		{port, port},
 		{"https://" + port + "/v2/", port},
+		{"Registry.Example:5000", port},
+		{port + "/team", port},
 		{"https://index.docker.io/v1/", "docker.io"},
 		{"https://index.docker.io/v1/", "index.docker.io"},
 	} {
@@ -94,9 +105,9 @@ func TestOf(t *testing.T) {
 		}
 	}
 
-	for _, other := range []string{"registry.example", "other.example", "docker.io"} {
-		if _, _, ok, err := parse(t, config(port, opens)).Of(other); ok || err != nil {
-			t.Errorf("the login to %s = %t, %v; want none", other, ok, err)
+	for _, elsewhere := range []string{"registry.example", "other.example", "docker.io"} {
+		if _, _, ok, err := parse(t, config(port, opens)).Of(elsewhere); ok || err != nil {
+			t.Errorf("the login to %s = %t, %v; want none", elsewhere, ok, err)
 		}
 	}
 
@@ -106,18 +117,42 @@ func TestOf(t *testing.T) {
 	}
 }
 
-// A configuration that leaves its logins to a helper is refused, as is one that holds none.
+// A configuration that leaves its logins to a helper is refused, as is one that holds none,
+// one with an entry that has none, and one with two to a registry.
 func TestParseRefuses(t *testing.T) {
 	for _, contents := range []string{
 		`{"credsStore":"desktop"}`,
 		`{"credHelpers":{"registry.example":"example"}}`,
 		`{"auths":`,
 		`{"auths":{}}`,
+		`{"auths":{"registry.example":{}}}`,
+		two("registry.example/a", "registry.example/b", other),
+		two("registry.example", "https://Registry.Example/v2/", other),
+		two("docker.io", "https://index.docker.io/v1/", other),
 		"",
 	} {
 		if _, err := login.Parse(contents); err == nil {
 			t.Errorf("%q was read", contents)
 		}
+	}
+}
+
+// Two registries keep a login each, and a registry that is written twice with the same one
+// has one.
+func TestParseTwo(t *testing.T) {
+	const one = "one.example"
+
+	logins := parse(t, two(one, "two.example", other))
+
+	for host, want := range map[string]string{one: opens, "two.example": other} {
+		if _, password, ok, err := logins.Of(host); password != want || !ok || err != nil {
+			t.Errorf("the login to %s = %q, %t, %v; want %q", host, password, ok, err, want)
+		}
+	}
+
+	same := parse(t, two(one, one+"/team", opens))
+	if _, password, ok, err := same.Of(one); password != opens || !ok || err != nil {
+		t.Errorf("the login written twice = %q, %t, %v; want %q", password, ok, err, opens)
 	}
 }
 
