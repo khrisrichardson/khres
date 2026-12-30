@@ -18,6 +18,9 @@ type LookedUp struct {
 	Found []pinsreport.Found
 	// Problems are what went wrong that is about no one pin.
 	Problems []string
+	// InternalHosts are the hosts at internal addresses that no marker names and the
+	// lookup asked, each with the registry that led to it.
+	InternalHosts []string
 }
 
 // Skipped returns the packages that nothing was asked about since something else moves

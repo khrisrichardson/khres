@@ -59,8 +59,9 @@ func (p *Pins) askAbout(
 		return nil, err
 	}
 
-	found, problems := asked.Found(answersTo(asked.Runs,
-		func(run *pinsrenovate.Run) pinsrenovate.Answer { return p.answerOf(ctx, run, logins) }))
+	answers := answersTo(asked.Runs,
+		func(run *pinsrenovate.Run) pinsrenovate.Answer { return p.answerOf(ctx, run, logins) })
+	found, problems := asked.Found(answers)
 
 	cutoffOf, err := updates.Cutoffs(ctx, source, now)
 	if err != nil {
@@ -76,7 +77,9 @@ func (p *Pins) askAbout(
 			"each waited for its age: "+unknown.Error())
 	}
 
-	return &lookups.LookedUp{Found: found, Problems: problems}, nil
+	return &lookups.LookedUp{
+		Found: found, Problems: problems, InternalHosts: asked.InternalHosts(answers),
+	}, nil
 }
 
 // answersTo returns what answer returns of each of runs, by its registry. It asks them all

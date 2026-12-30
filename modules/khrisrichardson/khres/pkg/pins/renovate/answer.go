@@ -65,6 +65,8 @@ type line struct {
 	// asked, or what stopped it, as external-host-error. Its command exits 0 all the same.
 	Result   string `json:"result"`
 	ExitCode int    `json:"exitCode"`
+	// Hostname, on the line of a request to an internal address, is the host it asked.
+	Hostname string `json:"hostname"`
 }
 
 const (
@@ -77,7 +79,7 @@ const (
 	// for only where that is known.
 	undated = "Some release(s) did not have a releaseTimestamp"
 	// internal starts the notice of a request to an internal address, as a registry of a
-	// private network has, which Renovate makes all the same.
+	// private network has, which Renovate makes all the same. InternalHosts names them.
 	internal = "HTTP request to an internal host"
 )
 
@@ -179,6 +181,32 @@ func wrong(logged []problem) (problems []string) {
 	}
 
 	return problems
+}
+
+// InternalHosts returns each host at an internal address that answers, by registry, say was
+// asked and nothing permitted, with the registry it was asked for, in the order of a.Runs. A
+// run that permits its own registry names only others, as one that the registry redirects
+// to or that issues its tokens.
+func (a *Asked) InternalHosts(answers map[string]Answer) []string {
+	var hosts []string
+
+	for i := range a.Runs {
+		registry := a.Runs[i].Registry
+
+		for text := range strings.Lines(answers[registry].Log) {
+			var l line
+			if json.Unmarshal([]byte(text), &l) != nil || !strings.HasPrefix(l.Message, internal) {
+				continue
+			}
+
+			says := registry + " led to " + cmp.Or(l.Hostname, "a host with no name")
+			if !slices.Contains(hosts, says) {
+				hosts = append(hosts, says)
+			}
+		}
+	}
+
+	return hosts
 }
 
 // completed returns the requests that log says failed. It fails when log does not say that

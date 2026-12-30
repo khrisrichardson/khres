@@ -17,7 +17,8 @@ import (
 	"dagger/pins/lookups"
 )
 
-// A rule whose day has passed is named beside the report, and is no fault.
+// A rule whose day has passed is named beside the report, and so is an internal host that a
+// registry led to. Neither is a fault.
 func TestLookedUpAs_Passed(t *testing.T) {
 	source := tree.Files{policy.File: "packageRules:\n- description: v4 breaks the tables\n" +
 		"  matchDepNames: [pkg:npm/prettier]\n  allowedVersions: < 4.0.0\n" +
@@ -32,13 +33,16 @@ func TestLookedUpAs_Passed(t *testing.T) {
 			State: pinsreport.Current, Pin: marker.Pin{File: "a/env.yaml"},
 		}}})
 
-		l, err := lookedUpAs(t.Context(), run, &lookups.LookedUp{}, "{}", source, now)
+		const led = "one.example led to ten.example"
+
+		l, err := lookedUpAs(t.Context(), run, &lookups.LookedUp{InternalHosts: []string{led}}, "{}",
+			source, now)
 		if err != nil {
 			t.Fatal(err)
 		}
 
 		if (l.Passed == "") != (says == "") || !strings.HasSuffix(l.Passed, says) ||
-			l.Outcome != outcome.Clean.String() || l.Reason != "" {
+			l.Outcome != outcome.Clean.String() || l.Reason != "" || l.InternalHosts != led {
 			t.Errorf("at %s: %s for %q, passed %q; want it clean, and %q", now, l.Outcome, l.Reason,
 				l.Passed, says)
 		}

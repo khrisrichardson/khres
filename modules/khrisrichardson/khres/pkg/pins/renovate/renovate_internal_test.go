@@ -848,6 +848,32 @@ func TestAsked_Found_Problems(t *testing.T) {
 	}
 }
 
+// TestAsked_InternalHosts checks that each host at an internal address is named once, with the
+// registry whose lookup asked it, and no other line of the log is.
+func TestAsked_InternalHosts(t *testing.T) {
+	a := asking(t, anyVersion, pinned(t, hono, "5.0.4"),
+		pinned(t, "pkg:oci/a?repository_url=ghcr.io/o/a", "v1.0.0"))
+
+	first, second := a.Runs[0].Registry, a.Runs[1].Registry
+
+	said := func(host string) string {
+		return `{"hostname":"` + host + `","msg":"` + internal + `, which"}` + "\n"
+	}
+
+	got := a.InternalHosts(map[string]Answer{
+		first: {Log: said("ten.example") + said("ten.example") + said("") +
+			`{"hostname":"other.example","msg":"asked"}` + "\nnot JSON\n"},
+		second: {Log: clean},
+	})
+
+	want := []string{
+		first + " led to ten.example", first + " led to a host with no name",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("InternalHosts = %q, want %q", got, want)
+	}
+}
+
 // TestTagOf checks that a commit is found by the tag of its whole version.
 func TestTagOf(t *testing.T) {
 	tags := map[string]string{"v4": commit, tagged: commit, "v5": later, "main-1": later}
