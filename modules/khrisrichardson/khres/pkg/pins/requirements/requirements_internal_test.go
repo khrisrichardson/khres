@@ -14,7 +14,7 @@ import (
 // TestRead checks which requirements are direct, which are replaced, and that a module
 // path keeps its case.
 func TestRead(t *testing.T) {
-	const mod = `module example.com/a
+	const file, mod = "a/go.mod", `module example.com/a
 
 go 1.27.5
 
@@ -32,7 +32,7 @@ replace example.com/other v0.9.0 => example.com/fork v1.0.0
 `
 
 	all, err := Read(t.Context(), tree.Files{
-		"a/go.mod": mod, "a/vendor/b/go.mod": mod, "go.mod": "module example.com\n",
+		file: mod, "a/vendor/b/go.mod": mod, "go.mod": "module example.com\n",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -50,6 +50,34 @@ replace example.com/other v0.9.0 => example.com/fork v1.0.0
 		"a/go.mod:8 github.com/Example/Tool/v2 pkg:golang/github.com/example/tool/v2 v2.1.0 false",
 	}; !slices.Equal(got, want) {
 		t.Errorf("Read = %q; want %q", got, want)
+	}
+
+	pins, err := Pins(t.Context(), tree.Files{file: mod})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	names := make([]string, len(pins))
+	for i := range pins {
+		names[i] = pins[i].Symbol
+	}
+
+	// A rule may name an indirect one, and none that is read from a directory.
+	if want := []string{
+		"example.com/other", "github.com/Example/Tool/v2", "example.com/indirect",
+	}; !slices.Equal(names, want) {
+		t.Errorf("Pins = %q; want %q", names, want)
+	}
+
+	every, err := All(t.Context(), tree.Files{file: mod})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for i := range every {
+		if want := every[i].Module == "example.com/indirect"; every[i].Indirect != want {
+			t.Errorf("%s: Indirect = %t; want %t", every[i].Module, every[i].Indirect, want)
+		}
 	}
 
 	if _, err := Read(t.Context(), tree.Files{"go.mod": "module a\nrequire b\n"}); err == nil {

@@ -177,8 +177,9 @@ such pin of a whole server.
 
 A rule whose name no pin has does nothing, and its pins follow another rule or
 none. `update-policy` fails and names each such rule, and each name in one that
-matches neither a marked pin nor a requirement of a `go.mod`. It could not run
-in a workspace without the file, where every pin moves to patches only.
+matches neither a marked pin nor a requirement of a `go.mod`, direct or
+indirect. It could not run in a workspace without the file, where every pin
+moves to patches only.
 
 A pin that no rule gives a range moves to patches only, those with the major and
 minor version it is at. One at no such version stays where it is, as an APK, a

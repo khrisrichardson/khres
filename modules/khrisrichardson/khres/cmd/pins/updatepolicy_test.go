@@ -18,7 +18,8 @@ func TestUnmatchedRules(t *testing.T) {
 		"${https://www.npmjs.com/package/widget}\n"
 
 	const required = "module example.com/a\n\nrequire (\n\texample.com/b v1.0.0\n" +
-		"\texample.com/local v0.0.0\n)\n\nreplace example.com/local => ../local\n"
+		"\texample.com/local v0.0.0\n\texample.com/c v1.0.0 // indirect\n)\n\n" +
+		"replace example.com/local => ../local\n"
 
 	rule := func(names string) string {
 		return "- description: why\n  matchDepNames: [" + names + "]\n  allowedVersions: \"*\"\n"
@@ -34,6 +35,7 @@ func TestUnmatchedRules(t *testing.T) {
 			wants: []string{`"pkg:cargo/**" names no pin's package`},
 		},
 		"a requirement of a go.mod": {rules: rule("pkg:golang/example.com/b")},
+		"an indirect requirement":   {rules: rule("pkg:golang/example.com/c")},
 		"a requirement read from a directory": {
 			rules: rule("pkg:golang/example.com/local"),
 			wants: []string{`"pkg:golang/example.com/local" names no pin`},

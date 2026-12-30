@@ -1,8 +1,8 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package requirements reads the direct requirements of a workspace's Go modules, each as
-// a pin the update policy and the lookup know.
+// Package requirements reads what a workspace's Go modules require, each as a pin the
+// update policy and the lookup know.
 package requirements
 
 import (
@@ -21,7 +21,7 @@ import (
 // Patterns are the files Read and Pins read.
 var Patterns = []string{gomodule.GoMods}
 
-// Requirement is a module that a go.mod requires directly.
+// Requirement is a module that a go.mod requires.
 type Requirement struct {
 	marker.Pin
 
@@ -30,11 +30,20 @@ type Requirement struct {
 	// Replaced is true of one that a replace directive of the go.mod reads from
 	// elsewhere, as a directory of the workspace, so its version says nothing.
 	Replaced bool
+	// Indirect is true of one that go mod tidy owns, since only other modules require it.
+	Indirect bool
 }
 
 // Read returns the direct requirements of each go.mod of source outside a vendor
-// directory, in order.
+// directory, in order. They are the ones a lookup asks about.
 func Read(ctx context.Context, source tree.Tree) ([]Requirement, error) {
+	all, err := All(ctx, source)
+
+	return slices.DeleteFunc(all, func(r Requirement) bool { return r.Indirect }), err
+}
+
+// All returns what Read does, and the indirect requirements too.
+func All(ctx context.Context, source tree.Tree) ([]Requirement, error) {
 	mods, err := gomodule.GoModulesIn(ctx, source)
 	if err != nil {
 		return nil, err
@@ -61,10 +70,11 @@ func Read(ctx context.Context, source tree.Tree) ([]Requirement, error) {
 	return all, nil
 }
 
-// Pins returns the direct requirements of source that a lookup asks about, which are all
-// but the replaced ones, as pins that a rule of the update policy may name.
+// Pins returns the requirements of source, all but the replaced ones, as pins that a rule of
+// the update policy may name. A fix for a vulnerability raises an indirect one too, and
+// follows its rule.
 func Pins(ctx context.Context, source tree.Tree) ([]marker.Pin, error) {
-	all, err := Read(ctx, source)
+	all, err := All(ctx, source)
 	if err != nil {
 		return nil, err
 	}
@@ -80,20 +90,16 @@ func Pins(ctx context.Context, source tree.Tree) ([]marker.Pin, error) {
 	return pins, nil
 }
 
-// in returns the direct requirements of file, a go.mod that holds contents.
+// in returns the requirements of file, a go.mod that holds contents.
 func in(file, contents string) ([]Requirement, error) {
 	mod, err := modfile.Parse(file, []byte(contents), nil)
 	if err != nil {
 		return nil, fmt.Errorf("parse %s: %w", file, err)
 	}
 
-	var direct []Requirement
+	all := make([]Requirement, 0, len(mod.Require))
 
 	for _, r := range mod.Require {
-		if r.Indirect {
-			continue
-		}
-
 		written := "pkg:golang/" + r.Mod.Path
 
 		purl, err := marker.Canonical(written)
@@ -101,10 +107,11 @@ func in(file, contents string) ([]Requirement, error) {
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}
 
-		direct = append(direct, Requirement{
+		all = append(all, Requirement{
 			File: file, Line: r.Syntax.Start.Line, Symbol: r.Mod.Path, Written: written, Purl: purl,
-			Version: r.Mod.Version,
-			Module:  r.Mod.Path,
+			Version:  r.Mod.Version,
+			Module:   r.Mod.Path,
+			Indirect: r.Indirect,
 			Replaced: slices.ContainsFunc(mod.Replace, func(by *modfile.Replace) bool {
 				return by.Old.Path == r.Mod.Path &&
 					(by.Old.Version == "" || by.Old.Version == r.Mod.Version)
@@ -112,5 +119,5 @@ func in(file, contents string) ([]Requirement, error) {
 		})
 	}
 
-	return direct, nil
+	return all, nil
 }
