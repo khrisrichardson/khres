@@ -34,8 +34,9 @@ const (
 // This workspace keeps no fix out, so held-fixes passes here whether it can find one or
 // not. So this runs it on planted workspaces, by planted advisories: a pin below its fix
 // with no rule, with one of each kind, and with a rule on another pin that the fix would
-// move. Two have no advisories, or none of a pin, and two have a pin that no source of
-// advisories reads.
+// move. Some have a second vulnerability that no version fixes, or a release that a
+// vulnerability names. Two have no advisories, or none of a pin, and two have a pin that
+// no source of advisories reads.
 //
 // Update-policy runs on a pin with a rule that names it, with one that misspells it and
 // with no policy. Planted does not read the workspace.
@@ -55,6 +56,9 @@ const (
 	plantedMod    = "a/go.mod"
 	plantedReader = "b/go.mod"
 	plantedWolfi  = "c/pinned.go"
+
+	plantedNodeFile = "f/env.yaml"
+	plantedRustFile = "g/env.yaml"
 
 	plantedWidget = "pkg:golang/example.com/widget"
 	plantedGadget = "pkg:golang/example.com/gadget"
@@ -101,6 +105,31 @@ const plantedAdvisories = `{
   "wolfi": {"packages": {"git": {"2.50.0-r1": ["CVE-0000-0001"]}}}
 }`
 
+// The parts of plantedAdvisories that name the vulnerability of the npm package and of the
+// crate, and what each is with a second one that no version fixes.
+const (
+	npmVulnerability   = `"npm": {"vulnerabilities": [`
+	crateVulnerability = `"cargo": {"vulnerabilities": [`
+	goVulnerability    = `"go": {
+    "vulnerabilities": [`
+)
+
+// besides returns plantedAdvisories with a second vulnerability of name, a package of
+// ecosystem, whose vulnerabilities start with start: it affects every version, or the one
+// that says states.
+func besides(start, ecosystem, name, says string) string {
+	return strings.Replace(plantedAdvisories, start, start+`{
+      "id": "PLANTED-0000-0002",
+      "affected": [{"package": {"ecosystem": "`+ecosystem+`", "name": "`+name+`"}, `+says+`}]
+    }, `, 1)
+}
+
+// What a planted vulnerability with no fix affects: every version, or the pinned one alone.
+const (
+	affectsAll = `"ranges": [{"type": "SEMVER", "events": [{"introduced": "0"}]}]`
+	affectsOne = `"versions": ["1.0.0"]`
+)
+
 // plantedPins are the files of a workspace with a pin below its fix in a go.mod and in a
 // pinned.go, and a second module that reads the first from its directory.
 var plantedPins = map[string]string{
@@ -120,10 +149,16 @@ var (
 	plantedAlone = map[string]string{"d/env.yaml": "widget: v1.0.0 # pin: pkg:github/example/widget\n"}
 	plantedMixed = merged(plantedPins, plantedAlone)
 	plantedEmpty = map[string]string{plantedMod: "module example.com/a\n\ngo 1.27\n"}
-	plantedNodes = map[string]string{"f/env.yaml": "widget: 1.0.0 # pin: " + plantedNpm + "\n"}
-	plantedRusts = map[string]string{"g/env.yaml": "widget: 1.0.0 # pin: " + plantedCrate + "\n"}
+	plantedNodes = map[string]string{plantedNodeFile: "widget: 1.0.0 # pin: " + plantedNpm + "\n"}
+	plantedRusts = map[string]string{plantedRustFile: "widget: 1.0.0 # pin: " + plantedCrate + "\n"}
 	plantedTools = map[string]string{"e/tools.yaml": "git: 2.50.0-r0 # pin: " + plantedGit + "\n"}
 )
+
+// plantedMalicious are advisories of a release of the npm package that a record names alone.
+var plantedMalicious = `{"asked": {"npm": ["@example/widget"]}, "npm": {"vulnerabilities": [{
+  "id": "MAL-0000-0001",
+  "affected": [{"package": {"ecosystem": "npm", "name": "@example/widget"}, ` + affectsOne + `}]
+}]}}`
 
 // merged returns the files of both workspaces.
 func merged(a, b map[string]string) map[string]string {
@@ -174,13 +209,43 @@ func heldFixesControls() []control.Control {
 		},
 		{
 			Check: heldFixesCheck, Input: "an npm package that waits for approval",
-			Want: outcome.Findings, At: "f/env.yaml", Says: heldFixRule,
+			Want: outcome.Findings, At: plantedNodeFile, Says: heldFixRule,
 			Run: heldFixesOf(plantedNodes, of(plantedNpm)+approval, plantedAdvisories),
 		},
 		{
 			Check: heldFixesCheck, Input: "a crate that waits for approval",
-			Want: outcome.Findings, At: "g/env.yaml", Says: heldFixRule,
+			Want: outcome.Findings, At: plantedRustFile, Says: heldFixRule,
 			Run: heldFixesOf(plantedRusts, of(plantedCrate)+approval, plantedAdvisories),
+		},
+		{
+			Check: heldFixesCheck, Input: "an npm package that waits, with a second " +
+				"vulnerability that no version fixes",
+			Want: outcome.Findings, At: plantedNodeFile, Says: heldFixRule,
+			Run: heldFixesOf(plantedNodes, of(plantedNpm)+approval,
+				besides(npmVulnerability, "npm", "@example/widget", affectsAll)),
+		},
+		{
+			Check: heldFixesCheck, Input: "a crate that waits, with such a second one",
+			Want: outcome.Findings, At: plantedRustFile, Says: heldFixRule,
+			Run: heldFixesOf(plantedRusts, of(plantedCrate)+approval,
+				besides(crateVulnerability, "crates.io", "widget", affectsAll)),
+		},
+		{
+			Check: heldFixesCheck, Input: "a Go module that waits, with such a second one",
+			Want: outcome.Findings, At: plantedMod, Says: heldFixRule,
+			Run: heldFixesOn(of(plantedWidget)+approval,
+				besides(goVulnerability, "Go", "example.com/widget", affectsAll)),
+		},
+		{
+			Check: heldFixesCheck, Input: "a version that a vulnerability names, with no fix",
+			Want: outcome.Findings, At: plantedNodeFile, Says: namedVersionRule,
+			Run: heldFixesOf(plantedNodes, "", plantedMalicious),
+		},
+		{
+			Check: heldFixesCheck, Input: "a version so named, below the fix of another",
+			Want: outcome.Clean, At: plantedNodeFile,
+			Run: heldFixesOf(plantedNodes, "",
+				besides(npmVulnerability, "npm", "@example/widget", affectsOne)),
 		},
 		{
 			Check: heldFixesCheck, Input: "a judged pin beside one with no source of advisories",

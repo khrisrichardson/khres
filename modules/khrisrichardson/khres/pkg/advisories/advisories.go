@@ -110,14 +110,18 @@ type Pin struct {
 // "" when it may.
 type Keeps func(pin *Pin, version string) (why string)
 
-// Held is a fix that a workspace's rules keep a pin from.
+// Held is a pin that stays with known vulnerabilities: a workspace's rules keep it from
+// their fix, or no version fixes them.
 type Held struct {
-	// Pin is the pin that stays, and Fix the version that would fix it.
+	// Pin is the pin, and Fix the version that would fix it, or "" when none does.
 	Pin Pin
 	Fix string
 	// Vulnerabilities are the IDs of those the fix would clear, once every pin
-	// that may move has.
+	// that may move has. With no fix, they are those that are left at Version, where the
+	// pin ends, and Named are the ones that name Version itself and no range, so another
+	// version is free of them.
 	Vulnerabilities []string
+	Named           []string
 	// Kept is the pin a rule keeps from Version: Pin itself, or another that the
 	// fix would move there. Why is what the rule says.
 	Kept    Pin

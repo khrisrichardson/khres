@@ -24,8 +24,15 @@ import (
 	"dagger/pins/updates"
 )
 
-// heldFixRule is the rule of a fix that the update policy keeps out.
-const heldFixRule = "held-fix"
+// The rules of the check: a fix that the update policy keeps out, and a pin of a version
+// that a vulnerability names.
+const (
+	heldFixRule      = "held-fix"
+	namedVersionRule = "vulnerable-version"
+)
+
+// unfixedID names the notes of the vulnerabilities that no version fixes, one a package.
+const unfixedID = "vulnerability-without-fix"
 
 // unreadID names the note of the marked pins that no source of advisories reads.
 const unreadID = "pins-without-advisories"
@@ -54,9 +61,14 @@ var heldFixesFiles = declaration.Files{
 // can make it fail with no change to the workspace, so one that lands changes behind its
 // checks may skip this one there, and call it on a schedule.
 //
-// A pass does not mean that no pin has a known vulnerability. It does not name a fix
-// that a replace directive or Dagger's own Go SDK holds back, nor a vulnerability that
-// no version fixes. Vuln-validate finds what the code reaches of those.
+// It fails too on a pin of a version that a vulnerability names by itself, with no fix, as
+// the record of a malicious release does. Another version is free of it, and nothing says
+// which one to take: choose it.
+//
+// A pass does not mean that no pin has a known vulnerability. When no version is free of
+// them all, floors takes the one with the fewest, and a note of the receipt names those that
+// are left, which no version fixes. Nothing names a fix that a replace directive or Dagger's
+// own Go SDK holds back. Vuln-validate finds what the code reaches of those.
 //
 // Its receipt examines each file with a pin it judged. A marked pin that no source of
 // advisories reads, as an image's, is judged by nothing here. A note of the receipt says
@@ -78,13 +90,15 @@ func heldFixes(ctx context.Context, source tree.Tree) error {
 	run := outcome.NewRun("pins held-fixes", version)
 	askedOn := ""
 
+	var unfixed []string
+
 	if err == nil {
 		var floored *floors.Floored
 		if floored, err = floors.Of(ctx, source); err == nil {
 			judgeHeld(run, floored)
 
 			err = errors.Join(floored.Unjudged(), noteUnread(ctx, run, source, floored.Judged))
-			askedOn = asked(floored.AskedOn)
+			askedOn, unfixed = asked(floored.AskedOn), floored.Unfixed
 		}
 	}
 
@@ -93,6 +107,10 @@ func heldFixes(ctx context.Context, source tree.Tree) error {
 	}
 
 	// After the reason that it could not run, which the outcome says in this order.
+	for _, left := range unfixed {
+		note(run, unfixedID, left)
+	}
+
 	if askedOn != "" {
 		note(run, askedOnID, askedOn)
 	}
@@ -140,11 +158,14 @@ func note(run *sarif.Run, id, text string) {
 		WithMessage(sarif.NewTextMessage(text)))
 }
 
-// judgeHeld fills run with the files floored judged and each fix held in them.
+// judgeHeld fills run with the files floored judged and what it holds in them.
 func judgeHeld(run *sarif.Run, floored *floors.Floored) {
 	found := make([]finding, len(floored.Held))
 	for i, h := range floored.Held {
 		found[i] = finding{uri: h.File, line: h.Line, rule: heldFixRule, message: h.Message}
+		if h.Named {
+			found[i].rule = namedVersionRule
+		}
 	}
 
 	outcome.Reported(run, outcome.KindFile, floored.Files...)

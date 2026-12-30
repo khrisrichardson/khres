@@ -221,15 +221,20 @@ func (r *Pins) Floors(ws *Workspace) *Generator { // pins (../../floors.go:43:1)
 // can make it fail with no change to the workspace, so one that lands changes behind its
 // checks may skip this one there, and call it on a schedule.
 //
-// A pass does not mean that no pin has a known vulnerability. It does not name a fix
-// that a replace directive or Dagger's own Go SDK holds back, nor a vulnerability that
-// no version fixes. Vuln-validate finds what the code reaches of those.
+// It fails too on a pin of a version that a vulnerability names by itself, with no fix, as
+// the record of a malicious release does. Another version is free of it, and nothing says
+// which one to take: choose it.
+//
+// A pass does not mean that no pin has a known vulnerability. When no version is free of
+// them all, floors takes the one with the fewest, and a note of the receipt names those that
+// are left, which no version fixes. Nothing names a fix that a replace directive or Dagger's
+// own Go SDK holds back. Vuln-validate finds what the code reaches of those.
 //
 // Its receipt examines each file with a pin it judged. A marked pin that no source of
 // advisories reads, as an image's, is judged by nothing here. A note of the receipt says
 // how many there are of each kind of package, and the check passes beside them. With no
 // other pin it judged nothing, so it could not run.
-func (r *Pins) HeldFixes(ws *Workspace) *Check { // pins (../../heldfixes.go:66:1)
+func (r *Pins) HeldFixes(ws *Workspace) *Check { // pins (../../heldfixes.go:78:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("heldFixes")
 	q = q.Arg("ws", ws)
@@ -362,14 +367,15 @@ func (r *Pins) LookupRequirements(ws *Workspace) *PinsLookedUp { // pins (../../
 // This workspace keeps no fix out, so held-fixes passes here whether it can find one or
 // not. So this runs it on planted workspaces, by planted advisories: a pin below its fix
 // with no rule, with one of each kind, and with a rule on another pin that the fix would
-// move. Two have no advisories, or none of a pin, and two have a pin that no source of
-// advisories reads.
+// move. Some have a second vulnerability that no version fixes, or a release that a
+// vulnerability names. Two have no advisories, or none of a pin, and two have a pin that
+// no source of advisories reads.
 //
 // Update-policy runs on a pin with a rule that names it, with one that misspells it and
 // with no policy. Planted does not read the workspace.
 //
 // Its receipt examines both checks, and finds each control that did not end as it must.
-func (r *Pins) Planted() *Check { // pins (../../planted.go:45:1)
+func (r *Pins) Planted() *Check { // pins (../../planted.go:46:1)
 	q := r.query.Select("planted")
 
 	return new(Check).WithGraphQLQuery(q)

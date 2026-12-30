@@ -155,6 +155,45 @@ func TestFixWithin(t *testing.T) {
 	}
 }
 
+// A record that names versions affects those beside what its ranges include. Naming returns
+// it only for a version that no range of it includes, whichever way the version is written,
+// and Unranged only such versions. A fix that a record names is passed over.
+func TestVersionsNamed(t *testing.T) {
+	const malicious, both = "0.62.0", "0.60.5"
+
+	named := vuln("M", xnet, semverRange("+0.60.0", "-0.61.0"))
+	named.Affected[0].Versions = []string{both, malicious}
+
+	if got := named.Affected[0].Unranged(); !slices.Equal(got, []string{malicious}) {
+		t.Errorf("Unranged = %q; want %s alone", got, malicious)
+	}
+
+	for version, want := range map[string]struct{ affecting, naming []string }{
+		malicious:       {[]string{"M"}, []string{"M"}},
+		"v" + malicious: {[]string{"M"}, []string{"M"}},
+		both:            {[]string{"M"}, nil},
+		"0.63.0":        {nil, nil},
+	} {
+		p, vulns := Package{Ecosystem: Go, Name: xnet, Version: version}, []*Vulnerability{named}
+		if a, n := Affecting(p, vulns), Naming(p, vulns); !slices.Equal(a, want.affecting) ||
+			!slices.Equal(n, want.naming) {
+			t.Errorf("%s: Affecting = %q, Naming = %q; want %q and %q",
+				version, a, n, want.affecting, want.naming)
+		}
+	}
+
+	p := Package{Ecosystem: Go, Name: xnet, Version: "0.60.0"}
+	vulns := []*Vulnerability{named, vuln("A", xnet, semverRange("+0", "-"+malicious, "-0.62.2"))}
+
+	if got, _ := Fix(p, vulns); got != "0.62.2" {
+		t.Errorf("Fix = %s; want 0.62.2, since a record names %s", got, malicious)
+	}
+
+	if got := FixWithin(p, vulns, nil); got != "0.62.2" {
+		t.Errorf("FixWithin = %s; want 0.62.2, as Fix returns", got)
+	}
+}
+
 // roundTrip answers a request with a function.
 type roundTrip func(*http.Request) (*http.Response, error)
 
