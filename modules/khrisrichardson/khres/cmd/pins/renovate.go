@@ -133,7 +133,8 @@ func (p *Pins) answerOf(
 		tool = tool.WithLogin(run.Registry, username, password)
 	}
 
-	looked := tool.Lookup()
+	// A marker names this host, so it may be at an internal address.
+	looked := tool.WithInternalHost(run.Registry).Lookup()
 
 	if answer.Log, err = looked.Log().Contents(ctx); err != nil {
 		answer.Err = declaration.Explain(err)
