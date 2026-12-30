@@ -22,14 +22,38 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
 	"dagger/importvet-validate/internal/dagger"
+	gotool "dagger/importvet-validate/internal/dagger/clients/golang"
 	"dagger/importvet-validate/internal/dagger/clients/importvet"
 )
 
-// config is the name of an importvet rule file.
-const config = ".importvet.yaml"
+const (
+	// config is the name of an importvet rule file.
+	config = ".importvet.yaml"
+	// installed is where importvet is put in the Go toolchain's container.
+	installed = "/usr/local/bin/importvet"
+)
 
 // ImportvetValidate checks the workspace's import rules with importvet.
-type ImportvetValidate struct{}
+type ImportvetValidate struct {
+	// Private names the modules asked of no public host, as GOPRIVATE does.
+	Private string
+	// PrivateModules are the private modules the caller gives, if any.
+	PrivateModules *dagger.Directory
+}
+
+// New returns the checks.
+func New(
+	// The Go modules to ask no public host about, a value of GOPRIVATE, such as
+	// example.com/team: the one the update policy states, when it does.
+	// +optional
+	private string,
+	// Those modules, laid out as a Go module proxy serves them, so that the check
+	// needs no access to their hosts. One that is not there is fetched from its own.
+	// +optional
+	privateModules *dagger.Directory,
+) *ImportvetValidate {
+	return &ImportvetValidate{Private: private, PrivateModules: privateModules}
+}
 
 // importsFiles is what Imports reads: the rule files, and the Go packages they
 // govern.
@@ -49,7 +73,7 @@ var importsFiles = declaration.Files{
 // denied import, at its file, line and column, and each rule file that governs
 // nothing.
 // +check
-func (*ImportvetValidate) Imports(ctx context.Context, ws *dagger.Workspace) error {
+func (v *ImportvetValidate) Imports(ctx context.Context, ws *dagger.Workspace) error {
 	pinned, err := importvet.New().Pinned(ctx)
 	run := outcome.NewRun("importvet", pinned)
 
@@ -59,7 +83,7 @@ func (*ImportvetValidate) Imports(ctx context.Context, ws *dagger.Workspace) err
 	}
 
 	if err == nil {
-		err = imports(ctx, src, run)
+		err = v.examine(ctx, src, run)
 	}
 
 	if err != nil {
@@ -73,9 +97,11 @@ func (*ImportvetValidate) Imports(ctx context.Context, ws *dagger.Workspace) err
 	return outcome.Err(run)
 }
 
-// imports runs importvet in each module of src that holds a rule file, and
-// records on run what it examined and found.
-func imports(ctx context.Context, src *core.Directory, run *sarif.Run) error {
+// examine runs importvet in each module of src that holds a rule file, and records on
+// run what it examined and found.
+func (v *ImportvetValidate) examine(
+	ctx context.Context, src *core.Directory, run *sarif.Run,
+) error {
 	mods, err := gomodule.GoModules(ctx, src)
 	if err != nil {
 		return err
@@ -99,9 +125,8 @@ func imports(ctx context.Context, src *core.Directory, run *sarif.Run) error {
 	)
 
 	err = gomodule.Each(ctx, ruled, func(ctx context.Context, t gomodule.GoModule) error {
-		out, runErr := importvet.New(importvet.ImportvetOpts{Source: src, Path: t.Path}).
-			Ctr().
-			WithExec([]string{"-json", "./..."}, core.ContainerWithExecOpts{UseEntrypoint: true}).
+		out, runErr := v.toolchain(src, t.Path).
+			WithExec([]string{installed, "-json", "./..."}).
 			Stdout(ctx)
 		if runErr != nil {
 			return runErr
@@ -137,6 +162,18 @@ func imports(ctx context.Context, src *core.Directory, run *sarif.Run) error {
 	judge(run, denied, ungoverned)
 
 	return nil
+}
+
+// toolchain returns the Go toolchain's container with importvet in it and the module at
+// dir of src as its working directory, which takes the private modules from where the
+// settings say.
+func (v *ImportvetValidate) toolchain(src *core.Directory, dir string) *core.Container {
+	return gotool.New(gotool.GolangOpts{Source: src}).WithWorkDir(dir).
+		WithPrivate(gotool.GolangWithPrivateOpts{
+			Patterns: v.Private, Modules: v.PrivateModules,
+		}).
+		Ctr().
+		WithFile(installed, importvet.New().Binary())
 }
 
 // governed returns the modules holding a rule file, each once, and the rule

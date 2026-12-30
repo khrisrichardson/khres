@@ -45,13 +45,13 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("ImportvetValidate", description: "ImportvetValidate checks the workspace's import rules with importvet.", sourceMap: sourceMap("main.go", 32, 6))
+      typeDef.withObject("ImportvetValidate", description: "ImportvetValidate checks the workspace's import rules with importvet.", sourceMap: sourceMap("main.go", 37, 6))
         .withFunction(
           function("Imports", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Imports fails when a package imports a path an .importvet.yaml rule denies.\n\nThe import may be direct, or through any of the package's dependencies.\nimportvet reads the rule files at and below the directory it runs in, so it\nruns in each Go module that holds one. A rule file outside every Go module\ngoverns nothing, and fails the check. It fails too when importvet could not\nrun, or found no rule file to examine, and when a rule file holds a key\nimportvet does not know, which importvet itself says nothing of. Its receipt\nexamines each rule file and each module importvet runs in, and finds each\ndenied import, at its file, line and column, and each rule file that governs\nnothing.")
-            .withSourceMap(sourceMap("main.go", 52, 1))
+            .withSourceMap(sourceMap("main.go", 76, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 52, 56))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 76, 58))
         )
         .withFunction(
           function("Planted", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
@@ -59,7 +59,15 @@ type Entrypoint implements ModuleEntrypoint {
             .withSourceMap(sourceMap("planted.go", 47, 1))
             .withCheck
         )
-        .withConstructor(function("", typeDef.withObject("ImportvetValidate")))
+        .withField("Private", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Private names the modules asked of no public host, as GOPRIVATE does.", sourceMap: sourceMap("main.go", 39, 2))
+        .withField("PrivateModules", typeDef.withObject("Directory"), description: "PrivateModules are the private modules the caller gives, if any.", sourceMap: sourceMap("main.go", 41, 2))
+        .withConstructor(
+          function("", typeDef.withObject("ImportvetValidate"))
+            .withDescription("New returns the checks.")
+            .withSourceMap(sourceMap("main.go", 45, 1))
+            .withArg("private", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The Go modules to ask no public host about, a value of GOPRIVATE, such as\nexample.com/team: the one the update policy states, when it does.", sourceMap: sourceMap("main.go", 49, 2))
+            .withArg("privateModules", typeDef.withObject("Directory").withOptional(true), description: "Those modules, laid out as a Go module proxy serves them, so that the check\nneeds no access to their hosts. One that is not there is fetched from its own.", sourceMap: sourceMap("main.go", 53, 2))
+        )
     ]
   }
 

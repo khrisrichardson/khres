@@ -27,6 +27,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/certificate"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/checks"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/planted"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
 	"dagger/validate/internal/dagger"
@@ -66,13 +67,15 @@ const (
 	shell, shellCommand = "sh", "-c"
 )
 
-// PrivateModuleRequests runs the commands that look up, move, scan and test Go modules on
+// PrivateModuleRequests runs the commands that look up, move, scan and load Go modules on
 // a workspace that requires a private one, and fails when the private module's name goes
 // to any host but its own. It returns a Markdown table of what each asked.
 //
 // The commands are those of the workspace, as they are: lookup-requirements,
-// apply-requirements and advisories of transform, update and move-to of go-generate, and
-// modules/test of go-validate. They run in a second engine, whose every container and
+// apply-requirements and advisories of transform, update and move-to of go-generate,
+// modules/test of go-validate, and the checks that load packages with a loader of their own:
+// exported-api of exp-validate, unreachable of tools-validate, imports of importvet-validate
+// and go of codeql-action-validate. They run in a second engine, whose every container and
 // function sends what it asks through a proxy that records it, mitmproxy. The proxy
 // answers a request that names the private module with 404, so the name goes no further,
 // and passes on any other, so this needs the network.
@@ -191,14 +194,15 @@ func askedBy(
 // caseFile returns the name of the file and directory of case i, in the order they run.
 func caseFile(i int) string { return fmt.Sprintf("%02d", i) }
 
-// writeCases writes below dir the planted workspaces and private modules, and a file of the
-// arguments of each of cases.
-func writeCases(dir string, cases []requests.Case) error {
-	const (
-		traversable = 0o750
-		readable    = 0o600
-	)
+// The modes of what is planted.
+const (
+	traversable = 0o750
+	readable    = 0o600
+)
 
+// writeCases writes below dir the planted workspaces, repositories and private modules, and a
+// file of the arguments of each of cases.
+func writeCases(dir string, cases []requests.Case) error {
 	files, err := requests.Planted()
 	if err != nil {
 		return err
@@ -216,6 +220,27 @@ func writeCases(dir string, cases []requests.Case) error {
 
 		if err := os.WriteFile(at, contents, readable); err != nil {
 			return fmt.Errorf("write a planted file: %w", err)
+		}
+	}
+
+	return writeHistories(dir)
+}
+
+// writeHistories writes below dir the planted repositories.
+func writeHistories(dir string) error {
+	histories, err := requests.Histories()
+	if err != nil {
+		return err
+	}
+
+	for name, commits := range histories {
+		at := filepath.Join(dir, name)
+		if err := os.MkdirAll(at, traversable); err != nil {
+			return fmt.Errorf("make the directory of a planted repository: %w", err)
+		}
+
+		if _, err := planted.Write(at, commits...); err != nil {
+			return fmt.Errorf("plant %s: %w", name, err)
 		}
 	}
 

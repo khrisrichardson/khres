@@ -15,7 +15,7 @@ import (
 	"github.com/dagger/querybuilder"
 )
 
-type ContainerWithExecOpts = core.ContainerWithExecOpts
+type Container = core.Container
 type Directory = core.Directory
 type ID = core.ID
 type Node = core.Node

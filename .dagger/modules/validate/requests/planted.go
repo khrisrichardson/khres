@@ -14,6 +14,8 @@ import (
 	"strings"
 
 	"golang.org/x/mod/sumdb/dirhash"
+
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/planted"
 )
 
 const (
@@ -38,9 +40,13 @@ const (
 	// PublicNext is the release of Public after that.
 	PublicNext = "v0.26.0"
 
-	// publicSum is the go.sum of the module as it is required.
-	publicSum = Public + " " + PublicVersion + " h1:Y6uW6rH1y5y/LK1J8BPWZtr6yZ7hrsy6hFrXjgsc2fQ=\n" +
-		Public + " " + PublicVersion + "/go.mod h1:tCAmOEGthTtkalusGp1g3xa2gke8J6c2N565dTyl9Rs=\n"
+	// publicHash is what go.sum says of PublicVersion.
+	publicHash = "h1:Y6uW6rH1y5y/LK1J8BPWZtr6yZ7hrsy6hFrXjgsc2fQ="
+
+	// releaseTag is the tag of the first commit of a planted repository, and application the
+	// directory of its second Go module, which requires the planted one.
+	releaseTag  = "v1.0.0"
+	application = "application"
 )
 
 // policy is the planted workspaces' update policy, which lets the public module move, and
@@ -56,7 +62,7 @@ const (
 func Planted() (map[string][]byte, error) {
 	files := map[string][]byte{}
 
-	sums, err := release(files, Released, libraryVersion)
+	sum, err := release(files, Released, libraryVersion)
 	if err != nil {
 		return nil, err
 	}
@@ -66,23 +72,78 @@ func Planted() (map[string][]byte, error) {
 	}
 
 	for workspace, says := range map[string]string{Listed: listed + policy, Unlisted: policy} {
-		for name, contents := range map[string]string{
-			"dagger.toml":        "",
-			"update-policy.yaml": says,
-			Dir + "/go.mod": "module " + Module + "\n\ngo 1.24.0\n\nrequire (\n\t" + Library + " " +
-				libraryVersion + "\n\t" + Public + " " + PublicVersion + "\n)\n",
-			Dir + "/go.sum": sums + publicSum,
-			Dir + "/planted.go": "package planted\n\nimport (\n\t\"" + Library + "\"\n\t\"" + Public +
-				"/math/fixed\"\n)\n\n// One and Answer are planted.\nconst (\n\tOne    = fixed.Int26_6(64)\n" +
-				"\tAnswer = library.Answer\n)\n",
-			Dir + "/planted_test.go": "package planted\n\nimport \"testing\"\n\n" +
-				"func TestAnswer(t *testing.T) {\n\tif Answer != 42 {\n\t\tt.Error(Answer)\n\t}\n}\n",
-		} {
+		in := module(sum, PublicVersion, publicHash)
+		in["dagger.toml"], in["update-policy.yaml"] = "", says
+
+		for name, contents := range in {
 			files[path.Join(workspace, name)] = []byte(contents)
 		}
 	}
 
 	return files, nil
+}
+
+// Histories returns the commits of the repository that each check which loads packages runs
+// on, by its directory below Loaded.
+//
+// Each holds the planted module and one that requires it, so the planted one is a library,
+// and import rules that deny nothing it imports. The first commit is a release, and the
+// second adds to the library, so that a check of what changed since has a change to load.
+func Histories() (map[string][]planted.Commit, error) {
+	sum, err := release(map[string][]byte{}, Released, libraryVersion)
+	if err != nil {
+		return nil, err
+	}
+
+	histories := make(map[string][]planted.Commit, len(loads))
+
+	for i := range loads {
+		l := &loads[i]
+		files := module(sum, l.public, l.sum)
+		files["dagger.toml"] = ""
+		files[Dir+"/.importvet.yaml"] = "rules:\n- action: deny\n  regexp: ^planted$\n"
+		files[application+"/go.mod"] = "module example.com/" + application + "\n\ngo 1.24.0\n\n" +
+			"require " + Module + " v0.0.0\n\nrequire (\n\t" + Library + " " + libraryVersion +
+			" // indirect\n\t" + Public + " " + l.public + " // indirect\n)\n\n" +
+			"replace " + Module + " => ../" + Dir + "\n"
+		files[application+"/go.sum"] = files[Dir+"/go.sum"]
+		files[application+"/main.go"] = "package main\n\nimport \"" + Module + "\"\n\n" +
+			"func main() { println(planted.Answer) }\n"
+
+		histories[l.workspace()] = []planted.Commit{
+			{Message: "feat: release", Tag: releaseTag, Files: files},
+			{Message: "feat: plant", Files: map[string]string{
+				Dir + "/added.go": "package planted\n\n// Added is planted too.\nconst Added = Answer\n",
+			}},
+		}
+	}
+
+	return histories, nil
+}
+
+// module returns the files of the planted Go module, which requires the private module,
+// whose go.sum is sum, and version of the public one, whose zip's hash is hash.
+func module(sum, version, hash string) map[string]string {
+	return map[string]string{
+		Dir + "/go.mod": "module " + Module + "\n\ngo 1.24.0\n\nrequire (\n\t" + Library + " " +
+			libraryVersion + "\n\t" + Public + " " + version + "\n)\n",
+		Dir + "/go.sum": sum + Public + " " + version + " " + hash + "\n" +
+			Public + " " + version + "/go.mod " + goModHashes[version] + "\n",
+		Dir + "/planted.go": "package planted\n\nimport (\n\t\"" + Library + "\"\n\t\"" + Public +
+			"/math/fixed\"\n)\n\n// One and Answer are planted.\nconst (\n\tOne    = fixed.Int26_6(64)\n" +
+			"\tAnswer = library.Answer\n)\n",
+		Dir + "/planted_test.go": "package planted\n\nimport \"testing\"\n\n" +
+			"func TestAnswer(t *testing.T) {\n\tif Answer != 42 {\n\t\tt.Error(Answer)\n\t}\n}\n",
+	}
+}
+
+// goModHashes are what go.sum says of the go.mod of each version of Public required.
+var goModHashes = map[string]string{
+	"v0.21.0":     "h1:vUbsLavqK/W303ZroQQVKQ+Af3Yl6Uz1Ppu5J/cLz78=",
+	"v0.22.0":     "h1:9hPFhljd4zZ1GNSIZJ49sqbp45GKK9t6w+iXvGqZUz4=",
+	"v0.23.0":     "h1:wJJBTdLfCCf3tiHa1fNxpZmUI4mmoZvwMCPP0ddoNKY=",
+	"v0.24.0":     "h1:4b/ITuLfqYq1hqZcjofwctIhi7sZh2WaCjvsBNjjya8=",
+	PublicVersion: "h1:tCAmOEGthTtkalusGp1g3xa2gke8J6c2N565dTyl9Rs=",
 }
 
 // release adds version of the private module to files, below dir, as a Go module proxy

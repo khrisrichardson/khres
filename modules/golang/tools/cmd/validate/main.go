@@ -32,10 +32,30 @@ import (
 
 	"dagger/tools-validate/internal/dagger"
 	"dagger/tools-validate/internal/dagger/clients/deadcode"
+	gotool "dagger/tools-validate/internal/dagger/clients/golang"
 )
 
 // ToolsValidate checks the workspace's Go modules with deadcode.
-type ToolsValidate struct{}
+type ToolsValidate struct {
+	// Private names the modules asked of no public host, as GOPRIVATE does.
+	Private string
+	// PrivateModules are the private modules the caller gives, if any.
+	PrivateModules *dagger.Directory
+}
+
+// New returns the checks.
+func New(
+	// The Go modules to ask no public host about, a value of GOPRIVATE, such as
+	// example.com/team: the one the update policy states, when it does.
+	// +optional
+	private string,
+	// Those modules, laid out as a Go module proxy serves them, so that the check
+	// needs no access to their hosts. One that is not there is fetched from its own.
+	// +optional
+	privateModules *dagger.Directory,
+) *ToolsValidate {
+	return &ToolsValidate{Private: private, PrivateModules: privateModules}
+}
 
 // unreachableFiles is what Unreachable reads: the Go packages.
 var unreachableFiles = declaration.Files{
@@ -57,7 +77,7 @@ var unreachableFiles = declaration.Files{
 // unreachable. Its receipt examines each Go module and finds each function
 // reported, at its file, line and column.
 // +check
-func (*ToolsValidate) Unreachable(ctx context.Context, ws *dagger.Workspace) error {
+func (v *ToolsValidate) Unreachable(ctx context.Context, ws *dagger.Workspace) error {
 	pinned, err := deadcode.New().Pinned(ctx)
 	run := outcome.NewRun("deadcode", pinned)
 
@@ -67,7 +87,7 @@ func (*ToolsValidate) Unreachable(ctx context.Context, ws *dagger.Workspace) err
 	}
 
 	if err == nil {
-		err = unreachable(ctx, src, run)
+		err = v.analyze(ctx, src, run)
 	}
 
 	if err != nil {
@@ -81,10 +101,12 @@ func (*ToolsValidate) Unreachable(ctx context.Context, ws *dagger.Workspace) err
 	return outcome.Err(run)
 }
 
-// unreachable runs deadcode over the Go modules of src and fills run with the
-// modules it analyzed and each function it reports, and returns why it could
-// not run, if it could not.
-func unreachable(ctx context.Context, src *core.Directory, run *sarif.Run) error {
+// analyze runs deadcode over the Go modules of src and fills run with the modules it
+// analyzed and each function it reports, and returns why it could not run, if it could
+// not.
+func (v *ToolsValidate) analyze(
+	ctx context.Context, src *core.Directory, run *sarif.Run,
+) error {
 	mods, err := gomodule.GoModules(ctx, src)
 	if err != nil {
 		return err
@@ -96,7 +118,7 @@ func unreachable(ctx context.Context, src *core.Directory, run *sarif.Run) error
 	}
 
 	libraries, standalone := partition(mods, daggerModules)
-	v := &verdict{
+	seen := &verdict{
 		shared:     sharedLibraries(libraries, standalone),
 		candidates: map[string]finding{},
 	}
@@ -130,34 +152,34 @@ func unreachable(ctx context.Context, src *core.Directory, run *sarif.Run) error
 				filter = append(filter, l.Module)
 			}
 
-			found, runErr := deadcodeRun(ctx, src, t, deadcodeArgs(moduleFilter(filter), patterns...))
+			found, runErr := v.deadcodeRun(ctx, src, t, deadcodeArgs(moduleFilter(filter), patterns...))
 			if runErr != nil {
 				return runErr
 			}
 
-			v.addLibraries(found)
+			seen.addLibraries(found)
 
 			return nil
 		}
 		// The module's own functions, and those of the shared libraries it requires.
 		filter := []string{t.Module}
 		for _, r := range t.Requires {
-			if v.shared[r] {
+			if seen.shared[r] {
 				filter = append(filter, r)
 			}
 		}
 
-		found, runErr := deadcodeRun(ctx, src, t, deadcodeArgs(moduleFilter(filter), "./..."))
+		found, runErr := v.deadcodeRun(ctx, src, t, deadcodeArgs(moduleFilter(filter), "./..."))
 		if runErr != nil {
 			return runErr
 		}
 
-		loaded, runErr := loadedPackages(ctx, src, t)
+		loaded, runErr := v.loadedPackages(ctx, src, t)
 		if runErr != nil {
 			return runErr
 		}
 
-		v.addModule(found, loaded)
+		seen.addModule(found, loaded)
 
 		return nil
 	})
@@ -170,7 +192,7 @@ func unreachable(ctx context.Context, src *core.Directory, run *sarif.Run) error
 		examined = append(examined, m.Path)
 	}
 
-	judge(run, examined, v.findings())
+	judge(run, examined, seen.findings())
 
 	return nil
 }
@@ -229,14 +251,21 @@ func partition(
 }
 
 // deadcodeIn returns deadcode for module t of src, with args, or its default
-// arguments when there are none, run with the go.work goWorkOf picks for t.
-func deadcodeIn(src *core.Directory, t gomodule.GoModule, args []string) *deadcode.Deadcode {
-	d := deadcode.New(deadcode.DeadcodeOpts{Source: src, Path: t.Path, Args: args})
-	if work := goWorkOf(t); work != "" {
-		d = d.WithCtr(d.Ctr().WithEnvVariable("GOWORK", work))
-	}
+// arguments when there are none, run with the go.work goWorkOf picks for t. It takes the
+// private modules from where the settings say.
+func (v *ToolsValidate) deadcodeIn(
+	src *core.Directory, t gomodule.GoModule, args []string,
+) *deadcode.Deadcode {
+	d := deadcode.New(deadcode.DeadcodeOpts{Args: args})
 
-	return d
+	return d.WithCtr(gotool.New(gotool.GolangOpts{Source: src}).WithWorkDir(t.Path).
+		WithPrivate(gotool.GolangWithPrivateOpts{
+			Patterns: v.Private, Modules: v.PrivateModules,
+		}).
+		Ctr().
+		WithFile(installed, d.Binary()).
+		WithEntrypoint([]string{installed}).
+		WithEnvVariable("GOWORK", goWorkOf(t)))
 }
 
 // goWorkOf returns the GOWORK deadcode runs with in t: for a group of libraries,
@@ -425,10 +454,10 @@ type report []struct {
 
 // deadcodeRun runs deadcode with args in module t and returns what it found,
 // with positions relative to the workspace root.
-func deadcodeRun(
+func (v *ToolsValidate) deadcodeRun(
 	ctx context.Context, src *core.Directory, t gomodule.GoModule, args []string,
 ) ([]finding, error) {
-	out, err := deadcodeIn(src, t, args).Run(ctx)
+	out, err := v.deadcodeIn(src, t, args).Run(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -467,10 +496,10 @@ func workspaceFile(t gomodule.GoModule, file string) string {
 }
 
 // loadedPackages returns the packages module t's packages and tests load.
-func loadedPackages(
+func (v *ToolsValidate) loadedPackages(
 	ctx context.Context, src *core.Directory, t gomodule.GoModule,
 ) (map[string]bool, error) {
-	ctr := deadcodeIn(src, t, nil).Ctr()
+	ctr := v.deadcodeIn(src, t, nil).Ctr()
 
 	out, err := ctr.WithExec([]string{"go", "list", "-deps", "-test", "./..."}).Stdout(ctx)
 	if err != nil {
@@ -497,7 +526,9 @@ func owner(pkg string, shared map[string]bool) string {
 }
 
 const (
-	// mount is where the deadcode module mounts the source.
+	// installed is where deadcode is put in the Go toolchain's container.
+	installed = "/usr/local/bin/deadcode"
+	// mount is where the golang module mounts the source.
 	mount = "/mnt"
 	// workFile names the temporary go.work that joins one group of libraries,
 	// by the group's number.

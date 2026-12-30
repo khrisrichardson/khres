@@ -25,7 +25,26 @@ import (
 )
 
 // CodeqlActionValidate analyzes the workspace with CodeQL.
-type CodeqlActionValidate struct{}
+type CodeqlActionValidate struct {
+	// Private names the modules asked of no public host, as GOPRIVATE does.
+	Private string
+	// PrivateModules are the private modules the caller gives, if any.
+	PrivateModules *dagger.Directory
+}
+
+// New returns the checks.
+func New(
+	// The Go modules to ask no public host about, a value of GOPRIVATE, such as
+	// example.com/team: the one the update policy states, when it does.
+	// +optional
+	private string,
+	// Those modules, laid out as a Go module proxy serves them, so that the check
+	// needs no access to their hosts. One that is not there is fetched from its own.
+	// +optional
+	privateModules *dagger.Directory,
+) *CodeqlActionValidate {
+	return &CodeqlActionValidate{Private: private, PrivateModules: privateModules}
+}
 
 // actionsFiles is what Actions reads: the workflows and the local actions,
 // all of which CodeQL's Actions extractor reads from .github.
@@ -88,7 +107,7 @@ var goFiles = declaration.Files{Inputs: gomodule.PackageFiles}
 // of dagger check together, on a change to any Go code, and the codeql
 // workflow runs the same queries on each pull request. Call it to see before a
 // push what that scan will report.
-func (*CodeqlActionValidate) Go(ctx context.Context, ws *dagger.Workspace) error {
+func (v *CodeqlActionValidate) Go(ctx context.Context, ws *dagger.Workspace) error {
 	src, err := directory.Resolved(ctx, ws, goFiles)
 	if err != nil {
 		return err
@@ -96,7 +115,11 @@ func (*CodeqlActionValidate) Go(ctx context.Context, ws *dagger.Workspace) error
 
 	ql := codeql.New()
 	bundle := ql.Bundle("go")
-	ctr := gotool.New().Ctr().
+	ctr := gotool.New().
+		WithPrivate(gotool.GolangWithPrivateOpts{
+			Patterns: v.Private, Modules: v.PrivateModules,
+		}).
+		Ctr().
 		WithDirectory(codeqlHome, bundle).
 		WithEntrypoint([]string{codeqlHome + "/codeql"}).
 		WithMountedDirectory(mount, src).

@@ -158,8 +158,10 @@ A version that is not in the directory is fetched from the module's own host. Go
 checks each zip against `go.sum`. A `.ziphash` beside one is ignored, since Go
 would trust it in place of the zip.
 
-The checks that load a module's packages take both as settings: `go-validate`,
-`golangci-lint-validate`, `vuln-validate` and `go-licenses-validate`:
+The modules whose checks load a module's packages take both as settings:
+`go-validate`, `golangci-lint-validate`, `vuln-validate`,
+`go-licenses-validate`, `exp-validate`, `tools-validate`, `importvet-validate`
+and `codeql-action-validate`:
 
 ```toml
 [modules.go-validate.settings]
