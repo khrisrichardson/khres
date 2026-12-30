@@ -62,7 +62,9 @@ func (p *Pins) askAbout(
 		return nil, err
 	}
 
-	updates.TakeDates(ctx, found, cutoffOf, updates.Dates{Branch: oldEnough, Archive: archiveDate})
+	updates.TakeDates(ctx, found, cutoffOf, updates.Dates{
+		Branch: oldEnough, Tag: tagDate, Archive: archiveDate,
+	})
 
 	if unknown := updates.TakeFixes(ctx, found, knownVulnerabilities); unknown != nil {
 		problems = append(problems, "which releases fix a known vulnerability is unknown, so "+

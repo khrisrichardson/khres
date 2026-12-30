@@ -74,6 +74,23 @@ func oldEnough(
 	return "", head, nil
 }
 
+// tagDate returns when the commit that tag names in the Git repository at address was
+// committed. A committer writes their own time, so it can be forged.
+func tagDate(ctx context.Context, address, tag string) (time.Time, error) {
+	log, err := core.Git(address).Tag(tag).Log(ctx, core.GitRefLogOpts{Limit: 1})
+	if err != nil {
+		return time.Time{}, fmt.Errorf("read the commit of tag %s of %s: %w", tag, address, err)
+	}
+
+	if len(log) == 0 {
+		return time.Time{}, fmt.Errorf("tag %s of %s names no commit", tag, address)
+	}
+
+	at, _, err := committedAt(ctx, &log[0])
+
+	return at, err
+}
+
 // committedAt returns when commit was committed, and its parents.
 func committedAt(ctx context.Context, commit *core.GitCommit) (time.Time, []string, error) {
 	date, err := commit.CommittedDate(ctx)

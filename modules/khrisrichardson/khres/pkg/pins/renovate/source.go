@@ -83,6 +83,10 @@ func sourceOf(p *Pin) (source, error) {
 		}
 	}
 
+	if address, ok := p.GitRepository(); ok {
+		return gitSource(p, address)
+	}
+
 	return source{}, fmt.Errorf("no registry Renovate reads has %s", p.Purl)
 }
 
@@ -127,6 +131,34 @@ func archiveSource(p *Pin, address string) (source, error) {
 // digits finds a number, which every version has and a branch's name is taken to lack.
 var digits = regexp.MustCompile(`\d`)
 
+// gitRefs is the datasource of the branches and tags of any Git repository, and gitTags
+// that of its tags alone, which orders them. Git says of neither when it was made.
+const (
+	gitRefs = "git-refs"
+	gitTags = "git-tags"
+)
+
+// gitSource returns where p, a pin of the Git repository at address on a host other than
+// GitHub, is looked up: among its tags, or its branches when p is of one.
+func gitSource(p *Pin, address string) (source, error) {
+	at, err := url.Parse(address)
+	if err != nil {
+		return source{}, fmt.Errorf("%s: %w", p.Purl, err)
+	}
+
+	s := source{
+		registry: at.Host, datasource: gitTags, name: address, value: p.Version,
+		versioning: versioningOf(p.Version), undated: true,
+	}
+
+	commit, tagged := p.TagCommit()
+	if s.digest = commit; tagged && !digits.MatchString(p.Version) {
+		s.datasource = gitRefs
+	}
+
+	return s, nil
+}
+
 // gitHubSource returns where p, a pin of the GitHub repository name, is looked up: among
 // its releases for a file of one, and its tags or its branches for any other.
 func gitHubSource(p *Pin, name string, file bool) (source, error) {
@@ -142,7 +174,7 @@ func gitHubSource(p *Pin, name string, file bool) (source, error) {
 		s.digest = commit
 
 		if p.Branch || !digits.MatchString(p.Version) {
-			s.datasource, s.name, s.undated = "git-refs", "https://github.com/"+name, true
+			s.datasource, s.name, s.undated = gitRefs, "https://github.com/"+name, true
 		}
 	case p.Digest != "" && p.Untold != nil:
 		return source{}, p.Untold
