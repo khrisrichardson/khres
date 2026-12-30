@@ -99,10 +99,14 @@ func (p *Pin) TagCommit() (string, bool) {
 
 // CommitAlone returns the address of the GitHub repository whose commit is pinned with no
 // version beside it, as a GitHub Action's and a Dagger module's are, and false for any other
-// pin.
+// pin, one of another registry too.
 func (p *Pin) CommitAlone() (address string, ok bool) {
 	of, err := packageurl.FromString(p.Purl)
 	if err != nil || of.Type != packageurl.TypeGithub || p.Digest == "" || p.Digest != p.Version {
+		return "", false
+	}
+
+	if _, elsewhere := OtherRegistry(p.Purl); elsewhere {
 		return "", false
 	}
 
