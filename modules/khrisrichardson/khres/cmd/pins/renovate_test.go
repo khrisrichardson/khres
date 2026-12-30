@@ -145,14 +145,19 @@ func TestAnswersTo(t *testing.T) {
 }
 
 // A commit pinned alone is given its tag, from tags read once for each repository. A
-// repository whose tags cannot be read costs its own pins, which say why.
+// repository whose tags cannot be read costs its own pins, which say why, and one of
+// another registry has none read.
 func TestRenovatePins(t *testing.T) {
 	commit, engine := strings.Repeat("a", 40), strings.Repeat("0", 64)
 	action := func(name string) string {
 		return "- uses: example/" + name + "@" + commit + " # pin: pkg:github/example/" + name + "\n"
 	}
+
+	const own = "pkg:github/example/own?repository_url=https://git.example"
+
 	source := tree.Files{
-		"a/action.yaml": action("tool") + action("tool") + action("gone") + action("gone"),
+		"a/action.yaml": action("tool") + action("tool") + action("gone") + action("gone") +
+			"- uses: example/own@" + commit + " # pin: " + own + "\n",
 		"b/env.yaml": "A: 1.0.0 # pin: pkg:npm/widget\n" +
 			"B: registry.example/engine:v1@sha256:" + engine +
 			" # pin: pkg:oci/engine?repository_url=registry.example/engine" +
@@ -189,6 +194,7 @@ func TestRenovatePins(t *testing.T) {
 		"pkg:github/example/tool": {tag: "v1.2.3"},
 		"pkg:github/example/gone": {why: unreadable.Error()},
 		"pkg:npm/widget":          {},
+		own:                       {},
 		"pkg:oci/engine?repository_url=registry.example/engine": {follows: "dagger.toml"},
 	}
 
@@ -203,7 +209,7 @@ func TestRenovatePins(t *testing.T) {
 		}
 	}
 
-	if len(pins) != 6 {
-		t.Errorf("%d pins, want 6", len(pins))
+	if len(pins) != 7 {
+		t.Errorf("%d pins, want 7", len(pins))
 	}
 }

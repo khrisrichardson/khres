@@ -637,6 +637,13 @@ func TestPin_CommitAlone(t *testing.T) {
 			Pin{Purl: action, Version: commit, Digest: commit},
 			"https://github.com/actions/checkout",
 		},
+		"a commit, with GitHub written out": {
+			Pin{Purl: action + "?repository_url=https://github.com", Version: commit, Digest: commit},
+			"https://github.com/actions/checkout",
+		},
+		"a commit of another registry": {
+			Pin{Purl: action + "?repository_url=https://git.example", Version: commit, Digest: commit}, "",
+		},
 		"a version beside it": {
 			Pin{Purl: action, Version: "v7.0.0", Digest: commit}, "",
 		},
