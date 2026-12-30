@@ -129,11 +129,13 @@ jobs:
         ACTOR: ${{ github.actor }}
       run: docker login ghcr.io --username "$ACTOR" --password-stdin <<<"$GITHUB_TOKEN"
     - id: attested
-      # An image whose provenance this workflow already signed, as an unchanged
-      # function's is, or a rerun's, is not attested again. Anything that does not
-      # verify attests again, so an image is never left without provenance. The
-      # identity names this run's ref, so a run from another branch, of the same
-      # image, does not count.
+      # An image whose provenance this workflow already signed from this commit,
+      # as a rerun's is, is not attested again. An unchanged function's has it from
+      # an earlier release's commit, and gets it from this one's too, since what
+      # is signed about a release must name the commit its tag names. Anything
+      # that does not verify attests again, so an image is never left without
+      # provenance. The identity names this run's ref, so a run from another
+      # branch, of the same image, does not count.
       name: Look for the image's provenance
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -143,7 +145,7 @@ jobs:
           ${{ github.server_url }}/${{ github.repository }}/.github/workflows/publish.yaml@${{ github.ref }}
       run: |
         if gh attestation verify "oci://$IMAGE" --bundle-from-oci --owner "$OWNER" \
-            --cert-identity "$IDENTITY" >/dev/null; then
+            --cert-identity "$IDENTITY" --source-digest "$GITHUB_SHA" >/dev/null; then
           echo "found=true" >>"$GITHUB_OUTPUT"
         fi
     - if: steps.attested.outputs.found != 'true'
