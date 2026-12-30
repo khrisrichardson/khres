@@ -23,6 +23,7 @@ func TestOSVPackage(t *testing.T) {
 		"pkg:github/example/tool":     {},
 
 		"pkg:npm/widget?repository_url=https://npm.example": {},
+		"pkg:npm/widget?download_url=https://npm.example/x": {},
 	} {
 		got, ok, err := osvPackage(updates.Release{Purl: purl, Symbol: module})
 		if err != nil || got != want || ok != (want != osv.Package{}) {

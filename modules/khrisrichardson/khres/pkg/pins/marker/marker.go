@@ -164,38 +164,51 @@ func (p *Pin) Of(kind, namespace string) (name string, ok bool) {
 // public registry that a package is of when its purl names none.
 var publicRegistries = map[string][]string{
 	packageurl.TypeApk + "/wolfi": {"packages.wolfi.dev"},
-	packageurl.TypeCargo:          {"crates.io", "index.crates.io"},
+	packageurl.TypeCargo:          {"crates.io", "index.crates.io", "static.crates.io"},
 	packageurl.TypeGithub:         {"github.com"},
 	packageurl.TypeGolang:         {"proxy.golang.org"},
 	packageurl.TypeNPM:            {"registry.npmjs.org"},
 }
 
-// OtherRegistry returns the repository_url of purl, and true, when that is no address of the
-// public registry of its type. The public one may have a package of that name too, which is
-// another's. An image's purl always names its registry, so it has no other.
+// OtherRegistry returns the repository_url of purl, or else its download_url, and true, when
+// that is no address of the public registry of its type. The public one may have a package of
+// that name too, which is another's. An image's purl always names its registry, and a generic
+// one's download_url is its only source, so neither is of another. A vcs_url says where the
+// source of a package is, which may be anywhere, and nothing of its registry.
 func OtherRegistry(purl string) (address string, ok bool) {
 	of, err := packageurl.FromString(purl)
 	if err != nil || of.Type == packageurl.TypeOCI {
 		return "", false
 	}
 
-	if address = of.Qualifiers.Map()["repository_url"]; address == "" {
-		return "", false
-	}
-
-	host := address
-	if _, after, found := strings.Cut(host, "://"); found {
-		host = after
-	}
-
-	host, _, _ = strings.Cut(host, "/")
-
 	public := publicRegistries[of.Type]
 	if public == nil {
 		public = publicRegistries[of.Type+"/"+of.Namespace]
 	}
 
-	return address, !slices.Contains(public, strings.ToLower(host))
+	qualifiers := of.Qualifiers.Map()
+
+	if address = qualifiers["repository_url"]; address != "" && !onHost(address, public) {
+		return address, true
+	}
+
+	address = qualifiers[downloadURL]
+	if address == "" || of.Type == packageurl.TypeGeneric || onHost(address, public) {
+		return "", false
+	}
+
+	return address, true
+}
+
+// onHost reports whether address, with or without its scheme, is on one of hosts.
+func onHost(address string, hosts []string) bool {
+	if _, after, found := strings.Cut(address, "://"); found {
+		address = after
+	}
+
+	host, _, _ := strings.Cut(address, "/")
+
+	return slices.Contains(hosts, strings.ToLower(host))
 }
 
 // Npm returns the name of the npm package pinned, with its scope, as @dprint/toml, and
@@ -247,7 +260,7 @@ func (p *Pin) MutableFile() bool {
 
 	qualifiers := of.Qualifiers.Map()
 
-	return qualifiers[fileName] != "" || qualifiers["download_url"] != ""
+	return qualifiers[fileName] != "" || qualifiers[downloadURL] != ""
 }
 
 // ReleaseFile returns the file of a GitHub release that a tag and a digest pin: its
@@ -273,7 +286,7 @@ func (p *Pin) Archive() (address string, ok bool) {
 		return "", false
 	}
 
-	address = of.Qualifiers.Map()["download_url"]
+	address = of.Qualifiers.Map()[downloadURL]
 
 	return address, address != ""
 }
@@ -305,6 +318,9 @@ const fileName = "file_name"
 
 // vcsURL is the purl qualifier that says where a package's source is.
 const vcsURL = "vcs_url"
+
+// downloadURL is the qualifier that names where a package or a file is downloaded from.
+const downloadURL = "download_url"
 
 // afterV finds the * of a file name that has the v of a version before it.
 var afterV = regexp.MustCompile(`(^|[^A-Za-z0-9])v\*`)

@@ -80,7 +80,9 @@ public one. Its marker says so by the purl's `repository_url`, as in
 public registries alone, where somebody else may have a package of that name, so
 such a pin is reported as one that could not be looked up, and is judged by no
 advisory. A rule with [`enabled: false`](#what-a-pin-may-move-to) says that
-something else moves it.
+something else moves it. A `download_url` at another host than the public
+registry's counts the same. A `vcs_url` says only where the source of a package
+is, and changes nothing about where the pin is looked up.
 
 A registry may be on a private network: each run may ask the one host that its
 markers name. When a registry leads the lookup to another host at an internal

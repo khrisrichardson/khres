@@ -586,8 +586,9 @@ func TestNpm(t *testing.T) {
 	}
 }
 
-// OtherRegistry names a registry that is not the public one of a purl's type, however its
-// address is written, and no image's. Of and Npm say nothing of its packages.
+// OtherRegistry names a registry or a download that is not of the public registry of a
+// purl's type, however its address is written, and nothing of an image or a generic file.
+// Of and Npm say nothing of its packages.
 func TestOtherRegistry(t *testing.T) {
 	const own = "https://packages.example/npm"
 
@@ -608,6 +609,15 @@ func TestOtherRegistry(t *testing.T) {
 		"pkg:npm/a?repository_url=https%3A%2F%2Fpackages.example%2Fnpm": own,
 		"pkg:npm/a?repository_url=https%3A%2F%2Fregistry.npmjs.org":     "",
 		"pkg:golang/example.com/a?repository_url=" + own:                own,
+
+		"pkg:npm/a?download_url=https://registry.npmjs.org/a/-/a-1.tgz":   "",
+		"pkg:npm/a?download_url=" + own:                                   own,
+		"pkg:npm/a?repository_url=registry.npmjs.org&download_url=" + own: own,
+		"pkg:cargo/a?download_url=https://static.crates.io/crates/a":      "",
+		"pkg:cargo/a?download_url=" + own:                                 own,
+		"pkg:apk/wolfi/a?download_url=" + own:                             own,
+		"pkg:generic/a?download_url=" + own:                               "",
+		"pkg:npm/a?vcs_url=git%2Bhttps://git.example/a":                   "",
 	} {
 		if got, ok := OtherRegistry(purl); ok != (want != "") || ok && got != want {
 			t.Errorf("OtherRegistry of %s = %q, %t; want %q", purl, got, ok, want)
