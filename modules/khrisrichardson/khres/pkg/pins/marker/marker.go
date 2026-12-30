@@ -375,6 +375,10 @@ func pinOf(comment, value string) (pin Pin, ok bool, err error) {
 		return Pin{}, false, nil
 	}
 
+	if hasLogin := withoutLogin(comment); hasLogin != nil {
+		return Pin{}, false, hasLogin
+	}
+
 	written, ok := Key.Template(comment)
 	if !ok {
 		return Pin{}, false, fmt.Errorf("%q is not one marker: want %s", comment,
@@ -536,6 +540,10 @@ func parse(written string) (packageurl.PackageURL, error) {
 
 // parsePackage reads written as parse does, with the version it may name.
 func parsePackage(written string) (packageurl.PackageURL, error) {
+	if err := withoutLogin(written); err != nil {
+		return packageurl.PackageURL{}, err
+	}
+
 	p, err := packageurl.FromString(written)
 	if err != nil {
 		return p, fmt.Errorf("%q: %w", written, err)
@@ -553,6 +561,27 @@ func parsePackage(written string) (packageurl.PackageURL, error) {
 	}
 
 	return p, nil
+}
+
+// login matches an address with a login before its host: anything there in one of http or
+// https, whose user may be a token, and a password in any other, since a user alone is
+// part of an SSH address.
+var login = regexp.MustCompile(`(?i)https?://[^/?#\s]*@|://[^/?#\s:@]*:[^/?#\s@]*@`)
+
+// errLogin is why a marker with a login is refused. It leaves the marker out, since what
+// says it may be public.
+var errLogin = errors.New("a pin's marker has an address with a login in it, which would go " +
+	"wherever the pin is named: leave it out, and change it if it is a real one")
+
+// withoutLogin returns errLogin when text, a purl or the comment with one, has an address
+// with a login, escaped or not.
+func withoutLogin(text string) error {
+	if plain, err := url.PathUnescape(text); err == nil && login.MatchString(plain) ||
+		login.MatchString(text) {
+		return errLogin
+	}
+
+	return nil
 }
 
 // split returns the version value pins and what fixes its content, if

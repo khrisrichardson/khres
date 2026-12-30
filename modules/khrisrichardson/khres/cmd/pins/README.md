@@ -72,8 +72,9 @@ login. Its purl has the address:
 T: v1.4.0 # pin: pkg:generic/t?vcs_url=git+https://git.example/o/t
 ```
 
-`apply` takes a new tag only when that host says it names the commit the report
-has.
+An address with a login in it is refused where the marker is read, by its file
+and line. `apply` takes a new tag only when that host says it names the commit
+the report has.
 
 Renovate reads no date of a new commit of a Git branch, of a new tag outside
 GitHub, nor of a new archive there, so `lookup` reads them itself. A branch's
@@ -171,7 +172,8 @@ the outcome is clean without it. `apply` leaves it where it is whatever a report
 offers, with each version in `held`, and `floors` doesn't raise it. `held-fixes`
 still judges it: a vulnerability is there whoever moves the pin. A later rule
 with `enabled: true` takes it back. A marked Go module that
-[`GOPRIVATE`](#go-modules) names is skipped in the same way, with no rule.
+[`GOPRIVATE`](#go-modules) names is skipped in the same way, with no rule. It
+says nothing of a Git repository, which takes a rule as above.
 
 A rule may hold until a day, which `matchJsonata` states in this one form:
 

@@ -4,6 +4,7 @@
 package marker
 
 import (
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -159,6 +160,48 @@ func TestReadRefusesMarker(t *testing.T) {
 			if err == nil || !strings.HasPrefix(err.Error(), file+": line 2: ") {
 				t.Errorf("Read(%q) = %+v, %v; want it refused by file and line", contents, got, err)
 			}
+		}
+	}
+}
+
+// A marker with a login in an address is refused in every kind of file by its line, and no
+// message has the login, not even one about a marker that is wrong otherwise. The user of
+// an SSH address is none.
+func TestReadRefusesLogin(t *testing.T) {
+	const hidden = "hunter2"
+
+	for _, address := range []string{
+		"git+https://user:" + hidden + "@git.example/o/r",
+		"git+https://" + hidden + "@git.example/o/r",
+		"git%2Bhttps:%2F%2Fuser%3A" + hidden + "%40git.example%2Fo%2Fr",
+		"git+ssh://git:" + hidden + "@git.example/o/r",
+		"git+https://user:" + hidden + "@git.example/o/r and more",
+	} {
+		purl := "pkg:generic/r?vcs_url=" + address
+
+		for file, contents := range map[string]string{
+			yamlFile: "\nr: v1.0.0 # pin: " + purl + "\n",
+			"a.toml": "\nr = \"v1.0.0\" # pin: " + purl + "\n",
+			goFile:   "package a\nconst r = \"v1.0.0\" // pin: " + purl + "\n",
+		} {
+			_, err := Read(file, contents)
+			if !errors.Is(err, errLogin) || strings.Contains(err.Error(), hidden) ||
+				!strings.HasPrefix(err.Error(), file+": line 2: ") {
+				t.Errorf("%s with %s: %v; want it refused by its line, without the login",
+					file, address, err)
+			}
+		}
+
+		if _, err := Canonical(purl); !errors.Is(err, errLogin) {
+			t.Errorf("Canonical of %s = %v; want it refused", address, err)
+		}
+	}
+
+	for _, address := range []string{
+		"git+https://git.example/o/r", "git+ssh://git@git.example/o/r", "git+https://git.example/@o/r",
+	} {
+		if _, err := Canonical("pkg:generic/r?vcs_url=" + address); err != nil {
+			t.Errorf("Canonical of %s: %v; want no error", address, err)
 		}
 	}
 }
