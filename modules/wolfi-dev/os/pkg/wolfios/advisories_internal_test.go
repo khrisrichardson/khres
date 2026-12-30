@@ -6,13 +6,8 @@ package wolfios
 import (
 	"context"
 	"encoding/json"
-	"io"
 	"maps"
-	"net/http"
-	"net/http/httptest"
-	"net/url"
 	"slices"
-	"strconv"
 	"strings"
 	"testing"
 
@@ -58,7 +53,8 @@ func TestRaised(t *testing.T) {
 		inYAML: "# At 3.1.6-r3.\n" + cosignPin,
 		inGo:   strings.Replace(cosignGo, "const", "// At 3.1.6-r3.\nconst", 1),
 	} {
-		got, _, err := raised(t.Context(), &advisories.File{Name: file, Contents: contents}, fixes, nil)
+		got, _, err := raised(t.Context(),
+			&advisories.File{Name: file, Contents: contents}, &Fixes{Packages: fixes}, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -75,7 +71,7 @@ func TestRaisedUnmarked(t *testing.T) {
 	unmarked := strings.Replace(cosignPin, "# pin: pkg:apk/wolfi/cosign-3 ", "", 1)
 
 	file := &advisories.File{Name: inYAML, Contents: unmarked}
-	if got, _, err := raised(t.Context(), file, nil, nil); err == nil ||
+	if got, _, err := raised(t.Context(), file, &Fixes{}, nil); err == nil ||
 		!strings.Contains(err.Error(), "has no marker beside it") {
 		t.Errorf("raised of a pin with no marker = %q, %v; want an error that says so", got, err)
 	}
@@ -92,7 +88,7 @@ func TestRaisedStays(t *testing.T) {
 		"nothing": nil,
 	} {
 		got, held, err := raised(t.Context(),
-			&advisories.File{Name: inYAML, Contents: cosignPin}, fixes,
+			&advisories.File{Name: inYAML, Contents: cosignPin}, &Fixes{Packages: fixes},
 			func(*advisories.Pin, string) string { return ruled })
 		if err != nil || got != cosignPin || len(held) != 0 {
 			t.Errorf("%s: raised = %q, %v, want the pin as it was", name, got, err)
@@ -121,7 +117,8 @@ func TestRaisedWithin(t *testing.T) {
 		{"part of the way", []string{part}, part, []string{secondAdvisory, thirdAdvisory}},
 		{"nowhere", nil, pinnedVersion, []string{firstAdvisory, secondAdvisory, thirdAdvisory}},
 	} {
-		got, held, err := raised(t.Context(), &advisories.File{Name: inGo, Contents: cosignGo}, fixes,
+		got, held, err := raised(t.Context(),
+			&advisories.File{Name: inGo, Contents: cosignGo}, &Fixes{Packages: fixes},
 			func(of *advisories.Pin, version string) string {
 				if *of == pin && slices.Contains(c.takes, version) {
 					return ""
@@ -138,24 +135,6 @@ func TestRaisedWithin(t *testing.T) {
 			!slices.Equal(held[0].Vulnerabilities, c.left) {
 			t.Errorf("%s: held = %+v; want %s for %v", c.name, held, fixVersion, c.left)
 		}
-	}
-}
-
-// Of Wolfi's security database, only the pinned packages' fixes are kept,
-// without the "0" that lists the advisories that never affected a package.
-func TestSecurityFixes(t *testing.T) {
-	db := `{"packages":[
-		{"pkg":{"name":"cosign-3","secfixes":{"0":["CVE-0"],"3.1.7-r0":["CGA-2","CGA-1"]}}},
-		{"pkg":{"name":"unpinned","secfixes":{"1-r0":["CGA-3"]}}}]}`
-
-	got, err := securityFixes([]byte(db), map[string][]string{cosignPackage: {pinnedVersion}})
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	want := map[string][]string{fixVersion: {firstAdvisory, secondAdvisory}}
-	if len(got) != 1 || !maps.EqualFunc(got[cosignPackage], want, slices.Equal) {
-		t.Errorf("securityFixes = %v, want %s's %v", got, cosignPackage, want)
 	}
 }
 
@@ -182,7 +161,7 @@ func TestAdvisoriesRegistered(t *testing.T) {
 		t.Fatalf("Pinned = %v, %v, want %v", pinned, err, want)
 	}
 
-	section, err := json.Marshal(fixes{Packages: map[string]map[string][]string{
+	section, err := json.Marshal(Fixes{Packages: map[string]map[string][]string{
 		cosignPackage: {fixVersion: {firstAdvisory}},
 	}})
 	if err != nil {
@@ -203,45 +182,6 @@ func TestAdvisoriesRegistered(t *testing.T) {
 
 	if got, err := advisories.Raise(file, "a/go.mod", cosignPin); err != nil || got != cosignPin {
 		t.Errorf("Raise of a file Wolfi pins nothing in = %q, %v, want it unchanged", got, err)
-	}
-}
-
-// overLimit returns a client whose every request a test server answers with
-// a body of limit+1 bytes, one more than a read of at most limit allows.
-func overLimit(t *testing.T, limit int64) *http.Client {
-	t.Helper()
-
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = io.WriteString(w, strings.Repeat(" ", int(limit)+1))
-	}))
-	t.Cleanup(srv.Close)
-
-	target, err := url.Parse(srv.URL)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	return &http.Client{Transport: roundTripper(func(r *http.Request) (*http.Response, error) {
-		r = r.Clone(r.Context())
-		r.URL.Scheme, r.URL.Host = target.Scheme, target.Host
-
-		return http.DefaultTransport.RoundTrip(r)
-	})}
-}
-
-// roundTripper is an http.RoundTripper as a function.
-type roundTripper func(*http.Request) (*http.Response, error)
-
-func (f roundTripper) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
-
-// TestSecurityLimit checks that a security database one byte over
-// securityLimit fails, naming the limit, and is never read cut short.
-func TestSecurityLimit(t *testing.T) {
-	limit := strconv.Itoa(securityLimit)
-
-	_, err := fetchFixes(t.Context(), overLimit(t, securityLimit), nil)
-	if err == nil || !strings.Contains(err.Error(), limit) {
-		t.Errorf("fetchFixes of an oversized database = %v, want a failure naming %s", err, limit)
 	}
 }
 

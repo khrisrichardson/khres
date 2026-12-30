@@ -11,7 +11,8 @@
 // crates, so it takes only those.
 //
 // It asks osv.dev in one batch query per 1,000 packages and reads each
-// vulnerability found once, with the HTTP client its caller gives it. The batch query
+// vulnerability found once, with the HTTP client its caller gives it. OfPackage instead
+// reads all that is known of one package in a request for each page. A query
 // is a POST, which it marks as safe to repeat as net/http documents, so a client that
 // retries can send it again.
 package osv
@@ -209,6 +210,57 @@ func Vulnerabilities(ctx context.Context, client *http.Client, pkgs []Package) (
 	}
 
 	return records(ctx, client, pkgs)
+}
+
+// OfPackage returns every record osv.dev has of the package name in ecosystem, whichever
+// versions each affects, in the order osv.dev gives them. It asks for whole records, a page
+// at a time, with client, so a package with hundreds of them takes a request or a few, where
+// Vulnerabilities reads each one by itself.
+func OfPackage(ctx context.Context, client *http.Client, ecosystem, name string) (
+	[]*Vulnerability, error,
+) {
+	if client == nil {
+		return nil, errors.New("osv: no HTTP client")
+	}
+
+	type named struct {
+		Ecosystem string `json:"ecosystem"`
+		Name      string `json:"name"`
+	}
+
+	ask := struct {
+		Package named  `json:"package"`
+		Page    string `json:"page_token,omitempty"`
+	}{Package: named{Ecosystem: ecosystem, Name: name}}
+
+	var all []*Vulnerability
+
+	for {
+		body, err := json.Marshal(ask)
+		if err != nil {
+			return nil, fmt.Errorf("encode the query: %w", err)
+		}
+
+		var page struct {
+			Vulns []*Vulnerability `json:"vulns"`
+			Next  string           `json:"next_page_token"`
+		}
+		if err := send(ctx, client, http.MethodPost, API+"/query", body, &page); err != nil {
+			return nil, err
+		}
+
+		all = append(all, page.Vulns...)
+
+		if page.Next == "" {
+			return all, nil
+		}
+
+		if page.Next == ask.Page {
+			return nil, fmt.Errorf("osv: %s %s: a page names itself as the next", ecosystem, name)
+		}
+
+		ask.Page = page.Next
+	}
 }
 
 // readers bounds how many records are read at once by records: enough that a few
@@ -462,11 +514,13 @@ func (p Package) at(version string) Package {
 
 // Vulnerability is the part of an osv.dev record Fix reads, what it affects,
 // when osv.dev last modified it, and the IDs other databases give the same
-// vulnerability.
+// vulnerability. Upstream are those of the vulnerabilities that a distribution's record,
+// such as one of Wolfi's, is about.
 type Vulnerability struct {
 	ID       string     `json:"id"`
 	Modified string     `json:"modified,omitempty"`
 	Aliases  []string   `json:"aliases,omitempty"`
+	Upstream []string   `json:"upstream,omitempty"`
 	Affected []Affected `json:"affected"`
 }
 

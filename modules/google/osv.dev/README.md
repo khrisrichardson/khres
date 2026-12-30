@@ -31,7 +31,8 @@ is how osv.dev orders those of Go modules, npm packages and crates, so it takes
 only those.
 
 It asks osv.dev in one batch query per 1,000 packages and reads each
-vulnerability found once, with the HTTP client its caller gives it. The batch
+vulnerability found once, with the HTTP client its caller gives it. OfPackage
+instead reads all that is known of one package in a request for each page. A
 query is a POST, which it marks as safe to repeat as net/http documents, so a
 client that retries can send it again.
 

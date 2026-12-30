@@ -315,11 +315,13 @@ func (r *VulnValidate) Npm(ws *Workspace) *Check { // vuln-validate (../../npm.g
 
 // Packages fails when a pinned Wolfi package has a vulnerability a later version fixes.
 //
-// It asks osv.dev, in one query, which vulnerabilities affect each Wolfi
-// package version a YAML or Go file pins, as Chainguard's advisories for Wolfi tell
-// it, and reads each one's record for the versions that fix it, in Wolfi's
-// version order. One that a later version fixes fails until the pin moves,
-// which the weekly upgrade does, or a run of it by hand does at once. One that
+// It asks osv.dev and Wolfi's own security database which versions fix the known
+// vulnerabilities of each Wolfi package a YAML or Go file pins, since each lists fixes that
+// the other lacks, and compares them with the pin in Wolfi's version order. When one of
+// the two can't be read, it could not run. A vulnerability that a later version fixes
+// fails until the pin moves, which the weekly upgrade does, or a run of it by hand does
+// at once. When Wolfi's index has no such version, the finding says so and which
+// database lists it. One that
 // no version fixes yet, which Chainguard marks pending an upstream fix, does
 // not fail, since no move clears it; Binaries holds the Go binaries among the
 // package's files to what they reach.
@@ -327,7 +329,7 @@ func (r *VulnValidate) Npm(ws *Workspace) *Check { // vuln-validate (../../npm.g
 // Its receipt examines each pinned Wolfi package version, as
 // pkg:apk/wolfi/<name>@<version>, and finds each with a vulnerability a later
 // version fixes.
-func (r *VulnValidate) Packages(ws *Workspace) *Check { // vuln-validate (../../packages.go:50:1)
+func (r *VulnValidate) Packages(ws *Workspace) *Check { // vuln-validate (../../packages.go:51:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("packages")
 	q = q.Arg("ws", ws)
