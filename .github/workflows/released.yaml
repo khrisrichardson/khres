@@ -9,7 +9,7 @@
 #
 # - none: they reach no vulnerability with a fix, and the run passes.
 # - release: main's images no longer reach some of what they do, so this starts
-#   release.yaml, which releases main's newest commit if its checks passed.
+#   release.yaml, which releases main's newest commit once its checks pass.
 # - upgrade: main's images still reach all of it, so a release would ship it
 #   again. This starts upgrade.yaml, unless one began in the last six hours, and
 #   fails; once main has the fix, the next day's run releases it.
@@ -112,10 +112,15 @@ jobs:
           shipped=$(gh api "repos/$REPO/commits/$RELEASE" --jq .sha)
           [ "$newest" != "$shipped" ] ||
             stop "$RELEASE is main's newest commit already, so another release would be the same."
-          passed=$(gh run list -R "$REPO" --workflow check.yaml --branch main --event push \
-            --commit "$newest" --status success --limit 1 --json headSha --jq length)
-          [ "$passed" = 1 ] ||
-            stop "main has a fix, but the checks of $newest have not passed, so the next run releases it."
+          # The release waits for checks that are queued or running, so only
+          # ones that ended without passing, or never started, stop it here.
+          checks=$(gh run list -R "$REPO" --workflow check.yaml --branch main --event push \
+            --commit "$newest" --limit 1 --json status,conclusion \
+            --jq '.[0] | if . == null then "missing" elif .status == "completed" then .conclusion else "under way" end')
+          case $checks in
+          success | "under way") ;;
+          *) stop "main has a fix, but the checks of $newest have not passed ($checks), so none started." ;;
+          esac
           gh workflow run release.yaml -R "$REPO" --ref main
           echo "Started release.yaml, to publish $VERSION with the fix" >>"$GITHUB_STEP_SUMMARY"
           ;;
