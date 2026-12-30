@@ -177,6 +177,34 @@ table, for any README that holds a `vulnerabilities` region.
 | [`pkg/vex`](pkg/vex)           | Finds a workspace's OpenVEX documents by their JSON-LD context, wherever the workspace keeps them, and reads and writes them with the OpenVEX project's own Go library                                                      | no       |
 | [`pkg/vulnjson`](pkg/vulnjson) | Reads the output of govulncheck -format json: a stream of messages, one JSON object each, of which it reads the findings                                                                                                    | yes      |
 
+<details><summary>go get modules/golang/vuln/pkg/prebuilt</summary>
+
+```bash
+# COMMIT is the one that a release's notes name.
+at=github.com/khrisrichardson/khres/modules
+go get "$at/golang/vuln/pkg/prebuilt@$COMMIT" \
+	"$at/cli/cli@$COMMIT" \
+	"$at/golang/go/pkg@$COMMIT" \
+	"$at/khrisrichardson/khres/engine@$COMMIT" \
+	"$at/khrisrichardson/khres/pkg@$COMMIT" \
+	"$at/kptdev/krm-functions-catalog/pkg@$COMMIT" \
+	"$at/kubernetes-sigs/kustomize@$COMMIT" \
+	"$at/yaml/go-yaml/pkg@$COMMIT"
+```
+
+</details>
+
+<details><summary>go get modules/golang/vuln/pkg</summary>
+
+```bash
+# COMMIT is the one that a release's notes name.
+at=github.com/khrisrichardson/khres/modules
+go get "$at/golang/vuln/pkg@$COMMIT" \
+	"$at/khrisrichardson/khres/engine@$COMMIT"
+```
+
+</details>
+
 <details><summary>pkg/prebuilt</summary>
 
 Package prebuilt finds the packages whose prebuilt binaries a workspace pins,

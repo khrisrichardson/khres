@@ -81,6 +81,78 @@ packages need.
 | [`pkg/sources`](pkg/sources)                                                         | Names where what a module runs with comes from, each source by its Package URL (purl, ECMA-427) and no version: a Wolfi, npm or crates.io package, a GitHub repository, an image, or a file a URL downloads                                                                                                                           | yes      |
 | [`suppression`](suppression)                                                         | Judges the reason a comment gives for silencing a linter, where that comment is meant to be removed later                                                                                                                                                                                                                             | yes      |
 
+<details><summary>go get modules/khrisrichardson/khres/checks</summary>
+
+```bash
+# COMMIT is the one that a release's notes name.
+at=github.com/khrisrichardson/khres/modules
+go get "$at/khrisrichardson/khres/checks@$COMMIT" \
+	"$at/khrisrichardson/khres/engine@$COMMIT" \
+	"$at/khrisrichardson/khres/outcome@$COMMIT" \
+	"$at/khrisrichardson/khres/pkg@$COMMIT"
+```
+
+</details>
+
+<details><summary>go get modules/khrisrichardson/khres/engine</summary>
+
+```bash
+# COMMIT is the one that a release's notes name.
+at=github.com/khrisrichardson/khres/modules
+go get "$at/khrisrichardson/khres/engine@$COMMIT"
+```
+
+</details>
+
+<details><summary>go get modules/khrisrichardson/khres/formatter</summary>
+
+```bash
+# COMMIT is the one that a release's notes name.
+at=github.com/khrisrichardson/khres/modules
+go get "$at/khrisrichardson/khres/formatter@$COMMIT" \
+	"$at/dagger/dagger/pkg@$COMMIT" \
+	"$at/khrisrichardson/khres/engine@$COMMIT" \
+	"$at/khrisrichardson/khres/outcome@$COMMIT"
+```
+
+</details>
+
+<details><summary>go get modules/khrisrichardson/khres/outcome</summary>
+
+```bash
+# COMMIT is the one that a release's notes name.
+at=github.com/khrisrichardson/khres/modules
+go get "$at/khrisrichardson/khres/outcome@$COMMIT"
+```
+
+</details>
+
+<details><summary>go get modules/khrisrichardson/khres/pkg</summary>
+
+```bash
+# COMMIT is the one that a release's notes name.
+at=github.com/khrisrichardson/khres/modules
+go get "$at/khrisrichardson/khres/pkg@$COMMIT" \
+	"$at/golang/go/pkg@$COMMIT" \
+	"$at/google/osv.dev/pkg@$COMMIT" \
+	"$at/khrisrichardson/khres/engine@$COMMIT" \
+	"$at/kptdev/krm-functions-catalog/pkg@$COMMIT" \
+	"$at/kubernetes-sigs/kustomize@$COMMIT" \
+	"$at/yaml/go-yaml/pkg@$COMMIT"
+```
+
+</details>
+
+<details><summary>go get modules/khrisrichardson/khres/suppression</summary>
+
+```bash
+# COMMIT is the one that a release's notes name.
+at=github.com/khrisrichardson/khres/modules
+go get "$at/khrisrichardson/khres/suppression@$COMMIT"
+```
+
+</details>
+
 <details><summary>checks</summary>
 
 Package checks defines a check, and a generator, as a value, with no Dagger in

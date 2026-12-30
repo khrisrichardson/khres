@@ -162,6 +162,20 @@ The pin transformers are built on the Go packages in [`pkg`](pkg):
 | [`pkg/version/policy`](pkg/version/policy)                   | Selects one version from a list of candidates, in SemVer, numerical or alphabetical order                                                                                                                                                                                                             | yes      |
 | [`pkg/yaml/layout`](pkg/yaml/layout)                         | Formats YAML as kyaml writes it, and changes its layout alone                                                                                                                                                                                                                                         | yes      |
 
+<details><summary>go get modules/kubernetes-sigs/kustomize</summary>
+
+```bash
+# COMMIT is the one that a release's notes name.
+at=github.com/khrisrichardson/khres/modules
+go get "$at/kubernetes-sigs/kustomize@$COMMIT" \
+	"$at/golang/go/pkg@$COMMIT" \
+	"$at/khrisrichardson/khres/engine@$COMMIT" \
+	"$at/kptdev/krm-functions-catalog/pkg@$COMMIT" \
+	"$at/yaml/go-yaml/pkg@$COMMIT"
+```
+
+</details>
+
 <details><summary>pkg/krm/document</summary>
 
 Package document finds the KRM documents of one apiVersion and kind, wherever

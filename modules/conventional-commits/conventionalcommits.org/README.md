@@ -70,6 +70,28 @@ cd modules/conventional-commits/conventionalcommits.org/pkg && go test ./...
 | [`pkg/breaking`](pkg/breaking) | Judges whether a commit that breaks what a consumer uses says so: it finds the commits such a check compares, the newest release's, HEAD and HEAD's first parent, and reports each break HEAD makes while its message is not marked breaking, as package release reads it | no       |
 | [`pkg/release`](pkg/release)   | Holds the commit grammar: a Conventional Commits header, and trailers of the keys it knows, which conventionalcommits-org-validate holds every commit of this repository to                                                                                               | yes      |
 
+<details><summary>go get modules/conventional-commits/conventionalcommits.org/pkg/breaking</summary>
+
+```bash
+# COMMIT is the one that a release's notes name.
+at=github.com/khrisrichardson/khres/modules
+go get "$at/conventional-commits/conventionalcommits.org/pkg/breaking@$COMMIT" \
+	"$at/conventional-commits/conventionalcommits.org/pkg@$COMMIT" \
+	"$at/khrisrichardson/khres/outcome@$COMMIT"
+```
+
+</details>
+
+<details><summary>go get modules/conventional-commits/conventionalcommits.org/pkg</summary>
+
+```bash
+# COMMIT is the one that a release's notes name.
+at=github.com/khrisrichardson/khres/modules
+go get "$at/conventional-commits/conventionalcommits.org/pkg@$COMMIT"
+```
+
+</details>
+
 <details><summary>pkg/breaking</summary>
 
 Package breaking judges whether a commit that breaks what a consumer uses says

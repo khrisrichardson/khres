@@ -78,6 +78,42 @@ works on it, and Node.js runs in its first support tier.
 | [`pkg/install`](pkg/install) | Installs on a Linux host, with no apk and no container, the tools whose modules install them from a Wolfi package                  | no       |
 | [`pkg/wolfios`](pkg/wolfios) | Reads the Wolfi packages a module pins, in YAML or Go: the pins whose marker names a package of Wolfi, as # pin: pkg:apk/wolfi/git | no       |
 
+<details><summary>go get modules/wolfi-dev/os/pkg/install</summary>
+
+```bash
+# COMMIT is the one that a release's notes name.
+at=github.com/khrisrichardson/khres/modules
+go get "$at/wolfi-dev/os/pkg/install@$COMMIT" \
+	"$at/alpinelinux/apk-tools@$COMMIT" \
+	"$at/golang/go/pkg@$COMMIT" \
+	"$at/google/osv.dev/pkg@$COMMIT" \
+	"$at/khrisrichardson/khres/engine@$COMMIT" \
+	"$at/khrisrichardson/khres/pkg@$COMMIT" \
+	"$at/kptdev/krm-functions-catalog/pkg@$COMMIT" \
+	"$at/kubernetes-sigs/kustomize@$COMMIT" \
+	"$at/wolfi-dev/os/pkg@$COMMIT" \
+	"$at/yaml/go-yaml/pkg@$COMMIT"
+```
+
+</details>
+
+<details><summary>go get modules/wolfi-dev/os/pkg</summary>
+
+```bash
+# COMMIT is the one that a release's notes name.
+at=github.com/khrisrichardson/khres/modules
+go get "$at/wolfi-dev/os/pkg@$COMMIT" \
+	"$at/golang/go/pkg@$COMMIT" \
+	"$at/google/osv.dev/pkg@$COMMIT" \
+	"$at/khrisrichardson/khres/engine@$COMMIT" \
+	"$at/khrisrichardson/khres/pkg@$COMMIT" \
+	"$at/kptdev/krm-functions-catalog/pkg@$COMMIT" \
+	"$at/kubernetes-sigs/kustomize@$COMMIT" \
+	"$at/yaml/go-yaml/pkg@$COMMIT"
+```
+
+</details>
+
 <details><summary>pkg/install</summary>
 
 Package install installs on a Linux host, with no apk and no container, the

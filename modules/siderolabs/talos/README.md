@@ -282,6 +282,22 @@ go -C internal/integration test -v ./... -args -talos.endpoint="$ENDPOINT" \
 | [`pkg/port`](pkg/port)         | Reads the marks of the Go files that port Talos code                                                                                                                                                                                        | no       |
 | [`pkg/releases`](pkg/releases) | Finds the Talos releases a workspace pins, in YAML and Go                                                                                                                                                                                   | no       |
 
+<details><summary>go get modules/siderolabs/talos/pkg</summary>
+
+```bash
+# COMMIT is the one that a release's notes name.
+at=github.com/khrisrichardson/khres/modules
+go get "$at/siderolabs/talos/pkg@$COMMIT" \
+	"$at/golang/go/pkg@$COMMIT" \
+	"$at/khrisrichardson/khres/engine@$COMMIT" \
+	"$at/khrisrichardson/khres/pkg@$COMMIT" \
+	"$at/kptdev/krm-functions-catalog/pkg@$COMMIT" \
+	"$at/kubernetes-sigs/kustomize@$COMMIT" \
+	"$at/yaml/go-yaml/pkg@$COMMIT"
+```
+
+</details>
+
 <details><summary>pkg/bounds</summary>
 
 Package bounds keeps the Kubernetes a cluster pins within what its Talos

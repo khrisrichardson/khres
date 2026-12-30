@@ -147,6 +147,16 @@ another repository's configuration runs without them:
 | :--------------------------------------- | :------------------------------------------------------------------------------- | :------- |
 | [`pkg/configuration`](pkg/configuration) | Tells which configuration golangci-lint uses, and whether a repository chose one | yes      |
 
+<details><summary>go get modules/golangci/golangci-lint/pkg</summary>
+
+```bash
+# COMMIT is the one that a release's notes name.
+at=github.com/khrisrichardson/khres/modules
+go get "$at/golangci/golangci-lint/pkg@$COMMIT"
+```
+
+</details>
+
 <details><summary>pkg/configuration</summary>
 
 Package configuration tells which configuration golangci-lint uses, and whether

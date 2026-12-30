@@ -127,6 +127,40 @@ where it publishes one, or the install fails.
 | [`pkg/pins`](pkg/pins)         | Registers how the version an npm package is pinned at is looked up, so a program that moves pins asks npm's registry when it imports this package | no       |
 | [`pkg/registry`](pkg/registry) | Reads an npm package's install metadata from an npm registry                                                                                      | yes      |
 
+<details><summary>go get modules/npm/cli/pkg/pins</summary>
+
+```bash
+# COMMIT is the one that a release's notes name.
+at=github.com/khrisrichardson/khres/modules
+go get "$at/npm/cli/pkg/pins@$COMMIT" \
+	"$at/golang/go/pkg@$COMMIT" \
+	"$at/google/osv.dev/pkg@$COMMIT" \
+	"$at/khrisrichardson/khres/engine@$COMMIT" \
+	"$at/khrisrichardson/khres/pkg@$COMMIT" \
+	"$at/kptdev/krm-functions-catalog/pkg@$COMMIT" \
+	"$at/kubernetes-sigs/kustomize@$COMMIT" \
+	"$at/npm/cli@$COMMIT" \
+	"$at/yaml/go-yaml/pkg@$COMMIT"
+```
+
+</details>
+
+<details><summary>go get modules/npm/cli</summary>
+
+```bash
+# COMMIT is the one that a release's notes name.
+at=github.com/khrisrichardson/khres/modules
+go get "$at/npm/cli@$COMMIT" \
+	"$at/git/git@$COMMIT" \
+	"$at/golang/go/pkg@$COMMIT" \
+	"$at/google/osv.dev/pkg@$COMMIT" \
+	"$at/kptdev/krm-functions-catalog/pkg@$COMMIT" \
+	"$at/kubernetes-sigs/kustomize@$COMMIT" \
+	"$at/yaml/go-yaml/pkg@$COMMIT"
+```
+
+</details>
+
 <details><summary>pkg/registry</summary>
 
 Package registry reads an npm package's install metadata from an npm registry.

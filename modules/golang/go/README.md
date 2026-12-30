@@ -288,6 +288,41 @@ a schedule, with a `--nonce` of its own for each run.
 | [`pkg/replaces`](pkg/replaces)           | Writes the replaces of a repository's own Go modules, from any tree                                                                                                                                                                                                                                                                                                                  | no       |
 | [`pkg/vulnerability`](pkg/vulnerability) | Registers with the advisories package the source of the known vulnerabilities of the Go modules a workspace requires: their records from osv.dev, each vulnerability once, as the Go vulnerability database's record when there is one, and the requirements of each release that fixes one, so a floor raises go.mod offline                                                        | no       |
 
+<details><summary>go get modules/golang/go/pkg</summary>
+
+```bash
+# COMMIT is the one that a release's notes name.
+at=github.com/khrisrichardson/khres/modules
+go get "$at/golang/go/pkg@$COMMIT" \
+	"$at/google/osv.dev/pkg@$COMMIT" \
+	"$at/khrisrichardson/khres/engine@$COMMIT" \
+	"$at/khrisrichardson/khres/pkg@$COMMIT" \
+	"$at/kptdev/krm-functions-catalog/pkg@$COMMIT" \
+	"$at/yaml/go-yaml/pkg@$COMMIT"
+```
+
+</details>
+
+<details><summary>go get modules/golang/go/pkg/install</summary>
+
+```bash
+# COMMIT is the one that a release's notes name.
+at=github.com/khrisrichardson/khres/modules
+go get "$at/golang/go/pkg/install@$COMMIT" \
+	"$at/alpinelinux/apk-tools@$COMMIT" \
+	"$at/golang/go/pkg@$COMMIT" \
+	"$at/google/osv.dev/pkg@$COMMIT" \
+	"$at/khrisrichardson/khres/engine@$COMMIT" \
+	"$at/khrisrichardson/khres/pkg@$COMMIT" \
+	"$at/kptdev/krm-functions-catalog/pkg@$COMMIT" \
+	"$at/kubernetes-sigs/kustomize@$COMMIT" \
+	"$at/wolfi-dev/os/pkg@$COMMIT" \
+	"$at/wolfi-dev/os/pkg/install@$COMMIT" \
+	"$at/yaml/go-yaml/pkg@$COMMIT"
+```
+
+</details>
+
 <details><summary>pkg/build</summary>
 
 Package build builds a Go command from another project's source.

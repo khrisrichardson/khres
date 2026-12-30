@@ -23,6 +23,22 @@ distribution beneath it.
 | [`pkg/locked`](pkg/locked)                       | Reads the files of a package an apko lock file holds, with no apk and nothing installed, so a program can take a tool out of the package a module installs it from | yes      |
 | [`pkg/locked/lockedtest`](pkg/locked/lockedtest) | Makes packages in apk's format, and the locks that name them, for the tests of what reads them with locked                                                         | yes      |
 
+<details><summary>go get modules/alpinelinux/apk-tools</summary>
+
+```bash
+# COMMIT is the one that a release's notes name.
+at=github.com/khrisrichardson/khres/modules
+go get "$at/alpinelinux/apk-tools@$COMMIT" \
+	"$at/git/git@$COMMIT" \
+	"$at/golang/go/pkg@$COMMIT" \
+	"$at/google/osv.dev/pkg@$COMMIT" \
+	"$at/kptdev/krm-functions-catalog/pkg@$COMMIT" \
+	"$at/kubernetes-sigs/kustomize@$COMMIT" \
+	"$at/yaml/go-yaml/pkg@$COMMIT"
+```
+
+</details>
+
 <details><summary>pkg/locked</summary>
 
 Package locked reads the files of a package an apko lock file holds, with no apk

@@ -118,6 +118,40 @@ change.
 | [`pkg/crate`](pkg/crate) | Names a crate of crates.io: its page, its file in the index and each version's download                                                         | yes      |
 | [`pkg/pins`](pkg/pins)   | Registers how the version a crate is pinned at is looked up, so a program that moves pins asks the crates.io index when it imports this package | no       |
 
+<details><summary>go get modules/rust-lang/cargo</summary>
+
+```bash
+# COMMIT is the one that a release's notes name.
+at=github.com/khrisrichardson/khres/modules
+go get "$at/rust-lang/cargo@$COMMIT" \
+	"$at/git/git@$COMMIT" \
+	"$at/golang/go/pkg@$COMMIT" \
+	"$at/google/osv.dev/pkg@$COMMIT" \
+	"$at/kptdev/krm-functions-catalog/pkg@$COMMIT" \
+	"$at/kubernetes-sigs/kustomize@$COMMIT" \
+	"$at/yaml/go-yaml/pkg@$COMMIT"
+```
+
+</details>
+
+<details><summary>go get modules/rust-lang/cargo/pkg/pins</summary>
+
+```bash
+# COMMIT is the one that a release's notes name.
+at=github.com/khrisrichardson/khres/modules
+go get "$at/rust-lang/cargo/pkg/pins@$COMMIT" \
+	"$at/golang/go/pkg@$COMMIT" \
+	"$at/google/osv.dev/pkg@$COMMIT" \
+	"$at/khrisrichardson/khres/engine@$COMMIT" \
+	"$at/khrisrichardson/khres/pkg@$COMMIT" \
+	"$at/kptdev/krm-functions-catalog/pkg@$COMMIT" \
+	"$at/kubernetes-sigs/kustomize@$COMMIT" \
+	"$at/rust-lang/cargo@$COMMIT" \
+	"$at/yaml/go-yaml/pkg@$COMMIT"
+```
+
+</details>
+
 <details><summary>pkg/crate</summary>
 
 Package crate names a crate of crates.io: its page, its file in the index and

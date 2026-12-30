@@ -81,6 +81,17 @@ dagger call shellcheck --source=. with-exec --args=scripts/example.sh ctr stdout
 | :------------------------------- | :---------------------------------------------------------------------------------------------------------------- | :------- |
 | [`pkg/directive`](pkg/directive) | Judges the directives that silence ShellCheck, # shellcheck disable=, in a script or in a file that holds scripts | yes      |
 
+<details><summary>go get modules/koalaman/shellcheck/pkg</summary>
+
+```bash
+# COMMIT is the one that a release's notes name.
+at=github.com/khrisrichardson/khres/modules
+go get "$at/koalaman/shellcheck/pkg@$COMMIT" \
+	"$at/khrisrichardson/khres/suppression@$COMMIT"
+```
+
+</details>
+
 <details><summary>pkg/directive</summary>
 
 Package directive judges the directives that silence ShellCheck, # shellcheck

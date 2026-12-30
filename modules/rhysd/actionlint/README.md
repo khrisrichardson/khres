@@ -63,6 +63,17 @@ dagger check actionlint-validate/composite-actions
 | [`pkg/action`](pkg/action)     | Presents a composite GitHub action to actionlint               | yes      |
 | [`pkg/workflow`](pkg/workflow) | Registers GitHub Actions workflows with the engine's discovery | yes      |
 
+<details><summary>go get modules/rhysd/actionlint/pkg</summary>
+
+```bash
+# COMMIT is the one that a release's notes name.
+at=github.com/khrisrichardson/khres/modules
+go get "$at/rhysd/actionlint/pkg@$COMMIT" \
+	"$at/khrisrichardson/khres/engine@$COMMIT"
+```
+
+</details>
+
 <details><summary>pkg/action</summary>
 
 Package action presents a composite GitHub action to actionlint.

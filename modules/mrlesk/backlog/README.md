@@ -14,6 +14,17 @@ would match the directory and each file in it.
 | :----------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
 | [`pkg/tasks`](pkg/tasks) | Reads which tasks a repository keeps with Backlog.md, which holds each as a Markdown file named by its ID, such as "backlog/tasks/proj-12 - Fix the door.md" | yes      |
 
+<details><summary>go get modules/mrlesk/backlog/pkg</summary>
+
+```bash
+# COMMIT is the one that a release's notes name.
+at=github.com/khrisrichardson/khres/modules
+go get "$at/mrlesk/backlog/pkg@$COMMIT" \
+	"$at/khrisrichardson/khres/engine@$COMMIT"
+```
+
+</details>
+
 <details><summary>pkg/tasks</summary>
 
 Package tasks reads which tasks a repository keeps with Backlog.md, which holds

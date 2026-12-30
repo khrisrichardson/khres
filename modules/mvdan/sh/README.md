@@ -59,6 +59,17 @@ There, run them one at a time, each with its own `--generator`.
 | :------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :------- |
 | [`pkg/script`](pkg/script) | Registers the workspace's shell scripts with the engine's discovery: Patterns, a stand-in for every file shfmt -f may take for a script, by a shell's extension or a shebang, and Files, the hand-written ones as a collection, each script an item a check runs for on its own | no       |
 
+<details><summary>go get modules/mvdan/sh/pkg</summary>
+
+```bash
+# COMMIT is the one that a release's notes name.
+at=github.com/khrisrichardson/khres/modules
+go get "$at/mvdan/sh/pkg@$COMMIT" \
+	"$at/khrisrichardson/khres/engine@$COMMIT"
+```
+
+</details>
+
 <details><summary>pkg/script</summary>
 
 Package script registers the workspace's shell scripts with the engine's

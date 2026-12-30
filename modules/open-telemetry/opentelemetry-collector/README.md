@@ -20,6 +20,16 @@ passes says nowhere else.
 | :------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
 | [`pkg/traced`](pkg/traced) | Summarizes where a job's commands spent their time, from the spans an OpenTelemetry collector's file exporter wrote: one JSON object of resource spans per line | yes      |
 
+<details><summary>go get modules/open-telemetry/opentelemetry-collector</summary>
+
+```bash
+# COMMIT is the one that a release's notes name.
+at=github.com/khrisrichardson/khres/modules
+go get "$at/open-telemetry/opentelemetry-collector@$COMMIT"
+```
+
+</details>
+
 <details><summary>pkg/traced</summary>
 
 Package traced summarizes where a job's commands spent their time, from the

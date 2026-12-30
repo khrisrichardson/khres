@@ -96,6 +96,17 @@ that holds the table out of Prettier.
 | [`pkg/markdown/table`](pkg/markdown/table)             | Writes Markdown tables as Prettier lays them out, so that a generator's table is one Prettier leaves alone, with no Prettier in the generator                                                                                                                                                                                                                                      | yes      |
 | [`pkg/secret`](pkg/secret)                             | Names the Dagger secrets a run sets by what they hold, so values whose content differs never share a secret, and one value set twice in a run is one secret                                                                                                                                                                                                                        | no       |
 
+<details><summary>go get modules/dagger/dagger/pkg</summary>
+
+```bash
+# COMMIT is the one that a release's notes name.
+at=github.com/khrisrichardson/khres/modules
+go get "$at/dagger/dagger/pkg@$COMMIT" \
+	"$at/khrisrichardson/khres/engine@$COMMIT"
+```
+
+</details>
+
 <details><summary>pkg/dagger/compatibility</summary>
 
 Package compatibility compares the interfaces of a workspace's Dagger modules,
