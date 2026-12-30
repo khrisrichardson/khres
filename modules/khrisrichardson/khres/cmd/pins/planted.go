@@ -497,6 +497,12 @@ func updatePolicyControls() []control.Control {
 			Run: client("v0.5.0 // indirect", allowed, plantedBehind),
 		},
 		{
+			Check: updatePolicyCheck, Input: "a client that a replace directive puts ahead",
+			Want: outcome.Findings, At: plantedMod, Says: clientAheadRule,
+			Run: client("v0.4.0\n\nreplace example.com/gadget => example.com/gadget v0.5.0",
+				allowed, plantedBehind),
+		},
+		{
 			Check: updatePolicyCheck, Input: "a client with no version to move to",
 			Want: outcome.Findings, At: updates.File, Says: clientNowhereRule,
 			Run: client("v0.4.0", ">=0.6.0 <0.5.0", plantedBehind),

@@ -224,7 +224,7 @@ func TestRefused(t *testing.T) {
 				return
 			}
 
-			if _, _, err = behind.Check(t.Context(), c.source, []string{c.statement}); err == nil {
+			if _, err = behind.Check(t.Context(), c.source, []string{c.statement}); err == nil {
 				t.Error("Check judges what Rules refuses")
 			}
 		})
@@ -285,16 +285,17 @@ func TestCheck(t *testing.T) {
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			wrong, files, err := behind.Check(t.Context(),
+			checked, err := behind.Check(t.Context(),
 				apply(t, workspace(c.version, c.rules), c.statement), []string{c.statement})
 			if err != nil {
 				t.Fatal(err)
 			}
 
-			if !slices.Contains(files, first) {
-				t.Errorf("Check examined %q, want %s among them", files, first)
+			if !slices.Contains(checked.Files, first) {
+				t.Errorf("Check examined %q, want %s among them", checked.Files, first)
 			}
 
+			wrong := checked.Wrong
 			if len(wrong) != len(c.want) {
 				t.Fatalf("Check = %+v, want %d", wrong, len(c.want))
 			}
@@ -310,8 +311,78 @@ func TestCheck(t *testing.T) {
 		})
 	}
 
-	if wrong, files, err := behind.Check(t.Context(), tree.Files{}, nil); err != nil ||
-		len(wrong)+len(files) > 0 {
-		t.Errorf("Check without a statement = %+v, %q, %v, want nothing", wrong, files, err)
+	if checked, err := behind.Check(t.Context(), tree.Files{}, nil); err != nil ||
+		len(checked.Wrong)+len(checked.Files)+len(checked.Unjudged) > 0 {
+		t.Errorf("Check without a statement = %+v, %v, want nothing", checked, err)
+	}
+}
+
+// A client that a go.mod replaces by another version of itself is judged by that version, and
+// one it reads from elsewhere is named as not judged. Neither has a rule, since nothing moves it.
+func TestReplaced(t *testing.T) {
+	const (
+		statement = client + "@0.{{minor}} " + server
+		requires  = "module example.com/a\n\nrequire example.com/client v0.38.1\n\n"
+		ahead     = "a/go.mod:5 example.com/client v0.39.0 is ahead of its server " + server +
+			", which clusters/first.yaml:1 has at 1.38.2: the newest it may be is v0.38, any patch. " +
+			"A replace directive says so: lower its version, or move the server first"
+	)
+
+	for name, c := range map[string]struct {
+		replace, wrong, unjudged string
+		// ruled is whether the requirement has a rule.
+		ruled bool
+	}{
+		"a version ahead": {
+			replace: "replace example.com/client => example.com/client v0.39.0\n", wrong: ahead,
+		},
+		"a version behind": {replace: "replace example.com/client => example.com/client v0.38.9\n"},
+		"the version required": {
+			replace: "replace example.com/client v0.38.1 => example.com/client v0.39.0\n", wrong: ahead,
+		},
+		"another version than the one required": {
+			replace: "replace example.com/client v0.38.0 => example.com/client v0.39.0\n", ruled: true,
+		},
+		"a directory": {
+			replace:  "replace example.com/client => ../client\n",
+			unjudged: "example.com/client, which a/go.mod:5 replaces by ../client",
+		},
+		"another module": {
+			replace:  "replace example.com/client => example.com/fork v0.30.0\n",
+			unjudged: "example.com/client, which a/go.mod:5 replaces by example.com/fork",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			source := workspace(running, "")
+			source[first] = requires + c.replace
+			delete(source, second)
+			source = apply(t, source, statement)
+
+			if _, ruled := allowed(t, source)[ofFirst]; ruled != c.ruled {
+				t.Errorf("it has a rule: %t, want %t:\n%s", ruled, c.ruled, source[policy.File])
+			}
+
+			checked, err := behind.Check(t.Context(), source, []string{statement})
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			wrong := make([]string, len(checked.Wrong))
+			for i, w := range checked.Wrong {
+				wrong[i] = fmt.Sprintf("%s:%d %s", w.File, w.Line, w.Message)
+			}
+
+			if got := strings.Join(wrong, "; "); got != c.wrong {
+				t.Errorf("Check found %q, want %q", got, c.wrong)
+			}
+
+			if got := strings.Join(checked.Unjudged, "; "); got != c.unjudged {
+				t.Errorf("Check could not judge %q, want %q", got, c.unjudged)
+			}
+
+			if judged := slices.Contains(checked.Files, first); judged != (c.unjudged == "") {
+				t.Errorf("Check examined %q", checked.Files)
+			}
+		})
 	}
 }
