@@ -316,3 +316,52 @@ func TestUnreadNone(t *testing.T) {
 		t.Errorf("Unread = %q, %v; want nothing", left, err)
 	}
 }
+
+// A client's fix is held by the rule that ServerVersions writes, which the message names with
+// the server: where it is past the server's version, and where it is across a minor release
+// and no rule of the client's own lets it move there.
+func TestHeldFixes_BehindServer(t *testing.T) {
+	const widened = "packageRules:\n- description: planted\n  matchDepNames: [" + plantedGadget +
+		"]\n  allowedVersions: \"*\"\n"
+
+	for _, c := range []struct{ server, earlier, allows string }{
+		{"1.4.2", "", "~0.4 <0.5.0"},
+		{"1.4.2", widened, "<0.5.0"},
+		{"1.5.2", "", "~0.4 <0.6.0"},
+		{"1.5.2", widened, ""},
+	} {
+		source := tree.Files{
+			plantedServerFile: "server: " + c.server + " # pin: pkg:github/example/server\n",
+			floors.File:       plantedAdvisories,
+		}
+		maps.Copy(source, plantedPins)
+
+		written, err := behindServer(t.Context(), source, c.earlier)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		source[updates.File] = written
+
+		floored, err := floors.Of(t.Context(), source)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if c.allows == "" {
+			if len(floored.Held) != 0 {
+				t.Errorf("at %s, by a rule that allows any: held %+v, want none", c.server, floored.Held)
+			}
+
+			continue
+		}
+
+		want := "That moves example.com/gadget from v0.4.0 to v0.5.0 in " + plantedMod + ", but " +
+			updates.File + " allows " + c.allows + ": A client of pkg:github/example/server, which " +
+			plantedServerFile + " has at " + c.server + ", stays at or behind it."
+
+		if len(floored.Held) != 1 || !strings.Contains(floored.Held[0].Message, want) {
+			t.Errorf("at %s: held %+v, want one that says %q", c.server, floored.Held, want)
+		}
+	}
+}

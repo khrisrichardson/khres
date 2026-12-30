@@ -27,6 +27,9 @@ type Pins struct {
 
 	// +private
 	AnyVersionGroups []string
+
+	// +private
+	Clients []string
 }
 
 // New takes the credentials that lookups may need, and what moves the pins.
@@ -54,6 +57,14 @@ func New(
 	// group in neither list stay at one version while they are at one.
 	// +optional
 	anyVersionGroups []string,
+	// The Go modules to keep at or behind the server they talk to, a statement for each
+	// server, of words with spaces between: each client, as
+	// pkg:golang/example.com/client@{{major}}.{{minor}}, whose version is made of the
+	// server's; the server's purl; and the files that pin it, where others do too. A
+	// pattern may name several clients, and !pkg:golang/example.com/client/other leaves one
+	// out.
+	// +optional
+	clients []string,
 ) *Pins {
 	return &Pins{
 		GitHubToken:      githubToken,
@@ -61,5 +72,6 @@ func New(
 		PrivateModules:   privateModules,
 		OneVersionGroups: oneVersionGroups,
 		AnyVersionGroups: anyVersionGroups,
+		Clients:          clients,
 	}
 }

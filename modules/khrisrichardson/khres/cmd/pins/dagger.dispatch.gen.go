@@ -42,7 +42,7 @@ type functionSpec struct {
 }
 
 var functions = []functionSpec{
-	{Name: "pins", Receiver: "Pins", FnName: "", Args: map[string]argumentSpec{"githubToken": {Required: false, Default: "", Encoding: "string"}, "dockerConfig": {Required: false, Default: "", Encoding: "string"}, "privateModules": {Required: false, Default: "", Encoding: "string"}, "oneVersionGroups": {Required: false, Default: "", Encoding: "json"}, "anyVersionGroups": {Required: false, Default: "", Encoding: "json"}}},
+	{Name: "pins", Receiver: "Pins", FnName: "", Args: map[string]argumentSpec{"githubToken": {Required: false, Default: "", Encoding: "string"}, "dockerConfig": {Required: false, Default: "", Encoding: "string"}, "privateModules": {Required: false, Default: "", Encoding: "string"}, "oneVersionGroups": {Required: false, Default: "", Encoding: "json"}, "anyVersionGroups": {Required: false, Default: "", Encoding: "json"}, "clients": {Required: false, Default: "", Encoding: "json"}}},
 	{Name: "advisories", Receiver: "Pins", FnName: "Advisories", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "apply", Receiver: "Pins", FnName: "Apply", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "report": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "applyRequirements", Receiver: "Pins", FnName: "ApplyRequirements", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}, "report": {Required: false, Default: "", Encoding: "string"}}},
@@ -53,6 +53,7 @@ var functions = []functionSpec{
 	{Name: "lookup", Receiver: "Pins", FnName: "Lookup", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "lookupRequirements", Receiver: "Pins", FnName: "LookupRequirements", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "planted", Receiver: "Pins", FnName: "Planted", Args: map[string]argumentSpec{}},
+	{Name: "serverVersions", Receiver: "Pins", FnName: "ServerVersions", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "updatePolicy", Receiver: "Pins", FnName: "UpdatePolicy", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "applied", Receiver: "Applied", FnName: "", Args: map[string]argumentSpec{}},
 	{Name: "lookedUp", Receiver: "LookedUp", FnName: "", Args: map[string]argumentSpec{}},
