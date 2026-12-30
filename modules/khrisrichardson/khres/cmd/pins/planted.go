@@ -105,6 +105,9 @@ const plantedAdvisories = `{
   "wolfi": {"packages": {"git": {"2.50.0-r1": ["CVE-0000-0001"]}}}
 }`
 
+// plantedChecksum is a checksum of no release.
+const plantedChecksum = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+
 // The parts of plantedAdvisories that name the vulnerability of the npm package and of the
 // crate, and what each is with a second one that no version fixes.
 const (
@@ -149,7 +152,7 @@ var (
 	plantedAlone = map[string]string{"d/env.yaml": "widget: v1.0.0 # pin: pkg:github/example/widget\n"}
 	plantedMixed = merged(plantedPins, plantedAlone)
 	plantedEmpty = map[string]string{plantedMod: "module example.com/a\n\ngo 1.27\n"}
-	plantedNodes = map[string]string{plantedNodeFile: "widget: 1.0.0 # pin: " + plantedNpm + "\n"}
+	plantedNodes = plantedNodeOf("1.0.0")
 	plantedRusts = map[string]string{plantedRustFile: "widget: 1.0.0 # pin: " + plantedCrate + "\n"}
 	plantedTools = map[string]string{"e/tools.yaml": "git: 2.50.0-r0 # pin: " + plantedGit + "\n"}
 )
@@ -159,6 +162,11 @@ var plantedMalicious = `{"asked": {"npm": ["@example/widget"]}, "npm": {"vulnera
   "id": "MAL-0000-0001",
   "affected": [{"package": {"ecosystem": "npm", "name": "@example/widget"}, ` + affectsOne + `}]
 }]}}`
+
+// plantedNodeOf returns the files of a workspace that pins the npm package to value.
+func plantedNodeOf(value string) map[string]string {
+	return map[string]string{plantedNodeFile: "widget: " + value + " # pin: " + plantedNpm + "\n"}
+}
 
 // merged returns the files of both workspaces.
 func merged(a, b map[string]string) map[string]string {
@@ -246,6 +254,17 @@ func heldFixesControls() []control.Control {
 			Want: outcome.Clean, At: plantedNodeFile,
 			Run: heldFixesOf(plantedNodes, "",
 				besides(npmVulnerability, "npm", "@example/widget", affectsOne)),
+		},
+		{
+			Check: heldFixesCheck, Input: "a pin below its fix, with a checksum",
+			Want: outcome.Findings, At: plantedNodeFile, Says: heldFixRule,
+			Run: heldFixesOf(plantedNodeOf("1.0.0@sha256:"+plantedChecksum), "",
+				plantedAdvisories),
+		},
+		{
+			Check: heldFixesCheck, Input: "an npm package pinned to a tag",
+			Want: outcome.CouldNotRun, Says: plantedNodeFile + `: line 1: @example/widget: "latest" is not`,
+			Run: heldFixesOf(plantedNodeOf("latest"), "", plantedAdvisories),
 		},
 		{
 			Check: heldFixesCheck, Input: "a judged pin beside one with no source of advisories",

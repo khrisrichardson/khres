@@ -80,7 +80,8 @@ func (o *OSV) Fetch(
 
 // RaiseWithin returns what Packages.Raise does of file by section, which Fetch returned:
 // each pin that a vulnerability affects moves to the smallest version that none does, or
-// that the fewest do when none is free of them.
+// that the fewest do when none is free of them. It fails on a pin of anything but one
+// version, as a range or a tag, which no advisory can be compared with.
 func (o *OSV) RaiseWithin(
 	ctx context.Context, section json.RawMessage, file *advisories.File, keeps advisories.Keeps,
 ) (string, []advisories.Held, error) {
@@ -92,6 +93,10 @@ func (o *OSV) RaiseWithin(
 	raised, held, err := o.Packages.Raise(ctx, file, keeps, func(
 		name, version string, allowed func(version string) bool,
 	) (string, []string, error) {
+		if err := isVersion(version); err != nil {
+			return "", nil, err
+		}
+
 		p := osv.Package{Ecosystem: o.Ecosystem, Name: name, Version: version}
 
 		p.Version = osv.FixWithin(p, known.Vulnerabilities, allowed)
@@ -230,13 +235,24 @@ func RegisterOrder(p Packages) {
 		return p.Marks(purl)
 	}, func(a, b string) (int, error) {
 		for _, version := range []string{a, b} {
-			if !semver.IsValid(canonical(version)) {
-				return 0, fmt.Errorf("%q is not a semantic version", version)
+			if err := isVersion(version); err != nil {
+				return 0, err
 			}
 		}
 
 		return Compare(a, b), nil
 	})
+}
+
+// isVersion returns an error unless version is one semantic version with all three of its
+// numbers: npm and Cargo read 1.0 as a range.
+func isVersion(version string) error {
+	v := canonical(version)
+	if !semver.IsValid(v) || semver.Canonical(v) != strings.TrimSuffix(v, semver.Build(v)) {
+		return fmt.Errorf("%q is not one semantic version, as 1.2.3 is", version)
+	}
+
+	return nil
 }
 
 // Compare orders two semantic versions, each with or without a leading v.

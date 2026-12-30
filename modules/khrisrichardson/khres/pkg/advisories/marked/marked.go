@@ -116,7 +116,8 @@ func (p Packages) Pinned(ctx context.Context, source tree.Tree) (map[string][]st
 
 // Raise returns what file holds with each pin of one of p moved to the version fix returns
 // of those that keeps lets it go to, and each pin that keeps holds below another or that
-// fix leaves something of. With no keeps, a pin may go anywhere.
+// fix leaves something of. With no keeps, a pin may go anywhere but one with a checksum, which
+// stays: the checksum is of the version it has.
 func (p Packages) Raise(
 	ctx context.Context, file *advisories.File, keeps advisories.Keeps, fix Fixer,
 ) (string, []advisories.Held, error) {
@@ -135,7 +136,7 @@ func (p Packages) Raise(
 
 		to, kept, fixErr := within(&pins[i], name, keeps, fix)
 		if fixErr != nil {
-			return "", nil, fmt.Errorf("%s: %w", name, fixErr)
+			return "", nil, fmt.Errorf("line %d: %s: %w", pins[i].Line, name, fixErr)
 		}
 
 		held = append(held, kept...)
@@ -171,6 +172,10 @@ func within(
 		File: pin.File, Line: pin.Line, Name: name, Purl: pin.Written, Version: pin.Version,
 	}
 
+	if pin.Digest != "" {
+		keeps = withChecksum(keeps)
+	}
+
 	why := ""
 	if keeps != nil && to != pin.Version {
 		why = keeps(&at, to)
@@ -197,6 +202,20 @@ func within(
 	}
 
 	return part, held, nil
+}
+
+// withChecksum returns keeps for a pin with a checksum, which it keeps from every version
+// that keeps does not.
+func withChecksum(keeps advisories.Keeps) advisories.Keeps {
+	return func(pin *advisories.Pin, version string) string {
+		if keeps != nil {
+			if why := keeps(pin, version); why != "" {
+				return why
+			}
+		}
+
+		return "the pin has the checksum of " + pin.Version + ": write both"
+	}
 }
 
 // leaves returns pin as held at version by ids, which no version fixes, or nothing without

@@ -205,6 +205,48 @@ func TestRaise_HeldAndUnfixed(t *testing.T) {
 	}
 }
 
+// A pin with a checksum stays, with a rule or without, and is held from its fix.
+func TestRaise_Checksum(t *testing.T) {
+	contents := strings.Replace(pinned, first, first+"@sha256:"+strings.Repeat("a", 64), 1)
+	known := vulnerable("1", osv.Npm, widget, since0(second)...)
+
+	for why, keeps := range map[string]advisories.Keeps{
+		"the pin has the checksum of 1.0.0: write both": nil,
+		aRule: func(*advisories.Pin, string) string { return aRule },
+	} {
+		got, held := raise(t, contents, keeps, known)
+		if got != contents || len(held) != 1 || held[0].Fix != second || held[0].Why != why {
+			t.Errorf("raised to %q, holding %+v; want it to stay, since %s", got, held, why)
+		}
+	}
+}
+
+// A value that is no version is an error that says where it is, never a pin to raise, and
+// a version with a leading v, a prerelease or a build is one.
+func TestRaise_NotAVersion(t *testing.T) {
+	section, err := json.Marshal(Section{Vulnerabilities: []*osv.Vulnerability{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for value, isOne := range map[string]bool{
+		"latest": false, "^1.0.0": false, "1.0": false, "1": false,
+		"v1.0.0": true, "1.0.0-rc.1": true, "1.0.0+build.5": true,
+	} {
+		_, _, err := npm.RaiseWithin(t.Context(), section, &advisories.File{
+			Name: file, Contents: strings.Replace(pinned, first, value, 1),
+		}, nil)
+
+		switch {
+		case isOne && err != nil:
+			t.Errorf("%s: %v; want no error", value, err)
+		case !isOne && (err == nil || !strings.Contains(err.Error(), "line 1: "+widget) ||
+			!strings.Contains(err.Error(), value)):
+			t.Errorf("%s: %v; want an error that names the line, the package and the value", value, err)
+		}
+	}
+}
+
 // A fix is the release that the advisory names, or the next good one of its major version
 // when that was withdrawn, and none when the registry never had it.
 func TestRelease(t *testing.T) {

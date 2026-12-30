@@ -406,6 +406,12 @@ version and no range, as one of a malicious release does. The check fails on a
 pin of that version, and the pin stays: nothing says which version to take, so
 choose one.
 
+A pin with a checksum stays too, as `1.0.0@sha256:…`, since the checksum is of
+the version it has: the check fails until both are written. A range or a tag,
+such as `^1.0.0`, `1.0` or `latest`, can't be compared with an advisory. An npm
+package or a crate pinned to one ends `held-fixes` as "could not run", and
+`floors` fails, both naming the file and the line.
+
 Go modules, Wolfi packages, npm packages and crates have a source of advisories;
 all but a Go module's are read in every YAML and Go file. A marked pin of
 another kind, such as an image or a tool on GitHub, isn't judged, nor is one in
