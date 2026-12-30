@@ -2,6 +2,6 @@
   "version": 1,
   "files": {
     "dagger.gen.go": "97b39ee374287c3daa1bbc5daad5126ac3f1120ab99a3c6a4c118ee56d674c87",
-    "pins.gen.go": "45d41c125cc8530953acec37dc59d03b05f50ac0b9f7bbdc660848177ef7ad21"
+    "pins.gen.go": "7ee5a647eb88f054783da81ff071af89d64f00f2b1bfda661f9026898d169fa5"
   }
 }

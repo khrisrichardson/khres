@@ -48,6 +48,27 @@ func (r *Pins) Advisories(ws *Workspace) *Generator { // pins (../../advisories.
 	return new(Generator).WithGraphQLQuery(q)
 }
 
+// AdvisoriesAge fails when advisories.json was written more than 14 days ago.
+//
+// HeldFixes, and the checks of vuln-validate that judge what is pinned, go by that file and
+// not by the day, so a commit has one verdict on any day. A vulnerability published since is
+// in none of them. This is the one that goes by the day: write the file again with
+// Advisories, as a weekly upgrade does.
+//
+// It passes on one day and fails on another with no change to the workspace, so it is for a
+// scheduled run, on the file as it is committed. A run that writes the file first finds it
+// new. It reads only the file, so a change that leaves the file alone doesn't affect it.
+//
+// Without the file, or with one that doesn't say when it was written or names a day still
+// to come, it could not run. Its receipt examines the file.
+func (r *Pins) AdvisoriesAge(ws *Workspace) *Check { // pins (../../advisoriesage.go:54:1)
+	assertNotNil("ws", ws)
+	q := r.query.Select("advisoriesAge")
+	q = q.Arg("ws", ws)
+
+	return new(Check).WithGraphQLQuery(q)
+}
+
 // Apply moves the workspace's pins to the versions a lookup report offers.
 //
 // The report is Renovate's report.json, with each package named by its purl, as
@@ -361,10 +382,11 @@ func (r *Pins) LookupRequirements(ws *Workspace) *PinsLookedUp { // pins (../../
 	}
 }
 
-// Planted fails when held-fixes or update-policy misses a planted problem.
+// Planted fails when a check of this module misses a planted problem.
 //
 // It fails too when held-fixes reports a fix that no rule keeps out, when update-policy
-// reports a rule that a pin matches, or when either passes a workspace it cannot judge.
+// reports a rule that a pin matches, when advisories-age reports new advisories, or when one
+// of them passes a workspace it cannot judge.
 //
 // This workspace keeps no fix out, so held-fixes passes here whether it can find one or
 // not. So this runs it on planted workspaces, by planted advisories: a pin below its fix
@@ -376,10 +398,11 @@ func (r *Pins) LookupRequirements(ws *Workspace) *PinsLookedUp { // pins (../../
 //
 // Update-policy runs on a pin with a rule that names it, with one that misspells it and
 // with no policy, and on a client behind its server, one ahead of it and one whose server
-// nothing pins. Planted does not read the workspace.
+// nothing pins. Advisories-age runs on advisories of 13 and of 15 days ago. Planted does
+// not read the workspace.
 //
-// Its receipt examines both checks, and finds each control that did not end as it must.
-func (r *Pins) Planted() *Check { // pins (../../planted.go:51:1)
+// Its receipt examines each check, and finds each control that did not end as it must.
+func (r *Pins) Planted() *Check { // pins (../../planted.go:55:1)
 	q := r.query.Select("planted")
 
 	return new(Check).WithGraphQLQuery(q)

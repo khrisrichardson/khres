@@ -24,14 +24,15 @@ any YAML, Go or TOML file, or a direct requirement of a `go.mod`.
 
 <!-- BEGIN checks -->
 
-<details><summary>6 checks</summary>
+<details><summary>7 checks</summary>
 
-| Check                                       | What it does                                                                              |
-| :------------------------------------------ | :---------------------------------------------------------------------------------------- |
-| [`pins/held-fixes`](heldfixes.go#L80)       | HeldFixes fails when update-policy.yaml keeps a pin from the fix of a known vulnerability |
-| [`pins/planted`](planted.go#L51)            | Planted fails when held-fixes or update-policy misses a planted problem                   |
-| [`pins/update-policy`](updatepolicy.go#L63) | UpdatePolicy fails when update-policy.yaml has a rule that no pin or requirement matches  |
-| `<generator>/stale`                         | Fails when the generator would change a committed file                                    |
+| Check                                         | What it does                                                                              |
+| :-------------------------------------------- | :---------------------------------------------------------------------------------------- |
+| [`pins/advisories-age`](advisoriesage.go#L54) | AdvisoriesAge fails when advisories.json was written more than 14 days ago                |
+| [`pins/held-fixes`](heldfixes.go#L80)         | HeldFixes fails when update-policy.yaml keeps a pin from the fix of a known vulnerability |
+| [`pins/planted`](planted.go#L55)              | Planted fails when a check of this module misses a planted problem                        |
+| [`pins/update-policy`](updatepolicy.go#L63)   | UpdatePolicy fails when update-policy.yaml has a rule that no pin or requirement matches  |
+| `<generator>/stale`                           | Fails when the generator would change a committed file                                    |
 
 </details>
 
@@ -548,11 +549,9 @@ all but a Go module's are read in every YAML and Go file. A marked pin of
 another kind, such as an image or a tool on GitHub, isn't judged, nor is one in
 TOML. The check passes beside such pins, and a note of its receipt says how many
 there are of each kind. A workspace that has no others ends as "could not run".
-Another note says which day `advisories.json` was written. The check doesn't
-fail on an old file, so how often to write it is up to the workspace. The check
-reads no network, but new advisories can make it fail on a change that has
-nothing to do with them. A workspace can skip it where changes land, in
-`dagger.toml`:
+Another note says which day `advisories.json` was written. The check reads no
+network, but new advisories can make it fail on a change that has nothing to do
+with them. A workspace can skip it where changes land, in `dagger.toml`:
 
 ```toml
 [modules.pins]
@@ -564,3 +563,11 @@ and call it on a schedule, where it exits with a failure as the check does:
 ```console
 dagger call pins held-fixes
 ```
+
+`held-fixes` doesn't fail on an old file, and nor do the checks of
+[`vuln-validate`](../../../../golang/vuln#what-the-checks-judge-by) that judge
+by it: a commit then has one verdict on any day. `advisories-age` is the check
+that goes by the day. It fails when the committed file was written more than 14
+days ago, which means that two weekly upgrades in a row did not land. It reads
+only the file, so it is for a scheduled run, before anything there writes the
+file again.

@@ -9,6 +9,7 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"time"
 
 	"dagger.io/dagger/core"
 
@@ -25,14 +26,16 @@ import (
 
 // The checks that Planted controls, by DAG link.
 const (
-	heldFixesCheck    = "dag://#Pins.heldFixes"
-	updatePolicyCheck = "dag://#Pins.updatePolicy"
+	advisoriesAgeCheck = "dag://#Pins.advisoriesAge"
+	heldFixesCheck     = "dag://#Pins.heldFixes"
+	updatePolicyCheck  = "dag://#Pins.updatePolicy"
 )
 
-// Planted fails when held-fixes or update-policy misses a planted problem.
+// Planted fails when a check of this module misses a planted problem.
 //
 // It fails too when held-fixes reports a fix that no rule keeps out, when update-policy
-// reports a rule that a pin matches, or when either passes a workspace it cannot judge.
+// reports a rule that a pin matches, when advisories-age reports new advisories, or when one
+// of them passes a workspace it cannot judge.
 //
 // This workspace keeps no fix out, so held-fixes passes here whether it can find one or
 // not. So this runs it on planted workspaces, by planted advisories: a pin below its fix
@@ -44,15 +47,16 @@ const (
 //
 // Update-policy runs on a pin with a rule that names it, with one that misspells it and
 // with no policy, and on a client behind its server, one ahead of it and one whose server
-// nothing pins. Planted does not read the workspace.
+// nothing pins. Advisories-age runs on advisories of 13 and of 15 days ago. Planted does
+// not read the workspace.
 //
-// Its receipt examines both checks, and finds each control that did not end as it must.
+// Its receipt examines each check, and finds each control that did not end as it must.
 // +check
 func (*Pins) Planted(ctx context.Context) error {
 	version, err := module.Version(ctx)
 
 	return control.Check(ctx, "pins planted", version, err,
-		slices.Concat(heldFixesControls(), updatePolicyControls())...)
+		slices.Concat(advisoriesAgeControls(), heldFixesControls(), updatePolicyControls())...)
 }
 
 // The files of the planted workspaces, and the packages they pin: widget, whose fix needs
@@ -192,6 +196,38 @@ func merged(a, b map[string]string) map[string]string {
 	maps.Copy(files, b)
 
 	return files
+}
+
+// advisoriesAgeControls returns the controls of AdvisoriesAge.
+func advisoriesAgeControls() []control.Control {
+	on := func(record string) func(context.Context) error {
+		dir := core.NewDirectory().WithNewFile(floors.File, record)
+
+		return func(ctx context.Context) error {
+			return advisoriesAge(ctx, treedirectory.Tree{Directory: dir}, time.Now())
+		}
+	}
+
+	ago := func(days int) string {
+		return `{"askedOn": "` + time.Now().UTC().AddDate(0, 0, -days).Format(time.DateOnly) + `"}`
+	}
+
+	return []control.Control{
+		{
+			Check: advisoriesAgeCheck, Input: "advisories of 15 days ago",
+			Want: outcome.Findings, At: floors.File, Says: oldAdvisoriesRule,
+			Run: on(ago(oldestAdvisories + 1)),
+		},
+		{
+			// Not 14, since the day can end between here and the check.
+			Check: advisoriesAgeCheck, Input: "advisories of 13 days ago",
+			Want: outcome.Clean, At: floors.File, Run: on(ago(oldestAdvisories - 1)),
+		},
+		{
+			Check: advisoriesAgeCheck, Input: "advisories that do not say when they were written",
+			Want: outcome.CouldNotRun, Says: "does not say when it was written", Run: on("{}"),
+		},
+	}
 }
 
 // heldFixesControls returns the controls of HeldFixes.
