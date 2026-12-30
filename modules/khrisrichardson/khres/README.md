@@ -742,10 +742,11 @@ Where another tool reads the value, it may start with a name, which must be the
 one the purl has: repository:tag@sha256:digest for an image, and
 owner/repository/path@commit for a GitHub Action, or
 github.com/owner/repository/path@commit for a Dagger module, whose version is
-its commit. A marker that cannot be read, or that stands beside no value or
-several, is an error, never skipped, since a pin nobody reads goes stale unseen.
-A Go or TOML comment alone on its line that says something before the marker, as
-the examples above do, is text. Write moves a pin where it stands.
+its commit, and package=version for an APK, as apko lists one. A marker that
+cannot be read, or that stands beside no value or several, is an error, never
+skipped, since a pin nobody reads goes stale unseen. A Go or TOML comment alone
+on its line that says something before the marker, as the examples above do, is
+text. Write moves a pin where it stands.
 
 </details>
 

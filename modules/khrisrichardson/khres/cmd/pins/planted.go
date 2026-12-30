@@ -147,13 +147,15 @@ var plantedPins = map[string]string{
 // plantedAlone is a workspace whose one pin has no source of advisories, and plantedMixed
 // the same pin beside plantedPins. plantedEmpty is one whose go.mod
 // requires nothing, plantedNodes, plantedRusts and plantedTools each one
-// whose pin of an npm package, a crate or a Wolfi package only a marker names.
+// whose pin of an npm package, a crate or a Wolfi package only a marker names, and
+// plantedLists one that lists the Wolfi package with its version.
 var (
 	plantedAlone = map[string]string{"d/env.yaml": "widget: v1.0.0 # pin: pkg:github/example/widget\n"}
 	plantedMixed = merged(plantedPins, plantedAlone)
 	plantedEmpty = map[string]string{plantedMod: "module example.com/a\n\ngo 1.27\n"}
 	plantedNodes = plantedNodeOf("1.0.0")
 	plantedRusts = map[string]string{plantedRustFile: "widget: 1.0.0 # pin: " + plantedCrate + "\n"}
+	plantedLists = map[string]string{"h/packages.yaml": "- git=2.50.0-r0 # pin: " + plantedGit + "\n"}
 	plantedTools = map[string]string{"e/tools.yaml": "git: 2.50.0-r0 # pin: " + plantedGit + "\n"}
 )
 
@@ -217,6 +219,11 @@ func heldFixesControls() []control.Control {
 			Check: heldFixesCheck, Input: "a Wolfi pin in another YAML file, named by a marker alone",
 			Want: outcome.Findings, At: "e/tools.yaml", Says: heldFixRule,
 			Run: heldFixesOf(plantedTools, of(plantedGit)+approval, plantedAdvisories),
+		},
+		{
+			Check: heldFixesCheck, Input: "a Wolfi pin in a list, as package=version",
+			Want: outcome.Findings, At: "h/packages.yaml", Says: heldFixRule,
+			Run: heldFixesOf(plantedLists, of(plantedGit)+approval, plantedAdvisories),
 		},
 		{
 			Check: heldFixesCheck, Input: "an npm package that waits for approval",

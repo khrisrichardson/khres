@@ -25,7 +25,8 @@
 // tag. Where another tool reads the value, it may start with a name, which must
 // be the one the purl has: repository:tag@sha256:digest for an image, and
 // owner/repository/path@commit for a GitHub Action, or github.com/owner/repository/path@commit
-// for a Dagger module, whose version is its commit.
+// for a Dagger module, whose version is its commit, and package=version for an APK, as apko
+// lists one.
 // A marker that cannot be read, or that stands beside no value or several,
 // is an error, never skipped, since a pin nobody reads goes stale unseen. A Go or
 // TOML comment alone on its line that says something before the marker, as the
@@ -411,6 +412,10 @@ func pinOf(comment, value string) (pin Pin, ok bool, err error) {
 		if value, err = imageVersion(p.Qualifiers.Map()["repository_url"], value); err != nil {
 			return Pin{}, false, err
 		}
+	case packageurl.TypeApk:
+		if value, err = apkVersion(p.Name, value); err != nil {
+			return Pin{}, false, err
+		}
 	}
 
 	if branch != "" {
@@ -490,6 +495,23 @@ func imageVersion(repository, value string) (string, error) {
 	if tag, _, _ := strings.Cut(version, "@"); !ok || repository == "" ||
 		strings.Contains(tag, "/") {
 		return "", fmt.Errorf("%q is not a tag of the repository its purl names, %q", value, repository)
+	}
+
+	return version, nil
+}
+
+// apkVersion returns value without the package it may start with, package=version, and value
+// itself when it is a version alone. It fails for another package than name, and for what
+// pins no version of it: the package alone, and a range, as package~version.
+func apkVersion(name, value string) (string, error) {
+	if !strings.ContainsAny(value, "=~<>") && value != name {
+		return value, nil
+	}
+
+	version, ok := strings.CutPrefix(value, name+"=")
+	if !ok || strings.ContainsAny(version, "=~<>") {
+		return "", fmt.Errorf("%q does not pin a version of %s: write %s=version, or the version alone",
+			value, name, name)
 	}
 
 	return version, nil

@@ -164,6 +164,40 @@ func TestReadRefusesMarker(t *testing.T) {
 	}
 }
 
+// An APK's value may start with the package its purl names, as apko lists it, and a move
+// writes the version alone. Another package, or a word that pins no version, is refused.
+func TestReadAPK(t *testing.T) {
+	const (
+		was, is = "2.50.0-r0", "2.50.0-r1"
+		mark    = " # pin: pkg:apk/wolfi/git\n"
+	)
+
+	for _, name := range []string{"", "git="} {
+		contents := "packages:\n- " + name + was + mark + "- curl\n"
+
+		got, err := Read(yamlFile, contents)
+		if err != nil || len(got) != 1 || got[0].Version != was {
+			t.Fatalf("Read(%q) = %+v, %v; want %s", contents, got, err, was)
+		}
+
+		got[0].Version = is
+
+		moved, err := Write(yamlFile, contents, got)
+		if want := strings.Replace(contents, was, is, 1); err != nil || moved != want {
+			t.Errorf("Write = %q, %v; want %q", moved, err, want)
+		}
+	}
+
+	for _, value := range []string{
+		"git", "git~2.50", "git~=2.50", "git>2.50", "git>=2.50", "git==2.50", "git=", "gitk=" + was,
+	} {
+		got, err := Read(yamlFile, "packages:\n- "+value+mark)
+		if err == nil || !strings.HasPrefix(err.Error(), yamlFile+": line 2: ") {
+			t.Errorf("Read of %s = %+v, %v; want it refused by file and line", value, got, err)
+		}
+	}
+}
+
 // A marker with a login in an address is refused in every kind of file by its line, and no
 // message has the login, not even one about a marker that is wrong otherwise. The user of
 // an SSH address is none.
