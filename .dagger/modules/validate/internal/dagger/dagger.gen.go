@@ -25,6 +25,7 @@ type ContainerWithExecOpts = core.ContainerWithExecOpts
 type ContainerWithMountedCacheOpts = core.ContainerWithMountedCacheOpts
 type Directory = core.Directory
 type File = core.File
+type HTTPOpts = core.HTTPOpts
 type ID = core.ID
 type Node = core.Node
 

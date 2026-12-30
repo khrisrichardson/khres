@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"dagger/validate/release/tags"
 )
@@ -34,89 +35,104 @@ func TestReleased(t *testing.T) {
 	}
 }
 
+// Each case changes one release in which nothing is wrong.
 func TestCompare(t *testing.T) {
-	image := func(version string, commits ...string) tags.Image {
-		return tags.Image{Name: tool, Version: version, Commits: commits}
+	const moved, missing = "release-tag-moved", "release-tag-missing"
+
+	image := func(name string, commits ...string) tags.Image {
+		return tags.Image{Name: name, Version: first, Commits: commits}
 	}
 
 	for name, c := range map[string]struct {
-		tags      map[string]string
-		images    []tags.Image
-		published map[string][]string
-		// want are the ref and the rule of each finding, and says is in the first.
+		change func(r *tags.Release)
+		// want are the rules of the findings, and says is in the first.
 		want []string
 		says string
 	}{
-		"nothing": {},
-		"the same": {
-			tags:   map[string]string{first: commitA, next: commitB},
-			images: []tags.Image{image(next, commitB), image(first, commitA), image(first, commitA)},
+		"nothing wrong": {change: func(*tags.Release) {}},
+		"no image":      {change: func(r *tags.Release) { r.Images, r.Published = nil, nil }},
+		"no archive yet": {
+			change: func(r *tags.Release) { r.Archive = nil },
 		},
 		"built alike from two commits": {
-			tags:   map[string]string{first: commitB},
-			images: []tags.Image{image(first, commitA, commitB)},
+			change: func(r *tags.Release) { r.Images[0].Commits = []string{commitB, commitA} },
+		},
+		"an image that the release says nothing of": {
+			change: func(r *tags.Release) { r.Published = nil },
 		},
 		"moved": {
-			tags:   map[string]string{first: commitB, next: commitB},
-			images: []tags.Image{image(first, commitA), image(next, commitB)},
-			want:   []string{"refs/tags/v0.2.0 release-tag-moved"}, says: commitA,
+			change: func(r *tags.Release) { r.Commit, r.Stated = commitB, false },
+			want:   []string{"release-statement-missing", moved, moved}, says: commitB,
 		},
-		"one image of two from another commit": {
-			tags:   map[string]string{first: commitA},
-			images: []tags.Image{image(first, commitA), image(first, commitB)},
-			want:   []string{"refs/tags/v0.2.0 release-tag-moved"}, says: commitB,
+		"no statement": {
+			change: func(r *tags.Release) { r.Stated = false },
+			want:   []string{"release-statement-missing"}, says: commitA,
 		},
-		"deleted": {
-			images: []tags.Image{image(first, commitA), image(first, commitA)},
-			want:   []string{"refs/tags/v0.2.0 release-tag-missing"}, says: "2 images",
+		"an archive of another commit": {
+			change: func(r *tags.Release) { r.Archive.Commit = commitB },
+			want:   []string{moved}, says: "source says " + commitB,
 		},
-		"a tag no release made": {
-			tags: map[string]string{next: commitA, first: commitA},
-			want: []string{
-				"refs/tags/v0.2.0 release-images-missing", "refs/tags/v0.10.0 release-images-missing",
+		"an image of another commit": {
+			change: func(r *tags.Release) { r.Images = append(r.Images, image(tool, commitB)) },
+			want:   []string{moved}, says: tool + " says it was built from " + commitB,
+		},
+		"a deleted tag": {
+			change: func(r *tags.Release) { r.Commit, r.Stated = "", false },
+			want:   []string{missing}, says: "release v0.2.0 has no Git tag",
+		},
+		"a deleted tag and release": {
+			change: func(r *tags.Release) {
+				*r = tags.Release{Version: first, Images: []tags.Image{image(tool, commitA)}}
 			},
-			says: commitA,
+			want: []string{missing}, says: "1 images have version v0.2.0, as " + tool,
 		},
-		"published, and there": {
-			tags:      map[string]string{first: commitA},
-			images:    []tags.Image{image(first, commitA)},
-			published: map[string][]string{first: {tool}},
+		"a tag no release has": {
+			change: func(r *tags.Release) { *r = tags.Release{Version: first, Commit: commitA} },
+			want:   []string{"release-missing"}, says: commitA,
 		},
-		"one of two published is gone": {
-			tags:      map[string]string{first: commitA},
-			images:    []tags.Image{image(first, commitA)},
-			published: map[string][]string{first: {tool, tool + "-gone"}},
-			want:      []string{"refs/tags/v0.2.0 release-image-missing"}, says: tool + "-gone, and",
-		},
-		"published, and there at another version alone": {
-			tags: map[string]string{first: commitA, next: commitA},
-			images: []tags.Image{
-				image(next, commitA), {Name: tool + "-other", Version: first, Commits: []string{commitA}},
+		"a refused archive": {
+			change: func(r *tags.Release) {
+				r.Archive = &tags.Archive{Refused: tags.RuleContent, Why: "not alike"}
 			},
-			published: map[string][]string{first: {tool}, next: {tool}},
-			want:      []string{"refs/tags/v0.2.0 release-image-missing"}, says: "release v0.2.0",
+			want: []string{"release-archive-content"}, says: "release v0.2.0: not alike",
 		},
-		"signed by another": {
-			tags: map[string]string{first: commitA},
-			images: []tags.Image{
-				image(first, commitA),
-				{Name: tool, Version: first, Refused: tags.RuleSigner, Why: "not ours"},
-			},
-			want: []string{"refs/tags/v0.2.0 release-provenance-signer"}, says: tool + ":v0.2.0: not ours",
+		"one of two published images is gone": {
+			change: func(r *tags.Release) { r.Published = append(r.Published, tool+"-gone") },
+			want:   []string{"release-image-missing"}, says: tool + "-gone, and",
 		},
-		"deleted, with no provenance": {
-			images: []tags.Image{{Name: tool, Version: first, Refused: tags.RuleNoProvenance}},
-			want: []string{
-				"refs/tags/v0.2.0 release-tag-missing", "refs/tags/v0.2.0 release-provenance-missing",
+		"an image signed by another": {
+			change: func(r *tags.Release) {
+				r.Images[0] = tags.Image{Name: tool, Refused: tags.RuleSigner, Why: "not ours"}
 			},
+			want: []string{"release-provenance-signer"}, says: tool + ":v0.2.0: not ours",
+		},
+		"a deleted tag, and an image with no provenance": {
+			change: func(r *tags.Release) {
+				r.Commit, r.Images[0].Refused = "", tags.RuleNoProvenance
+			},
+			want: []string{missing, "release-provenance-missing"},
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			found := tags.Compare(c.tags, c.images, c.published)
+			r := tags.Release{
+				Version: first, Commit: commitA, Made: true, Stated: true,
+				Archive: &tags.Archive{Commit: commitA},
+				Images:  []tags.Image{image(tool, commitA)}, Published: []string{tool},
+			}
+			c.change(&r)
+
+			// The other release has nothing wrong, and is not named.
+			found := tags.Compare([]tags.Release{
+				{Version: next, Commit: commitB, Made: true, Stated: true}, r,
+			})
 
 			got := make([]string, len(found))
 			for i := range found {
-				got[i] = found[i].URI + " " + found[i].Rule
+				got[i] = found[i].Rule
+
+				if found[i].URI != "refs/tags/v0.2.0" {
+					t.Errorf("%s is at %s, want the tag in full", found[i].Rule, found[i].URI)
+				}
 			}
 
 			if !slices.Equal(got, c.want) {
@@ -125,6 +141,37 @@ func TestCompare(t *testing.T) {
 
 			if len(found) > 0 && !strings.Contains(found[0].Message, c.says) {
 				t.Errorf("Compare says %q, want it to say %q", found[0].Message, c.says)
+			}
+		})
+	}
+}
+
+func TestUnderway(t *testing.T) {
+	now := time.Date(2026, time.December, 30, 12, 0, 0, 0, time.UTC)
+
+	for name, c := range map[string]struct {
+		commit string
+		made   bool
+		// ago are how long before now each image was signed.
+		ago  []time.Duration
+		want bool
+	}{
+		"its images alone":      {ago: []time.Duration{time.Hour}, want: true},
+		"the last of them":      {ago: []time.Duration{3 * time.Hour, time.Hour}, want: true},
+		"its tag, no release":   {commit: commitA, ago: []time.Duration{time.Hour}, want: true},
+		"a release, no tag":     {made: true, ago: []time.Duration{time.Hour}, want: true},
+		"signed two hours ago":  {ago: []time.Duration{2 * time.Hour}},
+		"a release and its tag": {commit: commitA, made: true, ago: []time.Duration{time.Hour}},
+		"no image":              {commit: commitA},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := tags.Release{Version: first, Commit: c.commit, Made: c.made}
+			for _, ago := range c.ago {
+				r.Images = append(r.Images, tags.Image{Signed: now.Add(-ago)})
+			}
+
+			if got := r.Underway(now); got != c.want {
+				t.Errorf("Underway = %t, want %t", got, c.want)
 			}
 		})
 	}

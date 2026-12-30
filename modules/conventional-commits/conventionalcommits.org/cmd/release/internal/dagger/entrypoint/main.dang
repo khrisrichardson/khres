@@ -5,7 +5,7 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
-        include: ["cli/cli/go.mod", "cli/cli/pkg/runs/*.go", "cli/cli/pkg/runs/*.h", "cli/cli/pkg/runs/*.s", "cli/cli/pkg/runs/*.syso", "conventional-commits/conventionalcommits.org/pkg/go.mod", "conventional-commits/conventionalcommits.org/pkg/release/*.go", "conventional-commits/conventionalcommits.org/pkg/release/*.h", "conventional-commits/conventionalcommits.org/pkg/release/*.s", "conventional-commits/conventionalcommits.org/pkg/release/*.syso", "golang/go/pkg/fetch/*.go", "golang/go/pkg/fetch/*.h", "golang/go/pkg/fetch/*.s", "golang/go/pkg/fetch/*.syso", "golang/go/pkg/go.mod", "khrisrichardson/khres/engine/declaration/*.go", "khrisrichardson/khres/engine/declaration/*.h", "khrisrichardson/khres/engine/declaration/*.s", "khrisrichardson/khres/engine/declaration/*.syso", "khrisrichardson/khres/engine/declaration/model/*.go", "khrisrichardson/khres/engine/declaration/model/*.h", "khrisrichardson/khres/engine/declaration/model/*.s", "khrisrichardson/khres/engine/declaration/model/*.syso", "khrisrichardson/khres/engine/go.mod"],
+        include: ["cli/cli/go.mod", "cli/cli/pkg/releases/*.go", "cli/cli/pkg/releases/*.h", "cli/cli/pkg/releases/*.s", "cli/cli/pkg/releases/*.syso", "cli/cli/pkg/runs/*.go", "cli/cli/pkg/runs/*.h", "cli/cli/pkg/runs/*.s", "cli/cli/pkg/runs/*.syso", "conventional-commits/conventionalcommits.org/pkg/go.mod", "conventional-commits/conventionalcommits.org/pkg/release/*.go", "conventional-commits/conventionalcommits.org/pkg/release/*.h", "conventional-commits/conventionalcommits.org/pkg/release/*.s", "conventional-commits/conventionalcommits.org/pkg/release/*.syso", "golang/go/pkg/fetch/*.go", "golang/go/pkg/fetch/*.h", "golang/go/pkg/fetch/*.s", "golang/go/pkg/fetch/*.syso", "golang/go/pkg/go.mod", "khrisrichardson/khres/engine/declaration/*.go", "khrisrichardson/khres/engine/declaration/*.h", "khrisrichardson/khres/engine/declaration/*.s", "khrisrichardson/khres/engine/declaration/*.syso", "khrisrichardson/khres/engine/declaration/model/*.go", "khrisrichardson/khres/engine/declaration/model/*.h", "khrisrichardson/khres/engine/declaration/model/*.s", "khrisrichardson/khres/engine/declaration/model/*.syso", "khrisrichardson/khres/engine/go.mod"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))
@@ -64,12 +64,32 @@ type Entrypoint implements ModuleEntrypoint {
             .withSourceMap(sourceMap("main.go", 48, 1))
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 48, 43))
         )
+        .withFunction(
+          function("Published", typeDef.withListOf(typeDef.withObject("Published")))
+            .withDescription("Published returns the releases that a GitHub repository has published, from the newest.\n\nA draft is left out. It fails for a release with a file that GitHub gives no digest of. It\nruns once a session, since a release may be made with no change here.")
+            .withCachePolicy(FunctionCachePolicy.PER_SESSION)
+            .withSourceMap(sourceMap("published.go", 29, 1))
+            .withArg("repository", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The GitHub repository, as owner/name.", sourceMap: sourceMap("published.go", 32, 2))
+            .withArg("token", typeDef.withObject("Secret").withOptional(true), description: "A GitHub token to read the releases with. Without one GitHub limits how often an\naddress may ask.", sourceMap: sourceMap("published.go", 36, 2))
+        )
+        .withFunction(
+          function("Statements", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)))
+            .withDescription("Statements returns what GitHub signed about the releases that a repository made from a commit.\n\nGitHub signs one statement of each immutable release. It names the release's tag, its\ncommit and its files. Each is returned as a Sigstore bundle, in JSON, and verified by\nnothing here: it is for its caller to verify. There is none of a commit that no immutable\nrelease was made from. It runs once a session, as published does.")
+            .withCachePolicy(FunctionCachePolicy.PER_SESSION)
+            .withSourceMap(sourceMap("published.go", 83, 1))
+            .withArg("repository", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The GitHub repository, as owner/name.", sourceMap: sourceMap("published.go", 86, 2))
+            .withArg("commit", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The commit, by its full hash.", sourceMap: sourceMap("published.go", 88, 2))
+            .withArg("token", typeDef.withObject("Secret").withOptional(true), description: "A GitHub token to read them with. Without one GitHub limits how often an address may\nask.", sourceMap: sourceMap("published.go", 92, 2))
+        )
         .withConstructor(function("", typeDef.withObject("Release"))),
       typeDef.withObject("Plan", description: "Plan is the release HEAD makes after the newest release.", sourceMap: sourceMap("main.go", 32, 6))
         .withField("Version", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Version is the release's semantic version, or \"\" when no commit since\nthe newest release calls for one.", sourceMap: sourceMap("main.go", 35, 2))
         .withField("Notes", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Notes are the release's notes, in Markdown, or \"\" when none is due.", sourceMap: sourceMap("main.go", 37, 2))
         .withField("Commit", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Commit is HEAD's hash, the commit the release tags.", sourceMap: sourceMap("main.go", 39, 2))
-        .withField("Previous", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Previous is the newest release's version, or \"\" when there is none.", sourceMap: sourceMap("main.go", 41, 2))
+        .withField("Previous", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Previous is the newest release's version, or \"\" when there is none.", sourceMap: sourceMap("main.go", 41, 2)),
+      typeDef.withObject("Published", description: "Published is a release that a GitHub repository has published.", sourceMap: sourceMap("published.go", 16, 6))
+        .withField("Version", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Version is the Git tag it was made at.", sourceMap: sourceMap("published.go", 18, 2))
+        .withField("Files", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Files are what it carries, each as its name, an @ and its sha256 digest, as GitHub\ngives it.", sourceMap: sourceMap("published.go", 21, 2))
     ]
   }
 

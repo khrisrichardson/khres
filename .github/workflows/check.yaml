@@ -418,15 +418,17 @@ jobs:
         job: private-requests
   release-tags:
     # On the nightly run, fails when a release's Git tag names another commit
-    # than the signed provenance of its images, or is gone, when the registry
-    # lost an image the release published, or when an image's provenance is
-    # missing or somebody else's. What it reads changes with no change here, so
-    # it is no check of a pull request. The run's summary gets the releases it
-    # compared.
+    # than what is signed about the release does, or is gone, when the archive of
+    # its source isn't of that commit, when the registry lost an image the
+    # release published, or when any of what must be signed is missing or
+    # somebody else's. What it reads changes with no change here, so it is no
+    # check of a pull request. The run's summary gets the releases it compared.
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
+      # To read what GitHub signed of each release.
+      attestations: read
       contents: read
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # pin: pkg:github/actions/checkout # kpt-set: actions/checkout@${https://github.com/actions/checkout.git?ref/hash/string}

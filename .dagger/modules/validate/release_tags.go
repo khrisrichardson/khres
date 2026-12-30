@@ -25,57 +25,53 @@ import (
 	"dagger/validate/internal/dagger"
 	"dagger/validate/internal/dagger/clients/cosign"
 	"dagger/validate/internal/dagger/clients/kustomize"
+	"dagger/validate/internal/dagger/clients/release"
 	vulnvalidate "dagger/validate/internal/dagger/clients/vuln-validate"
 	"dagger/validate/release/tags"
 )
 
 const (
 	// firstCompared is the first release whose images were all built from the commit its tag
-	// names. Those of v0.1.0 were built from an earlier one.
-	firstCompared = "v0.2.0"
+	// names. Those of v0.1.0 were built from an earlier one. A release from firstArchived on
+	// carries the signed archive of its source.
+	firstCompared, firstArchived = "v0.2.0", "v0.4.1"
 
 	// github is where the repository is, and imagesHost where its images are.
 	github, imagesHost = "https://github.com/", "ghcr.io/"
 	// imagePrefix starts the name of each image a release publishes.
 	imagePrefix = "khres-"
-	// publisher is the workflow that signs the provenance of a release's images, as the
-	// certificate of its signature names it after the repository, and actionsIssuer who
-	// vouches for that.
+	// publisher is the workflow that signs the provenance of a release's images, and archiver
+	// of the archive of its source, as the certificate of each signature names it after the
+	// repository. actionsIssuer is who vouches for that.
 	publisher     = "/.github/workflows/publish.yaml@refs/heads/main"
+	archiver      = "/.github/workflows/release.yaml@refs/heads/main"
 	actionsIssuer = "https://token.actions.githubusercontent.com"
-
-	// noRelease is what vuln-validate's released-images says of a tag that no release has. In
-	// other words it would end as any failure to read one does, so none would pass by it.
-	noRelease = "no such release"
 )
 
-// errUnlisted is why the images of a release could not be compared with what it published.
-var errUnlisted = errors.New(
-	"images have its version, and " + noRelease + " says what it published")
-
-// ReleaseTags fails when the Git tag of a release names another commit than the one its
-// images were built from. It returns a Markdown table of the releases it compared.
+// ReleaseTags fails when the Git tag of a release names another commit than what is signed
+// about the release does. It returns a Markdown table of the releases it compared.
 //
-// A release's tag is what a consumer pins, and nothing signs it. Its images carry signed
-// provenance, which names the repository, the workflow and the commit. So this lists the
-// release tags of the repository and the versions of its images in the registry, from
-// v0.2.0 on, and verifies the provenance of each image as publish.yaml's on main. It finds
-// a tag that names another commit, one that is gone though images have its version, one that
-// no image has, an image that a release says it published and the registry no longer has at
-// that version, and an image whose provenance is missing, is of another repository or was
-// signed by anyone else. What a release says it published is the subjects of the provenance
-// files it carries.
+// A release's tag is what a consumer pins, and nothing signs it. So this compares the commit
+// that each release's tag names, from v0.2.0 on, with three statements that are signed:
 //
-// What it cannot see: the version is only the tag of the image, and no part of what is
-// signed. Whoever can write both the registry's tags and the repository's could have both
-// name an older release, and this would pass. GitHub's rules for this repository forbid the
-// second: nobody may move or delete a release's tag there.
+//   - GitHub's own of each immutable release, which names its tag, its commit and its files.
+//   - The provenance of the archive of its source, which a release carries from v0.4.1 on. It
+//     must be signed by release.yaml on main, name the archive by the release's version, and
+//     name the commit whose files the archive holds.
+//   - The provenance of each of its images, for a release that published any, signed by
+//     publish.yaml on main.
 //
-// It looks for the images that the releases say they published, and for those of the
-// functions that the workspace has, which find a release whose tag was deleted. One of
-// these that the registry has no public image of, as one no release has published yet, is
-// named under the table and left out. It could not run when the registry has none of any, or
-// when the registry, the repository, one of its releases or Sigstore cannot be asked.
+// It finds a tag that names another commit, a release whose tag is gone, a tag that no
+// release has, and any of these that is missing, of something else or signed by anyone else.
+// It finds an image, too, that a release says it published and the registry no longer has.
+// What a release says it published is the subjects of the provenance files it carries.
+//
+// It looks for the images of the functions that the workspace has as well, which find a
+// release that was deleted with its tag. One of these that the registry has no public image
+// of, as one no release has published yet, is named under the table and left out. It could
+// not run when the repository has no release to compare, when one is still being made, or
+// when GitHub, the registry or Sigstore cannot be asked, or gives a statement that cannot be
+// read.
 //
 // It is not a check, since what it reads changes with no change here.
 // +cache="session"
@@ -92,8 +88,31 @@ func (*Validate) ReleaseTags(
 	// +optional
 	nonce string,
 ) (string, error) {
+	// GitHub, the registry and Sigstore are asked anew each run, and the same in one run.
+	fresh := cmp.Or(nonce, time.Now().UTC().Format(time.RFC3339Nano))
+	signedBy := func(workflow string) []string {
+		return []string{
+			"--certificate-identity=" + github + repository + workflow,
+			"--certificate-oidc-issuer=" + actionsIssuer,
+		}
+	}
+
 	return (&releases{
-		remote: github + repository, source: github + repository, since: firstCompared, nonce: nonce,
+		remote: github + repository, source: github + repository,
+		since: firstCompared, archived: firstArchived, nonce: nonce, now: time.Now(),
+		made: func(ctx context.Context) (map[string]map[string]string, error) {
+			return madeReleases(ctx, repository, token)
+		},
+		statements: func(ctx context.Context, commit string) ([]string, error) {
+			return release.New().Statements(ctx, repository, commit,
+				release.ReleaseStatementsOpts{Token: token})
+		},
+		file: func(version, name, digest string) *dagger.File {
+			return fileOf(repository, version, name, digest)
+		},
+		tree: func(ctx context.Context, commit string) (string, error) {
+			return tags.CommitTree(ctx, github+repository, commit)
+		},
 		built: func(ctx context.Context) ([]string, error) {
 			return builtImages(ctx, declaration.Sources(ws), repository)
 		},
@@ -101,27 +120,63 @@ func (*Validate) ReleaseTags(
 			return vulnvalidate.New().ReleasedImages(repository,
 				vulnvalidate.VulnValidateReleasedImagesOpts{Tag: tag, Token: token}).Images(ctx)
 		},
-		cosign: cosign.New().Ctr(),
-		signer: []string{
-			"--certificate-identity=" + github + repository + publisher,
-			"--certificate-oidc-issuer=" + actionsIssuer,
+		cosign:    declaration.WithNonce(cosign.New().Ctr(), fresh),
+		github:    githubTrusting(cosign.New().Ctr(), fresh),
+		publisher: signedBy(publisher), archiver: signedBy(archiver),
+		githubSigner: []string{
+			"--certificate-identity=" + githubSigner,
+			// GitHub's certificates name no issuer, and cosign wants to be told of one.
+			"--certificate-oidc-issuer-regexp=.*",
+			// GitHub signs with its own time stamps, and records nothing in Sigstore's logs.
+			"--timestamp-threshold=1", "--rekor-threshold=0", "--insecure-ignore-sct",
 		},
 		anyone: []string{"--certificate-identity-regexp=.*", "--certificate-oidc-issuer-regexp=.*"},
 	}).compare(ctx)
 }
 
+// madeReleases returns the files of each release that repository has published, by its
+// version: the digest of each by its name.
+func madeReleases(
+	ctx context.Context, repository string, token *dagger.Secret,
+) (map[string]map[string]string, error) {
+	published, err := release.New().Published(ctx, repository,
+		release.ReleasePublishedOpts{Token: token})
+	if err != nil {
+		return nil, err
+	}
+
+	made := make(map[string]map[string]string, len(published))
+
+	for i := range published {
+		version, err := published[i].Version(ctx)
+		if err != nil {
+			return nil, err
+		}
+
+		files, err := published[i].Files(ctx)
+		if err != nil {
+			return nil, err
+		}
+
+		made[version] = map[string]string{}
+
+		for _, file := range files {
+			name, digest, _ := strings.Cut(file, "@")
+			made[version][name] = digest
+		}
+	}
+
+	return made, nil
+}
+
 // builtImages returns the names, without a tag, of the images that a release of
-// repository from source publishes: one for each KRM function.
+// repository from source publishes: one for each KRM function, and none without any.
 func builtImages(
 	ctx context.Context, source *dagger.Directory, repository string,
 ) ([]string, error) {
 	functions, err := kustomize.New().Functions(ctx, source)
 	if err != nil {
 		return nil, err
-	}
-
-	if len(functions) == 0 {
-		return nil, errNoFunctions
 	}
 
 	owner, _, _ := strings.Cut(repository, "/")
@@ -141,23 +196,43 @@ func builtImages(
 	return images, nil
 }
 
+// errNoReleases is why nothing could be compared.
+var errNoReleases = errors.New("it has neither a release nor a release's tag")
+
+// errUnderway is why a release could not be judged yet.
+var errUnderway = errors.New(
+	"its images were signed within two hours, and its tag or the release is not there: " +
+		"it may still be under way, and a later run tells")
+
 // releases is where the releases of a repository are read from, and who signs them.
 type releases struct {
 	// remote is the address of the Git repository whose tags are compared, and source what
 	// provenance calls it.
 	remote, source string
+	// made returns the files of each release, by its version, and statements what GitHub
+	// signed about the releases made from commit, as Sigstore bundles.
+	made       func(ctx context.Context) (map[string]map[string]string, error)
+	statements func(ctx context.Context, commit string) ([]string, error)
+	// file returns a file of the release version, and tree the name of the tree of commit.
+	file func(version, name, digest string) *dagger.File
+	tree func(ctx context.Context, commit string) (string, error)
 	// built returns the images that the next release publishes, without a tag, and listed
 	// those that the release at tag says it published, each by its digest.
 	built  func(ctx context.Context) ([]string, error)
 	listed func(ctx context.Context, tag string) ([]string, error)
-	// since is the first release to compare.
-	since string
-	// cosign is a container of cosign, with whatever file signer and anyone name.
-	cosign *dagger.Container
-	// signer has cosign accept provenance signed by who must sign it, and anyone by others
-	// too, so that provenance somebody else signed is told from what cannot be verified.
-	signer, anyone []string
-	nonce          string
+	// since is the first release to compare, and archived the first with the archive of its
+	// source.
+	since, archived string
+	// cosign is a container of cosign, with whatever file the flags name, and github one that
+	// trusts who signs GitHub's statements.
+	cosign, github *dagger.Container
+	// publisher has cosign accept provenance of an image signed by who must sign it, archiver
+	// that of the source, githubSigner GitHub's statements, and anyone what others signed too,
+	// so that provenance somebody else signed is told from what cannot be verified.
+	publisher, archiver, githubSigner, anyone []string
+	nonce                                     string
+	// now is when they are read.
+	now time.Time
 }
 
 // compare is ReleaseTags of r.
@@ -167,43 +242,18 @@ func (r *releases) compare(ctx context.Context) (string, error) {
 	err := keep(ctx, "validate release-tags", func(run *sarif.Run) error {
 		outcome.Repeat(run, r.nonce)
 
-		commits, err := tags.Tagged(ctx, r.remote)
+		compared, unpublished, err := r.read(ctx)
 		if err != nil {
 			return err
 		}
 
-		compared := tags.Released(slices.Collect(maps.Keys(commits)), r.since)
-		maps.DeleteFunc(commits, func(tag, _ string) bool { return !slices.Contains(compared, tag) })
-
-		published, err := r.published(ctx, compared)
-		if err != nil {
-			return err
+		for i := range compared {
+			outcome.Reported(run, outcome.KindGitRefs, tags.Ref(compared[i].Version))
 		}
 
-		images, unpublished, err := r.inRegistry(ctx, published)
-		if err != nil {
-			return err
-		}
+		judge(run, tags.Compare(compared))
 
-		for i := range images {
-			version := images[i].Version
-			if commits[version] != "" && published[version] == nil {
-				return fmt.Errorf("%s: %w", version, errUnlisted)
-			}
-
-			compared = append(compared, version)
-		}
-
-		semver.Sort(compared)
-		compared = slices.Compact(compared)
-
-		for _, version := range compared {
-			outcome.Reported(run, outcome.KindGitRefs, tags.Ref(version))
-		}
-
-		judge(run, tags.Compare(commits, images, published))
-
-		table = releasesTable(compared, commits, images, unpublished)
+		table = releasesTable(compared, unpublished)
 
 		return nil
 	})
@@ -211,21 +261,99 @@ func (r *releases) compare(ctx context.Context) (string, error) {
 	return table, err
 }
 
-// published returns the names, without a tag, of the images that each of versions, releases
-// that have a tag, says it published. It leaves out a tag that no release has.
+// read returns what is known of each release, from the oldest, and the names of the images
+// built here that the registry has none of.
+func (r *releases) read(ctx context.Context) (all []tags.Release, unpublished []string, err error) {
+	commits, err := tags.Tagged(ctx, r.remote)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	made, err := r.made(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	published, err := r.published(ctx, made)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	images, unpublished, err := r.inRegistry(ctx, published)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	versions := slices.Concat(slices.Collect(maps.Keys(commits)), slices.Collect(maps.Keys(made)))
+	for i := range images {
+		versions = append(versions, images[i].Version)
+	}
+
+	versions = slices.Compact(tags.Released(versions, r.since))
+	if len(versions) == 0 {
+		return nil, nil, fmt.Errorf("%s: %w", r.remote, errNoReleases)
+	}
+
+	all = make([]tags.Release, len(versions))
+	group, ctx := errgroup.WithContext(ctx)
+
+	for i, version := range versions {
+		files, isMade := made[version]
+		all[i] = tags.Release{
+			Version: version, Commit: commits[version], Made: isMade, Published: published[version],
+			Images: slices.DeleteFunc(slices.Clone(images), func(image tags.Image) bool {
+				return image.Version != version
+			}),
+		}
+
+		if all[i].Underway(r.now) {
+			return nil, nil, fmt.Errorf("%s: %w", version, errors.Join(errUnderway, group.Wait()))
+		}
+
+		if isMade {
+			group.Go(func() error { return r.readSigned(ctx, &all[i], files) })
+		}
+	}
+
+	return all, unpublished, group.Wait()
+}
+
+// readSigned fills one, a release that carries files, with what is signed about it.
+func (r *releases) readSigned(
+	ctx context.Context, one *tags.Release, files map[string]string,
+) (err error) {
+	if one.Commit != "" {
+		if one.Stated, err = r.stated(ctx, one.Version, one.Commit); err != nil {
+			return err
+		}
+	}
+
+	if semver.Compare(one.Version, r.archived) >= 0 {
+		one.Archive, err = r.archive(ctx, one.Version, files)
+	}
+
+	return err
+}
+
+// published returns the names, without a tag, of the images that each release of made says it
+// published, by its version. A release with no provenance of an image published none.
 func (r *releases) published(
-	ctx context.Context, versions []string,
+	ctx context.Context, made map[string]map[string]string,
 ) (map[string][]string, error) {
+	var versions []string
+
+	for _, version := range tags.Released(slices.Collect(maps.Keys(made)), r.since) {
+		if publishedImages(made[version]) {
+			versions = append(versions, version)
+		}
+	}
+
 	named := make([][]string, len(versions))
 	group, ctx := errgroup.WithContext(ctx)
 
 	for i, version := range versions {
 		group.Go(func() error {
 			images, err := r.listed(ctx, version)
-			if err != nil && strings.Contains(err.Error(), noRelease) {
-				return nil
-			}
-
 			if err != nil {
 				return fmt.Errorf("read what release %s published: %w", version, err)
 			}
@@ -245,9 +373,7 @@ func (r *releases) published(
 
 	published := make(map[string][]string, len(versions))
 	for i, version := range versions {
-		if named[i] != nil {
-			published[version] = named[i]
-		}
+		published[version] = named[i]
 	}
 
 	return published, nil
@@ -284,9 +410,6 @@ func (r *releases) inRegistry(
 		}
 	}
 
-	// The registry and Sigstore are asked anew each run, and the same in one run.
-	r.nonce = cmp.Or(r.nonce, time.Now().UTC().Format(time.RFC3339Nano))
-
 	group, ctx := errgroup.WithContext(ctx)
 
 	for i := range images {
@@ -297,8 +420,7 @@ func (r *releases) inRegistry(
 }
 
 // versions returns the releases that the registry has of each of names, without those that
-// it has no public image of. It fails when the registry has none of any, and when it won't
-// say.
+// it has no public image of. It fails when the registry won't say.
 func (r *releases) versions(ctx context.Context, names []string) (map[string][]string, error) {
 	var (
 		found    = map[string][]string{}
@@ -320,11 +442,8 @@ func (r *releases) versions(ctx context.Context, names []string) (map[string][]s
 		}
 	}
 
-	switch {
-	case readable == "" && len(refused) > 0:
-		return nil, errors.Join(refused...)
-	case readable == "":
-		return nil, fmt.Errorf("%s: %w", strings.Join(names, ", "), tags.ErrUnpublished)
+	if readable == "" {
+		return found, errors.Join(refused...)
 	}
 
 	for _, name := range unknown {
@@ -344,7 +463,7 @@ func (r *releases) versions(ctx context.Context, names []string) (map[string][]s
 // readProvenance fills image with the commits its provenance names, or with why it has none
 // that counts.
 func (r *releases) readProvenance(ctx context.Context, image *tags.Image) error {
-	ref, attested, err := tags.Attested(ctx, image.Name, image.Version)
+	ref, attested, err := image.Attested(ctx)
 	if err != nil {
 		return err
 	}
@@ -355,7 +474,7 @@ func (r *releases) readProvenance(ctx context.Context, image *tags.Image) error 
 		return nil
 	}
 
-	envelopes, why, err := r.verified(ctx, ref, r.signer)
+	envelopes, why, err := r.verified(ctx, ref, r.publisher)
 	if err != nil {
 		return err
 	}
@@ -388,14 +507,25 @@ func (r *releases) readProvenance(ctx context.Context, image *tags.Image) error 
 func (r *releases) verified(
 	ctx context.Context, ref string, flags []string,
 ) (envelopes, why string, err error) {
-	ended, err := declaration.WithNonce(r.cosign, r.nonce).
-		WithExec(slices.Concat([]string{"verify-attestation", "--type=slsaprovenance1"}, flags,
-			[]string{ref}), dagger.ContainerWithExecOpts{
-			UseEntrypoint: true, Expect: core.ReturnTypeAny,
-		}).
-		Sync(ctx)
+	envelopes, why, err = r.cosignSays(ctx, r.cosign, slices.Concat(
+		[]string{"verify-attestation", "--type=" + provenanceType}, flags, []string{ref}))
 	if err != nil {
 		return "", "", fmt.Errorf("verify the provenance of %s: %w", ref, err)
+	}
+
+	return envelopes, why, nil
+}
+
+// cosignSays returns what cosign in ctr prints when run with args, or why it verifies
+// nothing.
+func (*releases) cosignSays(
+	ctx context.Context, ctr *dagger.Container, args []string,
+) (printed, why string, err error) {
+	ended, err := ctr.WithExec(args, dagger.ContainerWithExecOpts{
+		UseEntrypoint: true, Expect: core.ReturnTypeAny,
+	}).Sync(ctx)
+	if err != nil {
+		return "", "", err
 	}
 
 	code, err := ended.ExitCode(ctx)
@@ -404,9 +534,9 @@ func (r *releases) verified(
 	}
 
 	if code == 0 {
-		envelopes, err = ended.Stdout(ctx)
+		printed, err = ended.Stdout(ctx)
 
-		return envelopes, "", err
+		return printed, "", err
 	}
 
 	said, err := ended.Stderr(ctx)
@@ -417,26 +547,27 @@ func (r *releases) verified(
 	return "", cmp.Or(strings.TrimSpace(said), fmt.Sprintf("cosign exited with %d", code)), nil
 }
 
-// releasesTable returns the releases compared as a Markdown table: the commit each tag of
-// commits names, and how many of images have its version. The names of the unpublished
-// follow.
-func releasesTable(
-	compared []string, commits map[string]string, images []tags.Image, unpublished []string,
-) string {
+// releasesTable returns the releases compared as a Markdown table: the commit that the tag of
+// each names, whether it carries the archive of its source, and how many images it has. The
+// names of the unpublished follow.
+func releasesTable(compared []tags.Release, unpublished []string) string {
 	var b strings.Builder
 
-	b.WriteString("| Release | Commit its tag names | Images |\n| :-- | :-- | --: |\n")
+	b.WriteString("| Release | Commit its tag names | Source | Images |\n" +
+		"| :-- | :-- | :-- | --: |\n")
 
-	for _, version := range compared {
-		count := 0
+	for i := range compared {
+		one, source := &compared[i], "signed"
 
-		for i := range images {
-			if images[i].Version == version {
-				count++
-			}
+		switch {
+		case one.Archive == nil:
+			source = "older than its archive"
+		case one.Archive.Refused != "":
+			source = "refused"
 		}
 
-		fmt.Fprintf(&b, "| %s | %s | %d |\n", version, cmp.Or(commits[version], "no tag"), count)
+		fmt.Fprintf(&b, "| %s | %s | %s | %d |\n",
+			one.Version, cmp.Or(one.Commit, "no tag"), source, len(one.Images))
 	}
 
 	for _, name := range unpublished {

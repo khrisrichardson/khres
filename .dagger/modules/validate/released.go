@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -16,6 +17,7 @@ import (
 	"dagger/validate/internal/dagger"
 	"dagger/validate/internal/dagger/clients/kustomize"
 	vulnvalidate "dagger/validate/internal/dagger/clients/vuln-validate"
+	"dagger/validate/release/tags"
 )
 
 // What a scan of a release's images calls for.
@@ -63,8 +65,9 @@ type releasedVerdict struct {
 //     so a new release clears those.
 //   - upgrade: the workspace's images still reach all of it, so it needs the fix first.
 //
-// It fails when either could not be scanned. It is no check, since no change here
-// clears what it finds: only a release does.
+// A release that published no image has none to scan, and calls for nothing. It fails when
+// either could not be scanned. It is no check, since no change here clears what it finds:
+// only a release does.
 //
 // It runs once a session, since the release and the vulnerability database change with
 // no change here.
@@ -87,6 +90,15 @@ func (*Validate) Released(
 	// +optional
 	database *dagger.Directory,
 ) (string, error) {
+	made, err := madeReleases(ctx, repository, token)
+	if err != nil {
+		return "", err
+	}
+
+	if version, files := releaseAt(made, tag); files != nil && !publishedImages(files) {
+		return writeVerdict(judgeReleased(version, nil, nil, nil, nil))
+	}
+
 	scanner := vulnvalidate.New(vulnvalidate.VulnValidateOpts{Database: database})
 	released := scanner.ReleasedImages(repository,
 		vulnvalidate.VulnValidateReleasedImagesOpts{Tag: tag, Token: token})
@@ -109,12 +121,45 @@ func (*Validate) Released(
 	// What the workspace builds matters only when the release has something to clear.
 	var built []fix
 	if len(shipped) > 0 {
-		if built, err = builtFixes(ctx, scanner, ws); err != nil {
+		// Without a function it builds none, so a release has none to ship them in.
+		built, err = builtFixes(ctx, scanner, ws)
+		if err != nil && !errors.Is(err, errNoFunctions) {
 			return "", fmt.Errorf("scan the images the workspace builds: %w", err)
 		}
 	}
 
-	out, err := json.Marshal(judgeReleased(release, images, shipped, unfixed, built))
+	return writeVerdict(judgeReleased(release, images, shipped, unfixed, built))
+}
+
+// releaseAt returns the release of made at tag, or the latest without one, and its files,
+// or nil when there is none.
+func releaseAt(
+	made map[string]map[string]string, tag string,
+) (version string, files map[string]string) {
+	if tag == "" {
+		if all := tags.Released(slices.Collect(maps.Keys(made)), ""); len(all) > 0 {
+			tag = all[len(all)-1]
+		}
+	}
+
+	return tag, made[tag]
+}
+
+// publishedImages reports whether files, those of a release by name, hold the provenance of
+// an image, as the release workflow attaches that of each it published.
+func publishedImages(files map[string]string) bool {
+	for name := range files {
+		if strings.HasSuffix(name, imageSuffix) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// writeVerdict returns verdict as JSON.
+func writeVerdict(verdict releasedVerdict) (string, error) {
+	out, err := json.Marshal(verdict)
 	if err != nil {
 		return "", fmt.Errorf("write the verdict: %w", err)
 	}
@@ -132,7 +177,8 @@ func (*Validate) Released(
 // tagged release fixes, which nothing here can clear. It returns what it scanned and
 // what both reach, in Markdown.
 //
-// It fails too when either could not be scanned. It is no check, since the answer
+// A release before that published no image reaches none. It fails too when either could not
+// be scanned. It is no check, since the answer
 // changes with what was released last: a release asks it before it publishes.
 //
 // It runs once a session, as released does.
@@ -164,15 +210,33 @@ func (*Validate) ReleaseAdds(
 	var shipped []shippedFix
 
 	if len(built) > 0 && previous != "" {
-		released := scanner.ReleasedImages(repository,
-			vulnvalidate.VulnValidateReleasedImagesOpts{Tag: previous, Token: token})
-
-		if shipped, _, err = reachedBy(ctx, released); err != nil {
+		if shipped, err = shippedBy(ctx, scanner, repository, previous, token); err != nil {
 			return "", fmt.Errorf("scan the images of %s: %w", previous, err)
 		}
 	}
 
 	return judgeAdds(built, shipped)
+}
+
+// shippedBy returns what scanner finds the images of the release of repository at tag
+// reaching that a tagged release fixes. One that published no image reaches nothing.
+func shippedBy(
+	ctx context.Context, scanner *vulnvalidate.VulnValidate, repository, tag string,
+	token *dagger.Secret,
+) ([]shippedFix, error) {
+	made, err := madeReleases(ctx, repository, token)
+	if err != nil {
+		return nil, err
+	}
+
+	if files := made[tag]; files != nil && !publishedImages(files) {
+		return nil, nil
+	}
+
+	shipped, _, err := reachedBy(ctx, scanner.ReleasedImages(repository,
+		vulnvalidate.VulnValidateReleasedImagesOpts{Tag: tag, Token: token}))
+
+	return shipped, err
 }
 
 // judgeAdds returns which of built, what the workspace's images reach, is in shipped,

@@ -292,6 +292,7 @@ name = "validate"
 clients = [
   "./.dagger/modules/generate",
   "./modules/anchore/syft/cmd/syft",
+  "./modules/conventional-commits/conventionalcommits.org/cmd/release",
   "./modules/golang/vuln/cmd/validate",
   "./modules/kubernetes-sigs/kustomize/cmd/kustomize",
   "./modules/mvdan/sh/cmd/shfmt",
