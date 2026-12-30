@@ -229,6 +229,13 @@ func TestReadRefusesLogin(t *testing.T) {
 		repository + "git+ssh://git:" + hidden + "/a@git.example/o/r",
 		image + "user:" + hidden + "/a@registry.example/o/r",
 		image + "user:" + hidden + "?a@registry.example/o/r",
+		repository + "git+https://user:12/" + hidden + "@git.example/o/r",
+		repository + "git+https://user:12?" + hidden + "@git.example/o/r",
+		repository + "git+https://user:/" + hidden + "@git.example/o/r",
+		repository + "git+ssh://git:12/" + hidden + "@git.example:22/o/r",
+		repository + "git+https://token/" + hidden + "@git.example/o/r",
+		repository + "git%2Bhttps:%2F%2Fuser%3A12%2F" + hidden + "%40git.example%2Fo%2Fr",
+		image + "user:12/" + hidden + "@registry.example/o/r",
 	} {
 		for file, contents := range map[string]string{
 			yamlFile: "\nr: v1.0.0 # pin: " + purl + "\n",
@@ -253,6 +260,10 @@ func TestReadRefusesLogin(t *testing.T) {
 		repository + "git+ssh://git@git.example/o/r",
 		repository + "git+https://git.example/@o/r",
 		repository + "git+https://git.example:8443/@o/r",
+		repository + "git+https://[::1]:8443/@o/r",
+		repository + "git+https://git:8443/@o/r",
+		repository + "git+https://git/o/r@v1.2",
+		image + "registry:5000/o/r&vcs_url=git+ssh://git@git.example/o/r",
 		image + "registry.example:5000/o/r",
 	} {
 		if _, err := Canonical(purl); err != nil {
