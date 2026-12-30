@@ -586,6 +586,43 @@ func TestNpm(t *testing.T) {
 	}
 }
 
+// OtherRegistry names a registry that is not the public one of a purl's type, however its
+// address is written, and no image's. Of and Npm say nothing of its packages.
+func TestOtherRegistry(t *testing.T) {
+	const own = "https://packages.example/npm"
+
+	for purl, want := range map[string]string{
+		"pkg:npm/a": "",
+		"pkg:npm/a?repository_url=https://registry.npmjs.org/":         "",
+		"pkg:npm/a?repository_url=Registry.npmjs.org":                  "",
+		"pkg:npm/a?repository_url=" + own:                              own,
+		"pkg:npm/a?repository_url=registry.npmjs.org.example":          "registry.npmjs.org.example",
+		"pkg:cargo/a?repository_url=https://index.crates.io":           "",
+		"pkg:cargo/a?repository_url=" + own:                            own,
+		"pkg:apk/wolfi/a?repository_url=https://packages.wolfi.dev/os": "",
+		"pkg:apk/wolfi/a?repository_url=" + own:                        own,
+		"pkg:apk/alpine/a?repository_url=https://packages.wolfi.dev":   "https://packages.wolfi.dev",
+		"pkg:github/o/a?repository_url=" + own:                         own,
+		"pkg:oci/a?repository_url=packages.example/a":                  "",
+		"no purl": "",
+		"pkg:npm/a?repository_url=https%3A%2F%2Fpackages.example%2Fnpm": own,
+		"pkg:npm/a?repository_url=https%3A%2F%2Fregistry.npmjs.org":     "",
+		"pkg:golang/example.com/a?repository_url=" + own:                own,
+	} {
+		if got, ok := OtherRegistry(purl); ok != (want != "") || ok && got != want {
+			t.Errorf("OtherRegistry of %s = %q, %t; want %q", purl, got, ok, want)
+		}
+	}
+
+	if name, ok := (&Pin{Purl: "pkg:npm/a?repository_url=" + own}).Npm(); ok {
+		t.Errorf("Npm of another registry's package = %q", name)
+	}
+
+	if name, ok := (&Pin{Purl: "pkg:cargo/a?repository_url=" + own}).Of("cargo", ""); ok {
+		t.Errorf("Of of another registry's crate = %q", name)
+	}
+}
+
 func TestPin_CommitAlone(t *testing.T) {
 	const (
 		action = "pkg:github/actions/checkout"

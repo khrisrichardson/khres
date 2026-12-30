@@ -557,6 +557,8 @@ func TestAsked_Found_Refused(t *testing.T) {
 		stopped = `{"msg":"Repository finished","result":"external-host-error","exitCode":7}`
 		// A Git repository that is not read by https has no lookup.
 		noRegistry = "no registry Renovate reads"
+		// Nor has a package of another registry, whose name may be another's in public.
+		ownRegistry = "its registry is https://npm.example"
 	)
 
 	pins := []Pin{
@@ -573,6 +575,7 @@ func TestAsked_Found_Refused(t *testing.T) {
 		},
 		{Module: "example.com/team/lib", Elsewhere: "it is private"},
 		pinned(t, "pkg:generic/r?vcs_url=git%2Bssh://git@git.example/o/r", tagged+"@sha1:"+commit),
+		pinned(t, "pkg:npm/internal-tool?repository_url=https://npm.example", "1.0.0"),
 	}
 	a := asking(t, anyVersion, pins...)
 
@@ -580,8 +583,9 @@ func TestAsked_Found_Refused(t *testing.T) {
 
 	for i := range a.Runs {
 		run := &a.Runs[i]
-		if strings.Contains(run.Config+run.Packages, "example.com/team") {
-			t.Errorf("%s is asked about a pin that something else moves", run.Registry)
+		if strings.Contains(run.Config+run.Packages, "example.com/team") ||
+			strings.Contains(run.Packages, "internal-tool") {
+			t.Errorf("%s is asked about a pin that is not of it", run.Registry)
 		}
 
 		of := answer(t, run, nil)
@@ -612,6 +616,7 @@ func TestAsked_Found_Refused(t *testing.T) {
 		{why: "could not be read"},
 		{state: pinsreport.Skipped, why: "it is private"},
 		{why: noRegistry},
+		{why: ownRegistry},
 	} {
 		if f := &found[i]; f.State != want.state || !strings.Contains(f.Why, want.why) {
 			t.Errorf("%s: found %+v, want state %d for %q", pins[i].Purl, f, want.state, want.why)

@@ -19,6 +19,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 
 	"dagger/pins/floors"
 	"dagger/pins/internal/dagger"
@@ -113,6 +114,10 @@ func osvPackage(r updates.Release) (osv.Package, bool, error) {
 	of, err := packageurl.FromString(r.Purl)
 	if err != nil {
 		return osv.Package{}, false, fmt.Errorf("%q: %w", r.Purl, err)
+	}
+
+	if _, elsewhere := marker.OtherRegistry(r.Purl); elsewhere {
+		return osv.Package{}, false, nil
 	}
 
 	p := osv.Package{Name: strings.TrimPrefix(of.Namespace+"/"+of.Name, "/"), Version: r.Version}

@@ -15,6 +15,7 @@ import (
 
 	packageurl "github.com/package-url/packageurl-go"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 )
 
@@ -38,7 +39,8 @@ const images = "docker"
 // wolfi is the index of Wolfi's packages. Every architecture has the same versions.
 const wolfi = "https://packages.wolfi.dev/os?arch=x86_64"
 
-// sourceOf returns where p is looked up, and why nowhere when it is.
+// sourceOf returns where p is looked up, and why nowhere when it is. That is never at another
+// registry than the one its purl names, where the same name is another package.
 func sourceOf(p *Pin) (source, error) {
 	if p.Module != "" {
 		if p.Untold != nil {
@@ -53,6 +55,12 @@ func sourceOf(p *Pin) (source, error) {
 	of, err := packageurl.FromString(p.Purl)
 	if err != nil {
 		return source{}, fmt.Errorf("%q: %w", p.Purl, err)
+	}
+
+	if address, elsewhere := marker.OtherRegistry(p.Purl); elsewhere {
+		return source{}, fmt.Errorf("its registry is %s, and only the public one of %s is "+
+			"asked: say in the update policy, by enabled: false, that something else moves it",
+			address, of.Type)
 	}
 
 	name := strings.TrimPrefix(of.Namespace+"/"+of.Name, "/")

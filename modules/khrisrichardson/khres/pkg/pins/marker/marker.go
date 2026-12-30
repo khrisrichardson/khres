@@ -39,6 +39,7 @@ import (
 	"net/url"
 	"path"
 	"regexp"
+	"slices"
 	"strings"
 
 	packageurl "github.com/package-url/packageurl-go"
@@ -141,21 +142,67 @@ func (p *Pin) GitRepository() (address string, ok bool) {
 
 // Of returns the name of the package pinned, when its purl is of kind, a purl's
 // type, and namespace, as git for pkg:apk/wolfi/git of apk and wolfi, and false
-// for any other pin.
+// for any other pin, one of another registry too.
 func (p *Pin) Of(kind, namespace string) (name string, ok bool) {
 	of, err := packageurl.FromString(p.Purl)
 	if err != nil || of.Type != kind || of.Namespace != namespace {
 		return "", false
 	}
 
+	if _, elsewhere := OtherRegistry(p.Purl); elsewhere {
+		return "", false
+	}
+
 	return of.Name, true
 }
 
+// publicRegistries are, by a purl's type and namespace, or its type alone, the hosts of the
+// public registry that a package is of when its purl names none.
+var publicRegistries = map[string][]string{
+	packageurl.TypeApk + "/wolfi": {"packages.wolfi.dev"},
+	packageurl.TypeCargo:          {"crates.io", "index.crates.io"},
+	packageurl.TypeGithub:         {"github.com"},
+	packageurl.TypeGolang:         {"proxy.golang.org"},
+	packageurl.TypeNPM:            {"registry.npmjs.org"},
+}
+
+// OtherRegistry returns the repository_url of purl, and true, when that is no address of the
+// public registry of its type. The public one may have a package of that name too, which is
+// another's. An image's purl always names its registry, so it has no other.
+func OtherRegistry(purl string) (address string, ok bool) {
+	of, err := packageurl.FromString(purl)
+	if err != nil || of.Type == packageurl.TypeOCI {
+		return "", false
+	}
+
+	if address = of.Qualifiers.Map()["repository_url"]; address == "" {
+		return "", false
+	}
+
+	host := address
+	if _, after, found := strings.Cut(host, "://"); found {
+		host = after
+	}
+
+	host, _, _ = strings.Cut(host, "/")
+
+	public := publicRegistries[of.Type]
+	if public == nil {
+		public = publicRegistries[of.Type+"/"+of.Namespace]
+	}
+
+	return address, !slices.Contains(public, strings.ToLower(host))
+}
+
 // Npm returns the name of the npm package pinned, with its scope, as @dprint/toml, and
-// false for any other pin.
+// false for any other pin, one of another registry too.
 func (p *Pin) Npm() (name string, ok bool) {
 	of, err := packageurl.FromString(p.Purl)
 	if err != nil || of.Type != packageurl.TypeNPM {
+		return "", false
+	}
+
+	if _, elsewhere := OtherRegistry(p.Purl); elsewhere {
 		return "", false
 	}
 
