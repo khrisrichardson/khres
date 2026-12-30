@@ -127,10 +127,13 @@ func besides(start, ecosystem, name, says string) string {
     }, `, 1)
 }
 
-// What a planted vulnerability with no fix affects: every version, or the pinned one alone.
+// What a planted vulnerability with no fix affects: every version, the pinned one alone, the
+// fix of another alone, or each from between the two.
 const (
 	affectsAll = `"ranges": [{"type": "SEMVER", "events": [{"introduced": "0"}]}]`
 	affectsOne = `"versions": ["1.0.0"]`
+	affectsFix = `"versions": ["1.2.0"]`
+	affectsNew = `"ranges": [{"type": "SEMVER", "events": [{"introduced": "1.1.0"}]}]`
 )
 
 // plantedPins are the files of a workspace with a pin below its fix in a go.mod and in a
@@ -264,6 +267,17 @@ func heldFixesControls() []control.Control {
 			Want: outcome.Clean, At: plantedNodeFile,
 			Run: heldFixesOf(plantedNodes, "",
 				besides(npmVulnerability, "npm", "@example/widget", affectsOne)),
+		},
+		{
+			Check: heldFixesCheck, Input: "a pin whose fix is a version so named",
+			Want: outcome.Findings, At: plantedNodeFile, Says: heldFixRule,
+			Run: heldFixesOf(plantedNodes, "",
+				besides(npmVulnerability, "npm", "@example/widget", affectsFix)),
+		},
+		{
+			Check: heldFixesCheck, Input: "a Go module whose fix is a version so named",
+			Want: outcome.Findings, At: plantedMod, Says: heldFixRule,
+			Run: heldFixesOn("", besides(goVulnerability, "Go", "example.com/widget", affectsFix)),
 		},
 		{
 			Check: heldFixesCheck, Input: "a pin below its fix, with a checksum",

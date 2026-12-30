@@ -122,11 +122,21 @@ type Held struct {
 	// version is free of them.
 	Vulnerabilities []string
 	Named           []string
+	// Trades are, with no fix, the versions that are free of some of Vulnerabilities and
+	// have others.
+	Trades []Trade
 	// Kept is the pin a rule keeps from Version: Pin itself, or another that the
 	// fix would move there. Why is what the rule says.
 	Kept    Pin
 	Version string
 	Why     string
+}
+
+// Trade is a version that fixes some of a pin's vulnerabilities, Fixes, and has others
+// itself, Has, each by its ID.
+type Trade struct {
+	Version    string
+	Fixes, Has []string
 }
 
 // askedKey keys what each source was asked about, and askedOnKey the day it was asked,

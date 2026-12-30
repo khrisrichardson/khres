@@ -194,6 +194,48 @@ func TestVersionsNamed(t *testing.T) {
 	}
 }
 
+// A version that a record names is what FixWithin returns when none is as good, for a caller
+// to refuse, and one of a trade never is. A trade is a version that fixes one and has another.
+func TestRefusal(t *testing.T) {
+	const malicious, higher = "0.62.0", "0.64.0"
+
+	named := vuln("M", xnet)
+	named.Affected[0].Versions = []string{malicious}
+
+	p := Package{Ecosystem: Go, Name: xnet, Version: "0.60.0"}
+	alone := []*Vulnerability{
+		named,
+		vuln("A", xnet, semverRange("+0", "-"+malicious)),
+		vuln("B", xnet, semverRange("+0", "-"+higher)),
+		vuln("C", xnet, semverRange("+0.63.0")),
+	}
+
+	// Free of A, it has B left, as the higher one has C.
+	if got := FixWithin(p, alone, nil); got != higher {
+		t.Errorf("FixWithin = %s; want %s, which no record names", got, higher)
+	}
+
+	if got := FixWithin(p, alone[:2], nil); got != malicious ||
+		Refusal(p.at(got), alone) != "M names that version: pin another" {
+		t.Errorf("FixWithin = %s, refused with %q; want %s, refused for M",
+			got, Refusal(p.at(got), alone), malicious)
+	}
+
+	if why := Refusal(p, alone); why != "" {
+		t.Errorf("Refusal of %s = %q; want none", p.Version, why)
+	}
+
+	if got := Trades(p, alone[:2]); len(got) != 0 {
+		t.Errorf("Trades = %+v; want none, since a record names %s", got, malicious)
+	}
+
+	got := Trades(p, alone[2:])
+	if len(got) != 1 || got[0].Version != higher || !slices.Equal(got[0].Fixes, []string{"B"}) ||
+		!slices.Equal(got[0].Has, []string{"C"}) {
+		t.Errorf("Trades = %+v; want %s, which fixes B and has C", got, higher)
+	}
+}
+
 // roundTrip answers a request with a function.
 type roundTrip func(*http.Request) (*http.Response, error)
 

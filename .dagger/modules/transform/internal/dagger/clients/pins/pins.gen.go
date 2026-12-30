@@ -223,18 +223,20 @@ func (r *Pins) Floors(ws *Workspace) *Generator { // pins (../../floors.go:43:1)
 //
 // It fails too on a pin of a version that a vulnerability names by itself, with no fix, as
 // the record of a malicious release does. Another version is free of it, and nothing says
-// which one to take: choose it.
+// which one to take: choose it. Floors never moves a pin to such a version, so a fix that
+// only such a release has fails here too, with the record as the reason.
 //
 // A pass does not mean that no pin has a known vulnerability. When no version is free of
 // them all, floors takes the one with the fewest, and a note of the receipt names those that
-// are left, which no version fixes. Nothing names a fix that a replace directive or Dagger's
-// own Go SDK holds back. Vuln-validate finds what the code reaches of those.
+// are left: no version fixes them, or the one that does has others. Nothing names a fix that
+// a replace directive or Dagger's own Go SDK holds back. Vuln-validate finds what the code
+// reaches of those.
 //
 // Its receipt examines each file with a pin it judged. A marked pin that no source of
 // advisories reads, as an image's, is judged by nothing here. A note of the receipt says
 // how many there are of each kind of package, and the check passes beside them. With no
 // other pin it judged nothing, so it could not run.
-func (r *Pins) HeldFixes(ws *Workspace) *Check { // pins (../../heldfixes.go:78:1)
+func (r *Pins) HeldFixes(ws *Workspace) *Check { // pins (../../heldfixes.go:80:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("heldFixes")
 	q = q.Arg("ws", ws)

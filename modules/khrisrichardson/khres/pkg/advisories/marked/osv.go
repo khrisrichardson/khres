@@ -80,8 +80,9 @@ func (o *OSV) Fetch(
 
 // RaiseWithin returns what Packages.Raise does of file by section, which Fetch returned:
 // each pin that a vulnerability affects moves to the smallest version that none does, or
-// that the fewest do when none is free of them. It fails on a pin of anything but one
-// version, as a range or a tag, which no advisory can be compared with.
+// that the fewest do when none is free of them. None goes to a version that a vulnerability
+// names alone, as the record of a malicious release does. It fails on a pin of anything but
+// one version, as a range or a tag, which no advisory can be compared with.
 func (o *OSV) RaiseWithin(
 	ctx context.Context, section json.RawMessage, file *advisories.File, keeps advisories.Keeps,
 ) (string, []advisories.Held, error) {
@@ -90,15 +91,27 @@ func (o *OSV) RaiseWithin(
 		return "", nil, fmt.Errorf("parse the %s advisories: %w", o.Ecosystem, err)
 	}
 
-	raised, held, err := o.Packages.Raise(ctx, file, keeps, func(
+	at := func(name, version string) osv.Package {
+		return osv.Package{Ecosystem: o.Ecosystem, Name: name, Version: version}
+	}
+
+	unnamed := func(pin *advisories.Pin, version string) string {
+		why := osv.Refusal(at(pin.Name, version), known.Vulnerabilities)
+		if why != "" || keeps == nil {
+			return why
+		}
+
+		return keeps(pin, version)
+	}
+
+	raised, held, err := o.Packages.Raise(ctx, file, unnamed, func(
 		name, version string, allowed func(version string) bool,
 	) (string, []string, error) {
 		if err := isVersion(version); err != nil {
 			return "", nil, err
 		}
 
-		p := osv.Package{Ecosystem: o.Ecosystem, Name: name, Version: version}
-
+		p := at(name, version)
 		p.Version = osv.FixWithin(p, known.Vulnerabilities, allowed)
 
 		return p.Version, osv.Affecting(p, known.Vulnerabilities), nil
@@ -106,9 +119,12 @@ func (o *OSV) RaiseWithin(
 
 	for i := range held {
 		if held[i].Fix == "" {
-			held[i].Named = osv.Naming(osv.Package{
-				Ecosystem: o.Ecosystem, Name: held[i].Pin.Name, Version: held[i].Version,
-			}, known.Vulnerabilities)
+			p := at(held[i].Pin.Name, held[i].Version)
+			held[i].Named = osv.Naming(p, known.Vulnerabilities)
+
+			for _, t := range osv.Trades(p, known.Vulnerabilities) {
+				held[i].Trades = append(held[i].Trades, advisories.Trade(t))
+			}
 		}
 	}
 
