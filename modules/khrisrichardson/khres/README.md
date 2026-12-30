@@ -891,7 +891,7 @@ cd modules/khrisrichardson/khres/pkg && go test ./...
 | [`dagger check pins/held-fixes`](cmd/pins/heldfixes.go#L80)                    | fails when update-policy.yaml keeps a pin from the fix of a known vulnerability |
 | [`dagger check pins/planted`](cmd/pins/planted.go#L46)                         | fails when held-fixes or update-policy misses a planted problem                 |
 | [`dagger check pins/update-policy`](cmd/pins/updatepolicy.go#L46)              | fails when update-policy.yaml has a rule that no pin or requirement matches     |
-| [`dagger generate --generator=pins/advisories -y`](cmd/pins/advisories.go#L56) | writes advisories.json, the workspace's known vulnerabilities                   |
+| [`dagger generate --generator=pins/advisories -y`](cmd/pins/advisories.go#L57) | writes advisories.json, the workspace's known vulnerabilities                   |
 | [`dagger generate --generator=pins/floors -y`](cmd/pins/floors.go#L43)         | raises every pin past its known vulnerabilities                                 |
 
 <!-- END running -->

@@ -21,6 +21,8 @@ func TestOSVPackage(t *testing.T) {
 		"pkg:apk/wolfi/git":           {Ecosystem: osv.Wolfi, Name: "git"},
 		"pkg:golang/example.com/tool": {Ecosystem: osv.Go, Name: module},
 		"pkg:github/example/tool":     {},
+
+		"pkg:npm/widget?repository_url=https://npm.example": {},
 	} {
 		got, ok, err := osvPackage(updates.Release{Purl: purl, Symbol: module})
 		if err != nil || got != want || ok != (want != osv.Package{}) {

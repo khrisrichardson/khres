@@ -14,7 +14,7 @@ any YAML, Go or TOML file, or a direct requirement of a `go.mod`.
 
 | Generator                              | What it does                                                             |
 | :------------------------------------- | :----------------------------------------------------------------------- |
-| [`pins/advisories`](advisories.go#L56) | Advisories writes advisories.json, the workspace's known vulnerabilities |
+| [`pins/advisories`](advisories.go#L57) | Advisories writes advisories.json, the workspace's known vulnerabilities |
 | [`pins/floors`](floors.go#L43)         | Floors raises every pin past its known vulnerabilities                   |
 
 </details>
@@ -73,6 +73,14 @@ refused too. A registry on `localhost` or a private IP address may be asked over
 plain `http`, with its login. Without a login, or with a wrong one, a pin of a
 registry that wants one is reported as one that could not be looked up, never as
 current.
+
+An npm package, a crate or a Wolfi package may be of another registry than the
+public one. Its marker says so by the purl's `repository_url`, as in
+`pkg:npm/tool?repository_url=https://npm.example.com`. The lookup asks the
+public registries alone, where somebody else may have a package of that name, so
+such a pin is reported as one that could not be looked up, and is judged by no
+advisory. A rule with [`enabled: false`](#what-a-pin-may-move-to) says that
+something else moves it.
 
 A registry may be on a private network: each run may ask the one host that its
 markers name. When a registry leads the lookup to another host at an internal
