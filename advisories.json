@@ -135,6 +135,7 @@
       "github.com/pkg/browser",
       "github.com/pkg/errors",
       "github.com/planetscale/vtprotobuf",
+      "github.com/pmezard/go-difflib",
       "github.com/prometheus/client_golang",
       "github.com/prometheus/client_model",
       "github.com/prometheus/common",
@@ -5114,33 +5115,14 @@
         ]
       }
     ],
-    "releases": {
-      "go.opentelemetry.io/otel/exporters/otlp/otlptrace@v1.48.0": {
-        "github.com/cespare/xxhash/v2": "v2.3.0",
-        "github.com/go-logr/logr": "v1.4.4",
-        "github.com/go-logr/stdr": "v1.2.2",
-        "github.com/google/go-cmp": "v0.7.0",
-        "github.com/google/uuid": "v1.6.0",
-        "github.com/stretchr/testify": "v1.12.1",
-        "go.opentelemetry.io/auto/sdk": "v1.2.2",
-        "go.opentelemetry.io/otel": "v1.48.0",
-        "go.opentelemetry.io/otel/log": "v1.48.0",
-        "go.opentelemetry.io/otel/metric": "v1.48.0",
-        "go.opentelemetry.io/otel/sdk": "v1.48.0",
-        "go.opentelemetry.io/otel/trace": "v1.48.0",
-        "go.opentelemetry.io/proto/otlp": "v1.11.0",
-        "go.yaml.in/yaml/v3": "v3.0.6",
-        "golang.org/x/sys": "v0.50.0",
-        "google.golang.org/protobuf": "v1.36.12"
-      }
-    }
+    "releases": {}
   },
   "npm": {
     "modified": "",
     "vulnerabilities": []
   },
   "wolfi": {
-    "modified": "Tue, 29 Dec 2026 19:19:09 GMT",
+    "modified": "Wed, 30 Dec 2026 13:18:40 GMT",
     "packages": {
       "buf": {
         "1.29.0-r0": [

@@ -14,6 +14,7 @@ import (
 func TestRecordRoundTrip(t *testing.T) {
 	for _, install := range []string{
 		record.InstallWolfi, record.InstallRelease, record.InstallSource, "branch", record.InstallNpm,
+		"elsewhere",
 	} {
 		for _, framework := range []string{record.Cobra, record.Kong, record.Flag} {
 			if install == record.InstallNpm && framework != record.Flag {
@@ -28,6 +29,8 @@ func TestRecordRoundTrip(t *testing.T) {
 			case "branch":
 				first = renderable(t, framework, framework == record.Flag, record.InstallSource)
 				first.Ref, first.Branch = mainBranch, mainBranch
+			case "elsewhere":
+				first = elsewhere(t, framework)
 			case record.InstallNpm:
 				// An npm CLI is no Go package, so its module is named.
 				first = renderable(t, framework, true, install)

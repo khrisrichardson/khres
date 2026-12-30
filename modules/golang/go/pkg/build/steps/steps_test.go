@@ -5,6 +5,7 @@ package steps_test
 
 import (
 	"bytes"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -17,6 +18,9 @@ import (
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/build/steps"
 )
 
+// number is a variable a build sets.
+const number = "a.B"
+
 // TestCommands checks that a command with no floors is only built, that one with
 // floors has them all raised first, in a stable order, in one go get that names
 // the package too, and that the binary keeps its symbols only when asked to.
@@ -28,6 +32,12 @@ func TestCommands(t *testing.T) {
 		"go build -trimpath -o /out/binary .":                        {Package: ".", Symbols: true},
 		"go get example.com/a@v1.2.0 example.com/b@v2.0.0 .\n" +
 			"go build -trimpath -o /out/binary -ldflags=-s .": {Package: ".", Floors: floors},
+		"go build -trimpath -o /out/binary -ldflags=-s -X a.B=1 -X 'a.C=x y' -X \"a.D=it's\" .": {
+			Package: ".", Variables: map[string]string{"a.C": "x y", "a.D": "it's", number: "1"},
+		},
+		"go build -trimpath -o /out/binary -ldflags=-X a.B= .": {
+			Package: ".", Symbols: true, Variables: map[string]string{number: ""},
+		},
 	} {
 		commands := c.Commands("/out/binary")
 
@@ -38,6 +48,36 @@ func TestCommands(t *testing.T) {
 
 		if got := strings.Join(lines, "\n"); got != want {
 			t.Errorf("commands = %q, want %q", got, want)
+		}
+	}
+}
+
+// TestVariables checks that the variables a build's linker flags set are read in
+// each form go build takes them, that what Commands gives reads as it was, and
+// that flags no build could have had are an error, not fewer variables.
+func TestVariables(t *testing.T) {
+	want := map[string]string{"a/b.C": "x y=z", "a/b.D": "it's", "a/b.E": ""}
+	c := steps.Build{Package: ".", Variables: want}
+
+	given, _ := strings.CutPrefix(c.Commands("/out")[0][5], "-ldflags=")
+
+	for flags, want := range map[string]map[string]string{
+		given:                                 want,
+		"":                                    {},
+		"-s -w -buildid=":                     {},
+		"-w -X a.B=1  -X=a.C=2\t--X=a.D=3 -s": {number: "1", "a.C": "2", "a.D": "3"},
+		"-X a.B=1 -X a.B=2":                   {number: "2"},
+		`"-X=a.B=1 2" -extldflags '-static -X a.C=1'`: {number: "1 2"},
+	} {
+		got, err := steps.Variables(flags)
+		if err != nil || !maps.Equal(got, want) {
+			t.Errorf("Variables(%q) = %q, %v; want %q", flags, got, err, want)
+		}
+	}
+
+	for _, flags := range []string{"-s -X", "-X a.B", "-X =1", "-X 'a.B=1"} {
+		if got, err := steps.Variables(flags); err == nil {
+			t.Errorf("Variables(%q) = %q, want an error", flags, got)
 		}
 	}
 }

@@ -14,7 +14,7 @@ import (
 
 	"dagger.io/dagger/core"
 
-	clirelease "github.com/khrisrichardson/khres/modules/cli/cli/api/v1alpha1"
+	"github.com/khrisrichardson/khres/modules/cli/cli/pkg/releases/asset"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/build"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery/directory"
@@ -77,6 +77,16 @@ var installsFiles = declaration.Files{
 // record says the build requires stays raised to that version until the pinned
 // source requires it itself; Installs then drops it, and says so.
 //
+// Wolfi has packages for Linux alone. A module that installs one, and whose record
+// asks for elsewhere, also builds the release that package ships from source, for a
+// host that runs macOS. Installs writes how: the commit the package's SBOM says
+// Wolfi built it from, which the release's tag must name too, the variables
+// that build set to the release, the commit or a date, and floors of its own. A package
+// whose binary records no variable that holds the release is an error, since its CLI
+// would print another version when built here. When the package's pin moves, so does all of
+// that. A tag that names another commit than the record of the same release is an
+// error that names both, and changes nothing.
+//
 // It writes the record's install form, which Tools writes the module from, and
 // the CLI's pins in pinned.go, which the pin transformers keep current from then
 // on.
@@ -120,8 +130,34 @@ func pinnedTool(
 	return t, err
 }
 
+// PinnedRelease returns the tag of the release that the tool module at module in source
+// installs, as its pinned.go pins it: that of a Wolfi package is the one it ships.
+func (*Generate) PinnedRelease(
+	ctx context.Context,
+	// The workspace's files, of which it reads the module's tool.yaml and
+	// pinned.go.
+	source *dagger.Directory,
+	// The tool module's directory in source.
+	module string,
+) (string, error) {
+	file := path.Join(module, record.File)
+
+	r, err := tools.ReadRecord(ctx, treedirectory.Tree{Directory: source}, file)
+	if err != nil {
+		return "", err
+	}
+
+	t, err := pinnedTool(ctx, source, r, file)
+	if err != nil {
+		return "", fmt.Errorf("%s: %w", file, err)
+	}
+
+	return t.Ref, nil
+}
+
 // SourceBinary returns the CLI of the tool module at module in source, which its
-// record builds from source, with its symbol table: the binary Installs scans
+// record builds from source, if only for a host Wolfi has no package for. It has
+// its symbol table: the binary Installs scans
 // to choose the record's floors, for a check to scan again. The one the module
 // installs is the same but for the symbols, without which govulncheck reports
 // vulnerabilities a binary does not reach.
@@ -140,16 +176,16 @@ func (*Generate) SourceBinary(
 		return nil, err
 	}
 
-	if r.Install.Source == nil {
-		return nil, fmt.Errorf("%s does not build its CLI from source", file)
-	}
-
 	t, err := pinnedTool(ctx, source, r, file)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", file, err)
 	}
 
-	return sourceBinary(t, true), nil
+	if !t.Builds() {
+		return nil, fmt.Errorf("%s does not build its CLI from source", file)
+	}
+
+	return sourceBinary(t.Built(), true)
 }
 
 // InstalledBinary returns the CLI of the tool module at module in source, as the
@@ -185,7 +221,7 @@ func (*Generate) InstalledBinary(
 	}
 
 	if form == installSource {
-		return sourceBinary(t, false), nil
+		return sourceBinary(t, false)
 	}
 
 	return wolfiBinary(t, source.File(path.Join(module, wolfiLockFile))), nil
@@ -213,6 +249,7 @@ func pinnedForms(was *tools.Tool, token *dagger.Secret) *installs.Forms {
 
 			return err
 		},
+		Built: wolfiSource,
 	}
 }
 
@@ -239,22 +276,31 @@ func sourceRequires(ctx context.Context, t *tools.Tool) (map[string]string, erro
 	return required, nil
 }
 
-// binaryFixes returns what vuln-validate finds the linux/amd64 binary of t,
-// installed in form, reaching that a tagged release fixes.
-func binaryFixes(ctx context.Context, t *tools.Tool, form string) ([]installs.Fix, error) {
-	var bin *dagger.File
+// binaryFixes returns what vuln-validate finds the binary of t, installed in form,
+// reaching that a tagged release fixes: the one for linux/amd64, or for the
+// platform a build from source is for.
+func binaryFixes(
+	ctx context.Context, t *tools.Tool, form string,
+) (fixes []installs.Fix, err error) {
+	var (
+		bin      *dagger.File
+		released asset.Asset
+	)
 
 	switch form {
 	case installWolfi:
 		bin = wolfiBinary(t, nil)
 	case installSource:
-		bin = sourceBinary(t, true)
+		if bin, err = sourceBinary(t, true); err != nil {
+			return nil, err
+		}
 	default:
-		a := t.Assets[0]
-		tag, digest, _ := strings.Cut(a.Value, "@")
-		owner, repo, _ := strings.Cut(t.Release, "/")
-		u := clirelease.Asset{Owner: owner, Repo: repo, Name: a.Name, Tag: tag}
-		bin = core.HTTP(u.URL(), dagger.HTTPOpts{Checksum: digest, Permissions: 0o755})
+		tag, digest, _ := strings.Cut(t.Assets[0].Value, "@")
+		if released, err = asset.Of(t.Release, t.Assets[0].Name, tag, digest); err != nil {
+			return nil, fmt.Errorf("name the released binary: %w", err)
+		}
+
+		bin = core.HTTP(released.URL(), dagger.HTTPOpts{Checksum: released.Digest, Permissions: 0o755})
 	}
 
 	found, err := vulnvalidate.New().Fixes(ctx, bin)
@@ -262,7 +308,7 @@ func binaryFixes(ctx context.Context, t *tools.Tool, form string) ([]installs.Fi
 		return nil, err
 	}
 
-	fixes := make([]installs.Fix, len(found))
+	fixes = make([]installs.Fix, len(found))
 	for i := range found {
 		f := &fixes[i]
 		if f.ID, err = found[i].Vulnerability(ctx); err != nil {
@@ -286,18 +332,25 @@ func binaryFixes(ctx context.Context, t *tools.Tool, form string) ([]installs.Fi
 // difference: govulncheck reads which functions a binary holds from its symbol
 // table, and of the binary the module installs, which has none, it reports
 // vulnerabilities that binary does not reach. The code of the two is the same.
-func sourceBinary(t *tools.Tool, symbols bool) *dagger.File {
+func sourceBinary(t *tools.Tool, symbols bool) (*dagger.File, error) {
 	files := make(map[string]string, len(t.Files))
 	for name, contents := range t.Files {
 		files[name] = record.SourceFile(contents, t.Ref, t.Commit)
 	}
 
-	command := build.Command{
+	command := &build.Command{
 		Repo: t.Repo, Commit: t.Commit, Module: t.Module, Package: t.Pkg,
-		Files: files, Floors: t.Raised(), Symbols: symbols,
+		Files: files, Variables: t.Variables, Floors: t.Raised(), Symbols: symbols,
+	}
+
+	if t.Platform != "" {
+		var err error
+		if command, err = command.For(core.Platform(t.Platform)); err != nil {
+			return nil, err
+		}
 	}
 
 	return command.Binary(func(tree *core.Directory) *core.Container {
 		return gotool.New(gotool.GolangOpts{Source: tree}).Ctr()
-	})
+	}), nil
 }

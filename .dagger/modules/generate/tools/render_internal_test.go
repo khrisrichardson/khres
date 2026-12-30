@@ -78,6 +78,14 @@ func TestRender(t *testing.T) {
 		check("silent", renderable(t, record.Flag, true, install))
 	}
 
+	for _, framework := range []string{record.Cobra, record.Flag} {
+		check("elsewhere", elsewhere(t, framework))
+
+		alone := elsewhere(t, framework)
+		alone.Files, alone.Elsewhere.Variables, alone.Elsewhere.Floors = nil, nil, nil
+		check("elsewhere alone", alone)
+	}
+
 	for _, framework := range []string{record.Cobra, record.Kong, record.Flag} {
 		check("full", full(t, framework, record.InstallSource))
 	}
@@ -279,11 +287,64 @@ func renderable(t *testing.T, framework string, silent bool, install string) *To
 	tc.Env = map[string]string{widgetEnv: "false"}
 
 	if install == record.InstallSource {
-		tc.Requires = map[string]string{"example.com/built": "v0.5.0", "example.com/both": "v0.2.0"}
-		tc.Floors = map[string]string{"example.com/built": "v0.4.0", "example.com/both": "v0.3.0"}
+		tc.Requires = map[string]string{builtModule: "v0.5.0", "example.com/both": "v0.2.0"}
+		tc.Floors = map[string]string{builtModule: "v0.4.0", "example.com/both": "v0.3.0"}
 	}
 
 	return tc
+}
+
+// builtModule is a Go module the test CLI is built with.
+const builtModule = "example.com/built"
+
+// elsewhere returns renderable's module of a Wolfi package, which it also builds from
+// source for a host Wolfi has no package for.
+func elsewhere(t *testing.T, framework string) *Tool {
+	t.Helper()
+
+	tc := renderable(t, framework, false, record.InstallWolfi)
+	tc.Files = map[string]string{"data/tag": "{tag}"}
+	tc.Elsewhere = &record.ElsewhereInstall{
+		Ref: tc.Ref, Commit: testCommit, Module: "cli", Main: "./cmd/widget",
+		Variables: map[string]string{"example.com/widget.version": "1.14.7"},
+		Floors:    map[string]string{builtModule: "v0.4.0"},
+	}
+
+	return tc
+}
+
+// A module of a Wolfi package builds the release the package ships from source, at the
+// commit and as its record says, for a platform that is not Linux alone, and one whose
+// record does not say how yet installs the package alone.
+func TestRenderElsewhere(t *testing.T) {
+	texts := []string{
+		`Repo: "https://github.com/example/widget"`,
+		`const tag, commit = "v1.14.7", "` + testCommit + `"`,
+		`Module: "cli"`, `Package: "./cmd/widget"`, `"example.com/widget.version": "1.14.7"`,
+		`"example.com/built": "v0.4.0"`, `"data/tag": cli.SourceFile("{tag}", tag, commit)`,
+		`strings.HasPrefix(string(platform), "linux/")`, `clients/golang"`,
+	}
+
+	for framework, name := range map[string]string{record.Cobra: mainTmpl, record.Flag: flagTmpl} {
+		for _, filled := range []bool{true, false} {
+			tc := elsewhere(t, framework)
+			if !filled {
+				tc.Elsewhere = &record.ElsewhereInstall{}
+			}
+
+			src, err := Render(name, tc)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			src = strings.Join(strings.Fields(src), " ")
+			for _, text := range texts {
+				if strings.Contains(src, text) != filled {
+					t.Errorf("%s, filled %t: contains %q = %t", name, filled, text, !filled)
+				}
+			}
+		}
+	}
 }
 
 // full returns renderable's module with what that leaves out: all that a record may say of

@@ -5,15 +5,20 @@ package main
 
 import (
 	"context"
+	"debug/buildinfo"
+	"errors"
 	"fmt"
 	"go/version"
 	"net/http"
 	"net/url"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 
-	clirelease "github.com/khrisrichardson/khres/modules/cli/cli/api/v1alpha1"
 	"github.com/khrisrichardson/khres/modules/cli/cli/pkg/releases"
+	"github.com/khrisrichardson/khres/modules/cli/cli/pkg/releases/asset"
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/build/steps"
 	record "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
 	"github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/sigstore"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
@@ -160,9 +165,79 @@ func pinnedWolfi(ctx context.Context, t *tools.Tool) error {
 // wolfiBinary returns the binary of t's Wolfi package at its pinned version,
 // installed from lock, when there is one.
 func wolfiBinary(t *tools.Tool, lock *dagger.File) *dagger.File {
+	return wolfiContainer(t, lock).File(t.BinPath)
+}
+
+// wolfiContainer returns a container with t's Wolfi package at its pinned version,
+// installed from lock, when there is one.
+func wolfiContainer(t *tools.Tool, lock *dagger.File) *dagger.Container {
 	return wolfi.New().Container(wolfi.WolfiContainerOpts{
 		Packages: []string{t.Apk + "=" + t.ApkVersion}, Lock: lock,
-	}).File(t.BinPath)
+	})
+}
+
+// wolfiSource returns what the Wolfi package t is installed from was built from, and
+// how: the commit its SBOM names, beside the one the release's tag names, and the
+// variables its binary's build information says its build set. pkg is the CLI's
+// main package, as its record has it.
+func wolfiSource(ctx context.Context, t *tools.Tool, pkg string) (*installs.Built, error) {
+	_, tagged, module, main, err := resolve(ctx, t.Repo, t.Ref, "", pkg)
+	if err != nil {
+		return nil, err
+	}
+
+	ctr := wolfiContainer(t, nil)
+
+	sbom, err := ctr.File(wolfios.SBOM(t.Apk, t.ApkVersion)).Contents(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read the package's SBOM: %w", err)
+	}
+
+	commit, err := wolfios.SourceCommit([]byte(sbom), tools.ReleaseOf(t))
+	if err != nil {
+		return nil, err
+	}
+
+	variables, err := builtVariables(ctx, ctr.File(t.BinPath))
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", t.BinPath, err)
+	}
+
+	return &installs.Built{
+		Commit: commit, Tagged: tagged, Module: module, Main: main, Variables: variables,
+	}, nil
+}
+
+// builtVariables returns the string variables the build of bin, a Go binary, set, as
+// its build information records them. Go records none for a binary built with
+// -trimpath, though Wolfi's Go does.
+func builtVariables(
+	ctx context.Context, bin *dagger.File,
+) (variables map[string]string, err error) {
+	dir, err := os.MkdirTemp("", "buildinfo-")
+	if err != nil {
+		return nil, err
+	}
+
+	defer func() { err = errors.Join(err, os.RemoveAll(dir)) }()
+
+	file := filepath.Join(dir, "binary")
+	if _, err = bin.Export(ctx, file); err != nil {
+		return nil, fmt.Errorf("export the binary: %w", err)
+	}
+
+	info, err := buildinfo.ReadFile(file)
+	if err != nil {
+		return nil, fmt.Errorf("read how the binary was built: %w", err)
+	}
+
+	for _, setting := range info.Settings {
+		if setting.Key == "-ldflags" {
+			return steps.Variables(setting.Value)
+		}
+	}
+
+	return map[string]string{}, nil
 }
 
 // lookup finds the GitHub release of repo, owner/name, that a module may pin at
@@ -317,10 +392,13 @@ func signedByCI(
 	ctx context.Context, t *tools.Tool, repo string, digests map[string]string, suffix string,
 ) error {
 	name := t.Bin + "-linux-amd64" + suffix
-	owner, project, _ := strings.Cut(repo, "/")
-	bundle := clirelease.Asset{Owner: owner, Repo: project, Name: name, Tag: t.Ref}
 
-	contents, err := core.HTTP(bundle.URL(), dagger.HTTPOpts{Checksum: digests[name]}).Contents(ctx)
+	bundle, err := asset.Of(repo, name, t.Ref, digests[name])
+	if err != nil {
+		return fmt.Errorf("name the amd64 bundle: %w", err)
+	}
+
+	contents, err := core.HTTP(bundle.URL(), dagger.HTTPOpts{Checksum: bundle.Digest}).Contents(ctx)
 	if err != nil {
 		return fmt.Errorf("read the amd64 bundle: %w", err)
 	}

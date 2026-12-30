@@ -6,7 +6,8 @@
 // one method per subcommand.
 //
 // It installs cosign from Wolfi's cosign-3 package, at the version pinned in
-// pinned.go.
+// pinned.go. For a host Wolfi has no package for, such as one that runs macOS,
+// Binary builds the same release from source.
 // It runs in the pinned Wolfi image, so nothing but dagger is needed on the
 // host. Bindings regenerates commands.gen.go for that version.
 package main
@@ -15,7 +16,14 @@ package main
 // SPDX-License-Identifier: Apache-2.0
 
 import (
+	"strings"
+
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/build"
+
+	"dagger.io/dagger/core"
+
 	"dagger/cosign/internal/dagger"
+	gotool "dagger/cosign/internal/dagger/clients/golang"
 	"dagger/cosign/internal/dagger/clients/wolfi"
 )
 
@@ -53,18 +61,53 @@ func New(
 }
 
 // Binary returns cosign itself, for another module to install in its own
-// container, or, from the package of another platform, for a host to run.
+// container, or, for a host to run, from the package of another platform, or built
+// from source for one Wolfi has no package for.
 func (m *Cosign) Binary(
-	// The operating system and architecture to run it on, linux/amd64 or
-	// linux/arm64, or the container's own when it is empty.
+	// The operating system and architecture to run it on, as darwin/arm64, or the
+	// container's own when it is empty.
 	// +optional
 	platform dagger.Platform,
-) *dagger.File {
+) (*dagger.File, error) {
 	if platform == "" {
-		return m.Ctr.File(bin)
+		return m.Ctr.File(bin), nil
 	}
 
-	return wolfi.New().Binary("cosign-3", bin, wolfiPackages, wolfiLock(), platform)
+	if strings.HasPrefix(string(platform), "linux/") {
+		return wolfi.New().Binary("cosign-3", bin, wolfiPackages, wolfiLock(), platform), nil
+	}
+
+	command, err := fromSource().For(platform)
+	if err != nil {
+		return nil, err
+	}
+
+	return command.Binary(toolchain), nil
+}
+
+// fromSource returns the build of cosign from the source of the release that the
+// Wolfi package pinned in pinned.go ships.
+func fromSource() *build.Command {
+	return &build.Command{
+		Repo: "https://github.com/sigstore/cosign",
+		// The commit Wolfi built the package from, which the tag v3.1.7 names:
+		// generate/installs reads it from the package's SBOM, into tool.yaml.
+		Commit:  "b885999ed48e497e2d8992e9bb89a3b69eedf687",
+		Module:  ".",
+		Package: "./cmd/cosign",
+		// What Wolfi's build of the package sets, from tool.yaml.
+		Variables: map[string]string{
+			"sigs.k8s.io/release-utils/version.buildDate":  "2026-12-17T21:01:06Z",
+			"sigs.k8s.io/release-utils/version.gitCommit":  "b885999ed48e497e2d8992e9bb89a3b69eedf687",
+			"sigs.k8s.io/release-utils/version.gitVersion": "v3.1.7",
+		},
+	}
+}
+
+// toolchain returns this repository's own Go toolchain, with source as its working
+// directory.
+func toolchain(source *core.Directory) *core.Container {
+	return gotool.New(gotool.GolangOpts{Source: source}).Ctr()
 }
 
 // Pinned returns the version of cosign pinned in pinned.go, for a

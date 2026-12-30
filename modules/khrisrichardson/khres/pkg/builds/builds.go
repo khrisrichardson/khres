@@ -20,9 +20,9 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
 )
 
-// FromSource are the tool modules that build their CLI from source, each
-// keyed by its directory. An item reads the module's record and the pinned.go
-// that pins the commit it builds.
+// FromSource are the tool modules that build their CLI from source, if only for a
+// host Wolfi has no package for, each keyed by its directory. An item reads the
+// module's record and the pinned.go that pins the commit it builds.
 const FromSource = "cli:source-builds"
 
 // OnHost are the tool modules that show whether a host with no container installs
@@ -56,7 +56,7 @@ func init() {
 }
 
 // fromSource returns the directory of each record of source whose install is
-// a build from source, with the files that say what it builds.
+// a build from source, or has one for other hosts, with the files that say what it builds.
 func fromSource(ctx context.Context, source tree.Tree) (map[string][]string, error) {
 	found, err := records(ctx, source)
 	if err != nil {
@@ -66,7 +66,7 @@ func fromSource(ctx context.Context, source tree.Tree) (map[string][]string, err
 	items := map[string][]string{}
 
 	for dir, r := range found {
-		if r.Install.Source != nil {
+		if r.Install.Source != nil || r.Install.Wolfi != nil && r.Install.Wolfi.Elsewhere != nil {
 			items[dir] = []string{path.Join(dir, cli.File), path.Join(dir, pinsFile)}
 		}
 	}

@@ -504,6 +504,137 @@ func TestScanFails(t *testing.T) {
 	}
 }
 
+// TestElsewhere checks that a module of a Wolfi package that asks for a build for other
+// hosts gets it at the commit the package was built from, whether its form was
+// chosen or asked for by name, that a later package moves it, and that it is left as it
+// was, with an error that names both commits, when a tag or the package names another.
+func TestElsewhere(t *testing.T) {
+	const (
+		file    = "modules/example/widget/cmd/widget/" + record.File
+		other   = "b885999ed48e497e2d8992e9bb89a3b69eedf687"
+		version = "example.com/widget.version"
+		head    = "cli:\n  repo: github.com/example/widget\n  pkg: cmd/widget\n" +
+			"framework:\n  flag: {}\ninstall:\n  wolfi:\n    apk: widget\n    binPath: /usr/bin/widget\n"
+		asked  = head + "    elsewhere: {}\n"
+		filled = head + "    elsewhere:\n      ref: v2.0.0\n      commit: " + talosCommit +
+			"\n      module: .\n      main: ./cmd/widget\n      variables:\n        " + version +
+			": 2.0.0\n      floors:\n        " + xnet + ": " + xnetFix + "\n"
+	)
+
+	earlier := strings.NewReplacer("v2.0.0", "v1.0.0", talosCommit, other, "2.0.0", "1.0.0").
+		Replace(filled)
+
+	for name, tc := range map[string]struct {
+		recorded, built, tagged string
+		want                    string
+	}{
+		"asked for":             {asked, talosCommit, talosCommit, filled},
+		"as recorded":           {filled, talosCommit, talosCommit, ""},
+		"the package moved":     {earlier, talosCommit, talosCommit, filled},
+		"the tag moved":         {filled, other, other, ""},
+		"the tag alone moved":   {filled, talosCommit, other, ""},
+		"another commit packed": {asked, other, talosCommit, ""},
+		"not asked for":         {head, "", "", ""},
+	} {
+		for _, named := range []string{"", "  named: true\n"} {
+			files := tree.Files{
+				file: tc.recorded + named,
+				strings.Replace(file, record.File, khrespins.GoFile, 1): pinnedGo(t,
+					"\twidgetPin = \"2.0.0-r3\" // pin: pkg:apk/wolfi/widget\n"),
+			}
+
+			edits, err := Edits(t.Context(), files, tools.SDK{}, func(*tools.Tool) *Forms {
+				return &Forms{
+					Qualify: map[string]func(context.Context, *tools.Tool) error{
+						record.InstallWolfi: func(context.Context, *tools.Tool) error { return nil },
+					},
+					Fixes: func(_ context.Context, t *tools.Tool, form string) ([]Fix, error) {
+						if form == record.InstallWolfi || len(t.Floors) > 0 {
+							return nil, nil
+						}
+
+						return []Fix{{xnetID, xnet, xnetFix}}, nil
+					},
+					Built: func(_ context.Context, _ *tools.Tool, pkg string) (*Built, error) {
+						return &Built{
+							Commit: tc.built, Tagged: tc.tagged, Module: ".", Main: "./" + pkg,
+							Variables: map[string]string{version: "2.0.0", "main.state": "dirty"},
+						}, nil
+					},
+				}
+			}, io.Discard)
+
+			if tc.built != tc.tagged || strings.HasPrefix(name, "the tag") {
+				refused(t, name, edits, err, talosCommit, other)
+
+				continue
+			}
+
+			var got string
+			if len(edits) > 0 {
+				got = edits[0].Contents
+			}
+
+			want := tc.want
+			if want != "" {
+				want = record.Header + want + named
+			}
+
+			if err != nil || got != want {
+				t.Errorf("%s%s: the record is now\n%s\n%v; want\n%s", name, named, got, err, want)
+			}
+		}
+	}
+}
+
+// refused checks that a run that found another commit gave no edit, and an error that
+// names both commits, and the record where the tag is what moved.
+func refused(t *testing.T, name string, edits tree.Edits, err error, commits ...string) {
+	t.Helper()
+
+	if len(edits) != 0 || !errors.Is(err, ErrCommit) {
+		t.Fatalf("%s: %v, %v; want no edit and %v", name, edits, err, ErrCommit)
+	}
+
+	for _, commit := range commits {
+		if !strings.Contains(err.Error(), commit) {
+			t.Errorf("%s: %v does not name %s", name, err, commit)
+		}
+	}
+
+	moved := strings.HasPrefix(name, "the tag")
+	if strings.Contains(err.Error(), record.File+" records") != moved {
+		t.Errorf("%s: %v names the record = %t, want %t", name, err, !moved, moved)
+	}
+}
+
+// TestIdentity checks that what a package's build set is kept when it says what was
+// built, and not what is true of that build alone, and that a build that set no
+// variable to the release is an error.
+func TestIdentity(t *testing.T) {
+	kept := map[string]string{
+		"a.Bare": "1.2.3", "a.Tag": "v1.2.3", "a.Commit": talosCommit, "a.Short": talosCommit[:7],
+		"a.Date": "2026-12-17T21:01:06Z",
+	}
+
+	given := map[string]string{
+		"a.Platform": "linux/amd64", "a.Path": "/home/build/a-1.2.3", "a.State": "dirty",
+		"a.Few": talosCommit[:3], "a.Empty": "", "a.Later": "1.2.30",
+	}
+	maps.Copy(given, kept)
+
+	got, err := identity(given, "v1.2.3", talosCommit)
+	if err != nil || !maps.Equal(got, kept) {
+		t.Errorf("identity = %q, %v; want %q", got, err, kept)
+	}
+
+	for _, given := range []map[string]string{nil, {"a.Commit": talosCommit, "a.Version": "1.2.2"}} {
+		if got, err := identity(given, "v1.2.3", talosCommit); !errors.Is(err, ErrVersion) {
+			t.Errorf("identity of %q = %q, %v; want %v", given, got, err, ErrVersion)
+		}
+	}
+}
+
 // TestConfirmed checks that a reason names what the build from source reaches
 // too, of what a prebuilt binary seems to, and all of it when it reaches none.
 func TestConfirmed(t *testing.T) {

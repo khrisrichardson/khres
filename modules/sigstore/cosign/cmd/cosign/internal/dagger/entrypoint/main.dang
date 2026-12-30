@@ -5,7 +5,7 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
-        include: ["dagger/dagger/pkg/argument/*.go", "dagger/dagger/pkg/argument/*.h", "dagger/dagger/pkg/argument/*.s", "dagger/dagger/pkg/argument/*.syso", "dagger/dagger/pkg/go.mod", "khrisrichardson/khres/engine/declaration/*.go", "khrisrichardson/khres/engine/declaration/*.h", "khrisrichardson/khres/engine/declaration/*.s", "khrisrichardson/khres/engine/declaration/*.syso", "khrisrichardson/khres/engine/declaration/model/*.go", "khrisrichardson/khres/engine/declaration/model/*.h", "khrisrichardson/khres/engine/declaration/model/*.s", "khrisrichardson/khres/engine/declaration/model/*.syso", "khrisrichardson/khres/engine/go.mod", "khrisrichardson/khres/engine/ownership/*.go", "khrisrichardson/khres/engine/ownership/*.h", "khrisrichardson/khres/engine/ownership/*.s", "khrisrichardson/khres/engine/ownership/*.syso", "khrisrichardson/khres/engine/ownership/hold/*.go", "khrisrichardson/khres/engine/ownership/hold/*.h", "khrisrichardson/khres/engine/ownership/hold/*.s", "khrisrichardson/khres/engine/ownership/hold/*.syso", "khrisrichardson/khres/engine/tree/*.go", "khrisrichardson/khres/engine/tree/*.h", "khrisrichardson/khres/engine/tree/*.s", "khrisrichardson/khres/engine/tree/*.syso", "khrisrichardson/khres/engine/tree/directory/*.go", "khrisrichardson/khres/engine/tree/directory/*.h", "khrisrichardson/khres/engine/tree/directory/*.s", "khrisrichardson/khres/engine/tree/directory/*.syso"],
+        include: ["dagger/dagger/pkg/argument/*.go", "dagger/dagger/pkg/argument/*.h", "dagger/dagger/pkg/argument/*.s", "dagger/dagger/pkg/argument/*.syso", "dagger/dagger/pkg/go.mod", "golang/go/pkg/build/*.go", "golang/go/pkg/build/*.h", "golang/go/pkg/build/*.s", "golang/go/pkg/build/*.syso", "golang/go/pkg/build/steps/*.go", "golang/go/pkg/build/steps/*.h", "golang/go/pkg/build/steps/*.s", "golang/go/pkg/build/steps/*.syso", "golang/go/pkg/go.mod", "khrisrichardson/khres/engine/declaration/*.go", "khrisrichardson/khres/engine/declaration/*.h", "khrisrichardson/khres/engine/declaration/*.s", "khrisrichardson/khres/engine/declaration/*.syso", "khrisrichardson/khres/engine/declaration/model/*.go", "khrisrichardson/khres/engine/declaration/model/*.h", "khrisrichardson/khres/engine/declaration/model/*.s", "khrisrichardson/khres/engine/declaration/model/*.syso", "khrisrichardson/khres/engine/go.mod", "khrisrichardson/khres/engine/ownership/*.go", "khrisrichardson/khres/engine/ownership/*.h", "khrisrichardson/khres/engine/ownership/*.s", "khrisrichardson/khres/engine/ownership/*.syso", "khrisrichardson/khres/engine/ownership/hold/*.go", "khrisrichardson/khres/engine/ownership/hold/*.h", "khrisrichardson/khres/engine/ownership/hold/*.s", "khrisrichardson/khres/engine/ownership/hold/*.syso", "khrisrichardson/khres/engine/tree/*.go", "khrisrichardson/khres/engine/tree/*.h", "khrisrichardson/khres/engine/tree/*.s", "khrisrichardson/khres/engine/tree/*.syso", "khrisrichardson/khres/engine/tree/directory/*.go", "khrisrichardson/khres/engine/tree/directory/*.h", "khrisrichardson/khres/engine/tree/directory/*.s", "khrisrichardson/khres/engine/tree/directory/*.syso"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))
@@ -45,7 +45,7 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("Cosign", description: "Cosign runs cosign in a container.", sourceMap: sourceMap("main.go", 32, 6))
+      typeDef.withObject("Cosign", description: "Cosign runs cosign in a container.", sourceMap: sourceMap("main.go", 40, 6))
         .withFunction(
           function("Attest", typeDef.withObject("CosignCommand"))
             .withDescription("Attest prepares the \"cosign attest\" command.\nAttest the supplied container image\n\nIt has no argument for --registry-password or --registry-token, which cosign takes only on\nthe command line, where a secret would be recorded.")
@@ -114,9 +114,9 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Binary", typeDef.withObject("File"))
-            .withDescription("Binary returns cosign itself, for another module to install in its own\ncontainer, or, from the package of another platform, for a host to run.")
-            .withSourceMap(sourceMap("main.go", 57, 1))
-            .withArg("platform", typeDef.withScalar("Platform").withOptional(true), description: "The operating system and architecture to run it on, linux/amd64 or\nlinux/arm64, or the container's own when it is empty.", sourceMap: sourceMap("main.go", 61, 2))
+            .withDescription("Binary returns cosign itself, for another module to install in its own\ncontainer, or, for a host to run, from the package of another platform, or built\nfrom source for one Wolfi has no package for.")
+            .withSourceMap(sourceMap("main.go", 66, 1))
+            .withArg("platform", typeDef.withScalar("Platform").withOptional(true), description: "The operating system and architecture to run it on, as darwin/arm64, or the\ncontainer's own when it is empty.", sourceMap: sourceMap("main.go", 70, 2))
         )
         .withFunction(
           function("Bindings", typeDef.withObject("Changeset"))
@@ -205,7 +205,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Pinned returns the version of cosign pinned in pinned.go, for a\nmodule that must build against the same one.")
-            .withSourceMap(sourceMap("main.go", 72, 1))
+            .withSourceMap(sourceMap("main.go", 115, 1))
         )
         .withFunction(
           function("PublicKey", typeDef.withObject("CosignCommand"))
@@ -301,7 +301,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell in the container.")
-            .withSourceMap(sourceMap("main.go", 101, 1))
+            .withSourceMap(sourceMap("main.go", 144, 1))
         )
         .withFunction(
           function("Tree", typeDef.withObject("CosignCommand"))
@@ -454,20 +454,20 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("WithCtr", typeDef.withObject("Cosign"))
             .withDescription("WithCtr returns a Cosign running in ctr.")
-            .withSourceMap(sourceMap("main.go", 77, 1))
-            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 77, 24))
+            .withSourceMap(sourceMap("main.go", 120, 1))
+            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 120, 24))
         )
         .withFunction(
           function("WithDockerConfig", typeDef.withObject("Cosign"))
             .withDescription("WithDockerConfig returns a Cosign that logs in to registries with config,\na config.json as docker login writes it: it mounts config, and names its\ndirectory in DOCKER_CONFIG, which cosign reads.")
-            .withSourceMap(sourceMap("main.go", 84, 1))
-            .withArg("config", typeDef.withObject("Secret"), description: "The config.json.", sourceMap: sourceMap("main.go", 86, 2))
+            .withSourceMap(sourceMap("main.go", 127, 1))
+            .withArg("config", typeDef.withObject("Secret"), description: "The config.json.", sourceMap: sourceMap("main.go", 129, 2))
         )
         .withFunction(
           function("WithExec", typeDef.withObject("Cosign"))
             .withDescription("WithExec runs cosign with args and returns the Cosign left after it.")
-            .withSourceMap(sourceMap("main.go", 94, 1))
-            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 94, 27))
+            .withSourceMap(sourceMap("main.go", 137, 1))
+            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 137, 27))
         )
         .withFunction(
           function("WolfiLock", typeDef.withObject("Changeset"))
@@ -476,12 +476,12 @@ type Entrypoint implements ModuleEntrypoint {
             .withGenerator
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("lock.gen.go", 48, 47))
         )
-        .withField("Ctr", typeDef.withObject("Container"), description: "The container with cosign as its entrypoint.", sourceMap: sourceMap("main.go", 34, 2))
+        .withField("Ctr", typeDef.withObject("Container"), description: "The container with cosign as its entrypoint.", sourceMap: sourceMap("main.go", 42, 2))
         .withConstructor(
           function("", typeDef.withObject("Cosign"))
             .withDescription("New installs cosign at the version pinned in pinned.go, with source\nmounted at /mnt as the working directory when given.")
-            .withSourceMap(sourceMap("main.go", 39, 1))
-            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "A directory for cosign to work in.", sourceMap: sourceMap("main.go", 42, 2))
+            .withSourceMap(sourceMap("main.go", 47, 1))
+            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "A directory for cosign to work in.", sourceMap: sourceMap("main.go", 50, 2))
         ),
       typeDef.withObject("CosignCommand", description: "CosignCommand is one cosign subcommand and its arguments, run when its\ncontainer is used.", sourceMap: sourceMap("command.go", 20, 6))
         .withFunction(
