@@ -327,7 +327,7 @@ func (r *Pins) UnmarshalJSON(bs []byte) error {
 // Apply still has to say of an image how old it is, since few image registries do, and of
 // any version whether its signature rule accepts it. A Transformer's own policy is not
 // read here: state it in update-policy.yaml.
-func (r *Pins) Lookup(ws *Workspace) *PinsLookedUp { // pins (../../lookup.go:84:1)
+func (r *Pins) Lookup(ws *Workspace) *PinsLookedUp { // pins (../../lookup.go:89:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("lookup")
 	q = q.Arg("ws", ws)
@@ -581,12 +581,13 @@ type PinsLookedUp struct { // pins (../../lookup.go:34:6)
 	// field again.
 	refetchID bool
 
-	id      *ID
-	outcome *string
-	passed  *string
-	reason  *string
-	receipt *string
-	skipped *string
+	id            *ID
+	internalHosts *string
+	outcome       *string
+	passed        *string
+	reason        *string
+	receipt       *string
+	skipped       *string
 }
 
 func (r *PinsLookedUp) WithGraphQLQuery(q *querybuilder.Selection) *PinsLookedUp {
@@ -653,6 +654,22 @@ func (r *PinsLookedUp) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
+// InternalHosts names each host at an internal address, as one of a private network,
+// that the lookup asked and no marker names, and the registry that led to it, as by a
+// redirect or for a token. It is no fault, so it leaves Outcome as it is, but a public
+// registry has no reason to lead to one.
+func (r *PinsLookedUp) InternalHosts(ctx context.Context) (string, error) { // pins (../../lookup.go:55:2)
+	if r.internalHosts != nil {
+		return *r.internalHosts, nil
+	}
+	q := r.query.Select("internalHosts")
+
+	var response string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
+}
+
 // Outcome is how the run ended: clean, when every pin was looked up, whether or
 // not it is current; or could not run, when one was not.
 func (r *PinsLookedUp) Outcome(ctx context.Context) (string, error) { // pins (../../lookup.go:37:2)
@@ -710,7 +727,7 @@ func (r *PinsLookedUp) Receipt(ctx context.Context) (string, error) { // pins (.
 }
 
 // Report is Renovate's report.json, whatever the outcome.
-func (r *PinsLookedUp) Report() *File { // pins (../../lookup.go:52:2)
+func (r *PinsLookedUp) Report() *File { // pins (../../lookup.go:57:2)
 	q := r.query.Select("report")
 
 	return new(File).WithGraphQLQuery(q)

@@ -122,30 +122,33 @@ func (r *Applied) UnmarshalJSON(bs []byte) error {
 
 func (r LookedUp) MarshalJSON() ([]byte, error) {
 	var concrete struct {
-		Outcome string
-		Reason  string
-		Receipt string
-		Passed  string
-		Skipped string
-		Report  *dagger.File
+		Outcome       string
+		Reason        string
+		Receipt       string
+		Passed        string
+		Skipped       string
+		InternalHosts string
+		Report        *dagger.File
 	}
 	concrete.Outcome = r.Outcome
 	concrete.Reason = r.Reason
 	concrete.Receipt = r.Receipt
 	concrete.Passed = r.Passed
 	concrete.Skipped = r.Skipped
+	concrete.InternalHosts = r.InternalHosts
 	concrete.Report = r.Report
 	return json.Marshal(&concrete)
 }
 
 func (r *LookedUp) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
-		Outcome string
-		Reason  string
-		Receipt string
-		Passed  string
-		Skipped string
-		Report  *dagger.File
+		Outcome       string
+		Reason        string
+		Receipt       string
+		Passed        string
+		Skipped       string
+		InternalHosts string
+		Report        *dagger.File
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
@@ -156,6 +159,7 @@ func (r *LookedUp) UnmarshalJSON(bs []byte) error {
 	r.Receipt = concrete.Receipt
 	r.Passed = concrete.Passed
 	r.Skipped = concrete.Skipped
+	r.InternalHosts = concrete.InternalHosts
 	r.Report = concrete.Report
 	return nil
 }

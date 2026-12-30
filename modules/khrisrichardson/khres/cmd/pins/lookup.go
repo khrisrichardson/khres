@@ -48,6 +48,11 @@ type LookedUp struct {
 	// update-policy.yaml says that something else moves it, or GOPRIVATE there that it is
 	// private, and which. It is no fault, so it leaves Outcome as it is.
 	Skipped string
+	// InternalHosts names each host at an internal address, as one of a private network,
+	// that the lookup asked and no marker names, and the registry that led to it, as by a
+	// redirect or for a token. It is no fault, so it leaves Outcome as it is, but a public
+	// registry has no reason to lead to one.
+	InternalHosts string
 	// Report is Renovate's report.json, whatever the outcome.
 	Report *dagger.File
 }
@@ -158,6 +163,8 @@ func lookedUpAs(
 		Passed:  strings.Join(rules.Passed(now), "\n"),
 		Skipped: strings.Join(found.Skipped(), "\n"),
 		Report:  core.NewFile("report.json", report),
+
+		InternalHosts: strings.Join(found.InternalHosts, "\n"),
 	}
 	if err := outcome.Err(run); err != nil {
 		l.Reason = err.Error()

@@ -74,6 +74,12 @@ plain `http`, with its login. Without a login, or with a wrong one, a pin of a
 registry that wants one is reported as one that could not be looked up, never as
 current.
 
+A registry may be on a private network: each run may ask the one host that its
+markers name. When a registry leads the lookup to another host at an internal
+address, by a redirect or for a token, the field `internalHosts` beside the
+report names both. The lookup is no less clean for it, but a public registry has
+no reason to do that.
+
 The lookup asks [Renovate](../../../../renovatebot/renovate) about each marked
 pin, held to what `update-policy.yaml` says of it, in one run for each registry,
 all at once. The report is Renovate's `report.json`, with each package named by
