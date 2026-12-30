@@ -159,6 +159,60 @@ func TestWrite(t *testing.T) {
 	}
 }
 
+// A description that YAML would read as something else is quoted.
+func TestWriteQuotes(t *testing.T) {
+	for _, why := range []string{
+		`It is "pkg:github/example/tool": 1.0`, "Two, # at most.", " A space.", "It's 1.0.",
+	} {
+		wrote(t, why)
+	}
+}
+
+// wrote checks that a rule described as why reads back so.
+func wrote(t *testing.T, why string) {
+	t.Helper()
+
+	edits, err := region.Write(t.Context(), tree.Files{
+		policy.File: "packageRules:\n" + begin + end,
+	}, func(earlier *policy.Policy) ([]limits.Group, error) {
+		groups, err := group(earlier)
+		groups[0].Description = why
+
+		return groups, err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	of := pin("tool")
+	if got := read(t, strings.TrimPrefix(edits[0].Contents, "packageRules:\n")).
+		For(&of).Description; got != why {
+		t.Errorf("the description is %q, want %q", got, why)
+	}
+}
+
+// A second region after the first may narrow what the first allows, and not widen it.
+func TestWriteBeforeAnotherRegion(t *testing.T) {
+	first := func(*policy.Policy) ([]limits.Group, error) {
+		return []limits.Group{{Description: "Why.", Files: "tools.*", Limits: []limits.Limit{
+			{Pin: pin("tool"), Allowed: "~1.4 || ~1.5"},
+		}}}, nil
+	}
+
+	for later, ok := range map[string]bool{
+		"~1.4 <1.4.9 || ~1.5 <1.4.9": true, "~1.4 || ~1.5": true, "~1.4 || ~1.50": false,
+		"~1.4 <1.4.9": false, "<1.4.9": false, "~1.4 || ~1.5 || ~1.6": false,
+	} {
+		_, err := region.Write(t.Context(), tree.Files{
+			policy.File: "packageRules:\n" + begin + end +
+				strings.Replace(anywhere, `"*"`, `"`+later+`"`, 1),
+		}, first)
+		if (err == nil) != ok {
+			t.Errorf("a later region that allows %s = %v, want accepted: %t", later, err, ok)
+		}
+	}
+}
+
 func TestWriteRefuses(t *testing.T) {
 	const absent = "has no region"
 
@@ -195,6 +249,11 @@ func TestWriteRefuses(t *testing.T) {
 			"tools.yaml:3: a rule after the region " + name + " of " + policy.File +
 				" lets pkg:github/example/tool move to versions too new: move that rule before the " +
 				"region, or ask",
+		},
+		"a later rule until another day": {
+			"packageRules:\n" + begin + end + strings.Replace(anywhere, `"*"`, `"`+supported+`"`, 1) +
+				strings.Replace(ends, "06-01", "07-01", 1),
+			group, "a rule after the region",
 		},
 		"a later rule until a day": {
 			"packageRules:\n" + begin + end + hold + ends, group, "a rule after the region",

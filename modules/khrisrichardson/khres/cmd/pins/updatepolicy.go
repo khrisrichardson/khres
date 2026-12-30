@@ -16,11 +16,17 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/requirements"
 
+	"dagger/pins/behind"
 	"dagger/pins/internal/dagger"
 )
 
-// updatePolicyRule is the rule of an update policy with a rule that does nothing.
-const updatePolicyRule = "update-policy"
+// The rules of the check: a rule of the policy, or a name the clients setting leaves out,
+// that does nothing, a client ahead of its server, and one with no version to move to.
+const (
+	updatePolicyRule  = "update-policy"
+	clientAheadRule   = "client-ahead"
+	clientNowhereRule = "client-without-version"
+)
 
 // updatePolicyFiles is what UpdatePolicy reads: the policy, and what finding the
 // marked pins and the requirements of each go.mod reads.
@@ -39,24 +45,37 @@ var updatePolicyFiles = declaration.Files{
 // A rule matches the marked pins, and the modules each go.mod requires, indirect ones too,
 // since floors goes by a rule for those. A rule that cannot be read is found as well.
 //
-// Its receipt examines the policy, and finds each rule and each name in one that
-// matches nothing. A workspace without a policy has nothing to examine, so the
-// check could not run there.
+// It fails too when a client library is ahead of the server that the clients setting keeps
+// it behind, in any go.mod, as a direct requirement or an indirect one, and when the policy
+// leaves such a client no version at all. A statement of the setting that names nothing in
+// the workspace, or a server at two versions, cannot be judged.
+//
+// Its receipt examines the policy, and the go.mod files where the setting names a client. It
+// finds each rule and each name in one that matches nothing. A workspace without a policy
+// has nothing to examine, so the check could not run there.
 // +check
-func (*Pins) UpdatePolicy(ctx context.Context, ws *dagger.Workspace) error {
-	return updatePolicy(ctx, treedirectory.Tree{Directory: updatePolicyFiles.Source(ws)})
+func (p *Pins) UpdatePolicy(ctx context.Context, ws *dagger.Workspace) error {
+	return updatePolicy(ctx, treedirectory.Tree{Directory: updatePolicyFiles.Source(ws)}, p.Clients)
 }
 
-// updatePolicy is UpdatePolicy of source.
-func updatePolicy(ctx context.Context, source tree.Tree) error {
+// updatePolicy is UpdatePolicy of source, with clients as the setting.
+func updatePolicy(ctx context.Context, source tree.Tree, clients []string) error {
 	version, err := module.Version(ctx)
 	run := outcome.NewRun("pins update-policy", version)
 
 	if err == nil {
 		var found []finding
 		if found, err = unmatchedRules(ctx, source); err == nil {
-			outcome.Reported(run, outcome.KindFile, policy.File)
-			judge(run, found)
+			var (
+				of    []finding
+				files []string
+			)
+
+			of, files, err = clientsAhead(ctx, source, clients)
+			if err == nil {
+				outcome.Reported(run, outcome.KindFile, append(files, policy.File)...)
+				judge(run, append(found, of...))
+			}
 		}
 	}
 
@@ -102,6 +121,29 @@ func unmatchedRules(ctx context.Context, source tree.Tree) ([]finding, error) {
 	}
 
 	return found, nil
+}
+
+// clientsAhead returns a finding for each thing wrong with the clients of source that the
+// setting clients names, and the files that require one.
+func clientsAhead(
+	ctx context.Context, source tree.Tree, clients []string,
+) (found []finding, files []string, err error) {
+	wrong, files, err := behind.Check(ctx, source, clients)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	rules := map[behind.Kind]string{
+		behind.Ahead: clientAheadRule, behind.Empty: clientNowhereRule, behind.Unused: updatePolicyRule,
+	}
+
+	for i := range wrong {
+		found = append(found, finding{
+			uri: wrong[i].File, line: wrong[i].Line, rule: rules[wrong[i].Kind], message: wrong[i].Message,
+		})
+	}
+
+	return found, files, nil
 }
 
 // apart returns the errors err joins, err alone when it joins none, or none when it

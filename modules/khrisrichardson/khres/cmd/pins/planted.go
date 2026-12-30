@@ -5,6 +5,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"maps"
 	"slices"
 	"strings"
@@ -12,10 +13,12 @@ import (
 	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome/control"
 
+	"dagger/pins/behind"
 	"dagger/pins/floors"
 	"dagger/pins/updates"
 )
@@ -34,12 +37,14 @@ const (
 // This workspace keeps no fix out, so held-fixes passes here whether it can find one or
 // not. So this runs it on planted workspaces, by planted advisories: a pin below its fix
 // with no rule, with one of each kind, and with a rule on another pin that the fix would
-// move. Some have a second vulnerability that no version fixes, or a release that a
-// vulnerability names. Two have no advisories, or none of a pin, and two have a pin that
-// no source of advisories reads.
+// move. In some that pin is a client that stays behind its server. Some have a second
+// vulnerability that no version fixes, or a release that a vulnerability names. Two have
+// no advisories, or none of a pin, and two have a pin that no source of advisories
+// reads.
 //
 // Update-policy runs on a pin with a rule that names it, with one that misspells it and
-// with no policy. Planted does not read the workspace.
+// with no policy, and on a client behind its server, one ahead of it and one whose server
+// nothing pins. Planted does not read the workspace.
 //
 // Its receipt examines both checks, and finds each control that did not end as it must.
 // +check
@@ -60,11 +65,16 @@ const (
 	plantedNodeFile = "f/env.yaml"
 	plantedRustFile = "g/env.yaml"
 
+	plantedServerFile = "h/server.yaml"
+
 	plantedWidget = "pkg:golang/example.com/widget"
 	plantedGadget = "pkg:golang/example.com/gadget"
 	plantedGit    = "pkg:apk/wolfi/git"
 	plantedNpm    = "pkg:npm/%40example/widget"
 	plantedCrate  = "pkg:cargo/widget"
+
+	// plantedBehind is the statement that gadget is a client of the planted server.
+	plantedBehind = plantedGadget + "@0.{{minor}} pkg:github/example/server"
 )
 
 // plantedAdvisories are advisories of the planted pins, as advisories.json has them.
@@ -191,6 +201,8 @@ func heldFixesControls() []control.Control {
 		below    = "  allowedVersions: \"< 1.1.0\"\n"
 		approval = "  dependencyDashboardApproval: true\n"
 		disabled = "  enabled: false\n"
+
+		anyVersion = "  allowedVersions: \"*\"\n"
 	)
 
 	of := func(purl string) string { return rules + "  matchDepNames: [" + purl + "]\n" }
@@ -218,6 +230,22 @@ func heldFixesControls() []control.Control {
 			rules+"  matchFileNames: ["+plantedReader+"]\n"+approval),
 		held("a Wolfi pin that waits for approval", plantedWolfi, of(plantedGit)+approval),
 		held("a Wolfi pin with a range", plantedWolfi, of(plantedGit)+"  allowedVersions: \"< 3.0.0\"\n"),
+		{
+			Check: heldFixesCheck, Input: "a client with no rule of its own, whose fix is within its " +
+				"server's version but across a minor release",
+			Want: outcome.Findings, At: plantedMod, Says: heldFixRule,
+			Run: heldFixesBehind("1.5.2", ""),
+		},
+		{
+			Check: heldFixesCheck, Input: "such a client, that a rule lets move to any version",
+			Want: outcome.Clean, At: plantedMod,
+			Run: heldFixesBehind("1.5.2", of(plantedGadget)+anyVersion),
+		},
+		{
+			Check: heldFixesCheck, Input: "a client that a rule lets move, whose fix is ahead of its server",
+			Want: outcome.Findings, At: plantedMod, Says: heldFixRule,
+			Run: heldFixesBehind("1.4.2", of(plantedGadget)+anyVersion),
+		},
 		{
 			Check: heldFixesCheck, Input: "a Wolfi pin in another YAML file, named by a marker alone",
 			Want: outcome.Findings, At: "e/tools.yaml", Says: heldFixRule,
@@ -379,16 +407,58 @@ func heldFixesOf(files map[string]string, policy, record string) func(context.Co
 	}
 }
 
+// heldFixesBehind returns what heldFixesOn does, where gadget is a client of a server at
+// version: by the rules of earlier, then those that ServerVersions writes.
+func heldFixesBehind(version, earlier string) func(context.Context) error {
+	return func(ctx context.Context) error {
+		files := merged(plantedPins, map[string]string{
+			plantedServerFile: "server: " + version + " # pin: pkg:github/example/server\n",
+		})
+
+		written, err := behindServer(ctx, files, earlier)
+		if err != nil {
+			return err
+		}
+
+		return heldFixesOf(files, written, plantedAdvisories)(ctx)
+	}
+}
+
+// behindServer returns the update policy that states the rules of earlier, then those that
+// ServerVersions writes for files, where gadget is a client of the server.
+func behindServer(
+	ctx context.Context, files map[string]string, earlier string,
+) (string, error) {
+	if earlier == "" {
+		earlier = "packageRules:\n"
+	}
+
+	source := tree.Files(merged(files, map[string]string{
+		updates.File: earlier + "# BEGIN " + behind.Region + "\n# END " + behind.Region + "\n",
+	}))
+
+	edits, err := behind.Rules(ctx, source, []string{plantedBehind})
+	if err != nil {
+		return "", err
+	}
+
+	if len(edits) != 1 {
+		return "", fmt.Errorf("%d edits of the planted policy, want 1", len(edits))
+	}
+
+	return edits[0].Contents, nil
+}
+
 // updatePolicyControls returns the controls of UpdatePolicy.
 func updatePolicyControls() []control.Control {
-	on := func(files map[string]string) func(context.Context) error {
+	on := func(files map[string]string, clients ...string) func(context.Context) error {
 		dir := core.NewDirectory()
 		for name, contents := range merged(plantedAlone, files) {
 			dir = dir.WithNewFile(name, contents)
 		}
 
 		return func(ctx context.Context) error {
-			return updatePolicy(ctx, treedirectory.Tree{Directory: dir})
+			return updatePolicy(ctx, treedirectory.Tree{Directory: dir}, clients)
 		}
 	}
 
@@ -397,7 +467,45 @@ func updatePolicyControls() []control.Control {
 			"  matchDepNames: [" + purl + "]\n  allowedVersions: \"< 1.1.0\"\n"})
 	}
 
+	// client returns a run on a go.mod that requires gadget as requires has it, whose server
+	// is at 1.4.2, by a policy that allows gadget allowed.
+	client := func(requires, allowed string, clients ...string) func(context.Context) error {
+		return on(map[string]string{
+			plantedMod: "module example.com/a\n\ngo 1.27\n\nrequire example.com/gadget " +
+				requires + "\n",
+			plantedServerFile: "server: 1.4.2 # pin: pkg:github/example/server\n",
+			updates.File: "packageRules:\n- description: planted\n  matchDepNames: [" +
+				plantedGadget + "]\n  allowedVersions: \"" + allowed + "\"\n",
+		}, clients...)
+	}
+
+	const allowed = "<0.5.0"
+
 	return []control.Control{
+		{
+			Check: updatePolicyCheck, Input: "a client at its server's minor release",
+			Want: outcome.Clean, At: plantedMod, Run: client("v0.4.9", allowed, plantedBehind),
+		},
+		{
+			Check: updatePolicyCheck, Input: "a client ahead of its server",
+			Want: outcome.Findings, At: plantedMod, Says: clientAheadRule,
+			Run: client("v0.5.0", allowed, plantedBehind),
+		},
+		{
+			Check: updatePolicyCheck, Input: "a client that another requirement brings in ahead",
+			Want: outcome.Findings, At: plantedMod, Says: clientAheadRule,
+			Run: client("v0.5.0 // indirect", allowed, plantedBehind),
+		},
+		{
+			Check: updatePolicyCheck, Input: "a client with no version to move to",
+			Want: outcome.Findings, At: updates.File, Says: clientNowhereRule,
+			Run: client("v0.4.0", ">=0.6.0 <0.5.0", plantedBehind),
+		},
+		{
+			Check: updatePolicyCheck, Input: "a client whose server no pin is of",
+			Want: outcome.CouldNotRun, Says: "is of the server",
+			Run: client("v0.4.0", allowed, plantedGadget+"@0.{{minor}} pkg:github/example/other"),
+		},
 		{
 			Check: updatePolicyCheck, Input: "a rule that misspells a pin",
 			Want: outcome.Findings, At: updates.File, Says: updatePolicyRule,

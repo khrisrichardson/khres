@@ -10,12 +10,13 @@ any YAML, Go or TOML file, or a direct requirement of a `go.mod`.
 
 <!-- BEGIN generators -->
 
-<details><summary>2 generators</summary>
+<details><summary>3 generators</summary>
 
-| Generator                              | What it does                                                             |
-| :------------------------------------- | :----------------------------------------------------------------------- |
-| [`pins/advisories`](advisories.go#L57) | Advisories writes advisories.json, the workspace's known vulnerabilities |
-| [`pins/floors`](floors.go#L43)         | Floors raises every pin past its known vulnerabilities                   |
+| Generator                                       | What it does                                                                             |
+| :---------------------------------------------- | :--------------------------------------------------------------------------------------- |
+| [`pins/advisories`](advisories.go#L57)          | Advisories writes advisories.json, the workspace's known vulnerabilities                 |
+| [`pins/floors`](floors.go#L43)                  | Floors raises every pin past its known vulnerabilities                                   |
+| [`pins/server-versions`](serverversions.go#L50) | ServerVersions keeps each client library at or behind the server that the workspace pins |
 
 </details>
 
@@ -23,13 +24,13 @@ any YAML, Go or TOML file, or a direct requirement of a `go.mod`.
 
 <!-- BEGIN checks -->
 
-<details><summary>5 checks</summary>
+<details><summary>6 checks</summary>
 
 | Check                                       | What it does                                                                              |
 | :------------------------------------------ | :---------------------------------------------------------------------------------------- |
 | [`pins/held-fixes`](heldfixes.go#L80)       | HeldFixes fails when update-policy.yaml keeps a pin from the fix of a known vulnerability |
-| [`pins/planted`](planted.go#L46)            | Planted fails when held-fixes or update-policy misses a planted problem                   |
-| [`pins/update-policy`](updatepolicy.go#L46) | UpdatePolicy fails when update-policy.yaml has a rule that no pin or requirement matches  |
+| [`pins/planted`](planted.go#L51)            | Planted fails when held-fixes or update-policy misses a planted problem                   |
+| [`pins/update-policy`](updatepolicy.go#L57) | UpdatePolicy fails when update-policy.yaml has a rule that no pin or requirement matches  |
 | `<generator>/stale`                         | Fails when the generator would change a committed file                                    |
 
 </details>
@@ -230,6 +231,68 @@ change by itself.
 A caller finds the rules whose day has passed in the field `passed` of what a
 lookup returns, one a line, empty when there is none. They change neither its
 outcome nor its report.
+
+## Clients that wait for their server
+
+A client library should not be newer than the server it talks to, since it may
+ask for what the server doesn't have. The `clients` setting names Go modules
+that are clients, and the server whose pin they stay at or behind:
+
+```toml
+[modules.pins.settings]
+clients = [
+  "pkg:golang/example.com/client/**@0.{{minor}} pkg:github/example/server",
+]
+```
+
+Each statement is about one server, in words with spaces between:
+
+- **The clients,** each a module or a pattern of them, with the newest version
+  it may have. `{{major}}`, `{{minor}}` and `{{patch}}` are the server's, for
+  libraries that are numbered apart from it. `0.{{minor}}` allows any patch of
+  that minor release, and `0.{{minor}}.{{patch}}` the server's patch at most.
+- **What is no client,** as `!pkg:golang/example.com/client/other`, though a
+  client's pattern matches it.
+- **The server,** by the purl its pin has, whatever kind it is. It may be a pin
+  that says what runs elsewhere and that something else moves.
+- **The server's files,** each a path or a pattern, when more than one file pins
+  it at different versions.
+
+`server-versions` writes a rule with that range for each `go.mod` that requires
+a client, into a region of `update-policy.yaml` that you add once, after the
+last rule:
+
+```yaml
+# BEGIN pins/server-versions
+# END pins/server-versions
+```
+
+The range only narrows what the rules before the region allow. When the server's
+pin moves, the region is stale until it is written again. A fix for a
+vulnerability that only a client ahead of the server has is held, and
+`held-fixes` names the rule, with the server and its version.
+
+**A client that no earlier rule names is held to patches,** its fixes too. A pin
+with no rule at all takes a fix from any later version, but this region gives
+the client a rule. So a fix in a later minor release then waits for you, though
+the server's version would allow it, and `held-fixes` names it. To let the
+client take each version up to its server's, write a rule for it before the
+region:
+
+```yaml
+- description: The client may move up to its server's version.
+  matchDepNames: ['pkg:golang/example.com/client/**']
+  allowedVersions: "*"
+```
+
+Its other updates then cross minor releases too.
+
+`update-policy` fails on a client that is ahead of its server already, in any
+`go.mod`, also when only another requirement brings it in. It fails too when the
+rules leave a client no version at all, and for a name left out that is of no
+client. A statement that names no client, no server or a file without a pin, or
+a server at two versions, ends it as "could not run", and `server-versions`
+fails on it.
 
 ## Pins that move together
 

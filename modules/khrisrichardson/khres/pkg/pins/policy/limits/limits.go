@@ -18,6 +18,8 @@ import (
 	"strconv"
 	"strings"
 
+	"go.yaml.in/yaml/v3"
+
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
@@ -57,7 +59,8 @@ type Group struct {
 // returns, given the rules before the region. A nil groups is of nothing to limit, for
 // which the policy need not have the region.
 //
-// It fails when a rule after the region gives one of the pins another range.
+// It fails when a rule after the region gives one of the pins another range. One of a later
+// region may narrow the range further.
 func (r *Region) Write(
 	ctx context.Context, source tree.Tree, groups func(earlier *policy.Policy) ([]Group, error),
 ) (tree.Edits, error) {
@@ -175,6 +178,9 @@ func ranges(earlier *policy.Policy, pin *marker.Pin) []Limit {
 	return says
 }
 
+// either stands between two ranges of which one is enough.
+const either = " || "
+
 // minor matches the minor release of a version.
 var minor = regexp.MustCompile(`^v?(\d+\.\d+)\.\d+`)
 
@@ -194,14 +200,14 @@ func within(allowed, version, supported string) (string, error) {
 		allowed = "~" + of[1]
 	}
 
-	var either []string
+	var sides []string
 
 	for one := range strings.SplitSeq(allowed, "||") {
 		one = strings.Join(strings.Fields(strings.ReplaceAll(one, ",", " ")), " ")
-		either = append(either, one+" "+supported)
+		sides = append(sides, one+" "+supported)
 	}
 
-	return strings.Join(either, " || "), nil
+	return strings.Join(sides, either), nil
 }
 
 // rules returns the text of the rules that give the limits of g: one for each range, those
@@ -240,7 +246,7 @@ func (g *Group) rules() string {
 		names := of[k]
 		slices.Sort(names)
 
-		fmt.Fprintf(&b, "- description: %s\n", g.Description)
+		fmt.Fprintf(&b, "- description: %s\n", text(g.Description))
 		fmt.Fprintf(&b, "  matchFileNames:\n  - %s\n  matchDepNames:\n", strconv.Quote(g.Files))
 
 		for _, name := range slices.Compact(names) {
@@ -255,6 +261,20 @@ func (g *Group) rules() string {
 	}
 
 	return b.String()
+}
+
+// text returns s as YAML has it in one line: as it is where that reads back as s, and
+// quoted where it doesn't, as with a colon before a space.
+func text(s string) string {
+	var one struct {
+		Is string `yaml:"is"`
+	}
+
+	if err := yaml.Unmarshal([]byte("is: "+s), &one); err == nil && one.Is == s {
+		return s
+	}
+
+	return strconv.Quote(s)
 }
 
 // holds returns why contents, the update policy, does not give each pin of groups its
@@ -278,7 +298,7 @@ func (r *Region) holds(contents string, groups []Group) error {
 		of := &limits[i]
 
 		said := ranges(rules, &of.Pin)
-		if slices.Contains(said, *of) && allAmong(said, limits) {
+		if kept(said, of) && allKept(said, limits) {
 			continue
 		}
 
@@ -290,7 +310,32 @@ func (r *Region) holds(contents string, groups []Group) error {
 	return errors.Join(errs...)
 }
 
-// allAmong reports whether limits have every one of said.
-func allAmong(said, limits []Limit) bool {
-	return !slices.ContainsFunc(said, func(l Limit) bool { return !slices.Contains(limits, l) })
+// kept reports whether one of said, the ranges of a pin, is that of l or narrows it.
+func kept(said []Limit, l *Limit) bool {
+	return slices.ContainsFunc(said, func(s Limit) bool { return s.narrows(l) })
+}
+
+// allKept reports whether each of said is the range of one of limits or narrows it.
+func allKept(said, limits []Limit) bool {
+	for i := range said {
+		if !slices.ContainsFunc(limits, func(l Limit) bool { return said[i].narrows(&l) }) {
+			return false
+		}
+	}
+
+	return true
+}
+
+// narrows reports whether l has the pin, the day and the range of other, or that range and
+// more to hold it, as within writes what a later region adds.
+func (l *Limit) narrows(other *Limit) bool {
+	if l.Pin != other.Pin || l.Until != other.Until {
+		return false
+	}
+
+	of, by := strings.Split(other.Allowed, either), strings.Split(l.Allowed, either)
+
+	return slices.EqualFunc(of, by, func(was, is string) bool {
+		return is == was || strings.HasPrefix(is, was+" ")
+	})
 }

@@ -369,18 +369,43 @@ func (r *Pins) LookupRequirements(ws *Workspace) *PinsLookedUp { // pins (../../
 // This workspace keeps no fix out, so held-fixes passes here whether it can find one or
 // not. So this runs it on planted workspaces, by planted advisories: a pin below its fix
 // with no rule, with one of each kind, and with a rule on another pin that the fix would
-// move. Some have a second vulnerability that no version fixes, or a release that a
-// vulnerability names. Two have no advisories, or none of a pin, and two have a pin that
-// no source of advisories reads.
+// move. In some that pin is a client that stays behind its server. Some have a second
+// vulnerability that no version fixes, or a release that a vulnerability names. Two have
+// no advisories, or none of a pin, and two have a pin that no source of advisories
+// reads.
 //
 // Update-policy runs on a pin with a rule that names it, with one that misspells it and
-// with no policy. Planted does not read the workspace.
+// with no policy, and on a client behind its server, one ahead of it and one whose server
+// nothing pins. Planted does not read the workspace.
 //
 // Its receipt examines both checks, and finds each control that did not end as it must.
-func (r *Pins) Planted() *Check { // pins (../../planted.go:46:1)
+func (r *Pins) Planted() *Check { // pins (../../planted.go:51:1)
 	q := r.query.Select("planted")
 
 	return new(Check).WithGraphQLQuery(q)
+}
+
+// ServerVersions keeps each client library at or behind the server that the workspace pins.
+//
+// The clients setting names the Go modules that are clients, and the pin of their server.
+// For each go.mod that requires one, indirectly too, it writes a rule into
+// update-policy.yaml, between the lines "# BEGIN pins/server-versions" and "# END
+// pins/server-versions", which stand after the last rule someone wrote. The rule's range
+// ends at the server's version, so a client waits for its server, and a server that moves
+// takes the range with it.
+//
+// It only narrows what a client may move to: one that no earlier rule names is held to
+// patches, its fixes too, so write a rule before the region for one that may move up to its
+// server's version. It fails for a statement of the setting that names no client, no server or
+// a file without a pin, for a server at two versions, and for a later rule that would undo
+// its own. Without the setting it changes nothing. Update-policy finds a client that is
+// ahead already.
+func (r *Pins) ServerVersions(ws *Workspace) *Generator { // pins (../../serverversions.go:50:1)
+	assertNotNil("ws", ws)
+	q := r.query.Select("serverVersions")
+	q = q.Arg("ws", ws)
+
+	return new(Generator).WithGraphQLQuery(q)
 }
 
 // UpdatePolicy fails when update-policy.yaml has a rule that no pin or requirement matches.
@@ -392,10 +417,15 @@ func (r *Pins) Planted() *Check { // pins (../../planted.go:46:1)
 // A rule matches the marked pins, and the modules each go.mod requires, indirect ones too,
 // since floors goes by a rule for those. A rule that cannot be read is found as well.
 //
-// Its receipt examines the policy, and finds each rule and each name in one that
-// matches nothing. A workspace without a policy has nothing to examine, so the
-// check could not run there.
-func (r *Pins) UpdatePolicy(ws *Workspace) *Check { // pins (../../updatepolicy.go:46:1)
+// It fails too when a client library is ahead of the server that the clients setting keeps
+// it behind, in any go.mod, as a direct requirement or an indirect one, and when the policy
+// leaves such a client no version at all. A statement of the setting that names nothing in
+// the workspace, or a server at two versions, cannot be judged.
+//
+// Its receipt examines the policy, and the go.mod files where the setting names a client. It
+// finds each rule and each name in one that matches nothing. A workspace without a policy
+// has nothing to examine, so the check could not run there.
+func (r *Pins) UpdatePolicy(ws *Workspace) *Check { // pins (../../updatepolicy.go:57:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("updatePolicy")
 	q = q.Arg("ws", ws)
@@ -760,34 +790,43 @@ type PinsOpts struct {
 	// GitHub token for GitHub's API, which limits unauthenticated reads to 60 an
 	// hour: the lookups ask it for releases, and apply for the digests of their files.
 	//
-	GitHubToken *Secret // pins (../../main.go:37:2)
+	GitHubToken *Secret // pins (../../main.go:40:2)
 	//
 	// A Docker configuration, the config.json docker login writes, with the login to
 	// each image registry that wants one, or that allows more with one, as Docker Hub does.
 	// The lookups and apply log in with it, each registry with its own login alone. Its
 	// logins must be in the file: one that a credential helper keeps can't be read here.
 	//
-	DockerConfig *Secret // pins (../../main.go:43:2)
+	DockerConfig *Secret // pins (../../main.go:46:2)
 	//
 	// The Go modules that update-policy.yaml's env names as private, laid out as a Go
 	// module proxy serves them, so that apply-requirements needs no access to their
 	// hosts. One that is not there is fetched from its own host.
 	//
-	PrivateModules *Directory // pins (../../main.go:48:2)
+	PrivateModules *Directory // pins (../../main.go:51:2)
 	//
 	// The groups of update-policy.yaml, each by its groupName, whose pins are to be at one
 	// version. Apply reports one whose pins are not.
 	//
-	OneVersionGroups []string // pins (../../main.go:52:2)
+	OneVersionGroups []string // pins (../../main.go:55:2)
 	//
 	// The groups whose pins need not be at one version, though they are now. Those of a
 	// group in neither list stay at one version while they are at one.
 	//
-	AnyVersionGroups []string // pins (../../main.go:56:2)
+	AnyVersionGroups []string // pins (../../main.go:59:2)
+	//
+	// The Go modules to keep at or behind the server they talk to, a statement for each
+	// server, of words with spaces between: each client, as
+	// pkg:golang/example.com/client@{{major}}.{{minor}}, whose version is made of the
+	// server's; the server's purl; and the files that pin it, where others do too. A
+	// pattern may name several clients, and !pkg:golang/example.com/client/other leaves one
+	// out.
+	//
+	Clients []string // pins (../../main.go:67:2)
 }
 
 // New takes the credentials that lookups may need, and what moves the pins.
-func (r *Query) Pins(opts ...PinsOpts) *Pins { // pins (../../main.go:33:1)
+func (r *Query) Pins(opts ...PinsOpts) *Pins { // pins (../../main.go:36:1)
 	q := r.query.Select("pins")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `githubToken` optional argument
@@ -809,6 +848,10 @@ func (r *Query) Pins(opts ...PinsOpts) *Pins { // pins (../../main.go:33:1)
 		// `anyVersionGroups` optional argument
 		if !querybuilder.IsZeroValue(opts[i].AnyVersionGroups) {
 			q = q.Arg("anyVersionGroups", opts[i].AnyVersionGroups)
+		}
+		// `clients` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Clients) {
+			q = q.Arg("clients", opts[i].Clients)
 		}
 	}
 
