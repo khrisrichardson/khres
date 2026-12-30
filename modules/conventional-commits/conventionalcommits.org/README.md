@@ -47,6 +47,9 @@ each week, as the decision
 [releases are cut weekly, from the commits](../../../docs/decisions/0012-releases-are-cut-weekly-from-the-commits.md)
 says.
 
+Before it plans one, `release checked` waits for the commit's own checks, the
+run of a GitHub Actions workflow, and stops the release unless they pass.
+
 ```bash
 dagger call release plan # the release HEAD makes, if one is due
 cd modules/conventional-commits/conventionalcommits.org/pkg && go test ./...

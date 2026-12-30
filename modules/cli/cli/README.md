@@ -101,11 +101,12 @@ not check who signed the asset, or whether the asset is good enough to install.
 
 <!-- BEGIN library -->
 
-| Package                                    | What it does                                                                                                                            | Plain Go |
-| :----------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------- | :------- |
-| [`pkg/pins`](pkg/pins)                     | Registers how the pins of a GitHub release's files are looked up, so a program that moves pins reads them when it imports this package  | no       |
-| [`pkg/releases`](pkg/releases)             | Reads GitHub releases through GitHub's REST API                                                                                         | yes      |
-| [`pkg/releases/asset`](pkg/releases/asset) | Names one file of a GitHub release: its owner, repository and name, the release's tag and the file's digest, and where GitHub serves it | yes      |
+| Package                                    | What it does                                                                                                                                         | Plain Go |
+| :----------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| [`pkg/pins`](pkg/pins)                     | Registers how the pins of a GitHub release's files are looked up, so a program that moves pins reads them when it imports this package               | no       |
+| [`pkg/releases`](pkg/releases)             | Reads GitHub releases through GitHub's REST API                                                                                                      | yes      |
+| [`pkg/releases/asset`](pkg/releases/asset) | Names one file of a GitHub release: its owner, repository and name, the release's tag and the file's digest, and where GitHub serves it              | yes      |
+| [`pkg/runs`](pkg/runs)                     | Reads, through GitHub's REST API, whether the GitHub Actions workflow that a push started on a commit passed, and waits for a run that has not ended | yes      |
 
 <details><summary>pkg/releases</summary>
 
