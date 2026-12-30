@@ -36,8 +36,8 @@ var updatePolicyFiles = declaration.Files{
 // nothing else says so: a lookup, apply and floors go by the rules that match. So a hold
 // with a wrong name holds nothing. A name whose last pin was removed is found too.
 //
-// A rule matches the marked pins, and the modules each go.mod requires. A rule that
-// cannot be read is found as well.
+// A rule matches the marked pins, and the modules each go.mod requires, indirect ones too,
+// since floors goes by a rule for those. A rule that cannot be read is found as well.
 //
 // Its receipt examines the policy, and finds each rule and each name in one that
 // matches nothing. A workspace without a policy has nothing to examine, so the

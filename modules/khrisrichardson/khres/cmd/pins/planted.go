@@ -408,6 +408,15 @@ func updatePolicyControls() []control.Control {
 			Want: outcome.Clean, At: updates.File, Run: naming("pkg:github/example/widget"),
 		},
 		{
+			Check: updatePolicyCheck, Input: "a rule that names an indirect requirement",
+			Want: outcome.Clean, At: updates.File, Run: on(map[string]string{
+				plantedMod: "module example.com/a\n\ngo 1.27\n\n" +
+					"require example.com/gadget v0.4.0 // indirect\n",
+				updates.File: "packageRules:\n- description: planted\n  matchDepNames: [" +
+					plantedGadget + "]\n  allowedVersions: \"< 1.1.0\"\n",
+			}),
+		},
+		{
 			Check: updatePolicyCheck, Input: "a workspace with no policy",
 			Want: outcome.CouldNotRun, Says: updates.File, Run: on(nil),
 		},
