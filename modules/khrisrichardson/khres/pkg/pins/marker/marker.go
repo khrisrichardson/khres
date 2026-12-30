@@ -587,8 +587,12 @@ func parsePackage(written string) (packageurl.PackageURL, error) {
 
 // login matches an address with a login before its host: anything there in one of http or
 // https, whose user may be a token, and a password in any other, since a user alone is
-// part of an SSH address.
-var login = regexp.MustCompile(`(?i)https?://[^/?#\s]*@|://[^/?#\s:@]*:[^/?#\s@]*@`)
+// part of an SSH address. An image's address has no scheme, and no user.
+var login = regexp.MustCompile(
+	`(?i)https?://[^/?#\s]*@|://[^/?#\s:@]*:[^/?#\s@]*@|repository_url=[^/?#&\s]*@`)
+
+// escaped matches a character of a purl that is written by its code, as %40 is.
+var escaped = regexp.MustCompile(`%[0-9A-Fa-f]{2}`)
 
 // errLogin is why a marker with a login is refused. It leaves the marker out, since what
 // says it may be public.
@@ -596,14 +600,26 @@ var errLogin = errors.New("a pin's marker has an address with a login in it, whi
 	"wherever the pin is named: leave it out, and change it if it is a real one")
 
 // withoutLogin returns errLogin when text, a purl or the comment with one, has an address
-// with a login, escaped or not.
+// with a login, however many times it is escaped.
 func withoutLogin(text string) error {
-	if plain, err := url.PathUnescape(text); err == nil && login.MatchString(plain) ||
-		login.MatchString(text) {
-		return errLogin
-	}
+	for {
+		if login.MatchString(text) {
+			return errLogin
+		}
 
-	return nil
+		if !escaped.MatchString(text) {
+			return nil
+		}
+
+		text = escaped.ReplaceAllStringFunc(text, func(code string) string {
+			plain, err := url.PathUnescape(code)
+			if err != nil {
+				return ""
+			}
+
+			return plain
+		})
+	}
 }
 
 // split returns the version value pins and what fixes its content, if

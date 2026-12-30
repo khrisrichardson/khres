@@ -204,15 +204,24 @@ func TestReadAPK(t *testing.T) {
 func TestReadRefusesLogin(t *testing.T) {
 	const hidden = "hunter2"
 
-	for _, address := range []string{
-		"git+https://user:" + hidden + "@git.example/o/r",
-		"git+https://" + hidden + "@git.example/o/r",
-		"git%2Bhttps:%2F%2Fuser%3A" + hidden + "%40git.example%2Fo%2Fr",
-		"git+ssh://git:" + hidden + "@git.example/o/r",
-		"git+https://user:" + hidden + "@git.example/o/r and more",
-	} {
-		purl := "pkg:generic/r?vcs_url=" + address
+	const (
+		repository = "pkg:generic/r?vcs_url="
+		image      = "pkg:oci/r?repository_url="
+	)
 
+	for _, purl := range []string{
+		repository + "git+https://user:" + hidden + "@git.example/o/r",
+		repository + "git+https://" + hidden + "@git.example/o/r",
+		repository + "git%2Bhttps:%2F%2Fuser%3A" + hidden + "%40git.example%2Fo%2Fr",
+		repository + "git%252Bhttps%253A%252F%252Fuser%253A" + hidden + "%2540git.example%252Fo%252Fr",
+		repository + "git+ssh://git:" + hidden + "@git.example/o/r",
+		repository + "git+https://user:" + hidden + "@git.example/o/r and more",
+		repository + "git+https%3A//user:" + hidden + "%40git.example/o/r&of=100%",
+		image + "user:" + hidden + "@registry.example/o/r",
+		image + "user%3A" + hidden + "%40registry.example%2Fo%2Fr",
+		image + hidden + "@registry.example:5000/o/r",
+		"pkg:oci/r?arch=amd64&repository_url=user:" + hidden + "@registry.example/o/r",
+	} {
 		for file, contents := range map[string]string{
 			yamlFile: "\nr: v1.0.0 # pin: " + purl + "\n",
 			"a.toml": "\nr = \"v1.0.0\" # pin: " + purl + "\n",
@@ -222,20 +231,23 @@ func TestReadRefusesLogin(t *testing.T) {
 			if !errors.Is(err, errLogin) || strings.Contains(err.Error(), hidden) ||
 				!strings.HasPrefix(err.Error(), file+": line 2: ") {
 				t.Errorf("%s with %s: %v; want it refused by its line, without the login",
-					file, address, err)
+					file, purl, err)
 			}
 		}
 
 		if _, err := Canonical(purl); !errors.Is(err, errLogin) {
-			t.Errorf("Canonical of %s = %v; want it refused", address, err)
+			t.Errorf("Canonical of %s = %v; want it refused", purl, err)
 		}
 	}
 
-	for _, address := range []string{
-		"git+https://git.example/o/r", "git+ssh://git@git.example/o/r", "git+https://git.example/@o/r",
+	for _, purl := range []string{
+		repository + "git+https://git.example/o/r",
+		repository + "git+ssh://git@git.example/o/r",
+		repository + "git+https://git.example/@o/r",
+		image + "registry.example:5000/o/r",
 	} {
-		if _, err := Canonical("pkg:generic/r?vcs_url=" + address); err != nil {
-			t.Errorf("Canonical of %s: %v; want no error", address, err)
+		if _, err := Canonical(purl); err != nil {
+			t.Errorf("Canonical of %s: %v; want no error", purl, err)
 		}
 	}
 }
