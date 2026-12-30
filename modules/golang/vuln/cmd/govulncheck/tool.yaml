@@ -16,3 +16,8 @@ install:
   wolfi:
     apk: govulncheck
     binPath: /usr/bin/govulncheck
+    elsewhere:
+      ref: v1.11.0
+      commit: 039e9e7ff8de846d324f0c5d818718b35cb10194
+      module: .
+      main: ./cmd/govulncheck

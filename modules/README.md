@@ -313,21 +313,24 @@ calls, drawn from the clients `dagger.toml` records, which
 
 <!-- BEGIN dependencies -->
 
-<details><summary>84 dependencies</summary>
+<details><summary>90 dependencies</summary>
 
 ```mermaid
 flowchart LR
   alecthomas_kingpin[alecthomas/kingpin] --> spf13_cobra[spf13/cobra]
   alecthomas_kong[alecthomas/kong] --> spf13_cobra[spf13/cobra]
+  anchore_grype[anchore/grype] --> golang_go[golang/go]
   anchore_grype[anchore/grype] --> golang_vuln[golang/vuln]
   anchore_grype[anchore/grype] --> kubernetes_sigs_kustomize[kubernetes-sigs/kustomize]
   anchore_grype[anchore/grype] --> spf13_cobra[spf13/cobra]
   anchore_grype[anchore/grype] --> wolfi_dev_os[wolfi-dev/os]
+  anchore_syft[anchore/syft] --> golang_go[golang/go]
   anchore_syft[anchore/syft] --> spf13_cobra[spf13/cobra]
   anchore_syft[anchore/syft] --> wolfi_dev_os[wolfi-dev/os]
   betterleaks_betterleaks[betterleaks/betterleaks] --> alecthomas_kong[alecthomas/kong]
   betterleaks_betterleaks[betterleaks/betterleaks] --> golang_go[golang/go]
   betterleaks_betterleaks[betterleaks/betterleaks] --> wolfi_dev_os[wolfi-dev/os]
+  bufbuild_buf[bufbuild/buf] --> golang_go[golang/go]
   bufbuild_buf[bufbuild/buf] --> spf13_cobra[spf13/cobra]
   bufbuild_buf[bufbuild/buf] --> wolfi_dev_os[wolfi-dev/os]
   cbomkit_cbomkit_theia[cbomkit/cbomkit-theia] --> golang_go[golang/go]
@@ -372,13 +375,16 @@ flowchart LR
   kubernetes_sigs_kustomize[kubernetes-sigs/kustomize] --> sigstore_cosign[sigstore/cosign]
   kubernetes_sigs_kustomize[kubernetes-sigs/kustomize] --> spf13_cobra[spf13/cobra]
   kubernetes_sigs_kustomize[kubernetes-sigs/kustomize] --> wolfi_dev_os[wolfi-dev/os]
+  mvdan_gofumpt[mvdan/gofumpt] --> golang_go[golang/go]
   mvdan_gofumpt[mvdan/gofumpt] --> wolfi_dev_os[wolfi-dev/os]
+  mvdan_sh[mvdan/sh] --> golang_go[golang/go]
   mvdan_sh[mvdan/sh] --> wolfi_dev_os[wolfi-dev/os]
   npm_cli[npm/cli] --> wolfi_dev_os[wolfi-dev/os]
   prettier_prettier[prettier/prettier] --> npm_cli[npm/cli]
   project_zot_zot[project-zot/zot] --> golang_go[golang/go]
   project_zot_zot[project-zot/zot] --> spf13_cobra[spf13/cobra]
   project_zot_zot[project-zot/zot] --> wolfi_dev_os[wolfi-dev/os]
+  rhysd_actionlint[rhysd/actionlint] --> golang_go[golang/go]
   rhysd_actionlint[rhysd/actionlint] --> koalaman_shellcheck[koalaman/shellcheck]
   rhysd_actionlint[rhysd/actionlint] --> wolfi_dev_os[wolfi-dev/os]
   rust_lang_cargo[rust-lang/cargo] --> wolfi_dev_os[wolfi-dev/os]

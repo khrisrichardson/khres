@@ -57,7 +57,9 @@ type Built struct {
 	// Module is the directory of the go.mod the CLI is built in, and Main its
 	// main package relative to that.
 	Module, Main string
-	// Variables are the string variables the package's build sets.
+	// Version is the version Go recorded of the package's binary, and Variables are
+	// the string variables its build sets.
+	Version   string
 	Variables map[string]string
 }
 
@@ -72,12 +74,12 @@ type Fix struct {
 }
 
 // Edits returns the edits that write how each tool module t records in a tool.yaml
-// installs its CLI now: the record's install form, and its pins in the pinned.go
-// beside it. A module whose form was chosen gets the one rechoose finds, and a
-// build from source that was not chosen the floors raiseSource finds. One from a Wolfi
-// package that asks for a build for other hosts gets the one elsewhere finds. The modules
-// are read for sdk. formsOf answers for a module's tool as it stands, and log is
-// told of what a build from source no longer requires.
+// installs its CLI now: the record's install form, and its pins in the pinned.go beside
+// it. A module whose form was chosen gets the one rechoose finds, and a build from
+// source that was not chosen the floors raiseSource finds. One from a Wolfi package gets
+// the build for other hosts that elsewhere finds. The modules are read for sdk. formsOf
+// answers for a module's tool as it stands, and log is told of what a build from source
+// no longer requires.
 func Edits(
 	ctx context.Context, t tree.Tree, sdk tools.SDK, formsOf func(was *tools.Tool) *Forms,
 	log io.Writer,
@@ -151,7 +153,7 @@ func reinstall(
 
 // builds reports whether the module i records builds its CLI from source, for any host.
 func builds(i *record.Install) bool {
-	return i.Source != nil || i.Wolfi != nil && i.Wolfi.Elsewhere != nil
+	return i.Source != nil || i.Wolfi != nil
 }
 
 // stdlib is the module govulncheck names Go's standard library by.
@@ -249,7 +251,7 @@ func rechoose(
 		if len(fixes) == 0 {
 			c.Install = form
 
-			if form == record.InstallWolfi && c.Elsewhere != nil {
+			if form == record.InstallWolfi {
 				err = elsewhere(ctx, &c, pkg, f)
 			}
 
@@ -299,7 +301,7 @@ func elsewhere(ctx context.Context, t *tools.Tool, pkg string, f *Forms) error {
 		return fmt.Errorf("find what %s %s was built from: %w", t.Apk, t.ApkVersion, err)
 	}
 
-	if was := t.Elsewhere; was.Ref == t.Ref && was.Commit != built.Tagged {
+	if was := t.Elsewhere; was != nil && was.Ref == t.Ref && was.Commit != built.Tagged {
 		return fmt.Errorf("%w: %s records %s at %s, and the tag names %s now",
 			ErrCommit, record.File, t.Ref, was.Commit, built.Tagged)
 	}
@@ -309,7 +311,7 @@ func elsewhere(ctx context.Context, t *tools.Tool, pkg string, f *Forms) error {
 			ErrCommit, t.Apk, t.ApkVersion, built.Commit, t.Ref, built.Tagged)
 	}
 
-	variables, err := identity(built.Variables, t.Ref, built.Commit)
+	variables, err := identity(built, t.Ref)
 	if err != nil {
 		return fmt.Errorf("%s %s: %w", t.Apk, t.ApkVersion, err)
 	}
@@ -329,23 +331,28 @@ func elsewhere(ctx context.Context, t *tools.Tool, pkg string, f *Forms) error {
 	return nil
 }
 
-// ErrVersion marks a package whose binary does not record how its build set the version
-// the CLI prints, so that a build of the same source would print another.
-var ErrVersion = errors.New("its binary records no variable that holds the release")
+// ErrVersion marks a package whose binary does not record the release it was built
+// from, so that nothing shows what a build of the same source must print.
+var ErrVersion = errors.New("its binary records another version than")
 
-// identity returns those of variables, which the build of a package set, that say what
-// was built: the release tag names, its commit, whole or shortened, or when. What
-// else a build sets, such as its platform, a path or the state of its checkout, is true
-// of that build alone. It fails with ErrVersion when none holds the release.
-func identity(variables map[string]string, tag, commit string) (map[string]string, error) {
-	const shortest = 7
+// identity returns those of the variables the build of a package set that say what was
+// built: the release tag names, its commit, whole or shortened, or when. What else a
+// build sets, such as its platform, a path or the state of its checkout, is true of that
+// build alone. It fails with ErrVersion when neither a variable nor the version Go
+// recorded, which a build of the tag records too, holds the release.
+func identity(built *Built, tag string) (map[string]string, error) {
+	const (
+		shortest = 7
+		// dirty is what Go adds to the version of a build in a changed checkout.
+		dirty = "+dirty"
+	)
 
-	kept, versioned := map[string]string{}, false
+	kept, versioned := map[string]string{}, strings.TrimSuffix(built.Version, dirty) == tag
 
-	for name, value := range variables {
+	for name, value := range built.Variables {
 		_, notDate := time.Parse(time.RFC3339, value)
 		version := strings.TrimPrefix(value, "v") == strings.TrimPrefix(tag, "v")
-		short := len(value) >= shortest && strings.HasPrefix(commit, value)
+		short := len(value) >= shortest && strings.HasPrefix(built.Commit, value)
 
 		if version || short || notDate == nil {
 			kept[name] = value
@@ -355,7 +362,8 @@ func identity(variables map[string]string, tag, commit string) (map[string]strin
 	}
 
 	if !versioned {
-		return nil, fmt.Errorf("%w %s: %q", ErrVersion, tag, variables)
+		return nil, fmt.Errorf("%w %s: %s, with the variables %q",
+			ErrVersion, tag, built.Version, built.Variables)
 	}
 
 	return kept, nil

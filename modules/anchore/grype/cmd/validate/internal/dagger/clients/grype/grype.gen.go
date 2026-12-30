@@ -10,7 +10,7 @@ import (
 )
 
 // Grype runs grype in a container.
-type Grype struct { // grype (../../main.go:29:6)
+type Grype struct { // grype (../../main.go:37:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -41,15 +41,21 @@ func (r *Grype) WithGraphQLQuery(q *querybuilder.Selection) *Grype {
 // GrypeBinaryOpts contains options for Grype.Binary
 type GrypeBinaryOpts struct {
 	//
-	// The operating system and architecture to run it on, linux/amd64 or
-	// linux/arm64, or the container's own when it is empty.
+	// The operating system and architecture to run it on, as darwin/arm64, or the
+	// container's own when it is empty.
 	//
-	Platform Platform // grype (../../main.go:60:2)
+	Platform Platform // grype (../../main.go:74:2)
 }
 
 // Binary returns grype itself, for another module to install in its own
-// container, or, from the package of another platform, for a host to run.
-func (r *Grype) Binary(opts ...GrypeBinaryOpts) *File { // grype (../../main.go:56:1)
+// container, or, for a host to run, from the package of another platform, or built
+// from source for one Wolfi has no package for.
+//
+// The build from source is of the release the package ships, at the commit Wolfi
+// built it from. Its Go dependencies are that release's own, but for those that a
+// vulnerability scan has raised, which tool.yaml lists. Wolfi's package may raise
+// others.
+func (r *Grype) Binary(opts ...GrypeBinaryOpts) *File { // grype (../../main.go:70:1)
 	q := r.query.Select("binary")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `platform` optional argument
@@ -84,7 +90,7 @@ func (r *Grype) Config() *GrypeConfig { // grype (../../commands.gen.go:17:1)
 }
 
 // The container with grype as its entrypoint.
-func (r *Grype) Ctr() *Container { // grype (../../main.go:31:2)
+func (r *Grype) Ctr() *Container { // grype (../../main.go:39:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -182,7 +188,7 @@ func (r *Grype) UnmarshalJSON(bs []byte) error {
 
 // Pinned returns the version of grype pinned in pinned.go, for a
 // module that must build against the same one.
-func (r *Grype) Pinned(ctx context.Context) (string, error) { // grype (../../main.go:71:1)
+func (r *Grype) Pinned(ctx context.Context) (string, error) { // grype (../../main.go:124:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -195,7 +201,7 @@ func (r *Grype) Pinned(ctx context.Context) (string, error) { // grype (../../ma
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *Grype) Terminal() *Container { // grype (../../main.go:88:1)
+func (r *Grype) Terminal() *Container { // grype (../../main.go:141:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -229,7 +235,7 @@ func (r *Grype) Version(opts ...GrypeVersionOpts) *GrypeCommand { // grype (../.
 }
 
 // WithCtr returns a Grype running in ctr.
-func (r *Grype) WithCtr(ctr *Container) *Grype { // grype (../../main.go:76:1)
+func (r *Grype) WithCtr(ctr *Container) *Grype { // grype (../../main.go:129:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -241,7 +247,7 @@ func (r *Grype) WithCtr(ctr *Container) *Grype { // grype (../../main.go:76:1)
 }
 
 // WithExec runs grype with args and returns the Grype left after it.
-func (r *Grype) WithExec(args []string) *Grype { // grype (../../main.go:81:1)
+func (r *Grype) WithExec(args []string) *Grype { // grype (../../main.go:134:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 
@@ -1099,12 +1105,12 @@ type GrypeOpts struct {
 	//
 	// A directory for grype to work in.
 	//
-	Source *Directory // grype (../../main.go:39:2)
+	Source *Directory // grype (../../main.go:47:2)
 }
 
 // New installs grype at the version pinned in pinned.go, with source
 // mounted at /mnt as the working directory when given.
-func (r *Query) Grype(opts ...GrypeOpts) *Grype { // grype (../../main.go:36:1)
+func (r *Query) Grype(opts ...GrypeOpts) *Grype { // grype (../../main.go:44:1)
 	q := r.query.Select("grype")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument

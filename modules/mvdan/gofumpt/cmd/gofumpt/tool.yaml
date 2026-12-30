@@ -11,3 +11,8 @@ install:
   wolfi:
     apk: gofumpt
     binPath: /usr/bin/gofumpt
+    elsewhere:
+      ref: v0.12.0
+      commit: 3e07e7e70ac93761d8e79ca0083a19e3d59f753d
+      module: .
+      main: .

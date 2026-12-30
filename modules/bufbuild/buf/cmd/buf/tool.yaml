@@ -27,3 +27,14 @@ install:
   wolfi:
     apk: buf
     binPath: /usr/bin/buf
+    elsewhere:
+      ref: v1.76.0
+      commit: 494aebd61a97f37ecc89458445b1a659d9d23633
+      module: .
+      main: ./cmd/buf
+      variables:
+        main.commit: 494aebd61a97f37ecc89458445b1a659d9d23633
+        main.date: "2026-12-11T14:44:02Z"
+        main.version: 1.76.0
+      floors:
+        golang.org/x/net: v0.64.0

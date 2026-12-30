@@ -10,7 +10,7 @@ import (
 )
 
 // GoLicenses runs go-licenses in a container.
-type GoLicenses struct { // go-licenses (../../main.go:29:6)
+type GoLicenses struct { // go-licenses (../../main.go:37:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -41,15 +41,21 @@ func (r *GoLicenses) WithGraphQLQuery(q *querybuilder.Selection) *GoLicenses {
 // GoLicensesBinaryOpts contains options for GoLicenses.Binary
 type GoLicensesBinaryOpts struct {
 	//
-	// The operating system and architecture to run it on, linux/amd64 or
-	// linux/arm64, or the container's own when it is empty.
+	// The operating system and architecture to run it on, as darwin/arm64, or the
+	// container's own when it is empty.
 	//
-	Platform Platform // go-licenses (../../main.go:58:2)
+	Platform Platform // go-licenses (../../main.go:72:2)
 }
 
 // Binary returns go-licenses itself, for another module to install in its own
-// container, or, from the package of another platform, for a host to run.
-func (r *GoLicenses) Binary(opts ...GoLicensesBinaryOpts) *File { // go-licenses (../../main.go:54:1)
+// container, or, for a host to run, from the package of another platform, or built
+// from source for one Wolfi has no package for.
+//
+// The build from source is of the release the package ships, at the commit Wolfi
+// built it from. Its Go dependencies are that release's own, but for those that a
+// vulnerability scan has raised, which tool.yaml lists. Wolfi's package may raise
+// others.
+func (r *GoLicenses) Binary(opts ...GoLicensesBinaryOpts) *File { // go-licenses (../../main.go:68:1)
 	q := r.query.Select("binary")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `platform` optional argument
@@ -118,7 +124,7 @@ func (r *GoLicenses) Csv() *GoLicensesCommand { // go-licenses (../../commands.g
 }
 
 // The container with go-licenses as its entrypoint.
-func (r *GoLicenses) Ctr() *Container { // go-licenses (../../main.go:31:2)
+func (r *GoLicenses) Ctr() *Container { // go-licenses (../../main.go:39:2)
 	q := r.query.Select("ctr")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -181,7 +187,7 @@ func (r *GoLicenses) UnmarshalJSON(bs []byte) error {
 
 // Pinned returns the version of go-licenses pinned in pinned.go, for a
 // module that must build against the same one.
-func (r *GoLicenses) Pinned(ctx context.Context) (string, error) { // go-licenses (../../main.go:69:1)
+func (r *GoLicenses) Pinned(ctx context.Context) (string, error) { // go-licenses (../../main.go:118:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -252,14 +258,14 @@ func (r *GoLicenses) Save(opts ...GoLicensesSaveOpts) *GoLicensesCommand { // go
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *GoLicenses) Terminal() *Container { // go-licenses (../../main.go:86:1)
+func (r *GoLicenses) Terminal() *Container { // go-licenses (../../main.go:135:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // WithCtr returns a GoLicenses running in ctr.
-func (r *GoLicenses) WithCtr(ctr *Container) *GoLicenses { // go-licenses (../../main.go:74:1)
+func (r *GoLicenses) WithCtr(ctr *Container) *GoLicenses { // go-licenses (../../main.go:123:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -271,7 +277,7 @@ func (r *GoLicenses) WithCtr(ctr *Container) *GoLicenses { // go-licenses (../..
 }
 
 // WithExec runs go-licenses with args and returns the GoLicenses left after it.
-func (r *GoLicenses) WithExec(args []string) *GoLicenses { // go-licenses (../../main.go:79:1)
+func (r *GoLicenses) WithExec(args []string) *GoLicenses { // go-licenses (../../main.go:128:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 
@@ -562,12 +568,12 @@ type GoLicensesOpts struct {
 	//
 	// A directory for go-licenses to work in.
 	//
-	Source *Directory // go-licenses (../../main.go:39:2)
+	Source *Directory // go-licenses (../../main.go:47:2)
 }
 
 // New installs go-licenses at the version pinned in pinned.go, with source
 // mounted at /mnt as the working directory when given.
-func (r *Query) GoLicenses(opts ...GoLicensesOpts) *GoLicenses { // go-licenses (../../main.go:36:1)
+func (r *Query) GoLicenses(opts ...GoLicensesOpts) *GoLicenses { // go-licenses (../../main.go:44:1)
 	q := r.query.Select("goLicenses")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument

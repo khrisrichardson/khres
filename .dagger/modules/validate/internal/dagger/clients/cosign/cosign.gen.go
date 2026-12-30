@@ -546,13 +546,18 @@ type CosignBinaryOpts struct {
 	// The operating system and architecture to run it on, as darwin/arm64, or the
 	// container's own when it is empty.
 	//
-	Platform Platform // cosign (../../main.go:70:2)
+	Platform Platform // cosign (../../main.go:75:2)
 }
 
 // Binary returns cosign itself, for another module to install in its own
 // container, or, for a host to run, from the package of another platform, or built
 // from source for one Wolfi has no package for.
-func (r *Cosign) Binary(opts ...CosignBinaryOpts) *File { // cosign (../../main.go:66:1)
+//
+// The build from source is of the release the package ships, at the commit Wolfi
+// built it from. Its Go dependencies are that release's own, but for those that a
+// vulnerability scan has raised, which tool.yaml lists. Wolfi's package may raise
+// others.
+func (r *Cosign) Binary(opts ...CosignBinaryOpts) *File { // cosign (../../main.go:71:1)
 	q := r.query.Select("binary")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `platform` optional argument
@@ -1057,7 +1062,7 @@ func (r *Cosign) Login(opts ...CosignLoginOpts) *CosignCommand { // cosign (../.
 
 // Pinned returns the version of cosign pinned in pinned.go, for a
 // module that must build against the same one.
-func (r *Cosign) Pinned(ctx context.Context) (string, error) { // cosign (../../main.go:115:1)
+func (r *Cosign) Pinned(ctx context.Context) (string, error) { // cosign (../../main.go:121:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -1702,7 +1707,7 @@ func (r *Cosign) SigningConfig() *CosignSigningConfig { // cosign (../../command
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *Cosign) Terminal() *Container { // cosign (../../main.go:144:1)
+func (r *Cosign) Terminal() *Container { // cosign (../../main.go:150:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -2782,7 +2787,7 @@ func (r *Cosign) Version(opts ...CosignVersionOpts) *CosignCommand { // cosign (
 }
 
 // WithCtr returns a Cosign running in ctr.
-func (r *Cosign) WithCtr(ctr *Container) *Cosign { // cosign (../../main.go:120:1)
+func (r *Cosign) WithCtr(ctr *Container) *Cosign { // cosign (../../main.go:126:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -2796,7 +2801,7 @@ func (r *Cosign) WithCtr(ctr *Container) *Cosign { // cosign (../../main.go:120:
 // WithDockerConfig returns a Cosign that logs in to registries with config,
 // a config.json as docker login writes it: it mounts config, and names its
 // directory in DOCKER_CONFIG, which cosign reads.
-func (r *Cosign) WithDockerConfig(config *Secret) *Cosign { // cosign (../../main.go:127:1)
+func (r *Cosign) WithDockerConfig(config *Secret) *Cosign { // cosign (../../main.go:133:1)
 	assertNotNil("config", config)
 	q := r.query.Select("withDockerConfig")
 	q = q.Arg("config", config)
@@ -2808,7 +2813,7 @@ func (r *Cosign) WithDockerConfig(config *Secret) *Cosign { // cosign (../../mai
 }
 
 // WithExec runs cosign with args and returns the Cosign left after it.
-func (r *Cosign) WithExec(args []string) *Cosign { // cosign (../../main.go:137:1)
+func (r *Cosign) WithExec(args []string) *Cosign { // cosign (../../main.go:143:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 

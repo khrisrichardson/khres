@@ -77,15 +77,14 @@ var installsFiles = declaration.Files{
 // record says the build requires stays raised to that version until the pinned
 // source requires it itself; Installs then drops it, and says so.
 //
-// Wolfi has packages for Linux alone. A module that installs one, and whose record
-// asks for elsewhere, also builds the release that package ships from source, for a
-// host that runs macOS. Installs writes how: the commit the package's SBOM says
-// Wolfi built it from, which the release's tag must name too, the variables
-// that build set to the release, the commit or a date, and floors of its own. A package
-// whose binary records no variable that holds the release is an error, since its CLI
-// would print another version when built here. When the package's pin moves, so does all of
-// that. A tag that names another commit than the record of the same release is an
-// error that names both, and changes nothing.
+// Wolfi has packages for Linux alone. A module that installs one also builds the release
+// that package ships from source, for a host that runs macOS. Installs writes how: the
+// commit the package's SBOM says Wolfi built it from, which the release's tag must name
+// too, the variables that build set to the release, the commit or a date, and floors of
+// its own. A package whose binary records the release neither in a variable nor as the
+// version Go recorded is an error, since nothing then shows what the build must print.
+// When the package's pin moves, so does all of that. A tag that names another commit
+// than the record of the same release is an error that names both, and changes nothing.
 //
 // It writes the record's install form, which Tools writes the module from, and
 // the CLI's pins in pinned.go, which the pin transformers keep current from then
@@ -339,7 +338,7 @@ func sourceBinary(t *tools.Tool, symbols bool) (*dagger.File, error) {
 	}
 
 	command := &build.Command{
-		Repo: t.Repo, Commit: t.Commit, Module: t.Module, Package: t.Pkg,
+		Repo: t.Repo, Commit: t.Commit, Tag: t.Tag(), Module: t.Module, Package: t.Pkg,
 		Files: files, Variables: t.Variables, Floors: t.Raised(), Symbols: symbols,
 	}
 

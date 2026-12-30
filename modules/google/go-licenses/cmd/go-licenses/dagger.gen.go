@@ -124,7 +124,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg platform", err))
 				}
 			}
-			return (*GoLicenses).Binary(&parent, platform), nil
+			return (*GoLicenses).Binary(&parent, platform)
 		case "Bindings":
 			var parent GoLicenses
 			err = json.Unmarshal(parentJSON, &parent)

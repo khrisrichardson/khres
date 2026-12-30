@@ -5,7 +5,7 @@ type Entrypoint implements ModuleEntrypoint {
   pub sources(workspace: Workspace!): Directory! {
     directory
       .withDirectory(workspace.cwd + "/../../../..", workspace.directory("../../../..",
-        include: ["dagger/dagger/pkg/argument/*.go", "dagger/dagger/pkg/argument/*.h", "dagger/dagger/pkg/argument/*.s", "dagger/dagger/pkg/argument/*.syso", "dagger/dagger/pkg/go.mod", "khrisrichardson/khres/engine/declaration/*.go", "khrisrichardson/khres/engine/declaration/*.h", "khrisrichardson/khres/engine/declaration/*.s", "khrisrichardson/khres/engine/declaration/*.syso", "khrisrichardson/khres/engine/declaration/model/*.go", "khrisrichardson/khres/engine/declaration/model/*.h", "khrisrichardson/khres/engine/declaration/model/*.s", "khrisrichardson/khres/engine/declaration/model/*.syso", "khrisrichardson/khres/engine/go.mod", "khrisrichardson/khres/engine/ownership/*.go", "khrisrichardson/khres/engine/ownership/*.h", "khrisrichardson/khres/engine/ownership/*.s", "khrisrichardson/khres/engine/ownership/*.syso", "khrisrichardson/khres/engine/ownership/hold/*.go", "khrisrichardson/khres/engine/ownership/hold/*.h", "khrisrichardson/khres/engine/ownership/hold/*.s", "khrisrichardson/khres/engine/ownership/hold/*.syso", "khrisrichardson/khres/engine/tree/*.go", "khrisrichardson/khres/engine/tree/*.h", "khrisrichardson/khres/engine/tree/*.s", "khrisrichardson/khres/engine/tree/*.syso", "khrisrichardson/khres/engine/tree/directory/*.go", "khrisrichardson/khres/engine/tree/directory/*.h", "khrisrichardson/khres/engine/tree/directory/*.s", "khrisrichardson/khres/engine/tree/directory/*.syso"],
+        include: ["dagger/dagger/pkg/argument/*.go", "dagger/dagger/pkg/argument/*.h", "dagger/dagger/pkg/argument/*.s", "dagger/dagger/pkg/argument/*.syso", "dagger/dagger/pkg/go.mod", "golang/go/pkg/build/*.go", "golang/go/pkg/build/*.h", "golang/go/pkg/build/*.s", "golang/go/pkg/build/*.syso", "golang/go/pkg/build/steps/*.go", "golang/go/pkg/build/steps/*.h", "golang/go/pkg/build/steps/*.s", "golang/go/pkg/build/steps/*.syso", "golang/go/pkg/go.mod", "khrisrichardson/khres/engine/declaration/*.go", "khrisrichardson/khres/engine/declaration/*.h", "khrisrichardson/khres/engine/declaration/*.s", "khrisrichardson/khres/engine/declaration/*.syso", "khrisrichardson/khres/engine/declaration/model/*.go", "khrisrichardson/khres/engine/declaration/model/*.h", "khrisrichardson/khres/engine/declaration/model/*.s", "khrisrichardson/khres/engine/declaration/model/*.syso", "khrisrichardson/khres/engine/go.mod", "khrisrichardson/khres/engine/ownership/*.go", "khrisrichardson/khres/engine/ownership/*.h", "khrisrichardson/khres/engine/ownership/*.s", "khrisrichardson/khres/engine/ownership/*.syso", "khrisrichardson/khres/engine/ownership/hold/*.go", "khrisrichardson/khres/engine/ownership/hold/*.h", "khrisrichardson/khres/engine/ownership/hold/*.s", "khrisrichardson/khres/engine/ownership/hold/*.syso", "khrisrichardson/khres/engine/tree/*.go", "khrisrichardson/khres/engine/tree/*.h", "khrisrichardson/khres/engine/tree/*.s", "khrisrichardson/khres/engine/tree/*.syso", "khrisrichardson/khres/engine/tree/directory/*.go", "khrisrichardson/khres/engine/tree/directory/*.h", "khrisrichardson/khres/engine/tree/directory/*.s", "khrisrichardson/khres/engine/tree/directory/*.syso"],
         exclude: ["**/.git", "**/*_test.go"],
         gitignore: true,
       ))
@@ -45,12 +45,12 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("Grype", description: "Grype runs grype in a container.", sourceMap: sourceMap("main.go", 29, 6))
+      typeDef.withObject("Grype", description: "Grype runs grype in a container.", sourceMap: sourceMap("main.go", 37, 6))
         .withFunction(
           function("Binary", typeDef.withObject("File"))
-            .withDescription("Binary returns grype itself, for another module to install in its own\ncontainer, or, from the package of another platform, for a host to run.")
-            .withSourceMap(sourceMap("main.go", 56, 1))
-            .withArg("platform", typeDef.withScalar("Platform").withOptional(true), description: "The operating system and architecture to run it on, linux/amd64 or\nlinux/arm64, or the container's own when it is empty.", sourceMap: sourceMap("main.go", 60, 2))
+            .withDescription("Binary returns grype itself, for another module to install in its own\ncontainer, or, for a host to run, from the package of another platform, or built\nfrom source for one Wolfi has no package for.\n\nThe build from source is of the release the package ships, at the commit Wolfi\nbuilt it from. Its Go dependencies are that release's own, but for those that a\nvulnerability scan has raised, which tool.yaml lists. Wolfi's package may raise\nothers.")
+            .withSourceMap(sourceMap("main.go", 70, 1))
+            .withArg("platform", typeDef.withScalar("Platform").withOptional(true), description: "The operating system and architecture to run it on, as darwin/arm64, or the\ncontainer's own when it is empty.", sourceMap: sourceMap("main.go", 74, 2))
         )
         .withFunction(
           function("Bindings", typeDef.withObject("Changeset"))
@@ -78,12 +78,12 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Pinned returns the version of grype pinned in pinned.go, for a\nmodule that must build against the same one.")
-            .withSourceMap(sourceMap("main.go", 71, 1))
+            .withSourceMap(sourceMap("main.go", 124, 1))
         )
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell in the container.")
-            .withSourceMap(sourceMap("main.go", 88, 1))
+            .withSourceMap(sourceMap("main.go", 141, 1))
         )
         .withFunction(
           function("Version", typeDef.withObject("GrypeCommand"))
@@ -94,14 +94,14 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("WithCtr", typeDef.withObject("Grype"))
             .withDescription("WithCtr returns a Grype running in ctr.")
-            .withSourceMap(sourceMap("main.go", 76, 1))
-            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 76, 23))
+            .withSourceMap(sourceMap("main.go", 129, 1))
+            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 129, 23))
         )
         .withFunction(
           function("WithExec", typeDef.withObject("Grype"))
             .withDescription("WithExec runs grype with args and returns the Grype left after it.")
-            .withSourceMap(sourceMap("main.go", 81, 1))
-            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 81, 26))
+            .withSourceMap(sourceMap("main.go", 134, 1))
+            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 134, 26))
         )
         .withFunction(
           function("WolfiLock", typeDef.withObject("Changeset"))
@@ -110,12 +110,12 @@ type Entrypoint implements ModuleEntrypoint {
             .withGenerator
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("lock.gen.go", 48, 46))
         )
-        .withField("Ctr", typeDef.withObject("Container"), description: "The container with grype as its entrypoint.", sourceMap: sourceMap("main.go", 31, 2))
+        .withField("Ctr", typeDef.withObject("Container"), description: "The container with grype as its entrypoint.", sourceMap: sourceMap("main.go", 39, 2))
         .withConstructor(
           function("", typeDef.withObject("Grype"))
             .withDescription("New installs grype at the version pinned in pinned.go, with source\nmounted at /mnt as the working directory when given.")
-            .withSourceMap(sourceMap("main.go", 36, 1))
-            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "A directory for grype to work in.", sourceMap: sourceMap("main.go", 39, 2))
+            .withSourceMap(sourceMap("main.go", 44, 1))
+            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "A directory for grype to work in.", sourceMap: sourceMap("main.go", 47, 2))
         ),
       typeDef.withObject("Config", description: "Config groups the \"grype config\" subcommands.", sourceMap: sourceMap("commands.gen.go", 12, 6))
         .withFunction(

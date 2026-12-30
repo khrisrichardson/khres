@@ -53,7 +53,7 @@ There, run them one at a time, each with its own `--generator`.
 | [`dagger call gofumpt --help`](cmd/gofumpt)                                            | lists the functions of `gofumpt`                                     |
 | [`dagger call gofumpt-transform --help`](cmd/transform)                                | lists the functions of `gofumpt-transform`                           |
 | [`dagger generate --generator=gofumpt-transform/format -y`](cmd/transform/main.go#L37) | formats every hand-written Go file with gofumpt, the stricter gofmt  |
-| [`dagger generate --generator=gofumpt/version -y`](cmd/gofumpt/main.go#L407)           | writes version.json: the first of --version, -version and version    |
+| [`dagger generate --generator=gofumpt/version -y`](cmd/gofumpt/main.go#L445)           | writes version.json: the first of --version, -version and version    |
 | `dagger generate --generator=gofumpt/wolfi-lock -y`                                    | writes apk.lock.json, the lock of the Wolfi packages pinned.go pins, |
 
 | Package                 | Pinned by               | Verified by                                    | Value       |

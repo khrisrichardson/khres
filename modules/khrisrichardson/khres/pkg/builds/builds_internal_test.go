@@ -34,7 +34,7 @@ func TestItems(t *testing.T) {
 		"c/packaged/tool.yaml": head + "  wolfi:\n    apk: widget\n    binPath: /usr/bin/widget\n",
 		"c/packaged/pinned.go": "C: v1\n",
 		both: head + "  wolfi:\n    apk: widget\n    binPath: /usr/bin/widget\n" +
-			"    elsewhere: {}\n",
+			"    elsewhere:\n      ref: v1.0.0\n",
 		beside: "D: v1\n",
 	}
 

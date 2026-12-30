@@ -313,6 +313,19 @@ func elsewhere(t *testing.T, framework string) *Tool {
 	return tc
 }
 
+// A build of the release a Wolfi package ships records that release's tag, and one from
+// a source pin of its own records none.
+func TestTag(t *testing.T) {
+	packaged := elsewhere(t, record.Flag)
+	if got := packaged.Built().Tag(); got == "" || got != packaged.Ref {
+		t.Errorf("the tag of a Wolfi package's source is %q, want %q", got, packaged.Ref)
+	}
+
+	if got := renderable(t, record.Flag, false, record.InstallSource).Tag(); got != "" {
+		t.Errorf("the tag of a source pin is %q, want none", got)
+	}
+}
+
 // A module of a Wolfi package builds the release the package ships from source, at the
 // commit and as its record says, for a platform that is not Linux alone, and one whose
 // record does not say how yet installs the package alone.
@@ -320,7 +333,7 @@ func TestRenderElsewhere(t *testing.T) {
 	texts := []string{
 		`Repo: "https://github.com/example/widget"`,
 		`const tag, commit = "v1.14.7", "` + testCommit + `"`,
-		`Module: "cli"`, `Package: "./cmd/widget"`, `"example.com/widget.version": "1.14.7"`,
+		`Tag: tag`, `Module: "cli"`, `Package: "./cmd/widget"`, `"example.com/widget.version": "1.14.7"`,
 		`"example.com/built": "v0.4.0"`, `"data/tag": cli.SourceFile("{tag}", tag, commit)`,
 		`strings.HasPrefix(string(platform), "linux/")`, `clients/golang"`,
 	}
@@ -338,6 +351,11 @@ func TestRenderElsewhere(t *testing.T) {
 			}
 
 			src = strings.Join(strings.Fields(src), " ")
+			if !strings.Contains(src, "ctr := wolfi.New().Container(") ||
+				strings.Contains(src, "WithFile(bin") {
+				t.Errorf("%s, filled %t: its container does not run the Wolfi package", name, filled)
+			}
+
 			for _, text := range texts {
 				if strings.Contains(src, text) != filled {
 					t.Errorf("%s, filled %t: contains %q = %t", name, filled, text, !filled)

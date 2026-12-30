@@ -6,7 +6,8 @@
 // pinned in pinned.go, with one method per subcommand.
 //
 // It installs buf from Wolfi's buf package, at the version pinned in
-// pinned.go.
+// pinned.go. For a host Wolfi has no package for, such as one that runs macOS,
+// Binary builds the same release from source.
 // It runs in the pinned Wolfi image, so nothing but dagger is needed on the
 // host. Bindings regenerates commands.gen.go for that version.
 package main
@@ -15,7 +16,14 @@ package main
 // SPDX-License-Identifier: Apache-2.0
 
 import (
+	"strings"
+
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/build"
+
+	"dagger.io/dagger/core"
+
 	"dagger/buf/internal/dagger"
+	gotool "dagger/buf/internal/dagger/clients/golang"
 	"dagger/buf/internal/dagger/clients/wolfi"
 )
 
@@ -51,18 +59,65 @@ func New(
 }
 
 // Binary returns buf itself, for another module to install in its own
-// container, or, from the package of another platform, for a host to run.
+// container, or, for a host to run, from the package of another platform, or built
+// from source for one Wolfi has no package for.
+//
+// The build from source is of the release the package ships, at the commit Wolfi
+// built it from. Its Go dependencies are that release's own, but for those that a
+// vulnerability scan has raised, which tool.yaml lists. Wolfi's package may raise
+// others.
 func (m *Buf) Binary(
-	// The operating system and architecture to run it on, linux/amd64 or
-	// linux/arm64, or the container's own when it is empty.
+	// The operating system and architecture to run it on, as darwin/arm64, or the
+	// container's own when it is empty.
 	// +optional
 	platform dagger.Platform,
-) *dagger.File {
+) (*dagger.File, error) {
 	if platform == "" {
-		return m.Ctr.File(bin)
+		return m.Ctr.File(bin), nil
 	}
 
-	return wolfi.New().Binary("buf", bin, wolfiPackages, wolfiLock(), platform)
+	if strings.HasPrefix(string(platform), "linux/") {
+		return wolfi.New().Binary("buf", bin, wolfiPackages, wolfiLock(), platform), nil
+	}
+
+	command, err := fromSource().For(platform)
+	if err != nil {
+		return nil, err
+	}
+
+	return command.Binary(toolchain), nil
+}
+
+// fromSource returns the build of buf from the source of the release that the
+// Wolfi package pinned in pinned.go ships.
+func fromSource() *build.Command {
+	return &build.Command{
+		Repo: "https://github.com/bufbuild/buf",
+		// The commit Wolfi built the package from, which the tag v1.76.0 names:
+		// generate/installs reads it from the package's SBOM, into tool.yaml.
+		Commit:  "494aebd61a97f37ecc89458445b1a659d9d23633",
+		Tag:     "v1.76.0",
+		Module:  ".",
+		Package: "./cmd/buf",
+		// What Wolfi's build of the package sets, from tool.yaml.
+		Variables: map[string]string{
+			"main.commit":  "494aebd61a97f37ecc89458445b1a659d9d23633",
+			"main.date":    "2026-12-11T14:44:02Z",
+			"main.version": "1.76.0",
+		},
+		// The least version of each Go module the build takes, from tool.yaml:
+		// one it does not build without, or the release that fixes a known
+		// vulnerability the pinned go.mod still requires.
+		Floors: map[string]string{
+			"golang.org/x/net": "v0.64.0",
+		},
+	}
+}
+
+// toolchain returns this repository's own Go toolchain, with source as its working
+// directory.
+func toolchain(source *core.Directory) *core.Container {
+	return gotool.New(gotool.GolangOpts{Source: source}).Ctr()
 }
 
 // Pinned returns the version of buf pinned in pinned.go, for a
