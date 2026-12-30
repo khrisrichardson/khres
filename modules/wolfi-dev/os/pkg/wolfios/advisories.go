@@ -29,19 +29,19 @@ const securityLimit = 64 << 20
 // advisoriesName keys Wolfi's section of the advisories file.
 const advisoriesName = "wolfi"
 
-// AdvisoryFiles are the files that pin Wolfi packages: those a module pins its tools
-// in, in YAML and in Go.
-var AdvisoryFiles = khrespins.ModuleFiles
+// AdvisoryFiles are the files that may pin Wolfi packages: every one with a marked pin.
+var AdvisoryFiles = []string{khrespins.MarkedFiles}
 
-// AdvisoryFloors are what Wolfi's source raises of AdvisoryFiles: the values
-// of their pins, as a floor, which the pins' owner chooses.
+// AdvisoryFloors are what Wolfi's source raises of AdvisoryFiles: the values of the pins
+// of YAML and Go files, as a floor, which the pins' owner chooses. It raises none of a
+// TOML file, whose pins no part names.
 var AdvisoryFloors = []declaration.Output{
 	{
-		Kind: declaration.Shared, Floor: true, Paths: []string{"**/" + khrespins.EnvFile},
+		Kind: declaration.Shared, Floor: true, Paths: declaration.YAMLFiles,
 		Part: khrespins.SourceSetters(),
 	},
 	{
-		Kind: declaration.Shared, Floor: true, Paths: []string{"**/" + khrespins.GoFile},
+		Kind: declaration.Shared, Floor: true, Paths: []string{"**/*.go"},
 		Part: khrespins.GoPins(),
 	},
 }
@@ -51,6 +51,7 @@ func init() {
 	advisories.Register(&advisories.Source{
 		Name:        advisoriesName,
 		Files:       AdvisoryFiles,
+		Find:        pinningFiles,
 		Outputs:     AdvisoryFloors,
 		Marks:       isWolfi,
 		Pinned:      pinnedVersions,
@@ -67,18 +68,39 @@ type fixes struct {
 	Packages map[string]map[string][]string `json:"packages"`
 }
 
-// pinnedVersions returns the Wolfi packages the AdvisoryFiles of source pin,
-// by name, each with the versions they pin, sorted.
-func pinnedVersions(ctx context.Context, source tree.Tree) (map[string][]string, error) {
-	var files []string
+// pinningFiles returns the files of source that pin a Wolfi package, among those that
+// AdvisoryFloors names.
+func pinningFiles(ctx context.Context, source tree.Tree) ([]string, error) {
+	marked, err := khrespins.Markers(ctx, source)
+	if err != nil {
+		return nil, err
+	}
 
-	for _, pattern := range AdvisoryFiles {
-		matched, err := source.Glob(ctx, pattern)
-		if err != nil {
-			return nil, err
+	var raised, files []string
+
+	for i := range AdvisoryFloors {
+		raised = append(raised, AdvisoryFloors[i].Paths...)
+	}
+
+	for i := range marked {
+		if _, ok := Pinned(&marked[i]); ok && !slices.Contains(files, marked[i].File) {
+			files = append(files, marked[i].File)
 		}
+	}
 
-		files = append(files, matched...)
+	if len(files) == 0 {
+		return nil, nil
+	}
+
+	return tree.Select(files, raised, nil)
+}
+
+// pinnedVersions returns the Wolfi packages that pinningFiles of source pin, by name, each
+// with the versions they pin, sorted.
+func pinnedVersions(ctx context.Context, source tree.Tree) (map[string][]string, error) {
+	files, err := pinningFiles(ctx, source)
+	if err != nil {
+		return nil, err
 	}
 
 	pinned := map[string][]string{}

@@ -85,7 +85,7 @@ func TestOf(t *testing.T) {
 	}
 
 	want := &floors.Floored{
-		Edits: tree.Edits{tree.Write(below, fixed)}, Files: []string{below, above},
+		Edits: tree.Edits{tree.Write(below, fixed)}, Files: []string{below, above}, Judged: true,
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("Of = %+v, want %+v", got, want)

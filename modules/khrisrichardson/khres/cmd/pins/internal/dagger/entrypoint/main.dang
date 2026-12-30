@@ -50,9 +50,9 @@ type Entrypoint implements ModuleEntrypoint {
           function("Advisories", typeDef.withObject("Changeset"))
             .withDescription("Advisories writes advisories.json, the workspace's known vulnerabilities.\n\nIt writes one section for each source of advisories an ecosystem registers,\nkeyed by the source's name: the advisories of every package the workspace\npins in that ecosystem, from its database, with the database's revision,\nand what applying them offline needs. Its output follows the databases,\nnot the tree, so a reconcile runs it only with --network, as the weekly\nupgrade does; the nightly run writes it too, and starts the upgrade when a\nfix it lists since raises a pin. Floors applies the file in every\nreconcile.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)
-            .withSourceMap(sourceMap("advisories.go", 55, 1))
+            .withSourceMap(sourceMap("advisories.go", 56, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("advisories.go", 56, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("advisories.go", 57, 23))
         )
         .withFunction(
           function("Apply", typeDef.withObject("Applied"))
@@ -90,9 +90,9 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Floors", typeDef.withObject("Changeset"))
             .withDescription("Floors raises every pin past its known vulnerabilities.\n\nEach source of advisories an ecosystem registers raises each pin in its\nfiles that a vulnerability advisories.json records affects out of its\nreach, as the source decides, offline, and never down. A pin that a rule of\nupdate-policy.yaml keeps from its fix stays, and so does one whose fix would\nmove another past its rule: HeldFixes names each. It reads no\nvulnerability database, only the file, which Advisories rewrites with\n--network, so it runs in every reconcile, and its stale check holds every\nfile to the floors. With nothing below a floor, it changes nothing. A package that the\nfile was not asked about it leaves, and prints. It fails without the file.")
-            .withSourceMap(sourceMap("floors.go", 42, 1))
+            .withSourceMap(sourceMap("floors.go", 43, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("floors.go", 43, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("floors.go", 44, 23))
         )
         .withFunction(
           function("HeldFixes", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))

@@ -14,6 +14,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
 	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
@@ -57,7 +58,10 @@ func (*Pins) Advisories(
 ) (cs *dagger.Changeset, err error) {
 	defer hold.Changes(ctx, advisoriesFiles, &cs, &err)
 
-	source := advisoriesFiles.Source(ws)
+	source, err := directory.Resolved(ctx, ws, advisoriesFiles)
+	if err != nil {
+		return nil, fmt.Errorf("find the pins: %w", err)
+	}
 
 	contents, err := advisories.Write(
 		ctx, fetch.RetryClient, treedirectory.Tree{Directory: source})

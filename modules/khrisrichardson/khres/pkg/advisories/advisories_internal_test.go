@@ -116,6 +116,50 @@ func TestRegisteredSource(t *testing.T) {
 	}
 }
 
+// Without a Find, a source's files are those its Files match.
+func TestPinning(t *testing.T) {
+	files, err := Pinning(t.Context(), tree.Files{"a/" + fakeFile: "", "b.txt": "", fakeFile: ""})
+	if want := []string{"a/" + fakeFile, fakeFile}; err != nil || !slices.Equal(files, want) {
+		t.Errorf("Pinning = %q, %v; want %q", files, err, want)
+	}
+}
+
+// A source that finds its files raises those its outputs name, whatever stand-in its Files
+// have, and Pinning returns what it finds.
+func TestSourceFinds(t *testing.T) {
+	const found = "found.txt"
+
+	finds := fake
+	finds.Name, finds.Files = "finds", []string{"a:stand-in"}
+	finds.Outputs = []declaration.Output{{Kind: declaration.Exclusive, Paths: []string{"**/*.txt"}}}
+	finds.Find = func(context.Context, tree.Tree) ([]string, error) { return []string{found}, nil }
+
+	of := map[string]Source{}
+	if err := add(of, &finds); err != nil {
+		t.Fatal(err)
+	}
+
+	for name, want := range map[string]bool{found: true, "a/b.txt": true, "a.yaml": false} {
+		if got, err := finds.reads(name); err != nil || got != want {
+			t.Errorf("reads(%s) = %v, %v; want %v", name, got, err, want)
+		}
+	}
+
+	sources[finds.Name] = finds
+
+	t.Cleanup(func() { delete(sources, finds.Name) })
+
+	files, err := Pinning(t.Context(), tree.Files{found: "", fakeFile: ""})
+	if want := []string{fakeFile, found}; err != nil || !slices.Equal(files, want) {
+		t.Errorf("Pinning = %q, %v; want %q", files, err, want)
+	}
+
+	finds.Find = nil
+	if err := add(map[string]Source{}, &finds); err == nil {
+		t.Error("a source with no Find may raise files that it does not name")
+	}
+}
+
 // A source that raises within rules is given the file, its tree and the rules, and what it
 // holds is returned. One that cannot fails when it would raise a pin, and only then.
 func TestRaiseWithin(t *testing.T) {

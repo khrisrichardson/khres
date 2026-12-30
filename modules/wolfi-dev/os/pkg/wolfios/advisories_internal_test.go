@@ -244,3 +244,39 @@ func TestSecurityLimit(t *testing.T) {
 		t.Errorf("fetchFixes of an oversized database = %v, want a failure naming %s", err, limit)
 	}
 }
+
+// Every file with a marked Wolfi pin is read, whatever its name and whether or not a setter
+// names the pin, but for TOML, a test and what the .krmignore leaves out. Each is raised by
+// the registered source as an env.yaml is.
+func TestPinnedVersions_EveryFile(t *testing.T) {
+	const tools, code = "tools.yaml", "a/main.go"
+
+	marked := "cosign: 3.1.6-r3 # pin: pkg:apk/wolfi/cosign-3\n"
+	source := tree.Files{
+		tools: marked, code: strings.Replace(cosignGo, pinnedVersion, "3.1.6-r4", 1), inYAML: cosignPin,
+		"npm.yaml":        "a: 1.0.0 # pin: pkg:npm/a\n",
+		"a/main_test.go":  strings.Replace(cosignGo, pinnedVersion, "9-r0", 1),
+		"left/tools.yaml": strings.Replace(marked, pinnedVersion, "9-r1", 1), ".krmignore": "left\n",
+		"a.toml": "cosign = \"9-r2\" # pin: pkg:apk/wolfi/cosign-3\n",
+	}
+
+	files, err := pinningFiles(t.Context(), source)
+	if want := []string{inYAML, code, tools}; err != nil || !slices.Equal(files, want) {
+		t.Errorf("pinningFiles = %q, %v; want %q", files, err, want)
+	}
+
+	pinned, err := pinnedVersions(t.Context(), source)
+	if want := []string{pinnedVersion, "3.1.6-r4"}; err != nil || len(pinned) != 1 ||
+		!slices.Equal(pinned[cosignPackage], want) {
+		t.Errorf("pinnedVersions = %v, %v; want %s at %q", pinned, err, cosignPackage, want)
+	}
+
+	record := []byte(`{"wolfi": {"packages": {"cosign-3": {"` + fixVersion + `": ["CGA-1"]}}}}`)
+
+	for file, raised := range map[string]bool{tools: true, code: true, "a.toml": false} {
+		got, err := advisories.Raise(record, file, source[file])
+		if err != nil || strings.Contains(got, fixVersion) != raised {
+			t.Errorf("Raise of %s = %q, %v; want it raised: %v", file, got, err, raised)
+		}
+	}
+}

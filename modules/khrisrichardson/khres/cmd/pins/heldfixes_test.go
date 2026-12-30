@@ -143,18 +143,19 @@ func TestHeldFixesUnread(t *testing.T) {
 }
 
 // The marked pins that no source reads are counted by kind: an image's and an npm package's,
-// which none knows, and a Wolfi pin in a file that Wolfi's source does not read. A file with
+// which none knows, and a Wolfi pin in TOML, which Wolfi's source does not read. A file with
 // only such pins was not examined, and one with a judged pin beside them was.
 func TestUnread(t *testing.T) {
 	const (
-		both, alone, elsewhere = "d/env.yaml", "e/env.yaml", "f/tools.yaml"
+		both, alone, elsewhere = "d/tools.yaml", "e/env.yaml", "f/tools.toml"
 
 		npm   = "b: 1.0.0 # pin: pkg:npm/widget\n"
 		wolfi = "a: 2.50.0-r0 # pin: " + plantedGit + "\n"
 	)
 
 	source := tree.Files{
-		both: wolfi + npm, alone: npm, elsewhere: wolfi,
+		both: wolfi + npm, alone: npm,
+		elsewhere:   "a = \"2.50.0-r0\" # pin: " + plantedGit + "\n",
 		plantedMod:  plantedPins[plantedMod],
 		floors.File: plantedAdvisories,
 	}
