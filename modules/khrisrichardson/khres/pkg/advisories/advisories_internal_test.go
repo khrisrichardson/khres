@@ -25,6 +25,8 @@ const (
 	fakeFile = "fake.txt"
 	// alpha is what a file that pins one word holds.
 	alpha = "alpha\n"
+	// gamma is the word that fixing one brings in.
+	gamma = "gamma"
 )
 
 // fakeFiles are the files fake pins in.
@@ -52,6 +54,13 @@ var fake = Source{
 		words := slices.Sorted(maps.Keys(pinned))
 
 		return json.Marshal(map[string]any{"modified": "today", "pinned": words})
+	},
+	Brings: func(section json.RawMessage) ([]string, error) {
+		if strings.Contains(string(section), strings.TrimSpace(alpha)) {
+			return []string{gamma}, nil
+		}
+
+		return nil, nil
 	},
 	Raise: func(section json.RawMessage, _, contents string) (string, error) {
 		var s struct {
@@ -270,10 +279,11 @@ func TestUnasked(t *testing.T) {
 		file, pins string
 		want       []string
 	}{
-		"the same pins":  {string(file), alpha, nil},
-		"one fewer":      {string(file), "", nil},
-		"one more":       {string(file), alpha + "beta\n", []string{"fake beta"}},
-		"nothing stated": {`{"fake": {}}`, alpha, []string{"fake alpha"}},
+		"the same pins":            {string(file), alpha, nil},
+		"one fewer":                {string(file), "", nil},
+		"one more":                 {string(file), alpha + "beta\n", []string{"fake beta"}},
+		"one that a fix brings in": {string(file), alpha + gamma + "\n", nil},
+		"nothing stated":           {`{"fake": {}}`, alpha, []string{"fake alpha"}},
 	} {
 		got, err := Unasked(t.Context(), []byte(c.file), tree.Files{fakeFile: c.pins})
 		if err != nil || !slices.Equal(got, c.want) {

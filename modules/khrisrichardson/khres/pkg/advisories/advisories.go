@@ -66,6 +66,9 @@ type Source struct {
 	Fetch func(
 		ctx context.Context, client *http.Client, pinned map[string][]string,
 	) (json.RawMessage, error)
+	// Brings returns the packages that section covers beside the pinned ones, since a fix
+	// would bring them in, by name. A source whose fixes bring none in has none.
+	Brings func(section json.RawMessage) ([]string, error)
 	// Raise returns contents, the file name, with each pin below a fix that
 	// section records raised to the fix, and never lowered. It reads no
 	// network, so a reconcile may apply the file in every run.
@@ -272,8 +275,8 @@ func (s *Source) reads(name string) (bool, error) {
 }
 
 // Write returns the file of source's advisories: for each registered source,
-// by its name, its section, read through client, and the packages it was asked about, with
-// the day in UTC.
+// by its name, its section, read through client, and the packages it was asked about, those
+// that a fix would bring in with the pinned ones, with the day in UTC.
 func Write(ctx context.Context, client *http.Client, source tree.Tree) ([]byte, error) {
 	if err := Refused(); err != nil {
 		return nil, err
@@ -294,7 +297,18 @@ func Write(ctx context.Context, client *http.Client, source tree.Tree) ([]byte, 
 
 		out[s.Name] = section
 		asked[s.Name] = slices.AppendSeq(make([]string, 0, len(pinned)), maps.Keys(pinned))
+
+		if s.Brings != nil {
+			brought, err := s.Brings(section)
+			if err != nil {
+				return nil, fmt.Errorf("%s: what the fixes bring in: %w", s.Name, err)
+			}
+
+			asked[s.Name] = append(asked[s.Name], brought...)
+		}
+
 		slices.Sort(asked[s.Name])
+		asked[s.Name] = slices.Compact(asked[s.Name])
 	}
 
 	out[askedKey], out[askedOnKey] = asked, now().UTC().Format(time.DateOnly)
