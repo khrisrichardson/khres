@@ -6,12 +6,15 @@ package pins
 import (
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/apply"
+	"github.com/khrisrichardson/khres/modules/npm/cli/pkg/lock"
 	"github.com/khrisrichardson/khres/modules/npm/cli/pkg/registry"
 )
 
@@ -82,5 +85,37 @@ func TestAdvisories(t *testing.T) {
 
 	if order, err := compare("1.9.0", "1.10.0"); err != nil || order >= 0 {
 		t.Errorf("1.9.0 against 1.10.0 = %d, %v; want it below", order, err)
+	}
+}
+
+// What every lock of the workspace locks is covered, but for the lock of an installed
+// package, and one that cannot be read is named.
+func TestLocked(t *testing.T) {
+	lockOf := func(version string) string {
+		return `{"lockfileVersion": 3, "packages": {"node_modules/katex": {"version": "` +
+			version + `"}}}`
+	}
+
+	source := tree.Files{
+		"package-lock.json": lockOf("0.1.0"), "a/package-lock.json": lockOf("0.2.0"),
+		"a/node_modules/b/package-lock.json": lockOf("0.3.0"),
+	}
+
+	got, err := locked(t.Context(), source)
+	if err != nil || len(got) != 1 || !slices.Equal(
+		slices.Sorted(slices.Values(got["katex"])), []string{"0.1.0", "0.2.0"}) {
+		t.Errorf("locked = %v, %v; want katex at 0.1.0 and 0.2.0", got, err)
+	}
+
+	source["a/package-lock.json"] = "{"
+	if _, err := locked(t.Context(), source); err == nil ||
+		!strings.Contains(err.Error(), "a/package-lock.json") {
+		t.Errorf("locked = %v, want an error naming the lock", err)
+	}
+
+	registered := advisories.Sources()
+	if len(registered) != 1 || registered[0].Locked == nil ||
+		!slices.Equal(registered[0].Locks, lock.Files) {
+		t.Errorf("the sources are %+v, want npm's alone, which reads every lock", registered)
 	}
 }

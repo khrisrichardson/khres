@@ -30,6 +30,11 @@ type OSV struct {
 	// Releases returns every version that the registry has of the package name, none when
 	// it has no such package.
 	Releases func(ctx context.Context, name string) ([]Release, error)
+	// Locks returns the packages that version of the package name locks, by name, each with
+	// the versions of it, and false when it publishes no lock. An ecosystem whose packages
+	// publish none has no Locks.
+	Locks func(ctx context.Context, client *http.Client, name, version string) (
+		locked map[string][]string, ok bool, err error)
 	// TakesWithdrawn is whether the registry still serves a withdrawn release to whoever
 	// asks for it, as npm's does a deprecated one.
 	TakesWithdrawn bool
@@ -49,14 +54,31 @@ type Section struct {
 	// Vulnerabilities are osv.dev's records of each vulnerability of a pinned package,
 	// each with only its ranges of the pinned ones, every fix a version to move to.
 	Vulnerabilities []*osv.Vulnerability `json:"vulnerabilities"`
+	// Locked are the packages that each pinned version locks, by name, each with the
+	// versions of it, by <name>@<version> of the pinned one: none for a version that
+	// publishes no lock. A published version does not change, so nor does what it locks.
+	Locked map[string]map[string][]string `json:"locked,omitempty"`
 }
 
-// Fetch returns the Section of pinned, read through client from osv.dev.
+// Fetch returns the Section of pinned and of what they lock, read through client from
+// osv.dev.
 func (o *OSV) Fetch(
 	ctx context.Context, client *http.Client, pinned map[string][]string,
 ) (json.RawMessage, error) {
-	pkgs := make([]osv.Package, 0, len(pinned))
-	for _, name := range slices.Sorted(maps.Keys(pinned)) {
+	locked := map[string]map[string][]string{}
+
+	if o.Locks != nil {
+		var err error
+		if locked, err = o.locked(ctx, client, pinned); err != nil {
+			return nil, err
+		}
+	}
+
+	covered := advisories.Join(slices.AppendSeq(
+		[]map[string][]string{pinned}, maps.Values(locked))...)
+
+	pkgs := make([]osv.Package, 0, len(covered))
+	for _, name := range slices.Sorted(maps.Keys(covered)) {
 		pkgs = append(pkgs, osv.Package{Ecosystem: o.Ecosystem, Name: name})
 	}
 
@@ -65,10 +87,12 @@ func (o *OSV) Fetch(
 		return nil, err
 	}
 
-	section, err := o.trimmed(ctx, found, pinned)
+	section, err := o.trimmed(ctx, found, covered)
 	if err != nil {
 		return nil, err
 	}
+
+	section.Locked = locked
 
 	encoded, err := json.Marshal(section)
 	if err != nil {
@@ -76,6 +100,18 @@ func (o *OSV) Fetch(
 	}
 
 	return encoded, nil
+}
+
+// Brings returns the packages that the pinned versions of section, which Fetch returned,
+// lock, sorted.
+func (o *OSV) Brings(section json.RawMessage) ([]string, error) {
+	var known Section
+	if err := json.Unmarshal(section, &known); err != nil {
+		return nil, fmt.Errorf("parse the %s advisories: %w", o.Ecosystem, err)
+	}
+
+	return slices.Sorted(maps.Keys(
+		advisories.Join(slices.Collect(maps.Values(known.Locked))...))), nil
 }
 
 // RaiseWithin returns what Packages.Raise does of file by section, which Fetch returned:
@@ -129,6 +165,30 @@ func (o *OSV) RaiseWithin(
 	}
 
 	return raised, held, err
+}
+
+// locked returns what each version of pinned locks, by <name>@<version>, as Locks says.
+func (o *OSV) locked(
+	ctx context.Context, client *http.Client, pinned map[string][]string,
+) (map[string]map[string][]string, error) {
+	out := map[string]map[string][]string{}
+
+	for _, name := range slices.Sorted(maps.Keys(pinned)) {
+		for _, version := range pinned[name] {
+			locked, ok, err := o.Locks(ctx, client, name, version)
+			if err != nil {
+				return nil, fmt.Errorf("what %s %s locks: %w", name, version, err)
+			}
+
+			if !ok {
+				locked = nil
+			}
+
+			out[name+"@"+version] = locked
+		}
+	}
+
+	return out, nil
 }
 
 // trimmed returns found, each vulnerability once, sorted by ID, with only its ranges of the

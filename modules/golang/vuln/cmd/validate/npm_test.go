@@ -7,8 +7,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-
-	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
 )
 
 const (
@@ -19,114 +17,6 @@ const (
 	ghsa1 = "GHSA-1"
 	ghsa2 = "GHSA-2"
 )
-
-// npmPackages reads each package the lock resolves from a registry, once, named
-// by its path after the last node_modules/, scoped or nested, and leaves out
-// the root, a link, and one resolved elsewhere.
-func TestNpmPackages(t *testing.T) {
-	const lock = `{"lockfileVersion": 3, "packages": {
-		"": {"dependencies": {"prettier": "3.10.2"}},
-		"node_modules/prettier": {"version": "3.10.2",
-			"resolved": "https://registry.npmjs.org/prettier/-/prettier-3.10.2.tgz"},
-		"node_modules/@scope/pkg": {"version": "1.0.0",
-			"resolved": "https://registry.npmjs.org/@scope/pkg/-/pkg-1.0.0.tgz"},
-		"node_modules/a/node_modules/katex": {"version": "0.16.47",
-			"resolved": "https://registry.npmjs.org/katex/-/katex-0.16.47.tgz"},
-		"node_modules/b/node_modules/katex": {"version": "0.16.47",
-			"resolved": "https://registry.npmjs.org/katex/-/katex-0.16.47.tgz"},
-		"node_modules/local": {"version": "1.0.0", "link": true, "resolved": "../local"},
-		"node_modules/git": {"version": "1.0.0", "resolved": "git+https://example.com/git.git"}
-	}}`
-
-	got, err := npmPackages([]byte(lock))
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	pkg := func(name, version string) osv.Package {
-		return osv.Package{Ecosystem: osv.Npm, Name: name, Version: version}
-	}
-
-	want := []osv.Package{
-		pkg("@scope/pkg", "1.0.0"), pkg("katex", "0.16.47"), pkg("prettier", "3.10.2"),
-	}
-	if !slices.Equal(got, want) {
-		t.Errorf("npmPackages = %+v, want %+v", got, want)
-	}
-}
-
-// npmPackages refuses a lock of a version it does not know by its version, though
-// its packages look the same.
-func TestNpmPackages_Version(t *testing.T) {
-	const packages = `"packages": {"node_modules/a": {"version": "1.0.0"}}}`
-
-	for _, version := range []string{"2", "3"} {
-		got, err := npmPackages([]byte(`{"lockfileVersion": ` + version + `, ` + packages))
-		if err != nil || len(got) != 1 {
-			t.Errorf("npmPackages of version %s = %+v, %v; want one package", version, got, err)
-		}
-	}
-
-	for _, version := range []string{"1", "4"} {
-		_, err := npmPackages([]byte(`{"lockfileVersion": ` + version + `, ` + packages))
-		if err == nil || !strings.Contains(err.Error(), "version "+version+", and only [2 3]") {
-			t.Errorf("npmPackages of version %s = %v, want an error naming it and those known",
-				version, err)
-		}
-	}
-}
-
-// npmPackages names a package as the lock's own fields do: an alias by its name,
-// not its directory's, and one with no registry URL, bundled in another or
-// resolved from a mirror, like any other.
-func TestNpmPackages_Fields(t *testing.T) {
-	const locked = "real"
-
-	for name, tt := range map[string]struct {
-		entry string
-		// want is the package looked up, or empty when none is.
-		want string
-	}{
-		"an alias": {
-			entry: `"node_modules/old": {"name": "@scope/real", "version": "1.0.0",
-				"resolved": "https://registry.npmjs.org/@scope/real/-/real-1.0.0.tgz"}`,
-			want: "@scope/real",
-		},
-		"a bundled dependency": {
-			entry: `"node_modules/a/node_modules/real": {"version": "1.0.0", "inBundle": true}`,
-			want:  locked,
-		},
-		"a mirror's": {
-			entry: `"node_modules/real": {"version": "1.0.0",
-				"resolved": "https://npm.example.com/real/-/real-1.0.0.tgz"}`,
-			want: locked,
-		},
-		"one whose URL the lock omits": {
-			entry: `"node_modules/real": {"version": "1.0.0", "integrity": "sha512-x"}`, want: locked,
-		},
-		"a file's": {
-			entry: `"node_modules/real": {"version": "1.0.0", "resolved": "file:real-1.0.0.tgz"}`,
-		},
-		"a workspace's own": {entry: `"packages/real": {"version": "1.0.0"}`},
-		"an absent optional peer": {
-			entry: `"node_modules/real": {"optional": true, "peer": true}`,
-		},
-	} {
-		got, err := npmPackages([]byte(`{"lockfileVersion": 3, "packages": {` + tt.entry + `}}`))
-		if err != nil {
-			t.Fatal(err)
-		}
-
-		var want []osv.Package
-		if tt.want != "" {
-			want = []osv.Package{{Ecosystem: osv.Npm, Name: tt.want, Version: "1.0.0"}}
-		}
-
-		if !slices.Equal(got, want) {
-			t.Errorf("%s: npmPackages = %+v, want %+v", name, got, want)
-		}
-	}
-}
 
 // lockVerdict on npm findings names the tool by its lock's directory and says
 // how its lock takes the fix, and ignores a crate's entry.

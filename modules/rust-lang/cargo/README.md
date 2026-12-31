@@ -116,6 +116,7 @@ change.
 | Package                  | What it does                                                                                                                                    | Plain Go |
 | :----------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
 | [`pkg/crate`](pkg/crate) | Names a crate of crates.io: its page, its file in the index and each version's download                                                         | yes      |
+| [`pkg/lock`](pkg/lock)   | Reads which crates the Cargo.lock published in a crate locks, each at the one version that cargo install --locked builds the crate with         | yes      |
 | [`pkg/pins`](pkg/pins)   | Registers how the version a crate is pinned at is looked up, so a program that moves pins asks the crates.io index when it imports this package | no       |
 
 <details><summary>go get modules/rust-lang/cargo</summary>
@@ -157,6 +158,18 @@ go get "$at/rust-lang/cargo/pkg/pins@$COMMIT" \
 Package crate names a crate of crates.io: its page, its file in the index and
 each version's download. It imports the standard library alone and reads no
 network.
+
+</details>
+
+<details><summary>pkg/lock</summary>
+
+Package lock reads which crates the Cargo.lock published in a crate locks, each
+at the one version that cargo install --locked builds the crate with.
+
+It downloads the crate from crates.io and checks it against the index. A
+published version never changes, so what it locks is known once and for all. It
+is a Go package, not a Dagger module, so whoever asks a database about those
+crates and whoever judges them by its answer read a lock the same way.
 
 </details>
 

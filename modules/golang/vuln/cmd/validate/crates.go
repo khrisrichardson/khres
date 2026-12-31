@@ -4,24 +4,15 @@
 package main
 
 import (
-	"archive/tar"
-	"bufio"
-	"bytes"
-	"compress/gzip"
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"maps"
 	"net/http"
 	"slices"
 	"strings"
 
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
-	"github.com/pelletier/go-toml/v2"
 	"golang.org/x/mod/semver"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
@@ -34,7 +25,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
-	cargo "github.com/khrisrichardson/khres/modules/rust-lang/cargo/pkg/crate"
+	cargolock "github.com/khrisrichardson/khres/modules/rust-lang/cargo/pkg/lock"
 
 	"dagger/vuln-validate/internal/dagger"
 )
@@ -186,132 +177,17 @@ func pinnedCrates(pins []marker.Pin) []pinnedCrate {
 	})
 }
 
-// maxCrate caps a .crate file and a crate's index file.
-const maxCrate = 64 << 20
-
-// cargoLock returns the crates.io packages the Cargo.lock published in c locks,
-// reading the .crate file with client and checking it against the index.
+// cargoLock returns the crates.io packages the Cargo.lock published in c locks, as osv.dev
+// names them, reading the .crate file with client.
 func cargoLock(ctx context.Context, client *http.Client, c pinnedCrate) ([]osv.Package, error) {
-	index, _, err := fetch.Get(ctx, client, cargo.Index+"/"+cargo.IndexPath(c.name), nil, maxCrate)
+	packages, err := cargolock.Published(ctx, client, c.name, c.version)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("what it locks: %w", err)
 	}
 
-	sum, err := checksum(index, c.version)
-	if err != nil {
-		return nil, err
-	}
-
-	file, _, err := fetch.Get(ctx, client, cargo.DownloadURL(c.name, c.version), nil, maxCrate)
-	if err != nil {
-		return nil, err
-	}
-
-	if got := sha256.Sum256(file); hex.EncodeToString(got[:]) != sum {
-		return nil, fmt.Errorf("the .crate file's SHA-256 is %x, not the index's %s", got, sum)
-	}
-
-	lock, err := lockFile(file, c.name+"-"+c.version+"/Cargo.lock")
-	if err != nil {
-		return nil, err
-	}
-
-	return lockedPackages(lock)
-}
-
-// checksum returns the SHA-256 of version's .crate file, from its line in
-// index, a crate's file in the sparse index.
-func checksum(index []byte, version string) (string, error) {
-	sc := bufio.NewScanner(bytes.NewReader(index))
-	sc.Buffer(nil, len(index)+1)
-
-	for sc.Scan() {
-		var line struct {
-			Version  string `json:"vers"`
-			Checksum string `json:"cksum"`
-		}
-		if err := json.Unmarshal(sc.Bytes(), &line); err != nil {
-			return "", fmt.Errorf("index: %w", err)
-		}
-
-		if line.Version == version {
-			return line.Checksum, nil
-		}
-	}
-
-	if err := sc.Err(); err != nil {
-		return "", fmt.Errorf("read the index: %w", err)
-	}
-
-	return "", fmt.Errorf("the index has no version %s", version)
-}
-
-// lockFile returns the file at path in crate, a gzipped tar archive.
-func lockFile(crate []byte, path string) ([]byte, error) {
-	gz, err := gzip.NewReader(bytes.NewReader(crate))
-	if err != nil {
-		return nil, fmt.Errorf("open the crate: %w", err)
-	}
-
-	tr := tar.NewReader(gz)
-	for {
-		h, err := tr.Next()
-		if errors.Is(err, io.EOF) {
-			return nil, fmt.Errorf(
-				"the crate publishes no %s, so cargo install --locked locks nothing", path)
-		}
-
-		if err != nil {
-			return nil, fmt.Errorf("read the crate: %w", err)
-		}
-
-		if h.Name == path {
-			contents, readErr := io.ReadAll(io.LimitReader(tr, maxCrate))
-			if readErr != nil {
-				return nil, fmt.Errorf("read %s: %w", path, readErr)
-			}
-
-			return contents, nil
-		}
-	}
-}
-
-// cratesRegistry is the source a Cargo.lock gives a package from crates.io.
-const cratesRegistry = "registry+https://github.com/rust-lang/crates.io-index"
-
-// cargoLockVersions are the versions of a Cargo.lock whose packages
-// lockedPackages reads. Cargo writes none in one of version 1 or 2, which reads
-// as 0.
-var cargoLockVersions = []int{0, 3, 4}
-
-// lockedPackages returns the crates.io packages lock, a Cargo.lock, locks,
-// leaving out the crate itself and any from another source, such as git. One of
-// a version not in cargoLockVersions is an error, since what it reads there may
-// not be all the crate locks.
-func lockedPackages(lock []byte) ([]osv.Package, error) {
-	var file struct {
-		Version int `toml:"version"`
-		Package []struct {
-			Name    string `toml:"name"`
-			Version string `toml:"version"`
-			Source  string `toml:"source"`
-		} `toml:"package"`
-	}
-	if err := toml.Unmarshal(lock, &file); err != nil {
-		return nil, fmt.Errorf("the crate's Cargo.lock: %w", err)
-	}
-
-	if !slices.Contains(cargoLockVersions, file.Version) {
-		return nil, fmt.Errorf("the crate's Cargo.lock is of version %d, and only 1 to 4 are known",
-			file.Version)
-	}
-
-	var out []osv.Package
-
-	for _, p := range file.Package {
-		if p.Source == cratesRegistry || p.Source == "sparse+"+cargo.Index+"/" {
-			out = append(out, osv.Package{Ecosystem: osv.CratesIO, Name: p.Name, Version: p.Version})
-		}
+	out := make([]osv.Package, len(packages))
+	for i, p := range packages {
+		out[i] = osv.Package{Ecosystem: osv.CratesIO, Name: p.Name, Version: p.Version}
 	}
 
 	return out, nil

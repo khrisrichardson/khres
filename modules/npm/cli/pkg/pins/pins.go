@@ -13,10 +13,12 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
 	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories/marked"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/apply"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
+	"github.com/khrisrichardson/khres/modules/npm/cli/pkg/lock"
 	"github.com/khrisrichardson/khres/modules/npm/cli/pkg/registry"
 )
 
@@ -39,10 +41,41 @@ func init() {
 		Outputs:     marked.Floors,
 		Marks:       known.Packages.Marks,
 		Pinned:      known.Packages.Pinned,
+		Locks:       lock.Files,
+		Locked:      locked,
 		Fetch:       known.Fetch,
 		RaiseWithin: known.RaiseWithin,
 	})
 	apply.RegisterVersions("pkg:npm/", standing(&registry.Registry{}))
+}
+
+// locked returns the packages that the locks of source lock from a registry, by name, each
+// with the versions they lock.
+func locked(ctx context.Context, source tree.Tree) (map[string][]string, error) {
+	files, err := source.Matching(ctx, lock.Files)
+	if err != nil {
+		return nil, fmt.Errorf("find the locks: %w", err)
+	}
+
+	out := map[string][]string{}
+
+	for _, file := range lock.Own(files) {
+		contents, err := source.Contents(ctx, file)
+		if err != nil {
+			return nil, fmt.Errorf("read %s: %w", file, err)
+		}
+
+		packages, err := lock.Packages([]byte(contents))
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", file, err)
+		}
+
+		for _, p := range packages {
+			out[p.Name] = append(out[p.Name], p.Version)
+		}
+	}
+
+	return out, nil
 }
 
 // standing returns what reads how a version of a package stands in from: one that

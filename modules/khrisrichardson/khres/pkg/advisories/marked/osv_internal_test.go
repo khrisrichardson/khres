@@ -7,6 +7,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
+	"net/http"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -322,5 +325,105 @@ func TestPinned(t *testing.T) {
 	if want := []string{first, second}; err != nil || len(got) != 1 ||
 		!slices.Equal(got[widget], want) {
 		t.Errorf("Pinned = %v, %v; want %s at %q", got, err, widget, want)
+	}
+}
+
+// answers is osv.dev with one vulnerability, of the package inner of crates.io.
+type answers struct{ asked *string }
+
+// RoundTrip answers the batch of queries r, whose body it keeps, or reads the record.
+func (a answers) RoundTrip(r *http.Request) (*http.Response, error) {
+	body := `{"id": "A-1", "modified": "2026-01-01", "affected": [{
+		"package": {"ecosystem": "crates.io", "name": "inner"},
+		"ranges": [{"type": "SEMVER", "events": [{"introduced": "0"}, {"fixed": "1.2.0"}]}]}]}`
+
+	if r.Method == http.MethodPost {
+		sent, err := io.ReadAll(r.Body)
+		if err != nil {
+			return nil, err //nolint:wrapcheck // a test's transport
+		}
+
+		*a.asked = string(sent)
+		body = `{"results": [{"vulns": [{"id": "A-1"}]}, {}]}`
+	}
+
+	return &http.Response{
+		StatusCode: http.StatusOK, Header: http.Header{}, Request: r,
+		Body: io.NopCloser(strings.NewReader(body)),
+	}, nil
+}
+
+// crates is crates.io with the crate tool, which locks inner, in 1.0.0 alone.
+var crates = OSV{
+	Ecosystem: osv.CratesIO,
+	Packages:  func(*marker.Pin) (string, bool) { return "", false },
+	Releases: func(context.Context, string) ([]Release, error) {
+		return []Release{{Version: second}}, nil
+	},
+	Locks: func(_ context.Context, _ *http.Client, name, version string) (
+		map[string][]string, bool, error,
+	) {
+		if name != tool {
+			return nil, false, errors.ErrUnsupported
+		}
+
+		return map[string][]string{inner: {first}}, version == first, nil
+	},
+}
+
+// The crate that crates has, and the one it locks.
+const (
+	tool  = "tool"
+	inner = "inner"
+)
+
+// The section of a pinned version that locks others has their vulnerabilities and what it
+// locks. One that publishes no lock is there with none, so it differs from one nobody read.
+func TestFetchLocks(t *testing.T) {
+	var asked string
+
+	client := &http.Client{Transport: answers{&asked}}
+
+	section, err := crates.Fetch(t.Context(), client, map[string][]string{tool: {first, second}})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var got Section
+	if err = json.Unmarshal(section, &got); err != nil {
+		t.Fatal(err)
+	}
+
+	if !strings.Contains(asked, `"`+inner+`"`) || !strings.Contains(asked, `"`+tool+`"`) {
+		t.Errorf("osv.dev was asked %s, want the pinned crate and the locked one", asked)
+	}
+
+	if len(got.Vulnerabilities) != 1 || got.Vulnerabilities[0].ID != "A-1" {
+		t.Errorf("Vulnerabilities = %+v, want the locked crate's", got.Vulnerabilities)
+	}
+
+	want := map[string]map[string][]string{
+		tool + "@" + first: {inner: {first}}, tool + "@" + second: nil,
+	}
+	if !reflect.DeepEqual(got.Locked, want) {
+		t.Errorf("Locked = %v, want %v", got.Locked, want)
+	}
+
+	_, err = crates.Fetch(t.Context(), client, map[string][]string{"other": {first}})
+	if !errors.Is(err, errors.ErrUnsupported) || !strings.Contains(err.Error(), "other "+first) {
+		t.Errorf("Fetch of a crate whose lock cannot be read = %v, want its error", err)
+	}
+}
+
+// Brings names what the pinned versions of a section lock, each once.
+func TestBrings(t *testing.T) {
+	names, err := crates.Brings(json.RawMessage(
+		`{"locked": {"a@1": {"syn": ["1"], "inner": ["1"]}, "b@1": {"syn": ["2"]}, "c@1": null}}`))
+	if err != nil || !slices.Equal(names, []string{inner, "syn"}) {
+		t.Errorf("Brings = %q, %v; want what each locks", names, err)
+	}
+
+	if _, err := crates.Brings(json.RawMessage("[")); err == nil {
+		t.Error("Brings read what is no section")
 	}
 }

@@ -243,9 +243,9 @@ in it, and Restates tells whether an attested document already states the same.
 | [`dagger call vuln-validate --help`](cmd/validate)                                        | lists the functions of `vuln-validate`                                       |
 | [`dagger check vuln-validate/accepted-binaries`](cmd/validate/binaries.go#L205)           | fails when a statement accepts for a binary what no pinned one reaches       |
 | `dagger check vuln-validate/binaries/vulnerabilities`                                     | fails when a binary of the package reaches a known, unaccepted vulnerability |
-| [`dagger check vuln-validate/crates`](cmd/validate/crates.go#L74)                         | fails when a pinned crate locks a dependency that a later version fixes      |
+| [`dagger check vuln-validate/crates`](cmd/validate/crates.go#L65)                         | fails when a pinned crate locks a dependency that a later version fixes      |
 | `dagger check vuln-validate/modules/vulnerabilities`                                      | fails when the module's code reaches a known vulnerability                   |
-| [`dagger check vuln-validate/npm`](cmd/validate/npm.go#L66)                               | fails when an npm tool locks a package version that a later version fixes    |
+| [`dagger check vuln-validate/npm`](cmd/validate/npm.go#L58)                               | fails when an npm tool locks a package version that a later version fixes    |
 | [`dagger check vuln-validate/packages`](cmd/validate/packages.go#L50)                     | fails when a pinned Wolfi package has a vulnerability a later version fixes  |
 | [`dagger check vuln-validate/planted`](cmd/validate/planted.go#L79)                       | fails when a check of this module misses a planted vulnerability             |
 | [`dagger generate --generator=govulncheck/version -y`](cmd/govulncheck/main.go#L443)      | writes version.json: the first of --version, -version and version            |

@@ -32,38 +32,28 @@ var advisoryReaders = []any{advisories.Write, advisories.Raise, advisories.Raise
 const (
 	advisoryFiles   = "Files"
 	advisoryOutputs = "Outputs"
+	// advisoryLocks is one that only a source with lock files sets.
+	advisoryLocks = "Locks"
 )
 
 // advisorySources returns the advisories file: the variables in which each
-// source of advisories of source states its files and what it raises, joined
-// as advisorySourceFiles and advisorySourceOutputs, which a declaration read
-// from source can name, with the import of each source's package.
+// source of advisories of source states its files, what it raises and its lock
+// files, joined as advisorySourceFiles, advisorySourceOutputs and
+// advisorySourceLocks, which a declaration read from source can name, with the
+// import of each source's package.
 func advisorySources(ctx context.Context, source tree.Tree) (string, error) {
 	register, err := registration.FunctionOf(advisories.Register)
 	if err != nil {
 		return "", err
 	}
 
-	sources, err := registration.Registrations(ctx, source, register, advisoryFiles, advisoryOutputs)
+	sources, err := registration.RegistrationsWith(ctx, source, register,
+		[]string{advisoryFiles, advisoryOutputs}, []string{advisoryLocks})
 	if err != nil {
 		return "", err
 	}
 
 	names := importNames(sources)
-
-	joined := func(field string) string {
-		refs := make([]string, 0, len(sources))
-		for _, s := range sources {
-			ref := s.Fields[field]
-
-			// Sources that pin their packages alike share one variable.
-			if name := names[ref.Package] + "." + ref.Name; !slices.Contains(refs, name) {
-				refs = append(refs, name)
-			}
-		}
-
-		return "slices.Concat(" + strings.Join(refs, ", ") + ")"
-	}
 
 	var b strings.Builder
 
@@ -76,7 +66,8 @@ func advisorySources(ctx context.Context, source tree.Tree) (string, error) {
 		b.WriteString("import " + strconv.Quote(reflect.TypeFor[declaration.Output]().PkgPath()) + "\n\n")
 		b.WriteString("// No package registers a source of advisories.\n")
 		b.WriteString("var (\n\tadvisorySourceFiles   []string\n")
-		b.WriteString("\tadvisorySourceOutputs []declaration.Output\n)\n")
+		b.WriteString("\tadvisorySourceOutputs []declaration.Output\n")
+		b.WriteString("\tadvisorySourceLocks   []string\n)\n")
 
 		return b.String(), nil
 	}
@@ -107,12 +98,44 @@ func advisorySources(ctx context.Context, source tree.Tree) (string, error) {
 	b.WriteString(")\n\n")
 	b.WriteString("// advisorySourceFiles are the patterns of the files every source of\n")
 	b.WriteString("// advisories pins its packages in.\n")
-	b.WriteString("var advisorySourceFiles = " + joined(advisoryFiles) + "\n\n")
+	b.WriteString("var advisorySourceFiles = " + joined(sources, names, advisoryFiles) + "\n\n")
 	b.WriteString("// advisorySourceOutputs are what every source of advisories raises of\n")
 	b.WriteString("// those files.\n")
-	b.WriteString("var advisorySourceOutputs = " + joined(advisoryOutputs) + "\n")
+	b.WriteString("var advisorySourceOutputs = " + joined(sources, names, advisoryOutputs) + "\n\n")
+	b.WriteString("// advisorySourceLocks are the patterns of the files that lock more packages\n")
+	b.WriteString("// of a source of advisories, which its advisories cover too.\n")
+
+	if locks := joined(sources, names, advisoryLocks); locks != "" {
+		b.WriteString("var advisorySourceLocks = " + locks + "\n")
+	} else {
+		b.WriteString("var advisorySourceLocks []string\n")
+	}
 
 	return b.String(), nil
+}
+
+// joined returns the expression that joins the variables sources set field to, in packages
+// imported by names, or "" when none sets it.
+func joined(sources []registration.Registration, names map[string]string, field string) string {
+	refs := make([]string, 0, len(sources))
+
+	for _, s := range sources {
+		ref, ok := s.Fields[field]
+		if !ok {
+			continue
+		}
+
+		// Sources that pin their packages alike share one variable.
+		if name := names[ref.Package] + "." + ref.Name; !slices.Contains(refs, name) {
+			refs = append(refs, name)
+		}
+	}
+
+	if len(refs) == 0 {
+		return ""
+	}
+
+	return "slices.Concat(" + strings.Join(refs, ", ") + ")"
 }
 
 // importNames returns the name the advisories file imports each package by:

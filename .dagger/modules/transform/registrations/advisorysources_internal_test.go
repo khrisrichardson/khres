@@ -61,6 +61,32 @@ func TestAdvisorySources(t *testing.T) {
 		"\t\"example.com/tools/shared\"\n",
 		"var advisorySourceFiles = slices.Concat(shared.Files, lang.Files)\n",
 		"var advisorySourceOutputs = slices.Concat(shared.Outputs, lang.Floors)\n",
+		"var advisorySourceLocks []string\n",
+	} {
+		if !strings.Contains(file, want) {
+			t.Errorf("the advisories file lacks %q:\n%s", want, file)
+		}
+	}
+}
+
+// The lock files of the one source that has any are joined, and its package is imported by
+// name for them.
+func TestAdvisorySourcesLocks(t *testing.T) {
+	files := advisoriesTree()
+
+	const distro = "tools/distro/distro.go"
+
+	files[distro] = strings.Replace(files[distro], "Outputs: shared.Outputs,",
+		"Outputs: shared.Outputs, Locks: Locks,", 1) + "\nvar Locks = 3\n"
+
+	got, err := registrations(t.Context(), files)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	file := got[".dagger/modules/apply/"+AdvisorySourcesFile]
+	for _, want := range []string{
+		"\t\"example.com/tools/distro\"\n", "var advisorySourceLocks = slices.Concat(distro.Locks)\n",
 	} {
 		if !strings.Contains(file, want) {
 			t.Errorf("the advisories file lacks %q:\n%s", want, file)

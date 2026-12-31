@@ -114,6 +114,33 @@ func TestRegistrationsRefuses(t *testing.T) {
 	}
 }
 
+// An optional field is read of a call that sets it, left out of one that does not, and
+// refused, as any other, when it names no variable.
+func TestRegistrationsWith(t *testing.T) {
+	const other = "Other"
+
+	fn := Function{Package: registry, Name: register}
+	named := strings.Replace(oneSource, "Other: 3", "Other: Files", 1)
+
+	got, err := RegistrationsWith(t.Context(), sources(named), fn, []string{files}, []string{other})
+	if err != nil || len(got) != 2 {
+		t.Fatalf("RegistrationsWith = %+v, %v; want two", got, err)
+	}
+
+	if ref := got[0].Fields[other]; ref != got[0].Fields[files] {
+		t.Errorf("the first sets %s to %v, want the variable that Files has", other, ref)
+	}
+
+	if ref, ok := got[1].Fields[other]; ok {
+		t.Errorf("the second sets %s to %v, want it left out", other, ref)
+	}
+
+	_, err = RegistrationsWith(t.Context(), sources(oneSource), fn, []string{files}, []string{other})
+	if err == nil || !strings.Contains(err.Error(), "sets Other to no package-level variable") {
+		t.Errorf("RegistrationsWith of a literal = %v, want it refused", err)
+	}
+}
+
 func TestRegistrationsRefusesNoField(t *testing.T) {
 	fn := Function{Package: registry, Name: register}
 	if _, err := Registrations(t.Context(), sources(oneSource), fn); err == nil {

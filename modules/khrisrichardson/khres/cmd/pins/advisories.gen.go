@@ -9,6 +9,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/vulnerability"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories/marked"
+	"github.com/khrisrichardson/khres/modules/npm/cli/pkg/lock"
 	_ "github.com/khrisrichardson/khres/modules/npm/cli/pkg/pins"
 	_ "github.com/khrisrichardson/khres/modules/rust-lang/cargo/pkg/pins"
 	_ "github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
@@ -21,3 +22,7 @@ var advisorySourceFiles = slices.Concat(vulnerability.Files, marked.Files)
 // advisorySourceOutputs are what every source of advisories raises of
 // those files.
 var advisorySourceOutputs = slices.Concat(vulnerability.Floors, marked.Floors)
+
+// advisorySourceLocks are the patterns of the files that lock more packages
+// of a source of advisories, which its advisories cover too.
+var advisorySourceLocks = slices.Concat(lock.Files)

@@ -469,8 +469,17 @@ fix's release. It covers the modules that such a release would bring in as well,
 so a raise that adds a requirement needs no second run, and one that would add a
 version that a record names is held. Wolfi's reads its security database. Those
 of npm packages and crates read osv.dev too. In place of a fix that its
-publisher withdrew they name the next release of the same major version. The
-file also names every package it was asked about, so one with no known
+publisher withdrew they name the next release of the same major version.
+
+An npm tool or a crate runs what its lock locks, so the file covers that as
+well: every package that a `package-lock.json` of the workspace locks from a
+registry, and every crate that the `Cargo.lock` published in a pinned crate
+locks. The section of the crates also lists what each pinned one locks, read
+from crates.io, or `null` for one that publishes no `Cargo.lock`. `floors`
+raises none of these. A change that locks another package leaves the file
+without it until `advisories` runs again.
+
+The file also names every package it was asked about, so one with no known
 vulnerability differs from one that nobody looked up. A reviewer sees which
 advisories arrived as a diff of that file. `floors` reads only the file, so
 every reconcile runs it and its stale check holds the workspace to it: each
