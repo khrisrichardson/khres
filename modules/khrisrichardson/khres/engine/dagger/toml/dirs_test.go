@@ -38,3 +38,48 @@ source = "github.com/dagger/go-sdk@v1.0.0"
 		t.Errorf("ModuleDirs of no dagger.toml = %q, %v; want none", got, err)
 	}
 }
+
+// A module is another SDK's when its manifest names another runtime or dagger.toml has it
+// in another SDK's scope, and not when it says neither or its scope only has clients.
+func TestModulesOfOthers(t *testing.T) {
+	const manifest = "/dagger-module.toml"
+
+	source := tree.Files{
+		model.Config: `
+[sdks.go.scopes."m/go"]
+is-module = true
+
+[sdks.python.scopes."./m/python"]
+is-module = true
+name = "python"
+
+[sdks.python.scopes."m/new"]
+clients = ["./m/go"]
+`,
+		"m/dang" + manifest:    "name = \"dang\"\n\n[runtime]\nsource = \"dang\"\n",
+		"m/go" + manifest:      "name = \"go\"\n\n[entrypoint]\nkind = \"dang\"\n",
+		"m/new" + manifest:     "name = \"new\"\n",
+		"m/python" + manifest:  "name = \"python\"\n\n[runtime]\nsource = \"python\"\n",
+		"m/runtime" + manifest: "name = \"runtime\"\n\n[runtime]\nsource = \"go\"\n",
+	}
+
+	want := []string{"m/dang", "m/python"}
+
+	got, err := toml.ModulesOfOthers(t.Context(), source, "go")
+	if err != nil || !slices.Equal(got, want) {
+		t.Errorf("ModulesOfOthers = %q, %v; want %q", got, err, want)
+	}
+
+	delete(source, model.Config)
+
+	got, err = toml.ModulesOfOthers(t.Context(), source, "go")
+	if err != nil || !slices.Equal(got, want) {
+		t.Errorf("ModulesOfOthers of no dagger.toml = %q, %v; want %q", got, err, want)
+	}
+
+	for _, file := range []string{model.Config, "m/new" + manifest} {
+		if _, err := toml.ModulesOfOthers(t.Context(), tree.Files{file: "name = "}, "go"); err == nil {
+			t.Errorf("ModulesOfOthers read a %s that is no TOML", file)
+		}
+	}
+}

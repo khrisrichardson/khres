@@ -72,6 +72,24 @@ func TestPlan(t *testing.T) {
 	}
 }
 
+// A module in another language keeps the clients its scope records, and one in Go loses
+// those that its Go doesn't import.
+func TestKeepClients(t *testing.T) {
+	names := map[string]string{moduleA: "a", moduleNew: "new"}
+	have := config{
+		names: names, clients: map[string][]string{moduleA: {clientB}, moduleNew: {clientB}},
+	}
+	want := config{
+		names: names, clients: map[string][]string{}, others: map[string]bool{moduleNew: true},
+	}
+	want.keepClients(have)
+
+	steps, removed, _ := plan(have, want)
+	if len(steps) != 1 || !slices.Equal(removed, []string{moduleA + "/internal/dagger/clients/b"}) {
+		t.Errorf("plan removes %q in %d steps, want only the Go module's client", removed, len(steps))
+	}
+}
+
 func TestRelative(t *testing.T) {
 	for _, tt := range []struct{ dir, target, want string }{
 		{"modules/o/p/cmd/a", clientB, "../../../../../modules/o/q/cmd/b"},
@@ -99,17 +117,27 @@ func TestRegistration(t *testing.T) {
 		"[sdks.go.scopes.\"modules/o/x/cmd/x\"]\nis-module = true\nname = \"x\"\n"
 	for _, tc := range []struct {
 		clients []string
+		other   bool
 		want    string
 	}{
-		{nil, head},
-		{[]string{"modules/w/os/cmd/wolfi"}, head + "clients = [\"./modules/w/os/cmd/wolfi\"]\n"},
+		{nil, false, head},
+		{nil, true, "[modules.x]\nsource = \"modules/o/x/cmd/x\"\n"},
+		{[]string{"modules/w/os/cmd/wolfi"}, false, head + "clients = [\"./modules/w/os/cmd/wolfi\"]\n"},
 		{
 			[]string{"modules/wolfi-dev/os/cmd/wolfi", "modules/golang/go/cmd/golang"},
+			false,
 			head + "clients = [\"./modules/golang/go/cmd/golang\", " +
 				"\"./modules/wolfi-dev/os/cmd/wolfi\"]\n",
 		},
 	} {
-		if got := registration("modules/o/x/cmd/x", "x", tc.clients); got != tc.want {
+		const dir = "modules/o/x/cmd/x"
+
+		c := config{
+			names:   map[string]string{dir: "x"},
+			clients: map[string][]string{dir: tc.clients},
+			others:  map[string]bool{dir: tc.other},
+		}
+		if got := registration(c, dir); got != tc.want {
 			t.Errorf("registration(%v) =\n%s\nwant\n%s", tc.clients, got, tc.want)
 		}
 	}

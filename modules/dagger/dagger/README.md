@@ -252,7 +252,7 @@ reads the workspace, though every file matches.
 | [`dagger check dagger-validate/flags`](cmd/validate/flags.go#L40)                     | fails when an argument has the name of a flag Dagger's CLI has                |
 | [`dagger check dagger-validate/planted`](cmd/validate/planted.go#L52)                 | fails when a check of this module misses a planted problem                    |
 | [`dagger check dagger-validate/skips`](cmd/validate/skips.go#L35)                     | fails when a skip in dagger.toml names no function of its module              |
-| [`dagger generate --generator=dagger-generate/config -y`](cmd/generate/config.go#L85) | records the workspace's modules, and the clients each imports, in dagger.toml |
+| [`dagger generate --generator=dagger-generate/config -y`](cmd/generate/config.go#L89) | records the workspace's modules, and the clients each imports, in dagger.toml |
 | [`dagger generate --generator=dagger-generate/docs -y`](cmd/generate/docs.go#L69)     | lists the workspace's checks and generators in its Markdown files             |
 | [`dagger generate --generator=dagger-generate/lock -y`](cmd/generate/lock.go#L38)     | moves dagger.lock to the newest of what it records                            |
 

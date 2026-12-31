@@ -33,6 +33,8 @@ const (
 	// goSources are the Go SDK's sources: the Go files, in any module, that
 	// may import a generated client.
 	goSources = "**/*.go"
+	// goSDK is the name dagger.toml records the Go SDK by.
+	goSDK = "go"
 )
 
 // sdkFiles are the Go files the Go SDK generates: they import the clients
@@ -72,7 +74,9 @@ var configFiles = declaration.Files{
 // internal/dagger/clients/. dagger.toml records both, so neither is written by
 // hand: Config registers a module scope dagger.toml lacks, with the clients it
 // imports, and removes one whose directory is gone; for a recorded module it
-// adds and removes clients through Dagger's own Workspace API. Each scope it
+// adds and removes clients through Dagger's own Workspace API. A module in another
+// language, as its dagger-module.toml's runtime or its scope says, is registered by
+// its source alone, and keeps the clients recorded for it. Each scope it
 // owns is written in one form, its clients sorted, after its module, so
 // dagger.toml reads the same however a scope was added. It returns only
 // dagger.toml, and removes every client directory no recorded client
@@ -103,6 +107,8 @@ func (*DaggerGenerate) Config(
 	if err != nil {
 		return nil, err
 	}
+
+	want.keepClients(have)
 
 	steps, removed, added := plan(have, want)
 
@@ -143,11 +149,32 @@ type config struct {
 	names map[string]string
 	// clients maps each local module's directory to its clients' directories.
 	clients map[string][]string
+	// others has the directory of each local module in another language than Go.
+	others map[string]bool
+}
+
+// keepClients gives each module of c in another language than Go the clients that have
+// records for it, since no Go says which it imports.
+func (c config) keepClients(have config) {
+	for dir := range c.others {
+		c.clients[dir] = have.clients[dir]
+	}
 }
 
 // discoverConfig returns the modules of src and the clients each one imports.
 func discoverConfig(ctx context.Context, src *dagger.Directory) (config, error) {
-	c := config{names: map[string]string{}, clients: map[string][]string{}}
+	c := config{
+		names: map[string]string{}, clients: map[string][]string{}, others: map[string]bool{},
+	}
+
+	others, err := daggertoml.ModulesOfOthers(ctx, treedirectory.Tree{Directory: src}, goSDK)
+	if err != nil {
+		return c, err
+	}
+
+	for _, dir := range others {
+		c.others[dir] = true
+	}
 
 	byName, err := moduleNames(ctx, src, c.names)
 	if err != nil {
@@ -399,8 +426,8 @@ func relative(dir, target string) string {
 }
 
 // withRegistrations returns src with each module of c in added, which
-// dagger.toml does not record, recorded at its end: its module, its Go SDK
-// scope, and the clients its Go imports. It writes the text itself
+// dagger.toml does not record, recorded at its end: its module and, when it is in Go,
+// its Go SDK scope and the clients its Go imports. It writes the text itself
 // rather than through the Workspace API, whose every step generates the
 // scope's code from what is recorded so far: a new module's code imports
 // clients before any is recorded, so that code would not build.
@@ -426,8 +453,7 @@ func withRegistrations(
 			return nil, fmt.Errorf("dagger.toml already records %s", dir)
 		}
 
-		clients := slices.Sorted(slices.Values(c.clients[dir]))
-		contents = strings.TrimRight(contents, "\n") + "\n\n" + registration(dir, c.names[dir], clients)
+		contents = strings.TrimRight(contents, "\n") + "\n\n" + registration(c, dir)
 	}
 
 	return src.WithNewFile(declaration.Config, contents), nil
@@ -453,10 +479,16 @@ func withCanonicalConfig(ctx context.Context, src *dagger.Directory) (*dagger.Di
 	return src.WithNewFile(declaration.Config, ordered), nil
 }
 
-// registration returns the dagger.toml text that records the module dir named
-// name, with clients, for the workspace's TOML formatter to lay out.
-func registration(dir, name string, clients []string) string {
-	return fmt.Sprintf("[modules.%s]\nsource = %q\n\n", name, dir) + scope(dir, name, clients)
+// registration returns the dagger.toml text that records the module of c in dir, with a
+// Go SDK scope unless it is in another language, for the workspace's TOML formatter to
+// lay out.
+func registration(c config, dir string) string {
+	text := fmt.Sprintf("[modules.%s]\nsource = %q\n", c.names[dir], dir)
+	if c.others[dir] {
+		return text
+	}
+
+	return text + "\n" + scope(dir, c.names[dir], c.clients[dir])
 }
 
 // scope returns the dagger.toml text of the Go SDK scope of the module dir named
