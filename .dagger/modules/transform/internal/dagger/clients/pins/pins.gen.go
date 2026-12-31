@@ -384,6 +384,24 @@ func (r *Pins) LookupRequirements(ws *Workspace) *PinsLookedUp { // pins (../../
 	}
 }
 
+// Markers fails when a pin's marker cannot be read.
+//
+// A pin that nothing reads goes stale unseen: it is in no lookup, and no advisory is matched
+// to it. So a marker that is malformed, or that stands beside no value of its own, is
+// found, and so is one in a file of a kind that no pin is read in, such as a script with no
+// ending. A document that shows a marker, in Markdown or as plain text, is left out, and so
+// are Go's tests and what the .krmignore lists.
+//
+// Its receipt examines each file that holds a marker, and finds each that cannot be read. A
+// workspace with no marker has nothing to examine, so the check could not run there.
+func (r *Pins) Markers(ws *Workspace) *Check { // pins (../../markers.go:41:1)
+	assertNotNil("ws", ws)
+	q := r.query.Select("markers")
+	q = q.Arg("ws", ws)
+
+	return new(Check).WithGraphQLQuery(q)
+}
+
 // Planted fails when a check of this module misses a planted problem.
 //
 // It fails too when held-fixes reports a fix that no rule keeps out, when update-policy
@@ -400,11 +418,12 @@ func (r *Pins) LookupRequirements(ws *Workspace) *PinsLookedUp { // pins (../../
 //
 // Update-policy runs on a pin with a rule that names it, with one that misspells it and
 // with no policy, and on a client behind its server, one ahead of it and one whose server
-// nothing pins. Advisories-age runs on advisories of 13 and of 15 days ago. Planted does
-// not read the workspace.
+// nothing pins. Advisories-age runs on advisories of 13 and of 15 days ago, and markers on
+// a marker that is read, on one beside no value, on one in a file of a kind that isn't read
+// and on none. Planted does not read the workspace.
 //
 // Its receipt examines each check, and finds each control that did not end as it must.
-func (r *Pins) Planted() *Check { // pins (../../planted.go:55:1)
+func (r *Pins) Planted() *Check { // pins (../../planted.go:57:1)
 	q := r.query.Select("planted")
 
 	return new(Check).WithGraphQLQuery(q)
