@@ -84,6 +84,10 @@ func sourceOf(p *Pin) (source, error) {
 			registry: "crates.io", datasource: "crate", name: name, value: p.Version,
 		}, nil
 	case packageurl.TypeGithub:
+		if p.Untold != nil {
+			return source{}, p.Untold
+		}
+
 		return gitHubSource(p, name, of.Qualifiers.Map()["file_name"] != "")
 	case packageurl.TypeApk:
 		if of.Namespace == "wolfi" {
@@ -185,6 +189,10 @@ const (
 // gitSource returns where p, a pin of the Git repository at address on a host other than
 // GitHub, is looked up: among its tags, or its branches when p is of one.
 func gitSource(p *Pin, address string) (source, error) {
+	if p.Untold != nil {
+		return source{}, p.Untold
+	}
+
 	at, err := url.Parse(address)
 	if err != nil {
 		return source{}, fmt.Errorf("%s: %w", p.Purl, err)
@@ -220,8 +228,6 @@ func gitHubSource(p *Pin, name string, file bool) (source, error) {
 		if p.Branch || !digits.MatchString(p.Version) {
 			s.datasource, s.name, s.undated = gitRefs, "https://github.com/"+name, true
 		}
-	case p.Digest != "" && p.Untold != nil:
-		return source{}, p.Untold
 	case p.Digest != "":
 		if p.Tag == "" {
 			return source{}, fmt.Errorf("no tag of github.com/%s names commit %s, so what is newer "+

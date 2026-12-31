@@ -104,8 +104,8 @@ is held has the version held back, with `pendingChecks` set and the reason in
 others are reported, and the outcome is could not run. The lookup judges no
 signature: `apply` does.
 
-A pin may be of a Git repository on any host that answers by https without a
-login. Its purl has the address:
+A pin may be of a Git repository on any host that answers by https, with
+[a login](#a-private-git-server) where it wants one. Its purl has the address:
 
 ```yaml
 T: v1.4.0 # pin: pkg:generic/t?vcs_url=git+https://git.example/o/t
@@ -509,6 +509,38 @@ are not supported, when the file has them.
 osv.dev is asked about every package of npm's own registry, a private one too,
 since nothing in a pin tells them apart. It is asked about none of another
 registry.
+
+### A private Git server
+
+A private Git server wants a login. It is given as git's credential store writes
+it, a line for each server:
+
+```text
+https://reader:TOKEN@git.example.com
+```
+
+```toml
+[modules.pins.settings]
+gitCredentials = "file:///home/reader/.git-credentials"
+```
+
+A pin of `pkg:generic/tool?vcs_url=git+https://git.example.com/team/tool` is
+then looked up there, and `apply` reads its new commit there.
+
+- A login goes to the host and the port that its line names, by https alone.
+  Characters that a URL gives a meaning, such as `@` and `/`, are written
+  percent-encoded, as git writes them.
+- Each repository is first asked without the login. One that anybody can read
+  never gets it.
+- A repository that redirects to another server is refused, and the report names
+  that server. Its address is then to be written in the pin.
+- A login that the server refuses is reported as refused.
+- The password is in neither the report nor the log.
+
+A line with a path, as `credential.useHttpPath` has git write, is refused: git
+reads it as the login of one repository or of the whole server, depending on
+that setting. Two logins for one server are refused too. SSH keys and credential
+helpers are not read, nor is a login within a pin's own address.
 
 ### Mirrors of public registries
 

@@ -177,13 +177,33 @@ func (r *Renovate) WithGitHubToken(token *Secret) *Renovate { // renovate (../..
 	}
 }
 
+// WithGitLogin returns a Renovate that logs in to a Git server over HTTPS, beside any other
+// it was given a login or a token for, to read the tags and branches of its repositories.
+//
+// The login is for the repositories that this host serves itself. Whether one redirects to
+// another host is not checked here, so ask before a login is given for it. Renovate reads the
+// login from its environment, and it is in neither the report nor the log. A wrong one is
+// found by the lookup, which the server then refuses.
+func (r *Renovate) WithGitLogin(host string, username string, password *Secret) *Renovate { // renovate (../../login.go:78:1)
+	assertNotNil("password", password)
+	q := r.query.Select("withGitLogin")
+	q = q.Arg("host", host)
+	q = q.Arg("username", username)
+	q = q.Arg("password", password)
+
+	return &Renovate{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
 // WithInternalHost returns a Renovate that may ask host at an internal address, as one of
 // a private network has.
 //
 // Renovate warns of each request to such an address that nothing permits, and says that a
 // later major version refuses them. This permits host alone, and neither one below it in
 // the same domain nor another that it redirects to.
-func (r *Renovate) WithInternalHost(host string) *Renovate { // renovate (../../login.go:110:1)
+func (r *Renovate) WithInternalHost(host string) *Renovate { // renovate (../../login.go:153:1)
 	q := r.query.Select("withInternalHost")
 	q = q.Arg("host", host)
 
@@ -221,7 +241,7 @@ func (r *Renovate) WithLogin(registry string, username string, password *Secret)
 // not even when the registry redirects there. Renovate reads it from its environment, and it
 // is in neither the report nor the log. A wrong one is found by the lookup, whose log says
 // what the registry answered.
-func (r *Renovate) WithNpmToken(registry string, token *Secret) *Renovate { // renovate (../../login.go:78:1)
+func (r *Renovate) WithNpmToken(registry string, token *Secret) *Renovate { // renovate (../../login.go:121:1)
 	assertNotNil("token", token)
 	q := r.query.Select("withNpmToken")
 	q = q.Arg("registry", registry)

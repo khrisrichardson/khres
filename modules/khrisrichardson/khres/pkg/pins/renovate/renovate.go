@@ -62,7 +62,7 @@ type Pin struct {
 	// there is a token to ask it with, and empty for any other pin.
 	Registry string
 	// Untold is why Tag, or Newer of a requirement, or whether there is such a token, is not
-	// known, or nil.
+	// known, or why the Git repository of the pin can't be asked, or nil.
 	Untold error
 }
 

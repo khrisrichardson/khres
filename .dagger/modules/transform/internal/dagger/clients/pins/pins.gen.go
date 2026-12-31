@@ -832,14 +832,14 @@ type PinsOpts struct {
 	// GitHub token for GitHub's API, which limits unauthenticated reads to 60 an
 	// hour: the lookups ask it for releases, and apply for the digests of their files.
 	//
-	GitHubToken *Secret // pins (../../main.go:43:2)
+	GitHubToken *Secret // pins (../../main.go:46:2)
 	//
 	// A Docker configuration, the config.json docker login writes, with the login to
 	// each image registry that wants one, or that allows more with one, as Docker Hub does.
 	// The lookups and apply log in with it, each registry with its own login alone. Its
 	// logins must be in the file: one that a credential helper keeps can't be read here.
 	//
-	DockerConfig *Secret // pins (../../main.go:49:2)
+	DockerConfig *Secret // pins (../../main.go:52:2)
 	//
 	// An .npmrc with the token of each npm registry that wants one, as npm writes it:
 	// //npm.example.com/:_authToken=. The lookups, apply and advisories ask with it, each
@@ -847,23 +847,30 @@ type PinsOpts struct {
 	// npm's is looked up there with a token, and nowhere without one. Nothing else of the
 	// file is read. The token must be in it: a variable is not set here.
 	//
-	Npmrc *Secret // pins (../../main.go:56:2)
+	Npmrc *Secret // pins (../../main.go:59:2)
+	//
+	// The logins to the Git servers that want one, as git's credential store writes them: a
+	// line of https://user:token@git.example.com for each server. The lookups and apply log
+	// in with it to read a repository that wants a login, each server with its own alone. A
+	// repository that redirects to another server is refused.
+	//
+	GitCredentials *Secret // pins (../../main.go:65:2)
 	//
 	// The Go modules that update-policy.yaml's env names as private, laid out as a Go
 	// module proxy serves them, so that apply-requirements needs no access to their
 	// hosts. One that is not there is fetched from its own host.
 	//
-	PrivateModules *Directory // pins (../../main.go:61:2)
+	PrivateModules *Directory // pins (../../main.go:70:2)
 	//
 	// The groups of update-policy.yaml, each by its groupName, whose pins are to be at one
 	// version. Apply reports one whose pins are not.
 	//
-	OneVersionGroups []string // pins (../../main.go:65:2)
+	OneVersionGroups []string // pins (../../main.go:74:2)
 	//
 	// The groups whose pins need not be at one version, though they are now. Those of a
 	// group in neither list stay at one version while they are at one.
 	//
-	AnyVersionGroups []string // pins (../../main.go:69:2)
+	AnyVersionGroups []string // pins (../../main.go:78:2)
 	//
 	// The Go modules to keep at or behind the server they talk to, a statement for each
 	// server, of words with spaces between: each client, as
@@ -872,11 +879,11 @@ type PinsOpts struct {
 	// pattern may name several clients, and !pkg:golang/example.com/client/other leaves one
 	// out.
 	//
-	Clients []string // pins (../../main.go:77:2)
+	Clients []string // pins (../../main.go:86:2)
 }
 
 // New takes the credentials that lookups may need, and what moves the pins.
-func (r *Query) Pins(opts ...PinsOpts) *Pins { // pins (../../main.go:39:1)
+func (r *Query) Pins(opts ...PinsOpts) *Pins { // pins (../../main.go:42:1)
 	q := r.query.Select("pins")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `githubToken` optional argument
@@ -890,6 +897,10 @@ func (r *Query) Pins(opts ...PinsOpts) *Pins { // pins (../../main.go:39:1)
 		// `npmrc` optional argument
 		if !querybuilder.IsZeroValue(opts[i].Npmrc) {
 			q = q.Arg("npmrc", opts[i].Npmrc)
+		}
+		// `gitCredentials` optional argument
+		if !querybuilder.IsZeroValue(opts[i].GitCredentials) {
+			q = q.Arg("gitCredentials", opts[i].GitCredentials)
 		}
 		// `privateModules` optional argument
 		if !querybuilder.IsZeroValue(opts[i].PrivateModules) {
