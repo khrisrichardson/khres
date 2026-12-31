@@ -464,9 +464,9 @@ each source of advisories an ecosystem registers with the
 workspace pins in that ecosystem, from its database, with the database's
 revision, and what applying them offline needs. The Go modules' source reads
 osv.dev, each advisory once, as the Go vulnerability database's record when it
-has one, each fix resolved to a tagged release, with the requirements of each
-fix's release. It covers the modules that such a release would bring in as well,
-so a raise that adds a requirement needs no second run, and one that would add a
+has one, each fix resolved to a tagged release, with the requirements of that
+release. It covers the modules that such a release would bring in as well, so a
+raise that adds a requirement needs no second run, and one that would add a
 version that a record names is held. Wolfi's reads its security database and
 osv.dev and keeps what either lists, since each has fixes that the other lacks:
 when one can't be read, no file is written. A fix above a pin that Wolfi's index
@@ -474,6 +474,10 @@ no longer has is the next version it has. When there is none, the pin stays and
 `held-fixes` names which of the two lists the fix. Those of npm packages and
 crates read osv.dev too. In place of a fix that its publisher withdrew they name
 the next release of the same major version.
+
+A fix that is no release to move to, since it was withdrawn or never tagged,
+still ends the versions that the advisory affects. The file has that end beside
+the release to move to, as `ends`, so a pin past the fix is not raised.
 
 An npm tool or a crate runs what its lock locks, so the file covers that as
 well: every package that a `package-lock.json` of the workspace locks from a

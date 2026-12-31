@@ -52,7 +52,8 @@ type Section struct {
 	// Modified is when osv.dev last modified any of Vulnerabilities.
 	Modified string `json:"modified"`
 	// Vulnerabilities are osv.dev's records of each vulnerability of a pinned package,
-	// each with only its ranges of the pinned ones, every fix a version to move to.
+	// each with only its ranges of the pinned ones, every fix a version to move to. A
+	// range whose own fix is none ends there all the same.
 	Vulnerabilities []*osv.Vulnerability `json:"vulnerabilities"`
 	// Locked are the packages that each pinned version locks, by name, each with the
 	// versions of it, by <name>@<version> of the pinned one: none for a version that
@@ -238,8 +239,8 @@ func (o *OSV) trimmed(
 	return section, nil
 }
 
-// released returns ranges with each fix as release returns it, less those it returns none
-// for, whose range stays open.
+// released returns ranges with each fix as release returns it, each still ending where it
+// did.
 func (o *OSV) released(ranges []osv.Range, releases []Release) []osv.Range {
 	out := make([]osv.Range, len(ranges))
 
@@ -248,9 +249,7 @@ func (o *OSV) released(ranges []osv.Range, releases []Release) []osv.Range {
 
 		for _, e := range r.Events {
 			if e.Fixed != "" {
-				if e.Fixed = o.release(e.Fixed, releases); e.Fixed == "" {
-					continue
-				}
+				e = e.FixedBy(o.release(e.Fixed, releases))
 			}
 
 			out[i].Events = append(out[i].Events, e)

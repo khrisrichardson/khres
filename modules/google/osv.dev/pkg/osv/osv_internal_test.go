@@ -25,6 +25,7 @@ const (
 	// netFix the version that fixes them.
 	netVersion = "v0.61.0"
 	netFix     = "0.62.0"
+	afterFix   = "0.63.0"
 	// batchPath is the path of osv.dev's batch query.
 	batchPath = "/v1/querybatch"
 	// curlName and wolfiVersion name a Wolfi package.
@@ -60,8 +61,16 @@ func vuln(id, name string, ranges ...Range) *Vulnerability {
 	return &Vulnerability{ID: id, Affected: []Affected{a}}
 }
 
-// TestAffects checks each kind of bound, a version with and without its v,
-// and that a range ordered by git commit affects nothing.
+// endingAtFix returns a range from the first version to netFix, with release to move to.
+func endingAtFix(release string) Range {
+	r := semverRange("+0", "-"+netFix)
+	r.Events[1] = r.Events[1].FixedBy(release)
+
+	return r
+}
+
+// TestAffects checks each kind of bound, a fix that is no release to move to, a version
+// with and without its v, and that a range ordered by git commit affects nothing.
 func TestAffects(t *testing.T) {
 	for _, c := range []struct {
 		r       Range
@@ -75,6 +84,10 @@ func TestAffects(t *testing.T) {
 		{semverRange("+0", "=1.2.0"), "v1.2.1", false},
 		{semverRange("+1.0.0", "-1.1.0", "+1.3.0", "-1.4.0"), "v1.2.0", false},
 		{semverRange("+1.0.0", "-1.1.0", "+1.3.0", "-1.4.0"), "v1.3.5", true},
+		{endingAtFix(afterFix), netVersion, true},
+		{endingAtFix(afterFix), netFix, false},
+		{endingAtFix(""), netVersion, true},
+		{endingAtFix(""), "v0.62.5", false},
 		{Range{Type: "GIT", Events: []Event{{Introduced: "0"}}}, "v1.0.0", false},
 	} {
 		if got := c.r.affects(c.version); got != c.want {
@@ -97,8 +110,8 @@ func TestFix(t *testing.T) {
 		{"one", []*Vulnerability{vuln("A", xnet, semverRange("+0", "-"+netFix))}, netFix, true},
 		{"the larger of two", []*Vulnerability{
 			vuln("A", xnet, semverRange("+0", "-"+netFix)),
-			vuln("B", xnet, semverRange("+0", "-0.63.0")),
-		}, "0.63.0", true},
+			vuln("B", xnet, semverRange("+0", "-"+afterFix)),
+		}, afterFix, true},
 		{"past one a fix brings in", []*Vulnerability{
 			vuln("A", xnet, semverRange("+0", "-"+netFix)),
 			vuln("B", xnet, semverRange("+0.62.0", "-0.62.1")),
@@ -111,6 +124,15 @@ func TestFix(t *testing.T) {
 			vuln("A", "golang.org/x/crypto", semverRange("+0", "-1.0.0")),
 		}, "", false},
 		{"no fix", []*Vulnerability{vuln("A", xnet, semverRange("+0"))}, "", false},
+		{"a release instead of the fix", []*Vulnerability{
+			vuln("A", xnet, endingAtFix(afterFix)),
+		}, afterFix, true},
+		{"itself instead of the fix", []*Vulnerability{
+			vuln("A", xnet, endingAtFix(netFix)),
+		}, netFix, true},
+		{"none instead of the fix", []*Vulnerability{
+			vuln("A", xnet, endingAtFix("")),
+		}, "", false},
 	} {
 		got, ok := Fix(p, c.vulns)
 		if got != c.want || ok != c.ok {

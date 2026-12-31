@@ -156,6 +156,57 @@ func TestRaise(t *testing.T) {
 	}
 }
 
+// A range ends at a fix that is no release to move to. So a pin below it goes to the release
+// that is there instead, never to the fix, and a pin at it or above it stays. To a reader that
+// does not know where the range ends, as of v0.4.0, it ends at that release, or not at all:
+// it too never raises a pin to the fix.
+func TestRaise_FixWithdrawn(t *testing.T) {
+	const above = "1.2.5"
+
+	instead := vulnerable("1", osv.Npm, widget,
+		osv.Event{Introduced: "0"}, osv.Event{Fixed: second}.FixedBy(third),
+		osv.Event{Introduced: major}, osv.Event{Fixed: last})
+	none := vulnerable("1", osv.Npm, widget,
+		osv.Event{Introduced: "0"}, osv.Event{Fixed: second}.FixedBy(""))
+
+	for name, c := range map[string]struct {
+		known         *osv.Vulnerability
+		from, to      string
+		unaware       string
+		held, stretch bool
+	}{
+		"below it":                {instead, first, third, third, false, false},
+		"at it":                   {instead, second, second, third, false, false},
+		"above it":                {instead, above, above, third, false, false},
+		"in a later range":        {instead, major, last, last, false, false},
+		"below it, with no other": {none, first, first, first, true, true},
+		"above it, with no other": {none, above, above, above, false, true},
+	} {
+		contents := strings.Replace(pinned, first, c.from, 1)
+
+		got, held := raise(t, contents, nil, c.known)
+		if got != strings.Replace(pinned, first, c.to, 1) || (len(held) > 0) != c.held {
+			t.Errorf("%s: raised to %q, holding %+v; want %s, held: %t", name, got, held, c.to, c.held)
+		}
+
+		unaware := *c.known
+		unaware.Affected = slices.Clone(c.known.Affected)
+		events := slices.Clone(unaware.Affected[0].Ranges[0].Events)
+
+		for i := range events {
+			events[i].Ends = ""
+		}
+
+		unaware.Affected[0].Ranges = []osv.Range{{Type: "SEMVER", Events: events}}
+
+		got, held = raise(t, contents, nil, &unaware)
+		if got != strings.Replace(pinned, first, c.unaware, 1) || (len(held) > 0) != c.stretch {
+			t.Errorf("%s, by a reader of no end: raised to %q, holding %+v; want %s, held: %t",
+				name, got, held, c.unaware, c.stretch)
+		}
+	}
+}
+
 // A pin that a rule keeps from its fix goes as far as it may, and is held with what still
 // affects it there.
 func TestRaise_Held(t *testing.T) {
@@ -275,7 +326,7 @@ func TestRelease(t *testing.T) {
 }
 
 // The section has each vulnerability once, with its ranges of the pinned packages alone, and
-// each fix a release to move to.
+// each fix a release to move to, where the range ends all the same.
 func TestTrimmed(t *testing.T) {
 	both := vulnerable("1", osv.Npm, widget, since0("1.1.0", second)...)
 	both.Affected = append(both.Affected,
@@ -293,8 +344,11 @@ func TestTrimmed(t *testing.T) {
 
 	if len(got.Vulnerabilities) != 1 || got.Modified != "2026-01-01" ||
 		len(got.Vulnerabilities[0].Affected) != 1 ||
-		!slices.Equal(got.Vulnerabilities[0].Affected[0].Ranges[0].Events, since0(third)) {
-		t.Errorf("trimmed = %+v; want the one range of %s, fixed at 1.3.0", got, widget)
+		!slices.Equal(got.Vulnerabilities[0].Affected[0].Ranges[0].Events, []osv.Event{
+			{Introduced: "0"}, {Ends: "1.1.0"}, {Fixed: third, Ends: second},
+		}) {
+		t.Errorf("trimmed = %+v; want the one range of %s, with each end and 1.3.0 to move to",
+			got, widget)
 	}
 
 	unread := npm
