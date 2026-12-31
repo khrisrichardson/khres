@@ -14,7 +14,7 @@ import (
 // A registry gets the token of the longest path that it is under, and never that of another
 // host, port or path.
 func TestTokens_Of(t *testing.T) {
-	const host, team = "host", "team"
+	const host, team, local = "host", "team", "local"
 
 	tokens, err := settings.Parse(`
 registry=https://npm.example.com/
@@ -24,6 +24,9 @@ always-auth=true
 //npm.example.com/bare:_authToken=bare
 //npm.example.com:8443/:_authToken=port
 //empty.example.com/:_authToken=
+//localhost:4873/:_authToken=local
+//127.0.0.1:4873/:_authToken=local
+//[::1]:4873/:_authToken=local
 _authToken=any
 `)
 	if err != nil {
@@ -33,7 +36,11 @@ _authToken=any
 	for address, want := range map[string]string{
 		"https://npm.example.com":              host,
 		"https://NPM.example.com:443/":         host,
-		"http://npm.example.com:80/":           host,
+		"http://localhost:4873/":               local,
+		"http://127.0.0.1:4873/":               local,
+		"http://[::1]:4873/a":                  local,
+		"http://localhost.example.com:4873/":   "",
+		"https://npm.example.com/a..b/.c":      host,
 		"https://npm.example.com/other":        host,
 		"https://npm.example.com/teams":        host,
 		"https://npm.example.com/team":         team,
@@ -152,5 +159,41 @@ func TestWith(t *testing.T) {
 
 	if got := settings.From(t.Context()); got != nil {
 		t.Errorf("From = %v, want none", got)
+	}
+}
+
+// A token is not sent in the clear, nor to an address that may be read as another. Without a
+// token for it, a registry may be asked in the clear.
+func TestTokens_Of_Refused(t *testing.T) {
+	const inClear, unclear = "unencrypted: write it with https://", "has a . or .. in its path"
+
+	tokens, err := settings.Parse(`
+//npm.example.com/:_authToken=secret
+//npm.example.com/team/:_authToken=secret
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for address, want := range map[string]string{
+		"http://npm.example.com/":                     inClear,
+		"http://npm.example.com:80/team":              inClear,
+		"HTTP://npm.example.com/":                     inClear,
+		"//npm.example.com/":                          inClear,
+		"https://npm.example.com/team/../other":       unclear,
+		"https://npm.example.com/team/%2e%2E/other":   unclear,
+		"https://npm.example.com/team%2F..%2Fother":   unclear,
+		"https://npm.example.com/team/%5C..%5C/other": unclear,
+		"https://npm.example.com/./team":              unclear,
+	} {
+		got, ok, err := tokens.Of(address)
+		if got != "" || ok || err == nil || !strings.Contains(err.Error(), want) ||
+			strings.Contains(err.Error(), "secret") {
+			t.Errorf("Of(%s) = %q, %t, %v; want %q", address, got, ok, err, want)
+		}
+	}
+
+	if _, ok, err := tokens.Of("http://other.example.com/"); ok || err != nil {
+		t.Errorf("Of a registry without a token = %t, %v; want none", ok, err)
 	}
 }

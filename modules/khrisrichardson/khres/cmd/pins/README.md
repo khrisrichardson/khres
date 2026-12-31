@@ -495,6 +495,9 @@ own registry, whose pins need no `repository_url`. `lookup`, `apply` and
   what is under that path. When the registry redirects to another host, the
   token stays behind. Of two lines that match, the longer path counts, as for
   npm.
+- A token is never sent unencrypted. A pin whose registry's address begins with
+  `http://` is not looked up when there is a token for it, and the report says
+  so. A registry on the machine itself is the exception.
 - Without a token for its registry, a pin is not looked up, and the report says
   why. A registry that refuses the token is reported with the status it
   answered, never as one that has nothing newer.
