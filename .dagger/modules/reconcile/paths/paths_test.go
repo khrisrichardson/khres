@@ -6,6 +6,7 @@ package paths_test
 import (
 	"context"
 	"errors"
+	"maps"
 	"path"
 	"slices"
 	"testing"
@@ -106,6 +107,30 @@ func TestJudgeFails(t *testing.T) {
 	} {
 		if got, _, err := paths.Judge(t.Context(), source, declared); !errors.Is(err, errBroken) {
 			t.Errorf("%s: Judge = %+v, %v; want %v", name, got, err, errBroken)
+		}
+	}
+}
+
+// A function of a pinned module is left out.
+func TestOwn(t *testing.T) {
+	source := tree.Files{"dagger.toml": "[modules.own]\nsource = \"tools/own\"\n\n" +
+		"[modules.pinned]\nsource = \"github.com/a/b/c@abc\"\n"}
+	declared := ownership.Declarations{"own/a": {}, "own/b": {}, "pinned/a": {}}
+
+	got, err := paths.Own(t.Context(), source, declared)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if names := slices.Sorted(maps.Keys(got)); !slices.Equal(names, []string{"own/a", "own/b"}) {
+		t.Errorf("Own = %q, want own/a and own/b", names)
+	}
+
+	for name, source := range map[string]tree.Files{
+		"no dagger.toml": {}, "a malformed one": {"dagger.toml": "[modules"},
+	} {
+		if got, err := paths.Own(t.Context(), source, declared); err == nil {
+			t.Errorf("%s: Own = %v, want an error", name, got)
 		}
 	}
 }

@@ -23,6 +23,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"path"
 	"slices"
 	"strings"
 
@@ -44,8 +45,9 @@ const staleCheck = "stale"
 // and each SDK's, as RegisterBuiltin registers it. dagger.toml in source
 // records where each module is, and which is each SDK's. A module from
 // elsewhere declares in its own source, which fetch returns, what its
-// generators read; one that declares an output is refused, since where its
-// outputs fall in the workspace is not yet placed.
+// generators read and write. Their patterns name files of source, as a local
+// module's do. An output in the module itself is that repository's to write, so
+// it is left out, unless source holds the module too.
 func Generators(
 	ctx context.Context, source tree.Tree, fetch Fetch, names []string,
 ) (ownership.Declarations, error) {
@@ -68,19 +70,12 @@ func Generators(
 		return nil, err
 	}
 
-	fetched, err := fetchedFunctions(ctx, fetch, p.pinned, functions)
+	fetched, err := fetchedFunctions(ctx, source, fetch, p.pinned, functions)
 	if err != nil {
 		return nil, err
 	}
 
-	for _, name := range slices.Sorted(maps.Keys(fetched)) {
-		if len(fetched[name].Outputs) > 0 {
-			return nil, fmt.Errorf("%s is the generator of a module from elsewhere "+
-				"that declares outputs, which are not yet placed in the workspace", name)
-		}
-	}
-
-	maps.Copy(out, fetched)
+	maps.Copy(inDirs(out, p.inSource), fetched)
 
 	return complete(out, p.builtin, names)
 }
@@ -140,14 +135,24 @@ func Checks(
 		return nil, err
 	}
 
-	fetched, err := fetchedFunctions(ctx, fetch, pinned, checkFunctions)
+	fetched, err := fetchedFunctions(ctx, source, fetch, pinned, checkFunctions)
 	if err != nil {
 		return nil, err
 	}
 
-	maps.Copy(out, fetched)
+	maps.Copy(inDirs(out, inSource), fetched)
 
 	return out, nil
+}
+
+// inDirs returns out, what functions of the workspace's own modules declare, each with its
+// outputs in its module joined to the module's directory, which functions holds by its name.
+func inDirs(out ownership.Declarations, functions map[string]string) ownership.Declarations {
+	for name, files := range out {
+		out[name] = files.InDir(functions[name])
+	}
+
+	return out
 }
 
 // checkFunctions returns what each of functions, which are checks, declares or is taken
@@ -181,10 +186,12 @@ func checkFunctions(
 type Fetch func(ctx context.Context, ref string) (tree.Tree, string, error)
 
 // fetchedFunctions returns what each of pinned, functions of modules from
-// elsewhere by their name, each with its module's ref, declares, as of returns it
-// from the module's source as fetch returns that.
+// elsewhere by their name, each with its module's ref, declares, as of returns it from the
+// module's source as fetch returns that. Its outputs in its module are placed in source when
+// that holds the module, as a generator of one writes its own files only there, and left out
+// when it doesn't.
 func fetchedFunctions(
-	ctx context.Context, fetch Fetch, pinned map[string]string,
+	ctx context.Context, source tree.Tree, fetch Fetch, pinned map[string]string,
 	of func(context.Context, tree.Tree, map[string]string) (ownership.Declarations, error),
 ) (ownership.Declarations, error) {
 	byRef := map[string]map[string]string{}
@@ -213,10 +220,37 @@ func fetchedFunctions(
 			return nil, fmt.Errorf("%s: %w", ref, err)
 		}
 
-		maps.Copy(out, found)
+		held, err := holds(ctx, source, dir)
+		if err != nil {
+			return nil, err
+		}
+
+		for name, files := range found {
+			if held {
+				out[name] = files.InDir(dir)
+			} else {
+				out[name] = files.OutOfModule()
+			}
+		}
 	}
 
 	return out, nil
+}
+
+// holds reports whether source has a Dagger module in dir.
+func holds(ctx context.Context, source tree.Tree, dir string) (bool, error) {
+	for _, manifest := range model.Manifests {
+		found, err := source.Glob(ctx, path.Join(dir, manifest))
+		if err != nil {
+			return false, fmt.Errorf("look for a module in %s: %w", dir, err)
+		}
+
+		if len(found) > 0 {
+			return true, nil
+		}
+	}
+
+	return false, nil
 }
 
 // readConfig returns the text of source's dagger.toml.

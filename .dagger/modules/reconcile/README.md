@@ -66,3 +66,25 @@ lint and the tests of every Go module over several jobs, when a change affects
 all of them, and runs the checks that read the Git history in one job, and those
 of the short modules in another. It fails when the plan names a check Dagger
 does not find.
+
+## In another repository
+
+A repository can pin the modules here and reconcile with their generators. It
+needs a `reconcile` module of its own, as this one is, for the packages that it
+imports: a declaration can name a kind of file, or a part of one, that a package
+registers when it is imported. A reconcile that meets one it doesn't know fails
+and names it. [`registrations.gen.go`](registrations.gen.go) imports each of
+those packages for the modules here, and
+[`dagger-module.toml`](dagger-module.toml) and the Go files beside it are the
+rest: copy them, and have `go.mod` require the packages at the commit of a
+release.
+
+Run the first reconcile with `--network`. A generator may read what only one
+that reads the network writes: `pins/floors` fails until `pins/advisories` has
+written `advisories.json`.
+
+What a pinned generator writes in its own module, such as its version or its
+lock, is that module's repository to keep. It writes nothing of it anywhere
+else, and the reconcile leaves it out. `reconcile/paths` leaves out the
+functions of a pinned module for the same reason: its own repository holds it to
+the paths it names.

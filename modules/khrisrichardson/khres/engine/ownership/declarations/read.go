@@ -142,7 +142,7 @@ func newEvaluator(
 // which lists the Go files of a directory, and mods, the workspace's go.mod
 // files. A check or generator Foo declares its Files in a package-level
 // variable, fooFiles, of its module's package, as ownFiles finds it; one that
-// declares none is left out. Its outputs in its module are joined to the module's directory.
+// declares none is left out.
 //
 // It reads the files the engine builds the module from, as built returns them. One
 // that declares its Files only in a file that build leaves out is an error, since
@@ -196,7 +196,7 @@ func (e *evaluator) declared(functions map[string]string) (ownership.Declaration
 				name, strings.Join(braced, ", "))
 		}
 
-		out[name] = declares.InDir(dir)
+		out[name] = declares
 	}
 
 	return out, nil

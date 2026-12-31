@@ -84,6 +84,9 @@ const (
 // module's own.
 var ModuleConfig = []string{Config, "**/dagger-module.toml"}
 
+// Manifests are the files either of which makes a directory a Dagger module's.
+var Manifests = []string{"dagger-module.toml", "dagger.json"}
+
 // ModuleFiles are what reading the workspace's modules reads: their
 // configuration and the source of their declarations.
 var ModuleFiles = slices.Concat(ModuleConfig, []string{DeclarationSources})
@@ -139,6 +142,14 @@ func (f Files) InDir(dir string) Files {
 
 		f.Outputs[i].Paths, f.Outputs[i].InModule = paths, false
 	}
+
+	return f
+}
+
+// OutOfModule returns f without its outputs in its module: what it writes in a workspace
+// that doesn't hold the module.
+func (f Files) OutOfModule() Files {
+	f.Outputs = slices.DeleteFunc(slices.Clone(f.Outputs), func(o Output) bool { return o.InModule })
 
 	return f
 }

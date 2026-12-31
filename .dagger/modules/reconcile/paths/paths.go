@@ -9,10 +9,12 @@ package paths
 import (
 	"context"
 	"fmt"
+	"maps"
 	"path"
 	"strings"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/checks"
+	daggertoml "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/dagger/toml"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration/model"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery"
@@ -30,6 +32,32 @@ var Check = &checks.Check{
 	Name:  "reconcile paths",
 	Files: model.Files(Files),
 	Needs: "Dagger's list of the workspace's generators and checks",
+}
+
+// Own returns those of declared, by <module>/<function>, whose module is the workspace source's
+// own, as its dagger.toml says. Another repository holds a pinned module to the paths it names,
+// and it may name one that not every workspace has.
+func Own(
+	ctx context.Context, source tree.Tree, declared ownership.Declarations,
+) (ownership.Declarations, error) {
+	config, err := source.Contents(ctx, declaration.Config)
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", declaration.Config, err)
+	}
+
+	elsewhere, err := daggertoml.Elsewhere(config)
+	if err != nil {
+		return nil, fmt.Errorf("find the pinned modules: %w", err)
+	}
+
+	own := maps.Clone(declared)
+	maps.DeleteFunc(own, func(name string, _ model.Files) bool {
+		module, _, _ := strings.Cut(name, "/")
+
+		return elsewhere[module] != ""
+	})
+
+	return own, nil
 }
 
 // Judge returns the judgment of the literal paths declared, what each generator and

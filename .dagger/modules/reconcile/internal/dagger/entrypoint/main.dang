@@ -81,10 +81,10 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Paths", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Paths fails when a generator or a check names a path that is not there.\n\nEach generator and check declares what it reads in a declaration.Files. A\nliteral path among it, a file or a directory, not a glob or a stand-in,\nthat is not in the workspace reads nothing, so a move or a rename that\nleaves one behind fails the change that makes it, naming the function and\nthe path, rather than leaving a reader that examines nothing until it runs.\nA function dagger.toml skips is not held to it, since Dagger does not list\nit. Its receipt examines each literal path the declarations name, and finds\neach that is not there, at the path.")
-            .withSourceMap(sourceMap("paths.go", 34, 1))
+            .withDescription("Paths fails when a generator or a check names a path that is not there.\n\nEach generator and check declares what it reads in a declaration.Files. A\nliteral path among it, a file or a directory, not a glob or a stand-in,\nthat is not in the workspace reads nothing, so a move or a rename that\nleaves one behind fails the change that makes it, naming the function and\nthe path, rather than leaving a reader that examines nothing until it runs.\nA function dagger.toml skips is not held to it, since Dagger does not list\nit, nor is one of a module pinned from another repository, which holds it to\nthe paths of its own. Its receipt examines each literal path the declarations name, and finds\neach that is not there, at the path.")
+            .withSourceMap(sourceMap("paths.go", 35, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("paths.go", 34, 46))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("paths.go", 35, 46))
         )
         .withFunction(
           function("Plan", typeDef.withKind(TypeDefKind.STRING_KIND))
