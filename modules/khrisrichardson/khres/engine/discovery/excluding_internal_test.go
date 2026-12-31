@@ -111,7 +111,10 @@ func withRoots(t *testing.T, seen *[]string) {
 	excluded := []string{elsewhereBuilt}
 	for _, d := range []*Discovery{
 		{StandsIn: roots, From: []string{rootFiles}, Find: find, Excluding: excluded},
-		{StandsIn: rootItems, From: []string{rootFiles}, Items: items, Excluding: excluded},
+		{
+			StandsIn: rootItems, From: []string{rootFiles}, Within: []string{rootFiles},
+			Items: items, Excluding: excluded,
+		},
 	} {
 		if err := add(registry, d); err != nil {
 			t.Fatal(err)

@@ -4,6 +4,7 @@
 package discovery
 
 import (
+	"maps"
 	"slices"
 	"testing"
 
@@ -20,9 +21,9 @@ func TestItemReads(t *testing.T) {
 	own := []string{glossaryFile}
 	f := model.Files{Inputs: []string{model.Config, marked}}
 
-	d := &Discovery{Within: []string{docsDirectory}}
+	d := &Discovery{From: []string{rootFiles}, Within: []string{docsDirectory}}
 	if got, want := d.Root(f).Inputs,
-		[]string{model.Config, marked, docsDirectory}; !slices.Equal(got, want) {
+		[]string{model.Config, marked, rootFiles, docsDirectory}; !slices.Equal(got, want) {
 		t.Errorf("Root = %q, want %q", got, want)
 	}
 
@@ -40,5 +41,42 @@ func TestItemReads(t *testing.T) {
 	unknown := model.Files{Inputs: []string{"test:unregistered"}}
 	if got, err := ItemReads(t.Context(), root, unknown, own); err == nil {
 		t.Errorf("ItemReads = %q, want an error", got)
+	}
+}
+
+// TestRootFindsTheSameItems checks that a collection has the same items in the files
+// Root names as in the whole workspace, when only the files of what it excludes, which
+// its From names, say that one is not its own.
+func TestRootFindsTheSameItems(t *testing.T) {
+	withElsewhere(t)
+
+	var seen []string
+
+	withRoots(t, &seen)
+
+	c, err := Collection(rootItems)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	files, err := rootsTree.Matching(t.Context(), c.Root(model.Files{}).Inputs)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	root := tree.Files{}
+	for _, file := range files {
+		root[file] = rootsTree[file]
+	}
+
+	for name, source := range map[string]tree.Tree{"the workspace": rootsTree, "Root": root} {
+		items, err := c.Items(t.Context(), source)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if got, want := slices.Sorted(maps.Keys(items)), []string{"c"}; !slices.Equal(got, want) {
+			t.Errorf("items of %s = %q, want %q", name, got, want)
+		}
 	}
 }

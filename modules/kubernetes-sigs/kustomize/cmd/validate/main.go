@@ -21,6 +21,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/collection"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery/directory"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
@@ -143,25 +144,42 @@ func (k *KustomizeValidate) Roots(ctx context.Context, ws *dagger.Workspace) (*R
 		return nil, err
 	}
 
-	if slices.Contains(paths, collection.Nothing) {
-		return &Roots{Paths: paths, Root: root}, nil
-	}
-
-	left, err := kustomization.LeaveOut(ctx, treedirectory.Tree{Directory: root}, k.BuiltElsewhere)
+	kept, left, err := ownRoots(ctx, treedirectory.Tree{Directory: root}, paths, k.BuiltElsewhere)
 	if err != nil {
 		return nil, err
 	}
 
-	out := &Roots{Paths: kustomization.Kept(paths, left), Root: root}
+	return &Roots{Paths: kept, Root: root, LeftOut: left}, nil
+}
+
+// ownRoots returns those of paths, the keys of the roots found in root, that
+// kustomize builds, and what says, for each of elsewhere, which roots it leaves
+// out. dagger.toml may have left them out of paths already, so they are read from
+// root. With no root to build it returns the key collection.Nothing, and then says
+// why elsewhere is wrong when it is, for that key's check to report: an error here
+// would stop the checks of every other collection.
+func ownRoots(
+	ctx context.Context, root tree.Tree, paths, elsewhere []string,
+) (kept, leftOut []string, err error) {
+	left, err := kustomization.LeaveOut(ctx, root, elsewhere)
+	if err != nil {
+		if slices.Contains(paths, collection.Nothing) {
+			return paths, []string{err.Error()}, nil
+		}
+
+		return nil, nil, err
+	}
+
 	for _, l := range left {
-		out.LeftOut = append(out.LeftOut, l.String())
+		leftOut = append(leftOut, l.String())
 	}
 
-	if len(out.Paths) == 0 {
-		out.Paths = []string{collection.Nothing}
+	kept = kustomization.Kept(paths, left)
+	if len(kept) == 0 {
+		kept = []string{collection.Nothing}
 	}
 
-	return out, nil
+	return kept, leftOut, nil
 }
 
 // Roots are the workspace's root kustomizations, keyed by directory.
