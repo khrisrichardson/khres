@@ -4,7 +4,9 @@
 package login_test
 
 import (
+	"context"
 	"encoding/base64"
+	"encoding/pem"
 	"errors"
 	"fmt"
 	"io"
@@ -12,6 +14,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/google/go-containerregistry/pkg/name"
@@ -20,6 +23,7 @@ import (
 	"github.com/google/go-containerregistry/pkg/v1/remote"
 	"github.com/google/go-containerregistry/pkg/v1/remote/transport"
 
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/roots"
 	"github.com/khrisrichardson/khres/modules/google/go-containerregistry/pkg/login"
 )
 
@@ -57,18 +61,21 @@ func parse(t *testing.T, contents string) *login.Logins {
 	return logins
 }
 
-// private returns the host of a registry that answers reader with opens alone, and what
-// says how many requests came with any login.
-func private(t *testing.T) (host string, tried func() int) {
+// private returns a registry that start serves and that answers reader with opens alone, and
+// what says how many requests came with any login.
+func private(
+	t *testing.T, start func(http.Handler) *httptest.Server,
+) (server *httptest.Server, tried func() int) {
 	t.Helper()
 
 	serve := registry.New(registry.Logger(log.New(io.Discard, "", 0)))
-	count := 0
 
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	var count atomic.Int32
+
+	server = start(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		username, password, ok := r.BasicAuth()
 		if ok {
-			count++
+			count.Add(1)
 		}
 
 		if username != reader || password != opens {
@@ -82,7 +89,20 @@ func private(t *testing.T) (host string, tried func() int) {
 	}))
 	t.Cleanup(server.Close)
 
-	return strings.TrimPrefix(server.URL, "http://"), func() int { return count }
+	return server, func() int { return int(count.Load()) }
+}
+
+// trusting returns t's context with the root of server, which is at host.
+func trusting(t *testing.T, server *httptest.Server, host string) context.Context {
+	t.Helper()
+
+	trusted, err := roots.Parse(map[string]string{host + "/ca.crt": string(pem.EncodeToMemory(
+		&pem.Block{Type: "CERTIFICATE", Bytes: server.Certificate().Raw}))})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return roots.With(t.Context(), trusted)
 }
 
 // A login is found by its registry's host however the configuration writes it, and Docker
@@ -159,7 +179,9 @@ func TestParseTwo(t *testing.T) {
 // Keychain opens a registry with the login the context has to it. A wrong password is
 // refused, and a login to another registry is not tried.
 func TestKeychain(t *testing.T) {
-	host, tried := private(t)
+	server, tried := private(t, httptest.NewTLSServer)
+	host := strings.TrimPrefix(server.URL, "https://")
+	ctx := trusting(t, server, host)
 
 	repository, err := name.NewRepository(host + "/o/x")
 	if err != nil {
@@ -168,7 +190,8 @@ func TestKeychain(t *testing.T) {
 
 	ask := func(contents string) error {
 		_, err := remote.Head(repository.Tag("v1"), remote.WithAuthFromKeychain(login.Keychain),
-			remote.WithContext(login.With(t.Context(), parse(t, contents))))
+			remote.WithTransport(login.Transport{Registry: host}),
+			remote.WithContext(login.With(ctx, parse(t, contents))))
 		if err != nil {
 			return fmt.Errorf("ask for the tag: %w", err)
 		}
@@ -202,11 +225,37 @@ func TestKeychain(t *testing.T) {
 
 	if err := remote.Write(repository.Tag("v1"), empty.Image,
 		remote.WithAuthFromKeychain(login.Keychain),
-		remote.WithContext(login.With(t.Context(), parse(t, config(host, opens))))); err != nil {
+		remote.WithTransport(login.Transport{Registry: host}),
+		remote.WithContext(login.With(ctx, parse(t, config(host, opens))))); err != nil {
 		t.Fatal(err)
 	}
 
 	if err := ask(config(host, opens)); err != nil {
 		t.Errorf("with the login: %v", err)
+	}
+}
+
+// A registry on this host that serves http alone is asked without a login, and is sent
+// nothing once there is one to it.
+func TestTransport(t *testing.T) {
+	server, tried := private(t, httptest.NewServer)
+	host := strings.TrimPrefix(server.URL, "http://")
+
+	repository, err := name.NewRepository(host + "/o/x")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for to, refused := range map[string]bool{"other.example": false, host: true} {
+		_, err := remote.Head(repository.Tag("v1"), remote.WithAuthFromKeychain(login.Keychain),
+			remote.WithTransport(login.Transport{Registry: host}),
+			remote.WithContext(login.With(t.Context(), parse(t, config(to, opens)))))
+		if err == nil || strings.Contains(err.Error(), "https alone") != refused {
+			t.Errorf("with a login to %s: %v; want it refused before it is sent: %t", to, err, refused)
+		}
+	}
+
+	if n := tried(); n != 0 {
+		t.Errorf("%d requests came with a login by http", n)
 	}
 }

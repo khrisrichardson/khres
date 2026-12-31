@@ -110,7 +110,7 @@ func (r *Pins) AdvisoriesAge(ws *Workspace) *Check { // pins (../../advisoriesag
 // An update of another kind could not run, and says so. Apply fails, with nothing
 // to use, when the report does not parse, has an entry no pin matches, or offers a
 // pin one version with two digests.
-func (r *Pins) Apply(ws *Workspace, report *File) *PinsApplied { // pins (../../applied.go:121:1)
+func (r *Pins) Apply(ws *Workspace, report *File) *PinsApplied { // pins (../../applied.go:120:1)
 	assertNotNil("ws", ws)
 	assertNotNil("report", report)
 	q := r.query.Select("apply")
@@ -154,7 +154,7 @@ func (r *Pins) ApplyRequirements(ws *Workspace, report *File) *PinsApplied { // 
 // ApplyTo does with source what Apply does with the workspace, for a module that has a
 // tree of its own: every file of it that may hold a marked pin, its update policy and its
 // rules for who may sign an image.
-func (r *Pins) ApplyTo(source *Directory, report *File) *PinsApplied { // pins (../../applied.go:134:1)
+func (r *Pins) ApplyTo(source *Directory, report *File) *PinsApplied { // pins (../../applied.go:133:1)
 	assertNotNil("source", source)
 	assertNotNil("report", report)
 	q := r.query.Select("applyTo")
@@ -490,7 +490,7 @@ func (r *Pins) AsNode() Node {
 // Applied is what Apply did with a lookup report. Its changes hold only the
 // pins that moved, so read its outcome before using them: a pin that was
 // refused, or that could not be judged, is not among them.
-type PinsApplied struct { // pins (../../applied.go:53:6)
+type PinsApplied struct { // pins (../../applied.go:52:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -514,7 +514,7 @@ func (r *PinsApplied) WithGraphQLQuery(q *querybuilder.Selection) *PinsApplied {
 }
 
 // Changes are the pins that moved.
-func (r *PinsApplied) Changes() *Changeset { // pins (../../applied.go:76:2)
+func (r *PinsApplied) Changes() *Changeset { // pins (../../applied.go:75:2)
 	q := r.query.Select("changes")
 
 	return new(Changeset).WithGraphQLQuery(q)
@@ -523,7 +523,7 @@ func (r *PinsApplied) Changes() *Changeset { // pins (../../applied.go:76:2)
 // Details are, in JSON, what Reason and Held say for a person to read: under held and
 // refused, each pin that waits or was refused, with its file, line, rule and message,
 // and under unjudged, what could not be judged and why.
-func (r *PinsApplied) Details() *File { // pins (../../applied.go:74:2)
+func (r *PinsApplied) Details() *File { // pins (../../applied.go:73:2)
 	q := r.query.Select("details")
 
 	return new(File).WithGraphQLQuery(q)
@@ -533,7 +533,7 @@ func (r *PinsApplied) Details() *File { // pins (../../applied.go:74:2)
 // back, the update policy wants someone to approve it, or the build date that the image
 // it offers states is too recent or is none. That is no fault, so it leaves Outcome as
 // it is.
-func (r *PinsApplied) Held(ctx context.Context) (string, error) { // pins (../../applied.go:67:2)
+func (r *PinsApplied) Held(ctx context.Context) (string, error) { // pins (../../applied.go:66:2)
 	if r.held != nil {
 		return *r.held, nil
 	}
@@ -605,7 +605,7 @@ func (r *PinsApplied) UnmarshalJSON(bs []byte) error {
 // findings, when a pin was refused; or could not run, when a pin could not be
 // judged, as one the report has no entry for cannot, or the report says that
 // something went wrong.
-func (r *PinsApplied) Outcome(ctx context.Context) (string, error) { // pins (../../applied.go:59:2)
+func (r *PinsApplied) Outcome(ctx context.Context) (string, error) { // pins (../../applied.go:58:2)
 	if r.outcome != nil {
 		return *r.outcome, nil
 	}
@@ -619,7 +619,7 @@ func (r *PinsApplied) Outcome(ctx context.Context) (string, error) { // pins (..
 
 // Reason names each pin that did not move, and why. It is empty when
 // Outcome is clean.
-func (r *PinsApplied) Reason(ctx context.Context) (string, error) { // pins (../../applied.go:62:2)
+func (r *PinsApplied) Reason(ctx context.Context) (string, error) { // pins (../../applied.go:61:2)
 	if r.reason != nil {
 		return *r.reason, nil
 	}
@@ -633,7 +633,7 @@ func (r *PinsApplied) Reason(ctx context.Context) (string, error) { // pins (../
 
 // Receipt is the run in SARIF 2.1.0: the files it examined and the pins it
 // refused.
-func (r *PinsApplied) Receipt(ctx context.Context) (string, error) { // pins (../../applied.go:70:2)
+func (r *PinsApplied) Receipt(ctx context.Context) (string, error) { // pins (../../applied.go:69:2)
 	if r.receipt != nil {
 		return *r.receipt, nil
 	}

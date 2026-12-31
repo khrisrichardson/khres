@@ -4,6 +4,7 @@
 package main
 
 import (
+	"context"
 	"crypto"
 	"crypto/ecdsa"
 	"crypto/elliptic"
@@ -29,6 +30,7 @@ import (
 	"github.com/google/go-containerregistry/pkg/v1/types"
 	"github.com/sigstore/sigstore/pkg/signature"
 
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/roots"
 	"github.com/khrisrichardson/khres/modules/google/go-containerregistry/pkg/login"
 )
 
@@ -399,28 +401,46 @@ func TestRejection(t *testing.T) {
 }
 
 // The signature of an image whose registry wants a login is read with the login the context
-// has, and one that the registry refuses leaves the image neither accepted nor rejected.
+// has, and one that the registry refuses leaves the image neither accepted nor rejected. So
+// does a registry that serves http alone, which the login is not sent to.
 func TestVerifyImageLogsIn(t *testing.T) {
 	i := newImage(t)
 	i.opensWith = "opens"
 
+	host, root := i.byHTTPS(t)
+	image := strings.Replace(i.ref(), i.repo.RegistryStr(), host, 1)
+
+	trusted, err := roots.Parse(map[string]string{host + "/ca.crt": root})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	with := func(ctx context.Context, registry, password string) context.Context {
+		logins, parseErr := login.Parse(fmt.Sprintf(`{"auths":{%q:{"auth":%q}}}`, registry,
+			base64.StdEncoding.EncodeToString([]byte(reader+":"+password))))
+		if parseErr != nil {
+			t.Fatal(parseErr)
+		}
+
+		return login.With(ctx, logins)
+	}
+
 	for password, opens := range map[string]bool{"": false, "wrong": false, i.opensWith: true} {
-		ctx := t.Context()
-
+		ctx := roots.With(t.Context(), trusted)
 		if password != "" {
-			logins, err := login.Parse(fmt.Sprintf(`{"auths":{%q:{"auth":%q}}}`, i.repo.RegistryStr(),
-				base64.StdEncoding.EncodeToString([]byte(reader+":"+password))))
-			if err != nil {
-				t.Fatal(err)
-			}
-
-			ctx = login.With(ctx, logins)
+			ctx = with(ctx, host, password)
 		}
 
 		// The image is unsigned, which only one who may read it can tell.
-		_, err := verifyImage(ctx, i.ref(), checkOpts{})
-		if err == nil || unreachable(err) == opens {
-			t.Errorf("verifyImage() with the password %q = %v; want it read: %t", password, err, opens)
+		_, readErr := verifyImage(ctx, image, checkOpts{})
+		if readErr == nil || unreachable(readErr) == opens {
+			t.Errorf("verifyImage() with the password %q = %v; want it read: %t",
+				password, readErr, opens)
 		}
+	}
+
+	_, err = verifyImage(with(t.Context(), i.repo.RegistryStr(), i.opensWith), i.ref(), checkOpts{})
+	if !unreachable(err) || !strings.Contains(err.Error(), "https alone") {
+		t.Errorf("verifyImage() by http with a login = %v; want nothing sent", err)
 	}
 }

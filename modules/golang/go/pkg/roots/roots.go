@@ -307,15 +307,25 @@ func From(ctx context.Context) *Roots {
 }
 
 // Transport sends a request as http.DefaultTransport does, and trusts for its host the roots
-// that With gave its context. A redirect is a request of its own, so the roots of the host
-// that redirects don't count where it leads.
+// that With gave its context. A host with roots is never asked in the clear, where they
+// would count for nothing. A redirect is a request of its own, so the roots of the host that
+// redirects don't count where it leads.
 type Transport struct{}
 
 // RoundTrip sends req.
 func (Transport) RoundTrip(req *http.Request) (*http.Response, error) {
 	of := From(req.Context()).find(req.URL.Host)
-	if of == nil || req.URL.Scheme != "https" {
+	if of == nil {
 		return http.DefaultTransport.RoundTrip(req)
+	}
+
+	if req.URL.Scheme != "https" {
+		if req.Body != nil {
+			_ = req.Body.Close()
+		}
+
+		return nil, fmt.Errorf("%s is not asked by %s: it has a root certificate, so https alone "+
+			"is used", of.written, req.URL.Scheme)
 	}
 
 	of.used.Store(true)

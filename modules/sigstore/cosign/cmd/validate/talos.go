@@ -21,7 +21,8 @@
 //     disagree, while remote.Get fetches a tag's manifest in one request.
 //   - A registry is read directly, with the login and the root certificate this
 //     module was given for it, if any, not through a node's mirrors and
-//     credentials, and one on this host or a private address by plain HTTP.
+//     credentials. One on this host or a private address may be read by plain
+//     HTTP, but not when the module was given a login or a root for it.
 //   - A registry that fails to list referrers is not asked for the tag that
 //     lists them in place of the API, as containerd asks for it. Step 2 reads
 //     that same tag.
@@ -89,7 +90,6 @@ import (
 	"github.com/sigstore/sigstore/pkg/signature"
 	"github.com/sigstore/sigstore/pkg/signature/payload"
 
-	"github.com/khrisrichardson/khres/modules/golang/go/pkg/roots"
 	"github.com/khrisrichardson/khres/modules/google/go-containerregistry/pkg/login"
 	"github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/policy"
 )
@@ -281,7 +281,7 @@ func verifyImage(ctx context.Context, image string, co checkOpts) (string, error
 
 	opts := []remote.Option{
 		remote.WithContext(ctx), remote.WithAuthFromKeychain(login.Keychain),
-		remote.WithTransport(roots.Transport{}),
+		remote.WithTransport(login.Transport{Registry: ref.Context().RegistryStr()}),
 	}
 
 	desc, err := remote.Head(ref, opts...)
