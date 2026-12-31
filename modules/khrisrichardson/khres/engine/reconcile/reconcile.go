@@ -32,6 +32,10 @@
 // up to date, runs again when a change affects it, as a controller is queued
 // again; the reconcile fails only for a generator whose last run failed. A
 // change a generator's declaration does not allow fails it at once.
+//
+// One that reads the network runs once a reconcile, so what it wrote may be behind
+// a change made after it ran. The log names each such generator: another reconcile
+// runs it on that change.
 package reconcile
 
 import (
@@ -142,6 +146,8 @@ func Settle[C any](ctx context.Context, s State[C], start C, opts Options) error
 	for {
 		names := batch(r.pending, r.plan, r.gens, r.networked, opts)
 		if len(names) == 0 {
+			r.behind()
+
 			return failing(r.failures, r.gens)
 		}
 
@@ -185,9 +191,9 @@ type reconciler[C any] struct {
 	// ran is the runs that changed the workspace, in turn.
 	ran []string
 	// networked is the Network generators that have run, which run no more:
-	// one runs at most once a reconcile, so no change of its own, or of what
-	// its change affects, runs it again, and a network check and the upgrade
-	// it answers never affect each other round.
+	// one runs at most once a reconcile, not counting a run that failed, so no
+	// change of its own, or of what its change affects, runs it again, and a
+	// network check and the upgrade it answers never affect each other round.
 	networked map[string]bool
 	// failures is, by generator, the error of a last run that failed.
 	failures map[string]error
@@ -255,6 +261,8 @@ func (r *reconciler[C]) take(ctx context.Context, results []result[C]) ([]result
 	for _, res := range results {
 		if f, ok := errors.AsType[GeneratorError](res.err); ok {
 			r.failures[res.name] = f.Err
+			// A failed run gave no result, so it does not count as its one.
+			delete(r.networked, res.name)
 			logRun(r.opts.Log, res.name, res.began,
 				"failed, to run again when a change affects it: "+f.Err.Error())
 
@@ -343,6 +351,17 @@ func (r *reconciler[C]) follow(ctx context.Context, applied []result[C]) error {
 	logStepf(r.opts.Log, began, "checked the workspace has not been here before")
 
 	return nil
+}
+
+// behind tells the log of each Network generator that a change affects since the
+// one run it has in a reconcile.
+func (r *reconciler[C]) behind() {
+	for _, name := range pendingNames(r.pending) {
+		if r.networked[name] {
+			Logf(r.opts.Log, "%s: ran before what it reads last changed, and reads the network "+
+				"once a reconcile: reconcile again to run it on that\n", name)
+		}
+	}
 }
 
 // result is one run of a batch: the generator, when it began, and its change
@@ -531,8 +550,8 @@ func batch(
 }
 
 // runs reports whether a pending generator that declares f may run: any but a
-// Network generator, and that only once, and only with opts.Network unless
-// its declaration says a change affects it.
+// Network generator, and that only until a run of it succeeds, as ran says, and
+// only with opts.Network unless its declaration says a change affects it.
 func runs(f model.Files, ran bool, opts Options) bool {
 	if !f.Network {
 		return true

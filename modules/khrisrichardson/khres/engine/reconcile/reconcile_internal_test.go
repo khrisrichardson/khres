@@ -24,6 +24,11 @@ const (
 	inFile     = "in"
 	outFile    = "out"
 	copiedOnce = "1+"
+	// readyGen writes isReady to the file another generator fails without.
+	readyGen = "b/ready"
+	isReady  = "yes"
+	// ranBefore is how the log names a Network generator whose input changed after its run.
+	ranBefore = "ran before what it reads last changed"
 )
 
 // Generators of the tests that run x/first, then x/second.
@@ -264,14 +269,14 @@ func TestReconcileRequeues(t *testing.T) {
 				build := copies(inFile, outFile, "+")
 				build.Files.Inputs = append(build.Files.Inputs, "ready")
 				build.fail = func(files map[string]string) error {
-					if files["ready"] != "yes" {
+					if files["ready"] != isReady {
 						return GeneratorError{Err: errors.New("not ready")}
 					}
 
 					return nil
 				}
 
-				ready := "yes"
+				ready := isReady
 				if !fixed {
 					ready = "still no"
 				}
@@ -281,14 +286,14 @@ func TestReconcileRequeues(t *testing.T) {
 				check.writeOnly("ready", ready)
 				check.Files.Inputs = append(check.Files.Inputs, outFile)
 
-				return map[string]fakeGen{buildGen: build, "b/ready": check}
+				return map[string]fakeGen{buildGen: build, readyGen: check}
 			},
 		}
 		err := Settle[delta](context.Background(), f, delta{inFile: "1"}, Options{})
 
-		want := []string{buildGen, "b/ready", buildGen}
+		want := []string{buildGen, readyGen, buildGen}
 		if fixed {
-			want = append(want, "b/ready") // affected by what build wrote
+			want = append(want, readyGen) // affected by what build wrote
 		}
 
 		if !slices.Equal(f.ran, want) {
@@ -430,7 +435,7 @@ func TestReconcileOnChange(t *testing.T) {
 
 // A Network generator runs at most once a reconcile, so two that affect each
 // other, each writing something new, settle where they would never settle
-// otherwise.
+// otherwise. The log names the one whose input the other then changed.
 func TestReconcileNetworkOnce(t *testing.T) {
 	f := &fake{
 		files: map[string]string{inFile: "0", "accepted": "0"},
@@ -445,12 +450,65 @@ func TestReconcileNetworkOnce(t *testing.T) {
 		},
 	}
 
-	if err := Settle[delta](context.Background(), f, nil, Options{Network: true}); err != nil {
+	var log strings.Builder
+
+	err := Settle[delta](context.Background(), f, nil, Options{Network: true, Log: &log})
+	if err != nil {
 		t.Fatal(err)
 	}
 
 	if len(f.ran) != 2 {
 		t.Errorf("ran %v, want each once", f.ran)
+	}
+
+	if !strings.Contains(log.String(), "\nx/upgrade: "+ranBefore) ||
+		strings.Contains(log.String(), "y/accepted: "+ranBefore) {
+		t.Errorf("log = %q, want x/upgrade alone to have run before a change", log.String())
+	}
+}
+
+// A Network generator that failed runs again once what it waited for is there,
+// as any other does, and no more once it succeeded.
+func TestReconcileNetworkFailed(t *testing.T) {
+	const pinGen = "a/pin"
+
+	f := &fake{
+		files: map[string]string{inFile: "1", "ready": "", outFile: ""},
+		gens: func(map[string]string) map[string]fakeGen {
+			pin := copies(inFile, outFile, "+")
+			pin.Files.Network = true
+			pin.Files.Inputs = append(pin.Files.Inputs, "ready")
+			pin.fail = func(files map[string]string) error {
+				if files["ready"] != isReady {
+					return GeneratorError{Err: errors.New("not ready")}
+				}
+
+				return nil
+			}
+			// Each reads what the other writes, so neither orders the other,
+			// and pin runs first by name.
+			ready := copies(inFile, "ready", "")
+			ready.writeOnly("ready", isReady)
+			ready.Files.Inputs = append(ready.Files.Inputs, outFile)
+
+			return map[string]fakeGen{pinGen: pin, readyGen: ready}
+		},
+	}
+
+	var log strings.Builder
+
+	err := Settle[delta](context.Background(), f, delta{inFile: "1"},
+		Options{Network: true, Log: &log})
+	if err != nil || f.files[outFile] != copiedOnce {
+		t.Errorf("reconcile = %v giving %q, want 1+", err, f.files[outFile])
+	}
+
+	if strings.Contains(log.String(), ranBefore) {
+		t.Errorf("log = %q, want none to have run before a change", log.String())
+	}
+
+	if want := []string{pinGen, readyGen, pinGen, readyGen}; !slices.Equal(f.ran, want) {
+		t.Errorf("ran %v, want %v", f.ran, want)
 	}
 }
 
