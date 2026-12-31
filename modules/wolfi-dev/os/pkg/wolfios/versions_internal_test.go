@@ -9,8 +9,12 @@ import (
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 )
 
-// fixVersion is the version of a Wolfi package that fixes an advisory here.
-const fixVersion = "3.1.7-r0"
+// pinnedVersion is the version of a Wolfi package that is pinned here, and fixVersion one
+// that fixes an advisory.
+const (
+	pinnedVersion = "3.1.6-r3"
+	fixVersion    = "3.1.7-r0"
+)
 
 // Floor moves a pin to the highest fix above it, in apk's order rather than
 // the strings', and never below the pin.

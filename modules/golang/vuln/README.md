@@ -339,7 +339,7 @@ in it, and Restates tells whether an attested document already states the same.
 | [`dagger check vuln-validate/crates`](cmd/validate/crates.go#L72)                         | fails when a pinned crate locks a dependency that a later version fixes      |
 | `dagger check vuln-validate/modules/vulnerabilities`                                      | fails when the module's code reaches a known vulnerability                   |
 | [`dagger check vuln-validate/npm`](cmd/validate/npm.go#L70)                               | fails when an npm tool locks a package version that a later version fixes    |
-| [`dagger check vuln-validate/packages`](cmd/validate/packages.go#L59)                     | fails when a pinned Wolfi package has a vulnerability a later version fixes  |
+| [`dagger check vuln-validate/packages`](cmd/validate/packages.go#L60)                     | fails when a pinned Wolfi package has a vulnerability a later version fixes  |
 | [`dagger check vuln-validate/planted`](cmd/validate/planted.go#L82)                       | fails when a check of this module misses a planted vulnerability             |
 | [`dagger generate --generator=govulncheck/version -y`](cmd/govulncheck/main.go#L443)      | writes version.json: the first of --version, -version and version            |
 | `dagger generate --generator=govulncheck/wolfi-lock -y`                                   | writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,         |

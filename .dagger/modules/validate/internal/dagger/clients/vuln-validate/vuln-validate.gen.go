@@ -383,7 +383,7 @@ func (r *VulnValidate) Npm(ws *Workspace) *Check { // vuln-validate (../../npm.g
 // Its receipt examines each pinned Wolfi package version that it judged, as
 // pkg:apk/wolfi/<name>@<version>, and finds each with a vulnerability a later
 // version fixes. A note says which day advisories.json was written.
-func (r *VulnValidate) Packages(ws *Workspace) *Check { // vuln-validate (../../packages.go:59:1)
+func (r *VulnValidate) Packages(ws *Workspace) *Check { // vuln-validate (../../packages.go:60:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("packages")
 	q = q.Arg("ws", ws)

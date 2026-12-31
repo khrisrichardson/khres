@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
+	wolfi "github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/vulnerability"
 )
 
 // Versions of the Wolfi package the verdict tests pin and fix.
@@ -33,7 +33,7 @@ func TestPackagesVerdict(t *testing.T) {
 
 	tests := map[string]struct {
 		fixed       map[string][]string
-		unpublished wolfios.Unpublished
+		unpublished wolfi.Unpublished
 		want        []string
 	}{
 		"no vulnerabilities":  {},
@@ -57,12 +57,12 @@ func TestPackagesVerdict(t *testing.T) {
 		},
 		"a fix the index lacks": {
 			fixed:       map[string][]string{nextNode: {cga1}},
-			unpublished: wolfios.Unpublished{Source: listedBy},
+			unpublished: wolfi.Unpublished{Source: listedBy},
 			want:        []string{"which " + nextNode + " fixes, but Wolfi's index has neither", listedBy},
 		},
 		"a fix the index has a later version of": {
 			fixed:       map[string][]string{nextNode: {cga1}},
-			unpublished: wolfios.Unpublished{Next: laterNode, Source: listedBy},
+			unpublished: wolfi.Unpublished{Next: laterNode, Source: listedBy},
 			want:        []string{"is affected by CGA-1, which " + laterNode + " fixes: move its pin"},
 		},
 		"unparsable version": {
@@ -72,9 +72,9 @@ func TestPackagesVerdict(t *testing.T) {
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			fixes := &wolfios.Fixes{Packages: map[string]map[string][]string{node: tt.fixed}}
+			fixes := &wolfi.Fixes{Packages: map[string]map[string][]string{node: tt.fixed}}
 			if tt.unpublished.Source != "" {
-				fixes.Unpublished = map[string]map[string]wolfios.Unpublished{
+				fixes.Unpublished = map[string]map[string]wolfi.Unpublished{
 					node: {nextNode: tt.unpublished},
 				}
 			}
