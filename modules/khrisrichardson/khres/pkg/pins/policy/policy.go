@@ -21,8 +21,10 @@
 //
 // It also names the workspace's private Go modules, in Renovate's env option, since
 // what looks a pin up must not ask a public host about one, and there too the module proxies
-// and the checksum database that Go asks in place of the public ones. And it names the
-// mirrors of a public registry, in its registryAliases, since a public host may be asked
+// and the checksum database that Go asks in place of the public ones. A rule names the
+// registry that npm's packages, crates or Wolfi's packages are read from in place of the
+// public one, by its registryUrls. And the policy names the mirrors of a public registry
+// that a pin or a lock may name, in its registryAliases, since a public host may be asked
 // about what is there.
 package policy
 
@@ -194,6 +196,9 @@ type Rule struct {
 	// MatchFileNames are the files the pins are in, from the workspace's root, or
 	// patterns of them. They tell apart two pins of one package.
 	MatchFileNames []string `yaml:"matchFileNames"`
+	// MatchDatasources are the kinds of registry that the pins' packages are of, by
+	// Renovate's names: npm, crate or apk.
+	MatchDatasources []string `yaml:"matchDatasources"`
 	// MatchJsonata is the day the rule holds until, in UTC, as the one condition
 	// $now() < '2027-06-01'. That day it no longer holds. Renovate reads JSONata, where
 	// $now() is the time of the run.
@@ -223,6 +228,10 @@ type Rule struct {
 	// the others there.
 	// The name null takes a pin out of the group an earlier rule put it in.
 	GroupName yaml.Node `yaml:"groupName"`
+	// RegistryURLs is the one address that the packages of the rule's one datasource are read
+	// from, in the form Renovate has for it, and no public registry is then asked about one.
+	// RegistryFor reads it.
+	RegistryURLs []string `yaml:"registryUrls"`
 }
 
 // Update is what the rules say of one pin.
@@ -445,7 +454,8 @@ func (p *Policy) namesNone(pins []marker.Pin, about func(r *Rule) bool) error {
 		}
 
 		matched := slices.ContainsFunc(pins, func(pin marker.Pin) bool { return r.matches(&pin) })
-		if !matched && len(errs) == before {
+		// A registry named for every package of its kind holds for those that a lock has too.
+		if !matched && len(errs) == before && (r.RegistryURLs == nil || r.MatchDepNames != nil) {
 			errs = append(errs, fmt.Errorf("%s: no pin of those packages is in those files", p.name(i)))
 		}
 	}
@@ -465,7 +475,8 @@ func (r *Rule) matches(pin *marker.Pin) bool {
 	}
 
 	return among(r.MatchDepNames, func(name string) bool { return matchPin(name, pin) }) &&
-		among(r.MatchFileNames, func(name string) bool { return match(name, pin.File) })
+		among(r.MatchFileNames, func(name string) bool { return match(name, pin.File) }) &&
+		among(r.MatchDatasources, func(name string) bool { return name == datasourceOf(pin.Purl) })
 }
 
 // untilDay matches the condition of a rule that holds until a day.
@@ -522,7 +533,7 @@ func (r *Rule) moves() bool {
 // states reports whether r says anything of the pins it matches.
 func (r *Rule) states() bool {
 	return r.moves() || r.DependencyDashboardApproval != nil || r.Enabled != nil ||
-		!r.GroupName.IsZero()
+		!r.GroupName.IsZero() || r.RegistryURLs != nil
 }
 
 // check returns why r is not one a lookup can follow, or nil.
@@ -531,14 +542,15 @@ func (r *Rule) check() error {
 		return errors.New("it has no description; say why it is there")
 	}
 
-	if len(r.MatchDepNames)+len(r.MatchFileNames) == 0 {
-		return errors.New("it matches every pin; state matchDepNames or matchFileNames")
+	if len(r.MatchDepNames)+len(r.MatchFileNames)+len(r.MatchDatasources) == 0 {
+		return errors.New("it matches every pin; state matchDepNames, matchFileNames or " +
+			"matchDatasources")
 	}
 
 	if !r.states() {
 		return errors.New("it states nothing; state allowedVersions, ignoreUnstable, " +
-			"minimumReleaseAge, minimumReleaseAgeBehaviour, dependencyDashboardApproval, enabled " +
-			"or groupName")
+			"minimumReleaseAge, minimumReleaseAgeBehaviour, dependencyDashboardApproval, enabled, " +
+			"groupName or registryUrls")
 	}
 
 	for _, name := range slices.Concat(r.MatchDepNames, r.MatchFileNames) {
@@ -548,6 +560,10 @@ func (r *Rule) check() error {
 	}
 
 	if _, err := r.until(); err != nil {
+		return err
+	}
+
+	if err := r.checkRegistry(); err != nil {
 		return err
 	}
 

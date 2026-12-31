@@ -1349,3 +1349,79 @@ func TestAsked_Hosts(t *testing.T) {
 		}
 	}
 }
+
+// A package is asked about at the registry that the policy names, in a run that may ask none
+// of the public hosts of its kind, and a pin's own registry counts before that.
+func TestAsk_Registries(t *testing.T) {
+	const (
+		rules = `packageRules:
+- {description: a, matchDatasources: [npm], registryUrls: ['https://npm.example/m/']}
+- {description: b, matchDatasources: [crate], registryUrls: ['sparse+https://crates.example/i/']}
+- {description: c, matchDatasources: [apk], registryUrls: ['https://apk.example/os?arch=x86_64']}
+`
+		team = "https://team.example/npm"
+	)
+
+	own := pinned(t, "pkg:npm/%40o/a?repository_url="+team, "1.0.0")
+	own.Registry = team
+
+	pins := []Pin{
+		pinned(t, "pkg:npm/%40o/a", "1.0.0"), pinned(t, "pkg:cargo/widget", "1.0.0"),
+		pinned(t, "pkg:apk/wolfi/git", "2.50.0-r0"), own, pinned(t, "pkg:cargo/gadget", "1.0.0"),
+	}
+
+	type question struct {
+		datasource, name, url string
+		barred                []string
+	}
+
+	want := map[string]question{
+		"npm.example":  {npm, "@o/a", "https://npm.example/m", []string{policy.NpmRegistry}},
+		"team.example": {npm, "@o/a", team, nil},
+		"crates.example": {
+			policy.DatasourceCrate, "widget", "sparse+https://crates.example/i/",
+			marker.PublicHosts("pkg:cargo/widget"),
+		},
+		"apk.example": {
+			policy.DatasourceApk, "git", "https://apk.example/os?arch=x86_64",
+			marker.PublicHosts("pkg:apk/wolfi/git"),
+		},
+	}
+
+	got := map[string]question{}
+	a := asking(t, rules, pins...)
+
+	for i := range a.Runs {
+		var (
+			packages []asked
+			config   configuration
+		)
+
+		run := &a.Runs[i]
+		if err := errors.Join(json.Unmarshal([]byte(run.Packages), &packages),
+			json.Unmarshal([]byte(run.Config), &config)); err != nil {
+			t.Fatal(err)
+		}
+
+		q := question{packages[0].Datasource, packages[0].PackageName, packages[0].RegistryURL, nil}
+
+		for _, rule := range config.HostRules {
+			if rule.Enabled {
+				t.Errorf("%s: %+v bars nothing", run.Registry, rule)
+			}
+
+			q.barred = append(q.barred,
+				strings.TrimSuffix(strings.TrimPrefix(rule.MatchHost, "https://"), "/"))
+		}
+
+		got[run.Registry] = q
+	}
+
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("asked %+v; want %+v", got, want)
+	}
+
+	if got := a.NpmRegistries("npm.example"); len(got) != 1 || got[0] != "https://npm.example/m" {
+		t.Errorf("the registries that a token may be of = %v", got)
+	}
+}

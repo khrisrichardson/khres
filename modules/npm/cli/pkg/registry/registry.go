@@ -49,8 +49,10 @@ type Registry struct {
 	// from npm_config_registry or NPM_CONFIG_REGISTRY, and Default otherwise.
 	URL string
 	// Token, when set, authenticates to the registry, as an npm token does;
-	// NPM_TOKEN gives it when empty.
+	// NPM_TOKEN gives it when empty, unless TokenOnly is set.
 	Token string
+	// TokenOnly has no request carry NPM_TOKEN, which says nothing of whose token it is.
+	TokenOnly bool
 }
 
 // Document is the part of a package's document that is read.
@@ -115,7 +117,13 @@ func (r *Registry) Document(ctx context.Context, name string) (*Document, error)
 		strings.Replace(url.PathEscape(name), "%40", "@", 1)
 
 	header := http.Header{"Accept": {full}}
-	if token := cmp.Or(r.Token, os.Getenv("NPM_TOKEN")); token != "" {
+
+	token := r.Token
+	if token == "" && !r.TokenOnly {
+		token = os.Getenv("NPM_TOKEN")
+	}
+
+	if token != "" {
 		header.Set("Authorization", "Bearer "+token)
 	}
 

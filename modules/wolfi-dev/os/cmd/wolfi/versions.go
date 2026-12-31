@@ -8,6 +8,7 @@ import (
 	"errors"
 	"maps"
 	"slices"
+	"strings"
 
 	"chainguard.dev/apko/pkg/apk/apk"
 )
@@ -17,17 +18,22 @@ import (
 // Each is a name=version, as apk add takes it, in the order of the names. A
 // package Wolfi does not have gives none.
 //
-// It reads Wolfi's index for each architecture the lock covers, from the
-// repositories the pinned image's apk reads, and fails when one of the image's
-// keys does not verify an index's signature. A version counts only when the index
-// of every architecture has it, as a pin is installed on each. One Wolfi withdrew
-// is in no index. It says that a version is published, and checks no package's
-// content, which the lock's checksums do.
+// It reads Wolfi's index for each architecture the lock covers, from the repositories
+// the pinned image's apk reads, and fails when one of the image's keys does not verify
+// an index's signature. A version counts only when the index of every architecture has
+// it, as a pin is installed on each. One Wolfi withdrew is in no index. With another
+// repository, it reads that one's indexes and asks Wolfi nothing, and the same keys
+// verify them, so it has to be a mirror of Wolfi's. It says that a version is published,
+// and checks no package's content, which the lock's checksums do.
 // +cache="session"
 func (*Wolfi) Versions(
 	ctx context.Context,
 	// The packages' names, such as cosign-3.
 	names []string,
+	// The address of the repository to read in place of the image's, such as
+	// https://apk.example.com/os.
+	// +optional
+	repository string,
 ) ([]string, error) {
 	indexes := make([][]apk.NamedIndex, 0, len(lockPlatforms))
 
@@ -35,6 +41,10 @@ func (*Wolfi) Versions(
 		_, repositories, keys, err := baseConfig(ctx, wolfiBasePin, platform)
 		if err != nil {
 			return nil, err
+		}
+
+		if repository != "" {
+			repositories = []string{strings.TrimSuffix(repository, "/")}
 		}
 
 		read, err := readIndexes(ctx, repositories, keys, apkArchitecture(platform))

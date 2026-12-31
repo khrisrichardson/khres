@@ -154,15 +154,17 @@ packageRules:
 ```
 
 A rule matches its pins by the purls their markers write, `matchDepNames`, or
-their files, `matchFileNames`, each exact or a pattern with `*` and `**`. It
-states a SemVer range or `"*"`, `allowedVersions`; whether pre-releases count,
-`ignoreUnstable: false`; the days a release waits, `minimumReleaseAge: 7 days`;
-that a release with no known date may move the pin,
+their files, `matchFileNames`, each exact or a pattern with `*` and `**`, or by
+the kind of registry they are of, `matchDatasources`: `npm`, `crate` or `apk`.
+It states a SemVer range or `"*"`, `allowedVersions`; whether pre-releases
+count, `ignoreUnstable: false`; the days a release waits,
+`minimumReleaseAge: 7 days`; that a release with no known date may move the pin,
 `minimumReleaseAgeBehaviour: timestamp-optional`; that no release moves the pin
-until someone approves it, `dependencyDashboardApproval: true`; or that
-something else moves the pin, `enabled: false`. Any other option is an error. A
-pin whose line names a kustomize Transformer follows that alone, but for whether
-it waits for approval or something else moves it.
+until someone approves it, `dependencyDashboardApproval: true`; that something
+else moves the pin, `enabled: false`; or where its package is read from,
+[`registryUrls`](#registries-of-your-own). Any other option is an error. A pin
+whose line names a kustomize Transformer follows that alone, but for whether it
+waits for approval or something else moves it.
 
 Above the rules, `minimumReleaseAge` states how long a release waits where no
 rule says otherwise, as Renovate's option of that name does at the top of its
@@ -543,6 +545,61 @@ env:
 read Go modules there. Each value has
 [the meaning that Go gives it](../../../../golang/go/README.md#a-module-proxy-of-your-own),
 and the checks take both as settings.
+
+### Registries of your own
+
+npm packages, crates and Wolfi's packages can be read from another registry than
+the public one, such as a mirror in a network that can't reach it. A rule of
+`update-policy.yaml` names it, by Renovate's
+[`registryUrls`](https://docs.renovatebot.com/configuration-options/#registryurls):
+
+```yaml
+packageRules:
+- description: npm is read from our mirror
+  matchDatasources: [npm]
+  registryUrls: ["https://npm.example.com/mirror"]
+- description: So is crates.io
+  matchDatasources: [crate]
+  registryUrls: ["sparse+https://crates.example.com/index/"]
+- description: And Wolfi
+  matchDatasources: [apk]
+  registryUrls: ["https://apk.example.com/os?arch=x86_64"]
+```
+
+`lookup`, `apply` and `advisories` then ask that registry, and so do the checks
+of [`vuln-validate`](../../../../golang/vuln/README.md) in a workspace with no
+`advisories.json`. None asks the public one about those packages, not even when
+the one named fails: the pin is then reported as not looked up, and a check
+could not run.
+
+- A rule has one datasource and one address, in the form shown, which is
+  Renovate's. For Wolfi, every architecture is read below that address, though
+  it names one.
+- `matchDepNames` narrows a rule to some npm packages or crates, as
+  `pkg:npm/@team/**`, and the last rule that matches a package counts. Wolfi's
+  packages are in one index, so a rule for them is for all. `matchFileNames` and
+  `matchJsonata` are refused beside `registryUrls`.
+- A pin whose purl has a `repository_url` of its own is read there, whatever a
+  rule says. `registryAliases` is the other way around: it says which registries
+  that a pin or a lock names are
+  [mirrors of the public one](#mirrors-of-public-registries), and `registryUrls`
+  says where the public one's packages are read.
+- An address with a user or a password is refused, since the file is committed.
+  An npm registry gets the token that the [`npmrc`](#a-private-npm-registry)
+  setting has for its address, and no other. There is no setting for a login to
+  a registry of crates or Wolfi's packages.
+- What fixes a package's content stays. A crate has to be what the registry's
+  index says, and Wolfi's keys have to verify the index that `apply` reads.
+- A registry of crates says in its `config.json` where they are downloaded from.
+  When that is crates.io, a check that needs a crate's `Cargo.lock` ends as
+  could not run. A copy of the index has to have an address of its own there.
+- `lookup` reads a crate version's date from the index. When the registry's
+  index leaves it out, crates.io isn't asked for it: the version waits, and the
+  report says `host-disabled`.
+- A redirect is followed to wherever the registry sends it.
+
+osv.dev is still asked for the vulnerabilities themselves. A workspace that
+can't reach it has `advisories.json` written where it can be reached.
 
 ### A private npm registry
 

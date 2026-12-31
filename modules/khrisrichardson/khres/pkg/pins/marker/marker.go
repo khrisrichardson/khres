@@ -190,6 +190,17 @@ var publicRegistries = map[string][]string{
 	packageurl.TypeNPM:            {"registry.npmjs.org"},
 }
 
+// PublicHosts returns the hosts of the public registry of the type of purl, or none when it
+// has no such registry.
+func PublicHosts(purl string) []string {
+	of, err := packageurl.FromString(purl)
+	if err != nil {
+		return nil
+	}
+
+	return slices.Clone(publicOf(&of))
+}
+
 // OtherRegistry returns the repository_url of purl, or else its download_url, and true, when
 // that is no address of the public registry of its type. The public one may have a package of
 // that name too, which is another's. An image's purl always names its registry, and a generic

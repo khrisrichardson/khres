@@ -29,6 +29,9 @@ type source struct {
 	datasource, name, url, versioning string
 	// value and digest are the version, and what fixes its content.
 	value, digest string
+	// barred are the hosts of the public registry of the package, when the update policy names
+	// another in its place. A mirror may send Renovate to one, and none is to be asked.
+	barred []string
 	// undated is true of a registry that does not say when a version was published.
 	undated bool
 }
@@ -42,14 +45,18 @@ const (
 )
 
 // wolfi is the index of Wolfi's packages. Every architecture has the same versions.
-const wolfi = "https://packages.wolfi.dev/os?arch=x86_64"
+const wolfi = "https://packages.wolfi.dev/os" + wolfiQuery
+
+// wolfiQuery is what Renovate has after the address of an index of Wolfi's packages.
+const wolfiQuery = "?arch=x86_64"
 
 // sourceOf returns where p is looked up, and why nowhere when it is. That is never at another
 // registry than the one its purl names, or says that it is downloaded from, where the same
 // name is another package. An npm package of another registry than npm's own is looked up
-// there when p has its Registry. A Go module is looked up at proxies, those that the update
-// policy names, or at the public one.
-func sourceOf(p *Pin, proxies []policy.ModuleProxy) (source, error) {
+// there when p has its Registry. A Go module is looked up at proxies, those that rules, the
+// update policy, names, or at the public one, and a package of the public registry of its
+// type at the one that rules names in its place, if any.
+func sourceOf(p *Pin, rules *policy.Policy, proxies []policy.ModuleProxy) (source, error) {
 	if p.Module != "" {
 		if p.Untold != nil {
 			return source{}, p.Untold
@@ -73,6 +80,10 @@ func sourceOf(p *Pin, proxies []policy.ModuleProxy) (source, error) {
 
 	if address, ok := p.Archive(); ok {
 		return archiveSource(p, address)
+	}
+
+	if address, ok := rules.RegistryFor(p.Purl); ok {
+		return mirrorSource(p, name, of.Type, address)
 	}
 
 	switch of.Type {
@@ -106,6 +117,32 @@ func sourceOf(p *Pin, proxies []policy.ModuleProxy) (source, error) {
 	}
 
 	return source{}, fmt.Errorf("no registry Renovate reads has %s", p.Purl)
+}
+
+// mirrorSource returns where p, a pin of the package name of kind, a purl's type, is looked up
+// at address, the registry that the update policy names in place of the public one.
+func mirrorSource(p *Pin, name, kind, address string) (source, error) {
+	at, err := url.Parse(address)
+	if err != nil {
+		return source{}, fmt.Errorf("%s: %w", p.Purl, err)
+	}
+
+	from := source{
+		registry: at.Host, datasource: npm, name: name, url: address, value: p.Version,
+		barred: slices.DeleteFunc(marker.PublicHosts(p.Purl), func(host string) bool {
+			return host == at.Host
+		}),
+	}
+
+	switch kind {
+	case packageurl.TypeCargo:
+		from.datasource, from.url = policy.DatasourceCrate, "sparse+"+address+"/"
+	case packageurl.TypeApk:
+		from.datasource, from.url = policy.DatasourceApk, address+wolfiQuery
+		from.name = path.Base(name)
+	}
+
+	return from, nil
 }
 
 // moduleRegistry returns the host that answers of Go modules when proxies are asked: the first

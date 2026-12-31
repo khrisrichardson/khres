@@ -109,6 +109,13 @@ type configuration struct {
 	ConfigMigration        bool                        `json:"configMigration"`
 	OSVVulnerabilityAlerts bool                        `json:"osvVulnerabilityAlerts"`
 	LogLevelRemap          []logLevel                  `json:"logLevelRemap"`
+	HostRules              []hostRule                  `json:"hostRules,omitempty"`
+}
+
+// hostRule has Renovate ask a host, or not.
+type hostRule struct {
+	MatchHost string `json:"matchHost"`
+	Enabled   bool   `json:"enabled"`
 }
 
 // logLevel has Renovate log the messages that match at another level.
@@ -187,7 +194,7 @@ func Ask(pins []Pin, rules *policy.Policy) (*Asked, error) {
 			continue
 		}
 
-		a.sources[i], a.unasked[i] = sourceOf(&pins[i], a.proxies)
+		a.sources[i], a.unasked[i] = sourceOf(&pins[i], rules, a.proxies)
 		if a.unasked[i] == nil {
 			of[a.sources[i].registry] = append(of[a.sources[i].registry], i)
 		}
@@ -333,6 +340,19 @@ func (a *Asked) Hosts(registry string) []string {
 	return hosts
 }
 
+// barring returns rules with one that has Renovate ask nothing of each of hosts.
+func barring(rules []hostRule, hosts []string) []hostRule {
+	for _, host := range hosts {
+		// An address and not a host alone, which would be every host below it too.
+		bar := hostRule{MatchHost: "https://" + host + "/"}
+		if !slices.Contains(rules, bar) {
+			rules = append(rules, bar)
+		}
+	}
+
+	return rules
+}
+
 // run returns what registry is asked about the pins at.
 func (a *Asked) run(registry string, at []int, rules *policy.Policy) (Run, error) {
 	config := configuration{
@@ -394,6 +414,8 @@ func (a *Asked) run(registry string, at []int, rules *policy.Policy) (Run, error
 		if from.datasource == images && update.AllowedVersions == "" {
 			question.Versioning = cmp.Or(patchVersioning(from.value), from.versioning)
 		}
+
+		config.HostRules = barring(config.HostRules, from.barred)
 
 		config.PackageRules = append(config.PackageRules, rule)
 		packages = append(packages, question)

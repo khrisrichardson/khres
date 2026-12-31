@@ -67,7 +67,7 @@ func pinOf(purl, version string) string {
 }
 
 // controls returns the controls of each check, given the planted database.
-func controls(database *dagger.Directory) ([]control.Control, error) {
+func controls(ctx context.Context, database *dagger.Directory) ([]control.Control, error) {
 	// Every Go is above this one's fix, so nothing reaches its advisory.
 	fixed, err := plantedAdvisory(plantedReached, "Getwd", "1.0.1")
 	if err != nil {
@@ -77,10 +77,15 @@ func controls(database *dagger.Directory) ([]control.Control, error) {
 	old := core.NewDirectory().WithNewFile(plantedReached+".json", fixed)
 	v := &VulnValidate{Database: database}
 
+	registries, err := registryControls(ctx, v)
+	if err != nil {
+		return nil, err
+	}
+
 	return slices.Concat(
 		moduleControls(database, old), binaryControls(database, old),
 		acceptedBinariesControls(v.AcceptedBinaries), packagesControls(v.Packages),
-		cratesControls(v.Crates), npmControls(v.Npm),
+		cratesControls(v.Crates), npmControls(v.Npm), registries,
 	), nil
 }
 
@@ -302,6 +307,15 @@ func cratesControls(check workspaceCheck) []control.Control {
 	}
 }
 
+// plantedLock returns a package-lock.json, of lockVersion, that installs version of the package
+// name.
+func plantedLock(lockVersion, name, version string) string {
+	return `{"lockfileVersion": ` + lockVersion + `, "packages": {
+"": {"dependencies": {"` + name + `": "` + version + `"}},
+"node_modules/` + name + `": {"version": "` + version + `"}}}
+`
+}
+
 // npmControls returns the controls of check, which reads the locks of npm tools.
 func npmControls(check workspaceCheck) []control.Control {
 	const (
@@ -310,10 +324,7 @@ func npmControls(check workspaceCheck) []control.Control {
 	)
 
 	lockOf := func(lockVersion, version string) string {
-		return `{"lockfileVersion": ` + lockVersion + `, "packages": {
-"": {"dependencies": {"` + name + `": "` + version + `"}},
-"node_modules/` + name + `": {"version": "` + version + `"}}}
-`
+		return plantedLock(lockVersion, name, version)
 	}
 
 	on := func(lockVersion, version string) func(context.Context) error {

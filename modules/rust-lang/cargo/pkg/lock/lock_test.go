@@ -6,6 +6,7 @@ package lock_test
 import (
 	"archive/tar"
 	"bytes"
+	"cmp"
 	"compress/gzip"
 	"crypto/sha256"
 	"errors"
@@ -32,6 +33,9 @@ version = "0.10.66"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 `
 )
+
+// locked is what openssl reads as.
+var locked = []lock.Package{{Name: "openssl", Version: "0.10.66"}}
 
 // archive returns a gzipped tar archive holding files, as a .crate file does.
 func archive(t *testing.T, files map[string]string) []byte {
@@ -126,7 +130,7 @@ func TestPublished(t *testing.T) {
 			t.Errorf("%s: Published = %v; want an error saying %q", name, err, tt.says)
 		}
 
-		want := []lock.Package{{Name: "openssl", Version: "0.10.66"}}
+		want := locked
 		if tt.says == "" && !tt.none && (err != nil || !slices.Equal(got, want)) {
 			t.Errorf("%s: Published = %+v, %v; want %+v", name, got, err, want)
 		}
@@ -161,7 +165,7 @@ source = "git+https://example.com/forked#abc"
 		t.Fatal(err)
 	}
 
-	want := []lock.Package{{Name: "openssl", Version: "0.10.66"}, {Name: "tokio", Version: "1.36.0"}}
+	want := append(slices.Clone(locked), lock.Package{Name: "tokio", Version: "1.36.0"})
 	if !slices.Equal(got, want) {
 		t.Errorf("Packages = %+v, want %+v", got, want)
 	}
@@ -183,5 +187,55 @@ func TestPackages_Version(t *testing.T) {
 
 	if _, err := lock.Packages([]byte("[")); err == nil {
 		t.Error("Packages read what is not TOML")
+	}
+}
+
+// A mirror's crate is read from where its own config.json says, checked as crates.io's is, and
+// crates.io is asked for nothing, not even when the mirror sends cargo there.
+func TestPublishedIn(t *testing.T) {
+	const index = "https://crates.example.com/index"
+
+	file := archive(t, map[string]string{own: "version = 4\n" + openssl})
+	sum := fmt.Sprintf("%x", sha256.Sum256(file))
+
+	line := func(sum string) []byte {
+		return []byte(`{"vers":"` + version + `","cksum":"` + sum + `"}`)
+	}
+
+	const from = "https://dl.example.com"
+
+	for name, tt := range map[string]struct{ config, sum, says string }{
+		"its lock":          {config: `{"dl": "` + from + `/{crate}/{sha256-checksum}"}`},
+		"another file":      {config: `{"dl": "` + from + `/file"}`, sum: "bb", says: "index's bb"},
+		"a crate elsewhere": {config: `{"dl": "` + from + `"}`, says: "download the crate"},
+		"crates.io's own": {
+			config: `{"dl": "https://static.crates.io/crates"}`, says: "from crates.io itself",
+		},
+		"no address": {config: `{}`, says: "has no dl"},
+		"no JSON":    {config: `<`, says: "parse " + index + "/config.json"},
+		"no config":  {says: "read where the index has crates downloaded from"},
+	} {
+		files := serves{
+			index + "/to/ol/tool":                                    line(cmp.Or(tt.sum, sum)),
+			from + "/tool/" + sum:                                    file,
+			from + "/file/tool/0.10.0/download":                      file,
+			"https://index.crates.io/to/ol/tool":                     line(sum),
+			"https://static.crates.io/crates/tool/tool-0.10.0.crate": file,
+			"https://static.crates.io/crates/tool/0.10.0/download":   file,
+		}
+		if tt.config != "" {
+			files[index+"/config.json"] = []byte(tt.config)
+		}
+
+		got, err := lock.PublishedIn(t.Context(), &http.Client{Transport: files}, index, tool, version)
+
+		if tt.says != "" && (err == nil || !strings.Contains(err.Error(), tt.says)) {
+			t.Errorf("%s: PublishedIn = %+v, %v; want an error saying %q", name, got, err, tt.says)
+		}
+
+		want := locked
+		if tt.says == "" && (err != nil || !slices.Equal(got, want)) {
+			t.Errorf("%s: PublishedIn = %+v, %v; want %+v", name, got, err, want)
+		}
 	}
 }

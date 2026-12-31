@@ -78,7 +78,7 @@ func (p *Pins) Advisories(
 
 	pinned := treedirectory.Tree{Directory: source}
 
-	asking, err := withModuleProxies(ctx, pinned)
+	asking, err := withRegistries(ctx, pinned)
 	if err != nil {
 		return nil, err
 	}
@@ -91,12 +91,17 @@ func (p *Pins) Advisories(
 	return treedirectory.Edit(ctx, source, tree.Edits{tree.Write(advisoriesFile, string(contents))})
 }
 
-// withModuleProxies returns ctx in which the source of the Go modules' advisories reads them
-// from the module proxies that source's update policy names.
-func withModuleProxies(ctx context.Context, source tree.Tree) (context.Context, error) {
+// withRegistries returns ctx in which what reads a package reads it from the registry, or
+// the module proxies, that source's update policy names.
+func withRegistries(ctx context.Context, source tree.Tree) (context.Context, error) {
 	rules, err := policy.Stated(ctx, source)
-	if err != nil || rules.Env.GoProxy == "" {
+	if err != nil {
 		return ctx, err
+	}
+
+	ctx = policy.With(ctx, rules)
+	if rules.Env.GoProxy == "" {
+		return ctx, nil
 	}
 
 	proxies, err := policy.ModuleProxies(rules.Env.GoProxy)

@@ -26,16 +26,20 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories/marked"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 	cargolock "github.com/khrisrichardson/khres/modules/rust-lang/cargo/pkg/lock"
 
 	"dagger/vuln-validate/internal/dagger"
 )
 
 // cratesFiles is what Crates reads: any OpenVEX documents, which accept
-// vulnerabilities, the pins, and the workspace's advisories, or, with none, crates.io and
-// osv.dev, which change with no change here.
+// vulnerabilities, the pins, and the workspace's advisories, or, with none, osv.dev and
+// crates.io, or the registry that the update policy names in its place, which change with no
+// change here.
 var cratesFiles = declaration.Files{
-	Inputs:  []string{vex.OptionalDocuments, khrespins.MarkedFiles, advisories.Recording},
+	Inputs: []string{
+		vex.OptionalDocuments, khrespins.MarkedFiles, advisories.Recording, policy.File,
+	},
 	Network: true,
 }
 
@@ -50,13 +54,14 @@ var cratesFiles = declaration.Files{
 // advisories.json says what each pinned version locks and which vulnerabilities affect
 // that, and Crates reads no network. A crate that the file was not asked about ends it
 // as could not run. Without the file Crates reads that Cargo.lock from the .crate file
-// crates.io serves, checked against the SHA-256 in the crates.io index, and asks
-// osv.dev. One no version fixes yet, such as a notice that a crate is unmaintained, does
-// not fail. One a later version fixes can only clear when the crate's own release locks
-// that version, so the pin moves to such a release, or OpenVEX statements accept the
-// crate's vulnerabilities by ID, with why. An accepted vulnerability fails once the
-// crate's dependencies no longer have it, so the statements never outlive their
-// findings, and a new ID fails until one accepts it.
+// crates.io serves, or the registry that registryUrls of update-policy.yaml names in its
+// place, checked against the SHA-256 in the registry's index, and asks osv.dev. One no
+// version fixes yet, such as a notice that a crate is unmaintained, does not fail. One a
+// later version fixes can only clear when the crate's own release locks that version, so
+// the pin moves to such a release, or OpenVEX statements accept the crate's
+// vulnerabilities by ID, with why. An accepted vulnerability fails once the crate's
+// dependencies no longer have it, so the statements never outlive their findings, and a
+// new ID fails until one accepts it.
 //
 // Its receipt examines each pinned crate version that it judged, as pkg:cargo/<name>@<version>, or,
 // in a workspace that pins none, each file whose pins it read. It finds each crate with
