@@ -20,10 +20,13 @@ import (
 )
 
 // MarkedPatterns are what Mismarked, Marked, MarkedAlone and Markers read: the YAML, Go
-// and TOML files and the shell scripts, any of which may hold a marked pin, and the
-// .krmignore.
-var MarkedPatterns = slices.Concat(Patterns,
-	[]string{"**/*.go", "**/*.toml", "**/*.sh", "**/*.bash"})
+// and TOML files, the shell scripts and the Dockerfiles, any of which may hold a marked pin,
+// and the .krmignore.
+var MarkedPatterns = slices.Concat(Patterns, []string{
+	"**/*.go", "**/*.toml", "**/*.sh", "**/*.bash",
+	"**/Dockerfile", "**/Dockerfile.*", "**/*.Dockerfile", "**/*.dockerfile",
+	"**/Containerfile", "**/Containerfile.*",
+})
 
 // setsNothing reports whether no setter writes file, by its name: in any but YAML, a
 // setter's text is prose.

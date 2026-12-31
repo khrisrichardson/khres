@@ -50,13 +50,12 @@ func pinsBeside(contents string, comments, values []text, kind string) ([]held, 
 		}
 
 		// A comment alone on its line that says something before a marker is text.
-		said := strings.TrimSpace(strings.TrimPrefix(c.raw, "#"))
-		if strings.TrimSpace(c.before(contents)) == "" && !strings.HasPrefix(said, Key.Search()) {
+		if strings.TrimSpace(c.before(contents)) == "" && !startsMarked(c.raw) {
 			continue
 		}
 
-		if strings.Contains(c.raw, setters.Default.Search()) {
-			return nil, at(c.start, fmt.Errorf("no setter writes %s: write the marker alone", kind))
+		if err := noSetter(c.raw, kind); err != nil {
+			return nil, at(c.start, err)
 		}
 
 		pin, err := pinBeside(contents, c, values)
@@ -68,6 +67,36 @@ func pinsBeside(contents string, comments, values []text, kind string) ([]held, 
 	}
 
 	return pins, nil
+}
+
+// startsMarked reports whether comment starts with a marker.
+func startsMarked(comment string) bool {
+	said := strings.TrimSpace(strings.TrimPrefix(comment, "#"))
+
+	return strings.HasPrefix(said, Key.Search())
+}
+
+// noSetter refuses comment, which holds a marker, when it names a setter too, since none
+// writes a file of kind.
+func noSetter(comment, kind string) error {
+	if strings.Contains(comment, setters.Default.Search()) {
+		return fmt.Errorf("no setter writes %s: write the marker alone", kind)
+	}
+
+	return nil
+}
+
+// plainValues returns those of texts that are a plain string.
+func plainValues(texts []text) []Value {
+	var values []Value
+
+	for i := range texts {
+		if texts[i].plain {
+			values = append(values, Value{Line: texts[i].start, Text: texts[i].value})
+		}
+	}
+
+	return values
 }
 
 // pinBeside returns the pin that comment, which holds a marker, makes of the one of values
@@ -85,9 +114,12 @@ func pinBeside(contents string, comment *text, values []text) (held, error) {
 		return held{}, errBeside
 	}
 
-	of := beside[0]
+	return pinnedBy(contents, comment.raw, beside[0])
+}
 
-	pin, _, err := pinOf(comment.raw, of.value)
+// pinnedBy returns the pin that comment, which holds a marker, makes of the value of.
+func pinnedBy(contents, comment string, of *text) (held, error) {
+	pin, _, err := pinOf(comment, of.value)
 	if err != nil {
 		return held{}, err
 	}
