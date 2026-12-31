@@ -13,6 +13,8 @@ import (
 	"log"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -26,6 +28,9 @@ import (
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/roots"
 	"github.com/khrisrichardson/khres/modules/google/go-containerregistry/pkg/login"
 )
+
+// unasked is a registry that no test asks.
+const unasked = "other.example"
 
 // The one login that private accepts.
 const (
@@ -125,7 +130,7 @@ func TestOf(t *testing.T) {
 		}
 	}
 
-	for _, elsewhere := range []string{"registry.example", "other.example", "docker.io"} {
+	for _, elsewhere := range []string{"registry.example", unasked, "docker.io"} {
 		if _, _, ok, err := parse(t, config(port, opens)).Of(elsewhere); ok || err != nil {
 			t.Errorf("the login to %s = %t, %v; want none", elsewhere, ok, err)
 		}
@@ -207,7 +212,7 @@ func TestKeychain(t *testing.T) {
 		return 0
 	}
 
-	if err := ask(config("other.example", opens)); status(err) != http.StatusUnauthorized {
+	if err := ask(config(unasked, opens)); status(err) != http.StatusUnauthorized {
 		t.Errorf("with a login to another registry: %v, want it refused", err)
 	}
 
@@ -246,10 +251,42 @@ func TestTransport(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for to, refused := range map[string]bool{"other.example": false, host: true} {
+	for to, refused := range map[string]bool{unasked: false, host: true} {
 		_, err := remote.Head(repository.Tag("v1"), remote.WithAuthFromKeychain(login.Keychain),
 			remote.WithTransport(login.Transport{Registry: host}),
 			remote.WithContext(login.With(t.Context(), parse(t, config(to, opens)))))
+		if err == nil || strings.Contains(err.Error(), "https alone") != refused {
+			t.Errorf("with a login to %s: %v; want it refused before it is sent: %t", to, err, refused)
+		}
+	}
+
+	if n := tried(); n != 0 {
+		t.Errorf("%d requests came with a login by http", n)
+	}
+}
+
+// A login of this machine's own Docker configuration, which is used when none is given, is not
+// sent by http either, and without one to the registry it is asked as before.
+func TestTransportOwnLogin(t *testing.T) {
+	server, tried := private(t, httptest.NewServer)
+	host := strings.TrimPrefix(server.URL, "http://")
+
+	repository, err := name.NewRepository(host + "/o/x")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for to, refused := range map[string]bool{unasked: false, host: true} {
+		dir := t.TempDir()
+		t.Setenv("DOCKER_CONFIG", dir)
+
+		at, contents := filepath.Join(dir, "config.json"), []byte(config(to, opens))
+		if err := os.WriteFile(at, contents, 0o600); err != nil {
+			t.Fatal(err)
+		}
+
+		_, err := remote.Head(repository.Tag("v1"), remote.WithAuthFromKeychain(login.Keychain),
+			remote.WithTransport(login.Transport{Registry: host}), remote.WithContext(t.Context()))
 		if err == nil || strings.Contains(err.Error(), "https alone") != refused {
 			t.Errorf("with a login to %s: %v; want it refused before it is sent: %t", to, err, refused)
 		}
