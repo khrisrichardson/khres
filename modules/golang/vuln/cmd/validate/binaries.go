@@ -7,7 +7,6 @@ import (
 	"archive/tar"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"maps"
@@ -28,6 +27,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/collection"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery/directory"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
@@ -56,7 +56,7 @@ func (v *VulnValidate) Binaries(
 		return nil, err
 	}
 
-	packages, err := prebuiltPackages(ctx, root)
+	packages, err := prebuiltPackages(ctx, treedirectory.Tree{Directory: root})
 	if err != nil {
 		return nil, err
 	}
@@ -217,7 +217,7 @@ func (v *VulnValidate) AcceptedBinaries(ctx context.Context, ws *dagger.Workspac
 			return err
 		}
 
-		scanned, found, err := binaryFindings(ctx, v.Database, src)
+		scanned, found, err := binaryFindings(ctx, v.Database, treedirectory.Tree{Directory: src})
 		if err != nil {
 			return err
 		}
@@ -243,8 +243,8 @@ func aboutBinaries(all []accepted) []accepted {
 
 // prebuiltPackages returns what src pins of each package with prebuilt
 // binaries, by its Package URL, as PrebuiltPackage's Pinned holds it.
-func prebuiltPackages(ctx context.Context, src *dagger.Directory) (map[string][]string, error) {
-	found, err := prebuilt.Find(ctx, treedirectory.Tree{Directory: src})
+func prebuiltPackages(ctx context.Context, src tree.Tree) (map[string][]string, error) {
+	found, err := prebuilt.Find(ctx, src)
 	if err != nil {
 		return nil, err
 	}
@@ -269,18 +269,13 @@ const scansAtOnce = 4
 
 // binaryFindings returns each Go binary govulncheck scanned among the prebuilt
 // binaries src pins, by name, and what it finds each reaching, as scanPinned
-// does with database.
+// does with database. Where src pins none it finds nothing, and runs no scan.
 func binaryFindings(
-	ctx context.Context, database, src *dagger.Directory,
+	ctx context.Context, database *dagger.Directory, src tree.Tree,
 ) ([]string, []finding, error) {
 	packages, err := prebuiltPackages(ctx, src)
-	if err != nil {
+	if err != nil || len(packages) == 0 {
 		return nil, nil, err
-	}
-
-	if len(packages) == 0 {
-		return nil, nil, errors.New(
-			"no Wolfi package or release asset is pinned; the search must be wrong")
 	}
 
 	var pinned []string

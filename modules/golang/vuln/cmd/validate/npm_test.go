@@ -130,15 +130,21 @@ func TestNpmFindings_NoneOfNpms(t *testing.T) {
 	workspace := lockedWorkspace()
 	workspace["a/.npmrc"] = "registry=https://npm.example.com/"
 
-	_, err := npmFindings(t.Context(), workspace)
-	if err == nil || !strings.Contains(err.Error(), "tool 2.0.0, widget 1.0.0") {
-		t.Errorf("npmFindings = %v, want an error naming what was not judged", err)
+	judged, err := npmFindings(t.Context(), workspace)
+	if err != nil || len(judged.examined) != 0 || judged.whole() {
+		t.Fatalf("npmFindings = %+v, %v; want nothing examined, and not all judged", judged, err)
+	}
+
+	if err = noneExamined(judged.elsewhere); !strings.Contains(
+		err.Error(), "could be judged: 2 locked") ||
+		!strings.Contains(err.Error(), "tool 2.0.0, widget 1.0.0") {
+		t.Errorf("noneExamined = %v, want an error naming what was not judged", err)
 	}
 
 	workspace["b/package-lock.json"] = lockedWorkspace()[npmLockFile]
 	workspace[advisories.Recording] = recordedAdvisories()
 
-	judged, err := npmFindings(t.Context(), workspace)
+	judged, err = npmFindings(t.Context(), workspace)
 	if err != nil || !slices.Equal(judged.examined, []string{"b/package-lock.json"}) ||
 		len(judged.found) != 1 {
 		t.Errorf("npmFindings = %+v, %v; want the other lock judged alone", judged, err)

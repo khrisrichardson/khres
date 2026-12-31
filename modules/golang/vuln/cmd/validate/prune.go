@@ -11,6 +11,7 @@ import (
 	openvex "github.com/openvex/go-vex/pkg/vex"
 
 	"github.com/khrisrichardson/khres/modules/golang/vuln/pkg/vex"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 
 	"dagger/vuln-validate/internal/dagger"
@@ -27,6 +28,10 @@ import (
 // statement is made by a person, with why. A document it drops nothing from
 // is left as it is.
 //
+// Those checks can't run on a workspace that pins nothing of their kind. Here such a kind
+// has no vulnerability, so its statements go, while a crate or a lock that is there and
+// was not judged keeps its kind's.
+//
 // It runs once a session, since the vulnerability databases change with no
 // change here.
 // +cache="session"
@@ -38,19 +43,7 @@ func (v *VulnValidate) Pruned(
 		return nil, err
 	}
 
-	_, binaries, err := binaryFindings(ctx, v.Database, source)
-	if err != nil {
-		return nil, err
-	}
-
-	workspace := treedirectory.Tree{Directory: source}
-
-	_, crates, err := pinnedCrateFindings(ctx, workspace)
-	if err != nil {
-		return nil, err
-	}
-
-	npm, err := npmFindings(ctx, workspace)
+	binaries, locked, err := foundIn(ctx, v.Database, treedirectory.Tree{Directory: source})
 	if err != nil {
 		return nil, err
 	}
@@ -59,8 +52,7 @@ func (v *VulnValidate) Pruned(
 	now := time.Now().UTC().Truncate(time.Second)
 
 	for _, doc := range docs {
-		changed, pruneErr := prune(doc.Document, binaries,
-			map[lockKind]judgedLocks{crateKind: *crates, npmKind: *npm})
+		changed, pruneErr := prune(doc.Document, binaries, locked)
 		if pruneErr != nil {
 			return nil, fmt.Errorf("%s: %w", doc.File, pruneErr)
 		}
@@ -81,6 +73,30 @@ func (v *VulnValidate) Pruned(
 	}
 
 	return pruned.Changes(source), nil
+}
+
+// foundIn returns what workspace's pins have of each kind that a statement can accept:
+// what its binaries reach, scanned with database as scanPinned does, and what is judged of
+// its locks. A kind that the workspace pins nothing of has nothing found.
+func foundIn(
+	ctx context.Context, database *dagger.Directory, workspace tree.Tree,
+) ([]finding, map[lockKind]judgedLocks, error) {
+	_, binaries, err := binaryFindings(ctx, database, workspace)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	_, crates, err := pinnedCrateFindings(ctx, workspace)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	npm, err := npmFindings(ctx, workspace)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	return binaries, map[lockKind]judgedLocks{crateKind: *crates, npmKind: *npm}, nil
 }
 
 // prune drops from doc's not_affected statements each product whose

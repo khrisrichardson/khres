@@ -84,6 +84,11 @@ func (*VulnValidate) Crates(ctx context.Context, ws *dagger.Workspace) error {
 			return nil, err
 		}
 
+		// A workspace need pin no crate, but one with no pin at all was not read.
+		if len(pins) == 0 {
+			return nil, errors.New("nothing is pinned; the search must be wrong")
+		}
+
 		outcome.Reported(run, outcome.KindPackage, judged.examined...)
 
 		if len(pinnedCrates(pins)) == 0 {
@@ -98,18 +103,13 @@ func (*VulnValidate) Crates(ctx context.Context, ws *dagger.Workspace) error {
 }
 
 // pinnedCrateFindings returns the pins of workspace, and what is judged of the crates among
-// them: the vulnerabilities a later version fixes in the dependencies each locks. A
-// workspace need pin no crate, but one with no pin at all was not read.
+// them: the vulnerabilities a later version fixes in the dependencies each locks.
 func pinnedCrateFindings(
 	ctx context.Context, workspace tree.Tree,
 ) ([]marker.Pin, *judgedLocks, error) {
 	pins, err := khrespins.Marked(ctx, workspace)
 	if err != nil {
 		return nil, nil, err
-	}
-
-	if len(pins) == 0 {
-		return nil, nil, errors.New("nothing is pinned; the search must be wrong")
 	}
 
 	crates := pinnedCrates(pins)

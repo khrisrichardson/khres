@@ -85,6 +85,10 @@ func (*VulnValidate) Npm(ctx context.Context, ws *dagger.Workspace) error {
 			return nil, err
 		}
 
+		if len(judged.examined) == 0 {
+			return nil, noneExamined(judged.elsewhere)
+		}
+
 		outcome.Reported(run, outcome.KindFile, judged.examined...)
 		judgePinned(run, judged.verdict(npmKind, acc,
 			"run the tool's overrides generator, as the weekly upgrade does, "+
@@ -96,15 +100,12 @@ func (*VulnValidate) Npm(ctx context.Context, ws *dagger.Workspace) error {
 
 // npmFindings returns what is judged of each npm tool's lock in workspace: the
 // vulnerabilities a later version fixes in what each locks, by each package its lock
-// installs at its root.
+// installs at its root. A lock whose every package is from another registry is not
+// examined, and its packages are elsewhere.
 func npmFindings(ctx context.Context, workspace tree.Tree) (*judgedLocks, error) {
 	locks, err := npmlock.In(ctx, workspace)
 	if err != nil {
 		return nil, fmt.Errorf("read the locks: %w", err)
-	}
-
-	if len(locks) == 0 {
-		return nil, errors.New("no npm tool is locked; the search must be wrong")
 	}
 
 	var (
@@ -159,7 +160,7 @@ func npmFindings(ctx context.Context, workspace tree.Tree) (*judgedLocks, error)
 	elsewhere = slices.Compact(elsewhere)
 
 	if len(examined) == 0 {
-		return nil, fmt.Errorf("nothing could be judged: %s", elsewhereText(elsewhere))
+		return &judgedLocks{elsewhere: elsewhere}, nil
 	}
 
 	versions := versionsOf(all)
@@ -181,6 +182,16 @@ func npmFindings(ctx context.Context, workspace tree.Tree) (*judgedLocks, error)
 		elsewhere: elsewhere,
 		written:   writtenOn(answer),
 	}, nil
+}
+
+// noneExamined returns why Npm examined no lock: elsewhere are the packages of those there
+// are, each locked from another registry.
+func noneExamined(elsewhere []string) error {
+	if len(elsewhere) == 0 {
+		return errors.New("no npm tool is locked; the search must be wrong")
+	}
+
+	return fmt.Errorf("nothing could be judged: %s", elsewhereText(elsewhere))
 }
 
 // elsewhereID names the note of the packages that are locked from another registry.

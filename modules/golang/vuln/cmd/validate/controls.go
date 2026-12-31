@@ -9,6 +9,7 @@ import (
 
 	"dagger.io/dagger/core"
 
+	"github.com/khrisrichardson/khres/modules/golang/vuln/pkg/prebuilt"
 	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome/control"
@@ -168,6 +169,14 @@ func acceptedBinariesControls(check workspaceCheck) []control.Control {
 			Want: outcome.Clean, At: product, Run: on(plantedReached, product),
 		},
 		{
+			Check: acceptedBinariesCheck, Input: "a workspace that pins no binary",
+			Want: outcome.CouldNotRun, Says: prebuilt.Packages + " found nothing",
+			Run: check.on(map[string]string{
+				plantedDocument: accepting(plantedReached, product),
+				plantedPins:     pinOf("pkg:cargo/planted", neverFixed),
+			}),
+		},
+		{
 			Check: acceptedBinariesCheck, Input: "a statement of another kind of package",
 			Want: outcome.CouldNotRun, Says: "is no pkg:", Run: on(plantedReached, "pkg:golang/planted"),
 		},
@@ -278,6 +287,11 @@ func cratesControls(check workspaceCheck) []control.Control {
 			Run: on(pinnedCrate{name: clean.name, version: neverFixed}),
 		},
 		{
+			Check: cratesCheck, Input: "a workspace that pins nothing",
+			Want: outcome.CouldNotRun, Says: "nothing is pinned",
+			Run: check.on(map[string]string{plantedPins: "PLANTED: " + neverFixed + "\n"}),
+		},
+		{
 			Check: cratesCheck, Input: "a crate that locks what advisories.json has a fix of",
 			Want: outcome.Findings, At: "pkg:cargo/planted", Says: ruleLockFixed, Run: by(recorded),
 		},
@@ -331,6 +345,19 @@ func npmControls(check workspaceCheck) []control.Control {
 			Check: npmCheck, Input: "a lock of a package with a vulnerability, from a mirror",
 			Want: outcome.Findings, At: "pkg:npm/" + name, Says: ruleLockFixed,
 			Run: from("registryAliases: {npm.example.com/mirror: registry.npmjs.org}\n"),
+		},
+		{
+			Check: npmCheck, Input: "a lock of another registry's packages alone",
+			Want: outcome.CouldNotRun, Says: "nothing could be judged",
+			Run: check.on(map[string]string{
+				lock:             lockOf("3", neverFixed),
+				"planted/.npmrc": "registry=https://npm.example.com/mirror/\n",
+			}),
+		},
+		{
+			Check: npmCheck, Input: "a workspace that locks no npm tool",
+			Want: outcome.CouldNotRun, Says: "no npm tool is locked",
+			Run: check.on(map[string]string{plantedPins: pinOf("pkg:cargo/planted", neverFixed)}),
 		},
 		{
 			Check: npmCheck, Input: "a lock of a package with a vulnerability since fixed",
