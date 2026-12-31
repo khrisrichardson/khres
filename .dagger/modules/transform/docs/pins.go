@@ -201,20 +201,31 @@ func (t *tables) pinSources(ctx context.Context) (pinSources, error) {
 
 // verified says what verifies the values setter writes, as a cell of a pins
 // table in a README in dir. For an image or a release asset, it is the signer
-// the rule that governs it names, linked to that rule, which cosign-validate
+// each rule that governs it names, linked to that rule, which cosign-validate
 // verifies each pin against; for a value derived from a file of the workspace,
 // that file; for any other, what its pin transformer says verifies it; and for
 // a pin nothing can look up, nothing. It reads the setter alone, so every pin of one
 // setter gives one answer.
 func (s pinSources) verified(dir, setter string) (string, error) {
 	if repo, ok := policy.Source(setter); ok {
-		r, ok := policy.Match(s.rules, repo)
-		if !ok {
+		governing := policy.Governors(s.rules, repo)
+		if len(governing) == 0 {
 			return "", fmt.Errorf("no %s rule governs %s, which cosign-validate/signatures "+
 				"also fails on", policy.Kind, repo)
 		}
 
-		return mdtable.Link(dir, mdtable.Cell(policy.Signer(r)), r.File, r.Line)
+		links := make([]string, len(governing))
+
+		for i, r := range governing {
+			link, err := mdtable.Link(dir, mdtable.Cell(policy.Signer(r)), r.File, r.Line)
+			if err != nil {
+				return "", err
+			}
+
+			links[i] = link
+		}
+
+		return strings.Join(links, ", "), nil
 	}
 
 	if file, ok := khrespins.SetterFile(setter); ok {

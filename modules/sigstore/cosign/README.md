@@ -132,18 +132,23 @@ Kubernetes plans bundle-format image signatures
 
 `cosign-validate/signatures` holds every image the workspace pins to the same
 kind of rule. It finds the images from the setters, in every YAML file outside
-`examples/` and `testdata/`, and reads who may sign each from
-[`policy.yaml`](policy.yaml), an `ImageVerificationConfig` like a node's, then
-from the nodes' own rules, in their `ImageVerificationConfig` patch, applied
-with the same code. So a rule for an image a node pulls is declared once, where
-the node enforces it, and `policy.yaml` holds only the rest. A rule that denies
-or skips every image is a node's alone: it names no image, so it governs no pin.
-It is stricter than a node in two ways. An image must be pinned by digest, the
-one immutable reference. And an image no rule matches fails rather than passing:
-a signature alone proves nothing, since anyone can sign an image keylessly as
-themselves, so a rule must name the signer, or skip an unsigned image with a
-comment saying why. `wolfi-base`, the base of the tool modules, must be signed
-by Chainguard's release workflow.
+`examples/` and `testdata/`, and reads who may sign each from every hand-written
+`ImageVerificationConfig` outside those directories: here
+[`policy.yaml`](policy.yaml), and in a workspace with nodes, the nodes' own
+rules, applied with the same code. So a rule for an image a node pulls is
+declared once, where the node enforces it, and `policy.yaml` holds only the
+rest. Within a file, the first rule that matches an image decides. When several
+files have one, each must hold, and a file that skips an image waives nothing
+that another asks of it. So a node's rule that denies all of `ghcr.io/*` also
+refuses a pin of an image there that no node pulls, whatever signer
+`policy.yaml` names: narrow the node's rule, or have it deny `*`. A rule that
+denies or skips every image is a node's alone: it names no image, so it governs
+no pin. It is stricter than a node in two ways. An image must be pinned by
+digest, the one immutable reference. And an image no rule matches fails rather
+than passing: a signature alone proves nothing, since anyone can sign an image
+keylessly as themselves, so a rule must name the signer, or skip an unsigned
+image with a comment saying why. `wolfi-base`, the base of the tool modules,
+must be signed by Chainguard's release workflow.
 
 `cosign-validate`'s `unverified` function asks the same question of a workspace
 as it would be, for the setters it is given: which of their values pin an image

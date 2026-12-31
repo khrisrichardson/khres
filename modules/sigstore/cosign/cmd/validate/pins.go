@@ -19,7 +19,7 @@ import (
 )
 
 // pins verifies every image and GitHub release asset a YAML or Go file of src
-// pins, by its marker, outside examples/, against the first rule of the policy files that governs
+// pins, by its marker, outside examples/, against the rules of the policy files that govern
 // it, as policy.Files finds them, and holds each CodeRabbit release archive
 // to a rule that skips it.
 // Unlike a node, which allows an image no rule matches, this fails on one: an
@@ -97,19 +97,22 @@ func (v *verifier) pins(
 	return examined, found, nil
 }
 
-// archive fails unless the first rule that governs source, a release
+// archive fails unless each rule that governs source, a release
 // directory policy.Archives names, skips it: such a host publishes no Sigstore
 // bundle beside an archive, so no signer can be verified, and only a rule that
 // says so, with a comment saying why, lets its pinned digest stand alone.
 func archive(rules []policy.Rule, source string) error {
-	r, ok := policy.Match(rules, source)
-	switch {
-	case !ok:
+	governing := policy.Governors(rules, source)
+	if len(governing) == 0 {
 		return noRuleError{fmt.Sprintf("no %s rule governs %s: add one skipping it, "+
 			"with a comment saying why", policy.Kind, source)}
-	case !r.Skip:
-		return fmt.Errorf("the rule of %s for %s must skip it: its host publishes "+
-			"no Sigstore bundle beside an archive, so no signer can be verified", r.File, source)
+	}
+
+	for _, r := range governing {
+		if !r.Skip {
+			return fmt.Errorf("the rule of %s for %s must skip it: its host publishes "+
+				"no Sigstore bundle beside an archive, so no signer can be verified", r.File, source)
+		}
 	}
 
 	return nil
@@ -120,8 +123,8 @@ func noDigest(image string) error {
 	return fmt.Errorf("%s is pinned by no digest, so the pin is not immutable", image)
 }
 
-// pinned verifies every reference image is pinned to against the first rule
-// that governs it, failing when there is none or no reference is by digest.
+// pinned verifies every reference image is pinned to against the rules
+// that govern it, failing when there is none or no reference is by digest.
 func (v *verifier) pinned(
 	ctx context.Context, rules []policy.Rule, image string, refs []string,
 ) error {
@@ -137,20 +140,24 @@ func (v *verifier) pinned(
 	return errors.Join(errs...)
 }
 
-// pinnedRef verifies ref, image's reference by digest, against the first rule that
+// pinnedRef verifies ref, image's reference by digest, against each rule that
 // governs it, failing with a noRuleError when there is none.
 func (v *verifier) pinnedRef(
 	ctx context.Context, rules []policy.Rule, image, ref string,
 ) error {
-	r, ok := policy.Match(rules, ref)
-	if !ok {
+	governing := policy.Governors(rules, ref)
+	if len(governing) == 0 {
 		return noRuleError{fmt.Sprintf("no %s rule governs %s: add one naming its signer, "+
 			"or skipping it with a comment saying why", policy.Kind, image)}
 	}
 
-	if err := v.image(ctx, r, ref); err != nil {
-		return fmt.Errorf("%s: %w", ref, err)
+	var errs []error
+
+	for _, r := range governing {
+		if err := v.image(ctx, r, ref); err != nil {
+			errs = append(errs, fmt.Errorf("%s: %w", ref, err))
+		}
 	}
 
-	return nil
+	return errors.Join(errs...)
 }

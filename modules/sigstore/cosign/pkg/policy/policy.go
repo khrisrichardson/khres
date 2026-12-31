@@ -15,6 +15,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
+	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -124,6 +126,33 @@ func Match(rules []Rule, image string) (Rule, bool) {
 	return Rule{}, false
 }
 
+// Governors returns the rules that govern image, of rules that Read read of several files: the
+// first of each file that matches it, as Match finds it. What one file asks of an image no other
+// waives, so one that skips it is left out when another's doesn't, and each that is left must
+// hold: which file is read first decides nothing.
+func Governors(rules []Rule, image string) []Rule {
+	var governing []Rule
+
+	files := map[string][]Rule{}
+
+	for _, r := range rules {
+		files[r.File] = append(files[r.File], r)
+	}
+
+	for _, file := range slices.Sorted(maps.Keys(files)) {
+		if r, ok := Match(files[file], image); ok {
+			governing = append(governing, r)
+		}
+	}
+
+	skips := func(r Rule) bool { return r.Skip }
+	if slices.ContainsFunc(governing, func(r Rule) bool { return !r.Skip }) {
+		governing = slices.DeleteFunc(governing, skips)
+	}
+
+	return governing
+}
+
 // Repository returns image's normalized registry and repository, without its
 // tag or digest.
 func Repository(image string) string {
@@ -146,7 +175,8 @@ const (
 // hand-written YAML file of dir that holds an ImageVerificationConfig, found
 // by its apiVersion and kind wherever the workspace keeps it, such as the
 // rules for the workspace's pins and the policy its own Talos nodes enforce,
-// so each governs the pins it names with no list to keep. A workspace that
+// so each governs the pins it names with no list to keep. One below examples or
+// testdata shows a policy or tests one, and governs nothing. A workspace that
 // holds none has no rules.
 func Files(ctx context.Context, dir *core.Directory) ([]string, error) {
 	return FilesIn(ctx, treedirectory.Tree{Directory: dir})
@@ -160,7 +190,8 @@ func FilesIn(ctx context.Context, source tree.Tree) ([]string, error) {
 		return nil, err
 	}
 
-	matches, err := source.Search(ctx, `^kind: `+Kind+`$`, declaration.YAMLFiles)
+	// Any line that may be the kind's: Holds reads the file as YAML.
+	matches, err := source.Search(ctx, `kind.*`+Kind, declaration.YAMLFiles)
 	if err != nil {
 		return nil, err
 	}
@@ -168,7 +199,7 @@ func FilesIn(ctx context.Context, source tree.Tree) ([]string, error) {
 	var files []string
 
 	for _, m := range matches {
-		if rules.Generated(m.File) || slices.Contains(files, m.File) {
+		if rules.Generated(m.File) || shown(m.File) || slices.Contains(files, m.File) {
 			continue
 		}
 
@@ -192,11 +223,18 @@ func FilesIn(ctx context.Context, source tree.Tree) ([]string, error) {
 	return files, nil
 }
 
+// shown reports whether file is an example's or a test's.
+func shown(file string) bool {
+	return slices.ContainsFunc(strings.Split(path.Dir(file), "/"), func(dir string) bool {
+		return dir == "examples" || dir == "testdata"
+	})
+}
+
 // File returns the one file of dir Files finds, the workspace's policy, which
 // cosign-transform/policy keeps to what it governs, or false when there is
 // none. It fails when there are several, saying which, since by its kind
 // alone no one of them is the workspace's.
-func File(ctx context.Context, dir *core.Directory) (path string, found bool, err error) {
+func File(ctx context.Context, dir *core.Directory) (file string, found bool, err error) {
 	files, err := Files(ctx, dir)
 	if err != nil {
 		return "", false, err
@@ -379,8 +417,8 @@ func embeddedImage(p *khrespins.Pin) (string, bool) {
 		return "", false
 	}
 
-	host, path, ok := strings.Cut(prefix, "/")
-	if !ok || path == "" || !strings.ContainsAny(host, ".:") {
+	host, rest, ok := strings.Cut(prefix, "/")
+	if !ok || rest == "" || !strings.ContainsAny(host, ".:") {
 		return "", false
 	}
 

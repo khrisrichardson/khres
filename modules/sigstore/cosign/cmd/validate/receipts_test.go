@@ -181,3 +181,17 @@ func TestImagePURL(t *testing.T) {
 		}
 	}
 }
+
+// Each file's rule for an image must hold, whichever file is read first.
+func TestPinnedRefFiles(t *testing.T) {
+	denies := policy.Rule{Image: talosImage, Deny: true, File: "own.yaml"}
+	skips := policy.Rule{Image: talosImage, Skip: true, File: "nodes.yaml"}
+	other := policy.Rule{Image: "ghcr.io/*", Deny: true, File: "other.yaml"}
+
+	for _, rules := range [][]policy.Rule{{skips, denies, other}, {other, denies, skips}} {
+		err := newVerifier().pinnedRef(t.Context(), rules, talosImage, talosRef)
+		if err == nil || strings.Count(err.Error(), "\n") != 1 {
+			t.Errorf("pinnedRef() by %+v = %v; want both that deny it", rules, err)
+		}
+	}
+}

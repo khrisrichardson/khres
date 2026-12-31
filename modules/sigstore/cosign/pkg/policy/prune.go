@@ -13,18 +13,18 @@ import (
 )
 
 // Governing returns the rules of rules that govern one of refs: for each
-// image reference or release asset repository, the first rule that matches it,
-// as Match finds it. A rule no ref leads to governs nothing: an earlier rule
-// takes each pin it would match, or no pin matches it at all.
+// image reference or release asset repository, those that Governors finds. A rule
+// no ref leads to governs nothing: an earlier rule of its file takes each pin it
+// would match, another file asks more of it, or no pin matches it at all.
 func Governing(rules []Rule, refs []string) []Rule {
 	var out []Rule
 
 	for _, ref := range refs {
-		r, ok := Match(rules, ref)
-
-		same := func(o Rule) bool { return o.File == r.File && o.Line == r.Line }
-		if ok && !slices.ContainsFunc(out, same) {
-			out = append(out, r)
+		for _, r := range Governors(rules, ref) {
+			same := func(o Rule) bool { return o.File == r.File && o.Line == r.Line }
+			if !slices.ContainsFunc(out, same) {
+				out = append(out, r)
+			}
 		}
 	}
 
