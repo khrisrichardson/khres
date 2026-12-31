@@ -15,7 +15,12 @@
 //
 //	source = "github.com/o/r/dir@<commit>" # pin: pkg:github/o/r
 //
-// Such a commit is that of a release, whose tag names it. One of a branch has the branch
+// and in a shell script what a variable or an element of an array is assigned, also as the
+// default of an expansion:
+//
+//	VERSION=${VERSION:-1.2.3} # pin: pkg:npm/tool
+//
+// A commit is that of a release, whose tag names it. One of a branch has the branch
 // where a purl has a version, since the value has no place for it:
 //
 //	source = "github.com/o/r/dir@<commit>" # pin: pkg:github/o/r@main
@@ -28,8 +33,8 @@
 // for a Dagger module, whose version is its commit, and package=version for an APK, as apko
 // lists one.
 // A marker that cannot be read, or that stands beside no value or several,
-// is an error, never skipped, since a pin nobody reads goes stale unseen. A Go or
-// TOML comment alone on its line that says something before the marker, as the
+// is an error, never skipped, since a pin nobody reads goes stale unseen. A comment
+// of any but YAML alone on its line that says something before the marker, as the
 // examples above do, is text. Write moves a pin where it stands.
 package marker
 
@@ -420,7 +425,7 @@ var errBreaks = errors.New("a line ends in a character other than a newline, so 
 	"would name a pin's line")
 
 // Read returns the pins of file, whose text is contents, in the order it holds
-// them. A file that is neither YAML, Go nor TOML, by its name, has none.
+// them. A file that is neither YAML, Go, TOML nor a shell script, by its name, has none.
 func Read(file, contents string) ([]Pin, error) {
 	found, err := readHeld(file, contents)
 	if err != nil {
@@ -470,6 +475,8 @@ func readHeld(file, contents string) ([]held, error) {
 		read = readGo
 	case strings.HasSuffix(file, ".toml"):
 		read = readTOML
+	case isShell(file):
+		read = readShell
 	default:
 		return nil, nil
 	}

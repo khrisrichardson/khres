@@ -9,7 +9,7 @@ import (
 )
 
 // FuzzRead checks that every pin Read returns stands on a line that holds its
-// marker as written, in YAML, in Go and in TOML, and that reading the same
+// marker as written, in every kind of file, and that reading the same
 // text again returns as many.
 func FuzzRead(f *testing.F) {
 	for _, seed := range []string{
@@ -22,12 +22,13 @@ func FuzzRead(f *testing.F) {
 		"package a\nvar a = map[string]string{\n\t\"x\": `v1`, // pin: pkg:npm/x\n}\n",
 		"[[a]]\nb = { c = ['v1'] } # pin: pkg:npm/x\n",
 		"a = [ # pin: pkg:npm/x\n\"v1\", # why\n# pin: pkg:npm/x\n]\n",
+		"f() {\n  local a=${b:-\"v1\"} # pin: pkg:npm/x\n}\nc=(\nv1 # pin: pkg:npm/x\n)\n",
 	} {
 		f.Add(seed)
 	}
 
 	f.Fuzz(func(t *testing.T, contents string) {
-		for _, file := range []string{yamlFile, goFile, tomlFile} {
+		for _, file := range []string{yamlFile, goFile, tomlFile, shellFile} {
 			pins, err := Read(file, contents)
 			if err != nil {
 				continue

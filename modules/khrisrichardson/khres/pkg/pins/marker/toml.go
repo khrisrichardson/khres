@@ -4,66 +4,30 @@
 package marker
 
 import (
-	"errors"
 	"fmt"
 	"strconv"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/pelletier/go-toml/v2/unstable"
-
-	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
-	"github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg/inplace"
 )
-
-// errSetter is why a setter beside a marker in TOML is refused.
-var errSetter = errors.New("no setter writes TOML: write the marker alone")
-
-// tomlValue is a value of a TOML file that holds no other, by its keys.
-type tomlValue struct {
-	node   unstable.Node
-	symbol string
-	// raw is the value's text.
-	raw string
-	// start and end are the lines it starts and ends on, from 1.
-	start, end int
-}
 
 // readTOML returns the pins of contents, a TOML file.
 func readTOML(contents string) ([]held, error) {
-	r := tomlReader{contents: contents, tables: map[string]int{}}
+	r := tomlReader{
+		contents: contents, tables: map[string]int{}, strings: map[int]bool{},
+	}
 	if err := r.read(); err != nil {
 		return nil, err
 	}
 
-	var pins []held
-
-	for i := range r.comments {
-		c := &r.comments[i]
-		if len(Key.Marked(c.raw)) == 0 {
-			continue
-		}
-
-		// A comment alone on its line that says something before a marker is text.
-		text := strings.TrimSpace(strings.TrimPrefix(c.raw, "#"))
-		if strings.TrimSpace(r.before(c)) == "" && !strings.HasPrefix(text, Key.Search()) {
-			continue
-		}
-
-		pin, err := r.pin(c)
-		if err != nil {
-			return nil, at(c.start, err)
-		}
-
-		pins = append(pins, pin)
-	}
-
-	return pins, nil
+	return pinsBeside(contents, r.comments, r.values, "TOML")
 }
 
 // tomlStrings returns the strings of contents, a TOML file, that are values.
 func tomlStrings(contents string) ([]Value, error) {
-	r := tomlReader{contents: contents, tables: map[string]int{}}
+	r := tomlReader{
+		contents: contents, tables: map[string]int{}, strings: map[int]bool{},
+	}
 	if err := r.read(); err != nil {
 		return nil, err
 	}
@@ -71,8 +35,8 @@ func tomlStrings(contents string) ([]Value, error) {
 	var values []Value
 
 	for i := range r.values {
-		if v := &r.values[i]; v.node.Kind == unstable.String {
-			values = append(values, Value{Line: v.start, Text: string(v.node.Data)})
+		if v := &r.values[i]; r.strings[v.offset] {
+			values = append(values, Value{Line: v.start, Text: v.value})
 		}
 	}
 
@@ -83,7 +47,9 @@ func tomlStrings(contents string) ([]Value, error) {
 type tomlReader struct {
 	contents         string
 	parser           unstable.Parser
-	values, comments []tomlValue
+	values, comments []text
+	// strings has the offset of each value that is a string.
+	strings map[int]bool
 	// table names the table whose keys are read, and tables counts those of each array
 	// of tables, by its name.
 	table  string
@@ -189,65 +155,16 @@ func (r *tomlReader) value(node *unstable.Node, symbol string) {
 }
 
 // at returns node, which symbol names, with where it stands.
-func (r *tomlReader) at(node *unstable.Node, symbol string) tomlValue {
-	raw := string(r.parser.Raw(node.Raw))
-	start := strings.Count(r.contents[:node.Raw.Offset], "\n") + 1
+func (r *tomlReader) at(node *unstable.Node, symbol string) text {
+	out := textOf(r.contents, int(node.Raw.Offset), string(r.parser.Raw(node.Raw)))
+	out.symbol, out.value = symbol, string(node.Data)
 
-	return tomlValue{
-		node: *node, symbol: symbol, raw: raw, start: start, end: start + strings.Count(raw, "\n"),
-	}
-}
-
-// before returns the text before v on the line it starts on.
-func (r *tomlReader) before(v *tomlValue) string {
-	text := r.contents[:v.node.Raw.Offset]
-
-	return text[strings.LastIndex(text, "\n")+1:]
-}
-
-// pin returns the pin that comment, which holds a marker, makes of the one value on its
-// line.
-func (r *tomlReader) pin(comment *tomlValue) (held, error) {
-	if strings.Contains(comment.raw, setters.Default.Search()) {
-		return held{}, errSetter
+	if node.Kind == unstable.String {
+		r.strings[out.offset] = true
+		out.plain = !strings.HasPrefix(out.raw, `"""`) && !strings.HasPrefix(out.raw, "'''")
 	}
 
-	var beside []*tomlValue
-
-	for i := range r.values {
-		if v := &r.values[i]; v.start <= comment.start && comment.start <= v.end {
-			beside = append(beside, v)
-		}
-	}
-
-	if len(beside) != 1 || beside[0].node.Kind != unstable.String ||
-		strings.HasPrefix(beside[0].raw, `"""`) || strings.HasPrefix(beside[0].raw, "'''") {
-		return held{}, errBeside
-	}
-
-	of := beside[0]
-	value := string(of.node.Data)
-
-	pin, _, err := pinOf(comment.raw, value)
-	if err != nil {
-		return held{}, err
-	}
-
-	pin.Line, pin.Symbol = of.start, of.symbol
-
-	return held{
-		Pin: pin, value: value,
-		token: inplace.Replacement{
-			Line: of.start, Column: utf8.RuneCountInString(r.before(of)) + 1, Old: of.raw,
-		},
-		written: func(value string) (string, bool) {
-			quote := of.raw[:1]
-
-			// No version, digest or name needs an escape. Write refuses a value that does,
-			// since it reads back as another.
-			return quote + value + quote, true
-		},
-	}, nil
+	return out
 }
 
 // under returns the name of key in the table symbol names, or of a key of the file

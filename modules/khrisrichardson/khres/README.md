@@ -805,7 +805,14 @@ and in TOML a string of one line, as the source of a module in dagger.toml:
 source = "github.com/o/r/dir@<commit>" # pin: pkg:github/o/r
 ```
 
-Such a commit is that of a release, whose tag names it. One of a branch has the
+and in a shell script what a variable or an element of an array is assigned,
+also as the default of an expansion:
+
+```text
+VERSION=${VERSION:-1.2.3} # pin: pkg:npm/tool
+```
+
+A commit is that of a release, whose tag names it. One of a branch has the
 branch where a purl has a version, since the value has no place for it:
 
 ```text
@@ -820,9 +827,9 @@ owner/repository/path@commit for a GitHub Action, or
 github.com/owner/repository/path@commit for a Dagger module, whose version is
 its commit, and package=version for an APK, as apko lists one. A marker that
 cannot be read, or that stands beside no value or several, is an error, never
-skipped, since a pin nobody reads goes stale unseen. A Go or TOML comment alone
-on its line that says something before the marker, as the examples above do, is
-text. Write moves a pin where it stands.
+skipped, since a pin nobody reads goes stale unseen. A comment of any but YAML
+alone on its line that says something before the marker, as the examples above
+do, is text. Write moves a pin where it stands.
 
 </details>
 

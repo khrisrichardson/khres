@@ -6,7 +6,8 @@
 A Dagger module for any workspace. It looks up what is newer than the versions a
 workspace pins and moves the pins there, and it raises them past their known
 vulnerabilities. A pin is a version with a `# pin: pkg:…` marker beside it, in
-any YAML, Go or TOML file, or a direct requirement of a `go.mod`.
+any YAML, Go or TOML file or shell script, or a direct requirement of a
+`go.mod`.
 
 <!-- BEGIN generators -->
 
@@ -381,6 +382,17 @@ forward along it, to one the branch holds and that comes after the pinned one,
 so a rewritten branch is refused. All of this is asked of Git, and of no forge's
 API.
 
+In a shell script, whose name ends in `.sh` or `.bash`, a pin is what a variable
+or an element of an array is assigned, or the default it has when nothing else
+is given:
+
+```sh
+VERSION=${VERSION:-1.2.3} # pin: pkg:npm/tool
+```
+
+A marker beside anything else, such as an argument of a command, is refused, so
+that no pin is passed over.
+
 A file of a GitHub release is downloaded and hashed, so its digest never comes
 from the report alone. One whose bytes differ from what the report, GitHub or a
 checksum file of the release says is refused. Where its name holds the version,
@@ -736,11 +748,12 @@ package or a crate pinned to one ends `held-fixes` as "could not run", and
 Go modules, Wolfi packages, npm packages and crates have a source of advisories;
 all but a Go module's are read in every YAML and Go file. A marked pin of
 another kind, such as an image or a tool on GitHub, isn't judged, nor is one in
-TOML. The check passes beside such pins, and a note of its receipt says how many
-there are of each kind. A workspace that has no others ends as "could not run".
-Another note says which day `advisories.json` was written. The check reads no
-network, but new advisories can make it fail on a change that has nothing to do
-with them. A workspace can skip it where changes land, in `dagger.toml`:
+TOML or a shell script. The check passes beside such pins, and a note of its
+receipt says how many there are of each kind. A workspace that has no others
+ends as "could not run". Another note says which day `advisories.json` was
+written. The check reads no network, but new advisories can make it fail on a
+change that has nothing to do with them. A workspace can skip it where changes
+land, in `dagger.toml`:
 
 ```toml
 [modules.pins]

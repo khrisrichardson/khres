@@ -103,6 +103,7 @@ require (
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 	gotest.tools/v3 v3.5.2 // indirect
 	k8s.io/kube-openapi v0.0.0-20261124193638-7c5f465a2be7 // indirect
+	mvdan.cc/sh/v3 v3.15.0 // indirect
 	sigs.k8s.io/kustomize/kyaml v0.21.3 // indirect
 )
 

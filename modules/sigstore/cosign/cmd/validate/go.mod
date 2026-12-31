@@ -156,6 +156,7 @@ require (
 	google.golang.org/grpc v1.86.0 // indirect
 	k8s.io/klog/v2 v2.140.0 // indirect
 	k8s.io/kube-openapi v0.0.0-20261124193638-7c5f465a2be7 // indirect
+	mvdan.cc/sh/v3 v3.15.0 // indirect
 	sigs.k8s.io/kustomize/kyaml v0.21.3 // indirect
 )
 
