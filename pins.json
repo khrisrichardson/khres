@@ -541,6 +541,10 @@
           },
           {
             "location": ".github/workflows/release.yaml",
+            "symbol": "jobs.outside.steps[0].uses"
+          },
+          {
+            "location": ".github/workflows/release.yaml",
             "symbol": "jobs.plan.steps[0].uses"
           },
           {
@@ -716,6 +720,10 @@
           {
             "location": ".github/workflows/publish.yaml",
             "symbol": "jobs.images.steps[1].with.cli"
+          },
+          {
+            "location": ".github/workflows/release.yaml",
+            "symbol": "jobs.outside.steps[1].with.cli"
           },
           {
             "location": ".github/workflows/release.yaml",
@@ -1301,6 +1309,10 @@
           {
             "location": ".github/workflows/publish.yaml",
             "symbol": "jobs.images.steps[1].with.engine"
+          },
+          {
+            "location": ".github/workflows/release.yaml",
+            "symbol": "jobs.outside.steps[1].with.engine"
           },
           {
             "location": ".github/workflows/release.yaml",
