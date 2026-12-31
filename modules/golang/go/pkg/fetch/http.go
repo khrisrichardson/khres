@@ -18,6 +18,9 @@ import (
 	"net/http"
 )
 
+// mostRedirects is how many redirects a client with no rule of its own follows, as Go's does.
+const mostRedirects = 10
+
 // ErrNotFound is what Get returns, wrapped, for a 404.
 var ErrNotFound = errors.New("not found")
 
@@ -43,7 +46,9 @@ func (e *StatusError) ServerError() bool {
 // Get reads the body of address with client, RetryClient when nil, sending
 // header, and returns it with the response's header. A 404 fails with ErrNotFound,
 // and any other status than 200 with a *StatusError. A body longer than limit
-// bytes fails rather than being cut short, which would read as a smaller answer.
+// bytes fails rather than being cut short, which would read as a smaller answer. An
+// Authorization in header goes to the scheme, host and port of address and to no other, not
+// even when a redirect leads there.
 func Get(
 	ctx context.Context, client *http.Client, address string, header http.Header, limit int64,
 ) ([]byte, http.Header, error) {
@@ -110,7 +115,7 @@ func open(
 
 	maps.Copy(req.Header, header)
 
-	resp, err := cmp.Or(client, RetryClient).Do(req)
+	resp, err := keeping(cmp.Or(client, RetryClient)).Do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -127,6 +132,30 @@ func open(
 	_ = resp.Body.Close()
 
 	return nil, err
+}
+
+// keeping returns client with an Authorization that goes to the scheme, host and port asked
+// first alone. Go's own rule for redirects gives it to every host below that one, to each of
+// their ports, and to the same host in the clear.
+func keeping(client *http.Client) *http.Client {
+	out, follow := *client, client.CheckRedirect
+
+	out.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+		if first := via[0].URL; req.URL.Scheme != first.Scheme || req.URL.Host != first.Host {
+			req.Header.Del("Authorization")
+		}
+
+		switch {
+		case follow != nil:
+			return follow(req, via)
+		case len(via) >= mostRedirects:
+			return fmt.Errorf("stopped after %d redirects", mostRedirects)
+		}
+
+		return nil
+	}
+
+	return &out
 }
 
 // tooLarge says that the body of address is longer than limit bytes.
