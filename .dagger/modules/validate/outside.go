@@ -38,7 +38,8 @@ var errNoModules = errors.New("its dagger.toml names no module meant for others"
 // Everything else here runs a module in the repository it comes from, where a module that
 // quietly depends on it passes. So this installs each module meant for others, one that
 // commit's dagger.toml names below modules, by its address at commit, in a workspace that
-// holds one text file. It runs all the module's checks and generators there, and finds:
+// holds one text file. It runs all the module's checks and generators there, and its
+// generators once more in one whose files are out of date. It finds:
 //
 //   - a module that doesn't load;
 //   - a check that plants what it judges and fails, as the module's controls do, each of
@@ -46,10 +47,10 @@ var errNoModules = errors.New("its dagger.toml names no module meant for others"
 //     can't judge;
 //   - a module with other checks and none like that;
 //   - a check or generator whose error names a file of the module's own repository;
-//   - a generator that would write a file of that repository, which isn't there.
+//   - a generator that would write a file of that repository, which isn't there;
+//   - a generator that fails on the outdated files, or changes none of them.
 //
 // Another check that fails is as it must be, since the workspace gives it nothing to judge.
-// So this says nothing of a generator that needs an input to write anything.
 //
 // It is not a check, since commit has to be public before a module can be installed at it.
 // +cache="session"
@@ -74,6 +75,7 @@ func (*Validate) Outside(
 			Include: []string{project.Root + "/**", ".dagger/**"},
 		}),
 		workspace: core.NewDirectory().WithNewFile("README.txt", "Another repository.\n"),
+		outdated:  outdatedFiles(),
 		reference: func(dir string) string {
 			return strings.TrimPrefix(github, "https://") + repository + "/" + dir + "@" + commit
 		},
@@ -87,8 +89,10 @@ type elsewhereRun struct {
 	// holds.
 	config *core.File
 	files  *core.Directory
-	// workspace is where they are installed, by what reference returns for their directory.
+	// workspace is where they are installed, by what reference returns for their directory,
+	// and outdated where their generators have something to change.
 	workspace *core.Directory
+	outdated  *core.Directory
 	reference func(dir string) string
 	only      []string
 	nonce     string
@@ -193,29 +197,43 @@ func (r *elsewhereRun) runModule(ctx context.Context, m *outside.Module) {
 
 	if err := fill(ctx, artifacts, m); err != nil {
 		m.Unloaded = err.Error()
+
+		return
 	}
+
+	artifacts = r.outdated.AsWorkspace().WithModule(r.reference(m.Dir)).Artifacts()
+
+	_, repairs, err := generatedAll(ctx, artifacts)
+	if err != nil {
+		m.Unloaded = err.Error()
+	}
+
+	m.Repairs = repairs
+}
+
+// outdatedFiles returns the repository of outside.Outdated.
+func outdatedFiles() *core.Directory {
+	dir := core.NewDirectory()
+	for _, f := range outside.Outdated() {
+		dir = dir.WithNewFile(f.Name, string(f.Data))
+	}
+
+	return dir
 }
 
 // fill runs the checks and generators of artifacts, and fills m with how each ended. Its
 // error is why one could not be found, or asked how it ended.
 func fill(ctx context.Context, artifacts *core.Artifacts, m *outside.Module) error {
-	generators, err := pathsOf(ctx, artifacts.FilterDirectives([]string{"generate"}))
+	generators, ended, err := generatedAll(ctx, artifacts)
 	if err != nil {
 		return err
 	}
+
+	m.Generators = ended
 
 	found, err := pathsOf(ctx, artifacts.FilterDirectives([]string{"check"}))
 	if err != nil {
 		return err
-	}
-
-	for _, p := range generators {
-		ended, err := generated(ctx, artifacts, p)
-		if err != nil {
-			return err
-		}
-
-		m.Generators = append(m.Generators, ended)
 	}
 
 	for _, p := range found {
@@ -296,6 +314,27 @@ func checked(ctx context.Context, artifacts *core.Artifacts, p []string) (outsid
 	}
 
 	return ended, nil
+}
+
+// generatedAll runs the generators of artifacts, and returns the path of each and how it
+// ended.
+func generatedAll(
+	ctx context.Context, artifacts *core.Artifacts,
+) (paths [][]string, all []outside.Ended, err error) {
+	paths, err = pathsOf(ctx, artifacts.FilterDirectives([]string{"generate"}))
+	if err != nil {
+		return nil, nil, err
+	}
+
+	all = make([]outside.Ended, len(paths))
+
+	for i, p := range paths {
+		if all[i], err = generated(ctx, artifacts, p); err != nil {
+			return nil, nil, err
+		}
+	}
+
+	return paths, all, nil
 }
 
 // generated runs the generator at p and returns how it ended, with the files that it would

@@ -30,6 +30,10 @@ const (
 	RuleNamesPath = "outside-names-path"
 	// RuleWrites is a generator that writes a file of its own repository.
 	RuleWrites = "outside-writes"
+	// RuleFails is a generator that fails on outdated files.
+	RuleFails = "outside-fails"
+	// RuleIdle is a generator that changes none of them.
+	RuleIdle = "outside-idle"
 )
 
 // Module is a module loaded from its own repository, and what it did elsewhere.
@@ -40,8 +44,8 @@ type Module struct {
 	Unloaded string
 	// Checks are its checks, but for those of whether a generator's files are up to date.
 	Checks []Ended
-	// Generators are its generators.
-	Generators []Ended
+	// Generators are its generators, and Repairs how each ended on the files of Outdated.
+	Generators, Repairs []Ended
 }
 
 // Ended is how a check or a generator ended.
@@ -59,6 +63,10 @@ type Ended struct {
 
 // repositoryPath matches what may be a path of a file in a message.
 var repositoryPath = regexp.MustCompile(`[\w.@+-]+(?:/[\w.@+-]+)+`)
+
+// portOfAddress matches the end of a host's name with its port, before a path, which without
+// the port reads as one address.
+var portOfAddress = regexp.MustCompile(`(//[^/\s:]*[\w\]]):\d+/`)
 
 // Judge returns what is wrong with each of modules. holds reports whether the repository
 // they come from holds a file or directory of that path.
@@ -121,6 +129,39 @@ func (m *Module) judge(holds func(string) bool) []checks.Finding {
 		}
 	}
 
+	return append(found, m.judgeRepairs(holds)...)
+}
+
+// judgeRepairs returns what is wrong with how m's generators ended on outdated files.
+func (m *Module) judgeRepairs(holds func(string) bool) []checks.Finding {
+	var found []checks.Finding
+
+	add := func(rule, format string, args ...any) {
+		found = append(found, checks.Finding{
+			URI: m.Dir, Rule: rule, Message: m.Name + " " + fmt.Sprintf(format, args...),
+		})
+	}
+
+	for _, e := range m.Repairs {
+		needs, more := needsMore[m.Name+" "+e.Name]
+		own := slices.IndexFunc(e.Writes, func(p string) bool {
+			return within(p, m.Dir) || holds(path.Clean(p))
+		})
+
+		switch {
+		case e.Says != "" && !more:
+			add(RuleFails, "fails on outdated files, in %s: %s", e.Name, e.Says)
+		case own >= 0:
+			add(RuleWrites, "writes %s, a file of its own repository, on outdated files, in %s",
+				e.Writes[own], e.Name)
+		case len(e.Writes) == 0 && !more:
+			add(RuleIdle, "changes none of the outdated files, in %s", e.Name)
+		case len(e.Writes) > 0 && more:
+			add(RuleIdle, "changes %s, in %s, though it is said to need %s",
+				e.Writes[0], e.Name, needs)
+		}
+	}
+
 	return found
 }
 
@@ -129,6 +170,8 @@ func isPlanted(e Ended) bool { return e.Planted }
 
 // named returns the first path that message names of those that holds has, or "" for none.
 func named(message string, holds func(string) bool) string {
+	message = portOfAddress.ReplaceAllString(message, "$1/")
+
 	for _, p := range repositoryPath.FindAllString(message, -1) {
 		// A message may end a sentence with the path.
 		if p = heldBy(strings.TrimRight(p, "."), holds); p != "" {
@@ -183,6 +226,10 @@ func Table(modules []Module) string {
 			}
 
 			fmt.Fprintf(&ends, "| %s | %s | %s |\n", m.Name, e.Name, e.how())
+		}
+
+		for _, e := range m.Repairs {
+			fmt.Fprintf(&ends, "| %s | %s, on outdated files | %s |\n", m.Name, e.Name, e.how())
 		}
 
 		fmt.Fprintf(&counts, "| %s | %d | %d | %d |\n",

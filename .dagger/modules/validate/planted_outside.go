@@ -73,6 +73,12 @@ func outsideControls() []control.Control {
 			controlsHold+asksForLock),
 		finds("a generator that writes its module's lock", outside.RuleWrites,
 			generatorOf("lock", plantedLock)),
+		finds("a generator that fails on outdated files", outside.RuleFails,
+			"  pub format(source: Directory! @defaultPath(path: \".\")): Changeset! @generate "+
+				"{ raise \"no such module\" }\n"),
+		finds("a generator that changes no outdated file", outside.RuleIdle,
+			"  pub format(source: Directory! @defaultPath(path: \".\")): Changeset! @generate "+
+				"{ source.changes(source) }\n"),
 		{
 			Check: outsideCheck, Input: "a module that works anywhere",
 			Want: outcome.Clean, At: plantedTool,
@@ -98,15 +104,18 @@ func generatorOf(name, file string) string {
 // at dir.
 func ranOutside(dir, functions string) func(context.Context) error {
 	return func(ctx context.Context) error {
+		installed := core.NewDirectory().
+			WithNewFile("dagger-module.toml",
+				"name = \"planted\"\nengineVersion = \"v1.0.0\"\n\n[runtime]\nsource = \"dang\"\n").
+			WithNewFile("main.dang", "type Planted {\n"+functions+"}\n")
+
 		_, err := (&elsewhereRun{
 			config: core.NewDirectory().
 				WithNewFile(declaration.Config, "[modules.planted]\nsource = \""+dir+"\"\n").
 				File(declaration.Config),
-			files: core.NewDirectory().WithNewFile(plantedLock, "{}"),
-			workspace: core.NewDirectory().
-				WithNewFile(plantedElsewhere+"/dagger-module.toml",
-					"name = \"planted\"\nengineVersion = \"v1.0.0\"\n\n[runtime]\nsource = \"dang\"\n").
-				WithNewFile(plantedElsewhere+"/main.dang", "type Planted {\n"+functions+"}\n"),
+			files:     core.NewDirectory().WithNewFile(plantedLock, "{}"),
+			workspace: core.NewDirectory().WithDirectory(plantedElsewhere, installed),
+			outdated:  outdatedFiles().WithDirectory(plantedElsewhere, installed),
 			reference: func(string) string { return "./" + plantedElsewhere },
 		}).run(ctx)
 
