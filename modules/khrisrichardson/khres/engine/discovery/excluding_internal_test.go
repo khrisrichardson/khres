@@ -16,6 +16,9 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 )
 
+// belowA is the pattern of everything below the directory a.
+const belowA = "a/**"
+
 // elsewhereBuilt is the stand-in the tests exclude, for files something other
 // than roots' owner builds; roots is a Discovery that excludes it, finding
 // each directory with a root file; rootItems is a collection that excludes it,
@@ -45,7 +48,7 @@ func dirsOf(patterns ...string) func(context.Context, tree.Tree) ([]string, erro
 
 		var out []string
 		for _, f := range files {
-			out = append(out, path.Dir(f))
+			out = append(out, tree.Exactly(path.Dir(f)))
 		}
 
 		return out, nil
@@ -99,7 +102,7 @@ func withRoots(t *testing.T, seen *[]string) {
 
 		out := map[string][]string{}
 		for _, dir := range dirs {
-			out[dir] = []string{dir + "/**"}
+			out[tree.Plain(dir)] = []string{dir + "/**"}
 		}
 
 		return out, nil
@@ -169,6 +172,31 @@ func TestExcluding(t *testing.T) {
 
 	if want := []string{"c"}; !slices.Equal(slices.Sorted(maps.Keys(got)), want) {
 		t.Errorf("items = %q, want %q", slices.Sorted(maps.Keys(got)), want)
+	}
+}
+
+// What a stand-in finds in a directory whose path means another as a pattern is
+// taken out, and what is in the other is not.
+func TestExcludingNamedAsPatterns(t *testing.T) {
+	withElsewhere(t)
+
+	var seen []string
+
+	withRoots(t, &seen)
+
+	source := tree.Files{"[ab]/node.yaml": "", "[ab]/root.yaml": "", "a/root.yaml": ""}
+
+	found, err := Discover(t.Context(), source, []string{roots, rootItems})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if want := []string{"a"}; !slices.Equal(found[roots], want) {
+		t.Errorf("%s finds %q, want %q", roots, found[roots], want)
+	}
+
+	if want := []string{belowA}; !slices.Equal(found[rootItems], want) {
+		t.Errorf("%s finds %q, want %q", rootItems, found[rootItems], want)
 	}
 }
 

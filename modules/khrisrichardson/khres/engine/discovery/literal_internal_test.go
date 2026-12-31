@@ -16,6 +16,8 @@ const (
 	glossaryFile  = "docs/glossary.md"
 	docsDirectory = "docs"
 	gonePath      = "gone.txt"
+	// slugFile is a file whose path means another as a pattern.
+	slugFile = "pages/[slug].md"
 )
 
 func TestLiteral(t *testing.T) {
@@ -32,6 +34,8 @@ func TestLiteral(t *testing.T) {
 		"!" + glossaryFile:                     false,
 		"docs/{glossary,index}.md":             false,
 		"modules/khrisrichardson/khres/engine": true,
+		`pages/\[slug\].md`:                    true,
+		`pages/\[slug\]/*.md`:                  false,
 	} {
 		if got := Literal(pattern); got != want {
 			t.Errorf("Literal(%q) = %v; want %v", pattern, got, want)
@@ -45,7 +49,9 @@ func TestLiteral(t *testing.T) {
 func TestUnmatched(t *testing.T) {
 	t.Parallel()
 
-	source := tree.Files{model.Config: "", "mod/tool.yaml": "", glossaryFile: ""}
+	source := tree.Files{
+		model.Config: "", "mod/tool.yaml": "", glossaryFile: "", slugFile: "", "docs/s.md": "",
+	}
 
 	for _, tc := range []struct {
 		name  string
@@ -54,6 +60,12 @@ func TestUnmatched(t *testing.T) {
 	}{
 		{name: "a file", files: model.Files{Inputs: []string{model.Config}}},
 		{name: "a directory", files: model.Files{Inputs: []string{docsDirectory}}},
+		{name: "a file named as a pattern", files: model.Files{Inputs: []string{tree.Exactly(slugFile)}}},
+		{
+			name:  "a moved file named as a pattern",
+			files: model.Files{Inputs: []string{tree.Exactly("docs/[s].md")}},
+			fails: "gen names docs/[s].md, which is not there",
+		},
 		{name: "a glob that matches nothing", files: model.Files{Inputs: []string{"**/*.yml"}}},
 		{name: "a stand-in", files: model.Files{Inputs: []string{"go:embed"}}},
 		{

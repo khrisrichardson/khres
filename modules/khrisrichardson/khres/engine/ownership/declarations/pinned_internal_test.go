@@ -204,7 +204,7 @@ func TestChecksUndeclared(t *testing.T) {
 	} {
 		source := tree.Files{
 			model.Config:         "[modules.m]\nsource = \"m\"\n",
-			"m/main.go":          "package main\n" + tc.source,
+			"m/main.go":          mainGo + tc.source,
 			"m/other_windows.go": "package main\n\nfunc (*M) Left() error { return nil }\n",
 			"m/main.dang":        "type M {}\n",
 		}

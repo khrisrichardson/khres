@@ -123,7 +123,7 @@ func findExcluding(
 		var kept []string
 
 		for _, p := range found {
-			under, err := tree.AtOrUnder(p, drop)
+			under, err := tree.AtOrUnder(tree.Plain(p), drop)
 			if err != nil {
 				return nil, err
 			}

@@ -51,6 +51,13 @@ func CompiledFiles(ctx context.Context, source tree.Tree) ([]string, error) {
 	return slices.DeleteFunc(files, func(f string) bool { return !packages[path.Dir(f)] }), nil
 }
 
+// compiledPatterns returns the pattern of each file CompiledFiles returns.
+func compiledPatterns(ctx context.Context, source tree.Tree) ([]string, error) {
+	files, err := CompiledFiles(ctx, source)
+
+	return tree.EachExactly(files), err
+}
+
 // Beside returns the patterns of what loading the Go packages of source reads beside
 // their Go files, for GoPackagesBelow: the files they embed and those Compiled stands
 // for.
@@ -60,7 +67,7 @@ func Beside(ctx context.Context, source tree.Tree) ([]string, error) {
 		return nil, err
 	}
 
-	compiled, err := CompiledFiles(ctx, source)
+	compiled, err := compiledPatterns(ctx, source)
 	if err != nil {
 		return nil, err
 	}

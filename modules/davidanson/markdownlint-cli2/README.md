@@ -87,7 +87,7 @@ in a list or a block quote too.
 | :-------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------- |
 | [`dagger call markdownlint --help`](cmd/markdownlint)                                         | lists the functions of `markdownlint`                                          |
 | [`dagger call markdownlint-cli2-validate --help`](cmd/validate)                               | lists the functions of `markdownlint-cli2-validate`                            |
-| [`dagger check markdownlint-cli2-validate/documents/shell-width`](cmd/validate/width.go#L108) | fails when a shell block in the Markdown file has a line past Prettier's width |
+| [`dagger check markdownlint-cli2-validate/documents/shell-width`](cmd/validate/width.go#L109) | fails when a shell block in the Markdown file has a line past Prettier's width |
 | [`dagger check markdownlint-cli2-validate/lint`](cmd/validate/main.go#L40)                    | fails when markdownlint reports a problem in the Markdown, or there is none    |
 | [`dagger check markdownlint-cli2-validate/planted`](cmd/validate/planted.go#L47)              | fails when a check of this module misses a planted problem                     |
 | [`dagger generate --generator=markdownlint/lock -y`](cmd/markdownlint/main.go#L141)           | writes the lockfile for the npm packages pinned.go pins                        |

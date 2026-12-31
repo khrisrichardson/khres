@@ -150,7 +150,7 @@ func items(ctx context.Context, source tree.Tree) (map[string][]string, error) {
 
 	out := map[string][]string{}
 	for purl, p := range found {
-		out[purl] = p.Files
+		out[purl] = tree.EachExactly(p.Files)
 	}
 
 	return out, nil

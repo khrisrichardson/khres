@@ -15,13 +15,18 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 )
 
+// mainGo is a Go file of a main package.
+const mainGo = "package main\n"
+
 //nolint:gochecknoinits // the tests register the Discovery of embeds once, as its owner would
 func init() {
 	discovery.Register(&discovery.Discovery{
 		StandsIn: embeds,
 		From:     model.YAMLFiles,
 		Find: func(ctx context.Context, source tree.Tree) ([]string, error) {
-			return source.Matching(ctx, model.YAMLFiles)
+			files, err := source.Matching(ctx, model.YAMLFiles)
+
+			return tree.EachExactly(files), err
 		},
 	})
 }
@@ -57,7 +62,7 @@ func TestCode(t *testing.T) {
 		xDir + "/" + manifest: `name = "x"
 include = ["../../pkg/a/*.go", "../../pkg/go.mod", "!../../**/*_test.go", "**/*_test.go"]
 `,
-		xDir + "/main.go":  "package main\n",
+		xDir + "/main.go":  mainGo,
 		xDir + "/env.yaml": env,
 		"cmd/xy/env.yaml":  env,
 		"cmd/env.yaml":     env,
@@ -74,6 +79,33 @@ include = ["../../pkg/a/*.go", "../../pkg/go.mod", "!../../**/*_test.go", "**/*_
 	}
 	if !slices.Equal(got[xDir], want) {
 		t.Errorf("codeOf = %q, want %q", got[xDir], want)
+	}
+}
+
+// The code of a module in a directory whose path means another as a pattern is
+// what is there, and nothing of the other: what a stand-in finds and its
+// manifest includes too.
+func TestCodeNamedAsPatterns(t *testing.T) {
+	withBuiltins(t, registered)
+
+	const dir = "cmd/[ab]"
+
+	source := tree.Files{
+		dir + "/" + manifest: "name = \"x\"\ninclude = [\"data/*.txt\"]\n",
+		dir + "/main.go":     mainGo, dir + "/env.yaml": "", dir + "/data/a.txt": "",
+		"cmd/a/main.go": mainGo, "cmd/a/env.yaml": "", "cmd/a/data/a.txt": "",
+	}
+
+	got, err := codeOf(t.Context(), source, []string{dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	read, err := source.Matching(t.Context(), got[dir])
+	if want := []string{
+		dir + "/" + manifest, dir + "/data/a.txt", dir + "/env.yaml", dir + "/main.go",
+	}; err != nil || !slices.Equal(read, want) {
+		t.Errorf("the code is %q, %v; want %q", read, err, want)
 	}
 }
 

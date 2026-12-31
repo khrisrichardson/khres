@@ -68,7 +68,7 @@ func Unchecked(
 	}
 
 	for _, dir := range slices.Sorted(maps.Keys(starts)) {
-		tests, err := source.Glob(ctx, path.Join(dir, "*"+testSuffix))
+		tests, err := source.Glob(ctx, path.Join(tree.Exactly(dir), "*"+testSuffix))
 		if err != nil {
 			return nil, nil, fmt.Errorf("find the tests of %s: %w", dir, err)
 		}

@@ -4,6 +4,7 @@
 package module
 
 import (
+	"context"
 	"maps"
 	"slices"
 	"testing"
@@ -12,6 +13,12 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 )
+
+// checkGoMod is the go.mod of a Dagger module named check.
+const checkGoMod = "module check\n"
+
+// libGoMod is the go.mod of a module named lib.
+const libGoMod = "module lib\n"
 
 // The directories of the Go modules the tests find: app replaces lib with a
 // directory of the workspace.
@@ -39,7 +46,7 @@ var modules = tree.Files{
 	app + "/main.go":   "package main\n\n//go:embed env.yaml\nvar env string\n",
 	app + "/env.yaml":  "name: env\n",
 	app + mainTest:     mainPackage,
-	lib + "/go.mod":    "module lib\n",
+	lib + "/go.mod":    libGoMod,
 	lib + "/lib.go":    libPackage,
 	lib + libTest:      libPackage,
 	lib + "/data.json": "{}\n",
@@ -77,7 +84,7 @@ var nested = tree.Files{
 	app + "/go.mod":      "module app\n",
 	app + "/main.go":     mainPackage,
 	app + mainTest:       mainPackage,
-	"app/check/go.mod":   "module check\n",
+	"app/check/go.mod":   checkGoMod,
 	"app/check/check.go": mainPackage,
 	app + "/add.s":       "",
 }
@@ -241,7 +248,7 @@ func TestPackagesImported(t *testing.T) {
 		app + "/deep/d.go":     "package deep\n\nimport named `example.com/lib/raw`\n",
 		app + mainTest:         "package main\n\nimport _ \"example.com/lib/testing\"\n",
 		app + "/none.go":       "package main\n\nimport \"example.com/library\"\n",
-		app + "/check/go.mod":  "module check\n",
+		app + "/check/go.mod":  checkGoMod,
 		app + "/check/main.go": "package main\n\nimport \"example.com/lib/checked\"\n",
 
 		lib + "/go.mod":        "module example.com/lib\n\nreplace example.com/base => ../base\n",
@@ -290,4 +297,57 @@ func TestPackagesImported(t *testing.T) {
 // sorted returns patterns sorted.
 func sorted(patterns []string) []string {
 	return slices.Sorted(slices.Values(patterns))
+}
+
+// A module in a directory whose path means another as a pattern, and the one it
+// replaces in such a directory, are read, and the others are not: whole by its
+// tests, and with a Dagger module below it too.
+func TestItemsNamedAsPatterns(t *testing.T) {
+	source := tree.Files{
+		"[ab]/go.mod":         "module app\n\nreplace lib => \"../[lib]\"\n",
+		"[ab]/main.go":        "package main\n\nimport \"lib\"\n\n//go:embed env.yaml\nvar env string\n",
+		"[ab]/env.yaml":       "",
+		"[ab]/add.s":          "",
+		"[ab]" + mainTest:     mainPackage,
+		"[lib]/go.mod":        libGoMod,
+		"[lib]/lib.go":        libPackage,
+		"a/go.mod":            "module a\n",
+		"a/main.go":           mainPackage,
+		"a/env.yaml":          "",
+		"a/add.s":             "",
+		"l/go.mod":            "module l\n",
+		"l/lib.go":            libPackage,
+		"[ab]/check/go.mod":   checkGoMod,
+		"[ab]/check/check.go": mainPackage,
+	}
+	want := []string{
+		"[ab]/add.s", "[ab]/env.yaml", "[ab]/go.mod", "[ab]/main.go", "[ab]/main_test.go",
+		"[lib]/go.mod", "[lib]/lib.go",
+	}
+	checked := []string{"[ab]/check/check.go", "[ab]/check/go.mod"}
+
+	for name, tc := range map[string]struct {
+		items func(context.Context, tree.Tree) (map[string][]string, error)
+		// config is dagger.toml's.
+		config string
+		want   []string
+	}{
+		"packages": {PackagesIn, "", sorted(slices.Concat(want, checked))},
+		"tests":    {tests, "", sorted(slices.Concat(want, checked))},
+		"packages above a Dagger module": {
+			PackagesIn, "[modules.check]\nsource = \"[ab]/check\"\n", want,
+		},
+	} {
+		source["dagger.toml"] = tc.config
+
+		got, err := tc.items(t.Context(), source)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		read, err := source.Matching(t.Context(), got["[ab]"])
+		if err != nil || !slices.Equal(read, tc.want) {
+			t.Errorf("%s: it reads %q, %v; want %q", name, read, err, tc.want)
+		}
+	}
 }

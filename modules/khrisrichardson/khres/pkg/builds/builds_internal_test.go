@@ -11,6 +11,9 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 )
 
+// pin is what each file of pins holds; the tests read only its path.
+const pin = "A: v1\n"
+
 // Each module that builds its CLI from source is an item, keyed by its
 // directory, that reads its own record and pins; one that installs another
 // form is not, and a record that does not parse is an error, never skipped. What
@@ -28,7 +31,7 @@ func TestItems(t *testing.T) {
 
 	files := tree.Files{
 		built:                  head + "  source:\n    module: .\n    main: .\n",
-		pinned:                 "A: v1\n",
+		pinned:                 pin,
 		"b/named/tool.yaml":    head + "  source:\n    module: .\n    main: .\n  named: true\n",
 		"b/named/pinned.go":    "B: v1\n",
 		"c/packaged/tool.yaml": head + "  wolfi:\n    apk: widget\n    binPath: /usr/bin/widget\n",
@@ -74,5 +77,30 @@ func TestItems(t *testing.T) {
 
 	if _, err := onHost(t.Context(), files); err == nil {
 		t.Error("onHost with a record that does not parse gave no error")
+	}
+}
+
+// A module in a directory whose path means another as a pattern reads its own
+// record and pins, and none of the other's.
+func TestItemsNamedAsPatterns(t *testing.T) {
+	const record = "cli:\n  repo: example.com/widget\n  pkg: .\n" +
+		"framework:\n  cobra:\n    depth: 1\ninstall:\n  source:\n    module: .\n    main: .\n"
+
+	source := tree.Files{
+		"[ab]/tool.yaml": record, "[ab]/pinned.go": pin,
+		"a/tool.yaml": record, "a/pinned.go": pin,
+	}
+
+	got, err := fromSource(t.Context(), source)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, dir := range []string{"[ab]", "a"} {
+		read, err := source.Matching(t.Context(), got[dir])
+		if want := []string{dir + "/pinned.go", dir + "/tool.yaml"}; err != nil ||
+			!slices.Equal(read, want) {
+			t.Errorf("%s reads %q, %v; want %q", dir, read, err, want)
+		}
 	}
 }

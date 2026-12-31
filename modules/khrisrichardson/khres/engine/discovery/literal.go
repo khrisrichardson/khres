@@ -20,10 +20,12 @@ const globCharacters = "*?[{"
 
 // Literal reports whether pattern names one path of the workspace, a file or
 // a directory: it is no glob, and no stand-in, whatever a Discovery finds, and does
-// not leave out what it names, as one with a leading ! does.
+// not leave out what it names, as one with a leading ! does. A character that
+// a backslash escapes, as tree.Exactly escapes a path's, makes it no glob.
 func Literal(pattern string) bool {
 	return pattern != "" && !strings.HasPrefix(pattern, "!") &&
-		!strings.ContainsAny(pattern, globCharacters) && !standInPattern.MatchString(pattern)
+		!strings.ContainsAny(tree.Unescaped(pattern), globCharacters) &&
+		!standInPattern.MatchString(pattern)
 }
 
 // A MissingPathError is a literal Path the declaration Name names that is not
@@ -59,6 +61,7 @@ func Unmatched(
 		}
 
 		paths = slices.DeleteFunc(paths, func(p string) bool { return !Literal(p) })
+		paths = tree.EachPlain(paths)
 		slices.Sort(paths)
 
 		for _, p := range slices.Compact(paths) {

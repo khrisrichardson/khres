@@ -213,22 +213,24 @@ func modulePatterns(
 ) []string {
 	var own, standing []string
 
+	in := tree.Exactly(dir)
+
 	for _, p := range code {
 		patterns, ok := found[p]
 		if !ok {
-			own = append(own, path.Join(dir, p))
+			own = append(own, path.Join(in, p))
 
 			continue
 		}
 
 		for _, f := range patterns {
-			if strings.HasPrefix(f, dir+"/") {
+			if strings.HasPrefix(f, in+"/") {
 				standing = append(standing, f)
 			}
 		}
 	}
 
-	return slices.Concat(own, []string{path.Join(dir, "**", manifest)}, standing, outside)
+	return slices.Concat(own, []string{path.Join(in, "**", manifest)}, standing, outside)
 }
 
 // Entrypoints returns the patterns of the code each module of source serves
@@ -255,7 +257,7 @@ func Entrypoints(ctx context.Context, source tree.Tree) ([]string, error) {
 		}
 
 		if p != "" {
-			out = append(out, path.Join(p, "**"))
+			out = append(out, path.Join(tree.Exactly(p), "**"))
 		}
 	}
 
@@ -301,7 +303,7 @@ func Included(dir, contents string) ([]string, error) {
 			continue
 		}
 
-		joined := path.Join(dir, p)
+		joined := path.Join(tree.Exactly(dir), p)
 		if joined == ".." || strings.HasPrefix(joined, "../") {
 			return nil, fmt.Errorf("%s includes %s, outside the workspace",
 				path.Join(dir, manifest), p)

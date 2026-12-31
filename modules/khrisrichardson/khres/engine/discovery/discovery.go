@@ -52,10 +52,12 @@ type Discovery struct {
 	// not select it.
 	Within []string
 	// Find returns the patterns of the files found in source, which holds at
-	// least the files From and Within name.
+	// least the files From and Within name. A file or a directory found is
+	// given as tree.Exactly returns it, since its path may hold a character
+	// with a meaning in a pattern.
 	Find func(ctx context.Context, source tree.Tree) ([]string, error)
 	// Holds, when it is set, returns what a reader holds of each file found,
-	// by its path, given files, the paths Find returned, and source, as Find
+	// by its path, given files, the paths of those Find returned, and source, as Find
 	// had it: a part of the file that is all a reader reads of it. A change to
 	// a file found then affects a reader only when it changes that part, and
 	// Resolve hands a reader that part alone. When it is nil, a reader holds
@@ -63,9 +65,10 @@ type Discovery struct {
 	Holds func(ctx context.Context, source tree.Tree, files []string) (map[string]string, error)
 	// Items, when it is set, makes the Discovery a collection: it returns
 	// each item of source, by its key, with the patterns of the files it
-	// reads; source holds at least the files From and Within name. Within
-	// then names every file an item may read: what each item reads lies
-	// within it.
+	// reads, as Find gives them; source holds at least the files From and
+	// Within name. A key that is a path is the path itself, not its pattern.
+	// Within then names every file an item may read: what each item reads
+	// lies within it.
 	Items func(ctx context.Context, source tree.Tree) (map[string][]string, error)
 	// Optional is true for a Discovery whose files only accompany what a
 	// reader examines and are never what it examines, as the files Go packages
@@ -389,7 +392,7 @@ func Resolve(
 			continue
 		}
 
-		parts, err := d.Holds(ctx, files, patterns)
+		parts, err := d.Holds(ctx, files, tree.EachPlain(patterns))
 		if err != nil {
 			return model.Files{}, nil, err
 		}

@@ -103,3 +103,28 @@ func TestRegistered(t *testing.T) {
 		t.Errorf("collection %s has no Items or no Find", Files)
 	}
 }
+
+// A script whose path means another as a pattern reads itself alone,
+// and so does the other.
+func TestItemsNamedAsPatterns(t *testing.T) {
+	source := tree.Files{
+		"bin/[slug].sh": "echo a\n", "bin/s.sh": "echo b\n",
+		"bin/[run]": "#!/bin/sh\n", "bin/r": "#!/bin/sh\n",
+	}
+
+	got, err := items(t.Context(), source)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(got) != len(source) {
+		t.Errorf("items = %q, want one of each of %d files", got, len(source))
+	}
+
+	for file, patterns := range got {
+		read, err := source.Matching(t.Context(), patterns)
+		if err != nil || !slices.Equal(read, []string{file}) {
+			t.Errorf("%s reads %q, %v; want itself alone", file, read, err)
+		}
+	}
+}

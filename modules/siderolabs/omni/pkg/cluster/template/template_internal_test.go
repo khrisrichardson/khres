@@ -12,6 +12,9 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 )
 
+// timeSync is a Talos document, which is no template.
+const timeSync = "kind: TimeSyncConfig\n"
+
 // Each template is an item, keyed by its path, that reads itself and the patch
 // files it names, so a patch two templates name is read by both; the stand-in
 // for all of them finds each file once.
@@ -25,7 +28,7 @@ func TestItems(t *testing.T) {
 		one: "kind: Cluster\nname: one\npatches:\n- file: ../" + shared + "\n" +
 			"---\nkind: Workers\npatches:\n- file: disk.yaml\n",
 		two:    "kind: Cluster\nname: two\npatches:\n- file: ../" + shared + "\n",
-		shared: "kind: TimeSyncConfig\n",
+		shared: timeSync,
 		disk:   "kind: UserVolumeConfig\n",
 	}
 
@@ -121,5 +124,28 @@ func TestParseMachineOrder(t *testing.T) {
 		"---\nkind: ControlPlane\nmachines: [a]\n")
 	if err != nil || !slices.Equal(got.Machines, []string{"a", "b", "c"}) {
 		t.Errorf("Parse = %+v, %v", got, err)
+	}
+}
+
+// A template and a patch whose paths mean others as patterns are read, and the
+// others are not.
+func TestItemsNamedAsPatterns(t *testing.T) {
+	const at, patch = "clusters/[ab].yaml", "clusters/[cd].yaml"
+
+	source := tree.Files{
+		at:                "kind: Cluster\nname: one\npatches:\n- file: '[cd].yaml'\n",
+		patch:             timeSync,
+		"clusters/a.yaml": timeSync,
+		"clusters/c.yaml": timeSync,
+	}
+
+	got, err := items(t.Context(), source)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	read, err := source.Matching(t.Context(), got[at])
+	if err != nil || !slices.Equal(read, []string{at, patch}) {
+		t.Errorf("%s reads %q, %v; want itself and its patch", at, read, err)
 	}
 }

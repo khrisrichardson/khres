@@ -12,6 +12,9 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 )
 
+// mainGo is a Go file of a main package.
+const mainGo = "package main\n"
+
 // Generators and files the tree tests use.
 const (
 	tablesGen = "docs/tables"
@@ -46,10 +49,11 @@ func TestCheckTree(t *testing.T) {
 	}
 
 	base := tree.Files{
-		ownedReadme:       readme("| a |"),
-		goSum:             "x v1\n",
-		"mod/dagger.json": "{}",
-		"mod/main.go":     "package main\n",
+		ownedReadme:        readme("| a |"),
+		goSum:              "x v1\n",
+		"mod/dagger.json":  "{}",
+		"mod/main.go":      mainGo,
+		"[ab]/dagger.json": "{}",
 	}
 
 	with := func(changes map[string]string) tree.Files {
@@ -74,6 +78,14 @@ func TestCheckTree(t *testing.T) {
 		{
 			name: "writes the file it owns whole", generator: tidyGen,
 			to: with(map[string]string{goSum: "x v2\n"}),
+		},
+		{
+			name: "writes beside a marker in a directory named as a pattern", generator: besideGen,
+			to: with(map[string]string{"[ab]/main.go": mainGo}),
+		},
+		{
+			name: "writes in the directory that pattern means", generator: besideGen,
+			to: with(map[string]string{"a/main.go": mainGo}), fails: "does not declare: a/",
 		},
 		{
 			name: "writes a file it does not declare", generator: tidyGen,
@@ -104,7 +116,7 @@ func TestCheckTree(t *testing.T) {
 		},
 		{
 			name: "writes away from any marker", generator: besideGen,
-			to: with(map[string]string{"main.go": "package main\n"}), fails: "does not declare",
+			to: with(map[string]string{"main.go": mainGo}), fails: "does not declare",
 		},
 		{name: "an unknown generator", generator: "nobody", to: base, fails: "declares no Files"},
 	}

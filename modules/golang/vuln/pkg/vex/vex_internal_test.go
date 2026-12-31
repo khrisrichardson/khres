@@ -4,11 +4,15 @@
 package vex
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	openvex "github.com/openvex/go-vex/pkg/vex"
+
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 )
 
 // sample returns an OpenVEX document of one statement, of version 1.
@@ -81,5 +85,34 @@ func TestMaskStatements(t *testing.T) {
 
 	if !strings.HasPrefix(base, "{") {
 		t.Errorf("maskStatements text = %q, want a JSON object", base)
+	}
+}
+
+// A document whose path means another as a pattern is found, and the other,
+// which is none, is not; Read reads it by its path.
+func TestDocumentsNamedAsPatterns(t *testing.T) {
+	const at = "vex/[slug].json"
+
+	document, err := Encode(sample())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	source := tree.Files{at: document, "vex/s.json": "{}\n"}
+
+	for _, documents := range []string{Documents, OptionalDocuments} {
+		found, err := discovery.Discover(t.Context(), source, []string{documents})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		read, err := source.Matching(t.Context(), found[documents])
+		if err != nil || !slices.Equal(read, []string{at}) {
+			t.Errorf("%s finds %q, %v; want %s", documents, read, err, at)
+		}
+	}
+
+	if docs, err := Read(t.Context(), source); err != nil || len(docs) != 1 || docs[0].File != at {
+		t.Errorf("Read = %v, %v; want %s", docs, err, at)
 	}
 }

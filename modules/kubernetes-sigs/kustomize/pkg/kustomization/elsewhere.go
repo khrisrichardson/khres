@@ -10,7 +10,6 @@ import (
 	"path"
 	"regexp"
 	"slices"
-	"strings"
 
 	daggertoml "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/dagger/toml"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration/model"
@@ -102,16 +101,10 @@ func builtElsewhere(ctx context.Context, source tree.Tree) ([]string, error) {
 	return slices.Compact(out), nil
 }
 
-// literally escapes each character of a path that a pattern reads as more than
-// itself, the ! that begins an exclusion among them.
-var literally = strings.NewReplacer(
-	`\`, `\\`, `*`, `\*`, `?`, `\?`, `[`, `\[`, `]`, `\]`, `!`, `\!`,
-)
-
 // under returns the patterns of what lies at or under directory, which names
 // one directory, so any glob character in it stands for itself.
 func under(directory string) []string {
-	directory = literally.Replace(path.Clean(directory))
+	directory = tree.Exactly(path.Clean(directory))
 
 	return []string{directory, directory + "/**"}
 }

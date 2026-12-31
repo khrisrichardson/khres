@@ -52,15 +52,22 @@ func init() {
 	discovery.Register(&discovery.Discovery{
 		StandsIn: Documents,
 		From:     jsonFiles,
-		Find:     Find,
+		Find:     patterns,
 	})
 	discovery.Register(&discovery.Discovery{
 		StandsIn: OptionalDocuments,
 		From:     jsonFiles,
-		Find:     Find,
+		Find:     patterns,
 		Optional: true,
 	})
 	declaration.RegisterPart(Statements)
+}
+
+// patterns returns the pattern of each file Find returns.
+func patterns(ctx context.Context, source tree.Tree) ([]string, error) {
+	files, err := Find(ctx, source)
+
+	return tree.EachExactly(files), err
 }
 
 // Find returns the OpenVEX documents of source, sorted: each JSON file with a

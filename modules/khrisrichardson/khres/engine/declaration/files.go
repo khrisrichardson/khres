@@ -73,7 +73,8 @@ func (f Files) Read() []string {
 }
 
 // InDir returns f with the paths of its outputs in its module joined to dir,
-// the directory of the module that declares f.
+// the pattern of the directory of the module that declares f, as tree.Exactly
+// returns it.
 func (f Files) InDir(dir string) Files {
 	return Files(model.Files(f).InDir(dir))
 }

@@ -68,7 +68,7 @@ func items(ctx context.Context, source tree.Tree) (map[string][]string, error) {
 
 		var m metadata
 		if err := yaml.Unmarshal([]byte(contents), &m); err != nil || m.Runs.Using == composite {
-			out[f] = []string{f}
+			out[f] = []string{tree.Exactly(f)}
 		}
 	}
 

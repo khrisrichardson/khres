@@ -104,7 +104,7 @@ func holdingsOf(ctx context.Context, source tree.Tree) (holdings, error) {
 	}
 
 	for _, dir := range found[functions] {
-		h.functions[path.Clean(dir)] = true
+		h.functions[path.Clean(tree.Plain(dir))] = true
 	}
 
 	return h, nil
@@ -134,7 +134,7 @@ func (h holdings) findings(
 		return nil, err
 	}
 
-	goFiles, err := source.Glob(ctx, path.Join(dir, project.GoFiles))
+	goFiles, err := source.Glob(ctx, path.Join(tree.Exactly(dir), project.GoFiles))
 	if err != nil {
 		return nil, fmt.Errorf("find the library of %s: %w", dir, err)
 	}

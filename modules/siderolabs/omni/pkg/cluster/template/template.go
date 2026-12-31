@@ -89,7 +89,7 @@ func items(ctx context.Context, source tree.Tree) (map[string][]string, error) {
 			return nil, fmt.Errorf("%s: %w", f.Path, err)
 		}
 
-		out[f.Path] = append([]string{f.Path}, t.PatchFiles(f.Path)...)
+		out[f.Path] = tree.EachExactly(append([]string{f.Path}, t.PatchFiles(f.Path)...))
 	}
 
 	return out, nil

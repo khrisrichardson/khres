@@ -81,6 +81,7 @@ func items(ctx context.Context, source tree.Tree) (map[string][]string, error) {
 		}
 
 		slices.Sort(out[f])
+		out[f] = tree.EachExactly(out[f])
 	}
 
 	return out, nil

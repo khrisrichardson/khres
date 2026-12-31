@@ -391,7 +391,7 @@ func embedders(
 	for dir := path.Dir(file); ; dir = path.Dir(dir) {
 		embedded, err := source.Search(ctx,
 			`^//go:embed (.*[\s"\x60])?`+regexp.QuoteMeta(below)+`(["\x60\s].*)?$`,
-			[]string{path.Join(dir, "*.go")})
+			[]string{path.Join(tree.Exactly(dir), "*.go")})
 		if err != nil {
 			return nil, fmt.Errorf("find the embed of %s: %w", file, err)
 		}

@@ -145,11 +145,11 @@ func importedBy(dir string, replaced []replacement, packages map[string]*goPacka
 func goPackages(packages, beside []string) []string {
 	out := make([]string, 0, len(packages))
 	for _, p := range packages {
-		out = append(out, path.Join(p, "*.go"))
+		out = append(out, path.Join(tree.Exactly(p), "*.go"))
 	}
 
 	for _, e := range beside {
-		if slices.ContainsFunc(packages, func(p string) bool { return within(e, p) }) {
+		if slices.ContainsFunc(packages, func(p string) bool { return within(e, tree.Exactly(p)) }) {
 			out = append(out, e)
 		}
 	}

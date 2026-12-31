@@ -122,11 +122,11 @@ func items(ctx context.Context, source tree.Tree) (map[string][]string, error) {
 
 	out := make(map[string][]string, len(fleets))
 	for _, f := range fleets {
-		patterns := []string{path.Join(f.Root, "**")}
+		patterns := []string{path.Join(tree.Exactly(f.Root), "**")}
 
 		for _, file := range f.Documents {
 			if f.Root != workspaceRoot && !strings.HasPrefix(file, f.Root+"/") {
-				patterns = append(patterns, file)
+				patterns = append(patterns, tree.Exactly(file))
 			}
 		}
 

@@ -21,6 +21,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/davidanson/markdownlint-cli2/pkg/markdown/fenced"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/collection"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	"github.com/khrisrichardson/khres/modules/mvdan/sh/pkg/script"
 
@@ -173,7 +174,7 @@ func wideResult(file string, w wideLine, width int) *sarif.Result {
 func widthOf(ctx context.Context, src *core.Directory, file string) (int, error) {
 	// The width follows the file's name, not what it holds.
 	ctr := prettier.New(prettier.PrettierOpts{
-		Source: src.Filter(core.DirectoryFilterOpts{Exclude: []string{file}}),
+		Source: src.Filter(core.DirectoryFilterOpts{Exclude: []string{tree.Exactly(file)}}),
 	}).Ctr()
 
 	entrypoint, err := ctr.Entrypoint(ctx)

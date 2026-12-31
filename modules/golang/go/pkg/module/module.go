@@ -95,7 +95,7 @@ func init() {
 		StandsIn: Compiled,
 		From:     []string{GoSources},
 		Within:   CompiledSources,
-		Find:     CompiledFiles,
+		Find:     compiledPatterns,
 		Optional: true,
 	})
 	discovery.Register(&discovery.Discovery{
@@ -127,7 +127,7 @@ func files(ctx context.Context, source tree.Tree) ([]string, error) {
 
 	out := make([]string, 0, len(mods))
 	for _, m := range mods {
-		out = append(out, path.Join(path.Dir(m), "**"))
+		out = append(out, path.Join(tree.Exactly(path.Dir(m)), "**"))
 	}
 
 	slices.Sort(out)
@@ -186,7 +186,8 @@ func PackagesIn(ctx context.Context, source tree.Tree) (map[string][]string, err
 			goPackages(importedBy(m.Path, of, packages), beside))
 
 		for _, r := range of {
-			patterns = append(patterns, path.Join(r.dir, "go.mod"), path.Join(r.dir, "go.sum"))
+			patterns = append(patterns, path.Join(tree.Exactly(r.dir), "go.mod"),
+				path.Join(tree.Exactly(r.dir), "go.sum"))
 		}
 
 		slices.Sort(patterns)
@@ -224,7 +225,7 @@ func tests(ctx context.Context, source tree.Tree) (map[string][]string, error) {
 			continue
 		}
 
-		patterns = append(patterns, path.Join(key, "**"))
+		patterns = append(patterns, path.Join(tree.Exactly(key), "**"))
 		slices.Sort(patterns)
 		out[key] = slices.Compact(patterns)
 	}

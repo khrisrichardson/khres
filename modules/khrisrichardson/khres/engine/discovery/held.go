@@ -39,7 +39,7 @@ func Held(
 			return nil, err
 		}
 
-		parts, err := d.Holds(ctx, source, files)
+		parts, err := d.Holds(ctx, source, tree.EachPlain(files))
 		if err != nil {
 			return nil, err
 		}

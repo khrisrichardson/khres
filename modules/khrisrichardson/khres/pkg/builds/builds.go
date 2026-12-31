@@ -67,7 +67,8 @@ func fromSource(ctx context.Context, source tree.Tree) (map[string][]string, err
 
 	for dir, r := range found {
 		if r.Install.Source != nil || r.Install.Wolfi != nil && r.Install.Wolfi.Elsewhere != nil {
-			items[dir] = []string{path.Join(dir, cli.File), path.Join(dir, pinsFile)}
+			at := tree.Exactly(dir)
+			items[dir] = []string{path.Join(at, cli.File), path.Join(at, pinsFile)}
 		}
 	}
 
@@ -88,8 +89,9 @@ func onHost(ctx context.Context, source tree.Tree) (map[string][]string, error) 
 		install := found[dir].Install
 
 		if install.Wolfi != nil || install.Source != nil && !built {
+			at := tree.Exactly(dir)
 			items[dir] = []string{
-				path.Join(dir, cli.File), path.Join(dir, pinsFile), path.Join(dir, locks),
+				path.Join(at, cli.File), path.Join(at, pinsFile), path.Join(at, locks),
 			}
 		}
 

@@ -209,7 +209,7 @@ func Checks(
 // outputs in its module joined to the module's directory, which functions holds by its name.
 func inDirs(out ownership.Declarations, functions map[string]string) ownership.Declarations {
 	for name, files := range out {
-		out[name] = files.InDir(functions[name])
+		out[name] = files.InDir(tree.Exactly(functions[name]))
 	}
 
 	return out
@@ -287,7 +287,7 @@ func fetchedFunctions(
 
 		for name, files := range found {
 			if held {
-				out[name] = files.InDir(dir)
+				out[name] = files.InDir(tree.Exactly(dir))
 			} else {
 				out[name] = files.OutOfModule()
 			}
@@ -300,7 +300,7 @@ func fetchedFunctions(
 // holds reports whether source has a Dagger module in dir.
 func holds(ctx context.Context, source tree.Tree, dir string) (bool, error) {
 	for _, manifest := range model.Manifests {
-		found, err := source.Glob(ctx, path.Join(dir, manifest))
+		found, err := source.Glob(ctx, path.Join(tree.Exactly(dir), manifest))
 		if err != nil {
 			return false, fmt.Errorf("look for a module in %s: %w", dir, err)
 		}

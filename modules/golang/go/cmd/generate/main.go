@@ -32,6 +32,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	attributesdirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/attributes/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 
 	"dagger.io/dagger/core"
@@ -317,7 +318,7 @@ func modulePaths(mods map[string]string) (map[string]string, error) {
 func goImports(
 	ctx context.Context, authored *dagger.Directory, dir string, names map[string]string,
 ) ([]string, error) {
-	files, err := authored.Glob(ctx, path.Join(dir, gomodule.GoSources))
+	files, err := authored.Glob(ctx, path.Join(tree.Exactly(dir), gomodule.GoSources))
 	if err != nil {
 		return nil, fmt.Errorf("find the Go files of %s: %w", dir, err)
 	}
