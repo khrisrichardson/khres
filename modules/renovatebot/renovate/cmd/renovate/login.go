@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/url"
 	"strings"
 
 	"dagger.io/dagger/core"
@@ -27,6 +28,7 @@ type hostRule struct {
 	HostType  string `json:"hostType,omitempty"`
 	Username  string `json:"username,omitempty"`
 	Password  string `json:"password,omitempty"`
+	Token     string `json:"token,omitempty"`
 }
 
 // WithLogin returns a Renovate that logs in to registry, of images, beside any other it was
@@ -63,6 +65,39 @@ func (m *Renovate) WithLogin(
 	}
 
 	return m.withHostRule(ctx, rule, registry, username, string(id))
+}
+
+// WithNpmToken returns a Renovate that asks the npm registry at an address with a token,
+// beside any other it was given a login or a token for.
+//
+// The token goes to that address and what is under it, and to no other host, port or path,
+// not even when the registry redirects there. Renovate reads it from its environment, and it
+// is in neither the report nor the log. A wrong one is found by the lookup, whose log says
+// what the registry answered.
+// +cache="session"
+func (m *Renovate) WithNpmToken(
+	ctx context.Context,
+	// The registry's address, such as https://npm.example.com/team.
+	registry string,
+	// The token, as npm sends it: one that an .npmrc has as _authToken.
+	token *dagger.Secret,
+) (*Renovate, error) {
+	plaintext, err := token.Plaintext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read the token: %w", err)
+	}
+
+	id, err := token.ID(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("identify the token: %w", err)
+	}
+
+	rule, err := tokenRule(registry, plaintext)
+	if err != nil {
+		return nil, err
+	}
+
+	return m.withHostRule(ctx, rule, registry, string(id))
 }
 
 // WithInternalHost returns a Renovate that may ask host at an internal address, as one of
@@ -148,6 +183,26 @@ func loginRule(registry, username, password string) (*hostRule, error) {
 	}, nil
 }
 
+// tokenRule returns the rule of the token of the npm registry at an address.
+func tokenRule(registry, token string) (*hostRule, error) {
+	at, err := url.Parse(registry)
+	if err != nil || at.Scheme != "https" && at.Scheme != "http" || at.Host == "" ||
+		at.User != nil || at.RawQuery != "" || at.Fragment != "" {
+		return nil, errors.New("the registry is not an address, such as https://npm.example.com")
+	}
+
+	if token == "" {
+		return nil, errors.New("the token is empty")
+	}
+
+	return &hostRule{
+		MatchHost: strings.TrimSuffix(registry, "/") + "/", HostType: "npm", Token: token,
+	}, nil
+}
+
+// secret reports whether r logs in.
+func (r *hostRule) secret() bool { return r.Username != "" || r.Token != "" }
+
 // withRule returns before, the value of hostRules, with rule after what it has. It refuses
 // a second login to one registry.
 func withRule(before string, rule *hostRule) (string, error) {
@@ -160,7 +215,8 @@ func withRule(before string, rule *hostRule) (string, error) {
 	}
 
 	for _, other := range rules {
-		if rule.Username != "" && other.Username != "" && other.MatchHost == rule.MatchHost {
+		if rule.secret() && other.secret() && other.HostType == rule.HostType &&
+			other.MatchHost == rule.MatchHost {
 			return "", fmt.Errorf("%s has a login already", rule.MatchHost)
 		}
 	}

@@ -28,6 +28,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	pinsapply "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/apply"
+	"github.com/khrisrichardson/khres/modules/npm/cli/pkg/settings"
 
 	"dagger/pins/internal/dagger"
 	cosignvalidate "dagger/pins/internal/dagger/clients/cosign-validate"
@@ -189,7 +190,12 @@ func (p *Pins) applyReport(
 		return nil, err
 	}
 
-	ctx = logins.with(ctx)
+	tokens, err := p.npmTokens(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	ctx = settings.With(logins.with(ctx), tokens.Tokens)
 
 	tree := treedirectory.Tree{Directory: source}
 

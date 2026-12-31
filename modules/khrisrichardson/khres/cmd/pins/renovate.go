@@ -49,18 +49,26 @@ func (p *Pins) askAbout(
 		return nil, err
 	}
 
-	asked, err := pinsrenovate.Ask(pins, rules.On(now))
-	if err != nil {
-		return nil, err
-	}
-
 	logins, err := p.logins(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	answers := answersTo(asked.Runs,
-		func(run *pinsrenovate.Run) pinsrenovate.Answer { return p.answerOf(ctx, run, logins) })
+	tokens, err := p.npmTokens(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	tokens.askable(pins)
+
+	asked, err := pinsrenovate.Ask(pins, rules.On(now))
+	if err != nil {
+		return nil, err
+	}
+
+	answers := answersTo(asked.Runs, func(run *pinsrenovate.Run) pinsrenovate.Answer {
+		return p.answerOf(ctx, run, logins, tokens, asked.NpmRegistries(run.Registry))
+	})
 	found, problems := asked.Found(answers)
 
 	cutoffOf, err := updates.Cutoffs(ctx, source, now)
@@ -79,6 +87,7 @@ func (p *Pins) askAbout(
 
 	return &lookups.LookedUp{
 		Found: found, Problems: problems, InternalHosts: asked.InternalHosts(answers),
+		Ignored: tokens.Ignored(),
 	}, nil
 }
 
@@ -110,9 +119,10 @@ func answersTo(
 }
 
 // answerOf returns what Renovate says when it is asked run, with the login that logins has
-// to its registry, if any.
+// to its registry and the token that tokens has to each of npmRegistries, those of it, if any.
 func (p *Pins) answerOf(
 	ctx context.Context, run *pinsrenovate.Run, logins *registryLogins,
+	tokens *npmTokens, npmRegistries []string,
 ) pinsrenovate.Answer {
 	source := core.NewDirectory().
 		WithNewFile(pinsrenovate.ConfigFile, run.Config).
@@ -134,6 +144,19 @@ func (p *Pins) answerOf(
 
 	if ok {
 		tool = tool.WithLogin(run.Registry, username, password)
+	}
+
+	for _, address := range npmRegistries {
+		token, ok, tokenErr := tokens.secret(address)
+		if tokenErr != nil {
+			answer.Err = tokenErr
+
+			return answer
+		}
+
+		if ok {
+			tool = tool.WithNpmToken(address, token)
+		}
 	}
 
 	// A marker names this host, so it may be at an internal address.

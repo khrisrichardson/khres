@@ -20,6 +20,7 @@ import (
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
+	"github.com/khrisrichardson/khres/modules/npm/cli/pkg/settings"
 
 	"dagger/pins/floors"
 	"dagger/pins/internal/dagger"
@@ -54,7 +55,7 @@ var advisoriesFiles = declaration.Files{
 // raises a pin. Floors applies the file in every reconcile.
 // +generate
 // +cache="session"
-func (*Pins) Advisories(
+func (p *Pins) Advisories(
 	ctx context.Context, ws *dagger.Workspace,
 ) (cs *dagger.Changeset, err error) {
 	defer hold.Changes(ctx, advisoriesFiles, &cs, &err)
@@ -64,8 +65,13 @@ func (*Pins) Advisories(
 		return nil, fmt.Errorf("find the pins: %w", err)
 	}
 
+	tokens, err := p.npmTokens(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	contents, err := advisories.Write(
-		ctx, fetch.RetryClient, treedirectory.Tree{Directory: source})
+		settings.With(ctx, tokens.Tokens), fetch.RetryClient, treedirectory.Tree{Directory: source})
 	if err != nil {
 		return nil, err
 	}

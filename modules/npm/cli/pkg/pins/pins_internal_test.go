@@ -4,6 +4,8 @@
 package pins
 
 import (
+	"cmp"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -16,6 +18,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/apply"
 	"github.com/khrisrichardson/khres/modules/npm/cli/pkg/lock"
 	"github.com/khrisrichardson/khres/modules/npm/cli/pkg/registry"
+	"github.com/khrisrichardson/khres/modules/npm/cli/pkg/settings"
 )
 
 func TestStanding(t *testing.T) {
@@ -53,6 +56,99 @@ func TestStanding(t *testing.T) {
 
 	if got, err := read(t.Context(), "closed", "1.0.0"); err == nil {
 		t.Errorf("a registry that refuses = %+v, want an error", got)
+	}
+}
+
+// A package of another registry is asked about there, with its token and as its purl names
+// it, and nowhere without one. Npm's own is asked with its own token alone, and a refusal is
+// an error that says so, not a missing version.
+func TestStanding_Tokens(t *testing.T) {
+	const right, first, npms, teams = "right", "1.0.0", "own", "team"
+
+	asked := map[string]string{}
+	serve := func(name string) *httptest.Server {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			asked[name] = r.URL.EscapedPath() + " " + r.Header.Get("Authorization")
+			if name == npms || r.Header.Get("Authorization") == "Bearer "+right {
+				_, _ = w.Write([]byte(`{"versions": {"1.0.0": {}}}`))
+
+				return
+			}
+
+			w.WriteHeader(http.StatusUnauthorized)
+		}))
+		t.Cleanup(srv.Close)
+
+		return srv
+	}
+
+	own, team := serve(npms), serve(teams)
+	host := strings.TrimPrefix(team.URL, "http:")
+	read := standing(&registry.Registry{URL: own.URL})
+
+	for name, tt := range map[string]struct {
+		npmrc, pkg, version string
+		want                apply.Standing
+		fails               string
+		asked               map[string]string
+	}{
+		"its token": {
+			npmrc: host + "/npm/:_authToken=" + right, version: first,
+			asked: map[string]string{teams: "/npm/@o%2Ftool Bearer right"},
+		},
+		"no such version": {
+			npmrc: host + "/npm/:_authToken=" + right, version: "2.0.0",
+			want:  apply.Standing{Missing: team.URL + "/npm does not list it"},
+			asked: map[string]string{teams: "/npm/@o%2Ftool Bearer right"},
+		},
+		"a wrong token": {
+			npmrc: host + "/:_authToken=wrong", version: first, fails: "401",
+			asked: map[string]string{teams: "/npm/@o%2Ftool Bearer wrong"},
+		},
+		"another's token": {
+			npmrc: "//registry.npmjs.org/:_authToken=" + right, version: first,
+			fails: "is asked with a token alone",
+		},
+		"no .npmrc": {version: first, fails: "is asked with a token alone"},
+		"a login that is no token": {
+			npmrc: host + "/:_auth=" + right, version: first, fails: "only _authToken is read",
+		},
+		"npm's own, with a token of the other": {
+			npmrc: host + "/:_authToken=" + right, pkg: "@o/tool", version: first,
+			asked: map[string]string{npms: "/@o%2Ftool "},
+		},
+		"npm's own, with its token": {
+			npmrc: "//registry.npmjs.org/:_authToken=" + right, pkg: "tool", version: first,
+			asked: map[string]string{npms: "/tool Bearer right"},
+		},
+		"a file from elsewhere": {
+			npmrc: host + "/:_authToken=" + right, pkg: "tool?download_url=" + team.URL + "/t.tgz",
+			version: first, fails: "is from no registry that is asked",
+		},
+	} {
+		clear(asked)
+
+		ctx := t.Context()
+
+		if tt.npmrc != "" {
+			tokens, err := settings.Parse(tt.npmrc)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			ctx = settings.With(ctx, tokens)
+		}
+
+		got, err := read(ctx, cmp.Or(tt.pkg, "@o/tool?repository_url="+team.URL+"/npm"), tt.version)
+		if got != tt.want || (err != nil) != (tt.fails != "") ||
+			err != nil && (!strings.Contains(err.Error(), tt.fails) ||
+				strings.Contains(err.Error(), right)) {
+			t.Errorf("%s: %+v, %v; want %+v, and an error of %q", name, got, err, tt.want, tt.fails)
+		}
+
+		if !maps.Equal(asked, tt.asked) {
+			t.Errorf("%s: asked %q, want %q", name, asked, tt.asked)
+		}
 	}
 }
 

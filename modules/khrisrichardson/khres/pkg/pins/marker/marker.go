@@ -253,6 +253,31 @@ func (p *Pin) Npm() (name string, ok bool) {
 	return path.Join(of.Namespace, of.Name), true
 }
 
+// NpmRegistry returns the address of the registry that the npm package pinned is of, npm's own
+// unless its purl's repository_url names another, and false for any other pin and for one
+// that is downloaded from elsewhere.
+func (p *Pin) NpmRegistry() (address string, ok bool) {
+	of, err := packageurl.FromString(p.Purl)
+	if err != nil || of.Type != packageurl.TypeNPM {
+		return "", false
+	}
+
+	address, elsewhere := OtherRegistry(p.Purl)
+	qualifiers := of.Qualifiers.Map()
+
+	switch {
+	case !elsewhere:
+		return "https://" + publicOf(&of)[0], true
+	case qualifiers[downloadURL] != "" || address != qualifiers[repositoryURL]:
+		return "", false
+	case !strings.Contains(address, "://"):
+		// A purl may leave out the scheme.
+		return "https://" + address, true
+	}
+
+	return address, true
+}
+
 // Repository returns the repository of the image pinned, as registry/repository,
 // whether or not a digest fixes it, and false for any other pin.
 func (p *Pin) Repository() (string, bool) {

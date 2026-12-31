@@ -53,6 +53,11 @@ type LookedUp struct {
 	// redirect or for a token. It is no fault, so it leaves Outcome as it is, but a public
 	// registry has no reason to lead to one.
 	InternalHosts string
+	// IgnoredSettings names each kind of setting of the .npmrc given that would say where a
+	// package is from, or log in to a registry by anything but a token, and is not read, and
+	// where to state it instead. It names no value, registry or scope. It is no fault, so it
+	// leaves Outcome as it is.
+	IgnoredSettings string
 	// Report is Renovate's report.json, whatever the outcome.
 	Report *dagger.File
 }
@@ -164,7 +169,8 @@ func lookedUpAs(
 		Skipped: strings.Join(found.Skipped(), "\n"),
 		Report:  core.NewFile("report.json", report),
 
-		InternalHosts: strings.Join(found.InternalHosts, "\n"),
+		InternalHosts:   strings.Join(found.InternalHosts, "\n"),
+		IgnoredSettings: strings.Join(found.Ignored, "\n"),
 	}
 	if err := outcome.Err(run); err != nil {
 		l.Reason = err.Error()

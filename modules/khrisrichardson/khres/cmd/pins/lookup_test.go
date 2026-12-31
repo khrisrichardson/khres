@@ -33,16 +33,18 @@ func TestLookedUpAs_Passed(t *testing.T) {
 			State: pinsreport.Current, Pin: marker.Pin{File: "a/env.yaml"},
 		}}})
 
-		const led = "one.example led to ten.example"
+		const led, ignored = "one.example led to ten.example", "_auth is not supported"
 
-		l, err := lookedUpAs(t.Context(), run, &lookups.LookedUp{InternalHosts: []string{led}}, "{}",
-			source, now)
+		l, err := lookedUpAs(t.Context(), run, &lookups.LookedUp{
+			InternalHosts: []string{led}, Ignored: []string{ignored},
+		}, "{}", source, now)
 		if err != nil {
 			t.Fatal(err)
 		}
 
 		if (l.Passed == "") != (says == "") || !strings.HasSuffix(l.Passed, says) ||
-			l.Outcome != outcome.Clean.String() || l.Reason != "" || l.InternalHosts != led {
+			l.Outcome != outcome.Clean.String() || l.Reason != "" || l.InternalHosts != led ||
+			l.IgnoredSettings != ignored {
 			t.Errorf("at %s: %s for %q, passed %q; want it clean, and %q", now, l.Outcome, l.Reason,
 				l.Passed, says)
 		}

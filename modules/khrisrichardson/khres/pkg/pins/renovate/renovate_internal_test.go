@@ -214,6 +214,55 @@ func TestAsk(t *testing.T) {
 	}
 }
 
+// TestAsk_NpmRegistries checks that an npm package of another registry is asked about there
+// when there is a token for it, and nowhere, for a reason, when there is none.
+func TestAsk_NpmRegistries(t *testing.T) {
+	const team, other = "https://npm.example/team", "https://npm.example/other"
+
+	of := func(registry, token string) Pin {
+		p := pinned(t, "pkg:npm/%40o/a?repository_url="+registry, "1.0.0")
+		p.Registry = token
+
+		return p
+	}
+
+	unread := of("https://b.example", "")
+	unread.Untold = errors.New("the .npmrc names a variable")
+
+	a := asking(t, anyVersion, of(team, team), of(team, team), of(other, other),
+		of("https://a.example", ""), unread, pinned(t, hono, "5.0.4"))
+
+	got := map[string][]string{}
+	for i := range a.Runs {
+		got[a.Runs[i].Registry] = a.NpmRegistries(a.Runs[i].Registry)
+	}
+
+	want := map[string][]string{
+		"npm.example": {team, other}, policy.NpmRegistry: {"https://" + policy.NpmRegistry},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("asked %v, want %v", got, want)
+	}
+
+	for _, says := range []string{
+		`"registryUrl": "` + team + `"`, `"registryUrl": "` + other + `"`, `"packageName": "@o/a"`,
+	} {
+		if !strings.Contains(a.Runs[0].Packages, says) {
+			t.Errorf("the packages have no %s:\n%s", says, a.Runs[0].Packages)
+		}
+	}
+
+	found, _ := a.Found(map[string]Answer{})
+	for i, why := range map[int]string{
+		3: "it is from https://a.example, and only npm's own registry is asked without a token",
+		4: "the .npmrc names a variable",
+	} {
+		if !strings.HasPrefix(found[i].Why, why) {
+			t.Errorf("found %+v, want it not looked up for %q", found[i], why)
+		}
+	}
+}
+
 // TestAsk_Branch checks that no range is asked about for a branch, whatever its name.
 func TestAsk_Branch(t *testing.T) {
 	run := asking(t, "", pinned(t, "pkg:github/o/r@tool-v1.2.3", "o/r/a@"+commit)).Runs[0]

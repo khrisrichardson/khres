@@ -33,15 +33,19 @@ type source struct {
 	undated bool
 }
 
-// images is the datasource of the images of a registry.
-const images = "docker"
+// images is the datasource of the images of a registry, and npm that of npm packages.
+const (
+	images = "docker"
+	npm    = "npm"
+)
 
 // wolfi is the index of Wolfi's packages. Every architecture has the same versions.
 const wolfi = "https://packages.wolfi.dev/os?arch=x86_64"
 
 // sourceOf returns where p is looked up, and why nowhere when it is. That is never at another
 // registry than the one its purl names, or says that it is downloaded from, where the same
-// name is another package.
+// name is another package. An npm package of another registry than npm's own is looked up
+// there when p has its Registry.
 func sourceOf(p *Pin) (source, error) {
 	if p.Module != "" {
 		if p.Untold != nil {
@@ -58,14 +62,11 @@ func sourceOf(p *Pin) (source, error) {
 		return source{}, fmt.Errorf("%q: %w", p.Purl, err)
 	}
 
-	if address, elsewhere := marker.OtherRegistry(p.Purl); elsewhere {
-		return source{}, fmt.Errorf("it is from %s, and only the public registry of %s is "+
-			"asked: say in the update policy, by registryAliases, that it mirrors that one, or by "+
-			"enabled: false that something else moves it",
-			address, of.Type)
-	}
-
 	name := strings.TrimPrefix(of.Namespace+"/"+of.Name, "/")
+
+	if address, elsewhere := marker.OtherRegistry(p.Purl); elsewhere {
+		return elsewhereSource(p, name, of.Type, address)
+	}
 
 	if address, ok := p.Archive(); ok {
 		return archiveSource(p, address)
@@ -76,7 +77,7 @@ func sourceOf(p *Pin) (source, error) {
 		return imageSource(p)
 	case packageurl.TypeNPM:
 		return source{
-			registry: "registry.npmjs.org", datasource: "npm", name: name, value: p.Version,
+			registry: policy.NpmRegistry, datasource: npm, name: name, value: p.Version,
 		}, nil
 	case packageurl.TypeCargo:
 		return source{
@@ -98,6 +99,39 @@ func sourceOf(p *Pin) (source, error) {
 	}
 
 	return source{}, fmt.Errorf("no registry Renovate reads has %s", p.Purl)
+}
+
+// elsewhereSource returns where p, a pin of the package name of kind, a purl's type, that is
+// from address and not from the public registry of its type, is looked up, and why nowhere
+// when it is.
+func elsewhereSource(p *Pin, name, kind, address string) (source, error) {
+	switch {
+	case p.Registry != "":
+		return npmSource(p, name)
+	case p.Untold != nil:
+		return source{}, p.Untold
+	case kind == packageurl.TypeNPM:
+		return source{}, fmt.Errorf("it is from %s, and only npm's own registry is asked "+
+			"without a token: give the one for it in an .npmrc, or say in the update policy, by "+
+			"registryAliases, that it mirrors npm's, or by enabled: false that something else "+
+			"moves it", address)
+	}
+
+	return source{}, fmt.Errorf("it is from %s, and only the public registry of %s is "+
+		"asked: say in the update policy, by registryAliases, that it mirrors that one, or by "+
+		"enabled: false that something else moves it", address, kind)
+}
+
+// npmSource returns where the npm package name that p pins is looked up in p's Registry.
+func npmSource(p *Pin, name string) (source, error) {
+	at, err := url.Parse(p.Registry)
+	if err != nil {
+		return source{}, fmt.Errorf("%s: %w", p.Purl, err)
+	}
+
+	return source{
+		registry: at.Host, datasource: npm, name: name, url: p.Registry, value: p.Version,
+	}, nil
 }
 
 // imageSource returns where the image p pins is looked up.

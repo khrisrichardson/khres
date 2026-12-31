@@ -21,6 +21,9 @@ type LookedUp struct {
 	// InternalHosts are the hosts at internal addresses that no marker names and the
 	// lookup asked, each with the registry that led to it.
 	InternalHosts []string
+	// Ignored are why each kind of setting of the .npmrc given that could be meant to count
+	// does not.
+	Ignored []string
 }
 
 // Skipped returns the packages that nothing was asked about since something else moves

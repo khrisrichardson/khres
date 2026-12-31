@@ -5,16 +5,12 @@ package lock
 
 import (
 	"cmp"
-	"encoding/json"
-	"regexp"
 	"slices"
 	"strings"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
+	"github.com/khrisrichardson/khres/modules/npm/cli/pkg/settings"
 )
-
-// settingsFile is npm's settings of the project in its directory.
-const settingsFile = ".npmrc"
 
 // registries are where the packages of a lock are installed from when it does not say.
 type registries struct {
@@ -34,16 +30,7 @@ type registries struct {
 func (r *registries) read(contents string) {
 	r.scoped = map[string]string{}
 
-	lines := strings.FieldsFunc(contents, func(c rune) bool { return c == '\r' || c == '\n' })
-	for _, line := range lines {
-		// What follows is under the section, where npm looks for no setting.
-		if section.MatchString(line) {
-			return
-		}
-
-		key, value, _ := strings.Cut(line, "=")
-		key, value = plain(key), plain(value)
-
+	for key, value := range settings.Read(contents) {
 		switch scope, isScoped := strings.CutSuffix(key, ":registry"); {
 		case isScoped && strings.Contains(scope, "${"):
 			r.unknown = append(r.unknown, value)
@@ -53,57 +40,6 @@ func (r *registries) read(contents string) {
 			r.all = value
 		}
 	}
-}
-
-// section matches the line that starts a section of an INI file.
-var section = regexp.MustCompile(`^\[[^\]]*\]\s*$`)
-
-// plain returns text, a key or a value of an INI file, as npm's own reader takes it: without
-// the quotes around it, or, with none, up to the first ; or # that no backslash is before,
-// which starts a comment.
-// https://github.com/npm/ini/blob/v6.0.0/lib/ini.js has it as unsafe.
-func plain(text string) string {
-	text = strings.TrimSpace(text)
-
-	for _, quote := range []string{`"`, "'"} {
-		if len(text) > 1 && strings.HasPrefix(text, quote) && strings.HasSuffix(text, quote) {
-			bare := text[1 : len(text)-1]
-
-			var read string
-			if err := json.Unmarshal([]byte(`"`+bare+`"`), &read); quote == `"` && err == nil {
-				return read
-			}
-
-			return bare
-		}
-	}
-
-	var out strings.Builder
-
-	escaped := false
-
-	for _, c := range text {
-		special := c == ';' || c == '#'
-
-		switch {
-		case escaped:
-			if !special && c != '\\' {
-				out.WriteByte('\\')
-			}
-
-			out.WriteRune(c)
-
-			escaped = false
-		case special:
-			return strings.TrimSpace(out.String())
-		case c == '\\':
-			escaped = true
-		default:
-			out.WriteRune(c)
-		}
-	}
-
-	return out.String()
 }
 
 // npm reports whether the package name that a lock resolves from resolved, or from nowhere

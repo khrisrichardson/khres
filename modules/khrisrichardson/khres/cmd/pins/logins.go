@@ -11,6 +11,9 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/secret"
 	"github.com/khrisrichardson/khres/modules/google/go-containerregistry/pkg/login"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
+	pinsrenovate "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/renovate"
+	"github.com/khrisrichardson/khres/modules/npm/cli/pkg/settings"
 )
 
 // registryLogins are the logins of a Docker configuration that was given as a secret.
@@ -68,4 +71,64 @@ func (l *registryLogins) with(ctx context.Context) context.Context {
 	}
 
 	return login.With(ctx, l.Logins)
+}
+
+// npmTokens are the tokens of an .npmrc that was given as a secret.
+type npmTokens struct {
+	*settings.Tokens
+
+	// id is the secret's, which says nothing of what it holds.
+	id string
+}
+
+// npmTokens returns the tokens p was given, of which there are none without an .npmrc.
+func (p *Pins) npmTokens(ctx context.Context) (*npmTokens, error) {
+	if p.Npmrc == nil {
+		return &npmTokens{}, nil
+	}
+
+	contents, err := p.Npmrc.Plaintext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read the .npmrc: %w", err)
+	}
+
+	id, err := p.Npmrc.ID(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("identify the .npmrc: %w", err)
+	}
+
+	tokens, err := settings.Parse(contents)
+	if err != nil {
+		return nil, err
+	}
+
+	return &npmTokens{Tokens: tokens, id: string(id)}, nil
+}
+
+// secret returns the token of the registry at address, and whether there is one.
+func (t *npmTokens) secret(address string) (token *core.Secret, ok bool, err error) {
+	plaintext, ok, err := t.Of(address)
+	if err != nil || !ok {
+		return nil, false, err
+	}
+
+	return secret.New("npm-token", []byte(t.id+"\n"+address), plaintext), true, nil
+}
+
+// askable has each of pins that is of an npm registry other than npm's own asked there when
+// there is a token for it, or says why that is not known.
+func (t *npmTokens) askable(pins []pinsrenovate.Pin) {
+	for i := range pins {
+		address, ok := pins[i].NpmRegistry()
+		if _, elsewhere := marker.OtherRegistry(pins[i].Purl); !ok || !elsewhere {
+			continue
+		}
+
+		switch _, has, err := t.Of(address); {
+		case err != nil:
+			pins[i].Untold = err
+		case has:
+			pins[i].Registry = address
+		}
+	}
 }
