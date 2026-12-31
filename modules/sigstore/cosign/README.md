@@ -186,7 +186,7 @@ release is declared here, never read from its signature.
 | [`pkg/attestation`](pkg/attestation) | Reads what cosign verify-attestation prints: a DSSE envelope to a line, each holding an in-toto statement whose predicate is the attested document                                                                                                     | yes      |
 | [`pkg/identity`](pkg/identity)       | Reads the identity Sigstore's Fulcio certifies for an OIDC token, which a keyless signature is verified by                                                                                                                                             | yes      |
 | [`pkg/policy`](pkg/policy)           | Reads who may sign each image, GitHub release asset and CodeRabbit release archive the workspace pins, from rules in the format of Talos's ImageVerificationConfig, and matches each pin to the rule that governs it, as a Talos node matches an image | no       |
-| [`pkg/sigstore`](pkg/sigstore)       | Reads Sigstore bundles: who signed an artifact, keyless, from the bundle published beside it, as a GitHub release publishes one beside each asset                                                                                                      | yes      |
+| [`pkg/sigstore`](pkg/sigstore)       | Reads and verifies Sigstore bundles: who signed an artifact, keyless, from the bundle published beside it, as a GitHub release publishes one beside each asset                                                                                         | yes      |
 
 <details><summary>go get modules/sigstore/cosign/pkg</summary>
 
@@ -235,13 +235,13 @@ so the two cannot disagree.
 
 <details><summary>pkg/sigstore</summary>
 
-Package sigstore reads Sigstore bundles: who signed an artifact, keyless, from
-the bundle published beside it, as a GitHub release publishes one beside each
-asset.
+Package sigstore reads and verifies Sigstore bundles: who signed an artifact,
+keyless, from the bundle published beside it, as a GitHub release publishes one
+beside each asset.
 
-It finds the bundle under the suffixes projects use, and says whether its signer
-is a GitHub Actions workflow of the project, run for the release's tag: a
-release the project's own CI signed.
+It finds the bundle under the suffixes projects use, and verifies that its
+signer is the one expected, or a GitHub Actions workflow of the project, run for
+the release's tag: a release the project's own CI signed.
 
 It is a Go package, not a Dagger module, so every module that reads a bundle
 shares one reading of it.
