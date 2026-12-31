@@ -69,8 +69,8 @@ func unreadFiles(ctx context.Context, source tree.Tree) ([]string, error) {
 }
 
 // Misread returns the files of source that hold a pin's marker, but those .krmignore lists and
-// Go's tests, and each of them whose markers cannot be read: one is malformed or stands beside
-// no value of its own, or the file is of a kind that is not read.
+// Go's tests, and each of their markers that is not read: one that is malformed, stands beside
+// no value of its own or is inside a string, or any in a file of a kind that is not read.
 func Misread(
 	ctx context.Context, source tree.Tree,
 ) (examined []string, found []Mismark, err error) {
@@ -82,8 +82,15 @@ func Misread(
 	err = eachFile(ctx, source, files, func(file, contents string) error {
 		examined = append(examined, file)
 
-		if _, wrong := marker.Read(file, contents); wrong != nil {
+		lines, wrong := marker.InText(file, contents)
+		if wrong != nil {
 			found = append(found, Mismark{File: file, Message: wrong.Error()})
+		}
+
+		for _, line := range lines {
+			found = append(found, Mismark{File: file, Message: fmt.Sprintf("%s: line %d: a pin's "+
+				"marker inside a string is not read: give the version to a variable outside it, "+
+				"with the marker there", file, line)})
 		}
 
 		return nil
