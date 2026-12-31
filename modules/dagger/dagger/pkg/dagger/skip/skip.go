@@ -50,7 +50,8 @@ type Function struct {
 }
 
 // Skipped returns the functions, and the paths below them, the
-// configuration of ws skips, by module, then action, then name. It fails with
+// configuration of ws skips, by module, then action, then name: of its own
+// modules, and of those from elsewhere, at the source it gives. It fails with
 // an *UnnamedError, naming each, when a pattern is a glob or names no function
 // of its module's main object.
 func Skipped(ctx context.Context, ws *core.Workspace) ([]Function, error) {
@@ -69,6 +70,11 @@ func Skipped(ctx context.Context, ws *core.Workspace) ([]Function, error) {
 		return nil, err
 	}
 
+	elsewhere, err := toml.Elsewhere(contents)
+	if err != nil {
+		return nil, err
+	}
+
 	functions := map[string]map[string]string{}
 
 	for _, s := range skips {
@@ -76,13 +82,17 @@ func Skipped(ctx context.Context, ws *core.Workspace) ([]Function, error) {
 			continue
 		}
 
-		dir, ok := dirs[s.Module]
-		if !ok {
+		var source *core.ModuleSource
+		if dir, ok := dirs[s.Module]; ok {
+			source = ws.ModuleSource(dir)
+		} else if ref, ok := elsewhere[s.Module]; ok {
+			source = core.NewModuleSource(ref)
+		} else {
 			return nil, fmt.Errorf("dagger.toml: modules.%s skips functions of a module "+
-				"that is not the workspace's own", s.Module)
+				"that it gives no source for", s.Module)
 		}
 
-		described, err := mainFunctions(ctx, ws, s.Module, dir)
+		described, err := mainFunctions(ctx, source, s.Module)
 		if err != nil {
 			return nil, err
 		}
@@ -161,18 +171,26 @@ func resolve(skips []toml.Skip, functions map[string]map[string]string) ([]Funct
 	return slices.Compact(out), nil
 }
 
-// mainFunctions returns the functions of the main object of the module named
-// module, in dir, with each one's description, by name, as its type
-// definitions give them, which no skip filters.
+// mainFunctions returns the functions of the main object of the module at
+// source, with each one's description, by name, as its type definitions give
+// them, which no skip filters. The workspace names it module, and it may name
+// itself otherwise.
 func mainFunctions(
-	ctx context.Context, ws *core.Workspace, module, dir string,
+	ctx context.Context, source *core.ModuleSource, module string,
 ) (map[string]string, error) {
-	objects, err := ws.ModuleSource(dir).AsModule().Objects(ctx)
+	loaded := source.AsModule()
+
+	objects, err := loaded.Objects(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("read the functions of %s: %w", module, err)
 	}
 
-	main := name.MainObject(module)
+	own, err := loaded.Name(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read the name of %s: %w", module, err)
+	}
+
+	main := name.MainObject(own)
 
 	for _, o := range objects {
 		object, err := o.AsObject(ctx)
