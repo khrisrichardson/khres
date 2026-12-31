@@ -39,6 +39,9 @@ type lockFinding struct {
 
 // judgedLocks is what is judged of the locks of one kind of pin.
 type judgedLocks struct {
+	// owners are the pins of the kind, by name: the crates, or the packages that npm tools'
+	// locks install at their roots.
+	owners []string
 	// examined are the files or the packages whose locks were judged.
 	examined []string
 	// found are the vulnerabilities that a later version fixes in what they lock.
@@ -55,9 +58,11 @@ type judgedLocks struct {
 
 // verdict returns what lockVerdict does of what was found. While a package was not judged, a
 // statement that accepts what nothing has may be of that one, so none is said to outlive its
-// finding.
+// finding. Nor is one of a document that isn't kept, about what is no pin of the kind.
 func (j *judgedLocks) verdict(kind lockKind, acc []accepted, remedy string) []result {
-	return slices.DeleteFunc(lockVerdict(kind, j.found, acc, remedy), func(r result) bool {
+	found := lockVerdict(kind, j.found, answerable(acc, j.owners), remedy)
+
+	return slices.DeleteFunc(found, func(r result) bool {
 		return !j.whole() && r.rule == ruleAcceptanceOutlives
 	})
 }
@@ -130,7 +135,9 @@ func lockVerdict(kind lockKind, found []lockFinding, acc []accepted, remedy stri
 
 	var out []result
 
-	for _, a := range acc {
+	for i := range acc {
+		a := &acc[i]
+
 		k, owner := a.lockOwner()
 		if k != kind {
 			continue

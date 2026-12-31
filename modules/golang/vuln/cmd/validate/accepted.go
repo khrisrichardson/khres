@@ -31,7 +31,9 @@ var (
 
 // accepted is a vulnerability accepted, and why: one a binary reaches, by
 // Binary and ID, or those a crate's or npm tool's locked dependencies have, by
-// Crate or Npm and IDs. File is the OpenVEX document that accepts it.
+// Crate or Npm and IDs. File is the OpenVEX document that accepts it, and Kept
+// whether that one is the workspace's list of what it accepts, as vex.Document's
+// Kept says.
 type accepted struct {
 	Binary string   `json:"binary,omitempty"`
 	ID     string   `json:"id,omitempty"`
@@ -40,6 +42,7 @@ type accepted struct {
 	IDs    []string `json:"ids,omitempty"`
 	Reason string   `json:"reason"`
 	File   string   `json:"file"`
+	Kept   bool     `json:"kept,omitempty"`
 }
 
 // Accepted returns the vulnerabilities the workspace's OpenVEX documents accept
@@ -73,60 +76,93 @@ func readAccepted(ctx context.Context, src *dagger.Directory) ([]accepted, error
 // reasons. A statement accepts a vulnerability for each product it names when
 // its status is not_affected; its reason is its impact statement, or its
 // justification when it has none. A statement of another status accepts
-// nothing, and a product named other than by a package URL of the types above
-// is an error, so a misspelled one fails rather than accepting nothing.
+// nothing. In a document that is kept, a product named other than by a package
+// URL of the types above is an error, so a misspelled one fails. In any other,
+// such as one that a project publishes about its own image, it is passed over.
 func acceptedOf(docs []vex.Document) ([]accepted, error) {
-	var out []accepted
+	all := acceptances{locks: map[string]int{}}
 
-	locks := map[string]int{}
+	for d := range docs {
+		doc := &docs[d]
 
-	for _, doc := range docs {
 		for i := range doc.Statements {
 			s := &doc.Statements[i]
 			if s.Status != openvex.StatusNotAffected {
 				continue
 			}
 
-			reason := s.ImpactStatement
-			if reason == "" {
-				reason = string(s.Justification)
-			}
-
-			id := string(s.Vulnerability.Name)
-
-			for j := range s.Products {
-				a, err := productEntry(s.Products[j].ID)
-				if err != nil {
-					return nil, fmt.Errorf("%s: statement of %s: %w", doc.File, id, err)
-				}
-
-				a.File, a.Reason = doc.File, reason
-				if a.Binary != "" {
-					a.ID = id
-					out = append(out, a)
-
-					continue
-				}
-
-				kind, owner := a.lockOwner()
-				key := doc.File + " " + string(kind) + " " + owner
-
-				at, ok := locks[key]
-				if !ok {
-					locks[key] = len(out)
-					out = append(out, a)
-					at = len(out) - 1
-				}
-
-				out[at].IDs = append(out[at].IDs, id)
-				if !strings.Contains(out[at].Reason, reason) {
-					out[at].Reason += "\n\n" + reason
-				}
+			if err := all.add(doc, s); err != nil {
+				return nil, err
 			}
 		}
 	}
 
-	return out, nil
+	return all.entries, nil
+}
+
+// acceptances gathers what the statements of documents accept.
+type acceptances struct {
+	entries []accepted
+	// locks has the place among entries of each crate and npm tool of a document.
+	locks map[string]int
+}
+
+// add adds what s, a statement of doc that accepts a vulnerability, says of each product.
+func (c *acceptances) add(doc *vex.Document, s *openvex.Statement) error {
+	reason := s.ImpactStatement
+	if reason == "" {
+		reason = string(s.Justification)
+	}
+
+	id := string(s.Vulnerability.Name)
+
+	for i := range s.Products {
+		a, err := productEntry(s.Products[i].ID)
+		if err != nil && !doc.Kept() {
+			continue
+		}
+
+		if err != nil {
+			return fmt.Errorf("%s: statement of %s: %w", doc.File, id, err)
+		}
+
+		a.File, a.Reason, a.Kept = doc.File, reason, doc.Kept()
+		if a.Binary != "" {
+			a.ID = id
+			c.entries = append(c.entries, a)
+
+			continue
+		}
+
+		kind, owner := a.lockOwner()
+		key := doc.File + " " + string(kind) + " " + owner
+
+		at, ok := c.locks[key]
+		if !ok {
+			at = len(c.entries)
+			c.locks[key] = at
+			c.entries = append(c.entries, a)
+		}
+
+		entry := &c.entries[at]
+
+		entry.IDs = append(entry.IDs, id)
+		if !strings.Contains(entry.Reason, reason) {
+			entry.Reason += "\n\n" + reason
+		}
+	}
+
+	return nil
+}
+
+// answerable returns those of acc that a check holds to what it finds: each of a document that is
+// kept, and each about a product the workspace pins, as pinned says of its name. The rest are what
+// a document says of other products, such as a project's own release, and nothing here can tell
+// whether that holds.
+func answerable(acc []accepted, pinned []string) []accepted {
+	return slices.DeleteFunc(slices.Clone(acc), func(a accepted) bool {
+		return !a.Kept && !slices.Contains(pinned, a.Binary+a.Crate+a.Npm)
+	})
 }
 
 // productEntry returns an entry of the product whose package URL is purl,
@@ -166,7 +202,9 @@ func acceptedTable(list []accepted) string {
 	var b strings.Builder
 	b.WriteString("| Pin | Vulnerabilities | Why they are accepted |\n| :--- | :--- | :--- |\n")
 
-	for _, a := range list {
+	for i := range list {
+		a := &list[i]
+
 		reason := strings.Join(strings.Fields(a.Reason), " ")
 		// A crate's or npm tool's IDs are folded in a <details> element that
 		// counts them, as the workspace's long tables are, on one line, as a

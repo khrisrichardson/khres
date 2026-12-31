@@ -56,16 +56,16 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Accepted", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Accepted returns the vulnerabilities the workspace's OpenVEX documents accept\nas a Markdown table, in the documents' order. It reads the committed\ndocuments in source, the workspace's files, never a scan, so the table\nchanges only when they do.")
-            .withSourceMap(sourceMap("accepted.go", 49, 1))
-            .withArg("source", typeDef.withObject("Directory"), sourceMap: sourceMap("accepted.go", 49, 52))
+            .withSourceMap(sourceMap("accepted.go", 52, 1))
+            .withArg("source", typeDef.withObject("Directory"), sourceMap: sourceMap("accepted.go", 52, 52))
         )
         .withFunction(
           function("AcceptedBinaries", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("AcceptedBinaries fails when a statement accepts for a binary what no pinned one reaches.\n\nIt fails too when a statement about a binary gives no reason, and when any\npackage could not be scanned, since what that one reaches is then unknown.\n\nIt reads the same scans the check of each package in binaries does, all of\nthem, since a statement names a binary and not the package it is from. So the\nstatements never outlive their findings: vuln-transform/accepted drops one\nthat has.\n\nIts receipt examines each Go binary scanned, as pkg:generic/<name>, and finds\neach statement that accepts what no binary reaches or gives no reason.")
+            .withDescription("AcceptedBinaries fails when a statement accepts for a binary what no pinned one reaches.\n\nIt fails too when a statement about a binary gives no reason, and when any\npackage could not be scanned, since what that one reaches is then unknown.\n\nIt reads the same scans the check of each package in binaries does, all of\nthem, since a statement names a binary and not the package it is from. So the\nstatements never outlive their findings: vuln-transform/accepted drops one\nthat has, from a document that names it as its tooling. What another document\nsays of a binary that nothing pins, such as a project's own, isn't judged.\n\nIts receipt examines each Go binary scanned, as pkg:generic/<name>, and finds\neach statement that accepts what no binary reaches or gives no reason.")
             .withCachePolicy(FunctionCachePolicy.DEFAULT, timeToLive: "24h")
-            .withSourceMap(sourceMap("binaries.go", 205, 1))
+            .withSourceMap(sourceMap("binaries.go", 206, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("binaries.go", 205, 62))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("binaries.go", 206, 62))
         )
         .withFunction(
           function("Binaries", typeDef.withObject("PrebuiltPackages"))
@@ -118,10 +118,10 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Pruned", typeDef.withObject("Changeset"))
-            .withDescription("Pruned returns the changes that drop from the OpenVEX documents of source\nwhat no longer holds: a binary from a statement that accepts a vulnerability\nfor it once no pinned binary of its name reaches the vulnerability, or a\ntagged release fixes it, and a crate or npm tool once its locked\ndependencies no longer have the vulnerability, with the statement once it\nnames no product. A document it drops from takes its next version, as of\nnow, as the OpenVEX specification asks of a changed document. It reads the\nsame scans the checks of Binaries, Crates and Npm do, so they agree. It only drops: a\nstatement is made by a person, with why. A document it drops nothing from\nis left as it is.\n\nThose checks can't run on a workspace that pins nothing of their kind. Here such a kind\nhas no vulnerability, so its statements go, while a crate or a lock that is there and\nwas not judged keeps its kind's.\n\nIt runs once a session, since the vulnerability databases change with no\nchange here.")
+            .withDescription("Pruned returns the changes that drop from the OpenVEX documents of source that name\nvuln-transform/accepted as their tooling what no longer holds: a binary from a statement\nthat accepts a vulnerability for it once no pinned binary of its name reaches the\nvulnerability, or a tagged release fixes it, and a crate or npm tool once its locked\ndependencies no longer have the vulnerability, with the statement once it names no\nproduct. A document it drops from takes its next version, as of now, as the OpenVEX\nspecification asks of a changed document. It reads the same scans the checks of\nBinaries, Crates and Npm do, so they agree. It only drops: a statement is made by a\nperson, with why. A document it drops nothing from is left as it is, and so is one that\nnames no such tooling, such as one that is published with a release. It fails rather\nthan drop a field that the OpenVEX library doesn't know.\n\nThose checks can't run on a workspace that pins nothing of their kind. Here such a kind\nhas no vulnerability, so its statements go, while a crate or a lock that is there and\nwas not judged keeps its kind's.\n\nIt runs once a session, since the vulnerability databases change with no\nchange here.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)
-            .withSourceMap(sourceMap("prune.go", 38, 1))
-            .withArg("source", typeDef.withObject("Directory"), sourceMap: sourceMap("prune.go", 39, 23))
+            .withSourceMap(sourceMap("prune.go", 42, 1))
+            .withArg("source", typeDef.withObject("Directory"), sourceMap: sourceMap("prune.go", 43, 23))
         )
         .withFunction(
           function("ReleasedImages", typeDef.withObject("ReleasedImages"))

@@ -220,24 +220,31 @@ The checks read every OpenVEX document of the workspace, wherever it keeps them:
 each JSON file whose `@context` is OpenVEX's, read with the OpenVEX project's
 own [`go-vex`](https://github.com/openvex/go-vex). A `not_affected` statement
 accepts its vulnerability for each product it names, and its impact statement,
-or its justification, says why. Statements of other statuses accept nothing. A
-workspace that accepts nothing needs no document: `crates`, `npm` and `binaries`
-run without one. `accepted-binaries`, which judges the statements, refuses to
-run then, so leave it out.
+or its justification, says why. Statements of other statuses accept nothing. The
+checks fail on one that no longer holds, when its document is kept as below or
+it is about something that the workspace pins; what a project publishes about
+its own products isn't judged. A workspace that accepts nothing needs no
+document: `crates`, `npm` and `binaries` run without one. `accepted-binaries`,
+which judges the statements, refuses to run then, so leave it out.
 
-`vuln-transform/accepted` drops what no longer holds. It runs `vuln-validate`'s
-`pruned`, which reads the same scans as the checks. A binary leaves a statement
-once no binary reaches its vulnerability or a tagged release fixes it, a crate
-or npm tool once its locked dependencies no longer have it, and the statement
-goes once it names no product. A document it changes takes its next `version`
-and a `last_updated`, as the specification asks. Like the checks it judges by
-`advisories.json` when there is one, and it keeps every statement about a crate
-or an npm tool while a package of that kind was not judged, as one that the file
-lacks or that is from another registry than npm's own. Where the workspace pins
-nothing of a kind, the checks of that kind refuse to run, but `pruned` takes it
-as one with no vulnerability, so its statements go. For the binaries it reads
-the network, so the weekly upgrade's networked reconcile runs it. It never adds
-a statement: accepting a vulnerability takes a person, and a reason.
+`vuln-transform/accepted` drops what no longer holds from each document whose
+`tooling` field, the one OpenVEX has for how a document is made, is
+`vuln-transform/accepted` and nothing more. Any other, such as one that a
+project publishes about its own products, it leaves as it is. It fails rather
+than drop a field of a document that OpenVEX doesn't define. It runs
+`vuln-validate`'s `pruned`, which reads the same scans as the checks. A binary
+leaves a statement once no binary reaches its vulnerability or a tagged release
+fixes it, a crate or npm tool once its locked dependencies no longer have it,
+and the statement goes once it names no product. A document it changes takes its
+next `version` and a `last_updated`, as the specification asks. Like the checks
+it judges by `advisories.json` when there is one, and it keeps every statement
+about a crate or an npm tool while a package of that kind was not judged, as one
+that the file lacks or that is from another registry than npm's own. Where the
+workspace pins nothing of a kind, the checks of that kind refuse to run, but
+`pruned` takes it as one with no vulnerability, so its statements go. For the
+binaries it reads the network, so the weekly upgrade's networked reconcile runs
+it. It never adds a statement: accepting a vulnerability takes a person, and a
+reason.
 
 `vuln-validate`'s `accepted` renders what the documents accept as a Markdown
 table, for any README that holds a `vulnerabilities` region.
@@ -316,7 +323,7 @@ in it, and Restates tells whether an attested document already states the same.
 | [`dagger call govulncheck --help`](cmd/govulncheck)                                       | lists the functions of `govulncheck`                                         |
 | [`dagger call vuln-transform --help`](cmd/transform)                                      | lists the functions of `vuln-transform`                                      |
 | [`dagger call vuln-validate --help`](cmd/validate)                                        | lists the functions of `vuln-validate`                                       |
-| [`dagger check vuln-validate/accepted-binaries`](cmd/validate/binaries.go#L205)           | fails when a statement accepts for a binary what no pinned one reaches       |
+| [`dagger check vuln-validate/accepted-binaries`](cmd/validate/binaries.go#L206)           | fails when a statement accepts for a binary what no pinned one reaches       |
 | `dagger check vuln-validate/binaries/vulnerabilities`                                     | fails when a binary of the package reaches a known, unaccepted vulnerability |
 | [`dagger check vuln-validate/crates`](cmd/validate/crates.go#L72)                         | fails when a pinned crate locks a dependency that a later version fixes      |
 | `dagger check vuln-validate/modules/vulnerabilities`                                      | fails when the module's code reaches a known vulnerability                   |
@@ -325,7 +332,7 @@ in it, and Restates tells whether an attested document already states the same.
 | [`dagger check vuln-validate/planted`](cmd/validate/planted.go#L82)                       | fails when a check of this module misses a planted vulnerability             |
 | [`dagger generate --generator=govulncheck/version -y`](cmd/govulncheck/main.go#L443)      | writes version.json: the first of --version, -version and version            |
 | `dagger generate --generator=govulncheck/wolfi-lock -y`                                   | writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,         |
-| [`dagger generate --generator=vuln-transform/accepted -y`](cmd/transform/accepted.go#L51) | drops from the OpenVEX documents what no longer needs accepting              |
+| [`dagger generate --generator=vuln-transform/accepted -y`](cmd/transform/accepted.go#L55) | drops from the OpenVEX documents what no longer needs accepting              |
 
 | Package                     | Pinned by               | Verified by                                    | Value       |
 | :-------------------------- | :---------------------- | :--------------------------------------------- | :---------- |
