@@ -232,8 +232,9 @@ func (r *Wolfi) UnmarshalJSON(bs []byte) error {
 // closure needs. BuildBase installs exactly what the lock holds.
 //
 // It reads pinned.go as the workspace holds it, not the copy built into this
-// module, so it follows a pin a reconcile moved earlier in the same run.
-func (r *Wolfi) Lock(ws *Workspace) *Generator { // wolfi (../../lock.go:77:1)
+// module, so it follows a pin a reconcile moved earlier in the same run. In a
+// workspace that doesn't hold this module it writes nothing.
+func (r *Wolfi) Lock(ws *Workspace) *Generator { // wolfi (../../lock.go:78:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("lock")
 	q = q.Arg("ws", ws)

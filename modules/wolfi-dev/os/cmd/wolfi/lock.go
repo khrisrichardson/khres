@@ -72,10 +72,22 @@ const (
 // closure needs. BuildBase installs exactly what the lock holds.
 //
 // It reads pinned.go as the workspace holds it, not the copy built into this
-// module, so it follows a pin a reconcile moved earlier in the same run.
+// module, so it follows a pin a reconcile moved earlier in the same run. In a
+// workspace that doesn't hold this module it writes nothing.
 // +generate
 func (*Wolfi) Lock(ctx context.Context, ws *dagger.Workspace) (cs *dagger.Changeset, err error) {
 	defer hold.Changes(ctx, lockFiles, &cs, &err)
+
+	src := lockFiles.Source(ws)
+
+	held, err := lockFiles.HoldsDaggerModule(ctx, ws)
+	if err != nil {
+		return nil, err
+	}
+
+	if !held {
+		return src.Changes(src), nil
+	}
 
 	dir, err := declaration.DaggerModuleDir(ctx)
 	if err != nil {
@@ -84,7 +96,7 @@ func (*Wolfi) Lock(ctx context.Context, ws *dagger.Workspace) (cs *dagger.Change
 
 	var previous pkglock.Lock
 
-	src, file := lockFiles.Source(ws), pathpkg.Join(dir, lockFile)
+	file := pathpkg.Join(dir, lockFile)
 
 	exists, err := src.Exists(ctx, file)
 	if err != nil {

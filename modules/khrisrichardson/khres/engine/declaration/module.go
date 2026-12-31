@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"path"
+	"slices"
 	"strings"
 
 	"dagger.io/dagger/core"
@@ -33,10 +34,39 @@ func DaggerModuleDir(ctx context.Context) (string, error) {
 	return dir, nil
 }
 
+// manifests are the files either of which makes a directory a Dagger module's.
+var manifests = []string{"dagger-module.toml", "dagger.json"}
+
+// HoldsDaggerModule reports whether ws holds the calling module's own directory.
+// It doesn't when the module is loaded from another repository: the module's
+// generated files, its pins and its lock are that repository's to keep, so a
+// generator of those has nothing to write in ws.
+func (Files) HoldsDaggerModule(ctx context.Context, ws *core.Workspace) (bool, error) {
+	dir, err := DaggerModuleDir(ctx)
+	if err != nil {
+		return false, err
+	}
+
+	include := make([]string, 0, len(manifests))
+	for _, name := range manifests {
+		include = append(include, path.Join(dir, name))
+	}
+
+	found, err := ws.Directory("/", core.WorkspaceDirectoryOpts{Include: include}).Glob(ctx, "**")
+	if err != nil {
+		return false, fmt.Errorf("look for the module in the workspace: %w", err)
+	}
+
+	return slices.ContainsFunc(include, func(manifest string) bool {
+		return slices.Contains(found, manifest)
+	}), nil
+}
+
 // WithDaggerModuleFile returns the change that writes file as name in the
 // calling module's directory, the way a module's generator writes its own
 // generated file, such as commands.gen.go. It reads nothing of the workspace
-// but that file, which f must declare an output in its module.
+// but that file, which f must declare an output in its module, and whether the
+// workspace holds the module: when it doesn't, the change is empty.
 func (f Files) WithDaggerModuleFile(
 	ctx context.Context,
 	ws *core.Workspace,
@@ -45,6 +75,10 @@ func (f Files) WithDaggerModuleFile(
 ) (*core.Changeset, error) {
 	if !model.Files(f).WritesInModule(name) {
 		return nil, fmt.Errorf("%s is no output its Files declares in its module", name)
+	}
+
+	if held, err := f.HoldsDaggerModule(ctx, ws); err != nil || !held {
+		return unchanged(), err
 	}
 
 	dir, err := DaggerModuleDir(ctx)
@@ -62,12 +96,17 @@ func (f Files) WithDaggerModuleFile(
 // into the calling module's directory, keeping the files dir does not hold, the
 // way a module's generator writes several of its own files, such as an npm
 // lock. It reads nothing of the workspace but the module's directory, and each
-// file of dir must be an output f declares in its module.
+// file of dir must be an output f declares in its module. When the workspace
+// doesn't hold the module, the change is empty.
 func (f Files) WithDaggerModuleDirectory(
 	ctx context.Context,
 	ws *core.Workspace,
 	dir *core.Directory,
 ) (*core.Changeset, error) {
+	if held, err := f.HoldsDaggerModule(ctx, ws); err != nil || !held {
+		return unchanged(), err
+	}
+
 	entries, err := dir.Glob(ctx, "**")
 	if err != nil {
 		return nil, err
@@ -87,4 +126,11 @@ func (f Files) WithDaggerModuleDirectory(
 	base := ws.Directory("/", core.WorkspaceDirectoryOpts{Include: []string{module + "/**"}})
 
 	return base.WithDirectory(module, dir).Changes(base), nil
+}
+
+// unchanged returns the change that writes nothing.
+func unchanged() *core.Changeset {
+	empty := core.NewDirectory()
+
+	return empty.Changes(empty)
 }
