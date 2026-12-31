@@ -22,6 +22,7 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
 	"github.com/khrisrichardson/khres/modules/google/go-containerregistry/pkg/login"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
@@ -282,7 +283,7 @@ func gitNamed(
 
 	names, err := list(repo)
 	if err != nil {
-		return "", false, err
+		return "", false, unanswered(ctx, fetch.RetryClient, url, err)
 	}
 
 	// The pattern that was asked for is a glob, which another name may match.
@@ -308,7 +309,7 @@ func gitTags(ctx context.Context, url string) (map[string]string, error) {
 
 	tags, err := repo.Tags(ctx)
 	if err != nil {
-		return nil, err
+		return nil, unanswered(ctx, fetch.RetryClient, url, err)
 	}
 
 	commits := make([]string, len(tags))

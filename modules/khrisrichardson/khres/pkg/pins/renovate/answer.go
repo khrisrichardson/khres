@@ -104,10 +104,13 @@ type said struct {
 }
 
 // failure returns the failed request that names the package name, or nothing. When none
-// does, as none to GitHub's API does, it returns the first of all and says so.
+// does, as none to GitHub's API does, it returns the first of all and says so. A request for
+// an npm package with a scope has the slash after it escaped.
 func (s *said) failure(name string) string {
+	escaped := strings.ReplaceAll(name, "/", "%2F")
+
 	for _, failed := range s.failures {
-		if strings.Contains(failed, name) {
+		if strings.Contains(failed, name) || strings.Contains(failed, escaped) {
 			return failed
 		}
 	}

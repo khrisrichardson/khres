@@ -78,6 +78,27 @@ func redirect(w http.ResponseWriter, address string, status int) {
 	w.WriteHeader(status)
 }
 
+// A refusal is told from a repository that anybody reads and from one that does not answer.
+func TestRefusal(t *testing.T) {
+	var asked []string
+
+	srv := planted(t, "https://elsewhere.example", &asked)
+
+	for name, want := range map[string]string{
+		"open": "", "broken": "", "moved": "",
+		"team": "401 Unauthorized", "forbids": "403 Forbidden", "none": "not found",
+	} {
+		err := credentials.Refusal(t.Context(), srv.Client(), srv.URL+"/"+name)
+		if (err != nil) != (want != "") || err != nil && !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v, want %q", name, err, want)
+		}
+	}
+
+	if slices.Contains(asked, signed) {
+		t.Error("a login was sent")
+	}
+}
+
 // A login goes only to a repository that wants one, at the server asked, and a refusal says
 // that it was one. No error holds the password.
 func TestLogin_Wanted(t *testing.T) {

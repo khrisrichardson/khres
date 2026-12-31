@@ -7,6 +7,8 @@ import (
 	"cmp"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"net/http"
 	"reflect"
 	"regexp"
 	"slices"
@@ -869,6 +871,37 @@ func TestAsked_Found_Doubtful(t *testing.T) {
 				t.Errorf("found %+v, want state %d for %q", f, c.state, c.why)
 			}
 		})
+	}
+}
+
+// TestAsked_Found_RefusedPackage checks that a package that a registry refuses says so with the
+// status, by the request for that package and not by another's.
+func TestAsked_Found_RefusedPackage(t *testing.T) {
+	const (
+		at = "https://registry.npmjs.org/"
+		// Renovate 45.44.5 says it so, and escapes the slash of a scope alone.
+		refused = `{"level":30,"msg":"GET ` + at + `%s = (code=ERR_NON_2XX_3XX_RESPONSE, ` +
+			`statusCode=%d retryCount=0, duration=28)"}` + "\n"
+		noResult = `{"warnings":[{"message":"Failed to look up npm package: no-result"}]}`
+	)
+
+	a := asking(t, anyVersion, pinned(t, "pkg:npm/first", "5.0.4"),
+		pinned(t, "pkg:npm/%40team/tool", "5.0.4"))
+	run := &a.Runs[0]
+
+	of := answer(t, run, map[string]string{within(0): noResult, within(1): noResult})
+	of.Log = fmt.Sprintf(refused, "first", http.StatusNotFound) +
+		fmt.Sprintf(refused, "@team%2Ftool", http.StatusUnauthorized) + of.Log
+
+	found, _ := a.Found(map[string]Answer{run.Registry: of})
+
+	for i, want := range []string{
+		"no-result: GET " + at + "first was answered with status 404",
+		"no-result: GET " + at + "@team%2Ftool was answered with status 401",
+	} {
+		if f := &found[i]; f.State != pinsreport.Unreadable || !strings.HasSuffix(f.Why, want) {
+			t.Errorf("found %+v, want it unreadable for %q", f, want)
+		}
 	}
 }
 

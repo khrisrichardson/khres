@@ -534,7 +534,8 @@ then looked up there, and `apply` reads its new commit there.
   never gets it.
 - A repository that redirects to another server is refused, and the report names
   that server. Its address is then to be written in the pin.
-- A login that the server refuses is reported as refused.
+- A login that the server refuses is reported as refused, and so is a repository
+  that refuses to be read without one when none was given for it.
 - The password is in neither the report nor the log.
 
 A line with a path, as `credential.useHttpPath` has git write, is refused: git

@@ -16,6 +16,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/git/git/pkg/credentials"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
 	pinsrenovate "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/renovate"
+	pinsreport "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/report"
 )
 
 // gitLogins are the logins of Git credentials that were given as a secret, and which
@@ -163,4 +164,56 @@ func gitRepository(ctx context.Context, address string) (*core.GitRepository, er
 	return core.Git(address, core.GitOpts{
 		HTTPAuthUsername: username, HTTPAuthToken: password,
 	}), nil
+}
+
+// unanswered returns err, why git could not read the repository at address, with what the
+// repository answers when it refuses who has no login and ctx has none for it: git gives an
+// exit status alone.
+func unanswered(ctx context.Context, client *http.Client, address string, err error) error {
+	if refusal := refusalOf(ctx, client, address); refusal != nil {
+		return fmt.Errorf("%w: %w", refusal, err)
+	}
+
+	return err
+}
+
+// refusalOf returns what the repository at address answers when ctx has no login for it and
+// the repository refuses to be read without one, or nil.
+func refusalOf(ctx context.Context, client *http.Client, address string) error {
+	if l := gitLoginsOf(ctx); l != nil {
+		if _, given := l.Of(address); given {
+			return nil
+		}
+	}
+
+	if refusal := credentials.Refusal(ctx, client, address); refusal != nil {
+		return fmt.Errorf("no login was given for it, and it refuses to be read without one: %w",
+			refusal)
+	}
+
+	return nil
+}
+
+// sayRefusals has each of found, what was found of pins, that could not be looked up in a Git
+// repository say so when the repository refuses to be read without a login: Renovate says
+// that it got no result. It asks each repository once.
+func sayRefusals(
+	ctx context.Context, client *http.Client, pins []pinsrenovate.Pin, found []pinsreport.Found,
+) {
+	refusals := map[string]error{}
+
+	for i := range found {
+		address, ok := pins[i].GitRepository()
+		if !ok || found[i].State != pinsreport.Unreadable || pins[i].Untold != nil {
+			continue
+		}
+
+		if _, asked := refusals[address]; !asked {
+			refusals[address] = refusalOf(ctx, client, address)
+		}
+
+		if refusals[address] != nil {
+			found[i].Why = refusals[address].Error() + ": " + found[i].Why
+		}
+	}
 }

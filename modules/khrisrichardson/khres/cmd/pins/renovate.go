@@ -11,6 +11,7 @@ import (
 
 	"dagger.io/dagger/core"
 
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
@@ -83,6 +84,8 @@ func (p *Pins) askAbout(
 		return p.answerOf(ctx, run, logins, tokens, npm, wanting[run.Registry])
 	})
 	found, problems := asked.Found(answers)
+
+	sayRefusals(ctx, fetch.RetryClient, pins, found)
 
 	cutoffOf, err := updates.Cutoffs(ctx, source, now)
 	if err != nil {
