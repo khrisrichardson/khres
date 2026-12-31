@@ -148,7 +148,12 @@ func (m *Module) judgeRepairs(holds func(string) bool) []checks.Finding {
 			return within(p, m.Dir) || holds(path.Clean(p))
 		})
 
+		asks := named(e.Says, holds)
+
 		switch {
+		case asks != "":
+			add(RuleNamesPath, "asks for %s, which only its own repository has, on outdated files, "+
+				"in %s: %s", asks, e.Name, e.Says)
 		case e.Says != "" && !more:
 			add(RuleFails, "fails on outdated files, in %s: %s", e.Name, e.Says)
 		case own >= 0:

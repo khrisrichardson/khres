@@ -114,6 +114,9 @@ func TestJudge(t *testing.T) {
 			Name: writes, Writes: []string{stale, lock},
 		}), outside.RuleWrites, lock},
 		{"one that needs more and says so", waiting(outside.Ended{Says: misjudged}), "", ""},
+		{"one that needs more and asks for a file of another module", waiting(outside.Ended{
+			Says: "open /mnt/" + other + ": no such file",
+		}), outside.RuleNamesPath, other},
 		{"one that needs more and changes none", waiting(outside.Ended{}), "", ""},
 		{
 			"one that no longer needs more", waiting(outside.Ended{Writes: []string{stale}}),
