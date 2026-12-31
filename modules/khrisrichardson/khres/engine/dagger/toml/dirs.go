@@ -48,12 +48,13 @@ func ModuleDirs(ctx context.Context, source tree.Tree) ([]string, error) {
 const moduleFile = "dagger-module.toml"
 
 // ModulesOfOthers returns the directories of the Dagger modules in source that another
-// SDK than the one named sdk writes the code of, sorted: each whose dagger-module.toml
-// names another runtime, and each that dagger.toml records as a module in a scope of
-// another SDK. A module that states neither is left out, so that a new one can start
-// from its name alone.
+// SDK than the one named sdk writes the code of, sorted: each that dagger.toml records as
+// a module in a scope of another SDK, and each whose dagger-module.toml names another
+// runtime. A module recorded in a scope of sdk is left out whatever its runtime, which
+// may name the same SDK by an address. One that states neither is left out too, so that
+// a new one can start from its name alone.
 func ModulesOfOthers(ctx context.Context, source tree.Tree, sdk string) ([]string, error) {
-	others, err := scopedModules(ctx, source, sdk)
+	own, others, err := scopedModules(ctx, source, sdk)
 	if err != nil {
 		return nil, err
 	}
@@ -64,6 +65,11 @@ func ModulesOfOthers(ctx context.Context, source tree.Tree, sdk string) ([]strin
 	}
 
 	for _, file := range files {
+		dir := path.Dir(file)
+		if slices.Contains(own, dir) {
+			continue
+		}
+
 		contents, err := source.Contents(ctx, file)
 		if err != nil {
 			return nil, fmt.Errorf("read %s: %w", file, err)
@@ -80,7 +86,7 @@ func ModulesOfOthers(ctx context.Context, source tree.Tree, sdk string) ([]strin
 		}
 
 		if runtime := module.Runtime.Source; runtime != "" && runtime != sdk {
-			others = append(others, path.Dir(file))
+			others = append(others, dir)
 		}
 	}
 
@@ -90,20 +96,23 @@ func ModulesOfOthers(ctx context.Context, source tree.Tree, sdk string) ([]strin
 }
 
 // scopedModules returns the directories that the dagger.toml of source, if it has one,
-// records as modules in the scopes of every SDK but the one named sdk.
-func scopedModules(ctx context.Context, source tree.Tree, sdk string) ([]string, error) {
+// records as modules: own in the scopes of the SDK named sdk, others in those of every
+// other SDK.
+func scopedModules(
+	ctx context.Context, source tree.Tree, sdk string,
+) (own, others []string, err error) {
 	ok, err := source.Exists(ctx, model.Config)
 	if err != nil {
-		return nil, fmt.Errorf("find %s: %w", model.Config, err)
+		return nil, nil, fmt.Errorf("find %s: %w", model.Config, err)
 	}
 
 	if !ok {
-		return nil, nil
+		return nil, nil, nil
 	}
 
 	contents, err := source.Contents(ctx, model.Config)
 	if err != nil {
-		return nil, fmt.Errorf("read %s: %w", model.Config, err)
+		return nil, nil, fmt.Errorf("read %s: %w", model.Config, err)
 	}
 
 	var config struct {
@@ -115,18 +124,20 @@ func scopedModules(ctx context.Context, source tree.Tree, sdk string) ([]string,
 	}
 	// Lenient: Dagger owns dagger.toml's keys, and this reads only the few it needs.
 	if err := toml.Unmarshal([]byte(contents), &config); err != nil {
-		return nil, fmt.Errorf("parse %s: %w", model.Config, err)
+		return nil, nil, fmt.Errorf("parse %s: %w", model.Config, err)
 	}
-
-	var dirs []string
 
 	for name, recorded := range config.SDKs {
 		for dir, scope := range recorded.Scopes {
-			if name != sdk && scope.IsModule {
-				dirs = append(dirs, path.Clean(dir))
+			switch {
+			case !scope.IsModule:
+			case name == sdk:
+				own = append(own, path.Clean(dir))
+			default:
+				others = append(others, path.Clean(dir))
 			}
 		}
 	}
 
-	return dirs, nil
+	return own, others, nil
 }

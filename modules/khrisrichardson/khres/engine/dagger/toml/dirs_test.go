@@ -46,6 +46,9 @@ func TestModulesOfOthers(t *testing.T) {
 
 	source := tree.Files{
 		model.Config: `
+[sdks.go.scopes."./m/address"]
+is-module = true
+
 [sdks.go.scopes."m/go"]
 is-module = true
 
@@ -56,6 +59,7 @@ name = "python"
 [sdks.python.scopes."m/new"]
 clients = ["./m/go"]
 `,
+		"m/address" + manifest: "name = \"address\"\n\n[runtime]\nsource = \"example.com/go-sdk@v1\"\n",
 		"m/dang" + manifest:    "name = \"dang\"\n\n[runtime]\nsource = \"dang\"\n",
 		"m/go" + manifest:      "name = \"go\"\n\n[entrypoint]\nkind = \"dang\"\n",
 		"m/new" + manifest:     "name = \"new\"\n",
@@ -70,7 +74,10 @@ clients = ["./m/go"]
 		t.Errorf("ModulesOfOthers = %q, %v; want %q", got, err, want)
 	}
 
+	// With no scope to say whose it is, a runtime under any other name is another's.
 	delete(source, model.Config)
+
+	want = []string{"m/address", "m/dang", "m/python"}
 
 	got, err = toml.ModulesOfOthers(t.Context(), source, "go")
 	if err != nil || !slices.Equal(got, want) {
