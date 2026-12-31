@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Package policy reads who may sign each image, GitHub release asset and
-// CodeRabbit release archive the workspace pins, from rules in the format of
+// other file the workspace pins, from rules in the format of
 // Talos's ImageVerificationConfig, and matches each pin to the rule that
 // governs it, as a Talos node matches an image. A check that verifies each
 // pin against that rule and the READMEs' pins tables that name its signer
@@ -16,6 +16,7 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"net/url"
 	"path"
 	"regexp"
 	"slices"
@@ -339,7 +340,8 @@ func WellFormed(image string) error {
 
 // ImageRefs returns, for each image pins pin, the references by digest it is
 // pinned to, and none for one pinned by no digest. It fails on each pin whose
-// image is not WellFormed, naming its line.
+// image is not WellFormed, and on one that says no repository or writes its image
+// as pkg:docker, which nothing here looks up or verifies, naming its line.
 func ImageRefs(pins []marker.Pin) (map[string][]string, error) {
 	var errs []error
 
@@ -348,6 +350,12 @@ func ImageRefs(pins []marker.Pin) (map[string][]string, error) {
 	for i := range pins {
 		image, ok := pins[i].Repository()
 		if !ok {
+			if isImage(&pins[i]) {
+				errs = append(errs, fmt.Errorf("%s: line %d: %s says no registry an image is read "+
+					"from: write it pkg:oci/<name>?repository_url=<registry>/<repository>",
+					pins[i].File, pins[i].Line, pins[i].Written))
+			}
+
 			continue
 		}
 
@@ -378,8 +386,8 @@ func ImageRefs(pins []marker.Pin) (map[string][]string, error) {
 
 // Refs returns what a rule is matched against for each pin of pins: each
 // reference by digest an image is pinned to, or the image itself when it is
-// pinned by none, the repository of each GitHub release asset, and the
-// release directory of each CodeRabbit archive.
+// pinned by none, the repository of each GitHub release asset, and what
+// a rule governs for each other file, as ArchiveSource names it.
 func Refs(pins []marker.Pin) ([]string, error) {
 	images, err := ImageRefs(pins)
 	if err != nil {
@@ -406,6 +414,12 @@ func Refs(pins []marker.Pin) ([]string, error) {
 	}
 
 	return append(refs, Archives(pins)...), nil
+}
+
+// isImage reports whether p is of an image, by its purl's type, whatever else the
+// purl says.
+func isImage(p *marker.Pin) bool {
+	return strings.HasPrefix(p.Purl, "pkg:oci/") || strings.HasPrefix(p.Purl, "pkg:docker/")
 }
 
 // Image returns the image p pins, and the reference by digest it is pinned
@@ -498,8 +512,9 @@ func embeddedImage(p *khrespins.Pin) (string, bool) {
 }
 
 // ReleaseAssets returns every GitHub release asset pins pin, each once, by the
-// name it has at its version. It fails on one that no sha256 fixes, and on a file
-// outside GitHub that none does, which Archives would leave out.
+// name it has at its version. It fails on one that no sha256 fixes, and on any other
+// file that none does or whose address says nothing a rule governs, which Archives
+// would leave out.
 func ReleaseAssets(pins []marker.Pin) ([]asset.Asset, error) {
 	var (
 		assets []asset.Asset
@@ -517,6 +532,12 @@ func ReleaseAssets(pins []marker.Pin) ([]asset.Asset, error) {
 
 		repository, name, ok := p.ReleaseFile()
 		if !ok {
+			if unread(p) {
+				errs = append(errs, fmt.Errorf("%s: line %d: %s says no address a rule can govern: "+
+					"write it pkg:generic/<file>?download_url=https://<host>/<path>",
+					p.File, p.Line, p.Written))
+			}
+
 			continue
 		}
 
@@ -535,11 +556,22 @@ func ReleaseAssets(pins []marker.Pin) ([]asset.Asset, error) {
 	return assets, errors.Join(errs...)
 }
 
-// Archives returns what a rule governs for the release archives pinned outside
-// GitHub by pins, each once: CodeRabbit's release directory,
-// cli.coderabbit.ai/releases, when one of its archives is pinned. Such a host
-// publishes no Sigstore bundle beside an archive, so the rule that governs it
-// can only skip it.
+// unread reports whether a sha256 fixes p, as it does only a file or an image, and
+// p is neither an image nor a file that Archives names.
+func unread(p *marker.Pin) bool {
+	if p.Algorithm != "sha256" || isImage(p) {
+		return false
+	}
+
+	address, _ := p.Archive()
+	_, governed := ArchiveSource(address)
+
+	return !governed
+}
+
+// Archives returns what a rule governs for the files pinned outside GitHub's
+// releases by pins, each once, as ArchiveSource names it. No Sigstore bundle is
+// looked for beside such a file, so the rule that governs it can only skip it.
 func Archives(pins []marker.Pin) []string {
 	var sources []string
 
@@ -553,11 +585,30 @@ func Archives(pins []marker.Pin) []string {
 	return sources
 }
 
-// ArchiveSource returns CodeRabbit's release directory, without its scheme, for
-// the address of one of its archives in the newest release, as
-// https://cli.coderabbit.ai/releases/latest/coderabbit-linux-x64.zip is, and
-// false for any other address.
+// ArchiveSource returns what a rule governs for the file at address: its host and
+// path, as dl.example.com/latest/tool.zip for https://dl.example.com/latest/tool.zip.
+//
+// For one of CodeRabbit's archives in the newest release, as
+// https://cli.coderabbit.ai/releases/latest/coderabbit-linux-x64.zip, that is its
+// release directory. It returns false for an address that is not of a file read over
+// https with no login.
 func ArchiveSource(address string) (string, bool) {
+	if source, ok := codeRabbitSource(address); ok {
+		return source, true
+	}
+
+	u, err := url.Parse(address)
+	if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil ||
+		strings.Trim(u.Path, "/") == "" {
+		return "", false
+	}
+
+	return u.Host + u.EscapedPath(), true
+}
+
+// codeRabbitSource returns CodeRabbit's release directory, without its scheme, for the
+// address of one of its archives in the newest release, and false for any other address.
+func codeRabbitSource(address string) (string, bool) {
 	if _, err := coderabbit.ParseURL(address); err != nil {
 		return "", false
 	}
@@ -637,7 +688,7 @@ func Source(setter string) (string, bool) {
 		}
 	}
 
-	if source, ok := ArchiveSource(bare); ok {
+	if source, ok := codeRabbitSource(bare); ok {
 		return source, true
 	}
 

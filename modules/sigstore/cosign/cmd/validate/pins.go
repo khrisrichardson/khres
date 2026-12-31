@@ -16,8 +16,9 @@ import (
 )
 
 // pins verifies every image and GitHub release asset that all pins, against
-// those of rules, the policy files', that govern it, and holds each CodeRabbit
-// release archive to a rule that skips it.
+// those of rules, the policy files', that govern it, and holds each file pinned
+// outside GitHub's releases to a rule that skips it. A pin of an image or a file
+// whose purl says nothing a rule can govern is an error, so none is passed over.
 // Unlike a node, which allows an image no rule matches, this fails on one: an
 // unsigned image needs a rule that skips it, with a comment saying why.
 // It returns what it verified, each image by its package URL and each asset
@@ -131,10 +132,10 @@ func idles(
 	return found, nil
 }
 
-// archive fails unless each rule that governs source, a release
-// directory policy.Archives names, skips it: such a host publishes no Sigstore
-// bundle beside an archive, so no signer can be verified, and only a rule that
-// says so, with a comment saying why, lets its pinned digest stand alone.
+// archive fails unless each rule that governs source, which policy.Archives names,
+// skips it: no Sigstore bundle is looked for beside a file outside GitHub's
+// releases, so no signer can be verified, and only a rule that says so, with a
+// comment saying why, lets its pinned digest stand alone.
 func archive(rules []policy.Rule, source string) error {
 	governing := policy.Governors(rules, source)
 	if len(governing) == 0 {
@@ -144,8 +145,8 @@ func archive(rules []policy.Rule, source string) error {
 
 	for _, r := range governing {
 		if !r.Skip {
-			return fmt.Errorf("the rule of %s for %s must skip it: its host publishes "+
-				"no Sigstore bundle beside an archive, so no signer can be verified", r.File, source)
+			return fmt.Errorf("the rule of %s for %s must skip it: no Sigstore bundle is "+
+				"looked for outside GitHub's releases, so no signer can be verified", r.File, source)
 		}
 	}
 

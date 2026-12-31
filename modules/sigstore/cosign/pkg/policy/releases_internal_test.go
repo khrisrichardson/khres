@@ -22,7 +22,7 @@ func TestReleaseAssets(t *testing.T) {
 		[2]string{"v1.14.7" + sum, talosctl},
 		[2]string{"v0.12.0" + sum, "pkg:github/o/r?file_name=r-*.zip"},
 		[2]string{"latest" + sum, "pkg:oci/wolfi-base?repository_url=" + wolfiBase},
-		[2]string{"v1.0.0", "pkg:github/o/r"},
+		[2]string{"v1.0.0", gitTag},
 	)
 	want := []asset.Asset{
 		{

@@ -26,6 +26,8 @@ const (
 	// plantedSigner matches who signed it, and plantedStranger no one who did.
 	plantedSigner   = `^releasemgr-svc@talos-production\.iam\.gserviceaccount\.com$|@siderolabs\.com$`
 	plantedStranger = `^planted@example\.com$`
+	// plantedFile is where a file outside GitHub's releases is said to be. Nothing reads it.
+	plantedFile = "https://planted.example.com/tool.zip"
 )
 
 // Planted fails when a check of this module misses a planted problem.
@@ -36,7 +38,8 @@ const (
 // A change to how signatures are read or a rule is matched could have the check
 // accept any image, which reads as pins that are all signed. So this runs it over
 // planted workspaces that pin one released image, which is signed: under a rule
-// that names another signer, under one that names its own, and with nothing pinned,
+// that names another signer, under one that names its own, beside a file that no rule
+// governs, and with an image written as no rule can govern it or with nothing pinned,
 // which must end could not run. It does not read the workspace, so it says nothing
 // of whom the workspace's own rules name.
 //
@@ -71,6 +74,19 @@ func (v *CosignValidate) controls() []control.Control {
 			Run: on(pinnedBy(plantedSigner)),
 		},
 		{
+			Check: signaturesCheck, Input: "a file outside GitHub that no rule governs",
+			Want: outcome.Findings, At: plantedFile, Says: ruleNoRule,
+			Run: on(pinnedBy(plantedSigner).WithNewFile("file.yaml", "PLANTED: v1"+
+				plantedRef[len(plantedImage):]+marks+"pkg:generic/tool.zip?download_url="+
+				plantedFile+"\n")),
+		},
+		{
+			Check: signaturesCheck, Input: "an image whose purl says no registry",
+			Want: outcome.CouldNotRun, Says: "pkg:docker/library/planted says no registry",
+			Run: on(pinnedBy(plantedSigner).WithNewFile("docker.yaml", "PLANTED: v1"+
+				plantedRef[len(plantedImage):]+marks+"pkg:docker/library/planted\n")),
+		},
+		{
 			Check: signaturesCheck, Input: "a workspace that pins nothing",
 			Want: outcome.CouldNotRun, Says: "no image is pinned",
 			Run: on(core.NewDirectory().WithNewFile("planted.yaml", "planted: true\n")),
@@ -78,12 +94,14 @@ func (v *CosignValidate) controls() []control.Control {
 	}
 }
 
+// marks starts the comment of a pin. It is written in two parts, so that no search
+// for this repository's own pins takes a planted one for one of them.
+const marks = " # " + "pin: "
+
 // pinnedBy returns a workspace that pins plantedRef, with a rule that who, a
 // regular expression, matches its signer.
 func pinnedBy(who string) *core.Directory {
-	// The marker is written in two parts, so that no search for this repository's
-	// own pins takes it for one.
-	const marker = " # " + "pin: pkg:oci/talos?repository_url=" + plantedImage +
+	const marker = marks + "pkg:oci/talos?repository_url=" + plantedImage +
 		" # " + "kpt-set: ${" + plantedImage + "}\n"
 
 	return core.NewDirectory().
