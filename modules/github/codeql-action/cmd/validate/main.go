@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"path"
+	"slices"
 	"strings"
 
 	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
@@ -74,6 +75,9 @@ var goFiles = declaration.Files{Inputs: gomodule.PackageFiles}
 
 // Go fails when CodeQL finds a flaw in the workspace's Go code.
 //
+// It fails too when CodeQL could load only part of that code, such as where a module
+// it requires can't be fetched.
+//
 // It runs the queries the codeql workflow runs on Go, the security-extended
 // suite, with the Go bundle pinned beside the Actions one, and
 // builds every Go module with the workspace's Go toolchain. Like the workflow,
@@ -126,20 +130,25 @@ func analyze(
 	}
 
 	found, err := findings(sarif, root)
-	if err != nil {
-		return err
-	}
-
 	if len(found) > 0 {
-		return fmt.Errorf("CodeQL found %d flaws:\n%s", len(found), strings.Join(found, "\n"))
+		err = errors.Join(err,
+			fmt.Errorf("CodeQL found %d flaws:\n%s", len(found), strings.Join(found, "\n")))
 	}
 
-	return nil
+	return err
 }
 
 // log is the part of a SARIF log that findings reads.
 type log struct {
 	Runs []struct {
+		Invocations []struct {
+			ToolExecutionNotifications []struct {
+				Level   string `json:"level"`
+				Message struct {
+					Text string `json:"text"`
+				} `json:"message"`
+			} `json:"toolExecutionNotifications"`
+		} `json:"invocations"`
 		Results []struct {
 			RuleID  string `json:"ruleId"`
 			Message struct {
@@ -159,8 +168,13 @@ type log struct {
 	} `json:"runs"`
 }
 
+// errPart is why a run that analyzed only part of the code could not run.
+var errPart = errors.New("could not run: CodeQL analyzed only part of the code")
+
 // findings returns each result of a SARIF log as its file below root and line,
-// its rule and its message on one line, in the order the log lists them.
+// its rule and its message on one line, in the order the log lists them. With them
+// it returns errPart when CodeQL left code out, as where it could not load a package:
+// it exits 0 then, and says so only in a notification of the log, at the level error.
 func findings(sarif, root string) ([]string, error) {
 	var l log
 	if err := json.Unmarshal([]byte(sarif), &l); err != nil {
@@ -171,9 +185,17 @@ func findings(sarif, root string) ([]string, error) {
 		return nil, errors.New("read CodeQL's results: the log has no run")
 	}
 
-	var found []string
+	var found, left []string
 
 	for _, run := range l.Runs {
+		for _, i := range run.Invocations {
+			for _, n := range i.ToolExecutionNotifications {
+				if n.Level == "error" {
+					left = append(left, strings.Join(strings.Fields(n.Message.Text), " "))
+				}
+			}
+		}
+
 		for _, r := range run.Results {
 			where := "?"
 
@@ -186,6 +208,12 @@ func findings(sarif, root string) ([]string, error) {
 			message := strings.Join(strings.Fields(r.Message.Text), " ")
 			found = append(found, fmt.Sprintf("%s: %s: %s", where, r.RuleID, message))
 		}
+	}
+
+	if len(left) > 0 {
+		slices.Sort(left)
+
+		return found, fmt.Errorf("%w:\n%s", errPart, strings.Join(slices.Compact(left), "\n"))
 	}
 
 	return found, nil

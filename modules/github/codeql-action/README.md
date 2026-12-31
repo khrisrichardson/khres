@@ -33,7 +33,9 @@ runs, so a flaw the pull request's scan would report shows locally first:
 
 Each runs the language's `security-extended` suite, the default code-scanning
 suite with the security queries of lower precision or severity, and fails on any
-result, printed with its file, line and rule.
+result, printed with its file, line and rule. It could not run, and names what
+is missing, when CodeQL analyzed only part of the code, as where it can't load a
+package. CodeQL itself exits 0 then, and says so in its SARIF log.
 
 CodeQL is installed from the one-language bundles that `codeql-action` releases
 as `codeql-bundle-v<version>`: the CLI and one language's queries, 92 MB for

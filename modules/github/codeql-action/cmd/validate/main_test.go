@@ -4,7 +4,9 @@
 package main
 
 import (
+	"errors"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -46,5 +48,38 @@ func TestFindings(t *testing.T) {
 
 	if _, err := findings(`{"runs": []}`, "."); err == nil {
 		t.Error("findings(no run) succeeded")
+	}
+}
+
+// TestFindingsOfPart checks that a log which says that CodeQL left code out fails and names
+// what it left out, once each, beside what it found in the rest, and that a note or a
+// warning is no such thing.
+func TestFindingsOfPart(t *testing.T) {
+	const (
+		whole = `{"level": "none", "message": {"text": ""}},
+		  {"level": "note", "message": {"text": "2 files were found"}},
+		  {"level": "warning", "message": {"text": "slow"}}`
+		missing = `, {"level": "error", "message": {"text": "Extraction failed in b.go:\n\tno b"}},
+		  {"level": "error", "message": {"text": "Extraction failed in a.go"}},
+		  {"level": "error", "message": {"text": "Extraction failed in a.go"}}`
+	)
+
+	of := func(notifications string) string {
+		return `{"runs": [{"invocations": [{"toolExecutionNotifications": [` + notifications +
+			`]}], "results": [{"ruleId": "r", "message": {"text": "m"}}]}]}`
+	}
+
+	if got, err := findings(of(whole), "."); err != nil || len(got) != 1 {
+		t.Errorf("findings(whole) = %q, %v, want one", got, err)
+	}
+
+	got, err := findings(of(whole+missing), ".")
+	if len(got) != 1 || !errors.Is(err, errPart) {
+		t.Fatalf("findings(part) = %q, %v, want one and errPart", got, err)
+	}
+
+	want := ":\nExtraction failed in a.go\nExtraction failed in b.go: no b"
+	if !strings.HasSuffix(err.Error(), want) {
+		t.Errorf("findings(part) says %q, want it to end %q", err, want)
 	}
 }
