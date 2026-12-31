@@ -26,6 +26,8 @@ const (
 	netVersion = "v0.61.0"
 	netFix     = "0.62.0"
 	afterFix   = "0.63.0"
+	// untaggedFix is a fix from before its module had a release.
+	untaggedFix = "0.0.0-20190125091013-d26f9f9a57f3"
 	// batchPath is the path of osv.dev's batch query.
 	batchPath = "/v1/querybatch"
 	// curlName and wolfiVersion name a Wolfi package.
@@ -69,8 +71,9 @@ func endingAtFix(release string) Range {
 	return r
 }
 
-// TestAffects checks each kind of bound, a fix that is no release to move to, a version
-// with and without its v, and that a range ordered by git commit affects nothing.
+// TestAffects checks each kind of bound, a fix that is no release to move to, one from before
+// the first release, a version with and without its v, and that a range ordered by git commit
+// affects nothing.
 func TestAffects(t *testing.T) {
 	for _, c := range []struct {
 		r       Range
@@ -88,6 +91,10 @@ func TestAffects(t *testing.T) {
 		{endingAtFix(afterFix), netFix, false},
 		{endingAtFix(""), netVersion, true},
 		{endingAtFix(""), "v0.62.5", false},
+		{semverRange("+0", "-"+untaggedFix), "v0.0.0-20180101000000-aaaaaaaaaaaa", true},
+		{semverRange("+0", "-"+untaggedFix), untaggedFix, false},
+		{semverRange("+0", "-"+untaggedFix), "v0.0.0", false},
+		{semverRange("+0", "-"+untaggedFix), netVersion, false},
 		{Range{Type: "GIT", Events: []Event{{Introduced: "0"}}}, "v1.0.0", false},
 	} {
 		if got := c.r.affects(c.version); got != c.want {
@@ -133,6 +140,10 @@ func TestFix(t *testing.T) {
 		{"none instead of the fix", []*Vulnerability{
 			vuln("A", xnet, endingAtFix("")),
 		}, "", false},
+		{"past one fixed before any release", []*Vulnerability{
+			vuln("A", xnet, semverRange("+0", "-"+netFix)),
+			vuln("B", xnet, semverRange("+0", "-"+untaggedFix)),
+		}, netFix, true},
 	} {
 		got, ok := Fix(p, c.vulns)
 		if got != c.want || ok != c.ok {

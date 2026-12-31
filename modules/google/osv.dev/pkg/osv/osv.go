@@ -684,10 +684,11 @@ func (e Event) version() string {
 }
 
 // canonical returns version as a semantic version with its leading v, which
-// x/mod/semver compares, and "0" as v0.0.0, the lowest of all.
+// x/mod/semver compares, and "0" as v0.0.0-0, the lowest of all: a pseudo-version of a
+// module with no release, as v0.0.0-20190125091013-d26f9f9a57f3, is below v0.0.0.
 func canonical(version string) string {
 	if version == "0" {
-		return "v0.0.0"
+		return "v0.0.0-0"
 	}
 
 	return "v" + strings.TrimPrefix(version, "v")
