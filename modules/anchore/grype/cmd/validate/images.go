@@ -100,8 +100,8 @@ func scanImage(
 	}
 
 	// grype looks for a statement by the ID it reports alone, and says itself which others
-	// stand for the same vulnerability. When a statement names only one of those, a second
-	// scan is given it with grype's.
+	// that one is related to. When a statement names all of those but not grype's own, a
+	// second scan is given it with that one too.
 	aliases, err := aliasesIn(scan.document)
 	if err != nil {
 		return imageScan{}, fmt.Errorf("%s: %w", image, err)

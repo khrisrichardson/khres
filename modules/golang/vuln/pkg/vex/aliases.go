@@ -13,7 +13,9 @@ import (
 
 // WithAliases returns doc, an OpenVEX document, with each statement also naming its
 // vulnerability by every ID of aliases that stands for it, and whether that added any.
-// aliases has, for an ID, the others that its database gives the same vulnerability.
+// aliases has, for an ID, the others that its database relates to it. An ID stands for
+// the vulnerability only when the statement names every one of those: one that it doesn't
+// name may be another vulnerability, which the statement says nothing about.
 //
 // A scanner looks for a statement by the one ID it reports. The Go vulnerability database
 // can name a vulnerability by its CVE for months before it names the GitHub advisory of the
@@ -30,9 +32,9 @@ func WithAliases(doc []byte, aliases map[string][]string) (out []byte, added boo
 		named := append([]openvex.VulnerabilityID{about.Name}, about.Aliases...)
 
 		for id, others := range aliases {
-			if slices.Contains(named, openvex.VulnerabilityID(id)) ||
-				!slices.ContainsFunc(others, func(other string) bool {
-					return slices.Contains(named, openvex.VulnerabilityID(other))
+			if len(others) == 0 || slices.Contains(named, openvex.VulnerabilityID(id)) ||
+				slices.ContainsFunc(others, func(other string) bool {
+					return !slices.Contains(named, openvex.VulnerabilityID(other))
 				}) {
 				continue
 			}
