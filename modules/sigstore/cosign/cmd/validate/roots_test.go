@@ -19,6 +19,22 @@ import (
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/roots"
 )
 
+// byHTTPS serves i's registry by https too, and returns the host it is at and its root.
+func (i *signedImage) byHTTPS(t *testing.T) (host, root string) {
+	t.Helper()
+
+	plain, err := url.Parse("http://" + i.repo.RegistryStr())
+	noError(t, err)
+
+	server := httptest.NewUnstartedServer(httputil.NewSingleHostReverseProxy(plain))
+	server.Config.ErrorLog = log.New(io.Discard, "", 0)
+	server.StartTLS()
+	t.Cleanup(server.Close)
+
+	return strings.TrimPrefix(server.URL, "https://"), string(pem.EncodeToMemory(
+		&pem.Block{Type: "CERTIFICATE", Bytes: server.Certificate().Raw}))
+}
+
 // A signature is read from a registry whose certificate no usual authority signed with its
 // root alone, in each form. Without it, or with one for another host, the image is not judged.
 func TestVerifyImage_Root(t *testing.T) {
@@ -31,18 +47,8 @@ func TestVerifyImage_Root(t *testing.T) {
 		i := newImage(t)
 		i.storeByKey(t, form, i.toSign(t, form), key)
 
-		plain, err := url.Parse("http://" + i.repo.RegistryStr())
-		noError(t, err)
-
-		server := httptest.NewUnstartedServer(httputil.NewSingleHostReverseProxy(plain))
-		server.Config.ErrorLog = log.New(io.Discard, "", 0)
-		server.StartTLS()
-		t.Cleanup(server.Close)
-
-		host := strings.TrimPrefix(server.URL, "https://")
+		host, root := i.byHTTPS(t)
 		image := strings.Replace(i.ref(), i.repo.RegistryStr(), host, 1)
-		root := string(pem.EncodeToMemory(
-			&pem.Block{Type: "CERTIFICATE", Bytes: server.Certificate().Raw}))
 
 		for named, trusts := range map[string]bool{host: true, "registry.example": false} {
 			trusted, err := roots.Parse(map[string]string{named + "/ca.crt": root})

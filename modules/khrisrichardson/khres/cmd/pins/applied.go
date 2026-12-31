@@ -23,7 +23,6 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
-	"github.com/khrisrichardson/khres/modules/golang/go/pkg/roots"
 	"github.com/khrisrichardson/khres/modules/google/go-containerregistry/pkg/login"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
@@ -413,7 +412,7 @@ func imageDigest(ctx context.Context, repository, tag string) (digest string, ok
 
 	desc, err := remote.Head(of.Tag(tag),
 		remote.WithContext(ctx), remote.WithAuthFromKeychain(login.Keychain),
-		remote.WithTransport(roots.Transport{}))
+		remote.WithTransport(login.Transport{Registry: of.RegistryStr()}))
 	if err == nil {
 		return desc.Digest.String(), true, nil
 	}

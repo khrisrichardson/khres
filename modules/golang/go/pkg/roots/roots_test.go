@@ -89,20 +89,19 @@ func TestTransport(t *testing.T) {
 		}
 	}
 
-	// What is asked in the clear needs no root.
+	// A host with a root is not asked in the clear.
 	plain, err := http.NewRequestWithContext(roots.With(t.Context(), found), http.MethodGet,
 		"http://unasked.example", http.NoBody)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	ctx, cancel := context.WithCancel(plain.Context())
-	cancel()
-
-	if resp, askErr := client.Do(plain.WithContext(ctx)); askErr == nil {
+	if resp, askErr := client.Do(plain); askErr == nil {
 		_ = resp.Body.Close()
 
-		t.Error("a request that was given up is answered")
+		t.Error("a host with a root is asked by http")
+	} else if !strings.Contains(askErr.Error(), "https alone") {
+		t.Errorf("asked by http: %v; want it refused before it is sent", askErr)
 	}
 
 	if got := found.Unused(); !slices.Equal(got, []string{"unasked.example"}) {

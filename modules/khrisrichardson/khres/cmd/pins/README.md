@@ -78,8 +78,9 @@ wants one is reported as one that could not be looked up, never as current.
 
 The lookup asks a registry of images by `https` alone, so a pin of one that
 serves only plain `http` is not looked up. `apply` and its signature check may
-ask a registry on `localhost` or a private IP address over plain `http`, with
-its login. A registry whose certificate is of an authority of your own needs
+ask a registry on `localhost` or a private IP address over plain `http`, but
+never one with a login or a root here. A registry whose certificate is of an
+authority of your own needs
 [that authority's root](#a-registry-with-a-certificate-of-your-own).
 
 An npm package, a crate or a Wolfi package may be of another registry than the
