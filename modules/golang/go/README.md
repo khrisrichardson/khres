@@ -34,7 +34,11 @@ dagger call golang --source=. with-work-dir --path=path/to/module test \
 - `replaces` has each `go.mod` replace the repository's other modules it builds
   with by their directories, for a repository that does not publish them. One a
   Go file imports counts before the `go.mod` requires it, so tidying can add the
-  requirement.
+  requirement. It owns only the replaces below the comment it writes. Any other
+  replace, as of a dependency by a fork in the repository, stays as it is, and a
+  module that it replaces gets no second one. To leave one of your own modules
+  to the generator, delete the replace you wrote. Write your own outside its
+  block, since it drops what it finds there and didn't write.
 - `tidy` runs `go mod tidy` in every Go module but the Dagger modules, which
   `go-sdk/generate` tidies.
 - `fix` runs `go fix` in every Go module, Dagger modules included, so a change

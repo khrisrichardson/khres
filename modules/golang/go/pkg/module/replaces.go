@@ -22,18 +22,19 @@ import (
 )
 
 // WorkspaceReplaces is a go.mod's replaces of another module of the repository
-// by its directory, which builds it from its source: each such directive, and
-// a block that holds only them, with the comment above it. Go reads no replace
-// but the main module's, so a module needs one for every module of the
-// repository it builds with, not only those it requires itself. GoReplaces is
-// the other kind: a module replaced by itself at a version, which holds it
-// there.
+// by its directory, which builds it from its source: the directive, or the block
+// of them, below the comment WithReplaces writes. Go reads no replace but the main
+// module's, so a module needs one for every module of the repository it builds
+// with, not only those it requires itself. A replace by a directory without that
+// comment, as of a module by a fork beside it, belongs to whoever wrote it.
+// GoReplaces is another kind: a module replaced by itself at a version, which
+// holds it there.
 func WorkspaceReplaces() declaration.Part {
 	return workspaceReplaces.Part()
 }
 
 // workspaceReplacesComment is the reason above the block of a go.mod's
-// workspace replaces.
+// workspace replaces, and what tells them from any other replace by a directory.
 const workspaceReplacesComment = "// The workspace's own modules, which are not published: " +
 	"each builds from its\n// source here.\n"
 
@@ -191,10 +192,16 @@ func ReplacesWith(
 // WithReplaces returns the go.mod contents with replaces, by module path, as
 // its workspace replaces: in one block, sorted, or on one line when there is
 // one, as go mod tidy writes them, with their reason above, where the first of
-// them stood, or after the requirements, and none when replaces is empty.
+// them stood, or after the requirements, and none when replaces is empty. It
+// leaves out a module that a replace of contents which is no workspace replace
+// already replaces at every version, since Go refuses two.
 func WithReplaces(contents string, replaces map[string]string) string {
 	lines := strings.SplitAfter(contents, "\n")
 	spans, _ := workspaceReplaceSpans(lines)
+	kept := replacedModules(outsideOf(lines, spans))
+
+	replaces = maps.Clone(replaces)
+	maps.DeleteFunc(replaces, func(p, _ string) bool { return kept[p] })
 
 	var block strings.Builder
 
@@ -243,6 +250,49 @@ func WithReplaces(contents string, replaces map[string]string) string {
 	return out.String()
 }
 
+// replacedModules returns the paths of the modules that a replace directive of the
+// go.mod contents replaces at every version.
+func replacedModules(contents string) map[string]bool {
+	out := map[string]bool{}
+	inBlock := false
+
+	for line := range strings.Lines(contents) {
+		text, _, _ := strings.Cut(line, "//")
+		text = strings.TrimSpace(text)
+
+		entry, directive := strings.CutPrefix(text, "replace ")
+
+		switch {
+		case text == "replace (":
+			inBlock = true
+		case text == ")":
+			inBlock = false
+		case directive || inBlock:
+			from, _, _ := strings.Cut(entry, "=>")
+			if module := strings.Fields(from); len(module) == 1 {
+				out[strings.Trim(module[0], "\"`")] = true
+			}
+		}
+	}
+
+	return out
+}
+
+// outsideOf returns the text of lines without those of spans.
+func outsideOf(lines []string, spans [][2]int) string {
+	var b strings.Builder
+
+	last := 0
+	for _, s := range spans {
+		b.WriteString(strings.Join(lines[last:s[0]], ""))
+		last = s[1]
+	}
+
+	b.WriteString(strings.Join(lines[last:], ""))
+
+	return b.String()
+}
+
 // afterRequires returns the index of the line after a go.mod's last require
 // directive, or after its last line when it has none.
 func afterRequires(lines []string) int {
@@ -272,18 +322,8 @@ func maskWorkspaceReplaces(contents string) (declaration.Masked, error) {
 	lines := strings.SplitAfter(contents, "\n")
 	spans, found := workspaceReplaceSpans(lines)
 
-	var b strings.Builder
-
-	last := 0
-	for _, s := range spans {
-		b.WriteString(strings.Join(lines[last:s[0]], ""))
-		last = s[1]
-	}
-
-	b.WriteString(strings.Join(lines[last:], ""))
-
 	return declaration.Masked{
-		Text: b.String(), Values: found, Ranges: workspaceReplaceRanges(lines, spans),
+		Text: outsideOf(lines, spans), Values: found, Ranges: workspaceReplaceRanges(lines, spans),
 	}, nil
 }
 
@@ -333,11 +373,16 @@ func workspaceReplaceRanges(lines []string, spans [][2]int) []declaration.Range 
 // workspaceReplaceSpans returns the spans of lines, [start, end), that a
 // go.mod's workspace replaces take, each with the blank line before it, and
 // the replaces, by module path, with their directories: a block whose every
-// directive replaces a module by a directory, with the comment right above it,
-// and each such directive on a line of its own.
+// directive replaces a module by a directory, and each such directive on a line of
+// its own, right below workspaceReplacesComment, which is part of the span.
 func workspaceReplaceSpans(lines []string) (spans [][2]int, found []declaration.Value) {
 	for i := 0; i < len(lines); i++ {
 		text := strings.TrimSpace(lines[i])
+
+		start, ok := commentedAt(lines, i)
+		if !ok {
+			continue
+		}
 
 		var (
 			end     int
@@ -360,11 +405,6 @@ func workspaceReplaceSpans(lines []string) (spans [][2]int, found []declaration.
 			continue
 		}
 
-		start := i
-		for start > 0 && strings.HasPrefix(strings.TrimSpace(lines[start-1]), "//") {
-			start--
-		}
-
 		if start > 0 && strings.TrimSpace(lines[start-1]) == "" {
 			start--
 		}
@@ -377,6 +417,25 @@ func workspaceReplaceSpans(lines []string) (spans [][2]int, found []declaration.
 	slices.SortFunc(found, func(a, b declaration.Value) int { return strings.Compare(a.Name, b.Name) })
 
 	return spans, found
+}
+
+// commentedAt returns where workspaceReplacesComment starts right above lines[i], and
+// false when it does not stand there.
+func commentedAt(lines []string, i int) (start int, ok bool) {
+	comment := strings.Split(strings.TrimSpace(workspaceReplacesComment), "\n")
+
+	start = i - len(comment)
+	if start < 0 {
+		return 0, false
+	}
+
+	for j, want := range comment {
+		if strings.TrimSpace(lines[start+j]) != want {
+			return 0, false
+		}
+	}
+
+	return start, true
 }
 
 // dirReplaceBlock returns the directives of the replace block that opens at

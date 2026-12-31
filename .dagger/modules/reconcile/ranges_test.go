@@ -37,7 +37,8 @@ require example.com/c v0.5.0
 
 replace example.com/a => example.com/a v1.2.4
 
-// Built from here.
+// The workspace's own modules, which are not published: each builds from its
+// source here.
 replace (
 	// This one first.
 	example.com/d => ../d
