@@ -20,13 +20,15 @@ import (
 )
 
 // MarkedPatterns are what Mismarked, Marked, MarkedAlone and Markers read: the YAML, Go
-// and TOML files, any of which may hold a marked pin, and the .krmignore.
-var MarkedPatterns = slices.Concat(Patterns, []string{"**/*.go", "**/*.toml"})
+// and TOML files and the shell scripts, any of which may hold a marked pin, and the
+// .krmignore.
+var MarkedPatterns = slices.Concat(Patterns,
+	[]string{"**/*.go", "**/*.toml", "**/*.sh", "**/*.bash"})
 
-// setsNothing reports whether no setter writes file, by its name: in Go and in TOML, a
+// setsNothing reports whether no setter writes file, by its name: in any but YAML, a
 // setter's text is prose.
 func setsNothing(file string) bool {
-	return strings.HasSuffix(file, ".go") || strings.HasSuffix(file, ".toml")
+	return !strings.HasSuffix(file, ".yaml") && !strings.HasSuffix(file, ".yml")
 }
 
 // holdsPin matches a pin's marker or setter.
@@ -90,7 +92,7 @@ func Mismarked(
 	return examined, found, nil
 }
 
-// MarkedAlone returns the pins of Marked that no setter names, as a Go or TOML file's: those
+// MarkedAlone returns the pins of Marked that no setter names, as those of any file but YAML: those
 // Read does not return.
 func MarkedAlone(ctx context.Context, source tree.Tree) ([]marker.Pin, error) {
 	var alone []marker.Pin

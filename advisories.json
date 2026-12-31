@@ -226,6 +226,7 @@
       "k8s.io/klog/v2",
       "k8s.io/kube-openapi",
       "k8s.io/utils",
+      "mvdan.cc/sh/v3",
       "pgregory.net/rapid",
       "sigs.k8s.io/json",
       "sigs.k8s.io/kustomize/kyaml",
@@ -8577,7 +8578,7 @@
     ]
   },
   "wolfi": {
-    "modified": "Thu, 31 Dec 2026 01:21:40 GMT",
+    "modified": "Thu, 31 Dec 2026 07:19:18 GMT",
     "packages": {
       "buf": {
         "1.29.0-r0": [
