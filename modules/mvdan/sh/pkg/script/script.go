@@ -15,7 +15,10 @@ package script
 
 import (
 	"context"
+	"fmt"
+	"regexp"
 	"slices"
+	"strings"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery"
@@ -61,19 +64,37 @@ var extensions = []string{"**/*.sh", "**/*.bash", "**/*.mksh", "**/*.bats", "**/
 // reads it.
 const shebang = `^#![ \t]*/(usr/)?bin/(env[ \t]+)?(sh|dash|bash|mksh|bats|zsh)([ \t]|$)`
 
+// first matches a file's first line that is such a shebang.
+var first = regexp.MustCompile(shebang)
+
 // patterns returns the patterns of the shell scripts of source: each shell
-// extension, and every file with a line shfmt would read as a shell's shebang.
-// It takes the shebang on any line, not only the first, so it finds what shfmt
-// finds and a little more, never less.
+// extension, and every file whose first line shfmt would read as a shell's
+// shebang. On another line it starts a script within the file, as a here-document
+// of a Dockerfile may hold one, and the file is none.
 func patterns(ctx context.Context, source tree.Tree) ([]string, error) {
 	matches, err := source.Search(ctx, shebang, declaration.AllFiles)
 	if err != nil {
 		return nil, err
 	}
 
-	out := slices.Clone(extensions)
+	files := make([]string, 0, len(matches))
 	for _, m := range matches {
-		out = append(out, m.File)
+		files = append(files, m.File)
+	}
+
+	slices.Sort(files)
+
+	out := slices.Clone(extensions)
+
+	for _, file := range slices.Compact(files) {
+		contents, err := source.Contents(ctx, file)
+		if err != nil {
+			return nil, fmt.Errorf("read the first line of %s: %w", file, err)
+		}
+
+		if line, _, _ := strings.Cut(contents, "\n"); first.MatchString(line) {
+			out = append(out, file)
+		}
 	}
 
 	slices.Sort(out)
