@@ -41,7 +41,7 @@ func TestReconciledSummary(t *testing.T) {
 
 	got := reconciledSummary(95*time.Second+400*time.Millisecond, log)
 	for _, want := range []string{
-		"**Reconcile:** every generated file is what its generator writes, found in 1m35s.\n",
+		"**Reconcile:** every file of the generators below is what they write, found in 1m35s.\n",
 		"| Generator | Did | Took |\n| :--- | :--- | ---: |\n" +
 			"| `c/d` | changed 2 files | 1m4s |\n| `a/b` | changed nothing | 3s |\n",
 		"<details><summary>Log</summary>\n\n```text\n" + log + "```\n\n</details>\n",
@@ -49,5 +49,15 @@ func TestReconciledSummary(t *testing.T) {
 		if !strings.Contains(got, want) {
 			t.Errorf("summary lacks %q:\n%s", want, got)
 		}
+	}
+}
+
+// A change that affects no generator is said to, and not that generated files are right.
+func TestReconciledSummary_None(t *testing.T) {
+	got := reconciledSummary(time.Second, "reconciled in no pass\n")
+
+	want := "**Reconcile:** the change affects no generator, so none ran, found in 1s.\n"
+	if !strings.HasPrefix(got, want) || strings.Contains(got, "| Generator") {
+		t.Errorf("summary = %q; want it to begin %q, with no table", got, want)
 	}
 }

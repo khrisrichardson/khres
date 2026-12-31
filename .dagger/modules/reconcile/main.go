@@ -87,7 +87,8 @@ func reconcileLogged(
 // anything: when a generated file is not what its generator writes from the
 // workspace. The error holds the change, as a patch, and the reconcile's log.
 // Otherwise it returns the log, in Markdown, for a pull request's summary: each
-// generator it ran, what it did and how long it took.
+// generator it ran, what it did and how long it took. With neither base nor all, it
+// judges the uncommitted changes, and fails when there are none to judge.
 func (*Reconcile) Reconciled(
 	ctx context.Context,
 	ws *dagger.Workspace,
@@ -102,6 +103,17 @@ func (*Reconcile) Reconciled(
 	// +optional
 	reverse bool,
 ) (string, error) {
+	if base == "" && !all {
+		clean, err := ws.Git().Uncommitted().IsEmpty(ctx)
+		if err != nil {
+			return "", err
+		}
+
+		if clean {
+			return "", errNothingChanged
+		}
+	}
+
 	var log strings.Builder
 
 	began := time.Now()
@@ -132,15 +144,26 @@ func (*Reconcile) Reconciled(
 	return reconciledSummary(time.Since(began), log.String()), nil
 }
 
-// reconciledSummary returns, in Markdown, a line saying the reconcile changed
-// nothing and how long it took, a table of the generators it ran, the slowest
-// first, and then log, folded away.
-func reconciledSummary(took time.Duration, log string) string {
-	var b strings.Builder
-	fmt.Fprintf(&b, "**Reconcile:** every generated file is what its generator writes, "+
-		"found in %s.\n", took.Round(time.Second))
+// errNothingChanged is why Reconciled judges nothing in a clean checkout.
+var errNothingChanged = errors.New("nothing is uncommitted, so no generator would run and this " +
+	"would examine nothing and pass: pass --base=<commit> to judge what was committed since it, " +
+	"or --all to run every generator")
 
-	if runs := generatorRuns(log); len(runs) > 0 {
+// reconciledSummary returns, in Markdown, a line saying the reconcile changed
+// nothing, or that the change affects no generator, and how long it took, a table
+// of the generators it ran, the slowest first, and then log, folded away.
+func reconciledSummary(took time.Duration, log string) string {
+	runs := generatorRuns(log)
+
+	found := "every file of the generators below is what they write"
+	if len(runs) == 0 {
+		found = "the change affects no generator, so none ran"
+	}
+
+	var b strings.Builder
+	fmt.Fprintf(&b, "**Reconcile:** %s, found in %s.\n", found, took.Round(time.Second))
+
+	if len(runs) > 0 {
 		b.WriteString("\n| Generator | Did | Took |\n| :--- | :--- | ---: |\n")
 
 		for _, r := range runs {
