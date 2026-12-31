@@ -467,9 +467,13 @@ osv.dev, each advisory once, as the Go vulnerability database's record when it
 has one, each fix resolved to a tagged release, with the requirements of each
 fix's release. It covers the modules that such a release would bring in as well,
 so a raise that adds a requirement needs no second run, and one that would add a
-version that a record names is held. Wolfi's reads its security database. Those
-of npm packages and crates read osv.dev too. In place of a fix that its
-publisher withdrew they name the next release of the same major version.
+version that a record names is held. Wolfi's reads its security database and
+osv.dev and keeps what either lists, since each has fixes that the other lacks:
+when one can't be read, no file is written. A fix above a pin that Wolfi's index
+no longer has is the next version it has. When there is none, the pin stays and
+`held-fixes` names which of the two lists the fix. Those of npm packages and
+crates read osv.dev too. In place of a fix that its publisher withdrew they name
+the next release of the same major version.
 
 An npm tool or a crate runs what its lock locks, so the file covers that as
 well: every package that a `package-lock.json` of the workspace locks from a

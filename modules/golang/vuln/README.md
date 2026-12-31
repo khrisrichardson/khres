@@ -110,14 +110,18 @@ protocol version it does not know.
 
 ## Wolfi packages
 
-`vuln-validate/packages` asks [osv.dev](https://osv.dev), in one query, which
-vulnerabilities Chainguard's advisories record against each Wolfi package
-version the workspace pins, then reads each one's record for the versions that
-fix it, compared in Wolfi's version order. One a later version fixes fails until
-the pin moves, which the weekly upgrade does, or a run of it by hand does at
-once. One no version fixes yet, which Chainguard marks pending an upstream fix,
-does not fail: no move clears it, and `vuln-validate/binaries` holds the Go
-binaries among the package's files to what they reach.
+`vuln-validate/packages` asks [osv.dev](https://osv.dev) and Wolfi's
+[security database](https://packages.wolfi.dev/os/security.json) which versions
+fix the vulnerabilities that Chainguard's advisories record against each Wolfi
+package the workspace pins, and compares them in Wolfi's version order. It needs
+both, since each lists fixes that the other lacks: when one can't be read, it
+could not run. One a later version fixes fails until the pin moves, which the
+weekly upgrade does, or a run of it by hand does at once. When Wolfi's index has
+neither the version that fixes it nor a later one, no pin can move there: the
+finding says so and which of the two lists it, whose record may be wrong. One no
+version fixes yet, which Chainguard marks pending an upstream fix, does not
+fail: no move clears it, and `vuln-validate/binaries` holds the Go binaries
+among the package's files to what they reach.
 
 ## Crates
 
@@ -246,7 +250,7 @@ in it, and Restates tells whether an attested document already states the same.
 | [`dagger check vuln-validate/crates`](cmd/validate/crates.go#L65)                         | fails when a pinned crate locks a dependency that a later version fixes      |
 | `dagger check vuln-validate/modules/vulnerabilities`                                      | fails when the module's code reaches a known vulnerability                   |
 | [`dagger check vuln-validate/npm`](cmd/validate/npm.go#L58)                               | fails when an npm tool locks a package version that a later version fixes    |
-| [`dagger check vuln-validate/packages`](cmd/validate/packages.go#L50)                     | fails when a pinned Wolfi package has a vulnerability a later version fixes  |
+| [`dagger check vuln-validate/packages`](cmd/validate/packages.go#L51)                     | fails when a pinned Wolfi package has a vulnerability a later version fixes  |
 | [`dagger check vuln-validate/planted`](cmd/validate/planted.go#L79)                       | fails when a check of this module misses a planted vulnerability             |
 | [`dagger generate --generator=govulncheck/version -y`](cmd/govulncheck/main.go#L443)      | writes version.json: the first of --version, -version and version            |
 | `dagger generate --generator=govulncheck/wolfi-lock -y`                                   | writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,         |

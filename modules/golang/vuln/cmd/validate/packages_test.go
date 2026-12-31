@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
+	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 )
 
 // Versions of the Wolfi package the verdict tests pin and fix.
@@ -17,53 +17,69 @@ const (
 	laterNode  = "26.16.0-r1"
 )
 
-// packagesVerdict fails on a vulnerability that a version above the pin fixes,
-// naming the smallest version that fixes them all, in Wolfi's version order, and
-// passes one no version above the pin fixes.
 const (
+	// listedBy is a database that lists a fix.
+	listedBy = "osv.dev"
+
 	cga1 = "CGA-1"
 	cga2 = "CGA-2"
 )
 
+// packagesVerdict fails on a vulnerability that a version above the pin fixes,
+// naming the version that fixes them all, in Wolfi's version order, and
+// passes one no version above the pin fixes.
 func TestPackagesVerdict(t *testing.T) {
-	node := osv.Package{Ecosystem: osv.Wolfi, Name: "nodejs-26", Version: pinnedNode}
+	const node = "nodejs-26"
 
 	tests := map[string]struct {
-		fixed map[string][]string
-		want  []string
+		fixed       map[string][]string
+		unpublished wolfios.Unpublished
+		want        []string
 	}{
-		"no vulnerabilities":   {},
-		"pending upstream fix": {fixed: map[string][]string{cga1: nil}},
-		"fixed below the pin":  {fixed: map[string][]string{cga1: {"26.2.0-r0"}}},
+		"no vulnerabilities":  {},
+		"fixed below the pin": {fixed: map[string][]string{"26.2.0-r0": {cga1}}},
+		"fixed at the pin":    {fixed: map[string][]string{pinnedNode: {cga1}}},
 		"fixed above": {
-			fixed: map[string][]string{cga1: {nextNode}, cga2: nil},
+			fixed: map[string][]string{nextNode: {cga1}},
 			want: []string{
 				"pkg:apk/wolfi/nodejs-26@" + pinnedNode + ": " + rulePackageFixed,
-				"is affected by CGA-1, which " + nextNode + " fixes",
+				"is affected by CGA-1, which " + nextNode + " fixes: move its pin",
 			},
 		},
 		// 26.9.0 is below the pin as a version, but above it as a string.
 		"version order, not string order": {
-			fixed: map[string][]string{cga1: {"26.9.0-r0", laterNode}},
-			want:  []string{laterNode + " fixes: move its pin"},
+			fixed: map[string][]string{"26.9.0-r0": {cga2}, laterNode: {cga1}},
+			want:  []string{"is affected by CGA-1, which " + laterNode + " fixes: move its pin"},
 		},
 		"the fix that clears them all": {
-			fixed: map[string][]string{cga1: {nextNode}, cga2: {laterNode}},
+			fixed: map[string][]string{nextNode: {cga1}, laterNode: {cga2}},
 			want:  []string{"is affected by CGA-1, CGA-2, which " + laterNode + " fixes"},
 		},
+		"a fix the index lacks": {
+			fixed:       map[string][]string{nextNode: {cga1}},
+			unpublished: wolfios.Unpublished{Source: listedBy},
+			want:        []string{"which " + nextNode + " fixes, but Wolfi's index has neither", listedBy},
+		},
+		"a fix the index has a later version of": {
+			fixed:       map[string][]string{nextNode: {cga1}},
+			unpublished: wolfios.Unpublished{Next: laterNode, Source: listedBy},
+			want:        []string{"is affected by CGA-1, which " + laterNode + " fixes: move its pin"},
+		},
 		"unparsable version": {
-			fixed: map[string][]string{cga1: {"not a version"}},
-			want:  []string{cga1},
+			fixed: map[string][]string{"not a version": {cga1}},
+			want:  []string{"pinned Wolfi package nodejs-26 " + pinnedNode, "not a version"},
 		},
 	}
 	for name, tt := range tests {
 		t.Run(name, func(t *testing.T) {
-			in := map[osv.Package]map[string][]string{}
-			if tt.fixed != nil {
-				in[node] = tt.fixed
+			fixes := &wolfios.Fixes{Packages: map[string]map[string][]string{node: tt.fixed}}
+			if tt.unpublished.Source != "" {
+				fixes.Unpublished = map[string]map[string]wolfios.Unpublished{
+					node: {nextNode: tt.unpublished},
+				}
 			}
 
-			found, err := packagesVerdict(in)
+			found, err := packagesVerdict([]wolfiPackage{{name: node, version: pinnedNode}}, fixes)
 			if err == nil {
 				err = described(found)
 			}

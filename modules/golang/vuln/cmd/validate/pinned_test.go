@@ -7,7 +7,6 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 )
 
@@ -36,7 +35,7 @@ func TestPinned(t *testing.T) {
 			t.Errorf("pinnedCrates of %s = %v, want %v", file, got, crates)
 		}
 
-		packages := []osv.Package{{Ecosystem: osv.Wolfi, Name: "nodejs-26", Version: pinnedNode}}
+		packages := []wolfiPackage{{name: "nodejs-26", version: pinnedNode}}
 		if got := wolfiPackages(pins); !slices.Equal(got, packages) {
 			t.Errorf("wolfiPackages of %s = %v, want %v", file, got, packages)
 		}

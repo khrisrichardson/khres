@@ -11,33 +11,34 @@ import (
 	"slices"
 	"strings"
 
-	apko "chainguard.dev/apko/pkg/apk/apk"
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
-	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery/directory"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
+	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 
 	"dagger/vuln-validate/internal/dagger"
 )
 
-// packagesFiles is what Packages reads: the pins, and osv.dev, which changes
+// packagesFiles is what Packages reads: the pins, and two databases, which change
 // with no change here.
 var packagesFiles = declaration.Files{Inputs: []string{khrespins.MarkedFiles}, Network: true}
 
 // Packages fails when a pinned Wolfi package has a vulnerability a later version fixes.
 //
-// It asks osv.dev, in one query, which vulnerabilities affect each Wolfi
-// package version a YAML or Go file pins, as Chainguard's advisories for Wolfi tell
-// it, and reads each one's record for the versions that fix it, in Wolfi's
-// version order. One that a later version fixes fails until the pin moves,
-// which the weekly upgrade does, or a run of it by hand does at once. One that
+// It asks osv.dev and Wolfi's own security database which versions fix the known
+// vulnerabilities of each Wolfi package a YAML or Go file pins, since each lists fixes that
+// the other lacks, and compares them with the pin in Wolfi's version order. When one of
+// the two can't be read, it could not run. A vulnerability that a later version fixes
+// fails until the pin moves, which the weekly upgrade does, or a run of it by hand does
+// at once. When Wolfi's index has no such version, the finding says so and which
+// database lists it. One that
 // no version fixes yet, which Chainguard marks pending an upstream fix, does
 // not fail, since no move clears it; Binaries holds the Go binaries among the
 // package's files to what they reach.
@@ -67,19 +68,24 @@ func (*VulnValidate) Packages(ctx context.Context, ws *dagger.Workspace) error {
 			return errors.New("no Wolfi package is pinned; the search must be wrong")
 		}
 
-		fixed, err := osv.FixedAt(ctx, fetch.RetryClient, pkgs)
+		pinned := map[string][]string{}
+		for _, p := range pkgs {
+			pinned[p.name] = append(pinned[p.name], p.version)
+		}
+
+		fixes, err := wolfios.FetchFixes(ctx, fetch.RetryClient, pinned)
 		if err != nil {
 			return err
 		}
 
-		found, err := packagesVerdict(fixed)
+		found, err := packagesVerdict(pkgs, fixes)
 		if err != nil {
 			return err
 		}
 
 		examined := make([]string, 0, len(pkgs))
 		for _, p := range pkgs {
-			examined = append(examined, wolfiPURL(p.Name, p.Version))
+			examined = append(examined, wolfiPURL(p.name, p.version))
 		}
 
 		outcome.Reported(run, outcome.KindPackage, examined...)
@@ -89,99 +95,56 @@ func (*VulnValidate) Packages(ctx context.Context, ws *dagger.Workspace) error {
 	})
 }
 
+// wolfiPackage is a version of a Wolfi package that a file pins.
+type wolfiPackage struct{ name, version string }
+
 // wolfiPackages returns every Wolfi package version pins name, once each, in
-// order, as osv.dev packages.
-func wolfiPackages(pins []marker.Pin) []osv.Package {
-	seen := map[osv.Package]bool{}
+// order.
+func wolfiPackages(pins []marker.Pin) []wolfiPackage {
+	seen := map[wolfiPackage]bool{}
 
 	for i := range pins {
-		if name, ok := pins[i].Of("apk", "wolfi"); ok {
-			seen[osv.Package{Ecosystem: osv.Wolfi, Name: name, Version: pins[i].Version}] = true
+		if name, ok := wolfios.Pinned(&pins[i]); ok {
+			seen[wolfiPackage{name: name, version: pins[i].Version}] = true
 		}
 	}
 
-	return slices.SortedFunc(maps.Keys(seen), func(a, b osv.Package) int {
-		return strings.Compare(a.Name+" "+a.Version, b.Name+" "+b.Version)
+	return slices.SortedFunc(maps.Keys(seen), func(a, b wolfiPackage) int {
+		return strings.Compare(a.name+" "+a.version, b.name+" "+b.version)
 	})
 }
 
-// packagesVerdict returns a result for every package with a vulnerability a
-// version above its own fixes, naming the vulnerabilities and the smallest
-// version that fixes them all, as fixed, FixedAt's answer, gives them. A
+// packagesVerdict returns a result for every one of pkgs with a vulnerability that a
+// version above its own fixes, naming the vulnerabilities and the version that fixes them
+// all, as fixes gives them, and why no pin can move there when none can. A
 // version that does not read is why it could not judge them.
-func packagesVerdict(fixed map[osv.Package]map[string][]string) ([]result, error) {
-	pkgs := slices.SortedFunc(maps.Keys(fixed), func(a, b osv.Package) int {
-		return strings.Compare(a.Name+" "+a.Version, b.Name+" "+b.Version)
-	})
-
+func packagesVerdict(pkgs []wolfiPackage, fixes *wolfios.Fixes) ([]result, error) {
 	var (
 		out  []result
 		errs []error
 	)
 
 	for _, p := range pkgs {
-		pinned, err := apko.ParseVersion(p.Version)
+		above, err := fixes.Above(p.name, p.version)
 		if err != nil {
-			errs = append(errs, fmt.Errorf("pinned Wolfi package %s %s: %w", p.Name, p.Version, err))
+			errs = append(errs, fmt.Errorf("pinned Wolfi package %s %s: %w", p.name, p.version, err))
 
 			continue
 		}
 
-		var (
-			ids     []string
-			fix     apko.Version
-			fixText string
-		)
-
-		for _, id := range slices.Sorted(maps.Keys(fixed[p])) {
-			at, text, ok, err := smallestAbove(pinned, fixed[p][id])
-			if err != nil {
-				errs = append(errs,
-					fmt.Errorf("pinned Wolfi package %s %s, %s: %w", p.Name, p.Version, id, err))
-
-				continue
-			}
-
-			if !ok {
-				continue
-			}
-
-			ids = append(ids, id)
-
-			if fixText == "" || apko.CompareVersions(at, fix) > 0 {
-				fix, fixText = at, text
-			}
+		if len(above.Advisories) == 0 {
+			continue
 		}
 
-		if len(ids) > 0 {
-			out = append(out, result{wolfiPURL(p.Name, p.Version), rulePackageFixed, fmt.Sprintf(
-				"pinned Wolfi package %s %s is affected by %s, which %s fixes: move its pin",
-				p.Name, p.Version, strings.Join(ids, ", "), fixText)})
+		next := ": move its pin"
+		if above.Why != "" {
+			next = ", but " + above.Why
 		}
+
+		out = append(out, result{wolfiPURL(p.name, p.version), rulePackageFixed, fmt.Sprintf(
+			"pinned Wolfi package %s %s is affected by %s, which %s fixes%s",
+			p.name, p.version, strings.Join(above.Advisories, ", "), above.Version, next)})
 	}
 
 	return out, errors.Join(errs...)
-}
-
-// smallestAbove returns the smallest of versions above pinned, in Wolfi's
-// version order, and false when none is.
-func smallestAbove(
-	pinned apko.Version, versions []string,
-) (least apko.Version, text string, ok bool, err error) {
-	for _, s := range versions {
-		v, parseErr := apko.ParseVersion(s)
-		if parseErr != nil {
-			return apko.Version{}, "", false, fmt.Errorf("read version %q: %w", s, parseErr)
-		}
-
-		if apko.CompareVersions(v, pinned) <= 0 {
-			continue
-		}
-
-		if text == "" || apko.CompareVersions(v, least) < 0 {
-			least, text = v, s
-		}
-	}
-
-	return least, text, text != "", nil
 }

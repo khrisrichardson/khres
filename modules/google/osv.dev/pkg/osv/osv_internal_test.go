@@ -575,3 +575,94 @@ func TestVulnerabilities(t *testing.T) {
 		t.Error("Vulnerabilities with no client succeeded")
 	}
 }
+
+// pages is an http.RoundTripper that answers a query about a package with the page its token
+// names, and every other request with 404.
+type pages struct {
+	byToken map[string]string
+	asked   []string
+}
+
+func (p *pages) RoundTrip(r *http.Request) (*http.Response, error) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		return nil, fmt.Errorf("reading the query: %w", err)
+	}
+
+	p.asked = append(p.asked, r.Method+" "+r.URL.Path+" "+string(body))
+
+	var query struct {
+		Token string `json:"page_token"`
+	}
+	if err := json.Unmarshal(body, &query); err != nil {
+		return nil, fmt.Errorf("parsing the query: %w", err)
+	}
+
+	status := http.StatusOK
+
+	page, ok := p.byToken[query.Token]
+	if !ok || r.URL.Path != "/v1/query" {
+		status = http.StatusNotFound
+	}
+
+	return &http.Response{
+		StatusCode: status, Status: http.StatusText(status), Header: http.Header{},
+		Body: io.NopCloser(strings.NewReader(page)), Request: r,
+	}, nil
+}
+
+// OfPackage reads every page of a package's records, whole, and returns none of them when it
+// can't read one.
+func TestOfPackage(t *testing.T) {
+	const (
+		one    = "CGA-1"
+		first  = `{"vulns":[{"id":"` + one + `","upstream":["CVE-1"]}],"next_page_token":"b"}`
+		query  = `POST /v1/query {"package":{"ecosystem":"Wolfi","name":"curl"}`
+		second = `{"vulns":[{"id":"CGA-2"}]}`
+	)
+
+	for name, c := range map[string]struct {
+		byToken map[string]string
+		ids     []string
+		asked   []string
+	}{
+		"two pages": {
+			byToken: map[string]string{"": first, "b": second},
+			ids:     []string{one, "CGA-2"}, asked: []string{query + "}", query + `,"page_token":"b"}`},
+		},
+		"none known":          {byToken: map[string]string{"": "{}"}, asked: []string{query + "}"}},
+		"a page is missing":   {byToken: map[string]string{"": first}},
+		"a page is no JSON":   {byToken: map[string]string{"": first, "b": "<html>"}},
+		"a page names itself": {byToken: map[string]string{"": first, "b": first}},
+		"nothing is answered": {},
+	} {
+		p := &pages{byToken: c.byToken}
+
+		got, err := OfPackage(t.Context(), &http.Client{Transport: p}, Wolfi, curlName)
+		if c.asked == nil {
+			if err == nil || got != nil {
+				t.Errorf("%s: OfPackage = %v, %v; want an error", name, got, err)
+			}
+
+			continue
+		}
+
+		var ids []string
+		for _, v := range got {
+			ids = append(ids, v.ID)
+		}
+
+		if err != nil || !slices.Equal(ids, c.ids) || !slices.Equal(p.asked, c.asked) {
+			t.Errorf("%s: OfPackage = %v, %v after %q; want %v after %q",
+				name, ids, err, p.asked, c.ids, c.asked)
+		}
+
+		if len(got) > 0 && !slices.Equal(got[0].Upstream, []string{"CVE-1"}) {
+			t.Errorf("%s: the first record is about %v, want CVE-1", name, got[0].Upstream)
+		}
+	}
+
+	if _, err := OfPackage(t.Context(), nil, Wolfi, curlName); err == nil {
+		t.Error("OfPackage with no client succeeded")
+	}
+}
