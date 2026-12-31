@@ -5,7 +5,6 @@ package main
 
 import (
 	"context"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"strings"
@@ -74,28 +73,13 @@ func (v *verifier) verifyRelease(
 		return fmt.Errorf("get the trusted root: %w", err)
 	}
 
-	verifier, err := verify.NewVerifier(trusted,
-		verify.WithSignedCertificateTimestamps(1),
-		verify.WithTransparencyLog(1),
-		verify.WithObserverTimestamps(1))
-	if err != nil {
-		return fmt.Errorf("prepare the verifier: %w", err)
-	}
-
 	identity, err := verify.NewShortCertificateIdentity(
 		r.Keyless.Issuer, "", r.Keyless.Subject, r.Keyless.SubjectRegex)
 	if err != nil {
 		return fmt.Errorf("the rule for %s: %w", r.Image, err)
 	}
 
-	digest, err := hex.DecodeString(strings.TrimPrefix(a.Digest, "sha256:"))
-	if err != nil {
-		return fmt.Errorf("digest %s: %w", a.Digest, err)
-	}
-
-	if _, err := verifier.Verify(b, verify.NewPolicy(
-		verify.WithArtifactDigest("sha256", digest), verify.WithCertificateIdentity(identity),
-	)); err != nil {
+	if err := sigstore.Verify(b, trusted, a.Digest, &identity); err != nil {
 		return fmt.Errorf("the rule for %s: %w%s", r.Image, err, signerOf(b))
 	}
 

@@ -21,6 +21,7 @@ require (
 	github.com/khrisrichardson/khres/modules/npm/cli v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg v0.0.0-00010101000000-000000000000
+	github.com/sigstore/sigstore-go v1.4.2
 	github.com/vektah/gqlparser/v2 v2.5.67
 	go.opentelemetry.io/otel v1.48.0
 	go.opentelemetry.io/otel/sdk v1.48.0
@@ -124,7 +125,6 @@ require (
 	github.com/sigstore/rekor v1.6.6 // indirect
 	github.com/sigstore/rekor-tiles/v2 v2.4.11 // indirect
 	github.com/sigstore/sigstore v1.11.4 // indirect
-	github.com/sigstore/sigstore-go v1.4.2 // indirect
 	github.com/sigstore/timestamp-authority/v2 v2.2.2 // indirect
 	github.com/sirupsen/logrus v1.10.2 // indirect
 	github.com/skeema/knownhosts v1.3.3 // indirect

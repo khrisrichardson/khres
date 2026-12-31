@@ -25,6 +25,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/sigstore"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 
+	"github.com/sigstore/sigstore-go/pkg/root"
 	"golang.org/x/mod/semver"
 
 	"dagger.io/dagger/core"
@@ -320,8 +321,8 @@ func pinnedRelease(
 
 // fromRelease qualifies the GitHub release find finds at t's pinned tag,
 // with <bin>-linux-amd64 and <bin>-linux-arm64 assets and a Sigstore bundle for each,
-// all with sha256 digests, and the amd64 bundle signed keyless by a GitHub Actions
-// workflow of the repository at that tag. The module pins each asset's digest;
+// all with sha256 digests, and each it pins signed keyless by a GitHub Actions workflow
+// of the repository at that tag. The module pins each asset's digest;
 // who must sign it is not the module's to declare.
 func fromRelease(ctx context.Context, t *tools.Tool, token *dagger.Secret, find lookup) error {
 	u, err := url.Parse(t.Repo)
@@ -346,7 +347,7 @@ func fromRelease(ctx context.Context, t *tools.Tool, token *dagger.Secret, find 
 		return err
 	}
 
-	if err := signedByCI(ctx, t, repo, digests, suffix); err != nil {
+	if err := signedByCI(ctx, t, repo, assets, digests, suffix); err != nil {
 		return err
 	}
 
@@ -417,37 +418,40 @@ func releaseAssets(t *tools.Tool, digests map[string]string, suffix string) ([]t
 	return assets, nil
 }
 
-// signedByCI checks that the amd64 bundle of t's release, named with suffix, is
-// signed keyless by a GitHub Actions workflow of repo at t's tag. Only a release
-// its own CI signed qualifies.
+// signedByCI verifies that a GitHub Actions workflow of repo at t's tag signed each of assets,
+// by the Sigstore bundle beside it, named with suffix. Only a release its own CI signed
+// qualifies.
 func signedByCI(
-	ctx context.Context, t *tools.Tool, repo string, digests map[string]string, suffix string,
+	ctx context.Context, t *tools.Tool, repo string, assets []tools.Asset, digests map[string]string,
+	suffix string,
 ) error {
-	name := t.Bin + "-linux-amd64" + suffix
-
-	bundle, err := asset.Of(repo, name, t.Ref, digests[name])
+	trusted, err := root.FetchTrustedRoot()
 	if err != nil {
-		return fmt.Errorf("name the amd64 bundle: %w", err)
+		return fmt.Errorf("get Sigstore's trusted root: %w", err)
 	}
 
-	contents, err := core.HTTP(bundle.URL(), dagger.HTTPOpts{Checksum: bundle.Digest}).Contents(ctx)
-	if err != nil {
-		return fmt.Errorf("read the amd64 bundle: %w", err)
-	}
+	for _, a := range assets {
+		name := a.Name + suffix
 
-	b, err := sigstore.Parse([]byte(contents))
-	if err != nil {
-		return unqualified("the amd64 bundle: %v", err)
-	}
+		published, err := asset.Of(repo, name, t.Ref, digests[name])
+		if err != nil {
+			return fmt.Errorf("name the bundle: %w", err)
+		}
 
-	identity, issuer, err := sigstore.Signer(b)
-	if err != nil {
-		return unqualified("the amd64 bundle: %v", err)
-	}
+		contents, err := core.HTTP(
+			published.URL(), dagger.HTTPOpts{Checksum: published.Digest}).Contents(ctx)
+		if err != nil {
+			return fmt.Errorf("read the bundle: %w", err)
+		}
 
-	if !sigstore.SignedByWorkflow(identity, issuer, repo, t.Ref) {
-		return unqualified("signed by %s from %s, not by a workflow of %s at %s",
-			identity, issuer, repo, t.Ref)
+		b, err := sigstore.Parse([]byte(contents))
+		if err != nil {
+			return unqualified("%s: %v", name, err)
+		}
+
+		if err := sigstore.VerifyWorkflow(b, trusted, digests[a.Name], repo, t.Ref); err != nil {
+			return unqualified("%s: %v", name, err)
+		}
 	}
 
 	return nil

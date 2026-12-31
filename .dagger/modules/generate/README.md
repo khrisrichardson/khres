@@ -27,8 +27,9 @@ installs a Go CLI the first way that qualifies:
    fixes.
 2. **Release**: the latest GitHub release's `<bin>-linux-amd64` and
    `<bin>-linux-arm64` assets, each with a Sigstore bundle and all with digests,
-   signed keyless by a workflow of the repository at that tag. The module
-   installs on the pinned digest alone.
+   signed keyless by a workflow of the repository at that tag, which the
+   generator verifies for each asset it pins. The module installs on the pinned
+   digest alone.
 3. **Source**: built from the pinned tag, with this workspace's Go.
 
 `--install` changes that:
