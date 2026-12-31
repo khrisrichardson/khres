@@ -36,8 +36,9 @@ published.
 
 grype looks for a statement by the ID it reports, often a GitHub advisory's,
 which the Go vulnerability database may not name yet. So when a statement names
-another ID that grype's own database gives the same vulnerability, such as its
-CVE, the check adds grype's ID to it and scans again.
+every ID that grype's own database relates to that one, such as its CVE, the
+check adds grype's ID to it and scans again. When it names only some of them,
+the others may be vulnerabilities it says nothing about, and the finding stays.
 
 What govulncheck says nothing of stays a finding:
 

@@ -26,8 +26,12 @@ func TestWithAliases(t *testing.T) {
 		aliases map[string][]string
 		want    []openvex.VulnerabilityID
 	}{
-		"one of its name":    {map[string][]string{added: {"CVE-1", known}}, ids(alias, added)},
-		"one of its alias":   {map[string][]string{added: {alias}}, ids(alias, added)},
+		"one of its name":  {map[string][]string{added: {known}}, ids(alias, added)},
+		"one of its alias": {map[string][]string{added: {alias}}, ids(alias, added)},
+		"one of all it names": {
+			map[string][]string{added: {alias, known}}, ids(alias, added),
+		},
+		"one of another too": {map[string][]string{added: {known, "CVE-1"}}, nil},
 		"one it names":       {map[string][]string{alias: {known}}, nil},
 		"one of another":     {map[string][]string{added: {"CVE-1"}}, nil},
 		"one with no others": {map[string][]string{added: nil}, nil},

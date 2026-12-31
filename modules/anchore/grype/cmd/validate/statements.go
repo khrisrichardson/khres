@@ -68,7 +68,7 @@ func statements(
 }
 
 // aliasesIn returns, for each vulnerability that document, grype's JSON of a run, reports,
-// the other IDs that grype's database gives it.
+// the other IDs that grype's database relates to it.
 func aliasesIn(document string) (map[string][]string, error) {
 	var found struct {
 		Matches []struct {
