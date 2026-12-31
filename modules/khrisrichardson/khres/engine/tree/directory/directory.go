@@ -17,7 +17,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"dagger.io/dagger"
 	"dagger.io/dagger/core"
+	"github.com/dagger/querybuilder"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 )
@@ -76,55 +78,48 @@ func (t Tree) Matching(ctx context.Context, patterns []string) ([]string, error)
 // workspace's Go files reaches, and cuts one off without a word when it is.
 const searchLimit = 100_000
 
+// line is what Search asks for of a line, by the names of a Dagger SearchResult.
+type line struct {
+	FilePath     string `json:"filePath"`
+	LineNumber   int    `json:"lineNumber"`
+	MatchedLines string `json:"matchedLines"`
+}
+
 // Search returns each line that pattern matches of the files globs match, as
 // Dagger's Directory.search finds them, sorted by file and then by line. It
 // fails, rather than leave any out, when there are searchLimit or more.
+//
+// It asks for every line in one request, by the query builder that Dagger's
+// client is made of: the client itself asks for the file, the number and the
+// text of each line by a request of its own.
 func (t Tree) Search(ctx context.Context, pattern string, globs []string) ([]tree.Match, error) {
-	hits, err := t.Directory.Search(ctx, pattern, core.DirectorySearchOpts{
-		Globs: globs, Limit: searchLimit,
-	})
+	id, err := t.Directory.ID(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("search for %s: %w", pattern, err)
 	}
 
-	if len(hits) >= searchLimit {
+	var lines []line
+
+	search := querybuilder.Query().Client(dagger.DefaultGraphQLClient()).
+		Select("node").Arg("id", id).InlineFragment(t.Directory.XXX_GraphQLType()).
+		Select("search").Arg("pattern", pattern).Arg("globs", globs).Arg("limit", searchLimit).
+		SelectMultiple("filePath", "lineNumber", "matchedLines").Bind(&lines)
+	if err := search.Execute(ctx); err != nil {
+		return nil, fmt.Errorf("search for %s: %w", pattern, err)
+	}
+
+	if len(lines) >= searchLimit {
 		return nil, fmt.Errorf("search for %s: %d lines or more match, so some may be left out",
 			pattern, searchLimit)
 	}
 
-	type line struct {
-		match  tree.Match
-		number int
-	}
-
-	lines := make([]line, 0, len(hits))
-	for _, h := range hits {
-		file, err := h.FilePath(ctx)
-		if err != nil {
-			return nil, err
-		}
-
-		number, err := h.LineNumber(ctx)
-		if err != nil {
-			return nil, err
-		}
-
-		text, err := h.MatchedLines(ctx)
-		if err != nil {
-			return nil, err
-		}
-
-		match := tree.Match{File: file, Lines: strings.TrimSuffix(text, "\n") + "\n"}
-		lines = append(lines, line{match, number})
-	}
-
 	slices.SortFunc(lines, func(a, b line) int {
-		return cmp.Or(strings.Compare(a.match.File, b.match.File), cmp.Compare(a.number, b.number))
+		return cmp.Or(strings.Compare(a.FilePath, b.FilePath), cmp.Compare(a.LineNumber, b.LineNumber))
 	})
 
-	out := make([]tree.Match, 0, len(lines))
-	for _, l := range lines {
-		out = append(out, l.match)
+	out := make([]tree.Match, len(lines))
+	for i, l := range lines {
+		out[i] = tree.Match{File: l.FilePath, Lines: strings.TrimSuffix(l.MatchedLines, "\n") + "\n"}
 	}
 
 	return out, nil
