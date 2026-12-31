@@ -91,3 +91,29 @@ func TestGatherSaysWhatRan(t *testing.T) {
 		})
 	}
 }
+
+// A run in which no package has a test file in the build is refused, though go test
+// passes it, and one in which any package's tests ran is not.
+func TestUntested(t *testing.T) {
+	const skipped = `{"Action":"output","Package":"m/a","Output":"?   \tm/a\t[no test files]\n"}` +
+		"\n" + `{"Action":"skip","Package":"m/a"}` + "\n"
+
+	for name, tc := range map[string]struct {
+		stream string
+		want   bool
+	}{
+		"no packages":   {"", true},
+		"no test files": {skipped, true},
+		"one tested":    {skipped + `{"Action":"pass","Package":"m/b"}`, false},
+		"one failed":    {skipped + `{"Action":"fail","Package":"m/b"}`, false},
+	} {
+		r, err := read(tc.stream)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if err := untested(r); (err != nil) != tc.want {
+			t.Errorf("%s: untested() = %v, want an error: %v", name, err, tc.want)
+		}
+	}
+}

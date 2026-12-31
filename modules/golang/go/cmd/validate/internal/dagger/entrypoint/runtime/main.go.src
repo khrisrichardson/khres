@@ -12,6 +12,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -189,7 +190,8 @@ type GoModule struct {
 // packages go test reported on, and what it found is each failing test, each
 // package whose test binary did not build, and each package that failed with
 // neither. go test exits 1 when it finds something, so any other non-zero
-// status, or 1 with nothing found, is a run that could not run, never a pass.
+// status, or 1 with nothing found, is a run that could not run, never a pass. So
+// is one in which no package has a test file, as when a build tag leaves out each.
 //
 // With everyTest it also finds each test that was skipped, unless maySkip
 // names it, each that maySkip names in vain, and each one a package that
@@ -296,6 +298,10 @@ func (m *GoModule) tests(ctx context.Context, g *gotool.Golang, run *sarif.Run) 
 
 	gather(run, r)
 
+	if err == nil {
+		err = untested(r)
+	}
+
 	if err != nil {
 		return err
 	}
@@ -391,6 +397,20 @@ func goTest(ctx context.Context, ran *core.Container, args []string) (int, repor
 	}
 
 	return code, r, nil
+}
+
+// untested returns an error when no package of r has a test file in the build go test
+// ran, as when a build constraint leaves each of them out, since such a run ran
+// nothing and go test passes it.
+func untested(r report) error {
+	for _, how := range r.Ended {
+		if how != actionSkip {
+			return nil
+		}
+	}
+
+	return errors.New("go test ran nothing: a build constraint, such as a tag, leaves out " +
+		"every test file of the module's packages, so add a test that this build includes")
 }
 
 // unfetched returns an error when a package of r did not build for want of a

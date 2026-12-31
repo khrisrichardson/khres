@@ -124,7 +124,17 @@ func testControls() []control.Control {
 		return m.Test
 	}
 
+	tagged := &GoModule{
+		Path: ".",
+		Source: goModule(plantedGoMod).WithNewFile(plantedTest, "//go:build planted\n\n"+
+			"package main\n\nimport \"testing\"\n\nfunc TestPlanted(t *testing.T) {}\n"),
+	}
+
 	return []control.Control{
+		{
+			Check: testCheck, Input: "a module whose only test is behind a build tag",
+			Want: outcome.CouldNotRun, Says: "go test ran nothing", Run: tagged.Test,
+		},
 		{
 			Check: testCheck, Input: "a test that fails",
 			Want: outcome.Findings, At: plantedPackage, Says: ruleFailingTest,

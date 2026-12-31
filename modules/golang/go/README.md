@@ -245,7 +245,9 @@ skips is a finding too.
 A Go module with no test file has nothing for `go test` to run, so
 `go-validate/modules` does not list it. Deleting a module's last test file drops
 the module from the list; it does not fail. In a workspace where no Go module
-has a test file, the check refuses to run.
+has a test file, the check refuses to run. It also refuses to judge a module
+whose test files are all left out of the build, as behind a tag, since `go test`
+then passes with nothing run.
 
 The check runs every test, without `-short`. A seed input a fuzz target skips is
 not a skipped test, nor is a benchmark, or an example that does not say what it
@@ -547,7 +549,7 @@ directory.
 | [`dagger check go-validate/changes`](cmd/validate/changes.go#L45)                     | fails when go fmt's changes hold more or less than it wrote                     |
 | [`dagger check go-validate/directives`](cmd/validate/directives.go#L52)               | fails when a Go module's go directive is not the one its kind calls for         |
 | [`dagger check go-validate/local-paths`](cmd/validate/local_paths.go#L49)             | fails when HEAD's commit builds from a directory outside the repository         |
-| [`dagger check go-validate/modules/test`](cmd/validate/main.go#L196)                  | fails when a test fails in the Go module, or its tests could not run            |
+| [`dagger check go-validate/modules/test`](cmd/validate/main.go#L198)                  | fails when a test fails in the Go module, or its tests could not run            |
 | [`dagger check go-validate/planted`](cmd/validate/planted.go#L68)                     | fails when a check of this module misses a planted problem                      |
 | [`dagger check go-validate/replaces`](cmd/validate/replaces.go#L36)                   | fails when a replace directive in any go.mod has no reason                      |
 | [`dagger generate --generator=go-generate/fix -y`](cmd/generate/fix.go#L37)           | runs go fix in every Go module                                                  |
