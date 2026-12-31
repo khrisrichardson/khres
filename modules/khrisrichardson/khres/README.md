@@ -1015,7 +1015,7 @@ cd modules/khrisrichardson/khres/pkg && go test ./...
 | [`dagger check pins/markers`](cmd/pins/markers.go#L41)                                  | fails when a pin's marker cannot be read                                        |
 | [`dagger check pins/planted`](cmd/pins/planted.go#L57)                                  | fails when a check of this module misses a planted problem                      |
 | [`dagger check pins/update-policy`](cmd/pins/updatepolicy.go#L65)                       | fails when update-policy.yaml has a rule that no pin or requirement matches     |
-| [`dagger generate --generator=pins/advisories -y`](cmd/pins/advisories.go#L60)          | writes advisories.json, the workspace's known vulnerabilities                   |
+| [`dagger generate --generator=pins/advisories -y`](cmd/pins/advisories.go#L61)          | writes advisories.json, the workspace's known vulnerabilities                   |
 | [`dagger generate --generator=pins/floors -y`](cmd/pins/floors.go#L43)                  | raises every pin past its known vulnerabilities                                 |
 | [`dagger generate --generator=pins/server-versions -y`](cmd/pins/serverversions.go#L50) | keeps each client library at or behind the server that the workspace pins       |
 

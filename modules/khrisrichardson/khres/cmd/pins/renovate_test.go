@@ -191,7 +191,7 @@ func TestRenovatePins(t *testing.T) {
 	type known struct{ tag, follows, why string }
 
 	want := map[string]known{
-		"pkg:github/example/tool": {tag: "v1.2.3"},
+		githubTool:                {tag: "v1.2.3"},
 		"pkg:github/example/gone": {why: unreadable.Error()},
 		"pkg:npm/widget":          {},
 		own:                       {},
