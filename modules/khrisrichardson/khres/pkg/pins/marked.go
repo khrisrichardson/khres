@@ -19,13 +19,14 @@ import (
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 )
 
-// MarkedPatterns are what Mismarked, Marked, MarkedAlone and Markers read: the YAML, Go
-// and TOML files, the shell scripts and the Dockerfiles, any of which may hold a marked pin,
-// and the .krmignore.
+// MarkedPatterns are what Mismarked, Marked, MarkedAlone and Markers read: the YAML, Go,
+// TOML and HCL files, the shell scripts and the Dockerfiles, any of which may hold a marked
+// pin, and the .krmignore.
 var MarkedPatterns = slices.Concat(Patterns, []string{
 	"**/*.go", "**/*.toml", "**/*.sh", "**/*.bash",
 	"**/Dockerfile", "**/Dockerfile.*", "**/*.Dockerfile", "**/*.dockerfile",
 	"**/Containerfile", "**/Containerfile.*",
+	"**/*.hcl", "**/*.tf", "**/*.tofu", "**/*.tfvars",
 })
 
 // setsNothing reports whether no setter writes file, by its name: in any but YAML, a

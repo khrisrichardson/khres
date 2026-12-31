@@ -812,6 +812,12 @@ also as the default of an expansion:
 VERSION=${VERSION:-1.2.3} # pin: pkg:npm/tool
 ```
 
+and in HCL, as Terraform reads it, a string that an attribute is given:
+
+```text
+version = "1.2.3" # pin: pkg:npm/tool
+```
+
 A Dockerfile has no comment at the end of a line, so there the marker stands on
 the line above, of an image that a FROM or a COPY names or of the value of an
 ARG or an ENV:
