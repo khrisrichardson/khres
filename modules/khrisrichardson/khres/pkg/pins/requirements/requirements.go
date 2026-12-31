@@ -12,6 +12,7 @@ import (
 	"slices"
 
 	"golang.org/x/mod/modfile"
+	"golang.org/x/mod/module"
 
 	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
@@ -30,8 +31,18 @@ type Requirement struct {
 	// Replaced is true of one that a replace directive of the go.mod reads from
 	// elsewhere, as a directory of the workspace, so its version says nothing.
 	Replaced bool
+	// By is what the go.mod reads a replaced one from, and the zero Replacement of any other.
+	By Replacement
 	// Indirect is true of one that go mod tidy owns, since only other modules require it.
 	Indirect bool
+}
+
+// Replacement is what a replace directive reads a module from.
+type Replacement struct {
+	// Module is the path of a module, or of a directory, which has no version.
+	Module, Version string
+	// Line is the line of the directive.
+	Line int
 }
 
 // Read returns the direct requirements of each go.mod of source outside a vendor
@@ -107,17 +118,31 @@ func in(file, contents string) ([]Requirement, error) {
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}
 
+		by := replacementOf(mod.Replace, r.Mod)
+
 		all = append(all, Requirement{
 			File: file, Line: r.Syntax.Start.Line, Symbol: r.Mod.Path, Written: written, Purl: purl,
 			Version:  r.Mod.Version,
 			Module:   r.Mod.Path,
 			Indirect: r.Indirect,
-			Replaced: slices.ContainsFunc(mod.Replace, func(by *modfile.Replace) bool {
-				return by.Old.Path == r.Mod.Path &&
-					(by.Old.Version == "" || by.Old.Version == r.Mod.Version)
-			}),
+			Replaced: by != Replacement{},
+			By:       by,
 		})
 	}
 
 	return all, nil
+}
+
+// replacementOf returns what replaces, the directives of a go.mod, read required from, or the
+// zero Replacement for none. As in Go, one that names the version goes before one for all.
+func replacementOf(replaces []*modfile.Replace, required module.Version) Replacement {
+	var by Replacement
+
+	for _, r := range replaces {
+		if r.Old == required || r.Old.Path == required.Path && r.Old.Version == "" && by.Line == 0 {
+			by = Replacement{Module: r.New.Path, Version: r.New.Version, Line: r.Syntax.Start.Line}
+		}
+	}
+
+	return by
 }

@@ -11,6 +11,9 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 )
 
+// root is the go.mod at the root of a workspace.
+const root = "go.mod"
+
 // TestRead checks which requirements are direct, which are replaced, and that a module
 // path keeps its case.
 func TestRead(t *testing.T) {
@@ -32,7 +35,7 @@ replace example.com/other v0.9.0 => example.com/fork v1.0.0
 `
 
 	all, err := Read(t.Context(), tree.Files{
-		file: mod, "a/vendor/b/go.mod": mod, "go.mod": "module example.com\n",
+		file: mod, "a/vendor/b/go.mod": mod, root: "module example.com\n",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -80,7 +83,40 @@ replace example.com/other v0.9.0 => example.com/fork v1.0.0
 		}
 	}
 
-	if _, err := Read(t.Context(), tree.Files{"go.mod": "module a\nrequire b\n"}); err == nil {
+	if _, err := Read(t.Context(), tree.Files{root: "module a\nrequire b\n"}); err == nil {
 		t.Error("a go.mod that does not parse was read")
+	}
+}
+
+// A replace directive that names the version required goes before one for every version,
+// whichever comes first, as in Go.
+func TestReplacement(t *testing.T) {
+	const (
+		requires = "module example.com/a\n\nrequire example.com/b v1.0.0\n\n"
+		every    = "replace example.com/b => ../b\n"
+		one      = "replace example.com/b v1.0.0 => example.com/b v1.2.0\n"
+	)
+
+	for name, c := range map[string]struct {
+		replaces string
+		want     Replacement
+	}{
+		"none":          {"", Replacement{}},
+		"every version": {every, Replacement{Module: "../b", Line: 5}},
+		"every, then one": {
+			every + one, Replacement{Module: "example.com/b", Version: "v1.2.0", Line: 6},
+		},
+		"one, then every": {
+			one + every, Replacement{Module: "example.com/b", Version: "v1.2.0", Line: 5},
+		},
+	} {
+		all, err := All(t.Context(), tree.Files{root: requires + c.replaces})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if got := all[0]; got.By != c.want || got.Replaced != (c.replaces != "") {
+			t.Errorf("%s: read from %+v, replaced %t; want %+v", name, got.By, got.Replaced, c.want)
+		}
 	}
 }

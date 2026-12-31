@@ -57,6 +57,11 @@ func groups(all []limited, earlier *policy.Policy) ([]limits.Group, error) {
 	for i := range all {
 		c := &all[i]
 
+		// No rule is for a replaced one, which nothing moves.
+		if c.Replaced {
+			continue
+		}
+
 		narrowed, err := limits.Narrow(earlier, &c.Pin, c.bound.allowed())
 		if err != nil {
 			return nil, err
@@ -82,6 +87,17 @@ type limited struct {
 	bound  bound
 }
 
+// built returns the version of c that its go.mod builds with, and the line that says so. It
+// reports false for one read from a directory or from another module, whose version says
+// nothing of c's.
+func (c *limited) built() (version string, line int, ok bool) {
+	if !c.Replaced {
+		return c.Version, c.Line, true
+	}
+
+	return c.By.Version, c.By.Line, c.By.Module == c.Module && c.By.Version != ""
+}
+
 // clientsOf returns the clients in source that statements name, statement by statement and
 // go.mod by go.mod, and which names that statements leave out are of none. It fails for a
 // statement whose client, server or files name nothing in source, and for a server with
@@ -98,10 +114,6 @@ func clientsOf(
 	if err != nil {
 		return nil, nil, err
 	}
-
-	required = slices.DeleteFunc(required, func(r requirements.Requirement) bool {
-		return r.Replaced
-	})
 
 	var errs []error
 
@@ -248,72 +260,100 @@ const (
 	Unused
 )
 
-// Check returns what is wrong with the clients in source that statements name, and the
-// go.mod files that require them. It fails as Rules does. An indirect requirement counts
-// too, since a direct one raises it.
-func Check(
-	ctx context.Context, source tree.Tree, statements []string,
-) (wrong []Wrong, files []string, err error) {
+// Checked is what Check finds.
+type Checked struct {
+	// Wrong is what is wrong with the clients.
+	Wrong []Wrong
+	// Files are the go.mod files whose clients were judged.
+	Files []string
+	// Unjudged says of each client that could not be judged which it is, and why.
+	Unjudged []string
+}
+
+// Check returns what is wrong with the clients in source that statements name. It fails as
+// Rules does. An indirect requirement counts too, since a direct one raises it. One that its
+// go.mod replaces by another version of itself is judged by that version.
+func Check(ctx context.Context, source tree.Tree, statements []string) (*Checked, error) {
+	checked := &Checked{}
 	if len(statements) == 0 {
-		return nil, nil, nil
+		return checked, nil
 	}
 
 	all, unused, err := clientsOf(ctx, source, statements)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 
 	rules, err := policy.Stated(ctx, source)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 
 	for i := range all {
 		c := &all[i]
-		if !slices.Contains(files, c.File) {
-			files = append(files, c.File)
-		}
 
-		ahead, err := c.bound.passed(c.Version)
-		if err != nil {
-			return nil, nil, fmt.Errorf("%s: %s: %w", at(c.File, c.Line), c.Module, err)
-		}
-
-		// One that is ahead has often no version to move to either, until it is lowered.
-		if ahead {
-			wrong = append(wrong, Wrong{File: c.File, Line: c.Line, Kind: Ahead, Message: c.isAhead()})
+		version, line, ok := c.built()
+		if !ok {
+			checked.Unjudged = append(checked.Unjudged, fmt.Sprintf(
+				"%s, which %s replaces by %s", c.Module, at(c.File, line), c.By.Module))
 
 			continue
 		}
 
+		if !slices.Contains(checked.Files, c.File) {
+			checked.Files = append(checked.Files, c.File)
+		}
+
+		ahead, err := c.bound.passed(version)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %s: %w", at(c.File, line), c.Module, err)
+		}
+
+		// One that is ahead has often no version to move to either, until it is lowered.
+		if ahead {
+			checked.Wrong = append(checked.Wrong,
+				Wrong{File: c.File, Line: line, Kind: Ahead, Message: c.isAhead(version)})
+
+			continue
+		}
+
+		// Nothing moves a replaced one, so no rule leaves it without a version.
+		if c.Replaced {
+			continue
+		}
+
 		if allowed := rules.For(&c.Pin).AllowedVersions; allowed != "" && empty(allowed) {
-			wrong = append(wrong, Wrong{File: policy.File, Kind: Empty, Message: fmt.Sprintf(
+			checked.Wrong = append(checked.Wrong, Wrong{File: policy.File, Kind: Empty, Message: fmt.Sprintf(
 				"no version of %s in %s is within %q: a rule and the limit of its server %s, at %s, "+
 					"have none in common", c.Module, c.File, allowed, c.server.Written, c.server.Version)})
 		}
 	}
 
 	for _, name := range unused {
-		wrong = append(wrong, Wrong{File: policy.File, Kind: Unused, Message: fmt.Sprintf(
+		checked.Wrong = append(checked.Wrong, Wrong{File: policy.File, Kind: Unused, Message: fmt.Sprintf(
 			"the clients setting leaves out %s, which is none of the clients it names", name)})
 	}
 
-	return wrong, files, nil
+	return checked, nil
 }
 
-// isAhead says that c is newer than its server allows, and what to do.
-func (c *limited) isAhead() string {
+// isAhead says that c, which is built at version, is newer than its server allows, and what to
+// do.
+func (c *limited) isAhead(version string) string {
 	var b strings.Builder
 
 	fmt.Fprintf(&b, "%s %s is ahead of its server %s, which %s has at %s: the newest it may be is "+
 		"%s. ",
-		c.Module, c.Version, c.server.Written, at(c.server.File, c.server.Line), c.server.Version,
+		c.Module, version, c.server.Written, at(c.server.File, c.server.Line), c.server.Version,
 		c.bound)
 
-	if c.Indirect {
+	switch {
+	case c.Replaced:
+		b.WriteString("A replace directive says so: lower its version, or move the server first")
+	case c.Indirect:
 		fmt.Fprintf(&b, "Another requirement of %s brings it in: `go mod why -m %s` says which. "+
 			"Lower that one, or move the server first", c.File, c.Module)
-	} else {
+	default:
 		b.WriteString("Lower it, or move the server first")
 	}
 

@@ -30,7 +30,7 @@ any YAML, Go or TOML file, or a direct requirement of a `go.mod`.
 | :------------------------------------------ | :---------------------------------------------------------------------------------------- |
 | [`pins/held-fixes`](heldfixes.go#L80)       | HeldFixes fails when update-policy.yaml keeps a pin from the fix of a known vulnerability |
 | [`pins/planted`](planted.go#L51)            | Planted fails when held-fixes or update-policy misses a planted problem                   |
-| [`pins/update-policy`](updatepolicy.go#L57) | UpdatePolicy fails when update-policy.yaml has a rule that no pin or requirement matches  |
+| [`pins/update-policy`](updatepolicy.go#L63) | UpdatePolicy fails when update-policy.yaml has a rule that no pin or requirement matches  |
 | `<generator>/stale`                         | Fails when the generator would change a committed file                                    |
 
 </details>
@@ -290,11 +290,17 @@ region:
 Its other updates then cross minor releases too.
 
 `update-policy` fails on a client that is ahead of its server already, in any
-`go.mod`, also when only another requirement brings it in. It fails too when the
-rules leave a client no version at all, and for a name left out that is of no
-client. A statement that names no client, no server or a file without a pin, or
-a server at two versions, ends it as "could not run", and `server-versions`
-fails on it.
+`go.mod`, also when only another requirement brings it in, or when a `replace`
+directive sets its version. It fails too when the rules leave a client no
+version at all, and for a name left out that is of no client. A client that is
+replaced by a directory or by another module can't be judged, and a note of the
+receipt names it. A statement that names no client, no server or a file without
+a pin, or a server at two versions, ends it as "could not run", and
+`server-versions` fails on it.
+
+`update-policy` doesn't see that the region is out of date, empty or missing.
+The generator's own check, `pins/server-versions/stale`, does. A workspace that
+runs its checks by name needs both.
 
 ## Pins that move together
 

@@ -419,13 +419,15 @@ func (r *Pins) ServerVersions(ws *Workspace) *Generator { // pins (../../serverv
 //
 // It fails too when a client library is ahead of the server that the clients setting keeps
 // it behind, in any go.mod, as a direct requirement or an indirect one, and when the policy
-// leaves such a client no version at all. A statement of the setting that names nothing in
+// leaves such a client no version at all. A client that its go.mod replaces is judged by the
+// version of the replacement. One replaced by a directory or another module can't be judged,
+// and a note of the receipt names it. A statement of the setting that names nothing in
 // the workspace, or a server at two versions, cannot be judged.
 //
 // Its receipt examines the policy, and the go.mod files where the setting names a client. It
 // finds each rule and each name in one that matches nothing. A workspace without a policy
 // has nothing to examine, so the check could not run there.
-func (r *Pins) UpdatePolicy(ws *Workspace) *Check { // pins (../../updatepolicy.go:57:1)
+func (r *Pins) UpdatePolicy(ws *Workspace) *Check { // pins (../../updatepolicy.go:63:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("updatePolicy")
 	q = q.Arg("ws", ws)

@@ -5,7 +5,11 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"slices"
+	"strings"
+
+	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
@@ -47,7 +51,9 @@ var updatePolicyFiles = declaration.Files{
 //
 // It fails too when a client library is ahead of the server that the clients setting keeps
 // it behind, in any go.mod, as a direct requirement or an indirect one, and when the policy
-// leaves such a client no version at all. A statement of the setting that names nothing in
+// leaves such a client no version at all. A client that its go.mod replaces is judged by the
+// version of the replacement. One replaced by a directory or another module can't be judged,
+// and a note of the receipt names it. A statement of the setting that names nothing in
 // the workspace, or a server at two versions, cannot be judged.
 //
 // Its receipt examines the policy, and the go.mod files where the setting names a client. It
@@ -66,15 +72,11 @@ func updatePolicy(ctx context.Context, source tree.Tree, clients []string) error
 	if err == nil {
 		var found []finding
 		if found, err = unmatchedRules(ctx, source); err == nil {
-			var (
-				of    []finding
-				files []string
-			)
-
-			of, files, err = clientsAhead(ctx, source, clients)
-			if err == nil {
-				outcome.Reported(run, outcome.KindFile, append(files, policy.File)...)
-				judge(run, append(found, of...))
+			var checked *behind.Checked
+			if checked, err = behind.Check(ctx, source, clients); err == nil {
+				outcome.Reported(run, outcome.KindFile, append(checked.Files, policy.File)...)
+				judge(run, append(found, clientsAhead(checked)...))
+				noteUnjudged(run, checked.Unjudged)
 			}
 		}
 	}
@@ -123,27 +125,31 @@ func unmatchedRules(ctx context.Context, source tree.Tree) ([]finding, error) {
 	return found, nil
 }
 
-// clientsAhead returns a finding for each thing wrong with the clients of source that the
-// setting clients names, and the files that require one.
-func clientsAhead(
-	ctx context.Context, source tree.Tree, clients []string,
-) (found []finding, files []string, err error) {
-	wrong, files, err := behind.Check(ctx, source, clients)
-	if err != nil {
-		return nil, nil, err
-	}
-
+// clientsAhead returns a finding for each thing wrong with the clients that checked has.
+func clientsAhead(checked *behind.Checked) []finding {
 	rules := map[behind.Kind]string{
 		behind.Ahead: clientAheadRule, behind.Empty: clientNowhereRule, behind.Unused: updatePolicyRule,
 	}
 
-	for i := range wrong {
-		found = append(found, finding{
-			uri: wrong[i].File, line: wrong[i].Line, rule: rules[wrong[i].Kind], message: wrong[i].Message,
-		})
+	found := make([]finding, len(checked.Wrong))
+	for i, wrong := range checked.Wrong {
+		found[i] = finding{
+			uri: wrong.File, line: wrong.Line, rule: rules[wrong.Kind], message: wrong.Message,
+		}
 	}
 
-	return found, files, nil
+	return found
+}
+
+// unjudgedClientsID names the note of the clients that nothing judged.
+const unjudgedClientsID = "clients-not-judged"
+
+// noteUnjudged notes on run how many clients nothing judged, if any, and which they are.
+func noteUnjudged(run *sarif.Run, unjudged []string) {
+	if len(unjudged) > 0 {
+		note(run, unjudgedClientsID, fmt.Sprintf("%d of the clients can't be judged, since their "+
+			"version is not known: %s", len(unjudged), strings.Join(unjudged, "; ")))
+	}
 }
 
 // apart returns the errors err joins, err alone when it joins none, or none when it
