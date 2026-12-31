@@ -621,7 +621,8 @@ names those. The file covers what a lock locks beside the pins, where a source
 can read that, so that a check of it can judge by the file, as Recorded reads
 it, or by what Ask asks now where there is no file. AskedOn returns the day the
 file was written, since the revision a source records of its database is no
-older for a file that was written long ago.
+older for a file that was written long ago. Differences finds what a file says
+otherwise than the sources do, as one that was edited does.
 
 </details>
 
@@ -1083,6 +1084,7 @@ cd modules/khrisrichardson/khres/pkg && go test ./...
 | :-------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
 | [`dagger call pins --help`](cmd/pins)                                                   | lists the functions of `pins`                                                   |
 | [`dagger check pins/advisories-age`](cmd/pins/advisoriesage.go#L54)                     | fails when advisories.json was written more than 14 days ago                    |
+| [`dagger check pins/advisories-edited`](cmd/pins/advisoriesedited.go#L75)               | fails when advisories.json says what no source of advisories did                |
 | [`dagger check pins/held-fixes`](cmd/pins/heldfixes.go#L80)                             | fails when update-policy.yaml keeps a pin from the fix of a known vulnerability |
 | [`dagger check pins/markers`](cmd/pins/markers.go#L41)                                  | fails when a pin's marker cannot be read                                        |
 | [`dagger check pins/planted`](cmd/pins/planted.go#L58)                                  | fails when a check of this module misses a planted problem                      |

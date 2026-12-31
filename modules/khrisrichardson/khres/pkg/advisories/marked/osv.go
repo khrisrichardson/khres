@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"time"
 
 	"golang.org/x/mod/semver"
 
@@ -45,6 +46,8 @@ type Release struct {
 	Version string
 	// Withdrawn is whether its publisher says not to use it.
 	Withdrawn bool
+	// Published is when it was published, or the zero time when the registry doesn't say.
+	Published time.Time
 }
 
 // Section is what the advisories file has of an OSV.

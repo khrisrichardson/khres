@@ -85,25 +85,35 @@ func judgeAge(ctx context.Context, run *sarif.Run, source tree.Tree, now time.Ti
 		return err
 	}
 
-	// Both are the start of a day in UTC, so their difference is whole days.
-	days := int(now.Truncate(wholeDay).Sub(written) / wholeDay)
-	if days < 0 {
-		return fmt.Errorf("%s says it was written on %s, a day still to come",
-			floors.File, written.Format(time.DateOnly))
-	}
-
-	var found []finding
-	if days > oldestAdvisories {
-		found = append(found, finding{uri: floors.File, rule: oldAdvisoriesRule, message: fmt.Sprintf(
-			"%s was written on %s, %d days ago, and what was published since is in no check that "+
-				"judges by it: write it again with the advisories generator, at most %d days apart",
-			floors.File, written.Format(time.DateOnly), days, oldestAdvisories)})
+	found, err := tooOld(written, now)
+	if err != nil {
+		return err
 	}
 
 	outcome.Reported(run, outcome.KindFile, floors.File)
 	judge(run, found)
 
 	return nil
+}
+
+// tooOld returns what is wrong at now with advisories written on the day written, if they are
+// too old. A day still to come is an error.
+func tooOld(written, now time.Time) ([]finding, error) {
+	// Both are the start of a day in UTC, so their difference is whole days.
+	days := int(now.Truncate(wholeDay).Sub(written) / wholeDay)
+
+	switch {
+	case days < 0:
+		return nil, fmt.Errorf("%s says it was written on %s, a day still to come",
+			floors.File, written.Format(time.DateOnly))
+	case days <= oldestAdvisories:
+		return nil, nil
+	}
+
+	return []finding{{uri: floors.File, rule: oldAdvisoriesRule, message: fmt.Sprintf(
+		"%s was written on %s, %d days ago, and what was published since is in no check that "+
+			"judges by it: write it again with the advisories generator, at most %d days apart",
+		floors.File, written.Format(time.DateOnly), days, oldestAdvisories)}}, nil
 }
 
 // writtenOn returns the day that the advisories of source say they were written.

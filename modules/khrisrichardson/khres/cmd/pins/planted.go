@@ -59,8 +59,8 @@ func (*Pins) Planted(ctx context.Context) error {
 	version, err := module.Version(ctx)
 
 	return control.Check(ctx, "pins planted", version, err,
-		slices.Concat(advisoriesAgeControls(), heldFixesControls(), markersControls(),
-			updatePolicyControls())...)
+		slices.Concat(advisoriesAgeControls(), advisoriesEditedControls(), heldFixesControls(),
+			markersControls(), updatePolicyControls())...)
 }
 
 // The files of the planted workspaces, and the packages they pin: widget, whose fix needs
