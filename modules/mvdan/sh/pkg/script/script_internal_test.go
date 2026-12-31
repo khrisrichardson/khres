@@ -57,6 +57,32 @@ func TestPatterns(t *testing.T) {
 	}
 }
 
+// A first line is a shell's shebang wherever shfmt reads it as one.
+func TestShebang(t *testing.T) {
+	for line, want := range map[string]bool{
+		"#!/bin/sh":                          true,
+		"#!/bin/sh -e":                       true,
+		"#! /usr/bin/env zsh":                true,
+		"#!/usr/bin/env bash\r":              true,
+		"#!/usr/bin/env -S bash -e":          true,
+		"#!/usr/bin/env -S A=1 B= bash":      true,
+		"#!/usr/bin/env --split-string=dash": true,
+		"#!/usr/bin/env -S python3":          false,
+		"#!/usr/bin/env python3":             false,
+		"#!/bin/shell":                       false,
+		"echo '#!/bin/sh'":                   false,
+	} {
+		got, err := patterns(t.Context(), tree.Files{byShebang: line + "\necho run\n"})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if slices.Contains(got, byShebang) != want {
+			t.Errorf("a file that starts %q is a script: %t, want %t", line, !want, want)
+		}
+	}
+}
+
 // Importing the package registers the stand-in, which a Files then reads
 // through.
 func TestPatternsRegistered(t *testing.T) {

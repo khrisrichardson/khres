@@ -61,8 +61,11 @@ var ShellBlockLanguages = []string{"bash", "sh", "shell"}
 var extensions = []string{"**/*.sh", "**/*.bash", "**/*.mksh", "**/*.bats", "**/*.zsh"}
 
 // shebang matches the shebang of a shell script, as shfmt's fileutil package
-// reads it.
-const shebang = `^#![ \t]*/(usr/)?bin/(env[ \t]+)?(sh|dash|bash|mksh|bats|zsh)([ \t]|$)`
+// reads it: env may split its argument, and set variables, before it names the
+// shell. A line that ends as Windows ends one matches too.
+const shebang = `^#![ \t]*/(?:usr/)?bin/` +
+	`(?:env[ \t]+(?:(?:-S|--split-string=)[ \t]*(?:[A-Za-z_]\w*=\S*[ \t]+)*)?)?` +
+	`(?:sh|dash|bash|mksh|bats|zsh)(?:\s|$)`
 
 // first matches a file's first line that is such a shebang.
 var first = regexp.MustCompile(shebang)
