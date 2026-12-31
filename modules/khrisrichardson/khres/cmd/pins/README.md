@@ -493,8 +493,10 @@ names the mirror still holds once the mirror is stated here, and a rule for the
 public package then holds for the pin too.
 
 The key is a host, or a path under one, which one server needs that holds a
-mirror and a private registry. It matches whole path elements. The value is the
-host of the registry mirrored, and it counts for that kind of package alone:
+mirror and a private registry. It matches whole path elements, and everything
+below it counts as the mirror: the names of a private registry's packages there
+are asked of the public one, so name only the mirror's own path. The value is
+the host of the registry mirrored, and it counts for that kind of package alone:
 
 | Packages | Value                                                   |
 | -------- | ------------------------------------------------------- |

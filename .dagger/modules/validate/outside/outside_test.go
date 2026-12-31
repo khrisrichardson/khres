@@ -16,6 +16,9 @@ const (
 	// other is a file of another module of the same repository.
 	other = "modules/o/base/cmd/base/lock.json"
 
+	// ended begins the error of a check with nothing to judge.
+	ended = "could not run: "
+
 	// The names of the planted checks and generator.
 	misjudged              = "control-misjudged"
 	controls, lint, writes = "planted", "lint", "lock"
@@ -34,7 +37,7 @@ func TestJudge(t *testing.T) {
 		says   string
 	}{
 		{"a module that works", outside.Module{Checks: []outside.Ended{
-			passed, {Name: lint, Says: "could not run: it examined nothing"},
+			passed, {Name: lint, Says: ended + "it examined nothing"},
 		}, Generators: []outside.Ended{{Name: "format"}}}, "", ""},
 		{"no checks", outside.Module{}, "", ""},
 		{"does not load", outside.Module{Unloaded: "no such module"}, outside.RuleUnloaded, "no such"},
@@ -45,11 +48,20 @@ func TestJudge(t *testing.T) {
 			Checks: []outside.Ended{{Name: lint}},
 		}, outside.RuleUncontrolled, "none that plants"},
 		{"a check that asks for a file of another module", outside.Module{Checks: []outside.Ended{
-			passed, {Name: lint, Says: "stat " + other + ": no such file"},
+			passed, {Name: lint, Says: ended + "stat " + other + ": no such file"},
 		}}, outside.RuleNamesPath, other},
 		{"a generator that asks for one, at the end of a sentence", outside.Module{
 			Generators: []outside.Ended{{Name: writes, Says: "It has no " + other + "."}},
 		}, outside.RuleNamesPath, other},
+		{"a check that asks for one where a tool sees the repository", outside.Module{
+			Checks: []outside.Ended{passed, {Name: lint, Says: ended + "open /mnt/" + other}},
+		}, outside.RuleNamesPath, other},
+		{"a generator that asks for one from its directory", outside.Module{
+			Generators: []outside.Ended{{Name: writes, Says: "open ./" + other}},
+		}, outside.RuleNamesPath, other},
+		{"a message with a directory's address", outside.Module{Generators: []outside.Ended{
+			{Name: writes, Says: "https://github.com/o/r/" + dir + " has no pins"},
+		}}, "", ""},
 		{"a message with the module's address", outside.Module{Generators: []outside.Ended{
 			{Name: writes, Says: "github.com/o/r/" + lock + "@v1 has no pins"},
 		}}, "", ""},
@@ -59,6 +71,9 @@ func TestJudge(t *testing.T) {
 		{"a generator that writes its own lock", outside.Module{Generators: []outside.Ended{
 			{Name: writes, Writes: []string{"README.md", lock}},
 		}}, outside.RuleWrites, lock},
+		{"a generator that writes another module's lock", outside.Module{Generators: []outside.Ended{
+			{Name: writes, Writes: []string{"./" + other}},
+		}}, outside.RuleWrites, other},
 		{"a generator that writes a file of the workspace", outside.Module{Generators: []outside.Ended{
 			{Name: "advisories", Writes: []string{"advisories.json"}},
 		}}, "", ""},
@@ -86,9 +101,15 @@ func TestJudge(t *testing.T) {
 func TestTable(t *testing.T) {
 	got := outside.Table([]outside.Module{
 		{Name: "a", Checks: []outside.Ended{{Name: controls, Planted: true}, {Name: lint}}},
-		{Name: "b", Generators: []outside.Ended{{Name: writes}}},
+		{Name: "b", Generators: []outside.Ended{
+			{Name: writes, Writes: []string{"x", "y"}},
+			{Name: "format", Says: "no\n a|b " + strings.Repeat("é", 300)},
+		}},
 	})
-	for _, want := range []string{"| a | 2 | 1 | 0 |", "| b | 0 | 0 | 1 |"} {
+	for _, want := range []string{
+		"| a | 2 | 1 | 0 |", "| b | 0 | 0 | 2 |", "| a | lint | passed |", "| b | lock | writes x, y |",
+		`| b | format | failed: no a\|b ` + strings.Repeat("é", 232) + "… |",
+	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("the table has no %q:\n%s", want, got)
 		}
