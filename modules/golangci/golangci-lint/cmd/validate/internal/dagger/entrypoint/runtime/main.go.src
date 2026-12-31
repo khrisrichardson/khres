@@ -45,8 +45,8 @@ func New(
 }
 
 // modulesFiles is what the lint of each Go module reads: golangci-lint's
-// configurations, and the module's Go packages and those of the modules it
-// replaces, which module.Packages finds.
+// configurations, and the module's Go packages and those they import of the
+// modules it replaces, which module.Packages finds.
 var modulesFiles = declaration.Files{
 	Inputs:     []string{configuration.Files},
 	Collection: module.Packages,
@@ -101,7 +101,7 @@ type GoModule struct {
 	// Path is the module's directory, relative to the workspace.
 	Path string
 	// Source holds golangci-lint's configuration, and the module's Go packages
-	// and those of the modules it replaces.
+	// and those they import of the modules it replaces.
 	Source *dagger.Directory
 	// Private names the modules asked of no public host, as GOPRIVATE does.
 	Private string

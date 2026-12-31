@@ -708,8 +708,8 @@ func (r *VulnValidateGoModule) PrivateModules() *Directory { // vuln-validate (.
 	return new(Directory).WithGraphQLQuery(q)
 }
 
-// Source holds the module's Go packages and those of the modules it
-// replaces.
+// Source holds the module's Go packages and those they import of the
+// modules it replaces.
 func (r *VulnValidateGoModule) Source() *Directory { // vuln-validate (../../main.go:119:2)
 	q := r.query.Select("source")
 

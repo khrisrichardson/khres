@@ -220,7 +220,7 @@ type Entrypoint implements ModuleEntrypoint {
             .withArg("nonce", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A value made for this one run. govulncheck runs again for a new one, and the\nreport repeats it, as the nonce of its run's properties, so a report\nthat does is not an earlier run's.", sourceMap: sourceMap("main.go", 163, 2))
         )
         .withField("Path", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Path is the module's directory, relative to the workspace.", sourceMap: sourceMap("main.go", 116, 2))
-        .withField("Source", typeDef.withObject("Directory"), description: "Source holds the module's Go packages and those of the modules it\nreplaces.", sourceMap: sourceMap("main.go", 119, 2))
+        .withField("Source", typeDef.withObject("Directory"), description: "Source holds the module's Go packages and those they import of the\nmodules it replaces.", sourceMap: sourceMap("main.go", 119, 2))
         .withField("Database", typeDef.withObject("Directory"), description: "Database is the vulnerability database the caller gives, if any.", sourceMap: sourceMap("main.go", 121, 2))
         .withField("Private", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Private names the modules asked of no public host, as GOPRIVATE does.", sourceMap: sourceMap("main.go", 123, 2))
         .withField("PrivateModules", typeDef.withObject("Directory"), description: "PrivateModules are the private modules the caller gives, if any.", sourceMap: sourceMap("main.go", 125, 2)),

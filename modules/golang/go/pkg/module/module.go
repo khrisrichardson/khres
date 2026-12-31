@@ -28,7 +28,9 @@
 package module
 
 import (
+	"cmp"
 	"context"
+	"maps"
 	"path"
 	"slices"
 	"strings"
@@ -39,9 +41,9 @@ import (
 )
 
 // Packages are the workspace's Go modules, each keyed by its directory. An
-// item reads the Go packages of its module and of every module its go.mod
-// replaces with a directory of the workspace, to the end of that chain, since
-// loading its packages loads theirs.
+// item reads the Go packages of its module, and those they and their tests import
+// of every module its go.mod replaces with a directory of the workspace, to the
+// end of that chain, since loading its packages loads those and no other.
 const Packages = "go:module-packages"
 
 // Tests are the workspace's Go modules with a test file, each keyed by its
@@ -135,8 +137,9 @@ func files(ctx context.Context, source tree.Tree) ([]string, error) {
 
 // PackagesIn returns the Go modules of source, by directory, each with the
 // patterns of what loading its packages reads: the Go files, go.mod, go.sum and
-// embedded files of its own directory and of the directories its replaces
-// reach, and what else their packages are built from.
+// embedded files of its own directory, the go.mod and go.sum of each directory its
+// replaces reach, the Go files and embedded files of the packages there that its own
+// import, and what else those packages are built from.
 func PackagesIn(ctx context.Context, source tree.Tree) (map[string][]string, error) {
 	mods, err := GoModulesIn(ctx, source)
 	if err != nil {
@@ -153,23 +156,41 @@ func PackagesIn(ctx context.Context, source tree.Tree) (map[string][]string, err
 		return nil, err
 	}
 
-	replaces := make(map[string][]string, len(mods))
+	replaces, replaced := make(map[string][]replacement, len(mods)), map[string]bool{}
 	for _, m := range mods {
 		file := path.Join(m.Path, "go.mod")
 
-		contents, err := source.Contents(ctx, file)
-		if err != nil {
+		contents, readErr := source.Contents(ctx, file)
+		if readErr != nil {
+			return nil, readErr
+		}
+
+		if replaces[m.Path], err = localReplacements(file, contents); err != nil {
 			return nil, err
 		}
 
-		if replaces[m.Path], err = LocalReplaces(file, contents); err != nil {
-			return nil, err
+		for _, r := range replaces[m.Path] {
+			replaced[r.module] = true
 		}
+	}
+
+	packages, err := importsIn(ctx, source, layout, slices.Sorted(maps.Keys(replaced)))
+	if err != nil {
+		return nil, err
 	}
 
 	out := make(map[string][]string, len(mods))
 	for _, m := range mods {
-		out[m.Path] = GoPackagesBelow(reached(m.Path, replaces), beside, layout)
+		of := reached(m.Path, replaces)
+		patterns := slices.Concat(GoPackagesBelow([]string{m.Path}, beside, layout),
+			goPackages(importedBy(m.Path, of, packages), beside))
+
+		for _, r := range of {
+			patterns = append(patterns, path.Join(r.dir, "go.mod"), path.Join(r.dir, "go.sum"))
+		}
+
+		slices.Sort(patterns)
+		out[m.Path] = slices.Compact(patterns)
 	}
 
 	return out, nil
@@ -237,10 +258,10 @@ func Of[V any](file string, mods map[string]V) (string, bool) {
 	}
 }
 
-// reached returns from and every directory the replaces of the modules it
-// reaches name, sorted.
-func reached(from string, replaces map[string][]string) []string {
-	seen := map[string]bool{from: true}
+// reached returns each replacement of the module in from and of the modules those reach,
+// once, sorted by directory.
+func reached(from string, replaces map[string][]replacement) []replacement {
+	seen, found := map[string]bool{from: true}, map[replacement]bool{}
 
 	queue := []string{from}
 	for len(queue) > 0 {
@@ -248,19 +269,16 @@ func reached(from string, replaces map[string][]string) []string {
 		queue = queue[1:]
 
 		for _, r := range replaces[dir] {
-			if !seen[r] {
-				seen[r] = true
-				queue = append(queue, r)
+			found[r] = true
+
+			if !seen[r.dir] {
+				seen[r.dir] = true
+				queue = append(queue, r.dir)
 			}
 		}
 	}
 
-	dirs := make([]string, 0, len(seen))
-	for dir := range seen {
-		dirs = append(dirs, dir)
-	}
-
-	slices.Sort(dirs)
-
-	return dirs
+	return slices.SortedFunc(maps.Keys(found), func(a, b replacement) int {
+		return cmp.Or(strings.Compare(a.dir, b.dir), strings.Compare(a.module, b.module))
+	})
 }

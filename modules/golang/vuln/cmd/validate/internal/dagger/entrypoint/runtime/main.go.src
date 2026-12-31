@@ -58,7 +58,7 @@ func New(
 }
 
 // modulesFiles is what the check of each Go module reads: the
-// module's Go packages and those of the modules it replaces, which
+// module's Go packages and those they import of the modules it replaces, which
 // module.Packages finds, and the vulnerability database, which changes with
 // no change here unless the caller pins one.
 var modulesFiles = declaration.Files{
@@ -116,8 +116,8 @@ func (m *GoModules) Module(ctx context.Context, path string) (*GoModule, error) 
 type GoModule struct {
 	// Path is the module's directory, relative to the workspace.
 	Path string
-	// Source holds the module's Go packages and those of the modules it
-	// replaces.
+	// Source holds the module's Go packages and those they import of the
+	// modules it replaces.
 	Source *dagger.Directory
 	// Database is the vulnerability database the caller gives, if any.
 	Database *dagger.Directory

@@ -40,12 +40,13 @@ one item per unit.
   itself.
 - **Per-unit work is a collection.** golangci-lint and `go test` become one item
   per Go module, keyed by the module's path (`+collection`, `+keys`, `+get`). An
-  item holds its module and the modules of the repository its `go.mod` replaces
-  by their directories, since those are what it builds and lints against, and
-  each item is a check of its own.
+  item holds its module. Of the modules of the repository its `go.mod` replaces
+  by their directories, it holds the `go.mod` and `go.sum` and the packages that
+  its own packages and tests import, directly or through others, since those are
+  what it builds and lints against. Each item is a check of its own.
 - **`reconcile plan` selects items as it selects checks**, from what each item
-  holds, and lists the items it selects. A change to one Go module runs that
-  module's items and those of the modules that replace it.
+  holds, and lists the items it selects. A change to one Go package runs the
+  items of its module and those of the modules that import it.
 - **The plan selects, until the engine is measured to do it as well.** CI
   selects checks with `dagger check --since` only once it is in a release the
   workspace pins and a measurement on the same changes shows it at least as fast
@@ -74,10 +75,13 @@ one item per unit.
 
 ## Costs
 
-- **A change to a shared module still affects most items.** An item holds the
-  modules it replaces, so a change to `modules/khrisrichardson/khres/engine`
-  affects every module that builds on it, three in four of them. The narrowing
-  helps most where it is least needed, an edit in one leaf module.
+- **A change to a package that most modules import still affects most items**,
+  as one to the engine's `tree` does. So does a change to a shared module's
+  `go.mod`, which every item that replaces the module holds.
+- **What a package imports is read from its lines, not from Go.** A line that
+  quotes a path of the repository's modules counts as an import, whatever build
+  constraint its file has, so an item may hold a package that it doesn't build
+  with. It never lacks one that it does.
 - **An item is judged with its module alone.** A finding that only a whole lint
   of a dependent module would show, such as an unused export, waits for the
   nightly run, as a declaration that misses a read does under the decision
@@ -108,9 +112,11 @@ against pull request 5's 831 s of lint and 567 s of tests:
   request 12 changed two leaf modules, and the tests ran their two items in 132
   s. Its lint ran whole, since it also changed `.golangci.yml`, which every item
   reads.
-- **An edit to a module most others replace runs most items.** Pull request 11
-  changed kustomize's module and two leaf modules, and lint ran 67 items in 680
-  s.
+- **An edit to a module that most others replace runs the items that import what
+  it changes.** The 44 commits before this was measured, those that left
+  `.golangci.yml` alone, affect 837 items by the packages each module imports.
+  They would affect 2,475 if an item held every package of the modules it
+  replaces, as it did in pull request 11, whose lint ran 67 items in 680 s.
 - **An edit to an engine package nearly every module builds runs each collection
   whole.** Pull request 13 changed one, and lint took 1,043 s and the tests 531
   s. Whole lint runs took 741 s to 1,043 s across these pull requests, on the

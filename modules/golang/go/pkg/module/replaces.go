@@ -42,20 +42,38 @@ const workspaceReplacesComment = "// The workspace's own modules, which are not 
 // strictly, since a lax parse, as of a dependency's go.mod, leaves replace
 // directives out.
 func LocalReplaces(file, contents string) ([]string, error) {
+	replaced, err := localReplacements(file, contents)
+	if err != nil {
+		return nil, err
+	}
+
+	var dirs []string
+	for _, r := range replaced {
+		dirs = append(dirs, r.dir)
+	}
+
+	return dirs, nil
+}
+
+// localReplacements returns what LocalReplaces does, each directory with the module that the
+// directive replaces by it.
+func localReplacements(file, contents string) ([]replacement, error) {
 	f, err := modfile.Parse(file, []byte(contents), nil)
 	if err != nil {
 		return nil, fmt.Errorf("parse the replace directives of %s: %w", file, err)
 	}
 
-	var dirs []string
+	var replaced []replacement
 
 	for _, r := range f.Replace {
 		if modfile.IsDirectoryPath(r.New.Path) {
-			dirs = append(dirs, path.Join(path.Dir(file), r.New.Path))
+			replaced = append(replaced, replacement{
+				module: r.Old.Path, dir: path.Join(path.Dir(file), r.New.Path),
+			})
 		}
 	}
 
-	return dirs, nil
+	return replaced, nil
 }
 
 // GoModContents returns the contents of each go.mod of dir, by the directory of
