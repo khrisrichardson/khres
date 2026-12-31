@@ -32,7 +32,8 @@ const outsideAtOnce = 4
 var errNoModules = errors.New("its dagger.toml names no module meant for others")
 
 // Outside fails when a module of repository doesn't work in a workspace that holds nothing
-// of that repository. It returns a Markdown table of the modules it ran.
+// of that repository. It returns, in Markdown, the modules it ran and how each of their checks
+// and generators ended.
 //
 // Everything else here runs a module in the repository it comes from, where a module that
 // quietly depends on it passes. So this installs each module meant for others, one that
@@ -45,10 +46,10 @@ var errNoModules = errors.New("its dagger.toml names no module meant for others"
 //     can't judge;
 //   - a module with other checks and none like that;
 //   - a check or generator whose error names a file of the module's own repository;
-//   - a generator that would write into the module's own directory, which isn't there.
+//   - a generator that would write a file of that repository, which isn't there.
 //
-// A check that ends could not run is as it must be, since the workspace gives it nothing to
-// judge. So this says nothing of a generator that needs an input to write anything.
+// Another check that fails is as it must be, since the workspace gives it nothing to judge.
+// So this says nothing of a generator that needs an input to write anything.
 //
 // It is not a check, since commit has to be public before a module can be installed at it.
 // +cache="session"

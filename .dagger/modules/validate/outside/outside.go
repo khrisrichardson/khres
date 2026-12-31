@@ -63,8 +63,10 @@ var repositoryPath = regexp.MustCompile(`[\w.@+-]+(?:/[\w.@+-]+)+`)
 // Judge returns what is wrong with each of modules. holds reports whether the repository
 // they come from holds a file or directory of that path.
 //
-// A check that ends could not run is as it must be: the workspace gives it nothing to
-// judge. So is a generator that fails, or that writes a file which any workspace may have.
+// A check that fails is as it must be: the workspace gives it nothing to judge. One whose
+// tool is missing fails too, and what shows that is the check of its module that plants what
+// it judges, which has to pass. A generator that fails is as it must be too. Table says how
+// each ended.
 func Judge(modules []Module, holds func(string) bool) []checks.Finding {
 	found := make([]checks.Finding, 0, len(modules))
 
@@ -112,7 +114,9 @@ func (m *Module) judge(holds func(string) bool) []checks.Finding {
 				p, e.Name, e.Says)
 		}
 
-		if i := slices.IndexFunc(e.Writes, func(p string) bool { return within(p, m.Dir) }); i >= 0 {
+		if i := slices.IndexFunc(e.Writes, func(p string) bool {
+			return within(p, m.Dir) || holds(path.Clean(p))
+		}); i >= 0 {
 			add(RuleWrites, "writes %s, a file of its own repository, in %s", e.Writes[i], e.Name)
 		}
 	}
@@ -127,9 +131,29 @@ func isPlanted(e Ended) bool { return e.Planted }
 func named(message string, holds func(string) bool) string {
 	for _, p := range repositoryPath.FindAllString(message, -1) {
 		// A message may end a sentence with the path.
-		if p = strings.TrimRight(p, "."); holds(p) {
+		if p = heldBy(strings.TrimRight(p, "."), holds); p != "" {
 			return p
 		}
+	}
+
+	return ""
+}
+
+// heldBy returns the end of p that is a path holds has, or "" for none. The path may be
+// below where a tool sees the repository, as in mnt/modules. Below a host's name it is part
+// of an address, as in github.com/owner/repository/modules, which asks for nothing here.
+func heldBy(p string, holds func(string) bool) string {
+	p = path.Clean(p)
+	if first, _, _ := strings.Cut(p, "/"); strings.Contains(strings.Trim(first, "."), ".") {
+		return ""
+	}
+
+	for strings.Contains(p, "/") {
+		if holds(p) {
+			return p
+		}
+
+		_, p, _ = strings.Cut(p, "/")
 	}
 
 	return ""
@@ -139,23 +163,51 @@ func named(message string, holds func(string) bool) string {
 func within(p, dir string) bool { return strings.HasPrefix(path.Clean(p), dir+"/") }
 
 // Table returns how many checks and generators of each of modules ran, as a Markdown table,
-// and of the checks how many planted what they judged.
+// and of the checks how many planted what they judged. A second one says how each of the
+// others ended.
 func Table(modules []Module) string {
-	var b strings.Builder
+	var counts, ends strings.Builder
 
-	b.WriteString("| Module | Checks | of which planted | Generators |\n| :-- | --: | --: | --: |\n")
+	counts.WriteString("| Module | Checks | of which planted | Generators |\n" +
+		"| :-- | --: | --: | --: |\n")
+	ends.WriteString("\n| Module | Check or generator | Ended |\n| :-- | :-- | :-- |\n")
 
 	for i := range modules {
 		m, planted := &modules[i], 0
 
-		for _, c := range m.Checks {
-			if isPlanted(c) {
+		for _, e := range slices.Concat(m.Checks, m.Generators) {
+			if isPlanted(e) {
 				planted++
+
+				continue
 			}
+
+			fmt.Fprintf(&ends, "| %s | %s | %s |\n", m.Name, e.Name, e.how())
 		}
 
-		fmt.Fprintf(&b, "| %s | %d | %d | %d |\n", m.Name, len(m.Checks), planted, len(m.Generators))
+		fmt.Fprintf(&counts, "| %s | %d | %d | %d |\n",
+			m.Name, len(m.Checks), planted, len(m.Generators))
 	}
 
-	return b.String()
+	return counts.String() + ends.String()
+}
+
+// longestEnd is how many characters of an error a cell of Table holds.
+const longestEnd = 240
+
+// how returns how e ended, for a cell of a Markdown table.
+func (e *Ended) how() string {
+	switch {
+	case e.Says != "":
+		text := []rune(strings.ReplaceAll(strings.Join(strings.Fields(e.Says), " "), "|", `\|`))
+		if len(text) > longestEnd {
+			text = append(text[:longestEnd], '…')
+		}
+
+		return "failed: " + string(text)
+	case len(e.Writes) > 0:
+		return "writes " + strings.Join(e.Writes, ", ")
+	default:
+		return "passed"
+	}
 }

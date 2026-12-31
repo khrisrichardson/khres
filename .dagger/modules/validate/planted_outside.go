@@ -32,7 +32,7 @@ const (
 	controlsHold = "  pub planted: Void @check { null }\n"
 	controlsMiss = "  pub planted: Void @check { raise \"a control did not end as it must\" }\n"
 	judgesNone   = judges + "{ raise \"could not run: it examined nothing\" }\n"
-	asksForLock  = judges + "{ raise \"stat " + plantedLock + ": no such file\" }\n"
+	asksForLock  = judges + "{ raise \"could not run: stat " + plantedLock + ": no such file\" }\n"
 
 	// judges begins a check that is given the workspace's files, so it plants none.
 	judges = "  pub lint(source: Directory! @defaultPath(path: \".\")): Void @check "
