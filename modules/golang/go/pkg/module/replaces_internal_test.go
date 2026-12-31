@@ -143,7 +143,8 @@ func TestWithReplaces(t *testing.T) {
 	}
 
 	pkg := ws + "modules/a/a/pkg"
-	single := goModRequiring("dagger/a") + "\nreplace " + pkg + " => ../../pkg\n"
+	single := goModRequiring("dagger/a") + "\n" + workspaceReplacesComment +
+		"replace " + pkg + " => ../pkg\n"
 
 	one := WithReplaces(single, map[string]string{pkg: "../../pkg"})
 	if !strings.HasSuffix(one, workspaceReplacesComment+"replace "+pkg+" => ../../pkg\n") ||
@@ -171,6 +172,60 @@ func TestWithReplacesSelf(t *testing.T) {
 	got := WithReplaces(before, map[string]string{ws + "modules/b/b/pkg": "../../b/b/pkg"})
 	if strings.Contains(got, "=> .\n") || strings.Count(got, "replace ") != 1 {
 		t.Errorf("WithReplaces kept the self-replace:\n%s", got)
+	}
+}
+
+// A replace by a directory without the generator's comment belongs to its writer: it
+// stays, with its reason, and the module it replaces gets no second one.
+func TestWithReplacesKeepsAnothers(t *testing.T) {
+	const (
+		reason = "\n// Our fork: v1.2.0 loses writes.\n"
+		lib    = "github.com/up/lib"
+		own    = "example.com/own"
+	)
+
+	generated := workspaceReplacesComment + "replace " + own + " => ./own\n"
+
+	for name, tc := range map[string]struct {
+		replaces, want string
+	}{
+		"a fork":              {reason + "replace " + lib + " => ./forks/lib\n", "\n" + generated},
+		"no reason":           {"\nreplace " + lib + " => ./forks/lib\n", "\n" + generated},
+		"the same module":     {reason + "replace " + own + " => ./own/\n", ""},
+		"quoted":              {reason + "replace \"" + own + "\" => ./elsewhere\n", ""},
+		"at one version":      {reason + "replace " + own + " v1.0.0 => ./old\n", "\n" + generated},
+		"a comment naming it": {"\n// replace " + own + " => ./own\n", "\n" + generated},
+		"a mixed block": {
+			"\nreplace (\n\t" + own + " => ./own/ // ours\n\t" + lib + " => " + lib + " v1.1.0\n)\n", "",
+		},
+		"a block with its reason beside it": {
+			"\nreplace ( // Ours.\n\t" + own + " => ./elsewhere\n\t" + lib + " => ./forks/lib\n)\n", "",
+		},
+		"a replace commented out": {
+			"\nreplace (\n\t//" + own + " => ./own\n\t" + lib + " => ./forks/lib\n)\n",
+			"\n" + generated,
+		},
+		"another block": {
+			"\nreplace (\n\t" + lib + " => ./forks/lib\n)\n\ntool (\n\t" + own + "\n)\n",
+			"\n" + generated,
+		},
+	} {
+		before := goModRequiring("example.com/app", own, lib)
+
+		given := map[string]string{own: "./own"}
+
+		got := WithReplaces(before+tc.replaces, given)
+		if want := before + tc.want + tc.replaces; got != want {
+			t.Errorf("%s: WithReplaces = %s\nwant %s", name, got, want)
+		}
+
+		if again := WithReplaces(got, given); again != got || len(given) != 1 {
+			t.Errorf("%s: WithReplaces again = %s\nwant %s", name, again, got)
+		}
+
+		if m, err := maskWorkspaceReplaces(got); err != nil || m.Text != before+tc.replaces {
+			t.Errorf("%s: the mask leaves %s, %v\nwant all that is another's", name, m.Text, err)
+		}
 	}
 }
 
