@@ -126,6 +126,31 @@ func TestJudge(t *testing.T) {
 
 			return c
 		}, []string{`and must end "could not run" saying "no such file"`}},
+		{"returned no error for what it found", func(c []control.Control) []control.Control {
+			c[0].Run = func(ctx context.Context) error {
+				_ = ends(outcome.Findings)(ctx)
+
+				return nil
+			}
+
+			return c
+		}, []string{`on a fault it ended "findings" and returned no error, so it passes`}},
+		{"returned no error when it could not run", func(c []control.Control) []control.Control {
+			c[2].Run = func(ctx context.Context) error {
+				_ = ends(outcome.CouldNotRun)(ctx)
+
+				return nil
+			}
+
+			return c
+		}, []string{`on a broken file it ended "could not run" and returned no error, so it passes`}},
+		{"returned an error though clean", func(c []control.Control) []control.Control {
+			c[1].Run = func(ctx context.Context) error {
+				return errors.Join(ends(outcome.Clean)(ctx), errors.New(broken))
+			}
+
+			return c
+		}, []string{`on no fault it ended "clean" and returned an error saying "it does not parse"`}},
 		{"kept no receipt", func(c []control.Control) []control.Control {
 			c[1].Run = func(context.Context) error { return nil }
 
