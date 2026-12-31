@@ -519,14 +519,15 @@ invocation's executionSuccessful alone: true is findings, and false could not
 run. A failed check whose error holds no such value could not run either, since
 something stopped it before it judged.
 
-Two rules hold for every check that keeps a receipt:
+Every check that keeps a receipt follows one rule:
 
 - A guard's error path is never a pass. A check that cannot read what it judges,
   as when its tool fails to start or its output does not parse, ends could not
   run, never clean.
-- The judge does not come from the judged change. What decides a check, its
-  permissions, allow lists and switches, is read from the protected base, never
-  from the tree it judges, which could grant itself.
+
+What decides a check, its permissions, allow lists and switches, is read from
+the tree it judges, so a change can grant itself what the check would refuse. A
+person has to review each change to them.
 
 </details>
 
