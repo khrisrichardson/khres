@@ -37,7 +37,7 @@ func (login Login) Wanted(ctx context.Context, client *http.Client, address stri
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	header := http.Header{"Git-Protocol": {"version=2"}}
+	header := version2()
 
 	switch err := ask(ctx, client, address, header); {
 	case err == nil:
@@ -60,6 +60,23 @@ func (login Login) Wanted(ctx context.Context, client *http.Client, address stri
 		return false, err
 	}
 }
+
+// Refusal returns what the repository at address, over HTTP, answers to who has no login when
+// it refuses them, or nil when it does not.
+func Refusal(ctx context.Context, client *http.Client, address string) error {
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+
+	if err := ask(ctx, client, address, version2()); refused(err) {
+		return err
+	}
+
+	return nil
+}
+
+// version2 returns the header that asks a server for version 2 of git's protocol, whose
+// answer is short.
+func version2() http.Header { return http.Header{"Git-Protocol": {"version=2"}} }
 
 // errNoRepository is why an answer is not taken for a repository's.
 var errNoRepository = errors.New("no Git repository answers there")
