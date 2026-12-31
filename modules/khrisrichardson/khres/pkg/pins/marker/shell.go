@@ -45,15 +45,7 @@ func shellStrings(contents string) ([]Value, error) {
 		return nil, err
 	}
 
-	var values []Value
-
-	for i := range texts {
-		if texts[i].plain {
-			values = append(values, Value{Line: texts[i].start, Text: texts[i].value})
-		}
-	}
-
-	return values, nil
+	return plainValues(texts), nil
 }
 
 // shellTexts returns the values that contents, a shell script, assigns to variables and to

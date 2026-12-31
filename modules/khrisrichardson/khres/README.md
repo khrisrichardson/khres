@@ -812,6 +812,15 @@ also as the default of an expansion:
 VERSION=${VERSION:-1.2.3} # pin: pkg:npm/tool
 ```
 
+A Dockerfile has no comment at the end of a line, so there the marker stands on
+the line above, of an image that a FROM or a COPY names or of the value of an
+ARG or an ENV:
+
+```text
+# pin: pkg:oci/tool?repository_url=ghcr.io/o/tool
+FROM ghcr.io/o/tool:1.2.3@sha256:<digest>
+```
+
 A commit is that of a release, whose tag names it. One of a branch has the
 branch where a purl has a version, since the value has no place for it:
 

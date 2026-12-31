@@ -9,7 +9,7 @@ import (
 )
 
 // FuzzRead checks that every pin Read returns stands on a line that holds its
-// marker as written, in every kind of file, and that reading the same
+// marker as written, or in a Dockerfile below one, and that reading the same
 // text again returns as many.
 func FuzzRead(f *testing.F) {
 	for _, seed := range []string{
@@ -22,13 +22,15 @@ func FuzzRead(f *testing.F) {
 		"package a\nvar a = map[string]string{\n\t\"x\": `v1`, // pin: pkg:npm/x\n}\n",
 		"[[a]]\nb = { c = ['v1'] } # pin: pkg:npm/x\n",
 		"a = [ # pin: pkg:npm/x\n\"v1\", # why\n# pin: pkg:npm/x\n]\n",
+		"# pin: pkg:npm/x\nARG a=v1\nENV b=1 \\\n  # pin: pkg:npm/x\n  c='v1'\n",
+		"FROM x AS y\nRUN <<E\n# pin: pkg:npm/x\nE\n",
 		"f() {\n  local a=${b:-\"v1\"} # pin: pkg:npm/x\n}\nc=(\nv1 # pin: pkg:npm/x\n)\n",
 	} {
 		f.Add(seed)
 	}
 
 	f.Fuzz(func(t *testing.T, contents string) {
-		for _, file := range []string{yamlFile, goFile, tomlFile, shellFile} {
+		for _, file := range []string{yamlFile, goFile, tomlFile, shellFile, dockerfile} {
 			pins, err := Read(file, contents)
 			if err != nil {
 				continue
@@ -37,9 +39,13 @@ func FuzzRead(f *testing.F) {
 			lines := strings.Split(contents, "\n")
 
 			for i := range pins {
-				p := &pins[i]
-				if p.Line < 1 || p.Line > len(lines) || !strings.Contains(lines[p.Line-1], p.Written) {
-					t.Errorf("Read(%s, %q) = %+v, which its line does not hold", file, contents, *p)
+				p, line := &pins[i], pins[i].Line
+				if file == dockerfile {
+					line--
+				}
+
+				if line < 1 || line > len(lines) || !strings.Contains(lines[line-1], p.Written) {
+					t.Errorf("Read(%s, %q) = %+v, whose marker is not there", file, contents, *p)
 				}
 			}
 
