@@ -398,9 +398,13 @@ func (r *VulnValidate) PrivateModules() *Directory { // vuln-validate (../../mai
 // statement is made by a person, with why. A document it drops nothing from
 // is left as it is.
 //
+// Those checks can't run on a workspace that pins nothing of their kind. Here such a kind
+// has no vulnerability, so its statements go, while a crate or a lock that is there and
+// was not judged keeps its kind's.
+//
 // It runs once a session, since the vulnerability databases change with no
 // change here.
-func (r *VulnValidate) Pruned(source *Directory) *Changeset { // vuln-validate (../../prune.go:33:1)
+func (r *VulnValidate) Pruned(source *Directory) *Changeset { // vuln-validate (../../prune.go:38:1)
 	assertNotNil("source", source)
 	q := r.query.Select("pruned")
 	q = q.Arg("source", source)

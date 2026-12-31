@@ -5,9 +5,13 @@ package main
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	openvex "github.com/openvex/go-vex/pkg/vex"
+
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
 )
 
 // statement returns a not_affected statement of id for each of products.
@@ -106,5 +110,75 @@ func TestPrune(t *testing.T) {
 	doc = document(statement("GO-1", "pkg:pypi/x"))
 	if _, err = prune(doc, nil, nil); err == nil {
 		t.Error("prune of a pkg:pypi product = nil, want an error")
+	}
+}
+
+// TestFoundIn checks which statements are kept in a workspace that pins nothing of some
+// kinds: of such a kind none, and of a kind that is there those that hold, or all while it
+// was not judged. It scans no binary, since none is pinned.
+func TestFoundIn(t *testing.T) {
+	offline(t)
+
+	npm := npmID + " " + npmKind.product(lockedTool)
+	crate := crateID + " " + crateKind.product(pinnedTool)
+
+	lock := lockedWorkspace()[npmLockFile]
+	fixed := strings.Replace(lock, oldVersion, "1.1.0", 1)
+	pin := pinOf("pkg:cargo/"+pinnedTool, oldVersion)
+
+	for name, c := range map[string]struct {
+		workspace tree.Files
+		want      []string
+	}{
+		"nothing is pinned": {workspace: tree.Files{}},
+		"an npm tool's lock has the vulnerability": {
+			workspace: tree.Files{npmLockFile: lock, advisories.Recording: recordedAdvisories()},
+			want:      []string{npm},
+		},
+		"an npm tool's lock has the fix": {
+			workspace: tree.Files{npmLockFile: fixed, advisories.Recording: recordedAdvisories()},
+		},
+		"advisories.json was not asked about an npm tool's lock": {
+			workspace: tree.Files{npmLockFile: fixed, advisories.Recording: notAsked},
+			want:      []string{npm},
+		},
+		"every npm package is from another registry": {
+			workspace: tree.Files{
+				npmLockFile: fixed, "a/.npmrc": "registry=https://npm.example.com/",
+			},
+			want: []string{npm},
+		},
+		"a crate locks the vulnerability": {
+			workspace: tree.Files{pinsFile: pin, advisories.Recording: recordedAdvisories()},
+			want:      []string{crate},
+		},
+		"advisories.json was not asked about a crate": {
+			workspace: tree.Files{pinsFile: pin, advisories.Recording: notAsked},
+			want:      []string{crate},
+		},
+	} {
+		binaries, locked, err := foundIn(t.Context(), nil, c.workspace)
+		if err != nil {
+			t.Errorf("%s: %v", name, err)
+
+			continue
+		}
+
+		doc := document(
+			statement("GO-1", binaryProduct("gone")),
+			statement(npmID, npmKind.product(lockedTool)),
+			statement(crateID, crateKind.product(pinnedTool)),
+		)
+
+		changed, err := prune(doc, binaries, locked)
+		if got := statementIDs(doc); err != nil || !changed || !slices.Equal(got, c.want) {
+			t.Errorf("%s: prune = %v, %v, and left %q; want %q", name, changed, err, got, c.want)
+		}
+	}
+
+	// A lock that can't be read is no lock of nothing.
+	_, _, err := foundIn(t.Context(), nil, tree.Files{npmLockFile: "{"})
+	if err == nil {
+		t.Error("foundIn of a lock that is no JSON = nil, want an error")
 	}
 }

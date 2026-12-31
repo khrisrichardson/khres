@@ -228,7 +228,9 @@ goes once it names no product. A document it changes takes its next `version`
 and a `last_updated`, as the specification asks. Like the checks it judges by
 `advisories.json` when there is one, and it keeps every statement about a crate
 or an npm tool while a package of that kind was not judged, as one that the file
-lacks or that is from another registry than npm's own. For the binaries it reads
+lacks or that is from another registry than npm's own. Where the workspace pins
+nothing of a kind, the checks of that kind refuse to run, but `pruned` takes it
+as one with no vulnerability, so its statements go. For the binaries it reads
 the network, so the weekly upgrade's networked reconcile runs it. It never adds
 a statement: accepting a vulnerability takes a person, and a reason.
 
