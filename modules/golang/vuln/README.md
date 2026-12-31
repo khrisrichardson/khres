@@ -143,6 +143,11 @@ A workspace that has the file for `pins/floors` or `pins/held-fixes` already is
 judged by it here too, so a schedule that runs these checks needs that first
 command.
 
+Without the file, each check of what is pinned asks the registry that
+`registryUrls` of `update-policy.yaml` names in place of the public one, as
+[the pins module](../../khrisrichardson/khres/cmd/pins/README.md#registries-of-your-own)
+describes, and could not run when that one fails.
+
 The checks of the workspace's own code and of prebuilt binaries don't read the
 file. They run govulncheck, with the Go vulnerability database.
 
@@ -313,11 +318,11 @@ in it, and Restates tells whether an attested document already states the same.
 | [`dagger call vuln-validate --help`](cmd/validate)                                        | lists the functions of `vuln-validate`                                       |
 | [`dagger check vuln-validate/accepted-binaries`](cmd/validate/binaries.go#L205)           | fails when a statement accepts for a binary what no pinned one reaches       |
 | `dagger check vuln-validate/binaries/vulnerabilities`                                     | fails when a binary of the package reaches a known, unaccepted vulnerability |
-| [`dagger check vuln-validate/crates`](cmd/validate/crates.go#L67)                         | fails when a pinned crate locks a dependency that a later version fixes      |
+| [`dagger check vuln-validate/crates`](cmd/validate/crates.go#L72)                         | fails when a pinned crate locks a dependency that a later version fixes      |
 | `dagger check vuln-validate/modules/vulnerabilities`                                      | fails when the module's code reaches a known vulnerability                   |
 | [`dagger check vuln-validate/npm`](cmd/validate/npm.go#L68)                               | fails when an npm tool locks a package version that a later version fixes    |
-| [`dagger check vuln-validate/packages`](cmd/validate/packages.go#L55)                     | fails when a pinned Wolfi package has a vulnerability a later version fixes  |
-| [`dagger check vuln-validate/planted`](cmd/validate/planted.go#L80)                       | fails when a check of this module misses a planted vulnerability             |
+| [`dagger check vuln-validate/packages`](cmd/validate/packages.go#L59)                     | fails when a pinned Wolfi package has a vulnerability a later version fixes  |
+| [`dagger check vuln-validate/planted`](cmd/validate/planted.go#L82)                       | fails when a check of this module misses a planted vulnerability             |
 | [`dagger generate --generator=govulncheck/version -y`](cmd/govulncheck/main.go#L443)      | writes version.json: the first of --version, -version and version            |
 | `dagger generate --generator=govulncheck/wolfi-lock -y`                                   | writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,         |
 | [`dagger generate --generator=vuln-transform/accepted -y`](cmd/transform/accepted.go#L51) | drops from the OpenVEX documents what no longer needs accepting              |

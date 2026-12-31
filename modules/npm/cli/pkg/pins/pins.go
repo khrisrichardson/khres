@@ -20,6 +20,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories/marked"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/apply"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 	"github.com/khrisrichardson/khres/modules/npm/cli/pkg/lock"
 	"github.com/khrisrichardson/khres/modules/npm/cli/pkg/registry"
 	"github.com/khrisrichardson/khres/modules/npm/cli/pkg/settings"
@@ -108,7 +109,8 @@ func standing(from *registry.Registry) apply.ReadVersion {
 // registryOf returns the registry that rest, what follows pkg:npm/ in a package's purl, is
 // of, with the token that ctx has for it, what a message calls it, and the package's name. It
 // is npm's own, from, or the one that a repository_url names, which is asked with a token
-// alone: npm's own may have a package of that name too, which is another's.
+// alone: npm's own may have a package of that name too, which is another's. In place of npm's
+// own it is the one that the update policy of ctx names, and npm's is not asked.
 func registryOf(
 	ctx context.Context, from *registry.Registry, rest string,
 ) (at *registry.Registry, called, name string, err error) {
@@ -124,9 +126,18 @@ func registryOf(
 		return nil, "", "", fmt.Errorf("%s is from no registry that is asked", rest)
 	}
 
+	mirror, mirrored := policy.RegistryFor(ctx, pin.Purl)
+	if mirrored {
+		address = mirror
+	}
+
 	token, has, err := settings.From(ctx).Of(address)
 	if err != nil {
 		return nil, "", "", err
+	}
+
+	if mirrored {
+		return &registry.Registry{URL: mirror, Token: token, TokenOnly: true}, mirror, name, nil
 	}
 
 	if _, elsewhere := marker.OtherRegistry(pin.Purl); qualifiers == "" || !elsewhere {

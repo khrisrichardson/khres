@@ -20,11 +20,8 @@ import (
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
 )
 
-// indexes are the addresses of Wolfi's index of each architecture it builds for.
-var indexes = []string{
-	"https://packages.wolfi.dev/os/x86_64/APKINDEX.tar.gz",
-	"https://packages.wolfi.dev/os/aarch64/APKINDEX.tar.gz",
-}
+// indexes are the paths of Wolfi's index of each architecture it builds for, in repository.
+var indexes = []string{"/x86_64/APKINDEX.tar.gz", "/aarch64/APKINDEX.tar.gz"}
 
 // indexLimit bounds an index as Wolfi sends it, 10 MB in December 2026, and unpackedLimit
 // bounds what it unpacks to.
@@ -35,9 +32,10 @@ const (
 
 // unpublished returns, by package and version, each version of listed that is above one of
 // pinned and that Wolfi's index lacks for some architecture, with the source listed gives for
-// it. It reads the indexes through client, and only when a listed version is above a pin.
+// it. It reads the indexes of the repository at from through client, and only when a listed
+// version is above a pin.
 func unpublished(
-	ctx context.Context, client *http.Client,
+	ctx context.Context, client *http.Client, from string,
 	pinned map[string][]string, listed map[string]map[string]string,
 ) (map[string]map[string]Unpublished, error) {
 	above, err := abovePins(pinned, listed)
@@ -47,8 +45,8 @@ func unpublished(
 
 	var has map[string][]string
 
-	for _, address := range indexes {
-		in, err := indexed(ctx, client, address, above)
+	for _, index := range indexes {
+		in, err := indexed(ctx, client, from+index, above)
 		if err != nil {
 			return nil, err
 		}

@@ -296,19 +296,35 @@ func (r *Wolfi) PackageLock(packages []string, opts ...WolfiPackageLockOpts) *Fi
 	return new(File).WithGraphQLQuery(q)
 }
 
+// WolfiVersionsOpts contains options for Wolfi.Versions
+type WolfiVersionsOpts struct {
+	//
+	// The address of the repository to read in place of the image's, such as
+	// https://apk.example.com/os.
+	//
+	Repository string // wolfi (../../versions.go:36:2)
+}
+
 // Versions returns the versions of these packages that Wolfi has now.
 //
 // Each is a name=version, as apk add takes it, in the order of the names. A
 // package Wolfi does not have gives none.
 //
-// It reads Wolfi's index for each architecture the lock covers, from the
-// repositories the pinned image's apk reads, and fails when one of the image's
-// keys does not verify an index's signature. A version counts only when the index
-// of every architecture has it, as a pin is installed on each. One Wolfi withdrew
-// is in no index. It says that a version is published, and checks no package's
-// content, which the lock's checksums do.
-func (r *Wolfi) Versions(ctx context.Context, names []string) ([]string, error) { // wolfi (../../versions.go:27:1)
+// It reads Wolfi's index for each architecture the lock covers, from the repositories
+// the pinned image's apk reads, and fails when one of the image's keys does not verify
+// an index's signature. A version counts only when the index of every architecture has
+// it, as a pin is installed on each. One Wolfi withdrew is in no index. With another
+// repository, it reads that one's indexes and asks Wolfi nothing, and the same keys
+// verify them, so it has to be a mirror of Wolfi's. It says that a version is published,
+// and checks no package's content, which the lock's checksums do.
+func (r *Wolfi) Versions(ctx context.Context, names []string, opts ...WolfiVersionsOpts) ([]string, error) { // wolfi (../../versions.go:29:1)
 	q := r.query.Select("versions")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `repository` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Repository) {
+			q = q.Arg("repository", opts[i].Repository)
+		}
+	}
 	q = q.Arg("names", names)
 
 	var response []string

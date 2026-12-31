@@ -30,6 +30,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	pinsapply "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/apply"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 	"github.com/khrisrichardson/khres/modules/npm/cli/pkg/settings"
 
 	"dagger/pins/internal/dagger"
@@ -209,11 +210,17 @@ func (p *Pins) applyReport(
 
 	tree := treedirectory.Tree{Directory: source}
 
+	if ctx, err = withRegistries(ctx, tree); err != nil {
+		return nil, err
+	}
+
 	versions := pinsapply.RegisteredVersions()
 	versions[wolfiPackages] = wolfiVersion(tree, func(
 		ctx context.Context, names []string,
 	) ([]string, error) {
-		return wolfi.New().Versions(ctx, names)
+		repository, _ := policy.RegistryFor(ctx, wolfiPackages+"any")
+
+		return wolfi.New().Versions(ctx, names, wolfi.WolfiVersionsOpts{Repository: repository})
 	})
 
 	now := time.Now()

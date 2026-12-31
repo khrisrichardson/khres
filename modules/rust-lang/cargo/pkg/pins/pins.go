@@ -16,9 +16,13 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories/marked"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/apply"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 	"github.com/khrisrichardson/khres/modules/rust-lang/cargo/internal/provider"
 	"github.com/khrisrichardson/khres/modules/rust-lang/cargo/pkg/lock"
 )
+
+// purls starts the purl of a crate.
+const purls = "pkg:cargo/"
 
 // known are the crates that osv.dev knows the vulnerabilities of.
 var known = marked.OSV{
@@ -42,15 +46,25 @@ func init() {
 		Brings:      known.Brings,
 		RaiseWithin: known.RaiseWithin,
 	})
-	apply.RegisterVersions("pkg:cargo/", standing(&provider.Index{}))
+	apply.RegisterVersions(purls, standing(&provider.Index{}))
 }
 
 // locks returns the crates that the Cargo.lock published in version of the crate name locks,
-// by name, each with the versions of it, and false when it publishes none.
+// by name, each with the versions of it, and false when it publishes none. It is read from the
+// registry that the update policy of ctx names, or else from crates.io.
 func locks(ctx context.Context, client *http.Client, name, version string) (
 	locked map[string][]string, ok bool, err error,
 ) {
-	packages, err := lock.Published(ctx, client, name, version)
+	read := lock.Published
+	if index, ok := policy.RegistryFor(ctx, purls+name); ok {
+		read = func(
+			ctx context.Context, client *http.Client, name, version string,
+		) ([]lock.Package, error) {
+			return lock.PublishedIn(ctx, client, index, name, version)
+		}
+	}
+
+	packages, err := read(ctx, client, name, version)
 	if errors.Is(err, lock.ErrNone) {
 		return nil, false, nil
 	}
@@ -70,15 +84,16 @@ func locks(ctx context.Context, client *http.Client, name, version string) (
 // standing returns what reads how a version of a crate stands in from.
 func standing(from *provider.Index) apply.ReadVersion {
 	return func(ctx context.Context, name, version string) (apply.Standing, error) {
-		yanked, ok, err := from.Yanked(ctx, name, version)
+		at, called := indexOf(ctx, from, name)
+		yanked, ok, err := at.Yanked(ctx, name, version)
 
 		switch {
 		case errors.Is(err, fetch.ErrNotFound):
-			return apply.Standing{Missing: "the crates.io index has no such crate"}, nil
+			return apply.Standing{Missing: called + " has no such crate"}, nil
 		case err != nil:
 			return apply.Standing{}, err
 		case !ok:
-			return apply.Standing{Missing: "the crates.io index does not list it"}, nil
+			return apply.Standing{Missing: called + " does not list it"}, nil
 		case yanked:
 			return apply.Standing{Withdrawn: "its owners yanked it"}, nil
 		}
@@ -87,12 +102,26 @@ func standing(from *provider.Index) apply.ReadVersion {
 	}
 }
 
+// indexOf returns the index that the crate name is read from, and what a message calls it: the
+// one that the update policy of ctx names, or else from.
+func indexOf(
+	ctx context.Context, from *provider.Index, name string,
+) (at *provider.Index, called string) {
+	if address, ok := policy.RegistryFor(ctx, purls+name); ok {
+		return &provider.Index{URL: address}, address
+	}
+
+	return from, "the crates.io index"
+}
+
 // releases returns what lists the versions of a crate that from has.
 func releases(
 	from *provider.Index,
 ) func(ctx context.Context, name string) ([]marked.Release, error) {
 	return func(ctx context.Context, name string) ([]marked.Release, error) {
-		yanked, err := from.Versions(ctx, name)
+		at, _ := indexOf(ctx, from, name)
+
+		yanked, err := at.Versions(ctx, name)
 		if errors.Is(err, fetch.ErrNotFound) {
 			return nil, nil
 		}

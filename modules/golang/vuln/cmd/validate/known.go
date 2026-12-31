@@ -15,6 +15,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories/marked"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 	_ "github.com/khrisrichardson/khres/modules/npm/cli/pkg/pins"
 	_ "github.com/khrisrichardson/khres/modules/rust-lang/cargo/pkg/pins"
 )
@@ -28,7 +29,8 @@ const (
 )
 
 // answerOf returns what the source of advisories name says of packages: as the
-// advisories.json of workspace has it, or asked now where there is none.
+// advisories.json of workspace has it, or asked now where there is none, with each registry
+// that its update policy names in place of a public one.
 func answerOf(
 	ctx context.Context, workspace tree.Tree, name string, packages map[string][]string,
 ) (*advisories.Answer, error) {
@@ -38,7 +40,12 @@ func answerOf(
 	}
 
 	if !recorded {
-		return advisories.Ask(ctx, fetch.RetryClient, name, packages)
+		rules, statedErr := policy.Stated(ctx, workspace)
+		if statedErr != nil {
+			return nil, statedErr
+		}
+
+		return advisories.Ask(policy.With(ctx, rules), fetch.RetryClient, name, packages)
 	}
 
 	file, err := workspace.Contents(ctx, advisories.Recording)

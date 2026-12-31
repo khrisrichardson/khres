@@ -59,7 +59,50 @@ var versions = []int{0, 3, 4}
 // crate name locks, as Packages does, reading the .crate file with client and checking it
 // against the index. Its error is ErrNone when the crate publishes none.
 func Published(ctx context.Context, client *http.Client, name, version string) ([]Package, error) {
-	index, _, err := fetch.Get(ctx, client, crate.Index+"/"+crate.IndexPath(name), nil, limit)
+	return read(ctx, client, crate.Index, name, version, func(string) (string, error) {
+		return crate.DownloadURL(name, version), nil
+	})
+}
+
+// PublishedIn does what Published does for a crate of the registry whose sparse index is at
+// index, a mirror of crates.io, and asks crates.io nothing: it fails when the config.json of
+// the index has crates downloaded from there.
+func PublishedIn(
+	ctx context.Context, client *http.Client, index, name, version string,
+) ([]Package, error) {
+	return read(ctx, client, index, name, version, func(sum string) (string, error) {
+		body, _, err := fetch.Get(ctx, client, index+"/config.json", nil, limit)
+		if err != nil {
+			return "", fmt.Errorf("read where the index has crates downloaded from: %w", err)
+		}
+
+		var config struct {
+			Download string `json:"dl"`
+		}
+		if err := json.Unmarshal(body, &config); err != nil {
+			return "", fmt.Errorf("parse %s/config.json: %w", index, err)
+		}
+
+		switch {
+		case config.Download == "":
+			return "", fmt.Errorf("%s/config.json has no dl, which says where crates are "+
+				"downloaded from", index)
+		case crate.OfCratesIO(config.Download):
+			return "", fmt.Errorf("%s/config.json has crates downloaded from crates.io itself, "+
+				"which is not asked when another registry is named in its place", index)
+		}
+
+		return crate.DownloadFrom(config.Download, name, version, sum), nil
+	})
+}
+
+// read returns what Published does, of a crate whose index is at from and whose .crate
+// file is at what address returns for its checksum.
+func read(
+	ctx context.Context, client *http.Client, from, name, version string,
+	address func(sum string) (string, error),
+) ([]Package, error) {
+	index, _, err := fetch.Get(ctx, client, from+"/"+crate.IndexPath(name), nil, limit)
 	if err != nil {
 		return nil, fmt.Errorf("read the index: %w", err)
 	}
@@ -69,7 +112,12 @@ func Published(ctx context.Context, client *http.Client, name, version string) (
 		return nil, err
 	}
 
-	file, _, err := fetch.Get(ctx, client, crate.DownloadURL(name, version), nil, limit)
+	at, err := address(sum)
+	if err != nil {
+		return nil, err
+	}
+
+	file, _, err := fetch.Get(ctx, client, at, nil, limit)
 	if err != nil {
 		return nil, fmt.Errorf("download the crate: %w", err)
 	}

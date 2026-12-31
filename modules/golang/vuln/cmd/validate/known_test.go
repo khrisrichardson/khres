@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -25,6 +26,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 
 	// The tests of what applies a pin's move import it, and Dagger's SDK, which tidies
 	// this module with them, gives it only the packages this module imports.
@@ -413,5 +415,47 @@ func TestVerdictUnjudged(t *testing.T) {
 		if got := judged.verdict(npmKind, acc, ""); len(got) != 0 {
 			t.Errorf("verdict with a package unjudged = %v, want nothing", got)
 		}
+	}
+}
+
+// With registries named in place of the public ones, the checks find the same and ask none of
+// the public ones.
+func TestJudgedNow_Registries(t *testing.T) {
+	online(t)
+
+	public := fetch.RetryClient.Transport
+
+	asked := map[string]bool{}
+
+	answering(t, func(r *http.Request) (*http.Response, error) {
+		asked[r.URL.Host] = true
+
+		if r.URL.Path == "/config.json" {
+			w := httptest.NewRecorder()
+			_, _ = w.WriteString(`{"dl": "https://dl.example.com/{crate}-{version}.crate"}`)
+
+			return w.Result(), nil
+		}
+
+		return public.RoundTrip(r)
+	})
+
+	workspace := lockedWorkspace()
+	workspace[policy.File] = `packageRules:
+- {description: a, matchDatasources: [npm], registryUrls: ['https://npm.example.com']}
+- {description: b, matchDatasources: [crate], registryUrls: ['sparse+https://crates.example.com/']}
+- {description: c, matchDatasources: [apk], registryUrls: ['https://a.example.com/os?arch=x86_64']}
+`
+
+	found, _ := allFound(t, workspace)
+	if !slices.Equal(found, wantFound) {
+		t.Errorf("found %q; want %q", found, wantFound)
+	}
+
+	want := []string{
+		"a.example.com", "api.osv.dev", "crates.example.com", "dl.example.com", "npm.example.com",
+	}
+	if got := slices.Sorted(maps.Keys(asked)); !slices.Equal(got, want) {
+		t.Errorf("asked %q; want %q", got, want)
 	}
 }

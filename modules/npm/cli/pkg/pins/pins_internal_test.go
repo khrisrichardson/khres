@@ -16,6 +16,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/apply"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 	"github.com/khrisrichardson/khres/modules/npm/cli/pkg/lock"
 	"github.com/khrisrichardson/khres/modules/npm/cli/pkg/registry"
 	"github.com/khrisrichardson/khres/modules/npm/cli/pkg/settings"
@@ -215,5 +216,98 @@ func TestLocked(t *testing.T) {
 	if len(registered) != 1 || registered[0].Locked == nil ||
 		!slices.Equal(registered[0].Locks, lock.Files) {
 		t.Errorf("the sources are %+v, want npm's alone, which reads every lock", registered)
+	}
+}
+
+// The registry that the policy names is asked in place of npm's own, with a token of its own
+// address alone, and npm's is not asked when it fails or has no such package.
+func TestRegistryOfThePolicy(t *testing.T) {
+	const (
+		right = "right"
+		first = "1.0.0"
+		other = "//other.example/:_authToken=other"
+		tool  = "@o/tool"
+		at    = "/npm/@o%2Ftool "
+	)
+
+	// This one says nothing of whose it is.
+	t.Setenv("NPM_TOKEN", "anyone")
+
+	public := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		t.Errorf("npm's own registry was asked for %s", r.URL)
+	}))
+	t.Cleanup(public.Close)
+
+	var asked []string
+
+	mirror := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked = append(asked, r.URL.EscapedPath()+" "+r.Header.Get("Authorization"))
+
+		switch r.URL.Path {
+		case "/npm/@o/tool":
+			_, _ = w.Write([]byte(`{"versions": {"1.0.0": {}}}`))
+		case "/npm/closed":
+			w.WriteHeader(http.StatusForbidden)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(mirror.Close)
+
+	address := mirror.URL + "/npm"
+	host := strings.TrimPrefix(address, "http:")
+
+	rules, err := policy.Read("packageRules:\n- {description: why, matchDatasources: [npm], " +
+		"registryUrls: ['" + address + "']}\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	from := &registry.Registry{URL: public.URL}
+
+	for _, tt := range []struct {
+		npmrc, name string
+		want        apply.Standing
+		fails       bool
+		asked       string
+		releases    int
+	}{
+		{npmrc: other, name: tool, asked: at, releases: 1},
+		{
+			npmrc: host + "/:_authToken=" + right, name: tool,
+			asked: at + "Bearer " + right, releases: 1,
+		},
+		{
+			npmrc: "//registry.npmjs.org/:_authToken=" + right, name: tool,
+			asked: at, releases: 1,
+		},
+		{
+			npmrc: other, name: "none", asked: "/npm/none ",
+			want: apply.Standing{Missing: address + " has no such package"},
+		},
+		{npmrc: other, name: "closed", asked: "/npm/closed ", fails: true},
+	} {
+		tokens, err := settings.Parse(tt.npmrc)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		asked = nil
+		ctx := policy.With(settings.With(t.Context(), tokens), rules)
+
+		got, err := standing(from)(ctx, tt.name, first)
+		if (err != nil) != tt.fails || got != tt.want {
+			t.Errorf("%s with %q = %+v, %v; want %+v, fails: %t", tt.name, tt.npmrc, got, err,
+				tt.want, tt.fails)
+		}
+
+		all, err := releases(from)(ctx, tt.name)
+		if (err != nil) != tt.fails || len(all) != tt.releases {
+			t.Errorf("releases of %s = %v, %v; want %d", tt.name, all, err, tt.releases)
+		}
+
+		if !slices.Equal(asked, []string{tt.asked, tt.asked}) {
+			t.Errorf("%s with %q asked %q; want %q twice", tt.name, tt.npmrc, asked, tt.asked)
+		}
 	}
 }

@@ -182,19 +182,20 @@ func (r *VulnValidate) ChecksumDatabase(ctx context.Context) (string, error) { /
 // advisories.json says what each pinned version locks and which vulnerabilities affect
 // that, and Crates reads no network. A crate that the file was not asked about ends it
 // as could not run. Without the file Crates reads that Cargo.lock from the .crate file
-// crates.io serves, checked against the SHA-256 in the crates.io index, and asks
-// osv.dev. One no version fixes yet, such as a notice that a crate is unmaintained, does
-// not fail. One a later version fixes can only clear when the crate's own release locks
-// that version, so the pin moves to such a release, or OpenVEX statements accept the
-// crate's vulnerabilities by ID, with why. An accepted vulnerability fails once the
-// crate's dependencies no longer have it, so the statements never outlive their
-// findings, and a new ID fails until one accepts it.
+// crates.io serves, or the registry that registryUrls of update-policy.yaml names in its
+// place, checked against the SHA-256 in the registry's index, and asks osv.dev. One no
+// version fixes yet, such as a notice that a crate is unmaintained, does not fail. One a
+// later version fixes can only clear when the crate's own release locks that version, so
+// the pin moves to such a release, or OpenVEX statements accept the crate's
+// vulnerabilities by ID, with why. An accepted vulnerability fails once the crate's
+// dependencies no longer have it, so the statements never outlive their findings, and a
+// new ID fails until one accepts it.
 //
 // Its receipt examines each pinned crate version that it judged, as pkg:cargo/<name>@<version>, or,
 // in a workspace that pins none, each file whose pins it read. It finds each crate with
 // vulnerabilities no statement accepts, and each statement that accepts what no crate
 // locks or gives no reason. A note says which day advisories.json was written.
-func (r *VulnValidate) Crates(ws *Workspace) *Check { // vuln-validate (../../crates.go:67:1)
+func (r *VulnValidate) Crates(ws *Workspace) *Check { // vuln-validate (../../crates.go:72:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("crates")
 	q = q.Arg("ws", ws)
@@ -368,7 +369,8 @@ func (r *VulnValidate) Npm(ws *Workspace) *Check { // vuln-validate (../../npm.g
 // The workspace's advisories.json says which versions fix the known vulnerabilities of
 // each Wolfi package a YAML or Go file pins, and it reads no network. A package that the
 // file was not asked about ends it as could not run. Without the file it asks osv.dev
-// and Wolfi's own security database, since each lists fixes that the other lacks, and
+// and Wolfi's own security database, or the copy of it in the repository that registryUrls
+// of update-policy.yaml names in place of Wolfi's, since each lists fixes that the other lacks, and
 // when one of the two can't be read, it could not run. It compares the fixes with the
 // pin in Wolfi's version order. A vulnerability that a later version fixes fails until
 // the pin moves, which the weekly upgrade does, or a run of it by hand does at once.
@@ -380,7 +382,7 @@ func (r *VulnValidate) Npm(ws *Workspace) *Check { // vuln-validate (../../npm.g
 // Its receipt examines each pinned Wolfi package version that it judged, as
 // pkg:apk/wolfi/<name>@<version>, and finds each with a vulnerability a later
 // version fixes. A note says which day advisories.json was written.
-func (r *VulnValidate) Packages(ws *Workspace) *Check { // vuln-validate (../../packages.go:55:1)
+func (r *VulnValidate) Packages(ws *Workspace) *Check { // vuln-validate (../../packages.go:59:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("packages")
 	q = q.Arg("ws", ws)
@@ -396,7 +398,9 @@ func (r *VulnValidate) Packages(ws *Workspace) *Check { // vuln-validate (../../
 // So it runs each check on planted inputs: one it must report, one it must pass, and
 // one that must end could not run. Those of packages, crates and npm tools ask osv.dev
 // and crates.io, as the checks do, about versions whose vulnerabilities are long fixed, and
-// judge by a planted advisories.json, which alone has a vulnerability of what they pin.
+// judge by a planted advisories.json, which alone has a vulnerability of what they pin. They
+// judge too by planted registries that an update policy names in place of the public ones, and
+// must end could not run when one of those fails.
 //
 // govulncheck writes SARIF, JSON and OpenVEX, and a release that renames what a
 // reader looks for would have it find nothing, which reads as a program with no
@@ -407,7 +411,7 @@ func (r *VulnValidate) Packages(ws *Workspace) *Check { // vuln-validate (../../
 // Its receipt examines each check, and the Go package that reads each format. It finds
 // each control that did not end as it must, and each package that does not read what it
 // must.
-func (r *VulnValidate) Planted() *Check { // vuln-validate (../../planted.go:80:1)
+func (r *VulnValidate) Planted() *Check { // vuln-validate (../../planted.go:82:1)
 	q := r.query.Select("planted")
 
 	return new(Check).WithGraphQLQuery(q)

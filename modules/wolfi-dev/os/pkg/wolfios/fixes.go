@@ -14,11 +14,15 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
 	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 )
 
-// securityDatabase is Wolfi's security database: for each package, the
-// version that fixes each advisory.
-const securityDatabase = "https://packages.wolfi.dev/os/security.json"
+// repository is where Wolfi's packages are, with its security database: for each package, the
+// version that fixes each advisory. The update policy may name another in its place.
+const (
+	repository       = "https://packages.wolfi.dev/os"
+	securityDatabase = "/security.json"
+)
 
 // securityLimit bounds Wolfi's security database, 4 MB in December 2026.
 const securityLimit = 64 << 20
@@ -69,19 +73,25 @@ type Above struct {
 }
 
 // FetchFixes returns the fixes of the packages of pinned, by name, each with the versions
-// pinned, read through client. It fails when either database can't be read: what the other
+// pinned, read through client, and Wolfi's own from the repository that the update policy of
+// ctx names, or else from Wolfi. It fails when either database can't be read: what the other
 // lists is not all that is known.
 func FetchFixes(
 	ctx context.Context, client *http.Client, pinned map[string][]string,
 ) (*Fixes, error) {
-	body, header, err := fetch.Get(ctx, client, securityDatabase, nil, securityLimit)
+	from := repository
+	if mirror, ok := policy.RegistryFor(ctx, "pkg:apk/wolfi/any"); ok {
+		from = mirror
+	}
+
+	body, header, err := fetch.Get(ctx, client, from+securityDatabase, nil, securityLimit)
 	if err != nil {
 		return nil, err
 	}
 
 	security, err := securityFixes(body)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%s%s: %w", from, securityDatabase, err)
 	}
 
 	fixes := &Fixes{
@@ -100,7 +110,7 @@ func FetchFixes(
 		}
 	}
 
-	if fixes.Unpublished, err = unpublished(ctx, client, pinned, sources); err != nil {
+	if fixes.Unpublished, err = unpublished(ctx, client, from, pinned, sources); err != nil {
 		return nil, err
 	}
 
@@ -119,11 +129,11 @@ func securityFixes(database []byte) (map[string]map[string][]string, error) {
 		} `json:"packages"`
 	}
 	if err := json.Unmarshal(database, &db); err != nil {
-		return nil, fmt.Errorf("parse %s: %w", securityDatabase, err)
+		return nil, fmt.Errorf("parse the security database: %w", err)
 	}
 
 	if len(db.Packages) == 0 {
-		return nil, errors.New(securityDatabase + " lists no package")
+		return nil, errors.New("the security database lists no package")
 	}
 
 	out := make(map[string]map[string][]string, len(db.Packages))

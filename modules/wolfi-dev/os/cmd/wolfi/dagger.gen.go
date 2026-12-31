@@ -309,7 +309,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg names", err))
 				}
 			}
-			return (*Wolfi).Versions(&parent, ctx, names)
+			var repository string
+			if inputArgs["repository"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["repository"]), &repository)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg repository", err))
+				}
+			}
+			return (*Wolfi).Versions(&parent, ctx, names, repository)
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

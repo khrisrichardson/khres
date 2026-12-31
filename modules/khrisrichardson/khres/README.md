@@ -882,8 +882,10 @@ rules of its day.
 It also names the workspace's private Go modules, in Renovate's env option,
 since what looks a pin up must not ask a public host about one, and there too
 the module proxies and the checksum database that Go asks in place of the public
-ones. And it names the mirrors of a public registry, in its registryAliases,
-since a public host may be asked about what is there.
+ones. A rule names the registry that npm's packages, crates or Wolfi's packages
+are read from in place of the public one, by its registryUrls. And the policy
+names the mirrors of a public registry that a pin or a lock may name, in its
+registryAliases, since a public host may be asked about what is there.
 
 </details>
 

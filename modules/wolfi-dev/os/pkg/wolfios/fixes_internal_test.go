@@ -19,6 +19,7 @@ import (
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 )
 
 const (
@@ -432,5 +433,47 @@ func TestSecurityLimit(t *testing.T) {
 	_, err := FetchFixes(t.Context(), &http.Client{Transport: d}, nil)
 	if err == nil || !strings.Contains(err.Error(), limit) {
 		t.Errorf("FetchFixes of an oversized database = %v, want a failure naming %s", err, limit)
+	}
+}
+
+// atMirror refuses a request for Wolfi's own host, and has d answer any other.
+type atMirror struct {
+	*databases
+
+	t *testing.T
+}
+
+func (a atMirror) RoundTrip(r *http.Request) (*http.Response, error) {
+	if r.URL.Host == "packages.wolfi.dev" {
+		a.t.Errorf("Wolfi was asked for %s", r.URL)
+	}
+
+	return a.databases.RoundTrip(r)
+}
+
+// The repository that the policy names has the security database and the indexes read from it,
+// and Wolfi's is not asked when it fails.
+func TestFetchFixes_Registry(t *testing.T) {
+	rules, err := policy.Read("packageRules:\n- {description: why, matchDatasources: [apk], " +
+		"registryUrls: ['https://apk.example.com/os?arch=x86_64']}\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, failing := range []string{"", securityPath, indexPath, otherIndex} {
+		d := &databases{
+			security: map[string]map[string][]string{gitPackage: {gitFix: {loneCVE}}},
+			index:    map[string][]string{gitPackage: {gitFix}}, failing: failing,
+		}
+
+		fixes, err := FetchFixes(policy.With(t.Context(), rules),
+			&http.Client{Transport: atMirror{d, t}}, map[string][]string{gitPackage: {"2.48.0-r0"}})
+
+		switch {
+		case failing == "" && (err != nil || len(fixes.Packages[gitPackage]) != 1):
+			t.Errorf("FetchFixes = %+v, %v; want the mirror's fix", fixes, err)
+		case failing != "" && (err == nil || !strings.Contains(err.Error(), "apk.example.com"+failing)):
+			t.Errorf("FetchFixes with %s down = %v; want an error naming it", failing, err)
+		}
 	}
 }

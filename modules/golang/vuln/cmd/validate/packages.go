@@ -22,15 +22,18 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 
 	"dagger/vuln-validate/internal/dagger"
 )
 
 // packagesFiles is what Packages reads: the pins, and the workspace's advisories, or, with
-// none, two databases, which change with no change here.
+// none, two databases, one of them where the update policy says, which change with no change
+// here.
 var packagesFiles = declaration.Files{
-	Inputs: []string{khrespins.MarkedFiles, advisories.Recording}, Network: true,
+	Inputs:  []string{khrespins.MarkedFiles, advisories.Recording, policy.File},
+	Network: true,
 }
 
 // Packages fails when a pinned Wolfi package has a vulnerability a later version fixes.
@@ -38,7 +41,8 @@ var packagesFiles = declaration.Files{
 // The workspace's advisories.json says which versions fix the known vulnerabilities of
 // each Wolfi package a YAML or Go file pins, and it reads no network. A package that the
 // file was not asked about ends it as could not run. Without the file it asks osv.dev
-// and Wolfi's own security database, since each lists fixes that the other lacks, and
+// and Wolfi's own security database, or the copy of it in the repository that registryUrls
+// of update-policy.yaml names in place of Wolfi's, since each lists fixes that the other lacks, and
 // when one of the two can't be read, it could not run. It compares the fixes with the
 // pin in Wolfi's version order. A vulnerability that a later version fixes fails until
 // the pin moves, which the weekly upgrade does, or a run of it by hand does at once.

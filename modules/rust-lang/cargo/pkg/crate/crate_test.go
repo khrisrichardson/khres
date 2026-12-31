@@ -90,3 +90,35 @@ func TestIsSetter(t *testing.T) {
 		}
 	}
 }
+
+// A registry's download address is filled in as cargo does it, with a crate's own case where
+// the address asks for it, and is the start of one when it has no part to fill in.
+func TestDownloadFrom(t *testing.T) {
+	const at = "https://crates.example.com/dl"
+
+	for _, c := range []struct{ dl, name, want string }{
+		{at, "Tool", at + "/Tool/1.0.0/download"},
+		{at + "/{crate}-{version}.crate", "Tool", at + "/Tool-1.0.0.crate"},
+		{at + "/{prefix}/{crate}", "MyTool", at + "/My/To/MyTool"},
+		{at + "/{lowerprefix}/{crate}", "MyTool", at + "/my/to/MyTool"},
+		{at + "/{prefix}", "Abc", at + "/3/A"},
+		{at + "/{prefix}", "ab", at + "/2"},
+		{at + "/{prefix}", "a", at + "/1"},
+		{at + "/{sha256-checksum}", "tool", at + "/aa"},
+	} {
+		if got := crate.DownloadFrom(c.dl, c.name, "1.0.0", "aa"); got != c.want {
+			t.Errorf("DownloadFrom(%s, %s) = %s; want %s", c.dl, c.name, got, c.want)
+		}
+	}
+}
+
+func TestOfCratesIO(t *testing.T) {
+	for address, want := range map[string]bool{
+		crate.Index: true, crate.Downloads: true, "https://Crates.io:443/api/v1/crates": true,
+		"https://notcrates.io": false, "https://crates.io.example.com": false, "://": false,
+	} {
+		if got := crate.OfCratesIO(address); got != want {
+			t.Errorf("OfCratesIO(%s) = %t; want %t", address, got, want)
+		}
+	}
+}
