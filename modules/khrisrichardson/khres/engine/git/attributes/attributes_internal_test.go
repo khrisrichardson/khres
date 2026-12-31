@@ -23,6 +23,8 @@ import (
 const (
 	// nested is the .gitattributes of a directory of the fixtures.
 	nested = "a/" + model.Attributes
+	// below is a file in a directory.
+	below = "x/a"
 	// gen is a file most fixtures mark generated, and hand one they don't.
 	gen  = "gen.go"
 	hand = "hand.go"
@@ -39,7 +41,7 @@ var cases = map[string]struct {
 		tree.Files{model.Attributes: "# f linguist-generated\na linguist-generated\n" +
 			"b linguist-generated=true\nc linguist-generated=false\nd linguist-generated=1\n" +
 			"e linguist-vendored\nf text eol=lf\n"},
-		[]string{"a", "x/a", "b"},
+		[]string{"a", below, "b"},
 		[]string{"c", "d", "e", "f", "a/z"},
 	},
 	"a value that is neither true nor false leaves the other attribute to decide": {
@@ -123,7 +125,7 @@ var cases = map[string]struct {
 	"a directory's pattern does not reach below it": {
 		tree.Files{model.Attributes: "a linguist-generated\n/b linguist-generated\n" +
 			"c/** linguist-generated\n"},
-		[]string{"c/x", "c/x/y", "x/a"},
+		[]string{"c/x", "c/x/y", below},
 		[]string{"a/x", "b/x", "c"},
 	},
 }
@@ -148,6 +150,32 @@ func TestGenerated(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// A mark is the entry Git goes by, with the comment right above it or above its neighbors.
+func TestMarker(t *testing.T) {
+	rules, err := Read(t.Context(), tree.Files{
+		".gitattributes": "# all\n\n# one\n#two\na linguist-generated\nb linguist-generated\n" +
+			"# three\nc linguist-generated\n\n# parted\n\nd linguist-generated\ne linguist-generated\n",
+		"x/.gitattributes": "# deeper\na gitlab-generated\nb -linguist-generated\n",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for name, want := range map[string]string{
+		"a": "one\ntwo", "b": "one\ntwo", "c": "three", "d": "", below: "deeper", "x/c": "three",
+	} {
+		if got := rules.Marker(name); got == nil || got.Comment != want {
+			t.Errorf("Marker(%q) = %+v, want the comment %q", name, got, want)
+		}
+	}
+
+	for _, name := range []string{"x/b", "z"} {
+		if got := rules.Marker(name); got != nil {
+			t.Errorf("Marker(%q) = %+v, want none", name, got)
+		}
 	}
 }
 

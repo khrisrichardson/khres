@@ -47,37 +47,97 @@ const staleCheck = "stale"
 // elsewhere declares in its own source, which fetch returns, what its
 // generators read and write. Their patterns name files of source, as a local
 // module's do. An output in the module itself is that repository's to write, so
-// it is left out, unless source holds the module too.
+// it is left out, unless source holds the module too. It fails when one of
+// names declares nothing, since nothing would say what that one writes.
 func Generators(
 	ctx context.Context, source tree.Tree, fetch Fetch, names []string,
 ) (ownership.Declarations, error) {
-	if err := RefusedBuiltins(); err != nil {
+	out, undeclared, err := EachGenerator(ctx, source, fetch, names)
+	if err != nil {
 		return nil, err
+	}
+
+	if len(undeclared) > 0 {
+		return nil, undeclaredError(undeclared)
+	}
+
+	return out, nil
+}
+
+// EachGenerator returns what Generators does of those of names that declare it, and why each other
+// one has no declaration, by its name: a module that isn't written in Go, or is not for its user
+// to edit, has none. It is for a caller that a missing declaration can't lead to pass something.
+func EachGenerator(
+	ctx context.Context, source tree.Tree, fetch Fetch, names []string,
+) (ownership.Declarations, map[string]error, error) {
+	if err := RefusedBuiltins(); err != nil {
+		return nil, nil, err
 	}
 
 	config, err := readConfig(ctx, source)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	p, err := place(names, config, builtins)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	out, err := functions(ctx, source, p.inSource)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	fetched, err := fetchedFunctions(ctx, source, fetch, p.pinned, functions)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	maps.Copy(inDirs(out, p.inSource), fetched)
+	maps.Copy(out, p.builtin)
 
-	return complete(out, p.builtin, names)
+	if err := valid(out); err != nil {
+		return nil, nil, err
+	}
+
+	for _, name := range names {
+		if _, ok := out[name]; !ok && p.undeclared[name] == nil {
+			p.undeclared[name] = errNoFiles
+		}
+	}
+
+	return out, p.undeclared, nil
+}
+
+// errOutside is why a generator that no module dagger.toml records holds has no declaration.
+var errOutside = errors.New("is a generator of a module that declares nothing it reads or writes")
+
+// errNoFiles is why a generator of a module that can declare Files has no declaration.
+var errNoFiles = errors.New("it declares no Files")
+
+// undeclaredError returns the error of undeclared, which is not empty: those that declare no
+// Files in one line, each other with its own reason.
+func undeclaredError(undeclared map[string]error) error {
+	var (
+		noFiles []string
+		all     []error
+	)
+
+	for _, name := range slices.Sorted(maps.Keys(undeclared)) {
+		if err := undeclared[name]; errors.Is(err, errNoFiles) {
+			noFiles = append(noFiles, name)
+		} else {
+			all = append(all, fmt.Errorf("%s %w", name, err))
+		}
+	}
+
+	if len(noFiles) > 0 {
+		all = append(all, fmt.Errorf("these generators declare no Files: %s",
+			strings.Join(noFiles, ", ")))
+	}
+
+	return errors.Join(all...)
 }
 
 // Checks returns what each of checks, the checks Dagger finds, each as
@@ -274,6 +334,8 @@ type placed struct {
 	// pinned holds those of a module from elsewhere, each with its module's
 	// ref.
 	pinned map[string]string
+	// undeclared holds those that nothing declares for, each with why.
+	undeclared map[string]error
 }
 
 // place returns where each of the generators names is, as the dagger.toml
@@ -302,6 +364,7 @@ func place(names []string, config string, registered map[string]SDK) (placed, er
 
 	p := placed{
 		inSource: map[string]string{}, builtin: ownership.Declarations{}, pinned: map[string]string{},
+		undeclared: map[string]error{},
 	}
 
 	for _, name := range names {
@@ -314,31 +377,27 @@ func place(names []string, config string, registered map[string]SDK) (placed, er
 		case isSDK && fn == sdkGenerator:
 			r, ok := registered[sdk]
 			if !ok {
-				return placed{}, fmt.Errorf("%s is the generator of the %s SDK, whose "+
+				p.undeclared[name] = fmt.Errorf("is the generator of the %s SDK, whose "+
 					"declaration no package this module imports registers; import the "+
-					"package that owns the %s SDK's language", name, sdk, sdk)
+					"package that owns the %s SDK's language", sdk, sdk)
+
+				continue
 			}
 
 			p.builtin[name] = r.Generator
 		case !isSDK && elsewhere[module] != "":
 			p.pinned[name] = elsewhere[module]
 		default:
-			return placed{}, fmt.Errorf("%s is a generator of a module that "+
-				"declares nothing it reads or writes", name)
+			p.undeclared[name] = errOutside
 		}
 	}
 
 	return p, nil
 }
 
-// complete returns found with builtin added, failing unless every generator
-// of names declares what it writes, and every output it declares is one a
-// declaration may hold, as Output.Validate says.
-func complete(
-	found, builtin ownership.Declarations, names []string,
-) (ownership.Declarations, error) {
-	maps.Copy(found, builtin)
-
+// valid fails unless every output that found declares is one a declaration may hold, as
+// Output.Validate says.
+func valid(found ownership.Declarations) error {
 	var invalid []error
 
 	for _, name := range slices.Sorted(maps.Keys(found)) {
@@ -349,24 +408,5 @@ func complete(
 		}
 	}
 
-	if err := errors.Join(invalid...); err != nil {
-		return nil, err
-	}
-
-	var undeclared []string
-
-	for _, name := range names {
-		if _, ok := found[name]; !ok {
-			undeclared = append(undeclared, name)
-		}
-	}
-
-	if len(undeclared) > 0 {
-		slices.Sort(undeclared)
-
-		return nil, fmt.Errorf("these generators declare no Files: %s",
-			strings.Join(undeclared, ", "))
-	}
-
-	return found, nil
+	return errors.Join(invalid...)
 }

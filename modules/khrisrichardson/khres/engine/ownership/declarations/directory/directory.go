@@ -84,6 +84,29 @@ func Generators(
 	return declarations.Generators(ctx, directory.Tree{Directory: source}, Fetch, names)
 }
 
+// EachGenerator returns what declarations.EachGenerator does of each generator Dagger finds in
+// artifacts.
+// It fails when a module of the workspace fails to load, whose generators Dagger can't list.
+func EachGenerator(
+	ctx context.Context, source *core.Directory, artifacts *core.Artifacts,
+) (ownership.Declarations, map[string]error, error) {
+	if err := declarations.RefusedBuiltins(); err != nil {
+		return nil, nil, err
+	}
+
+	names, err := listed(ctx, artifacts, "generate")
+	if err != nil {
+		return nil, nil, err
+	}
+
+	// Dagger lists a module that failed to load among the checks only.
+	if _, err := listed(ctx, artifacts, "check"); err != nil {
+		return nil, nil, err
+	}
+
+	return declarations.EachGenerator(ctx, directory.Tree{Directory: source}, Fetch, names)
+}
+
 // Checks returns what each check Dagger finds in artifacts declares it reads,
 // by its name, <module>/<function>, as declarations.Checks reads it from
 // source: the check Dagger adds for each generator in artifacts is not among

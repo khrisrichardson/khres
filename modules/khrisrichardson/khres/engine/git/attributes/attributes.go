@@ -82,6 +82,9 @@ type state struct {
 type Entry struct {
 	// Pattern is the pattern as the file writes it.
 	Pattern string
+	// Comment is the text of the comment lines right above it, or above the entries right
+	// above it, a line each, with no blank line between.
+	Comment string
 
 	matches pattern.Pattern
 	states  []state
@@ -151,23 +154,41 @@ func Read(ctx context.Context, source tree.Tree) (*Rules, error) {
 }
 
 // Generated reports whether the rules mark the file at name generated.
-func (r *Rules) Generated(name string) bool {
+func (r *Rules) Generated(name string) bool { return r.Marker(name) != nil }
+
+// Marker returns the entry that marks the file at name generated, or nil when the rules don't
+// mark it: of several, the one that Git goes by.
+func (r *Rules) Marker(name string) *Entry {
 	values := map[string]value{}
 
-	for _, f := range r.files {
+	var marker *Entry
+
+	for i := range r.files {
+		f := &r.files[i]
+
 		relative, under := strings.CutPrefix(name, f.dir)
 		if !under {
 			continue
 		}
 
-		for i := range slices.Backward(f.entries) {
-			if f.entries[i].Matches(relative) {
-				fill(values, f.entries[i].states, r.macros)
+		for j := range slices.Backward(f.entries) {
+			if !f.entries[j].Matches(relative) {
+				continue
+			}
+
+			fill(values, f.entries[j].states, r.macros)
+
+			if marker == nil && generated(values) {
+				marker = &f.entries[j]
 			}
 		}
 	}
 
-	return generated(values)
+	if !generated(values) {
+		return nil
+	}
+
+	return marker
 }
 
 // Marking returns the entries of attrs, the root .gitattributes, that mark
@@ -223,9 +244,15 @@ func generated(values map[string]value) bool {
 func parse(contents string) (entries []Entry, macros map[string][]state) {
 	macros = map[string][]state{}
 
+	var above comment
+
 	for line := range strings.SplitSeq(strings.TrimPrefix(contents, "\ufeff"), "\n") {
 		text := strings.Trim(line, blank)
-		if text == "" || text[0] == '#' || len(line) >= longest {
+		if above.reads(text) {
+			continue
+		}
+
+		if len(line) >= longest {
 			continue
 		}
 
@@ -250,11 +277,38 @@ func parse(contents string) (entries []Entry, macros map[string][]state) {
 		}
 
 		if matches, ok := pattern.Compile(read); ok && read != "" && read[0] != '!' {
-			entries = append(entries, Entry{Pattern: written, matches: matches, states: states})
+			entries = append(entries, Entry{
+				Pattern: written, Comment: strings.Join(above.lines, "\n"), matches: matches, states: states,
+			})
 		}
 	}
 
 	return entries, macros
+}
+
+// comment is the comment above an entry: its lines, down to the first blank line.
+type comment struct {
+	lines []string
+	// open is whether the last line read is one of them, so that another goes on with it.
+	open bool
+}
+
+// reads reports whether text, a line, is blank or a comment, and has c hold the comment then.
+func (c *comment) reads(text string) bool {
+	switch {
+	case text == "":
+		*c = comment{}
+	case text[0] != '#':
+		c.open = false
+
+		return false
+	case c.open:
+		c.lines = append(c.lines, strings.Trim(text[1:], blank))
+	default:
+		*c = comment{lines: []string{strings.Trim(text[1:], blank)}, open: true}
+	}
+
+	return true
 }
 
 // cut returns the pattern line starts with, as written and as read, and what
