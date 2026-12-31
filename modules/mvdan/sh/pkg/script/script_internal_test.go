@@ -20,11 +20,12 @@ const (
 )
 
 // scripts is the workspace the tests find in: a script by its extension, one
-// by its shebang, a generated one, and a file that is no script.
+// by its shebang, a generated one, a file that holds a script, and one that has none.
 var scripts = tree.Files{
 	byExtension:            "echo build\n",
 	byShebang:              "#!/usr/bin/env bash\necho run\n",
 	"gen/stub.sh":          "echo generated\n",
+	"Dockerfile":           "FROM x\nRUN <<E\n#!/bin/sh\necho run\nE\n",
 	"README.md":            "Run bin/run.\n",
 	declaration.Attributes: "gen/** linguist-generated=true\n",
 }
