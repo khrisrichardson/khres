@@ -28,6 +28,7 @@ import (
 const (
 	advisoriesAgeCheck = "dag://#Pins.advisoriesAge"
 	heldFixesCheck     = "dag://#Pins.heldFixes"
+	markersCheck       = "dag://#Pins.markers"
 	updatePolicyCheck  = "dag://#Pins.updatePolicy"
 )
 
@@ -47,8 +48,9 @@ const (
 //
 // Update-policy runs on a pin with a rule that names it, with one that misspells it and
 // with no policy, and on a client behind its server, one ahead of it and one whose server
-// nothing pins. Advisories-age runs on advisories of 13 and of 15 days ago. Planted does
-// not read the workspace.
+// nothing pins. Advisories-age runs on advisories of 13 and of 15 days ago, and markers on
+// a marker that is read, on one beside no value, on one in a file of a kind that isn't read
+// and on none. Planted does not read the workspace.
 //
 // Its receipt examines each check, and finds each control that did not end as it must.
 // +check
@@ -56,7 +58,8 @@ func (*Pins) Planted(ctx context.Context) error {
 	version, err := module.Version(ctx)
 
 	return control.Check(ctx, "pins planted", version, err,
-		slices.Concat(advisoriesAgeControls(), heldFixesControls(), updatePolicyControls())...)
+		slices.Concat(advisoriesAgeControls(), heldFixesControls(), markersControls(),
+			updatePolicyControls())...)
 }
 
 // The files of the planted workspaces, and the packages they pin: widget, whose fix needs
@@ -233,6 +236,40 @@ func advisoriesAgeControls() []control.Control {
 		{
 			Check: advisoriesAgeCheck, Input: "advisories that do not say when they were written",
 			Want: outcome.CouldNotRun, Says: "does not say when it was written", Run: on("{}"),
+		},
+	}
+}
+
+// markersControls returns the controls of Markers.
+func markersControls() []control.Control {
+	const mark = "# pin: " + plantedNpm + "\n"
+
+	on := func(file, contents string) func(context.Context) error {
+		dir := core.NewDirectory().WithNewFile(file, contents)
+
+		return func(ctx context.Context) error {
+			return markers(ctx, treedirectory.Tree{Directory: dir})
+		}
+	}
+
+	return []control.Control{
+		{
+			Check: markersCheck, Input: "a marker beside a value",
+			Want: outcome.Clean, At: plantedNodeFile, Run: on(plantedNodeFile, "A: 1.0.0 "+mark),
+		},
+		{
+			Check: markersCheck, Input: "a marker beside no value",
+			Want: outcome.Findings, At: plantedNodeFile, Says: unreadMarkerRule,
+			Run: on(plantedNodeFile, mark+"A: 1.0.0\n"),
+		},
+		{
+			Check: markersCheck, Input: "a marker in a kind of file that is not read",
+			Want: outcome.Findings, At: "i/tool", Says: unreadMarkerRule,
+			Run: on("i/tool", "A=1.0.0 "+mark),
+		},
+		{
+			Check: markersCheck, Input: "a workspace with no marker",
+			Want: outcome.CouldNotRun, Says: "examined nothing", Run: on("i/tool", "A=1.0.0\n"),
 		},
 	}
 }

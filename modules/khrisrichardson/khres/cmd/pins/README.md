@@ -25,13 +25,14 @@ unit of systemd, or a direct requirement of a `go.mod`.
 
 <!-- BEGIN checks -->
 
-<details><summary>7 checks</summary>
+<details><summary>8 checks</summary>
 
 | Check                                         | What it does                                                                              |
 | :-------------------------------------------- | :---------------------------------------------------------------------------------------- |
 | [`pins/advisories-age`](advisoriesage.go#L54) | AdvisoriesAge fails when advisories.json was written more than 14 days ago                |
 | [`pins/held-fixes`](heldfixes.go#L80)         | HeldFixes fails when update-policy.yaml keeps a pin from the fix of a known vulnerability |
-| [`pins/planted`](planted.go#L55)              | Planted fails when a check of this module misses a planted problem                        |
+| [`pins/markers`](markers.go#L41)              | Markers fails when a pin's marker cannot be read                                          |
+| [`pins/planted`](planted.go#L57)              | Planted fails when a check of this module misses a planted problem                        |
 | [`pins/update-policy`](updatepolicy.go#L65)   | UpdatePolicy fails when update-policy.yaml has a rule that no pin or requirement matches  |
 | `<generator>/stale`                           | Fails when the generator would change a committed file                                    |
 
@@ -432,6 +433,12 @@ An image within a command, as `ExecStart` has one, is no value of its own: give
 it to a variable. Read are files whose name ends in `.service`, `.container`,
 `.image`, `.build`, `.volume`, `.network`, `.pod` or `.kube`, and each `.conf`
 in a directory whose name ends in `.service.d` or `.container.d`.
+
+`dagger check pins/markers` fails when a marker can't be read, since nothing
+looks up such a pin. It also finds a marker in a file of any other kind, such as
+a script whose name has no ending. Documents, in Markdown or as plain text, may
+show a marker as an example, so they are left out, and so is what `.krmignore`
+lists.
 
 A file of a GitHub release is downloaded and hashed, so its digest never comes
 from the report alone. One whose bytes differ from what the report, GitHub or a

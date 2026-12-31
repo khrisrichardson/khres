@@ -1010,7 +1010,8 @@ cd modules/khrisrichardson/khres/pkg && go test ./...
 | [`dagger call pins --help`](cmd/pins)                                                   | lists the functions of `pins`                                                   |
 | [`dagger check pins/advisories-age`](cmd/pins/advisoriesage.go#L54)                     | fails when advisories.json was written more than 14 days ago                    |
 | [`dagger check pins/held-fixes`](cmd/pins/heldfixes.go#L80)                             | fails when update-policy.yaml keeps a pin from the fix of a known vulnerability |
-| [`dagger check pins/planted`](cmd/pins/planted.go#L55)                                  | fails when a check of this module misses a planted problem                      |
+| [`dagger check pins/markers`](cmd/pins/markers.go#L41)                                  | fails when a pin's marker cannot be read                                        |
+| [`dagger check pins/planted`](cmd/pins/planted.go#L57)                                  | fails when a check of this module misses a planted problem                      |
 | [`dagger check pins/update-policy`](cmd/pins/updatepolicy.go#L65)                       | fails when update-policy.yaml has a rule that no pin or requirement matches     |
 | [`dagger generate --generator=pins/advisories -y`](cmd/pins/advisories.go#L60)          | writes advisories.json, the workspace's known vulnerabilities                   |
 | [`dagger generate --generator=pins/floors -y`](cmd/pins/floors.go#L43)                  | raises every pin past its known vulnerabilities                                 |
