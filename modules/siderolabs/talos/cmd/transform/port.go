@@ -17,6 +17,7 @@ import (
 	"golang.org/x/mod/modfile"
 
 	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/proxy"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery/directory"
 	attributesdirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/attributes/directory"
@@ -28,16 +29,15 @@ import (
 	"dagger.io/dagger/core"
 
 	"dagger/talos-transform/internal/dagger"
-	gotool "dagger/talos-transform/internal/dagger/clients/golang"
 )
 
 // portFiles is what Port reads, the Go packages that port Talos code, the
-// pins that name the Talos release and .gitattributes, which says which are
-// generated, and writes: the versions their modules hold, and what tidying
-// them derives.
+// pins that name the Talos release, .gitattributes, which says which are
+// generated, and the update policy, which says where Go reads modules, and
+// writes: the versions their modules hold, and what tidying them derives.
 var portFiles = declaration.Files{
 	Inputs: slices.Concat(
-		gomodule.PackageFiles, []string{releases.Files, declaration.AttributesFiles}),
+		gomodule.PackageFiles, []string{releases.Files, declaration.AttributesFiles, proxy.File}),
 	Outputs: []declaration.Output{
 		{Kind: declaration.Shared, Paths: []string{gomodule.GoMods}, Part: gomodule.GoReplaces()},
 		{Kind: declaration.Shared, Paths: gomodule.GoModFiles, Part: gomodule.Tidy()},
@@ -230,7 +230,12 @@ func holdOnce(
 
 	withGoMod := src.WithNewFile(pathpkg.Join(dir, "go.mod"), edited)
 
-	return withGoMod.WithChanges(gotool.New(gotool.GolangOpts{Source: withGoMod}).
+	g, err := toolchain(ctx, withGoMod)
+	if err != nil {
+		return nil, err
+	}
+
+	return withGoMod.WithChanges(g.
 		WithWorkDir(dir).
 		Mod().
 		Tidy().
@@ -271,7 +276,12 @@ func reachedModules(
 ) (map[string]bool, error) {
 	args := append([]string{"go", "list", "-deps", "-f", moduleOf}, imports...)
 
-	out, err := gotool.New(gotool.GolangOpts{Source: src}).WithWorkDir(dir).Ctr().
+	g, err := toolchain(ctx, src)
+	if err != nil {
+		return nil, err
+	}
+
+	out, err := g.WithWorkDir(dir).Ctr().
 		WithEnvVariable("GOWORK", "off").
 		WithExec(args).
 		Stdout(ctx)
@@ -392,7 +402,12 @@ const packagesFormat = `{{.ImportPath}} {{with .Module}}{{.Path}} {{.Main}}{{end
 // packagesOf returns the package graph of the module at dir of src, as go list
 // reports it.
 func packagesOf(ctx context.Context, src *dagger.Directory, dir string) (packageGraph, error) {
-	out, err := gotool.New(gotool.GolangOpts{Source: src}).WithWorkDir(dir).Ctr().
+	g, err := toolchain(ctx, src)
+	if err != nil {
+		return packageGraph{}, err
+	}
+
+	out, err := g.WithWorkDir(dir).Ctr().
 		WithEnvVariable("GOWORK", "off").
 		WithExec([]string{"go", "list", "-deps", "-f", packagesFormat, "./..."}).
 		Stdout(ctx)

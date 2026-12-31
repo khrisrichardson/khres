@@ -42,7 +42,7 @@ type functionSpec struct {
 }
 
 var functions = []functionSpec{
-	{Name: "goLicensesValidate", Receiver: "GoLicensesValidate", FnName: "", Args: map[string]argumentSpec{"allowed": {Required: false, Default: "", Encoding: "json"}, "private": {Required: false, Default: "", Encoding: "string"}, "privateModules": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "goLicensesValidate", Receiver: "GoLicensesValidate", FnName: "", Args: map[string]argumentSpec{"allowed": {Required: false, Default: "", Encoding: "json"}, "private": {Required: false, Default: "", Encoding: "string"}, "privateModules": {Required: false, Default: "", Encoding: "string"}, "moduleProxy": {Required: false, Default: "", Encoding: "string"}, "checksumDatabase": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "modules", Receiver: "GoLicensesValidate", FnName: "Modules", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "planted", Receiver: "GoLicensesValidate", FnName: "Planted", Args: map[string]argumentSpec{}},
 	{Name: "goModules", Receiver: "GoModules", FnName: "", Args: map[string]argumentSpec{}},

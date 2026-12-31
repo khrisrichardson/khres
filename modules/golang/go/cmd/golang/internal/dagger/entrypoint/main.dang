@@ -72,7 +72,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Changes", typeDef.withObject("Changeset"))
             .withDescription("Changes returns what the commands run so far, with WithExec, changed in the\nsource mounted at /mnt: the files they wrote, added or removed, and no\nother.")
-            .withSourceMap(sourceMap("main.go", 142, 1))
+            .withSourceMap(sourceMap("main.go", 148, 1))
         )
         .withFunction(
           function("Clean", typeDef.withObject("GolangCommand"))
@@ -126,13 +126,13 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Modules", typeDef.withObject("Directory"))
-            .withDescription("Modules returns the modules that the Go module in the working directory\nneeds, as go mod download fetches them, for WithModules. The step that fetches\nthem has the network, and holds the source's go.mod, go.sum and go.work files\nand no other. It takes the private modules from where WithPrivate says.")
-            .withSourceMap(sourceMap("modules.go", 46, 1))
+            .withDescription("Modules returns the modules that the Go module in the working directory\nneeds, as go mod download fetches them, for WithModules. The step that fetches\nthem has the network, and holds the source's go.mod, go.sum and go.work files\nand no other. It takes the private modules from where WithPrivate says,\nand the others from where WithModuleProxy does.")
+            .withSourceMap(sourceMap("modules.go", 47, 1))
         )
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Pinned returns the version of Wolfi's Go package pinned in pinned.go, for a\nmodule that must build against the same Go.")
-            .withSourceMap(sourceMap("main.go", 91, 1))
+            .withSourceMap(sourceMap("main.go", 97, 1))
         )
         .withFunction(
           function("Run", typeDef.withObject("GolangCommand"))
@@ -147,7 +147,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell in the container.")
-            .withSourceMap(sourceMap("main.go", 152, 1))
+            .withSourceMap(sourceMap("main.go", 158, 1))
         )
         .withFunction(
           function("Test", typeDef.withObject("GolangCommand"))
@@ -172,27 +172,34 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("WithCtr", typeDef.withObject("Golang"))
             .withDescription("WithCtr replaces the container, keeping the source, the working directory and the\nprivate modules.")
-            .withSourceMap(sourceMap("main.go", 132, 1))
-            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 132, 26))
+            .withSourceMap(sourceMap("main.go", 138, 1))
+            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 138, 26))
         )
         .withFunction(
           function("WithEnv", typeDef.withObject("Golang"))
             .withDescription("WithEnv sets an environment variable for every command that follows.")
-            .withSourceMap(sourceMap("main.go", 126, 1))
-            .withArg("name", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 126, 26))
-            .withArg("value", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 126, 32))
+            .withSourceMap(sourceMap("main.go", 132, 1))
+            .withArg("name", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 132, 26))
+            .withArg("value", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 132, 32))
         )
         .withFunction(
           function("WithExec", typeDef.withObject("Golang"))
             .withDescription("WithExec appends raw arguments to the Go toolchain entrypoint.")
-            .withSourceMap(sourceMap("main.go", 117, 1))
-            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 117, 27))
+            .withSourceMap(sourceMap("main.go", 123, 1))
+            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 123, 27))
+        )
+        .withFunction(
+          function("WithModuleProxy", typeDef.withObject("Golang"))
+            .withDescription("WithModuleProxy has every command that follows read modules as proxy says, a value of\nGOPROXY, and check those that go.sum does not have yet by checksumDatabase, a value of\nGOSUMDB. Each keeps the meaning Go gives it, and the public host where it is empty.\n\nA module proxy may serve the checksum database too. Go asks it first, and the database's\nown host when it does not, so a workspace that can't reach that host names another.\n\nIt fails when either has a user or a password.")
+            .withSourceMap(sourceMap("proxy.go", 30, 1))
+            .withArg("proxy", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "Where modules are read, as GOPROXY says it, such as\nhttps://go.example.com/mirror,direct.", sourceMap: sourceMap("proxy.go", 34, 2))
+            .withArg("checksumDatabase", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The checksum database, as GOSUMDB names it, or off for none.", sourceMap: sourceMap("proxy.go", 37, 2))
         )
         .withFunction(
           function("WithModules", typeDef.withObject("Golang"))
             .withDescription("WithModules has every command that follows take the modules it needs from\nmodules, which Modules returned, and never download one: a command that needs\nanother fails, and names it. GOPROXY is where they are, as a file URL. Only go\nmod still reaches the module proxy.")
-            .withSourceMap(sourceMap("modules.go", 71, 1))
-            .withArg("modules", typeDef.withObject("Directory"), sourceMap: sourceMap("modules.go", 71, 30))
+            .withSourceMap(sourceMap("modules.go", 76, 1))
+            .withArg("modules", typeDef.withObject("Directory"), sourceMap: sourceMap("modules.go", 76, 30))
         )
         .withFunction(
           function("WithPrivate", typeDef.withObject("Golang"))
@@ -204,8 +211,8 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("WithWorkDir", typeDef.withObject("Golang"))
             .withDescription("WithWorkDir sets the working directory. A relative path is relative to the\nsource mounted at /mnt; an absolute path is used as given.")
-            .withSourceMap(sourceMap("main.go", 97, 1))
-            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 97, 30))
+            .withSourceMap(sourceMap("main.go", 103, 1))
+            .withArg("path", typeDef.withKind(TypeDefKind.STRING_KIND), sourceMap: sourceMap("main.go", 103, 30))
         )
         .withFunction(
           function("WolfiLock", typeDef.withObject("Changeset"))
@@ -224,48 +231,50 @@ type Entrypoint implements ModuleEntrypoint {
         .withField("WorkDir", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The working directory set by WithWorkDir; empty means the source mount.", sourceMap: sourceMap("main.go", 34, 2))
         .withField("Private", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The modules asked of no public host, set by WithPrivate as a value of GOPRIVATE.", sourceMap: sourceMap("main.go", 37, 2))
         .withField("PrivateModules", typeDef.withObject("Directory"), description: "The private modules themselves, set by WithPrivate.", sourceMap: sourceMap("main.go", 40, 2))
+        .withField("ModuleProxy", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Where modules are read, set by WithModuleProxy as a value of GOPROXY.", sourceMap: sourceMap("main.go", 43, 2))
+        .withField("ChecksumDatabase", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The checksum database, set by WithModuleProxy as a value of GOSUMDB.", sourceMap: sourceMap("main.go", 46, 2))
         .withConstructor(
           function("", typeDef.withObject("Golang"))
             .withDescription("New returns a Go toolchain container, with source mounted at /mnt when given,\nminus .git, node_modules and vendor directories.\n\nThe toolchain is Go and git on the pinned Wolfi image's build-base layer,\nwhose C toolchain the race detector's cgo needs. GOPATH is /go, so installed tools land in\n/go/bin, which is on PATH, and the module and build caches are shared by every\nmodule building on it. Both caches are safe for concurrent use, so the volumes\nare not locked.")
-            .withSourceMap(sourceMap("main.go", 51, 1))
-            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "The source directory containing the Go project.", sourceMap: sourceMap("main.go", 54, 2))
+            .withSourceMap(sourceMap("main.go", 57, 1))
+            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "The source directory containing the Go project.", sourceMap: sourceMap("main.go", 60, 2))
         ),
-      typeDef.withObject("GolangCommand", description: "GolangCommand is one go subcommand and its arguments, run when its container is used.", sourceMap: sourceMap("command.go", 24, 6))
+      typeDef.withObject("GolangCommand", description: "GolangCommand is one go subcommand and its arguments, run when its container is used.", sourceMap: sourceMap("command.go", 25, 6))
         .withFunction(
           function("Changes", typeDef.withObject("Changeset"))
             .withDescription("Changes runs the go subcommand and returns what it changed in the source\nmounted at /mnt: the files it wrote, added or removed, and no other, so\napplying them over a working tree leaves every other file as it was,\nincluding the .git, node_modules and vendor directories New leaves out.")
-            .withSourceMap(sourceMap("command.go", 108, 1))
+            .withSourceMap(sourceMap("command.go", 109, 1))
         )
         .withFunction(
           function("Container", typeDef.withObject("Container"))
             .withDescription("Container returns the container that runs the go subcommand, with\nverb-specific environment variables set. The exec fails unless the\nsubcommand exits as expect says, by default with status 0; a caller that\njudges the exit status itself, as go test's, asks for any.")
-            .withSourceMap(sourceMap("command.go", 53, 1))
-            .withArg("expect", typeDef.withEnum("ReturnType").withOptional(true), description: "The exit statuses the exec accepts.", sourceMap: sourceMap("command.go", 56, 2))
+            .withSourceMap(sourceMap("command.go", 54, 1))
+            .withArg("expect", typeDef.withEnum("ReturnType").withOptional(true), description: "The exit statuses the exec accepts.", sourceMap: sourceMap("command.go", 57, 2))
         )
         .withFunction(
           function("Stdout", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Stdout runs the go subcommand and returns its standard output.")
-            .withSourceMap(sourceMap("command.go", 118, 1))
+            .withSourceMap(sourceMap("command.go", 119, 1))
         )
         .withFunction(
           function("Sync", typeDef.withObject("Container"))
             .withDescription("Sync runs the go subcommand and returns the resulting container.")
-            .withSourceMap(sourceMap("command.go", 123, 1))
+            .withSourceMap(sourceMap("command.go", 124, 1))
         )
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell in the container the command ran in.")
-            .withSourceMap(sourceMap("command.go", 113, 1))
+            .withSourceMap(sourceMap("command.go", 114, 1))
         )
         .withFunction(
           function("WithExec", typeDef.withObject("GolangCommand"))
             .withDescription("WithExec appends flags and arguments to the go subcommand.")
-            .withSourceMap(sourceMap("command.go", 41, 1))
-            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("command.go", 41, 34))
+            .withSourceMap(sourceMap("command.go", 42, 1))
+            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("command.go", 42, 34))
         )
-        .withField("M", typeDef.withObject("Golang"), description: "The Go module the command runs in.", sourceMap: sourceMap("command.go", 26, 2))
-        .withField("Verb", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The go subcommand, such as \"build\" or \"test\".", sourceMap: sourceMap("command.go", 29, 2))
-        .withField("Args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Arguments after the subcommand.", sourceMap: sourceMap("command.go", 32, 2)),
+        .withField("M", typeDef.withObject("Golang"), description: "The Go module the command runs in.", sourceMap: sourceMap("command.go", 27, 2))
+        .withField("Verb", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The go subcommand, such as \"build\" or \"test\".", sourceMap: sourceMap("command.go", 30, 2))
+        .withField("Args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "Arguments after the subcommand.", sourceMap: sourceMap("command.go", 33, 2)),
       typeDef.withObject("Mod", description: "Mod groups the \"go mod\" subcommands.", sourceMap: sourceMap("commands.gen.go", 8, 6))
         .withFunction(
           function("Download", typeDef.withObject("GolangCommand"))

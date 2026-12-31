@@ -46,27 +46,33 @@ func convertSlice[I any, O any](in []I, f func(I) O) []O {
 
 func (r Golang) MarshalJSON() ([]byte, error) {
 	var concrete struct {
-		Ctr            *dagger.Container
-		Source         *dagger.Directory
-		WorkDir        string
-		Private        string
-		PrivateModules *dagger.Directory
+		Ctr              *dagger.Container
+		Source           *dagger.Directory
+		WorkDir          string
+		Private          string
+		PrivateModules   *dagger.Directory
+		ModuleProxy      string
+		ChecksumDatabase string
 	}
 	concrete.Ctr = r.Ctr
 	concrete.Source = r.Source
 	concrete.WorkDir = r.WorkDir
 	concrete.Private = r.Private
 	concrete.PrivateModules = r.PrivateModules
+	concrete.ModuleProxy = r.ModuleProxy
+	concrete.ChecksumDatabase = r.ChecksumDatabase
 	return json.Marshal(&concrete)
 }
 
 func (r *Golang) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
-		Ctr            *dagger.Container
-		Source         *dagger.Directory
-		WorkDir        string
-		Private        string
-		PrivateModules *dagger.Directory
+		Ctr              *dagger.Container
+		Source           *dagger.Directory
+		WorkDir          string
+		Private          string
+		PrivateModules   *dagger.Directory
+		ModuleProxy      string
+		ChecksumDatabase string
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
@@ -77,6 +83,8 @@ func (r *Golang) UnmarshalJSON(bs []byte) error {
 	r.WorkDir = concrete.WorkDir
 	r.Private = concrete.Private
 	r.PrivateModules = concrete.PrivateModules
+	r.ModuleProxy = concrete.ModuleProxy
+	r.ChecksumDatabase = concrete.ChecksumDatabase
 	return nil
 }
 
@@ -404,6 +412,27 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*Golang).WithExec(&parent, args), nil
+		case "WithModuleProxy":
+			var parent Golang
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var proxy string
+			if inputArgs["proxy"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["proxy"]), &proxy)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg proxy", err))
+				}
+			}
+			var checksumDatabase string
+			if inputArgs["checksumDatabase"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["checksumDatabase"]), &checksumDatabase)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg checksumDatabase", err))
+				}
+			}
+			return (*Golang).WithModuleProxy(&parent, proxy, checksumDatabase)
 		case "WithModules":
 			var parent Golang
 			err = json.Unmarshal(parentJSON, &parent)

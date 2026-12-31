@@ -344,7 +344,7 @@ func TestReadRefuses(t *testing.T) {
 
 	for contents, want := range map[string]string{
 		"extends: [config:recommended]":                              "field extends not found",
-		"env: {GOPROXY: example.com}":                                "field GOPROXY not found",
+		"env: {GONOSUMDB: example.com}":                              "field GONOSUMDB not found",
 		"env: {GOPRIVATE: 'https://example.com/team'}":               notAPath,
 		"env: {GOPRIVATE: 'example.com/a, example.com/b'}":           notAPath,
 		"env: {GOPRIVATE: 'example.com/a,'}":                         notAPath,

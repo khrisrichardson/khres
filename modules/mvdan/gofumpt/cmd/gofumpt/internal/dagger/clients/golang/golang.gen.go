@@ -17,11 +17,13 @@ type Golang struct { // golang (../../main.go:26:6)
 	// field again.
 	refetchID bool
 
-	buildVersion *string
-	id           *ID
-	pinned       *string
-	private      *string
-	workDir      *string
+	buildVersion     *string
+	checksumDatabase *string
+	id               *ID
+	moduleProxy      *string
+	pinned           *string
+	private          *string
+	workDir          *string
 }
 type WithGolangFunc func(r *Golang) *Golang
 
@@ -95,10 +97,23 @@ func (r *Golang) BuildVersion(ctx context.Context, binary *File) (string, error)
 // Changes returns what the commands run so far, with WithExec, changed in the
 // source mounted at /mnt: the files they wrote, added or removed, and no
 // other.
-func (r *Golang) Changes() *Changeset { // golang (../../main.go:142:1)
+func (r *Golang) Changes() *Changeset { // golang (../../main.go:148:1)
 	q := r.query.Select("changes")
 
 	return new(Changeset).WithGraphQLQuery(q)
+}
+
+// The checksum database, set by WithModuleProxy as a value of GOSUMDB.
+func (r *Golang) ChecksumDatabase(ctx context.Context) (string, error) { // golang (../../main.go:46:2)
+	if r.checksumDatabase != nil {
+		return *r.checksumDatabase, nil
+	}
+	q := r.query.Select("checksumDatabase")
+
+	var response string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
 }
 
 // Clean prepares the "go clean" command.
@@ -272,11 +287,25 @@ func (r *Golang) Mod() *GolangMod { // golang (../../commands.gen.go:13:1)
 	}
 }
 
+// Where modules are read, set by WithModuleProxy as a value of GOPROXY.
+func (r *Golang) ModuleProxy(ctx context.Context) (string, error) { // golang (../../main.go:43:2)
+	if r.moduleProxy != nil {
+		return *r.moduleProxy, nil
+	}
+	q := r.query.Select("moduleProxy")
+
+	var response string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
+}
+
 // Modules returns the modules that the Go module in the working directory
 // needs, as go mod download fetches them, for WithModules. The step that fetches
 // them has the network, and holds the source's go.mod, go.sum and go.work files
-// and no other. It takes the private modules from where WithPrivate says.
-func (r *Golang) Modules() *Directory { // golang (../../modules.go:46:1)
+// and no other. It takes the private modules from where WithPrivate says,
+// and the others from where WithModuleProxy does.
+func (r *Golang) Modules() *Directory { // golang (../../modules.go:47:1)
 	q := r.query.Select("modules")
 
 	return new(Directory).WithGraphQLQuery(q)
@@ -284,7 +313,7 @@ func (r *Golang) Modules() *Directory { // golang (../../modules.go:46:1)
 
 // Pinned returns the version of Wolfi's Go package pinned in pinned.go, for a
 // module that must build against the same Go.
-func (r *Golang) Pinned(ctx context.Context) (string, error) { // golang (../../main.go:91:1)
+func (r *Golang) Pinned(ctx context.Context) (string, error) { // golang (../../main.go:97:1)
 	if r.pinned != nil {
 		return *r.pinned, nil
 	}
@@ -346,7 +375,7 @@ func (r *Golang) Telemetry() *GolangCommand { // golang (../../commands.gen.go:1
 }
 
 // Terminal opens an interactive shell in the container.
-func (r *Golang) Terminal() *Container { // golang (../../main.go:152:1)
+func (r *Golang) Terminal() *Container { // golang (../../main.go:158:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
@@ -398,7 +427,7 @@ func (r *Golang) Vet() *GolangCommand { // golang (../../commands.gen.go:205:1)
 
 // WithCtr replaces the container, keeping the source, the working directory and the
 // private modules.
-func (r *Golang) WithCtr(ctr *Container) *Golang { // golang (../../main.go:132:1)
+func (r *Golang) WithCtr(ctr *Container) *Golang { // golang (../../main.go:138:1)
 	assertNotNil("ctr", ctr)
 	q := r.query.Select("withCtr")
 	q = q.Arg("ctr", ctr)
@@ -410,7 +439,7 @@ func (r *Golang) WithCtr(ctr *Container) *Golang { // golang (../../main.go:132:
 }
 
 // WithEnv sets an environment variable for every command that follows.
-func (r *Golang) WithEnv(name string, value string) *Golang { // golang (../../main.go:126:1)
+func (r *Golang) WithEnv(name string, value string) *Golang { // golang (../../main.go:132:1)
 	q := r.query.Select("withEnv")
 	q = q.Arg("name", name)
 	q = q.Arg("value", value)
@@ -422,9 +451,49 @@ func (r *Golang) WithEnv(name string, value string) *Golang { // golang (../../m
 }
 
 // WithExec appends raw arguments to the Go toolchain entrypoint.
-func (r *Golang) WithExec(args []string) *Golang { // golang (../../main.go:117:1)
+func (r *Golang) WithExec(args []string) *Golang { // golang (../../main.go:123:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
+
+	return &Golang{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// GolangWithModuleProxyOpts contains options for Golang.WithModuleProxy
+type GolangWithModuleProxyOpts struct {
+	//
+	// Where modules are read, as GOPROXY says it, such as
+	// https://go.example.com/mirror,direct.
+	//
+	Proxy string // golang (../../proxy.go:34:2)
+	//
+	// The checksum database, as GOSUMDB names it, or off for none.
+	//
+	ChecksumDatabase string // golang (../../proxy.go:37:2)
+}
+
+// WithModuleProxy has every command that follows read modules as proxy says, a value of
+// GOPROXY, and check those that go.sum does not have yet by checksumDatabase, a value of
+// GOSUMDB. Each keeps the meaning Go gives it, and the public host where it is empty.
+//
+// A module proxy may serve the checksum database too. Go asks it first, and the database's
+// own host when it does not, so a workspace that can't reach that host names another.
+//
+// It fails when either has a user or a password.
+func (r *Golang) WithModuleProxy(opts ...GolangWithModuleProxyOpts) *Golang { // golang (../../proxy.go:30:1)
+	q := r.query.Select("withModuleProxy")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `proxy` optional argument
+		if !querybuilder.IsZeroValue(opts[i].Proxy) {
+			q = q.Arg("proxy", opts[i].Proxy)
+		}
+		// `checksumDatabase` optional argument
+		if !querybuilder.IsZeroValue(opts[i].ChecksumDatabase) {
+			q = q.Arg("checksumDatabase", opts[i].ChecksumDatabase)
+		}
+	}
 
 	return &Golang{
 		query:     q,
@@ -436,7 +505,7 @@ func (r *Golang) WithExec(args []string) *Golang { // golang (../../main.go:117:
 // modules, which Modules returned, and never download one: a command that needs
 // another fails, and names it. GOPROXY is where they are, as a file URL. Only go
 // mod still reaches the module proxy.
-func (r *Golang) WithModules(modules *Directory) *Golang { // golang (../../modules.go:71:1)
+func (r *Golang) WithModules(modules *Directory) *Golang { // golang (../../modules.go:76:1)
 	assertNotNil("modules", modules)
 	q := r.query.Select("withModules")
 	q = q.Arg("modules", modules)
@@ -490,7 +559,7 @@ func (r *Golang) WithPrivate(opts ...GolangWithPrivateOpts) *Golang { // golang 
 
 // WithWorkDir sets the working directory. A relative path is relative to the
 // source mounted at /mnt; an absolute path is used as given.
-func (r *Golang) WithWorkDir(path string) *Golang { // golang (../../main.go:97:1)
+func (r *Golang) WithWorkDir(path string) *Golang { // golang (../../main.go:103:1)
 	q := r.query.Select("withWorkDir")
 	q = q.Arg("path", path)
 
@@ -547,7 +616,7 @@ func (r *Golang) AsNode() Node {
 }
 
 // GolangCommand is one go subcommand and its arguments, run when its container is used.
-type GolangCommand struct { // golang (../../command.go:24:6)
+type GolangCommand struct { // golang (../../command.go:25:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -577,7 +646,7 @@ func (r *GolangCommand) WithGraphQLQuery(q *querybuilder.Selection) *GolangComma
 }
 
 // Arguments after the subcommand.
-func (r *GolangCommand) Args(ctx context.Context) ([]string, error) { // golang (../../command.go:32:2)
+func (r *GolangCommand) Args(ctx context.Context) ([]string, error) { // golang (../../command.go:33:2)
 	q := r.query.Select("args")
 
 	var response []string
@@ -590,7 +659,7 @@ func (r *GolangCommand) Args(ctx context.Context) ([]string, error) { // golang 
 // mounted at /mnt: the files it wrote, added or removed, and no other, so
 // applying them over a working tree leaves every other file as it was,
 // including the .git, node_modules and vendor directories New leaves out.
-func (r *GolangCommand) Changes() *Changeset { // golang (../../command.go:108:1)
+func (r *GolangCommand) Changes() *Changeset { // golang (../../command.go:109:1)
 	q := r.query.Select("changes")
 
 	return new(Changeset).WithGraphQLQuery(q)
@@ -601,14 +670,14 @@ type GolangCommandContainerOpts struct {
 	//
 	// The exit statuses the exec accepts.
 	//
-	Expect ReturnType // golang (../../command.go:56:2)
+	Expect ReturnType // golang (../../command.go:57:2)
 }
 
 // Container returns the container that runs the go subcommand, with
 // verb-specific environment variables set. The exec fails unless the
 // subcommand exits as expect says, by default with status 0; a caller that
 // judges the exit status itself, as go test's, asks for any.
-func (r *GolangCommand) Container(opts ...GolangCommandContainerOpts) *Container { // golang (../../command.go:53:1)
+func (r *GolangCommand) Container(opts ...GolangCommandContainerOpts) *Container { // golang (../../command.go:54:1)
 	q := r.query.Select("container")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `expect` optional argument
@@ -676,7 +745,7 @@ func (r *GolangCommand) UnmarshalJSON(bs []byte) error {
 }
 
 // The Go module the command runs in.
-func (r *GolangCommand) M() *Golang { // golang (../../command.go:26:2)
+func (r *GolangCommand) M() *Golang { // golang (../../command.go:27:2)
 	q := r.query.Select("m")
 
 	return &Golang{
@@ -686,7 +755,7 @@ func (r *GolangCommand) M() *Golang { // golang (../../command.go:26:2)
 }
 
 // Stdout runs the go subcommand and returns its standard output.
-func (r *GolangCommand) Stdout(ctx context.Context) (string, error) { // golang (../../command.go:118:1)
+func (r *GolangCommand) Stdout(ctx context.Context) (string, error) { // golang (../../command.go:119:1)
 	if r.stdout != nil {
 		return *r.stdout, nil
 	}
@@ -699,21 +768,21 @@ func (r *GolangCommand) Stdout(ctx context.Context) (string, error) { // golang 
 }
 
 // Sync runs the go subcommand and returns the resulting container.
-func (r *GolangCommand) Sync() *Container { // golang (../../command.go:123:1)
+func (r *GolangCommand) Sync() *Container { // golang (../../command.go:124:1)
 	q := r.query.Select("sync")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // Terminal opens an interactive shell in the container the command ran in.
-func (r *GolangCommand) Terminal() *Container { // golang (../../command.go:113:1)
+func (r *GolangCommand) Terminal() *Container { // golang (../../command.go:114:1)
 	q := r.query.Select("terminal")
 
 	return new(Container).WithGraphQLQuery(q)
 }
 
 // The go subcommand, such as "build" or "test".
-func (r *GolangCommand) Verb(ctx context.Context) (string, error) { // golang (../../command.go:29:2)
+func (r *GolangCommand) Verb(ctx context.Context) (string, error) { // golang (../../command.go:30:2)
 	if r.verb != nil {
 		return *r.verb, nil
 	}
@@ -726,7 +795,7 @@ func (r *GolangCommand) Verb(ctx context.Context) (string, error) { // golang (.
 }
 
 // WithExec appends flags and arguments to the go subcommand.
-func (r *GolangCommand) WithExec(args []string) *GolangCommand { // golang (../../command.go:41:1)
+func (r *GolangCommand) WithExec(args []string) *GolangCommand { // golang (../../command.go:42:1)
 	q := r.query.Select("withExec")
 	q = q.Arg("args", args)
 
@@ -1070,7 +1139,7 @@ type GolangOpts struct {
 	//
 	// The source directory containing the Go project.
 	//
-	Source *Directory // golang (../../main.go:54:2)
+	Source *Directory // golang (../../main.go:60:2)
 }
 
 // New returns a Go toolchain container, with source mounted at /mnt when given,
@@ -1081,7 +1150,7 @@ type GolangOpts struct {
 // /go/bin, which is on PATH, and the module and build caches are shared by every
 // module building on it. Both caches are safe for concurrent use, so the volumes
 // are not locked.
-func (r *Query) Golang(opts ...GolangOpts) *Golang { // golang (../../main.go:51:1)
+func (r *Query) Golang(opts ...GolangOpts) *Golang { // golang (../../main.go:57:1)
 	q := r.query.Select("golang")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `source` optional argument

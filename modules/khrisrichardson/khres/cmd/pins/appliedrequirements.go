@@ -42,7 +42,8 @@ var applyRequirementsFiles = declaration.Files{
 // one that is held. Then nothing moves, and Reason names both.
 //
 // A private module, one that GOPRIVATE of update-policy.yaml's env names, stays too:
-// something else moves it, and no public host is asked about it.
+// something else moves it, and no public host is asked about it. The others are read where
+// GOPROXY there says, and a note of the receipt says so when GOSUMDB there is off.
 // +cache="session"
 func (p *Pins) ApplyRequirements(
 	ctx context.Context,
@@ -60,6 +61,10 @@ func (p *Pins) ApplyRequirements(
 	run := outcome.NewRun("pins apply-requirements", version)
 
 	moves, changes, err := p.moveRequirements(ctx, source, report)
+	if err == nil {
+		err = noteUnverified(ctx, run, treedirectory.Tree{Directory: source})
+	}
+
 	if err != nil {
 		outcome.Failed(run, declaration.Explain(err))
 		outcome.Record(ctx, run)
@@ -159,7 +164,9 @@ func (p *Pins) requirementLookups(
 		return nil, err
 	}
 
-	listed, err := listVersions(ctx, requirementPins(required, targeted, rules.On(now)), now)
+	rules = rules.On(now)
+
+	listed, err := p.listVersions(ctx, requirementPins(required, targeted, rules), rules, now)
 	if err != nil {
 		return nil, err
 	}

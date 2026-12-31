@@ -27,6 +27,10 @@ type GolangciLintValidate struct {
 	Private string
 	// PrivateModules are the private modules the caller gives, if any.
 	PrivateModules *dagger.Directory
+	// ModuleProxy says where the other modules are read, as GOPROXY does.
+	ModuleProxy string
+	// ChecksumDatabase is the one they are checked by, as GOSUMDB names it.
+	ChecksumDatabase string
 }
 
 // New returns the checks.
@@ -39,8 +43,19 @@ func New(
 	// needs no access to their hosts. One that is not there is fetched from its own.
 	// +optional
 	privateModules *dagger.Directory,
+	// Where to read the other modules, a value of GOPROXY, such as
+	// https://go.example.com/mirror: the one the update policy states, when it does.
+	// +optional
+	moduleProxy string,
+	// The checksum database to check them by, a value of GOSUMDB: the one the update
+	// policy states, when it does.
+	// +optional
+	checksumDatabase string,
 ) *GolangciLintValidate {
-	return &GolangciLintValidate{Private: private, PrivateModules: privateModules}
+	return &GolangciLintValidate{
+		Private: private, PrivateModules: privateModules,
+		ModuleProxy: moduleProxy, ChecksumDatabase: checksumDatabase,
+	}
 }
 
 // modulesFiles is what the lint of each Go module reads: golangci-lint's
@@ -63,6 +78,7 @@ func (v *GolangciLintValidate) Modules(
 
 	return &GoModules{
 		Paths: paths, Root: root, Private: v.Private, PrivateModules: v.PrivateModules,
+		ModuleProxy: v.ModuleProxy, ChecksumDatabase: v.ChecksumDatabase,
 	}, nil
 }
 
@@ -78,6 +94,10 @@ type GoModules struct {
 	Private string
 	// PrivateModules are the private modules the caller gives, if any.
 	PrivateModules *dagger.Directory
+	// ModuleProxy says where the other modules are read, as GOPROXY does.
+	ModuleProxy string
+	// ChecksumDatabase is the one they are checked by, as GOSUMDB names it.
+	ChecksumDatabase string
 }
 
 // Module returns the Go module at path.
@@ -90,6 +110,7 @@ func (m *GoModules) Module(ctx context.Context, path string) (*GoModule, error) 
 
 	return &GoModule{
 		Path: path, Source: source, Private: m.Private, PrivateModules: m.PrivateModules,
+		ModuleProxy: m.ModuleProxy, ChecksumDatabase: m.ChecksumDatabase,
 	}, nil
 }
 
@@ -105,6 +126,10 @@ type GoModule struct {
 	Private string
 	// PrivateModules are the private modules the caller gives, if any.
 	PrivateModules *dagger.Directory
+	// ModuleProxy says where the other modules are read, as GOPROXY does.
+	ModuleProxy string
+	// ChecksumDatabase is the one they are checked by, as GOSUMDB names it.
+	ChecksumDatabase string
 }
 
 // Lint fails when golangci-lint reports anything in the module, or cannot run.

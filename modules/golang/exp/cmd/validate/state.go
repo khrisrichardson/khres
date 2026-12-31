@@ -77,6 +77,9 @@ func (v *ExpValidate) toolchain(source *core.Directory, dir string) *core.Contai
 		WithPrivate(gotool.GolangWithPrivateOpts{
 			Patterns: v.Private, Modules: v.PrivateModules,
 		}).
+		WithModuleProxy(gotool.GolangWithModuleProxyOpts{
+			Proxy: v.ModuleProxy, ChecksumDatabase: v.ChecksumDatabase,
+		}).
 		Ctr().
 		WithFile("/usr/local/bin/"+binary, apidiff.New().Binary())
 }

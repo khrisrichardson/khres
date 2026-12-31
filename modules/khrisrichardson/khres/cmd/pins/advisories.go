@@ -12,6 +12,7 @@ import (
 	packageurl "github.com/package-url/packageurl-go"
 
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/vulnerability"
 	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery/directory"
@@ -20,6 +21,7 @@ import (
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 	"github.com/khrisrichardson/khres/modules/npm/cli/pkg/settings"
 
 	"dagger/pins/floors"
@@ -74,13 +76,35 @@ func (p *Pins) Advisories(
 		return nil, err
 	}
 
-	contents, err := advisories.Write(
-		settings.With(ctx, tokens.Tokens), fetch.RetryClient, treedirectory.Tree{Directory: source})
+	pinned := treedirectory.Tree{Directory: source}
+
+	asking, err := withModuleProxies(ctx, pinned)
+	if err != nil {
+		return nil, err
+	}
+
+	contents, err := advisories.Write(settings.With(asking, tokens.Tokens), fetch.RetryClient, pinned)
 	if err != nil {
 		return nil, err
 	}
 
 	return treedirectory.Edit(ctx, source, tree.Edits{tree.Write(advisoriesFile, string(contents))})
+}
+
+// withModuleProxies returns ctx in which the source of the Go modules' advisories reads them
+// from the module proxies that source's update policy names.
+func withModuleProxies(ctx context.Context, source tree.Tree) (context.Context, error) {
+	rules, err := policy.Stated(ctx, source)
+	if err != nil || rules.Env.GoProxy == "" {
+		return ctx, err
+	}
+
+	proxies, err := policy.ModuleProxies(rules.Env.GoProxy)
+	if err != nil {
+		return ctx, err
+	}
+
+	return vulnerability.WithProxies(ctx, proxies), nil
 }
 
 // knownVulnerabilities returns the vulnerabilities osv.dev knows of each of releases that

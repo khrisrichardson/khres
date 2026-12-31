@@ -16,6 +16,7 @@ import (
 )
 
 type Container = core.Container
+type ContainerAsServiceOpts = core.ContainerAsServiceOpts
 type ContainerWithExecOpts = core.ContainerWithExecOpts
 type Directory = core.Directory
 type File = core.File

@@ -20,8 +20,10 @@
 // not change by itself. What looks for a newer version asks On for the rules of its day.
 //
 // It also names the workspace's private Go modules, in Renovate's env option, since
-// what looks a pin up must not ask a public host about one, and the mirrors of a public
-// registry, in its registryAliases, since a public host may be asked about what is there.
+// what looks a pin up must not ask a public host about one, and there too the module proxies
+// and the checksum database that Go asks in place of the public ones. And it names the
+// mirrors of a public registry, in its registryAliases, since a public host may be asked
+// about what is there.
 package policy
 
 import (
@@ -145,6 +147,13 @@ type Env struct {
 	// GoPrivate names the workspace's private Go modules, as GOPRIVATE does for the go
 	// command: patterns of the start of a module path, separated by commas.
 	GoPrivate string `yaml:"GOPRIVATE"`
+	// GoProxy says where Go modules are read, as GOPROXY does for the go command:
+	// ModuleProxies reads it. Without it they are read as Go does by default, from the public
+	// module proxy.
+	GoProxy string `yaml:"GOPROXY"`
+	// GoSumDB is the checksum database that a module go.sum does not have yet is checked by, as
+	// GOSUMDB names it for the go command, and "off" for none.
+	GoSumDB string `yaml:"GOSUMDB"`
 }
 
 // GoPrivate is the go command's variable for its private modules. With it set, Go reads
@@ -279,6 +288,7 @@ func Read(contents string) (*Policy, error) {
 		errs = append(errs, fmt.Errorf("env: %s: %w", GoPrivate, err))
 	}
 
+	errs = append(errs, p.Env.checkModules()...)
 	errs = append(errs, checkMirrors(p.RegistryAliases)...)
 
 	if p.MinimumReleaseAge != "" {

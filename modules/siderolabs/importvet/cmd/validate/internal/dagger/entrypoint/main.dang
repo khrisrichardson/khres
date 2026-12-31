@@ -49,9 +49,9 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Imports", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Imports fails when a package imports a path an .importvet.yaml rule denies.\n\nThe import may be direct, or through any of the package's dependencies.\nimportvet reads the rule files at and below the directory it runs in, so it\nruns in each Go module that holds one. A rule file outside every Go module\ngoverns nothing, and fails the check. It fails too when importvet could not\nrun, or found no rule file to examine, and when a rule file holds a key\nimportvet does not know, which importvet itself says nothing of. Its receipt\nexamines each rule file and each module importvet runs in, and finds each\ndenied import, at its file, line and column, and each rule file that governs\nnothing.")
-            .withSourceMap(sourceMap("main.go", 76, 1))
+            .withSourceMap(sourceMap("main.go", 91, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 76, 58))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 91, 58))
         )
         .withFunction(
           function("Planted", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
@@ -61,12 +61,16 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withField("Private", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Private names the modules asked of no public host, as GOPRIVATE does.", sourceMap: sourceMap("main.go", 39, 2))
         .withField("PrivateModules", typeDef.withObject("Directory"), description: "PrivateModules are the private modules the caller gives, if any.", sourceMap: sourceMap("main.go", 41, 2))
+        .withField("ModuleProxy", typeDef.withKind(TypeDefKind.STRING_KIND), description: "ModuleProxy says where the other modules are read, as GOPROXY does.", sourceMap: sourceMap("main.go", 43, 2))
+        .withField("ChecksumDatabase", typeDef.withKind(TypeDefKind.STRING_KIND), description: "ChecksumDatabase is the one they are checked by, as GOSUMDB names it.", sourceMap: sourceMap("main.go", 45, 2))
         .withConstructor(
           function("", typeDef.withObject("ImportvetValidate"))
             .withDescription("New returns the checks.")
-            .withSourceMap(sourceMap("main.go", 45, 1))
-            .withArg("private", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The Go modules to ask no public host about, a value of GOPRIVATE, such as\nexample.com/team: the one the update policy states, when it does.", sourceMap: sourceMap("main.go", 49, 2))
-            .withArg("privateModules", typeDef.withObject("Directory").withOptional(true), description: "Those modules, laid out as a Go module proxy serves them, so that the check\nneeds no access to their hosts. One that is not there is fetched from its own.", sourceMap: sourceMap("main.go", 53, 2))
+            .withSourceMap(sourceMap("main.go", 49, 1))
+            .withArg("private", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The Go modules to ask no public host about, a value of GOPRIVATE, such as\nexample.com/team: the one the update policy states, when it does.", sourceMap: sourceMap("main.go", 53, 2))
+            .withArg("privateModules", typeDef.withObject("Directory").withOptional(true), description: "Those modules, laid out as a Go module proxy serves them, so that the check\nneeds no access to their hosts. One that is not there is fetched from its own.", sourceMap: sourceMap("main.go", 57, 2))
+            .withArg("moduleProxy", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "Where to read the other modules, a value of GOPROXY, such as\nhttps://go.example.com/mirror: the one the update policy states, when it does.", sourceMap: sourceMap("main.go", 61, 2))
+            .withArg("checksumDatabase", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The checksum database to check them by, a value of GOSUMDB: the one the update\npolicy states, when it does.", sourceMap: sourceMap("main.go", 65, 2))
         )
     ]
   }

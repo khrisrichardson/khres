@@ -37,6 +37,10 @@ type GoLicensesValidate struct {
 	Private string
 	// PrivateModules are the private modules the caller gives, if any.
 	PrivateModules *dagger.Directory
+	// ModuleProxy says where the other modules are read, as GOPROXY does.
+	ModuleProxy string
+	// ChecksumDatabase is the one they are checked by, as GOSUMDB names it.
+	ChecksumDatabase string
 }
 
 // New returns the checks, allowing the licenses allowed.
@@ -54,9 +58,18 @@ func New(
 	// needs no access to their hosts. One that is not there is fetched from its own.
 	// +optional
 	privateModules *dagger.Directory,
+	// Where to read the other modules, a value of GOPROXY, such as
+	// https://go.example.com/mirror: the one the update policy states, when it does.
+	// +optional
+	moduleProxy string,
+	// The checksum database to check them by, a value of GOSUMDB: the one the update
+	// policy states, when it does.
+	// +optional
+	checksumDatabase string,
 ) *GoLicensesValidate {
 	return &GoLicensesValidate{
 		Allowed: allowed, Private: private, PrivateModules: privateModules,
+		ModuleProxy: moduleProxy, ChecksumDatabase: checksumDatabase,
 	}
 }
 
@@ -80,6 +93,7 @@ func (v *GoLicensesValidate) Modules(
 	return &GoModules{
 		Paths: paths, Root: root, Allowed: v.Allowed,
 		Private: v.Private, PrivateModules: v.PrivateModules,
+		ModuleProxy: v.ModuleProxy, ChecksumDatabase: v.ChecksumDatabase,
 	}, nil
 }
 
@@ -97,6 +111,10 @@ type GoModules struct {
 	Private string
 	// PrivateModules are the private modules the caller gives, if any.
 	PrivateModules *dagger.Directory
+	// ModuleProxy says where the other modules are read, as GOPROXY does.
+	ModuleProxy string
+	// ChecksumDatabase is the one they are checked by, as GOSUMDB names it.
+	ChecksumDatabase string
 }
 
 // Module returns the Go module at path.
@@ -110,6 +128,7 @@ func (m *GoModules) Module(ctx context.Context, path string) (*GoModule, error) 
 	return &GoModule{
 		Path: path, Source: source, Allowed: m.Allowed,
 		Private: m.Private, PrivateModules: m.PrivateModules,
+		ModuleProxy: m.ModuleProxy, ChecksumDatabase: m.ChecksumDatabase,
 	}, nil
 }
 
@@ -127,6 +146,10 @@ type GoModule struct {
 	Private string
 	// PrivateModules are the private modules the caller gives, if any.
 	PrivateModules *dagger.Directory
+	// ModuleProxy says where the other modules are read, as GOPROXY does.
+	ModuleProxy string
+	// ChecksumDatabase is the one they are checked by, as GOSUMDB names it.
+	ChecksumDatabase string
 }
 
 // Licenses fails when a dependency's license is missing, unknown or not allowed.
@@ -156,7 +179,10 @@ func (m *GoModule) licensesRun(ctx context.Context) *sarif.Run {
 	// go-licenses runs the go command, which its own image lacks, so it runs in the Go
 	// toolchain's container, which is given the modules, so it downloads none.
 	g := gotool.New(gotool.GolangOpts{Source: m.Source}).WithWorkDir(m.Path).
-		WithPrivate(gotool.GolangWithPrivateOpts{Patterns: m.Private, Modules: m.PrivateModules})
+		WithPrivate(gotool.GolangWithPrivateOpts{Patterns: m.Private, Modules: m.PrivateModules}).
+		WithModuleProxy(gotool.GolangWithModuleProxyOpts{
+			Proxy: m.ModuleProxy, ChecksumDatabase: m.ChecksumDatabase,
+		})
 	checker = checker.WithCtr(g.WithModules(g.Modules()).Ctr().
 		WithFile(installed, checker.Binary()).WithEntrypoint([]string{installed}))
 

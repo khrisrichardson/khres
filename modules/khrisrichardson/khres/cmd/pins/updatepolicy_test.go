@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 )
 
@@ -84,5 +85,32 @@ func TestUnmatchedRules_CannotJudge(t *testing.T) {
 				t.Errorf("found %v, want an error", found)
 			}
 		})
+	}
+}
+
+// The receipt says that the checksum database is off beside what else is wrong with the
+// policy, and a policy that can't be read is a finding, with no such note.
+func TestJudgePolicy_SumDBOff(t *testing.T) {
+	const unmatched = "packageRules:\n- description: a\n  matchDepNames: [pkg:npm/absent]\n" +
+		"  allowedVersions: '*'\n"
+
+	for contents, want := range map[string]struct {
+		found int
+		noted bool
+	}{
+		"env: {GOSUMDB: off}\n":             {0, true},
+		"env: {GOSUMDB: off}\n" + unmatched: {1, true},
+		unmatched:                           {1, false},
+		"env: {GOSUMDB: planted}\n":         {1, false},
+	} {
+		run := outcome.NewRun("planted", "")
+		if err := judgePolicy(t.Context(), run, tree.Files{policy.File: contents}, nil); err != nil {
+			t.Fatal(err)
+		}
+
+		if len(run.Results) != want.found || (notes(run) != "") != want.noted {
+			t.Errorf("the policy %q: %d findings and the notes %q; want %d, and a note: %t", contents,
+				len(run.Results), notes(run), want.found, want.noted)
+		}
 	}
 }

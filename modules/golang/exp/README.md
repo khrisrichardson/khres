@@ -42,7 +42,7 @@ in it, since it loads packages. x/exp has no tag, so its pin follows the head of
 | :--------------------------------------------------------------------------- | :---------------------------------------------------------------- |
 | [`dagger call apidiff --help`](cmd/apidiff)                                  | lists the functions of `apidiff`                                  |
 | [`dagger call exp-validate --help`](cmd/validate)                            | lists the functions of `exp-validate`                             |
-| [`dagger check exp-validate/exported-api`](cmd/validate/main.go#L83)         | fails when HEAD breaks a Go library's exported API unmarked       |
+| [`dagger check exp-validate/exported-api`](cmd/validate/main.go#L98)         | fails when HEAD breaks a Go library's exported API unmarked       |
 | [`dagger check exp-validate/planted`](cmd/validate/planted.go#L48)           | fails when the check of exported APIs misses a planted problem    |
 | [`dagger generate --generator=apidiff/version -y`](cmd/apidiff/main.go#L455) | writes version.json: the first of --version, -version and version |
 

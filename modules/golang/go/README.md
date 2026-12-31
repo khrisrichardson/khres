@@ -173,7 +173,9 @@ privateModules = "./private"
 from [`update-policy.yaml`](../../khrisrichardson/khres/cmd/pins/README.md). The
 checks don't read that file, or each change to an update rule would run every
 test again. So name the same modules in both. Each fails when the directory
-holds a module that is not named.
+holds a module that is not named. `controller-gen-transform`,
+`importvet-transform` and `talos-transform` read the names there too, and take
+no directory.
 
 `go-generate/update` leaves a requirement on a module the directory holds at its
 version; `go-generate move-to` moves it to another one held there. It asks any
@@ -182,6 +184,47 @@ does not answer.
 
 Dagger's own Go SDK, which builds each Dagger module, uses none of these
 settings.
+
+## A module proxy of your own
+
+Go reads modules from `proxy.golang.org`, and checks those that `go.sum` does
+not have yet by `sum.golang.org`. `with-module-proxy` names others, in the forms
+of Go's own `GOPROXY` and `GOSUMDB`. A list, `|` in place of `,`, `direct` and
+`off` mean what they mean to Go:
+
+```yaml
+env:
+  GOPROXY: https://go.example.com/mirror
+  GOSUMDB: sum.golang.org https://sum.example.com
+```
+
+The generators and the lookups read these two from
+[`update-policy.yaml`](../../khrisrichardson/khres/cmd/pins/README.md#go-modules).
+The checks take them as settings, as they do the private modules, so write the
+same values in both:
+
+```toml
+[modules.go-validate.settings]
+moduleProxy = "https://go.example.com/mirror"
+checksumDatabase = "sum.golang.org https://sum.example.com"
+```
+
+- `go.sum` still says what each module must hold, whatever proxy it is from.
+- With no `direct` or public proxy in the list, no other host is asked, not even
+  when the proxy fails.
+- An address with a user or a password is refused, since both files are
+  committed. The error doesn't repeat it, but Dagger's log shows each setting of
+  a check as it is written.
+- Go asks the module proxy for the checksum database first, and the database's
+  own host when the proxy doesn't serve it. Where that host can't be reached,
+  use a proxy that serves it, or name the address of another one after the
+  database's name.
+- `GOSUMDB: off` is accepted. A new requirement is then taken as the proxy gives
+  it. `pins/update-policy`, `lookup-requirements` and `apply-requirements` say
+  so in a note.
+
+`private` modules are read from their own hosts all the same. A tool module's
+own install of its tool reads none of this.
 
 ## Tests that did not run
 
@@ -286,6 +329,7 @@ a schedule, with a `--nonce` of its own for each run.
 | [`pkg/install`](pkg/install)             | Installs on the host, with no container, the tools whose modules build them from source: the commit the module pins, with the go commands the module builds it with, so the binary is the one the module runs                                                                                                                                                                        | no       |
 | [`pkg/module`](pkg/module)               | Holds Go's concepts of a Dagger workspace: its Go files, go.mod and go.sum files, by GoSources, GoMods, GoSums and GoModFiles; its Go modules, each go.mod outside a vendor directory as go work use -r finds them, with GoModules and GoModulesIn, and Each and EachChange to run a step in each at once; and GoLayout, where its Go code lies                                      | no       |
 | [`pkg/private`](pkg/private)             | Says which Go modules a workspace keeps private, so that no public host is asked about one: not a module proxy, a checksum database or a database of vulnerabilities                                                                                                                                                                                                                 | yes      |
+| [`pkg/proxy`](pkg/proxy)                 | Reads where a workspace has the go command read modules, and which checksum database it checks them by, in place of Go's public hosts                                                                                                                                                                                                                                                | yes      |
 | [`pkg/registration`](pkg/registration)   | Finds the Go packages of a tree that register with a registry: those whose init function calls one of the registry's functions, as a database/sql driver registers itself                                                                                                                                                                                                            | yes      |
 | [`pkg/replaces`](pkg/replaces)           | Writes the replaces of a repository's own Go modules, from any tree                                                                                                                                                                                                                                                                                                                  | no       |
 | [`pkg/roots`](pkg/roots)                 | Reads the root certificates of registries in the layout of Docker's certs.d, and trusts each for the one host that it is named with, beside the usual ones                                                                                                                                                                                                                           | yes      |
@@ -452,6 +496,16 @@ form of the go command's own GOPRIVATE.
 
 </details>
 
+<details><summary>pkg/proxy</summary>
+
+Package proxy reads where a workspace has the go command read modules, and which
+checksum database it checks them by, in place of Go's public hosts.
+
+The workspace's update policy says so, as Renovate's env option does, in the
+forms of the go command's own GOPROXY and GOSUMDB.
+
+</details>
+
 <details><summary>pkg/registration</summary>
 
 Package registration finds the Go packages of a tree that register with a
@@ -493,8 +547,8 @@ directory.
 | [`dagger check go-validate/changes`](cmd/validate/changes.go#L45)                     | fails when go fmt's changes hold more or less than it wrote                     |
 | [`dagger check go-validate/directives`](cmd/validate/directives.go#L52)               | fails when a Go module's go directive is not the one its kind calls for         |
 | [`dagger check go-validate/local-paths`](cmd/validate/local_paths.go#L49)             | fails when HEAD's commit builds from a directory outside the repository         |
-| [`dagger check go-validate/modules/test`](cmd/validate/main.go#L173)                  | fails when a test fails in the Go module, or its tests could not run            |
-| [`dagger check go-validate/planted`](cmd/validate/planted.go#L67)                     | fails when a check of this module misses a planted problem                      |
+| [`dagger check go-validate/modules/test`](cmd/validate/main.go#L196)                  | fails when a test fails in the Go module, or its tests could not run            |
+| [`dagger check go-validate/planted`](cmd/validate/planted.go#L68)                     | fails when a check of this module misses a planted problem                      |
 | [`dagger check go-validate/replaces`](cmd/validate/replaces.go#L36)                   | fails when a replace directive in any go.mod has no reason                      |
 | [`dagger generate --generator=go-generate/fix -y`](cmd/generate/fix.go#L37)           | runs go fix in every Go module                                                  |
 | [`dagger generate --generator=go-generate/modules -y`](cmd/generate/main.go#L114)     | writes the go.mod and go.sum of each hand-written module that has none          |

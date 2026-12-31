@@ -50,9 +50,9 @@ type Entrypoint implements ModuleEntrypoint {
           function("Advisories", typeDef.withObject("Changeset"))
             .withDescription("Advisories writes advisories.json, the workspace's known vulnerabilities.\n\nIt writes one section for each source of advisories an ecosystem registers,\nkeyed by the source's name: the advisories of every package the workspace\npins in that ecosystem, and of those that its lock files and its pins lock,\nfrom its database, with the database's revision, and what applying them\noffline needs. Its output follows the databases, not the tree, so a\nreconcile runs it only with --network, as the weekly upgrade does; the\nnightly run writes it too, and starts the upgrade when a fix it lists since\nraises a pin. Floors applies the file in every reconcile.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)
-            .withSourceMap(sourceMap("advisories.go", 58, 1))
+            .withSourceMap(sourceMap("advisories.go", 60, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("advisories.go", 59, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("advisories.go", 61, 23))
         )
         .withFunction(
           function("AdvisoriesAge", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
@@ -72,11 +72,11 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("ApplyRequirements", typeDef.withObject("Applied"))
-            .withDescription("ApplyRequirements moves the modules that the workspace's go.mod files require directly\nto the versions a lookup report offers.\n\nThe report is the one lookup-requirements writes. Each requirement is judged as apply\njudges a pin: it moves to the newest version offered that update-policy.yaml allows, once\nGo lists that version, and it waits for one the report holds back. Go then moves them,\ntidies every module and sets its go directive, as go-generate/update does, and\ndagger.io/dagger follows dagger.toml's targetVersion.\n\nA module that moves may require another at a newer version than that one is to be at, as\none that is held. Then nothing moves, and Reason names both.\n\nA private module, one that GOPRIVATE of update-policy.yaml's env names, stays too:\nsomething else moves it, and no public host is asked about it.")
+            .withDescription("ApplyRequirements moves the modules that the workspace's go.mod files require directly\nto the versions a lookup report offers.\n\nThe report is the one lookup-requirements writes. Each requirement is judged as apply\njudges a pin: it moves to the newest version offered that update-policy.yaml allows, once\nGo lists that version, and it waits for one the report holds back. Go then moves them,\ntidies every module and sets its go directive, as go-generate/update does, and\ndagger.io/dagger follows dagger.toml's targetVersion.\n\nA module that moves may require another at a newer version than that one is to be at, as\none that is held. Then nothing moves, and Reason names both.\n\nA private module, one that GOPRIVATE of update-policy.yaml's env names, stays too:\nsomething else moves it, and no public host is asked about it. The others are read where\nGOPROXY there says, and a note of the receipt says so when GOSUMDB there is off.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)
-            .withSourceMap(sourceMap("appliedrequirements.go", 47, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("appliedrequirements.go", 49, 2))
-            .withArg("report", typeDef.withObject("File"), description: "Renovate's report.json.", sourceMap: sourceMap("appliedrequirements.go", 51, 2))
+            .withSourceMap(sourceMap("appliedrequirements.go", 48, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("appliedrequirements.go", 50, 2))
+            .withArg("report", typeDef.withObject("File"), description: "Renovate's report.json.", sourceMap: sourceMap("appliedrequirements.go", 52, 2))
         )
         .withFunction(
           function("ApplyTo", typeDef.withObject("Applied"))
@@ -118,7 +118,7 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("LookupRequirements", typeDef.withObject("LookedUp"))
-            .withDescription("LookupRequirements reports, for every module a go.mod of the workspace requires\ndirectly, whether it is current, and changes nothing.\n\nRenovate looks them up, each held to what update-policy.yaml says of it: a rule names a\nmodule by its purl, as pkg:golang/golang.org/x/mod. The report is Renovate's\nreport.json, with the requirements of each go.mod under that file, as Renovate's own\nhas them. A new major version is held, since it is another module by another path, and\nso is a version its authors withdrew, which Go does not list. A requirement that a\nreplace directive reads from elsewhere is skipped, as is Dagger's Go SDK where\ndagger.toml's targetVersion names its release. So is a private module, one that\nGOPRIVATE of update-policy.yaml's env names, and one that a rule of it leaves to\nsomething else by enabled: false: no public host is asked about either.")
+            .withDescription("LookupRequirements reports, for every module a go.mod of the workspace requires\ndirectly, whether it is current, and changes nothing.\n\nRenovate looks them up, each held to what update-policy.yaml says of it: a rule names a\nmodule by its purl, as pkg:golang/golang.org/x/mod. The report is Renovate's\nreport.json, with the requirements of each go.mod under that file, as Renovate's own\nhas them. A new major version is held, since it is another module by another path, and\nso is a version its authors withdrew, which Go does not list. A requirement that a\nreplace directive reads from elsewhere is skipped, as is Dagger's Go SDK where\ndagger.toml's targetVersion names its release. So is a private module, one that\nGOPRIVATE of update-policy.yaml's env names, and one that a rule of it leaves to\nsomething else by enabled: false: no public host is asked about either. The others are read\nwhere GOPROXY there says, and a note of the receipt says so when GOSUMDB there is off.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)
             .withSourceMap(sourceMap("lookuprequirements.go", 52, 1))
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("lookuprequirements.go", 53, 23))
@@ -138,10 +138,10 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("UpdatePolicy", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("UpdatePolicy fails when update-policy.yaml has a rule that no pin or requirement matches.\n\nA misspelled name leaves the pins it was meant for to another rule, or to none, and\nnothing else says so: a lookup, apply and floors go by the rules that match. So a hold\nwith a wrong name holds nothing. A name whose last pin was removed is found too.\n\nA rule matches the marked pins, and the modules each go.mod requires, indirect ones too,\nsince floors goes by a rule for those. A rule that cannot be read is found as well.\n\nIt fails too when a client library is ahead of the server that the clients setting keeps\nit behind, in any go.mod, as a direct requirement or an indirect one, and when the policy\nleaves such a client no version at all. A client that its go.mod replaces is judged by the\nversion of the replacement. One replaced by a directory or another module can't be judged,\nand a note of the receipt names it. A statement of the setting that names nothing in\nthe workspace, or a server at two versions, cannot be judged.\n\nIts receipt examines the policy, and the go.mod files where the setting names a client. It\nfinds each rule and each name in one that matches nothing. A workspace without a policy\nhas nothing to examine, so the check could not run there.")
-            .withSourceMap(sourceMap("updatepolicy.go", 63, 1))
+            .withDescription("UpdatePolicy fails when update-policy.yaml has a rule that no pin or requirement matches.\n\nA misspelled name leaves the pins it was meant for to another rule, or to none, and\nnothing else says so: a lookup, apply and floors go by the rules that match. So a hold\nwith a wrong name holds nothing. A name whose last pin was removed is found too.\n\nA rule matches the marked pins, and the modules each go.mod requires, indirect ones too,\nsince floors goes by a rule for those. A rule that cannot be read is found as well.\n\nIt fails too when a client library is ahead of the server that the clients setting keeps\nit behind, in any go.mod, as a direct requirement or an indirect one, and when the policy\nleaves such a client no version at all. A client that its go.mod replaces is judged by the\nversion of the replacement. One replaced by a directory or another module can't be judged,\nand a note of the receipt names it. A statement of the setting that names nothing in\nthe workspace, or a server at two versions, cannot be judged.\n\nA note of the receipt says so when the policy turns Go's checksum database off.\n\nIts receipt examines the policy, and the go.mod files where the setting names a client. It\nfinds each rule and each name in one that matches nothing. A workspace without a policy\nhas nothing to examine, so the check could not run there.")
+            .withSourceMap(sourceMap("updatepolicy.go", 65, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("updatepolicy.go", 63, 50))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("updatepolicy.go", 65, 50))
         )
         .withConstructor(
           function("", typeDef.withObject("Pins"))

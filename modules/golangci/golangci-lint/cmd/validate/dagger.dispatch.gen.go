@@ -42,7 +42,7 @@ type functionSpec struct {
 }
 
 var functions = []functionSpec{
-	{Name: "golangciLintValidate", Receiver: "GolangciLintValidate", FnName: "", Args: map[string]argumentSpec{"private": {Required: false, Default: "", Encoding: "string"}, "privateModules": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "golangciLintValidate", Receiver: "GolangciLintValidate", FnName: "", Args: map[string]argumentSpec{"private": {Required: false, Default: "", Encoding: "string"}, "privateModules": {Required: false, Default: "", Encoding: "string"}, "moduleProxy": {Required: false, Default: "", Encoding: "string"}, "checksumDatabase": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "configured", Receiver: "GolangciLintValidate", FnName: "Configured", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "modules", Receiver: "GolangciLintValidate", FnName: "Modules", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "planted", Receiver: "GolangciLintValidate", FnName: "Planted", Args: map[string]argumentSpec{}},

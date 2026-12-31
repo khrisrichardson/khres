@@ -49,8 +49,8 @@ const goCommand = "go"
 // Its receipt examines each hand-written go.mod, and finds each go directive
 // its kind does not call for, at its line, or at the go.mod that has none.
 // +check
-func (*GoValidate) Directives(ctx context.Context, ws *dagger.Workspace) error {
-	run := directivesRun(ctx, ws, directivesFiles)
+func (v *GoValidate) Directives(ctx context.Context, ws *dagger.Workspace) error {
+	run := v.directivesRun(ctx, ws, directivesFiles)
 	outcome.Record(ctx, run)
 
 	return outcome.Err(run)
@@ -61,7 +61,7 @@ func (*GoValidate) Directives(ctx context.Context, ws *dagger.Workspace) error {
 // invocation's executionSuccessful tells apart. A check that passes returns
 // nothing, so this is where a caller reads what a clean one examined: each
 // hand-written go.mod.
-func (*GoValidate) DirectivesReport(
+func (v *GoValidate) DirectivesReport(
 	ctx context.Context,
 	ws *dagger.Workspace,
 	// A value made for this one run. The check runs again for a new one, and the
@@ -70,7 +70,7 @@ func (*GoValidate) DirectivesReport(
 	// +optional
 	nonce string,
 ) (*core.File, error) {
-	run := directivesRun(ctx, ws, directivesFiles)
+	run := v.directivesRun(ctx, ws, directivesFiles)
 	outcome.Repeat(run, nonce)
 
 	log, err := outcome.Log(run)
@@ -83,20 +83,22 @@ func (*GoValidate) DirectivesReport(
 
 // directivesRun returns the receipt of Directives, which reads what files
 // declares, however it ended.
-func directivesRun(
+func (v *GoValidate) directivesRun(
 	ctx context.Context, ws *dagger.Workspace, files declaration.Files,
 ) *sarif.Run {
 	src := files.Source(ws)
 
 	return receipt(ctx, "go-validate directives", func(run *sarif.Run) error {
-		return directives(ctx, src, run)
+		return directives(ctx, v.toolchain(src), src, run)
 	})
 }
 
 // directives fills run with each hand-written go.mod of src, and each go
 // directive its module's kind does not call for, and returns why it could not
-// run, if it could not.
-func directives(ctx context.Context, src *core.Directory, run *sarif.Run) error {
+// run, if it could not. g is the Go toolchain with src.
+func directives(
+	ctx context.Context, g *gotool.Golang, src *core.Directory, run *sarif.Run,
+) error {
 	files, err := attributesdirectory.Authored(ctx, src, module.GoMods)
 	if err != nil {
 		return err
@@ -121,8 +123,6 @@ func directives(ctx context.Context, src *core.Directory, run *sarif.Run) error 
 	if len(libraries) == 0 {
 		return errors.New("no go.mod is required by another, so no library module was checked")
 	}
-
-	g := gotool.New(gotool.GolangOpts{Source: src})
 
 	toolchain, err := toolchainRelease(ctx, g)
 	if err != nil {

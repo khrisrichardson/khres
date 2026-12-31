@@ -38,6 +38,12 @@ type Golang struct {
 
 	// The private modules themselves, set by WithPrivate.
 	PrivateModules *dagger.Directory
+
+	// Where modules are read, set by WithModuleProxy as a value of GOPROXY.
+	ModuleProxy string
+
+	// The checksum database, set by WithModuleProxy as a value of GOSUMDB.
+	ChecksumDatabase string
 }
 
 // New returns a Go toolchain container, with source mounted at /mnt when given,
