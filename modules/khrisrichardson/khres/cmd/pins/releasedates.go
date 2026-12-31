@@ -24,7 +24,10 @@ const maxBranchCommits = 1000
 func oldEnough(
 	ctx context.Context, address, offered, pinned string, cutoff time.Time,
 ) (commit string, at time.Time, err error) {
-	repo := core.Git(address)
+	repo, err := gitRepository(ctx, address)
+	if err != nil {
+		return "", time.Time{}, err
+	}
 
 	log, err := repo.Ref(offered).Log(ctx, core.GitRefLogOpts{
 		Base: repo.Ref(pinned), Limit: maxBranchCommits,
@@ -77,7 +80,12 @@ func oldEnough(
 // tagDate returns when the commit that tag names in the Git repository at address was
 // committed. A committer writes their own time, so it can be forged.
 func tagDate(ctx context.Context, address, tag string) (time.Time, error) {
-	log, err := core.Git(address).Tag(tag).Log(ctx, core.GitRefLogOpts{Limit: 1})
+	repo, err := gitRepository(ctx, address)
+	if err != nil {
+		return time.Time{}, err
+	}
+
+	log, err := repo.Tag(tag).Log(ctx, core.GitRefLogOpts{Limit: 1})
 	if err != nil {
 		return time.Time{}, fmt.Errorf("read the commit of tag %s of %s: %w", tag, address, err)
 	}

@@ -26,6 +26,11 @@ import (
 func (p *Pins) askRenovate(
 	ctx context.Context, source tree.Tree, now time.Time,
 ) (*lookups.LookedUp, error) {
+	ctx, err := p.withGitLogins(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	rules, err := policy.Stated(ctx, source)
 	if err != nil {
 		return nil, err
@@ -61,13 +66,21 @@ func (p *Pins) askAbout(
 
 	tokens.askable(pins)
 
+	if ctx, err = p.withGitLogins(ctx); err != nil {
+		return nil, err
+	}
+
+	wanting := gitLoginsOf(ctx).askable(ctx, pins)
+
 	asked, err := pinsrenovate.Ask(pins, rules.On(now))
 	if err != nil {
 		return nil, err
 	}
 
 	answers := answersTo(asked.Runs, func(run *pinsrenovate.Run) pinsrenovate.Answer {
-		return p.answerOf(ctx, run, logins, tokens, asked.NpmRegistries(run.Registry))
+		npm := asked.NpmRegistries(run.Registry)
+
+		return p.answerOf(ctx, run, logins, tokens, npm, wanting[run.Registry])
 	})
 	found, problems := asked.Found(answers)
 
@@ -119,10 +132,11 @@ func answersTo(
 }
 
 // answerOf returns what Renovate says when it is asked run, with the login that logins has
-// to its registry and the token that tokens has to each of npmRegistries, those of it, if any.
+// to its registry, the token that tokens has to each of npmRegistries, those of it, and the
+// login that ctx has to repository, a Git repository of it that wants one, if any.
 func (p *Pins) answerOf(
 	ctx context.Context, run *pinsrenovate.Run, logins *registryLogins,
-	tokens *npmTokens, npmRegistries []string,
+	tokens *npmTokens, npmRegistries []string, repository string,
 ) pinsrenovate.Answer {
 	source := core.NewDirectory().
 		WithNewFile(pinsrenovate.ConfigFile, run.Config).
@@ -147,16 +161,26 @@ func (p *Pins) answerOf(
 	}
 
 	for _, address := range npmRegistries {
-		token, ok, tokenErr := tokens.secret(address)
+		token, known, tokenErr := tokens.secret(address)
 		if tokenErr != nil {
 			answer.Err = tokenErr
 
 			return answer
 		}
 
-		if ok {
+		if known {
 			tool = tool.WithNpmToken(address, token)
 		}
+	}
+
+	if username, password, ok, err = gitLoginsOf(ctx).login(ctx, repository); err != nil {
+		answer.Err = err
+
+		return answer
+	}
+
+	if ok {
+		tool = tool.WithGitLogin(run.Registry, username, password)
 	}
 
 	// A marker names this host, so it may be at an internal address.

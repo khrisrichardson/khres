@@ -23,6 +23,9 @@ type Pins struct {
 	Npmrc *dagger.Secret
 
 	// +private
+	GitCredentials *dagger.Secret
+
+	// +private
 	PrivateModules *dagger.Directory
 
 	// +private
@@ -54,6 +57,12 @@ func New(
 	// file is read. The token must be in it: a variable is not set here.
 	// +optional
 	npmrc *dagger.Secret,
+	// The logins to the Git servers that want one, as git's credential store writes them: a
+	// line of https://user:token@git.example.com for each server. The lookups and apply log
+	// in with it to read a repository that wants a login, each server with its own alone. A
+	// repository that redirects to another server is refused.
+	// +optional
+	gitCredentials *dagger.Secret,
 	// The Go modules that update-policy.yaml's env names as private, laid out as a Go
 	// module proxy serves them, so that apply-requirements needs no access to their
 	// hosts. One that is not there is fetched from its own host.
@@ -80,6 +89,7 @@ func New(
 		GitHubToken:      githubToken,
 		DockerConfig:     dockerConfig,
 		Npmrc:            npmrc,
+		GitCredentials:   gitCredentials,
 		PrivateModules:   privateModules,
 		OneVersionGroups: oneVersionGroups,
 		AnyVersionGroups: anyVersionGroups,

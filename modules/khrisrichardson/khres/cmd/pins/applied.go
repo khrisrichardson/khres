@@ -195,6 +195,10 @@ func (p *Pins) applyReport(
 		return nil, err
 	}
 
+	if ctx, err = p.withGitLogins(ctx); err != nil {
+		return nil, err
+	}
+
 	ctx = settings.With(logins.with(ctx), tokens.Tokens)
 
 	tree := treedirectory.Tree{Directory: source}
@@ -260,19 +264,33 @@ func (p *Pins) applyReport(
 // gitTag returns the commit tag names in the Git repository at url, and false
 // when it has no such tag.
 func gitTag(ctx context.Context, url, tag string) (commit string, ok bool, err error) {
-	repo := core.Git(url)
+	return gitNamed(ctx, url, tag, func(repo *core.GitRepository) ([]string, error) {
+		return repo.Tags(ctx, core.GitRepositoryTagsOpts{Patterns: []string{"refs/tags/" + tag}})
+	}, func(repo *core.GitRepository) *core.GitRef { return repo.Tag(tag) })
+}
 
-	tags, err := repo.Tags(ctx, core.GitRepositoryTagsOpts{Patterns: []string{"refs/tags/" + tag}})
+// gitNamed returns the commit of the tag or branch wanted of the Git repository at url, which
+// at returns, and false when the repository has none of that name among those that list returns.
+func gitNamed(
+	ctx context.Context, url, wanted string, list func(*core.GitRepository) ([]string, error),
+	at func(*core.GitRepository) *core.GitRef,
+) (commit string, ok bool, err error) {
+	repo, err := gitRepository(ctx, url)
 	if err != nil {
 		return "", false, err
 	}
 
-	// The pattern is a glob, which another tag may match.
-	if !slices.Contains(tags, tag) {
+	names, err := list(repo)
+	if err != nil {
+		return "", false, err
+	}
+
+	// The pattern that was asked for is a glob, which another name may match.
+	if !slices.Contains(names, wanted) {
 		return "", false, nil
 	}
 
-	commit, err = repo.Tag(tag).CommitSHA(ctx)
+	commit, err = at(repo).CommitSHA(ctx)
 
 	return commit, err == nil, err
 }
@@ -283,7 +301,10 @@ const tagsAtOnce = 32
 
 // gitTags returns the commit each tag of the Git repository at url names, by tag.
 func gitTags(ctx context.Context, url string) (map[string]string, error) {
-	repo := core.Git(url)
+	repo, err := gitRepository(ctx, url)
+	if err != nil {
+		return nil, err
+	}
 
 	tags, err := repo.Tags(ctx)
 	if err != nil {
@@ -318,29 +339,20 @@ func gitTags(ctx context.Context, url string) (map[string]string, error) {
 // gitBranch returns the commit at the head of branch of the Git repository at
 // url, and false when it has no such branch.
 func gitBranch(ctx context.Context, url, branch string) (commit string, ok bool, err error) {
-	repo := core.Git(url)
-
-	branches, err := repo.Branches(ctx, core.GitRepositoryBranchesOpts{
-		Patterns: []string{"refs/heads/" + branch},
-	})
-	if err != nil {
-		return "", false, err
-	}
-
-	// The pattern is a glob, which another branch may match.
-	if !slices.Contains(branches, branch) {
-		return "", false, nil
-	}
-
-	commit, err = repo.Branch(branch).CommitSHA(ctx)
-
-	return commit, err == nil, err
+	return gitNamed(ctx, url, branch, func(repo *core.GitRepository) ([]string, error) {
+		return repo.Branches(ctx, core.GitRepositoryBranchesOpts{
+			Patterns: []string{"refs/heads/" + branch},
+		})
+	}, func(repo *core.GitRepository) *core.GitRef { return repo.Branch(branch) })
 }
 
 // gitContains reports whether descendant, a commit of the Git repository at url, is
 // ancestor or comes after it.
 func gitContains(ctx context.Context, url, descendant, ancestor string) (bool, error) {
-	repo := core.Git(url)
+	repo, err := gitRepository(ctx, url)
+	if err != nil {
+		return false, err
+	}
 
 	return repo.Ref(descendant).Contains(ctx, repo.Ref(ancestor))
 }
@@ -352,7 +364,12 @@ var used = []string{"action.yml", "action.yaml", "dagger-module.toml", "dagger.j
 // gitUses reports whether the Git repository at url has, at commit, a directory at path
 // that holds one of used, or a file there, as a reusable workflow is.
 func gitUses(ctx context.Context, url, commit, path string) (bool, error) {
-	at := core.Git(url).Ref(commit).Tree()
+	repo, err := gitRepository(ctx, url)
+	if err != nil {
+		return false, err
+	}
+
+	at := repo.Ref(commit).Tree()
 
 	isFile, err := at.Exists(ctx, path, core.DirectoryExistsOpts{
 		ExpectedType: core.ExistsTypeRegularType,

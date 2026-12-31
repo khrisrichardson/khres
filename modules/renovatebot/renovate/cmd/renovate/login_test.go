@@ -22,7 +22,7 @@ func TestWithRule(t *testing.T) {
 	)
 
 	login := func(registry, username, password string) *hostRule {
-		rule, err := loginRule(registry, username, password)
+		rule, err := loginRule("docker", registry, username, password)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -58,7 +58,7 @@ func TestWithRule(t *testing.T) {
 		{"registry.example", "", "c"},
 		{"registry.example", user, ""},
 	} {
-		if got, err := loginRule(c[0], c[1], c[2]); err == nil {
+		if got, err := loginRule("docker", c[0], c[1], c[2]); err == nil {
 			t.Errorf("loginRule of %q = %+v; want an error", c, got)
 		}
 	}
@@ -105,5 +105,28 @@ func TestTokenRule(t *testing.T) {
 
 	if got, err := tokenRule(team, ""); err == nil {
 		t.Errorf("tokenRule of no token = %+v; want an error", got)
+	}
+}
+
+// A login to a Git server is for what reads its tags and its branches, and for nothing else at
+// that host.
+func TestGitDatasources(t *testing.T) {
+	got := ""
+
+	for _, datasource := range gitDatasources {
+		rule, err := loginRule(datasource, "git.example:8443", "reader", "a/b")
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if got, err = withRule(got, rule); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	const rest = `","username":"reader","password":"a/b"}`
+	if want := `[{"matchHost":"https://git.example:8443/","hostType":"git-tags` + rest +
+		`,{"matchHost":"https://git.example:8443/","hostType":"git-refs` + rest + "]"; got != want {
+		t.Errorf("rules = %s, want %s", got, want)
 	}
 }

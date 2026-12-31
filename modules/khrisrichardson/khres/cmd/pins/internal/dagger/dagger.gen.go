@@ -23,7 +23,10 @@ const ExistsTypeRegularType = core.ExistsTypeRegularType
 
 type File = core.File
 type GitCommit = core.GitCommit
+type GitOpts = core.GitOpts
+type GitRef = core.GitRef
 type GitRefLogOpts = core.GitRefLogOpts
+type GitRepository = core.GitRepository
 type GitRepositoryBranchesOpts = core.GitRepositoryBranchesOpts
 type GitRepositoryTagsOpts = core.GitRepositoryTagsOpts
 type ID = core.ID

@@ -263,6 +263,33 @@ func TestAsk_NpmRegistries(t *testing.T) {
 	}
 }
 
+// TestAsk_Untold checks that a pin whose repository can't be asked says why, whatever it pins
+// there, and is in no question.
+func TestAsk_Untold(t *testing.T) {
+	const why = "the login given for it was refused"
+
+	pins := []Pin{
+		pinned(t, "pkg:generic/r?vcs_url=git+https://git.example/o/r", tagged),
+		pinned(t, "pkg:github/o/r", tagged), pinned(t, "pkg:github/o/r", "main@sha1:"+commit),
+		pinned(t, "pkg:bitbucket/o/r", tagged),
+	}
+	for i := range pins {
+		pins[i].Untold = errors.New(why)
+	}
+
+	a := asking(t, anyVersion, pins...)
+	if len(a.Runs) > 0 {
+		t.Errorf("asked %+v, want nothing", a.Runs)
+	}
+
+	found, _ := a.Found(nil)
+	for i := range found {
+		if found[i].State != pinsreport.Unreadable || found[i].Why != why {
+			t.Errorf("%s: found %+v, want it unreadable for %q", pins[i].Purl, found[i], why)
+		}
+	}
+}
+
 // TestAsk_Branch checks that no range is asked about for a branch, whatever its name.
 func TestAsk_Branch(t *testing.T) {
 	run := asking(t, "", pinned(t, "pkg:github/o/r@tool-v1.2.3", "o/r/a@"+commit)).Runs[0]

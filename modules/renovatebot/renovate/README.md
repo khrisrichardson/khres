@@ -55,6 +55,19 @@ dagger call renovate --source=. \
 	lookup report export --path report.json
 ```
 
+`with-git-login` takes the login to a Git server, for the tags and branches that
+Renovate reads there by https:
+
+```bash
+dagger call renovate --source=. \
+	with-git-login --host=git.example.com --username=reader \
+	--password=env://GIT_PASSWORD \
+	lookup report export --path report.json
+```
+
+The login is for the repositories that this server serves itself. Whether one
+redirects to another server is not checked, so give it for none that does.
+
 Renovate warns of each request to an internal address, as a registry of a
 private network has, and says that a later major version refuses them.
 `with-internal-host` permits one host.

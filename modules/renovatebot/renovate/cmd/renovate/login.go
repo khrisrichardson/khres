@@ -59,12 +59,55 @@ func (m *Renovate) WithLogin(
 		return nil, fmt.Errorf("identify the password: %w", err)
 	}
 
-	rule, err := loginRule(registry, username, plaintext)
+	rule, err := loginRule("docker", registry, username, plaintext)
 	if err != nil {
 		return nil, err
 	}
 
 	return m.withHostRule(ctx, rule, registry, username, string(id))
+}
+
+// WithGitLogin returns a Renovate that logs in to a Git server over HTTPS, beside any other
+// it was given a login or a token for, to read the tags and branches of its repositories.
+//
+// The login is for the repositories that this host serves itself. Whether one redirects to
+// another host is not checked here, so ask before a login is given for it. Renovate reads the
+// login from its environment, and it is in neither the report nor the log. A wrong one is
+// found by the lookup, which the server then refuses.
+// +cache="session"
+func (m *Renovate) WithGitLogin(
+	ctx context.Context,
+	// The server's host, with its port if it has one, such as git.example.com.
+	host string,
+	// The user to sign in as.
+	username string,
+	// The user's password or token.
+	password *dagger.Secret,
+) (*Renovate, error) {
+	plaintext, err := password.Plaintext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read the password: %w", err)
+	}
+
+	id, err := password.ID(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("identify the password: %w", err)
+	}
+
+	out := m
+
+	for _, datasource := range gitDatasources {
+		rule, err := loginRule(datasource, host, username, plaintext)
+		if err != nil {
+			return nil, err
+		}
+
+		if out, err = out.withHostRule(ctx, rule, datasource, host, username, string(id)); err != nil {
+			return nil, err
+		}
+	}
+
+	return out, nil
 }
 
 // WithNpmToken returns a Renovate that asks the npm registry at an address with a token,
@@ -165,8 +208,11 @@ func isHost(host string) error {
 	return nil
 }
 
-// loginRule returns the rule of the login of username to registry.
-func loginRule(registry, username, password string) (*hostRule, error) {
+// gitDatasources are Renovate's names for what reads a Git server's tags, and its branches too.
+var gitDatasources = []string{"git-tags", "git-refs"}
+
+// loginRule returns the rule of the login of username to registry, for hostType alone.
+func loginRule(hostType, registry, username, password string) (*hostRule, error) {
 	if err := isHost(registry); err != nil {
 		return nil, err
 	}
@@ -179,7 +225,7 @@ func loginRule(registry, username, password string) (*hostRule, error) {
 	}
 
 	return &hostRule{
-		MatchHost: address(registry), HostType: "docker", Username: username, Password: password,
+		MatchHost: address(registry), HostType: hostType, Username: username, Password: password,
 	}, nil
 }
 
