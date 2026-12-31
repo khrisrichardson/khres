@@ -1,0 +1,343 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"maps"
+	"path"
+	"slices"
+	"strings"
+
+	"dagger.io/dagger/core"
+	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
+	"golang.org/x/sync/errgroup"
+
+	daggertoml "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/dagger/toml"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
+	"github.com/khrisrichardson/khres/pkg/project"
+
+	"dagger/validate/outside"
+)
+
+// outsideAtOnce is how many modules Outside runs at a time, each in an engine's memory with
+// the tools of its controls.
+const outsideAtOnce = 4
+
+// errNoModules is why nothing could be run elsewhere.
+var errNoModules = errors.New("its dagger.toml names no module meant for others")
+
+// Outside fails when a module of repository doesn't work in a workspace that holds nothing
+// of that repository. It returns a Markdown table of the modules it ran.
+//
+// Everything else here runs a module in the repository it comes from, where a module that
+// quietly depends on it passes. So this installs each module meant for others, one that
+// commit's dagger.toml names below modules, by its address at commit, in a workspace that
+// holds one text file. It runs all the module's checks and generators there, and finds:
+//
+//   - a module that doesn't load;
+//   - a check that plants what it judges and fails, as the module's controls do, each of
+//     which gives a check an input that it must report, one that it must pass or one that it
+//     can't judge;
+//   - a module with other checks and none like that;
+//   - a check or generator whose error names a file of the module's own repository;
+//   - a generator that would write into the module's own directory, which isn't there.
+//
+// A check that ends could not run is as it must be, since the workspace gives it nothing to
+// judge. So this says nothing of a generator that needs an input to write anything.
+//
+// It is not a check, since commit has to be public before a module can be installed at it.
+// +cache="session"
+func (*Validate) Outside(
+	ctx context.Context,
+	// The GitHub repository the modules are in, as owner/name.
+	repository string,
+	// The commit to install them at, in full.
+	commit string,
+	// The names of the modules to run. All of them without any.
+	// +optional
+	only []string,
+	// A value made for this one run, which its receipt repeats.
+	// +optional
+	nonce string,
+) (string, error) {
+	tree := core.Git(github + repository).Commit(commit).Tree()
+
+	return (&elsewhereRun{
+		config: tree.File(declaration.Config),
+		files: tree.Filter(core.DirectoryFilterOpts{
+			Include: []string{project.Root + "/**", ".dagger/**"},
+		}),
+		workspace: core.NewDirectory().WithNewFile("README.txt", "Another repository.\n"),
+		reference: func(dir string) string {
+			return strings.TrimPrefix(github, "https://") + repository + "/" + dir + "@" + commit
+		},
+		only: only, nonce: nonce,
+	}).run(ctx)
+}
+
+// elsewhereRun is what Outside runs, and where.
+type elsewhereRun struct {
+	// config is the dagger.toml that names the modules, and files what their repository
+	// holds.
+	config *core.File
+	files  *core.Directory
+	// workspace is where they are installed, by what reference returns for their directory.
+	workspace *core.Directory
+	reference func(dir string) string
+	only      []string
+	nonce     string
+}
+
+// run is Outside of r.
+func (r *elsewhereRun) run(ctx context.Context) (string, error) {
+	table := ""
+
+	err := keep(ctx, "validate outside", func(run *sarif.Run) error {
+		outcome.Repeat(run, r.nonce)
+
+		modules, err := r.modules(ctx)
+		if err != nil {
+			return err
+		}
+
+		held, err := r.files.Glob(ctx, "**")
+		if err != nil {
+			return fmt.Errorf("list the repository's files: %w", err)
+		}
+
+		holds := make(map[string]bool, len(held))
+		for _, p := range held {
+			holds[path.Clean(p)] = true
+		}
+
+		group, inGroup := errgroup.WithContext(ctx)
+		group.SetLimit(outsideAtOnce)
+
+		for i := range modules {
+			group.Go(func() error {
+				r.runModule(inGroup, &modules[i])
+
+				return inGroup.Err()
+			})
+		}
+
+		if err := group.Wait(); err != nil {
+			return fmt.Errorf("run the modules: %w", err)
+		}
+
+		for i := range modules {
+			outcome.Reported(run, outcome.KindDirectory, modules[i].Dir)
+		}
+
+		judge(run, outside.Judge(modules, func(p string) bool { return holds[p] }))
+
+		table = outside.Table(modules)
+
+		return nil
+	})
+
+	return table, err
+}
+
+// modules returns the modules to run, by name: those below project.Root, or of these the
+// ones named by only, each of which must be there.
+func (r *elsewhereRun) modules(ctx context.Context) ([]outside.Module, error) {
+	contents, err := r.config.Contents(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", declaration.Config, err)
+	}
+
+	dirs, err := daggertoml.Modules(contents)
+	if err != nil {
+		return nil, err
+	}
+
+	maps.DeleteFunc(dirs, func(_, dir string) bool {
+		_, ok := project.Of(dir)
+
+		return !ok
+	})
+
+	names := r.only
+	if len(names) == 0 {
+		names = slices.Sorted(maps.Keys(dirs))
+	}
+
+	if len(names) == 0 {
+		return nil, errNoModules
+	}
+
+	modules := make([]outside.Module, len(names))
+
+	for i, name := range names {
+		dir, ok := dirs[name]
+		if !ok {
+			return nil, fmt.Errorf("%s names no module %s below %s", declaration.Config, name, project.Root)
+		}
+
+		modules[i] = outside.Module{Name: name, Dir: dir}
+	}
+
+	return modules, nil
+}
+
+// runModule fills m with how its checks and generators ended in the workspace.
+func (r *elsewhereRun) runModule(ctx context.Context, m *outside.Module) {
+	artifacts := r.workspace.AsWorkspace().WithModule(r.reference(m.Dir)).Artifacts()
+
+	if err := fill(ctx, artifacts, m); err != nil {
+		m.Unloaded = err.Error()
+	}
+}
+
+// fill runs the checks and generators of artifacts, and fills m with how each ended. Its
+// error is why one could not be found, or asked how it ended.
+func fill(ctx context.Context, artifacts *core.Artifacts, m *outside.Module) error {
+	generators, err := pathsOf(ctx, artifacts.FilterDirectives([]string{"generate"}))
+	if err != nil {
+		return err
+	}
+
+	found, err := pathsOf(ctx, artifacts.FilterDirectives([]string{"check"}))
+	if err != nil {
+		return err
+	}
+
+	for _, p := range generators {
+		ended, err := generated(ctx, artifacts, p)
+		if err != nil {
+			return err
+		}
+
+		m.Generators = append(m.Generators, ended)
+	}
+
+	for _, p := range found {
+		// Whether a generator's files are up to date is a check of its own, which asks what
+		// the generator writes.
+		if slices.ContainsFunc(generators, func(g []string) bool {
+			return slices.Equal(g, p[:len(p)-1])
+		}) {
+			continue
+		}
+
+		ended, err := checked(ctx, artifacts, p)
+		if err != nil {
+			return err
+		}
+
+		m.Checks = append(m.Checks, ended)
+	}
+
+	return nil
+}
+
+// pathsOf returns the path of each of artifacts, from its module's name on.
+func pathsOf(ctx context.Context, artifacts *core.Artifacts) ([][]string, error) {
+	items, err := artifacts.Items(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list what the module declares: %w", err)
+	}
+
+	paths := make([][]string, len(items))
+	for i := range items {
+		if paths[i], err = items[i].Path(ctx); err != nil {
+			return nil, fmt.Errorf("name what the module declares: %w", err)
+		}
+	}
+
+	return paths, nil
+}
+
+// nameBelow returns the name of what is at p below its module.
+func nameBelow(p []string) string { return strings.Join(p[1:], "/") }
+
+// checked runs the check at p and returns how it ended.
+func checked(ctx context.Context, artifacts *core.Artifacts, p []string) (outside.Ended, error) {
+	ended := outside.Ended{Name: nameBelow(p)}
+
+	found, err := artifacts.FilterPath(p).AsChecks(ctx)
+	if err != nil {
+		return ended, fmt.Errorf("find %s: %w", ended.Name, err)
+	}
+
+	if len(found) != 1 {
+		return ended, fmt.Errorf("found %d checks named %s", len(found), ended.Name)
+	}
+
+	takes, err := artifacts.FilterPath(p).One().Arguments(ctx)
+	if err != nil {
+		return ended, fmt.Errorf("list what %s takes: %w", ended.Name, err)
+	}
+
+	// A check of a collection's item, which lies further below, judges the item.
+	const ofModule = 2
+
+	ended.Planted = len(p) == ofModule && len(takes) == 0
+
+	failed, err := found[0].Error(ctx)
+	if err != nil {
+		return ended, fmt.Errorf("run %s: %w", ended.Name, err)
+	}
+
+	if failed == nil {
+		return ended, nil
+	}
+
+	ended.Says, err = failed.Message(ctx)
+	if err != nil {
+		return ended, fmt.Errorf("read the error of %s: %w", ended.Name, err)
+	}
+
+	return ended, nil
+}
+
+// generated runs the generator at p and returns how it ended, with the files that it would
+// add or change.
+func generated(ctx context.Context, artifacts *core.Artifacts, p []string) (outside.Ended, error) {
+	ended := outside.Ended{Name: nameBelow(p)}
+
+	found, err := artifacts.FilterPath(p).AsGenerators(ctx)
+	if err != nil {
+		return ended, fmt.Errorf("find %s: %w", ended.Name, err)
+	}
+
+	if len(found) != 1 {
+		return ended, fmt.Errorf("found %d generators named %s", len(found), ended.Name)
+	}
+
+	// What a generator says when it fails is what reading its changes says.
+	ended.Writes, err = written(ctx, found[0].Changeset())
+	ended.Says = says(err)
+
+	return ended, nil
+}
+
+// written returns the files that changes add or change.
+func written(ctx context.Context, changes *core.Changeset) ([]string, error) {
+	added, err := changes.AddedPaths(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list the files it adds: %w", err)
+	}
+
+	modified, err := changes.ModifiedPaths(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list the files it changes: %w", err)
+	}
+
+	return slices.Concat(added, modified), nil
+}
+
+// says returns the text of err, or "" for none.
+func says(err error) string {
+	if err == nil {
+		return ""
+	}
+
+	return err.Error()
+}

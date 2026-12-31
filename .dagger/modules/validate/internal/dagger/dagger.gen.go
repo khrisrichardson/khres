@@ -15,6 +15,8 @@ import (
 	"github.com/dagger/querybuilder"
 )
 
+type Artifacts = core.Artifacts
+
 const CacheSharingModeLocked = core.CacheSharingModeLocked
 
 type CacheVolume = core.CacheVolume
@@ -24,6 +26,7 @@ type ContainerAsServiceOpts = core.ContainerAsServiceOpts
 type ContainerWithExecOpts = core.ContainerWithExecOpts
 type ContainerWithMountedCacheOpts = core.ContainerWithMountedCacheOpts
 type Directory = core.Directory
+type DirectoryFilterOpts = core.DirectoryFilterOpts
 type File = core.File
 type HTTPOpts = core.HTTPOpts
 type ID = core.ID
