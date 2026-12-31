@@ -6,10 +6,12 @@ package main
 import (
 	"context"
 	"slices"
+	"strings"
 
 	"dagger.io/dagger/core"
 
 	"github.com/khrisrichardson/khres/modules/golang/vuln/pkg/prebuilt"
+	"github.com/khrisrichardson/khres/modules/golang/vuln/pkg/vex"
 	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome/control"
@@ -141,10 +143,12 @@ func binaryControls(database, old *dagger.Directory) []control.Control {
 	}
 }
 
-// accepting returns an OpenVEX document that accepts the vulnerability id for product.
+// accepting returns an OpenVEX document that accepts the vulnerability id for product, as the
+// workspace's list of what it accepts does.
 func accepting(id, product string) string {
 	return `{"@context": "https://openvex.dev/ns/v0.2.0", "@id": "https://example.com/planted",
-"author": "planted", "timestamp": "2026-01-01T00:00:00Z", "version": 1, "statements": [
+"author": "planted", "tooling": "` + vex.KeptBy + `",
+"timestamp": "2026-01-01T00:00:00Z", "version": 1, "statements": [
 {"vulnerability": {"name": "` + id + `"}, "products": [{"@id": "` + product + `"}],
 "status": "not_affected", "justification": "vulnerable_code_not_in_execute_path"}]}
 `
@@ -155,13 +159,19 @@ func accepting(id, product string) string {
 func acceptedBinariesControls(check workspaceCheck) []control.Control {
 	product := binaryProduct(releasedBinary)
 
-	on := func(id, product string) func(context.Context) error {
+	given := func(document string) func(context.Context) error {
 		return check.on(map[string]string{
-			plantedDocument: accepting(id, product),
+			plantedDocument: document,
 			plantedPins: pinOf("pkg:github/mvdan/sh?file_name=shfmt_*_linux_amd64",
 				releasedTag+"@sha256:"+releasedDigest),
 		})
 	}
+
+	on := func(id, product string) func(context.Context) error {
+		return given(accepting(id, product))
+	}
+
+	const other = "pkg:golang/planted"
 
 	return []control.Control{
 		{
@@ -183,7 +193,12 @@ func acceptedBinariesControls(check workspaceCheck) []control.Control {
 		},
 		{
 			Check: acceptedBinariesCheck, Input: "a statement of another kind of package",
-			Want: outcome.CouldNotRun, Says: "is no pkg:", Run: on(plantedReached, "pkg:golang/planted"),
+			Want: outcome.CouldNotRun, Says: "is no pkg:", Run: on(plantedReached, other),
+		},
+		{
+			Check: acceptedBinariesCheck, Input: "such a statement in a document published for others",
+			Want: outcome.Clean, At: product,
+			Run: given(strings.Replace(accepting(plantedReached, other), vex.KeptBy, "planted", 1)),
 		},
 	}
 }

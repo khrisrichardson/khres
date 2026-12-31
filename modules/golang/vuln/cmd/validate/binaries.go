@@ -196,7 +196,8 @@ var acceptedBinariesFiles = declaration.Files{
 // It reads the same scans the check of each package in binaries does, all of
 // them, since a statement names a binary and not the package it is from. So the
 // statements never outlive their findings: vuln-transform/accepted drops one
-// that has.
+// that has, from a document that names it as its tooling. What another document
+// says of a binary that nothing pins, such as a project's own, isn't judged.
 //
 // Its receipt examines each Go binary scanned, as pkg:generic/<name>, and finds
 // each statement that accepts what no binary reaches or gives no reason.
@@ -223,7 +224,7 @@ func (v *VulnValidate) AcceptedBinaries(ctx context.Context, ws *dagger.Workspac
 		}
 
 		giveBinaries(run, scanned)
-		judgePinned(run, outlived(found, aboutBinaries(acc)))
+		judgePinned(run, outlived(found, answerable(aboutBinaries(acc), scanned)))
 
 		return nil
 	})
@@ -564,8 +565,8 @@ func acceptance(bin, id string) string { return bin + " " + id }
 // binary came from.
 func reached(found []finding, acc []accepted) []result {
 	listed := map[string]accepted{}
-	for _, a := range acc {
-		listed[acceptance(a.Binary, a.ID)] = a
+	for i := range acc {
+		listed[acceptance(acc[i].Binary, acc[i].ID)] = acc[i]
 	}
 
 	var out []result
@@ -609,7 +610,8 @@ func outlived(found []finding, acc []accepted) []result {
 
 	var out []result
 
-	for _, a := range acc {
+	for i := range acc {
+		a := &acc[i]
 		if strings.TrimSpace(a.Reason) == "" {
 			out = append(out, result{
 				a.File, ruleAcceptanceUnreasoned,

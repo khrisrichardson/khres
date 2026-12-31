@@ -48,10 +48,10 @@ type Entrypoint implements ModuleEntrypoint {
       typeDef.withObject("VulnTransform", description: "VulnTransform keeps the accepted vulnerabilities to those that still need\naccepting.", sourceMap: sourceMap("main.go", 12, 6))
         .withFunction(
           function("Accepted", typeDef.withObject("Changeset"))
-            .withDescription("Accepted drops from the OpenVEX documents what no longer needs accepting.\n\nvuln-validate's Pruned scans what the workspace pins as its binaries and\ncrates checks do, and the npm tools' locks as its npm check does, and drops\na binary from a not_affected statement once no binary reaches its\nvulnerability or a tagged release fixes it, a crate or npm tool once its\nlocked dependencies no longer have it, and a statement left with no\nproduct. Those checks fail on such a statement;\nthe networked reconcile of the weekly upgrade runs this, so the list never\noutlives its findings. It never adds a statement: accepting a vulnerability\ntakes a person, and a reason.")
-            .withSourceMap(sourceMap("accepted.go", 51, 1))
+            .withDescription("Accepted drops from the OpenVEX documents what no longer needs accepting.\n\nIt changes a document only when its tooling field names vuln-transform/accepted. Any other,\nsuch as one published with a release, is left as it is.\n\nvuln-validate's Pruned scans what the workspace pins as its binaries and\ncrates checks do, and the npm tools' locks as its npm check does, and drops\na binary from a not_affected statement once no binary reaches its\nvulnerability or a tagged release fixes it, a crate or npm tool once its\nlocked dependencies no longer have it, and a statement left with no\nproduct. Those checks fail on such a statement;\nthe networked reconcile of the weekly upgrade runs this, so the list never\noutlives its findings. It never adds a statement: accepting a vulnerability\ntakes a person, and a reason.")
+            .withSourceMap(sourceMap("accepted.go", 55, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("accepted.go", 52, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("accepted.go", 56, 23))
         )
         .withField("Database", typeDef.withObject("Directory"), description: "Database is the vulnerability database the caller gives, if any.", sourceMap: sourceMap("main.go", 14, 2))
         .withConstructor(

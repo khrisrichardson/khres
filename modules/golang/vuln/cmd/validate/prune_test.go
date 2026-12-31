@@ -7,9 +7,11 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	openvex "github.com/openvex/go-vex/pkg/vex"
 
+	"github.com/khrisrichardson/khres/modules/golang/vuln/pkg/vex"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
 )
@@ -180,5 +182,54 @@ func TestFoundIn(t *testing.T) {
 	_, _, err := foundIn(t.Context(), nil, tree.Files{npmLockFile: "{"})
 	if err == nil {
 		t.Error("foundIn of a lock that is no JSON = nil, want an error")
+	}
+}
+
+// Only a document that names the generator as its tooling is pruned, and not when that would drop
+// a field OpenVEX doesn't define.
+func TestPrunedDocuments(t *testing.T) {
+	const head = `{"@context": "https://openvex.dev/ns/v0.2.0", "@id": "https://example.com/vex",
+"author": "someone", "version": 1, "timestamp": "2026-01-01T00:00:00Z", `
+
+	statements := func(more string) string {
+		return `"statements": [{"vulnerability": {"name": "GO-2026-0001"}, ` + more +
+			`"products": [{"@id": "pkg:generic/server"}], "status": "not_affected",
+"impact_statement": "why"}]}`
+	}
+	tooling := `"tooling": "` + vex.KeptBy + `", `
+
+	for name, tt := range map[string]struct {
+		contents string
+		changes  bool
+		fails    string
+	}{
+		"published":    {contents: head + statements("")},
+		"another tool": {contents: head + `"tooling": "vexctl", ` + statements("")},
+		"told to keep away": {
+			contents: head + `"tooling": "by hand, never ` + vex.KeptBy + `", ` + statements(""),
+		},
+		"kept": {contents: head + tooling + statements(""), changes: true},
+		"a field of its own": {
+			contents: head + tooling + statements(`"x-ticket": "SEC-10", `),
+			fails:    "statements[0].x-ticket",
+		},
+	} {
+		file := name + ".json"
+
+		docs, err := vex.Read(t.Context(), tree.Files{file: tt.contents})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		got, err := prunedDocuments(docs, nil, nil, time.Unix(0, 0).UTC())
+		if (err != nil) != (tt.fails != "") || err != nil && !strings.Contains(err.Error(), tt.fails) {
+			t.Errorf("%s: prunedDocuments = %v; want an error with %q", name, err, tt.fails)
+		}
+
+		if contents, changed := got[file]; changed != tt.changes ||
+			strings.Contains(contents, "GO-2026-0001") {
+			t.Errorf("%s: prunedDocuments changed it: %t, to %s; want %t",
+				name, changed, contents, tt.changes)
+		}
 	}
 }

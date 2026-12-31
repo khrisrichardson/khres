@@ -15,10 +15,11 @@ its root.
 `vuln-validate`'s `binaries`, `crates` and `npm` checks read it, as they read
 every OpenVEX document of the workspace, and fail on a vulnerability no
 statement accepts and on a statement that no longer holds.
-`vuln-transform/accepted` drops such statements in the weekly upgrade. It never
-adds one: accepting a vulnerability takes a person, and a reason, so a new one
-is written here by hand, with its `impact_statement`, and the document's
-`version` and `last_updated` move with it.
+`vuln-transform/accepted`, which the document names as its `tooling`, drops such
+statements in the weekly upgrade. It never adds one: accepting a vulnerability
+takes a person, and a reason, so a new one is written here by hand, with its
+`impact_statement`, and the document's `version` and `last_updated` move with
+it.
 
 The table below is generated from it:
 
