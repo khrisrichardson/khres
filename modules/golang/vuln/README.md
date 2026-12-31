@@ -220,10 +220,13 @@ The checks read every OpenVEX document of the workspace, wherever it keeps them:
 each JSON file whose `@context` is OpenVEX's, read with the OpenVEX project's
 own [`go-vex`](https://github.com/openvex/go-vex). A `not_affected` statement
 accepts its vulnerability for each product it names, and its impact statement,
-or its justification, says why. Statements of other statuses accept nothing. The
-checks fail on one that no longer holds, when its document is kept as below or
-it is about something that the workspace pins; what a project publishes about
-its own products isn't judged. A workspace that accepts nothing needs no
+or its justification, says why. A product with a version, as
+`pkg:generic/tool@1.2.3`, is accepted at that version alone, so the statement no
+longer holds once the pin moves. One without a version is accepted at each.
+Statements of other statuses accept nothing. The checks fail on one that no
+longer holds, when its document is kept as below or it is about something that
+the workspace pins; what a project publishes about its own products, or about
+one version of any, isn't judged. A workspace that accepts nothing needs no
 document: `crates`, `npm` and `binaries` run without one. `accepted-binaries`,
 which judges the statements, refuses to run then, so leave it out.
 
@@ -331,11 +334,11 @@ in it, and Restates tells whether an attested document already states the same.
 | [`dagger call govulncheck --help`](cmd/govulncheck)                                       | lists the functions of `govulncheck`                                         |
 | [`dagger call vuln-transform --help`](cmd/transform)                                      | lists the functions of `vuln-transform`                                      |
 | [`dagger call vuln-validate --help`](cmd/validate)                                        | lists the functions of `vuln-validate`                                       |
-| [`dagger check vuln-validate/accepted-binaries`](cmd/validate/binaries.go#L206)           | fails when a statement accepts for a binary what no pinned one reaches       |
+| [`dagger check vuln-validate/accepted-binaries`](cmd/validate/binaries.go#L207)           | fails when a statement accepts for a binary what no pinned one reaches       |
 | `dagger check vuln-validate/binaries/vulnerabilities`                                     | fails when a binary of the package reaches a known, unaccepted vulnerability |
 | [`dagger check vuln-validate/crates`](cmd/validate/crates.go#L72)                         | fails when a pinned crate locks a dependency that a later version fixes      |
 | `dagger check vuln-validate/modules/vulnerabilities`                                      | fails when the module's code reaches a known vulnerability                   |
-| [`dagger check vuln-validate/npm`](cmd/validate/npm.go#L68)                               | fails when an npm tool locks a package version that a later version fixes    |
+| [`dagger check vuln-validate/npm`](cmd/validate/npm.go#L69)                               | fails when an npm tool locks a package version that a later version fixes    |
 | [`dagger check vuln-validate/packages`](cmd/validate/packages.go#L59)                     | fails when a pinned Wolfi package has a vulnerability a later version fixes  |
 | [`dagger check vuln-validate/planted`](cmd/validate/planted.go#L82)                       | fails when a check of this module misses a planted vulnerability             |
 | [`dagger generate --generator=govulncheck/version -y`](cmd/govulncheck/main.go#L443)      | writes version.json: the first of --version, -version and version            |

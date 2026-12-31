@@ -34,7 +34,9 @@ func TestCrateFindings(t *testing.T) {
 	}
 	got := crateFindings([]pinnedCrate{c}, map[pinnedCrate][]osv.Package{c: {ssl, adler}}, fixed)
 
-	want := []lockFinding{{kind: crateKind, owner: taplo, id: rsec1, dependency: "openssl 0.10.66"}}
+	want := []lockFinding{{
+		kind: crateKind, owner: taplo, version: taploVersion, id: rsec1, dependency: "openssl 0.10.66",
+	}}
 	if !slices.Equal(got, want) {
 		t.Errorf("crateFindings = %+v, want %+v", got, want)
 	}

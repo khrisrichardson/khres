@@ -226,18 +226,15 @@ func crateFindings(
 	locked map[pinnedCrate][]osv.Package,
 	fixed map[osv.Package]map[string][]string,
 ) []lockFinding {
-	names := make([]string, 0, len(crates))
+	owners := make([]lockOwner, 0, len(crates))
+	byOwner := map[lockOwner][]osv.Package{}
 
-	byName := map[string][]osv.Package{}
 	for _, c := range crates {
-		if _, seen := byName[c.name]; !seen {
-			names = append(names, c.name)
-		}
-
-		byName[c.name] = append(byName[c.name], locked[c]...)
+		owners = append(owners, lockOwner(c))
+		byOwner[lockOwner(c)] = locked[c]
 	}
 
-	return lockFindings(crateKind, names, byName, fixed)
+	return lockFindings(crateKind, owners, byOwner, fixed)
 }
 
 // semverAbove reports whether v is above base, both semantic versions, as crate

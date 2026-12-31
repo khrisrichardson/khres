@@ -4,7 +4,6 @@
 package main
 
 import (
-	"cmp"
 	"fmt"
 	"maps"
 	"slices"
@@ -29,13 +28,25 @@ const (
 
 // lockFinding is a vulnerability that the dependencies a pin locks have, and
 // the dependency that has it: owner is the crate, or a package an npm tool's
-// package-lock.json installs at its root.
+// package-lock.json installs at its root, and version is the owner's.
 type lockFinding struct {
 	kind       lockKind
 	owner      string
+	version    string
 	id         string
 	dependency string
 }
+
+// acceptedBy reports whether a accepts what f found, at the version of its owner.
+func (f *lockFinding) acceptedBy(a *accepted) bool {
+	kind, owner := a.lockOwner()
+
+	return kind == f.kind && owner == f.owner && slices.Contains(a.IDs, f.id) && a.at(f.version)
+}
+
+// lockOwner is what locks its dependencies: a crate, or a package that an npm tool's lock
+// installs at its root.
+type lockOwner struct{ name, version string }
 
 // judgedLocks is what is judged of the locks of one kind of pin.
 type judgedLocks struct {
@@ -103,7 +114,7 @@ func (a *accepted) lockOwner() (kind lockKind, owner string) {
 // of the packages it locks that a version above the locked one fixes, as fixed,
 // osv.FixedAt's answer, gives them.
 func lockFindings(
-	kind lockKind, owners []string, locked map[string][]osv.Package,
+	kind lockKind, owners []lockOwner, locked map[lockOwner][]osv.Package,
 	fixed map[osv.Package]map[string][]string,
 ) []lockFinding {
 	out := make([]lockFinding, 0, len(owners))
@@ -119,7 +130,9 @@ func lockFindings(
 		}
 
 		for _, id := range slices.Sorted(maps.Keys(byID)) {
-			out = append(out, lockFinding{kind: kind, owner: owner, id: id, dependency: byID[id]})
+			out = append(out, lockFinding{
+				kind: kind, owner: owner.name, version: owner.version, id: id, dependency: byID[id],
+			})
 		}
 	}
 
@@ -131,42 +144,38 @@ func lockFindings(
 // kind lists that no finding has, and for each entry of kind with no reason.
 // remedy says how an owner's findings clear, besides accepting them.
 func lockVerdict(kind lockKind, found []lockFinding, acc []accepted, remedy string) []result {
-	entries := map[string]accepted{}
-
-	var out []result
+	var (
+		entries []accepted
+		out     []result
+	)
 
 	for i := range acc {
-		a := &acc[i]
-
-		k, owner := a.lockOwner()
+		k, _ := acc[i].lockOwner()
 		if k != kind {
 			continue
 		}
 
-		if strings.TrimSpace(a.Reason) == "" {
+		if strings.TrimSpace(acc[i].Reason) == "" {
 			out = append(out, result{
-				a.File, ruleAcceptanceUnreasoned,
-				fmt.Sprintf("%s %s has no reason", kind, owner),
+				acc[i].File, ruleAcceptanceUnreasoned,
+				fmt.Sprintf("%s %s has no reason", kind, acc[i].titled()),
 			})
 		}
 
-		e := entries[owner]
-		e.IDs = append(e.IDs, a.IDs...)
-		e.File = cmp.Or(e.File, a.File)
-		entries[owner] = e
+		entries = append(entries, acc[i])
 	}
 
-	seen := map[string]bool{}
 	byOwner := map[string][]string{}
 
 	for _, f := range found {
-		if f.kind != kind {
+		if f.kind != kind ||
+			slices.ContainsFunc(entries, func(a accepted) bool { return f.acceptedBy(&a) }) {
 			continue
 		}
 
-		seen[f.owner+" "+f.id] = true
-		if !slices.Contains(entries[f.owner].IDs, f.id) {
-			byOwner[f.owner] = append(byOwner[f.owner], f.id+" in "+f.dependency)
+		// Two versions of an owner may lock the same dependency.
+		if said := f.id + " in " + f.dependency; !slices.Contains(byOwner[f.owner], said) {
+			byOwner[f.owner] = append(byOwner[f.owner], said)
 		}
 	}
 
@@ -177,12 +186,21 @@ func lockVerdict(kind lockKind, found []lockFinding, acc []accepted, remedy stri
 			kind, o, strings.Join(byOwner[o], ", "), remedy, kind.product(o))})
 	}
 
-	for _, o := range slices.Sorted(maps.Keys(entries)) {
-		for _, id := range entries[o].IDs {
-			if !seen[o+" "+id] {
+	slices.SortStableFunc(entries, func(a, b accepted) int {
+		return strings.Compare(a.name(), b.name())
+	})
+
+	for i := range entries {
+		a := entries[i]
+
+		for _, id := range a.IDs {
+			one := a
+			one.IDs = []string{id}
+
+			if !slices.ContainsFunc(found, func(f lockFinding) bool { return f.acceptedBy(&one) }) {
 				out = append(out, result{
-					entries[o].File, ruleAcceptanceOutlives,
-					fmt.Sprintf("%s %s no longer locks a dependency with %s; drop it", kind, o, id),
+					a.File, ruleAcceptanceOutlives,
+					fmt.Sprintf("%s %s no longer locks a dependency with %s; drop it", kind, a.titled(), id),
 				})
 			}
 		}

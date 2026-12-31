@@ -31,18 +31,20 @@ var (
 
 // accepted is a vulnerability accepted, and why: one a binary reaches, by
 // Binary and ID, or those a crate's or npm tool's locked dependencies have, by
-// Crate or Npm and IDs. File is the OpenVEX document that accepts it, and Kept
+// Crate or Npm and IDs. Version is the one version of it that is accepted, or "" for
+// every one. File is the OpenVEX document that accepts it, and Kept
 // whether that one is the workspace's list of what it accepts, as vex.Document's
 // Kept says.
 type accepted struct {
-	Binary string   `json:"binary,omitempty"`
-	ID     string   `json:"id,omitempty"`
-	Crate  string   `json:"crate,omitempty"`
-	Npm    string   `json:"npm,omitempty"`
-	IDs    []string `json:"ids,omitempty"`
-	Reason string   `json:"reason"`
-	File   string   `json:"file"`
-	Kept   bool     `json:"kept,omitempty"`
+	Binary  string   `json:"binary,omitempty"`
+	ID      string   `json:"id,omitempty"`
+	Crate   string   `json:"crate,omitempty"`
+	Npm     string   `json:"npm,omitempty"`
+	Version string   `json:"version,omitempty"`
+	IDs     []string `json:"ids,omitempty"`
+	Reason  string   `json:"reason"`
+	File    string   `json:"file"`
+	Kept    bool     `json:"kept,omitempty"`
 }
 
 // Accepted returns the vulnerabilities the workspace's OpenVEX documents accept
@@ -75,10 +77,11 @@ func readAccepted(ctx context.Context, src *dagger.Directory) ([]accepted, error
 // of every statement of a document that accepts some for it, and their
 // reasons. A statement accepts a vulnerability for each product it names when
 // its status is not_affected; its reason is its impact statement, or its
-// justification when it has none. A statement of another status accepts
-// nothing. In a document that is kept, a product named other than by a package
-// URL of the types above is an error, so a misspelled one fails. In any other,
-// such as one that a project publishes about its own image, it is passed over.
+// justification when it has none. A product with a version is accepted at that
+// version alone. A statement of another status accepts nothing. In a document
+// that is kept, a product named other than by a package URL of the types above
+// is an error, so a misspelled one fails. In any other, such as one that a
+// project publishes about its own image, it is passed over.
 func acceptedOf(docs []vex.Document) ([]accepted, error) {
 	all := acceptances{locks: map[string]int{}}
 
@@ -135,7 +138,7 @@ func (c *acceptances) add(doc *vex.Document, s *openvex.Statement) error {
 		}
 
 		kind, owner := a.lockOwner()
-		key := doc.File + " " + string(kind) + " " + owner
+		key := strings.Join([]string{doc.File, string(kind), owner, a.Version}, " ")
 
 		at, ok := c.locks[key]
 		if !ok {
@@ -156,12 +159,33 @@ func (c *acceptances) add(doc *vex.Document, s *openvex.Statement) error {
 }
 
 // answerable returns those of acc that a check holds to what it finds: each of a document that is
-// kept, and each about a product the workspace pins, as pinned says of its name. The rest are what
-// a document says of other products, such as a project's own release, and nothing here can tell
-// whether that holds.
+// kept, and each about a product the workspace pins, as pinned says of its name, at any version.
+// The rest are what a document says of other products, such as a project's own release, and
+// nothing here can tell whether that holds; or of one version, which accepts nothing of another.
 func answerable(acc []accepted, pinned []string) []accepted {
 	return slices.DeleteFunc(slices.Clone(acc), func(a accepted) bool {
-		return !a.Kept && !slices.Contains(pinned, a.Binary+a.Crate+a.Npm)
+		return !a.Kept && (a.Version != "" || !slices.Contains(pinned, a.name()))
+	})
+}
+
+// name returns the name of a's product, without its version.
+func (a *accepted) name() string { return a.Binary + a.Crate + a.Npm }
+
+// titled returns the name of a's product, with its version when it accepts for that one alone.
+func (a *accepted) titled() string {
+	if a.Version == "" {
+		return a.name()
+	}
+
+	return a.name() + " " + a.Version
+}
+
+// at reports whether a accepts for its product at one of versions, the ways to write the
+// version pinned: for every one when it names none, and otherwise for the one it names, whose
+// v some leave out.
+func (a *accepted) at(versions ...string) bool {
+	return a.Version == "" || slices.ContainsFunc(versions, func(v string) bool {
+		return strings.TrimPrefix(v, "v") == strings.TrimPrefix(a.Version, "v")
 	})
 }
 
@@ -180,11 +204,11 @@ func productEntry(purl string) (accepted, error) {
 
 	switch p.Type {
 	case genericType:
-		return accepted{Binary: name}, nil
+		return accepted{Binary: name, Version: p.Version}, nil
 	case cargoType:
-		return accepted{Crate: name}, nil
+		return accepted{Crate: name, Version: p.Version}, nil
 	case npmType:
-		return accepted{Npm: name}, nil
+		return accepted{Npm: name, Version: p.Version}, nil
 	}
 
 	return accepted{}, fmt.Errorf("product %q is no pkg:%s, pkg:%s or pkg:%s package URL",
@@ -209,7 +233,7 @@ func acceptedTable(list []accepted) string {
 		// A crate's or npm tool's IDs are folded in a <details> element that
 		// counts them, as the workspace's long tables are, on one line, as a
 		// table cell needs.
-		if kind, owner := a.lockOwner(); kind != "" {
+		if kind, _ := a.lockOwner(); kind != "" {
 			ids := slices.Clone(a.IDs)
 			slices.Sort(ids)
 
@@ -219,13 +243,13 @@ func acceptedTable(list []accepted) string {
 			}
 
 			fmt.Fprintf(&b, "| %s `%s` | <details><summary>%d vulnerabilities</summary>"+
-				"%s</details> | %s |\n", kind, owner, len(ids), strings.Join(links, " "), reason)
+				"%s</details> | %s |\n", kind, a.titled(), len(ids), strings.Join(links, " "), reason)
 
 			continue
 		}
 
 		fmt.Fprintf(&b, "| binary `%s` | [%s](https://pkg.go.dev/vuln/%s) | %s |\n",
-			a.Binary, a.ID, a.ID, reason)
+			a.titled(), a.ID, a.ID, reason)
 	}
 
 	if len(list) == 0 {
