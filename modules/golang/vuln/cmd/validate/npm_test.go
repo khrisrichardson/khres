@@ -30,7 +30,9 @@ const (
 // lockVerdict on npm findings names the tool by its lock's directory and says
 // how its lock takes the fix, and ignores a crate's entry.
 func TestLockVerdict_Npm(t *testing.T) {
-	f := lockFinding{kind: npmKind, owner: prettier, id: ghsa1, dependency: "katex 0.16.47"}
+	f := lockFinding{
+		kind: npmKind, owner: prettier, id: ghsa1, dependency: "katex 0.16.47", standing: fixed,
+	}
 	crate := accepted{Crate: prettier, IDs: []string{ghsa1}, Reason: why}
 
 	err := described(lockVerdict(npmKind, []lockFinding{f}, []accepted{crate},

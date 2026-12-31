@@ -5,6 +5,7 @@ package main
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/golang/vuln/pkg/vex"
@@ -76,7 +77,7 @@ func TestVersionOfLock(t *testing.T) {
 
 	found := crateFindings([]pinnedCrate{old, latest},
 		map[pinnedCrate][]osv.Package{old: {ssl}, latest: {ssl}},
-		map[osv.Package]map[string][]string{ssl: {rsec1: {"0.10.70"}}})
+		map[osv.Package]map[string]standing{ssl: {rsec1: fixed}})
 	if len(found) != 2 {
 		t.Fatalf("crateFindings = %+v, want one for each version", found)
 	}
@@ -122,10 +123,66 @@ func TestVersionOfLock(t *testing.T) {
 	}
 }
 
+// What no version fixes is noted once of the two versions that lock it, until each is accepted.
+func TestVersionOfUnfixed(t *testing.T) {
+	const newer = "0.11.0"
+
+	one := lockFinding{
+		kind: crateKind, owner: taplo, version: taploVersion, id: rsec1, dependency: lockedSSL,
+	}
+	two := one
+	two.version = newer
+	judged := judgedLocks{found: []lockFinding{one, two}}
+
+	// A verdict says each once as well, and the versions to accept it at.
+	for _, standing := range []standing{fixed, refused} {
+		one.standing, two.standing = standing, standing
+
+		got := lockVerdict(crateKind, []lockFinding{one, two}, nil, "")
+		if len(got) != 1 || strings.Count(got[0].message, rsec1) != 1 ||
+			!strings.Contains(got[0].message, "@"+newer) {
+			t.Errorf("lockVerdict of standing %d = %+v, want one that says %s once, and accepts it at %s",
+				standing, got, rsec1, newer)
+		}
+	}
+
+	for name, tt := range map[string]struct {
+		says []string
+		want int
+	}{
+		"none":        {nil, 1},
+		"one of them": {[]string{"@" + newer}, 1},
+		"both":        {[]string{"@" + taploVersion, "@" + newer}, 0},
+	} {
+		products := make([]string, len(tt.says))
+		for i, version := range tt.says {
+			products[i] = crateKind.product(taplo) + version
+		}
+
+		acc, err := acceptedOf([]vex.Document{{
+			File: vexFile, Document: kept(statement(rsec1, products...)),
+		}})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		got := judged.unfixed(crateKind, acc)
+		if len(got) != tt.want {
+			t.Errorf("%s: unfixed = %+v, want %d notes", name, got, tt.want)
+		}
+
+		if len(got) == 1 && strings.Count(got[0].text, rsec1) != 1 {
+			t.Errorf("%s: unfixed says %q, want %s once", name, got[0].text, rsec1)
+		}
+	}
+}
+
 // A document that isn't the workspace's own list accepts for the version it names, and for no
 // product that it gives no version, since another project's file may have the same name.
 func TestVersionOfAnother(t *testing.T) {
-	crate := lockFinding{kind: crateKind, owner: taplo, version: version, id: rsec1}
+	crate := lockFinding{
+		kind: crateKind, owner: taplo, version: version, id: rsec1, standing: fixed,
+	}
 
 	for name, tt := range map[string]struct {
 		version       string

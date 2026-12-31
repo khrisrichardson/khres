@@ -23,6 +23,8 @@ const (
 	// ruleLockFixed is a crate or npm tool locking dependencies with
 	// vulnerabilities later versions fix.
 	ruleLockFixed = "lock-has-fixed"
+	// ruleLockRefused is a crate or npm tool locking a malicious release.
+	ruleLockRefused = "lock-has-malicious"
 	// rulePackageFixed is a Wolfi package with a vulnerability a later
 	// version fixes.
 	rulePackageFixed = "package-has-fixed"

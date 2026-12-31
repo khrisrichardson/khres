@@ -220,6 +220,12 @@ func plantedIn(source, ecosystem, name, rest string) string {
 `
 }
 
+// asMalicious returns planted, plantedIn's answer, with its record that of a malicious release,
+// which no version fixes.
+func asMalicious(planted string) string {
+	return strings.NewReplacer("PLANTED-", "MAL-", `, {"fixed": "`+nextFixed+`"}`, "").Replace(planted)
+}
+
 // notAsked is an advisories.json that was asked about nothing, and saysNotAsked what a check
 // that judges by it says.
 const (
@@ -317,6 +323,11 @@ func cratesControls(check workspaceCheck) []control.Control {
 			Want: outcome.Findings, At: "pkg:cargo/planted", Says: ruleLockFixed, Run: by(recorded),
 		},
 		{
+			Check: cratesCheck, Input: "a crate that locks a malicious release",
+			Want: outcome.Findings, At: "pkg:cargo/planted", Says: ruleLockRefused,
+			Run: by(asMalicious(recorded)),
+		},
+		{
 			Check: cratesCheck, Input: "a crate that advisories.json was not asked about",
 			Want: outcome.CouldNotRun, Says: saysNotAsked, Run: by(notAsked),
 		},
@@ -403,6 +414,11 @@ func npmControls(check workspaceCheck) []control.Control {
 			Check: npmCheck, Input: "a lock of a package that advisories.json has a fix of",
 			Want: outcome.Findings, At: "pkg:npm/" + name, Says: ruleLockFixed,
 			Run: by(plantedIn(npmSource, osv.Npm, name, "")),
+		},
+		{
+			Check: npmCheck, Input: "a lock of a malicious release",
+			Want: outcome.Findings, At: "pkg:npm/" + name, Says: ruleLockRefused,
+			Run: by(asMalicious(plantedIn(npmSource, osv.Npm, name, ""))),
 		},
 		{
 			Check: npmCheck, Input: "a lock of a package that advisories.json was not asked about",

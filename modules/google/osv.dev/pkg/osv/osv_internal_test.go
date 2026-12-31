@@ -717,3 +717,14 @@ func TestOfPackage(t *testing.T) {
 		t.Error("OfPackage with no client succeeded")
 	}
 }
+
+// A record is of a malicious release by the start of its ID alone.
+func TestIsMalicious(t *testing.T) {
+	for id, want := range map[string]bool{
+		"MAL-2025-46966": true, "GHSA-0000-MAL-0000": false, "MALICE-1": false, "": false,
+	} {
+		if got := IsMalicious(id); got != want {
+			t.Errorf("IsMalicious(%q) = %t, want %t", id, got, want)
+		}
+	}
+}

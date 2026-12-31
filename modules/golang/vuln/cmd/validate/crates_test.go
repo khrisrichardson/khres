@@ -19,26 +19,44 @@ const (
 	rsec1        = "RUSTSEC-1"
 	rsec2        = "RUSTSEC-2"
 	openssl      = "openssl"
+	// lockedSSL is a version of it that a crate locks.
+	lockedSSL = "openssl 0.10.66"
 )
 
-// crateFindings keeps a vulnerability a version above the locked one fixes,
-// compared as semantic versions, and leaves out one with no fix or a fix below.
+// crateFindings has each vulnerability of what a crate locks, with its standing: a version is
+// above the locked one as semantic versions are.
 func TestCrateFindings(t *testing.T) {
 	c := pinnedCrate{name: taplo, version: taploVersion}
 	ssl := osv.Package{Ecosystem: osv.CratesIO, Name: openssl, Version: "0.10.66"}
 	adler := osv.Package{Ecosystem: osv.CratesIO, Name: "adler", Version: "1.0.2"}
-	fixed := map[osv.Package]map[string][]string{
-		// 0.10.9 is below 0.10.66 as a version, but above it as a string.
-		ssl:   {rsec1: {"0.10.70"}, rsec2: {"0.10.9"}},
-		adler: {"RUSTSEC-3": nil},
+	older := osv.Package{Ecosystem: osv.CratesIO, Name: openssl, Version: "0.9.0"}
+	known := map[osv.Package]map[string]standing{
+		ssl:   {rsec1: fixed, rsec2: unfixed},
+		adler: {"RUSTSEC-3": unfixed},
+		older: {rsec1: unfixed, rsec2: refused},
 	}
-	got := crateFindings([]pinnedCrate{c}, map[pinnedCrate][]osv.Package{c: {ssl, adler}}, fixed)
 
-	want := []lockFinding{{
-		kind: crateKind, owner: taplo, version: taploVersion, id: rsec1, dependency: "openssl 0.10.66",
-	}}
-	if !slices.Equal(got, want) {
-		t.Errorf("crateFindings = %+v, want %+v", got, want)
+	want := []lockFinding{
+		{
+			kind: crateKind, owner: taplo, version: taploVersion, id: rsec1,
+			dependency: lockedSSL, standing: fixed,
+		},
+		{
+			kind: crateKind, owner: taplo, version: taploVersion, id: rsec2,
+			dependency: "openssl 0.9.0", standing: refused,
+		},
+		{
+			kind: crateKind, owner: taplo, version: taploVersion, id: "RUSTSEC-3",
+			dependency: "adler 1.0.2", standing: unfixed,
+		},
+	}
+
+	// The most pressing is kept, whichever comes first.
+	for _, locks := range [][]osv.Package{{ssl, adler, older}, {older, adler, ssl}} {
+		got := crateFindings([]pinnedCrate{c}, map[pinnedCrate][]osv.Package{c: locks}, known)
+		if !slices.Equal(got, want) {
+			t.Errorf("crateFindings = %+v, want %+v", got, want)
+		}
 	}
 }
 
@@ -46,10 +64,13 @@ func TestCrateFindings(t *testing.T) {
 // ID an entry lists that no finding has, and ignores a binary's entry and an
 // npm tool's.
 func TestLockVerdict(t *testing.T) {
-	f1 := lockFinding{kind: crateKind, owner: taplo, id: rsec1, dependency: "openssl 0.10.66"}
+	f1 := lockFinding{kind: crateKind, owner: taplo, id: rsec1, dependency: lockedSSL}
 	f2 := lockFinding{
 		kind: crateKind, owner: taplo, version: "0.9.3", id: rsec2, dependency: "tokio 1.36.0",
 	}
+	none, bad := f1, f2
+	f1.standing, f2.standing = fixed, fixed
+	none.standing, bad.standing = unfixed, refused
 	entry := func(ids ...string) accepted {
 		return accepted{Crate: taplo, IDs: ids, Reason: why, Kept: true}
 	}
@@ -74,6 +95,20 @@ func TestLockVerdict(t *testing.T) {
 			},
 		},
 		"no entry": {found: []lockFinding{f1}, want: []string{"RUSTSEC-1 in openssl 0.10.66"}},
+		"unfixed":  {found: []lockFinding{none}},
+		"unfixed and accepted": {
+			found: []lockFinding{none}, acc: []accepted{entry(rsec1)},
+		},
+		"malicious": {
+			found: []lockFinding{f1, bad},
+			want: []string{
+				"pkg:cargo/taplo-cli: " + ruleLockRefused, "(RUSTSEC-2 of tokio 1.36.0)",
+				"pkg:cargo/taplo-cli: " + ruleLockFixed, "(RUSTSEC-1 in openssl 0.10.66)",
+			},
+		},
+		"malicious and accepted": {
+			found: []lockFinding{bad}, acc: []accepted{entry(rsec2)},
+		},
 		"stale ID": {
 			found: []lockFinding{f1}, acc: []accepted{entry(rsec1, rsec2)},
 			want: []string{ruleAcceptanceOutlives, "no longer locks a dependency with RUSTSEC-2"},

@@ -42,11 +42,11 @@ var npmFiles = declaration.Files{
 	Network: true,
 }
 
-// Npm fails when an npm tool locks a package version that a later version fixes.
+// Npm fails when an npm tool locks a malicious release or a version that a later one fixes.
 //
-// A known vulnerability in such a package fails unless an OpenVEX statement of
-// the workspace accepts it for that tool: that a package the tool's
-// package-lock.json installs at its root, as pkg:npm/<name>, is not_affected,
+// A known vulnerability in such a package, or the record of such a release, fails unless
+// an OpenVEX statement of the workspace accepts it for that tool: that a package the
+// tool's package-lock.json installs at its root, as pkg:npm/<name>, is not_affected,
 // with why.
 //
 // An npm tool installs exactly what its package-lock.json locks, so Npm judges each
@@ -55,8 +55,9 @@ var npmFiles = declaration.Files{
 // or host may share its name with a public one, so no public database is asked about it
 // and a note names it as not judged. The workspace's advisories.json says which
 // vulnerabilities affect a package, and Npm reads no network. A package that the file was
-// not asked about ends it as could not run. Without the file it asks osv.dev. One no
-// version fixes yet does not fail. One a later version fixes clears when the tool's
+// not asked about ends it as could not run. Without the file it asks osv.dev. A
+// malicious release fails, fixed or not. A vulnerability no version fixes yet does not fail,
+// and a note names it. One a later version fixes clears when the tool's
 // module's overrides generator, which the weekly upgrade runs, overrides the version with
 // its fix, and its lock follows. A nightly run that fails here starts that upgrade early.
 // An accepted vulnerability fails once the tool's lock no longer has it, unless a package
@@ -96,14 +97,15 @@ func (*VulnValidate) Npm(ctx context.Context, ws *dagger.Workspace) error {
 			"run the tool's overrides generator, as the weekly upgrade does, "+
 				"so its lock takes the fix"))
 
-		return append(dated(judged.written), passedOver(judged.elsewhere)...), unjudged(judged.unasked)
+		return slices.Concat(dated(judged.written), judged.unfixed(npmKind, acc),
+			passedOver(judged.elsewhere)), unjudged(judged.unasked)
 	})
 }
 
 // npmFindings returns what is judged of each npm tool's lock in workspace: the
-// vulnerabilities a later version fixes in what each locks, by each package its lock
-// installs at its root. A lock whose every package is from another registry is not
-// examined, and its packages are elsewhere.
+// vulnerabilities of what each locks, by each package its lock installs at its root. A
+// lock whose every package is from another registry is not examined, and its packages
+// are elsewhere.
 func npmFindings(ctx context.Context, workspace tree.Tree) (*judgedLocks, error) {
 	locks, err := npmlock.In(ctx, workspace)
 	if err != nil {
@@ -182,7 +184,7 @@ func npmFindings(ctx context.Context, workspace tree.Tree) (*judgedLocks, error)
 
 	return &judgedLocks{
 		examined:  examined,
-		found:     lockFindings(npmKind, owners, locked, fixedIn(section, all)),
+		found:     lockFindings(npmKind, owners, locked, standingsIn(section, all)),
 		unasked:   answer.Unasked(versions),
 		elsewhere: elsewhere,
 		written:   writtenOn(answer),
