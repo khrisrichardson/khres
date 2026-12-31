@@ -5,12 +5,11 @@ package main
 
 import (
 	"reflect"
-	"slices"
 	"testing"
-	"unicode"
 
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 	"github.com/khrisrichardson/khres/modules/golang/vuln/pkg/vex"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration/declarationtest"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration/model"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/document"
@@ -109,10 +108,8 @@ func fixed() map[string][]string {
 	return map[string][]string{"TOMLKeys": {"i.k", "w", "y.z"}}
 }
 
-// TestRanges checks, for every kind of part this module reads a declaration of,
-// that what it owns of a file is where its ranges say: that each value has one, but
-// for those its owner may not change where they are, that no letter or digit
-// outside them may change, and that any inside them may. A kind with no sample here
+// TestRanges checks, for every kind of part this module reads a declaration of, that it
+// holds to declarationtest's rules on a file of its own. A kind with no sample here
 // fails, so none of this repository's gives values with no ranges.
 func TestRanges(t *testing.T) {
 	t.Parallel()
@@ -137,63 +134,8 @@ func TestRanges(t *testing.T) {
 			continue
 		}
 
-		was, err := s.part.Mask(s.contents)
-		if err != nil {
-			t.Fatalf("%s: %v", key, err)
-		}
-
-		if len(was.Values) == 0 {
-			t.Errorf("%s owns nothing of its sample", key)
-		}
-
-		for _, v := range was.Values {
-			ranged := slices.ContainsFunc(was.Ranges, func(r model.Range) bool { return r.Name == v.Name })
-			if ranged == slices.Contains(fixed()[key.Name], v.Name) {
-				t.Errorf("%s: the value %s has a range: %v", key, v.Name, ranged)
-			}
-		}
-
-		for _, r := range was.Ranges {
-			if !slices.ContainsFunc(was.Values, func(v model.Value) bool { return v.Name == r.Name }) {
-				t.Errorf("%s: the range %+v is of no value", key, r)
-			}
-		}
-
-		checkEdits(t, key.Name, s, was)
-	}
-}
-
-// checkEdits checks that each edit of one letter or digit of s, which was is masked,
-// is one its part may make just when it is inside a range.
-func checkEdits(t *testing.T, name string, s sample, was model.Masked) {
-	t.Helper()
-
-	for at, c := range s.contents {
-		if !unicode.IsLetter(c) && !unicode.IsDigit(c) {
-			continue
-		}
-
-		to := "8"
-		if c == '8' {
-			to = "7"
-		}
-
-		after := s.contents[:at] + to + s.contents[at+len(string(c)):]
-		inside := slices.ContainsFunc(was.Ranges, func(r model.Range) bool {
-			return r.From <= at && at < r.To
-		})
-
-		is, err := s.part.Mask(after)
-		may := err == nil && is.Text == was.Text
-
-		if may && !inside {
-			t.Errorf("%s may change %q at byte %d, outside its ranges:\n%s", name, c, at, after)
-		}
-
-		// An edit that leaves no such value, such as one of a version's v, is no
-		// edit of the value.
-		if !may && inside && err == nil && len(is.Values) == len(was.Values) {
-			t.Errorf("%s may not change %q at byte %d, inside its ranges:\n%s", name, c, at, after)
+		if err := declarationtest.Part(s.part, s.contents, fixed()[key.Name]...); err != nil {
+			t.Errorf("%s: %v", key, err)
 		}
 	}
 }
