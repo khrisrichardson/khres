@@ -106,6 +106,16 @@ type Entrypoint implements ModuleEntrypoint {
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("layout.go", 32, 46))
         )
         .withFunction(
+          function("Outside", typeDef.withKind(TypeDefKind.STRING_KIND))
+            .withDescription("Outside fails when a module of repository doesn't work in a workspace that holds nothing\nof that repository. It returns a Markdown table of the modules it ran.\n\nEverything else here runs a module in the repository it comes from, where a module that\nquietly depends on it passes. So this installs each module meant for others, one that\ncommit's dagger.toml names below modules, by its address at commit, in a workspace that\nholds one text file. It runs all the module's checks and generators there, and finds:\n\n  - a module that doesn't load;\n  - a check that plants what it judges and fails, as the module's controls do, each of\n    which gives a check an input that it must report, one that it must pass or one that it\n    can't judge;\n  - a module with other checks and none like that;\n  - a check or generator whose error names a file of the module's own repository;\n  - a generator that would write into the module's own directory, which isn't there.\n\nA check that ends could not run is as it must be, since the workspace gives it nothing to\njudge. So this says nothing of a generator that needs an input to write anything.\n\nIt is not a check, since commit has to be public before a module can be installed at it.")
+            .withCachePolicy(FunctionCachePolicy.PER_SESSION)
+            .withSourceMap(sourceMap("outside.go", 55, 1))
+            .withArg("repository", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The GitHub repository the modules are in, as owner/name.", sourceMap: sourceMap("outside.go", 58, 2))
+            .withArg("commit", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The commit to install them at, in full.", sourceMap: sourceMap("outside.go", 60, 2))
+            .withArg("only", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)).withOptional(true), description: "The names of the modules to run. All of them without any.", sourceMap: sourceMap("outside.go", 63, 2))
+            .withArg("nonce", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A value made for this one run, which its receipt repeats.", sourceMap: sourceMap("outside.go", 66, 2))
+        )
+        .withFunction(
           function("Pins", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Pins fails when a pin's marker cannot be read or disagrees with its setter.\n\nA pin's marker, # pin: <purl>, names the package its value is a version of,\nand its setter, # kpt-set: ${<source>}, where that version is looked up. A\nline that holds both must name one source in both, or the inventory read\nfrom the markers would list another package than the one the setter moves.\nEvery pin whose setter names a source has both, but the name of a release's\nfile, which follows from its version. So does every value a digest fixes whose\nsetter names a file of the workspace, such as the Dagger engine's image, whose\npurl the generator that writes it holds it to. A marker that names no package, or that stands\nbeside no value, is refused wherever it is, since a pin nobody can read\ngoes stale unseen.\n\nA value with neither is a pin all the same when a digest or a full commit\nfixes it: an image or a version at a sha256, a tag at a sha1, or a GitHub\nAction or a Dagger module at its commit. It must have a marker too, in every YAML, Go\nand TOML file but Go's tests, those .krmignore lists and the generated ones. A version alone\nlooks like any other string, so one with no marker is not found, and neither\nis a digest inside a longer text, such as a script. A pinned.go is the\nexception: it holds a module's pins and nothing else, so each of its strings\nmust have a marker.\n\nIts receipt examines each file that holds a marker, a setter or such a value\nand each pinned.go,\nand finds each line that breaks this.")
             .withSourceMap(sourceMap("pins.go", 54, 1))
@@ -116,6 +126,12 @@ type Entrypoint implements ModuleEntrypoint {
           function("Planted", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Planted fails when a check of this repository's own files misses a planted problem.\n\nIt fails too when one reports a planted input with no problem, or passes one it\ncannot judge.\n\nA check whose pattern no longer matches what it looks for finds nothing, which\nreads as files with no problem. So this runs each check that reads files alone, on\nplanted ones: some it must report, one it must pass, and one that must end could\nnot run. It does not read the workspace.\n\nIts receipt examines each of those checks, and finds each control that did not end\nas it must.")
             .withSourceMap(sourceMap("planted.go", 43, 1))
+            .withCheck
+        )
+        .withFunction(
+          function("PlantedOutside", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
+            .withDescription("PlantedOutside fails when Outside misses a planted fault.\n\nEach fault is a way for a module to depend on the repository it comes from. It fails too\nwhen Outside reports a module that works anywhere, or passes a repository with no module\nto run.\n\nEach planted module is a few lines, installed from the workspace itself, so it says\nnothing of whether a module can be fetched from GitHub.\n\nIts receipt examines Outside, by its DAG link, and finds each control that did not end\nas it must.")
+            .withSourceMap(sourceMap("planted_outside.go", 53, 1))
             .withCheck
         )
         .withFunction(
