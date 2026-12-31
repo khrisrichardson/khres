@@ -15,13 +15,13 @@ import (
 	"sync"
 
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/proxy"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	attributesdirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/attributes/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
 
 	"dagger/controller-gen-transform/internal/dagger"
 	controllergen "dagger/controller-gen-transform/internal/dagger/clients/controller-gen"
-	"dagger/controller-gen-transform/internal/dagger/clients/golang"
 )
 
 // ControllerGenTransform writes the workspace's CustomResourceDefinitions.
@@ -45,11 +45,12 @@ const (
 )
 
 // crdsFiles is what Crds reads, the Go modules whose types controller-gen reads
-// and .gitattributes, which says which Go files are generated, and the CRDs it
-// writes, each beside the API version it is of.
+// .gitattributes, which says which Go files are generated, and the update policy, which
+// says where Go reads modules, and the CRDs it writes, each beside the API version it is of.
 var crdsFiles = declaration.Files{
 	Inputs: []string{
 		declaration.AttributesFiles, module.GoSources, module.GoMods, module.GoSums,
+		proxy.File,
 	},
 	Outputs: []declaration.Output{{
 		Kind: declaration.Exclusive, Beside: "**/" + apiMarker, Paths: []string{crdFile},
@@ -86,6 +87,11 @@ func (*ControllerGenTransform) Crds(
 		return nil, err
 	}
 
+	g, err := toolchain(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+
 	controllerGen := controllergen.New().Ctr().File(binary)
 	changes := make([]*dagger.Changeset, len(packages))
 	errs := make([]error, len(packages))
@@ -93,8 +99,7 @@ func (*ControllerGenTransform) Crds(
 	var wg sync.WaitGroup
 	for i, pkg := range packages {
 		wg.Go(func() {
-			changes[i] = golang.New(golang.GolangOpts{Source: source}).
-				WithWorkDir(pkg).Ctr().
+			changes[i] = g.WithWorkDir(pkg).Ctr().
 				WithFile(onPath, controllerGen).
 				WithExec([]string{"go", "generate", "."}).
 				Directory(mount).

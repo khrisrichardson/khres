@@ -4,6 +4,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"slices"
 
@@ -79,8 +80,8 @@ func (m *GolangCommand) Container(
 		ctr = ctr.WithEnvVariable("GOFLAGS", "-json")
 	case verbMod:
 		ctr = ctr.
-			WithEnvVariable("GOPROXY", "https://proxy.golang.org,direct").
-			WithEnvVariable("GOSUMDB", "sum.golang.org")
+			WithEnvVariable(goProxy, cmp.Or(m.M.ModuleProxy, "https://proxy.golang.org,direct")).
+			WithEnvVariable(goSumDB, cmp.Or(m.M.ChecksumDatabase, "sum.golang.org"))
 	}
 
 	// With no arguments, test, vet, fmt and list cover every package.

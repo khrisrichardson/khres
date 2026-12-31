@@ -41,6 +41,10 @@ type ToolsValidate struct {
 	Private string
 	// PrivateModules are the private modules the caller gives, if any.
 	PrivateModules *dagger.Directory
+	// ModuleProxy says where the other modules are read, as GOPROXY does.
+	ModuleProxy string
+	// ChecksumDatabase is the one they are checked by, as GOSUMDB names it.
+	ChecksumDatabase string
 }
 
 // New returns the checks.
@@ -53,8 +57,19 @@ func New(
 	// needs no access to their hosts. One that is not there is fetched from its own.
 	// +optional
 	privateModules *dagger.Directory,
+	// Where to read the other modules, a value of GOPROXY, such as
+	// https://go.example.com/mirror: the one the update policy states, when it does.
+	// +optional
+	moduleProxy string,
+	// The checksum database to check them by, a value of GOSUMDB: the one the update
+	// policy states, when it does.
+	// +optional
+	checksumDatabase string,
 ) *ToolsValidate {
-	return &ToolsValidate{Private: private, PrivateModules: privateModules}
+	return &ToolsValidate{
+		Private: private, PrivateModules: privateModules,
+		ModuleProxy: moduleProxy, ChecksumDatabase: checksumDatabase,
+	}
 }
 
 // unreachableFiles is what Unreachable reads: the Go packages.
@@ -261,6 +276,9 @@ func (v *ToolsValidate) deadcodeIn(
 	return d.WithCtr(gotool.New(gotool.GolangOpts{Source: src}).WithWorkDir(t.Path).
 		WithPrivate(gotool.GolangWithPrivateOpts{
 			Patterns: v.Private, Modules: v.PrivateModules,
+		}).
+		WithModuleProxy(gotool.GolangWithModuleProxyOpts{
+			Proxy: v.ModuleProxy, ChecksumDatabase: v.ChecksumDatabase,
 		}).
 		Ctr().
 		WithFile(installed, d.Binary()).

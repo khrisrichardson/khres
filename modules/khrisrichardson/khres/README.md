@@ -880,9 +880,10 @@ it does not change by itself. What looks for a newer version asks On for the
 rules of its day.
 
 It also names the workspace's private Go modules, in Renovate's env option,
-since what looks a pin up must not ask a public host about one, and the mirrors
-of a public registry, in its registryAliases, since a public host may be asked
-about what is there.
+since what looks a pin up must not ask a public host about one, and there too
+the module proxies and the checksum database that Go asks in place of the public
+ones. And it names the mirrors of a public registry, in its registryAliases,
+since a public host may be asked about what is there.
 
 </details>
 
@@ -1010,8 +1011,8 @@ cd modules/khrisrichardson/khres/pkg && go test ./...
 | [`dagger check pins/advisories-age`](cmd/pins/advisoriesage.go#L54)                     | fails when advisories.json was written more than 14 days ago                    |
 | [`dagger check pins/held-fixes`](cmd/pins/heldfixes.go#L80)                             | fails when update-policy.yaml keeps a pin from the fix of a known vulnerability |
 | [`dagger check pins/planted`](cmd/pins/planted.go#L55)                                  | fails when a check of this module misses a planted problem                      |
-| [`dagger check pins/update-policy`](cmd/pins/updatepolicy.go#L63)                       | fails when update-policy.yaml has a rule that no pin or requirement matches     |
-| [`dagger generate --generator=pins/advisories -y`](cmd/pins/advisories.go#L58)          | writes advisories.json, the workspace's known vulnerabilities                   |
+| [`dagger check pins/update-policy`](cmd/pins/updatepolicy.go#L65)                       | fails when update-policy.yaml has a rule that no pin or requirement matches     |
+| [`dagger generate --generator=pins/advisories -y`](cmd/pins/advisories.go#L60)          | writes advisories.json, the workspace's known vulnerabilities                   |
 | [`dagger generate --generator=pins/floors -y`](cmd/pins/floors.go#L43)                  | raises every pin past its known vulnerabilities                                 |
 | [`dagger generate --generator=pins/server-versions -y`](cmd/pins/serverversions.go#L50) | keeps each client library at or behind the server that the workspace pins       |
 

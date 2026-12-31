@@ -40,7 +40,7 @@ func (r *Pins) WithGraphQLQuery(q *querybuilder.Selection) *Pins {
 // reconcile runs it only with --network, as the weekly upgrade does; the
 // nightly run writes it too, and starts the upgrade when a fix it lists since
 // raises a pin. Floors applies the file in every reconcile.
-func (r *Pins) Advisories(ws *Workspace) *Generator { // pins (../../advisories.go:58:1)
+func (r *Pins) Advisories(ws *Workspace) *Generator { // pins (../../advisories.go:60:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("advisories")
 	q = q.Arg("ws", ws)
@@ -136,8 +136,9 @@ func (r *Pins) Apply(ws *Workspace, report *File) *PinsApplied { // pins (../../
 // one that is held. Then nothing moves, and Reason names both.
 //
 // A private module, one that GOPRIVATE of update-policy.yaml's env names, stays too:
-// something else moves it, and no public host is asked about it.
-func (r *Pins) ApplyRequirements(ws *Workspace, report *File) *PinsApplied { // pins (../../appliedrequirements.go:47:1)
+// something else moves it, and no public host is asked about it. The others are read where
+// GOPROXY there says, and a note of the receipt says so when GOSUMDB there is off.
+func (r *Pins) ApplyRequirements(ws *Workspace, report *File) *PinsApplied { // pins (../../appliedrequirements.go:48:1)
 	assertNotNil("ws", ws)
 	assertNotNil("report", report)
 	q := r.query.Select("applyRequirements")
@@ -370,7 +371,8 @@ func (r *Pins) Lookup(ws *Workspace) *PinsLookedUp { // pins (../../lookup.go:99
 // replace directive reads from elsewhere is skipped, as is Dagger's Go SDK where
 // dagger.toml's targetVersion names its release. So is a private module, one that
 // GOPRIVATE of update-policy.yaml's env names, and one that a rule of it leaves to
-// something else by enabled: false: no public host is asked about either.
+// something else by enabled: false: no public host is asked about either. The others are read
+// where GOPROXY there says, and a note of the receipt says so when GOSUMDB there is off.
 func (r *Pins) LookupRequirements(ws *Workspace) *PinsLookedUp { // pins (../../lookuprequirements.go:52:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("lookupRequirements")
@@ -447,10 +449,12 @@ func (r *Pins) ServerVersions(ws *Workspace) *Generator { // pins (../../serverv
 // and a note of the receipt names it. A statement of the setting that names nothing in
 // the workspace, or a server at two versions, cannot be judged.
 //
+// A note of the receipt says so when the policy turns Go's checksum database off.
+//
 // Its receipt examines the policy, and the go.mod files where the setting names a client. It
 // finds each rule and each name in one that matches nothing. A workspace without a policy
 // has nothing to examine, so the check could not run there.
-func (r *Pins) UpdatePolicy(ws *Workspace) *Check { // pins (../../updatepolicy.go:63:1)
+func (r *Pins) UpdatePolicy(ws *Workspace) *Check { // pins (../../updatepolicy.go:65:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("updatePolicy")
 	q = q.Arg("ws", ws)

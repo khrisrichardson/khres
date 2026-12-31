@@ -56,6 +56,8 @@ var updatePolicyFiles = declaration.Files{
 // and a note of the receipt names it. A statement of the setting that names nothing in
 // the workspace, or a server at two versions, cannot be judged.
 //
+// A note of the receipt says so when the policy turns Go's checksum database off.
+//
 // Its receipt examines the policy, and the go.mod files where the setting names a client. It
 // finds each rule and each name in one that matches nothing. A workspace without a policy
 // has nothing to examine, so the check could not run there.
@@ -70,15 +72,7 @@ func updatePolicy(ctx context.Context, source tree.Tree, clients []string) error
 	run := outcome.NewRun("pins update-policy", version)
 
 	if err == nil {
-		var found []finding
-		if found, err = unmatchedRules(ctx, source); err == nil {
-			var checked *behind.Checked
-			if checked, err = behind.Check(ctx, source, clients); err == nil {
-				outcome.Reported(run, outcome.KindFile, append(checked.Files, policy.File)...)
-				judge(run, append(found, clientsAhead(checked)...))
-				noteUnjudged(run, checked.Unjudged)
-			}
-		}
+		err = judgePolicy(ctx, run, source, clients)
 	}
 
 	if err != nil {
@@ -88,6 +82,38 @@ func updatePolicy(ctx context.Context, source tree.Tree, clients []string) error
 	outcome.Record(ctx, run)
 
 	return outcome.Err(run)
+}
+
+// judgePolicy fills run with what is wrong with source's update policy, and with the clients
+// that the setting clients keeps behind a server, or returns why it could not judge them.
+func judgePolicy(
+	ctx context.Context, run *sarif.Run, source tree.Tree, clients []string,
+) error {
+	found, err := unmatchedRules(ctx, source)
+	if err != nil {
+		return err
+	}
+
+	checked, err := behind.Check(ctx, source, clients)
+	if err != nil {
+		return err
+	}
+
+	outcome.Reported(run, outcome.KindFile, append(checked.Files, policy.File)...)
+	judge(run, append(found, clientsAhead(checked)...))
+	noteUnjudged(run, checked.Unjudged)
+
+	contents, err := source.Contents(ctx, policy.File)
+	if err != nil {
+		return err
+	}
+
+	// A policy that can't be read is a finding by now.
+	if _, unread := policy.Read(contents); unread != nil {
+		return nil //nolint:nilerr // unmatchedRules has it as a finding
+	}
+
+	return noteUnverified(ctx, run, source)
 }
 
 // unmatchedRules returns a finding for each thing wrong with source's update policy: a

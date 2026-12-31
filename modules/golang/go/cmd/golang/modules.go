@@ -42,7 +42,8 @@ var moduleFiles = []string{"**/go.mod", "**/go.sum", "go.work", "go.work.sum"}
 // Modules returns the modules that the Go module in the working directory
 // needs, as go mod download fetches them, for WithModules. The step that fetches
 // them has the network, and holds the source's go.mod, go.sum and go.work files
-// and no other. It takes the private modules from where WithPrivate says.
+// and no other. It takes the private modules from where WithPrivate says,
+// and the others from where WithModuleProxy does.
 func (m *Golang) Modules(ctx context.Context) (*dagger.Directory, error) {
 	source := m.Source
 	if source == nil {
@@ -54,6 +55,10 @@ func (m *Golang) Modules(ctx context.Context) (*dagger.Directory, error) {
 
 	g, err := New(files).WithPrivate(ctx, m.Private, m.PrivateModules)
 	if err != nil {
+		return nil, err
+	}
+
+	if g, err = g.WithModuleProxy(m.ModuleProxy, m.ChecksumDatabase); err != nil {
 		return nil, err
 	}
 
@@ -74,9 +79,9 @@ func (m *Golang) WithModules(modules *dagger.Directory) *Golang {
 		// memory: a shared cache would hide a module this one's fetch left out.
 		WithMountedTemp(moduleCache, dagger.ContainerWithMountedTempOpts{Disk: true}).
 		WithMountedDirectory(moduleCache+downloads, modules).
-		WithEnvVariable("GOPROXY", "file://"+moduleCache+downloads).
+		WithEnvVariable(goProxy, "file://"+moduleCache+downloads).
 		// The private ones are there too, and GOPRIVATE would have Go ask their hosts.
 		WithEnvVariable(goPrivate, "").
 		// The step that fetched them checked them.
-		WithEnvVariable("GOSUMDB", "off"))
+		WithEnvVariable(goSumDB, "off"))
 }

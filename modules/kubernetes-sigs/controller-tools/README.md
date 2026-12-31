@@ -45,7 +45,7 @@ a workspace with none leaves this module out of its `dagger.toml`.
 | :--------------------------------------------------------------------------------------------- | :------------------------------------------------------------------- |
 | [`dagger call controller-gen --help`](cmd/controller-gen)                                      | lists the functions of `controller-gen`                              |
 | [`dagger call controller-gen-transform --help`](cmd/transform)                                 | lists the functions of `controller-gen-transform`                    |
-| [`dagger generate --generator=controller-gen-transform/crds -y`](cmd/transform/main.go#L67)    | writes every CustomResourceDefinition from its Go types              |
+| [`dagger generate --generator=controller-gen-transform/crds -y`](cmd/transform/main.go#L68)    | writes every CustomResourceDefinition from its Go types              |
 | [`dagger generate --generator=controller-gen/bindings -y`](cmd/controller-gen/bindings.go#L41) | regenerates commands.gen.go from the pinned controller-gen           |
 | `dagger generate --generator=controller-gen/wolfi-lock -y`                                     | writes apk.lock.json, the lock of the Wolfi packages pinned.go pins, |
 

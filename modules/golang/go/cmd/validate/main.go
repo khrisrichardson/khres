@@ -40,6 +40,10 @@ type GoValidate struct {
 	Private string
 	// PrivateModules are the private modules the caller gives, if any.
 	PrivateModules *dagger.Directory
+	// ModuleProxy says where the other modules are read, as GOPROXY does.
+	ModuleProxy string
+	// ChecksumDatabase is the one they are checked by, as GOSUMDB names it.
+	ChecksumDatabase string
 }
 
 // New returns the checks.
@@ -68,10 +72,19 @@ func New(
 	// needs no access to their hosts. One that is not there is fetched from its own.
 	// +optional
 	privateModules *dagger.Directory,
+	// Where to read the other modules, a value of GOPROXY, such as
+	// https://go.example.com/mirror: the one the update policy states, when it does.
+	// +optional
+	moduleProxy string,
+	// The checksum database to check them by, a value of GOSUMDB: the one the update
+	// policy states, when it does.
+	// +optional
+	checksumDatabase string,
 ) *GoValidate {
 	return &GoValidate{
 		EveryTest: everyTest, MaySkip: maySkip, Builds: builds,
 		Private: private, PrivateModules: privateModules,
+		ModuleProxy: moduleProxy, ChecksumDatabase: checksumDatabase,
 	}
 }
 
@@ -93,6 +106,7 @@ func (v *GoValidate) Modules(ctx context.Context, ws *dagger.Workspace) (*GoModu
 	return &GoModules{
 		Paths: paths, Root: root, EveryTest: v.EveryTest, MaySkip: v.MaySkip,
 		Private: v.Private, PrivateModules: v.PrivateModules,
+		ModuleProxy: v.ModuleProxy, ChecksumDatabase: v.ChecksumDatabase,
 	}, nil
 }
 
@@ -112,6 +126,10 @@ type GoModules struct {
 	Private string
 	// PrivateModules are the private modules the caller gives, if any.
 	PrivateModules *dagger.Directory
+	// ModuleProxy says where the other modules are read, as GOPROXY does.
+	ModuleProxy string
+	// ChecksumDatabase is the one they are checked by, as GOSUMDB names it.
+	ChecksumDatabase string
 }
 
 // Module returns the Go module at path.
@@ -125,6 +143,7 @@ func (m *GoModules) Module(ctx context.Context, path string) (*GoModule, error) 
 	return &GoModule{
 		Path: path, Source: source, EveryTest: m.EveryTest, MaySkip: m.MaySkip,
 		Private: m.Private, PrivateModules: m.PrivateModules,
+		ModuleProxy: m.ModuleProxy, ChecksumDatabase: m.ChecksumDatabase,
 	}, nil
 }
 
@@ -144,6 +163,10 @@ type GoModule struct {
 	Private string
 	// PrivateModules are the private modules the caller gives, if any.
 	PrivateModules *dagger.Directory
+	// ModuleProxy says where the other modules are read, as GOPROXY does.
+	ModuleProxy string
+	// ChecksumDatabase is the one they are checked by, as GOSUMDB names it.
+	ChecksumDatabase string
 }
 
 // Test fails when a test fails in the Go module, or its tests could not run.
@@ -212,7 +235,10 @@ func (m *GoModule) TestReport(
 // whose tests are given nonce when the caller made one.
 func (m *GoModule) testRun(ctx context.Context, nonce string) *sarif.Run {
 	g := gotool.New(gotool.GolangOpts{Source: m.Source}).WithWorkDir(m.Path).
-		WithPrivate(gotool.GolangWithPrivateOpts{Patterns: m.Private, Modules: m.PrivateModules})
+		WithPrivate(gotool.GolangWithPrivateOpts{Patterns: m.Private, Modules: m.PrivateModules}).
+		WithModuleProxy(gotool.GolangWithModuleProxyOpts{
+			Proxy: m.ModuleProxy, ChecksumDatabase: m.ChecksumDatabase,
+		})
 	g = g.WithModules(g.Modules())
 
 	// After the modules are fetched, which a new nonce leaves cached.

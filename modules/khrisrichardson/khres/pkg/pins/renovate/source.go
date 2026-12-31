@@ -33,10 +33,12 @@ type source struct {
 	undated bool
 }
 
-// images is the datasource of the images of a registry, and npm that of npm packages.
+// images is the datasource of the images of a registry, npm that of npm packages, and modules
+// that of Go modules.
 const (
-	images = "docker"
-	npm    = "npm"
+	images  = "docker"
+	npm     = "npm"
+	modules = "go"
 )
 
 // wolfi is the index of Wolfi's packages. Every architecture has the same versions.
@@ -45,15 +47,16 @@ const wolfi = "https://packages.wolfi.dev/os?arch=x86_64"
 // sourceOf returns where p is looked up, and why nowhere when it is. That is never at another
 // registry than the one its purl names, or says that it is downloaded from, where the same
 // name is another package. An npm package of another registry than npm's own is looked up
-// there when p has its Registry.
-func sourceOf(p *Pin) (source, error) {
+// there when p has its Registry. A Go module is looked up at proxies, those that the update
+// policy names, or at the public one.
+func sourceOf(p *Pin, proxies []policy.ModuleProxy) (source, error) {
 	if p.Module != "" {
 		if p.Untold != nil {
 			return source{}, p.Untold
 		}
 
 		return source{
-			registry: "proxy.golang.org", datasource: "go", name: p.Module, value: p.Version,
+			registry: moduleRegistry(proxies), datasource: modules, name: p.Module, value: p.Version,
 		}, nil
 	}
 
@@ -103,6 +106,36 @@ func sourceOf(p *Pin) (source, error) {
 	}
 
 	return source{}, fmt.Errorf("no registry Renovate reads has %s", p.Purl)
+}
+
+// moduleRegistry returns the host that answers of Go modules when proxies are asked: the first
+// of them, or the public one. Where none is, it is what Go calls that.
+func moduleRegistry(proxies []policy.ModuleProxy) string {
+	if hosts := proxyHosts(proxies); len(hosts) > 0 {
+		return hosts[0]
+	}
+
+	switch {
+	case len(proxies) == 0:
+		return "proxy.golang.org"
+	case proxies[0].Direct:
+		return "direct"
+	default:
+		return "off"
+	}
+}
+
+// proxyHosts returns the hosts of proxies, in their order.
+func proxyHosts(proxies []policy.ModuleProxy) []string {
+	var hosts []string
+
+	for _, proxy := range proxies {
+		if at, err := url.Parse(proxy.Address); err == nil && at.Host != "" {
+			hosts = append(hosts, at.Host)
+		}
+	}
+
+	return hosts
 }
 
 // elsewhereSource returns where p, a pin of the package name of kind, a purl's type, that is

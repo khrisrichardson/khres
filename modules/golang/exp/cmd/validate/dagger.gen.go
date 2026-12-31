@@ -46,18 +46,24 @@ func convertSlice[I any, O any](in []I, f func(I) O) []O {
 
 func (r ExpValidate) MarshalJSON() ([]byte, error) {
 	var concrete struct {
-		Private        string
-		PrivateModules *dagger.Directory
+		Private          string
+		PrivateModules   *dagger.Directory
+		ModuleProxy      string
+		ChecksumDatabase string
 	}
 	concrete.Private = r.Private
 	concrete.PrivateModules = r.PrivateModules
+	concrete.ModuleProxy = r.ModuleProxy
+	concrete.ChecksumDatabase = r.ChecksumDatabase
 	return json.Marshal(&concrete)
 }
 
 func (r *ExpValidate) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
-		Private        string
-		PrivateModules *dagger.Directory
+		Private          string
+		PrivateModules   *dagger.Directory
+		ModuleProxy      string
+		ChecksumDatabase string
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
@@ -65,6 +71,8 @@ func (r *ExpValidate) UnmarshalJSON(bs []byte) error {
 	}
 	r.Private = concrete.Private
 	r.PrivateModules = concrete.PrivateModules
+	r.ModuleProxy = concrete.ModuleProxy
+	r.ChecksumDatabase = concrete.ChecksumDatabase
 	return nil
 }
 
@@ -125,7 +133,21 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg privateModules", err))
 				}
 			}
-			return New(private, privateModules), nil
+			var moduleProxy string
+			if inputArgs["moduleProxy"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["moduleProxy"]), &moduleProxy)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg moduleProxy", err))
+				}
+			}
+			var checksumDatabase string
+			if inputArgs["checksumDatabase"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["checksumDatabase"]), &checksumDatabase)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg checksumDatabase", err))
+				}
+			}
+			return New(private, privateModules, moduleProxy, checksumDatabase), nil
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

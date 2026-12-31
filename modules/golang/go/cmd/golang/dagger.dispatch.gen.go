@@ -70,6 +70,7 @@ var functions = []functionSpec{
 	{Name: "withCtr", Receiver: "Golang", FnName: "WithCtr", Args: map[string]argumentSpec{"ctr": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "withEnv", Receiver: "Golang", FnName: "WithEnv", Args: map[string]argumentSpec{"name": {Required: true, Default: "", Encoding: "string"}, "value": {Required: true, Default: "", Encoding: "string"}}},
 	{Name: "withExec", Receiver: "Golang", FnName: "WithExec", Args: map[string]argumentSpec{"args": {Required: true, Default: "", Encoding: "json"}}},
+	{Name: "withModuleProxy", Receiver: "Golang", FnName: "WithModuleProxy", Args: map[string]argumentSpec{"proxy": {Required: false, Default: "", Encoding: "string"}, "checksumDatabase": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "withModules", Receiver: "Golang", FnName: "WithModules", Args: map[string]argumentSpec{"modules": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "withPrivate", Receiver: "Golang", FnName: "WithPrivate", Args: map[string]argumentSpec{"patterns": {Required: false, Default: "", Encoding: "string"}, "modules": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "withWorkDir", Receiver: "Golang", FnName: "WithWorkDir", Args: map[string]argumentSpec{"path": {Required: true, Default: "", Encoding: "string"}}},

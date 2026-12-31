@@ -25,7 +25,6 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/requirements"
 
 	"dagger/pins/internal/dagger"
-	gotool "dagger/pins/internal/dagger/clients/golang"
 	"dagger/pins/lookups"
 	"dagger/pins/updates"
 )
@@ -47,7 +46,8 @@ const goCommand = "go"
 // replace directive reads from elsewhere is skipped, as is Dagger's Go SDK where
 // dagger.toml's targetVersion names its release. So is a private module, one that
 // GOPRIVATE of update-policy.yaml's env names, and one that a rule of it leaves to
-// something else by enabled: false: no public host is asked about either.
+// something else by enabled: false: no public host is asked about either. The others are read
+// where GOPROXY there says, and a note of the receipt says so when GOSUMDB there is off.
 // +cache="session"
 func (p *Pins) LookupRequirements(
 	ctx context.Context, ws *dagger.Workspace,
@@ -64,6 +64,10 @@ func (p *Pins) LookupRequirements(
 	now := time.Now()
 
 	required, found, err := p.requirementsOf(ctx, source, now)
+	if err == nil {
+		err = noteUnverified(ctx, run, source)
+	}
+
 	if err != nil {
 		outcome.Failed(run, declaration.Explain(err))
 		outcome.Record(ctx, run)
@@ -107,7 +111,7 @@ func (p *Pins) requirementsOf(
 	rules = rules.On(now)
 	pins := requirementPins(all, targeted, rules)
 
-	listed, err := listVersions(ctx, pins, now)
+	listed, err := p.listVersions(ctx, pins, rules, now)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -144,10 +148,11 @@ func required(
 	return all, err == nil, err
 }
 
-// listVersions returns what Go lists of the module of each of pins that is looked up. now
+// listVersions returns what Go lists of the module of each of pins that is looked up, asking
+// where rules says. now
 // has a later run list them anew: Dagger keeps what a command printed.
-func listVersions(
-	ctx context.Context, pins []pinsrenovate.Pin, now time.Time,
+func (p *Pins) listVersions(
+	ctx context.Context, pins []pinsrenovate.Pin, rules *policy.Policy, now time.Time,
 ) (map[string]*requirements.Versions, error) {
 	modules := map[string]bool{}
 
@@ -163,7 +168,7 @@ func listVersions(
 
 	empty := core.NewDirectory().WithNewFile("go.mod", "module lookup\n")
 
-	listed, err := gotool.New(gotool.GolangOpts{Source: empty}).Ctr().
+	listed, err := p.toolchain(empty, rules).Ctr().
 		WithEnvVariable("LISTED_AT", now.UTC().Format(time.RFC3339Nano)).
 		WithExec(append([]string{goCommand, "list", "-m", "-e", "-versions", "-json"},
 			slices.Sorted(maps.Keys(modules))...)).

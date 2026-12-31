@@ -15,7 +15,7 @@ unit of systemd, or a direct requirement of a `go.mod`.
 
 | Generator                                       | What it does                                                                             |
 | :---------------------------------------------- | :--------------------------------------------------------------------------------------- |
-| [`pins/advisories`](advisories.go#L58)          | Advisories writes advisories.json, the workspace's known vulnerabilities                 |
+| [`pins/advisories`](advisories.go#L60)          | Advisories writes advisories.json, the workspace's known vulnerabilities                 |
 | [`pins/floors`](floors.go#L43)                  | Floors raises every pin past its known vulnerabilities                                   |
 | [`pins/server-versions`](serverversions.go#L50) | ServerVersions keeps each client library at or behind the server that the workspace pins |
 
@@ -32,7 +32,7 @@ unit of systemd, or a direct requirement of a `go.mod`.
 | [`pins/advisories-age`](advisoriesage.go#L54) | AdvisoriesAge fails when advisories.json was written more than 14 days ago                |
 | [`pins/held-fixes`](heldfixes.go#L80)         | HeldFixes fails when update-policy.yaml keeps a pin from the fix of a known vulnerability |
 | [`pins/planted`](planted.go#L55)              | Planted fails when a check of this module misses a planted problem                        |
-| [`pins/update-policy`](updatepolicy.go#L63)   | UpdatePolicy fails when update-policy.yaml has a rule that no pin or requirement matches  |
+| [`pins/update-policy`](updatepolicy.go#L65)   | UpdatePolicy fails when update-policy.yaml has a rule that no pin or requirement matches  |
 | `<generator>/stale`                           | Fails when the generator would change a committed file                                    |
 
 </details>
@@ -522,6 +522,20 @@ to whatever else moves it, `advisories` looks up no vulnerability of it, and
 `privateModules` setting names. The checks that download modules take the list
 as [a setting of their own](../../../../golang/go/README.md#private-modules).
 Dagger's Go SDK, which tidies the Dagger modules, does not read it.
+
+The same option says where the other modules are read, and which checksum
+database Go checks them by, in place of the public ones:
+
+```yaml
+env:
+  GOPROXY: https://go.example.com/mirror
+  GOSUMDB: sum.golang.org https://sum.example.com
+```
+
+`lookup-requirements`, `apply-requirements`, `advisories` and `go-generate` then
+read Go modules there. Each value has
+[the meaning that Go gives it](../../../../golang/go/README.md#a-module-proxy-of-your-own),
+and the checks take both as settings.
 
 ### A private npm registry
 

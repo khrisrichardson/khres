@@ -12,5 +12,8 @@ import (
 // private modules.
 func (v *GoValidate) toolchain(source *dagger.Directory) *gotool.Golang {
 	return gotool.New(gotool.GolangOpts{Source: source}).
-		WithPrivate(gotool.GolangWithPrivateOpts{Patterns: v.Private, Modules: v.PrivateModules})
+		WithPrivate(gotool.GolangWithPrivateOpts{Patterns: v.Private, Modules: v.PrivateModules}).
+		WithModuleProxy(gotool.GolangWithModuleProxyOpts{
+			Proxy: v.ModuleProxy, ChecksumDatabase: v.ChecksumDatabase,
+		})
 }

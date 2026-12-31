@@ -1304,3 +1304,48 @@ func TestAsked_Found_Module(t *testing.T) {
 		})
 	}
 }
+
+// The Go modules are the run of the first module proxy that the policy names, which may ask
+// each other one too, and of the public one when it names none. No other run asks them.
+func TestAsked_Hosts(t *testing.T) {
+	const (
+		public = "proxy.golang.org"
+		first  = "go.example.com"
+		second = "127.0.0.1:3000"
+		crates = "crates.io"
+	)
+
+	for proxies, want := range map[string][]string{
+		"": {public},
+		"https://go.example.com/mirror|http://127.0.0.1:3000,direct": {first, second},
+		"direct,https://" + first:                                    {"direct"},
+		"off":                                                        {"off"},
+	} {
+		asked := asking(t, "env: {GOPROXY: '"+proxies+"'}",
+			Pin{Module: "example.com/m", Pin: pinned(t, "pkg:golang/example.com/m", "v1.0.0").Pin},
+			pinned(t, "pkg:cargo/widget", "1.0.0"))
+
+		runs := map[string]bool{}
+		for i := range asked.Runs {
+			runs[asked.Runs[i].Registry] = true
+		}
+
+		if len(runs) != 2 || !runs[want[0]] || !runs[crates] {
+			t.Errorf("with GOPROXY %q the runs are of %v; want %s and %s", proxies, runs, want[0], crates)
+		}
+
+		for _, host := range want {
+			if images, named := asked.Registries()[host]; !named || images {
+				t.Errorf("with GOPROXY %q, %s is a registry: %t, with images: %t", proxies, host, named, images)
+			}
+		}
+
+		if got := asked.Hosts(want[0]); !slices.Equal(got, want) {
+			t.Errorf("with GOPROXY %q the Go modules' run may ask %v; want %v", proxies, got, want)
+		}
+
+		if got := asked.Hosts(crates); !slices.Equal(got, []string{crates}) {
+			t.Errorf("with GOPROXY %q the crates' run may ask %v; want %s alone", proxies, got, crates)
+		}
+	}
+}

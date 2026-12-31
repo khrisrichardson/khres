@@ -28,6 +28,9 @@ const (
 	privateVersion = "v1.0.0"
 	privateGoMod   = "module " + privateLibrary + "\n\ngo 1.24\n"
 
+	// mismatch is what Go says of a module that is not the one go.sum names.
+	mismatch = "checksum mismatch"
+
 	// failsWithAnswer is a test that fails when the library is the one that go.sum names.
 	failsWithAnswer = `package main
 
@@ -86,11 +89,11 @@ func privateControls() ([]control.Control, error) {
 		},
 		{
 			Check: testCheck, Input: "a private module that is not what go.sum says",
-			Want: outcome.CouldNotRun, Says: "checksum mismatch", Run: on(privateHost, changed),
+			Want: outcome.CouldNotRun, Says: mismatch, Run: on(privateHost, changed),
 		},
 		{
 			Check: testCheck, Input: "a changed private module with the right one's .ziphash",
-			Want: outcome.CouldNotRun, Says: "checksum mismatch", Run: on(privateHost, vouched),
+			Want: outcome.CouldNotRun, Says: mismatch, Run: on(privateHost, vouched),
 		},
 		{
 			Check: testCheck, Input: "a private module without the version required",

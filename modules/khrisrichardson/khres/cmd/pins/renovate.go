@@ -83,9 +83,10 @@ func (p *Pins) askAbout(
 	}
 
 	answers := answersTo(asked.Runs, func(run *pinsrenovate.Run) pinsrenovate.Answer {
-		npm := asked.NpmRegistries(run.Registry)
-
-		return p.answerOf(ctx, run, logins, tokens, npm, wanting[run.Registry])
+		return p.answerOf(ctx, run, &access{
+			logins: logins, tokens: tokens, npmRegistries: asked.NpmRegistries(run.Registry),
+			repository: wanting[run.Registry], hosts: asked.Hosts(run.Registry), goProxy: rules.Env.GoProxy,
+		})
 	})
 	found, problems := asked.Found(answers)
 
@@ -138,25 +139,42 @@ func answersTo(
 	return answers
 }
 
-// answerOf returns what Renovate says when it is asked run, with the login that logins has
-// to its registry, the token that tokens has to each of npmRegistries, those of it, and the
-// login that ctx has to repository, a Git repository of it that wants one, if any.
+// access is what a run of Renovate is given to ask its registry.
+type access struct {
+	// logins has the login to the registry, if any, and tokens the token to each of
+	// npmRegistries, those of it.
+	logins        *registryLogins
+	tokens        *npmTokens
+	npmRegistries []string
+	// repository is a Git repository of the registry that wants a login, if any.
+	repository string
+	// hosts are those that the run may ask at an internal address, and goProxy the value of
+	// GOPROXY that says where it reads Go modules, if any.
+	hosts   []string
+	goProxy string
+}
+
+// answerOf returns what Renovate says when it is asked run, with what given has, and the login
+// that ctx has to the Git repository of given.
 func (p *Pins) answerOf(
-	ctx context.Context, run *pinsrenovate.Run, logins *registryLogins,
-	tokens *npmTokens, npmRegistries []string, repository string,
+	ctx context.Context, run *pinsrenovate.Run, given *access,
 ) pinsrenovate.Answer {
 	source := core.NewDirectory().
 		WithNewFile(pinsrenovate.ConfigFile, run.Config).
 		WithNewFile(pinsrenovate.PackagesFile, run.Packages)
 
 	tool := renovate.New(source)
+	if given.goProxy != "" {
+		tool = tool.WithCtr(tool.Ctr().WithEnvVariable(policy.GoProxy, given.goProxy))
+	}
+
 	if p.GitHubToken != nil {
 		tool = tool.WithGitHubToken(p.GitHubToken)
 	}
 
 	var answer pinsrenovate.Answer
 
-	username, password, ok, err := logins.of(run.Registry)
+	username, password, ok, err := given.logins.of(run.Registry)
 	if err != nil {
 		answer.Err = err
 
@@ -167,8 +185,8 @@ func (p *Pins) answerOf(
 		tool = tool.WithLogin(run.Registry, username, password)
 	}
 
-	for _, address := range npmRegistries {
-		token, known, tokenErr := tokens.secret(address)
+	for _, address := range given.npmRegistries {
+		token, known, tokenErr := given.tokens.secret(address)
 		if tokenErr != nil {
 			answer.Err = tokenErr
 
@@ -180,7 +198,7 @@ func (p *Pins) answerOf(
 		}
 	}
 
-	if username, password, ok, err = gitLoginsOf(ctx).login(ctx, repository); err != nil {
+	if username, password, ok, err = gitLoginsOf(ctx).login(ctx, given.repository); err != nil {
 		answer.Err = err
 
 		return answer
@@ -194,8 +212,12 @@ func (p *Pins) answerOf(
 		tool = tool.WithRegistryCertificates(p.RegistryCertificates)
 	}
 
-	// A marker names this host, so it may be at an internal address.
-	looked := tool.WithInternalHost(run.Registry).Lookup()
+	// A marker or the policy names these hosts, so each may be at an internal address.
+	for _, host := range given.hosts {
+		tool = tool.WithInternalHost(host)
+	}
+
+	looked := tool.Lookup()
 
 	if answer.Log, err = looked.Log().Contents(ctx); err != nil {
 		answer.Err = declaration.Explain(err)

@@ -42,7 +42,7 @@ type functionSpec struct {
 }
 
 var functions = []functionSpec{
-	{Name: "toolsValidate", Receiver: "ToolsValidate", FnName: "", Args: map[string]argumentSpec{"private": {Required: false, Default: "", Encoding: "string"}, "privateModules": {Required: false, Default: "", Encoding: "string"}}},
+	{Name: "toolsValidate", Receiver: "ToolsValidate", FnName: "", Args: map[string]argumentSpec{"private": {Required: false, Default: "", Encoding: "string"}, "privateModules": {Required: false, Default: "", Encoding: "string"}, "moduleProxy": {Required: false, Default: "", Encoding: "string"}, "checksumDatabase": {Required: false, Default: "", Encoding: "string"}}},
 	{Name: "planted", Receiver: "ToolsValidate", FnName: "Planted", Args: map[string]argumentSpec{}},
 	{Name: "unreachable", Receiver: "ToolsValidate", FnName: "Unreachable", Args: map[string]argumentSpec{"ws": {Required: false, Default: "", Encoding: "string"}}},
 }

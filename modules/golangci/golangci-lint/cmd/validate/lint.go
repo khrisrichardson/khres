@@ -152,7 +152,10 @@ func (m *GoModule) toolchain(
 	lint *golangcilint.GolangciLint, nonce string,
 ) (*gotool.Golang, *core.Container) {
 	g := gotool.New(gotool.GolangOpts{Source: m.Source}).WithWorkDir(m.Path).
-		WithPrivate(gotool.GolangWithPrivateOpts{Patterns: m.Private, Modules: m.PrivateModules})
+		WithPrivate(gotool.GolangWithPrivateOpts{Patterns: m.Private, Modules: m.PrivateModules}).
+		WithModuleProxy(gotool.GolangWithModuleProxyOpts{
+			Proxy: m.ModuleProxy, ChecksumDatabase: m.ChecksumDatabase,
+		})
 	modules := g.Modules()
 
 	return g.WithModules(modules),

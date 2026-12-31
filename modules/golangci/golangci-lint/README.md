@@ -184,7 +184,7 @@ stop it then.
 | [`dagger call golangci-lint-transform --help`](cmd/transform)                                  | lists the functions of `golangci-lint-transform`                       |
 | [`dagger call golangci-lint-validate --help`](cmd/validate)                                    | lists the functions of `golangci-lint-validate`                        |
 | [`dagger check golangci-lint-validate/configured`](cmd/validate/configured.go#L60)             | fails when a linter that needs settings is on without them             |
-| [`dagger check golangci-lint-validate/modules/lint`](cmd/validate/main.go#L124)                | fails when golangci-lint reports anything in the module, or cannot run |
+| [`dagger check golangci-lint-validate/modules/lint`](cmd/validate/main.go#L149)                | fails when golangci-lint reports anything in the module, or cannot run |
 | [`dagger check golangci-lint-validate/modules/suppressions`](cmd/validate/suppressions.go#L51) | fails when a //nolint comment meant to be temporary is past its date   |
 | [`dagger check golangci-lint-validate/planted`](cmd/validate/planted.go#L66)                   | fails when a check of this module misses a planted problem             |
 | [`dagger generate --generator=golangci-lint-transform/format -y`](cmd/transform/main.go#L57)   | runs golangci-lint's formatters on every hand-written Go file          |

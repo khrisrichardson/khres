@@ -46,21 +46,27 @@ func convertSlice[I any, O any](in []I, f func(I) O) []O {
 
 func (r VulnValidate) MarshalJSON() ([]byte, error) {
 	var concrete struct {
-		Database       *dagger.Directory
-		Private        string
-		PrivateModules *dagger.Directory
+		Database         *dagger.Directory
+		Private          string
+		PrivateModules   *dagger.Directory
+		ModuleProxy      string
+		ChecksumDatabase string
 	}
 	concrete.Database = r.Database
 	concrete.Private = r.Private
 	concrete.PrivateModules = r.PrivateModules
+	concrete.ModuleProxy = r.ModuleProxy
+	concrete.ChecksumDatabase = r.ChecksumDatabase
 	return json.Marshal(&concrete)
 }
 
 func (r *VulnValidate) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
-		Database       *dagger.Directory
-		Private        string
-		PrivateModules *dagger.Directory
+		Database         *dagger.Directory
+		Private          string
+		PrivateModules   *dagger.Directory
+		ModuleProxy      string
+		ChecksumDatabase string
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
@@ -69,6 +75,8 @@ func (r *VulnValidate) UnmarshalJSON(bs []byte) error {
 	r.Database = concrete.Database
 	r.Private = concrete.Private
 	r.PrivateModules = concrete.PrivateModules
+	r.ModuleProxy = concrete.ModuleProxy
+	r.ChecksumDatabase = concrete.ChecksumDatabase
 	return nil
 }
 
@@ -134,27 +142,33 @@ func (r *Fix) UnmarshalJSON(bs []byte) error {
 
 func (r GoModules) MarshalJSON() ([]byte, error) {
 	var concrete struct {
-		Paths          []string
-		Root           *dagger.Directory
-		Database       *dagger.Directory
-		Private        string
-		PrivateModules *dagger.Directory
+		Paths            []string
+		Root             *dagger.Directory
+		Database         *dagger.Directory
+		Private          string
+		PrivateModules   *dagger.Directory
+		ModuleProxy      string
+		ChecksumDatabase string
 	}
 	concrete.Paths = r.Paths
 	concrete.Root = r.Root
 	concrete.Database = r.Database
 	concrete.Private = r.Private
 	concrete.PrivateModules = r.PrivateModules
+	concrete.ModuleProxy = r.ModuleProxy
+	concrete.ChecksumDatabase = r.ChecksumDatabase
 	return json.Marshal(&concrete)
 }
 
 func (r *GoModules) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
-		Paths          []string
-		Root           *dagger.Directory
-		Database       *dagger.Directory
-		Private        string
-		PrivateModules *dagger.Directory
+		Paths            []string
+		Root             *dagger.Directory
+		Database         *dagger.Directory
+		Private          string
+		PrivateModules   *dagger.Directory
+		ModuleProxy      string
+		ChecksumDatabase string
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
@@ -165,6 +179,8 @@ func (r *GoModules) UnmarshalJSON(bs []byte) error {
 	r.Database = concrete.Database
 	r.Private = concrete.Private
 	r.PrivateModules = concrete.PrivateModules
+	r.ModuleProxy = concrete.ModuleProxy
+	r.ChecksumDatabase = concrete.ChecksumDatabase
 	return nil
 }
 
@@ -230,27 +246,33 @@ func (r *PrebuiltPackage) UnmarshalJSON(bs []byte) error {
 
 func (r GoModule) MarshalJSON() ([]byte, error) {
 	var concrete struct {
-		Path           string
-		Source         *dagger.Directory
-		Database       *dagger.Directory
-		Private        string
-		PrivateModules *dagger.Directory
+		Path             string
+		Source           *dagger.Directory
+		Database         *dagger.Directory
+		Private          string
+		PrivateModules   *dagger.Directory
+		ModuleProxy      string
+		ChecksumDatabase string
 	}
 	concrete.Path = r.Path
 	concrete.Source = r.Source
 	concrete.Database = r.Database
 	concrete.Private = r.Private
 	concrete.PrivateModules = r.PrivateModules
+	concrete.ModuleProxy = r.ModuleProxy
+	concrete.ChecksumDatabase = r.ChecksumDatabase
 	return json.Marshal(&concrete)
 }
 
 func (r *GoModule) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
-		Path           string
-		Source         *dagger.Directory
-		Database       *dagger.Directory
-		Private        string
-		PrivateModules *dagger.Directory
+		Path             string
+		Source           *dagger.Directory
+		Database         *dagger.Directory
+		Private          string
+		PrivateModules   *dagger.Directory
+		ModuleProxy      string
+		ChecksumDatabase string
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
@@ -261,6 +283,8 @@ func (r *GoModule) UnmarshalJSON(bs []byte) error {
 	r.Database = concrete.Database
 	r.Private = concrete.Private
 	r.PrivateModules = concrete.PrivateModules
+	r.ModuleProxy = concrete.ModuleProxy
+	r.ChecksumDatabase = concrete.ChecksumDatabase
 	return nil
 }
 
@@ -668,7 +692,21 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg privateModules", err))
 				}
 			}
-			return New(database, private, privateModules), nil
+			var moduleProxy string
+			if inputArgs["moduleProxy"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["moduleProxy"]), &moduleProxy)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg moduleProxy", err))
+				}
+			}
+			var checksumDatabase string
+			if inputArgs["checksumDatabase"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["checksumDatabase"]), &checksumDatabase)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg checksumDatabase", err))
+				}
+			}
+			return New(database, private, privateModules, moduleProxy, checksumDatabase), nil
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

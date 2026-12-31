@@ -90,6 +90,8 @@ type Asked struct {
 	// dated is true of a pin that waits for a release with a date, though its source gives
 	// none: it has an age to wait for, and the policy does not say that it may move without.
 	dated []bool
+	// proxies are the module proxies that the policy names, if any.
+	proxies []policy.ModuleProxy
 }
 
 // configuration is Renovate's, with the options used here.
@@ -173,12 +175,19 @@ func Ask(pins []Pin, rules *policy.Policy) (*Asked, error) {
 	}
 	of := map[string][]int{}
 
+	if rules.Env.GoProxy != "" {
+		var err error
+		if a.proxies, err = policy.ModuleProxies(rules.Env.GoProxy); err != nil {
+			return nil, fmt.Errorf("%s: %w", policy.GoProxy, err)
+		}
+	}
+
 	for i := range pins {
 		if pins[i].Follows != "" || pins[i].Elsewhere != "" {
 			continue
 		}
 
-		a.sources[i], a.unasked[i] = sourceOf(&pins[i])
+		a.sources[i], a.unasked[i] = sourceOf(&pins[i], a.proxies)
 		if a.unasked[i] == nil {
 			of[a.sources[i].registry] = append(of[a.sources[i].registry], i)
 		}
@@ -296,10 +305,32 @@ func (a *Asked) Registries() map[string]bool {
 			continue
 		}
 
-		registries[from.registry] = registries[from.registry] || from.datasource == images
+		for _, host := range a.Hosts(from.registry) {
+			registries[host] = registries[host] || from.datasource == images
+		}
 	}
 
 	return registries
+}
+
+// Hosts returns the hosts that the run of registry is meant to ask: registry itself, and for
+// one of Go modules each module proxy that the policy names.
+func (a *Asked) Hosts(registry string) []string {
+	hosts := []string{registry}
+
+	for i := range a.sources {
+		if a.sources[i].datasource != modules || a.sources[i].registry != registry {
+			continue
+		}
+
+		for _, host := range proxyHosts(a.proxies) {
+			if !slices.Contains(hosts, host) {
+				hosts = append(hosts, host)
+			}
+		}
+	}
+
+	return hosts
 }
 
 // run returns what registry is asked about the pins at.
