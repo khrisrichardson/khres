@@ -20,19 +20,35 @@ import (
 )
 
 // release verifies the Sigstore bundle published beside a release asset against the
-// pinned digest and the first rule that governs the asset's repository. The bundle
+// pinned digest and each rule that governs the asset's repository. The bundle
 // itself needs no pin: it is checked against that digest and Sigstore's trusted
 // root. With no rule, it names the bundle's signer, the rule to add once the signer
 // is the one the project says it is.
 func (v *verifier) release(ctx context.Context, rules []policy.Rule, a *asset.Asset) error {
-	r, ok := policy.Match(rules, a.Repository())
+	governing := policy.Governors(rules, a.Repository())
+	if len(governing) == 0 {
+		return v.releaseBy(ctx, policy.Rule{}, false, a)
+	}
 
+	var errs []error
+	for _, r := range governing {
+		errs = append(errs, v.releaseBy(ctx, r, true, a))
+	}
+
+	return errors.Join(errs...)
+}
+
+// releaseBy verifies a as release does, against r, once, or against no rule when governed is
+// false.
+func (v *verifier) releaseBy(
+	ctx context.Context, r policy.Rule, governed bool, a *asset.Asset,
+) error {
 	k := key(r, a.URL()+"@"+a.Digest)
 	if err, seen := v.checked[k]; seen {
 		return err
 	}
 
-	err := v.verifyRelease(ctx, r, ok, a)
+	err := v.verifyRelease(ctx, r, governed, a)
 	if err != nil {
 		err = fmt.Errorf("%s: %w", a.URL(), err)
 	}

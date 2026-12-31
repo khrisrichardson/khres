@@ -31,7 +31,7 @@ type UnverifiedPin struct {
 }
 
 // Unverified returns the setters, of those named, whose values in source pin
-// an image or a GitHub release asset that the first rule governing it rejects,
+// an image or a GitHub release asset that a rule governing it rejects,
 // as Signatures verifies it. A pin transformer asks before it moves a pin, so
 // that a release its rule rejects, such as one published unsigned, is not
 // pinned. A value whose template writes an image around its setters, as
@@ -94,8 +94,8 @@ func (v *CosignValidate) Unverified(
 	return out, nil
 }
 
-// ImageRejection returns why the first rule of source that governs image
-// rejects it, or nothing when that rule accepts it, as Signatures verifies it.
+// ImageRejection returns why a rule of source that governs image
+// rejects it, or nothing when each accepts it, as Signatures verifies it.
 //
 // An image no rule governs is rejected, as Signatures rejects it. It fails when
 // the image cannot be verified, such as when its registry cannot be reached,
@@ -126,8 +126,8 @@ func (v *CosignValidate) ImageRejection(
 	return rejection(newVerifier().pinnedRef(ctx, rules, policy.Repository(image), image))
 }
 
-// ReleaseFileRejection returns why the first rule of source that governs a file
-// of a GitHub release rejects it, or nothing when that rule accepts it, as
+// ReleaseFileRejection returns why a rule of source that governs a file
+// of a GitHub release rejects it, or nothing when each accepts it, as
 // Signatures verifies it.
 //
 // It says what ImageRejection says of an image, and fails when it does: a file no
@@ -161,8 +161,8 @@ func (*CosignValidate) ReleaseFileRejection(
 	}))
 }
 
-// ArchiveRejection returns why the first rule of source that governs an archive
-// released outside GitHub rejects it, or nothing when that rule accepts it, as
+// ArchiveRejection returns why a rule of source that governs an archive
+// released outside GitHub rejects it, or nothing when each accepts it, as
 // Signatures verifies it: only a rule that skips it does, since its host publishes
 // no Sigstore bundle beside it.
 //

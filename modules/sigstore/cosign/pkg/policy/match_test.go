@@ -4,6 +4,7 @@
 package policy_test
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -25,14 +26,14 @@ func TestMatch(t *testing.T) {
 		{Image: siderolab, Deny: true},
 		{Image: nginx, Skip: true},
 		{Image: "library/alpine*", Deny: true},
-		{Image: "ghcr.io/*", Skip: true},
+		{Image: anyGitHub, Skip: true},
 	}
 	for image, want := range map[string]string{
 		"registry.k8s.io/kube-apiserver:v1.37.3":              k8s,
 		"registry.k8s.io/kube-apiserver@sha256:0123":          k8s,
 		"ghcr.io/siderolabs/kubelet:v1.37.3":                  siderolab,
 		"GHCR.io/siderolabs/kubelet:v1.37.3":                  siderolab,
-		"ghcr.io/other/tool:v1":                               "ghcr.io/*",
+		"ghcr.io/other/tool:v1":                               anyGitHub,
 		"nginx:latest":                                        nginx,
 		"index.docker.io/library/nginx:1":                     nginx,
 		"alpine:3.23":                                         "",
@@ -48,6 +49,44 @@ func TestMatch(t *testing.T) {
 
 		if got != want {
 			t.Errorf("Match(%q) = %q, want %q", image, got, want)
+		}
+	}
+}
+
+// anyGitHub is a pattern that every image of GitHub's registry matches.
+const anyGitHub = "ghcr.io/*"
+
+// Each file's first rule governs an image, a skip only when no other file asks more of it, and
+// the order the files are read in changes nothing.
+func TestGovernors(t *testing.T) {
+	const image = "ghcr.io/o/x"
+
+	const nodes, own = "nodes.yaml", "own.yaml"
+
+	skipsAll := policy.Rule{Image: anyGitHub, Skip: true, File: nodes, Line: 1}
+	signs := policy.Rule{Image: image, File: nodes, Line: 2}
+	ownSigns := policy.Rule{Image: "ghcr.io/o/*", File: own, Line: 1}
+	ownDenies := policy.Rule{Image: image, Deny: true, File: own, Line: 2}
+	ownSkips := policy.Rule{Image: image, Skip: true, File: own, Line: 3}
+
+	type rules = []policy.Rule
+
+	for name, tt := range map[string]struct{ nodes, own, want rules }{
+		"none":                     {},
+		"one file, its first":      {rules{skipsAll, signs}, nil, rules{skipsAll}},
+		"two signers":              {rules{signs}, rules{ownSigns}, rules{signs, ownSigns}},
+		"a skip beside a signer":   {rules{skipsAll}, rules{ownSigns}, rules{ownSigns}},
+		"a skip beside a refusal":  {rules{skipsAll}, rules{ownDenies}, rules{ownDenies}},
+		"a signer after its skip":  {rules{skipsAll, signs}, rules{ownSigns}, rules{ownSigns}},
+		"two skips":                {rules{skipsAll}, rules{ownSkips}, rules{skipsAll, ownSkips}},
+		"a rule for another image": {rules{{Image: "quay.io/*", File: nodes}}, nil, nil},
+	} {
+		for _, read := range []rules{
+			slices.Concat(tt.nodes, tt.own), slices.Concat(tt.own, tt.nodes),
+		} {
+			if got := policy.Governors(read, image+":v1"); !slices.Equal(got, tt.want) {
+				t.Errorf("%s: Governors(%+v) = %+v; want %+v", name, read, got, tt.want)
+			}
 		}
 	}
 }

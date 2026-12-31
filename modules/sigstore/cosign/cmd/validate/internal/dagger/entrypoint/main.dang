@@ -48,7 +48,7 @@ type Entrypoint implements ModuleEntrypoint {
       typeDef.withObject("CosignValidate", description: "CosignValidate checks signatures with cosign's verification code.", sourceMap: sourceMap("main.go", 32, 6))
         .withFunction(
           function("ArchiveRejection", typeDef.withKind(TypeDefKind.STRING_KIND))
-            .withDescription("ArchiveRejection returns why the first rule of source that governs an archive\nreleased outside GitHub rejects it, or nothing when that rule accepts it, as\nSignatures verifies it: only a rule that skips it does, since its host publishes\nno Sigstore bundle beside it.\n\nIt says what ImageRejection says of an image: an archive no rule governs is\nrejected.")
+            .withDescription("ArchiveRejection returns why a rule of source that governs an archive\nreleased outside GitHub rejects it, or nothing when each accepts it, as\nSignatures verifies it: only a rule that skips it does, since its host publishes\nno Sigstore bundle beside it.\n\nIt says what ImageRejection says of an image: an archive no rule governs is\nrejected.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)
             .withSourceMap(sourceMap("hold.go", 172, 1))
             .withArg("source", typeDef.withObject("Directory"), description: "The workspace's policy files, and .gitattributes.", sourceMap: sourceMap("hold.go", 175, 2))
@@ -56,7 +56,7 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("ImageRejection", typeDef.withKind(TypeDefKind.STRING_KIND))
-            .withDescription("ImageRejection returns why the first rule of source that governs image\nrejects it, or nothing when that rule accepts it, as Signatures verifies it.\n\nAn image no rule governs is rejected, as Signatures rejects it. It fails when\nthe image cannot be verified, such as when its registry cannot be reached,\nsince what was not read is neither accepted nor rejected. A lookup that moves\na pin to a new image asks before it does.")
+            .withDescription("ImageRejection returns why a rule of source that governs image\nrejects it, or nothing when each accepts it, as Signatures verifies it.\n\nAn image no rule governs is rejected, as Signatures rejects it. It fails when\nthe image cannot be verified, such as when its registry cannot be reached,\nsince what was not read is neither accepted nor rejected. A lookup that moves\na pin to a new image asks before it does.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)
             .withSourceMap(sourceMap("hold.go", 105, 1))
             .withArg("source", typeDef.withObject("Directory"), description: "The workspace's policy files, and .gitattributes.", sourceMap: sourceMap("hold.go", 108, 2))
@@ -70,7 +70,7 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("ReleaseFileRejection", typeDef.withKind(TypeDefKind.STRING_KIND))
-            .withDescription("ReleaseFileRejection returns why the first rule of source that governs a file\nof a GitHub release rejects it, or nothing when that rule accepts it, as\nSignatures verifies it.\n\nIt says what ImageRejection says of an image, and fails when it does: a file no\nrule governs is rejected, and one that could not be verified is neither.")
+            .withDescription("ReleaseFileRejection returns why a rule of source that governs a file\nof a GitHub release rejects it, or nothing when each accepts it, as\nSignatures verifies it.\n\nIt says what ImageRejection says of an image, and fails when it does: a file no\nrule governs is rejected, and one that could not be verified is neither.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)
             .withSourceMap(sourceMap("hold.go", 136, 1))
             .withArg("source", typeDef.withObject("Directory"), description: "The workspace's policy files, and .gitattributes.", sourceMap: sourceMap("hold.go", 139, 2))
@@ -95,7 +95,7 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Unverified", typeDef.withListOf(typeDef.withObject("UnverifiedPin")))
-            .withDescription("Unverified returns the setters, of those named, whose values in source pin\nan image or a GitHub release asset that the first rule governing it rejects,\nas Signatures verifies it. A pin transformer asks before it moves a pin, so\nthat a release its rule rejects, such as one published unsigned, is not\npinned. A value whose template writes an image around its setters, as\nregistry.k8s.io/kube-apiserver:${https://github.com/kubernetes/kubernetes.git}\ndoes, counts against each setter it names.")
+            .withDescription("Unverified returns the setters, of those named, whose values in source pin\nan image or a GitHub release asset that a rule governing it rejects,\nas Signatures verifies it. A pin transformer asks before it moves a pin, so\nthat a release its rule rejects, such as one published unsigned, is not\npinned. A value whose template writes an image around its setters, as\nregistry.k8s.io/kube-apiserver:${https://github.com/kubernetes/kubernetes.git}\ndoes, counts against each setter it names.")
             .withSourceMap(sourceMap("hold.go", 40, 1))
             .withArg("source", typeDef.withObject("Directory"), description: "The workspace's pins and the policy files, as they would be.", sourceMap: sourceMap("hold.go", 43, 2))
             .withArg("names", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), description: "The setters to verify the values of.", sourceMap: sourceMap("hold.go", 45, 2))
