@@ -173,3 +173,85 @@ func TestSHA256Fails(t *testing.T) {
 		t.Errorf("SHA256 of a 404 = %v, want ErrNotFound", err)
 	}
 }
+
+// An Authorization goes to the address asked and to where that server redirects on itself,
+// and not to another host, port or scheme, while the client's own rule for redirects holds.
+func TestGet_Authorization(t *testing.T) {
+	const login, header = "Bearer planted", "Authorization"
+
+	says := func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get(header) == login {
+			_, _ = io.WriteString(w, login)
+		}
+	}
+
+	other := httptest.NewServer(http.HandlerFunc(says))
+	t.Cleanup(other.Close)
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/same":
+			http.Redirect(w, r, "/", http.StatusFound)
+		case "/port":
+			http.Redirect(w, r, other.URL, http.StatusFound)
+		case "/loop":
+			http.Redirect(w, r, "/loop", http.StatusFound)
+		default:
+			says(w, r)
+		}
+	}))
+	t.Cleanup(srv.Close)
+
+	// Any host below registry.example is a server of the test's.
+	below := &http.Client{Transport: roundTrip(func(r *http.Request) (*http.Response, error) {
+		w := httptest.NewRecorder()
+		if to := r.URL.Query().Get("to"); to != "" {
+			w.Header().Set("Location", to)
+			w.WriteHeader(http.StatusFound)
+		} else {
+			says(w, r)
+		}
+
+		return w.Result(), nil
+	})}
+
+	for address, want := range map[string]string{
+		srv.URL + "/":     login,
+		srv.URL + "/same": login,
+		srv.URL + "/port": "",
+
+		"https://registry.example/?to=https://registry.example/x":  login,
+		"https://registry.example/?to=https://a.registry.example/": "",
+		"https://registry.example/?to=http://registry.example/":    "",
+	} {
+		client := srv.Client()
+		if strings.Contains(address, "registry.example") {
+			client = below
+		}
+
+		body, _, err := fetch.Get(t.Context(), client, address, http.Header{header: {login}}, 1<<10)
+		if err != nil || string(body) != want {
+			t.Errorf("%s was answered with login %q, %v; want %q", address, body, err, want)
+		}
+	}
+
+	if _, _, err := fetch.Get(t.Context(), srv.Client(), srv.URL+"/loop", nil, 1); err == nil ||
+		!strings.Contains(err.Error(), "stopped after 10 redirects") {
+		t.Errorf("a loop = %v; want it stopped", err)
+	}
+
+	stays := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error {
+		return http.ErrUseLastResponse
+	}}
+
+	var status *fetch.StatusError
+	if _, _, err := fetch.Get(t.Context(), stays, srv.URL+"/same", nil, 1); !errors.As(err, &status) ||
+		status.Code != http.StatusFound {
+		t.Errorf("a client that follows no redirect = %v; want the redirect", err)
+	}
+}
+
+// roundTrip is a transport that answers by itself.
+type roundTrip func(*http.Request) (*http.Response, error)
+
+func (f roundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
