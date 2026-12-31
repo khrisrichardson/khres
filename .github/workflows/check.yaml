@@ -11,10 +11,10 @@
 # vulnerability published since; when a check that reads the network fails, or
 # a fix the advisories list since raises a pin, it starts upgrade.yaml. It also
 # fuzzes every Go fuzz target, refuses a golangci-lint exclusion that suppresses
-# nothing, and refuses a request that names a private Go module to a public
-# host. A run started by hand is a nightly run. A value with a
-# kpt-set comment is written, never edited: the comment names where it comes
-# from.
+# nothing, refuses a request that names a private Go module to a public host,
+# and runs each module meant for others in a repository that holds nothing of
+# this one. A run started by hand is a nightly run. A value with a kpt-set comment is
+# written, never edited: the comment names where it comes from.
 # Actions are pinned to commits, which transform/pins keeps at their newest
 # release; ${dagger.toml} is the engine release targetVersion in dagger.toml
 # names, ${dagger.toml@digest} its image's digest and ${dagger.toml@linux/amd64}
@@ -462,6 +462,40 @@ jobs:
       uses: ./.github/actions/dagger/traced
       with:
         job: release-tags
+  outside:
+    # On the nightly run, installs each module meant for others in a repository
+    # that holds nothing of this one, runs its checks and generators there, and
+    # fails when one still depends on this repository. It installs them by their
+    # public address at the commit of the run, which a pull request's commit may
+    # not have yet, so it is no check of a pull request. The run's summary gets
+    # the modules it ran.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # pin: pkg:github/actions/checkout # kpt-set: actions/checkout@${https://github.com/actions/checkout.git?ref/hash/string}
+      with:
+        persist-credentials: false
+        # The whole history: Dagger reads a workspace's Git checkout, and the
+        # commit a pull request is based on, only from a clone that is not
+        # shallow.
+        fetch-depth: 0
+    # Without the saved cache, which takes minutes to restore and makes this no
+    # faster: the modules come from their public address.
+    - uses: ./.github/actions/dagger
+      with:
+        cli: v1.0.0@sha256:c904337c5b2bb118dfbb56531a36e927bc32310211a13550c2c23bcb2de7db9d # pin: pkg:github/dagger/dagger?file_name=dagger_v*_linux_amd64.tar.gz # kpt-set: ${dagger.toml}@${dagger.toml@linux/amd64}
+        engine: registry.dagger.io/engine:v1.0.0@sha256:9d95178c4495e08fa68a55cab610ff35a855cca13a19c3a77f3628c2ceb96da9 # pin: pkg:oci/engine?repository_url=registry.dagger.io/engine # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
+        trace: "true"
+    - name: outside
+      run: bash .github/retry.sh dagger call validate outside --repository="$GITHUB_REPOSITORY" --commit="$GITHUB_SHA" --nonce="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >>"$GITHUB_STEP_SUMMARY"
+    - if: always()
+      continue-on-error: true
+      uses: ./.github/actions/dagger/traced
+      with:
+        job: outside
   exclusions:
     # On the nightly run, fails when an exclusion of golangci-lint's
     # configuration suppresses nothing in any Go module, and names it by its
@@ -601,7 +635,7 @@ jobs:
     # their own and the share of operations the engine took from its cache.
     # That only reports, so it fails nothing.
     if: always()
-    needs: [base, plan, check, reconcile, fuzz, private-requests, release-tags, exclusions]
+    needs: [base, plan, check, reconcile, fuzz, private-requests, release-tags, outside, exclusions]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
