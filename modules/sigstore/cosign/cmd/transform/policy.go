@@ -6,7 +6,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"maps"
 	"slices"
 	"strings"
 
@@ -16,7 +15,6 @@ import (
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/document"
 	"github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/policy"
 
@@ -26,7 +24,7 @@ import (
 // policyFiles is what Policy reads: the pins, the ImageVerificationConfigs
 // among the YAML, .gitattributes, which says which files are generated, and
 // the tool modules' records; and what it writes: the rules of the
-// workspace's ImageVerificationConfig, wherever the workspace keeps it.
+// ImageVerificationConfig that says so, wherever the workspace keeps it.
 var policyFiles = declaration.Files{
 	Inputs: slices.Concat(khrespins.Patterns,
 		[]string{khrespins.MarkedFiles, declaration.AttributesFiles, "**/" + cli.File}),
@@ -38,10 +36,11 @@ var policyFiles = declaration.Files{
 
 // Policy drops from the workspace's policy every rule that governs nothing.
 //
-// The policy is the one hand-written YAML file that holds an
-// ImageVerificationConfig, found by its kind wherever the workspace keeps it;
-// with none, Policy changes nothing, and it fails on several, since by its
-// kind alone none of them is the workspace's. A rule governs a pin when it is
+// The policy is the hand-written YAML file that holds an ImageVerificationConfig
+// and has the line "# Kept by cosign-transform/policy" in the comment at its top, wherever the
+// workspace keeps it. With none, Policy changes nothing: a policy that doesn't
+// say so, such as the one that Talos nodes enforce, may name images that no pin
+// does. It fails on several. A rule governs a pin when it is
 // the first rule to match the image, or the repository of the GitHub release
 // asset, that the pin names, as cosign-validate/signatures holds each pin to
 // one. A rule no pin leads to stays only while it would govern the GitHub
@@ -88,7 +87,7 @@ func (*CosignTransform) Policy(
 		return nil, err
 	}
 
-	refs, err := pinnedRefs(pins)
+	refs, err := policy.Refs(pins)
 	if err != nil {
 		return nil, err
 	}
@@ -115,38 +114,6 @@ func (*CosignTransform) Policy(
 	}
 
 	return src.WithNewFile(own, pruned).Changes(src), nil
-}
-
-// pinnedRefs returns what a rule is matched against for each pin of pins: each
-// reference by digest an image is pinned to, or the image itself when it is
-// pinned by none, the repository of each GitHub release asset, and the
-// release directory of each CodeRabbit archive.
-func pinnedRefs(pins []marker.Pin) ([]string, error) {
-	images, err := policy.ImageRefs(pins)
-	if err != nil {
-		return nil, err
-	}
-
-	var refs []string
-
-	for _, image := range slices.Sorted(maps.Keys(images)) {
-		if len(images[image]) == 0 {
-			refs = append(refs, image)
-		}
-
-		refs = append(refs, images[image]...)
-	}
-
-	assets, err := policy.ReleaseAssets(pins)
-	if err != nil {
-		return nil, err
-	}
-
-	for i := range assets {
-		refs = append(refs, assets[i].Repository())
-	}
-
-	return append(refs, policy.Archives(pins)...), nil
 }
 
 // chosenReleases returns the GitHub release repository, github.com/owner/repo,

@@ -21,6 +21,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
+	"github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/policy"
 )
 
 // Rules of the results Signatures finds.
@@ -98,17 +99,28 @@ func judge(run *sarif.Run, found []finding) {
 }
 
 // note adds a note to run for each of nodes that names images: how many of them
-// its policy holds to a signature.
-func note(run *sarif.Run, nodes []node) {
+// its policy holds to a signature, and one for each of unkept: how many of its rules match no
+// pin, and the comment that has them dropped.
+func note(run *sarif.Run, nodes []node, unkept []idle) {
+	add := func(id, message string) {
+		run.Invocations[0].AddToolExecutionNotification(sarif.NewNotification().WithLevel("note").
+			WithDescriptor(sarif.NewReportingDescriptorReference().WithID(id)).
+			WithMessage(sarif.NewTextMessage(message)))
+	}
+
 	for _, n := range nodes {
 		if n.images == 0 {
 			continue
 		}
 
-		run.Invocations[0].AddToolExecutionNotification(sarif.NewNotification().WithLevel("note").
-			WithDescriptor(sarif.NewReportingDescriptorReference().WithID("images-held")).
-			WithMessage(sarif.NewTextMessage(fmt.Sprintf(
-				"%s: %d of %d images are held to a signature", n.file, n.held, n.images))))
+		add("images-held", fmt.Sprintf(
+			"%s: %d of %d images are held to a signature", n.file, n.held, n.images))
+	}
+
+	for _, u := range unkept {
+		add("rules-unused", fmt.Sprintf("%s: %d of its rules match no pin here, and stay: "+
+			"they are dropped once the comment at the top of the file has the line %q",
+			u.file, u.rules, policy.KeptLine))
 	}
 }
 

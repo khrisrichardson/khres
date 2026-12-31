@@ -103,6 +103,6 @@ image, unchanged, and no module links to it.
 
 | Package                                                        | Pinned by                     | Verified by                                                                               | Value                                                                             |
 | :------------------------------------------------------------- | :---------------------------- | :---------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
-| `pkg:oci/renovate?repository_url=ghcr.io/renovatebot/renovate` | `google/go-containerregistry` | [keyless, by `renovatebot/renovate`'s `build.yml`](../../sigstore/cosign/policy.yaml#L68) | `45.44.5@sha256:cd8c4b60e1fd612ad9d571919d31b55c8c628c1535fb3bd3801a8a105cf25d51` |
+| `pkg:oci/renovate?repository_url=ghcr.io/renovatebot/renovate` | `google/go-containerregistry` | [keyless, by `renovatebot/renovate`'s `build.yml`](../../sigstore/cosign/policy.yaml#L70) | `45.44.5@sha256:cd8c4b60e1fd612ad9d571919d31b55c8c628c1535fb3bd3801a8a105cf25d51` |
 
 <!-- END running -->

@@ -173,7 +173,24 @@ func (v *CosignValidate) signaturesRun(
 			return err
 		}
 
-		pinned, pinFindings, err := verifies.pins(loggedIn, src)
+		rules, err := rulesOf(loggedIn, src)
+		if err != nil {
+			return err
+		}
+
+		marked, err := khrespins.Marked(loggedIn, treedirectory.Tree{Directory: src})
+		if err != nil {
+			return err
+		}
+
+		pinned, pinFindings, err := verifies.pins(loggedIn, rules, marked)
+		if err != nil {
+			return err
+		}
+
+		unkept, err := idles(rules, marked, func(file string) (string, error) {
+			return src.File(file).Contents(loggedIn)
+		})
 		if err != nil {
 			return err
 		}
@@ -192,7 +209,7 @@ func (v *CosignValidate) signaturesRun(
 		}
 
 		judge(run, slices.Concat(pinFindings, nodeFindings))
-		note(run, nodes)
+		note(run, nodes, unkept)
 
 		return nil
 	})

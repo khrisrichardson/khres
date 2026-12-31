@@ -30,6 +30,6 @@ signs in through it, since Omni's clients use a service account.
 
 | Package                                         | Pinned by                     | Verified by                                                                          | Value                                                                             |
 | :---------------------------------------------- | :---------------------------- | :----------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
-| `pkg:oci/dex?repository_url=ghcr.io/dexidp/dex` | `google/go-containerregistry` | [keyless, by `dexidp/dex`'s `artifacts.yaml`](../../sigstore/cosign/policy.yaml#L40) | `v2.46.1@sha256:65b72ca0f4b0bf6d4ada84ec21da8851782563404ac7b8f926923d27ceced9ab` |
+| `pkg:oci/dex?repository_url=ghcr.io/dexidp/dex` | `google/go-containerregistry` | [keyless, by `dexidp/dex`'s `artifacts.yaml`](../../sigstore/cosign/policy.yaml#L42) | `v2.46.1@sha256:65b72ca0f4b0bf6d4ada84ec21da8851782563404ac7b8f926923d27ceced9ab` |
 
 <!-- END running -->

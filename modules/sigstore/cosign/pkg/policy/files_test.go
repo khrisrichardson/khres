@@ -46,3 +46,37 @@ func TestFilesIn(t *testing.T) {
 		t.Error("FilesIn read a file that is no YAML")
 	}
 }
+
+// The policy to keep is the one that says so at its top. A policy that doesn't, such as the
+// patch of a fleet's nodes, is nobody's to change, wherever it is.
+func TestFileIn(t *testing.T) {
+	const (
+		config  = "apiVersion: v1alpha1\nkind: ImageVerificationConfig\nrules:\n- image: ghcr.io/*\n"
+		kept    = "# Who signs.\n\n---\n" + policy.KeptLine + "\n" + config
+		patches = "nodes/patch.yaml"
+		own     = "policy.yaml"
+	)
+
+	for name, tt := range map[string]struct {
+		files tree.Files
+		want  string
+		fails bool
+	}{
+		"none":             {tree.Files{patches: config}, "", false},
+		"beside a fleet's": {tree.Files{patches: config, own: kept}, own, false},
+		"named by a rule's comment": {
+			tree.Files{patches: config + policy.KeptLine + "\n"}, "", false,
+		},
+		"told to keep away": {
+			tree.Files{own: "# By hand: cosign-transform/policy must not touch it.\n" + config}, "", false,
+		},
+		"another's":    {tree.Files{own: policy.KeptLine + "-notes\n" + config}, "", false},
+		"ends in CRLF": {tree.Files{own: strings.ReplaceAll(kept, "\n", "\r\n")}, own, false},
+		"two":          {tree.Files{patches: kept, own: kept}, "", true},
+	} {
+		got, found, err := policy.FileIn(t.Context(), tt.files)
+		if got != tt.want || found != (tt.want != "") || (err != nil) != tt.fails {
+			t.Errorf("%s: FileIn = %q, %t, %v; want %q", name, got, found, err, tt.want)
+		}
+	}
+}

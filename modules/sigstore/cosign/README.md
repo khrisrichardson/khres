@@ -169,18 +169,20 @@ its release directory, `cli.coderabbit.ai/releases`. CodeRabbit publishes no
 Sigstore bundle beside it, so the check requires a rule that skips it, and fails
 on none or on one that names a signer.
 
-`cosign-transform/policy` keeps the workspace's policy to what it governs. It
-finds the policy by its kind: the one hand-written YAML file holding an
-`ImageVerificationConfig`, here [`policy.yaml`](policy.yaml), wherever a
-workspace keeps it. With none it changes nothing, and with several it fails,
-since by its kind alone none of them is the workspace's. It drops a rule, with
-the comment above it, once it is the first rule to match no pin, either because
-nothing it matches is pinned or because an earlier rule takes each pin it would
-match. Its stale check fails on such a rule. One rule may govern no pin and
-stay: the rule for the GitHub release of a tool module whose install form was
-chosen among those that qualify, as talosctl's is while it is built from source.
-That CLI goes back to its release once one qualifies, and who must sign the
-release is declared here, never read from its signature.
+`cosign-transform/policy` keeps the workspace's policy to what it governs. The
+policy is the hand-written `ImageVerificationConfig` whose comment at the top
+has the line `# Kept by cosign-transform/policy`, here
+[`policy.yaml`](policy.yaml), wherever a workspace keeps it. With none it
+changes nothing, so the rules that Talos nodes enforce stay as they are written,
+whether or not a pin matches them: `signatures-report` names each file that has
+such a rule and not that line, with how many there are. With several it fails.
+It drops a rule, with the comment above it, once it is the first rule to match
+no pin, either because nothing it matches is pinned or because an earlier rule
+takes each pin it would match. Its stale check fails on such a rule. One rule
+may govern no pin and stay: the rule for the GitHub release of a tool module
+whose install form was chosen among those that qualify, as talosctl's is while
+it is built from source. That CLI goes back to its release once one qualifies,
+and who must sign the release is declared here, never read from its signature.
 
 ## Library
 
@@ -266,7 +268,7 @@ shares one reading of it.
 | [`dagger call cosign-validate --help`](cmd/validate)                                    | lists the functions of `cosign-validate`                             |
 | [`dagger check cosign-validate/planted`](cmd/validate/planted.go#L49)                   | fails when a check of this module misses a planted problem           |
 | [`dagger check cosign-validate/signatures`](cmd/validate/main.go#L97)                   | fails when a pin or a node's image is not signed by whom it must be  |
-| [`dagger generate --generator=cosign-transform/policy -y`](cmd/transform/policy.go#L55) | drops from the workspace's policy every rule that governs nothing    |
+| [`dagger generate --generator=cosign-transform/policy -y`](cmd/transform/policy.go#L54) | drops from the workspace's policy every rule that governs nothing    |
 | [`dagger generate --generator=cosign/bindings -y`](cmd/cosign/bindings.go#L47)          | regenerates commands.gen.go from the pinned cosign                   |
 | `dagger generate --generator=cosign/wolfi-lock -y`                                      | writes apk.lock.json, the lock of the Wolfi packages pinned.go pins, |
 
