@@ -438,7 +438,7 @@
       "zstd"
     ]
   },
-  "askedOn": "2026-12-30",
+  "askedOn": "2026-12-31",
   "cargo": {
     "modified": "",
     "vulnerabilities": []
@@ -8576,7 +8576,7 @@
     ]
   },
   "wolfi": {
-    "modified": "Wed, 30 Dec 2026 19:19:55 GMT",
+    "modified": "Thu, 31 Dec 2026 01:21:40 GMT",
     "packages": {
       "buf": {
         "1.29.0-r0": [
