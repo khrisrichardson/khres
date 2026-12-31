@@ -45,16 +45,26 @@ func convertSlice[I any, O any](in []I, f func(I) O) []O {
 }
 
 func (r CodeqlActionValidate) MarshalJSON() ([]byte, error) {
-	var concrete struct{}
+	var concrete struct {
+		Private        string
+		PrivateModules *dagger.Directory
+	}
+	concrete.Private = r.Private
+	concrete.PrivateModules = r.PrivateModules
 	return json.Marshal(&concrete)
 }
 
 func (r *CodeqlActionValidate) UnmarshalJSON(bs []byte) error {
-	var concrete struct{}
+	var concrete struct {
+		Private        string
+		PrivateModules *dagger.Directory
+	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
 		return err
 	}
+	r.Private = concrete.Private
+	r.PrivateModules = concrete.PrivateModules
 	return nil
 }
 
@@ -74,8 +84,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			fnName = ""
 		}
 		switch fnName {
-		case "":
-			return &CodeqlActionValidate{}, nil
 		case "Actions":
 			var parent CodeqlActionValidate
 			err = json.Unmarshal(parentJSON, &parent)
@@ -104,6 +112,27 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return nil, (*CodeqlActionValidate).Go(&parent, ctx, ws)
+		case "":
+			var parent CodeqlActionValidate
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var private string
+			if inputArgs["private"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["private"]), &private)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg private", err))
+				}
+			}
+			var privateModules *core.Directory
+			if inputArgs["privateModules"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["privateModules"]), &privateModules)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg privateModules", err))
+				}
+			}
+			return New(private, privateModules), nil
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

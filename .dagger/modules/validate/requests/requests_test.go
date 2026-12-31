@@ -181,6 +181,13 @@ func TestRead(t *testing.T) {
 	}
 }
 
+// told returns whether c says which modules are private, by its workspace's update policy or
+// by a setting.
+func told(c *requests.Case) bool {
+	return slices.Contains(c.Args, requests.Listed) ||
+		slices.Contains(c.Args, "--private="+requests.Private)
+}
+
 // Each command that is told what is private runs once more told nothing, so that a run
 // shows that its name would be seen, and every case says what it must be seen to do.
 func TestCases(t *testing.T) {
@@ -199,17 +206,16 @@ func TestCases(t *testing.T) {
 			t.Errorf("%+v does not say all that it must be seen to do", c)
 		}
 
-		if c.Unlisted != strings.HasSuffix(c.Name, untold) ||
-			c.Unlisted == slices.Contains(c.Args, requests.Listed) ||
+		if c.Unlisted != strings.HasSuffix(c.Name, untold) || c.Unlisted == told(&c) ||
 			c.Unlisted && (c.About != requests.Library || c.Host == requests.Private) {
 			t.Errorf("%+v does not show that a name is seen", c)
 		}
 	}
 
 	for name := range names {
-		told, _, _ := strings.Cut(strings.TrimSuffix(name, untold), " without ")
-		if !names[told] || !names[told+untold] {
-			t.Errorf("%q has no case told what is private, or none told nothing", told)
+		command, _, _ := strings.Cut(strings.TrimSuffix(name, untold), " without ")
+		if !names[command] || !names[command+untold] {
+			t.Errorf("%q has no case told what is private, or none told nothing", command)
 		}
 	}
 }
@@ -249,5 +255,60 @@ func TestPlanted(t *testing.T) {
 			(of == "/update-policy.yaml") {
 			t.Errorf("%s: only the update policy is to differ", of)
 		}
+	}
+}
+
+// Each case on a repository runs on one that is planted, whose module requires a version of
+// the public one that no other case downloads, so that it is asked for.
+func TestHistories(t *testing.T) {
+	histories, err := requests.Histories()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ran, versions := map[string]bool{}, map[string]string{requests.PublicVersion: requests.Listed}
+
+	for _, c := range requests.Cases() {
+		at := slices.IndexFunc(c.Args, func(arg string) bool {
+			return strings.HasPrefix(arg, requests.Loaded+"/")
+		})
+		if at < 0 {
+			continue
+		}
+
+		commits := histories[c.Args[at]]
+		if len(commits) != 2 || commits[0].Tag == "" {
+			t.Fatalf("%s runs on %+v; want a release and a commit after it", c.Name, commits)
+		}
+
+		_, version, _ := strings.Cut(c.About, requests.Public+"/@v/")
+		if version == "" {
+			continue
+		}
+
+		ran[c.Args[at]] = true
+
+		if other, ok := versions[version]; ok {
+			t.Errorf("%s requires %s, as %s does", c.Name, version, other)
+		}
+
+		versions[version] = c.Name
+
+		if goMod := commits[0].Files[requests.Dir+"/go.mod"]; !strings.Contains(goMod,
+			requests.Public+" "+version+"\n") {
+			t.Errorf("%s asks for %s, and its go.mod is %q", c.Name, version, goMod)
+		}
+
+		// Go would ask for a checksum that go.sum lacks.
+		goSum := commits[0].Files[requests.Dir+"/go.sum"]
+		for _, sum := range []string{" h1:", "/go.mod h1:"} {
+			if !strings.Contains(goSum, requests.Public+" "+version+sum) {
+				t.Errorf("%s requires %s, and its go.sum is %q", c.Name, version, goSum)
+			}
+		}
+	}
+
+	if len(ran) != len(histories) {
+		t.Errorf("cases run on %d of %d repositories", len(ran), len(histories))
 	}
 }

@@ -26,6 +26,10 @@ Dagger interfaces is
 It loads only the libraries whose files differ between a commit and its first
 parent. A break an earlier commit made was judged when that commit landed.
 
+apidiff loads the packages of required modules too, so `exp-validate` takes the
+[private ones](../go/README.md#private-modules) by its `private` and
+`privateModules` settings.
+
 `apidiff` is built from source with the [`golang`](../go) tool module and runs
 in it, since it loads packages. x/exp has no tag, so its pin follows the head of
 `master`.
@@ -38,7 +42,7 @@ in it, since it loads packages. x/exp has no tag, so its pin follows the head of
 | :--------------------------------------------------------------------------- | :---------------------------------------------------------------- |
 | [`dagger call apidiff --help`](cmd/apidiff)                                  | lists the functions of `apidiff`                                  |
 | [`dagger call exp-validate --help`](cmd/validate)                            | lists the functions of `exp-validate`                             |
-| [`dagger check exp-validate/exported-api`](cmd/validate/main.go#L64)         | fails when HEAD breaks a Go library's exported API unmarked       |
+| [`dagger check exp-validate/exported-api`](cmd/validate/main.go#L83)         | fails when HEAD breaks a Go library's exported API unmarked       |
 | [`dagger check exp-validate/planted`](cmd/validate/planted.go#L48)           | fails when the check of exported APIs misses a planted problem    |
 | [`dagger generate --generator=apidiff/version -y`](cmd/apidiff/main.go#L455) | writes version.json: the first of --version, -version and version |
 

@@ -17,6 +17,10 @@ libraries that require one another, through one `go.work`, so a call from
 another library counts; it reports a library's function only when every Dagger
 module that loads it finds it unreachable too.
 
+deadcode loads the packages of required modules too, so `tools-validate` takes
+the [private ones](../go/README.md#private-modules) by its `private` and
+`privateModules` settings.
+
 deadcode is built with the [`golang`](../go) tool module and runs in it, since
 it loads packages.
 
@@ -29,7 +33,7 @@ it loads packages.
 | [`dagger call deadcode --help`](cmd/deadcode)                                  | lists the functions of `deadcode`                                 |
 | [`dagger call tools-validate --help`](cmd/validate)                            | lists the functions of `tools-validate`                           |
 | [`dagger check tools-validate/planted`](cmd/validate/planted.go#L44)           | fails when a check of this module misses a planted problem        |
-| [`dagger check tools-validate/unreachable`](cmd/validate/main.go#L60)          | fails when deadcode finds a function that nothing reaches         |
+| [`dagger check tools-validate/unreachable`](cmd/validate/main.go#L80)          | fails when deadcode finds a function that nothing reaches         |
 | [`dagger generate --generator=deadcode/version -y`](cmd/deadcode/main.go#L448) | writes version.json: the first of --version, -version and version |
 
 | Package                   | Pinned by            | Verified by                                   | Value                                                   |

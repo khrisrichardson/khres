@@ -25,7 +25,26 @@ import (
 )
 
 // ExpValidate checks the workspace's Go libraries with apidiff.
-type ExpValidate struct{}
+type ExpValidate struct {
+	// Private names the modules asked of no public host, as GOPRIVATE does.
+	Private string
+	// PrivateModules are the private modules the caller gives, if any.
+	PrivateModules *dagger.Directory
+}
+
+// New returns the checks.
+func New(
+	// The Go modules to ask no public host about, a value of GOPRIVATE, such as
+	// example.com/team: the one the update policy states, when it does.
+	// +optional
+	private string,
+	// Those modules, laid out as a Go module proxy serves them, so that the check
+	// needs no access to their hosts. One that is not there is fetched from its own.
+	// +optional
+	privateModules *dagger.Directory,
+) *ExpValidate {
+	return &ExpValidate{Private: private, PrivateModules: privateModules}
+}
 
 // exportedAPIFiles is what ExportedAPI reads: the Go packages; dagger.toml,
 // which tells a Dagger module below a library from the library's own packages;
@@ -61,8 +80,8 @@ var exportedAPIFiles = declaration.Files{
 // no tag cannot run, since it may have left the tags out, and neither can a
 // repository whose tags name no release.
 // +check
-func (*ExpValidate) ExportedAPI(ctx context.Context, ws *dagger.Workspace) error {
-	run, err := receipt(ctx, exportedAPIFiles.Workspace(ws), exportedAPIFiles.Git(ws))
+func (v *ExpValidate) ExportedAPI(ctx context.Context, ws *dagger.Workspace) error {
+	run, err := v.receipt(ctx, exportedAPIFiles.Workspace(ws), exportedAPIFiles.Git(ws))
 	if err != nil {
 		// A guard's error path is never a pass: what failed is why it could
 		// not run, and the receipt says so.
@@ -76,7 +95,7 @@ func (*ExpValidate) ExportedAPI(ctx context.Context, ws *dagger.Workspace) error
 
 // receipt returns ExportedAPI's receipt for the workspace ws, whose Git
 // state is git, and why it could not run, if it could not.
-func receipt(
+func (v *ExpValidate) receipt(
 	ctx context.Context, ws *dagger.Workspace, git *core.WorkspaceGit,
 ) (*sarif.Run, error) {
 	pinned, err := apidiff.New().Pinned(ctx)
@@ -101,7 +120,7 @@ func receipt(
 		return run, err
 	}
 
-	was, err := readAt(ctx, history.Release.Tree())
+	was, err := v.readAt(ctx, history.Release.Tree())
 	if err != nil {
 		return run, fmt.Errorf("%s: %w", previous, err)
 	}
@@ -116,7 +135,7 @@ func receipt(
 			"so no library's API was compared", previous)
 	}
 
-	is, err := readAt(ctx, src)
+	is, err := v.readAt(ctx, src)
 	if err != nil {
 		return run, err
 	}
@@ -124,7 +143,7 @@ func receipt(
 	// With no parent, every break is HEAD's own.
 	parent := was
 	if history.Parent != nil {
-		if parent, err = readAt(ctx, history.Parent.Tree()); err != nil {
+		if parent, err = v.readAt(ctx, history.Parent.Tree()); err != nil {
 			return run, fmt.Errorf("HEAD's parent: %w", err)
 		}
 	}

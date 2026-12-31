@@ -217,7 +217,7 @@ source = "modules/golang/tools/cmd/validate"
 [sdks.go.scopes."modules/golang/tools/cmd/validate"]
 is-module = true
 name = "tools-validate"
-clients = ["./modules/golang/tools/cmd/deadcode"]
+clients = ["./modules/golang/go/cmd/golang", "./modules/golang/tools/cmd/deadcode"]
 
 [modules.exp-validate]
 source = "modules/golang/exp/cmd/validate"
@@ -228,6 +228,7 @@ name = "exp-validate"
 clients = [
   "./modules/conventional-commits/conventionalcommits.org/cmd/release",
   "./modules/golang/exp/cmd/apidiff",
+  "./modules/golang/go/cmd/golang",
 ]
 
 [modules.vuln-validate]
@@ -602,7 +603,10 @@ source = "modules/siderolabs/importvet/cmd/validate"
 [sdks.go.scopes."modules/siderolabs/importvet/cmd/validate"]
 is-module = true
 name = "importvet-validate"
-clients = ["./modules/siderolabs/importvet/cmd/importvet"]
+clients = [
+  "./modules/golang/go/cmd/golang",
+  "./modules/siderolabs/importvet/cmd/importvet",
+]
 
 [modules.cargo]
 source = "modules/rust-lang/cargo/cmd/cargo"

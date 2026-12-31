@@ -57,6 +57,10 @@ it does not know in a rule file without a word, so the check reads each file
 into importvet's own configuration type first, and could not run when one holds
 such a key.
 
+importvet follows imports into required modules, so `importvet-validate` takes
+the [private ones](../../golang/go/README.md#private-modules) by its `private`
+and `privateModules` settings.
+
 ## Building it
 
 importvet v0.2.0 requires `golang.org/x/tools` v0.17.0, which does not compile
@@ -80,7 +84,7 @@ transitive chains included, so the module runs the command directly.
 | [`dagger call importvet --help`](cmd/importvet)                                          | lists the functions of `importvet`                                 |
 | [`dagger call importvet-transform --help`](cmd/transform)                                | lists the functions of `importvet-transform`                       |
 | [`dagger call importvet-validate --help`](cmd/validate)                                  | lists the functions of `importvet-validate`                        |
-| [`dagger check importvet-validate/imports`](cmd/validate/main.go#L52)                    | fails when a package imports a path an .importvet.yaml rule denies |
+| [`dagger check importvet-validate/imports`](cmd/validate/main.go#L76)                    | fails when a package imports a path an .importvet.yaml rule denies |
 | [`dagger check importvet-validate/planted`](cmd/validate/planted.go#L47)                 | fails when a check of this module misses a planted problem         |
 | [`dagger generate --generator=importvet-transform/rules -y`](cmd/transform/rules.go#L71) | writes the import rules of the KRM functions and their library     |
 | [`dagger generate --generator=importvet/version -y`](cmd/importvet/main.go#L450)         | writes version.json: the first of --version, -version and version  |

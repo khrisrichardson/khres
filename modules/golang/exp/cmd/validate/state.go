@@ -17,6 +17,7 @@ import (
 
 	"dagger/exp-validate/internal/dagger"
 	"dagger/exp-validate/internal/dagger/clients/apidiff"
+	gotool "dagger/exp-validate/internal/dagger/clients/golang"
 )
 
 const (
@@ -36,6 +37,9 @@ const (
 // state is what a commit gives the check: its Go modules.
 type state struct {
 	tree *core.Directory
+	// toolchain returns the container that loads the packages of the module at dir of
+	// source.
+	toolchain func(source *core.Directory, dir string) *core.Container
 	// dirs are the modules' directories, by module path.
 	dirs map[string]string
 	// reads are the patterns of what loading each module's packages reads, by
@@ -44,7 +48,7 @@ type state struct {
 }
 
 // readAt returns the state of the commit whose files tree holds.
-func readAt(ctx context.Context, tree *core.Directory) (*state, error) {
+func (v *ExpValidate) readAt(ctx context.Context, tree *core.Directory) (*state, error) {
 	mods, err := gomodule.GoModules(ctx, tree)
 	if err != nil {
 		return nil, err
@@ -55,12 +59,26 @@ func readAt(ctx context.Context, tree *core.Directory) (*state, error) {
 		return nil, err
 	}
 
-	s := &state{tree: tree, dirs: make(map[string]string, len(mods)), reads: reads}
+	s := &state{
+		tree: tree, toolchain: v.toolchain, dirs: make(map[string]string, len(mods)), reads: reads,
+	}
 	for _, m := range mods {
 		s.dirs[m.Module] = m.Path
 	}
 
 	return s, nil
+}
+
+// toolchain returns the Go toolchain's container with apidiff in it and the module at dir
+// of source as its working directory, which takes the private modules from where the
+// settings say.
+func (v *ExpValidate) toolchain(source *core.Directory, dir string) *core.Container {
+	return gotool.New(gotool.GolangOpts{Source: source}).WithWorkDir(dir).
+		WithPrivate(gotool.GolangWithPrivateOpts{
+			Patterns: v.Private, Modules: v.PrivateModules,
+		}).
+		Ctr().
+		WithFile("/usr/local/bin/"+binary, apidiff.New().Binary())
 }
 
 // source returns the files loading the packages of the module at dir reads.
@@ -118,8 +136,7 @@ func (s *state) export(ctx context.Context, module string) (*core.File, error) {
 		return nil, nil //nolint:nilnil // a module that is gone is an answer, not a failure
 	}
 
-	ctr := apidiff.New(apidiff.ApidiffOpts{Source: s.source(dir), Path: dir}).Ctr().
-		WithEnvVariable("GOWORK", "off")
+	ctr := s.toolchain(s.source(dir), dir).WithEnvVariable("GOWORK", "off")
 
 	listed, err := ctr.WithExec([]string{"go", "list", "-f", packageFiles, "./..."}).Stdout(ctx)
 	if err != nil {

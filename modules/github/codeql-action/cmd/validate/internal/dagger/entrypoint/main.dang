@@ -49,16 +49,24 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Actions", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Actions fails when CodeQL finds a flaw in a workflow or a local action.\n\nIt finds what code scanning would report on the pull request: it runs the\nqueries the codeql workflow runs, the security-extended suite, with the\nbundle the pin follows, the newest codeql-bundle release, which the\ncodeql-action the workflow pins adopts the same week.\n\nIt is not a check: the codeql workflow runs the same queries in CI on each\npull request, so a check would run them twice. Call it to see before a push\nwhat that scan will report.")
-            .withSourceMap(sourceMap("main.go", 62, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 62, 59))
+            .withSourceMap(sourceMap("main.go", 81, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 81, 59))
         )
         .withFunction(
           function("Go", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Go fails when CodeQL finds a flaw in the workspace's Go code.\n\nIt fails too when CodeQL could load only part of that code, such as where a module\nit requires can't be fetched.\n\nIt runs the queries the codeql workflow runs on Go, the security-extended\nsuite, with the Go bundle pinned beside the Actions one, and\nbuilds every Go module with the workspace's Go toolchain. Like the workflow,\nit makes one database of every module, so a flow is followed across the\nmodules a module replaces, and each package is extracted once.\n\nIt is not a check: one database of every module takes longer than the rest\nof dagger check together, on a change to any Go code, and the codeql\nworkflow runs the same queries on each pull request. Call it to see before a\npush what that scan will report.")
-            .withSourceMap(sourceMap("main.go", 91, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 91, 54))
+            .withSourceMap(sourceMap("main.go", 110, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 110, 56))
         )
-        .withConstructor(function("", typeDef.withObject("CodeqlActionValidate")))
+        .withField("Private", typeDef.withKind(TypeDefKind.STRING_KIND), description: "Private names the modules asked of no public host, as GOPRIVATE does.", sourceMap: sourceMap("main.go", 30, 2))
+        .withField("PrivateModules", typeDef.withObject("Directory"), description: "PrivateModules are the private modules the caller gives, if any.", sourceMap: sourceMap("main.go", 32, 2))
+        .withConstructor(
+          function("", typeDef.withObject("CodeqlActionValidate"))
+            .withDescription("New returns the checks.")
+            .withSourceMap(sourceMap("main.go", 36, 1))
+            .withArg("private", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The Go modules to ask no public host about, a value of GOPRIVATE, such as\nexample.com/team: the one the update policy states, when it does.", sourceMap: sourceMap("main.go", 40, 2))
+            .withArg("privateModules", typeDef.withObject("Directory").withOptional(true), description: "Those modules, laid out as a Go module proxy serves them, so that the check\nneeds no access to their hosts. One that is not there is fetched from its own.", sourceMap: sourceMap("main.go", 44, 2))
+        )
     ]
   }
 
