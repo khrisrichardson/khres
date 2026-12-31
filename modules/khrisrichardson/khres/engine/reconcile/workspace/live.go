@@ -59,6 +59,8 @@ func unchanged(ws *core.Workspace) *core.Workspace {
 	return ws.WithChanges(core.NewChangeset())
 }
 
+var _ reconcile.Configured[*core.Changeset] = (*live)(nil)
+
 // live is the workspace a reconcile changes, through Dagger.
 type live struct {
 	ws  *core.Workspace
@@ -180,6 +182,20 @@ func (*live) Affects(ctx context.Context, c *core.Changeset, patterns []string) 
 	return !empty, nil
 }
 
+// Given is what the settings of dagger.toml give each generator of what c changes.
+func (l *live) Given(ctx context.Context, c *core.Changeset) (func(name string) bool, error) {
+	s, err := l.settings(ctx, c)
+	if err != nil {
+		return nil, err
+	}
+
+	return func(name string) bool {
+		files, every := s.given(name)
+
+		return every || len(files) > 0
+	}, nil
+}
+
 func (l *live) Digest(ctx context.Context) (string, error) {
 	return l.source().Digest(ctx)
 }
@@ -208,6 +224,12 @@ func (l *live) Declares(ctx context.Context, c *core.Changeset) (bool, error) {
 	return slices.ContainsFunc(changed, func(name string) bool {
 		return !strings.HasSuffix(name, "/") && !rules.Generated(name)
 	}), nil
+}
+
+// settings returns c as the settings of the workspace, which has it, see it.
+func (l *live) settings(ctx context.Context, c *core.Changeset) (*settings, error) {
+	return settingsAround(ctx, treedirectory.Changes{Changeset: c},
+		treedirectory.Tree{Directory: l.source()})
 }
 
 // reachedBy returns the workspace to run the generator name on, and false when

@@ -923,3 +923,76 @@ func TestReconcileFormattersOfOneFile(t *testing.T) {
 		})
 	}
 }
+
+// configured is a fake workspace whose settings give each generator of given the files it
+// names, which none of them declares.
+type configured struct {
+	*fake
+
+	given map[string]string
+	err   error
+}
+
+func (c configured) Given(_ context.Context, d delta) (func(name string) bool, error) {
+	return func(name string) bool {
+		_, changed := d[c.given[name]]
+
+		return changed
+	}, c.err
+}
+
+// A change to what a setting gives a generator affects it, whether the change is the one a
+// reconcile starts from or another generator's.
+func TestReconcileGiven(t *testing.T) {
+	const given = "given"
+
+	gens := func(map[string]string) map[string]fakeGen {
+		return map[string]fakeGen{
+			// It reads what x/second writes, which it does not declare.
+			firstGen: {
+				Files: model.Files{Outputs: []model.Output{
+					{Kind: model.Exclusive, Paths: []string{outFile}},
+				}},
+				do: func(files map[string]string) delta { return delta{outFile: files[given] + "+"} },
+			},
+			secondGen: copies(inFile, given, ""),
+			"x/apart": copies("other", "apart", ""),
+		}
+	}
+
+	for changed, ran := range map[string][]string{
+		// x/second, which writes it, puts back what it held, and x/first runs again on that:
+		// what a setting gives a generator orders nothing.
+		given:  {firstGen, secondGen, firstGen},
+		inFile: {secondGen, firstGen}, "unread": nil,
+	} {
+		f := configured{
+			fake:  &fake{files: map[string]string{inFile: "1", given: "2"}, gens: gens},
+			given: map[string]string{firstGen: given},
+		}
+
+		if err := Settle[delta](t.Context(), f, delta{changed: "2"}, Options{}); err != nil {
+			t.Fatal(err)
+		}
+
+		if !slices.Equal(f.ran, ran) {
+			t.Errorf("a change to %s ran %v, want %v", changed, f.ran, ran)
+		}
+	}
+}
+
+// What the settings give that cannot be told fails the reconcile.
+func TestReconcileGivenFails(t *testing.T) {
+	unread := errors.New("no settings")
+	f := configured{
+		fake: &fake{gens: func(map[string]string) map[string]fakeGen {
+			return map[string]fakeGen{firstGen: copies(inFile, outFile, "")}
+		}},
+		err: unread,
+	}
+
+	err := Settle[delta](t.Context(), f, delta{inFile: "1"}, Options{})
+	if !errors.Is(err, unread) {
+		t.Errorf("Settle = %v, want %v", err, unread)
+	}
+}

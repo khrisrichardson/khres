@@ -133,12 +133,15 @@ such checks lives in a module others pin.
 - **Some reads are the workspace's to choose.** A setting of `dagger.toml` may
   give a module's constructor a file or directory, which no declaration of the
   module can name. The plan compares each module's settings at both ends of a
-  change, and takes a path among them as read by every check of the module. It
-  doesn't ask what a setting is for, so one that names a directory to leave out
-  runs the module's checks for a change there too. It reads `dagger.toml` alone,
-  not the settings that an environment or an include adds, and takes each path
-  from the root of the workspace, as a run there does. Dagger takes one from the
-  directory it is run in.
+  change, and takes a path among them as read by every check of the module. A
+  reconcile does the same for the module's generators, and no order follows from
+  it: a generator that writes such a path may run after the one it is given to,
+  which then runs again. Neither asks what a setting is for, so one that names a
+  directory to leave out runs the module's checks and generators for a change
+  there too. Each reads `dagger.toml` alone, not the settings that an
+  environment or an include adds, and takes each path from the root of the
+  workspace, as a run there does. Dagger takes one from the directory it is run
+  in.
 - **A declaration that misses a read passes a change it should have failed**, on
   a pull request and on main alike, since the plan never selects the check. The
   nightly run, which runs every check, shows it within a day.

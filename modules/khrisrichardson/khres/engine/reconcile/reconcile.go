@@ -4,8 +4,8 @@
 // Package reconcile brings what generators write up to date with a change to
 // the workspace, as COSI's controllers reconcile resources: a change affects
 // each generator that reads what it changed, or whose code it changed, its own
-// or that of a module it uses as a client; the changes those make affect the
-// next, until no generator changes anything.
+// or that of a module it uses as a client, or that a setting gives what it changed;
+// the changes those make affect the next, until no generator changes anything.
 //
 // The generators declare what they read and write, in their model.Files, so
 // the order they run in follows from the declarations rather than from a list:
@@ -123,6 +123,18 @@ type State[C any] interface {
 	Declares(ctx context.Context, c C) (bool, error)
 	// Digest returns what tells the workspace's files apart from any others.
 	Digest(ctx context.Context) (string, error)
+}
+
+// Configured is a State whose workspace has settings, which give a generator files that no
+// declaration of its can name, since the workspace chooses them. A change to those affects
+// the generator as one to what it reads does. They order nothing: a generator that writes
+// one may run after the generator it is given to, which then runs again.
+type Configured[C any] interface {
+	State[C]
+
+	// Given returns what reports whether c changes what the settings give the generator
+	// name: a file they name, or the settings themselves.
+	Given(ctx context.Context, c C) (func(name string) bool, error)
 }
 
 // GeneratorError is a generator's own failure, which a later run may not repeat.
@@ -561,7 +573,8 @@ func runs(f model.Files, ran bool, opts Options) bool {
 }
 
 // Affected returns the generators of gens that c affects, sorted, as a reconcile
-// affects them: those c affects through what AffectedBy returns.
+// affects them: those c affects through what AffectedBy returns, or through what the
+// settings of a Configured workspace give them.
 func Affected[C any](
 	ctx context.Context, s State[C], c C, gens map[string]Generator,
 ) ([]string, error) {
@@ -573,8 +586,8 @@ func Affected[C any](
 	return pendingNames(pending), nil
 }
 
-// markAffected marks pending each generator but by that c affects, through what its
-// AffectedBy returns. It asks of every generator at once.
+// markAffected marks pending each generator but by that c affects, as Affected says. It
+// asks of every generator at once.
 func markAffected[C any](
 	ctx context.Context, s State[C], c C,
 	gens map[string]Generator, by string, pending map[string]bool,
@@ -584,6 +597,15 @@ func markAffected[C any](
 	for _, name := range slices.Sorted(maps.Keys(gens)) {
 		if name != by && !pending[name] {
 			names = append(names, name)
+		}
+	}
+
+	given := func(string) bool { return false }
+
+	if configured, ok := s.(Configured[C]); ok {
+		var err error
+		if given, err = configured.Given(ctx, c); err != nil {
+			return err
 		}
 	}
 
@@ -605,7 +627,7 @@ func markAffected[C any](
 	}
 
 	for i, name := range names {
-		pending[name] = affected[i]
+		pending[name] = affected[i] || given(name)
 	}
 
 	return nil
