@@ -84,10 +84,10 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Lock", typeDef.withObject("Changeset"))
-            .withDescription("Lock writes apk.lock.json, the closure of the build base's pinned packages.\n\nThe closure is that of the Wolfi packages pinned.go pins on the pinned\nwolfi-base, for each architecture Wolfi builds. It resolves with apko's\nresolver, from the repositories, signing keys and pinned packages of the\nimage, as the image's apk would resolve an apk add of the pinned packages.\nIt keeps every version the lock already holds that the pins still allow, so\nthe lock follows pinned.go, not the index, and its stale check fails only\nwhen a pin moved and the lock did not, or when the lock lacks a package the\nclosure needs. BuildBase installs exactly what the lock holds.\n\nIt reads pinned.go as the workspace holds it, not the copy built into this\nmodule, so it follows a pin a reconcile moved earlier in the same run.")
-            .withSourceMap(sourceMap("lock.go", 77, 1))
+            .withDescription("Lock writes apk.lock.json, the closure of the build base's pinned packages.\n\nThe closure is that of the Wolfi packages pinned.go pins on the pinned\nwolfi-base, for each architecture Wolfi builds. It resolves with apko's\nresolver, from the repositories, signing keys and pinned packages of the\nimage, as the image's apk would resolve an apk add of the pinned packages.\nIt keeps every version the lock already holds that the pins still allow, so\nthe lock follows pinned.go, not the index, and its stale check fails only\nwhen a pin moved and the lock did not, or when the lock lacks a package the\nclosure needs. BuildBase installs exactly what the lock holds.\n\nIt reads pinned.go as the workspace holds it, not the copy built into this\nmodule, so it follows a pin a reconcile moved earlier in the same run. In a\nworkspace that doesn't hold this module it writes nothing.")
+            .withSourceMap(sourceMap("lock.go", 78, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("lock.go", 77, 41))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("lock.go", 78, 41))
         )
         .withFunction(
           function("PackageLock", typeDef.withObject("File"))
