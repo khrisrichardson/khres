@@ -23,6 +23,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/roots"
 	"github.com/khrisrichardson/khres/modules/google/go-containerregistry/pkg/login"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
@@ -200,6 +201,10 @@ func (p *Pins) applyReport(
 		return nil, err
 	}
 
+	if ctx, err = p.withRoots(ctx); err != nil {
+		return nil, err
+	}
+
 	ctx = settings.With(logins.with(ctx), tokens.Tokens)
 
 	tree := treedirectory.Tree{Directory: source}
@@ -239,7 +244,9 @@ func (p *Pins) applyReport(
 		return nil, err
 	}
 
-	verifies := cosignvalidate.New(cosignvalidate.CosignValidateOpts{DockerConfig: p.DockerConfig})
+	verifies := cosignvalidate.New(cosignvalidate.CosignValidateOpts{
+		DockerConfig: p.DockerConfig, RegistryCertificates: p.RegistryCertificates,
+	})
 
 	return pinsapply.Run(ctx, tree, report, &pinsapply.Lookups{
 		Group: group, OneVersion: oneVersion, Approval: approval, Skipped: skipped,
@@ -398,7 +405,8 @@ func imageDigest(ctx context.Context, repository, tag string) (digest string, ok
 	}
 
 	desc, err := remote.Head(of.Tag(tag),
-		remote.WithContext(ctx), remote.WithAuthFromKeychain(login.Keychain))
+		remote.WithContext(ctx), remote.WithAuthFromKeychain(login.Keychain),
+		remote.WithTransport(roots.Transport{}))
 	if err == nil {
 		return desc.Digest.String(), true, nil
 	}

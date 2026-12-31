@@ -265,6 +265,20 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*Renovate).WithNpmToken(&parent, ctx, registry, token)
+		case "WithRegistryCertificates":
+			var parent Renovate
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var certificates *core.Directory
+			if inputArgs["certificates"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["certificates"]), &certificates)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg certificates", err))
+				}
+			}
+			return (*Renovate).WithRegistryCertificates(&parent, ctx, certificates)
 		case "":
 			var parent Renovate
 			err = json.Unmarshal(parentJSON, &parent)

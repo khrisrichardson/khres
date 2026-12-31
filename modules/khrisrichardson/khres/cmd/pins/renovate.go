@@ -71,6 +71,10 @@ func (p *Pins) askAbout(
 		return nil, err
 	}
 
+	if ctx, err = p.withRoots(ctx); err != nil {
+		return nil, err
+	}
+
 	wanting := gitLoginsOf(ctx).askable(ctx, pins)
 
 	asked, err := pinsrenovate.Ask(pins, rules.On(now))
@@ -103,7 +107,7 @@ func (p *Pins) askAbout(
 
 	return &lookups.LookedUp{
 		Found: found, Problems: problems, InternalHosts: asked.InternalHosts(answers),
-		Ignored: tokens.Ignored(),
+		Ignored: tokens.Ignored(), UnusedRoots: unusedRoots(ctx, asked.Registries()),
 	}, nil
 }
 
@@ -184,6 +188,10 @@ func (p *Pins) answerOf(
 
 	if ok {
 		tool = tool.WithGitLogin(run.Registry, username, password)
+	}
+
+	if p.RegistryCertificates != nil {
+		tool = tool.WithRegistryCertificates(p.RegistryCertificates)
 	}
 
 	// A marker names this host, so it may be at an internal address.

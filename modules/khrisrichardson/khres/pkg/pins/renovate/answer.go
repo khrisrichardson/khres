@@ -93,6 +93,32 @@ const noDate = "its source gives no release date, so its age is unknown, and no 
 //	GET https://example.com/VERSION = (code=ERR_NON_2XX_3XX_RESPONSE, statusCode=429 …)
 var refusal = regexp.MustCompile(`^([A-Z]+ \S+) = \(.*\bstatusCode=(\d+)`)
 
+// refusedCertificate matches each code that Node.js gives a certificate it refuses.
+const refusedCertificate = `(?:[A-Z_]*(?:CERT|SIGNATURE)[A-Z_]*|INVALID_CA|INVALID_PURPOSE)`
+
+// untrusted matches what Renovate logs of a request to a server whose certificate it refuses,
+// as
+//
+//	GET https://example.com/v2/ = (code=CERT_HAS_EXPIRED, statusCode=-1 …)
+var untrusted = regexp.MustCompile(`^([A-Z]+ \S+) = \(code=(` + refusedCertificate + `),`)
+
+// wrongWith returns what is wrong with a certificate that Node.js refuses with code.
+func wrongWith(code string) string {
+	switch code {
+	case "ERR_TLS_CERT_ALTNAME_INVALID":
+		return "is for another name"
+	case "CERT_HAS_EXPIRED":
+		return "has expired"
+	case "CERT_NOT_YET_VALID":
+		return "is not valid yet"
+	case "DEPTH_ZERO_SELF_SIGNED_CERT", "SELF_SIGNED_CERT_IN_CHAIN", "UNABLE_TO_GET_ISSUER_CERT",
+		"UNABLE_TO_GET_ISSUER_CERT_LOCALLY", "UNABLE_TO_VERIFY_LEAF_SIGNATURE":
+		return "is of an authority that is not trusted"
+	}
+
+	return "is refused"
+}
+
 // said is what Renovate said of the pins of one registry.
 type said struct {
 	// deps are its answers, by the depType of each question.
@@ -223,9 +249,15 @@ func completed(log string) (failures []string, err error) {
 			continue
 		}
 
-		switch at := refusal.FindStringSubmatch(l.Message); {
+		at := refusal.FindStringSubmatch(l.Message)
+		certificate := untrusted.FindStringSubmatch(l.Message)
+
+		switch {
 		case len(at) > 2:
 			failures = append(failures, at[1]+" was answered with status "+at[2])
+		case len(certificate) > 2:
+			failures = append(failures, fmt.Sprintf("%s: the certificate of the server that "+
+				"answered %s (%s)", certificate[1], wrongWith(certificate[2]), certificate[2]))
 		case l.Message == crashed:
 			failures = append(failures, strings.TrimSpace(l.Err.Message))
 		case l.Message == stopper:

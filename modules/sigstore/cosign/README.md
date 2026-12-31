@@ -54,6 +54,21 @@ A registry that wants a login gets one from a Docker configuration, the
 dockerConfig = "file:///home/reader/.docker/config.json"
 ```
 
+A registry whose certificate is of an authority of your own needs that
+authority's root, in a folder with the layout of Docker's
+[`certs.d`](https://docs.docker.com/engine/security/certificates/), as
+`certs.d/registry.example.com:5000/ca.crt`:
+
+```toml
+[modules.cosign-validate.settings]
+registryCertificates = "./certs.d"
+```
+
+Each root counts for the host and the port that its folder names, beside the
+public ones, and for no host that the registry redirects to: one that serves its
+blobs from another such host needs a folder for that host too. A client's
+certificate is not supported.
+
 A node that names images and has no such policy fails: nothing would demand a
 signature of any. To leave a node unverified on purpose, say so in its own
 policy, with a rule that skips every image and the reason beside it:
@@ -245,7 +260,7 @@ shares one reading of it.
 | [`dagger call cosign-transform --help`](cmd/transform)                                  | lists the functions of `cosign-transform`                            |
 | [`dagger call cosign-validate --help`](cmd/validate)                                    | lists the functions of `cosign-validate`                             |
 | [`dagger check cosign-validate/planted`](cmd/validate/planted.go#L49)                   | fails when a check of this module misses a planted problem           |
-| [`dagger check cosign-validate/signatures`](cmd/validate/main.go#L86)                   | fails when a pin or a node's image is not signed by whom it must be  |
+| [`dagger check cosign-validate/signatures`](cmd/validate/main.go#L97)                   | fails when a pin or a node's image is not signed by whom it must be  |
 | [`dagger generate --generator=cosign-transform/policy -y`](cmd/transform/policy.go#L55) | drops from the workspace's policy every rule that governs nothing    |
 | [`dagger generate --generator=cosign/bindings -y`](cmd/cosign/bindings.go#L47)          | regenerates commands.gen.go from the pinned cosign                   |
 | `dagger generate --generator=cosign/wolfi-lock -y`                                      | writes apk.lock.json, the lock of the Wolfi packages pinned.go pins, |

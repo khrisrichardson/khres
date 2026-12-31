@@ -11,6 +11,8 @@ import (
 	"net/http"
 	"strconv"
 	"time"
+
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/roots"
 )
 
 // RetryClient sends requests through a RetryTransport.
@@ -42,7 +44,9 @@ const (
 // a GetBody too, as http.NewRequest sets it for the common readers, to give the body
 // again. Any other request is sent once.
 type RetryTransport struct {
-	// Base sends each attempt; http.DefaultTransport when nil.
+	// Base sends each attempt; roots.Transport when nil, which sends it as
+	// http.DefaultTransport does, trusting the roots that the request's context has for its
+	// host.
 	Base http.RoundTripper
 	// Tries bounds the attempts; zero means four.
 	Tries int
@@ -54,7 +58,7 @@ type RetryTransport struct {
 func (t *RetryTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	base := t.Base
 	if base == nil {
-		base = http.DefaultTransport
+		base = roots.Transport{}
 	}
 
 	tries := cmp.Or(t.Tries, defaultTries)
