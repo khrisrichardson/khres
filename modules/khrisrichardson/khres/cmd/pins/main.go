@@ -20,6 +20,9 @@ type Pins struct {
 	DockerConfig *dagger.Secret
 
 	// +private
+	Npmrc *dagger.Secret
+
+	// +private
 	PrivateModules *dagger.Directory
 
 	// +private
@@ -44,6 +47,13 @@ func New(
 	// logins must be in the file: one that a credential helper keeps can't be read here.
 	// +optional
 	dockerConfig *dagger.Secret,
+	// An .npmrc with the token of each npm registry that wants one, as npm writes it:
+	// //npm.example.com/:_authToken=. The lookups, apply and advisories ask with it, each
+	// registry with its own token alone. A package whose marker names another registry than
+	// npm's is looked up there with a token, and nowhere without one. Nothing else of the
+	// file is read. The token must be in it: a variable is not set here.
+	// +optional
+	npmrc *dagger.Secret,
 	// The Go modules that update-policy.yaml's env names as private, laid out as a Go
 	// module proxy serves them, so that apply-requirements needs no access to their
 	// hosts. One that is not there is fetched from its own host.
@@ -69,6 +79,7 @@ func New(
 	return &Pins{
 		GitHubToken:      githubToken,
 		DockerConfig:     dockerConfig,
+		Npmrc:            npmrc,
 		PrivateModules:   privateModules,
 		OneVersionGroups: oneVersionGroups,
 		AnyVersionGroups: anyVersionGroups,

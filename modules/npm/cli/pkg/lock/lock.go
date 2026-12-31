@@ -19,6 +19,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
+	"github.com/khrisrichardson/khres/modules/npm/cli/pkg/settings"
 )
 
 // File is the name npm gives a lock.
@@ -27,7 +28,7 @@ const File = "package-lock.json"
 // Files are the patterns of what In reads but the update policy, policy.File: the locks of a
 // tree, and npm's settings beside them, which say where a package is installed from when its
 // lock does not.
-var Files = []string{"**/" + File, "**/" + settingsFile}
+var Files = []string{"**/" + File, "**/" + settings.File}
 
 // installed is the directory npm installs packages in.
 const installed = "node_modules/"
@@ -87,13 +88,13 @@ func In(ctx context.Context, source tree.Tree) ([]Locked, error) {
 	for _, file := range own(files) {
 		set := registries{stated: stated}
 
-		if beside := path.Join(path.Dir(file), settingsFile); slices.Contains(files, beside) {
-			settings, readErr := source.Contents(ctx, beside)
+		if beside := path.Join(path.Dir(file), settings.File); slices.Contains(files, beside) {
+			text, readErr := source.Contents(ctx, beside)
 			if readErr != nil {
 				return nil, fmt.Errorf("read %s: %w", beside, readErr)
 			}
 
-			set.read(settings)
+			set.read(text)
 		}
 
 		contents, readErr := source.Contents(ctx, file)

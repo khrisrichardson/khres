@@ -58,7 +58,11 @@ type Pin struct {
 	// Tag is the Git tag that names the commit of a pin with no version beside it, as a
 	// GitHub Action's, or empty when none does.
 	Tag string
-	// Untold is why Tag, or Newer of a requirement, is not known, or nil.
+	// Registry is the address of the registry of an npm package that is not of npm's own, when
+	// there is a token to ask it with, and empty for any other pin.
+	Registry string
+	// Untold is why Tag, or Newer of a requirement, or whether there is such a token, is not
+	// known, or nil.
 	Untold error
 }
 
@@ -264,6 +268,23 @@ func (a *Asked) Found(answers map[string]Answer) (found []pinsreport.Found, prob
 	return found, problems
 }
 
+// NpmRegistries returns the addresses of the npm registries at the host registry that its run
+// asks, each once and each of which may want a token.
+func (a *Asked) NpmRegistries(registry string) (addresses []string) {
+	for i := range a.sources {
+		from := &a.sources[i]
+		if from.datasource != npm || from.registry != registry {
+			continue
+		}
+
+		if address := cmp.Or(from.url, "https://"+registry); !slices.Contains(addresses, address) {
+			addresses = append(addresses, address)
+		}
+	}
+
+	return addresses
+}
+
 // run returns what registry is asked about the pins at.
 func (a *Asked) run(registry string, at []int, rules *policy.Policy) (Run, error) {
 	config := configuration{
@@ -277,6 +298,8 @@ func (a *Asked) run(registry string, at []int, rules *policy.Policy) (Run, error
 		// no-result. What the host answered it logs for debugging alone.
 		LogLevelRemap: []logLevel{{MatchMessage: `/\bstatusCode=[45]\d\d\b/`, NewLogLevel: "info"}},
 	}
+
+	run := Run{Registry: registry}
 
 	var packages []asked
 
@@ -332,8 +355,6 @@ func (a *Asked) run(registry string, at []int, rules *policy.Policy) (Run, error
 			packages = append(packages, question)
 		}
 	}
-
-	run := Run{Registry: registry}
 
 	for _, file := range []struct {
 		to   *string

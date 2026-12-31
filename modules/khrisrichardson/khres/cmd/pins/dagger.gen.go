@@ -48,6 +48,7 @@ func (r Pins) MarshalJSON() ([]byte, error) {
 	var concrete struct {
 		GitHubToken      *dagger.Secret
 		DockerConfig     *dagger.Secret
+		Npmrc            *dagger.Secret
 		PrivateModules   *dagger.Directory
 		OneVersionGroups []string
 		AnyVersionGroups []string
@@ -55,6 +56,7 @@ func (r Pins) MarshalJSON() ([]byte, error) {
 	}
 	concrete.GitHubToken = r.GitHubToken
 	concrete.DockerConfig = r.DockerConfig
+	concrete.Npmrc = r.Npmrc
 	concrete.PrivateModules = r.PrivateModules
 	concrete.OneVersionGroups = r.OneVersionGroups
 	concrete.AnyVersionGroups = r.AnyVersionGroups
@@ -66,6 +68,7 @@ func (r *Pins) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
 		GitHubToken      *dagger.Secret
 		DockerConfig     *dagger.Secret
+		Npmrc            *dagger.Secret
 		PrivateModules   *dagger.Directory
 		OneVersionGroups []string
 		AnyVersionGroups []string
@@ -77,6 +80,7 @@ func (r *Pins) UnmarshalJSON(bs []byte) error {
 	}
 	r.GitHubToken = concrete.GitHubToken
 	r.DockerConfig = concrete.DockerConfig
+	r.Npmrc = concrete.Npmrc
 	r.PrivateModules = concrete.PrivateModules
 	r.OneVersionGroups = concrete.OneVersionGroups
 	r.AnyVersionGroups = concrete.AnyVersionGroups
@@ -126,13 +130,14 @@ func (r *Applied) UnmarshalJSON(bs []byte) error {
 
 func (r LookedUp) MarshalJSON() ([]byte, error) {
 	var concrete struct {
-		Outcome       string
-		Reason        string
-		Receipt       string
-		Passed        string
-		Skipped       string
-		InternalHosts string
-		Report        *dagger.File
+		Outcome         string
+		Reason          string
+		Receipt         string
+		Passed          string
+		Skipped         string
+		InternalHosts   string
+		IgnoredSettings string
+		Report          *dagger.File
 	}
 	concrete.Outcome = r.Outcome
 	concrete.Reason = r.Reason
@@ -140,19 +145,21 @@ func (r LookedUp) MarshalJSON() ([]byte, error) {
 	concrete.Passed = r.Passed
 	concrete.Skipped = r.Skipped
 	concrete.InternalHosts = r.InternalHosts
+	concrete.IgnoredSettings = r.IgnoredSettings
 	concrete.Report = r.Report
 	return json.Marshal(&concrete)
 }
 
 func (r *LookedUp) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
-		Outcome       string
-		Reason        string
-		Receipt       string
-		Passed        string
-		Skipped       string
-		InternalHosts string
-		Report        *dagger.File
+		Outcome         string
+		Reason          string
+		Receipt         string
+		Passed          string
+		Skipped         string
+		InternalHosts   string
+		IgnoredSettings string
+		Report          *dagger.File
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
@@ -164,6 +171,7 @@ func (r *LookedUp) UnmarshalJSON(bs []byte) error {
 	r.Passed = concrete.Passed
 	r.Skipped = concrete.Skipped
 	r.InternalHosts = concrete.InternalHosts
+	r.IgnoredSettings = concrete.IgnoredSettings
 	r.Report = concrete.Report
 	return nil
 }
@@ -440,6 +448,13 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg dockerConfig", err))
 				}
 			}
+			var npmrc *core.Secret
+			if inputArgs["npmrc"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["npmrc"]), &npmrc)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg npmrc", err))
+				}
+			}
 			var privateModules *core.Directory
 			if inputArgs["privateModules"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["privateModules"]), &privateModules)
@@ -468,7 +483,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg clients", err))
 				}
 			}
-			return New(githubToken, dockerConfig, privateModules, oneVersionGroups, anyVersionGroups, clients), nil
+			return New(githubToken, dockerConfig, npmrc, privateModules, oneVersionGroups, anyVersionGroups, clients), nil
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

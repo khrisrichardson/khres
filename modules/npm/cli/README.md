@@ -122,11 +122,12 @@ where it publishes one, or the install fails.
 
 <!-- BEGIN library -->
 
-| Package                        | What it does                                                                                                                                                      | Plain Go |
-| :----------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
-| [`pkg/lock`](pkg/lock)         | Reads which packages the package-lock.json files of a tree lock, each at the one version that npm installs from it, and which of them are from npm's own registry | yes      |
-| [`pkg/pins`](pkg/pins)         | Registers how the version an npm package is pinned at is looked up, so a program that moves pins asks npm's registry when it imports this package                 | no       |
-| [`pkg/registry`](pkg/registry) | Reads an npm package's install metadata from an npm registry                                                                                                      | yes      |
+| Package                        | What it does                                                                                                                                                           | Plain Go |
+| :----------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| [`pkg/lock`](pkg/lock)         | Reads which packages the package-lock.json files of a tree lock, each at the one version that npm installs from it, and which of them are from npm's own registry      | yes      |
+| [`pkg/pins`](pkg/pins)         | Registers how the version an npm package is pinned at is looked up, so a program that moves pins asks npm's registry when it imports this package                      | no       |
+| [`pkg/registry`](pkg/registry) | Reads an npm package's install metadata from an npm registry                                                                                                           | yes      |
+| [`pkg/settings`](pkg/settings) | Reads npm's settings file, an .npmrc, as npm does, and gives the tokens it holds to what asks a registry by the context of the call, so none is ever written to a file | yes      |
 
 <details><summary>go get modules/npm/cli</summary>
 

@@ -183,7 +183,7 @@ func (r *Renovate) WithGitHubToken(token *Secret) *Renovate { // renovate (../..
 // Renovate warns of each request to such an address that nothing permits, and says that a
 // later major version refuses them. This permits host alone, and neither one below it in
 // the same domain nor another that it redirects to.
-func (r *Renovate) WithInternalHost(host string) *Renovate { // renovate (../../login.go:75:1)
+func (r *Renovate) WithInternalHost(host string) *Renovate { // renovate (../../login.go:110:1)
 	q := r.query.Select("withInternalHost")
 	q = q.Arg("host", host)
 
@@ -201,12 +201,31 @@ func (r *Renovate) WithInternalHost(host string) *Renovate { // renovate (../../
 // gets it as it does from docker login. Renovate reads it from its environment, and it is
 // in neither the report nor the log. A wrong one is found by the lookup, which the
 // registry then refuses.
-func (r *Renovate) WithLogin(registry string, username string, password *Secret) *Renovate { // renovate (../../login.go:41:1)
+func (r *Renovate) WithLogin(registry string, username string, password *Secret) *Renovate { // renovate (../../login.go:43:1)
 	assertNotNil("password", password)
 	q := r.query.Select("withLogin")
 	q = q.Arg("registry", registry)
 	q = q.Arg("username", username)
 	q = q.Arg("password", password)
+
+	return &Renovate{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
+// WithNpmToken returns a Renovate that asks the npm registry at an address with a token,
+// beside any other it was given a login or a token for.
+//
+// The token goes to that address and what is under it, and to no other host, port or path,
+// not even when the registry redirects there. Renovate reads it from its environment, and it
+// is in neither the report nor the log. A wrong one is found by the lookup, whose log says
+// what the registry answered.
+func (r *Renovate) WithNpmToken(registry string, token *Secret) *Renovate { // renovate (../../login.go:78:1)
+	assertNotNil("token", token)
+	q := r.query.Select("withNpmToken")
+	q = q.Arg("registry", registry)
+	q = q.Arg("token", token)
 
 	return &Renovate{
 		query:     q,

@@ -45,6 +45,16 @@ dagger call renovate --source=. \
 
 The login goes to that host alone, and is in neither the report nor the log.
 
+A private npm registry wants a token. `with-npm-token` takes that of the
+registry at one address, and it goes to what is under that address alone:
+
+```bash
+dagger call renovate --source=. \
+	with-npm-token --registry=https://npm.example.com/team \
+	--token=env://NPM_TOKEN \
+	lookup report export --path report.json
+```
+
 Renovate warns of each request to an internal address, as a registry of a
 private network has, and says that a later major version refuses them.
 `with-internal-host` permits one host.

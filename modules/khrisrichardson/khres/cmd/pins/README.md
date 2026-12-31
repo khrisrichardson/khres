@@ -14,7 +14,7 @@ any YAML, Go or TOML file, or a direct requirement of a `go.mod`.
 
 | Generator                                       | What it does                                                                             |
 | :---------------------------------------------- | :--------------------------------------------------------------------------------------- |
-| [`pins/advisories`](advisories.go#L57)          | Advisories writes advisories.json, the workspace's known vulnerabilities                 |
+| [`pins/advisories`](advisories.go#L58)          | Advisories writes advisories.json, the workspace's known vulnerabilities                 |
 | [`pins/floors`](floors.go#L43)                  | Floors raises every pin past its known vulnerabilities                                   |
 | [`pins/server-versions`](serverversions.go#L50) | ServerVersions keeps each client library at or behind the server that the workspace pins |
 
@@ -78,13 +78,15 @@ current.
 
 An npm package, a crate or a Wolfi package may be of another registry than the
 public one. Its marker says so by the purl's `repository_url`, as in
-`pkg:npm/tool?repository_url=https://npm.example.com`. The lookup asks the
-public registries alone, where somebody else may have a package of that name, so
-such a pin is reported as one that could not be looked up, and is judged by no
-advisory. A rule with [`enabled: false`](#what-a-pin-may-move-to) says that
-something else moves it. A `download_url` at another host than the public
-registry's counts the same. A `vcs_url` says only where the source of a package
-is, and changes nothing about where the pin is looked up.
+`pkg:npm/tool?repository_url=https://npm.example.com`. The public registries are
+not asked about it, since somebody else may have a package of that name there.
+So it is judged by no advisory, and is reported as one that could not be looked
+up, unless it is an npm package and there is
+[a token for its registry](#a-private-npm-registry). A rule with
+[`enabled: false`](#what-a-pin-may-move-to) says that something else moves it. A
+`download_url` at another host than the public registry's counts the same. A
+`vcs_url` says only where the source of a package is, and changes nothing about
+where the pin is looked up.
 
 A registry may be on a private network: each run may ask the one host that its
 markers name. When a registry leads the lookup to another host at an internal
@@ -464,6 +466,49 @@ to whatever else moves it, `advisories` looks up no vulnerability of it, and
 `privateModules` setting names. The checks that download modules take the list
 as [a setting of their own](../../../../golang/go/README.md#private-modules).
 Dagger's Go SDK, which tidies the Dagger modules, does not read it.
+
+### A private npm registry
+
+A private npm registry wants a token. It is given in an `.npmrc`, as npm reads
+it and `npm login` writes it:
+
+```ini
+//npm.example.com/:_authToken=...
+```
+
+```toml
+[modules.pins.settings]
+npmrc = "file:///home/reader/.npmrc"
+```
+
+A pin of `pkg:npm/%40team/tool?repository_url=https://npm.example.com` is then
+looked up in that registry, and `apply` confirms its new version there. The
+token of `//registry.npmjs.org/` does the same for the private packages of npm's
+own registry, whose pins need no `repository_url`. `lookup`, `apply` and
+`advisories` all read this one setting.
+
+- A token goes to the host, the port and the path that its line names, and to
+  what is under that path. When the registry redirects to another host, the
+  token stays behind. Of two lines that match, the longer path counts, as for
+  npm.
+- Without a token for its registry, a pin is not looked up, and the report says
+  why. A registry that refuses the token is reported with the status it
+  answered, never as one that has nothing newer.
+- The token itself must be in the file. A line whose value is a variable, such
+  as `${NPM_TOKEN}`, or a login by `_auth` or `_password` is not read, and the
+  report says so for a pin of that registry.
+- The token is in neither the report nor the log.
+
+Nothing else of the file is read. Its `registry` and `@scope:registry` are
+ignored, since they count for whoever has the file, and not for the workspace. A
+pin's marker says where the pin is from, and the `.npmrc` beside a
+`package-lock.json` says it for what the lock leaves open. The field
+`ignoredSettings` beside the report names those settings, and the logins that
+are not supported, when the file has them.
+
+osv.dev is asked about every package of npm's own registry, a private one too,
+since nothing in a pin tells them apart. It is asked about none of another
+registry.
 
 ### Mirrors of public registries
 

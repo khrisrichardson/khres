@@ -3,7 +3,10 @@
 
 package main
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 // Each login is for the address of its registry, after those before it, and a value that
 // names no registry, no user or no password is refused.
@@ -58,5 +61,49 @@ func TestWithRule(t *testing.T) {
 		if got, err := loginRule(c[0], c[1], c[2]); err == nil {
 			t.Errorf("loginRule of %q = %+v; want an error", c, got)
 		}
+	}
+}
+
+// Each token is for the address of its registry alone, beside a login of images there, and a
+// second one, or a value that is no address, is refused without a word of the token.
+func TestTokenRule(t *testing.T) {
+	const team, value = "https://npm.example/team", "planted"
+
+	rule, err := tokenRule(team, value)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	const one = `{"matchHost":"https://npm.example/team/","hostType":"npm","token":"planted"}`
+
+	got, err := withRule("", rule)
+	if err != nil || got != "["+one+"]" {
+		t.Fatalf("withRule = %s, %v; want %s", got, err, one)
+	}
+
+	if again, err := withRule(got, rule); err == nil {
+		t.Errorf("a second token of one registry = %s; want an error", again)
+	}
+
+	image := &hostRule{MatchHost: rule.MatchHost, HostType: "docker", Username: "a", Password: "b"}
+	if _, err := withRule(got, image); err != nil {
+		t.Errorf("a login of images beside it: %v", err)
+	}
+
+	if _, err := withRule(got, &hostRule{MatchHost: rule.MatchHost}); err != nil {
+		t.Errorf("a host with a token, permitted: %v", err)
+	}
+
+	for _, registry := range []string{
+		"", "npm.example", "//npm.example/", "ftp://npm.example", "https://", "https://a:b@npm.example",
+		"https://npm.example/?a=b", "https://npm.example/#a",
+	} {
+		if got, err := tokenRule(registry, value); err == nil || strings.Contains(err.Error(), value) {
+			t.Errorf("tokenRule of %q = %+v, %v; want an error", registry, got, err)
+		}
+	}
+
+	if got, err := tokenRule(team, ""); err == nil {
+		t.Errorf("tokenRule of no token = %+v; want an error", got)
 	}
 }

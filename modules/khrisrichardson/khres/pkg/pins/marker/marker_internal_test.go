@@ -653,6 +653,30 @@ func TestOtherRegistry(t *testing.T) {
 	}
 }
 
+// NpmRegistry names the registry of an npm package, with a scheme, and nothing of a file from
+// elsewhere or of any other package.
+func TestPin_NpmRegistry(t *testing.T) {
+	const npms, file = "https://registry.npmjs.org", "download_url=https://npm.example/a"
+
+	for purl, want := range map[string]string{
+		"pkg:npm/%40o/a": npms,
+		"pkg:npm/a?repository_url=registry.npmjs.org/":           npms,
+		"pkg:npm/a?repository_url=https://npm.example/team":      "https://npm.example/team",
+		"pkg:npm/a?repository_url=http%3A%2F%2Fnpm.example:4873": "http://npm.example:4873",
+		"pkg:npm/a?repository_url=npm.example/team":              "https://npm.example/team",
+		"pkg:npm/a?" + file: "",
+		"pkg:npm/a?" + file + "&repository_url=npm.example":         "",
+		"pkg:npm/a?" + file + "&repository_url=https://npm.example": "",
+		"pkg:cargo/a?repository_url=https://npm.example":            "",
+		"no purl": "",
+	} {
+		got, ok := (&Pin{Purl: purl}).NpmRegistry()
+		if got != want || ok != (want != "") {
+			t.Errorf("NpmRegistry of %s = %q, %t; want %q", purl, got, ok, want)
+		}
+	}
+}
+
 func TestPin_CommitAlone(t *testing.T) {
 	const (
 		action = "pkg:github/actions/checkout"
