@@ -34,6 +34,11 @@ else in the image, was built with, by the Package URL the SBOM gives it. A
 statement like that is true inside the one image alone, so it is never
 published.
 
+grype looks for a statement by the ID it reports, often a GitHub advisory's,
+which the Go vulnerability database may not name yet. So when a statement names
+another ID that grype's own database gives the same vulnerability, such as its
+CVE, the check adds grype's ID to it and scans again.
+
 What govulncheck says nothing of stays a finding:
 
 - a vulnerability of another operating system, such as one in Windows' files, of
