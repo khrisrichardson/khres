@@ -8,9 +8,10 @@
 # their Conventional Commits headers say, calls for one, and gives it its
 # semantic version and its notes. validate release-adds then scans the images
 # the commit builds, and stops a release that would ship a vulnerability the
-# last one doesn't. publish.yaml builds them again on another machine and, if
-# each comes out the same, pushes, signs and attests them, tagged with the
-# version. The release tags the commit and carries an archive of its source, whose
+# last one doesn't, and validate outside stops one with a module that works only
+# in this repository. publish.yaml builds the images again on another machine
+# and, if each comes out the same, pushes, signs and attests them, tagged with
+# the version. The release tags the commit and carries an archive of its source, whose
 # SLSA provenance this workflow signs, and each image's provenance. It is a draft
 # until the archive verifies from it, so a run that breaks publishes no release.
 # One with no image to publish is made all the same. Wednesday leaves Monday's
@@ -125,11 +126,36 @@ jobs:
           --repository="$REPO" --previous="$PREVIOUS" --token=env://GITHUB_TOKEN)
         echo "$summary"
         echo "$summary" >>"$GITHUB_STEP_SUMMARY"
+  outside:
+    # Installs each module meant for others at the commit in a repository that
+    # holds nothing of this one, as whoever takes the release does, and runs its
+    # checks and generators there. The nightly run does the same, but may not have
+    # run since this commit. What signs or publishes waits for this job, so a
+    # release with a module that works only here stops before any of it is out.
+    needs: plan
+    if: needs.plan.outputs.version != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # pin: pkg:github/actions/checkout # kpt-set: actions/checkout@${https://github.com/actions/checkout.git?ref/hash/string}
+      with:
+        persist-credentials: false
+        # Dagger reads a workspace's Git checkout only from a clone that is not
+        # shallow.
+        fetch-depth: 0
+    - uses: ./.github/actions/dagger
+      with:
+        cli: v1.0.0@sha256:c904337c5b2bb118dfbb56531a36e927bc32310211a13550c2c23bcb2de7db9d # pin: pkg:github/dagger/dagger?file_name=dagger_v*_linux_amd64.tar.gz # kpt-set: ${dagger.toml}@${dagger.toml@linux/amd64}
+        engine: registry.dagger.io/engine:v1.0.0@sha256:9d95178c4495e08fa68a55cab610ff35a855cca13a19c3a77f3628c2ceb96da9 # pin: pkg:oci/engine?repository_url=registry.dagger.io/engine # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
+    - name: outside
+      run: bash .github/retry.sh dagger call validate outside --repository="$GITHUB_REPOSITORY" --commit="$GITHUB_SHA" --nonce="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >>"$GITHUB_STEP_SUMMARY"
   publish:
     # Publishes the release's images by publish.yaml, which says how to verify
     # them. A reusable workflow, so that it signs as itself. A caller grants
     # what the workflow's jobs ask for, and publish.yaml says why each asks.
-    needs: plan
+    needs: [plan, outside]
     if: needs.plan.outputs.images != ''
     permissions:
       contents: read
@@ -147,7 +173,7 @@ jobs:
     # holds the version. A job of its own, so that nothing the commit holds runs
     # where the provenance is signed. GitHub makes archives of a tag too, but
     # doesn't promise that their bytes stay the same.
-    needs: plan
+    needs: [plan, outside]
     if: needs.plan.outputs.version != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -185,7 +211,7 @@ jobs:
         if-no-files-found: error
         retention-days: 1
   release:
-    needs: [plan, publish, source]
+    needs: [plan, outside, publish, source]
     # publish is skipped when there is no image, and a job that needs a skipped one
     # is skipped too, unless its condition says otherwise.
     if: ${{ !cancelled() && !failure() && needs.plan.outputs.version != '' }}
