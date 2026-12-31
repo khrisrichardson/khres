@@ -9,6 +9,7 @@ import (
 
 	"dagger/generate/inventory"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/checks/host"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 )
 
@@ -49,5 +50,13 @@ func TestEditsFails(t *testing.T) {
 		if edits, err := inventory.Edits(t.Context(), files); err == nil {
 			t.Errorf("%s: Edits = %v, want an error", name, edits)
 		}
+	}
+}
+
+// The generator holds to the rules a reconcile rests on.
+func TestGenerator(t *testing.T) {
+	err := host.TestGenerator(t.Context(), tree.Files{config: "", env: pin}, nil, inventory.Generator)
+	if err != nil {
+		t.Error(err)
 	}
 }

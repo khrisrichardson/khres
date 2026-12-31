@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/checks"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/checks/host"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration/model"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 )
@@ -205,5 +207,21 @@ func TestCLIChecksum(t *testing.T) {
 
 	if _, err := cliChecksum(checksums, "v2.0.0", "linux/amd64"); err == nil {
 		t.Error("cliChecksum found an archive of another version")
+	}
+}
+
+// The generator holds to the rules a reconcile rests on, with a release planted for the
+// one it fetches.
+func TestGenerator(t *testing.T) {
+	g := *Generator
+	g.Edits = func(ctx context.Context, place checks.Place) (tree.Edits, error) {
+		return Edits(ctx, place.Tree, newRelease)
+	}
+
+	err := host.TestGenerator(t.Context(), tree.Files{
+		model.Config: config, workflow: engineWorkflow,
+	}, nil, &g)
+	if err != nil {
+		t.Error(err)
 	}
 }

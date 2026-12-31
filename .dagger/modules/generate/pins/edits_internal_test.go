@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/checks/host"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 )
@@ -137,5 +138,19 @@ func TestEditsFails(t *testing.T) {
 		if edits, err := Edits(t.Context(), files); err == nil {
 			t.Errorf("%s: Edits = %v, want an error", name, edits)
 		}
+	}
+}
+
+// The generator holds to the rules a reconcile rests on.
+func TestGenerator(t *testing.T) {
+	err := host.TestGenerator(t.Context(), tree.Files{
+		wolfiPins:                        basePins,
+		wolfiDir + "/go.mod":             "module dagger/wolfi\n",
+		wolfiDir + "/dagger-module.toml": "name = \"wolfi\"\n",
+
+		aPinned: goPins, aGoFile: aGoMod, aModFile: aModule,
+	}, nil, Generator)
+	if err != nil {
+		t.Error(err)
 	}
 }
