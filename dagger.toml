@@ -170,6 +170,9 @@ clients = [
 # The lookups read GitHub releases from GitHub's API, as transform's pins does.
 [modules.pins]
 source = "modules/khrisrichardson/khres/cmd/pins"
+# advisories follows the vulnerability databases, and writes the day it asked
+# them, so it differs from one day to the next with no change here.
+check.skip = ["advisories/stale"]
 
 [modules.pins.settings]
 githubToken = "env://GITHUB_TOKEN"
@@ -254,6 +257,8 @@ name = "dagger-generate"
 
 [modules.generate]
 source = ".dagger/modules/generate"
+# installs follows upstream releases, as transform's pins does.
+check.skip = ["installs/stale"]
 
 # Tool and Installs read a tool's latest GitHub release from GitHub's
 # API, which limits unauthenticated reads to 60 an hour. As for transform, the
@@ -358,6 +363,8 @@ clients = ["./modules/mvdan/sh/cmd/shfmt"]
 
 [modules.prettier]
 source = "modules/prettier/prettier/cmd/prettier"
+# overrides follows osv.dev, as transform's pins does upstream releases.
+check.skip = ["overrides/stale"]
 
 [sdks.go.scopes."modules/prettier/prettier/cmd/prettier"]
 is-module = true
@@ -572,6 +579,8 @@ clients = ["./modules/wolfi-dev/os/cmd/wolfi"]
 
 [modules.markdownlint]
 source = "modules/davidanson/markdownlint-cli2/cmd/markdownlint"
+# overrides follows osv.dev, as transform's pins does upstream releases.
+check.skip = ["overrides/stale"]
 
 [sdks.go.scopes."modules/davidanson/markdownlint-cli2/cmd/markdownlint"]
 is-module = true
@@ -759,6 +768,8 @@ name = "git-validate"
 
 [modules.vuln-transform]
 source = "modules/golang/vuln/cmd/transform"
+# accepted follows the vulnerability databases, as pins' advisories does.
+check.skip = ["accepted/stale"]
 
 [sdks.go.scopes."modules/golang/vuln/cmd/transform"]
 is-module = true
@@ -803,6 +814,8 @@ clients = ["./modules/golang/go/cmd/golang"]
 
 [modules.commitlint]
 source = "modules/conventional-changelog/commitlint/cmd/commitlint"
+# overrides follows osv.dev, as transform's pins does upstream releases.
+check.skip = ["overrides/stale"]
 
 [sdks.go.scopes."modules/conventional-changelog/commitlint/cmd/commitlint"]
 is-module = true
@@ -887,6 +900,8 @@ clients = ["./modules/golang/go/cmd/golang", "./modules/spf13/cobra/cmd/generate
 
 [modules.dprint]
 source = "modules/dprint/dprint/cmd/dprint"
+# overrides follows osv.dev, as transform's pins does upstream releases.
+check.skip = ["overrides/stale"]
 
 [sdks.go.scopes."modules/dprint/dprint/cmd/dprint"]
 is-module = true

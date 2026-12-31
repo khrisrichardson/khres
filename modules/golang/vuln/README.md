@@ -246,6 +246,14 @@ binaries it reads the network, so the weekly upgrade's networked reconcile runs
 it. It never adds a statement: accepting a vulnerability takes a person, and a
 reason.
 
+Its output follows the vulnerability databases, so leave its stale check out of
+a plain `dagger check`, in `dagger.toml`:
+
+```toml
+[modules.vuln-transform]
+check.skip = ["accepted/stale"]
+```
+
 `vuln-validate`'s `accepted` renders what the documents accept as a Markdown
 table, for any README that holds a `vulnerabilities` region.
 

@@ -19,7 +19,7 @@ import (
 // skipsFiles is what Skips reads.
 var skipsFiles = skips.Files
 
-// Skips fails when a function dagger.toml skips would now run.
+// Skips fails when dagger.toml skips a function that would run, or runs a check it shouldn't.
 //
 // A workspace skips a check or a generator that has nothing to examine, since
 // one whose Discoveries find nothing is refused rather than run to pass. The
@@ -31,8 +31,12 @@ var skipsFiles = skips.Files
 // run, and Skips fails naming the skip and what each finds. A function that reads
 // no Discovery and no collection is skipped for some other reason, which this
 // cannot judge, and any other path below a function, such as a generator's stale
-// check, skips the check and not what it examines. Its receipt examines dagger.toml, and finds each
-// skip whose function would now run, at dagger.toml.
+// check, skips the check and not what it examines.
+//
+// A generator that follows the network, as its declaration says, writes something new once the
+// network has it, so its stale check fails on a day when nothing here changed. Skips fails unless
+// dagger.toml skips that check. Its receipt examines dagger.toml, and finds there each skip whose
+// function would now run, and each such generator.
 // +check
 func (*Reconcile) Skips(ctx context.Context, ws *dagger.Workspace) error {
 	workspace := skipsFiles.Workspace(ws)
@@ -44,7 +48,12 @@ func (*Reconcile) Skips(ctx context.Context, ws *dagger.Workspace) error {
 			return err
 		}
 
-		judgment, err := skips.Judge(ctx, source, directory.Fetch, skipped)
+		generators, err := directory.Generators(ctx, skipsFiles.Source(ws), skipsFiles.Artifacts(ws))
+		if err != nil {
+			return err
+		}
+
+		judgment, err := skips.Judge(ctx, source, directory.Fetch, skipped, generators)
 		if err != nil {
 			return err
 		}

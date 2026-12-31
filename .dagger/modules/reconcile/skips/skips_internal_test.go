@@ -15,6 +15,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/checks"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 )
 
@@ -140,7 +141,7 @@ func TestJudge(t *testing.T) {
 			staleFinding("write", item),
 		}},
 	} {
-		got, err := Judge(t.Context(), workspace(tc.files), noFetch, skipped)
+		got, err := Judge(t.Context(), workspace(tc.files), noFetch, skipped, nil)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
@@ -151,6 +152,44 @@ func TestJudge(t *testing.T) {
 
 		if !slices.Equal(got.Found, tc.want) {
 			t.Errorf("%s: it found %+v, want %+v", name, got.Found, tc.want)
+		}
+	}
+}
+
+// Judge finds each generator that follows the network and whose stale check is on, whichever way
+// a skip writes its name, and none of the rest.
+func TestJudge_Network(t *testing.T) {
+	generators := ownership.Declarations{
+		"m/moves":        {Network: true},
+		"m/server-moves": {Network: true},
+		"m/write":        {},
+	}
+	first := skip.Function{Module: "m", Name: "moves/stale", Action: actionCheck}
+	second := skip.Function{Module: "m", Name: "serverMoves/stale", Action: actionCheck}
+
+	for name, tc := range map[string]struct {
+		skipped []skip.Function
+		want    []string
+	}{
+		"both on":  {nil, []string{"m/moves/stale", "m/server-moves/stale"}},
+		"one on":   {[]skip.Function{second}, []string{`check.skip = ["moves/stale"] to [modules.m]`}},
+		"both off": {[]skip.Function{first, second}, nil},
+	} {
+		got, err := Judge(t.Context(), workspace(nil), noFetch, tc.skipped, generators)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if len(got.Found) != len(tc.want) {
+			t.Errorf("%s: it found %+v, want %d", name, got.Found, len(tc.want))
+
+			continue
+		}
+
+		for i, want := range tc.want {
+			if f := got.Found[i]; f.Rule != "network-stale-check" || !strings.Contains(f.Message, want) {
+				t.Errorf("%s: it found %+v, want %q in it", name, f, want)
+			}
 		}
 	}
 }
@@ -174,7 +213,7 @@ func TestJudgeFails(t *testing.T) {
 		},
 		"unknown/g": {nil, skip.Function{Module: "unknown", Name: "g", Action: actionGenerate}},
 	} {
-		got, err := Judge(t.Context(), workspace(c.files), noFetch, []skip.Function{c.skip})
+		got, err := Judge(t.Context(), workspace(c.files), noFetch, []skip.Function{c.skip}, nil)
 		if err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("Judge = %+v, %v, want an error that says %q", got, err, want)
 		}

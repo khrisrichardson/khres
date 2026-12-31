@@ -25,7 +25,7 @@ unit of systemd, or a direct requirement of a `go.mod`.
 
 <!-- BEGIN checks -->
 
-<details><summary>8 checks</summary>
+<details><summary>7 checks</summary>
 
 | Check                                         | What it does                                                                              |
 | :-------------------------------------------- | :---------------------------------------------------------------------------------------- |
@@ -848,6 +848,17 @@ vulnerabilities, the version that fixes them and the rule. A pin of a package
 that `advisories.json` was not asked about, as one a change just added, ends it
 as "could not run", as does a workspace without the file: write the file again
 with `dagger generate pins/advisories`.
+
+What it writes follows the databases and names the day it asked them, so it
+changes with no change to the workspace. A plain `dagger check` runs the stale
+check that Dagger gives each generator, and this one's fails from the next day
+on. Leave it out, in `dagger.toml`, and let `advisories-age` say when the file
+is too old:
+
+```toml
+[modules.pins]
+check.skip = ["advisories/stale"]
+```
 
 Not every vulnerability has a fix. When no version is free of all that is known
 of a package, its pin moves to the one that the fewest affect, and the check
