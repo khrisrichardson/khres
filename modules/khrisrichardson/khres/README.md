@@ -392,6 +392,10 @@ date, runs again when a change affects it, as a controller is queued again; the
 reconcile fails only for a generator whose last run failed. A change a
 generator's declaration does not allow fails it at once.
 
+One that reads the network runs once a reconcile, so what it wrote may be behind
+a change made after it ran. The log names each such generator: another reconcile
+runs it on that change.
+
 </details>
 
 <details><summary>engine/region</summary>
