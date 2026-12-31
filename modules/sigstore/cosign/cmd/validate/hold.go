@@ -163,8 +163,8 @@ func (*CosignValidate) ReleaseFileRejection(
 
 // ArchiveRejection returns why a rule of source that governs an archive
 // released outside GitHub rejects it, or nothing when each accepts it, as
-// Signatures verifies it: only a rule that skips it does, since its host publishes
-// no Sigstore bundle beside it.
+// Signatures verifies it: only a rule that skips it does, since no Sigstore bundle is
+// looked for beside it.
 //
 // It says what ImageRejection says of an image: an archive no rule governs is
 // rejected.

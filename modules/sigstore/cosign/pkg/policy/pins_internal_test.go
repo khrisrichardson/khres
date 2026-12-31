@@ -33,9 +33,9 @@ func TestImageRefs(t *testing.T) {
 		[2]string{"latest" + sum, oci(wolfiBase)},
 		[2]string{alpine + ":3.23.8" + sum, oci(alpine)},
 		[2]string{"3.23.9" + sum, oci(alpine)},
-		[2]string{"1.0", oci(pause)},
+		[2]string{version, oci(pause)},
 		[2]string{engine + ":v1" + sum, oci(engine)},
-		[2]string{"v1.0.0", "pkg:github/o/r"},
+		[2]string{"v1.0.0", gitTag},
 		[2]string{"v1.14.7" + sum, "pkg:github/siderolabs/talos?file_name=talosctl"},
 	)
 
@@ -84,7 +84,7 @@ func TestImage(t *testing.T) {
 	for _, c := range []struct{ value, template, image, ref string }{
 		{"latest@" + d, "${" + wolfiBase + "}", wolfiBase, wolfiBase + ":latest@" + d},
 		{d, "${docker.io/alpine@digest}", "docker.io/alpine", "docker.io/alpine@" + d},
-		{"1.0", "${registry.k8s.io/pause:tag}", "registry.k8s.io/pause", ""},
+		{version, "${registry.k8s.io/pause:tag}", "registry.k8s.io/pause", ""},
 		{"v1@sha256:82", "${https://example.com/x}", "", ""},
 		{
 			"registry.k8s.io/kube-apiserver:v1.37.2",
@@ -160,19 +160,83 @@ func TestReadLeavesOutANodesDefault(t *testing.T) {
 	}
 }
 
+// An image's pin that says no registry is refused by its line, in YAML and in Go
+// alike, whether or not a digest fixes it, and never passed over.
+func TestImageRefsRefusesAnImageOfNoRegistry(t *testing.T) {
+	inYAML, inGo := marked(t,
+		[2]string{"latest" + sum, "pkg:oci/wolfi-base?repository_url=" + wolfiBase},
+		[2]string{"1.27" + sum, "pkg:docker/library/nginx"},
+		[2]string{"1.28", "pkg:docker/library/nginx"},
+		[2]string{"1.27" + sum, "pkg:oci/nginx"},
+	)
+	for _, pins := range [][]marker.Pin{inYAML, inGo} {
+		_, err := ImageRefs(pins)
+		wantLines(t, err, pins[1:], "write it pkg:oci/<name>?repository_url=")
+
+		if _, err := ReleaseAssets(pins); err != nil {
+			t.Errorf("ReleaseAssets = %v; want nothing said of an image", err)
+		}
+	}
+}
+
+// A file's pin that says nothing a rule can govern is refused by its line, and one
+// that Archives names is not.
+func TestReleaseAssetsRefusesAFileOfNoAddress(t *testing.T) {
+	inYAML, inGo := marked(t,
+		[2]string{version + sum, "pkg:generic/x?download_url=https://dl.example.com/x"},
+		[2]string{version + sum, "pkg:generic/x"},
+		[2]string{version + sum, "pkg:generic/x?file_name=x.zip"},
+		[2]string{version + sum, "pkg:generic/x?download_url=http://dl.example.com/x"},
+		[2]string{version + sum, "pkg:github/o/r?download_url=https://dl.example.com/x"},
+	)
+	for _, pins := range [][]marker.Pin{inYAML, inGo} {
+		_, err := ReleaseAssets(pins)
+		wantLines(t, err, pins[1:], "write it pkg:generic/<file>?download_url=")
+
+		if at := fmt.Sprintf("%s: line %d: ", pins[0].File, pins[0].Line); err != nil &&
+			strings.Contains(err.Error(), at) {
+			t.Errorf("ReleaseAssets = %v; want nothing said of %s", err, pins[0].Written)
+		}
+	}
+}
+
+// wantLines fails unless err names the line of each of pins and says how to write it.
+func wantLines(t *testing.T, err error, pins []marker.Pin, says string) {
+	t.Helper()
+
+	if err == nil {
+		t.Fatalf("no error of %d pins no rule can govern", len(pins))
+	}
+
+	lines := strings.Split(err.Error(), "\n")
+	if len(lines) != len(pins) {
+		t.Fatalf("%d errors, want %d: %v", len(lines), len(pins), err)
+	}
+
+	for i := range pins {
+		p := &pins[i]
+		if !strings.HasPrefix(lines[i], fmt.Sprintf("%s: line %d: %s ", p.File, p.Line, p.Written)) ||
+			!strings.Contains(lines[i], says) {
+			t.Errorf("error %q; want one at line %d saying %q", lines[i], p.Line, says)
+		}
+	}
+}
+
 // CodeRabbit's release directory is listed once, however many of its archives are
-// pinned, in YAML and in Go alike, and nothing else is.
+// pinned, in YAML and in Go alike, and any other file by its address, once too.
 func TestArchives(t *testing.T) {
 	const arm64 = "https://cli.coderabbit.ai/releases/latest/coderabbit-linux-arm64.zip"
 
 	inYAML, inGo := marked(t,
 		[2]string{"0.9.9" + sum, "pkg:generic/x64.zip?download_url=" + crArchive},
 		[2]string{"0.9.9" + sum, "pkg:generic/arm64.zip?download_url=" + arm64},
-		[2]string{"1.0" + sum, "pkg:generic/x?download_url=https://example.com/x"},
+		[2]string{version + sum, "pkg:generic/x?download_url=https://example.com/x"},
+		[2]string{"1.1" + sum, "pkg:generic/x?download_url=https://example.com/x"},
+		[2]string{version, gitTag},
 		[2]string{"latest" + sum, "pkg:oci/wolfi-base?repository_url=" + wolfiBase},
 	)
 	for _, pins := range [][]marker.Pin{inYAML, inGo} {
-		if got, want := Archives(pins), []string{crReleases}; !slices.Equal(got, want) {
+		if got, want := Archives(pins), []string{crReleases, "example.com/x"}; !slices.Equal(got, want) {
 			t.Errorf("Archives of %s = %q; want %q", pins[0].File, got, want)
 		}
 	}
@@ -185,5 +249,42 @@ func TestArchives(t *testing.T) {
 
 	if r, ok := Match(rules, crReleases); !ok || !r.Skip {
 		t.Errorf("Match(%q) = %+v, %v; want the rule that skips it", crReleases, r, ok)
+	}
+}
+
+// A rule governs a file by its host and path, and an address that says neither, or
+// that another host could hide behind, is none.
+func TestArchiveSource(t *testing.T) {
+	for address, want := range map[string]string{
+		crArchive:                                          crReleases,
+		"https://dl.example.com/latest/tool.zip":           "dl.example.com/latest/tool.zip",
+		"https://dl.example.com:8443/tool.zip?arch=x64":    "dl.example.com:8443/tool.zip",
+		"https://cli.coderabbit.ai/releases/0.9.9/x64.zip": "cli.coderabbit.ai/releases/0.9.9/x64.zip",
+		"":                                      "",
+		"https://":                              "",
+		"https:///tool.zip":                     "",
+		"https://dl.example.com/":               "",
+		"http://dl.example.com/x":               "",
+		"dl.example.com/x":                      "",
+		"https://dl.example.com@evil.example/x": "",
+		"https://dl.example.com/%zz":            "",
+	} {
+		if got, ok := ArchiveSource(address); got != want || ok != (want != "") {
+			t.Errorf("ArchiveSource(%q) = %q, %v; want %q", address, got, ok, want)
+		}
+	}
+
+	rules, err := Parse("apiVersion: v1alpha1\nkind: ImageVerificationConfig\nrules:\n" +
+		"- image: dl.example.com/*\n  skip: true\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for source, want := range map[string]bool{
+		"dl.example.com/Latest/tool.zip": true, "dl.example.org/latest/tool.zip": false,
+	} {
+		if _, ok := Match(rules, source); ok != want {
+			t.Errorf("Match(%q) = %v, want %v", source, ok, want)
+		}
 	}
 }

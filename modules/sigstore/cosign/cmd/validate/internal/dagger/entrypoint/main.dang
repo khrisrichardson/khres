@@ -48,7 +48,7 @@ type Entrypoint implements ModuleEntrypoint {
       typeDef.withObject("CosignValidate", description: "CosignValidate checks signatures with cosign's verification code.", sourceMap: sourceMap("main.go", 32, 6))
         .withFunction(
           function("ArchiveRejection", typeDef.withKind(TypeDefKind.STRING_KIND))
-            .withDescription("ArchiveRejection returns why a rule of source that governs an archive\nreleased outside GitHub rejects it, or nothing when each accepts it, as\nSignatures verifies it: only a rule that skips it does, since its host publishes\nno Sigstore bundle beside it.\n\nIt says what ImageRejection says of an image: an archive no rule governs is\nrejected.")
+            .withDescription("ArchiveRejection returns why a rule of source that governs an archive\nreleased outside GitHub rejects it, or nothing when each accepts it, as\nSignatures verifies it: only a rule that skips it does, since no Sigstore bundle is\nlooked for beside it.\n\nIt says what ImageRejection says of an image: an archive no rule governs is\nrejected.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)
             .withSourceMap(sourceMap("hold.go", 172, 1))
             .withArg("source", typeDef.withObject("Directory"), description: "The workspace's policy files, and .gitattributes.", sourceMap: sourceMap("hold.go", 175, 2))
@@ -64,8 +64,8 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Planted", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Planted fails when a check of this module misses a planted problem.\n\nIt fails too when one reports a planted input with no problem, or passes one it\ncannot judge.\n\nA change to how signatures are read or a rule is matched could have the check\naccept any image, which reads as pins that are all signed. So this runs it over\nplanted workspaces that pin one released image, which is signed: under a rule\nthat names another signer, under one that names its own, and with nothing pinned,\nwhich must end could not run. It does not read the workspace, so it says nothing\nof whom the workspace's own rules name.\n\nIt asks the image's registry for its signature and Sigstore for its trusted root,\nas the check does, so it fails too when either cannot be reached.\n\nIts receipt examines each check, and finds each control that did not end as it\nmust.")
-            .withSourceMap(sourceMap("planted.go", 49, 1))
+            .withDescription("Planted fails when a check of this module misses a planted problem.\n\nIt fails too when one reports a planted input with no problem, or passes one it\ncannot judge.\n\nA change to how signatures are read or a rule is matched could have the check\naccept any image, which reads as pins that are all signed. So this runs it over\nplanted workspaces that pin one released image, which is signed: under a rule\nthat names another signer, under one that names its own, beside a file that no rule\ngoverns, and with an image written as no rule can govern it or with nothing pinned,\nwhich must end could not run. It does not read the workspace, so it says nothing\nof whom the workspace's own rules name.\n\nIt asks the image's registry for its signature and Sigstore for its trusted root,\nas the check does, so it fails too when either cannot be reached.\n\nIts receipt examines each check, and finds each control that did not end as it\nmust.")
+            .withSourceMap(sourceMap("planted.go", 52, 1))
             .withCheck
         )
         .withFunction(

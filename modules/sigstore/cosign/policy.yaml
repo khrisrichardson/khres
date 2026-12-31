@@ -3,18 +3,18 @@
 
 # Kept by cosign-transform/policy
 
-# Who may sign each image, GitHub release asset and CodeRabbit release archive
-# this workspace pins, as a Talos ImageVerificationConfig, the format each
-# Talos node applies to its own images; cosign-validate and cosign-transform
-# find it by that kind. Every pin is held to the first rule that matches it,
-# once per digest. An image no rule names fails: an unsigned image
-# needs a rule here that skips it, with a comment saying why. A release asset
-# is matched by its repository, github.com/<owner>/<repo>, and verified from the
-# Sigstore bundle the release publishes beside it. Installs then check only the
-# pinned digest. A CodeRabbit archive is matched by its release directory,
-# cli.coderabbit.ai/releases, and its rule must skip it. cosign-transform/policy drops a rule that governs no pin, with
-# its comment, unless it governs the release of a tool module whose install
-# form was chosen, which may go back to that release.
+# Who may sign each image, GitHub release asset and other file this workspace
+# pins, as a Talos ImageVerificationConfig, the format each Talos node applies
+# to its own images; cosign-validate and cosign-transform find it by that kind.
+# Every pin is held to the first rule that matches it, once per digest. An
+# image no rule names fails: an unsigned image needs a rule here that skips it,
+# with a comment saying why. A release asset is matched by its repository,
+# github.com/<owner>/<repo>, and verified from the Sigstore bundle the release
+# publishes beside it. Installs then check only the pinned digest. Any other
+# file is matched by its address, or a CodeRabbit archive by its release
+# directory, and its rule must skip it. cosign-transform/policy drops a rule
+# that governs no pin, with its comment, unless it governs the release of a
+# tool module whose install form was chosen, which may go back to that release.
 apiVersion: v1alpha1
 kind: ImageVerificationConfig
 rules:

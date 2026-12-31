@@ -34,8 +34,8 @@ func (r *CosignValidate) WithGraphQLQuery(q *querybuilder.Selection) *CosignVali
 
 // ArchiveRejection returns why a rule of source that governs an archive
 // released outside GitHub rejects it, or nothing when each accepts it, as
-// Signatures verifies it: only a rule that skips it does, since its host publishes
-// no Sigstore bundle beside it.
+// Signatures verifies it: only a rule that skips it does, since no Sigstore bundle is
+// looked for beside it.
 //
 // It says what ImageRejection says of an image: an archive no rule governs is
 // rejected.
@@ -139,7 +139,8 @@ func (r *CosignValidate) ImageRejection(ctx context.Context, source *Directory, 
 // A change to how signatures are read or a rule is matched could have the check
 // accept any image, which reads as pins that are all signed. So this runs it over
 // planted workspaces that pin one released image, which is signed: under a rule
-// that names another signer, under one that names its own, and with nothing pinned,
+// that names another signer, under one that names its own, beside a file that no rule
+// governs, and with an image written as no rule can govern it or with nothing pinned,
 // which must end could not run. It does not read the workspace, so it says nothing
 // of whom the workspace's own rules name.
 //
@@ -148,7 +149,7 @@ func (r *CosignValidate) ImageRejection(ctx context.Context, source *Directory, 
 //
 // Its receipt examines each check, and finds each control that did not end as it
 // must.
-func (r *CosignValidate) Planted() *Check { // cosign-validate (../../planted.go:49:1)
+func (r *CosignValidate) Planted() *Check { // cosign-validate (../../planted.go:52:1)
 	q := r.query.Select("planted")
 
 	return new(Check).WithGraphQLQuery(q)
