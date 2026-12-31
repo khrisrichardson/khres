@@ -25,6 +25,9 @@ const (
 	// rule governs for it.
 	crArchive  = "https://cli.coderabbit.ai/releases/latest/coderabbit-linux-x64.zip"
 	crReleases = "cli.coderabbit.ai/releases"
+	// gitTag is the purl of a tag of a repository, and version one.
+	gitTag  = "pkg:github/o/r"
+	version = "1.0"
 	// sum is a digest, as a value fixes its content by it.
 	sum = "@sha256:f451ed0bb366a673c00f8c785c525714aee443096c7e2376b7b98aa0b74c88d7"
 )

@@ -34,8 +34,8 @@ const (
 	// ruleRejects is a pin or a node's image the rule that governs it denies,
 	// or whose signature does not verify against it.
 	ruleRejects = "rule-rejects"
-	// ruleArchiveSkip is a release archive whose rule does not skip it,
-	// though its host publishes no Sigstore bundle beside it.
+	// ruleArchiveSkip is a file outside GitHub's releases whose rule does not
+	// skip it, though no Sigstore bundle is looked for beside it.
 	ruleArchiveSkip = "archive-rule-does-not-skip"
 	// ruleNoPolicy is a node that names images and has no rule for any.
 	ruleNoPolicy = "node-has-no-policy"
