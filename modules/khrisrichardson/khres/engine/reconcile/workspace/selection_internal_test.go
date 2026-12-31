@@ -5,6 +5,7 @@ package workspace
 
 import (
 	"context"
+	"errors"
 	"maps"
 	"slices"
 	"strings"
@@ -23,6 +24,8 @@ const (
 	listed = "selection:listed"
 	headed = "selection:headed"
 	groups = "selection:groups"
+	broken = "selection:broken"
+	shards = "selection:shards"
 )
 
 // The files of the tests' workspace.
@@ -76,6 +79,20 @@ var register = sync.OnceFunc(func() {
 			return held, nil
 		},
 	})
+	// This one and the next fail on a tree whose file unread says so.
+	discovery.Register(&discovery.Discovery{
+		StandsIn: broken, From: []string{unread},
+		Find: func(ctx context.Context, source tree.Tree) ([]string, error) {
+			return nil, brokenBy(ctx, source, "found")
+		},
+	})
+	discovery.Register(&discovery.Discovery{
+		StandsIn: shards, From: []string{member}, Within: []string{plain, unread},
+		Items: func(ctx context.Context, source tree.Tree) (map[string][]string, error) {
+			return map[string][]string{plain: {plain}, member: {member}},
+				brokenBy(ctx, source, "items")
+		},
+	})
 	// Each item is a file, which reads itself and each file it names.
 	discovery.Register(&discovery.Discovery{
 		StandsIn: groups, From: []string{"groups/*.txt"}, Within: []string{"*.txt"},
@@ -101,6 +118,18 @@ var register = sync.OnceFunc(func() {
 	})
 })
 
+// errBroken is what a file from before a change does to a discovery of it.
+var errBroken = errors.New("broken")
+
+// brokenBy returns an error when the file unread of source says how.
+func brokenBy(ctx context.Context, source tree.Tree, how string) error {
+	if lines, err := linesOf(ctx, source, unread); err != nil || !slices.Contains(lines, how) {
+		return err
+	}
+
+	return errBroken
+}
+
 // linesOf returns the lines of file in source.
 func linesOf(ctx context.Context, source tree.Tree, file string) ([]string, error) {
 	contents, err := source.Contents(ctx, file)
@@ -110,7 +139,7 @@ func linesOf(ctx context.Context, source tree.Tree, file string) ([]string, erro
 
 // same reports whether a and b are the same check, affected through the same
 // files, with the same items: no Keys is every item, which an empty one is not.
-func same(a, b Planned) bool {
+func same(a, b Planned) bool { //nolint:gocritic // slices.EqualFunc hands it two.
 	return a.Name == b.Name && slices.Equal(a.Reasons, b.Reasons) &&
 		slices.Equal(a.Keys, b.Keys) && (a.Keys == nil) == (b.Keys == nil)
 }
@@ -251,6 +280,75 @@ func TestSelectedFails(t *testing.T) {
 			map[string][]string{"m/check": {codeFile}})
 		if err == nil {
 			t.Errorf("%s: selected = %+v, want an error", name, got)
+		}
+	}
+}
+
+// A discovery that fails on the files from before a change says nothing of what the change
+// affects, so each check it would decide is planned, with why: every one, or for a
+// collection's items its own alone. After the change it is an error.
+func TestSelectedRepaired(t *testing.T) {
+	register()
+
+	const items = "m/items"
+
+	checks := ownership.Declarations{
+		settingCheck: {Inputs: []string{broken}}, items: {Collection: shards},
+		plainCheck: {Inputs: []string{plain}},
+	}
+	code := map[string][]string{
+		settingCheck: {codeFile}, items: {codeFile}, plainCheck: {codeFile},
+	}
+	good := tree.Files{unread: "1", plain: "1", member: "1"}
+
+	for how, want := range map[string][]string{
+		"found": {settingCheck, items, plainCheck}, "items": {items},
+	} {
+		bad := tree.Files{unread: how, plain: "1", member: "1"}
+
+		got, err := selected(t.Context(), tree.Diff{From: bad, To: good}, checks, code)
+		if err != nil {
+			t.Fatalf("%s: %v", how, err)
+		}
+
+		var names []string
+
+		for _, p := range got {
+			if p.Unread != "" && p.Keys == nil {
+				names = append(names, p.Name)
+			}
+		}
+
+		if !slices.Equal(names, want) {
+			t.Errorf("%s: selected = %+v, want %q whole, with why", how, got, want)
+		}
+
+		if report := unguardedReport([]string{unread}, got, checks); report.Unread == "" {
+			t.Errorf("%s: unguardedReport = %+v, want why it is not known", how, report)
+		}
+
+		if got, err := selected(t.Context(), tree.Diff{From: good, To: bad}, checks, code); err == nil {
+			t.Errorf("%s: selected = %+v after the change, want an error", how, got)
+		}
+	}
+}
+
+// A selection that is stopped fails, whatever it was reading.
+func TestSelectedStopped(t *testing.T) {
+	register()
+
+	ctx, stop := context.WithCancel(t.Context())
+	stop()
+
+	for how, f := range map[string]model.Files{
+		"found": {Inputs: []string{broken}}, "items": {Collection: shards},
+	} {
+		change := tree.Diff{From: tree.Files{unread: how}, To: tree.Files{unread: "1"}}
+
+		got, err := selected(ctx, change, ownership.Declarations{plainCheck: f},
+			map[string][]string{plainCheck: {codeFile}})
+		if err == nil {
+			t.Errorf("%s: selected = %+v, want an error", how, got)
 		}
 	}
 }

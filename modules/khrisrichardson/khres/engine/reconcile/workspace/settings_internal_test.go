@@ -141,8 +141,9 @@ func TestUnguardedBySettings(t *testing.T) {
 	}
 }
 
-// TestSelectedMalformedSettings checks that a dagger.toml whose settings cannot be read, at
-// either end of a change, fails the selection: what it gives a check is not known.
+// TestSelectedMalformedSettings checks that a dagger.toml whose settings cannot be read
+// after a change fails the selection, since what it gives a check is not known, and that
+// one the change repairs has every check planned, with why.
 func TestSelectedMalformedSettings(t *testing.T) {
 	good := tree.Files{model.Config: "[modules.m]\n"}
 
@@ -153,12 +154,28 @@ func TestSelectedMalformedSettings(t *testing.T) {
 	} {
 		bad := tree.Files{model.Config: config}
 
-		for _, change := range []tree.Diff{{From: bad, To: good}, {From: good, To: bad}} {
-			checks := ownership.Declarations{plainCheck: {}}
+		checks := ownership.Declarations{plainCheck: {Inputs: []string{plain}}, settingCheck: {}}
 
-			got, err := selected(t.Context(), change, checks, nil)
+		for _, from := range []tree.Files{good, bad} {
+			got, err := selected(t.Context(), tree.Diff{From: from, To: bad}, checks, nil)
 			if err == nil {
 				t.Errorf("%s: selected = %+v, want an error", name, got)
+			}
+		}
+
+		got, err := selected(t.Context(), tree.Diff{From: bad, To: good}, checks, nil)
+		if err != nil {
+			t.Fatalf("%s: a change that repairs it: %v", name, err)
+		}
+
+		want := []Planned{{Name: settingCheck}, {Name: plainCheck}}
+		if !slices.EqualFunc(got, want, same) {
+			t.Errorf("%s: selected = %+v, want every check", name, got)
+		}
+
+		for _, p := range got {
+			if !strings.Contains(p.Unread, model.Config) && !strings.Contains(p.Unread, "settings") {
+				t.Errorf("%s: %s is planned since %q, want what can't be read", name, p.Name, p.Unread)
 			}
 		}
 	}

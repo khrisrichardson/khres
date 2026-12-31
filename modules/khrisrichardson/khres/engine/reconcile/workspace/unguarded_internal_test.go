@@ -87,6 +87,12 @@ func TestUnguardedReport(t *testing.T) {
 		t.Errorf("String = %q, want %q", got, want)
 	}
 
+	if got, want := (UnguardedReport{Unread: "no TOML"}).String(), lead+"not known. The files "+
+		"from before this change can't be read, so each check they would decide is planned:\n\n"+
+		"```text\nno TOML\n```\n"; got != want {
+		t.Errorf("String = %q, want %q", got, want)
+	}
+
 	if got, want := (UnguardedReport{}).String(), lead+"none; every path this change "+
 		"touches is read by a check narrower than the whole tree.\n"; got != want {
 		t.Errorf("String = %q, want %q", got, want)

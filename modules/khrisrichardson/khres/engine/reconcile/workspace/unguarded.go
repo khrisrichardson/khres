@@ -19,6 +19,9 @@ import (
 // whole tree reads, sorted.
 type UnguardedReport struct {
 	Paths []string
+	// Unread, when set, is why the files from before the change can't tell which checks
+	// it affects, so more are planned than read a path of it, and Paths says nothing.
+	Unread string
 }
 
 // Unguarded returns the paths of change that no check of ws narrower than the
@@ -46,7 +49,21 @@ func Unguarded(
 		return UnguardedReport{}, err
 	}
 
-	return UnguardedReport{Paths: unguardedPaths(changed, planned, checks)}, nil
+	return unguardedReport(changed, planned, checks), nil
+}
+
+// unguardedReport returns the report of changed, the files of a change that affects
+// planned, by checks, what each check declares it reads.
+func unguardedReport(
+	changed []string, planned []Planned, checks ownership.Declarations,
+) UnguardedReport {
+	for _, p := range planned {
+		if p.Unread != "" {
+			return UnguardedReport{Unread: p.Unread}
+		}
+	}
+
+	return UnguardedReport{Paths: unguardedPaths(changed, planned, checks)}
 }
 
 // unguardedPaths returns those of changed, sorted, that no check of planned, the
@@ -85,6 +102,13 @@ func (r UnguardedReport) String() string {
 	var b strings.Builder
 
 	b.WriteString("**Paths no narrower check reads:** ")
+
+	if r.Unread != "" {
+		fmt.Fprintf(&b, "not known. The files from before this change can't be read, so each "+
+			"check they would decide is planned:\n\n```text\n%s\n```\n", r.Unread)
+
+		return b.String()
+	}
 
 	if len(r.Paths) == 0 {
 		b.WriteString("none; every path this change touches is read by a check narrower " +
