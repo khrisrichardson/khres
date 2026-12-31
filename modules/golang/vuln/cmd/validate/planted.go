@@ -64,7 +64,8 @@ const (
 //
 // So it runs each check on planted inputs: one it must report, one it must pass, and
 // one that must end could not run. Those of packages, crates and npm tools ask osv.dev
-// and crates.io, as the checks do, about versions whose vulnerabilities are long fixed.
+// and crates.io, as the checks do, about versions whose vulnerabilities are long fixed, and
+// judge by a planted advisories.json, which alone has a vulnerability of what they pin.
 //
 // govulncheck writes SARIF, JSON and OpenVEX, and a release that renames what a
 // reader looks for would have it find nothing, which reads as a program with no

@@ -21,7 +21,7 @@ import (
 
 // File is the workspace's record of the known vulnerabilities of what it pins, from its
 // root, as advisories.Write returns it.
-const File = "advisories.json"
+const File = advisories.Recording
 
 // Floored is what the floors make of a tree.
 type Floored struct {

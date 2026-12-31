@@ -14,22 +14,26 @@ import (
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
-	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
 	"github.com/khrisrichardson/khres/modules/golang/vuln/pkg/vex"
 	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery/directory"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories/marked"
 	npmlock "github.com/khrisrichardson/khres/modules/npm/cli/pkg/lock"
 
 	"dagger/vuln-validate/internal/dagger"
 )
 
 // npmFiles is what Npm reads: any OpenVEX documents, which accept
-// vulnerabilities, the npm tools' locks, and osv.dev, which changes with no
-// change here.
+// vulnerabilities, the npm tools' locks, and the workspace's advisories, or, with none,
+// osv.dev, which changes with no change here.
 var npmFiles = declaration.Files{
-	Inputs:  slices.Concat([]string{vex.OptionalDocuments}, npmlock.Files),
+	Inputs: slices.Concat(
+		[]string{vex.OptionalDocuments, advisories.Recording}, npmlock.Files),
 	Network: true,
 }
 
@@ -40,83 +44,86 @@ var npmFiles = declaration.Files{
 // package-lock.json installs at its root, as pkg:npm/<name>, is not_affected,
 // with why.
 //
-// An npm tool installs exactly what its package-lock.json locks, so Npm asks
-// osv.dev, in one query, which vulnerabilities affect each version locked from
-// a registry, a mirror's and a bundled package's too, by the package's own
-// name. One no version fixes yet does not fail. One a later version fixes
-// clears when the tool's module's overrides generator, which the weekly upgrade
-// runs, overrides the version with its fix, and its lock follows. A nightly run
-// that fails here starts that upgrade early. An accepted vulnerability fails
-// once the tool's lock no longer has it, so the statements never outlive their
-// findings.
+// An npm tool installs exactly what its package-lock.json locks, so Npm judges each
+// version locked from a registry, a mirror's and a bundled package's too, by the
+// package's own name. The workspace's advisories.json says which vulnerabilities affect
+// it, and Npm reads no network. A package that the file was not asked about ends it as
+// could not run. Without the file it asks osv.dev. One no version fixes yet does not
+// fail. One a later version fixes clears when the tool's module's overrides generator,
+// which the weekly upgrade runs, overrides the version with its fix, and its lock
+// follows. A nightly run that fails here starts that upgrade early. An accepted
+// vulnerability fails once the tool's lock no longer has it, so the statements never
+// outlive their findings.
 //
 // Its receipt examines each package-lock.json, and finds each package with
 // vulnerabilities no statement accepts, and each statement that accepts what
-// no lock has or gives no reason.
+// no lock has or gives no reason. A note says which day advisories.json was written.
 // +check
 // +cache="24h"
 func (*VulnValidate) Npm(ctx context.Context, ws *dagger.Workspace) error {
 	version, versionErr := module.Version(ctx)
 	run := outcome.NewRun("vuln-validate npm", version)
 
-	return receipt(ctx, run, versionErr, func(run *sarif.Run) error {
+	return datedReceipt(ctx, run, versionErr, func(run *sarif.Run) (string, error) {
 		src, err := directory.Resolved(ctx, ws, npmFiles)
 		if err != nil {
-			return err
+			return "", err
 		}
 
 		acc, err := readAccepted(ctx, src)
 		if err != nil {
-			return err
+			return "", err
 		}
 
-		locks, found, err := npmFindings(ctx, src)
+		judged, err := npmFindings(ctx, treedirectory.Tree{Directory: src})
 		if err != nil {
-			return err
+			return "", err
 		}
 
-		outcome.Reported(run, outcome.KindFile, locks...)
-		judgePinned(run, lockVerdict(npmKind, found, acc,
-			"run the tool's overrides generator, as the weekly upgrade does, so its lock takes the fix"))
+		outcome.Reported(run, outcome.KindFile, judged.examined...)
+		judgePinned(run, judged.verdict(npmKind, acc,
+			"run the tool's overrides generator, as the weekly upgrade does, "+
+				"so its lock takes the fix"))
 
-		return nil
+		return judged.written, unjudged(judged.unasked)
 	})
 }
 
-// npmFindings returns each npm tool's lock in src, and the vulnerabilities a
-// later version fixes in what each locks, by each package its lock installs at
-// its root.
-func npmFindings(ctx context.Context, src *dagger.Directory) ([]string, []lockFinding, error) {
-	locks, err := src.Glob(ctx, "**/"+npmlock.File)
+// npmFindings returns what is judged of each npm tool's lock in workspace: the
+// vulnerabilities a later version fixes in what each locks, by each package its lock
+// installs at its root.
+func npmFindings(ctx context.Context, workspace tree.Tree) (*judgedLocks, error) {
+	files, err := workspace.Matching(ctx, npmlock.Files)
 	if err != nil {
-		return nil, nil, err
+		return nil, fmt.Errorf("find the locks: %w", err)
 	}
 
-	locks = npmlock.Own(locks)
+	locks := npmlock.Own(files)
 	if len(locks) == 0 {
-		return nil, nil, errors.New("no npm tool is locked; the search must be wrong")
+		return nil, errors.New("no npm tool is locked; the search must be wrong")
 	}
 
-	owners := make([]string, 0, len(locks))
-	read := make([]string, 0, len(locks))
+	var (
+		owners []string
+		all    []osv.Package
+	)
+
 	locked := map[string][]osv.Package{}
 
-	var all []osv.Package
-
 	for _, lock := range locks {
-		contents, readErr := src.File(lock).Contents(ctx)
+		contents, readErr := workspace.Contents(ctx, lock)
 		if readErr != nil {
-			return nil, nil, readErr
+			return nil, fmt.Errorf("read %s: %w", lock, readErr)
 		}
 
 		packages, parseErr := npmPackages([]byte(contents))
 		if parseErr != nil {
-			return nil, nil, fmt.Errorf("%s: %w", lock, parseErr)
+			return nil, fmt.Errorf("%s: %w", lock, parseErr)
 		}
 
 		roots, rootErr := npmRoots([]byte(contents))
 		if rootErr != nil {
-			return nil, nil, fmt.Errorf("%s: %w", lock, rootErr)
+			return nil, fmt.Errorf("%s: %w", lock, rootErr)
 		}
 
 		// Every package the lock locks is attributed to each root package,
@@ -129,19 +136,30 @@ func npmFindings(ctx context.Context, src *dagger.Directory) ([]string, []lockFi
 			locked[owner] = append(locked[owner], packages...)
 		}
 
-		read = append(read, lock)
 		all = append(all, packages...)
 	}
 
 	slices.Sort(owners)
 	owners = slices.Compact(owners)
 
-	fixed, err := osv.FixedAt(ctx, fetch.RetryClient, all)
+	versions := versionsOf(all)
+
+	answer, err := answerOf(ctx, workspace, npmSource, versions)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 
-	return read, lockFindings(npmKind, owners, locked, fixed), nil
+	section, err := decoded[marked.Section](answer)
+	if err != nil {
+		return nil, err
+	}
+
+	return &judgedLocks{
+		examined: locks,
+		found:    lockFindings(npmKind, owners, locked, fixedIn(section, all)),
+		unasked:  answer.Unasked(versions),
+		written:  writtenOn(answer),
+	}, nil
 }
 
 // npmRoots returns the packages lock, a package-lock.json, installs at its

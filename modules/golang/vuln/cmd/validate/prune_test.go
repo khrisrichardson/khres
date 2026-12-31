@@ -77,7 +77,9 @@ func TestPrune(t *testing.T) {
 
 	doc := all()
 
-	changed, err := prune(doc, binaries, crates)
+	locked := map[lockKind]judgedLocks{crateKind: {found: crates}}
+
+	changed, err := prune(doc, binaries, locked)
 	if err != nil || !changed {
 		t.Fatalf("prune = %v, %v; want a change", changed, err)
 	}
@@ -94,9 +96,10 @@ func TestPrune(t *testing.T) {
 	crates = append(crates,
 		lockFinding{kind: crateKind, owner: taplo, id: "RUSTSEC-0002"},
 		lockFinding{kind: crateKind, owner: "other", id: "RUSTSEC-0002"})
+	locked[crateKind] = judgedLocks{found: crates}
 
 	doc = all()
-	if changed, err = prune(doc, binaries, crates); err != nil || changed {
+	if changed, err = prune(doc, binaries, locked); err != nil || changed {
 		t.Errorf("prune keeping all = %v, %v; want no change", changed, err)
 	}
 

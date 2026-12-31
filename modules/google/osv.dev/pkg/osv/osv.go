@@ -197,6 +197,22 @@ func FixedAt(ctx context.Context, client *http.Client, pkgs []Package) (
 	return fixed, nil
 }
 
+// Fixed returns the ID of each of vulns that affects p's version, with the versions that its
+// record says fix p: what FixedAt returns of p, of records that the caller has. It orders
+// versions as Fix does, so it takes only a package of an ecosystem whose versions are
+// semantic versions.
+func Fixed(p Package, vulns []*Vulnerability) map[string][]string {
+	fixed := map[string][]string{}
+
+	for _, v := range vulns {
+		if v.affects(p) {
+			fixed[v.ID] = v.fixedAt(p)
+		}
+	}
+
+	return fixed
+}
+
 // Vulnerabilities returns, for each of pkgs that a known vulnerability affects,
 // osv.dev's records of the vulnerabilities affecting it. A package with no
 // version names every vulnerability of the package, whichever versions it
@@ -491,7 +507,7 @@ func fixesAbove(p Package, vulns []*Vulnerability) []string {
 	var fixes []string
 
 	for _, v := range vulns {
-		for _, fix := range v.fixedAt(p) {
+		for _, fix := range v.fixes(p, Event.release) {
 			if semver.Compare(canonical(fix), canonical(p.Version)) > 0 {
 				fixes = append(fixes, fix)
 			}
@@ -535,8 +551,12 @@ func (v *Vulnerability) affects(p Package) bool {
 }
 
 // fixedAt returns the versions v's ranges say fix p's package, sorted as
-// strings, once each.
-func (v *Vulnerability) fixedAt(p Package) []string {
+// strings, once each: released or not.
+func (v *Vulnerability) fixedAt(p Package) []string { return v.fixes(p, Event.fix) }
+
+// fixes returns what of returns of each event of v's ranges of p's package, but for "",
+// sorted as strings, once each.
+func (v *Vulnerability) fixes(p Package, of func(Event) string) []string {
 	var versions []string
 
 	for _, a := range v.Affected {
@@ -546,8 +566,8 @@ func (v *Vulnerability) fixedAt(p Package) []string {
 
 		for _, r := range a.Ranges {
 			for _, e := range r.Events {
-				if e.Fixed != "" {
-					versions = append(versions, e.Fixed)
+				if version := of(e); version != "" {
+					versions = append(versions, version)
 				}
 			}
 		}
@@ -646,13 +666,21 @@ func (r *Range) affects(version string) bool {
 	return in
 }
 
-// version returns the version e is at, "0" for the start of all versions.
-func (e Event) version() string {
+// release returns the version to move to for e, or "" for none.
+func (e Event) release() string { return e.Fixed }
+
+// fix returns the version that e says fixes, or "" for none.
+func (e Event) fix() string {
 	if e.Ends != "" {
 		return e.Ends
 	}
 
-	return e.Introduced + e.Fixed + e.LastAffected
+	return e.Fixed
+}
+
+// version returns the version e is at, "0" for the start of all versions.
+func (e Event) version() string {
+	return e.Introduced + e.fix() + e.LastAffected
 }
 
 // canonical returns version as a semantic version with its leading v, which

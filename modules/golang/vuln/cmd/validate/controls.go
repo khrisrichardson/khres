@@ -9,8 +9,10 @@ import (
 
 	"dagger.io/dagger/core"
 
+	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome/control"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
 	npmlock "github.com/khrisrichardson/khres/modules/npm/cli/pkg/lock"
 
 	"dagger/vuln-validate/internal/dagger"
@@ -171,6 +173,29 @@ func acceptedBinariesControls(check workspaceCheck) []control.Control {
 	}
 }
 
+// nextFixed is a version above neverFixed, which only planted advisories name.
+const nextFixed = "9999.0.1"
+
+// plantedIn returns a workspace's advisories.json that was asked about name, a package of
+// ecosystem, of the source of advisories source, and has a vulnerability of it that nextFixed
+// fixes. No database has one, so a check that finds it judged by the file. What rest adds to
+// the section starts with a comma.
+func plantedIn(source, ecosystem, name, rest string) string {
+	return `{"asked": {"` + source + `": ["` + name + `"]}, "` + source + `": {"vulnerabilities": [
+{"id": "PLANTED-0000-0001", "affected": [{
+"package": {"ecosystem": "` + ecosystem + `", "name": "` + name + `"},
+"ranges": [{"type": "SEMVER", "events": [{"introduced": "0"}, {"fixed": "` + nextFixed + `"}]}]}]}
+]` + rest + `}}
+`
+}
+
+// notAsked is an advisories.json that was asked about nothing, and saysNotAsked what a check
+// that judges by it says.
+const (
+	notAsked     = "{}"
+	saysNotAsked = "was not asked about"
+)
+
 // packagesControls returns the controls of check, which reads the pins of Wolfi
 // packages.
 func packagesControls(check workspaceCheck) []control.Control {
@@ -182,6 +207,15 @@ func packagesControls(check workspaceCheck) []control.Control {
 	on := func(version string) func(context.Context) error {
 		return check.on(map[string]string{plantedPins: pinOf("pkg:apk/wolfi/"+name, version)})
 	}
+
+	by := func(file string) func(context.Context) error {
+		return check.on(map[string]string{
+			plantedPins: pinOf("pkg:apk/wolfi/"+name, neverFixed+"-r0"), advisories.Recording: file,
+		})
+	}
+
+	const recorded = `{"asked": {"wolfi": ["` + name + `"]}, "wolfi": {"packages": {"` + name +
+		`": {"` + nextFixed + `-r0": ["PLANTED-0000-0001"]}}}}`
 
 	return []control.Control{
 		{
@@ -197,6 +231,15 @@ func packagesControls(check workspaceCheck) []control.Control {
 			Want: outcome.CouldNotRun, Says: "no Wolfi package is pinned",
 			Run: check.on(map[string]string{plantedPins: pinOf("pkg:cargo/planted", neverFixed)}),
 		},
+		{
+			Check: packagesCheck, Input: "a package that advisories.json has a fix of",
+			Want: outcome.Findings, At: wolfiPURL(name, neverFixed+"-r0"), Says: rulePackageFixed,
+			Run: by(recorded),
+		},
+		{
+			Check: packagesCheck, Input: "a package that advisories.json was not asked about",
+			Want: outcome.CouldNotRun, Says: saysNotAsked, Run: by(notAsked),
+		},
 	}
 }
 
@@ -205,6 +248,15 @@ func cratesControls(check workspaceCheck) []control.Control {
 	on := func(c pinnedCrate) func(context.Context) error {
 		return check.on(map[string]string{plantedPins: pinOf("pkg:cargo/"+c.name, c.version)})
 	}
+
+	by := func(file string) func(context.Context) error {
+		return check.on(map[string]string{
+			plantedPins: pinOf("pkg:cargo/planted", neverFixed), advisories.Recording: file,
+		})
+	}
+
+	recorded := plantedIn(cratesSource, osv.CratesIO, "locked",
+		`, "locked": {"planted@`+neverFixed+`": {"locked": ["`+neverFixed+`"]}}`)
 
 	// What cfg-if locks is a part of Rust's own library, by another name.
 	clean := pinnedCrate{name: "cfg-if", version: "1.0.4"}
@@ -224,6 +276,14 @@ func cratesControls(check workspaceCheck) []control.Control {
 			Want: outcome.CouldNotRun, Says: "the index has no version",
 			Run: on(pinnedCrate{name: clean.name, version: neverFixed}),
 		},
+		{
+			Check: cratesCheck, Input: "a crate that locks what advisories.json has a fix of",
+			Want: outcome.Findings, At: "pkg:cargo/planted", Says: ruleLockFixed, Run: by(recorded),
+		},
+		{
+			Check: cratesCheck, Input: "a crate that advisories.json was not asked about",
+			Want: outcome.CouldNotRun, Says: saysNotAsked, Run: by(notAsked),
+		},
 	}
 }
 
@@ -234,12 +294,20 @@ func npmControls(check workspaceCheck) []control.Control {
 		lock = "planted/" + npmlock.File
 	)
 
-	on := func(lockVersion, version string) func(context.Context) error {
-		return check.on(map[string]string{
-			lock: `{"lockfileVersion": ` + lockVersion + `, "packages": {
+	lockOf := func(lockVersion, version string) string {
+		return `{"lockfileVersion": ` + lockVersion + `, "packages": {
 "": {"dependencies": {"` + name + `": "` + version + `"}},
 "node_modules/` + name + `": {"version": "` + version + `"}}}
-`,
+`
+	}
+
+	on := func(lockVersion, version string) func(context.Context) error {
+		return check.on(map[string]string{lock: lockOf(lockVersion, version)})
+	}
+
+	by := func(file string) func(context.Context) error {
+		return check.on(map[string]string{
+			lock: lockOf("3", neverFixed), advisories.Recording: file,
 		})
 	}
 
@@ -256,6 +324,15 @@ func npmControls(check workspaceCheck) []control.Control {
 			Check: npmCheck, Input: "a lock of a version that npm no longer writes",
 			Want: outcome.CouldNotRun, Says: "the lock is of lockfile version 1",
 			Run: on("1", neverFixed),
+		},
+		{
+			Check: npmCheck, Input: "a lock of a package that advisories.json has a fix of",
+			Want: outcome.Findings, At: "pkg:npm/" + name, Says: ruleLockFixed,
+			Run: by(plantedIn(npmSource, osv.Npm, name, "")),
+		},
+		{
+			Check: npmCheck, Input: "a lock of a package that advisories.json was not asked about",
+			Want: outcome.CouldNotRun, Says: saysNotAsked, Run: by(notAsked),
 		},
 	}
 }

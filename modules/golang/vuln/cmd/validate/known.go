@@ -1,0 +1,117 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
+	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories/marked"
+	_ "github.com/khrisrichardson/khres/modules/npm/cli/pkg/pins"
+	_ "github.com/khrisrichardson/khres/modules/rust-lang/cargo/pkg/pins"
+)
+
+// The sources of advisories that the checks of what is pinned judge by, as the packages that
+// know each ecosystem register them, which is what two of the imports above are for.
+const (
+	npmSource    = "npm"
+	cratesSource = "cargo"
+	wolfiSource  = "wolfi"
+)
+
+// answerOf returns what the source of advisories name says of packages: as the
+// advisories.json of workspace has it, or asked now where there is none.
+func answerOf(
+	ctx context.Context, workspace tree.Tree, name string, packages map[string][]string,
+) (*advisories.Answer, error) {
+	recorded, err := workspace.Exists(ctx, advisories.Recording)
+	if err != nil {
+		return nil, fmt.Errorf("find %s: %w", advisories.Recording, err)
+	}
+
+	if !recorded {
+		return advisories.Ask(ctx, fetch.RetryClient, name, packages)
+	}
+
+	file, err := workspace.Contents(ctx, advisories.Recording)
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", advisories.Recording, err)
+	}
+
+	answer, err := advisories.Recorded([]byte(file), name)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", advisories.Recording, err)
+	}
+
+	return answer, nil
+}
+
+// decoded returns the section of answer, or an empty one when it has none.
+func decoded[T any](answer *advisories.Answer) (*T, error) {
+	var section T
+
+	if answer.Section == nil {
+		return &section, nil
+	}
+
+	if err := json.Unmarshal(answer.Section, &section); err != nil {
+		return nil, fmt.Errorf("read the advisories: %w", err)
+	}
+
+	return &section, nil
+}
+
+// unjudged returns why nothing was judged of what, the packages that advisories.json was not
+// asked about, or nil when there are none.
+func unjudged(what []string) error {
+	if len(what) == 0 {
+		return nil
+	}
+
+	return fmt.Errorf("%s was not asked about: %s; write it again with "+
+		"dagger generate pins/advisories", advisories.Recording, strings.Join(what, ", "))
+}
+
+// writtenOn says when answer's file was written, or "" for what was asked now.
+func writtenOn(answer *advisories.Answer) string {
+	if answer == nil || answer.On == "" {
+		return ""
+	}
+
+	return advisories.Recording + " was written on " + answer.On
+}
+
+// versionsOf returns packages by name, each with its versions.
+func versionsOf(packages []osv.Package) map[string][]string {
+	versions := map[string][]string{}
+
+	for _, p := range packages {
+		if !slices.Contains(versions[p.Name], p.Version) {
+			versions[p.Name] = append(versions[p.Name], p.Version)
+		}
+	}
+
+	return versions
+}
+
+// fixedIn returns, for each of packages, the IDs of section's vulnerabilities that affect it,
+// each with the versions that fix it.
+func fixedIn(section *marked.Section, packages []osv.Package) map[osv.Package]map[string][]string {
+	fixed := map[osv.Package]map[string][]string{}
+
+	for _, p := range packages {
+		if _, seen := fixed[p]; !seen {
+			fixed[p] = osv.Fixed(p, section.Vulnerabilities)
+		}
+	}
+
+	return fixed
+}

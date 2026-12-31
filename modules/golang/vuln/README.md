@@ -108,27 +108,66 @@ advisory has. The program and the database are made as the check runs, so no
 scanner of the repository meets them. The JSON reader also refuses a stream of a
 protocol version it does not know.
 
+## What the checks judge by
+
+`vuln-validate/packages`, `crates` and `npm` judge what the workspace pins and
+locks. How depends on whether the workspace has an `advisories.json` at its
+root, which
+[`pins/advisories`](../../khrisrichardson/khres/cmd/pins#known-vulnerabilities)
+writes:
+
+- **With the file,** they judge by it and read no network, so a commit has the
+  same verdict on any day. A note of the receipt says which day the file was
+  written.
+- **Without it,** they ask the databases as they run, so a commit that passed
+  can fail the next day.
+
+The file has to cover what they judge. For a package it was not asked about, or
+a crate version whose locked crates it doesn't have, the check could not run: it
+names each one, and still reports what it found in the others. Write the file
+again:
+
+```bash
+dagger generate pins/advisories
+```
+
+A committed file knows nothing of a vulnerability published since. To hear of
+those, have a scheduled run write the file in its own checkout first:
+
+```bash
+dagger generate -y pins/advisories
+dagger check vuln-validate/packages vuln-validate/crates vuln-validate/npm
+```
+
+A workspace that has the file for `pins/floors` or `pins/held-fixes` already is
+judged by it here too, so a schedule that runs these checks needs that first
+command.
+
+The checks of the workspace's own code and of prebuilt binaries don't read the
+file. They run govulncheck, with the Go vulnerability database.
+
 ## Wolfi packages
 
-`vuln-validate/packages` asks [osv.dev](https://osv.dev) and Wolfi's
-[security database](https://packages.wolfi.dev/os/security.json) which versions
-fix the vulnerabilities that Chainguard's advisories record against each Wolfi
-package the workspace pins, and compares them in Wolfi's version order. It needs
-both, since each lists fixes that the other lacks: when one can't be read, it
-could not run. One a later version fixes fails until the pin moves, which the
-weekly upgrade does, or a run of it by hand does at once. When Wolfi's index has
-neither the version that fixes it nor a later one, no pin can move there: the
-finding says so and which of the two lists it, whose record may be wrong. One no
-version fixes yet, which Chainguard marks pending an upstream fix, does not
-fail: no move clears it, and `vuln-validate/binaries` holds the Go binaries
+`vuln-validate/packages` fails on a pinned Wolfi package with a vulnerability
+that a later version fixes, as `advisories.json` says it, or, without that file,
+[osv.dev](https://osv.dev) and Wolfi's
+[security database](https://packages.wolfi.dev/os/security.json): both, since
+each lists fixes that the other lacks, so when one can't be read, it could not
+run. It compares versions in Wolfi's order. It fails until the pin moves, which
+the weekly upgrade does, or a run of it by hand does at once. When Wolfi's index
+has neither the version that fixes it nor a later one, no pin can move there:
+the finding says so and which of the two lists it, whose record may be wrong.
+One no version fixes yet, which Chainguard marks pending an upstream fix, does
+not fail: no move clears it, and `vuln-validate/binaries` holds the Go binaries
 among the package's files to what they reach.
 
 ## Crates
 
 `cargo install --locked` builds a crate with exactly the dependencies the
-`Cargo.lock` published in it locks. `vuln-validate/crates` reads that file from
-the `.crate` crates.io serves, checked against the SHA-256 in its index, and
-asks osv.dev about every locked version. A vulnerability a later version of a
+`Cargo.lock` published in it locks. `vuln-validate/crates` judges every locked
+version. `advisories.json` says what each pinned crate locks. Without it, the
+check reads the `Cargo.lock` from the `.crate` crates.io serves, checked against
+the SHA-256 in its index, and asks osv.dev. A vulnerability a later version of a
 dependency fixes can only clear when a release of the crate locks it, so it
 fails unless an OpenVEX statement says the crate, as `pkg:cargo/<name>`, is
 `not_affected` by it, and why. The check fails on a new ID until a statement
@@ -137,16 +176,17 @@ names it, and on one the crate's dependencies no longer have.
 ## npm
 
 An npm tool installs exactly what the `package-lock.json` beside its `pinned.go`
-locks. `vuln-validate/npm` reads each such lock and asks osv.dev about every
-version it locks from a registry, by the package's own name: an alias by the
-package it stands for, and one a mirror serves or another package bundles like
-any other. A vulnerability a later version fixes fails until the tool's
-`overrides` generator, which the weekly upgrade runs, overrides the version with
-its fix, and the lock follows; a nightly run that fails here starts that upgrade
-early. One the overrides cannot clear fails unless an OpenVEX statement says a
-package the lock installs at its root, as `pkg:npm/<name>`, is `not_affected` by
-it, and why. As for a crate, a statement fails once the lock no longer has its
-vulnerability. A vulnerability no version fixes yet does not fail.
+locks. `vuln-validate/npm` reads each such lock and judges every version it
+locks from a registry, by `advisories.json` or, without it, by osv.dev, and by
+the package's own name: an alias by the package it stands for, and one a mirror
+serves or another package bundles like any other. A vulnerability a later
+version fixes fails until the tool's `overrides` generator, which the weekly
+upgrade runs, overrides the version with its fix, and the lock follows; a
+nightly run that fails here starts that upgrade early. One the overrides cannot
+clear fails unless an OpenVEX statement says a package the lock installs at its
+root, as `pkg:npm/<name>`, is `not_affected` by it, and why. As for a crate, a
+statement fails once the lock no longer has its vulnerability. A vulnerability
+no version fixes yet does not fail.
 
 ## Accepted
 
@@ -164,9 +204,11 @@ run then, so leave it out.
 once no binary reaches its vulnerability or a tagged release fixes it, a crate
 or npm tool once its locked dependencies no longer have it, and the statement
 goes once it names no product. A document it changes takes its next `version`
-and a `last_updated`, as the specification asks. It reads the network, so the
-weekly upgrade's networked reconcile runs it. It never adds a statement:
-accepting a vulnerability takes a person, and a reason.
+and a `last_updated`, as the specification asks. Like the checks it judges by
+`advisories.json` when there is one, and it keeps every statement about a crate
+or an npm tool while the file lacks a package of that kind. For the binaries it
+reads the network, so the weekly upgrade's networked reconcile runs it. It never
+adds a statement: accepting a vulnerability takes a person, and a reason.
 
 `vuln-validate`'s `accepted` renders what the documents accept as a Markdown
 table, for any README that holds a `vulnerabilities` region.
@@ -247,11 +289,11 @@ in it, and Restates tells whether an attested document already states the same.
 | [`dagger call vuln-validate --help`](cmd/validate)                                        | lists the functions of `vuln-validate`                                       |
 | [`dagger check vuln-validate/accepted-binaries`](cmd/validate/binaries.go#L205)           | fails when a statement accepts for a binary what no pinned one reaches       |
 | `dagger check vuln-validate/binaries/vulnerabilities`                                     | fails when a binary of the package reaches a known, unaccepted vulnerability |
-| [`dagger check vuln-validate/crates`](cmd/validate/crates.go#L65)                         | fails when a pinned crate locks a dependency that a later version fixes      |
+| [`dagger check vuln-validate/crates`](cmd/validate/crates.go#L67)                         | fails when a pinned crate locks a dependency that a later version fixes      |
 | `dagger check vuln-validate/modules/vulnerabilities`                                      | fails when the module's code reaches a known vulnerability                   |
-| [`dagger check vuln-validate/npm`](cmd/validate/npm.go#L58)                               | fails when an npm tool locks a package version that a later version fixes    |
-| [`dagger check vuln-validate/packages`](cmd/validate/packages.go#L51)                     | fails when a pinned Wolfi package has a vulnerability a later version fixes  |
-| [`dagger check vuln-validate/planted`](cmd/validate/planted.go#L79)                       | fails when a check of this module misses a planted vulnerability             |
+| [`dagger check vuln-validate/npm`](cmd/validate/npm.go#L63)                               | fails when an npm tool locks a package version that a later version fixes    |
+| [`dagger check vuln-validate/packages`](cmd/validate/packages.go#L55)                     | fails when a pinned Wolfi package has a vulnerability a later version fixes  |
+| [`dagger check vuln-validate/planted`](cmd/validate/planted.go#L80)                       | fails when a check of this module misses a planted vulnerability             |
 | [`dagger generate --generator=govulncheck/version -y`](cmd/govulncheck/main.go#L443)      | writes version.json: the first of --version, -version and version            |
 | `dagger generate --generator=govulncheck/wolfi-lock -y`                                   | writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,         |
 | [`dagger generate --generator=vuln-transform/accepted -y`](cmd/transform/accepted.go#L47) | drops from the OpenVEX documents what no longer needs accepting              |

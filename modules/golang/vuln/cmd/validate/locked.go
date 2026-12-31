@@ -16,7 +16,7 @@ import (
 )
 
 // A lockKind is a kind of pin that locks its dependencies, whose locked
-// versions Crates and Npm ask osv.dev about.
+// versions Crates and Npm judge.
 type lockKind string
 
 const (
@@ -35,6 +35,28 @@ type lockFinding struct {
 	owner      string
 	id         string
 	dependency string
+}
+
+// judgedLocks is what is judged of the locks of one kind of pin.
+type judgedLocks struct {
+	// examined are the files or the packages whose locks were judged.
+	examined []string
+	// found are the vulnerabilities that a later version fixes in what they lock.
+	found []lockFinding
+	// unasked are what the workspace's advisories were not asked about, of which nothing
+	// is judged.
+	unasked []string
+	// written says when those advisories were written, or is "" without them.
+	written string
+}
+
+// verdict returns what lockVerdict does of what was found. While a package was not judged, a
+// statement that accepts what nothing has may be of that one, so none is said to outlive its
+// finding.
+func (j *judgedLocks) verdict(kind lockKind, acc []accepted, remedy string) []result {
+	return slices.DeleteFunc(lockVerdict(kind, j.found, acc, remedy), func(r result) bool {
+		return len(j.unasked) > 0 && r.rule == ruleAcceptanceOutlives
+	})
 }
 
 // product returns the package URL an accepting statement names owner, a pin
