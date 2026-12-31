@@ -850,7 +850,9 @@ it does not change by itself. What looks for a newer version asks On for the
 rules of its day.
 
 It also names the workspace's private Go modules, in Renovate's env option,
-since what looks a pin up must not ask a public host about one.
+since what looks a pin up must not ask a public host about one, and the mirrors
+of a public registry, in its registryAliases, since a public host may be asked
+about what is there.
 
 </details>
 

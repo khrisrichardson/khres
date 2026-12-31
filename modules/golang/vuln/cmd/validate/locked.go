@@ -46,6 +46,9 @@ type judgedLocks struct {
 	// unasked are what the workspace's advisories were not asked about, of which nothing
 	// is judged.
 	unasked []string
+	// elsewhere are the packages that no public database is to be asked about, so nothing
+	// is judged of them either: those locked from a registry of the workspace's own.
+	elsewhere []string
 	// written says when those advisories were written, or is "" without them.
 	written string
 }
@@ -55,9 +58,12 @@ type judgedLocks struct {
 // finding.
 func (j *judgedLocks) verdict(kind lockKind, acc []accepted, remedy string) []result {
 	return slices.DeleteFunc(lockVerdict(kind, j.found, acc, remedy), func(r result) bool {
-		return len(j.unasked) > 0 && r.rule == ruleAcceptanceOutlives
+		return !j.whole() && r.rule == ruleAcceptanceOutlives
 	})
 }
+
+// whole reports whether every package was judged.
+func (j *judgedLocks) whole() bool { return len(j.unasked) == 0 && len(j.elsewhere) == 0 }
 
 // product returns the package URL an accepting statement names owner, a pin
 // of kind, by.

@@ -20,7 +20,8 @@
 // not change by itself. What looks for a newer version asks On for the rules of its day.
 //
 // It also names the workspace's private Go modules, in Renovate's env option, since
-// what looks a pin up must not ask a public host about one.
+// what looks a pin up must not ask a public host about one, and the mirrors of a public
+// registry, in its registryAliases, since a public host may be asked about what is there.
 package policy
 
 import (
@@ -28,6 +29,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"path"
 	"regexp"
 	"slices"
@@ -56,11 +58,30 @@ const (
 // that matches the same pin, option by option.
 type Policy struct {
 	Env Env `yaml:"env"`
+	// RegistryAliases has, by the place of a mirror, a host or a path under one, the
+	// registry it mirrors, which can only be NpmRegistry. Mirrors reads it. Unlike the
+	// rules, it says nothing to Renovate here: Renovate's option of this name means the
+	// same, for a pull-through cache, but Renovate doesn't follow it for npm packages.
+	RegistryAliases map[string]string `yaml:"registryAliases"`
 	// MinimumReleaseAge is how long a release waits before anything of the workspace moves
 	// to it, in whole days, such as "7 days", where no rule states another age. ReleaseAgeDays
 	// reads it.
 	MinimumReleaseAge string `yaml:"minimumReleaseAge"`
 	PackageRules      []Rule `yaml:"packageRules"`
+}
+
+// NpmRegistry is the host of npm's own registry, the one that a mirror can be of.
+const NpmRegistry = "registry.npmjs.org"
+
+// Mirrors returns the places of the mirrors of registry, sorted.
+func (p *Policy) Mirrors(registry string) []string {
+	return slices.Sorted(func(yield func(string) bool) {
+		for place, of := range p.RegistryAliases {
+			if of == registry && !yield(strings.TrimSuffix(place, "/")) {
+				return
+			}
+		}
+	})
 }
 
 // unstatedDays is how many days a release waits in a workspace that states no age: a
@@ -216,6 +237,8 @@ func Read(contents string) (*Policy, error) {
 	if err := checkPrivate(p.Env.GoPrivate); err != nil {
 		errs = append(errs, fmt.Errorf("env: %s: %w", GoPrivate, err))
 	}
+
+	errs = append(errs, checkMirrors(p.RegistryAliases)...)
 
 	if p.MinimumReleaseAge != "" {
 		if _, err := days(p.MinimumReleaseAge); err != nil {
@@ -518,6 +541,28 @@ func checkPrivate(patterns string) error {
 	}
 
 	return nil
+}
+
+// checkMirrors returns why each of aliases, a value of registryAliases, is no mirror that
+// anything reads, in order.
+func checkMirrors(aliases map[string]string) []error {
+	var errs []error
+
+	for _, place := range slices.Sorted(maps.Keys(aliases)) {
+		host, _, _ := strings.Cut(place, "/")
+
+		switch of := aliases[place]; {
+		case host == "" || host != strings.ToLower(host) || strings.ContainsAny(place, " \t\r\n@?#*$") ||
+			strings.Contains(place, "://"):
+			errs = append(errs, fmt.Errorf("registryAliases: %q is no host, in lower case, or path "+
+				"under one; state one as npm.example.com/mirror", place))
+		case of != NpmRegistry:
+			errs = append(errs, fmt.Errorf("registryAliases: %s mirrors %q, and only a mirror of %s "+
+				"is read", place, of, NpmRegistry))
+		}
+	}
+
+	return errs
 }
 
 // checkName returns why name, a matcher's, cannot be matched, or nil. Renovate's

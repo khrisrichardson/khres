@@ -68,20 +68,20 @@ func (*VulnValidate) Crates(ctx context.Context, ws *dagger.Workspace) error {
 	version, versionErr := module.Version(ctx)
 	run := outcome.NewRun("vuln-validate crates", version)
 
-	return datedReceipt(ctx, run, versionErr, func(run *sarif.Run) (string, error) {
+	return notedReceipt(ctx, run, versionErr, func(run *sarif.Run) ([]note, error) {
 		src, err := directory.Resolved(ctx, ws, cratesFiles)
 		if err != nil {
-			return "", err
+			return nil, err
 		}
 
 		acc, err := readAccepted(ctx, src)
 		if err != nil {
-			return "", err
+			return nil, err
 		}
 
 		pins, judged, err := pinnedCrateFindings(ctx, treedirectory.Tree{Directory: src})
 		if err != nil {
-			return "", err
+			return nil, err
 		}
 
 		outcome.Reported(run, outcome.KindPackage, judged.examined...)
@@ -93,7 +93,7 @@ func (*VulnValidate) Crates(ctx context.Context, ws *dagger.Workspace) error {
 		judgePinned(run,
 			judged.verdict(crateKind, acc, "move the pin to a release that locks them"))
 
-		return judged.written, unjudged(judged.unasked)
+		return dated(judged.written), unjudged(judged.unasked)
 	})
 }
 

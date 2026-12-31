@@ -44,23 +44,34 @@ type result struct {
 func receipt(
 	ctx context.Context, run *sarif.Run, err error, fill func(run *sarif.Run) error,
 ) error {
-	return datedReceipt(ctx, run, err, func(run *sarif.Run) (string, error) {
-		return "", fill(run)
+	return notedReceipt(ctx, run, err, func(run *sarif.Run) ([]note, error) {
+		return nil, fill(run)
 	})
 }
 
 // askedOnID names the note of the day the advisories that a check judged by were written.
 const askedOnID = "advisories-asked-on"
 
-// datedReceipt is receipt for a check whose fill also returns when what it judged by was
-// written, which a note of run says, or "" for nothing.
-func datedReceipt(
-	ctx context.Context, run *sarif.Run, err error, fill func(run *sarif.Run) (string, error),
+// note is what the receipt of a check says beside its verdict, under id.
+type note struct{ id, text string }
+
+// dated returns the note of when what a check judged by was written, or none for "".
+func dated(written string) []note {
+	if written == "" {
+		return nil
+	}
+
+	return []note{{askedOnID, written}}
+}
+
+// notedReceipt is receipt for a check whose fill also returns what run is to note.
+func notedReceipt(
+	ctx context.Context, run *sarif.Run, err error, fill func(run *sarif.Run) ([]note, error),
 ) error {
-	written := ""
+	var notes []note
 
 	if err == nil {
-		written, err = fill(run)
+		notes, err = fill(run)
 	}
 
 	if err != nil {
@@ -70,10 +81,10 @@ func datedReceipt(
 	}
 
 	// After the reason that it could not run, which the outcome says in this order.
-	if written != "" {
+	for _, n := range notes {
 		run.Invocations[0].AddToolExecutionNotification(sarif.NewNotification().WithLevel("note").
-			WithDescriptor(sarif.NewReportingDescriptorReference().WithID(askedOnID)).
-			WithMessage(sarif.NewTextMessage(written)))
+			WithDescriptor(sarif.NewReportingDescriptorReference().WithID(n.id)).
+			WithMessage(sarif.NewTextMessage(n.text)))
 	}
 
 	outcome.Record(ctx, run)

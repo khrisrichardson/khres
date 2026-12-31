@@ -330,48 +330,56 @@ func TestUnmatchedMoves(t *testing.T) {
 // What a lookup cannot follow is refused, not passed over.
 func TestReadRefuses(t *testing.T) {
 	const (
-		listed   = "packageRules:\n- "
-		named    = listed + "description: why\n  matchDepNames: [pkg:npm/a]\n  "
-		why      = listed + "{allowedVersions: '*', description: why, "
-		notDays  = "whole number of days"
-		notAName = "neither a name"
-		notAPath = "does not start a module path"
-		noWhy    = "no description"
-		notGroup = "groupName is not a name"
-		regex    = "regular expression"
+		listed    = "packageRules:\n- "
+		named     = listed + "description: why\n  matchDepNames: [pkg:npm/a]\n  "
+		why       = listed + "{allowedVersions: '*', description: why, "
+		notDays   = "whole number of days"
+		notAName  = "neither a name"
+		notAPath  = "does not start a module path"
+		noWhy     = "no description"
+		notAPlace = "is no host, in lower case, or path under one"
+		notGroup  = "groupName is not a name"
+		regex     = "regular expression"
 	)
 
 	for contents, want := range map[string]string{
-		"extends: [config:recommended]":                     "field extends not found",
-		"env: {GOPROXY: example.com}":                       "field GOPROXY not found",
-		"env: {GOPRIVATE: 'https://example.com/team'}":      notAPath,
-		"env: {GOPRIVATE: 'example.com/a, example.com/b'}":  notAPath,
-		"env: {GOPRIVATE: 'example.com/a,'}":                notAPath,
-		"env: {GOPRIVATE: '/example.com'}":                  notAPath,
-		"env: {GOPRIVATE: 'example.com/[a'}":                "cannot be read",
-		"minimumReleaseAge: 3":                              notDays,
-		"minimumReleaseAge: 2 weeks":                        notDays,
-		"minimumReleaseAge: -1 days":                        notDays,
-		"releaseAgeDays: 3":                                 "field releaseAgeDays not found",
-		"packageRules: []\n---\na: b":                       "one YAML document",
-		listed + "{description: a, matchDepNames: [a]}":     "(a): it states nothing",
-		named + "groupName: [a]":                            notGroup,
-		named + "groupName: ''":                             notGroup,
-		named + "groupName: 3":                              notGroup,
-		listed + "{description: a, allowedVersions: a}":     "it matches every pin",
-		listed + "{matchDepNames: [a], allowedVersions: a}": noWhy,
-		listed + "{description: ' ', matchDepNames: [a]}":   noWhy,
-		named + "enabled: maybe":                            "cannot unmarshal",
-		named + "allowedVersions: /^1/":                     regex,
-		named + "allowedVersions: '!/^1/'":                  regex,
-		named + "minimumReleaseAge: 3":                      notDays,
-		named + "minimumReleaseAge: 2 weeks":                notDays,
-		named + "minimumReleaseAge: -1 days":                notDays,
-		named + "minimumReleaseAgeBehaviour: optional":      `"optional" is neither`,
-		why + "matchDepNames: ['/^a/']}":                    notAName,
-		why + "matchDepNames: ['!a']}":                      notAName,
-		why + "matchFileNames: ['']}":                       notAName,
-		why + "matchFileNames: ['a[']}":                     "cannot be read",
+		"extends: [config:recommended]":                              "field extends not found",
+		"env: {GOPROXY: example.com}":                                "field GOPROXY not found",
+		"env: {GOPRIVATE: 'https://example.com/team'}":               notAPath,
+		"env: {GOPRIVATE: 'example.com/a, example.com/b'}":           notAPath,
+		"env: {GOPRIVATE: 'example.com/a,'}":                         notAPath,
+		"env: {GOPRIVATE: '/example.com'}":                           notAPath,
+		"env: {GOPRIVATE: 'example.com/[a'}":                         "cannot be read",
+		"registryAliases: {'https://a.example': registry.npmjs.org}": notAPlace,
+		"registryAliases: {'user@a.example': registry.npmjs.org}":    notAPlace,
+		"registryAliases: {'A.example': registry.npmjs.org}":         notAPlace,
+		"registryAliases: {'*.example': registry.npmjs.org}":         notAPlace,
+		"registryAliases: {'/mirror': registry.npmjs.org}":           notAPlace,
+		"registryAliases: {a.example: docker.io}":                    "only a mirror of",
+		"registryAliases: {a.example: 'https://registry.npmjs.org'}": "only a mirror of",
+		"minimumReleaseAge: 3":                                       notDays,
+		"minimumReleaseAge: 2 weeks":                                 notDays,
+		"minimumReleaseAge: -1 days":                                 notDays,
+		"releaseAgeDays: 3":                                          "field releaseAgeDays not found",
+		"packageRules: []\n---\na: b":                                "one YAML document",
+		listed + "{description: a, matchDepNames: [a]}":              "(a): it states nothing",
+		named + "groupName: [a]":                                     notGroup,
+		named + "groupName: ''":                                      notGroup,
+		named + "groupName: 3":                                       notGroup,
+		listed + "{description: a, allowedVersions: a}":              "it matches every pin",
+		listed + "{matchDepNames: [a], allowedVersions: a}":          noWhy,
+		listed + "{description: ' ', matchDepNames: [a]}":            noWhy,
+		named + "enabled: maybe":                                     "cannot unmarshal",
+		named + "allowedVersions: /^1/":                              regex,
+		named + "allowedVersions: '!/^1/'":                           regex,
+		named + "minimumReleaseAge: 3":                               notDays,
+		named + "minimumReleaseAge: 2 weeks":                         notDays,
+		named + "minimumReleaseAge: -1 days":                         notDays,
+		named + "minimumReleaseAgeBehaviour: optional":               `"optional" is neither`,
+		why + "matchDepNames: ['/^a/']}":                             notAName,
+		why + "matchDepNames: ['!a']}":                               notAName,
+		why + "matchFileNames: ['']}":                                notAName,
+		why + "matchFileNames: ['a[']}":                              "cannot be read",
 	} {
 		if p, err := Read(contents); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("Read(%q) = %+v, %v; want an error saying %q", contents, p, err, want)
@@ -446,6 +454,23 @@ func TestPolicy_Private(t *testing.T) {
 
 	if parsed(t, "").Private("example.com/team") {
 		t.Error("a module is private without a policy")
+	}
+}
+
+// The mirrors of a registry are the places that registryAliases gives it, sorted.
+func TestPolicy_Mirrors(t *testing.T) {
+	p := parsed(t, `registryAliases:
+  npm.example.com:8443/Mirror/: registry.npmjs.org
+  a.example: registry.npmjs.org
+`)
+
+	want := []string{"a.example", "npm.example.com:8443/Mirror"}
+	if got := p.Mirrors(NpmRegistry); !slices.Equal(got, want) {
+		t.Errorf("Mirrors = %q, want %q", got, want)
+	}
+
+	if got := p.Mirrors("registry.example.com"); len(got) != 0 {
+		t.Errorf("Mirrors of a registry with none = %q", got)
 	}
 }
 

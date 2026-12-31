@@ -99,7 +99,11 @@ func prune(
 
 	held := map[string]bool{}
 
+	whole := map[lockKind]bool{}
+
 	for kind, judged := range locked {
+		whole[kind] = judged.whole()
+
 		for _, f := range judged.found {
 			held[string(kind)+" "+f.owner+" "+f.id] = true
 		}
@@ -128,7 +132,7 @@ func prune(
 			holds := open[a.Binary+" "+id]
 			if kind, owner := a.lockOwner(); kind != "" {
 				// What a statement accepts may be of a package that nothing judged.
-				holds = held[string(kind)+" "+owner+" "+id] || len(locked[kind].unasked) > 0
+				holds = held[string(kind)+" "+owner+" "+id] || !whole[kind]
 			}
 
 			if holds {

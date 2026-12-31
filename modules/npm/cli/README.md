@@ -122,11 +122,11 @@ where it publishes one, or the install fails.
 
 <!-- BEGIN library -->
 
-| Package                        | What it does                                                                                                                                      | Plain Go |
-| :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------ | :------- |
-| [`pkg/lock`](pkg/lock)         | Reads which packages a package-lock.json locks, each at the one version that npm installs from it                                                 | yes      |
-| [`pkg/pins`](pkg/pins)         | Registers how the version an npm package is pinned at is looked up, so a program that moves pins asks npm's registry when it imports this package | no       |
-| [`pkg/registry`](pkg/registry) | Reads an npm package's install metadata from an npm registry                                                                                      | yes      |
+| Package                        | What it does                                                                                                                                                      | Plain Go |
+| :----------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| [`pkg/lock`](pkg/lock)         | Reads which packages the package-lock.json files of a tree lock, each at the one version that npm installs from it, and which of them are from npm's own registry | yes      |
+| [`pkg/pins`](pkg/pins)         | Registers how the version an npm package is pinned at is looked up, so a program that moves pins asks npm's registry when it imports this package                 | no       |
+| [`pkg/registry`](pkg/registry) | Reads an npm package's install metadata from an npm registry                                                                                                      | yes      |
 
 <details><summary>go get modules/npm/cli</summary>
 
@@ -137,6 +137,8 @@ go get "$at/npm/cli@$COMMIT" \
 	"$at/git/git@$COMMIT" \
 	"$at/golang/go/pkg@$COMMIT" \
 	"$at/google/osv.dev/pkg@$COMMIT" \
+	"$at/khrisrichardson/khres/engine@$COMMIT" \
+	"$at/khrisrichardson/khres/pkg@$COMMIT" \
 	"$at/kptdev/krm-functions-catalog/pkg@$COMMIT" \
 	"$at/kubernetes-sigs/kustomize@$COMMIT" \
 	"$at/yaml/go-yaml/pkg@$COMMIT"
@@ -164,8 +166,9 @@ go get "$at/npm/cli/pkg/pins@$COMMIT" \
 
 <details><summary>pkg/lock</summary>
 
-Package lock reads which packages a package-lock.json locks, each at the one
-version that npm installs from it.
+Package lock reads which packages the package-lock.json files of a tree lock,
+each at the one version that npm installs from it, and which of them are from
+npm's own registry.
 
 It is a Go package, not a Dagger module, so whoever asks a database about those
 packages and whoever judges them by its answer read a lock the same way.
