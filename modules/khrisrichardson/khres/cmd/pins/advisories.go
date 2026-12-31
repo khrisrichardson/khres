@@ -6,6 +6,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -117,7 +118,17 @@ func withRegistries(ctx context.Context, source tree.Tree) (context.Context, err
 func knownVulnerabilities(
 	ctx context.Context, releases []updates.Release,
 ) (map[updates.Release][]string, error) {
-	pkgs, of := []osv.Package{}, map[osv.Package]updates.Release{}
+	return vulnerabilitiesOf(releases, func(pkgs []osv.Package) (map[osv.Package][]string, error) {
+		return osv.Known(ctx, fetch.RetryClient, pkgs)
+	})
+}
+
+// vulnerabilitiesOf returns those that known returns for the package of each of releases,
+// which is one package for several when their pins have names of their own for it.
+func vulnerabilitiesOf(
+	releases []updates.Release, known func([]osv.Package) (map[osv.Package][]string, error),
+) (map[updates.Release][]string, error) {
+	of := map[osv.Package][]updates.Release{}
 
 	for _, r := range releases {
 		p, ok, err := osvPackage(r)
@@ -126,25 +137,28 @@ func knownVulnerabilities(
 		}
 
 		if ok {
-			pkgs, of[p] = append(pkgs, p), r
+			of[p] = append(of[p], r)
 		}
 	}
 
-	if len(pkgs) == 0 {
+	if len(of) == 0 {
 		return map[updates.Release][]string{}, nil
 	}
 
-	vulnerable, err := osv.Known(ctx, fetch.RetryClient, pkgs)
+	vulnerable, err := known(slices.Collect(maps.Keys(of)))
 	if err != nil {
 		return nil, fmt.Errorf("ask osv.dev: %w", err)
 	}
 
-	known := make(map[updates.Release][]string, len(vulnerable))
-	for p, ids := range vulnerable {
-		known[of[p]] = ids
+	ids := make(map[updates.Release][]string, len(releases))
+
+	for p, its := range vulnerable {
+		for _, r := range of[p] {
+			ids[r] = its
+		}
 	}
 
-	return known, nil
+	return ids, nil
 }
 
 // osvPackage returns r as osv.dev names it, and false for a kind of package whose

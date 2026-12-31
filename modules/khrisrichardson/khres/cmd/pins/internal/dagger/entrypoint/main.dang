@@ -50,9 +50,9 @@ type Entrypoint implements ModuleEntrypoint {
           function("Advisories", typeDef.withObject("Changeset"))
             .withDescription("Advisories writes advisories.json, the workspace's known vulnerabilities.\n\nIt writes one section for each source of advisories an ecosystem registers,\nkeyed by the source's name: the advisories of every package the workspace\npins in that ecosystem, and of those that its lock files and its pins lock,\nfrom its database, with the database's revision, and what applying them\noffline needs. Its output follows the databases, not the tree, so a\nreconcile runs it only with --network, as the weekly upgrade does; the\nnightly run writes it too, and starts the upgrade when a fix it lists since\nraises a pin. Floors applies the file in every reconcile.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)
-            .withSourceMap(sourceMap("advisories.go", 60, 1))
+            .withSourceMap(sourceMap("advisories.go", 61, 1))
             .withGenerator
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("advisories.go", 61, 23))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("advisories.go", 62, 23))
         )
         .withFunction(
           function("AdvisoriesAge", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))

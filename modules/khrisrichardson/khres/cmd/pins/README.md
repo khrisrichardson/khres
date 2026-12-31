@@ -15,7 +15,7 @@ unit of systemd, or a direct requirement of a `go.mod`.
 
 | Generator                                       | What it does                                                                             |
 | :---------------------------------------------- | :--------------------------------------------------------------------------------------- |
-| [`pins/advisories`](advisories.go#L60)          | Advisories writes advisories.json, the workspace's known vulnerabilities                 |
+| [`pins/advisories`](advisories.go#L61)          | Advisories writes advisories.json, the workspace's known vulnerabilities                 |
 | [`pins/floors`](floors.go#L43)                  | Floors raises every pin past its known vulnerabilities                                   |
 | [`pins/server-versions`](serverversions.go#L50) | ServerVersions keeps each client library at or behind the server that the workspace pins |
 
