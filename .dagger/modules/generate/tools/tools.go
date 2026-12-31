@@ -255,7 +255,8 @@ func owned(t *Tool, r *record.Record) (tree.Edits, error) {
 		return nil, err
 	}
 
-	files := append(slices.Collect(maps.Keys(templates)), record.File, AttributesFile)
+	// Not the record: a person writes it, and Tools only lays it out.
+	files := append(slices.Collect(maps.Keys(templates)), AttributesFile)
 	edits = append(edits,
 		tree.Write(path.Join(t.Dir, record.File), record.Header+rec),
 		tree.Write(path.Join(t.Dir, AttributesFile), attributes(files)))

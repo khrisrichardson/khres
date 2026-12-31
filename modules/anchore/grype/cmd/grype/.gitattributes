@@ -5,4 +5,3 @@
 /bindings.go linguist-generated=true merge=generated
 /command.go linguist-generated=true merge=generated
 /main.go linguist-generated=true merge=generated
-/tool.yaml linguist-generated=true merge=generated

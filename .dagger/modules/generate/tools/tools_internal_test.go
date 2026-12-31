@@ -123,6 +123,11 @@ func TestEdits(t *testing.T) {
 		if file := dir + "/tool.yaml"; contents[file] != files[file] {
 			t.Errorf("%s changed:\n%s\nwant\n%s", file, contents[file], files[file])
 		}
+
+		// A person writes the record, so a merge must not drop what they wrote.
+		if got := contents[dir+"/.gitattributes"]; strings.Contains(got, "/tool.yaml") {
+			t.Errorf("%s/.gitattributes marks tool.yaml generated:\n%s", dir, got)
+		}
 	}
 }
 
@@ -210,13 +215,12 @@ func TestEditsFails(t *testing.T) {
 // A module's .gitattributes names each file Tools writes, from the module's
 // root, in order, and nothing else.
 func TestAttributes(t *testing.T) {
-	got := attributes([]string{"main.go", ".gitignore", "tool.yaml"})
+	got := attributes([]string{"main.go", ".gitignore"})
 
 	const want = "# generate/tools writes these files, from its templates and\n" +
 		"# tool.yaml; its stale check fails when one drifts. Edit the templates.\n" +
 		"/.gitignore " + generatedAttribute + " " + mergeAttribute + "\n" +
-		"/main.go " + generatedAttribute + " " + mergeAttribute + "\n" +
-		"/tool.yaml " + generatedAttribute + " " + mergeAttribute + "\n"
+		"/main.go " + generatedAttribute + " " + mergeAttribute + "\n"
 	if got != want {
 		t.Errorf("attributes = %q, want %q", got, want)
 	}
