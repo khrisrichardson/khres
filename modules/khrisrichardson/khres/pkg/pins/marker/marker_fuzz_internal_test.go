@@ -24,13 +24,14 @@ func FuzzRead(f *testing.F) {
 		"a = [ # pin: pkg:npm/x\n\"v1\", # why\n# pin: pkg:npm/x\n]\n",
 		"# pin: pkg:npm/x\nARG a=v1\nENV b=1 \\\n  # pin: pkg:npm/x\n  c='v1'\n",
 		"FROM x AS y\nRUN <<E\n# pin: pkg:npm/x\nE\n",
+		"a \"b\" {\n  c = [{ d = \"v1\" }] // pin: pkg:npm/x\n}\ne = <<E\nx\nE\n",
 		"f() {\n  local a=${b:-\"v1\"} # pin: pkg:npm/x\n}\nc=(\nv1 # pin: pkg:npm/x\n)\n",
 	} {
 		f.Add(seed)
 	}
 
 	f.Fuzz(func(t *testing.T, contents string) {
-		for _, file := range []string{yamlFile, goFile, tomlFile, shellFile, dockerfile} {
+		for _, file := range []string{yamlFile, goFile, tomlFile, shellFile, dockerfile, hclFile} {
 			pins, err := Read(file, contents)
 			if err != nil {
 				continue

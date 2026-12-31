@@ -36,7 +36,7 @@ type Value struct {
 // a full commit fixes and that have no marker, in the order it holds them:
 // repository:tag@sha256:digest, version@sha256:digest, tag@sha1:commit and
 // owner/repository@commit. The whole value is one of these; one inside a longer
-// text, such as a script in YAML, is not found. A file that is neither YAML, Go, TOML, a
+// text, such as a script in YAML, is not found. A file that is neither YAML, Go, TOML, HCL, a
 // shell script nor a Dockerfile, by its name, has none.
 func Unmarked(file, contents string) ([]Value, error) {
 	var (
@@ -55,6 +55,8 @@ func Unmarked(file, contents string) ([]Value, error) {
 		values, err = shellStrings(contents)
 	case isDockerfile(file):
 		values, err = dockerfileStrings(contents)
+	case isHCL(file):
+		values, err = hclStrings(contents)
 	}
 
 	if err != nil {

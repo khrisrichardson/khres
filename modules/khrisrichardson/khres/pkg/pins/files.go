@@ -24,7 +24,7 @@ const Files = "pins:files"
 
 // MarkedFiles stands, among the patterns a declaration.Files reads, for what
 // Marked, MarkedAlone and Markers read: the .krmignore, the update policy, which names the
-// mirrors, and each YAML, Go and TOML file, shell script and Dockerfile with a line that marks
+// mirrors, and each YAML, Go, TOML and HCL file, shell script and Dockerfile with a line that marks
 // a pin or names a setter, but those the .krmignore ignores and Go's tests. A reader holds each
 // whole, since a Go file is read only whole.
 const MarkedFiles = "pins:marked-files"

@@ -20,6 +20,10 @@
 //
 //	VERSION=${VERSION:-1.2.3} # pin: pkg:npm/tool
 //
+// and in HCL, as Terraform reads it, a string that an attribute is given:
+//
+//	version = "1.2.3" # pin: pkg:npm/tool
+//
 // A Dockerfile has no comment at the end of a line, so there the marker stands on the line
 // above, of an image that a FROM or a COPY names or of the value of an ARG or an ENV:
 //
@@ -431,8 +435,8 @@ var errBreaks = errors.New("a line ends in a character other than a newline, so 
 	"would name a pin's line")
 
 // Read returns the pins of file, whose text is contents, in the order it holds
-// them. A file that is neither YAML, Go, TOML, a shell script nor a Dockerfile, by its name,
-// has none.
+// them. A file that is neither YAML, Go, TOML, HCL, a shell script nor a Dockerfile, by its
+// name, has none.
 func Read(file, contents string) ([]Pin, error) {
 	found, err := readHeld(file, contents)
 	if err != nil {
@@ -486,6 +490,8 @@ func readHeld(file, contents string) ([]held, error) {
 		read = readShell
 	case isDockerfile(file):
 		read = readDockerfile
+	case isHCL(file):
+		read = readHCL
 	default:
 		return nil, nil
 	}
