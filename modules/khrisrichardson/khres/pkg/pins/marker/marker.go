@@ -30,6 +30,11 @@
 //	# pin: pkg:oci/tool?repository_url=ghcr.io/o/tool
 //	FROM ghcr.io/o/tool:1.2.3@sha256:<digest>
 //
+// So it does in a unit of systemd, a Quadlet of Podman's among them, above a setting:
+//
+//	# pin: pkg:oci/tool?repository_url=ghcr.io/o/tool
+//	Image=ghcr.io/o/tool:1.2.3@sha256:<digest>
+//
 // A commit is that of a release, whose tag names it. One of a branch has the branch
 // where a purl has a version, since the value has no place for it:
 //
@@ -435,8 +440,8 @@ var errBreaks = errors.New("a line ends in a character other than a newline, so 
 	"would name a pin's line")
 
 // Read returns the pins of file, whose text is contents, in the order it holds
-// them. A file that is neither YAML, Go, TOML, HCL, a shell script nor a Dockerfile, by its
-// name, has none.
+// them. A file that is neither YAML, Go, TOML, HCL, a shell script, a Dockerfile nor a
+// unit of systemd, by its name, has none.
 func Read(file, contents string) ([]Pin, error) {
 	found, err := readHeld(file, contents)
 	if err != nil {
@@ -492,6 +497,8 @@ func readHeld(file, contents string) ([]held, error) {
 		read = readDockerfile
 	case isHCL(file):
 		read = readHCL
+	case isUnit(file):
+		read = readUnit
 	default:
 		return nil, nil
 	}

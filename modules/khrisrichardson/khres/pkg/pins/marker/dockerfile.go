@@ -9,7 +9,6 @@ import (
 	"path"
 	"slices"
 	"strings"
-	"unicode"
 
 	"github.com/moby/buildkit/frontend/dockerfile/command"
 	"github.com/moby/buildkit/frontend/dockerfile/parser"
@@ -33,82 +32,21 @@ func isDockerfile(file string) bool {
 		})
 }
 
-// errAbove is why a marker of a Dockerfile, which has no comment at the end of a line, is
-// refused.
-var errAbove = errors.New("a pin's marker stands above no value of its own: write it on a line " +
-	"of its own, right above the line of the one image, ARG or ENV it pins")
+// errAboveImage is why a marker of a Dockerfile that stands above no value is refused.
+var errAboveImage = errors.New("a pin's marker stands above no value of its own: write it on a " +
+	"line of its own, right above the line of the one image, ARG or ENV it pins")
 
 // fromFlag starts the flag of a COPY that names the image it copies from.
 const fromFlag = "--from="
 
 // readDockerfile returns the pins of contents, a Dockerfile.
 func readDockerfile(contents string) ([]held, error) {
-	comments, err := markersAlone(contents)
-	if err != nil {
-		return nil, err
-	}
-
 	values, err := dockerfileTexts(contents)
 	if err != nil {
 		return nil, err
 	}
 
-	pins := make([]held, 0, len(comments))
-
-	for i := range comments {
-		below := slices.DeleteFunc(slices.Clone(values), func(v text) bool {
-			return v.start != comments[i].start+1
-		})
-		if len(below) != 1 || !below[0].plain || below[0].raw == "" {
-			return nil, at(comments[i].start, errAbove)
-		}
-
-		pin, err := pinnedBy(contents, comments[i].raw, &below[0])
-		if err != nil {
-			return nil, at(comments[i].start, err)
-		}
-
-		pins = append(pins, pin)
-	}
-
-	return pins, nil
-}
-
-// markersAlone returns the lines of contents, a Dockerfile, that are a comment that starts
-// with a marker. A marker on any other line is refused, but in a comment that says something
-// before it, which is text.
-func markersAlone(contents string) ([]text, error) {
-	var (
-		comments []text
-		offset   int
-	)
-
-	for line := range strings.Lines(contents) {
-		trimmed := strings.TrimSpace(line)
-		comment := textOf(contents, offset+strings.Index(line, trimmed), trimmed)
-		offset += len(line)
-
-		if !strings.HasPrefix(trimmed, "#") {
-			// Here a # starts no comment, but what follows it was meant as one.
-			if len(Key.Marked("# "+trimmed)) > 0 {
-				return nil, at(comment.start, errAbove)
-			}
-
-			continue
-		}
-
-		if len(Key.Marked(trimmed)) == 0 || !startsMarked(trimmed) {
-			continue
-		}
-
-		if err := noSetter(trimmed, "a Dockerfile"); err != nil {
-			return nil, at(comment.start, err)
-		}
-
-		comments = append(comments, comment)
-	}
-
-	return comments, nil
+	return pinsAbove(contents, values, "#", "a Dockerfile", errAboveImage)
 }
 
 // dockerfileStrings returns the images that contents, a Dockerfile, names, and the values it
@@ -250,41 +188,6 @@ func variables(instruction *parser.Node) []given {
 	}
 
 	return values
-}
-
-// words finds the words of an instruction, one after another, from the byte at of contents to
-// the byte end.
-type words struct {
-	contents string
-	at, end  int
-}
-
-// next returns the byte that the next word that is written starts at, and false when none is.
-// A comment between the lines of the instruction holds no word of it.
-func (w *words) next(word string) (int, bool) {
-	for from := w.at; from <= w.end; {
-		found := strings.Index(w.contents[from:w.end], word)
-		if found < 0 {
-			return 0, false
-		}
-
-		start := from + found
-		before := w.contents[strings.LastIndex(w.contents[:start], "\n")+1 : start]
-		after := w.contents[start+len(word) : w.end]
-
-		starts := before == "" || strings.TrimRightFunc(before, unicode.IsSpace) != before
-		ends := after == "" || strings.TrimLeftFunc(after, unicode.IsSpace) != after
-
-		if starts && ends && !strings.HasPrefix(strings.TrimSpace(before), "#") {
-			w.at = start + len(word)
-
-			return start, true
-		}
-
-		from = start + 1
-	}
-
-	return 0, false
 }
 
 // unquoted returns the string that raw, a word of a Dockerfile, is, and false when the build

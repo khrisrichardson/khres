@@ -37,7 +37,7 @@ type Value struct {
 // repository:tag@sha256:digest, version@sha256:digest, tag@sha1:commit and
 // owner/repository@commit. The whole value is one of these; one inside a longer
 // text, such as a script in YAML, is not found. A file that is neither YAML, Go, TOML, HCL, a
-// shell script nor a Dockerfile, by its name, has none.
+// shell script, a Dockerfile nor a unit of systemd, by its name, has none.
 func Unmarked(file, contents string) ([]Value, error) {
 	var (
 		values []Value
@@ -57,6 +57,8 @@ func Unmarked(file, contents string) ([]Value, error) {
 		values, err = dockerfileStrings(contents)
 	case isHCL(file):
 		values, err = hclStrings(contents)
+	case isUnit(file):
+		values, err = unitStrings(contents)
 	}
 
 	if err != nil {

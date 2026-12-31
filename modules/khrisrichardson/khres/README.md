@@ -827,6 +827,14 @@ ARG or an ENV:
 FROM ghcr.io/o/tool:1.2.3@sha256:<digest>
 ```
 
+So it does in a unit of systemd, a Quadlet of Podman's among them, above a
+setting:
+
+```text
+# pin: pkg:oci/tool?repository_url=ghcr.io/o/tool
+Image=ghcr.io/o/tool:1.2.3@sha256:<digest>
+```
+
 A commit is that of a release, whose tag names it. One of a branch has the
 branch where a purl has a version, since the value has no place for it:
 

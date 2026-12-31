@@ -6,8 +6,8 @@
 A Dagger module for any workspace. It looks up what is newer than the versions a
 workspace pins and moves the pins there, and it raises them past their known
 vulnerabilities. A pin is a version with a `# pin: pkg:…` marker beside it, in
-any YAML, Go, TOML or HCL file or shell script, or above it in a Dockerfile, or
-a direct requirement of a `go.mod`.
+any YAML, Go, TOML or HCL file or shell script, or above it in a Dockerfile or a
+unit of systemd, or a direct requirement of a `go.mod`.
 
 <!-- BEGIN generators -->
 
@@ -418,6 +418,21 @@ marker anywhere else is refused, also in a `RUN`. A Dockerfile is a file named
 `Dockerfile` or `Containerfile`, with or without an ending after a dot, or one
 whose name ends in `.Dockerfile` or `.dockerfile`.
 
+A unit of systemd is read the same way, and so is a Quadlet, which Podman makes
+a service of. The marker stands right above the setting whose whole value is
+pinned, or above an `Environment` that gives one variable:
+
+```ini
+[Container]
+# pin: pkg:oci/tool?repository_url=ghcr.io/owner/tool
+Image=ghcr.io/owner/tool:1.2.3@sha256:<digest>
+```
+
+An image within a command, as `ExecStart` has one, is no value of its own: give
+it to a variable. Read are files whose name ends in `.service`, `.container`,
+`.image`, `.build`, `.volume`, `.network`, `.pod` or `.kube`, and each `.conf`
+in a directory whose name ends in `.service.d` or `.container.d`.
+
 A file of a GitHub release is downloaded and hashed, so its digest never comes
 from the report alone. One whose bytes differ from what the report, GitHub or a
 checksum file of the release says is refused. Where its name holds the version,
@@ -773,12 +788,12 @@ package or a crate pinned to one ends `held-fixes` as "could not run", and
 Go modules, Wolfi packages, npm packages and crates have a source of advisories;
 all but a Go module's are read in every YAML and Go file. A marked pin of
 another kind, such as an image or a tool on GitHub, isn't judged, nor is one in
-TOML, HCL, a shell script or a Dockerfile. The check passes beside such pins,
-and a note of its receipt says how many there are of each kind. A workspace that
-has no others ends as "could not run". Another note says which day
-`advisories.json` was written. The check reads no network, but new advisories
-can make it fail on a change that has nothing to do with them. A workspace can
-skip it where changes land, in `dagger.toml`:
+TOML, HCL, a shell script, a Dockerfile or a unit of systemd. The check passes
+beside such pins, and a note of its receipt says how many there are of each
+kind. A workspace that has no others ends as "could not run". Another note says
+which day `advisories.json` was written. The check reads no network, but new
+advisories can make it fail on a change that has nothing to do with them. A
+workspace can skip it where changes land, in `dagger.toml`:
 
 ```toml
 [modules.pins]

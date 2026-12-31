@@ -39,6 +39,7 @@
       "github.com/containerd/go-cni",
       "github.com/containerd/typeurl/v2",
       "github.com/containernetworking/cni",
+      "github.com/coreos/go-systemd/v22",
       "github.com/cosi-project/runtime",
       "github.com/cyberphone/json-canonicalization",
       "github.com/cyphar/filepath-securejoin",
