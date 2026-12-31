@@ -49,7 +49,8 @@ dagger call reconcile plan --base="$base"
 # what it affects, and the paths it touches that no check narrower than the
 # whole tree reads
 dagger call reconcile affected --base="$base"
-# fails when a generated file is out of date
+# fails when a generated file is out of date; without --base or --all, it judges
+# the uncommitted changes, and fails when there are none
 dagger call reconcile reconciled --base="$base"
 # every generator, ties broken the other way
 dagger call reconcile reconciled --all --reverse

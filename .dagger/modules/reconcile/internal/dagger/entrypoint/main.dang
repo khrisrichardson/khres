@@ -49,9 +49,9 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Affected", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Affected returns, in Markdown, what a reconcile of what changed since base\naffects before it runs anything: the generators the change affects, the\nmodules whose SDK code it generates again, and the directory the change\naffects the most of those through. What the affected generators write may\naffect more. It also lists the paths of the change that no check narrower than the\nwhole tree reads, since a check that reads every file makes every path look\nguarded; it reports them and fails nothing, since whether one is acceptable\nis the workspace's choice.")
-            .withSourceMap(sourceMap("main.go", 272, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 274, 2))
-            .withArg("base", typeDef.withKind(TypeDefKind.STRING_KIND), description: "A commit of the checkout's history, such as a pull request's base.", sourceMap: sourceMap("main.go", 276, 2))
+            .withSourceMap(sourceMap("main.go", 295, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 297, 2))
+            .withArg("base", typeDef.withKind(TypeDefKind.STRING_KIND), description: "A commit of the checkout's history, such as a pull request's base.", sourceMap: sourceMap("main.go", 299, 2))
         )
         .withFunction(
           function("Conflicts", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
@@ -73,11 +73,11 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("History", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("History returns, in Markdown, what the commits of HEAD's history after since,\nup to until when given, affected, each commit's change against its first\nparent, as the workspace declares its generators and checks now: for each\ngenerator and check, how many of the commits affected it, and the paths that\naffected it most often. It answers what is affected too often, and through\nwhat, from the history alone. With\ndurations, the seconds each check job took, as a JSON object such as\n.github/checks-durations.sh prints, it adds the minutes of CI each\nmodule's check jobs took over those commits, the jobs of its shards\ntogether.")
-            .withSourceMap(sourceMap("main.go", 307, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 309, 2))
-            .withArg("since", typeDef.withKind(TypeDefKind.STRING_KIND), description: "A commit of the checkout's history: the commits after it are replayed.", sourceMap: sourceMap("main.go", 311, 2))
-            .withArg("until", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The last commit to replay, a commit of HEAD's history; HEAD when empty.", sourceMap: sourceMap("main.go", 314, 2))
-            .withArg("durations", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The seconds each check job took, by job name, as JSON.", sourceMap: sourceMap("main.go", 317, 2))
+            .withSourceMap(sourceMap("main.go", 330, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 332, 2))
+            .withArg("since", typeDef.withKind(TypeDefKind.STRING_KIND), description: "A commit of the checkout's history: the commits after it are replayed.", sourceMap: sourceMap("main.go", 334, 2))
+            .withArg("until", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The last commit to replay, a commit of HEAD's history; HEAD when empty.", sourceMap: sourceMap("main.go", 337, 2))
+            .withArg("durations", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The seconds each check job took, by job name, as JSON.", sourceMap: sourceMap("main.go", 340, 2))
         )
         .withFunction(
           function("Paths", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
@@ -89,10 +89,10 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Plan", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Plan returns, as JSON, the checks that what changed since base affects, by\nmodule: an array of objects, each a module, the names of its checks, in the\nmodule's order, and its collections: for each check of a collection's items\nthat the change affects only some items of, the check, the dimension that\nselects items, and their keys, to run as dagger check <check>\n--<dimension>=<key>.... A change affects a check as it affects a generator:\nthrough what the check declares it reads, or the files it is built from.\nWith no base, it returns every check. With network, it returns instead the\nchecks whose verdict follows the network, as their Files declare, for a run\non a schedule to find what changed with no change here.")
-            .withSourceMap(sourceMap("main.go", 194, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 196, 2))
-            .withArg("base", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A commit of the checkout's history, such as a pull request's base.", sourceMap: sourceMap("main.go", 199, 2))
-            .withArg("network", typeDef.withKind(TypeDefKind.BOOLEAN_KIND).withOptional(true), description: "Return the checks whose verdict follows the network, ignoring base.", sourceMap: sourceMap("main.go", 202, 2))
+            .withSourceMap(sourceMap("main.go", 217, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 219, 2))
+            .withArg("base", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A commit of the checkout's history, such as a pull request's base.", sourceMap: sourceMap("main.go", 222, 2))
+            .withArg("network", typeDef.withKind(TypeDefKind.BOOLEAN_KIND).withOptional(true), description: "Return the checks whose verdict follows the network, ignoring base.", sourceMap: sourceMap("main.go", 225, 2))
         )
         .withFunction(
           function("Planted", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
@@ -103,12 +103,12 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Reconciled", typeDef.withKind(TypeDefKind.STRING_KIND))
-            .withDescription("Reconciled fails when DaggerWorkspace, with the same arguments, would change\nanything: when a generated file is not what its generator writes from the\nworkspace. The error holds the change, as a patch, and the reconcile's log.\nOtherwise it returns the log, in Markdown, for a pull request's summary: each\ngenerator it ran, what it did and how long it took.")
-            .withSourceMap(sourceMap("main.go", 91, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 93, 2))
-            .withArg("base", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A commit of the checkout's history, such as a pull request's base, to\nstart from what changed since, not the uncommitted changes.", sourceMap: sourceMap("main.go", 97, 2))
-            .withArg("all", typeDef.withKind(TypeDefKind.BOOLEAN_KIND).withOptional(true), description: "Run every generator, not only those the changes affect.", sourceMap: sourceMap("main.go", 100, 2))
-            .withArg("reverse", typeDef.withKind(TypeDefKind.BOOLEAN_KIND).withOptional(true), description: "Break every tie of the order the other way.", sourceMap: sourceMap("main.go", 103, 2))
+            .withDescription("Reconciled fails when DaggerWorkspace, with the same arguments, would change\nanything: when a generated file is not what its generator writes from the\nworkspace. The error holds the change, as a patch, and the reconcile's log.\nOtherwise it returns the log, in Markdown, for a pull request's summary: each\ngenerator it ran, what it did and how long it took. With neither base nor all, it\njudges the uncommitted changes, and fails when there are none to judge.")
+            .withSourceMap(sourceMap("main.go", 92, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 94, 2))
+            .withArg("base", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A commit of the checkout's history, such as a pull request's base, to\nstart from what changed since, not the uncommitted changes.", sourceMap: sourceMap("main.go", 98, 2))
+            .withArg("all", typeDef.withKind(TypeDefKind.BOOLEAN_KIND).withOptional(true), description: "Run every generator, not only those the changes affect.", sourceMap: sourceMap("main.go", 101, 2))
+            .withArg("reverse", typeDef.withKind(TypeDefKind.BOOLEAN_KIND).withOptional(true), description: "Break every tie of the order the other way.", sourceMap: sourceMap("main.go", 104, 2))
         )
         .withFunction(
           function("Skips", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
