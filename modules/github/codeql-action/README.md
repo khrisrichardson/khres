@@ -33,12 +33,22 @@ runs, so a flaw the pull request's scan would report shows locally first:
 
 Each runs the language's `security-extended` suite, the default code-scanning
 suite with the security queries of lower precision or severity, and fails on any
-result, printed with its file, line and rule. It could not run, and names what
-is missing, when CodeQL analyzed only part of the code, as where it can't load a
-package. CodeQL itself exits 0 then, and says so in its SARIF log. The packages
-it loads are also those of required modules, so the module takes the
+result, printed with its file, line and rule. Its receipt names each file that
+CodeQL says it read.
+
+It could not run, and names what is missing, when CodeQL analyzed only part of
+the code, as where it can't load a package. CodeQL itself exits 0 then, and says
+so in its SARIF log. The packages it loads are also those of required modules,
+so the module takes the
 [private ones](../../golang/go/README.md#private-modules) by its `private` and
 `privateModules` settings.
+
+**A pass of `actions` doesn't cover a workflow that is not valid YAML.** CodeQL
+reads what it can of one, lists it as read, and says nothing of the rest.
+[`actionlint-validate`](../../rhysd/actionlint) finds those.
+
+`codeql-action-validate/planted` runs both functions on planted code, so a
+bundle whose log says something another way can't make them pass over flaws.
 
 CodeQL is installed from the one-language bundles that `codeql-action` releases
 as `codeql-bundle-v<version>`: the CLI and one language's queries, 92 MB for
@@ -79,11 +89,12 @@ dagger call codeql bundle --language=go entries
 
 <!-- BEGIN running -->
 
-| Command                                                     | What it does                                                         |
-| :---------------------------------------------------------- | :------------------------------------------------------------------- |
-| [`dagger call codeql --help`](cmd/codeql)                   | lists the functions of `codeql`                                      |
-| [`dagger call codeql-action-validate --help`](cmd/validate) | lists the functions of `codeql-action-validate`                      |
-| `dagger generate --generator=codeql/wolfi-lock -y`          | writes apk.lock.json, the lock of the Wolfi packages pinned.go pins, |
+| Command                                                                      | What it does                                                         |
+| :--------------------------------------------------------------------------- | :------------------------------------------------------------------- |
+| [`dagger call codeql --help`](cmd/codeql)                                    | lists the functions of `codeql`                                      |
+| [`dagger call codeql-action-validate --help`](cmd/validate)                  | lists the functions of `codeql-action-validate`                      |
+| [`dagger check codeql-action-validate/planted`](cmd/validate/planted.go#L61) | fails when a function of this module misses a planted flaw           |
+| `dagger generate --generator=codeql/wolfi-lock -y`                           | writes apk.lock.json, the lock of the Wolfi packages pinned.go pins, |
 
 | Package                                                                           | Pinned by               | Verified by                                                         | Value                                                                                           |
 | :-------------------------------------------------------------------------------- | :---------------------- | :------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------- |

@@ -8,16 +8,14 @@ package main
 
 import (
 	"context"
-	"encoding/json"
-	"errors"
-	"fmt"
-	"path"
-	"slices"
 	"strings"
+
+	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
 	gomodule "github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery/directory"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
 	"dagger/codeql-action-validate/internal/dagger"
 	"dagger/codeql-action-validate/internal/dagger/clients/codeql"
@@ -70,6 +68,10 @@ const (
 
 // Actions fails when CodeQL finds a flaw in a workflow or a local action.
 //
+// It could not run when there is none. Its receipt examines each file that CodeQL says it
+// read, and holds what CodeQL found in them. CodeQL reads what it can of a workflow that
+// is not valid YAML and says nothing of the rest, so a pass doesn't cover that.
+//
 // It finds what code scanning would report on the pull request: it runs the
 // queries the codeql workflow runs, the security-extended suite, with the
 // bundle the pin follows, the newest codeql-bundle release, which the
@@ -79,13 +81,15 @@ const (
 // pull request, so a check would run them twice. Call it to see before a push
 // what that scan will report.
 func (*CodeqlActionValidate) Actions(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := directory.Resolved(ctx, ws, actionsFiles)
-	if err != nil {
-		return err
-	}
+	return scan(ctx, "actions", func(run *sarif.Run) error {
+		src, err := directory.Resolved(ctx, ws, actionsFiles)
+		if err != nil {
+			return err
+		}
 
-	return analyze(ctx, codeql.New(codeql.CodeqlOpts{Source: src}), ".", actionsSuite,
-		"--language=actions", "--build-mode=none")
+		return analyze(ctx, run, codeql.New(codeql.CodeqlOpts{Source: src}), actionsSuite,
+			"--language=actions", "--build-mode=none")
+	})
 }
 
 // goFiles is what Go reads: the workspace's Go packages, with their modules and
@@ -94,8 +98,9 @@ var goFiles = declaration.Files{Inputs: gomodule.PackageFiles}
 
 // Go fails when CodeQL finds a flaw in the workspace's Go code.
 //
-// It fails too when CodeQL could load only part of that code, such as where a module
-// it requires can't be fetched.
+// It could not run when CodeQL could load only part of that code, such as where a module
+// it requires can't be fetched. Its receipt examines each file that CodeQL says it read,
+// and holds what CodeQL found in them.
 //
 // It runs the queries the codeql workflow runs on Go, the security-extended
 // suite, with the Go bundle pinned beside the Actions one, and
@@ -108,38 +113,60 @@ var goFiles = declaration.Files{Inputs: gomodule.PackageFiles}
 // workflow runs the same queries on each pull request. Call it to see before a
 // push what that scan will report.
 func (v *CodeqlActionValidate) Go(ctx context.Context, ws *dagger.Workspace) error {
-	src, err := directory.Resolved(ctx, ws, goFiles)
-	if err != nil {
-		return err
-	}
+	return scan(ctx, "go", func(run *sarif.Run) error {
+		src, err := directory.Resolved(ctx, ws, goFiles)
+		if err != nil {
+			return err
+		}
 
-	ql := codeql.New()
-	bundle := ql.Bundle("go")
-	ctr := gotool.New().
-		WithPrivate(gotool.GolangWithPrivateOpts{
-			Patterns: v.Private, Modules: v.PrivateModules,
-		}).
-		Ctr().
-		WithDirectory(codeqlHome, bundle).
-		WithEntrypoint([]string{codeqlHome + "/codeql"}).
-		WithMountedDirectory(mount, src).
-		WithWorkdir(mount)
+		ql := codeql.New()
+		bundle := ql.Bundle("go")
+		ctr := gotool.New().
+			WithPrivate(gotool.GolangWithPrivateOpts{
+				Patterns: v.Private, Modules: v.PrivateModules,
+			}).
+			Ctr().
+			WithDirectory(codeqlHome, bundle).
+			WithEntrypoint([]string{codeqlHome + "/codeql"}).
+			WithMountedDirectory(mount, src).
+			WithWorkdir(mount)
 
-	return analyze(ctx, ql.WithCtr(ctr), ".", goSuite, "--language=go", "--build-mode=autobuild")
+		return analyze(ctx, run, ql.WithCtr(ctr), goSuite,
+			"--language=go", "--build-mode=autobuild")
+	})
 }
 
-// analyze creates a CodeQL database of the source below root with the
-// extractor options given, runs suite on it, and fails on any result, each
-// named by its file in the workspace.
+// scan keeps the receipt of a scan of language with CodeQL, which analyze fills, and
+// returns its error.
+func scan(ctx context.Context, language string, analyze func(*sarif.Run) error) error {
+	version, err := codeql.New().Pinned(ctx, codeql.CodeqlPinnedOpts{Language: language})
+	run := outcome.NewRun("CodeQL", strings.TrimPrefix(version, "codeql-bundle-"))
+
+	if err == nil {
+		err = analyze(run)
+	}
+
+	if err != nil {
+		// A guard's error path is never a pass: what failed is why it could
+		// not run, and the receipt says so.
+		outcome.Failed(run, declaration.Explain(err))
+	}
+
+	outcome.Record(ctx, run)
+
+	return outcome.Err(run)
+}
+
+// analyze creates a CodeQL database of the source in ql's working directory with the
+// extractor options given, runs suite on it, and fills run with what it says.
 func analyze(
-	ctx context.Context, ql *codeql.Codeql, root, suite string, extractor ...string,
+	ctx context.Context, run *sarif.Run, ql *codeql.Codeql, suite string, extractor ...string,
 ) error {
 	create := append([]string{
-		"database", "create", database, "--source-root=" + root,
-		"--threads=0",
+		"database", "create", database, "--source-root=.", "--threads=0",
 	}, extractor...)
 
-	sarif, err := ql.
+	log, err := ql.
 		WithExec(create).
 		WithExec([]string{
 			"database", "analyze", database, suite,
@@ -149,95 +176,8 @@ func analyze(
 		File(results).
 		Contents(ctx)
 	if err != nil {
-		return declaration.Explain(err)
+		return err
 	}
 
-	found, err := findings(sarif, root)
-	if len(found) > 0 {
-		err = errors.Join(err,
-			fmt.Errorf("CodeQL found %d flaws:\n%s", len(found), strings.Join(found, "\n")))
-	}
-
-	return err
-}
-
-// log is the part of a SARIF log that findings reads.
-type log struct {
-	Runs []struct {
-		Invocations []struct {
-			ToolExecutionNotifications []struct {
-				Level   string `json:"level"`
-				Message struct {
-					Text string `json:"text"`
-				} `json:"message"`
-			} `json:"toolExecutionNotifications"`
-		} `json:"invocations"`
-		Results []struct {
-			RuleID  string `json:"ruleId"`
-			Message struct {
-				Text string `json:"text"`
-			} `json:"message"`
-			Locations []struct {
-				PhysicalLocation struct {
-					ArtifactLocation struct {
-						URI string `json:"uri"`
-					} `json:"artifactLocation"`
-					Region struct {
-						StartLine int `json:"startLine"`
-					} `json:"region"`
-				} `json:"physicalLocation"`
-			} `json:"locations"`
-		} `json:"results"`
-	} `json:"runs"`
-}
-
-// errPart is why a run that analyzed only part of the code could not run.
-var errPart = errors.New("could not run: CodeQL analyzed only part of the code")
-
-// findings returns each result of a SARIF log as its file below root and line,
-// its rule and its message on one line, in the order the log lists them. With them
-// it returns errPart when CodeQL left code out, as where it could not load a package:
-// it exits 0 then, and says so only in a notification of the log, at the level error.
-func findings(sarif, root string) ([]string, error) {
-	var l log
-	if err := json.Unmarshal([]byte(sarif), &l); err != nil {
-		return nil, fmt.Errorf("read CodeQL's results: %w", err)
-	}
-
-	if len(l.Runs) == 0 {
-		return nil, errors.New("read CodeQL's results: the log has no run")
-	}
-
-	var found, left []string
-
-	for _, run := range l.Runs {
-		for _, i := range run.Invocations {
-			for _, n := range i.ToolExecutionNotifications {
-				if n.Level == "error" {
-					left = append(left, strings.Join(strings.Fields(n.Message.Text), " "))
-				}
-			}
-		}
-
-		for _, r := range run.Results {
-			where := "?"
-
-			if len(r.Locations) > 0 {
-				p := r.Locations[0].PhysicalLocation
-				where = fmt.Sprintf("%s:%d", path.Join(root, p.ArtifactLocation.URI), p.Region.StartLine)
-			}
-			// A message names each source on a line of its own; one line per
-			// finding keeps them apart.
-			message := strings.Join(strings.Fields(r.Message.Text), " ")
-			found = append(found, fmt.Sprintf("%s: %s: %s", where, r.RuleID, message))
-		}
-	}
-
-	if len(left) > 0 {
-		slices.Sort(left)
-
-		return found, fmt.Errorf("%w:\n%s", errPart, strings.Join(slices.Compact(left), "\n"))
-	}
-
-	return found, nil
+	return judge(run, log)
 }
