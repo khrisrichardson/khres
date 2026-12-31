@@ -100,6 +100,34 @@ func TestMatchPackage(t *testing.T) {
 	}
 }
 
+// A pattern may write a package as its host shows it where a purl puts that in lower case, and
+// has the package's own capitals where a purl keeps them, as an address does.
+func TestMatchPackage_Capitals(t *testing.T) {
+	const (
+		tool = "pkg:golang/example.com/Team/tool?vcs_url=git+https://git.example/Team/tool"
+		of   = "pkg:golang/example.com/Team/*?vcs_url=git+https://git.example/"
+	)
+
+	for _, c := range []struct {
+		name, purl string
+		want       bool
+	}{
+		{"pkg:github/MyOrg/*", "pkg:github/MyOrg/Tool", true},
+		{"pkg:github/MyOrg/T*", "pkg:github/myorg/tool", true},
+		{"pkg:golang/github.com/Azure/**", "pkg:golang/github.com/Azure/azure-sdk-for-go/sdk", true},
+		{"pkg:golang/**/Masterminds/*", "pkg:golang/github.com/Masterminds/semver", true},
+		{of + "Team/**", tool, true},
+		{of + "team/**", tool, false},
+		{"pkg:npm/@Scope/*", "pkg:npm/@scope/tool", false},
+		{"pkg:generic/Tool*", "pkg:generic/tool", false},
+		{"pkg:generic/Tool*", "pkg:generic/Tool", true},
+	} {
+		if got := matchPackage(c.name, canonical(t, c.purl)); got != c.want {
+			t.Errorf("%q matches %q: %t, want %t", c.name, c.purl, got, c.want)
+		}
+	}
+}
+
 // A pin follows each rule that matches it, the later ones over the earlier, option by
 // option, and two pins of one package may differ by their file.
 func TestFor(t *testing.T) {
