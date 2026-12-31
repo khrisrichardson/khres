@@ -174,7 +174,7 @@ func (s *statement) clientsIn(
 	excepts := map[string]bool{}
 
 	for i := range s.clients {
-		if bounds[i], err = boundOf(s.clients[i].template, server.Version); err != nil {
+		if bounds[i], err = boundOf(s.clients[i].template, server); err != nil {
 			return nil, nil, fmt.Errorf("the server in %s: %w", at(server.File, server.Line), err)
 		}
 	}

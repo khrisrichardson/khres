@@ -251,6 +251,8 @@ Each statement is about one server, in words with spaces between:
   it may have. `{{major}}`, `{{minor}}` and `{{patch}}` are the server's, for
   libraries that are numbered apart from it. `0.{{minor}}` allows any patch of
   that minor release, and `0.{{minor}}.{{patch}}` the server's patch at most.
+  What says how the server was packaged is left out: at `1.4.0-r0` or
+  `v1.4.0-debian-12` it is at 1.4.0. At `v1.4.0-rc.1` it is before 1.4.0.
 - **What is no client,** as `!pkg:golang/example.com/client/other`, though a
   client's pattern matches it.
 - **The server,** by the purl its pin has, whatever kind it is. It may be a pin
