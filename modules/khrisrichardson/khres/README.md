@@ -39,6 +39,7 @@ packages need.
 | [`engine/declaration/model`](engine/declaration/model)                               | Declares, with no Dagger in it, what a check or generator of this workspace's Dagger modules reads and writes: its Files, the outputs it writes whole or shares, and the parts of a shared file it owns                                                                                                                               | yes      |
 | [`engine/discovery`](engine/discovery)                                               | Finds what each stand-in a Files reads stands for                                                                                                                                                                                                                                                                                     | yes      |
 | [`engine/discovery/directory`](engine/discovery/directory)                           | Adapts the discovery package to Dagger, so the engine's model of discovery reads Dagger's trees without importing Dagger itself: Resolved reads the workspace through a Files with what each Discovery it reads finds in place of its stand-in, each Discovery reading Dagger's Directory through tree/directory                      | no       |
+| [`engine/discovery/discoverytest`](engine/discovery/discoverytest)                   | Holds a Discovery, a collection among them, to the rules a plan rests on                                                                                                                                                                                                                                                              | yes      |
 | [`engine/git/attributes`](engine/git/attributes)                                     | Reads which files a workspace's .gitattributes files mark generated: the ones a generator writes, whose stale check, not a formatter or linter, decides whether they are right                                                                                                                                                        | yes      |
 | [`engine/git/attributes/directory`](engine/git/attributes/directory)                 | Reads which files of a Dagger Directory its .gitattributes files mark generated, as the attributes package reads a tree.Tree, so a Dagger function can filter them out of the Directory it passes on                                                                                                                                  | no       |
 | [`engine/git/ignore`](engine/git/ignore)                                             | Reads which files .gitignore files ignore, as Git does                                                                                                                                                                                                                                                                                | yes      |
@@ -255,6 +256,18 @@ place of its stand-in, each Discovery reading Dagger's Directory through
 tree/directory.
 
 It rests on declaration and its model, discovery, tree and tree/directory.
+
+</details>
+
+<details><summary>engine/discovery/discoverytest</summary>
+
+Package discoverytest holds a Discovery, a collection among them, to the rules a
+plan rests on. discovery.Register checks only the form of one. One that breaks a
+rule gives a plan that leaves out a check, and nothing says so.
+
+Test is for the author of one, on files planted to exercise every rule, as
+testing/fstest.TestFS is for the author of a file system. Judge is for a
+repository that uses one, on its own files, and says which rules those exercise.
 
 </details>
 
