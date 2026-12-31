@@ -68,7 +68,7 @@ func Generators(
 		return nil, err
 	}
 
-	fetched, err := fetchedFunctions(ctx, fetch, p.pinned)
+	fetched, err := fetchedFunctions(ctx, fetch, p.pinned, functions)
 	if err != nil {
 		return nil, err
 	}
@@ -86,14 +86,15 @@ func Generators(
 }
 
 // Checks returns what each of checks, the checks Dagger finds, each as
-// <module>/<function>, declares it reads, by its name, from its module's
-// source. A check that takes no workspace reads none of it, and declares
-// nothing: what it is built from is all that it reads. The check Dagger adds
-// for each of generators, its name the generator's and stale, is not among
-// them: a reconcile asks the same of every generator at once. dagger.toml in
-// source records where each module is. A module from elsewhere declares its
-// checks in its own source, which fetch returns; their patterns name files of
-// source, as a local module's do.
+// <module>/<function>, declares it reads, by its name, from its module's source. A check
+// that takes no workspace reads none of it, and declares nothing: what it is built from
+// is all that it reads. One that declares nothing and does not show that it takes none,
+// as one of a module written in another language, reads every file and the Git history,
+// so every change affects it. The check Dagger adds for each of generators, its name the
+// generator's and stale, is not among them: a reconcile asks the same of every generator
+// at once. dagger.toml in source records where each module is. A module from elsewhere
+// declares its checks in its own source, which fetch returns; their patterns name files
+// of source, as a local module's do.
 func Checks(
 	ctx context.Context, source tree.Tree, fetch Fetch, checks, generators []string,
 ) (ownership.Declarations, error) {
@@ -134,23 +135,42 @@ func Checks(
 		}
 	}
 
-	out, err := functions(ctx, source, inSource)
+	out, err := checkFunctions(ctx, source, inSource)
 	if err != nil {
 		return nil, err
 	}
 
-	fetched, err := fetchedFunctions(ctx, fetch, pinned)
+	fetched, err := fetchedFunctions(ctx, fetch, pinned, checkFunctions)
 	if err != nil {
 		return nil, err
 	}
 
 	maps.Copy(out, fetched)
 
-	for _, name := range names {
-		if _, ok := out[name]; !ok {
-			out[name] = model.Files{}
-		}
+	return out, nil
+}
+
+// checkFunctions returns what each of functions, which are checks, declares or is taken
+// to read, as Checks says.
+func checkFunctions(
+	ctx context.Context, source tree.Tree, functions map[string]string,
+) (ownership.Declarations, error) {
+	e, err := evaluatorOf(ctx, source)
+	if err != nil {
+		return nil, err
 	}
+
+	out, err := e.declared(functions)
+	if err != nil {
+		return nil, err
+	}
+
+	others, err := e.undeclared(functions, out)
+	if err != nil {
+		return nil, err
+	}
+
+	maps.Copy(out, others)
 
 	return out, nil
 }
@@ -161,10 +181,11 @@ func Checks(
 type Fetch func(ctx context.Context, ref string) (tree.Tree, string, error)
 
 // fetchedFunctions returns what each of pinned, functions of modules from
-// elsewhere by their name, each with its module's ref, declares, from the
-// module's source as fetch returns it.
+// elsewhere by their name, each with its module's ref, declares, as of returns it
+// from the module's source as fetch returns that.
 func fetchedFunctions(
 	ctx context.Context, fetch Fetch, pinned map[string]string,
+	of func(context.Context, tree.Tree, map[string]string) (ownership.Declarations, error),
 ) (ownership.Declarations, error) {
 	byRef := map[string]map[string]string{}
 	for name, ref := range pinned {
@@ -187,7 +208,7 @@ func fetchedFunctions(
 			byRef[ref][name] = dir
 		}
 
-		found, err := functions(ctx, own, byRef[ref])
+		found, err := of(ctx, own, byRef[ref])
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", ref, err)
 		}

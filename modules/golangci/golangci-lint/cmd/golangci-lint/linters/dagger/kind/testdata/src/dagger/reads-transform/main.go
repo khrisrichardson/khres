@@ -13,14 +13,16 @@ import (
 type ReadsTransform struct{}
 
 var (
-	goodFiles    = declaration.Files{Inputs: []string{"**/*.go"}}
-	otherFiles   = declaration.Files{}
-	directFiles  = declaration.Files{}
-	foreignFiles = declaration.Files{}
-	helpedFiles  = declaration.Files{}
-	libraryFiles = declaration.Files{}
-	unheldFiles  = declaration.Files{}
-	misheldFiles = declaration.Files{}
+	goodFiles     = declaration.Files{Inputs: []string{"**/*.go"}}
+	otherFiles    = declaration.Files{}
+	directFiles   = declaration.Files{}
+	foreignFiles  = declaration.Files{}
+	helpedFiles   = declaration.Files{}
+	libraryFiles  = declaration.Files{}
+	unheldFiles   = declaration.Files{}
+	misheldFiles  = declaration.Files{}
+	sbomScanFiles = declaration.Files{}
+	listSBOMFiles = declaration.Files{}
 )
 
 // Good reads through its own Files, and writes its module's own directory.
@@ -35,6 +37,32 @@ func (*ReadsTransform) Good(ctx context.Context, ws *dagger.Workspace) (cs *dagg
 // Undeclared has no Files.
 // +generate
 func (*ReadsTransform) Undeclared(ws *dagger.Workspace) *dagger.Changeset { return nil } // want `Undeclared declares no declaration.Files: a check or generator declares what it reads and writes in a package-level undeclaredFiles`
+
+// SBOMScan and ListSBOM read through their own Files, by the name Go gives each.
+// +generate
+func (*ReadsTransform) SBOMScan(ctx context.Context, ws *dagger.Workspace) (cs *dagger.Changeset, err error) {
+	defer hold.Changes(ctx, sbomScanFiles, &cs, &err)
+
+	_ = sbomScanFiles.Source(ws)
+	return nil, nil
+}
+
+// ListSBOM does too.
+// +generate
+func (*ReadsTransform) ListSBOM(ctx context.Context, ws *dagger.Workspace) (cs *dagger.Changeset, err error) {
+	defer hold.Changes(ctx, listSBOMFiles, &cs, &err)
+
+	_ = listSBOMFiles.Source(ws)
+	return nil, nil
+}
+
+// HTTPServer has no Files.
+// +generate
+func (*ReadsTransform) HTTPServer(ws *dagger.Workspace) *dagger.Changeset { return nil } // want `package-level httpServerFiles`
+
+// OCI has no Files.
+// +generate
+func (*ReadsTransform) OCI(ws *dagger.Workspace) *dagger.Changeset { return nil } // want `package-level ociFiles`
 
 // Unread takes no workspace, so it declares nothing.
 // +generate

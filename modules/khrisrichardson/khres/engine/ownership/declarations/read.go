@@ -32,155 +32,6 @@ import (
 // read from its source.
 const declaringModules = "**/go.mod"
 
-// functions returns what each of functions declares it reads and writes, by
-// its name, <module>/<function>: functions holds the directory of each
-// one's module, and source the workspace's files.
-func functions(
-	ctx context.Context, source tree.Tree, functions map[string]string,
-) (ownership.Declarations, error) {
-	mods, err := source.Glob(ctx, declaringModules)
-	if err != nil {
-		return nil, fmt.Errorf("find %s: %w", declaringModules, err)
-	}
-
-	read := func(file string) (string, error) { return source.Contents(ctx, file) }
-	list := func(dir string) ([]string, error) { return goFiles(ctx, source, dir) }
-
-	return declared(read, list, mods, functions)
-}
-
-// goFiles returns the names of the Go files in dir of source, each relative to
-// dir.
-func goFiles(ctx context.Context, source tree.Tree, dir string) ([]string, error) {
-	found, err := source.Glob(ctx, path.Join(dir, "*.go"))
-	if err != nil {
-		return nil, fmt.Errorf("list the Go files of %s: %w", dir, err)
-	}
-
-	names := make([]string, 0, len(found))
-	for _, f := range found {
-		if dir != "." {
-			f = strings.TrimPrefix(f, dir+"/")
-		}
-
-		names = append(names, f)
-	}
-
-	return names, nil
-}
-
-// declared is functions over read, which reads a file of the workspace, list,
-// which lists the Go files of a directory, and mods, the workspace's go.mod
-// files. A check or generator Foo declares its Files in a package-level
-// variable, fooFiles, of its module's package; one that declares none is left
-// out. Its outputs in its module are joined to the module's directory.
-//
-// It reads the files the engine builds the module from, as built returns them. One
-// that declares its Files only in a file that build leaves out is an error, since
-// what it reads and writes would otherwise have no owner, and nothing would say so.
-//
-// A declaration is read from source, not run, so it is known before anything
-// is built: it may use literals, constants and package-level variables, of
-// its own package or another of the workspace, joined with +, append and
-// slices.Concat, and the Part constructors registered with the declaration
-// package, its own and those of the packages that own other kinds of part,
-// which this process must import.
-func declared(
-	read func(string) (string, error), list func(string) ([]string, error),
-	mods []string, functions map[string]string,
-) (ownership.Declarations, error) {
-	if err := model.RefusedParts(); err != nil {
-		return nil, err
-	}
-
-	e := &evaluator{
-		read: read, list: list, fset: token.NewFileSet(),
-		modules: map[string]string{}, pkgs: map[string]*pkg{}, reading: map[string]bool{},
-	}
-	for _, mod := range mods {
-		contents, err := read(mod)
-		if err != nil {
-			return nil, err
-		}
-
-		e.modules[modfile.ModulePath([]byte(contents))] = path.Dir(mod)
-	}
-
-	out := ownership.Declarations{}
-
-	for _, name := range slices.Sorted(maps.Keys(functions)) {
-		dir := functions[name]
-
-		_, fn, ok := strings.Cut(name, "/")
-		if !ok {
-			return nil, fmt.Errorf("%s names no function of a module", name)
-		}
-
-		p, err := e.load(dir)
-		if err != nil {
-			return nil, err
-		}
-
-		v, ok := p.vars[filesVar(fn)]
-		if file, leftOut := p.leftOut[filesVar(fn)]; !ok && leftOut {
-			return nil, fmt.Errorf("%s: %s declares %s, but the engine's build of the module "+
-				"leaves that file out", name, file, filesVar(fn))
-		}
-
-		if !ok {
-			continue
-		}
-
-		if v.expr == nil {
-			return nil, fmt.Errorf("%s: %s declares %s with no value", name, dir, filesVar(fn))
-		}
-
-		val, err := e.evalTo(p, v.file, v.expr, filesType)
-		if err != nil {
-			return nil, fmt.Errorf("%s: %w", name, err)
-		}
-
-		files, _ := reflect.TypeAssert[model.Files](val)
-		if braced := files.Braced(); len(braced) > 0 {
-			return nil, fmt.Errorf("%s reads %s, but Dagger's include patterns do not expand "+
-				"braces, so each matches nothing: list each path instead",
-				name, strings.Join(braced, ", "))
-		}
-
-		out[name] = files.InDir(dir)
-	}
-
-	return out, nil
-}
-
-// filesVar returns the name of the variable that declares the Files of the
-// function Dagger names fn: empty-directories gives emptyDirectoriesFiles. The
-// check of a collection's items, such as modules/lint, reads what its
-// collection, modules, declares, modulesFiles, since the collection makes each
-// item from what it reads: no variable of its own can drift from it.
-func filesVar(fn string) string {
-	collection, _, _ := strings.Cut(fn, "/")
-
-	var b strings.Builder
-
-	upper := false
-
-	for _, r := range collection {
-		switch {
-		case r == '-':
-			upper = true
-		case upper:
-			b.WriteString(strings.ToUpper(string(r)))
-
-			upper = false
-		default:
-			b.WriteRune(r)
-		}
-	}
-
-	return b.String() + "Files"
-}
-
 // evaluator reads declarations from the workspace's Go source.
 type evaluator struct {
 	read    func(string) (string, error)
@@ -203,6 +54,9 @@ type pkg struct {
 	vars       map[string]spec
 	parts      map[string]bool
 	leftOut    map[string]string
+	// takes is, by the name of each exported function and method, whether one of
+	// that name takes something of the workspace.
+	takes map[string]bool
 }
 
 // spec is the expression a constant or variable is declared with, in file.
@@ -212,15 +66,251 @@ type spec struct {
 	typ  ast.Expr
 }
 
+// functions returns what each of functions declares it reads and writes, by
+// its name, <module>/<function>: functions holds the directory of each
+// one's module, and source the workspace's files.
+func functions(
+	ctx context.Context, source tree.Tree, functions map[string]string,
+) (ownership.Declarations, error) {
+	e, err := evaluatorOf(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+
+	return e.declared(functions)
+}
+
+// evaluatorOf returns the evaluator of the declarations in source.
+func evaluatorOf(ctx context.Context, source tree.Tree) (*evaluator, error) {
+	mods, err := source.Glob(ctx, declaringModules)
+	if err != nil {
+		return nil, fmt.Errorf("find %s: %w", declaringModules, err)
+	}
+
+	read := func(file string) (string, error) { return source.Contents(ctx, file) }
+	list := func(dir string) ([]string, error) { return goFiles(ctx, source, dir) }
+
+	return newEvaluator(read, list, mods)
+}
+
+// goFiles returns the names of the Go files in dir of source, each relative to
+// dir.
+func goFiles(ctx context.Context, source tree.Tree, dir string) ([]string, error) {
+	found, err := source.Glob(ctx, path.Join(dir, "*.go"))
+	if err != nil {
+		return nil, fmt.Errorf("list the Go files of %s: %w", dir, err)
+	}
+
+	names := make([]string, 0, len(found))
+	for _, f := range found {
+		if dir != "." {
+			f = strings.TrimPrefix(f, dir+"/")
+		}
+
+		names = append(names, f)
+	}
+
+	return names, nil
+}
+
+// newEvaluator returns the evaluator of the declarations of a workspace whose files
+// read and list read, and whose go.mod files are mods.
+func newEvaluator(
+	read func(string) (string, error), list func(string) ([]string, error), mods []string,
+) (*evaluator, error) {
+	if err := model.RefusedParts(); err != nil {
+		return nil, err
+	}
+
+	e := &evaluator{
+		read: read, list: list, fset: token.NewFileSet(),
+		modules: map[string]string{}, pkgs: map[string]*pkg{}, reading: map[string]bool{},
+	}
+	for _, mod := range mods {
+		contents, err := read(mod)
+		if err != nil {
+			return nil, err
+		}
+
+		e.modules[modfile.ModulePath([]byte(contents))] = path.Dir(mod)
+	}
+
+	return e, nil
+}
+
+// declared is functions over read, which reads a file of the workspace, list,
+// which lists the Go files of a directory, and mods, the workspace's go.mod
+// files. A check or generator Foo declares its Files in a package-level
+// variable, fooFiles, of its module's package, as ownFiles finds it; one that
+// declares none is left out. Its outputs in its module are joined to the module's directory.
+//
+// It reads the files the engine builds the module from, as built returns them. One
+// that declares its Files only in a file that build leaves out is an error, since
+// what it reads and writes would otherwise have no owner, and nothing would say so.
+//
+// A declaration is read from source, not run, so it is known before anything
+// is built: it may use literals, constants and package-level variables, of
+// its own package or another of the workspace, joined with +, append and
+// slices.Concat, and the Part constructors registered with the declaration
+// package, its own and those of the packages that own other kinds of part,
+// which this process must import.
+func (e *evaluator) declared(functions map[string]string) (ownership.Declarations, error) {
+	out := ownership.Declarations{}
+
+	for _, name := range slices.Sorted(maps.Keys(functions)) {
+		dir := functions[name]
+
+		_, fn, ok := strings.Cut(name, "/")
+		if !ok {
+			return nil, fmt.Errorf("%s names no function of a module", name)
+		}
+
+		p, err := e.load(dir)
+		if err != nil {
+			return nil, err
+		}
+
+		files, err := p.ownFiles(fn)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", name, err)
+		}
+
+		if files == "" {
+			continue
+		}
+
+		v := p.vars[files]
+		if v.expr == nil {
+			return nil, fmt.Errorf("%s: %s declares %s with no value", name, dir, files)
+		}
+
+		val, err := e.evalTo(p, v.file, v.expr, filesType)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", name, err)
+		}
+
+		declares, _ := reflect.TypeAssert[model.Files](val)
+		if braced := declares.Braced(); len(braced) > 0 {
+			return nil, fmt.Errorf("%s reads %s, but Dagger's include patterns do not expand "+
+				"braces, so each matches nothing: list each path instead",
+				name, strings.Join(braced, ", "))
+		}
+
+		out[name] = declares.InDir(dir)
+	}
+
+	return out, nil
+}
+
+// ownFiles returns the name of the variable of p that declares the Files of the
+// function Dagger names fn, or "" when none does: emptyDirectoriesFiles for
+// empty-directories. The check of a collection's items, such as modules/lint, reads
+// what its collection, modules, declares, modulesFiles, since the collection makes
+// each item from what it reads: no variable of its own can drift from it. A variable
+// that a file the build leaves out declares is an error, and so are two of one name.
+func (p *pkg) ownFiles(fn string) (string, error) {
+	collection, _, _ := strings.Cut(fn, "/")
+
+	var found []string
+
+	for name := range p.vars {
+		if named(name, collection+"Files") {
+			found = append(found, name)
+		}
+	}
+
+	if len(found) > 1 {
+		slices.Sort(found)
+
+		return "", fmt.Errorf("%s declares its Files more than once: %s",
+			p.dir, strings.Join(found, ", "))
+	}
+
+	if len(found) == 1 {
+		return found[0], nil
+	}
+
+	for name, file := range p.leftOut {
+		if named(name, collection+"Files") {
+			return "", fmt.Errorf("%s declares %s, but the engine's build of the module "+
+				"leaves that file out", file, name)
+		}
+	}
+
+	return "", nil
+}
+
+// named reports whether identifier, a Go one, is what Dagger names fn. Dagger drops the
+// case of an initialism, as exported-api for ExportedAPI and sbomscan for SBOMScan, and
+// parts a number from what is before it, so only the letters and digits tell.
+func named(identifier, fn string) bool {
+	return strings.EqualFold(identifier, strings.ReplaceAll(fn, "-", ""))
+}
+
+// undeclared returns what a check of functions that declares no Files reads, by its
+// name, and leaves out one that does: nothing when it shows in its module's source that
+// it takes nothing of the workspace, and otherwise every file and the Git history, since
+// nothing says which. functions are as declared takes them.
+func (e *evaluator) undeclared(
+	functions map[string]string, declares ownership.Declarations,
+) (ownership.Declarations, error) {
+	out := ownership.Declarations{}
+
+	for name, dir := range functions {
+		if _, ok := declares[name]; ok {
+			continue
+		}
+
+		p, err := e.load(dir)
+		if err != nil {
+			return nil, err
+		}
+
+		_, fn, _ := strings.Cut(name, "/")
+
+		out[name] = model.Files{}
+		if !p.takesNothing(fn) {
+			out[name] = model.Files{Inputs: slices.Clone(model.AllFiles), History: true}
+		}
+	}
+
+	return out, nil
+}
+
+// takesNothing reports whether p shows that the check Dagger names fn is given nothing
+// of the workspace: p declares each function on the way to it, and none of them, nor
+// the module's New, takes a workspace or has an argument that Dagger fills from one.
+func (p *pkg) takesNothing(fn string) bool {
+	for part := range strings.SplitSeq(fn, "/") {
+		found := false
+
+		for name, takes := range p.takes {
+			if named(name, part) {
+				if takes {
+					return false
+				}
+
+				found = true
+			}
+		}
+
+		if !found {
+			return false
+		}
+	}
+
+	return !p.takes["New"]
+}
+
 var (
 	filesType  = reflect.TypeFor[model.Files]()
 	stringType = reflect.TypeFor[string]()
 )
 
-// named are the types a declaration may name, by name: string and bool, and
+// namedTypes are the types a declaration may name, by name: string and bool, and
 // the declaration package's Files and Output, which are the model's, and of
 // which a slice is a type too.
-var named = map[string]reflect.Type{
+var namedTypes = map[string]reflect.Type{
 	"string": stringType,
 	"bool":   reflect.TypeFor[bool](),
 	"Files":  filesType,
@@ -274,10 +364,13 @@ func (e *evaluator) load(dir string) (*pkg, error) {
 	p := &pkg{
 		dir: dir, importPath: importPath, self: importPath == self,
 		vars: map[string]spec{}, parts: map[string]bool{}, leftOut: map[string]string{},
+		takes: map[string]bool{},
 	}
 
 	// others are the constants and variables of the files the build leaves out.
-	others := &pkg{vars: map[string]spec{}, parts: map[string]bool{}}
+	others := &pkg{
+		vars: map[string]spec{}, parts: map[string]bool{}, takes: map[string]bool{},
+	}
 
 	for _, f := range files {
 		if strings.HasSuffix(f, "_test.go") {
@@ -296,7 +389,8 @@ func (e *evaluator) load(dir string) (*pkg, error) {
 			return nil, fmt.Errorf("read the build constraint of %s: %w", file, err)
 		}
 
-		parsed, err := parser.ParseFile(e.fset, file, contents, parser.SkipObjectResolution)
+		parsed, err := parser.ParseFile(e.fset, file, contents,
+			parser.ParseComments|parser.SkipObjectResolution)
 
 		switch {
 		case included && err != nil:
@@ -322,8 +416,12 @@ func (e *evaluator) load(dir string) (*pkg, error) {
 // names of its functions that return a Part.
 func addSpecs(p *pkg, file *ast.File) {
 	for _, d := range file.Decls {
-		if fn, ok := d.(*ast.FuncDecl); ok && returnsPart(p, file, fn) {
-			p.parts[fn.Name.Name] = true
+		if fn, ok := d.(*ast.FuncDecl); ok {
+			p.takes[fn.Name.Name] = p.takes[fn.Name.Name] || takesWorkspace(file, fn)
+
+			if returnsPart(p, file, fn) {
+				p.parts[fn.Name.Name] = true
+			}
 		}
 
 		gen, ok := d.(*ast.GenDecl)
@@ -347,6 +445,33 @@ func addSpecs(p *pkg, file *ast.File) {
 			}
 		}
 	}
+}
+
+// takesWorkspace reports whether Dagger gives fn, of file, something of the workspace: an
+// argument that is a Workspace, or one that a path of the workspace is the default of.
+func takesWorkspace(file *ast.File, fn *ast.FuncDecl) bool {
+	params := fn.Type.Params
+
+	// The parser leaves an argument's comment to the file.
+	defaulted := slices.ContainsFunc(file.Comments, func(c *ast.CommentGroup) bool {
+		return params.Pos() < c.Pos() && c.End() <= params.End() &&
+			strings.Contains(c.Text(), "+defaultPath")
+	})
+
+	return defaulted || slices.ContainsFunc(params.List, func(field *ast.Field) bool {
+		t := field.Type
+		if star, ok := t.(*ast.StarExpr); ok {
+			t = star.X
+		}
+
+		if selected, ok := t.(*ast.SelectorExpr); ok {
+			t = selected.Sel
+		}
+
+		id, ok := t.(*ast.Ident)
+
+		return ok && id.Name == "Workspace"
+	})
 }
 
 // returnsPart reports whether fn, of p's file, is an exported function, not a
@@ -521,7 +646,7 @@ func (e *evaluator) composite(
 func typeOf(file *ast.File, x ast.Expr) (reflect.Type, bool) {
 	switch x := x.(type) {
 	case *ast.Ident:
-		t, ok := named[x.Name]
+		t, ok := namedTypes[x.Name]
 
 		return t, ok
 	case *ast.SelectorExpr:

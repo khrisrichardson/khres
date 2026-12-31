@@ -33,11 +33,14 @@ var consumer = tree.Files{
 const (
 	remoteDir       = "cmd/r"
 	remoteWorkflows = "remote/workflows"
+	remotePlanted   = "remote/planted"
+	remoteUnnamed   = "remote/unnamed"
 )
 
 // remoteFiles is the source of remote's repository at remoteRef: a check that
 // reads the consumer's workflows, a generator that reads them, and one that
-// writes, each declared as a local module declares it.
+// writes, each declared as a local module declares it; and a check that takes no
+// workspace, and one that takes it and declares nothing.
 var remoteFiles = map[string]string{
 	"cmd/r/go.mod": "module example.com/r\n",
 	"cmd/r/main.go": `package main
@@ -53,6 +56,12 @@ var genFiles = declaration.Files{Inputs: []string{".github/workflows/*.yaml"}}
 var writeFiles = declaration.Files{
 	Outputs: []declaration.Output{{Kind: declaration.Exclusive, Paths: []string{"out.txt"}}},
 }
+
+type Remote struct{}
+
+func (*Remote) Planted(ctx context.Context) error { return nil }
+
+func (*Remote) Unnamed(ctx context.Context, ws *dagger.Workspace) error { return nil }
 `,
 }
 
@@ -121,14 +130,15 @@ func TestChecksPinned(t *testing.T) {
 	var fetches []string
 
 	got, err := Checks(t.Context(), consumer, fetchRemote(t, &fetches),
-		[]string{remoteWorkflows, "remote/undeclared"}, nil)
+		[]string{remoteWorkflows, remotePlanted, remoteUnnamed}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	want := ownership.Declarations{
-		remoteWorkflows:     {Inputs: []string{".github/actions/**", ".github/workflows/*.yaml"}},
-		"remote/undeclared": {},
+		remoteWorkflows: {Inputs: []string{".github/actions/**", ".github/workflows/*.yaml"}},
+		remotePlanted:   {},
+		remoteUnnamed:   {Inputs: model.AllFiles, History: true},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("Checks = %v, want %v", got, want)
@@ -146,6 +156,65 @@ func TestChecksPinned(t *testing.T) {
 	reads := []string{".github/actions/a/action.yml", ".github/workflows/ci.yaml"}
 	if !slices.Equal(matched, reads) {
 		t.Errorf("remote/workflows reads %v of the consumer, want %v", matched, reads)
+	}
+}
+
+// A check that declares no Files reads nothing only when its module shows that it takes
+// nothing of the workspace. Any other reads all of it.
+func TestChecksUndeclared(t *testing.T) {
+	const (
+		check  = "\nfunc (*M) Check(ctx context.Context) error { return nil }\n"
+		itself = "\nfunc (*M) Items() *Items { return nil }\n"
+		taking = "\nfunc (*M) Items(ws *dagger.Workspace) *Items { return nil }\n"
+		reads  = "\nfunc (*M) Check(ws *dagger.Workspace) error { return nil }\n"
+		value  = "\nfunc (*M) Check(ws Workspace) error { return nil }\n"
+		opened = "\nfunc New(ws *dagger.Workspace) *M { return nil }\n"
+		strict = "\nfunc New(strict bool) *M { return nil }\n"
+		rooted = "(\n\t// The source.\n\t// +defaultPath=\"/\"\n\tsource *dagger.Directory,\n) *M {}\n"
+		build  = "\nfunc (*M) Build" + rooted
+		named  = "check"
+		item   = "items/check"
+	)
+
+	for name, tc := range map[string]struct {
+		source, check string
+		want          bool
+	}{
+		"takes none":              {check, named, false},
+		"another takes it":        {check + taking, named, false},
+		"an initialism":           {strings.ReplaceAll(check, "Check", "CheckSBOM"), "check-sbom", false},
+		"takes a workspace":       {reads, named, true},
+		"takes it by value":       {value, named, true},
+		"another type's takes it": {reads + strings.ReplaceAll(check, "*M", "*N"), named, true},
+		"New takes one":           {check + opened, named, true},
+		"New takes a setting":     {check + strict, named, false},
+		"a default path":          {check + "\nfunc New" + rooted, named, true},
+		"a later default path":    {check + build, named, false},
+		"an earlier default path": {build + check, named, false},
+		"an item":                 {check + itself, item, false},
+		"an item of a workspace":  {check + taking, item, true},
+		"an item of a field":      {check, item, true},
+		"none of the name":        {itself, named, true},
+		"a file the build omits":  {"", "left", true},
+		"another language's file": {"", named, true},
+	} {
+		source := tree.Files{
+			model.Config:         "[modules.m]\nsource = \"m\"\n",
+			"m/main.go":          "package main\n" + tc.source,
+			"m/other_windows.go": "package main\n\nfunc (*M) Left() error { return nil }\n",
+			"m/main.dang":        "type M {}\n",
+		}
+
+		got, err := Checks(t.Context(), source, nil, []string{"m/" + tc.check}, nil)
+
+		want := ownership.Declarations{"m/" + tc.check: {}}
+		if tc.want {
+			want["m/"+tc.check] = model.Files{Inputs: []string{"**"}, History: true}
+		}
+
+		if err != nil || !reflect.DeepEqual(got, want) {
+			t.Errorf("%s: Checks = %+v, %v, want %+v", name, got, err, want)
+		}
 	}
 }
 
