@@ -16,6 +16,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -86,6 +87,78 @@ type Document struct {
 	*openvex.Document
 
 	File string
+	// Contents is what the file holds.
+	Contents string
+}
+
+// KeptBy is the whole of what the tooling field of a document holds, the one the specification
+// has for how a document is made, to have what no longer holds dropped from it: the generator
+// that drops it.
+const KeptBy = "vuln-transform/accepted"
+
+// Kept reports whether d's tooling is KeptBy. Any other document is a person's or another
+// tool's alone, such as one published with a release, whose products no pin names.
+func (d *Document) Kept() bool { return d.Tooling == KeptBy }
+
+// Unread returns the fields of d's file that the OpenVEX library doesn't know, sorted, each by its
+// path, as statements[0].x-ticket. Encode would leave them out.
+func (d *Document) Unread() ([]string, error) {
+	encoded, err := Encode(d.Document)
+	if err != nil {
+		return nil, err
+	}
+
+	var written, read any
+	if err := json.Unmarshal([]byte(d.Contents), &written); err != nil {
+		return nil, fmt.Errorf("read the document: %w", err)
+	}
+
+	if err := json.Unmarshal([]byte(encoded), &read); err != nil {
+		return nil, fmt.Errorf("read the document again: %w", err)
+	}
+
+	return missing("", written, read), nil
+}
+
+// missing returns the path of each field that written, a JSON value at path, has and read, the
+// same value read and written again, doesn't, sorted. An empty one is no loss.
+func missing(path string, written, read any) []string {
+	var lost []string
+
+	switch w := written.(type) {
+	case map[string]any:
+		r, _ := read.(map[string]any)
+
+		for _, name := range slices.Sorted(maps.Keys(w)) {
+			at := strings.TrimPrefix(path+"."+name, ".")
+
+			if value, ok := r[name]; ok {
+				lost = append(lost, missing(at, w[name], value)...)
+			} else if !slices.Contains([]string{`""`, "[]", "{}", "null"}, compact(w[name])) {
+				lost = append(lost, at)
+			}
+		}
+	case []any:
+		r, _ := read.([]any)
+
+		for i := range w {
+			if i < len(r) {
+				lost = append(lost, missing(fmt.Sprintf("%s[%d]", path, i), w[i], r[i])...)
+			}
+		}
+	}
+
+	return lost
+}
+
+// compact returns value as JSON.
+func compact(value any) string {
+	contents, err := json.Marshal(value)
+	if err != nil {
+		return ""
+	}
+
+	return string(contents)
 }
 
 // Read returns the OpenVEX documents of source, as Find finds them, parsed.
@@ -114,7 +187,7 @@ func Read(ctx context.Context, source tree.Tree) ([]Document, error) {
 			return nil, fmt.Errorf("%s: @context %q is not OpenVEX's", file, doc.Context)
 		}
 
-		docs = append(docs, Document{File: file, Document: doc})
+		docs = append(docs, Document{File: file, Contents: contents, Document: doc})
 	}
 
 	return docs, nil

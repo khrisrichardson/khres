@@ -176,6 +176,7 @@ func npmFindings(ctx context.Context, workspace tree.Tree) (*judgedLocks, error)
 	}
 
 	return &judgedLocks{
+		owners:    owners,
 		examined:  examined,
 		found:     lockFindings(npmKind, owners, locked, fixedIn(section, all)),
 		unasked:   answer.Unasked(versions),

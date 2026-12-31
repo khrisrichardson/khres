@@ -401,7 +401,9 @@ func TestFileUnreadable(t *testing.T) {
 // A statement that accepts what nothing has may be of a package that was not judged, so it
 // is reported only once every one was.
 func TestVerdictUnjudged(t *testing.T) {
-	acc := []accepted{{Npm: lockedTool, IDs: []string{npmID}, Reason: why, File: npmLockFile}}
+	acc := []accepted{{
+		Npm: lockedTool, IDs: []string{npmID}, Reason: why, File: npmLockFile, Kept: true,
+	}}
 
 	judged := &judgedLocks{}
 	if got := judged.verdict(npmKind, acc, ""); len(got) != 1 ||

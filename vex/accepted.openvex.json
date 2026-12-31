@@ -2,8 +2,9 @@
   "@context": "https://openvex.dev/ns/v0.2.0",
   "@id": "https://github.com/khrisrichardson/khres/blob/main/vex/accepted.openvex.json",
   "author": "Khris Richardson",
-  "version": 3,
+  "version": 4,
+  "tooling": "vuln-transform/accepted",
   "statements": [],
   "timestamp": "2026-12-19T00:00:00Z",
-  "last_updated": "2026-12-27T22:06:30Z"
+  "last_updated": "2026-12-31T14:26:50Z"
 }

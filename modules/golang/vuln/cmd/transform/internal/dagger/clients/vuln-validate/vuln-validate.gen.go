@@ -110,7 +110,7 @@ func (r *VulnValidate) WithGraphQLQuery(q *querybuilder.Selection) *VulnValidate
 // as a Markdown table, in the documents' order. It reads the committed
 // documents in source, the workspace's files, never a scan, so the table
 // changes only when they do.
-func (r *VulnValidate) Accepted(ctx context.Context, source *Directory) (string, error) { // vuln-validate (../../accepted.go:49:1)
+func (r *VulnValidate) Accepted(ctx context.Context, source *Directory) (string, error) { // vuln-validate (../../accepted.go:52:1)
 	assertNotNil("source", source)
 	if r.accepted != nil {
 		return *r.accepted, nil
@@ -132,11 +132,12 @@ func (r *VulnValidate) Accepted(ctx context.Context, source *Directory) (string,
 // It reads the same scans the check of each package in binaries does, all of
 // them, since a statement names a binary and not the package it is from. So the
 // statements never outlive their findings: vuln-transform/accepted drops one
-// that has.
+// that has, from a document that names it as its tooling. What another document
+// says of a binary that nothing pins, such as a project's own, isn't judged.
 //
 // Its receipt examines each Go binary scanned, as pkg:generic/<name>, and finds
 // each statement that accepts what no binary reaches or gives no reason.
-func (r *VulnValidate) AcceptedBinaries(ws *Workspace) *Check { // vuln-validate (../../binaries.go:205:1)
+func (r *VulnValidate) AcceptedBinaries(ws *Workspace) *Check { // vuln-validate (../../binaries.go:206:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("acceptedBinaries")
 	q = q.Arg("ws", ws)
@@ -437,16 +438,17 @@ func (r *VulnValidate) PrivateModules() *Directory { // vuln-validate (../../mai
 	return new(Directory).WithGraphQLQuery(q)
 }
 
-// Pruned returns the changes that drop from the OpenVEX documents of source
-// what no longer holds: a binary from a statement that accepts a vulnerability
-// for it once no pinned binary of its name reaches the vulnerability, or a
-// tagged release fixes it, and a crate or npm tool once its locked
-// dependencies no longer have the vulnerability, with the statement once it
-// names no product. A document it drops from takes its next version, as of
-// now, as the OpenVEX specification asks of a changed document. It reads the
-// same scans the checks of Binaries, Crates and Npm do, so they agree. It only drops: a
-// statement is made by a person, with why. A document it drops nothing from
-// is left as it is.
+// Pruned returns the changes that drop from the OpenVEX documents of source that name
+// vuln-transform/accepted as their tooling what no longer holds: a binary from a statement
+// that accepts a vulnerability for it once no pinned binary of its name reaches the
+// vulnerability, or a tagged release fixes it, and a crate or npm tool once its locked
+// dependencies no longer have the vulnerability, with the statement once it names no
+// product. A document it drops from takes its next version, as of now, as the OpenVEX
+// specification asks of a changed document. It reads the same scans the checks of
+// Binaries, Crates and Npm do, so they agree. It only drops: a statement is made by a
+// person, with why. A document it drops nothing from is left as it is, and so is one that
+// names no such tooling, such as one that is published with a release. It fails rather
+// than drop a field that the OpenVEX library doesn't know.
 //
 // Those checks can't run on a workspace that pins nothing of their kind. Here such a kind
 // has no vulnerability, so its statements go, while a crate or a lock that is there and
@@ -454,7 +456,7 @@ func (r *VulnValidate) PrivateModules() *Directory { // vuln-validate (../../mai
 //
 // It runs once a session, since the vulnerability databases change with no
 // change here.
-func (r *VulnValidate) Pruned(source *Directory) *Changeset { // vuln-validate (../../prune.go:38:1)
+func (r *VulnValidate) Pruned(source *Directory) *Changeset { // vuln-validate (../../prune.go:42:1)
 	assertNotNil("source", source)
 	q := r.query.Select("pruned")
 	q = q.Arg("source", source)

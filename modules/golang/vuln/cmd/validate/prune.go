@@ -6,6 +6,9 @@ package main
 import (
 	"context"
 	"fmt"
+	"maps"
+	"slices"
+	"strings"
 	"time"
 
 	openvex "github.com/openvex/go-vex/pkg/vex"
@@ -17,16 +20,17 @@ import (
 	"dagger/vuln-validate/internal/dagger"
 )
 
-// Pruned returns the changes that drop from the OpenVEX documents of source
-// what no longer holds: a binary from a statement that accepts a vulnerability
-// for it once no pinned binary of its name reaches the vulnerability, or a
-// tagged release fixes it, and a crate or npm tool once its locked
-// dependencies no longer have the vulnerability, with the statement once it
-// names no product. A document it drops from takes its next version, as of
-// now, as the OpenVEX specification asks of a changed document. It reads the
-// same scans the checks of Binaries, Crates and Npm do, so they agree. It only drops: a
-// statement is made by a person, with why. A document it drops nothing from
-// is left as it is.
+// Pruned returns the changes that drop from the OpenVEX documents of source that name
+// vuln-transform/accepted as their tooling what no longer holds: a binary from a statement
+// that accepts a vulnerability for it once no pinned binary of its name reaches the
+// vulnerability, or a tagged release fixes it, and a crate or npm tool once its locked
+// dependencies no longer have the vulnerability, with the statement once it names no
+// product. A document it drops from takes its next version, as of now, as the OpenVEX
+// specification asks of a changed document. It reads the same scans the checks of
+// Binaries, Crates and Npm do, so they agree. It only drops: a statement is made by a
+// person, with why. A document it drops nothing from is left as it is, and so is one that
+// names no such tooling, such as one that is published with a release. It fails rather
+// than drop a field that the OpenVEX library doesn't know.
 //
 // Those checks can't run on a workspace that pins nothing of their kind. Here such a kind
 // has no vulnerability, so its statements go, while a crate or a lock that is there and
@@ -48,10 +52,37 @@ func (v *VulnValidate) Pruned(
 		return nil, err
 	}
 
-	pruned := source
-	now := time.Now().UTC().Truncate(time.Second)
+	contents, err := prunedDocuments(docs, binaries, locked, time.Now().UTC().Truncate(time.Second))
+	if err != nil {
+		return nil, err
+	}
 
-	for _, doc := range docs {
+	pruned := source
+	for _, file := range slices.Sorted(maps.Keys(contents)) {
+		pruned = pruned.WithNewFile(file, contents[file])
+	}
+
+	return pruned.Changes(source), nil
+}
+
+// prunedDocuments returns what each of docs that Pruned changes, as of now, then holds, by its
+// file, given what binaries and locked find.
+func prunedDocuments(
+	docs []vex.Document, binaries []finding, locked map[lockKind]judgedLocks, now time.Time,
+) (map[string]string, error) {
+	pruned := map[string]string{}
+
+	for i := range docs {
+		doc := &docs[i]
+		if !doc.Kept() {
+			continue
+		}
+
+		unread, err := doc.Unread()
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", doc.File, err)
+		}
+
 		changed, pruneErr := prune(doc.Document, binaries, locked)
 		if pruneErr != nil {
 			return nil, fmt.Errorf("%s: %w", doc.File, pruneErr)
@@ -59,6 +90,12 @@ func (v *VulnValidate) Pruned(
 
 		if !changed {
 			continue
+		}
+
+		if len(unread) > 0 {
+			return nil, fmt.Errorf("%s: a statement no longer holds, and writing the document "+
+				"without it would drop what OpenVEX doesn't define: %s; drop the statement by hand",
+				doc.File, strings.Join(unread, ", "))
 		}
 
 		doc.Version++
@@ -69,10 +106,10 @@ func (v *VulnValidate) Pruned(
 			return nil, fmt.Errorf("%s: %w", doc.File, encodeErr)
 		}
 
-		pruned = pruned.WithNewFile(doc.File, contents)
+		pruned[doc.File] = contents
 	}
 
-	return pruned.Changes(source), nil
+	return pruned, nil
 }
 
 // foundIn returns what workspace's pins have of each kind that a statement can accept:
@@ -117,7 +154,8 @@ func prune(
 
 	whole := map[lockKind]bool{}
 
-	for kind, judged := range locked {
+	for kind := range locked {
+		judged := locked[kind]
 		whole[kind] = judged.whole()
 
 		for _, f := range judged.found {

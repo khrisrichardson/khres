@@ -22,7 +22,8 @@ import (
 // since no public database is to be asked about a package of another one, the OpenVEX
 // documents, wherever the workspace keeps them, and the vulnerability databases, which
 // change with no change here; and what it writes: the statements of each OpenVEX
-// document, which it finds among the JSON files by their @context. A change to the pins
+// document, which it finds among the JSON files by their @context, of those that
+// name it as their tooling. A change to the pins
 // or the locks wakes it, so an upgrade, or any change that moves a pin, drops what the
 // new versions no longer need accepted.
 var acceptedFiles = declaration.Files{
@@ -37,6 +38,9 @@ var acceptedFiles = declaration.Files{
 }
 
 // Accepted drops from the OpenVEX documents what no longer needs accepting.
+//
+// It changes a document only when its tooling field names vuln-transform/accepted. Any other,
+// such as one published with a release, is left as it is.
 //
 // vuln-validate's Pruned scans what the workspace pins as its binaries and
 // crates checks do, and the npm tools' locks as its npm check does, and drops
