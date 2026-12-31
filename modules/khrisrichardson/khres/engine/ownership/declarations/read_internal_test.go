@@ -418,18 +418,46 @@ func TestSelf(t *testing.T) {
 	}
 }
 
-// filesVar names a function's Files from Dagger's name for it, and a
-// collection item's check by its collection's.
-func TestFilesVar(t *testing.T) {
+// declared returns what an evaluator of the workspace whose files read and list read, and
+// whose go.mod files are mods, declares of functions.
+func declared(
+	read func(string) (string, error), list func(string) ([]string, error),
+	mods []string, functions map[string]string,
+) (ownership.Declarations, error) {
+	e, err := newEvaluator(read, list, mods)
+	if err != nil {
+		return nil, err
+	}
+
+	return e.declared(functions)
+}
+
+// ownFiles finds a function's Files from Dagger's name for it, which drops the case of an
+// initialism, and a collection item's check by its collection's.
+func TestOwnFiles(t *testing.T) {
 	for fn, want := range map[string]string{
 		"pins":              "pinsFiles",
 		"empty-directories": "emptyDirectoriesFiles",
 		"a-b-c":             "aBCFiles",
 		"modules/lint":      "modulesFiles",
 		"documents/a-b":     "documentsFiles",
+		"exported-api":      "exportedAPIFiles",
+		"sbomscan":          "sbomScanFiles",
+		"modules-v-2":       "modulesV2Files",
 	} {
-		if got := filesVar(fn); got != want {
-			t.Errorf("filesVar(%q) = %q, want %q", fn, got, want)
+		p := &pkg{vars: map[string]spec{want: {}, "otherFiles": {}, fn: {}}}
+		if got, err := p.ownFiles(fn); got != want || err != nil {
+			t.Errorf("ownFiles(%q) = %q, %v, want %q", fn, got, err, want)
 		}
+	}
+
+	p := &pkg{dir: "cmd/x", vars: map[string]spec{"sbomFiles": {}, "sBOMFiles": {}}}
+	if got, err := p.ownFiles("sbom"); err == nil ||
+		!strings.Contains(err.Error(), "cmd/x declares its Files more than once: sBOMFiles, sbomFiles") {
+		t.Errorf("ownFiles = %q, %v, want both names refused", got, err)
+	}
+
+	if got, err := p.ownFiles("bom"); got != "" || err != nil {
+		t.Errorf("ownFiles(bom) = %q, %v, want none", got, err)
 	}
 }

@@ -8,6 +8,7 @@ import (
 	"go/types"
 	"slices"
 	"strings"
+	"unicode"
 
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/types/typeutil"
@@ -18,11 +19,41 @@ import (
 const filesType = "Files"
 
 // filesName returns the name of the package-level declaration.Files a check or
-// generator fn declares: Pins declares pinsFiles.
+// generator fn declares, as Go writes one: Pins declares pinsFiles, and SBOMScan
+// sbomScanFiles.
 func filesName(fn *ast.FuncDecl) string {
-	name := fn.Name.Name
+	name := []rune(fn.Name.Name)
 
-	return strings.ToLower(name[:1]) + name[1:] + filesType
+	for i := range name {
+		// The last capital of several starts the next word.
+		if i > 0 && (!unicode.IsUpper(name[i]) ||
+			i+1 < len(name) && unicode.IsLower(name[i+1])) {
+			break
+		}
+
+		name[i] = unicode.ToLower(name[i])
+	}
+
+	return string(name) + filesType
+}
+
+// ownFiles returns the package-level declaration.Files fn declares, or nil when it
+// declares none. Its name is that of fn in any case, since Dagger's name of a function,
+// which the engine finds the Files by, says nothing of an initialism's.
+func ownFiles(pass *analysis.Pass, fn *ast.FuncDecl) types.Object {
+	scope := pass.Pkg.Scope()
+
+	for _, name := range scope.Names() {
+		if !strings.EqualFold(name, fn.Name.Name+filesType) {
+			continue
+		}
+
+		if v, ok := scope.Lookup(name).(*types.Var); ok && isFiles(v.Type()) {
+			return v
+		}
+	}
+
+	return nil
 }
 
 // reportWorkspaceReads reports where a check or generator reads the workspace
@@ -62,15 +93,10 @@ func reportWorkspaceReads(pass *analysis.Pass, m *module) {
 		var own types.Object
 
 		if slices.Contains(declares, fn) && takesWorkspace(pass, m, fn) {
-			name := filesName(fn)
-
-			own = pass.Pkg.Scope().Lookup(name)
-			if v, ok := own.(*types.Var); !ok || !isFiles(v.Type()) {
+			if own = ownFiles(pass, fn); own == nil {
 				pass.Reportf(fn.Name.Pos(), "%s declares no declaration.%s: a check or "+
 					"generator declares what it reads and writes in a package-level %s",
-					fn.Name.Name, filesType, name)
-
-				own = nil
+					fn.Name.Name, filesType, filesName(fn))
 			}
 		}
 
