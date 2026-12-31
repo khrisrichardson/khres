@@ -1,8 +1,9 @@
 // Copyright 2026 Khris Richardson
 // SPDX-License-Identifier: Apache-2.0
 
-// Package skips judges whether a function a workspace skips would now run, for the
-// module's Skips check, from any tree. Which functions it skips, its caller says.
+// Package skips judges whether a function a workspace skips would now run, and whether it skips
+// the stale check of each generator that follows the network, for the module's Skips check, from
+// any tree. Which functions it skips, and what its generators declare, its caller says.
 package skips
 
 import (
@@ -46,10 +47,13 @@ var Check = &checks.Check{
 }
 
 // Judge returns the judgment of skipped, the functions the workspace source skips: it
-// examines dagger.toml, and finds there each that would now run. fetch returns the
-// source of a module from elsewhere. Its error is why it could not judge a skip.
+// examines dagger.toml, and finds there each that would now run, and each of generators, what
+// the workspace's declare, by <module>/<function>, whose stale check it should skip, as unskipped
+// says. fetch returns the source of a module from elsewhere. Its error is why it could not judge
+// a skip.
 func Judge(
 	ctx context.Context, source tree.Tree, fetch declarations.Fetch, skipped []skip.Function,
+	generators ownership.Declarations,
 ) (*checks.Judgment, error) {
 	found, err := stale(ctx, source, fetch, skipped)
 	if err != nil {
@@ -66,7 +70,44 @@ func Judge(
 		})
 	}
 
+	for _, message := range unskipped(skipped, generators) {
+		judgment.Found = append(judgment.Found, checks.Finding{
+			URI: declaration.Config, Rule: "network-stale-check", Message: message,
+		})
+	}
+
 	return judgment, nil
+}
+
+// unskipped returns a message for each of generators that follows the network and whose stale
+// check skipped leaves on, in the order of their names. What such a generator writes changes when
+// the network does, so its stale check fails on a day when nothing here changed.
+func unskipped(skipped []skip.Function, generators ownership.Declarations) []string {
+	// A skip may name a function as GraphQL does, serverVersions, or as the CLI, server-versions.
+	plain := func(name string) string { return strings.ToLower(strings.ReplaceAll(name, "-", "")) }
+
+	off := map[string]bool{}
+
+	for _, f := range skipped {
+		if generator, ok := strings.CutSuffix(f.Name, staleCheck); ok && f.Action == actionCheck {
+			off[plain(f.Module+"/"+generator)] = true
+		}
+	}
+
+	var found []string
+
+	for _, name := range slices.Sorted(maps.Keys(generators)) {
+		if !generators[name].Network || off[plain(name)] {
+			continue
+		}
+
+		module, function, _ := strings.Cut(name, "/")
+		found = append(found, fmt.Sprintf("dagger.toml leaves on %s%s, the stale check of a "+
+			"generator that follows the network, which fails once the network has something new: "+
+			"add check.skip = [\"%s%s\"] to [modules.%s]", name, staleCheck, function, staleCheck, module))
+	}
+
+	return found
 }
 
 // stale returns a message for each function of skipped, the functions the
