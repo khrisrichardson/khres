@@ -1,6 +1,8 @@
 # Copyright 2026 Khris Richardson
 # SPDX-License-Identifier: Apache-2.0
 
+# Kept by cosign-transform/policy
+
 # Who may sign each image, GitHub release asset and CodeRabbit release archive
 # this workspace pins, as a Talos ImageVerificationConfig, the format each
 # Talos node applies to its own images; cosign-validate and cosign-transform

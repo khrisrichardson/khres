@@ -10,35 +10,21 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
-	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 	"github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/policy"
-
-	"dagger/cosign-validate/internal/dagger"
 )
 
-// pins verifies every image and GitHub release asset a YAML or Go file of src
-// pins, by its marker, outside examples/, against the rules of the policy files that govern
-// it, as policy.Files finds them, and holds each CodeRabbit release archive
-// to a rule that skips it.
+// pins verifies every image and GitHub release asset that all pins, against
+// those of rules, the policy files', that govern it, and holds each CodeRabbit
+// release archive to a rule that skips it.
 // Unlike a node, which allows an image no rule matches, this fails on one: an
 // unsigned image needs a rule that skips it, with a comment saying why.
 // It returns what it verified, each image by its package URL and each asset
 // and archive by its URL, and what it found, a finding each, at its pin.
 func (v *verifier) pins(
-	ctx context.Context, src *dagger.Directory,
+	ctx context.Context, rules []policy.Rule, all []marker.Pin,
 ) (examined []input, found []finding, err error) {
-	rules, err := rulesOf(ctx, src)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	all, err := khrespins.Marked(ctx, directory.Tree{Directory: src})
-	if err != nil {
-		return nil, nil, err
-	}
-
 	refs, err := policy.ImageRefs(all)
 	if err != nil {
 		return nil, nil, err
@@ -95,6 +81,54 @@ func (v *verifier) pins(
 	}
 
 	return examined, found, nil
+}
+
+// An idle is a policy file of which rules match no pin, and that doesn't ask to have such rules
+// dropped.
+type idle struct {
+	file  string
+	rules int
+}
+
+// idles returns each policy file, of those that rules are read from, that has a rule that governs
+// none of pins and that doesn't have policy.KeptLine at its top, so the rule stays: one
+// for an image that only a node pulls, or one that was forgotten.
+func idles(
+	rules []policy.Rule, pins []marker.Pin, read func(file string) (string, error),
+) ([]idle, error) {
+	refs, err := policy.Refs(pins)
+	if err != nil {
+		return nil, err
+	}
+
+	governs := map[string]int{}
+	for _, r := range policy.Governing(rules, refs) {
+		governs[r.File]++
+	}
+
+	all := map[string]int{}
+	for _, r := range rules {
+		all[r.File]++
+	}
+
+	var found []idle
+
+	for _, file := range slices.Sorted(maps.Keys(all)) {
+		if all[file] == governs[file] {
+			continue
+		}
+
+		contents, err := read(file)
+		if err != nil {
+			return nil, fmt.Errorf("read %s: %w", file, err)
+		}
+
+		if !policy.Kept(contents) {
+			found = append(found, idle{file, all[file] - governs[file]})
+		}
+	}
+
+	return found, nil
 }
 
 // archive fails unless each rule that governs source, a release

@@ -123,7 +123,7 @@ second.
 
 | Package                                                                      | Pinned by | Verified by                                                         | Value                                                                             |
 | :--------------------------------------------------------------------------- | :-------- | :------------------------------------------------------------------ | :-------------------------------------------------------------------------------- |
-| `pkg:github/koalaman/shellcheck?file_name=shellcheck-*.linux.aarch64.tar.gz` | `cli/cli` | [unsigned: its digest alone](../../sigstore/cosign/policy.yaml#L49) | `v0.12.0@sha256:67c620344c90f87fe229844d537bc45499c9e6bb93efeb136d0ccf05b6f51aed` |
-| `pkg:github/koalaman/shellcheck?file_name=shellcheck-*.linux.x86_64.tar.gz`  | `cli/cli` | [unsigned: its digest alone](../../sigstore/cosign/policy.yaml#L49) | `v0.12.0@sha256:11b3672390576d2dc9d7172d52d51a90f917100b07e0f840a1a96bcc6bc9294e` |
+| `pkg:github/koalaman/shellcheck?file_name=shellcheck-*.linux.aarch64.tar.gz` | `cli/cli` | [unsigned: its digest alone](../../sigstore/cosign/policy.yaml#L51) | `v0.12.0@sha256:67c620344c90f87fe229844d537bc45499c9e6bb93efeb136d0ccf05b6f51aed` |
+| `pkg:github/koalaman/shellcheck?file_name=shellcheck-*.linux.x86_64.tar.gz`  | `cli/cli` | [unsigned: its digest alone](../../sigstore/cosign/policy.yaml#L51) | `v0.12.0@sha256:11b3672390576d2dc9d7172d52d51a90f917100b07e0f840a1a96bcc6bc9294e` |
 
 <!-- END running -->

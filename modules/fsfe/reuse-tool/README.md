@@ -55,6 +55,6 @@ The check judges that a file names a license, not that it names the right one.
 
 | Package                                             | Pinned by                     | Verified by                                                         | Value                                                                           |
 | :-------------------------------------------------- | :---------------------------- | :------------------------------------------------------------------ | :------------------------------------------------------------------------------ |
-| `pkg:oci/reuse?repository_url=docker.io/fsfe/reuse` | `google/go-containerregistry` | [unsigned: its digest alone](../../sigstore/cosign/policy.yaml#L95) | `6.3.0@sha256:2748d04c2adeb747c9a44831bc99a9cbfd7bf7ff6fc371a4b63204944e3e47b6` |
+| `pkg:oci/reuse?repository_url=docker.io/fsfe/reuse` | `google/go-containerregistry` | [unsigned: its digest alone](../../sigstore/cosign/policy.yaml#L97) | `6.3.0@sha256:2748d04c2adeb747c9a44831bc99a9cbfd7bf7ff6fc371a4b63204944e3e47b6` |
 
 <!-- END running -->

@@ -9,6 +9,8 @@ import (
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
+	"github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg/policy"
 )
 
 // Parts of a node's configuration: one that names two images, and the head of
@@ -116,7 +118,7 @@ func TestNote(t *testing.T) {
 	run := outcome.NewRun("cosign-validate signatures", "v0.0.0")
 	outcome.Reported(run, outcome.KindFile, nodeFile)
 	judge(run, nil)
-	note(run, []node{{nodeFile, 3, 2}, {"none.yaml", 0, 0}})
+	note(run, []node{{nodeFile, 3, 2}, {"none.yaml", 0, 0}}, nil)
 
 	const want = nodeFile + ": 2 of 3 images are held to a signature"
 
@@ -127,5 +129,55 @@ func TestNote(t *testing.T) {
 
 	if got := outcome.Of(run); got != outcome.Clean {
 		t.Errorf("outcome = %v, want %v", got, outcome.Clean)
+	}
+}
+
+// A policy file with a rule that no pin matches is named with the comment that has it dropped,
+// unless it has that line, and one whose every rule governs a pin isn't.
+func TestIdles(t *testing.T) {
+	const (
+		used   = "ghcr.io/o/used"
+		config = "apiVersion: v1alpha1\nkind: ImageVerificationConfig\nrules:\n"
+		rule   = "- image: ghcr.io/o/"
+		both   = config + rule + "used\n  skip: true\n" + rule + "unused\n  skip: true\n"
+	)
+
+	read := func(contents string) func(string) (string, error) {
+		return func(string) (string, error) { return contents, nil }
+	}
+	pins := []marker.Pin{{
+		Purl: "pkg:oci/used?repository_url=" + used, Version: "v1",
+		Algorithm: "sha256", Digest: strings.Repeat("0", 64),
+	}}
+
+	for name, tt := range map[string]struct {
+		contents string
+		want     []idle
+	}{
+		"unnamed": {both, []idle{{nodeFile, 1}}},
+		"named":   {policy.KeptLine + "\n" + both, nil},
+		"used":    {config + rule + "used\n  skip: true\n", nil},
+	} {
+		rules, err := policy.Read([]string{nodeFile}, read(tt.contents))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		got, err := idles(rules, pins, read(tt.contents))
+		if err != nil || !slices.Equal(got, tt.want) {
+			t.Errorf("%s: idles = %v, %v; want %v", name, got, err, tt.want)
+		}
+	}
+
+	run := outcome.NewRun("cosign-validate signatures", "v0.0.0")
+	outcome.Reported(run, outcome.KindFile, nodeFile)
+	judge(run, nil)
+	note(run, nil, []idle{{nodeFile, 1}})
+
+	notes := run.Invocations[0].ToolExecutionNotifications
+	if len(notes) != 1 || !strings.HasPrefix(*notes[0].Message.Text, nodeFile+": 1 of") ||
+		!strings.Contains(*notes[0].Message.Text, policy.KeptLine) ||
+		outcome.Of(run) != outcome.Clean {
+		t.Errorf("notes = %v, %v; want one naming the file and the comment", notes, outcome.Of(run))
 	}
 }

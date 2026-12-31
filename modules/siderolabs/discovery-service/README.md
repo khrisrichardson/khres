@@ -40,6 +40,6 @@ off, so every run starts empty.
 
 | Package                                                                         | Pinned by                     | Verified by                                                                            | Value                                                                            |
 | :------------------------------------------------------------------------------ | :---------------------------- | :------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------- |
-| `pkg:oci/discovery-service?repository_url=ghcr.io/siderolabs/discovery-service` | `google/go-containerregistry` | [keyless, by an `accounts.google.com` identity](../../sigstore/cosign/policy.yaml#L34) | `v1.1.4@sha256:fea20481e880be858e2695bb913f102b34c099f2d1c66bcbcc1c62989201e36e` |
+| `pkg:oci/discovery-service?repository_url=ghcr.io/siderolabs/discovery-service` | `google/go-containerregistry` | [keyless, by an `accounts.google.com` identity](../../sigstore/cosign/policy.yaml#L36) | `v1.1.4@sha256:fea20481e880be858e2695bb913f102b34c099f2d1c66bcbcc1c62989201e36e` |
 
 <!-- END running -->

@@ -230,26 +230,66 @@ func shown(file string) bool {
 	})
 }
 
-// File returns the one file of dir Files finds, the workspace's policy, which
-// cosign-transform/policy keeps to what it governs, or false when there is
-// none. It fails when there are several, saying which, since by its kind
-// alone no one of them is the workspace's.
+// KeptLine is the line that a policy file has in the comment at its top, alone, to have the rules
+// that govern nothing dropped from it by cosign-transform/policy. A comment that only mentions
+// the generator, as one that says to keep it away, asks for nothing.
+const KeptLine = "# Kept by cosign-transform/policy"
+
+// File returns the one file of dir that FileIn finds.
 func File(ctx context.Context, dir *core.Directory) (file string, found bool, err error) {
-	files, err := Files(ctx, dir)
+	return FileIn(ctx, treedirectory.Tree{Directory: dir})
+}
+
+// FileIn returns the one file that FilesIn finds in source and whose comment at the top has
+// KeptLine, the policy that cosign-transform/policy keeps to what it governs, or false when there
+// is none. Any other is a person's alone, such as the patch that Talos nodes verify their images
+// by, whose rules name images that no pin does. It fails when several have it, saying which.
+func FileIn(ctx context.Context, source tree.Tree) (file string, found bool, err error) {
+	files, err := FilesIn(ctx, source)
 	if err != nil {
 		return "", false, err
 	}
 
-	switch len(files) {
+	var kept []string
+
+	for _, file := range files {
+		contents, err := source.Contents(ctx, file)
+		if err != nil {
+			return "", false, err
+		}
+
+		if Kept(contents) {
+			kept = append(kept, file)
+		}
+	}
+
+	switch len(kept) {
 	case 0:
 		return "", false, nil
 	case 1:
-		return files[0], true, nil
+		return kept[0], true, nil
 	default:
-		return "", false, fmt.Errorf("several files hold an %s, %s, where one may: "+
-			"by its kind alone, none of them is the workspace's policy",
-			Kind, strings.Join(files, ", "))
+		return "", false, fmt.Errorf("several files have the line %q, %s, where one may",
+			KeptLine, strings.Join(kept, ", "))
 	}
+}
+
+// Kept reports whether the comment above everything else in contents, a policy file, has
+// KeptLine, so its rules that govern nothing are dropped.
+func Kept(contents string) bool {
+	for line := range strings.Lines(contents) {
+		line = strings.TrimSpace(line)
+
+		if line == KeptLine {
+			return true
+		}
+
+		if line != "" && line != "---" && !strings.HasPrefix(line, "#") {
+			return false
+		}
+	}
+
+	return false
 }
 
 // Holds reports whether contents, a YAML file, holds a document whose
@@ -334,6 +374,38 @@ func ImageRefs(pins []marker.Pin) (map[string][]string, error) {
 	}
 
 	return refs, errors.Join(errs...)
+}
+
+// Refs returns what a rule is matched against for each pin of pins: each
+// reference by digest an image is pinned to, or the image itself when it is
+// pinned by none, the repository of each GitHub release asset, and the
+// release directory of each CodeRabbit archive.
+func Refs(pins []marker.Pin) ([]string, error) {
+	images, err := ImageRefs(pins)
+	if err != nil {
+		return nil, err
+	}
+
+	var refs []string
+
+	for _, image := range slices.Sorted(maps.Keys(images)) {
+		if len(images[image]) == 0 {
+			refs = append(refs, image)
+		}
+
+		refs = append(refs, images[image]...)
+	}
+
+	assets, err := ReleaseAssets(pins)
+	if err != nil {
+		return nil, err
+	}
+
+	for i := range assets {
+		refs = append(refs, assets[i].Repository())
+	}
+
+	return append(refs, Archives(pins)...), nil
 }
 
 // Image returns the image p pins, and the reference by digest it is pinned
