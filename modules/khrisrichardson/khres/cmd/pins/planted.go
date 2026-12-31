@@ -176,6 +176,13 @@ var (
 	plantedTools = map[string]string{"e/tools.yaml": "git: 2.50.0-r0 # pin: " + plantedGit + "\n"}
 )
 
+// plantedMirrored is plantedNodes with the package from another registry than npm's, and
+// plantedMirror the part of a policy that says it is a mirror of npm's.
+var plantedMirrored = map[string]string{plantedNodeFile: "widget: 1.0.0 # pin: " + plantedNpm +
+	"?repository_url=https://npm.example.com/remote\n"}
+
+const plantedMirror = "registryAliases:\n  npm.example.com/remote: registry.npmjs.org\n"
+
 // plantedMalicious are advisories of a release of the npm package that a record names alone.
 var plantedMalicious = `{"asked": {"npm": ["@example/widget"]}, "npm": {"vulnerabilities": [{
   "id": "MAL-0000-0001",
@@ -296,6 +303,22 @@ func heldFixesControls() []control.Control {
 			Check: heldFixesCheck, Input: "an npm package that waits for approval",
 			Want: outcome.Findings, At: plantedNodeFile, Says: heldFixRule,
 			Run: heldFixesOf(plantedNodes, of(plantedNpm)+approval, plantedAdvisories),
+		},
+		{
+			Check: heldFixesCheck, Input: "an npm package of a named mirror that waits for approval",
+			Want: outcome.Findings, At: plantedNodeFile, Says: heldFixRule,
+			Run: heldFixesOf(plantedMirrored, plantedMirror+of(plantedNpm)+approval,
+				plantedAdvisories),
+		},
+		{
+			Check: heldFixesCheck, Input: "an npm package of a named mirror, with no rule",
+			Want: outcome.Clean, At: plantedNodeFile,
+			Run: heldFixesOf(plantedMirrored, plantedMirror, plantedAdvisories),
+		},
+		{
+			Check: heldFixesCheck, Input: "an npm package of a registry that nothing names a mirror",
+			Want: outcome.CouldNotRun, Says: "advisories reads: 1 pkg:npm",
+			Run: heldFixesOf(plantedMirrored, "", plantedAdvisories),
 		},
 		{
 			Check: heldFixesCheck, Input: "a crate that waits for approval",

@@ -17,6 +17,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 
 	"dagger/pins/floors"
 )
@@ -75,10 +76,12 @@ func TestMain(m *testing.M) {
 }
 
 // A pin below its floor is raised, once though two patterns find its file; one past it,
-// and a file no source raises, stay as they are. Both files with pins were judged.
+// and a file no source raises, stay as they are. Both files with pins
+// were judged, and the update policy, which holds none, was not.
 func TestOf(t *testing.T) {
 	source := tree.Files{
 		below: affected, above: fixed, "b/other.txt": affected, floors.File: record,
+		policy.File: "minimumReleaseAge: 1 days\n",
 	}
 
 	got, err := floors.Of(t.Context(), source)

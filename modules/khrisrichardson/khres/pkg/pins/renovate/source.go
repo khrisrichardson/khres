@@ -60,7 +60,8 @@ func sourceOf(p *Pin) (source, error) {
 
 	if address, elsewhere := marker.OtherRegistry(p.Purl); elsewhere {
 		return source{}, fmt.Errorf("it is from %s, and only the public registry of %s is "+
-			"asked: say in the update policy, by enabled: false, that something else moves it",
+			"asked: say in the update policy, by registryAliases, that it mirrors that one, or by "+
+			"enabled: false that something else moves it",
 			address, of.Type)
 	}
 

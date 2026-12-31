@@ -10,6 +10,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/krmignore"
 )
 
@@ -91,7 +92,7 @@ func TestTransformersRegistered(t *testing.T) {
 	}
 }
 
-// MarkedFiles finds the .krmignore and each YAML and Go file that marks a pin or
+// MarkedFiles finds the .krmignore, the update policy and each YAML and Go file that marks a pin or
 // names a setter, but those it ignores and Go's tests, and a reader holds each
 // whole.
 func TestMarkedFilesDiscovered(t *testing.T) {
@@ -108,7 +109,8 @@ func TestMarkedFilesDiscovered(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if want := []string{krmignore.File, markedGo, pinned}; !slices.Equal(got[MarkedFiles], want) {
+	want := []string{krmignore.File, markedGo, pinned, policy.File}
+	if !slices.Equal(got[MarkedFiles], want) {
 		t.Errorf("Discover = %q, want %q", got[MarkedFiles], want)
 	}
 }

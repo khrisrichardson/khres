@@ -4,11 +4,15 @@
 package pins
 
 import (
+	"context"
+	"path"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/krmignore"
 )
 
@@ -380,6 +384,42 @@ func TestMarked(t *testing.T) {
 	// Markers leaves that one out.
 	if got, err = Markers(t.Context(), files); err != nil || len(got) != len(want) {
 		t.Errorf("Markers = %v, %v, want the %d marked pins", got, err, len(want))
+	}
+}
+
+// Each of Marked, Markers and MarkedAlone reads a pin that names a mirror as the public
+// package's, by the update policy, and MarkedIn, by which a module installs what it pins, as
+// the mirror's. A policy that cannot be read is an error.
+func TestMarked_Mirrored(t *testing.T) {
+	const at, public = "pkg:npm/x?repository_url=https://npm.example.com/remote", "pkg:npm/x"
+
+	files := tree.Files{
+		markedGo:    "package m\n\nconst v = \"1\" // pin: " + at + "\n",
+		policy.File: "registryAliases: {npm.example.com/remote: registry.npmjs.org}\n",
+	}
+
+	readers := map[string]func(context.Context, tree.Tree) ([]marker.Pin, error){
+		"Marked": Marked, "Markers": Markers, "MarkedAlone": MarkedAlone,
+	}
+
+	for name, read := range readers {
+		got, err := read(t.Context(), files)
+		if err != nil || len(got) != 1 || got[0].Purl != public || got[0].Written != at {
+			t.Errorf("%s = %+v, %v, want %s, written as it is", name, got, err, public)
+		}
+	}
+
+	in, err := MarkedIn(t.Context(), files, path.Dir(markedGo))
+	if err != nil || len(in) != 1 || in[0].Purl == public {
+		t.Errorf("MarkedIn = %+v, %v, want the mirror's package", in, err)
+	}
+
+	files[policy.File] = "registryAliases: 1\n"
+
+	for name, read := range readers {
+		if got, err := read(t.Context(), files); err == nil || got != nil {
+			t.Errorf("%s = %+v, %v, want an error for the policy", name, got, err)
+		}
 	}
 }
 

@@ -207,7 +207,7 @@ that a line whose whole key is a variable sets, or that only a user's own
 project's `.npmrc`: otherwise the name of a private package can still be sent.
 
 A mirror of npm's registry counts as npm's own once `update-policy.yaml`
-[names it](../../khrisrichardson/khres/cmd/pins/README.md#mirrors-of-npms-registry).
+[names it](../../khrisrichardson/khres/cmd/pins/README.md#mirrors-of-public-registries).
 
 ## Accepted
 

@@ -18,6 +18,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 )
 
 // The package these tests pin, the file that pins it, its version there, and later ones of
@@ -271,6 +272,39 @@ func TestRaise_Checksum(t *testing.T) {
 		got, held := raise(t, contents, keeps, known)
 		if got != contents || len(held) != 1 || held[0].Fix != second || held[0].Why != why {
 			t.Errorf("raised to %q, holding %+v; want it to stay, since %s", got, held, why)
+		}
+	}
+}
+
+// A pin that names a mirror is pinned and raised as the public package's when the update
+// policy of its workspace says so, and is no pin of it otherwise.
+func TestRaise_Mirrored(t *testing.T) {
+	mirrored := strings.Replace(pinned, "/widget\n",
+		"/widget?repository_url=https://npm.example.com/remote\n", 1)
+
+	section, err := json.Marshal(Section{Vulnerabilities: []*osv.Vulnerability{
+		vulnerable("1", osv.Npm, widget, since0(third)...),
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	const mirrors = "registryAliases: {npm.example.com/remote: registry.npmjs.org}\n"
+
+	for stated, want := range map[string]string{
+		mirrors: strings.Replace(mirrored, first, third, 1), "": mirrored,
+	} {
+		source := tree.Files{file: mirrored, policy.File: stated}
+
+		got, _, err := npm.RaiseWithin(t.Context(), section,
+			&advisories.File{Name: file, Contents: mirrored, Tree: source}, nil)
+		if err != nil || got != want {
+			t.Errorf("raised to %q, %v by the policy %q; want %q", got, err, stated, want)
+		}
+
+		names, err := npm.Packages.Pinned(t.Context(), source)
+		if err != nil || (len(names[widget]) == 1) != (stated != "") {
+			t.Errorf("Pinned = %v, %v by the policy %q", names, err, stated)
 		}
 	}
 }

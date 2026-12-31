@@ -11,6 +11,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/krmignore"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 )
@@ -22,9 +23,10 @@ import (
 const Files = "pins:files"
 
 // MarkedFiles stands, among the patterns a declaration.Files reads, for what
-// Marked, MarkedAlone and Markers read: the .krmignore, and each YAML, Go and TOML file with a
-// line that marks a pin or names a setter, but those the .krmignore ignores and
-// Go's tests. A reader holds each whole, since a Go file is read only whole.
+// Marked, MarkedAlone and Markers read: the .krmignore, the update policy, which names the
+// mirrors, and each YAML, Go and TOML file with a line that marks a pin or names a setter, but
+// those the .krmignore ignores and Go's tests. A reader holds each whole, since a Go file is
+// read only whole.
 const MarkedFiles = "pins:marked-files"
 
 //nolint:gochecknoinits // an owner registers its stand-in in init, as a database/sql driver does
@@ -42,14 +44,17 @@ func init() {
 	})
 }
 
-// markedFiles returns the .krmignore and every file Marked reads.
+// markedFiles returns the .krmignore, the update policy and every file Marked reads.
 func markedFiles(ctx context.Context, source tree.Tree) ([]string, error) {
 	found, err := filesHolding(ctx, source, holdsPin.String())
 	if err != nil {
 		return nil, err
 	}
 
-	return append([]string{krmignore.File}, found...), nil
+	found = append(found, krmignore.File, policy.File)
+	slices.Sort(found)
+
+	return slices.Compact(found), nil
 }
 
 // pinnedFiles returns the .krmignore and every YAML file of source that it does
