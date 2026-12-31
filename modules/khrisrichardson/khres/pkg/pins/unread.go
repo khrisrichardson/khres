@@ -22,7 +22,7 @@ import (
 const UnreadFiles = "pins:unread-files"
 
 // unread finds a pin's marker at the start of a comment, in any language.
-const unread = `(#|//|;|--|/\*|<!--|%|')[ \t]*pin:[ \t]*pkg:`
+const unread = `(` + marker.Openers + `|')[ \t]*pin:[ \t]*pkg:`
 
 // everyFile matches every file of a workspace.
 const everyFile = "**/*"

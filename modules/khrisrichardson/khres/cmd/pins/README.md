@@ -446,7 +446,8 @@ shell script writes to a file or a script in YAML: give the version to a
 variable outside the string, with the marker there. Documents, in Markdown or as
 plain text, may show a marker as an example, so they are left out. So are a
 comment that says something before the marker, the strings of a Go file, and
-what `.krmignore` lists.
+what `.krmignore` lists. In YAML such a comment is refused, as is every marker
+there that stands beside no value.
 
 A file of a GitHub release is downloaded and hashed, so its digest never comes
 from the report alone. One whose bytes differ from what the report, GitHub or a
