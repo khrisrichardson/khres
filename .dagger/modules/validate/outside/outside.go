@@ -59,6 +59,9 @@ type Ended struct {
 	Planted bool
 	// Writes are the files that a generator would add or change.
 	Writes []string
+	// Keeps is whether all that a generator declares it writes is in its own module, such as
+	// the lock of what the module installs. It has nothing to change in another repository.
+	Keeps bool
 }
 
 // repositoryPath matches what may be a path of a file in a message.
@@ -123,7 +126,7 @@ func (m *Module) judge(holds func(string) bool) []checks.Finding {
 		}
 
 		if i := slices.IndexFunc(e.Writes, func(p string) bool {
-			return within(p, m.Dir) || holds(path.Clean(p))
+			return inside(p, m.Dir) || holds(path.Clean(p))
 		}); i >= 0 {
 			add(RuleWrites, "writes %s, a file of its own repository, in %s", e.Writes[i], e.Name)
 		}
@@ -145,7 +148,7 @@ func (m *Module) judgeRepairs(holds func(string) bool) []checks.Finding {
 	for _, e := range m.Repairs {
 		needs, more := needsMore[m.Name+" "+e.Name]
 		own := slices.IndexFunc(e.Writes, func(p string) bool {
-			return within(p, m.Dir) || holds(path.Clean(p))
+			return inside(p, m.Dir) || holds(path.Clean(p))
 		})
 
 		asks := named(e.Says, holds)
@@ -159,7 +162,7 @@ func (m *Module) judgeRepairs(holds func(string) bool) []checks.Finding {
 		case own >= 0:
 			add(RuleWrites, "writes %s, a file of its own repository, on outdated files, in %s",
 				e.Writes[own], e.Name)
-		case len(e.Writes) == 0 && !more:
+		case len(e.Writes) == 0 && !more && !e.Keeps:
 			add(RuleIdle, "changes none of the outdated files, in %s", e.Name)
 		case len(e.Writes) > 0 && more:
 			add(RuleIdle, "changes %s, in %s, though it is said to need %s",
@@ -207,8 +210,16 @@ func heldBy(p string, holds func(string) bool) string {
 	return ""
 }
 
-// within reports whether p is in dir.
-func within(p, dir string) bool { return strings.HasPrefix(path.Clean(p), dir+"/") }
+// Within reports whether each of patterns names files in the directory dir alone, and there
+// is one.
+func Within(patterns []string, dir string) bool {
+	return len(patterns) > 0 && !slices.ContainsFunc(patterns, func(p string) bool {
+		return !inside(p, dir)
+	})
+}
+
+// inside reports whether p is in dir.
+func inside(p, dir string) bool { return strings.HasPrefix(path.Clean(p), dir+"/") }
 
 // Table returns how many checks and generators of each of modules ran, as a Markdown table,
 // and of the checks how many planted what they judged. A second one says how each of the
@@ -259,6 +270,8 @@ func (e *Ended) how() string {
 		return "failed: " + string(text)
 	case len(e.Writes) > 0:
 		return "writes " + strings.Join(e.Writes, ", ")
+	case e.Keeps:
+		return "passed: it writes files of its own module alone"
 	default:
 		return "passed"
 	}

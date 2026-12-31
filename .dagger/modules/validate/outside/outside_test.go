@@ -110,6 +110,12 @@ func TestJudge(t *testing.T) {
 			"a generator that changes none", repairs(outside.Ended{Name: format}),
 			outside.RuleIdle, "none of the outdated files",
 		},
+		{"a generator that changes none and keeps its own module", repairs(outside.Ended{
+			Name: format, Keeps: true,
+		}), "", ""},
+		{"one that keeps its own module and fails", repairs(outside.Ended{
+			Name: format, Keeps: true, Says: misjudged,
+		}), outside.RuleFails, misjudged},
 		{"a generator that writes its lock on them", repairs(outside.Ended{
 			Name: writes, Writes: []string{stale, lock},
 		}), outside.RuleWrites, lock},
@@ -147,16 +153,38 @@ func TestJudge(t *testing.T) {
 	}
 }
 
+// A generator keeps its own module when each pattern it writes is below the module's directory.
+func TestWithin(t *testing.T) {
+	for _, tt := range []struct {
+		patterns []string
+		want     bool
+	}{
+		{[]string{lock}, true},
+		{[]string{lock, dir + "/**/*.go"}, true},
+		{[]string{lock, "advisories.json"}, false},
+		{[]string{"**/lock.json"}, false},
+		{[]string{dir + "-other/lock.json"}, false},
+		{[]string{dir + "/../other/lock.json"}, false},
+		{nil, false},
+	} {
+		if got := outside.Within(tt.patterns, dir); got != tt.want {
+			t.Errorf("Within(%q) = %t, want %t", tt.patterns, got, tt.want)
+		}
+	}
+}
+
 func TestTable(t *testing.T) {
 	got := outside.Table([]outside.Module{
 		{Name: "a", Checks: []outside.Ended{{Name: controls, Planted: true}, {Name: lint}}},
 		{Name: "b", Generators: []outside.Ended{
 			{Name: writes, Writes: []string{"x", "y"}},
+			{Name: "keep", Keeps: true},
 			{Name: format, Says: "no\n a|b " + strings.Repeat("é", 300)},
 		}},
 	})
 	for _, want := range []string{
-		"| a | 2 | 1 | 0 |", "| b | 0 | 0 | 2 |", "| a | lint | passed |", "| b | lock | writes x, y |",
+		"| a | 2 | 1 | 0 |", "| b | 0 | 0 | 3 |", "| a | lint | passed |", "| b | lock | writes x, y |",
+		"| b | keep | passed: it writes files of its own module alone |",
 		`| b | format | failed: no a\|b ` + strings.Repeat("é", 232) + "… |",
 	} {
 		if !strings.Contains(got, want) {

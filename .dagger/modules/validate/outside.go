@@ -18,6 +18,8 @@ import (
 
 	daggertoml "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/dagger/toml"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/declarations"
+	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	"github.com/khrisrichardson/khres/pkg/project"
 
@@ -48,7 +50,8 @@ var errNoModules = errors.New("its dagger.toml names no module meant for others"
 //   - a module with other checks and none like that;
 //   - a check or generator whose error names a file of the module's own repository;
 //   - a generator that would write a file of that repository, which isn't there;
-//   - a generator that fails on the outdated files, or changes none of them.
+//   - a generator that fails on the outdated files, or changes none of them, unless all
+//     that it declares it writes is in its own module.
 //
 // Another check that fails is as it must be, since the workspace gives it nothing to judge.
 //
@@ -135,6 +138,10 @@ func (r *elsewhereRun) run(ctx context.Context) (string, error) {
 			return fmt.Errorf("run the modules: %w", err)
 		}
 
+		if err := r.keepers(ctx, modules); err != nil {
+			return err
+		}
+
 		for i := range modules {
 			outcome.Reported(run, outcome.KindDirectory, modules[i].Dir)
 		}
@@ -147,6 +154,47 @@ func (r *elsewhereRun) run(ctx context.Context) (string, error) {
 	})
 
 	return table, err
+}
+
+// keepers marks each generator of modules that changed none of the outdated files and
+// declares that it writes in its own module alone.
+func (r *elsewhereRun) keepers(ctx context.Context, modules []outside.Module) error {
+	var names []string
+
+	for i := range modules {
+		for _, e := range modules[i].Repairs {
+			if e.Says == "" && len(e.Writes) == 0 {
+				names = append(names, modules[i].Name+"/"+e.Name)
+			}
+		}
+	}
+
+	if len(names) == 0 {
+		return nil
+	}
+
+	// Checks reads what any function declares, and says nothing of one that declares nothing.
+	declared, err := declarations.Checks(ctx, treedirectory.Tree{
+		Directory: r.files.WithFile(declaration.Config, r.config),
+	}, nil, names, nil)
+	if err != nil {
+		return fmt.Errorf("read what the generators write: %w", err)
+	}
+
+	for i := range modules {
+		for j := range modules[i].Repairs {
+			e := &modules[i].Repairs[j]
+
+			var writes []string
+			for _, o := range declared[modules[i].Name+"/"+e.Name].Outputs {
+				writes = append(writes, o.Paths...)
+			}
+
+			e.Keeps = outside.Within(writes, modules[i].Dir)
+		}
+	}
+
+	return nil
 }
 
 // modules returns the modules to run, by name: those below project.Root, or of these the
