@@ -11,7 +11,7 @@ import (
 
 // GoGenerate writes the workspace's Go modules, and what Go's tools rewrite in
 // them.
-type GoGenerate struct { // go-generate (../../main.go:43:6)
+type GoGenerate struct { // go-generate (../../main.go:44:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -123,9 +123,10 @@ func (r *GoGenerate) UnmarshalJSON(bs []byte) error {
 // writes one: it requires the SDK and each of the repository's Go modules the
 // module's hand-written Go imports, with their replaces, tidied. Replaces,
 // go-sdk/generate and dependency updates own it from then on. A module whose
-// main.go is generated starts from what its generator writes.
+// main.go is generated starts from what its generator writes, and one in another
+// language, as its dagger-module.toml's runtime or its scope says, gets none.
 // Its stale check fails when a hand-written module has no go.mod.
-func (r *GoGenerate) Modules(ws *Workspace) *Generator { // go-generate (../../main.go:112:1)
+func (r *GoGenerate) Modules(ws *Workspace) *Generator { // go-generate (../../main.go:114:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("modules")
 	q = q.Arg("ws", ws)
@@ -221,18 +222,18 @@ type GoGenerateOpts struct {
 	// Whether something else moves the direct requirements, as one that applies a
 	// lookup's report does, so that update moves none.
 	//
-	MovedElsewhere bool // go-generate (../../main.go:55:2)
+	MovedElsewhere bool // go-generate (../../main.go:56:2)
 	//
 	// The Go modules that update-policy.yaml's env names as private, laid out as a Go
 	// module proxy serves them, so that the generators need no access to their hosts. One that
 	// is not there is fetched from its own host. update leaves one that is there at its
 	// version, and move-to moves it.
 	//
-	PrivateModules *Directory // go-generate (../../main.go:61:2)
+	PrivateModules *Directory // go-generate (../../main.go:62:2)
 }
 
 // New sets what the generators follow.
-func (r *Query) GoGenerate(opts ...GoGenerateOpts) *GoGenerate { // go-generate (../../main.go:51:1)
+func (r *Query) GoGenerate(opts ...GoGenerateOpts) *GoGenerate { // go-generate (../../main.go:52:1)
 	q := r.query.Select("goGenerate")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `movedElsewhere` optional argument

@@ -32,6 +32,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	attributesdirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/attributes/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/hold"
+	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 
 	"dagger.io/dagger/core"
 
@@ -106,7 +107,8 @@ var modulesFiles = declaration.Files{
 // writes one: it requires the SDK and each of the repository's Go modules the
 // module's hand-written Go imports, with their replaces, tidied. Replaces,
 // go-sdk/generate and dependency updates own it from then on. A module whose
-// main.go is generated starts from what its generator writes.
+// main.go is generated starts from what its generator writes, and one in another
+// language, as its dagger-module.toml's runtime or its scope says, gets none.
 // Its stale check fails when a hand-written module has no go.mod.
 // +generate
 func (g *GoGenerate) Modules(
@@ -184,7 +186,10 @@ func (g *GoGenerate) Modules(
 	return out.Changes(src), nil
 }
 
-// moduleNames returns the name of each of the workspace's own modules, by its
+// goSDK is the name dagger.toml records the Go SDK by.
+const goSDK = "go"
+
+// moduleNames returns the name of each of the workspace's own modules in Go, by its
 // directory, as the dagger.toml of src records them.
 func moduleNames(ctx context.Context, src *dagger.Directory) (map[string]string, error) {
 	contents, err := src.File(declaration.Config).Contents(ctx)
@@ -200,6 +205,15 @@ func moduleNames(ctx context.Context, src *dagger.Directory) (map[string]string,
 	names := make(map[string]string, len(byName))
 	for name, dir := range byName {
 		names[dir] = name
+	}
+
+	others, err := daggertoml.ModulesOfOthers(ctx, treedirectory.Tree{Directory: src}, goSDK)
+	if err != nil {
+		return nil, err
+	}
+
+	for _, dir := range others {
+		delete(names, dir)
 	}
 
 	return names, nil
