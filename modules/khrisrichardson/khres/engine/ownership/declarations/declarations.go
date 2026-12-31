@@ -269,7 +269,7 @@ func checkFunctions(
 		return nil, err
 	}
 
-	others, err := e.undeclared(functions, out)
+	others, err := e.undeclared(ctx, source, functions, out)
 	if err != nil {
 		return nil, err
 	}

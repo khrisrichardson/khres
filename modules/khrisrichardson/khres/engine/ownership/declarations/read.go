@@ -54,9 +54,9 @@ type pkg struct {
 	vars       map[string]spec
 	parts      map[string]bool
 	leftOut    map[string]string
-	// takes is, by the name of each exported function and method, whether one of
-	// that name takes something of the workspace.
-	takes map[string]bool
+	// funcs are the functions and methods it declares, by name, and types the types.
+	funcs map[string][]function
+	types map[string]typeSpec
 }
 
 // spec is the expression a constant or variable is declared with, in file.
@@ -277,12 +277,19 @@ func named(identifier, fn string) bool {
 }
 
 // undeclared returns what a check of functions that declares no Files reads, by its
-// name, and leaves out one that does: nothing when it shows in its module's source that
-// it takes nothing of the workspace, and otherwise every file and the Git history, since
-// nothing says which. functions are as declared takes them.
+// name, and leaves out one that does: nothing when its module's source shows that it takes
+// nothing of the workspace and no code in the module's directory asks for one, and
+// otherwise every file and the Git history, since nothing says which. functions are as
+// declared takes them.
 func (e *evaluator) undeclared(
+	ctx context.Context, source tree.Tree,
 	functions map[string]string, declares ownership.Declarations,
 ) (ownership.Declarations, error) {
+	asking, err := asking(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+
 	out := ownership.Declarations{}
 
 	for name, dir := range functions {
@@ -298,37 +305,12 @@ func (e *evaluator) undeclared(
 		_, fn, _ := strings.Cut(name, "/")
 
 		out[name] = model.Files{}
-		if !p.takesNothing(fn) {
+		if holdsAny(dir, asking) || !p.takesNothing(fn) {
 			out[name] = model.Files{Inputs: slices.Clone(model.AllFiles), History: true}
 		}
 	}
 
 	return out, nil
-}
-
-// takesNothing reports whether p shows that the check Dagger names fn is given nothing
-// of the workspace: p declares each function on the way to it, and none of them, nor
-// the module's New, takes a workspace or has an argument that Dagger fills from one.
-func (p *pkg) takesNothing(fn string) bool {
-	for part := range strings.SplitSeq(fn, "/") {
-		found := false
-
-		for name, takes := range p.takes {
-			if named(name, part) {
-				if takes {
-					return false
-				}
-
-				found = true
-			}
-		}
-
-		if !found {
-			return false
-		}
-	}
-
-	return !p.takes["New"]
 }
 
 var (
@@ -393,12 +375,13 @@ func (e *evaluator) load(dir string) (*pkg, error) {
 	p := &pkg{
 		dir: dir, importPath: importPath, self: importPath == self,
 		vars: map[string]spec{}, parts: map[string]bool{}, leftOut: map[string]string{},
-		takes: map[string]bool{},
+		funcs: map[string][]function{}, types: map[string]typeSpec{},
 	}
 
 	// others are the constants and variables of the files the build leaves out.
 	others := &pkg{
-		vars: map[string]spec{}, parts: map[string]bool{}, takes: map[string]bool{},
+		vars: map[string]spec{}, parts: map[string]bool{},
+		funcs: map[string][]function{}, types: map[string]typeSpec{},
 	}
 
 	for _, f := range files {
@@ -441,12 +424,12 @@ func (e *evaluator) load(dir string) (*pkg, error) {
 	return p, nil
 }
 
-// addSpecs adds the top-level constants and variables of file to p, and the
+// addSpecs adds the top-level constants, variables, types and functions of file to p, the
 // names of its functions that return a Part.
 func addSpecs(p *pkg, file *ast.File) {
 	for _, d := range file.Decls {
 		if fn, ok := d.(*ast.FuncDecl); ok {
-			p.takes[fn.Name.Name] = p.takes[fn.Name.Name] || takesWorkspace(file, fn)
+			p.funcs[fn.Name.Name] = append(p.funcs[fn.Name.Name], function{file, fn})
 
 			if returnsPart(p, file, fn) {
 				p.parts[fn.Name.Name] = true
@@ -454,53 +437,26 @@ func addSpecs(p *pkg, file *ast.File) {
 		}
 
 		gen, ok := d.(*ast.GenDecl)
-		if !ok || (gen.Tok != token.CONST && gen.Tok != token.VAR) {
+		if !ok {
 			continue
 		}
 
 		for _, s := range gen.Specs {
-			vs, ok := s.(*ast.ValueSpec)
-			if !ok {
-				continue
-			}
+			switch s := s.(type) {
+			case *ast.TypeSpec:
+				p.types[s.Name.Name] = typeSpec{file, s.Type}
+			case *ast.ValueSpec:
+				for i, name := range s.Names {
+					var expr ast.Expr
+					if i < len(s.Values) {
+						expr = s.Values[i]
+					}
 
-			for i, name := range vs.Names {
-				var expr ast.Expr
-				if i < len(vs.Values) {
-					expr = vs.Values[i]
+					p.vars[name.Name] = spec{file: file, expr: expr, typ: s.Type}
 				}
-
-				p.vars[name.Name] = spec{file: file, expr: expr, typ: vs.Type}
 			}
 		}
 	}
-}
-
-// takesWorkspace reports whether Dagger gives fn, of file, something of the workspace: an
-// argument that is a Workspace, or one that a path of the workspace is the default of.
-func takesWorkspace(file *ast.File, fn *ast.FuncDecl) bool {
-	params := fn.Type.Params
-
-	// The parser leaves an argument's comment to the file.
-	defaulted := slices.ContainsFunc(file.Comments, func(c *ast.CommentGroup) bool {
-		return params.Pos() < c.Pos() && c.End() <= params.End() &&
-			strings.Contains(c.Text(), "+defaultPath")
-	})
-
-	return defaulted || slices.ContainsFunc(params.List, func(field *ast.Field) bool {
-		t := field.Type
-		if star, ok := t.(*ast.StarExpr); ok {
-			t = star.X
-		}
-
-		if selected, ok := t.(*ast.SelectorExpr); ok {
-			t = selected.Sel
-		}
-
-		id, ok := t.(*ast.Ident)
-
-		return ok && id.Name == "Workspace"
-	})
 }
 
 // returnsPart reports whether fn, of p's file, is an exported function, not a

@@ -47,7 +47,13 @@ var remoteFiles = map[string]string{
 	"cmd/r/go.mod": "module example.com/r\n",
 	"cmd/r/main.go": `package main
 
-import "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+import (
+	"context"
+
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
+
+	"dagger/r/internal/dagger"
+)
 
 var workflowsFiles = declaration.Files{
 	Inputs: []string{".github/actions/**", ".github/workflows/*.yaml"},
@@ -168,6 +174,8 @@ func TestChecksPinned(t *testing.T) {
 // nothing of the workspace. Any other reads all of it.
 func TestChecksUndeclared(t *testing.T) {
 	const (
+		imports = "\nimport (\n\t\"context\"\n\n\t\"dagger/m/internal/dagger\"\n)\n"
+
 		check  = "\nfunc (*M) Check(ctx context.Context) error { return nil }\n"
 		itself = "\nfunc (*M) Items() *Items { return nil }\n"
 		taking = "\nfunc (*M) Items(ws *dagger.Workspace) *Items { return nil }\n"
@@ -177,6 +185,16 @@ func TestChecksUndeclared(t *testing.T) {
 		strict = "\nfunc New(strict bool) *M { return nil }\n"
 		rooted = "(\n\t// The source.\n\t// +defaultPath=\"/\"\n\tsource *dagger.Directory,\n) *M {}\n"
 		build  = "\nfunc (*M) Build" + rooted
+		given  = "\nfunc New(\n\t// +optional\n\tsource *dagger.Directory,\n) *M { return nil }\n"
+		listed = "\nfunc New(logins []*dagger.Secret, names ...string) *M { return nil }\n"
+		asked  = "\nfunc open() *dagger.File { return dag.CurrentWorkspace().File(\"a\") }\n"
+		level  = "\ntype Level string\n\nfunc New(level Level) *M { return nil }\n"
+		space  = "\ntype space = dagger.Workspace\n\ntype place space\n"
+		placed = "\nfunc (*M) Check(ws *place) error { return nil }\n"
+		others = "\nfunc New(thing *other.Thing) *M { return nil }\n"
+		itsOwn = "\ntype loop *loop\n\nfunc New(l loop) *M { return nil }\n"
+		helper = "\nfunc check(run *sarif.Run) error { return nil }\n"
+		inline = "\nfunc New(f interface{ Name() string }) *M { return nil }\n"
 		named  = "check"
 		item   = "items/check"
 	)
@@ -196,6 +214,16 @@ func TestChecksUndeclared(t *testing.T) {
 		"a default path":          {check + "\nfunc New" + rooted, named, true},
 		"a later default path":    {check + build, named, false},
 		"an earlier default path": {build + check, named, false},
+		"a setting's directory":   {check + given, named, false},
+		"lists":                   {check + listed, named, false},
+		"asks for the workspace":  {check + asked, named, true},
+		"a type of its own":       {check + level, named, false},
+		"a helper of its name":    {check + helper, named, false},
+		"only such a helper":      {helper, named, true},
+		"another name for one":    {placed + space, named, true},
+		"another package's type":  {check + others, named, true},
+		"a type that is itself":   {check + itsOwn, named, true},
+		"a type with no name":     {check + inline, named, true},
 		"an item":                 {check + itself, item, false},
 		"an item of a workspace":  {check + taking, item, true},
 		"an item of a field":      {check, item, true},
@@ -204,10 +232,13 @@ func TestChecksUndeclared(t *testing.T) {
 		"another language's file": {"", named, true},
 	} {
 		source := tree.Files{
-			model.Config:         "[modules.m]\nsource = \"m\"\n",
-			"m/main.go":          mainGo + tc.source,
-			"m/other_windows.go": "package main\n\nfunc (*M) Left() error { return nil }\n",
-			"m/main.dang":        "type M {}\n",
+			model.Config:                      "[modules.m]\nsource = \"m\"\n",
+			"m/main.go":                       mainGo + imports + tc.source,
+			"m/other_windows.go":              "package main\n\nfunc (*M) Left() error { return nil }\n",
+			"m/main.dang":                     "type M {}\n",
+			"m/main_test.go":                  "package main\n\nvar _ = dag.CurrentWorkspace\n",
+			"mm/main.go":                      "package main\n\nvar _ = dag.CurrentWorkspace\n",
+			"m/internal/dagger/dagger.gen.go": "package dagger\n\nfunc CurrentWorkspace() {}\n",
 		}
 
 		got, err := Checks(t.Context(), source, nil, []string{"m/" + tc.check}, nil)
@@ -323,5 +354,37 @@ func TestCodePinned(t *testing.T) {
 
 	if want := []string{model.Config}; !slices.Equal(got[remoteWorkflows], want) {
 		t.Errorf("Code = %v, want %v", got, want)
+	}
+}
+
+// A package below a module's own may ask for the workspace too, so a check of that module
+// that declares nothing reads everything. One in a module whose name only starts alike does
+// not count.
+func TestChecksAskBelow(t *testing.T) {
+	source := tree.Files{
+		model.Config:              "[modules.m]\nsource = \"m\"\n\n[modules.n]\nsource = \"n\"\n",
+		"m/main.go":               "package main\n\nfunc (*M) Check() error { return nil }\n",
+		"n/main.go":               "package main\n\nfunc (*N) Check() error { return nil }\n",
+		"n/internal/open/open.go": "package open\n\nfunc Open() { dag.CurrentWorkspace() }\n",
+	}
+
+	got, err := Checks(t.Context(), source, nil, []string{"m/check", "n/check"}, nil)
+	want := ownership.Declarations{
+		"m/check": {}, "n/check": {Inputs: model.AllFiles, History: true},
+	}
+
+	if err != nil || !reflect.DeepEqual(got, want) {
+		t.Errorf("Checks = %+v, %v, want %+v", got, err, want)
+	}
+}
+
+// A module at the workspace's root holds every file.
+func TestHoldsAny(t *testing.T) {
+	for dir, want := range map[string]bool{
+		".": true, "a": true, "a/b": true, "a/bc": false, "b": false,
+	} {
+		if got := holdsAny(dir, []string{"a/b/c.go"}); got != want {
+			t.Errorf("holdsAny(%q) = %v, want %v", dir, got, want)
+		}
 	}
 }

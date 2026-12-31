@@ -159,10 +159,9 @@ func EntrypointVersion(contents string) (string, error) {
 	return v, nil
 }
 
-// ListSetting returns the strings of the list the module named module sets
-// setting to, in the dagger.toml text in contents, an empty list as it is, or
-// nil when it does not set it.
-func ListSetting(contents, module, setting string) ([]string, error) {
+// Settings returns what each module the dagger.toml text in contents records is set, by the
+// module's name and then by the setting's.
+func Settings(contents string) (map[string]map[string]any, error) {
 	var config struct {
 		Modules map[string]struct {
 			Settings map[string]any `toml:"settings"`
@@ -173,7 +172,24 @@ func ListSetting(contents, module, setting string) ([]string, error) {
 		return nil, fmt.Errorf("parse dagger.toml: %w", err)
 	}
 
-	value, ok := config.Modules[module].Settings[setting]
+	settings := make(map[string]map[string]any, len(config.Modules))
+	for name, m := range config.Modules {
+		settings[name] = m.Settings
+	}
+
+	return settings, nil
+}
+
+// ListSetting returns the strings of the list the module named module sets
+// setting to, in the dagger.toml text in contents, an empty list as it is, or
+// nil when it does not set it.
+func ListSetting(contents, module, setting string) ([]string, error) {
+	settings, err := Settings(contents)
+	if err != nil {
+		return nil, err
+	}
+
+	value, ok := settings[module][setting]
 	if !ok {
 		return nil, nil
 	}
