@@ -9,7 +9,7 @@ import (
 )
 
 // FuzzRead checks that every pin Read returns stands on a line that holds its
-// marker as written, or in a Dockerfile below one, and that reading the same
+// marker as written, or in a Dockerfile or a unit below one, and that reading the same
 // text again returns as many.
 func FuzzRead(f *testing.F) {
 	for _, seed := range []string{
@@ -25,13 +25,17 @@ func FuzzRead(f *testing.F) {
 		"# pin: pkg:npm/x\nARG a=v1\nENV b=1 \\\n  # pin: pkg:npm/x\n  c='v1'\n",
 		"FROM x AS y\nRUN <<E\n# pin: pkg:npm/x\nE\n",
 		"a \"b\" {\n  c = [{ d = \"v1\" }] // pin: pkg:npm/x\n}\ne = <<E\nx\nE\n",
+		"[A]\n; pin: pkg:npm/x\nEnvironment=\"B=v1\"\n" +
+			"# pin: pkg:npm/x\nTag = v1\nC=a \\\nb\n",
 		"f() {\n  local a=${b:-\"v1\"} # pin: pkg:npm/x\n}\nc=(\nv1 # pin: pkg:npm/x\n)\n",
 	} {
 		f.Add(seed)
 	}
 
 	f.Fuzz(func(t *testing.T, contents string) {
-		for _, file := range []string{yamlFile, goFile, tomlFile, shellFile, dockerfile, hclFile} {
+		for _, file := range []string{
+			yamlFile, goFile, tomlFile, shellFile, dockerfile, hclFile, unitFile,
+		} {
 			pins, err := Read(file, contents)
 			if err != nil {
 				continue
@@ -41,7 +45,7 @@ func FuzzRead(f *testing.F) {
 
 			for i := range pins {
 				p, line := &pins[i], pins[i].Line
-				if file == dockerfile {
+				if file == dockerfile || file == unitFile {
 					line--
 				}
 
