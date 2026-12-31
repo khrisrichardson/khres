@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
 	"net/url"
 	"regexp"
 	"slices"
@@ -93,7 +94,10 @@ var lastPart = regexp.MustCompile(`([^/]+|/)$`)
 
 // Of returns the token of the registry at address, a URL, and whether there is one. As npm
 // does, it takes that of the longest path the address is under, and that of no other host or
-// port. It fails for a registry whose login is not a token that is written there.
+// port. It fails for a registry whose login is not a token that is written there, and for
+// one with a token that would get it in the clear: a line of an .npmrc says nothing of the
+// scheme, so the address alone would decide that. A registry on this machine may. It fails
+// too for an address that could be read as one under another path.
 // https://github.com/npm/npm-registry-fetch/blob/main/lib/auth.js finds it so.
 func (t *Tokens) Of(address string) (token string, ok bool, err error) {
 	if t == nil {
@@ -103,6 +107,11 @@ func (t *Tokens) Of(address string) (token string, ok bool, err error) {
 	at, err := url.Parse(address)
 	if err != nil {
 		return "", false, fmt.Errorf("read the registry's address: %w", err)
+	}
+
+	if steps(at.Path) {
+		return "", false, errors.New("the registry's address has a . or .. in its path, so which " +
+			"token it is for is not clear: write the path without")
 	}
 
 	host := strings.ToLower(at.Host)
@@ -116,6 +125,9 @@ func (t *Tokens) Of(address string) (token string, ok bool, err error) {
 		case ok && strings.Contains(token, "${"):
 			return "", false, fmt.Errorf("the .npmrc's token of %s names a variable, which is "+
 				"not set here: write the token itself", of)
+		case ok && at.Scheme != "https" && !local(at.Hostname()):
+			return "", false, fmt.Errorf("the registry's address begins with %s://, which would send "+
+				"the .npmrc's token of %s unencrypted: write it with https://", at.Scheme, of)
 		case ok:
 			return token, true, nil
 		}
@@ -129,6 +141,20 @@ func (t *Tokens) Of(address string) (token string, ok bool, err error) {
 	}
 
 	return "", false, nil
+}
+
+// steps reports whether an element of path, decoded, stands for its directory or the one
+// above. A backslash counts as a slash, as it does for whoever reads a URL as browsers do.
+func steps(path string) bool {
+	return slices.ContainsFunc(
+		strings.FieldsFunc(path, func(r rune) bool { return r == '/' || r == '\\' }),
+		func(element string) bool { return element == "." || element == ".." },
+	)
+}
+
+// local reports whether host is this machine, which no network is between.
+func local(host string) bool {
+	return strings.EqualFold(host, "localhost") || net.ParseIP(host).IsLoopback()
 }
 
 // ignore has Ignored say why, once.
