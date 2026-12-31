@@ -67,6 +67,35 @@ func statements(
 	return string(about), err
 }
 
+// aliasesIn returns, for each vulnerability that document, grype's JSON of a run, reports,
+// the other IDs that grype's database gives it.
+func aliasesIn(document string) (map[string][]string, error) {
+	var found struct {
+		Matches []struct {
+			Vulnerability struct {
+				ID string `json:"id"`
+			} `json:"vulnerability"`
+			Related []struct {
+				ID string `json:"id"`
+			} `json:"relatedVulnerabilities"`
+		} `json:"matches"`
+	}
+	if err := json.Unmarshal([]byte(document), &found); err != nil {
+		return nil, fmt.Errorf("read what grype found: %w", err)
+	}
+
+	aliases := make(map[string][]string, len(found.Matches))
+
+	for _, match := range found.Matches {
+		for _, related := range match.Related {
+			id := match.Vulnerability.ID
+			aliases[id] = append(aliases[id], related.ID)
+		}
+	}
+
+	return aliases, nil
+}
+
 // noteStatements notes on run each vulnerability that scan, grype's run, left out for a
 // statement, by its ID, the package it is in and what the statement says, so that a
 // pass shows what it rests on.

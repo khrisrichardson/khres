@@ -13,6 +13,7 @@ import (
 
 	"dagger.io/dagger/core"
 
+	"github.com/khrisrichardson/khres/modules/golang/vuln/pkg/vex"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
 	"dagger/grype-validate/internal/dagger/clients/kustomize"
@@ -94,6 +95,35 @@ func scanImage(
 		return imageScan{}, fmt.Errorf("%s: state what it does not reach: %w", image, err)
 	}
 
+	if err = scan.run(ctx, scanner, sbom, stated); err != nil || scan.code != 0 {
+		return scan, err
+	}
+
+	// grype looks for a statement by the ID it reports alone, and says itself which others
+	// stand for the same vulnerability. When a statement names only one of those, a second
+	// scan is given it with grype's.
+	aliases, err := aliasesIn(scan.document)
+	if err != nil {
+		return imageScan{}, fmt.Errorf("%s: %w", image, err)
+	}
+
+	aliased, added, err := vex.WithAliases([]byte(stated), aliases)
+	if err != nil {
+		return imageScan{}, fmt.Errorf("%s: %w", image, err)
+	}
+
+	if added {
+		err = scan.run(ctx, scanner, sbom, string(aliased))
+	}
+
+	return scan, err
+}
+
+// run fills s from a run of grype over sbom with stated, the statements about its
+// packages, or returns why it could not be started or read.
+func (s *imageScan) run(
+	ctx context.Context, scanner *core.Container, sbom *core.File, stated string,
+) error {
 	// Any status but 0 is an error here, since Dagger caches a run it
 	// accepts: a run the network cut short would be replayed to a retry.
 	scanned := scanner.
@@ -104,18 +134,20 @@ func scanImage(
 			"--output", "sarif", "--output", "json=" + documentPath,
 		}, core.ContainerWithExecOpts{UseEntrypoint: true})
 
-	scan.report, err = scanned.Stdout(ctx)
+	var err error
+
+	s.report, err = scanned.Stdout(ctx)
 	if err == nil {
-		scan.document, err = scanned.File(documentPath).Contents(ctx)
+		s.document, err = scanned.File(documentPath).Contents(ctx)
 	}
 
 	if exited, ok := errors.AsType[*core.ExecError](err); ok {
-		scan.code, scan.stderr = exited.ExitCode, exited.Stderr
+		s.code, s.stderr = exited.ExitCode, exited.Stderr
 	} else if err != nil {
-		return imageScan{}, fmt.Errorf("%s: run grype: %w", image, err)
+		return fmt.Errorf("%s: run grype: %w", s.image, err)
 	}
 
-	return scan, nil
+	return nil
 }
 
 // judge fills run from scan, grype's run over the image, and returns why it
