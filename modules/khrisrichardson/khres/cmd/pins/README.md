@@ -439,9 +439,12 @@ in a directory whose name ends in `.service.d` or `.container.d`.
 
 `dagger check pins/markers` fails when a marker can't be read, since nothing
 looks up such a pin. It also finds a marker in a file of any other kind, such as
-a script whose name has no ending. Documents, in Markdown or as plain text, may
-show a marker as an example, so they are left out, and so is what `.krmignore`
-lists.
+a script whose name has no ending, and one inside a string, such as the text a
+shell script writes to a file or a script in YAML: give the version to a
+variable outside the string, with the marker there. Documents, in Markdown or as
+plain text, may show a marker as an example, so they are left out. So are a
+comment that says something before the marker, the strings of a Go file, and
+what `.krmignore` lists.
 
 A file of a GitHub release is downloaded and hashed, so its digest never comes
 from the report alone. One whose bytes differ from what the report, GitHub or a

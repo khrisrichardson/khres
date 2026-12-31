@@ -19,6 +19,8 @@ func TestMisread(t *testing.T) {
 	const (
 		mark = "# pin: pkg:npm/x\n"
 		bad  = "bad.toml"
+		// script writes a file that holds a marker.
+		script = "b/write.sh"
 	)
 
 	source := tree.FS{FS: fstest.MapFS{}}
@@ -28,6 +30,7 @@ func TestMisread(t *testing.T) {
 		krmignore.File:         "stale\n",
 		"a.yaml":               "a: v1 " + mark,
 		bad:                    "a = 1 " + mark,
+		script:                 "cat <<EOF\nA=v1 " + mark + "EOF\n",
 		"b/Dockerfile":         mark + "ARG A=v1\n",
 		"b/tool":               "A=v1 " + mark,
 		"b/main.lua":           "a = 'v1' -- pin: pkg:npm/x\n",
@@ -52,7 +55,7 @@ func TestMisread(t *testing.T) {
 
 	unread := []string{"b/index.html", "b/main.lua", "b/main.rs", "b/pinned/versions.nu", "b/tool"}
 
-	want := slices.Concat([]string{"a.yaml", "b/Dockerfile", bad}, unread)
+	want := slices.Concat([]string{"a.yaml", "b/Dockerfile", script, bad}, unread)
 	if !slices.Equal(examined, want) {
 		t.Errorf("Misread examined %q; want %q", examined, want)
 	}
@@ -67,7 +70,7 @@ func TestMisread(t *testing.T) {
 		}
 	}
 
-	if want := slices.Concat([]string{bad}, unread); !slices.Equal(wrong, want) {
+	if want := slices.Concat([]string{script, bad}, unread); !slices.Equal(wrong, want) {
 		t.Errorf("Misread found %q; want %q", wrong, want)
 	}
 }
