@@ -4,6 +4,7 @@
 package outside_test
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -22,10 +23,29 @@ const (
 	// The names of the planted checks and generator.
 	misjudged              = "control-misjudged"
 	controls, lint, writes = "planted", "lint", "lock"
+	format                 = "format"
+
+	// stale is an outdated file.
+	stale = "main.go"
 )
 
 // holds is a repository that has the module, its lock and another's.
 func holds(p string) bool { return p == dir || p == lock || p == other }
+
+// repairs is a module whose generator ended as e says on outdated files.
+func repairs(e outside.Ended) outside.Module {
+	return outside.Module{Repairs: []outside.Ended{e}}
+}
+
+// waiting is a module whose generator needs more than the outdated files, and ended as e
+// says on them.
+func waiting(e outside.Ended) outside.Module {
+	e.Name = "server-versions"
+	m := repairs(e)
+	m.Name = "pins"
+
+	return m
+}
 
 func TestJudge(t *testing.T) {
 	passed := outside.Ended{Name: controls, Planted: true}
@@ -38,7 +58,7 @@ func TestJudge(t *testing.T) {
 	}{
 		{"a module that works", outside.Module{Checks: []outside.Ended{
 			passed, {Name: lint, Says: ended + "it examined nothing"},
-		}, Generators: []outside.Ended{{Name: "format"}}}, "", ""},
+		}, Generators: []outside.Ended{{Name: format}}}, "", ""},
 		{"no checks", outside.Module{}, "", ""},
 		{"does not load", outside.Module{Unloaded: "no such module"}, outside.RuleUnloaded, "no such"},
 		{"controls that fail", outside.Module{Checks: []outside.Ended{
@@ -65,6 +85,9 @@ func TestJudge(t *testing.T) {
 		{"a message with the module's address", outside.Module{Generators: []outside.Ended{
 			{Name: writes, Says: "github.com/o/r/" + lock + "@v1 has no pins"},
 		}}, "", ""},
+		{"a message with an address that has a port", outside.Module{Generators: []outside.Ended{
+			{Name: writes, Says: "https://git.example.com:8443/" + dir + " has no pins"},
+		}}, "", ""},
 		{"a message with a path of the workspace", outside.Module{Generators: []outside.Ended{
 			{Name: writes, Says: "modules/mine/lock.json is not JSON"},
 		}}, "", ""},
@@ -77,9 +100,32 @@ func TestJudge(t *testing.T) {
 		{"a generator that writes a file of the workspace", outside.Module{Generators: []outside.Ended{
 			{Name: "advisories", Writes: []string{"advisories.json"}},
 		}}, "", ""},
+		{"a generator that repairs outdated files", repairs(outside.Ended{
+			Name: format, Writes: []string{stale},
+		}), "", ""},
+		{"a generator that fails on them", repairs(outside.Ended{
+			Name: format, Says: misjudged,
+		}), outside.RuleFails, misjudged},
+		{
+			"a generator that changes none", repairs(outside.Ended{Name: format}),
+			outside.RuleIdle, "none of the outdated files",
+		},
+		{"a generator that writes its lock on them", repairs(outside.Ended{
+			Name: writes, Writes: []string{stale, lock},
+		}), outside.RuleWrites, lock},
+		{"one that needs more and says so", waiting(outside.Ended{Says: misjudged}), "", ""},
+		{"one that needs more and changes none", waiting(outside.Ended{}), "", ""},
+		{
+			"one that no longer needs more", waiting(outside.Ended{Writes: []string{stale}}),
+			outside.RuleIdle, "though it is said to need",
+		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			tt.module.Name, tt.module.Dir = "tool", dir
+			if tt.module.Name == "" {
+				tt.module.Name = "tool"
+			}
+
+			tt.module.Dir = dir
 
 			found := outside.Judge([]outside.Module{tt.module}, holds)
 			if tt.rule == "" {
@@ -103,7 +149,7 @@ func TestTable(t *testing.T) {
 		{Name: "a", Checks: []outside.Ended{{Name: controls, Planted: true}, {Name: lint}}},
 		{Name: "b", Generators: []outside.Ended{
 			{Name: writes, Writes: []string{"x", "y"}},
-			{Name: "format", Says: "no\n a|b " + strings.Repeat("é", 300)},
+			{Name: format, Says: "no\n a|b " + strings.Repeat("é", 300)},
 		}},
 	})
 	for _, want := range []string{
@@ -112,6 +158,21 @@ func TestTable(t *testing.T) {
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("the table has no %q:\n%s", want, got)
+		}
+	}
+}
+
+// Every file of the outdated repository has a name inside it and something in it, and the
+// text before the first is none of them.
+func TestOutdated(t *testing.T) {
+	files := outside.Outdated()
+	if len(files) == 0 {
+		t.Fatal("it has no files")
+	}
+
+	for _, f := range files {
+		if !filepath.IsLocal(f.Name) || len(f.Data) == 0 {
+			t.Errorf("%q has %d bytes", f.Name, len(f.Data))
 		}
 	}
 }
