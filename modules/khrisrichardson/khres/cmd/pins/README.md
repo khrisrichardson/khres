@@ -486,7 +486,9 @@ the next release of the same major version.
 
 A fix that is no release to move to, since it was withdrawn or never tagged,
 still ends the versions that the advisory affects. The file has that end beside
-the release to move to, as `ends`, so a pin past the fix is not raised.
+the release to move to, as `ends`, so a pin past the fix is not raised. A Go
+module withdraws a release with a `retract` line in the `go.mod` of its newest
+one.
 
 An npm tool or a crate runs what its lock locks, so the file covers that as
 well: every package that a `package-lock.json` of the workspace locks from a
