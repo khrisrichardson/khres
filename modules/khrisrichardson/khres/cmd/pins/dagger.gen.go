@@ -46,19 +46,21 @@ func convertSlice[I any, O any](in []I, f func(I) O) []O {
 
 func (r Pins) MarshalJSON() ([]byte, error) {
 	var concrete struct {
-		GitHubToken      *dagger.Secret
-		DockerConfig     *dagger.Secret
-		Npmrc            *dagger.Secret
-		GitCredentials   *dagger.Secret
-		PrivateModules   *dagger.Directory
-		OneVersionGroups []string
-		AnyVersionGroups []string
-		Clients          []string
+		GitHubToken          *dagger.Secret
+		DockerConfig         *dagger.Secret
+		Npmrc                *dagger.Secret
+		GitCredentials       *dagger.Secret
+		RegistryCertificates *dagger.Directory
+		PrivateModules       *dagger.Directory
+		OneVersionGroups     []string
+		AnyVersionGroups     []string
+		Clients              []string
 	}
 	concrete.GitHubToken = r.GitHubToken
 	concrete.DockerConfig = r.DockerConfig
 	concrete.Npmrc = r.Npmrc
 	concrete.GitCredentials = r.GitCredentials
+	concrete.RegistryCertificates = r.RegistryCertificates
 	concrete.PrivateModules = r.PrivateModules
 	concrete.OneVersionGroups = r.OneVersionGroups
 	concrete.AnyVersionGroups = r.AnyVersionGroups
@@ -68,14 +70,15 @@ func (r Pins) MarshalJSON() ([]byte, error) {
 
 func (r *Pins) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
-		GitHubToken      *dagger.Secret
-		DockerConfig     *dagger.Secret
-		Npmrc            *dagger.Secret
-		GitCredentials   *dagger.Secret
-		PrivateModules   *dagger.Directory
-		OneVersionGroups []string
-		AnyVersionGroups []string
-		Clients          []string
+		GitHubToken          *dagger.Secret
+		DockerConfig         *dagger.Secret
+		Npmrc                *dagger.Secret
+		GitCredentials       *dagger.Secret
+		RegistryCertificates *dagger.Directory
+		PrivateModules       *dagger.Directory
+		OneVersionGroups     []string
+		AnyVersionGroups     []string
+		Clients              []string
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
@@ -85,6 +88,7 @@ func (r *Pins) UnmarshalJSON(bs []byte) error {
 	r.DockerConfig = concrete.DockerConfig
 	r.Npmrc = concrete.Npmrc
 	r.GitCredentials = concrete.GitCredentials
+	r.RegistryCertificates = concrete.RegistryCertificates
 	r.PrivateModules = concrete.PrivateModules
 	r.OneVersionGroups = concrete.OneVersionGroups
 	r.AnyVersionGroups = concrete.AnyVersionGroups
@@ -134,14 +138,15 @@ func (r *Applied) UnmarshalJSON(bs []byte) error {
 
 func (r LookedUp) MarshalJSON() ([]byte, error) {
 	var concrete struct {
-		Outcome         string
-		Reason          string
-		Receipt         string
-		Passed          string
-		Skipped         string
-		InternalHosts   string
-		IgnoredSettings string
-		Report          *dagger.File
+		Outcome            string
+		Reason             string
+		Receipt            string
+		Passed             string
+		Skipped            string
+		InternalHosts      string
+		IgnoredSettings    string
+		UnusedCertificates string
+		Report             *dagger.File
 	}
 	concrete.Outcome = r.Outcome
 	concrete.Reason = r.Reason
@@ -150,20 +155,22 @@ func (r LookedUp) MarshalJSON() ([]byte, error) {
 	concrete.Skipped = r.Skipped
 	concrete.InternalHosts = r.InternalHosts
 	concrete.IgnoredSettings = r.IgnoredSettings
+	concrete.UnusedCertificates = r.UnusedCertificates
 	concrete.Report = r.Report
 	return json.Marshal(&concrete)
 }
 
 func (r *LookedUp) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
-		Outcome         string
-		Reason          string
-		Receipt         string
-		Passed          string
-		Skipped         string
-		InternalHosts   string
-		IgnoredSettings string
-		Report          *dagger.File
+		Outcome            string
+		Reason             string
+		Receipt            string
+		Passed             string
+		Skipped            string
+		InternalHosts      string
+		IgnoredSettings    string
+		UnusedCertificates string
+		Report             *dagger.File
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
@@ -176,6 +183,7 @@ func (r *LookedUp) UnmarshalJSON(bs []byte) error {
 	r.Skipped = concrete.Skipped
 	r.InternalHosts = concrete.InternalHosts
 	r.IgnoredSettings = concrete.IgnoredSettings
+	r.UnusedCertificates = concrete.UnusedCertificates
 	r.Report = concrete.Report
 	return nil
 }
@@ -466,6 +474,13 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg gitCredentials", err))
 				}
 			}
+			var registryCertificates *core.Directory
+			if inputArgs["registryCertificates"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryCertificates"]), &registryCertificates)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryCertificates", err))
+				}
+			}
 			var privateModules *core.Directory
 			if inputArgs["privateModules"] != nil {
 				err = json.Unmarshal([]byte(inputArgs["privateModules"]), &privateModules)
@@ -494,7 +509,7 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg clients", err))
 				}
 			}
-			return New(githubToken, dockerConfig, npmrc, gitCredentials, privateModules, oneVersionGroups, anyVersionGroups, clients), nil
+			return New(githubToken, dockerConfig, npmrc, gitCredentials, registryCertificates, privateModules, oneVersionGroups, anyVersionGroups, clients), nil
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

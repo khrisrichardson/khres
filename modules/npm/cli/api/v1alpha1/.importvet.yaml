@@ -10,7 +10,7 @@ rules:
 - action: deny
   regexp: ^github\.com/khrisrichardson/khres/
 - action: allow
-  regexp: ^github\.com/khrisrichardson/khres/modules/golang/go/pkg/fetch$
+  regexp: ^github\.com/khrisrichardson/khres/modules/golang/go/pkg/(fetch|roots)$
 - action: allow
   regexp: ^github\.com/khrisrichardson/khres/modules/google/osv\.dev/pkg/osv$
 - action: allow

@@ -68,6 +68,24 @@ dagger call renovate --source=. \
 The login is for the repositories that this server serves itself. Whether one
 redirects to another server is not checked, so give it for none that does.
 
+A registry whose certificate is of an authority of your own needs that
+authority's root. `with-registry-certificates` takes a folder with the layout of
+Docker's [`certs.d`](https://docs.docker.com/engine/security/certificates/), as
+`certs.d/registry.example.com:5000/ca.crt`:
+
+```bash
+dagger call renovate --source=. \
+	with-registry-certificates --certificates=./certs.d \
+	lookup report export --path report.json
+```
+
+Each root counts for the host that its folder names, beside the public ones, and
+for the hosts that a registry there redirects to, since Renovate asks both by
+one rule. A host that issues the registry's tokens needs a folder of its own. Of
+a registry whose certificate is refused, Renovate reports `no-result`, and logs
+why for debugging alone. Git servers are not supported, nor is a client's
+certificate.
+
 Renovate warns of each request to an internal address, as a registry of a
 private network has, and says that a later major version refuses them.
 `with-internal-host` permits one host.

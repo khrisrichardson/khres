@@ -13,6 +13,7 @@ import (
 	"github.com/google/go-containerregistry/pkg/crane"
 	ggcrv1 "github.com/google/go-containerregistry/pkg/v1"
 
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/roots"
 	"github.com/khrisrichardson/khres/modules/google/go-containerregistry/pkg/login"
 )
 
@@ -28,10 +29,11 @@ const firstImage = 2013
 // its config, the linux/amd64 one for an image of several platforms, and the zero time
 // when that is before there were images. The date is its publisher's word, which nothing
 // here checks. It logs in with the logins ctx has, by login.With, and without them from the
-// Docker config, as the crane CLI does.
+// Docker config, as the crane CLI does, and trusts the roots ctx has, by roots.With.
 func At(ctx context.Context, image string) (time.Time, error) {
 	raw, err := crane.Config(image, crane.WithContext(ctx),
-		crane.WithAuthFromKeychain(login.Keychain), crane.WithPlatform(amd64))
+		crane.WithAuthFromKeychain(login.Keychain), crane.WithPlatform(amd64),
+		crane.WithTransport(roots.Transport{}))
 	if err != nil {
 		return time.Time{}, fmt.Errorf("read the config of %s: %w", image, err)
 	}

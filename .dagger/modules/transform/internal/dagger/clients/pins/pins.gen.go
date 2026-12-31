@@ -110,7 +110,7 @@ func (r *Pins) AdvisoriesAge(ws *Workspace) *Check { // pins (../../advisoriesag
 // An update of another kind could not run, and says so. Apply fails, with nothing
 // to use, when the report does not parse, has an entry no pin matches, or offers a
 // pin one version with two digests.
-func (r *Pins) Apply(ws *Workspace, report *File) *PinsApplied { // pins (../../applied.go:119:1)
+func (r *Pins) Apply(ws *Workspace, report *File) *PinsApplied { // pins (../../applied.go:120:1)
 	assertNotNil("ws", ws)
 	assertNotNil("report", report)
 	q := r.query.Select("apply")
@@ -153,7 +153,7 @@ func (r *Pins) ApplyRequirements(ws *Workspace, report *File) *PinsApplied { // 
 // ApplyTo does with source what Apply does with the workspace, for a module that has a
 // tree of its own: every file of it that may hold a marked pin, its update policy and its
 // rules for who may sign an image.
-func (r *Pins) ApplyTo(source *Directory, report *File) *PinsApplied { // pins (../../applied.go:132:1)
+func (r *Pins) ApplyTo(source *Directory, report *File) *PinsApplied { // pins (../../applied.go:133:1)
 	assertNotNil("source", source)
 	assertNotNil("report", report)
 	q := r.query.Select("applyTo")
@@ -348,7 +348,7 @@ func (r *Pins) UnmarshalJSON(bs []byte) error {
 // Apply still has to say of an image how old it is, since few image registries do, and of
 // any version whether its signature rule accepts it. A Transformer's own policy is not
 // read here: state it in update-policy.yaml.
-func (r *Pins) Lookup(ws *Workspace) *PinsLookedUp { // pins (../../lookup.go:94:1)
+func (r *Pins) Lookup(ws *Workspace) *PinsLookedUp { // pins (../../lookup.go:99:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("lookup")
 	q = q.Arg("ws", ws)
@@ -467,7 +467,7 @@ func (r *Pins) AsNode() Node {
 // Applied is what Apply did with a lookup report. Its changes hold only the
 // pins that moved, so read its outcome before using them: a pin that was
 // refused, or that could not be judged, is not among them.
-type PinsApplied struct { // pins (../../applied.go:51:6)
+type PinsApplied struct { // pins (../../applied.go:52:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -491,7 +491,7 @@ func (r *PinsApplied) WithGraphQLQuery(q *querybuilder.Selection) *PinsApplied {
 }
 
 // Changes are the pins that moved.
-func (r *PinsApplied) Changes() *Changeset { // pins (../../applied.go:74:2)
+func (r *PinsApplied) Changes() *Changeset { // pins (../../applied.go:75:2)
 	q := r.query.Select("changes")
 
 	return new(Changeset).WithGraphQLQuery(q)
@@ -500,7 +500,7 @@ func (r *PinsApplied) Changes() *Changeset { // pins (../../applied.go:74:2)
 // Details are, in JSON, what Reason and Held say for a person to read: under held and
 // refused, each pin that waits or was refused, with its file, line, rule and message,
 // and under unjudged, what could not be judged and why.
-func (r *PinsApplied) Details() *File { // pins (../../applied.go:72:2)
+func (r *PinsApplied) Details() *File { // pins (../../applied.go:73:2)
 	q := r.query.Select("details")
 
 	return new(File).WithGraphQLQuery(q)
@@ -510,7 +510,7 @@ func (r *PinsApplied) Details() *File { // pins (../../applied.go:72:2)
 // back, the update policy wants someone to approve it, or the build date that the image
 // it offers states is too recent or is none. That is no fault, so it leaves Outcome as
 // it is.
-func (r *PinsApplied) Held(ctx context.Context) (string, error) { // pins (../../applied.go:65:2)
+func (r *PinsApplied) Held(ctx context.Context) (string, error) { // pins (../../applied.go:66:2)
 	if r.held != nil {
 		return *r.held, nil
 	}
@@ -582,7 +582,7 @@ func (r *PinsApplied) UnmarshalJSON(bs []byte) error {
 // findings, when a pin was refused; or could not run, when a pin could not be
 // judged, as one the report has no entry for cannot, or the report says that
 // something went wrong.
-func (r *PinsApplied) Outcome(ctx context.Context) (string, error) { // pins (../../applied.go:57:2)
+func (r *PinsApplied) Outcome(ctx context.Context) (string, error) { // pins (../../applied.go:58:2)
 	if r.outcome != nil {
 		return *r.outcome, nil
 	}
@@ -596,7 +596,7 @@ func (r *PinsApplied) Outcome(ctx context.Context) (string, error) { // pins (..
 
 // Reason names each pin that did not move, and why. It is empty when
 // Outcome is clean.
-func (r *PinsApplied) Reason(ctx context.Context) (string, error) { // pins (../../applied.go:60:2)
+func (r *PinsApplied) Reason(ctx context.Context) (string, error) { // pins (../../applied.go:61:2)
 	if r.reason != nil {
 		return *r.reason, nil
 	}
@@ -610,7 +610,7 @@ func (r *PinsApplied) Reason(ctx context.Context) (string, error) { // pins (../
 
 // Receipt is the run in SARIF 2.1.0: the files it examined and the pins it
 // refused.
-func (r *PinsApplied) Receipt(ctx context.Context) (string, error) { // pins (../../applied.go:68:2)
+func (r *PinsApplied) Receipt(ctx context.Context) (string, error) { // pins (../../applied.go:69:2)
 	if r.receipt != nil {
 		return *r.receipt, nil
 	}
@@ -636,14 +636,15 @@ type PinsLookedUp struct { // pins (../../lookup.go:34:6)
 	// field again.
 	refetchID bool
 
-	id              *ID
-	ignoredSettings *string
-	internalHosts   *string
-	outcome         *string
-	passed          *string
-	reason          *string
-	receipt         *string
-	skipped         *string
+	id                 *ID
+	ignoredSettings    *string
+	internalHosts      *string
+	outcome            *string
+	passed             *string
+	reason             *string
+	receipt            *string
+	skipped            *string
+	unusedCertificates *string
 }
 
 func (r *PinsLookedUp) WithGraphQLQuery(q *querybuilder.Selection) *PinsLookedUp {
@@ -799,7 +800,7 @@ func (r *PinsLookedUp) Receipt(ctx context.Context) (string, error) { // pins (.
 }
 
 // Report is Renovate's report.json, whatever the outcome.
-func (r *PinsLookedUp) Report() *File { // pins (../../lookup.go:62:2)
+func (r *PinsLookedUp) Report() *File { // pins (../../lookup.go:67:2)
 	q := r.query.Select("report")
 
 	return new(File).WithGraphQLQuery(q)
@@ -820,6 +821,22 @@ func (r *PinsLookedUp) Skipped(ctx context.Context) (string, error) { // pins (.
 	return response, q.Execute(ctx)
 }
 
+// UnusedCertificates names each folder of the registry certificates given whose host is
+// no registry of a pin that was looked up, nor issues the tokens of one. It may be
+// misspelled, or a host that only apply is led to. It is no fault, so it leaves Outcome
+// as it is.
+func (r *PinsLookedUp) UnusedCertificates(ctx context.Context) (string, error) { // pins (../../lookup.go:65:2)
+	if r.unusedCertificates != nil {
+		return *r.unusedCertificates, nil
+	}
+	q := r.query.Select("unusedCertificates")
+
+	var response string
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
+}
+
 // AsNode returns this PinsLookedUp as a Node.
 // This is a local type conversion — no GraphQL call.
 func (r *PinsLookedUp) AsNode() Node {
@@ -832,14 +849,14 @@ type PinsOpts struct {
 	// GitHub token for GitHub's API, which limits unauthenticated reads to 60 an
 	// hour: the lookups ask it for releases, and apply for the digests of their files.
 	//
-	GitHubToken *Secret // pins (../../main.go:46:2)
+	GitHubToken *Secret // pins (../../main.go:49:2)
 	//
 	// A Docker configuration, the config.json docker login writes, with the login to
 	// each image registry that wants one, or that allows more with one, as Docker Hub does.
 	// The lookups and apply log in with it, each registry with its own login alone. Its
 	// logins must be in the file: one that a credential helper keeps can't be read here.
 	//
-	DockerConfig *Secret // pins (../../main.go:52:2)
+	DockerConfig *Secret // pins (../../main.go:55:2)
 	//
 	// An .npmrc with the token of each npm registry that wants one, as npm writes it:
 	// //npm.example.com/:_authToken=. The lookups, apply and advisories ask with it, each
@@ -847,30 +864,39 @@ type PinsOpts struct {
 	// npm's is looked up there with a token, and nowhere without one. Nothing else of the
 	// file is read. The token must be in it: a variable is not set here.
 	//
-	Npmrc *Secret // pins (../../main.go:59:2)
+	Npmrc *Secret // pins (../../main.go:62:2)
 	//
 	// The logins to the Git servers that want one, as git's credential store writes them: a
 	// line of https://user:token@git.example.com for each server. The lookups and apply log
 	// in with it to read a repository that wants a login, each server with its own alone. A
 	// repository that redirects to another server is refused.
 	//
-	GitCredentials *Secret // pins (../../main.go:65:2)
+	GitCredentials *Secret // pins (../../main.go:68:2)
+	//
+	// The root certificates of the registries whose own no public authority signed, laid
+	// out as Docker's certs.d: a folder for each host, with its port if it has one, as
+	// registry.example.com:5000/ca.crt. The lookups and apply trust each for its host alone,
+	// beside the public ones. A registry that has another host issue its tokens needs a
+	// folder for that host too. Neither a client's certificate nor a Git server's root is
+	// supported.
+	//
+	RegistryCertificates *Directory // pins (../../main.go:76:2)
 	//
 	// The Go modules that update-policy.yaml's env names as private, laid out as a Go
 	// module proxy serves them, so that apply-requirements needs no access to their
 	// hosts. One that is not there is fetched from its own host.
 	//
-	PrivateModules *Directory // pins (../../main.go:70:2)
+	PrivateModules *Directory // pins (../../main.go:81:2)
 	//
 	// The groups of update-policy.yaml, each by its groupName, whose pins are to be at one
 	// version. Apply reports one whose pins are not.
 	//
-	OneVersionGroups []string // pins (../../main.go:74:2)
+	OneVersionGroups []string // pins (../../main.go:85:2)
 	//
 	// The groups whose pins need not be at one version, though they are now. Those of a
 	// group in neither list stay at one version while they are at one.
 	//
-	AnyVersionGroups []string // pins (../../main.go:78:2)
+	AnyVersionGroups []string // pins (../../main.go:89:2)
 	//
 	// The Go modules to keep at or behind the server they talk to, a statement for each
 	// server, of words with spaces between: each client, as
@@ -879,11 +905,11 @@ type PinsOpts struct {
 	// pattern may name several clients, and !pkg:golang/example.com/client/other leaves one
 	// out.
 	//
-	Clients []string // pins (../../main.go:86:2)
+	Clients []string // pins (../../main.go:97:2)
 }
 
 // New takes the credentials that lookups may need, and what moves the pins.
-func (r *Query) Pins(opts ...PinsOpts) *Pins { // pins (../../main.go:42:1)
+func (r *Query) Pins(opts ...PinsOpts) *Pins { // pins (../../main.go:45:1)
 	q := r.query.Select("pins")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `githubToken` optional argument
@@ -901,6 +927,10 @@ func (r *Query) Pins(opts ...PinsOpts) *Pins { // pins (../../main.go:42:1)
 		// `gitCredentials` optional argument
 		if !querybuilder.IsZeroValue(opts[i].GitCredentials) {
 			q = q.Arg("gitCredentials", opts[i].GitCredentials)
+		}
+		// `registryCertificates` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryCertificates) {
+			q = q.Arg("registryCertificates", opts[i].RegistryCertificates)
 		}
 		// `privateModules` optional argument
 		if !querybuilder.IsZeroValue(opts[i].PrivateModules) {

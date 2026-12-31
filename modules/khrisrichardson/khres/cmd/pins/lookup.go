@@ -58,6 +58,11 @@ type LookedUp struct {
 	// where to state it instead. It names no value, registry or scope. It is no fault, so it
 	// leaves Outcome as it is.
 	IgnoredSettings string
+	// UnusedCertificates names each folder of the registry certificates given whose host is
+	// no registry of a pin that was looked up, nor issues the tokens of one. It may be
+	// misspelled, or a host that only apply is led to. It is no fault, so it leaves Outcome
+	// as it is.
+	UnusedCertificates string
 	// Report is Renovate's report.json, whatever the outcome.
 	Report *dagger.File
 }
@@ -171,6 +176,8 @@ func lookedUpAs(
 
 		InternalHosts:   strings.Join(found.InternalHosts, "\n"),
 		IgnoredSettings: strings.Join(found.Ignored, "\n"),
+
+		UnusedCertificates: strings.Join(found.UnusedRoots, "\n"),
 	}
 	if err := outcome.Err(run); err != nil {
 		l.Reason = err.Error()

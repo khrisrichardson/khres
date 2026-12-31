@@ -71,10 +71,14 @@ themselves: one whose `credsStore` or `credHelpers` leaves them to a program is
 refused, and [`docker-config`](../../../../docker/cli/cmd/docker-config) writes
 one from a user name and a password. A registry has one login for all of its
 repositories, so a file with two for one, or with an entry that holds none, is
-refused too. A registry on `localhost` or a private IP address may be asked over
-plain `http`, with its login. Without a login, or with a wrong one, a pin of a
-registry that wants one is reported as one that could not be looked up, never as
-current.
+refused too. Without a login, or with a wrong one, a pin of a registry that
+wants one is reported as one that could not be looked up, never as current.
+
+The lookup asks a registry of images by `https` alone, so a pin of one that
+serves only plain `http` is not looked up. `apply` and its signature check may
+ask a registry on `localhost` or a private IP address over plain `http`, with
+its login. A registry whose certificate is of an authority of your own needs
+[that authority's root](#a-registry-with-a-certificate-of-your-own).
 
 An npm package, a crate or a Wolfi package may be of another registry than the
 public one. Its marker says so by the purl's `repository_url`, as in
@@ -509,6 +513,55 @@ are not supported, when the file has them.
 osv.dev is asked about every package of npm's own registry, a private one too,
 since nothing in a pin tells them apart. It is asked about none of another
 registry.
+
+### A registry with a certificate of your own
+
+A registry on a private network may have a certificate that an authority of your
+own signed, and not a public one. Its root certificate is given in a folder with
+the layout of Docker's
+[`certs.d`](https://docs.docker.com/engine/security/certificates/), one for each
+host, with its port if it has one:
+
+```text
+certs.d/registry.example.com:5000/ca.crt
+certs.d/tokens.example.com/ca.crt
+```
+
+```toml
+[modules.pins.settings]
+registryCertificates = "./certs.d"
+```
+
+`lookup`, `apply` and `advisories` then trust each root for the host that its
+folder names, beside the public ones, and `apply` checks signatures there with
+it. It counts for registries of images and of packages, and for a host that an
+archive is downloaded from.
+
+- A root counts for one host and one port, and no name is a pattern. A host with
+  no port is the same as with port 443, and a folder for each of the two is
+  refused.
+- A registry may have another host issue its tokens. That host needs a folder of
+  its own, and the reason names it when it has none. `apply` and the signature
+  check ask it only when the registry gives its name, and refuse a private IP
+  address in its place.
+- A pin whose registry has a certificate that is refused is reported as one that
+  could not be looked up, with what is wrong: its authority is not trusted, it
+  has expired, or it is for another name. The other registries are still judged.
+- The field `unusedCertificates` beside the report names each folder whose host
+  the lookup had no use for. It may be misspelled, or a host that only `apply`
+  is led to.
+- Nothing turns the check of certificates off.
+
+[Renovate](../../../../renovatebot/renovate), which does the lookup, trusts a
+registry's root for the hosts that the registry redirects to as well. Only a
+registry that is named can cause that, the root is one that is trusted already,
+and no login goes along. `apply` and the signature check hold each root to its
+own host, so no pin moves on the word of such a host alone.
+
+A folder with no certificate, or with anything but certificates whose names end
+in `.crt`, is refused. A client's certificate, as `client.cert` and `client.key`
+beside the root, is not supported. Git servers are not either: git asks them,
+and reads none of these.
 
 ### A private Git server
 

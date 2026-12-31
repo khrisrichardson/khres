@@ -11,9 +11,11 @@ import (
 	"slices"
 	"sync"
 
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/roots"
 	"github.com/khrisrichardson/khres/modules/google/go-containerregistry/pkg/login"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery/directory"
+	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg/fleet"
@@ -30,17 +32,26 @@ import (
 type CosignValidate struct {
 	// +private
 	DockerConfig *dagger.Secret
+
+	// +private
+	RegistryCertificates *dagger.Directory
 }
 
-// New takes the logins that the registries of the images may want.
+// New takes the logins and the root certificates that the registries of the images may want.
 func New(
 	// A Docker configuration, the config.json docker login writes, with the login to
 	// each image registry that wants one. Each registry gets its own login alone. Its
 	// logins must be in the file: one that a credential helper keeps can't be read here.
 	// +optional
 	dockerConfig *dagger.Secret,
+	// The root certificates of the registries whose own no public authority signed, laid
+	// out as Docker's certs.d: a folder for each host, with its port if it has one, as
+	// registry.example.com:5000/ca.crt. Each counts for its host alone, beside the public
+	// ones. A client's certificate is not supported.
+	// +optional
+	registryCertificates *dagger.Directory,
 ) *CosignValidate {
-	return &CosignValidate{DockerConfig: dockerConfig}
+	return &CosignValidate{DockerConfig: dockerConfig, RegistryCertificates: registryCertificates}
 }
 
 // signaturesFiles is what Signatures reads: the pins and the rendered nodes,
@@ -115,8 +126,18 @@ func (v *CosignValidate) SignaturesReport(
 	return core.NewFile("signatures.sarif", log), nil
 }
 
-// loggedIn returns a context whose calls to registries log in with v's logins.
+// loggedIn returns a context whose calls to registries log in with v's logins and trust its
+// root certificates.
 func (v *CosignValidate) loggedIn(ctx context.Context) (context.Context, error) {
+	if v.RegistryCertificates != nil {
+		trusted, err := roots.Read(ctx, treedirectory.Tree{Directory: v.RegistryCertificates})
+		if err != nil {
+			return nil, err
+		}
+
+		ctx = roots.With(ctx, trusted)
+	}
+
 	if v.DockerConfig == nil {
 		return ctx, nil
 	}

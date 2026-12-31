@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"reflect"
 	"regexp"
@@ -902,6 +903,84 @@ func TestAsked_Found_RefusedPackage(t *testing.T) {
 		if f := &found[i]; f.State != pinsreport.Unreadable || !strings.HasSuffix(f.Why, want) {
 			t.Errorf("found %+v, want it unreadable for %q", f, want)
 		}
+	}
+}
+
+// TestAsked_Found_Certificate checks that a pin whose registry has a certificate that is
+// refused says so, with what is wrong with it and the server that has it, and that Renovate is
+// told to log it.
+func TestAsked_Found_Certificate(t *testing.T) {
+	const (
+		noResult = `{"warnings":[{"message":"Failed to look up docker package a: no-result"}]}`
+		unknown  = "is of an authority that is not trusted"
+	)
+
+	a := asking(t, anyVersion, pinned(t, "pkg:oci/a?repository_url=r.example:5000/o/a", "1.0.0"))
+	run := &a.Runs[0]
+
+	for code, want := range map[string]string{
+		"UNABLE_TO_VERIFY_LEAF_SIGNATURE":   unknown,
+		"UNABLE_TO_GET_ISSUER_CERT_LOCALLY": unknown,
+		"DEPTH_ZERO_SELF_SIGNED_CERT":       unknown,
+		"SELF_SIGNED_CERT_IN_CHAIN":         unknown,
+		"ERR_TLS_CERT_ALTNAME_INVALID":      "is for another name",
+		"CERT_HAS_EXPIRED":                  "has expired",
+		"CERT_NOT_YET_VALID":                "is not valid yet",
+		"CERT_REVOKED":                      "is refused",
+		"INVALID_CA":                        "is refused",
+		"ECONNREFUSED":                      "",
+	} {
+		// Renovate 45.44.5 says it so.
+		message := "GET https://tokens.example/token?service=r = (code=" + code +
+			", statusCode=-1 retryCount=0, duration=28)"
+
+		of := answer(t, run, map[string]string{within(0): noResult})
+		of.Log = `{"level":30,"msg":"` + message + `"}` + "\n" + of.Log
+
+		found, _ := a.Found(map[string]Answer{run.Registry: of})
+
+		says := "no-result"
+		if want != "" {
+			says = "no-result: the first request to its registry that failed: GET " +
+				"https://tokens.example/token?service=r: the certificate of the server that " +
+				"answered " + want + " (" + code + ")"
+		}
+
+		if f := &found[0]; f.State != pinsreport.Unreadable || !strings.HasSuffix(f.Why, says) {
+			t.Errorf("%s: found %+v, want it unreadable for %q", code, f, says)
+		}
+
+		var config configuration
+		if err := json.Unmarshal([]byte(run.Config), &config); err != nil {
+			t.Fatal(err)
+		}
+
+		if logged := slices.ContainsFunc(config.LogLevelRemap, func(l logLevel) bool {
+			return regexp.MustCompile(strings.Trim(l.MatchMessage, "/")).MatchString(message)
+		}); logged != (want != "") {
+			t.Errorf("%s: Renovate is told to log it: %t", code, logged)
+		}
+	}
+}
+
+// TestAsked_Registries checks that each registry is named, with whether it has images, and
+// that neither a Git server is nor what a pin that is not looked up names.
+func TestAsked_Registries(t *testing.T) {
+	skipped := pinned(t, "pkg:oci/a?repository_url=skipped.example/a", "1.0.0")
+	skipped.Elsewhere = "something else moves it"
+
+	tool := pinned(t, "pkg:npm/tool?repository_url=https://both.example", "1.0.0")
+	tool.Registry = "https://both.example"
+
+	a := asking(t, anyVersion,
+		pinned(t, "pkg:oci/a?repository_url=both.example/a", "1.0.0"), tool,
+		pinned(t, "pkg:generic/t?vcs_url=git+https://git.example/o/t", "v1.4.0"),
+		pinned(t, "pkg:generic/t?vcs_url=git+https://git.example/o/u", "main@sha1:"+commit),
+		pinned(t, hono, "5.0.4"), skipped)
+
+	want := map[string]bool{"both.example": true, policy.NpmRegistry: false}
+	if got := a.Registries(); !maps.Equal(got, want) {
+		t.Errorf("Registries = %v, want %v", got, want)
 	}
 }
 

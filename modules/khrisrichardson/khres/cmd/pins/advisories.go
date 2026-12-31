@@ -70,6 +70,10 @@ func (p *Pins) Advisories(
 		return nil, err
 	}
 
+	if ctx, err = p.withRoots(ctx); err != nil {
+		return nil, err
+	}
+
 	contents, err := advisories.Write(
 		settings.With(ctx, tokens.Tokens), fetch.RetryClient, treedirectory.Tree{Directory: source})
 	if err != nil {

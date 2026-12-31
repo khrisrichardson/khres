@@ -285,6 +285,23 @@ func (a *Asked) NpmRegistries(registry string) (addresses []string) {
 	return addresses
 }
 
+// Registries returns the hosts that the runs of a ask as registries, each true when it is
+// asked about images. A Git server is none: git asks it.
+func (a *Asked) Registries() map[string]bool {
+	registries := map[string]bool{}
+
+	for i := range a.sources {
+		from := &a.sources[i]
+		if from.registry == "" || from.datasource == gitTags || from.datasource == gitRefs {
+			continue
+		}
+
+		registries[from.registry] = registries[from.registry] || from.datasource == images
+	}
+
+	return registries
+}
+
 // run returns what registry is asked about the pins at.
 func (a *Asked) run(registry string, at []int, rules *policy.Policy) (Run, error) {
 	config := configuration{
@@ -294,9 +311,13 @@ func (a *Asked) run(registry string, at []int, rules *policy.Policy) (Run, error
 			ManagerFilePatterns: []string{PackagesFile}, MatchStrings: []string{query},
 		}},
 		InternalChecksFilter: "strict",
-		// Of a package that GitHub or a download host refuses, Renovate reports only
-		// no-result. What the host answered it logs for debugging alone.
-		LogLevelRemap: []logLevel{{MatchMessage: `/\bstatusCode=[45]\d\d\b/`, NewLogLevel: "info"}},
+		// Of a package that GitHub or a download host refuses, or whose registry has a
+		// certificate that is refused, Renovate reports only no-result. What the host
+		// answered, or what is wrong with the certificate, it logs for debugging alone.
+		LogLevelRemap: []logLevel{
+			{MatchMessage: `/\bstatusCode=[45]\d\d\b/`, NewLogLevel: "info"},
+			{MatchMessage: `/\bcode=` + refusedCertificate + `,/`, NewLogLevel: "info"},
+		},
 	}
 
 	run := Run{Registry: registry}

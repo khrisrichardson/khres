@@ -24,6 +24,9 @@ type LookedUp struct {
 	// Ignored are why each kind of setting of the .npmrc given that could be meant to count
 	// does not.
 	Ignored []string
+	// UnusedRoots are the hosts that a root certificate was given for and that no marker
+	// names as a registry, nor any of those as the one that issues its tokens.
+	UnusedRoots []string
 }
 
 // Skipped returns the packages that nothing was asked about since something else moves

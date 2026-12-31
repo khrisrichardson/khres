@@ -15,6 +15,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/secret"
 	"github.com/khrisrichardson/khres/modules/git/git/pkg/credentials"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/roots"
 	pinsrenovate "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/renovate"
 	pinsreport "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/report"
 )
@@ -86,7 +87,8 @@ func (l *gitLogins) login(
 
 // wants returns the login to the repository at address when it is read with one alone. It
 // asks the repository once, before the login is given to anything else, and fails when the
-// repository refuses the login, is not there or redirects to another server.
+// repository refuses the login, is not there or redirects to another server. It trusts no
+// root certificate that was given for a registry, as git, which reads the repository, does not.
 func (l *gitLogins) wants(
 	ctx context.Context, address string,
 ) (login credentials.Login, ok bool, err error) {
@@ -104,7 +106,7 @@ func (l *gitLogins) wants(
 	ask := l.wanted[address]
 	if ask == nil {
 		ask = sync.OnceValues(func() (bool, error) {
-			return login.Wanted(ctx, l.client, address)
+			return login.Wanted(roots.With(ctx, nil), l.client, address)
 		})
 		l.wanted[address] = ask
 	}
@@ -186,7 +188,7 @@ func refusalOf(ctx context.Context, client *http.Client, address string) error {
 		}
 	}
 
-	if refusal := credentials.Refusal(ctx, client, address); refusal != nil {
+	if refusal := credentials.Refusal(roots.With(ctx, nil), client, address); refusal != nil {
 		return fmt.Errorf("no login was given for it, and it refuses to be read without one: %w",
 			refusal)
 	}

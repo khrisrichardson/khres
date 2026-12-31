@@ -253,6 +253,25 @@ func (r *Renovate) WithNpmToken(registry string, token *Secret) *Renovate { // r
 	}
 }
 
+// WithRegistryCertificates returns a Renovate that trusts the root certificates of
+// registries whose own no public authority signed, and no others it was given before.
+//
+// Each counts for the one host that its folder names, beside the public ones, and for a host
+// that a registry there redirects to, since Renovate asks both by one rule. A registry that
+// has another host issue its tokens needs a folder for that host too. Git reads none of them.
+// A registry whose certificate is refused has no result, and Renovate's log says why, for
+// debugging.
+func (r *Renovate) WithRegistryCertificates(certificates *Directory) *Renovate { // renovate (../../certificates.go:58:1)
+	assertNotNil("certificates", certificates)
+	q := r.query.Select("withRegistryCertificates")
+	q = q.Arg("certificates", certificates)
+
+	return &Renovate{
+		query:     q,
+		refetchID: r.refetchID,
+	}
+}
+
 // AsNode returns this Renovate as a Node.
 // This is a local type conversion — no GraphQL call.
 func (r *Renovate) AsNode() Node {

@@ -4,6 +4,7 @@
 package created_test
 
 import (
+	"encoding/pem"
 	"io"
 	"log"
 	"net/http/httptest"
@@ -19,6 +20,7 @@ import (
 	"github.com/google/go-containerregistry/pkg/v1/random"
 	"github.com/google/go-containerregistry/pkg/v1/remote"
 
+	"github.com/khrisrichardson/khres/modules/golang/go/pkg/roots"
 	"github.com/khrisrichardson/khres/modules/google/go-containerregistry/pkg/created"
 )
 
@@ -84,5 +86,42 @@ func TestAt(t *testing.T) {
 
 	if got, err := created.At(t.Context(), repo.Tag("none").String()); err == nil {
 		t.Errorf("At of no image = %s; want an error", got)
+	}
+}
+
+// A registry whose certificate no usual authority signed is read with its root alone.
+func TestAt_Root(t *testing.T) {
+	server := httptest.NewTLSServer(registry.New(registry.Logger(log.New(io.Discard, "", 0))))
+	t.Cleanup(server.Close)
+
+	server.Config.ErrorLog = log.New(io.Discard, "", 0)
+
+	host := strings.TrimPrefix(server.URL, "https://")
+
+	tag, err := name.NewTag(host + "/o/x:v1")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	built := time.Date(2026, 12, 28, 6, 30, 0, 0, time.UTC)
+	if err = remote.Write(tag, builtAt(t, built),
+		remote.WithTransport(server.Client().Transport)); err != nil {
+		t.Fatal(err)
+	}
+
+	trusted, err := roots.Parse(map[string]string{host + "/ca.crt": string(pem.EncodeToMemory(
+		&pem.Block{Type: "CERTIFICATE", Bytes: server.Certificate().Raw}))})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got, err := created.At(roots.With(t.Context(), trusted), tag.String()); err != nil ||
+		!got.Equal(built) {
+		t.Errorf("At with its root = %s, %v; want %s", got, err, built)
+	}
+
+	if got, err := created.At(t.Context(), tag.String()); err == nil ||
+		!strings.Contains(err.Error(), "certificate") {
+		t.Errorf("At without its root = %s, %v; want its certificate refused", got, err)
 	}
 }

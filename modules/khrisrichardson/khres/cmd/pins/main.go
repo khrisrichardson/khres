@@ -26,6 +26,9 @@ type Pins struct {
 	GitCredentials *dagger.Secret
 
 	// +private
+	RegistryCertificates *dagger.Directory
+
+	// +private
 	PrivateModules *dagger.Directory
 
 	// +private
@@ -63,6 +66,14 @@ func New(
 	// repository that redirects to another server is refused.
 	// +optional
 	gitCredentials *dagger.Secret,
+	// The root certificates of the registries whose own no public authority signed, laid
+	// out as Docker's certs.d: a folder for each host, with its port if it has one, as
+	// registry.example.com:5000/ca.crt. The lookups and apply trust each for its host alone,
+	// beside the public ones. A registry that has another host issue its tokens needs a
+	// folder for that host too. Neither a client's certificate nor a Git server's root is
+	// supported.
+	// +optional
+	registryCertificates *dagger.Directory,
 	// The Go modules that update-policy.yaml's env names as private, laid out as a Go
 	// module proxy serves them, so that apply-requirements needs no access to their
 	// hosts. One that is not there is fetched from its own host.
@@ -86,13 +97,14 @@ func New(
 	clients []string,
 ) *Pins {
 	return &Pins{
-		GitHubToken:      githubToken,
-		DockerConfig:     dockerConfig,
-		Npmrc:            npmrc,
-		GitCredentials:   gitCredentials,
-		PrivateModules:   privateModules,
-		OneVersionGroups: oneVersionGroups,
-		AnyVersionGroups: anyVersionGroups,
-		Clients:          clients,
+		GitHubToken:          githubToken,
+		DockerConfig:         dockerConfig,
+		Npmrc:                npmrc,
+		GitCredentials:       gitCredentials,
+		RegistryCertificates: registryCertificates,
+		PrivateModules:       privateModules,
+		OneVersionGroups:     oneVersionGroups,
+		AnyVersionGroups:     anyVersionGroups,
+		Clients:              clients,
 	}
 }

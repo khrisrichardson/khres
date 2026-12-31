@@ -46,21 +46,25 @@ func convertSlice[I any, O any](in []I, f func(I) O) []O {
 
 func (r CosignValidate) MarshalJSON() ([]byte, error) {
 	var concrete struct {
-		DockerConfig *dagger.Secret
+		DockerConfig         *dagger.Secret
+		RegistryCertificates *dagger.Directory
 	}
 	concrete.DockerConfig = r.DockerConfig
+	concrete.RegistryCertificates = r.RegistryCertificates
 	return json.Marshal(&concrete)
 }
 
 func (r *CosignValidate) UnmarshalJSON(bs []byte) error {
 	var concrete struct {
-		DockerConfig *dagger.Secret
+		DockerConfig         *dagger.Secret
+		RegistryCertificates *dagger.Directory
 	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
 		return err
 	}
 	r.DockerConfig = concrete.DockerConfig
+	r.RegistryCertificates = concrete.RegistryCertificates
 	return nil
 }
 
@@ -267,7 +271,14 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg dockerConfig", err))
 				}
 			}
-			return New(dockerConfig), nil
+			var registryCertificates *core.Directory
+			if inputArgs["registryCertificates"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["registryCertificates"]), &registryCertificates)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg registryCertificates", err))
+				}
+			}
+			return New(dockerConfig, registryCertificates), nil
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

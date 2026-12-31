@@ -10,7 +10,7 @@ import (
 )
 
 // CosignValidate checks signatures with cosign's verification code.
-type CosignValidate struct { // cosign-validate (../../main.go:30:6)
+type CosignValidate struct { // cosign-validate (../../main.go:32:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -208,7 +208,7 @@ func (r *CosignValidate) ReleaseFileRejection(ctx context.Context, source *Direc
 // it found is a result each, at the pin, or at the node for an image the node
 // pins. A registry, release host or trusted root that cannot be reached is why
 // it could not run.
-func (r *CosignValidate) Signatures(ws *Workspace) *Check { // cosign-validate (../../main.go:86:1)
+func (r *CosignValidate) Signatures(ws *Workspace) *Check { // cosign-validate (../../main.go:97:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("signatures")
 	q = q.Arg("ws", ws)
@@ -223,7 +223,7 @@ type CosignValidateSignaturesReportOpts struct {
 	// report repeats it, as the nonce of its run's properties, so a report
 	// that does is not an earlier run's.
 	//
-	Nonce string // cosign-validate (../../main.go:105:2)
+	Nonce string // cosign-validate (../../main.go:116:2)
 }
 
 // SignaturesReport returns the SARIF 2.1.0 log of the run Signatures judges,
@@ -231,7 +231,7 @@ type CosignValidateSignaturesReportOpts struct {
 // invocation's executionSuccessful tells apart. A check that passes returns
 // nothing, so this is where a caller reads what a clean one examined, and how
 // many of each node's images are held to a signature.
-func (r *CosignValidate) SignaturesReport(ws *Workspace, opts ...CosignValidateSignaturesReportOpts) *File { // cosign-validate (../../main.go:98:1)
+func (r *CosignValidate) SignaturesReport(ws *Workspace, opts ...CosignValidateSignaturesReportOpts) *File { // cosign-validate (../../main.go:109:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("signaturesReport")
 	for i := len(opts) - 1; i >= 0; i-- {
@@ -410,16 +410,27 @@ type CosignValidateOpts struct {
 	// each image registry that wants one. Each registry gets its own login alone. Its
 	// logins must be in the file: one that a credential helper keeps can't be read here.
 	//
-	DockerConfig *Secret // cosign-validate (../../main.go:41:2)
+	DockerConfig *Secret // cosign-validate (../../main.go:46:2)
+	//
+	// The root certificates of the registries whose own no public authority signed, laid
+	// out as Docker's certs.d: a folder for each host, with its port if it has one, as
+	// registry.example.com:5000/ca.crt. Each counts for its host alone, beside the public
+	// ones. A client's certificate is not supported.
+	//
+	RegistryCertificates *Directory // cosign-validate (../../main.go:52:2)
 }
 
-// New takes the logins that the registries of the images may want.
-func (r *Query) CosignValidate(opts ...CosignValidateOpts) *CosignValidate { // cosign-validate (../../main.go:36:1)
+// New takes the logins and the root certificates that the registries of the images may want.
+func (r *Query) CosignValidate(opts ...CosignValidateOpts) *CosignValidate { // cosign-validate (../../main.go:41:1)
 	q := r.query.Select("cosignValidate")
 	for i := len(opts) - 1; i >= 0; i-- {
 		// `dockerConfig` optional argument
 		if !querybuilder.IsZeroValue(opts[i].DockerConfig) {
 			q = q.Arg("dockerConfig", opts[i].DockerConfig)
+		}
+		// `registryCertificates` optional argument
+		if !querybuilder.IsZeroValue(opts[i].RegistryCertificates) {
+			q = q.Arg("registryCertificates", opts[i].RegistryCertificates)
 		}
 	}
 
@@ -432,7 +443,7 @@ func (r *Query) CosignValidate(opts ...CosignValidateOpts) *CosignValidate { // 
 // New calls CosignValidate on the default connection.
 // Use Connect(connection).CosignValidate to call it on an explicit connection.
 //
-// New takes the logins that the registries of the images may want.
+// New takes the logins and the root certificates that the registries of the images may want.
 func New(opts ...CosignValidateOpts) *CosignValidate {
 	return Connect().CosignValidate(opts...)
 }
