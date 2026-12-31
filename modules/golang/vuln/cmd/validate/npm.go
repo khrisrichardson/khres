@@ -25,6 +25,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories/marked"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/hosts"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 	npmlock "github.com/khrisrichardson/khres/modules/npm/cli/pkg/lock"
 
@@ -222,7 +223,7 @@ func elsewhereText(packages []string) string {
 	return fmt.Sprintf("%d locked from another registry than npm's own, so no public database was "+
 		"asked about them: %s. If that registry mirrors npm's, say so in registryAliases of %s, as "+
 		"npm.example.com/mirror: %s",
-		len(packages), strings.Join(packages, ", "), policy.File, policy.NpmRegistry)
+		len(packages), strings.Join(packages, ", "), policy.File, hosts.Npm)
 }
 
 // npmRoots returns the packages lock, a package-lock.json, installs at its

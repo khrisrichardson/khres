@@ -31,6 +31,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/command"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/command/host"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/hosts"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 )
 
@@ -271,7 +272,7 @@ func environment(work string) []string {
 		"GOENV=off",
 		// A module is fetched from the proxy only: the go command would run the
 		// host's git for any other.
-		"GOPROXY=https://proxy.golang.org",
+		"GOPROXY=https://" + hosts.GoProxy,
 		"GOFLAGS=-modcacherw",
 		"GOPATH=" + filepath.Join(work, "go"),
 		"GOCACHE=" + filepath.Join(work, "cache"),

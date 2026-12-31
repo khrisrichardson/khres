@@ -16,6 +16,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome/control"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/hosts"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 	npmlock "github.com/khrisrichardson/khres/modules/npm/cli/pkg/lock"
 
@@ -370,7 +371,7 @@ func npmControls(check workspaceCheck) []control.Control {
 		{
 			Check: npmCheck, Input: "a lock of a package with a vulnerability, from a mirror",
 			Want: outcome.Findings, At: "pkg:npm/" + name, Says: ruleLockFixed,
-			Run: from("registryAliases: {npm.example.com/mirror: registry.npmjs.org}\n"),
+			Run: from("registryAliases: {npm.example.com/mirror: " + hosts.Npm + "}\n"),
 		},
 		{
 			Check: npmCheck, Input: "a lock of another registry's packages alone",

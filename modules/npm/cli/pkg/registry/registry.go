@@ -26,11 +26,12 @@ import (
 	"github.com/Masterminds/semver/v3"
 
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/hosts"
 )
 
 const (
 	// Default is npm's public registry.
-	Default = "https://registry.npmjs.org"
+	Default = "https://" + hosts.Npm
 	// full asks the registry for the whole package document: beside the install
 	// metadata npm itself reads, the versions, their deprecations and executables
 	// and the dist-tags, it has when each version was published, which the

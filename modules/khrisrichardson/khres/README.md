@@ -70,6 +70,7 @@ packages need.
 | [`pkg/forge`](pkg/forge)                                                             | Orders issues by the blockers each one declares, on any forge                                                                                                                                                                                                                                                                         | yes      |
 | [`pkg/pins`](pkg/pins)                                                               | Reads a workspace's pins: the values of YAML files that a `# kpt-set` setter writes, as kpt's setters package reads one, in the files kpt's .krmignore does not leave out, and finds the KRM functions, among which are those that resolve them                                                                                       | no       |
 | [`pkg/pins/apply`](pkg/pins/apply)                                                   | Moves a workspace's marked pins to the versions a lookup found, as Renovate's report.json says them                                                                                                                                                                                                                                   | no       |
+| [`pkg/pins/hosts`](pkg/pins/hosts)                                                   | Names the public hosts that packages and advisories come from, in the one place that names them                                                                                                                                                                                                                                       | yes      |
 | [`pkg/pins/inventory`](pkg/pins/inventory)                                           | Writes the pins of a workspace as a CycloneDX 1.6 bill of materials, from the values the marker package reads and the sources dagger.toml names                                                                                                                                                                                       | yes      |
 | [`pkg/pins/marker`](pkg/pins/marker)                                                 | Reads the pins of a file by their marker: a string value with a comment on its line that names the value's package by its Package URL (purl, ECMA-427), without a version                                                                                                                                                             | yes      |
 | [`pkg/pins/policy`](pkg/pins/policy)                                                 | Reads which releases a workspace lets each of its pins move to, and how long one waits                                                                                                                                                                                                                                                | yes      |
@@ -766,6 +767,18 @@ so it moves when the file does.
 
 </details>
 
+<details><summary>pkg/pins/hosts</summary>
+
+Package hosts names the public hosts that packages and advisories come from, in
+the one place that names them.
+
+A workspace may name another host in place of each, in update-policy.yaml, or
+keep what osv.dev says in advisories.json. So code that asks one of these reads
+first what the workspace says, and code that names one by itself would pass over
+that.
+
+</details>
+
 <details><summary>pkg/pins/inventory</summary>
 
 Package inventory writes the pins of a workspace as a CycloneDX 1.6 bill of
@@ -1018,7 +1031,7 @@ cd modules/khrisrichardson/khres/pkg && go test ./...
 | [`dagger check pins/advisories-age`](cmd/pins/advisoriesage.go#L54)                     | fails when advisories.json was written more than 14 days ago                    |
 | [`dagger check pins/held-fixes`](cmd/pins/heldfixes.go#L80)                             | fails when update-policy.yaml keeps a pin from the fix of a known vulnerability |
 | [`dagger check pins/markers`](cmd/pins/markers.go#L41)                                  | fails when a pin's marker cannot be read                                        |
-| [`dagger check pins/planted`](cmd/pins/planted.go#L57)                                  | fails when a check of this module misses a planted problem                      |
+| [`dagger check pins/planted`](cmd/pins/planted.go#L58)                                  | fails when a check of this module misses a planted problem                      |
 | [`dagger check pins/update-policy`](cmd/pins/updatepolicy.go#L65)                       | fails when update-policy.yaml has a rule that no pin or requirement matches     |
 | [`dagger generate --generator=pins/advisories -y`](cmd/pins/advisories.go#L61)          | writes advisories.json, the workspace's known vulnerabilities                   |
 | [`dagger generate --generator=pins/floors -y`](cmd/pins/floors.go#L43)                  | raises every pin past its known vulnerabilities                                 |

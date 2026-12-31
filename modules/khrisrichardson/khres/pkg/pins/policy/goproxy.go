@@ -9,6 +9,8 @@ import (
 	"net/url"
 	"slices"
 	"strings"
+
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/hosts"
 )
 
 // The go command's variables for where it reads modules, and for the checksum database it
@@ -21,7 +23,7 @@ const (
 )
 
 // The checksum databases that Go knows the key of, by name.
-var knownSumDBs = []string{"sum.golang.org", "sum.golang.google.cn"}
+var knownSumDBs = []string{hosts.GoChecksumDatabase, "sum.golang.google.cn"}
 
 // ModuleProxy is an entry of GOPROXY.
 type ModuleProxy struct {
@@ -39,8 +41,9 @@ var (
 	errLogin = errors.New("it has a user or a password, or another @, and this file is " +
 		"committed: leave it out")
 	errNoProxies = errors.New("it has no entry")
-	errNoSumDB   = errors.New("it is no checksum database: want off, sum.golang.org, or a " +
-		"database's key, with its address after a space where that is another")
+	errNoSumDB   = errors.New("it is no checksum database: want off, " +
+		hosts.GoChecksumDatabase + ", or a database's key, with its address after a space " +
+		"where that is another")
 )
 
 // ModuleProxies returns the entries of value, one of GOPROXY, as the go command reads them:

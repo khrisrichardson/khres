@@ -15,6 +15,7 @@ import (
 
 	packageurl "github.com/package-url/packageurl-go"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/hosts"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 )
@@ -45,7 +46,7 @@ const (
 )
 
 // wolfi is the index of Wolfi's packages. Every architecture has the same versions.
-const wolfi = "https://packages.wolfi.dev/os" + wolfiQuery
+const wolfi = hosts.WolfiRepository + wolfiQuery
 
 // wolfiQuery is what Renovate has after the address of an index of Wolfi's packages.
 const wolfiQuery = "?arch=x86_64"
@@ -91,7 +92,7 @@ func sourceOf(p *Pin, rules *policy.Policy, proxies []policy.ModuleProxy) (sourc
 		return imageSource(p)
 	case packageurl.TypeNPM:
 		return source{
-			registry: policy.NpmRegistry, datasource: npm, name: name, value: p.Version,
+			registry: hosts.Npm, datasource: npm, name: name, value: p.Version,
 		}, nil
 	case packageurl.TypeCargo:
 		return source{
@@ -106,7 +107,7 @@ func sourceOf(p *Pin, rules *policy.Policy, proxies []policy.ModuleProxy) (sourc
 	case packageurl.TypeApk:
 		if of.Namespace == "wolfi" {
 			return source{
-				registry: "packages.wolfi.dev", datasource: "apk", name: of.Name, url: wolfi,
+				registry: hosts.Wolfi, datasource: "apk", name: of.Name, url: wolfi,
 				value: p.Version,
 			}, nil
 		}
@@ -148,13 +149,13 @@ func mirrorSource(p *Pin, name, kind, address string) (source, error) {
 // moduleRegistry returns the host that answers of Go modules when proxies are asked: the first
 // of them, or the public one. Where none is, it is what Go calls that.
 func moduleRegistry(proxies []policy.ModuleProxy) string {
-	if hosts := proxyHosts(proxies); len(hosts) > 0 {
-		return hosts[0]
+	if named := proxyHosts(proxies); len(named) > 0 {
+		return named[0]
 	}
 
 	switch {
 	case len(proxies) == 0:
-		return "proxy.golang.org"
+		return hosts.GoProxy
 	case proxies[0].Direct:
 		return "direct"
 	default:
@@ -164,15 +165,15 @@ func moduleRegistry(proxies []policy.ModuleProxy) string {
 
 // proxyHosts returns the hosts of proxies, in their order.
 func proxyHosts(proxies []policy.ModuleProxy) []string {
-	var hosts []string
+	var named []string
 
 	for _, proxy := range proxies {
 		if at, err := url.Parse(proxy.Address); err == nil && at.Host != "" {
-			hosts = append(hosts, at.Host)
+			named = append(named, at.Host)
 		}
 	}
 
-	return hosts
+	return named
 }
 
 // elsewhereSource returns where p, a pin of the package name of kind, a purl's type, that is

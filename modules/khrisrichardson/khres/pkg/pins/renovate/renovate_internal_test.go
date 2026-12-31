@@ -16,6 +16,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/hosts"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 	pinsreport "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/report"
@@ -241,7 +242,7 @@ func TestAsk_NpmRegistries(t *testing.T) {
 	}
 
 	want := map[string][]string{
-		"npm.example": {team, other}, policy.NpmRegistry: {"https://" + policy.NpmRegistry},
+		"npm.example": {team, other}, hosts.Npm: {"https://" + hosts.Npm},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("asked %v, want %v", got, want)
@@ -722,13 +723,13 @@ func asRenovate(t *testing.T, run *Run, refusing map[string]int) Answer {
 		t.Fatal(err)
 	}
 
-	hosts := map[string]string{"npm": "registry.npmjs.org", "crate": "index.crates.io"}
+	servers := map[string]string{"npm": "registry.npmjs.org", "crate": "index.crates.io"}
 	requests := map[string]int{}
 
 	for i := range packages {
 		p := &packages[i]
 
-		host := hosts[p.Datasource]
+		host := servers[p.Datasource]
 		if host == "" {
 			host, _, _ = strings.Cut(p.PackageName, "/")
 		}
@@ -766,7 +767,7 @@ func TestAsked_Found_TooManyRequests(t *testing.T) {
 		pinned(t, "pkg:oci/b?repository_url=one.example/o/b", "5.0.4"),
 		pinned(t, "pkg:oci/a?repository_url=two.example/o/a", "5.0.4"),
 	}
-	hosts := []string{npm, npm, crates, images, images, "two.example"}
+	servers := []string{npm, npm, crates, images, images, "two.example"}
 
 	a := asking(t, "packageRules: []\n", pins...)
 	found := func(refusing map[string]int) []pinsreport.Found {
@@ -793,7 +794,7 @@ func TestAsked_Found_TooManyRequests(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			for i, f := range found(refusing) {
-				if _, refuses := refusing[hosts[i]]; !refuses {
+				if _, refuses := refusing[servers[i]]; !refuses {
 					if f.State != pinsreport.Moves || !reflect.DeepEqual(f, usual[i]) {
 						t.Errorf("%s: found %+v, want %+v as usual", pins[i].Purl, f, usual[i])
 					}
@@ -802,9 +803,9 @@ func TestAsked_Found_TooManyRequests(t *testing.T) {
 				}
 
 				if f.State != pinsreport.Unreadable || !strings.Contains(f.Why, "429") ||
-					!strings.Contains(f.Why, hosts[i]) {
+					!strings.Contains(f.Why, servers[i]) {
 					t.Errorf("%s: found %+v, want it unreadable for status 429 of %s", pins[i].Purl, f,
-						hosts[i])
+						servers[i])
 				}
 			}
 		})
@@ -978,7 +979,7 @@ func TestAsked_Registries(t *testing.T) {
 		pinned(t, "pkg:generic/t?vcs_url=git+https://git.example/o/u", "main@sha1:"+commit),
 		pinned(t, hono, "5.0.4"), skipped)
 
-	want := map[string]bool{"both.example": true, policy.NpmRegistry: false}
+	want := map[string]bool{"both.example": true, hosts.Npm: false}
 	if got := a.Registries(); !maps.Equal(got, want) {
 		t.Errorf("Registries = %v, want %v", got, want)
 	}
@@ -1376,7 +1377,7 @@ func TestAsk_Registries(t *testing.T) {
 	}
 
 	want := map[string]question{
-		"npm.example":  {npm, "@o/a", "https://npm.example/m", []string{policy.NpmRegistry}},
+		"npm.example":  {npm, "@o/a", "https://npm.example/m", []string{hosts.Npm}},
 		"team.example": {npm, "@o/a", team, nil},
 		"crates.example": {
 			policy.DatasourceCrate, "widget", "sparse+https://crates.example/i/",

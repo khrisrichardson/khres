@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/hosts"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 	"github.com/khrisrichardson/khres/modules/npm/cli/pkg/settings"
 )
@@ -45,7 +46,7 @@ func (r *registries) read(contents string) {
 // npm reports whether the package name that a lock resolves from resolved, or from nowhere
 // it says when that is empty, is from npm's own registry or a mirror of it.
 func (r *registries) npm(name, resolved string) bool {
-	if resolved != "" && !policy.IsAt(resolved, policy.NpmRegistry) {
+	if resolved != "" && !policy.IsAt(resolved, hosts.Npm) {
 		return r.mirrored(resolved)
 	}
 
@@ -64,5 +65,5 @@ func (r *registries) npm(name, resolved string) bool {
 
 // mirrored reports whether address is npm's own registry or a mirror of it.
 func (r *registries) mirrored(address string) bool {
-	return policy.IsAt(address, policy.NpmRegistry) || r.stated.Mirrored(address, policy.NpmRegistry)
+	return policy.IsAt(address, hosts.Npm) || r.stated.Mirrored(address, hosts.Npm)
 }

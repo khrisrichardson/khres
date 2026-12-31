@@ -64,6 +64,7 @@ import (
 
 	packageurl "github.com/package-url/packageurl-go"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/hosts"
 	"github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg/inplace"
 
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
@@ -183,11 +184,11 @@ func (p *Pin) Of(kind, namespace string) (name string, ok bool) {
 // publicRegistries are, by a purl's type and namespace, or its type alone, the hosts of the
 // public registry that a package is of when its purl names none.
 var publicRegistries = map[string][]string{
-	packageurl.TypeApk + "/wolfi": {"packages.wolfi.dev"},
-	packageurl.TypeCargo:          {"crates.io", "index.crates.io", "static.crates.io"},
+	packageurl.TypeApk + "/wolfi": {hosts.Wolfi},
+	packageurl.TypeCargo:          {"crates.io", hosts.CratesIndex, "static.crates.io"},
 	packageurl.TypeGithub:         {"github.com"},
-	packageurl.TypeGolang:         {"proxy.golang.org"},
-	packageurl.TypeNPM:            {"registry.npmjs.org"},
+	packageurl.TypeGolang:         {hosts.GoProxy},
+	packageurl.TypeNPM:            {hosts.Npm},
 }
 
 // PublicHosts returns the hosts of the public registry of the type of purl, or none when it
@@ -259,14 +260,14 @@ func Public(purl string, mirrored func(address string, public []string) bool) st
 }
 
 // onHost reports whether address, with or without its scheme, is on one of hosts.
-func onHost(address string, hosts []string) bool {
+func onHost(address string, among []string) bool {
 	if _, after, found := strings.Cut(address, "://"); found {
 		address = after
 	}
 
 	host, _, _ := strings.Cut(address, "/")
 
-	return slices.Contains(hosts, strings.ToLower(host))
+	return slices.Contains(among, strings.ToLower(host))
 }
 
 // Npm returns the name of the npm package pinned, with its scope, as @dprint/toml, and

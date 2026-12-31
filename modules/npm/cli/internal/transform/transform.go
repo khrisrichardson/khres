@@ -15,6 +15,7 @@ import (
 	gtransform "github.com/khrisrichardson/khres/modules/git/git/pkg/transform"
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
 	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/hosts"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm"
 	ktransform "github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/transform"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/version"
@@ -25,7 +26,7 @@ import (
 
 // aliasHosts are the other hosts npm serves packages on, and npm.js, as npm is
 // often misnamed, none of which a setter may name.
-var aliasHosts = []string{"npmjs.com", "npmjs.org", "www.npmjs.org", "registry.npmjs.org", "npm.js"}
+var aliasHosts = []string{"npmjs.com", "npmjs.org", "www.npmjs.org", hosts.Npm, "npm.js"}
 
 // Option configures the Kind NewKind returns.
 type Option = ktransform.Option[provider.Lister]

@@ -47,6 +47,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/pattern"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/hosts"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 )
 
@@ -75,13 +76,10 @@ type Policy struct {
 	PackageRules      []Rule `yaml:"packageRules"`
 }
 
-// NpmRegistry is the host of npm's own registry.
-const NpmRegistry = "registry.npmjs.org"
-
 // mirrorable are the hosts of the public registries that a mirror can be of: those of npm,
 // of crates.io, its index and its downloads, and of Wolfi.
 var mirrorable = []string{
-	NpmRegistry, "crates.io", "index.crates.io", "static.crates.io", "packages.wolfi.dev",
+	hosts.Npm, "crates.io", hosts.CratesIndex, "static.crates.io", hosts.Wolfi,
 }
 
 // Mirrored reports whether address, a URL, is at a mirror of the registry whose hosts are

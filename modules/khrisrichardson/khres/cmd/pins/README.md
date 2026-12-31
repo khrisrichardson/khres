@@ -32,7 +32,7 @@ unit of systemd, or a direct requirement of a `go.mod`.
 | [`pins/advisories-age`](advisoriesage.go#L54) | AdvisoriesAge fails when advisories.json was written more than 14 days ago                |
 | [`pins/held-fixes`](heldfixes.go#L80)         | HeldFixes fails when update-policy.yaml keeps a pin from the fix of a known vulnerability |
 | [`pins/markers`](markers.go#L41)              | Markers fails when a pin's marker cannot be read                                          |
-| [`pins/planted`](planted.go#L57)              | Planted fails when a check of this module misses a planted problem                        |
+| [`pins/planted`](planted.go#L58)              | Planted fails when a check of this module misses a planted problem                        |
 | [`pins/update-policy`](updatepolicy.go#L65)   | UpdatePolicy fails when update-policy.yaml has a rule that no pin or requirement matches  |
 | `<generator>/stale`                           | Fails when the generator would change a committed file                                    |
 
@@ -610,6 +610,26 @@ could not run.
 osv.dev is still asked for the vulnerabilities themselves. A workspace that
 can't reach it has `advisories.json` written where it can be reached.
 
+### A mirror or the engine's proxy
+
+A mirror serves what these modules look up, move and check. The tools that they
+run are installed from the public hosts all the same, each held to its own pin
+and lock, and no setting here changes where from. A network that can't reach
+those hosts needs a proxy for them, which is the engine's to use:
+
+- An engine with
+  [`HTTPS_PROXY`](https://docs.dagger.io/reference/configuration/proxy) set
+  pulls images and clones repositories through that proxy, and gives the
+  variable to every container it runs. When the proxy can't reach a mirror, name
+  the mirror's host in `NO_PROXY`.
+- A proxy that opens TLS signs with an authority of its own. An engine
+  [given its root](https://docs.dagger.io/reference/configuration/custom-ca)
+  trusts it, and tries to install it in each container.
+
+Both are Dagger's own, for the engine as a whole. Where the network lets the
+proxy reach the public hosts, it is all that is needed. Name a mirror where
+packages have to come from one, or where the proxy lets fewer hosts through.
+
 ### A private npm registry
 
 A private npm registry wants a token. It is given in an `.npmrc`, as npm reads
@@ -692,7 +712,13 @@ archive is downloaded from.
 - The field `unusedCertificates` beside the report names each folder whose host
   the lookup had no use for. It may be misspelled, or a host that only `apply`
   is led to.
+- A registry should send its certificate with the intermediate that signed it.
+  When one doesn't, its root alone is refused: put both the root and the
+  intermediate in its folder.
 - Nothing turns the check of certificates off.
+- [`vuln-validate`](../../../../golang/vuln/README.md#what-the-checks-judge-by)
+  has no such setting, so where it would read such a registry itself, have it
+  read the `advisories.json` that `advisories` writes.
 
 [Renovate](../../../../renovatebot/renovate), which does the lookup, trusts a
 registry's root for the hosts that the registry redirects to as well. Only a

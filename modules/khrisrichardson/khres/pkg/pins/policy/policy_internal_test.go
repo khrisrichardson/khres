@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/hosts"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 )
 
@@ -518,7 +519,7 @@ func TestPolicy_Mirrored(t *testing.T) {
 		"https://other.example/a.example/npm":            false,
 		"https://a.example/npm?x=https://a.example/npm/": true,
 	} {
-		if got := p.Mirrored(address, NpmRegistry); got != want {
+		if got := p.Mirrored(address, hosts.Npm); got != want {
 			t.Errorf("Mirrored(%s) = %t, want %t", address, got, want)
 		}
 	}

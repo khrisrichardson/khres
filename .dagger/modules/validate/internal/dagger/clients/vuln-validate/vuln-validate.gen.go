@@ -357,7 +357,7 @@ func (r *VulnValidate) Modules(ws *Workspace) *VulnValidateGoModules { // vuln-v
 // Its receipt examines each package-lock.json, and finds each package with
 // vulnerabilities no statement accepts, and each statement that accepts what
 // no lock has or gives no reason. A note says which day advisories.json was written.
-func (r *VulnValidate) Npm(ws *Workspace) *Check { // vuln-validate (../../npm.go:69:1)
+func (r *VulnValidate) Npm(ws *Workspace) *Check { // vuln-validate (../../npm.go:70:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("npm")
 	q = q.Arg("ws", ws)

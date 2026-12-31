@@ -3,7 +3,11 @@
 
 package requests
 
-import "slices"
+import (
+	"slices"
+
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/hosts"
+)
 
 // Where the cases find what they run on: the workspace whose modules they call, the two
 // planted workspaces, one that says which modules are private and one that does not, the
@@ -19,10 +23,6 @@ const (
 )
 
 const (
-	// goProxy and osv are the public hosts the commands ask.
-	goProxy = "proxy.golang.org"
-	osv     = "api.osv.dev"
-
 	// notFound is what Go says when the private modules' own host has none, as the proxy
 	// answers for it.
 	notFound = "https://" + Library + "?go-get=1: 404 Not Found"
@@ -111,7 +111,7 @@ func loadsTold() []Case {
 		cases = append(cases,
 			Case{
 				Name: l.name, Args: l.call(private, released), Says: l.passes,
-				Host: goProxy, About: "/" + Public + "/@v/" + l.public,
+				Host: hosts.GoProxy, About: "/" + Public + "/@v/" + l.public,
 			},
 			Case{
 				Name: l.name + without, Args: l.call(private, lacking),
@@ -129,7 +129,7 @@ func loadsUntold() []Case {
 	for i := range loads {
 		cases[i] = Case{
 			Name: loads[i].name + noneSaid, Args: loads[i].call(),
-			Fails: true, Says: loads[i].names, Host: goProxy, About: Library, Unlisted: true,
+			Fails: true, Says: loads[i].names, Host: hosts.GoProxy, About: Library, Unlisted: true,
 		}
 	}
 
@@ -157,7 +157,7 @@ func told() []Case {
 	return []Case{
 		{
 			Name: testing, Args: goTest(Listed, private, released),
-			Says: `clean: examined 1 ["` + Module + `"]`, Host: goProxy, About: required,
+			Says: `clean: examined 1 ["` + Module + `"]`, Host: hosts.GoProxy, About: required,
 		},
 		{
 			Name: testing + without, Args: goTest(Listed, private, lacking),
@@ -165,7 +165,7 @@ func told() []Case {
 		},
 		{
 			Name: moving, Args: moveTo(Listed, released),
-			Says: moved, Host: goProxy, About: next,
+			Says: moved, Host: hosts.GoProxy, About: next,
 		},
 		{
 			Name: moving + without, Args: moveTo(Listed, lacking),
@@ -173,7 +173,7 @@ func told() []Case {
 		},
 		{
 			Name: updating, Args: update(Listed, released),
-			Says: moved, Host: goProxy, About: list,
+			Says: moved, Host: hosts.GoProxy, About: list,
 		},
 		{
 			Name: updating + without, Args: update(Listed, lacking),
@@ -181,20 +181,20 @@ func told() []Case {
 		},
 		{
 			Name: lookingUp, Args: pins(Listed, lookup, "outcome"),
-			Says: "clean", Host: goProxy, About: list,
+			Says: "clean", Host: hosts.GoProxy, About: list,
 		},
 		{
 			Name: reporting, Args: pins(Listed, lookup, "report", "export", "--path="+report),
-			Says: report, Host: goProxy, About: list,
+			Says: report, Host: hosts.GoProxy, About: list,
 		},
 		{
 			Name: applying, Args: pins(Listed, released, apply, "--report="+report,
 				"changes", "as-patch", "contents"),
-			Says: moved, Host: goProxy, About: list,
+			Says: moved, Host: hosts.GoProxy, About: list,
 		},
 		{
 			Name: advisories, Args: pins(Listed, "advisories", "changeset", "as-patch", "contents"),
-			Says: "advisories.json", Host: osv, About: Public,
+			Says: "advisories.json", Host: hosts.OSV, About: Public,
 		},
 	}
 }
@@ -204,24 +204,24 @@ func told() []Case {
 // out. The generators get no directory of private modules, which they would refuse.
 func untold() []Case {
 	cases := []Case{
-		{Name: testing, Args: goTest(Unlisted), Fails: true, Says: notFound, Host: goProxy},
-		{Name: moving, Args: moveTo(Unlisted), Fails: true, Says: notFound, Host: goProxy},
-		{Name: updating, Args: update(Unlisted), Fails: true, Says: notFound, Host: goProxy},
+		{Name: testing, Args: goTest(Unlisted), Fails: true, Says: notFound, Host: hosts.GoProxy},
+		{Name: moving, Args: moveTo(Unlisted), Fails: true, Says: notFound, Host: hosts.GoProxy},
+		{Name: updating, Args: update(Unlisted), Fails: true, Says: notFound, Host: hosts.GoProxy},
 		{
 			Name: lookingUp, Args: pins(Unlisted, lookup, "outcome"),
-			Says: "could not run", Host: goProxy,
+			Says: "could not run", Host: hosts.GoProxy,
 		},
 		{
 			Name: reporting, Args: pins(Unlisted, lookup, "report", "export", "--path="+report),
-			Says: report, Host: goProxy,
+			Says: report, Host: hosts.GoProxy,
 		},
 		{
 			Name: applying, Args: pins(Unlisted, apply, "--report="+report, "reason"),
-			Fails: true, Says: notFound, Host: goProxy,
+			Fails: true, Says: notFound, Host: hosts.GoProxy,
 		},
 		{
 			Name: advisories, Args: pins(Unlisted, "advisories", "changeset", "as-patch", "contents"),
-			Fails: true, Says: "https://" + osv + "/v1/querybatch: 404 Not Found", Host: osv,
+			Fails: true, Says: "https://" + hosts.OSV + "/v1/querybatch: 404 Not Found", Host: hosts.OSV,
 		},
 	}
 

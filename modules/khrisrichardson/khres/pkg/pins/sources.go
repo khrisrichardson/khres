@@ -10,6 +10,7 @@ import (
 	"path"
 	"strings"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/hosts"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/sources"
 )
@@ -121,7 +122,7 @@ func sourceOfURL(u *url.URL) (string, error) {
 	segments := strings.Split(strings.Trim(u.Path, "/"), "/")
 
 	switch u.Host {
-	case "packages.wolfi.dev":
+	case hosts.Wolfi:
 		return wolfiSource(u)
 	case "github.com":
 		repository := len(segments) == 2 && strings.HasSuffix(segments[1], ".git")
@@ -160,7 +161,7 @@ func wolfiSource(u *url.URL) (string, error) {
 
 	name := query.Get("name")
 	if u.Path != "/os" || name == "" {
-		return "", errors.New("want https://packages.wolfi.dev/os?name=<package>")
+		return "", errors.New("want " + hosts.WolfiRepository + "?name=<package>")
 	}
 
 	return sources.Wolfi(name), nil

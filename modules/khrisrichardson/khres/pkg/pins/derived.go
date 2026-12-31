@@ -10,6 +10,7 @@ import (
 
 	packageurl "github.com/package-url/packageurl-go"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/hosts"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
 )
@@ -54,7 +55,7 @@ func setterAt(is *packageurl.PackageURL) string {
 
 	switch is.Type {
 	case packageurl.TypeApk:
-		return "https://packages.wolfi.dev/os?name=" + is.Name
+		return hosts.WolfiRepository + "?name=" + is.Name
 	case packageurl.TypeCargo:
 		return "https://crates.io/crates/" + name
 	case packageurl.TypeGeneric:
