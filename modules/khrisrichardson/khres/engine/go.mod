@@ -4,6 +4,7 @@ go 1.27
 
 require (
 	dagger.io/dagger v1.0.0
+	github.com/Khan/genqlient v0.8.1
 	github.com/dagger/querybuilder v0.0.0-20260402040506-574a5e81cb59
 	github.com/go-git/go-git/v5 v5.19.5
 	github.com/google/renameio/v2 v2.0.2
@@ -19,7 +20,6 @@ require (
 require (
 	dario.cat/mergo v1.0.0 // indirect
 	github.com/99designs/gqlgen v0.17.94 // indirect
-	github.com/Khan/genqlient v0.8.1 // indirect
 	github.com/Microsoft/go-winio v0.6.2 // indirect
 	github.com/ProtonMail/go-crypto v1.1.6 // indirect
 	github.com/adrg/xdg v0.5.3 // indirect

@@ -36,6 +36,7 @@ const (
 	remoteWorkflows = "remote/workflows"
 	remotePlanted   = "remote/planted"
 	remoteUnnamed   = "remote/unnamed"
+	remoteBind      = "remote/bind"
 )
 
 // remoteFiles is the source of remote's repository at remoteRef: a check that

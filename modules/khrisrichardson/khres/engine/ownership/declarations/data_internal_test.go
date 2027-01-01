@@ -136,8 +136,8 @@ func TestDataOfTheWorkspace(t *testing.T) {
 	}
 
 	generators, err := Generators(t.Context(), source, fetchRemote(t, &fetches),
-		[]string{"remote/bind"})
-	want = ownership.Declarations{"remote/bind": {Outputs: []model.Output{{Paths: []string{"b"}}}}}
+		[]string{remoteBind})
+	want = ownership.Declarations{remoteBind: {Outputs: []model.Output{{Paths: []string{"b"}}}}}
 
 	if err != nil || !reflect.DeepEqual(generators, want) {
 		t.Errorf("Generators = %+v, %v\nwant %+v", generators, err, want)

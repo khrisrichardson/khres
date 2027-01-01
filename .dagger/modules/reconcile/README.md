@@ -89,6 +89,22 @@ else, and the reconcile leaves it out. `reconcile/paths` leaves out the
 functions of a pinned module for the same reason: its own repository holds it to
 the paths it names.
 
+## Functions stated as data
+
+A module in any language can state what its functions read and write in a
+`declarations.yaml` beside its manifest, and a workspace can state it beside its
+`dagger.toml` for a module it can't edit. Nothing in such a function holds it to
+what is stated, so `reconcile/paths` compares the two. It fails on a name that
+is no generator or check, which would state nothing. It fails too on a file that
+Dagger gives a function, by the default path of an argument, and that its inputs
+leave out: a change to the file would not run the function. State the file as an
+input, or have the argument ignore it. What a constructor is given is not
+compared, since not every function of the module reads it. Nor are the inputs of
+a function of a pinned module, which Dagger gives files of its own repository:
+read its code before you state them, since only the name is compared. The
+receipt notes each check that the file beside its module doesn't name: every
+change runs it.
+
 ## Files marked generated
 
 The checks of hand-written files and the formatters leave out a file that a

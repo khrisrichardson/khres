@@ -58,13 +58,15 @@ type dataPart struct {
 	Arguments []string `yaml:"arguments"`
 }
 
-// stated is what a dataFile declares for a function: in which file, and on which line, as
-// file:line.
+// stated is what a dataFile declares for a function: in which file, and on which line.
 type stated struct {
 	files model.Files
 	file  string
-	at    string
+	line  int
 }
+
+// at returns where s is, as file:line.
+func (s *stated) at() string { return fmt.Sprintf("%s:%d", s.file, s.line) }
 
 // data returns what the DataFile at file in source states, by the name it states it for, and
 // nothing when there is no such file.
@@ -111,11 +113,11 @@ func parseData(file, contents string) (map[string]stated, error) {
 	out := make(map[string]stated, len(doc.Functions))
 
 	for _, name := range slices.Sorted(maps.Keys(doc.Functions)) {
-		at := fmt.Sprintf("%s:%d", file, lines[name])
 		of := doc.Functions[name]
+		function := stated{file: file, line: lines[name]}
 
 		if err := nameIn(file, name); err != nil {
-			return nil, fmt.Errorf("%s: %w", at, err)
+			return nil, fmt.Errorf("%s: %w", function.at(), err)
 		}
 
 		files, err := of.files()
@@ -128,10 +130,11 @@ func parseData(file, contents string) (map[string]stated, error) {
 		}
 
 		if err != nil {
-			return nil, fmt.Errorf("%s: %s: %w", at, name, err)
+			return nil, fmt.Errorf("%s: %s: %w", function.at(), name, err)
 		}
 
-		out[name] = stated{files: files, file: file, at: at}
+		function.files = files
+		out[name] = function
 	}
 
 	return out, nil
@@ -283,7 +286,7 @@ func dataOf(
 		switch {
 		case own != nil && root != nil:
 			return nil, fmt.Errorf("%s is declared twice, by its module at %s and at %s: "+
-				"delete the second", name, own.at, root.at)
+				"delete the second", name, own.at(), root.at())
 		case own != nil:
 			out[name] = *own
 		case root != nil:
@@ -298,26 +301,32 @@ func dataOf(
 // with prefix, or nil. As with a Go declaration, what a collection declares holds for the check
 // of its items: modules for modules/lint. Two names for one function are an error.
 func statedFor(all map[string]stated, prefix, fn string) (*stated, error) {
-	collection, _, _ := strings.Cut(fn, "/")
-
 	var found *stated
 
 	for _, name := range slices.Sorted(maps.Keys(all)) {
 		own, ok := strings.CutPrefix(name, prefix)
-		if !ok || !named(strings.ReplaceAll(own, "-", ""), collection) {
+		if !ok || !states(own, fn) {
 			continue
 		}
 
 		of := all[name]
 		if found != nil {
 			return nil, fmt.Errorf("%s%s is declared twice: %s and %s",
-				prefix, collection, found.at, of.at)
+				prefix, fn, found.at(), of.at())
 		}
 
 		found = &of
 	}
 
 	return found, nil
+}
+
+// states reports whether name, as a dataFile has it, is that of the function Dagger names fn, or
+// of the collection whose items fn checks.
+func states(name, fn string) bool {
+	collection, _, _ := strings.Cut(fn, "/")
+
+	return named(strings.ReplaceAll(name, "-", ""), collection)
 }
 
 // withData adds to out, what Go source declares for functions, what the DataFiles state for
@@ -332,12 +341,14 @@ func withData(
 	}
 
 	for _, name := range slices.Sorted(maps.Keys(found)) {
+		of := found[name]
+
 		if _, ok := out[name]; ok {
 			return fmt.Errorf("%s is declared twice, in its module's Go source and at %s: "+
-				"delete the second", name, found[name].at)
+				"delete the second", name, of.at())
 		}
 
-		out[name] = found[name].files
+		out[name] = of.files
 	}
 
 	return nil
