@@ -110,7 +110,7 @@ func (r *VulnValidate) WithGraphQLQuery(q *querybuilder.Selection) *VulnValidate
 // as a Markdown table, in the documents' order. It reads the committed
 // documents in source, the workspace's files, never a scan, so the table
 // changes only when they do.
-func (r *VulnValidate) Accepted(ctx context.Context, source *Directory) (string, error) { // vuln-validate (../../accepted.go:54:1)
+func (r *VulnValidate) Accepted(ctx context.Context, source *Directory) (string, error) { // vuln-validate (../../accepted.go:55:1)
 	assertNotNil("source", source)
 	if r.accepted != nil {
 		return *r.accepted, nil

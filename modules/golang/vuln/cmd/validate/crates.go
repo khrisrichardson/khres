@@ -144,8 +144,6 @@ func pinnedCrateFindings(
 	var all []osv.Package
 
 	for _, c := range crates {
-		judged.owners = append(judged.owners, c.name)
-
 		locks, known := section.Locked[c.name+"@"+c.version]
 
 		switch {

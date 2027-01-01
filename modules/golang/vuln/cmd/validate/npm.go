@@ -161,11 +161,6 @@ func npmFindings(ctx context.Context, workspace tree.Tree) (*judgedLocks, error)
 	})
 	owners = slices.Compact(owners)
 
-	names := make([]string, len(owners))
-	for i := range owners {
-		names[i] = owners[i].name
-	}
-
 	slices.Sort(elsewhere)
 	elsewhere = slices.Compact(elsewhere)
 
@@ -186,7 +181,6 @@ func npmFindings(ctx context.Context, workspace tree.Tree) (*judgedLocks, error)
 	}
 
 	return &judgedLocks{
-		owners:    names,
 		examined:  examined,
 		found:     lockFindings(npmKind, owners, locked, fixedIn(section, all)),
 		unasked:   answer.Unasked(versions),
