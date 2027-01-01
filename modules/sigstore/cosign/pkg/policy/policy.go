@@ -69,7 +69,8 @@ type imageVerificationConfig struct {
 // Parse returns the image verification rules of contents, a policy file or a
 // node's rendered configuration. A key an ImageVerificationConfig does not
 // define is an error, so a misspelled one fails rather than leaving a rule
-// weaker than written.
+// weaker than written. They are nil when no ImageVerificationConfig in contents
+// has a list of rules, and empty when one has a list that holds none.
 func Parse(contents string) ([]Rule, error) {
 	var rules []Rule
 
@@ -98,7 +99,11 @@ func Parse(contents string) ([]Rule, error) {
 			return nil, fmt.Errorf("read the policy: %w", err)
 		}
 
-		if doc.Kind == Kind {
+		if doc.Kind == Kind && doc.Rules != nil {
+			if rules == nil {
+				rules = []Rule{}
+			}
+
 			for i := range doc.Rules {
 				var r Rule
 				if err := doc.Rules[i].Decode(&r); err != nil {
@@ -452,7 +457,9 @@ func Image(p *khrespins.Pin) (image, ref string, ok bool) {
 // that name no image, as NamesNone says. A node's policy may end with one that
 // denies every other image, or skip every image to leave that node unverified,
 // and neither says who signs a pin: verifying one already fails when no rule
-// names it, saying which file to name it in.
+// names it, saying which file to name it in. A file whose list of rules is empty,
+// as cosign-transform/policy leaves one when nothing pinned needs a rule, has none,
+// and one without the list is refused.
 func Read(files []string, read func(file string) (string, error)) ([]Rule, error) {
 	var rules []Rule
 
@@ -467,8 +474,8 @@ func Read(files []string, read func(file string) (string, error)) ([]Rule, error
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}
 
-		if len(found) == 0 {
-			return nil, errors.New(file + " has no ImageVerificationConfig rules")
+		if found == nil {
+			return nil, errors.New(file + " has no ImageVerificationConfig with a list of rules")
 		}
 
 		for i := range found {
