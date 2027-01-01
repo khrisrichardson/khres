@@ -221,7 +221,8 @@ func untold() []Case {
 		},
 		{
 			Name: advisories, Args: pins(Unlisted, "advisories", "changeset", "as-patch", "contents"),
-			Fails: true, Says: "https://" + hosts.OSV + "/v1/querybatch: 404 Not Found", Host: hosts.OSV,
+			Fails: true, Says: "https://" + hosts.OSV + "/v1/querybatch: osv.dev has no such record",
+			Host: hosts.OSV,
 		},
 	}
 
