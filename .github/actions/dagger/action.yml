@@ -191,7 +191,7 @@ runs:
       fi
       bash "$GITHUB_ACTION_PATH/../../retry.sh" docker pull -q "$ENGINE" >/dev/null
       docker run -d --name dagger-engine --privileged \
-        -v /var/lib/dagger "${mount[@]}" "$ENGINE" --oci-max-parallelism num-cpu "${flags[@]}"
+        -v /var/lib/dagger "${mount[@]}" "$ENGINE" --oci-max-parallelism 2 "${flags[@]}"
       echo "DAGGER_ENGINE=container://dagger-engine" >>"$GITHUB_ENV"
       echo "DO_NOT_TRACK=1" >>"$GITHUB_ENV"
   - if: inputs.trace == 'true' || inputs.logs == 'true'
