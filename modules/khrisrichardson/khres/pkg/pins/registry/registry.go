@@ -132,6 +132,16 @@ func Register(k Kind) { //nolint:gocritic // an init gives it a literal, once
 	kinds = append(kinds, k)
 }
 
+// Packages returns how the purl of a package of each registered kind starts, as pkg:npm.
+func Packages() []string {
+	packages := make([]string, 0, len(kinds))
+	for i := range kinds {
+		packages = append(packages, kinds[i].packages())
+	}
+
+	return packages
+}
+
 // Invalid returns why each registry that Register refused is, or nil. A package whose pins
 // would be read without one that it counts on asks for it first.
 func Invalid() error { return errors.Join(invalid...) }

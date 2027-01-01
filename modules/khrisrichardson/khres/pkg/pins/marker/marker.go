@@ -619,7 +619,9 @@ func sourceCommit(repository, value string) (within, commit string, ok bool, err
 	case !isWithin:
 		return "", "", false, fmt.Errorf("%q is not of %s, which its purl names", value, repository)
 	case !digests[sha1].MatchString(commit):
-		return "", "", false, fmt.Errorf("%q does not end in @ and a full commit", value)
+		return "", "", false, fmt.Errorf("%q does not end in @ and a full commit, which a tag or "+
+			"a short one may not stay: write %s@ and the 40 digits of the commit it is now", value,
+			strings.TrimSuffix(value, "@"+commit))
 	}
 
 	return strings.Trim(name[len(repository):], "/"), commit, true, nil
@@ -634,10 +636,21 @@ func imageVersion(repository, value string) (string, error) {
 		return value, nil
 	}
 
+	if repository == "" {
+		return "", fmt.Errorf("%q names a repository and its purl none: give the purl repository_url, "+
+			"as ?repository_url=docker.io/library/nginx, or write the tag alone", value)
+	}
+
 	version, ok := strings.CutPrefix(value, repository+":")
-	if tag, _, _ := strings.Cut(version, "@"); !ok || repository == "" ||
-		strings.Contains(tag, "/") {
-		return "", fmt.Errorf("%q is not a tag of the repository its purl names, %q", value, repository)
+	if tag, _, _ := strings.Cut(version, "@"); !ok || strings.Contains(tag, "/") {
+		// The tag is what follows the last colon, unless that one starts a registry's port.
+		tag = name[strings.LastIndex(name, ":")+1:]
+		if tag == "" || strings.Contains(tag, "/") {
+			tag = "<tag>"
+		}
+
+		return "", fmt.Errorf("%q is not a tag of the repository its purl names: write %s:%s, or name "+
+			"the other repository in the purl", value, repository, tag+value[len(name):])
 	}
 
 	return version, nil

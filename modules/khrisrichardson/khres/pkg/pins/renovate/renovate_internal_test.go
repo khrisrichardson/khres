@@ -649,7 +649,7 @@ func TestAsked_Found_Refused(t *testing.T) {
 	const (
 		stopped = `{"msg":"Repository finished","result":"external-host-error","exitCode":7}`
 		// A Git repository that is not read by https has no lookup.
-		noRegistry = "no registry Renovate reads"
+		noRegistry = "give its purl a vcs_url"
 		// Nor has a package of another registry, whose name may be another's in public.
 		ownRegistry = "it is from https://npm.example"
 	)

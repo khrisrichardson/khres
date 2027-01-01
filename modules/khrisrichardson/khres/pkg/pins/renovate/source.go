@@ -107,7 +107,13 @@ func sourceOf(p *Pin, rules *policy.Policy, proxies []policy.ModuleProxy) (sourc
 		return gitSource(p, address)
 	}
 
-	return source{}, fmt.Errorf("no registry Renovate reads has %s", p.Purl)
+	if of.Type == packageurl.TypeGeneric {
+		return source{}, fmt.Errorf("nothing looks up %s: give its purl a vcs_url, of a repository "+
+			"that is read by https, or a download_url, with the file's sha256 after the version", p.Purl)
+	}
+
+	return source{}, fmt.Errorf("nothing looks up %s: a package is looked up in a registry when its "+
+		"purl starts with %s", p.Purl, strings.Join(registry.Packages(), ", "))
 }
 
 // mirrorSource returns where p, a pin of the package of, is looked up at address, the registry
