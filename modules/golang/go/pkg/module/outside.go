@@ -62,7 +62,7 @@ func outside(ctx context.Context, source tree.Tree, dir, entrypoint string) ([]s
 
 	out := make([]string, 0, len(replaced))
 	for _, r := range replaced {
-		out = append(out, path.Join(r, "**"))
+		out = append(out, path.Join(tree.Exactly(r), "**"))
 	}
 
 	return out, nil
@@ -127,7 +127,7 @@ func takes(dir, contents string) ([]string, error) {
 		}
 
 		for _, p := range include {
-			joined := path.Join(dir, contents[l[2]:l[3]], p)
+			joined := path.Join(tree.Exactly(path.Join(dir, contents[l[2]:l[3]])), p)
 			if joined == ".." || strings.HasPrefix(joined, "../") {
 				return nil, fmt.Errorf("it takes %s, outside the workspace", p)
 			}

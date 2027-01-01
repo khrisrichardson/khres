@@ -120,7 +120,7 @@ func TestCompiledFilesAsGoFindsThem(t *testing.T) {
 // says it reads, as the engine gives it.
 func TestCompiled(t *testing.T) {
 	source := tree.Files{
-		"lib/go.mod":   "module lib\n",
+		"lib/go.mod":   libGoMod,
 		"lib/add.go":   libPackage,
 		assembly:       "",
 		"lib/doc/x.c":  "",

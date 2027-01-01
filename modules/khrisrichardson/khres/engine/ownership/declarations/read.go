@@ -96,7 +96,7 @@ func evaluatorOf(ctx context.Context, source tree.Tree) (*evaluator, error) {
 // goFiles returns the names of the Go files in dir of source, each relative to
 // dir.
 func goFiles(ctx context.Context, source tree.Tree, dir string) ([]string, error) {
-	found, err := source.Glob(ctx, path.Join(dir, "*.go"))
+	found, err := source.Glob(ctx, path.Join(tree.Exactly(dir), "*.go"))
 	if err != nil {
 		return nil, fmt.Errorf("list the Go files of %s: %w", dir, err)
 	}

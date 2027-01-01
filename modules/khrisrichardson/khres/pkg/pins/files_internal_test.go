@@ -114,3 +114,33 @@ func TestMarkedFilesDiscovered(t *testing.T) {
 		t.Errorf("Discover = %q, want %q", got[MarkedFiles], want)
 	}
 }
+
+// A file that holds a pin and whose path means another as a pattern is found by
+// each stand-in, and the other is not; what a reader holds of it is by its path.
+func TestFilesNamedAsPatterns(t *testing.T) {
+	const at, misplaced = "[ab]/env.yaml", "[ab]/notes.conf"
+
+	source := tree.Files{
+		at: line + "GIT: 2.1-r0 # pin: pkg:apk/wolfi/git\n", "a/env.yaml": "name: env\n",
+		misplaced: "2.1-r0 # pin: pkg:apk/wolfi/git\n", "a/notes.conf": "",
+	}
+
+	for standIn, want := range map[string]string{
+		Files: at, MarkedFiles: at, UnreadFiles: misplaced,
+	} {
+		found, err := discovery.Discover(t.Context(), source, []string{standIn})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		read, err := source.Matching(t.Context(), found[standIn])
+		if err != nil || !slices.Equal(read, []string{want}) {
+			t.Errorf("%s finds %q, %v; want %s", standIn, read, err, want)
+		}
+	}
+
+	held, err := discovery.Held(t.Context(), source, []string{Files})
+	if want := map[string]string{at: line}; err != nil || !maps.Equal(held[Files], want) {
+		t.Errorf("Held = %q, %v; want %q", held[Files], err, want)
+	}
+}

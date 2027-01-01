@@ -407,3 +407,27 @@ func TestLayout(t *testing.T) {
 		t.Errorf("rendered file = %q", got)
 	}
 }
+
+// A fleet in a directory whose path means another as a pattern reads what is
+// below it, and nothing of the other.
+func TestItemsNamedAsPatterns(t *testing.T) {
+	const root = "[ab]"
+
+	source := tree.Files{
+		root + "/nodes/worker/w1/kustomization.yaml": kustomizationOf("role.yaml"),
+		root + "/nodes/worker/w1/role.yaml":          worker,
+		roleA:                                        worker,
+	}
+
+	got, err := items(t.Context(), source)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	read, err := source.Matching(t.Context(), got[root])
+	if want := []string{
+		root + "/nodes/worker/w1/kustomization.yaml", root + "/nodes/worker/w1/role.yaml",
+	}; err != nil || !slices.Equal(read, want) {
+		t.Errorf("%s reads %q, %v; want %q", root, read, err, want)
+	}
+}

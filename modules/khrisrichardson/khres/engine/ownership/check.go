@@ -440,7 +440,7 @@ func Resolve(
 
 		for _, d := range found {
 			for _, p := range o.Paths {
-				paths = append(paths, path.Join(d, p))
+				paths = append(paths, path.Join(tree.Exactly(d), p))
 			}
 		}
 

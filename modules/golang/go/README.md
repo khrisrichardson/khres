@@ -557,7 +557,7 @@ directory.
 | [`dagger check go-validate/planted`](cmd/validate/planted.go#L68)                     | fails when a check of this module misses a planted problem                      |
 | [`dagger check go-validate/replaces`](cmd/validate/replaces.go#L36)                   | fails when a replace directive in any go.mod has no reason                      |
 | [`dagger generate --generator=go-generate/fix -y`](cmd/generate/fix.go#L37)           | runs go fix in every Go module                                                  |
-| [`dagger generate --generator=go-generate/modules -y`](cmd/generate/main.go#L114)     | writes the go.mod and go.sum of each hand-written module that has none          |
+| [`dagger generate --generator=go-generate/modules -y`](cmd/generate/main.go#L115)     | writes the go.mod and go.sum of each hand-written module that has none          |
 | [`dagger generate --generator=go-generate/replaces -y`](cmd/generate/replaces.go#L30) | writes each go.mod's replaces of the repository's own modules                   |
 | [`dagger generate --generator=go-generate/tidy -y`](cmd/generate/tidy.go#L40)         | runs go mod tidy in every Go module that is not a Dagger module                 |
 | [`dagger generate --generator=go-generate/update -y`](cmd/generate/update.go#L75)     | moves every Go module's direct requirements to their newest releases            |

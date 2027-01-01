@@ -37,9 +37,16 @@ func init() {
 		StandsIn: UnreadFiles,
 		From:     []string{krmignore.File},
 		Within:   []string{everyFile},
-		Find:     unreadFiles,
+		Find:     unreadPatterns,
 		Optional: true,
 	})
+}
+
+// unreadPatterns returns the pattern of each file unreadFiles returns.
+func unreadPatterns(ctx context.Context, source tree.Tree) ([]string, error) {
+	files, err := unreadFiles(ctx, source)
+
+	return tree.EachExactly(files), err
 }
 
 // unreadFiles returns the files that UnreadFiles stands for, sorted.

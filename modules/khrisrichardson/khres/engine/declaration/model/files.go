@@ -127,7 +127,8 @@ func (f Files) Braced() []string {
 }
 
 // InDir returns f with the paths of its outputs in its module joined to dir,
-// the directory of the module that declares f.
+// the pattern of the directory of the module that declares f, as tree.Exactly
+// returns it.
 func (f Files) InDir(dir string) Files {
 	f.Outputs = slices.Clone(f.Outputs)
 	for i, o := range f.Outputs {

@@ -49,7 +49,7 @@ func items(ctx context.Context, source tree.Tree) (map[string][]string, error) {
 
 	out := make(map[string][]string, len(files))
 	for _, f := range files {
-		out[f] = []string{f}
+		out[f] = []string{tree.Exactly(f)}
 	}
 
 	return out, nil

@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"maps"
 	"slices"
+	"strings"
 	"testing"
 	"testing/fstest"
 
@@ -101,6 +102,14 @@ func TestExactly(t *testing.T) {
 		got, err := files.Matching(t.Context(), []string{tree.Exactly(name)})
 		if err != nil || !slices.Equal(got, []string{name}) {
 			t.Errorf("Exactly(%q) matches %q, %v", name, got, err)
+		}
+
+		if got := tree.Plain(tree.Exactly(name)); got != name {
+			t.Errorf("Plain(Exactly(%q)) = %q", name, got)
+		}
+
+		if got := tree.Unescaped(tree.Exactly(name)); strings.ContainsAny(got, `*?[\`) {
+			t.Errorf("Unescaped(Exactly(%q)) = %q, want none of a pattern's characters", name, got)
 		}
 	}
 }

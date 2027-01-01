@@ -180,3 +180,27 @@ func TestReadFails(t *testing.T) {
 		}
 	}
 }
+
+// A action whose path means another as a pattern reads itself alone,
+// and so does the other.
+func TestItemsNamedAsPatterns(t *testing.T) {
+	source := tree.Files{
+		"[setup]/action.yml": last, "s/action.yml": last,
+	}
+
+	got, err := items(t.Context(), source)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(got) != len(source) {
+		t.Errorf("items = %q, want one of each of %d files", got, len(source))
+	}
+
+	for file, patterns := range got {
+		read, err := source.Matching(t.Context(), patterns)
+		if err != nil || !slices.Equal(read, []string{file}) {
+			t.Errorf("%s reads %q, %v; want itself alone", file, read, err)
+		}
+	}
+}

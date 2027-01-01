@@ -62,10 +62,10 @@ func referenced(ctx context.Context, source tree.Tree) ([]string, error) {
 // of its own: its directory, and each file or directory it names, as itself
 // and as everything below it.
 func reads(dir string, k *Kustomization) []string {
-	named := k.Named(dir)
+	named := tree.EachExactly(k.Named(dir))
 
 	patterns := make([]string, 0, 1+2*len(named))
-	patterns = append(patterns, dir+"/**")
+	patterns = append(patterns, tree.Exactly(dir)+"/**")
 
 	for _, p := range named {
 		patterns = append(patterns, p, p+"/**")

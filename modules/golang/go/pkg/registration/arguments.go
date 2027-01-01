@@ -67,7 +67,7 @@ func RegistrationsWith(
 	out := make([]Registration, 0, len(registrants))
 
 	for _, r := range registrants {
-		files, err := source.Glob(ctx, path.Join(r.Dir, "*.go"))
+		files, err := source.Glob(ctx, path.Join(tree.Exactly(r.Dir), "*.go"))
 		if err != nil {
 			return nil, fmt.Errorf("list the Go files of %s: %w", r.Dir, err)
 		}

@@ -84,3 +84,21 @@ func TestFindRefuses(t *testing.T) {
 		}
 	}
 }
+
+// A package pinned in a file whose path means another as a pattern reads that
+// file, and not the other.
+func TestItemsNamedAsPatterns(t *testing.T) {
+	const at = "[ab]/env.yaml"
+
+	source := tree.Files{at: "GIT: 2.1-r0 # pin: " + git + "\n", "a/env.yaml": "name: env\n"}
+
+	got, err := items(t.Context(), source)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	read, err := source.Matching(t.Context(), got[git])
+	if err != nil || !slices.Equal(read, []string{at}) {
+		t.Errorf("%s reads %q, %v; want %s", git, read, err, at)
+	}
+}

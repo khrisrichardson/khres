@@ -84,7 +84,7 @@ func Read(ctx context.Context, source tree.Tree) (Tasks, bool, error) {
 	named := regexp.MustCompile(`(?i)^` + prefix + `-\d+(?:\.\d+)*`)
 
 	for _, k := range kept {
-		files, err := source.Glob(ctx, path.Join(c.Directory, k, "*.md"))
+		files, err := source.Glob(ctx, path.Join(tree.Exactly(path.Join(c.Directory, k)), "*.md"))
 		if err != nil {
 			return Tasks{}, false, fmt.Errorf("list the tasks in %s: %w", path.Join(c.Directory, k), err)
 		}

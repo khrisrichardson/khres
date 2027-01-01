@@ -101,7 +101,7 @@ func embeds(file, contents string) ([]string, error) {
 		}
 
 		for _, p := range patterns {
-			p = path.Join(path.Dir(file), strings.TrimPrefix(p, "all:"))
+			p = path.Join(tree.Exactly(path.Dir(file)), strings.TrimPrefix(p, "all:"))
 			out = append(out, p, p+"/**")
 		}
 	}

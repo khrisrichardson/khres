@@ -195,7 +195,7 @@ func (d *Declarations) in(ctx context.Context, dir string) (map[string][]Locatio
 		return methods, nil
 	}
 
-	files, err := d.source.Glob(ctx, strings.TrimPrefix(dir+"/*.go", "./"))
+	files, err := d.source.Glob(ctx, strings.TrimPrefix(tree.Exactly(dir)+"/*.go", "./"))
 	if err != nil {
 		return nil, err
 	}

@@ -31,7 +31,7 @@ func directories(ctx context.Context, source tree.Tree) ([]string, error) {
 
 	out := make([]string, 0, len(found))
 	for i := range found {
-		out = append(out, found[i].Module)
+		out = append(out, tree.Exactly(found[i].Module))
 	}
 
 	return out, nil

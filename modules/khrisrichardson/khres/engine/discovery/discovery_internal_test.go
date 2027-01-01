@@ -187,7 +187,7 @@ const collectionKind = "x:items"
 // items finds the items of the collection the tests register: two, whose
 // patterns overlap.
 func items(context.Context, tree.Tree) (map[string][]string, error) {
-	return map[string][]string{"a": {"a/**", shared}, "b": {"b/**", shared}}, nil
+	return map[string][]string{"a": {belowA, shared}, "b": {"b/**", shared}}, nil
 }
 
 // shared is the pattern both items of the collection the tests register read.
@@ -231,7 +231,7 @@ func TestCollectionFind(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if want := []string{"a/**", "b/**", shared}; !slices.Equal(got, want) {
+	if want := []string{belowA, "b/**", shared}; !slices.Equal(got, want) {
 		t.Errorf("Find = %q, want %q", got, want)
 	}
 }

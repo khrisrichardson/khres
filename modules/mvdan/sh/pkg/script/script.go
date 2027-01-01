@@ -96,7 +96,7 @@ func patterns(ctx context.Context, source tree.Tree) ([]string, error) {
 		}
 
 		if line, _, _ := strings.Cut(contents, "\n"); first.MatchString(line) {
-			out = append(out, file)
+			out = append(out, tree.Exactly(file))
 		}
 	}
 
@@ -121,7 +121,7 @@ func items(ctx context.Context, source tree.Tree) (map[string][]string, error) {
 
 	out := make(map[string][]string, len(files))
 	for _, f := range files {
-		out[f] = []string{f}
+		out[f] = []string{tree.Exactly(f)}
 	}
 
 	return out, nil

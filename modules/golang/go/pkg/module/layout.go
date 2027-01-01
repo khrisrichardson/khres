@@ -73,23 +73,24 @@ func GoPackagesBelow(dirs, beside []string, layout GoLayout) []string {
 			return m == dir || !within(m, dir)
 		})
 
+		// inside takes the pattern of a path, as each of beside is.
 		inside := func(p string) bool {
-			below := func(n string) bool { return within(p, n) }
+			below := func(n string) bool { return within(p, tree.Exactly(n)) }
 
-			return within(p, dir) && !slices.ContainsFunc(nested, below)
+			return within(p, tree.Exactly(dir)) && !slices.ContainsFunc(nested, below)
 		}
 		if len(nested) == 0 {
 			for _, p := range []string{GoSources, GoMods, GoSums} {
-				out = append(out, path.Join(dir, p))
+				out = append(out, path.Join(tree.Exactly(dir), p))
 			}
 		} else {
-			for _, mod := range layout.Modules {
+			for _, mod := range tree.EachExactly(layout.Modules) {
 				if inside(mod) {
 					out = append(out, path.Join(mod, "go.mod"), path.Join(mod, "go.sum"))
 				}
 			}
 
-			for _, pkg := range layout.Packages {
+			for _, pkg := range tree.EachExactly(layout.Packages) {
 				if inside(pkg) {
 					out = append(out, path.Join(pkg, "*.go"))
 				}

@@ -5,6 +5,7 @@ package kustomization
 
 import (
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery"
@@ -68,5 +69,40 @@ func TestReached(t *testing.T) {
 	})
 	if want := []string{"a", "b", "c"}; !reflect.DeepEqual(got, want) {
 		t.Errorf("reached = %q, want %q", got, want)
+	}
+}
+
+// A root in a directory whose path means another as a pattern, and a resource
+// that does, are read, and the others are not; the setting that leaves a root
+// out names it by its path.
+func TestRootsNamedAsPatterns(t *testing.T) {
+	const root, shared = "env/[ab]", "shared/[cd].yaml"
+
+	d, err := discovery.Collection(Roots)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	source := tree.Files{
+		root + "/kustomization.yaml": "resources:\n- ../../" + shared + "\n",
+		root + "/patch.yaml":         "", shared: "",
+		"env/a/patch.yaml": "", "shared/c.yaml": "",
+	}
+
+	got, err := d.Items(t.Context(), source)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	read, err := source.Matching(t.Context(), got[root])
+	if want := []string{
+		root + "/kustomization.yaml", root + "/patch.yaml", shared,
+	}; err != nil || !slices.Equal(read, want) {
+		t.Errorf("%s reads %q, %v; want %q", root, read, err, want)
+	}
+
+	left, err := LeaveOut(t.Context(), source, []string{root})
+	if err != nil || len(left) != 1 || !slices.Equal(left[0].Roots, []string{root}) {
+		t.Errorf("LeaveOut = %v, %v; want %s", left, err, root)
 	}
 }

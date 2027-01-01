@@ -51,7 +51,7 @@ func markedFiles(ctx context.Context, source tree.Tree) ([]string, error) {
 		return nil, err
 	}
 
-	found = append(found, krmignore.File, policy.File)
+	found = append(tree.EachExactly(found), krmignore.File, policy.File)
 	slices.Sort(found)
 
 	return slices.Compact(found), nil
@@ -74,7 +74,7 @@ func pinnedFiles(ctx context.Context, source tree.Tree) ([]string, error) {
 	out := []string{krmignore.File}
 	for _, m := range matches {
 		if !ignore.Ignored(m.File) {
-			out = append(out, m.File)
+			out = append(out, tree.Exactly(m.File))
 		}
 	}
 
@@ -95,7 +95,7 @@ func heldLines(ctx context.Context, source tree.Tree, files []string) (map[strin
 	for _, file := range files {
 		if file != krmignore.File {
 			out[file] = ""
-			yamls = append(yamls, file)
+			yamls = append(yamls, tree.Exactly(file))
 
 			continue
 		}

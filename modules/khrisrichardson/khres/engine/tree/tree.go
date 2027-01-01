@@ -291,6 +291,41 @@ func Exactly(name string) string {
 	return special.ReplaceAllString(name, `\$0`)
 }
 
+// EachExactly returns, for each of names, the pattern Exactly returns.
+func EachExactly(names []string) []string {
+	out := make([]string, len(names))
+	for i, name := range names {
+		out[i] = Exactly(name)
+	}
+
+	return out
+}
+
+// escaped matches a character that a backslash before it gives no meaning in a pattern.
+var escaped = regexp.MustCompile(`\\(.)`)
+
+// Plain returns the path that pattern matches, given a pattern Exactly returned. Of any
+// other pattern it returns the text with each escaped character as itself.
+func Plain(pattern string) string {
+	return escaped.ReplaceAllString(pattern, "$1")
+}
+
+// EachPlain returns, for each of patterns, the path Plain returns.
+func EachPlain(patterns []string) []string {
+	out := make([]string, len(patterns))
+	for i, pattern := range patterns {
+		out[i] = Plain(pattern)
+	}
+
+	return out
+}
+
+// Unescaped returns pattern without the characters a backslash escapes: what is left
+// holds a character with a meaning only where the pattern gives it one.
+func Unescaped(pattern string) string {
+	return escaped.ReplaceAllString(pattern, "")
+}
+
 // AtOrUnder reports whether name, a path or a pattern of paths, lies at or
 // under what one of patterns matches, as a tree's include and exclude patterns
 // match a file: by the file or by a directory above it.
