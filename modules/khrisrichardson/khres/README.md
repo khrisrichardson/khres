@@ -966,6 +966,10 @@ The rules stand in a region of the policy, after the ones people write, since a
 later rule's range replaces an earlier one's. So each states what the earlier
 ones allow too, and only ever narrows it.
 
+No two regions of one policy may limit the same pin: each would state the range
+the other has written, and so hold it to that range after the other's own has
+moved.
+
 </details>
 
 <details><summary>pkg/pins/renovate</summary>

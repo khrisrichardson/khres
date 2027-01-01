@@ -47,21 +47,20 @@ public-good instance.
 | 9   | Cache into a later run           | Tampering: a poisoned cache feeds main's build                                     | Only main's runs save caches, and a pull request's run only restores main's, so main never restores a cache a pull request wrote. Go's build cache trusts its entries, so a cache is exactly as trusted as the main run that saved it.                                                                                 |
 | 10  | Release into consumers           | Spoofing and tampering: an image not built from this source                        | Builds are reproducible and checked from scratch; images are signed keyless by a reusable workflow, and their provenance is attested by a job that runs none of the build ([reproducible builds, attested by a workflow that runs none of them](decisions/0008-reproducible-and-attested-by-an-isolated-workflow.md)). |
 | 11  | Secrets into a run               | Information disclosure: a secret in a log, a file or a layer                       | Secrets are passed as Dagger `Secret`s, which Dagger scrubs from logs and keeps out of image layers. **Gap:** nothing yet refuses a secret typed as a string, or a `Plaintext` call outside an allowlist.                                                                                                              |
-| 12  | Tool output into a parser        | Tampering and denial of service: malformed input crashes or misleads a parser      | Parsers are typed Go over syntax trees and YAML nodes. **Gap:** not every parser of external text is fuzzed yet.                                                                                                                                                                                                       |
+| 12  | Tool output into a parser        | Tampering and denial of service: malformed input crashes or misleads a parser      | Parsers are typed Go over syntax trees and YAML nodes, and fuzz tests give the parsers of external text malformed input. **Gap, accepted:** nothing asks a new parser for one.                                                                                                                                         |
 | 13  | The Dagger engine and CLI        | Spoofing: an engine or CLI not built by Dagger                                     | **Gap, accepted.** Dagger signs neither. Both are pinned by digest and checksum, so they are immutable, but nothing verifies who built them ([the gaps](gaps.md)).                                                                                                                                                     |
-| 14  | A local `dagger generate`        | Tampering: Dagger applies a changeset without the ownership check                  | **Gap.** Only a reconcile checks changesets against declarations. A plain `dagger generate -y` applies what the generator returns; its staleness check catches the result only when the check next runs.                                                                                                               |
+| 14  | A local `dagger generate`        | Tampering: Dagger applies a changeset without the ownership check                  | Each generator of this repository refuses a changeset outside its declared outputs, however it runs, and the `daggerkind` linter refuses one that does not hold itself to them. A reconcile checks each again, against every generator's declarations.                                                                 |
 | 15  | Pull request into its own checks | Elevation: a change grants itself what a check refuses, by an allow list or a rule | **Gap.** Allow lists, signature rules and settings are read from the tree that is judged. Until they are read from the protected base, a person has to review each change to them.                                                                                                                                     |
 
 ## Gaps
 
-| Boundary | Gap                                                 | Issue                                                       |
-| :------- | :-------------------------------------------------- | :---------------------------------------------------------- |
-| 7        | Network access is declared, not enforced            | [#205](https://github.com/khrisrichardson/khres/issues/205) |
-| 11       | Secrets as strings and stray `Plaintext` calls      | [#201](https://github.com/khrisrichardson/khres/issues/201) |
-| 12       | Unfuzzed parsers                                    | [#162](https://github.com/khrisrichardson/khres/issues/162) |
-| 13       | Unsigned Dagger engine and CLI                      | accepted until Dagger signs them; see [the gaps](gaps.md)   |
-| 14       | A plain `dagger generate` skips the ownership check | [#206](https://github.com/khrisrichardson/khres/issues/206) |
-| 15       | A check's allow lists come from the judged change   | [#521](https://github.com/khrisrichardson/khres/issues/521) |
+| Boundary | Gap                                               | Issue                                                       |
+| :------- | :------------------------------------------------ | :---------------------------------------------------------- |
+| 7        | Network access is declared, not enforced          | [#205](https://github.com/khrisrichardson/khres/issues/205) |
+| 11       | Secrets as strings and stray `Plaintext` calls    | [#201](https://github.com/khrisrichardson/khres/issues/201) |
+| 12       | A new parser without a fuzz test                  | accepted: no check can tell what parses external text       |
+| 13       | Unsigned Dagger engine and CLI                    | accepted until Dagger signs them; see [the gaps](gaps.md)   |
+| 15       | A check's allow lists come from the judged change | [#521](https://github.com/khrisrichardson/khres/issues/521) |
 
 ## Keeping this current
 

@@ -18,6 +18,16 @@ Dagger secret. So the password is on no command line, and no registry has to
 answer. [`cosign`](../../sigstore/cosign) and [`syft`](../../anchore/syft) take
 the file with `with-docker-config`.
 
+A check takes it as a setting, `dockerConfig`, and wants the logins in the file
+itself. Docker often keeps them in a credential helper instead, a program named
+in `credsStore`. This setting asks that program for the login of each registry
+that it names, and writes no file:
+
+```toml
+[modules.cosign-validate.settings]
+dockerConfig = '''cmd://for registry in ghcr.io registry.example.com; do echo "$registry" | docker-credential-pass get; done | jq -s 'map({(.ServerURL): {auth: "\(.Username):\(.Secret)" | @base64}}) | {auths: add}' '''
+```
+
 ## Running it
 
 <!-- BEGIN running -->
