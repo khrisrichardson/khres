@@ -31,8 +31,15 @@ func (v *verifier) pins(
 		return nil, nil, err
 	}
 
-	if len(refs) == 0 {
-		return nil, nil, errors.New("no image is pinned; the search must be wrong")
+	assets, err := policy.ReleaseAssets(all)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	archives := policy.Archives(all)
+
+	if len(refs)+len(assets)+len(archives) == 0 {
+		return nil, nil, errors.New("no image or file is pinned; the search must be wrong")
 	}
 
 	// add records what verifying uri returned, by otherwise when its rule
@@ -62,17 +69,12 @@ func (v *verifier) pins(
 		}
 	}
 
-	assets, err := policy.ReleaseAssets(all)
-	if err != nil {
-		return nil, nil, err
-	}
-
 	for i := range assets {
 		errs = append(errs, add(outcome.KindDownload, assets[i].URL(), ruleRejects,
 			v.release(ctx, rules, &assets[i])))
 	}
 
-	for _, source := range policy.Archives(all) {
+	for _, source := range archives {
 		errs = append(errs, add(outcome.KindDownload, "https://"+source, ruleArchiveSkip,
 			archive(rules, source)))
 	}

@@ -149,7 +149,7 @@ func (r *CosignValidate) ImageRejection(ctx context.Context, source *Directory, 
 //
 // Its receipt examines each check, and finds each control that did not end as it
 // must.
-func (r *CosignValidate) Planted() *Check { // cosign-validate (../../planted.go:52:1)
+func (r *CosignValidate) Planted() *Check { // cosign-validate (../../planted.go:53:1)
 	q := r.query.Select("planted")
 
 	return new(Check).WithGraphQLQuery(q)

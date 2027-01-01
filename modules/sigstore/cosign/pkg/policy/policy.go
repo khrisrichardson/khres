@@ -534,7 +534,8 @@ func ReleaseAssets(pins []marker.Pin) ([]asset.Asset, error) {
 		if !ok {
 			if unread(p) {
 				errs = append(errs, fmt.Errorf("%s: line %d: %s says no address a rule can govern: "+
-					"write it pkg:generic/<file>?download_url=https://<host>/<path>",
+					"write it pkg:generic/<file>?download_url=https://<host>/<path>, or "+
+					"pkg:github/<owner>/<repo>?file_name=<file> for a file of a GitHub release",
 					p.File, p.Line, p.Written))
 			}
 
@@ -556,10 +557,19 @@ func ReleaseAssets(pins []marker.Pin) ([]asset.Asset, error) {
 	return assets, errors.Join(errs...)
 }
 
-// unread reports whether a sha256 fixes p, as it does only a file or an image, and
-// p is neither an image nor a file that Archives names.
+// unread reports whether p is of a file that Archives doesn't name: a generic
+// package that isn't a commit of a Git repository, or what a sha256 fixes of a GitHub
+// one. A package of any other type, as pkg:pypi, is neither a file nor an image, so
+// it is not unread.
 func unread(p *marker.Pin) bool {
-	if p.Algorithm != "sha256" || isImage(p) {
+	fixed := p.Algorithm == "sha256"
+
+	switch {
+	case strings.HasPrefix(p.Purl, "pkg:generic/"):
+		if !fixed && strings.Contains(p.Purl, "vcs_url=") {
+			return false
+		}
+	case !fixed || !strings.HasPrefix(p.Purl, "pkg:github/"):
 		return false
 	}
 
