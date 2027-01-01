@@ -39,9 +39,9 @@ var pathsFiles = paths.Files
 // it, nor is one of a module pinned from another repository, which holds it to
 // the paths of its own. What a module's constructor is given is not judged, since not every
 // function reads it. Its receipt examines each literal path the declarations name, each file the
-// functions are given and each declarations.yaml, and finds each that is not as it must be. It
-// notes each check that a declarations.yaml beside its module leaves out, which every change
-// runs.
+// functions are given and each declarations.yaml, or dagger.toml where there is none of these, and
+// finds each that is not as it must be. It notes each check that a declarations.yaml beside its
+// module leaves out, which every change runs.
 // +check
 func (*Reconcile) Paths(ctx context.Context, ws *dagger.Workspace) error {
 	source := pathsFiles.Source(ws)
@@ -105,6 +105,7 @@ func (*Reconcile) Paths(ctx context.Context, ws *dagger.Workspace) error {
 			return err
 		}
 
+		paths.AddConfig(judgment, directories)
 		outcome.Reported(run, outcome.KindDirectory, directories...)
 		judgment.Record(run)
 

@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/checks"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration/model"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/discovery"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership"
@@ -40,6 +41,22 @@ func TestMain(m *testing.M) {
 		},
 	})
 	m.Run()
+}
+
+// A judgment that holds nothing examines the workspace's configuration, and any other is left.
+func TestAddConfig(t *testing.T) {
+	for name, tc := range map[string]struct{ examined, directories, want []string }{
+		"nothing":     {nil, nil, []string{declaration.Config}},
+		"a file":      {[]string{"a"}, nil, []string{"a"}},
+		"a directory": {nil, []string{"docs"}, nil},
+	} {
+		judgment := &checks.Judgment{Examined: tc.examined}
+		paths.AddConfig(judgment, tc.directories)
+
+		if !slices.Equal(judgment.Examined, tc.want) {
+			t.Errorf("%s: examined %q, want %q", name, judgment.Examined, tc.want)
+		}
+	}
 }
 
 // A function that Dagger gives a file its declaration leaves out is found at the file, however

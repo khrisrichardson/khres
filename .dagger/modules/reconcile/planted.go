@@ -47,7 +47,7 @@ var plantedFiles = declaration.Files{Inputs: []string{declaration.Config}}
 // has it as a client must be found out of date, and code that no change reaches only by
 // a reconcile of everything. An SDK that recorded clients or directories another way
 // could have a reconcile leave out what a change reaches, which reads as code that is up
-// to date.
+// to date. A workspace that records no such SDK has no such code, and this leaves it out.
 //
 // Its receipt examines each of those checks, and finds each control that did not end as
 // it must.
@@ -164,6 +164,13 @@ func conflictsControls(check workspaceCheck) []control.Control {
 			}),
 		},
 		{
+			Check: conflictsCheck, Input: "a generator that writes no file there is",
+			Want: outcome.Clean, At: declaration.Config,
+			Run: check.on(planted{
+				functions: generatorNamed("first"), files: writes("first", "*.none"),
+			}),
+		},
+		{
 			Check: conflictsCheck, Input: "a generator that declares nothing",
 			Want: outcome.CouldNotRun, Says: "declare no Files",
 			Run: check.on(planted{functions: two, files: writes("first", plantedFile)}),
@@ -260,6 +267,11 @@ func pathsControls(check workspaceCheck) []control.Control {
 			Check: pathsCheck, Input: "a check that reads a file that is there",
 			Want: outcome.Clean, At: plantedFile,
 			Run: check.on(planted{functions: checkRead, files: reads(plantedFile)}),
+		},
+		{
+			Check: pathsCheck, Input: "a check that names no one file",
+			Want: outcome.Clean, At: declaration.Config,
+			Run: check.on(planted{functions: checkRead, files: reads("*.txt")}),
 		},
 		{
 			Check: pathsCheck, Input: "a name in a file of data that is no function's",

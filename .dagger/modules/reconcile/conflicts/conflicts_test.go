@@ -34,7 +34,8 @@ func writes(glob string) model.Files {
 	}}}
 }
 
-// Judge examines each file a generator claims, and finds each that two claim, at it.
+// Judge examines each file a generator claims, and finds each that two claim, at it. It
+// examines the workspace's configuration where none claims a file.
 func TestJudge(t *testing.T) {
 	const first, second, one = "a.txt", "b.txt", "m/one"
 
@@ -57,6 +58,10 @@ func TestJudge(t *testing.T) {
 				URI: second, Rule: "claims-conflict",
 				Message: "m/one and m/two both write b.txt whole",
 			}},
+		},
+		"no generator": {nil, []string{declaration.Config}, nil},
+		"none of a generator's files there": {
+			ownership.Declarations{one: writes("*.go")}, []string{declaration.Config}, nil,
 		},
 	} {
 		got, err := conflicts.Judge(t.Context(), source, tc.generators)
