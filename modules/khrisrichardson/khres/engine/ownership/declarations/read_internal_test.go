@@ -171,7 +171,10 @@ func TestDeclared(t *testing.T) {
 
 	want := ownership.Declarations{
 		xPins: {
-			Inputs:  []string{"**/*.yaml", "x/**", "y/**", model.Config, "**/dagger-module.toml"},
+			Inputs: []string{
+				"**/*.yaml", "x/**", "y/**", model.Config, "**/dagger-module.toml",
+				"**/" + model.DataFile,
+			},
 			Network: true,
 			Outputs: []model.Output{{
 				Kind: model.Shared, Paths: []string{"**/*.yaml"}, Part: model.Field("image"),

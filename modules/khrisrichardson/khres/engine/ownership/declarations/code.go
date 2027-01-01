@@ -30,7 +30,7 @@ const manifest = "dagger-module.toml"
 // change to what it reads does. An SDK's generator, which is Dagger's, is
 // built from nothing here. A module from elsewhere is built from what its pin
 // in dagger.toml names, so it is built from dagger.toml: a change to the pin
-// is a change to it.
+// is a change to it. So is a change to the DataFile that states what it reads and writes.
 //
 // It leaves out the modules a generator's own uses as clients, which
 // ClientCode returns: generators run in an order in which each follows what it
@@ -86,6 +86,16 @@ func codeOfNames(
 		return nil, err
 	}
 
+	given, err := data(ctx, source, model.DataFile)
+	if err != nil {
+		return nil, err
+	}
+
+	declares, err := dataOf(ctx, source, p.inSource, given)
+	if err != nil {
+		return nil, err
+	}
+
 	uses := map[string][]string{}
 
 	var here []string
@@ -111,10 +121,25 @@ func codeOfNames(
 
 			out[name] = append(out[name], byDir[m]...)
 		}
+
+		if of, ok := declares[name]; ok {
+			out[name] = append(out[name], tree.Exactly(of.file))
+		}
 	}
 
 	for name := range p.pinned {
 		out[name] = []string{model.Config}
+
+		module, fn, _ := strings.Cut(name, "/")
+
+		of, err := statedFor(given, module+"/", fn)
+		if err != nil {
+			return nil, err
+		}
+
+		if of != nil {
+			out[name] = append(out[name], of.file)
+		}
 	}
 
 	return out, nil
@@ -159,7 +184,8 @@ func ModuleCode(ctx context.Context, source tree.Tree) (map[string][]string, err
 
 // codeOf returns the patterns of the code of the module in each of dirs, by
 // its directory, as the registered SDKs say, with each stand-in among what
-// they say found in source, and what they find outside the directory.
+// they say found in source, and what they find outside the directory. A module of an SDK
+// that none of them is has every file of its directory.
 func codeOf(ctx context.Context, source tree.Tree, dirs []string) (map[string][]string, error) {
 	if err := RefusedBuiltins(); err != nil {
 		return nil, err
@@ -168,6 +194,11 @@ func codeOf(ctx context.Context, source tree.Tree, dirs []string) (map[string][]
 	code := builtCode()
 
 	found, err := discovery.Discover(ctx, source, code)
+	if err != nil {
+		return nil, err
+	}
+
+	unknown, err := unknownLanguage(ctx, source)
 	if err != nil {
 		return nil, err
 	}
@@ -198,7 +229,35 @@ func codeOf(ctx context.Context, source tree.Tree, dirs []string) (map[string][]
 			return nil, err
 		}
 
+		if slices.Contains(unknown, dir) {
+			beyond = append(beyond, path.Join(tree.Exactly(dir), "**"))
+		}
+
 		out[dir] = modulePatterns(dir, code, found, slices.Concat(includes, beyond))
+	}
+
+	return out, nil
+}
+
+// unknownLanguage returns the directories of the modules of source that state an SDK, none of
+// them registered: nothing says which of its files such a module is built from, so it is taken
+// to be built from each.
+func unknownLanguage(ctx context.Context, source tree.Tree) ([]string, error) {
+	var out []string
+
+	for i, sdk := range slices.Sorted(maps.Keys(builtins)) {
+		others, err := daggertoml.ModulesOfOthers(ctx, source, sdk)
+		if err != nil {
+			return nil, err
+		}
+
+		if i == 0 {
+			out = others
+
+			continue
+		}
+
+		out = slices.DeleteFunc(out, func(dir string) bool { return !slices.Contains(others, dir) })
 	}
 
 	return out, nil

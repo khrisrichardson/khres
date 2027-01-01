@@ -362,6 +362,29 @@ from, as the SDKs RegisterBuiltin registers say. It reads the workspace through
 a tree.Tree, with no Dagger in it; its directory package reads a Dagger
 Directory, and the functions Dagger lists, through it.
 
+A module in any language can state what its functions read and write as data, in
+a declarations.yaml beside its manifest, and a workspace can state it beside its
+dagger.toml for a module that it can't edit, with each name as
+\<module>/\<function>. The fields are those of the declaration package's Files
+and Output, and declarations.schema.json has them all. An output with a part
+shares its files, and one without owns them whole:
+
+```text
+functions:
+  lint:
+    inputs: ["**/*.py"]
+  docs:
+    inputs: ["src/**/*.py"]
+    outputs:
+    - paths: [README.md]
+      part: {kind: Regions, arguments: [api]}
+```
+
+Nothing holds such a function to the inputs stated for it, as a Go module's is
+by reading through its Files: a check that reads a file they leave out is not
+run for a change to it. A module in a language whose SDK no package registers is
+taken to be built from every file of its directory.
+
 It calls a Part constructor a declaration names by the registration the
 declaration model holds, takes an SDK from its own registry, and finds each
 stand-in an SDK's code names through the discovery package's, so it rests on no
