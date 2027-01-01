@@ -79,6 +79,13 @@ type Entrypoint implements ModuleEntrypoint {
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("discoveries.go", 42, 51))
         )
         .withFunction(
+          function("DocumentedInstalls", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
+            .withDescription("DocumentedInstalls fails when a Markdown file shows how to install a module with no commit.\n\nA module is pinned by a commit. Whoever copies an install without one follows the main\nbranch, and gets each change on the day it lands. It reads the source of a dagger.toml's\nmodule that is one of this repository, and what dagger install is given. Each has to end in\na full commit or in a variable for one. A module in the workspace itself has none.\n\nIts receipt examines each Markdown file that shows an install, and finds each with none,\nwith its line.")
+            .withSourceMap(sourceMap("documented_installs.go", 28, 1))
+            .withCheck
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("documented_installs.go", 28, 58))
+        )
+        .withFunction(
           function("Elsewhere", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Elsewhere fails when a tool module builds another release for macOS than it installs on Linux.\n\nIt fails too when it could not read a record or a pin.\n\nWolfi has packages for Linux alone, so a module that installs one also builds the\nsame release from source, for a host that runs macOS. The package's pin in\npinned.go is the one that moves, and generate/installs writes the source of that\nrelease in the module's tool.yaml. So a pin that moved without it leaves two hosts\nwith two versions of one CLI, which this finds with no network.\n\nIts receipt examines each tool module's record, and finds each whose build is of\nanother release than its pin names, or is not written yet.")
             .withSourceMap(sourceMap("elsewhere.go", 34, 1))

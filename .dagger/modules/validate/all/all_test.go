@@ -56,6 +56,7 @@ func TestChecks(t *testing.T) {
 	}{
 		"clean": {nil, map[string]outcome.Outcome{
 			"validate commands": outcome.CouldNotRun, "validate frameworks": outcome.CouldNotRun,
+			"validate documented-installs":    outcome.CouldNotRun,
 			"validate elsewhere":              outcome.CouldNotRun,
 			"validate goroutine-leaks":        outcome.Clean,
 			"validate layout":                 outcome.Clean,
@@ -65,8 +66,10 @@ func TestChecks(t *testing.T) {
 			module + "/hand.go": "package main\n", "modules/c/d/go.mod": "module d\n",
 			"modules/c/d/d.go":      "package d\n\nfunc d() { go d() }\n",
 			"modules/c/d/d_test.go": "package d\n",
+			"modules/c/README.md":   "dagger install \"$at/c/d\"\n",
 		}, map[string]outcome.Outcome{
 			"validate commands": outcome.CouldNotRun, "validate frameworks": outcome.CouldNotRun,
+			"validate documented-installs":    outcome.Findings,
 			"validate elsewhere":              outcome.CouldNotRun,
 			"validate goroutine-leaks":        outcome.Findings,
 			"validate layout":                 outcome.Findings,

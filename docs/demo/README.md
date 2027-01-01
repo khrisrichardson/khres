@@ -139,11 +139,12 @@ dagger check -W github.com/siderolabs/kres -m ./modules/golangci/golangci-lint/c
 dagger call gofumpt --source=https://github.com/siderolabs/kres --args=-l,. check
 ```
 
-To adopt a check, a repository names its module in a `dagger.toml` of its own:
+To adopt a check, a repository names its module in a `dagger.toml` of its own,
+at a release's commit, here that of v0.4.0:
 
 ```toml
 [modules.golangci-lint-validate]
-source = "github.com/khrisrichardson/khres/modules/golangci/golangci-lint/cmd/validate"
+source = "github.com/khrisrichardson/khres/modules/golangci/golangci-lint/cmd/validate@66f968e98c394a37127fcc5afc506f8bcebe6367"
 ```
 
 ## Fuzzing
