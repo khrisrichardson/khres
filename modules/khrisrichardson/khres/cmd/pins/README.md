@@ -25,16 +25,17 @@ unit of systemd, or a direct requirement of a `go.mod`.
 
 <!-- BEGIN checks -->
 
-<details><summary>7 checks</summary>
+<details><summary>8 checks</summary>
 
-| Check                                         | What it does                                                                              |
-| :-------------------------------------------- | :---------------------------------------------------------------------------------------- |
-| [`pins/advisories-age`](advisoriesage.go#L54) | AdvisoriesAge fails when advisories.json was written more than 14 days ago                |
-| [`pins/held-fixes`](heldfixes.go#L80)         | HeldFixes fails when update-policy.yaml keeps a pin from the fix of a known vulnerability |
-| [`pins/markers`](markers.go#L41)              | Markers fails when a pin's marker cannot be read                                          |
-| [`pins/planted`](planted.go#L58)              | Planted fails when a check of this module misses a planted problem                        |
-| [`pins/update-policy`](updatepolicy.go#L65)   | UpdatePolicy fails when update-policy.yaml has a rule that no pin or requirement matches  |
-| `<generator>/stale`                           | Fails when the generator would change a committed file                                    |
+| Check                                               | What it does                                                                              |
+| :-------------------------------------------------- | :---------------------------------------------------------------------------------------- |
+| [`pins/advisories-age`](advisoriesage.go#L54)       | AdvisoriesAge fails when advisories.json was written more than 14 days ago                |
+| [`pins/advisories-edited`](advisoriesedited.go#L75) | AdvisoriesEdited fails when advisories.json says what no source of advisories did         |
+| [`pins/held-fixes`](heldfixes.go#L80)               | HeldFixes fails when update-policy.yaml keeps a pin from the fix of a known vulnerability |
+| [`pins/markers`](markers.go#L41)                    | Markers fails when a pin's marker cannot be read                                          |
+| [`pins/planted`](planted.go#L58)                    | Planted fails when a check of this module misses a planted problem                        |
+| [`pins/update-policy`](updatepolicy.go#L65)         | UpdatePolicy fails when update-policy.yaml has a rule that no pin or requirement matches  |
+| `<generator>/stale`                                 | Fails when the generator would change a committed file                                    |
 
 </details>
 
@@ -940,3 +941,20 @@ that goes by the day. It fails when the committed file was written more than 14
 days ago, which means that two weekly upgrades in a row did not land. It reads
 only the file, so it is for a scheduled run, before anything there writes the
 file again.
+
+Those checks take the file at its word, and a forge folds it away as generated.
+`advisories-edited` finds an edit of it. It asks each source again about every
+package that the workspace pins and locks, and fails when the file says what no
+source did: a record is missing or is no record, a range ends elsewhere, or a
+fix that was out is said not to be. What changed after the file was written is
+no edit, and a note of the receipt names each instead, for as long as the file
+is at most 14 days old: its day is its own word. osv.dev dates its records, and
+the registries their releases. Wolfi's security database dates no fix, so one
+that it alone lists is in a note too, even when somebody took it out.
+
+The check reads the network, so a change is judged by it only when it touches
+the file, a pin, a lock or `update-policy.yaml`. When a source doesn't answer it
+ends as "could not run". A file that an older release of `advisories` wrote can
+differ in its form, and fails: write it again. A registry or module proxy that
+`update-policy.yaml` has read in place of a public one is asked instead of it,
+and a note of the receipt names each, for a reviewer to judge.

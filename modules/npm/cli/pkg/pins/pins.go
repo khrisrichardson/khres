@@ -48,6 +48,7 @@ func init() {
 		Locks:       lock.Files,
 		Locked:      locked,
 		Fetch:       known.Fetch,
+		Differs:     known.Differs,
 		RaiseWithin: known.RaiseWithin,
 	})
 	apply.RegisterVersions("pkg:npm/", standing(&registry.Registry{}))
@@ -178,6 +179,7 @@ func releases(
 		for version, published := range doc.Versions {
 			out = append(out, marked.Release{
 				Version: version, Withdrawn: published.Deprecated != "",
+				Published: doc.Time[version],
 			})
 		}
 

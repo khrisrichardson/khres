@@ -68,6 +68,24 @@ func (p *Pins) Advisories(
 		return nil, fmt.Errorf("find the pins: %w", err)
 	}
 
+	pinned := treedirectory.Tree{Directory: source}
+
+	asking, err := p.asking(ctx, pinned)
+	if err != nil {
+		return nil, err
+	}
+
+	contents, err := advisories.Write(asking, fetch.RetryClient, pinned)
+	if err != nil {
+		return nil, err
+	}
+
+	return treedirectory.Edit(ctx, source, tree.Edits{tree.Write(advisoriesFile, string(contents))})
+}
+
+// asking returns ctx in which the sources of advisories read the packages of source from the
+// registries that its update policy names, with the logins and certificates p was given.
+func (p *Pins) asking(ctx context.Context, source tree.Tree) (context.Context, error) {
 	tokens, err := p.npmTokens(ctx)
 	if err != nil {
 		return nil, err
@@ -77,19 +95,11 @@ func (p *Pins) Advisories(
 		return nil, err
 	}
 
-	pinned := treedirectory.Tree{Directory: source}
-
-	asking, err := withRegistries(ctx, pinned)
-	if err != nil {
+	if ctx, err = withRegistries(ctx, source); err != nil {
 		return nil, err
 	}
 
-	contents, err := advisories.Write(settings.With(asking, tokens.Tokens), fetch.RetryClient, pinned)
-	if err != nil {
-		return nil, err
-	}
-
-	return treedirectory.Edit(ctx, source, tree.Edits{tree.Write(advisoriesFile, string(contents))})
+	return settings.With(ctx, tokens.Tokens), nil
 }
 
 // withRegistries returns ctx in which what reads a package reads it from the registry, or

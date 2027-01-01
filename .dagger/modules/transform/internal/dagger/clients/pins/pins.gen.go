@@ -69,6 +69,34 @@ func (r *Pins) AdvisoriesAge(ws *Workspace) *Check { // pins (../../advisoriesag
 	return new(Check).WithGraphQLQuery(q)
 }
 
+// AdvisoriesEdited fails when advisories.json says what no source of advisories did.
+//
+// HeldFixes, Floors and the checks of vuln-validate take that file at its word. A record that
+// someone deletes from it, or whose fix they change, would hide a vulnerability from each, in
+// a generated file that a reviewer is not shown. So this asks each source again about every
+// package that the workspace pins and locks, and compares.
+//
+// What a source has changed since the day the file names is no edit, so a note of the receipt
+// names each instead, and Advisories writes it. Such a change is excused for 14 days, as
+// AdvisoriesAge has it, and fails in an older file: the day is the file's own word. Osv.dev
+// dates its records, and a registry its releases. Wolfi's security database dates none of its
+// own, so a fix that it alone lists is in a note too, whoever took it out of the file.
+//
+// A registry or module proxy that update-policy.yaml names in place of a public one is asked
+// in its place. A note of the receipt names each, since a change that edits both files could
+// have one say what it edited in the other.
+//
+// It reads the network, so it can fail when a source does not answer: it could not run then,
+// nor without the file, nor when the file names a day still to come. A file that an older
+// release of Advisories wrote in another form fails: write it again.
+func (r *Pins) AdvisoriesEdited(ws *Workspace) *Check { // pins (../../advisoriesedited.go:75:1)
+	assertNotNil("ws", ws)
+	q := r.query.Select("advisoriesEdited")
+	q = q.Arg("ws", ws)
+
+	return new(Check).WithGraphQLQuery(q)
+}
+
 // Apply moves the workspace's pins to the versions a lookup report offers.
 //
 // The report is Renovate's report.json, with each package named by its purl, as

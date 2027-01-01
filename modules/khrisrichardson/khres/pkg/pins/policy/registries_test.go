@@ -154,3 +154,24 @@ func TestPolicy_Unmatched_Registries(t *testing.T) {
 		}
 	}
 }
+
+// The registries that stand in for the public ones are named once each, in order.
+func TestPolicy_Registries(t *testing.T) {
+	rules := read(t, from+ofNpm+atNpm+"- description: why\n"+ofCrates+atCrates+
+		"- description: a scope\n"+ofNpm+"  matchDepNames: ['pkg:npm/@team/**']\n"+atNpm+
+		"- description: a range\n"+ofApk+"  allowedVersions: '*'\n")
+
+	want := []string{"crate from " + crateMirror, "npm from " + npmMirror}
+	if got := rules.Registries(); !slices.Equal(got, want) {
+		t.Errorf("Registries = %q, want %q", got, want)
+	}
+
+	proxied := read(t, "env: {GOPROXY: 'https://proxy.golang.org,go.example.com/,direct'}\n")
+	if got := proxied.Registries(); !slices.Equal(got, []string{"go from https://go.example.com"}) {
+		t.Errorf("Registries of module proxies = %q, want the one that is not public", got)
+	}
+
+	if got := read(t, "").Registries(); got != nil {
+		t.Errorf("Registries of no rules = %q, want none", got)
+	}
+}

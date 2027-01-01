@@ -12,6 +12,7 @@ import (
 
 	packageurl "github.com/package-url/packageurl-go"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/hosts"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 )
 
@@ -70,6 +71,41 @@ func (p *Policy) RegistryFor(purl string) (address string, ok bool) {
 	}
 
 	return address, address != ""
+}
+
+// publicProxy is the module proxy that Go reads modules from when nothing says otherwise.
+const publicProxy = "https://" + hosts.GoProxy
+
+// Registries returns each registry that p has packages read from in place of the public one,
+// as its datasource and its address, "npm from https://npm.example.com/mirror", in order, and
+// so each module proxy, "go from https://proxy.example.com". None has a login, which Read
+// refuses.
+func (p *Policy) Registries() []string {
+	var out []string
+
+	for i := range p.PackageRules {
+		r := &p.PackageRules[i]
+		if r.RegistryURLs == nil {
+			continue
+		}
+
+		// Read refused what registry cannot read.
+		if address, err := r.registry(); err == nil {
+			out = append(out, r.MatchDatasources[0]+" from "+address)
+		}
+	}
+
+	// Read refused what ModuleProxies cannot read, but an empty one, which is the public proxy.
+	proxies, _ := ModuleProxies(p.Env.GoProxy)
+	for _, proxy := range proxies {
+		if proxy.Address != "" && proxy.Address != publicProxy {
+			out = append(out, "go from "+proxy.Address)
+		}
+	}
+
+	slices.Sort(out)
+
+	return slices.Compact(out)
 }
 
 // registry returns the address of the registry that r has its packages read from. An error

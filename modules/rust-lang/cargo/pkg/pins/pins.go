@@ -44,6 +44,7 @@ func init() {
 		Pinned:      known.Packages.Pinned,
 		Fetch:       known.Fetch,
 		Brings:      known.Brings,
+		Differs:     known.Differs,
 		RaiseWithin: known.RaiseWithin,
 	})
 	apply.RegisterVersions(purls, standing(&provider.Index{}))
@@ -121,7 +122,7 @@ func releases(
 	return func(ctx context.Context, name string) ([]marked.Release, error) {
 		at, _ := indexOf(ctx, from, name)
 
-		yanked, err := at.Versions(ctx, name)
+		versions, err := at.Versions(ctx, name)
 		if errors.Is(err, fetch.ErrNotFound) {
 			return nil, nil
 		}
@@ -130,9 +131,11 @@ func releases(
 			return nil, err
 		}
 
-		out := make([]marked.Release, 0, len(yanked))
-		for version, withdrawn := range yanked {
-			out = append(out, marked.Release{Version: version, Withdrawn: withdrawn})
+		out := make([]marked.Release, 0, len(versions))
+		for version, published := range versions {
+			out = append(out, marked.Release{
+				Version: version, Withdrawn: published.Yanked, Published: published.At,
+			})
 		}
 
 		return out, nil

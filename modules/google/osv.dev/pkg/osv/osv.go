@@ -533,11 +533,13 @@ func (p Package) at(version string) Package {
 // vulnerability. Upstream are those of the vulnerabilities that a distribution's record,
 // such as one of Wolfi's, is about.
 type Vulnerability struct {
-	ID       string     `json:"id"`
-	Modified string     `json:"modified,omitempty"`
-	Aliases  []string   `json:"aliases,omitempty"`
-	Upstream []string   `json:"upstream,omitempty"`
-	Affected []Affected `json:"affected"`
+	ID       string `json:"id"`
+	Modified string `json:"modified,omitempty"`
+	// Withdrawn is when osv.dev withdrew the record, or "" while it stands.
+	Withdrawn string     `json:"withdrawn,omitempty"`
+	Aliases   []string   `json:"aliases,omitempty"`
+	Upstream  []string   `json:"upstream,omitempty"`
+	Affected  []Affected `json:"affected"`
 }
 
 // affects reports whether v names p's version, or a range of v includes it.
@@ -554,8 +556,8 @@ func (v *Vulnerability) affects(p Package) bool {
 // strings, once each: released or not.
 func (v *Vulnerability) fixedAt(p Package) []string { return v.fixes(p, Event.fix) }
 
-// fixes returns what of returns of each event of v's ranges of p's package, but for "",
-// sorted as strings, once each.
+// fixes returns what of returns of each event of v's ranges of versions of p's package, but
+// for "", sorted as strings, once each. A commit is no version to move to.
 func (v *Vulnerability) fixes(p Package, of func(Event) string) []string {
 	var versions []string
 
@@ -565,6 +567,10 @@ func (v *Vulnerability) fixes(p Package, of func(Event) string) []string {
 		}
 
 		for _, r := range a.Ranges {
+			if !r.versions() {
+				continue
+			}
+
 			for _, e := range r.Events {
 				if version := of(e); version != "" {
 					versions = append(versions, version)
@@ -635,7 +641,7 @@ func (e Event) FixedBy(release string) Event {
 // version order, opened the range rather than closing it. A range osv.dev
 // orders by git commit, not by version, affects no version here.
 func (r *Range) affects(version string) bool {
-	if r.Type != "SEMVER" && r.Type != "ECOSYSTEM" {
+	if !r.versions() {
 		return false
 	}
 
@@ -665,6 +671,9 @@ func (r *Range) affects(version string) bool {
 
 	return in
 }
+
+// versions reports whether r is a range of versions, not of commits.
+func (r *Range) versions() bool { return r.Type == "SEMVER" || r.Type == "ECOSYSTEM" }
 
 // release returns the version to move to for e, or "" for none.
 func (e Event) release() string { return e.Fixed }
@@ -800,6 +809,10 @@ func send(
 	data, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
 	if err != nil {
 		return fmt.Errorf("osv: read %s: %w", address, err)
+	}
+
+	if resp.StatusCode == http.StatusNotFound {
+		return fmt.Errorf("osv: %s: %w", address, ErrUnknown)
 	}
 
 	if resp.StatusCode != http.StatusOK {

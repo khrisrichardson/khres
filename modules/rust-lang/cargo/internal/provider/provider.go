@@ -101,22 +101,30 @@ func (x *Index) List(ctx context.Context, c *v1alpha1.Crate) ([]*Metadata, error
 // such crate.
 func (x *Index) Yanked(ctx context.Context, name, version string) (yanked, ok bool, err error) {
 	versions, err := x.Versions(ctx, name)
-	yanked, ok = versions[version]
+	had, ok := versions[version]
 
-	return yanked, ok, err
+	return had.Yanked, ok, err
 }
 
-// Versions returns every version that the index has of the crate name, each with whether
-// its owners withdrew it. Its error is fetch.ErrNotFound when the index has no such crate.
-func (x *Index) Versions(ctx context.Context, name string) (map[string]bool, error) {
+// Version is a version that the index has of a crate.
+type Version struct {
+	// Yanked is whether its owners withdrew it.
+	Yanked bool
+	// At is when it was published, or the zero time when the index doesn't say.
+	At time.Time
+}
+
+// Versions returns every version that the index has of the crate name. Its error is
+// fetch.ErrNotFound when the index has no such crate.
+func (x *Index) Versions(ctx context.Context, name string) (map[string]Version, error) {
 	entries, err := x.entries(ctx, name)
 	if err != nil {
 		return nil, err
 	}
 
-	versions := make(map[string]bool, len(entries))
+	versions := make(map[string]Version, len(entries))
 	for _, e := range entries {
-		versions[e.Version] = e.Yanked
+		versions[e.Version] = Version{Yanked: e.Yanked, At: e.Pubtime}
 	}
 
 	return versions, nil

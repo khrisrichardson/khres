@@ -18,7 +18,8 @@
 // that a check of it can judge by the file, as Recorded reads it, or by what Ask asks now
 // where there is no file. AskedOn returns the day the file was written, since
 // the revision a source records of its database is no older for a file that was written long
-// ago.
+// ago. Differences finds what a file says otherwise than the sources do, as one that was
+// edited does.
 package advisories
 
 import (
@@ -79,6 +80,9 @@ type Source struct {
 	// fix would bring them in or a pinned version locks them, by name. A source with none of
 	// either has none.
 	Brings func(section json.RawMessage) ([]string, error)
+	// Differs returns what the section of a file says otherwise than the source does now, for
+	// Differences. Without it, nothing can tell a file that was edited by hand.
+	Differs func(ctx context.Context, client *http.Client, c *Comparison) ([]Difference, error)
 	// Raise returns contents, the file name, with each pin below a fix that
 	// section records raised to the fix, and never lowered. It reads no
 	// network, so a reconcile may apply the file in every run.
@@ -351,20 +355,31 @@ func Write(ctx context.Context, client *http.Client, source tree.Tree) ([]byte, 
 func (s *Source) ask(
 	ctx context.Context, client *http.Client, source tree.Tree,
 ) (section json.RawMessage, names []string, err error) {
+	packages, err := s.packages(ctx, source)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	return s.askAbout(ctx, client, packages)
+}
+
+// packages returns the packages of s that source pins and locks, by name, each with its
+// versions.
+func (s *Source) packages(ctx context.Context, source tree.Tree) (map[string][]string, error) {
 	covered, err := s.Pinned(ctx, source)
 	if err != nil {
-		return nil, nil, fmt.Errorf("the pinned packages: %w", err)
+		return nil, fmt.Errorf("the pinned packages: %w", err)
 	}
 
 	var locked map[string][]string
 
 	if s.Locked != nil {
 		if locked, err = s.Locked(ctx, source); err != nil {
-			return nil, nil, fmt.Errorf("the locked packages: %w", err)
+			return nil, fmt.Errorf("the locked packages: %w", err)
 		}
 	}
 
-	return s.askAbout(ctx, client, Join(covered, locked))
+	return Join(covered, locked), nil
 }
 
 // askAbout returns s's section of the advisories of packages, read through client, and the
