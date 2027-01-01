@@ -35,6 +35,7 @@ import (
 	"github.com/siderolabs/talos/pkg/machinery/config/types/runtime"
 	"github.com/siderolabs/talos/pkg/machinery/config/types/v1alpha1"
 	"go.yaml.in/yaml/v3"
+	"golang.org/x/mod/semver"
 
 	"dagger.io/dagger/core"
 
@@ -154,6 +155,7 @@ func (c *ClusterTemplate) Config(ctx context.Context) error {
 // deprecation or a Kubernetes cap in a coming release fails here before the
 // release ships. Its receipt examines the template, and finds at it what the
 // next release says is wrong with it.
+// A note names the release. It could not run for a template that is for a later one.
 // +check
 //
 //nolint:daggercontrol // judges as Config does, at a release that moves
@@ -162,6 +164,11 @@ func (c *ClusterTemplate) Next(ctx context.Context) error {
 		next, commit, _ := strings.Cut(nextTalosctlPin, "@sha1:")
 
 		t, err := c.template(ctx)
+		if err != nil {
+			return err
+		}
+
+		err = notLater(next, c.Path, t.Talos)
 		if err != nil {
 			return err
 		}
@@ -176,6 +183,7 @@ func (c *ClusterTemplate) Next(ctx context.Context) error {
 		// talosctl does not say which files it read.
 		outcome.Given(run, outcome.KindFile, c.Path)
 		judge(run, atRelease(next, found))
+		noteRelease(run, next)
 
 		return nil
 	})
@@ -194,6 +202,26 @@ func (c *ClusterTemplate) template(ctx context.Context) (*template.Template, err
 	}
 
 	return t, nil
+}
+
+// notLater returns an error when running, the Talos release that file is for, is later than next,
+// the one this module has as the next: what next says of it is no warning of what is to come.
+func notLater(next, file, running string) error {
+	version := func(release string) string { return "v" + strings.TrimPrefix(release, "v") }
+	if semver.Compare(version(running), version(next)) <= 0 {
+		return nil
+	}
+
+	return fmt.Errorf("%s is for Talos %s, later than %s, which this module has as the next "+
+		"release: use a later version of the module", file, running, next)
+}
+
+// noteRelease adds a note to run that says it judged by talos, which a run that finds nothing
+// says nowhere else.
+func noteRelease(run *sarif.Run, talos string) {
+	run.Invocations[0].AddToolExecutionNotification(sarif.NewNotification().WithLevel("note").
+		WithDescriptor(sarif.NewReportingDescriptorReference().WithID("next-release")).
+		WithMessage(sarif.NewTextMessage("judged by Talos " + talos + " as the next release")))
 }
 
 // atRelease returns found, each saying that it is so at Talos release talos.
@@ -516,7 +544,7 @@ func (f *Fleet) Config(ctx context.Context) error {
 // and each node is validated with its talosctl as Config validates it with the
 // pinned release, at that version. Its receipt examines each node's
 // configuration, and finds at each what the next release says is wrong with
-// it.
+// it. A note names the release. It could not run for a node that is at a later one.
 // +check
 //
 //nolint:daggercontrol // judges as Config does, at a release that moves
@@ -532,6 +560,7 @@ func (f *Fleet) Next(ctx context.Context) error {
 		// talosctl does not say which files it read.
 		outcome.Given(run, outcome.KindFile, nodes...)
 		judge(run, atRelease(next, found))
+		noteRelease(run, next)
 
 		return nil
 	})
@@ -596,7 +625,8 @@ func fleetDocuments(
 
 // validateNode returns what is wrong with the rendered configuration of one
 // node of a fleet, as talosctl container ctl sees it at the Talos version the
-// node pins or, when it is set, at talos instead, and why it could not tell.
+// node pins or, when it is set, at talos instead, and why it could not tell, as
+// when the node pins a later version than that.
 func validateNode(
 	ctx context.Context, src *dagger.Directory, ctl *dagger.Container,
 	talos, cluster, role, file string,
@@ -609,6 +639,13 @@ func validateNode(
 	pinned, kubernetes, unpinned := nodeVersions(file, contents)
 	if unpinned != nil {
 		return unpinned, nil
+	}
+
+	if talos != "" {
+		err = notLater(talos, file, pinned)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	talos = cmp.Or(talos, pinned)
