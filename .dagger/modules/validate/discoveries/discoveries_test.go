@@ -23,6 +23,7 @@ func TestMain(m *testing.M) { goleak.VerifyTestMain(m) }
 const (
 	texts, tables = "**/*.txt", "**/*.csv"
 	sound, broken = "test:sound", "test:broken"
+	nothing       = "test:nothing"
 	other         = "other.md"
 )
 
@@ -44,13 +45,13 @@ func finding(standsIn, pattern string, give func(string) string) discovery.Disco
 }
 
 // A discovery that breaks a rule is found by its name, one that finds no file is not
-// judged, and a rule the files say nothing of is noted.
+// judged but named, and a rule the files say nothing of is noted.
 func TestJudge(t *testing.T) {
 	raw := func(file string) string { return file }
 	registered := []discovery.Discovery{
 		finding(broken, texts, raw),
 		finding(sound, texts, tree.Exactly),
-		finding("test:nothing", tables, raw),
+		finding(nothing, tables, raw),
 	}
 
 	got, err := discoveries.Judge(t.Context(),
@@ -61,6 +62,10 @@ func TestJudge(t *testing.T) {
 
 	if want := []string{broken, sound}; !slices.Equal(got.Judged, want) {
 		t.Errorf("judged %q, want %q", got.Judged, want)
+	}
+
+	if want := []string{nothing}; !slices.Equal(got.Absent, want) {
+		t.Errorf("absent %q, want %q", got.Absent, want)
 	}
 
 	if len(got.Found) != 1 || got.Found[0].URI != broken ||

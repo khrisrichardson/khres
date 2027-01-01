@@ -73,10 +73,10 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Discoveries", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Discoveries fails when a registered discovery breaks a rule that a plan rests on.\n\nIt fails too when one can't be judged, or none finds a file.\n\nA discovery says which files a check reads, and a collection which items it has. One\nthat varies, reads a file it doesn't name, or passes over what it can't read gives a\nplan that leaves out a check. This holds each that is registered to discoverytest's\nrules, on the workspace's own files, where the tests of its package use planted ones.\n\nIts receipt examines each discovery that finds a file, and finds each rule it breaks.\nIt notes each rule that no file of the workspace shows.")
-            .withSourceMap(sourceMap("discoveries.go", 40, 1))
+            .withDescription("Discoveries fails when a registered discovery breaks a rule that a plan rests on.\n\nIt fails too when one can't be judged, or none finds a file.\n\nA discovery says which files a check reads, and a collection which items it has. One\nthat varies, reads a file it doesn't name, or passes over what it can't read gives a\nplan that leaves out a check. This holds each that is registered to discoverytest's\nrules, on the workspace's own files, where the tests of its package use planted ones.\n\nIts receipt examines each discovery that finds a file, and finds each rule it breaks.\nIt notes each rule that no file of the workspace shows, and each discovery that finds\nno file.")
+            .withSourceMap(sourceMap("discoveries.go", 42, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("discoveries.go", 40, 51))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("discoveries.go", 42, 51))
         )
         .withFunction(
           function("Elsewhere", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
