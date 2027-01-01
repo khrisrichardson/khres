@@ -3,4 +3,3 @@
 /.gitattributes linguist-generated=true merge=generated
 /.gitignore linguist-generated=true merge=generated
 /main.go linguist-generated=true merge=generated
-/tool.yaml linguist-generated=true merge=generated
