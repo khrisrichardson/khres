@@ -38,21 +38,17 @@ func selected(
 	files := filesOf(paths)
 	s := &selection{
 		change: change, files: files, settings: settings{files: files},
-		items: map[string][2]map[string][]string{},
+		items: map[string][2]map[string][]string{}, unread: map[string]string{},
 	}
 
-	for i, end := range []tree.Tree{change.Before(), change.After()} {
-		if s.settings.ends[i], err = settingsOf(ctx, end); err != nil {
-			return nil, err
-		}
+	// What can't be told of the files after the change fails first, so what fails before it
+	// is the fault of the files that were there.
+	if err := s.read(ctx, 1, reads); err != nil {
+		return nil, err
+	}
 
-		if s.found[i], err = discovery.Discover(ctx, end, reads); err != nil {
-			return nil, err
-		}
-
-		if s.held[i], err = discovery.Held(ctx, end, reads); err != nil {
-			return nil, err
-		}
+	if err := s.read(ctx, 0, reads); err != nil {
+		return repaired(slices.Sorted(maps.Keys(checks)), err), ctx.Err()
 	}
 
 	var out []Planned
@@ -88,6 +84,17 @@ func selected(
 	return out, nil
 }
 
+// repaired returns every check of names, planned since err keeps what was there before the
+// change from being read.
+func repaired(names []string, err error) []Planned {
+	out := whole(names)
+	for i := range out {
+		out[i].Unread = err.Error()
+	}
+
+	return out
+}
+
 // selection is a change as the checks it affects are selected.
 type selection struct {
 	change tree.Changes
@@ -104,6 +111,27 @@ type selection struct {
 	settings settings
 	// items holds, at each end, the items of each collection found so far.
 	items map[string][2]map[string][]string
+	// unread holds, by collection, why its items before the change could not be found.
+	unread map[string]string
+}
+
+// read reads what decides which checks the change affects at one of its ends, 0 before it
+// and 1 after: the settings, what the discoveries of reads find, and what is held of that.
+func (s *selection) read(ctx context.Context, end int, reads []string) error {
+	source := []tree.Tree{s.change.Before(), s.change.After()}[end]
+
+	var err error
+	if s.settings.ends[end], err = settingsOf(ctx, source); err != nil {
+		return err
+	}
+
+	if s.found[end], err = discovery.Discover(ctx, source, reads); err != nil {
+		return err
+	}
+
+	s.held[end], err = discovery.Held(ctx, source, reads)
+
+	return err
 }
 
 // among returns the files of the change that patterns match, sorted.
@@ -152,31 +180,18 @@ func (s *selection) ofItems(ctx context.Context, name, kind string) (Planned, bo
 		keys = nil
 	}
 
-	return Planned{Name: name, Keys: keys, Reasons: why}, true, nil
+	return Planned{Name: name, Keys: keys, Reasons: why, Unread: s.unread[kind]}, true, nil
 }
 
 // itemsAffected returns the keys of the items of the collection kind names that
 // the change affects, sorted, what those read at either end of it, and whether
-// that is every item there is after it. It finds each collection's items once.
+// that is every item there is after it.
 func (s *selection) itemsAffected(
 	ctx context.Context, kind string,
 ) (keys, patterns []string, every bool, err error) {
-	ends, ok := s.items[kind]
-	if !ok {
-		d, err := discovery.Collection(kind)
-		if err != nil {
-			return nil, nil, false, err
-		}
-
-		if ends[0], err = d.Items(ctx, s.change.Before()); err != nil {
-			return nil, nil, false, err
-		}
-
-		if ends[1], err = d.Items(ctx, s.change.After()); err != nil {
-			return nil, nil, false, err
-		}
-
-		s.items[kind] = ends
+	ends, err := s.itemsOf(ctx, kind)
+	if err != nil {
+		return nil, nil, false, err
 	}
 
 	return affectedItems(ctx, ends[0], ends[1],
@@ -185,6 +200,37 @@ func (s *selection) itemsAffected(
 
 			return len(files) > 0, err
 		})
+}
+
+// itemsOf returns the items of the collection kind names at each end of the change, which
+// it finds once. Those from before that can't be found leave every item one the change may
+// have added.
+func (s *selection) itemsOf(ctx context.Context, kind string) ([2]map[string][]string, error) {
+	ends, ok := s.items[kind]
+	if ok {
+		return ends, nil
+	}
+
+	d, err := discovery.Collection(kind)
+	if err != nil {
+		return ends, err
+	}
+
+	if ends[1], err = d.Items(ctx, s.change.After()); err != nil {
+		return ends, err
+	}
+
+	if ends[0], err = d.Items(ctx, s.change.Before()); err != nil {
+		if ctx.Err() != nil {
+			return ends, err
+		}
+
+		ends[0], s.unread[kind] = nil, err.Error()
+	}
+
+	s.items[kind] = ends
+
+	return ends, nil
 }
 
 // affectedItems returns what itemsAffected does, given the items of a collection

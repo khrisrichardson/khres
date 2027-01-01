@@ -121,15 +121,18 @@ such checks lives in a module others pin.
   both ends of a change: a check is affected by a change to what it finds at
   either end, or when it finds something different, so a YAML file that is
   neither a cluster template nor holds a pin affects no check of either, though
-  finding them reads every YAML file. A generator is affected by any change to
-  what its discoveries read to decide what they find, but not by one to the
-  files a discovery reads only within what it finds: finding a pin transformer's
-  embedded files reads every library module's Go sources, but only a change to
-  the go.mod, Transformer API or function that makes a library module one, or to
-  the modules it is built from, affects what builds them. A Go module's files
-  stop where a Dagger module below it starts: a Dagger module is a Go module of
-  its own, which nothing built from the module above reads, as a library
-  module's Dagger module is none of what its pin transformer is built from.
+  finding them reads every YAML file. When the files from before a change can't
+  be read, as when it repairs a broken `dagger.toml`, every check they would
+  decide is affected, and `reconcile affected` says why; those after it have to
+  be readable. A generator is affected by any change to what its discoveries
+  read to decide what they find, but not by one to the files a discovery reads
+  only within what it finds: finding a pin transformer's embedded files reads
+  every library module's Go sources, but only a change to the go.mod,
+  Transformer API or function that makes a library module one, or to the modules
+  it is built from, affects what builds them. A Go module's files stop where a
+  Dagger module below it starts: a Dagger module is a Go module of its own,
+  which nothing built from the module above reads, as a library module's Dagger
+  module is none of what its pin transformer is built from.
 - **Some reads are the workspace's to choose.** A setting of `dagger.toml` may
   give a module's constructor a file or directory, which no declaration of the
   module can name. The plan compares each module's settings at both ends of a

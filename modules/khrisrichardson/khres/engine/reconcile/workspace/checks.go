@@ -38,6 +38,9 @@ type Planned struct {
 	Name    string
 	Keys    []string
 	Reasons []string
+	// Unread, when set, is why the files from before the change can't tell what it
+	// affects, so the check is planned, and whole.
+	Unread string
 }
 
 // Checks returns the checks of ws that change affects, sorted, as a change
@@ -59,7 +62,10 @@ type Planned struct {
 // check, so a change that only removes items affects none of the others, and
 // one that affects every item left affects the check whole. One that removes
 // the last item fails here, as the checks are listed: a collection refuses to
-// have none, and says to leave its check out of what the workspace runs. With
+// have none, and says to leave its check out of what the workspace runs. When
+// the files from before change can't be read, as when it repairs a dagger.toml,
+// it affects each check they would decide, which is every one but for a
+// collection's own files; those after it must be readable. With
 // all, change is ignored and every check is returned. The checks, and the code
 // each is built from, are those ws declares now; what the discoveries find
 // after change is found in change's own After, so a change the workspace has
