@@ -48,7 +48,7 @@ they run:
 
 | Check                                                     | What it does                                                                                   |
 | :-------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
-| [`talos-validate/patches`](cmd/validate/main.go#L313)     | Patches fails when a Talos config patch is not a single typed document                         |
+| [`talos-validate/patches`](cmd/validate/main.go#L341)     | Patches fails when a Talos config patch is not a single typed document                         |
 | [`talos-validate/planted`](cmd/validate/planted.go#L77)   | Planted fails when a check of this module misses a planted problem                             |
 | [`talos-validate/ports`](cmd/validate/ports.go#L45)       | Ports fails when Talos has changed a file a port copies since the release it was compared with |
 | [`talos-validate/releases`](cmd/validate/releases.go#L44) | Releases fails when talosctl or the boot image is not the clusters' newest Talos               |
@@ -94,6 +94,10 @@ narrower Kubernetes range fails before the release ships. With v1.15.0-beta.1 as
 the next release, a Kubernetes v1.32 cluster passes `clusters/config` but fails
 `clusters/next`: "version of Kubernetes 1.32.10 is too old to be used with Talos
 1.15.0-beta.1".
+
+The receipt of each notes the release it judged by. A template or a node at a
+later release than that could not be judged: take a later version of this
+module.
 
 ## Generators
 
@@ -379,7 +383,7 @@ pin with no setter, as a Go constant, is read by its marker.
 | [`dagger call talos-transform --help`](cmd/transform)                                                 | lists the functions of `talos-transform`                                                 |
 | [`dagger call talos-validate --help`](cmd/validate)                                                   | lists the functions of `talos-validate`                                                  |
 | [`dagger call talosctl --help`](cmd/talosctl)                                                         | lists the functions of `talosctl`                                                        |
-| [`dagger check talos-validate/patches`](cmd/validate/main.go#L313)                                    | fails when a Talos config patch is not a single typed document                           |
+| [`dagger check talos-validate/patches`](cmd/validate/main.go#L341)                                    | fails when a Talos config patch is not a single typed document                           |
 | [`dagger check talos-validate/planted`](cmd/validate/planted.go#L77)                                  | fails when a check of this module misses a planted problem                               |
 | [`dagger check talos-validate/ports`](cmd/validate/ports.go#L45)                                      | fails when Talos has changed a file a port copies since the release it was compared with |
 | [`dagger check talos-validate/releases`](cmd/validate/releases.go#L44)                                | fails when talosctl or the boot image is not the clusters' newest Talos                  |
