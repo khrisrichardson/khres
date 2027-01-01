@@ -392,7 +392,7 @@ func (a *Asked) run(registry string, at []int, rules *policy.Policy) (Run, error
 			IgnoreUnstable: !update.PreReleases, MinimumReleaseAge: strconv.Itoa(days) + " days",
 			MinimumReleaseAgeBehaviour: policy.DateRequired,
 		}
-		if from.datasource == "custom."+newestDatasource {
+		if from.datasource == archives {
 			config.CustomDatasources = map[string]customDatasource{newestDatasource: {Format: "plain"}}
 		}
 
