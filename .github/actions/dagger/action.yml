@@ -190,8 +190,9 @@ runs:
         flags=(--cache-volumes-dir /var/lib/dagger-cache-volumes)
       fi
       bash "$GITHUB_ACTION_PATH/../../retry.sh" docker pull -q "$ENGINE" >/dev/null
+      echo '{"gc":{"dagqlCache":{"maxEstimatedBytes":1610612736,"targetEstimatedBytes":1073741824}}}' >"$RUNNER_TEMP/engine.json"
       docker run -d --name dagger-engine --privileged \
-        -v /var/lib/dagger "${mount[@]}" "$ENGINE" --oci-max-parallelism num-cpu "${flags[@]}"
+        -v "$RUNNER_TEMP/engine.json:/etc/dagger/engine.json:ro" -v /var/lib/dagger "${mount[@]}" "$ENGINE" --oci-max-parallelism num-cpu "${flags[@]}"
       echo "DAGGER_ENGINE=container://dagger-engine" >>"$GITHUB_ENV"
       echo "DO_NOT_TRACK=1" >>"$GITHUB_ENV"
   - if: inputs.trace == 'true' || inputs.logs == 'true'
