@@ -619,6 +619,9 @@ func TestRunNamesKinds(t *testing.T) {
 		},
 		"pkg:github/o/r?file_name=x": {"v1", "v1", "", "file without its digest"},
 		"pkg:pypi/x":                 {"3.10.3", "3.10.3", "", "no package registers"},
+		"pkg:oci/x?repository_url=example.com/x": {
+			"example.com/x:1.27", "1.27", "", "image without its digest: write it after the tag",
+		},
 	} {
 		src := tree.Files{"a.yaml": "a: " + tt.value + " # pin: " + purl + "\n"}
 

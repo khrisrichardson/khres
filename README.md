@@ -163,6 +163,9 @@ A Go module needs each other one of this repository that it requires, at the
 same commit. The README of each project with a library has the whole command,
 under its table of packages.
 
+To keep what your own files pin current, and past known vulnerabilities, start
+with [first steps and the weekly run](docs/first-steps.md).
+
 ### Without Dagger
 
 Much of the logic is plain Go, in modules that depend on none of Dagger's code.

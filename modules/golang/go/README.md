@@ -58,6 +58,9 @@ they are. A workspace that moves its requirements so sets `movedElsewhere`, and
 movedElsewhere = true
 ```
 
+[First steps and the weekly run](../../../docs/first-steps.md) shows the two
+together.
+
 `go-generate/held` proves it: on a planted module that requires an old release,
 neither `tidy` nor `update` may move the requirement, and `update` without the
 setting must.
