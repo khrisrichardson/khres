@@ -123,6 +123,10 @@ func TestStatedIgnoresWhen(t *testing.T) {
 	if !issuedAfter(newer, older) || issuedAfter(older, newer) {
 		t.Error("issuedAfter does not order by timestamp")
 	}
+
+	if timeless := (&openvex.VEX{}); !issuedAfter(older, timeless) || issuedAfter(timeless, older) {
+		t.Error("a document with no time is not the oldest")
+	}
 }
 
 // The newest attested document decides: one stating the same, made earlier,

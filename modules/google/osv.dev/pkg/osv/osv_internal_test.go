@@ -609,6 +609,45 @@ func TestVulnerabilities(t *testing.T) {
 	}
 }
 
+// A package that is asked about twice has each of its vulnerabilities once.
+func TestVulnerabilities_Twice(t *testing.T) {
+	client := answering(map[string]string{
+		batchPath:        `{"results":[{"vulns":[{"id":"GO-2"}]},{"vulns":[{"id":"GO-2"}]}]}`,
+		"/v1/vulns/GO-2": `{"id":"GO-2","affected":[]}`,
+	})
+	net := Package{Ecosystem: Go, Name: xnet}
+
+	got, err := Vulnerabilities(t.Context(), client, []Package{net, net})
+	if err != nil || len(got[net]) != 1 {
+		t.Errorf("Vulnerabilities = %v, %v; want GO-2 once", got, err)
+	}
+}
+
+// An answer of the largest size is read, and one a byte larger is refused, never cut short.
+func TestLimit(t *testing.T) {
+	const empty = `{"results":[{}]}`
+
+	for more, refused := range map[int]bool{0: false, 1: true} {
+		client := answering(map[string]string{
+			batchPath: empty + strings.Repeat(" ", limit-len(empty)+more),
+		})
+
+		_, err := Known(t.Context(), client, []Package{{Ecosystem: Go, Name: xnet}})
+		if (err != nil) != refused || refused && !strings.Contains(err.Error(), "larger than") {
+			t.Errorf("an answer %d over the limit: %v; want it refused: %t", more, err, refused)
+		}
+	}
+}
+
+// answering returns a client that answers each path with what bodies has of it.
+func answering(bodies map[string]string) *http.Client {
+	return &http.Client{Transport: roundTrip(func(req *http.Request) (*http.Response, error) {
+		return &http.Response{
+			StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(bodies[req.URL.Path])),
+		}, nil
+	})}
+}
+
 // Fixed names each vulnerability that affects the version, with what fixes it, a release to
 // move to or not, and no other.
 func TestFixed(t *testing.T) {

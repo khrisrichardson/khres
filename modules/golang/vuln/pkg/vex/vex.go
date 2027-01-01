@@ -149,8 +149,12 @@ func missing(path string, written, read any) []string {
 		r, _ := read.([]any)
 
 		for i := range w {
+			at := fmt.Sprintf("%s[%d]", path, i)
+
 			if i < len(r) {
-				lost = append(lost, missing(fmt.Sprintf("%s[%d]", path, i), w[i], r[i])...)
+				lost = append(lost, missing(at, w[i], r[i])...)
+			} else {
+				lost = append(lost, at)
 			}
 		}
 	}

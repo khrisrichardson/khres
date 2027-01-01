@@ -346,6 +346,7 @@ func TestRelease(t *testing.T) {
 		of        *OSV
 		fix, want string
 	}{
+		{&serves, first, first},
 		{&serves, third, third},
 		{&serves, second, third},
 		{&serves, "1.1.0", ""},
@@ -513,5 +514,58 @@ func TestBrings(t *testing.T) {
 
 	if _, err := crates.Brings(json.RawMessage("[")); err == nil {
 		t.Error("Brings read what is no section")
+	}
+}
+
+// A release that differs from the fix by its build alone is the fix, and takes the place of
+// a withdrawn one. Of two that differ so, the one the registry names first is taken.
+func TestRelease_Builds(t *testing.T) {
+	releases := []Release{
+		{Version: second + "+a", Withdrawn: true},
+		{Version: second + "+b"},
+		{Version: third + "+a"},
+		{Version: third + "+b"},
+	}
+
+	if got, err := npm.release(second, releases); err != nil || got != second+"+b" {
+		t.Errorf("release of %s = %q, %v; want its other build", second, got, err)
+	}
+
+	releases[1].Withdrawn = true
+
+	if got, err := npm.release(second, releases); err != nil || got != third+"+a" {
+		t.Errorf("release of %s = %q, %v; want the first build of %s", second, got, err, third)
+	}
+}
+
+// A pin that no rule keeps goes to its fix. One that is kept from a version that clears no
+// more than the one it may go to isn't held: nothing is lost.
+func TestWithin(t *testing.T) {
+	pin := marker.Pin{File: file, Line: 1, Version: first}
+	fix := func(_, _ string, allowed func(string) bool) (string, []string, error) {
+		if allowed(third) {
+			return third, []string{"1"}, nil
+		}
+
+		return second, []string{"1"}, nil
+	}
+
+	to, held, err := within(&pin, widget, nil, fix)
+	if err != nil || to != third || len(held) != 1 || held[0].Version != third {
+		t.Errorf("within no rule = %s, %+v, %v; want %s, and 1 left there", to, held, err, third)
+	}
+
+	keeps := func(_ *advisories.Pin, version string) string {
+		if version == third {
+			return aRule
+		}
+
+		return ""
+	}
+
+	to, held, err = within(&pin, widget, keeps, fix)
+	if err != nil || to != second || len(held) != 1 || held[0].Version != second ||
+		held[0].Why != "" {
+		t.Errorf("within a rule = %s, %+v, %v; want %s, and 1 left there", to, held, err, second)
 	}
 }
