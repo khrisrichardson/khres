@@ -152,7 +152,10 @@ such checks lives in a module others pin.
   generators read what each other write. The reconciler cannot rule that out;
   each generator's output depends on its sources alone, never on another
   generator's part of a file it reads, so there is one fixed point. A run with
-  the order reversed settles at the same one when that holds.
+  the order reversed settles at the same one when that holds. Of a generator
+  that reads its own output, the reconcile can: it runs each that changed
+  something once more at the end, and fails for one that changes it again. It
+  leaves out those that read the network, whose sources may have changed.
 
 ## Evidence
 
