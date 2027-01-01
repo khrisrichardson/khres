@@ -92,8 +92,9 @@ func TestGatherSaysWhatRan(t *testing.T) {
 	}
 }
 
-// A run in which no package has a test file in the build is refused, though go test
-// passes it, and one in which any package's tests ran is not.
+// A run in which no test started is refused, though go test passes it, whether the build
+// has no test file or has one that declares no test. One in which a test ran, or that
+// found something, is not.
 func TestUntested(t *testing.T) {
 	const skipped = `{"Action":"output","Package":"m/a","Output":"?   \tm/a\t[no test files]\n"}` +
 		"\n" + `{"Action":"skip","Package":"m/a"}` + "\n"
@@ -104,8 +105,21 @@ func TestUntested(t *testing.T) {
 	}{
 		"no packages":   {"", true},
 		"no test files": {skipped, true},
-		"one tested":    {skipped + `{"Action":"pass","Package":"m/b"}`, false},
-		"one failed":    {skipped + `{"Action":"fail","Package":"m/b"}`, false},
+		"no test in the file": {
+			skipped + `{"Action":"output","Package":"m/b","Output":"testing: warning: no tests to run\n"}` +
+				"\n" + `{"Action":"pass","Package":"m/b"}`, true,
+		},
+		"one tested": {
+			skipped + `{"Action":"run","Package":"m/b","Test":"TestB"}` + "\n" +
+				`{"Action":"pass","Package":"m/b","Test":"TestB"}` + "\n" +
+				`{"Action":"pass","Package":"m/b"}`, false,
+		},
+		"one skipped": {
+			`{"Action":"run","Package":"m/b","Test":"TestB"}` + "\n" +
+				`{"Action":"skip","Package":"m/b","Test":"TestB"}` + "\n" +
+				`{"Action":"pass","Package":"m/b"}`, false,
+		},
+		"one failed": {skipped + `{"Action":"fail","Package":"m/b"}`, false},
 	} {
 		r, err := read(tc.stream)
 		if err != nil {

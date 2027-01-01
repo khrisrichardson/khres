@@ -399,18 +399,18 @@ func goTest(ctx context.Context, ran *core.Container, args []string) (int, repor
 	return code, r, nil
 }
 
-// untested returns an error when no package of r has a test file in the build go test
-// ran, as when a build constraint leaves each of them out, since such a run ran
-// nothing and go test passes it.
+// untested returns an error when go test started no test, fuzz target or example of
+// r's packages and found nothing, since it passes such a run: a build constraint leaves
+// out every test file, or those of the build declare none, as one of benchmarks or
+// of helpers alone, or have a TestMain that runs none.
 func untested(r report) error {
-	for _, how := range r.Ended {
-		if how != actionSkip {
-			return nil
-		}
+	if len(r.Tests) > 0 || len(r.Results) > 0 {
+		return nil
 	}
 
-	return errors.New("go test ran nothing: a build constraint, such as a tag, leaves out " +
-		"every test file of the module's packages, so add a test that this build includes")
+	return errors.New("go test ran nothing: the module's packages have no test, fuzz target or " +
+		"example in this build, as when a build constraint, such as a tag, leaves out every test " +
+		"file, or a TestMain runs none, so add a test that this build includes")
 }
 
 // unfetched returns an error when a package of r did not build for want of a
