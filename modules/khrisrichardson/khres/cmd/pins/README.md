@@ -158,6 +158,7 @@ packageRules:
 A rule matches its pins by the purls their markers write, `matchDepNames`, or
 their files, `matchFileNames`, each exact or a pattern with `*` and `**`, or by
 the kind of registry they are of, `matchDatasources`: `npm`, `crate` or `apk`.
+Every other character stands for itself, so `app/[slug]/pins.yaml` is that file.
 No other option of Renovate's that matches a name, such as `matchPackageNames`,
 is one here. Every rule needs a `description`, which says why it is there.
 
