@@ -21,8 +21,7 @@ import (
 // kustomizations a tool other than kustomize alone builds, whose documents
 // kustomize cannot build by itself: what lies at or under a directory that
 // kustomize-validate's setting in dagger.toml names. A tree with no
-// dagger.toml names none, as kustomize-validate's own source of its roots,
-// which has the setting as its argument.
+// dagger.toml names none.
 const BuiltElsewhere = "kustomize:built-elsewhere"
 
 // BuiltElsewhereSetting is kustomize-validate's setting, and its constructor's

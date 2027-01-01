@@ -12,10 +12,11 @@ import (
 )
 
 // Root returns what finding the items of d, a collection f declares a check for each
-// item of, and judging any of them reads: f's Inputs, and every file an item may
-// read.
+// item of, and judging any of them reads: f's Inputs, the files finding the items
+// reads, those of what d excludes among them, and every file an item may read. So
+// the items found in what Root names are those found in the whole workspace.
 func (d *Discovery) Root(f model.Files) model.Files {
-	return model.Files{Inputs: slices.Concat(f.Inputs, d.Within)}
+	return model.Files{Inputs: slices.Concat(f.Inputs, d.From, d.Within)}
 }
 
 // ItemReads returns the patterns of the files in root, which holds what Root names,
