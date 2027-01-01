@@ -12,16 +12,6 @@ import (
 	"mvdan.cc/sh/v3/syntax"
 )
 
-// shellFiles are the endings of the names of the files that are read as shell scripts.
-var shellFiles = []string{".sh", ".bash"}
-
-// isShell reports whether file is a shell script, by its name.
-func isShell(file string) bool {
-	return slices.ContainsFunc(shellFiles, func(end string) bool {
-		return strings.HasSuffix(file, end)
-	})
-}
-
 // defaults are the operators of an expansion that gives a variable's value, or else the
 // word after it, as in ${VERSION:-1.2.3}.
 var defaults = []syntax.ParExpOperator{

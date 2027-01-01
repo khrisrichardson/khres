@@ -6,31 +6,11 @@ package marker
 import (
 	"errors"
 	"fmt"
-	"path"
-	"slices"
 	"strings"
 
 	"github.com/moby/buildkit/frontend/dockerfile/command"
 	"github.com/moby/buildkit/frontend/dockerfile/parser"
 )
-
-// dockerfiles match the names of the files that are read as Dockerfiles.
-var dockerfiles = []string{
-	"Dockerfile", "Dockerfile.*", "*.Dockerfile", "*.dockerfile", "Containerfile", "Containerfile.*",
-}
-
-// isDockerfile reports whether file is a Dockerfile, by its name. What a build of one leaves
-// out is listed beside it, in a file whose name starts with its own.
-func isDockerfile(file string) bool {
-	name := path.Base(file)
-
-	return !strings.HasSuffix(name, ".dockerignore") &&
-		slices.ContainsFunc(dockerfiles, func(pattern string) bool {
-			matched, err := path.Match(pattern, name)
-
-			return err == nil && matched
-		})
-}
 
 // errAboveImage is why a marker of a Dockerfile that stands above no value is refused.
 var errAboveImage = errors.New("a pin's marker stands above no value of its own: write it on a " +

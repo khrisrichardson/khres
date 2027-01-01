@@ -3,7 +3,11 @@
 
 package marker
 
-import "testing"
+import (
+	"slices"
+	"strings"
+	"testing"
+)
 
 // One image is the same pin in every kind of file, and moves to the same version there.
 func TestEveryFormat(t *testing.T) {
@@ -61,6 +65,38 @@ func TestEveryFormat(t *testing.T) {
 			if got != want {
 				t.Errorf("%s holds %+v; want %+v", file, got, want)
 			}
+		}
+	}
+}
+
+// Each name that a pattern of a format matches is of that format alone, so which reader a
+// file gets does not rest on the order of the list.
+func TestFormats(t *testing.T) {
+	for i := range formats {
+		f := &formats[i]
+
+		for _, pattern := range f.files {
+			file := "a/" + strings.ReplaceAll(pattern, "*", "x")
+
+			of := slices.DeleteFunc(slices.Clone(formats), func(o format) bool {
+				return !named(file, o.files) || named(file, o.but)
+			})
+			if len(of) != 1 || !slices.Equal(of[0].files, f.files) {
+				t.Errorf("%s is of %d formats; want that of %s alone", file, len(of), pattern)
+			}
+
+			if !slices.Contains(Patterns(), "**/"+pattern) {
+				t.Errorf("Patterns has not %s, which Read reads", pattern)
+			}
+		}
+	}
+
+	for file, want := range map[string]bool{
+		"Dockerfile.dockerignore": false, "a.md": false, "etc/a.conf": false,
+		"etc/a.service.d/b.conf": true, ".yaml": true, "a/Dockerfile.dev": true,
+	} {
+		if Reads(file) != want {
+			t.Errorf("Reads(%s) = %t, want %t", file, !want, want)
 		}
 	}
 }

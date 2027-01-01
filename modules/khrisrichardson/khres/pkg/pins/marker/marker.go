@@ -488,36 +488,10 @@ func pinsOf(found []held) []Pin {
 	return pins
 }
 
-// reader returns what reads a file of the kind that file is of, by its name, or nil for a
-// kind that no pin is read in.
-func reader(file string) func(contents string) ([]held, error) {
-	switch {
-	case strings.HasSuffix(file, ".yaml"), strings.HasSuffix(file, ".yml"):
-		return readYAML
-	case strings.HasSuffix(file, ".go"):
-		return readGo
-	case strings.HasSuffix(file, ".toml"):
-		return readTOML
-	case isShell(file):
-		return readShell
-	case isDockerfile(file):
-		return readDockerfile
-	case isHCL(file):
-		return readHCL
-	case isUnit(file):
-		return readUnit
-	default:
-		return nil
-	}
-}
-
-// Reads reports whether file is of a kind that Read reads, by its name.
-func Reads(file string) bool { return reader(file) != nil }
-
 // readHeld reads what Read does, each pin with the string that holds it.
 func readHeld(file, contents string) ([]held, error) {
-	read := reader(file)
-	if read == nil || !strings.Contains(contents, Key.Search()) {
+	of, ok := formatOf(file)
+	if !ok || !strings.Contains(contents, Key.Search()) {
 		return nil, nil
 	}
 
@@ -525,7 +499,7 @@ func readHeld(file, contents string) ([]held, error) {
 		return nil, fmt.Errorf("%s: %w", file, errBreaks)
 	}
 
-	found, err := read(contents)
+	found, err := of.pins(contents)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", file, err)
 	}
