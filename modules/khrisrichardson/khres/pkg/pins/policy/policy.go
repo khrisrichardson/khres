@@ -681,7 +681,8 @@ func matchPackage(name, purl string) bool {
 
 // folded returns name, a pattern of purls, with its namespace and its name in lower case where
 // a purl of purl's type has them so, such as a Go module's: "github.com/Azure/**" is about
-// what a purl calls github.com/azure. A qualifier, such as an address, keeps its case.
+// what a purl calls github.com/azure. Its qualifiers, such as an address, and its subpath keep
+// their case.
 func folded(name, purl string) string {
 	kind, _, _ := strings.Cut(purl, "/")
 
@@ -690,9 +691,9 @@ func folded(name, purl string) string {
 		return name
 	}
 
-	is, qualifiers, qualified := strings.Cut(name, "?")
-	if qualified {
-		qualifiers = "?" + qualifiers
+	is, rest := name, ""
+	if at := strings.IndexAny(name, "?#"); at >= 0 {
+		is, rest = name[:at], name[at:]
 	}
 
 	namespace, last := path.Split(is)
@@ -705,7 +706,7 @@ func folded(name, purl string) string {
 		last = strings.ToLower(last)
 	}
 
-	return namespace + last + qualifiers
+	return namespace + last + rest
 }
 
 // match reports whether value is name, or matches it as a pattern.
