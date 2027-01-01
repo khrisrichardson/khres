@@ -17,14 +17,12 @@ import (
 // of a document into one entry, skips a statement of another status, and fails
 // on a product of another package URL type.
 func TestAcceptedOf(t *testing.T) {
-	const file = "a.json"
-
 	crate := crateKind.product(taplo)
 
 	affected := statement(go9, binaryProduct(tool))
 	affected.Status = openvex.StatusAffected
 
-	docs := []vex.Document{{File: file, Document: kept(
+	docs := []vex.Document{{File: vexFile, Document: kept(
 		statement(go1, binaryProduct(tool), crate),
 		statement(go2, crate),
 		affected,
@@ -35,7 +33,7 @@ func TestAcceptedOf(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if len(got) != 2 || got[0].Binary != tool || got[0].ID != go1 || got[0].File != file ||
+	if len(got) != 2 || got[0].Binary != tool || got[0].ID != go1 || got[0].File != vexFile ||
 		got[1].Crate != taplo || !slices.Equal(got[1].IDs, []string{go1, go2}) ||
 		got[1].Reason != why {
 		t.Errorf("acceptedOf = %+v", got)
@@ -69,7 +67,7 @@ func TestAnswerable(t *testing.T) {
 		"published": {document(statements...), []string{go2, rsec2}},
 		"kept":      {kept(statements...), []string{go1, go2, rsec1, rsec2}},
 	} {
-		acc, err := acceptedOf([]vex.Document{{File: "a.json", Document: tt.doc}})
+		acc, err := acceptedOf([]vex.Document{{File: vexFile, Document: tt.doc}})
 		if err != nil {
 			t.Fatal(err)
 		}

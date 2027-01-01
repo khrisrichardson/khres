@@ -171,11 +171,12 @@ func TestPassedOver(t *testing.T) {
 	}
 }
 
-// npmRoots names each package a lock installs at its root, sorted, and fails
+// npmRoots names each package a lock installs at its root, with its version, sorted, and fails
 // on a lock that installs none.
 func TestNpmRoots(t *testing.T) {
-	got, err := npmRoots([]byte(`{"packages": {"": {"dependencies": {"b": "1", "a": "2"}}}}`))
-	if err != nil || !slices.Equal(got, []string{"a", "b"}) {
+	got, err := npmRoots([]byte(`{"packages": {"": {"dependencies": {"b": "1", "a": "2"}},
+		"node_modules/a": {"version": "2.1.0"}}}`))
+	if err != nil || !slices.Equal(got, []lockOwner{{"a", "2.1.0"}, {"b", ""}}) {
 		t.Errorf("npmRoots = %v, %v; want [a b]", got, err)
 	}
 

@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"net/url"
 	"path"
 	"slices"
 	"strings"
@@ -376,8 +377,8 @@ exit 0`
 // pinnedName names what pin installs in a receipt: a Wolfi package by its
 // Package URL, and a release's file by its URL.
 func pinnedName(pin string) string {
-	if url, _, ok := strings.Cut(pin, "@sha256:"); ok {
-		return url
+	if address, _, ok := strings.Cut(pin, "@sha256:"); ok {
+		return address
 	}
 
 	name, version, _ := strings.Cut(pin, "=")
@@ -402,9 +403,9 @@ func (t *target) mounted(ctr *core.Container) *core.Container {
 
 // targetOf returns what pin installs, as PrebuiltPackage's Pinned holds it.
 func targetOf(ctx context.Context, pin string) (target, error) {
-	if url, digest, ok := strings.Cut(pin, "@sha256:"); ok {
-		name := path.Base(url)
-		file := core.HTTP(url, dagger.HTTPOpts{Checksum: "sha256:" + digest, Permissions: 0o755})
+	if address, digest, ok := strings.Cut(pin, "@sha256:"); ok {
+		name := path.Base(address)
+		file := core.HTTP(address, dagger.HTTPOpts{Checksum: "sha256:" + digest, Permissions: 0o755})
 
 		return target{
 			root:  core.NewDirectory().WithFile(name, file),
@@ -523,6 +524,39 @@ type finding struct {
 	pin        string
 }
 
+// acceptedBy reports whether a accepts what f found, at the version its pin installs.
+func (f *finding) acceptedBy(a *accepted) bool {
+	return a.Binary == f.binary && a.ID == f.id && a.at(pinnedVersions(f.pin)...)
+}
+
+// pinnedVersions returns the ways to write the version pin installs, as PrebuiltPackage's
+// Pinned holds it: a Wolfi package's with and without its build's number, and the tag of the
+// release that a file is of, with and without a directory before it, as tool/v1.2.3 has.
+func pinnedVersions(pin string) []string {
+	if address, _, ok := strings.Cut(pin, "@sha256:"); ok {
+		_, after, _ := strings.Cut(address, "/releases/download/")
+
+		tag, err := url.PathUnescape(path.Dir(after))
+		if err != nil || tag == "." {
+			return nil
+		}
+
+		return []string{tag, path.Base(tag)}
+	}
+
+	_, version, ok := strings.Cut(pin, "=")
+	if !ok {
+		return nil
+	}
+
+	upstream := version
+	if i := strings.LastIndex(version, "-r"); i > 0 {
+		upstream = version[:i]
+	}
+
+	return []string{version, upstream}
+}
+
 // findings returns the vulnerabilities govulncheck's JSON stream reports bin reaching:
 // those with a vulnerable function in the binary, not only an imported module or
 // package. One is fixed when some finding of it names a tagged fix.
@@ -564,11 +598,6 @@ func acceptance(bin, id string) string { return bin + " " + id }
 // and every accepted one a tagged release now fixes, each naming the pin its
 // binary came from.
 func reached(found []finding, acc []accepted) []result {
-	listed := map[string]accepted{}
-	for i := range acc {
-		listed[acceptance(acc[i].Binary, acc[i].ID)] = acc[i]
-	}
-
 	var out []result
 
 	for _, f := range found {
@@ -579,13 +608,20 @@ func reached(found []finding, acc []accepted) []result {
 			from = f.binary + ", from " + f.pin + ","
 		}
 
-		a, ok := listed[acceptance(f.binary, f.id)]
+		var in string
+
+		by := slices.IndexFunc(acc, func(a accepted) bool { return f.acceptedBy(&a) })
+
+		ok := by >= 0
+		if ok {
+			in = acc[by].File
+		}
 
 		switch {
 		case f.fixed && ok:
 			out = append(out, result{at, ruleBinaryFixed, fmt.Sprintf(
 				"%s reaches %s, accepted in %s, but a tagged release now fixes it: update the binary "+
-					"or build it here, and drop the statement", from, f.id, a.File)})
+					"or build it here, and drop the statement", from, f.id, in)})
 		case f.fixed:
 			out = append(out, result{at, ruleBinaryFixed, fmt.Sprintf(
 				"%s reaches %s, which a tagged release fixes: update the binary or build it here",
@@ -603,11 +639,6 @@ func reached(found []finding, acc []accepted) []result {
 // outlived returns a result for every statement of acc, each about a binary,
 // that gives no reason, and every one that accepts what no finding has.
 func outlived(found []finding, acc []accepted) []result {
-	seen := map[string]bool{}
-	for _, f := range found {
-		seen[acceptance(f.binary, f.id)] = true
-	}
-
 	var out []result
 
 	for i := range acc {
@@ -615,14 +646,14 @@ func outlived(found []finding, acc []accepted) []result {
 		if strings.TrimSpace(a.Reason) == "" {
 			out = append(out, result{
 				a.File, ruleAcceptanceUnreasoned,
-				fmt.Sprintf("%s %s has no reason", a.Binary, a.ID),
+				fmt.Sprintf("%s %s has no reason", a.titled(), a.ID),
 			})
 		}
 
-		if !seen[acceptance(a.Binary, a.ID)] {
+		if !slices.ContainsFunc(found, func(f finding) bool { return f.acceptedBy(a) }) {
 			out = append(out, result{
 				a.File, ruleAcceptanceOutlives,
-				fmt.Sprintf("%s no longer reaches %s; drop the statement", a.Binary, a.ID),
+				fmt.Sprintf("%s no longer reaches %s; drop the statement", a.titled(), a.ID),
 			})
 		}
 	}

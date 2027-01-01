@@ -141,28 +141,11 @@ func foundIn(
 // statement left with no product, and reports whether it dropped anything.
 // A binary's holds while a finding of binaries matches it and no tagged
 // release fixes that finding; a crate's or npm tool's while locked has it,
-// or has a package of its kind that was not judged.
+// or has a package of its kind that was not judged. One that names a version holds only while
+// that version is pinned.
 func prune(
 	doc *openvex.Document, binaries []finding, locked map[lockKind]judgedLocks,
 ) (bool, error) {
-	open := map[string]bool{}
-	for _, f := range binaries {
-		open[f.binary+" "+f.id] = !f.fixed
-	}
-
-	held := map[string]bool{}
-
-	whole := map[lockKind]bool{}
-
-	for kind := range locked {
-		judged := locked[kind]
-		whole[kind] = judged.whole()
-
-		for _, f := range judged.found {
-			held[string(kind)+" "+f.owner+" "+f.id] = true
-		}
-	}
-
 	changed := false
 	kept := doc.Statements[:0]
 
@@ -183,13 +166,9 @@ func prune(
 				return false, fmt.Errorf("statement of %s: %w", id, err)
 			}
 
-			holds := open[a.Binary+" "+id]
-			if kind, owner := a.lockOwner(); kind != "" {
-				// What a statement accepts may be of a package that nothing judged.
-				holds = held[string(kind)+" "+owner+" "+id] || !whole[kind]
-			}
+			a.ID, a.IDs = id, []string{id}
 
-			if holds {
+			if holds(&a, binaries, locked) {
 				products = append(products, p)
 			}
 		}
@@ -204,4 +183,20 @@ func prune(
 	doc.Statements = kept
 
 	return changed, nil
+}
+
+// holds reports whether binaries or locked still have what a accepts, as prune says.
+func holds(a *accepted, binaries []finding, locked map[lockKind]judgedLocks) bool {
+	kind, _ := a.lockOwner()
+	if kind == "" {
+		return slices.ContainsFunc(binaries, func(f finding) bool {
+			return !f.fixed && f.acceptedBy(a)
+		})
+	}
+
+	judged, ok := locked[kind]
+
+	// What a statement accepts may be of a package that nothing judged.
+	return !ok || !judged.whole() ||
+		slices.ContainsFunc(judged.found, func(f lockFinding) bool { return f.acceptedBy(a) })
 }

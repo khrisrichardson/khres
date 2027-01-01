@@ -4,6 +4,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -109,11 +110,12 @@ func npmFindings(ctx context.Context, workspace tree.Tree) (*judgedLocks, error)
 	}
 
 	var (
-		owners, examined, elsewhere []string
-		all                         []osv.Package
+		owners              []lockOwner
+		examined, elsewhere []string
+		all                 []osv.Package
 	)
 
-	locked := map[string][]osv.Package{}
+	locked := map[lockOwner][]osv.Package{}
 
 	for i := range locks {
 		lock := &locks[i]
@@ -153,8 +155,15 @@ func npmFindings(ctx context.Context, workspace tree.Tree) (*judgedLocks, error)
 		all = append(all, packages...)
 	}
 
-	slices.Sort(owners)
+	slices.SortFunc(owners, func(a, b lockOwner) int {
+		return cmp.Or(strings.Compare(a.name, b.name), strings.Compare(a.version, b.version))
+	})
 	owners = slices.Compact(owners)
+
+	names := make([]string, len(owners))
+	for i := range owners {
+		names[i] = owners[i].name
+	}
 
 	slices.Sort(elsewhere)
 	elsewhere = slices.Compact(elsewhere)
@@ -176,7 +185,7 @@ func npmFindings(ctx context.Context, workspace tree.Tree) (*judgedLocks, error)
 	}
 
 	return &judgedLocks{
-		owners:    owners,
+		owners:    names,
 		examined:  examined,
 		found:     lockFindings(npmKind, owners, locked, fixedIn(section, all)),
 		unasked:   answer.Unasked(versions),
@@ -217,10 +226,11 @@ func elsewhereText(packages []string) string {
 }
 
 // npmRoots returns the packages lock, a package-lock.json, installs at its
-// root, the tool and what it names beside it, sorted.
-func npmRoots(lock []byte) ([]string, error) {
+// root, the tool and what it names beside it, sorted, each at the version it installs.
+func npmRoots(lock []byte) ([]lockOwner, error) {
 	var file struct {
 		Packages map[string]struct {
+			Version      string            `json:"version"`
 			Dependencies map[string]string `json:"dependencies"`
 		} `json:"packages"`
 	}
@@ -228,7 +238,11 @@ func npmRoots(lock []byte) ([]string, error) {
 		return nil, fmt.Errorf("read the lock: %w", err)
 	}
 
-	roots := slices.Sorted(maps.Keys(file.Packages[""].Dependencies))
+	roots := make([]lockOwner, 0, len(file.Packages[""].Dependencies))
+	for _, name := range slices.Sorted(maps.Keys(file.Packages[""].Dependencies)) {
+		roots = append(roots, lockOwner{name, file.Packages["node_modules/"+name].Version})
+	}
+
 	if len(roots) == 0 {
 		return nil, errors.New("installs no package at its root")
 	}
