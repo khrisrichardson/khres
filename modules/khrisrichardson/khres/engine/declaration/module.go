@@ -83,10 +83,9 @@ func (f Files) WithDaggerModuleFile(
 		return nil, err
 	}
 
-	target := path.Join(dir, name)
-	base := ws.Directory("/", core.WorkspaceDirectoryOpts{Include: []string{target}})
+	base := under(ws, dir, core.WorkspaceDirectoryOpts{Include: []string{name}})
 
-	return base.WithFile(target, file).Changes(base), nil
+	return base.WithFile(path.Join(dir, name), file).Changes(base), nil
 }
 
 // WithDaggerModuleDirectory returns the change that writes the files of dir
@@ -120,9 +119,16 @@ func (f Files) WithDaggerModuleDirectory(
 		return nil, err
 	}
 
-	base := ws.Directory("/", core.WorkspaceDirectoryOpts{Include: []string{module + "/**"}})
+	base := under(ws, module, core.WorkspaceDirectoryOpts{})
 
 	return base.WithDirectory(module, dir).Changes(base), nil
+}
+
+// under returns a directory that holds the workspace's dir, at its own path, and
+// nothing else. It names dir by its path, which a pattern would take a bracket of
+// for more than it is.
+func under(ws *core.Workspace, dir string, opts core.WorkspaceDirectoryOpts) *core.Directory {
+	return core.NewDirectory().WithDirectory(dir, ws.Directory("/"+dir, opts))
 }
 
 // unchanged returns the change that writes nothing.
