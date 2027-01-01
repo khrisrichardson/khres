@@ -260,10 +260,10 @@ func replacedModules(contents string) map[string]bool {
 		text, _, _ := strings.Cut(line, "//")
 		text = strings.TrimSpace(text)
 
-		entry, directive := strings.CutPrefix(text, "replace ")
+		entry, directive := afterReplace(text)
 
 		switch {
-		case text == "replace (":
+		case directive && entry == "(":
 			inBlock = true
 		case text == ")":
 			inBlock = false
@@ -276,6 +276,18 @@ func replacedModules(contents string) map[string]bool {
 	}
 
 	return out
+}
+
+// afterReplace returns what follows the keyword of text, a line of a go.mod, when it is a
+// replace directive or opens a block of them, which is then "(", and text and false otherwise.
+// Go takes any space after the keyword, and needs none before a parenthesis.
+func afterReplace(text string) (string, bool) {
+	rest, ok := strings.CutPrefix(text, "replace")
+	if !ok || !strings.HasPrefix(rest, "(") && strings.TrimLeft(rest, " \t") == rest {
+		return text, false
+	}
+
+	return strings.TrimSpace(rest), true
 }
 
 // outsideOf returns the text of lines without those of spans.
