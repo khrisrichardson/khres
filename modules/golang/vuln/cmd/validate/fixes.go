@@ -112,7 +112,7 @@ func fixesIn(stream io.Reader) ([]Fix, error) {
 
 	for i := range found {
 		f := &found[i]
-		if !f.Reached() || !f.Tagged() {
+		if !f.Reached() && !f.Unknown() || !f.Tagged() {
 			continue
 		}
 

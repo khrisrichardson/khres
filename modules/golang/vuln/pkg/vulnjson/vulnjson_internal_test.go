@@ -36,6 +36,42 @@ func TestFindings(t *testing.T) {
 	}
 }
 
+// A finding is unknown when it names no function and its advisory no package of its module,
+// wherever in the stream the advisory comes.
+func TestUnknown(t *testing.T) {
+	const (
+		config = `{"config":{"protocol_version":"v1.0.0"}}`
+		bare   = `{"package":{"name":"m"},"ecosystem_specific":{}}`
+		named  = `{"package":{"name":"m"},"ecosystem_specific":{"imports":[{"path":"m/p"}]}}`
+		other  = `{"package":{"name":"other"}}`
+		module = `{"finding":{"osv":"GO-1","trace":[{"module":"m"}]}}`
+		called = `{"finding":{"osv":"GO-1","trace":[{"module":"m","function":"F"}]}}`
+	)
+
+	advisoryOf := func(affected ...string) string {
+		return `{"osv":{"id":"GO-1","affected":[` + strings.Join(affected, ",") + `]}}`
+	}
+
+	for name, tt := range map[string]struct {
+		stream []string
+		want   bool
+	}{
+		"no package":               {[]string{advisoryOf(bare), module}, true},
+		"no package, after":        {[]string{module, advisoryOf(bare)}, true},
+		"no package, some version": {[]string{advisoryOf(named, bare), module}, true},
+		"a package":                {[]string{advisoryOf(named), module}, false},
+		"none of another module":   {[]string{advisoryOf(named, other), module}, false},
+		"a function":               {[]string{advisoryOf(bare), called}, false},
+		"no advisory":              {[]string{module}, false},
+		"no trace":                 {[]string{advisoryOf(bare), `{"finding":{"osv":"GO-1"}}`}, false},
+	} {
+		got, err := Findings(strings.NewReader(config + strings.Join(tt.stream, "")))
+		if err != nil || len(got) != 1 || got[0].Unknown() != tt.want {
+			t.Errorf("%s: Findings = %+v, %v; want Unknown %v", name, got, err, tt.want)
+		}
+	}
+}
+
 // A scan that found nothing is told from one that never ran.
 func TestFindingsUnscanned(t *testing.T) {
 	got, err := Findings(strings.NewReader(`{"config":{"protocol_version":"v1.0.0"}}`))

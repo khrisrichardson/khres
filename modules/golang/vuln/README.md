@@ -36,6 +36,11 @@ commit fixes fails unless an OpenVEX statement of the workspace says the binary,
 as `pkg:generic/<file name>`, is `not_affected`, and why. The check fails on
 such a statement once a tagged release fixes the vulnerability.
 
+An advisory may name no package of its module. Of a binary stripped of its
+symbols, govulncheck then tells only that the module is in it, so the check says
+that the binary may reach the vulnerability, and fails as it does for one the
+binary reaches.
+
 Each pinned package is a check of its own, named by its Package URL without a
 version, so a package keeps its name when its pin moves:
 
@@ -279,7 +284,7 @@ table, for any README that holds a `vulnerabilities` region.
 | :----------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
 | [`pkg/prebuilt`](pkg/prebuilt) | Finds the packages whose prebuilt binaries a workspace pins, each Wolfi package and each file of a GitHub release, and registers them with the engine's discovery as a collection, each an item a check runs for on its own | no       |
 | [`pkg/vex`](pkg/vex)           | Finds a workspace's OpenVEX documents by their JSON-LD context, wherever the workspace keeps them, and reads and writes them with the OpenVEX project's own Go library                                                      | no       |
-| [`pkg/vulnjson`](pkg/vulnjson) | Reads the output of govulncheck -format json: a stream of messages, one JSON object each, of which it reads the findings                                                                                                    | yes      |
+| [`pkg/vulnjson`](pkg/vulnjson) | Reads the output of govulncheck -format json: a stream of messages, one JSON object each, of which it reads the findings, and from each advisory whether it names the packages it is of                                     | yes      |
 
 <details><summary>go get modules/golang/vuln/pkg/prebuilt</summary>
 
@@ -351,7 +356,7 @@ in it, and Restates tells whether an attested document already states the same.
 | `dagger check vuln-validate/modules/vulnerabilities`                                      | fails when the module's code reaches a known vulnerability                   |
 | [`dagger check vuln-validate/npm`](cmd/validate/npm.go#L70)                               | fails when an npm tool locks a package version that a later version fixes    |
 | [`dagger check vuln-validate/packages`](cmd/validate/packages.go#L60)                     | fails when a pinned Wolfi package has a vulnerability a later version fixes  |
-| [`dagger check vuln-validate/planted`](cmd/validate/planted.go#L82)                       | fails when a check of this module misses a planted vulnerability             |
+| [`dagger check vuln-validate/planted`](cmd/validate/planted.go#L84)                       | fails when a check of this module misses a planted vulnerability             |
 | [`dagger generate --generator=govulncheck/version -y`](cmd/govulncheck/main.go#L443)      | writes version.json: the first of --version, -version and version            |
 | `dagger generate --generator=govulncheck/wolfi-lock -y`                                   | writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,         |
 | [`dagger generate --generator=vuln-transform/accepted -y`](cmd/transform/accepted.go#L55) | drops from the OpenVEX documents what no longer needs accepting              |

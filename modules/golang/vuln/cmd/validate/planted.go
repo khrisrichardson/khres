@@ -32,6 +32,8 @@ const (
 	// plantedUnreached is of a function the program never calls, of a package it
 	// imports.
 	plantedUnreached = "GO-0000-0002"
+	// plantedUnnamed is of Go's standard library, and names no package of it.
+	plantedUnnamed = "GO-0000-0003"
 )
 
 const (
@@ -156,9 +158,7 @@ func readPlanted(ctx context.Context, database *dagger.Directory) ([]reading, er
 	// The golang module strips what it builds, and in a binary with no symbols
 	// govulncheck takes every function of a module for one reached, so this one
 	// keeps them.
-	binary := gotool.New(gotool.GolangOpts{Source: source}).Build().
-		WithExec([]string{"-ldflags=", "-o", "/out/" + plantedName, "."}).
-		Container().File("/out/" + plantedName)
+	binary := plantedBinary(source, "")
 
 	ctr, args, err := withDatabase(ctx, govulncheck.New().Ctr(), database, time.Time{})
 	if err != nil {
@@ -168,6 +168,11 @@ func readPlanted(ctx context.Context, database *dagger.Directory) ([]reading, er
 	fromJSON, err := reachedByJSON(ctx, ctr, args, binary)
 	if err != nil {
 		return nil, fmt.Errorf("scan the planted binary: %w", err)
+	}
+
+	fromStripped, err := readStripped(ctx, source)
+	if err != nil {
+		return nil, err
 	}
 
 	fromOpenVEX, err := statedByOpenVEX(ctx, ctr, args, binary)
@@ -180,11 +185,46 @@ func readPlanted(ctx context.Context, database *dagger.Directory) ([]reading, er
 	return []reading{
 		{sarifReader, "SARIF", fromSARIF, []string{plantedReached}},
 		{jsonReader, "JSON", fromJSON, []string{plantedReached + " fixed"}},
+		{
+			jsonReader, "JSON of a stripped binary", fromStripped,
+			[]string{plantedUnnamed + " fixed unknown"},
+		},
 		{openvexReader, "OpenVEX", fromOpenVEX, []string{
 			stated(plantedReached, product, openvex.StatusAffected),
 			stated(plantedUnreached, product, openvex.StatusNotAffected),
 		}},
 	}, nil
+}
+
+// plantedBinary returns the planted program, built from source with ldflags.
+func plantedBinary(source *dagger.Directory, ldflags string) *dagger.File {
+	return gotool.New(gotool.GolangOpts{Source: source}).Build().
+		WithExec([]string{"-ldflags=" + ldflags, "-o", "/out/" + plantedName, "."}).
+		Container().File("/out/" + plantedName)
+}
+
+// readStripped returns what the JSON reader says of the planted program with no symbols,
+// scanned with a database of the one advisory that names no package. Another advisory of
+// the same module would have govulncheck look up its package, and so find this one there.
+func readStripped(ctx context.Context, source *dagger.Directory) ([]string, error) {
+	advisory, err := plantedAdvisory(plantedUnnamed, "", "1.9999.0")
+	if err != nil {
+		return nil, err
+	}
+
+	database := core.NewDirectory().WithNewFile(plantedUnnamed+".json", advisory)
+
+	ctr, args, err := withDatabase(ctx, govulncheck.New().Ctr(), database, time.Time{})
+	if err != nil {
+		return nil, err
+	}
+
+	read, err := reachedByJSON(ctx, ctr, args, plantedBinary(source, "-s -w"))
+	if err != nil {
+		return nil, fmt.Errorf("scan the stripped planted binary: %w", err)
+	}
+
+	return read, nil
 }
 
 // plantedDatabase returns a vulnerability database of the two planted
@@ -208,11 +248,17 @@ func plantedDatabase() (*dagger.Directory, error) {
 }
 
 // plantedAdvisory returns the advisory id, in OSV's format, of the function
-// symbol of the package os, which the version fixed of Go fixes.
+// symbol of the package os, which the version fixed of Go fixes. With no symbol it
+// names no package either.
 func plantedAdvisory(id, symbol, fixed string) (string, error) {
 	const planted = "2026-01-01T00:00:00Z"
 
 	type object = map[string]any
+
+	named := object{}
+	if symbol != "" {
+		named["imports"] = []object{{"path": "os", "symbols": []string{symbol}}}
+	}
 
 	advisory, err := json.Marshal(object{
 		"schema_version": "1.3.1",
@@ -227,9 +273,7 @@ func plantedAdvisory(id, symbol, fixed string) (string, error) {
 				"type":   "SEMVER",
 				"events": []object{{"introduced": "0"}, {"fixed": fixed}},
 			}},
-			"ecosystem_specific": object{
-				"imports": []object{{"path": "os", "symbols": []string{symbol}}},
-			},
+			"ecosystem_specific": named,
 		}},
 	})
 	if err != nil {
@@ -282,6 +326,10 @@ func reachedByJSON(
 		id := f.id
 		if f.fixed {
 			id += " fixed"
+		}
+
+		if f.unknown {
+			id += " unknown"
 		}
 
 		ids = append(ids, id)
