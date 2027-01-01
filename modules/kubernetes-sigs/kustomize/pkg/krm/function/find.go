@@ -295,16 +295,16 @@ func importLine(quoted []string) string {
 // packageDirs returns the directories of the Go source files of source, test
 // files left out, with a line that pattern matches.
 func packageDirs(ctx context.Context, source tree.Tree, pattern string) (map[string]bool, error) {
-	matches, err := source.Search(ctx, pattern, []string{gomodule.GoSources})
+	files, err := tree.Holding(ctx, source, pattern, []string{gomodule.GoSources})
 	if err != nil {
 		return nil, fmt.Errorf("search Go sources for %s: %w", pattern, err)
 	}
 
 	dirs := map[string]bool{}
 
-	for _, m := range matches {
-		if !strings.HasSuffix(m.File, "_test.go") {
-			dirs[path.Dir(m.File)] = true
+	for _, file := range files {
+		if !strings.HasSuffix(file, "_test.go") {
+			dirs[path.Dir(file)] = true
 		}
 	}
 
