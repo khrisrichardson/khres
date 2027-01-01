@@ -214,9 +214,11 @@ holds yet is listed, with why, in [the gaps](docs/gaps.md).
   packages by integrity hash, Go modules by `go.sum`. `transform/pins` moves the
   pins, and `kustomize-validate/functions/reproducible` fails unless each KRM
   function image builds identically twice, sharing no cache.
-- **Declarative.** A pin's rule sits on the line it moves, as a `# kpt-set`
-  comment naming its source. Each generator declares its inputs and outputs, and
-  its staleness check fails when a committed copy differs from what it writes.
+- **Declarative.** A pin is marked on its own line, with its package URL in a
+  `# pin:` comment or its source in a `# kpt-set` one, and `update-policy.yaml`
+  says what it may move to, and why. Each generator declares its inputs and
+  outputs, and its staleness check fails when a committed copy differs from what
+  it writes.
 - **Secure by default.** Every install is verified, by its maker's signature
   where one exists and by its pinned digest where none does, and
   `cosign-validate/signatures` holds every pinned image and release asset to one
@@ -333,4 +335,9 @@ so stay under Talos's license, [MPL-2.0](https://mozilla.org/MPL/2.0/):
 [`cosign-validate`'s `talos.go`](modules/sigstore/cosign/cmd/validate/talos.go),
 the `policy` package's
 [`imageref.go`](modules/sigstore/cosign/pkg/policy/imageref.go), and their tests
-from Talos. Each says so at its top.
+from Talos. Each says so at its top. The signing keys of
+[Alpine and Wolfi](modules/alpinelinux/apk-tools/internal/provider/keys) are
+under the MIT license, and
+[Go's license](modules/kubernetes-sigs/kustomize/cmd/kustomize/go-license.txt),
+which the function images carry, is BSD-3-Clause. [`REUSE.toml`](REUSE.toml)
+names those.

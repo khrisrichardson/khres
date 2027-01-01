@@ -157,7 +157,10 @@ packageRules:
 A rule matches its pins by the purls their markers write, `matchDepNames`, or
 their files, `matchFileNames`, each exact or a pattern with `*` and `**`, or by
 the kind of registry they are of, `matchDatasources`: `npm`, `crate` or `apk`.
-It states a SemVer range or `"*"`, `allowedVersions`; whether pre-releases
+No other option of Renovate's that matches a name, such as `matchPackageNames`,
+is one here. Every rule needs a `description`, which says why it is there.
+
+A rule states a SemVer range or `"*"`, `allowedVersions`; whether pre-releases
 count, `ignoreUnstable: false`; the days a release waits,
 `minimumReleaseAge: 7 days`; that a release with no known date may move the pin,
 `minimumReleaseAgeBehaviour: timestamp-optional`; that no release moves the pin

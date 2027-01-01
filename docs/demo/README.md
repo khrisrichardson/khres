@@ -40,9 +40,9 @@ dagger call generate tool --repo=github.com/example/widget \
 dagger call reconcile dagger-workspace -y
 ```
 
-[`dagger/dagger`](../../modules/dagger/dagger#writing-a-module-from-its-record)
-says how an install is chosen, and how `dagger.toml` and every module stay in
-step with their sources.
+[The `generate` module](../../.dagger/modules/generate/README.md) says how an
+install is chosen, and [`dagger/dagger`](../../modules/dagger/dagger) how
+`dagger.toml` and every module stay in step with their sources.
 
 ## The reconcile reaches a fixed point
 

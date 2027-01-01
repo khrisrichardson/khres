@@ -31,13 +31,14 @@ they changed, and what each writes affects the next, until none changes
 anything. Each declares what it reads and writes, and a run that writes beyond
 its declaration fails. A generator that writes a file another reads, or is built
 from, runs first, so an edit to a module's Go code runs `go-sdk/generate` before
-the module's own generators, and `transform/docs`, which reads what the others
-write, runs after them. A new generator, in a new module or an existing one, is
-found and run in the same reconcile. One that reads the network runs once in a
-reconcile, and the log names it when what it reads changed after that: run the
-reconcile again until it changes nothing. `go-sdk/generate` writes the SDK code
-of the modules the changes reach, or of every module when they don't tell which,
-and the reconcile's log says which and why. The decision
+the module's own generators. `transform/docs`, which reads what most others
+write, runs again when one of them changes that. A new generator, in a new
+module or an existing one, is found and run in the same reconcile. One that
+reads the network runs once in a reconcile, and the log names it when what it
+reads changed after that: run the reconcile again until it changes nothing.
+`go-sdk/generate` writes the SDK code of the modules the changes reach, or of
+every module when they don't tell which, and the reconcile's log says which and
+why. The decision
 [a change runs what it affects](../../../docs/decisions/0009-a-change-runs-what-it-affects.md)
 says why.
 
