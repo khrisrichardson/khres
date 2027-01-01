@@ -28,6 +28,7 @@ func TestReadUnit(t *testing.T) {
 		"[A]\nB=v0\nB=v1\n[C]\n" + mark + "B=v1\n":               "C.B",
 		"[A]\nB=x \\\n  y\n" + mark + "C=v1\n":                   "A.C",
 		"[A]\nB=\n" + mark + "B=v1\n":                            setting,
+		"[A]\n# not C=v1\n" + mark + "B=v1\n":                    setting,
 		"[A]\n" + mark + "Environment=B=v1\n":                    variable,
 		"[A]\n" + mark + "Environment=\"B=v1\"\n":                variable,
 		"[A]\n" + mark + "Environment='B=v1'\n":                  variable,
