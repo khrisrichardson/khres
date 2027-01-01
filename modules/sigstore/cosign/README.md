@@ -173,7 +173,9 @@ its release directory, `cli.coderabbit.ai/releases`.
 
 No pin of an image or a file is passed over. The check could not run, and names
 the line, when an image is written as `pkg:docker` or with no `repository_url`,
-or when a file's marker gives no `https` address: no rule can govern either.
+or when a file's marker gives no `https` address: no rule can govern either. A
+package of any other kind, such as `pkg:pypi` or `pkg:npm`, is neither, so the
+check says nothing of it. With no image and no file pinned it could not run.
 
 `cosign-transform/policy` keeps the workspace's policy to what it governs. The
 policy is the hand-written `ImageVerificationConfig` whose comment at the top
@@ -272,7 +274,7 @@ shares one reading of it.
 | [`dagger call cosign --help`](cmd/cosign)                                               | lists the functions of `cosign`                                      |
 | [`dagger call cosign-transform --help`](cmd/transform)                                  | lists the functions of `cosign-transform`                            |
 | [`dagger call cosign-validate --help`](cmd/validate)                                    | lists the functions of `cosign-validate`                             |
-| [`dagger check cosign-validate/planted`](cmd/validate/planted.go#L52)                   | fails when a check of this module misses a planted problem           |
+| [`dagger check cosign-validate/planted`](cmd/validate/planted.go#L53)                   | fails when a check of this module misses a planted problem           |
 | [`dagger check cosign-validate/signatures`](cmd/validate/main.go#L97)                   | fails when a pin or a node's image is not signed by whom it must be  |
 | [`dagger generate --generator=cosign-transform/policy -y`](cmd/transform/policy.go#L54) | drops from the workspace's policy every rule that governs nothing    |
 | [`dagger generate --generator=cosign/bindings -y`](cmd/cosign/bindings.go#L47)          | regenerates commands.gen.go from the pinned cosign                   |

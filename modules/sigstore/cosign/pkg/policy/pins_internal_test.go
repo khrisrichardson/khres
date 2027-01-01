@@ -188,6 +188,8 @@ func TestReleaseAssetsRefusesAFileOfNoAddress(t *testing.T) {
 		[2]string{version + sum, "pkg:generic/x?file_name=x.zip"},
 		[2]string{version + sum, "pkg:generic/x?download_url=http://dl.example.com/x"},
 		[2]string{version + sum, "pkg:github/o/r?download_url=https://dl.example.com/x"},
+		[2]string{version + sum, "pkg:github/o/r"},
+		[2]string{version, "pkg:generic/x"},
 	)
 	for _, pins := range [][]marker.Pin{inYAML, inGo} {
 		_, err := ReleaseAssets(pins)
@@ -196,6 +198,27 @@ func TestReleaseAssetsRefusesAFileOfNoAddress(t *testing.T) {
 		if at := fmt.Sprintf("%s: line %d: ", pins[0].File, pins[0].Line); err != nil &&
 			strings.Contains(err.Error(), at) {
 			t.Errorf("ReleaseAssets = %v; want nothing said of %s", err, pins[0].Written)
+		}
+	}
+}
+
+// A package that is neither an image nor a file is no matter of a signature rule,
+// whether or not a digest fixes it, so nothing is said of it, and no rule is asked for.
+func TestRefsLeavesOtherPackages(t *testing.T) {
+	inYAML, inGo := marked(t,
+		[2]string{version + sum, "pkg:pypi/ruff"},
+		[2]string{version + sum, "pkg:npm/prettier"},
+		[2]string{version + sum, "pkg:cargo/x"},
+		[2]string{version + sum, "pkg:golang/example.com/x"},
+		[2]string{version + sum, "pkg:huggingface/o/m"},
+		[2]string{version, "pkg:pypi/ruff"},
+		[2]string{version, gitTag},
+		[2]string{version, "pkg:generic/r?vcs_url=git+https://git.example.com/o/r"},
+		[2]string{version, "pkg:generic/r?vcs_url=git+ssh://git@git.example.com/o/r"},
+	)
+	for _, pins := range [][]marker.Pin{inYAML, inGo} {
+		if refs, err := Refs(pins); err != nil || len(refs) != 0 {
+			t.Errorf("Refs of %s = %q, %v; want none and no error", pins[0].File, refs, err)
 		}
 	}
 }
