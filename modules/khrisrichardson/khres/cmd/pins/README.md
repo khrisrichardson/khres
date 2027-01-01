@@ -134,6 +134,20 @@ for want of a release date, unless a rule says that it may move without one. A
 rule of `minimumReleaseAge: 0 days` leaves it nothing to wait for. An image
 waits for its build date instead, which `apply` reads.
 
+Each type of purl has a kind of registry. npm's, crates.io's and Wolfi's are
+registered here, and a Go package can add another's, such as PyPI's, with
+[`registry.Register`](../../pkg/pins/registry). It gives the hosts of the public
+registry, what Renovate calls the kind, and how its versions order. A kind with
+no public registry, such as Helm's, names no host, and each of its pins says
+where its package is by `repository_url`. What this document says of npm
+packages holds for the others too, but for the token of a private registry. A
+version that its registry gives no date for is held, as a new archive is.
+
+`apply` confirms a new version only where a package registers what reads it,
+with `RegisterVersions`, as the npm module does, and otherwise says that it
+can't judge it. `lookup` and `apply` have what a package registers when their
+module imports it.
+
 `compare-lookups` compares another lookup's report with this one's. `apply`
 judges what each offers, and a Markdown table has every pin that the two come to
 different versions of, with why. It lists a pin that only one knows a newer

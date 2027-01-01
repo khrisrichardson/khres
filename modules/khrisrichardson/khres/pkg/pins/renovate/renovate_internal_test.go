@@ -118,7 +118,7 @@ func TestAsk(t *testing.T) {
 			packages: []string{`"packageName": "@dprint/toml"`, `"datasource": "npm"`},
 			config:   []string{`"allowedVersions": "/^0\\.11\\./"`, `"minimumReleaseAge": "3 days"`},
 		},
-		"crate": {
+		"a crate": {
 			config: []string{`"minimumReleaseAgeBehaviour": "timestamp-required"`},
 			pin:    pinned(t, "pkg:cargo/taplo-cli", "0.10.0"), registry: "crates.io",
 			packages: []string{`"datasource": "crate"`},
@@ -488,7 +488,12 @@ func TestAsked_Found_Undated(t *testing.T) {
 		next   = `{"updates":[{"newValue":"1.0.1"}]}`
 		noAge  = "no release date"
 
+		// The one version newer than a pin, which waits since Renovate finds no date of it.
+		waits = `{"updates":[{"newValue":"1.0.1","pendingChecks":true}]}`
+
 		branches, archives, builds = "branch", "archive", "image"
+		// Kinds of registry that TestMain registers: one never gives dates, and one may not.
+		never, some = "kind without dates", "kind with a version without one"
 	)
 
 	of := map[string]Pin{
@@ -496,6 +501,8 @@ func TestAsked_Found_Undated(t *testing.T) {
 		archives: pinned(t, "pkg:generic/x.zip?download_url=https://example.com/latest/x.zip",
 			"1.0.0@sha256:"+digest),
 		builds: pinned(t, "pkg:oci/a?repository_url=ghcr.io/o/a", "1.0.0@sha256:"+digest),
+		never:  pinned(t, "pkg:gem/tool", "1.0.0"),
+		some:   pinned(t, "pkg:pypi/tool", "1.0.0"),
 	}
 
 	for name, c := range map[string]struct {
@@ -523,6 +530,11 @@ func TestAsked_Found_Undated(t *testing.T) {
 			archives, anyVersion + "  minimumReleaseAge: 0 days\n", next, "", pinsreport.Moves, "",
 		},
 		builds: {builds, anyVersion, next, "", pinsreport.Moves, ""},
+		never:  {never, anyVersion, next, "", pinsreport.Held, noAge},
+		never + " that may": {
+			never, anyVersion + option + policy.DateOptional + "\n", next, "", pinsreport.Moves, "",
+		},
+		some: {some, anyVersion, waits, "", pinsreport.Held, noAge},
 	} {
 		a := asking(t, c.rules, of[c.pin])
 		run := &a.Runs[0]
@@ -547,7 +559,8 @@ func TestAsked_Found_Undated(t *testing.T) {
 			t.Errorf("%s: young = %+v, want what it waits for: %v", name, f.Young, waits)
 		}
 
-		if waits := c.why == noAge; waits != f.Undated {
+		// Nobody is asked for the date of a version whose registry dates the others.
+		if waits := c.why == noAge && c.pin != some; waits != f.Undated {
 			t.Errorf("%s: undated = %v, want %v", name, f.Undated, waits)
 		}
 	}
@@ -1380,11 +1393,11 @@ func TestAsk_Registries(t *testing.T) {
 		"npm.example":  {npm, "@o/a", "https://npm.example/m", []string{hosts.Npm}},
 		"team.example": {npm, "@o/a", team, nil},
 		"crates.example": {
-			policy.DatasourceCrate, "widget", "sparse+https://crates.example/i/",
+			"crate", "widget", "sparse+https://crates.example/i/",
 			marker.PublicHosts("pkg:cargo/widget"),
 		},
 		"apk.example": {
-			policy.DatasourceApk, "git", "https://apk.example/os?arch=x86_64",
+			"apk", "git", "https://apk.example/os?arch=x86_64",
 			marker.PublicHosts("pkg:apk/wolfi/git"),
 		},
 	}

@@ -18,6 +18,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/hosts"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/registry"
 )
 
 // source is where Renovate looks a pin up, and what it is told the pin is at.
@@ -45,12 +46,6 @@ const (
 	modules = "go"
 )
 
-// wolfi is the index of Wolfi's packages. Every architecture has the same versions.
-const wolfi = hosts.WolfiRepository + wolfiQuery
-
-// wolfiQuery is what Renovate has after the address of an index of Wolfi's packages.
-const wolfiQuery = "?arch=x86_64"
-
 // sourceOf returns where p is looked up, and why nowhere when it is. That is never at another
 // registry than the one its purl names, or says that it is downloaded from, where the same
 // name is another package. An npm package of another registry than npm's own is looked up
@@ -75,8 +70,14 @@ func sourceOf(p *Pin, rules *policy.Policy, proxies []policy.ModuleProxy) (sourc
 
 	name := strings.TrimPrefix(of.Namespace+"/"+of.Name, "/")
 
-	if address, elsewhere := marker.OtherRegistry(p.Purl); elsewhere {
-		return elsewhereSource(p, name, of.Type, address)
+	kind, registered := registry.Of(p.Purl)
+	other, elsewhere := marker.OtherRegistry(p.Purl)
+
+	switch {
+	case registered && len(kind.Hosts) == 0:
+		return ownSource(p, &of, &kind)
+	case elsewhere:
+		return elsewhereSource(p, name, of.Type, other)
 	}
 
 	if address, ok := p.Archive(); ok {
@@ -84,33 +85,22 @@ func sourceOf(p *Pin, rules *policy.Policy, proxies []policy.ModuleProxy) (sourc
 	}
 
 	if address, ok := rules.RegistryFor(p.Purl); ok {
-		return mirrorSource(p, name, of.Type, address)
+		return mirrorSource(p, &of, address)
 	}
 
 	switch of.Type {
 	case packageurl.TypeOCI:
 		return imageSource(p)
-	case packageurl.TypeNPM:
-		return source{
-			registry: hosts.Npm, datasource: npm, name: name, value: p.Version,
-		}, nil
-	case packageurl.TypeCargo:
-		return source{
-			registry: "crates.io", datasource: "crate", name: name, value: p.Version,
-		}, nil
 	case packageurl.TypeGithub:
 		if p.Untold != nil {
 			return source{}, p.Untold
 		}
 
 		return gitHubSource(p, name, of.Qualifiers.Map()["file_name"] != "")
-	case packageurl.TypeApk:
-		if of.Namespace == "wolfi" {
-			return source{
-				registry: hosts.Wolfi, datasource: "apk", name: of.Name, url: wolfi,
-				value: p.Version,
-			}, nil
-		}
+	}
+
+	if registered {
+		return kindSource(p, &of, &kind, kind.Hosts[0], kind.Address), nil
 	}
 
 	if address, ok := p.GitRepository(); ok {
@@ -120,30 +110,53 @@ func sourceOf(p *Pin, rules *policy.Policy, proxies []policy.ModuleProxy) (sourc
 	return source{}, fmt.Errorf("no registry Renovate reads has %s", p.Purl)
 }
 
-// mirrorSource returns where p, a pin of the package name of kind, a purl's type, is looked up
-// at address, the registry that the update policy names in place of the public one.
-func mirrorSource(p *Pin, name, kind, address string) (source, error) {
+// mirrorSource returns where p, a pin of the package of, is looked up at address, the registry
+// that the update policy names in place of the public one.
+func mirrorSource(p *Pin, of *packageurl.PackageURL, address string) (source, error) {
 	at, err := url.Parse(address)
 	if err != nil {
 		return source{}, fmt.Errorf("%s: %w", p.Purl, err)
 	}
 
-	from := source{
-		registry: at.Host, datasource: npm, name: name, url: address, value: p.Version,
-		barred: slices.DeleteFunc(marker.PublicHosts(p.Purl), func(host string) bool {
-			return host == at.Host
-		}),
-	}
+	// The update policy names one in place of a registry that is registered.
+	kind, _ := registry.Of(p.Purl)
 
-	switch kind {
-	case packageurl.TypeCargo:
-		from.datasource, from.url = policy.DatasourceCrate, "sparse+"+address+"/"
-	case packageurl.TypeApk:
-		from.datasource, from.url = policy.DatasourceApk, address+wolfiQuery
-		from.name = path.Base(name)
-	}
+	from := kindSource(p, of, &kind, at.Host, kind.Written(address))
+	from.barred = slices.DeleteFunc(slices.Clone(kind.Hosts), func(host string) bool {
+		return host == at.Host
+	})
 
 	return from, nil
+}
+
+// kindSource returns where p, a pin of the package of, is looked up at host, a registry of
+// kind, whose address Renovate is given as address.
+func kindSource(
+	p *Pin, of *packageurl.PackageURL, kind *registry.Kind, host, address string,
+) source {
+	return source{
+		registry: host, datasource: kind.Datasource, url: address,
+		name: kind.PackageName(of.Namespace, of.Name), versioning: kind.Versioning,
+		value: p.Version, undated: kind.Undated,
+	}
+}
+
+// ownSource returns where p, a pin of the package of, is looked up when its kind of registry
+// has no public one: at the repository_url that its purl names.
+func ownSource(p *Pin, of *packageurl.PackageURL, kind *registry.Kind) (source, error) {
+	address := of.Qualifiers.Map()["repository_url"]
+	if address == "" {
+		return source{}, fmt.Errorf("packages of that type have no public registry: name its own "+
+			"in %s, by repository_url", p.Purl)
+	}
+
+	at, err := url.Parse(address)
+	if err != nil || at.Scheme != "https" || at.Host == "" || at.User != nil {
+		return source{}, fmt.Errorf("the registry that %s names has no address by https, with no "+
+			"login", of.Name)
+	}
+
+	return kindSource(p, of, kind, at.Host, kind.Written(strings.TrimSuffix(address, "/"))), nil
 }
 
 // moduleRegistry returns the host that answers of Go modules when proxies are asked: the first
@@ -197,6 +210,16 @@ func elsewhereSource(p *Pin, name, kind, address string) (source, error) {
 		"enabled: false that something else moves it", address, kind)
 }
 
+// refused returns why a registry that a package registers is refused, or nil: a pin would
+// then be looked up as if none was registered for it.
+func refused() error {
+	if err := registry.Invalid(); err != nil {
+		return fmt.Errorf("look up pins: %w", err)
+	}
+
+	return nil
+}
+
 // npmSource returns where the npm package name that p pins is looked up in p's Registry.
 func npmSource(p *Pin, name string) (source, error) {
 	at, err := url.Parse(p.Registry)
@@ -216,10 +239,10 @@ func imageSource(p *Pin) (source, error) {
 		return source{}, fmt.Errorf("%s names no repository_url", p.Purl)
 	}
 
-	registry, _, _ := strings.Cut(repository, "/")
+	host, _, _ := strings.Cut(repository, "/")
 
 	s := source{
-		registry: registry, datasource: images, name: repository, value: p.Version, undated: true,
+		registry: host, datasource: images, name: repository, value: p.Version, undated: true,
 	}
 	if p.Digest != "" {
 		s.digest = p.Algorithm + ":" + p.Digest

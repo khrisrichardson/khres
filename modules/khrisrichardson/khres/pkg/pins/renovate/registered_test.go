@@ -1,0 +1,211 @@
+// Copyright 2026 Khris Richardson
+// SPDX-License-Identifier: Apache-2.0
+
+package renovate_test
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/registry"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/renovate"
+)
+
+// The registry of Python packages, which no package of this library registers, and a mirror.
+const (
+	pypi   = "pypi.org"
+	files  = "files.pythonhosted.org"
+	mirror = "https://python.example.com/simple"
+	tool   = "pkg:pypi/tool"
+)
+
+// Both the types of their purls and Renovate's names for their registries.
+const (
+	python  = "pypi"
+	charted = "helm"
+)
+
+// charts is a server of Helm charts, which have no public registry.
+const charts = "https://charts.example.com/stable"
+
+// TestMain registers both kinds, as a package outside this library does in its init.
+func TestMain(m *testing.M) {
+	registry.Register(registry.Kind{
+		Type: python, Hosts: []string{pypi, files}, Datasource: python,
+		Versioning: "pep440", Example: mirror,
+	})
+	registry.Register(registry.Kind{Type: charted, Datasource: charted, Example: charts})
+	registry.Register(registry.Kind{
+		Type: "gem", Hosts: []string{"gems.example.com"}, Datasource: "rubygems",
+		Example: "https://gems.example.com", Undated: true,
+	})
+
+	code := m.Run()
+
+	// One refused stays so, and nothing is read or asked from then on, so it comes last.
+	if err := refused(); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+
+		code = 1
+	}
+
+	os.Exit(code)
+}
+
+// refused returns an error unless a registry registered twice makes both the policy and a
+// lookup fail, naming it.
+func refused() error {
+	registry.Register(registry.Kind{
+		Type: python, Hosts: []string{"b.example"}, Datasource: "b", Example: mirror,
+	})
+
+	_, read := policy.Read("")
+	_, asked := renovate.Ask(nil, &policy.Policy{})
+
+	for of, err := range map[string]error{"policy": read, "lookup": asked} {
+		if err == nil || !strings.Contains(err.Error(), "pkg:pypi is registered already") {
+			return fmt.Errorf("the %s with a registry refused: %w", of, err)
+		}
+	}
+
+	return nil
+}
+
+// question is what Renovate is asked about a pin, by the names it has.
+type question struct {
+	PackageName string `json:"packageName"`
+	Datasource  string `json:"datasource"`
+	RegistryURL string `json:"registryUrl"`
+	Versioning  string `json:"versioning"`
+}
+
+// ask returns the host that is asked about purl under rules, the first question, and the
+// configuration, or why none is.
+func ask(t *testing.T, rules, purl string) (host string, q question, config, why string) {
+	t.Helper()
+
+	p, err := policy.Read(rules)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	asked, err := renovate.Ask([]renovate.Pin{{Purl: purl, Version: "1.2.3"}}, p)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(asked.Runs) != 1 {
+		found, _ := asked.Found(nil)
+
+		return "", question{}, "", found[0].Why
+	}
+
+	var questions []question
+	if err := json.Unmarshal([]byte(asked.Runs[0].Packages), &questions); err != nil {
+		t.Fatal(err)
+	}
+
+	return asked.Runs[0].Registry, questions[0], asked.Runs[0].Config, ""
+}
+
+// A pin of a registered type is looked up at its public registry, as those of this library
+// are.
+func TestRegistered_Lookup(t *testing.T) {
+	host, q, _, why := ask(t, "", tool)
+	want := question{PackageName: "tool", Datasource: python, Versioning: "pep440"}
+
+	if host != pypi || q != want {
+		t.Errorf("asked %s about %+v (%s); want %+v of %s", host, q, why, want, pypi)
+	}
+
+	if _, _, _, why := ask(t, "", "pkg:hex/tool"); !strings.Contains(why, "no registry") {
+		t.Errorf("a type nobody registered: %q", why)
+	}
+}
+
+// The registry that the update policy names is asked in place of the public one, and none of
+// the public one's hosts is.
+func TestRegistered_Mirror(t *testing.T) {
+	const of = "packageRules:\n- description: a\n  matchDatasources: [pypi]\n"
+
+	host, q, config, why := ask(t, of+"  registryUrls: ['"+mirror+"/']\n", tool)
+	if host != "python.example.com" || q.RegistryURL != mirror || q.PackageName != "tool" {
+		t.Errorf("asked %s about %+v (%s); want the mirror", host, q, why)
+	}
+
+	for _, public := range []string{pypi, files} {
+		if !strings.Contains(config, "https://"+public+"/") {
+			t.Errorf("%s is not barred:\n%s", public, config)
+		}
+	}
+
+	if _, err := policy.Read("registryAliases: {python.example.com: pypi.org}\n"); err != nil {
+		t.Errorf("a mirror of it, by registryAliases: %v", err)
+	}
+}
+
+// A package of another registry, whose name is its owner's alone, is asked about nowhere.
+func TestRegistered_Elsewhere(t *testing.T) {
+	host, q, _, why := ask(t, "", tool+"?repository_url=https://own.example.com/simple")
+	if host != "" || !strings.Contains(why, "own.example.com") {
+		t.Errorf("asked %s about %+v (%s); want nowhere", host, q, why)
+	}
+}
+
+// A pin of a kind with no public registry is looked up at the one its purl names, and one
+// that names none, or one that is not by https, nowhere.
+func TestRegistered_NoPublic(t *testing.T) {
+	const chart = "pkg:helm/chart"
+
+	named := chart + "?repository_url=" + charts
+
+	pins, err := marker.Read("a.yaml", "a: 1.2.3 # pin: "+named+"\n")
+	if err != nil || len(pins) != 1 || pins[0].Written != named {
+		t.Fatalf("read %+v, %v; want one pin of %s", pins, err, named)
+	}
+
+	host, q, _, why := ask(t, "", pins[0].Purl)
+	want := question{PackageName: "chart", Datasource: charted, RegistryURL: charts}
+
+	if host != "charts.example.com" || q != want {
+		t.Errorf("asked %s about %+v (%s); want %+v", host, q, why, want)
+	}
+
+	for of, says := range map[string]string{
+		"": "no public registry", "?repository_url=http://charts.example.com": "no address by https",
+		"?download_url=" + charts + "/chart.tgz": "no public registry",
+	} {
+		if host, q, _, why := ask(t, "", chart+of); host != "" || !strings.Contains(why, says) {
+			t.Errorf("%s: asked %s about %+v (%s); want nowhere, for %s", of, host, q, why, says)
+		}
+	}
+
+	_, err = policy.Read("packageRules:\n- description: a\n  matchDatasources: [helm]\n" +
+		"  registryUrls: ['" + charts + "']\n")
+	if err == nil || !strings.Contains(err.Error(), "kind has none") {
+		t.Errorf("a registry in place of a public one there is none of = %v", err)
+	}
+}
+
+// Two ways to write a name that its registry takes for one package are one package here.
+func TestRegistered_Name(t *testing.T) {
+	pins, err := marker.Read("a.yaml",
+		"a: 1.0.0 # pin: pkg:pypi/My_Tool\nb: 1.0.0 # pin: pkg:pypi/my-tool\n")
+	if err != nil || len(pins) != 2 || pins[0].Purl != pins[1].Purl {
+		t.Errorf("read %+v, %v; want two pins of one package", pins, err)
+	}
+}
+
+// Datasources names the datasource of each registry, those of this library first.
+func TestRegistered_Datasources(t *testing.T) {
+	want := []string{"npm", "crate", "apk", python, charted, "rubygems"}
+	if got := registry.Datasources(); !slices.Equal(got, want) {
+		t.Errorf("the datasources are %v; want %v", got, want)
+	}
+}

@@ -47,8 +47,8 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/pattern"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/hosts"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/registry"
 )
 
 // File is a workspace's update policy, from its root.
@@ -65,7 +65,7 @@ const (
 type Policy struct {
 	Env Env `yaml:"env"`
 	// RegistryAliases has, by the place of a mirror, a host or a path under one, the
-	// registry it mirrors, one of mirrorable. Mirrored reads it. Unlike the rules, it says
+	// registry it mirrors, one of registry.Hosts. Mirrored reads it. Unlike the rules, it says
 	// nothing to Renovate here: Renovate's option of this name means the same, for a
 	// pull-through cache, but Renovate doesn't follow it for these packages.
 	RegistryAliases map[string]string `yaml:"registryAliases"`
@@ -74,12 +74,6 @@ type Policy struct {
 	// reads it.
 	MinimumReleaseAge string `yaml:"minimumReleaseAge"`
 	PackageRules      []Rule `yaml:"packageRules"`
-}
-
-// mirrorable are the hosts of the public registries that a mirror can be of: those of npm,
-// of crates.io, its index and its downloads, and of Wolfi.
-var mirrorable = []string{
-	hosts.Npm, "crates.io", hosts.CratesIndex, "static.crates.io", hosts.Wolfi,
 }
 
 // Mirrored reports whether address, a URL, is at a mirror of the registry whose hosts are
@@ -275,8 +269,13 @@ func Stated(ctx context.Context, source tree.Tree) (*Policy, error) {
 }
 
 // Read returns the policy contents state. It fails on an option that is not a Rule's,
-// and on a rule that matches or states nothing.
+// on a rule that matches or states nothing, and when a registry that a package registers is
+// refused.
 func Read(contents string) (*Policy, error) {
+	if err := registry.Invalid(); err != nil {
+		return nil, fmt.Errorf("read the update policy: %w", err)
+	}
+
 	strict := yaml.NewDecoder(strings.NewReader(contents))
 	strict.KnownFields(true)
 
@@ -624,9 +623,9 @@ func checkMirrors(aliases map[string]string) []error {
 			strings.Contains(place, "://"):
 			errs = append(errs, fmt.Errorf("registryAliases: %q is no host, in lower case, or path "+
 				"under one; state one as npm.example.com/mirror", place))
-		case !slices.Contains(mirrorable, of):
+		case !slices.Contains(registry.Hosts(), of):
 			errs = append(errs, fmt.Errorf("registryAliases: %s mirrors %q, and only a mirror of %s "+
-				"is read", place, of, strings.Join(mirrorable, ", ")))
+				"is read", place, of, strings.Join(registry.Hosts(), ", ")))
 		}
 	}
 

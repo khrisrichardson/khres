@@ -65,6 +65,7 @@ import (
 	packageurl "github.com/package-url/packageurl-go"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/hosts"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/registry"
 	"github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg/inplace"
 
 	"github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg/setters"
@@ -181,14 +182,11 @@ func (p *Pin) Of(kind, namespace string) (name string, ok bool) {
 	return of.Name, true
 }
 
-// publicRegistries are, by a purl's type and namespace, or its type alone, the hosts of the
-// public registry that a package is of when its purl names none.
-var publicRegistries = map[string][]string{
-	packageurl.TypeApk + "/wolfi": {hosts.Wolfi},
-	packageurl.TypeCargo:          {"crates.io", hosts.CratesIndex, "static.crates.io"},
-	packageurl.TypeGithub:         {"github.com"},
-	packageurl.TypeGolang:         {hosts.GoProxy},
-	packageurl.TypeNPM:            {hosts.Npm},
+// elsewhere are the hosts of the public registry that a type of purl has, of a type whose
+// packages are looked up by other means than those of a registry.Public.
+var elsewhere = map[string][]string{
+	packageurl.TypeGithub: {"github.com"},
+	packageurl.TypeGolang: {hosts.GoProxy},
 }
 
 // PublicHosts returns the hosts of the public registry of the type of purl, or none when it
@@ -230,11 +228,11 @@ func OtherRegistry(purl string) (address string, ok bool) {
 
 // publicOf returns the hosts of the public registry of the type and the namespace of a purl.
 func publicOf(of *packageurl.PackageURL) []string {
-	if public := publicRegistries[of.Type]; public != nil {
-		return public
+	if public, ok := registry.For(of.Type, of.Namespace); ok {
+		return public.Hosts
 	}
 
-	return publicRegistries[of.Type+"/"+of.Namespace]
+	return elsewhere[of.Type]
 }
 
 // Public returns purl, or that of the package of the same name of the public registry of its
@@ -742,8 +740,8 @@ func parsePackage(written string) (packageurl.PackageURL, error) {
 		return p, fmt.Errorf("%q: %w", written, err)
 	}
 
-	if _, known := packageurl.KnownTypes[p.Type]; !known {
-		return p, fmt.Errorf("%q: purl has no type %q", written, p.Type)
+	if _, known := packageurl.KnownTypes[p.Type]; !known && !registry.Has(p.Type) {
+		return p, fmt.Errorf("%q: purl has no type %q, and no package registers one", written, p.Type)
 	}
 
 	qualifiers := p.Qualifiers.Map()

@@ -173,8 +173,12 @@ type asked struct {
 
 // Ask returns what Renovate is asked about pins, each held to what rules, the update
 // policy, says of it. A pin whose range the policy does not state may move to patches
-// only.
+// only. It fails when a registry that a package registers is refused.
 func Ask(pins []Pin, rules *policy.Policy) (*Asked, error) {
+	if err := refused(); err != nil {
+		return nil, err
+	}
+
 	a := &Asked{
 		pins: pins, sources: make([]source, len(pins)), unasked: make([]error, len(pins)),
 		narrow: make([]bool, len(pins)), ranges: make([]string, len(pins)),
