@@ -93,6 +93,18 @@ type Entrypoint implements ModuleEntrypoint {
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("elsewhere.go", 34, 49))
         )
         .withFunction(
+          function("FirstSteps", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
+            .withDescription("FirstSteps fails when a repository that holds nothing of this one can't be set up, or kept\ncurrent, by the steps of docs/first-steps.md.\n\nIt plants a repository whose pins are years old and follows the document there from top to\nbottom, with the modules at commit: it runs each shell block, and writes each other block\nto the file that the text before it names. It finds:\n\n  - a step that fails, the plain dagger check at the end of each run among them;\n  - a pin that the steps leave where it was;\n  - advisories that are years old and that no check reports, with the check skipped that\n    the document says to skip.\n\nThe modules carry no marker here, where the document has one: the commit may have no tag\nyet, and then what is newer is unknown.\n\nIt is not a check, since commit has to be public before a module can be installed at it,\nand since it asks the registries and the vulnerability databases.")
+            .withCachePolicy(FunctionCachePolicy.PER_SESSION)
+            .withSourceMap(sourceMap("first_steps.go", 58, 1))
+            .withArg("repository", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The GitHub repository the modules are in, as owner/name.", sourceMap: sourceMap("first_steps.go", 61, 2))
+            .withArg("commit", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The commit to install them at, in full.", sourceMap: sourceMap("first_steps.go", 63, 2))
+            .withArg("engineImage", typeDef.withKind(TypeDefKind.STRING_KIND), description: "The image of an engine, by digest, whose Dagger CLI the steps are followed with.", sourceMap: sourceMap("first_steps.go", 65, 2))
+            .withArg("githubToken", typeDef.withObject("Secret"), description: "The token that the document asks for. It needs no permission.", sourceMap: sourceMap("first_steps.go", 67, 2))
+            .withArg("document", typeDef.withObject("File").withOptional(true), description: "The document to follow in place of the one at commit, such as a change to it.", sourceMap: sourceMap("first_steps.go", 70, 2))
+            .withArg("nonce", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A value made for this one run, which its receipt repeats.", sourceMap: sourceMap("first_steps.go", 73, 2))
+        )
+        .withFunction(
           function("Frameworks", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Frameworks fails when a tool module's record names a framework its CLI does not use.\n\nIt fails too when it could not read a record or the CLI's imports.\n\ngenerate tool finds a CLI's framework from what the CLI's own\npackages import, cobra, kingpin, kong or none of them, and records it in the module's\ntool.yaml, from which the module's bindings are written. A later release\ncan change framework, and the pin transformers move the version the module\ninstalls without writing it again, so this has the generate module read the\nimports again, at the version pinned.go pins.")
             .withSourceMap(sourceMap("frameworks.go", 34, 1))
@@ -147,6 +159,12 @@ type Entrypoint implements ModuleEntrypoint {
           function("Planted", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Planted fails when a check of this repository's own files misses a planted problem.\n\nIt fails too when one reports a planted input with no problem, or passes one it\ncannot judge.\n\nA check whose pattern no longer matches what it looks for finds nothing, which\nreads as files with no problem. So this runs each check that reads files alone, on\nplanted ones: some it must report, one it must pass, and one that must end could\nnot run. It does not read the workspace.\n\nIts receipt examines each of those checks, and finds each control that did not end\nas it must.")
             .withSourceMap(sourceMap("planted.go", 43, 1))
+            .withCheck
+        )
+        .withFunction(
+          function("PlantedFirstSteps", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
+            .withDescription("PlantedFirstSteps fails when FirstSteps misses a planted fault.\n\nEach fault is a way for a document to leave a repository set up wrongly: a step that fails,\none that moves no pin, and a check that lets advisories grow old. It fails too when\nFirstSteps reports a document whose steps work, or passes one that shows no step.\n\nEach planted document is a command or none, followed with stand-ins for dagger and git, so\nit says nothing of what the modules do.\n\nIts receipt examines FirstSteps, by its DAG link, and finds each control that did not end\nas it must.")
+            .withSourceMap(sourceMap("planted_first_steps.go", 40, 1))
             .withCheck
         )
         .withFunction(
