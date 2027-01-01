@@ -45,15 +45,58 @@ func settingsOf(ctx context.Context, source tree.Tree) (map[string]map[string]an
 	return settings, nil
 }
 
-// given returns the files of the change that the settings of the check name's module give
-// it: dagger.toml when it sets the module anything else than before, and each file at or
-// below a path that a setting is, before or after. It reports whether every change affects
-// the check, as one does when a setting is what another module makes, since nothing says
-// from what. No declaration of the check can name these, since the workspace chooses them.
-func (s *selection) given(name string) (files []string, every bool) {
+// settings is a change as what dagger.toml sets the modules sees it.
+type settings struct {
+	// files are the files the change adds, modifies or removes.
+	files []string
+	// ends holds, before the change and after it, what is set each module, by its name.
+	ends [2]map[string]map[string]any
+	// anew is whether what was set before is not known, so each module may be set anew.
+	anew bool
+}
+
+// settingsAround returns change as the settings see it, now being the workspace with it. It
+// reads them of the change's own ends only when the change is to them: a generator's change
+// may hold none of the files it leaves as they are. Settings from before that can't be read
+// are ones the change repairs, so it sets every module anew.
+func settingsAround(ctx context.Context, change tree.Changes, now tree.Tree) (*settings, error) {
+	paths, err := change.Changed(ctx, nil, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	s := &settings{files: filesOf(paths)}
+
+	if !slices.Contains(s.files, model.Config) {
+		if s.ends[1], err = settingsOf(ctx, now); err != nil {
+			return nil, err
+		}
+
+		s.ends[0] = s.ends[1]
+
+		return s, nil
+	}
+
+	if s.ends[1], err = settingsOf(ctx, change.After()); err != nil {
+		return nil, err
+	}
+
+	s.ends[0], err = settingsOf(ctx, change.Before())
+	s.anew = err != nil
+
+	return s, nil
+}
+
+// given returns the files of the change that the settings give name, a check or generator,
+// through its module: dagger.toml when it sets the module anything else than before, and
+// each file at or below a path that a setting is, before or after. It reports whether every
+// change affects name, as one does when a setting is what another module makes, since
+// nothing says from what. No declaration of name can have these, since the workspace
+// chooses them.
+func (s *settings) given(name string) (files []string, every bool) {
 	module, _, _ := strings.Cut(name, "/")
-	before, after := s.settings[0][module], s.settings[1][module]
-	reset := !maps.EqualFunc(before, after, reflect.DeepEqual)
+	before, after := s.ends[0][module], s.ends[1][module]
+	reset := s.anew || !maps.EqualFunc(before, after, reflect.DeepEqual)
 
 	var values []string
 
@@ -70,7 +113,7 @@ func (s *selection) given(name string) (files []string, every bool) {
 	return slices.DeleteFunc(slices.Clone(s.files), func(file string) bool {
 		return (!reset || file != model.Config) &&
 			!slices.ContainsFunc(values, func(value string) bool { return gives(value, file) })
-	}), every
+	}), every && len(s.files) > 0
 }
 
 // stringsOf returns the strings of value, a setting: itself, or those of a list.

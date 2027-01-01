@@ -17,6 +17,9 @@ import (
 // settingCheck is a check of the module the cases below set.
 const settingCheck = "m/check"
 
+// noTOML is a dagger.toml that can't be read.
+const noTOML = "[modules"
+
 // A setting of dagger.toml gives a check what no declaration of its module can name, so a
 // change to that affects each check of the module, whether it declares what else it reads
 // or that it reads nothing, and no other module's.
@@ -144,7 +147,7 @@ func TestSelectedMalformedSettings(t *testing.T) {
 	good := tree.Files{model.Config: "[modules.m]\n"}
 
 	for name, config := range map[string]string{
-		"no TOML":               "[modules",
+		"no TOML":               noTOML,
 		"settings of no table":  "[modules.m]\nsettings = \"src\"\n",
 		"settings that are two": "[modules.m.settings]\n[modules.m.settings]\n",
 	} {
@@ -157,6 +160,89 @@ func TestSelectedMalformedSettings(t *testing.T) {
 			if err == nil {
 				t.Errorf("%s: selected = %+v, want an error", name, got)
 			}
+		}
+	}
+}
+
+// A generator's own change may hold only what the generator writes, so the settings it is
+// judged by are the workspace's, but for a change to the settings themselves.
+func TestSettingsAround(t *testing.T) {
+	const (
+		generator = "m/generate"
+		other     = "n/generate"
+		inSource  = "src/a"
+		head      = "[modules.n]\n\n[modules.m.settings]\nsource = "
+	)
+
+	set := tree.Files{model.Config: head + `"src"`}
+
+	for name, tc := range map[string]struct {
+		from, to, now tree.Files
+		// want and others are what generator and other are given.
+		want, others []string
+	}{
+		"a change of the file alone": {
+			from: tree.Files{inSource: "1"}, to: tree.Files{inSource: "2"}, now: set,
+			want: []string{inSource},
+		},
+		"a change of another alone": {
+			from: tree.Files{plain: "1"}, to: tree.Files{plain: "2"}, now: set,
+		},
+		"a change of the settings": {
+			from: tree.Files{model.Config: head + `"old"`, "old/a": "1"}, to: set, now: set,
+			want: []string{model.Config, "old/a"},
+		},
+		"no settings before": {
+			from: tree.Files{}, to: set, now: set, want: []string{model.Config},
+		},
+		"settings it repairs": {
+			from: tree.Files{model.Config: noTOML}, to: set, now: set,
+			want: []string{model.Config}, others: []string{model.Config},
+		},
+		"no settings": {from: tree.Files{plain: "1"}, to: tree.Files{}, now: tree.Files{}},
+	} {
+		s, err := settingsAround(t.Context(), tree.Diff{From: tc.from, To: tc.to}, tc.now)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+
+		for gen, want := range map[string][]string{generator: tc.want, other: tc.others} {
+			if got, every := s.given(gen); every || !slices.Equal(got, want) {
+				t.Errorf("%s: given(%s) = %q, %t, want %q", name, gen, got, every, want)
+			}
+		}
+	}
+}
+
+// What another module makes may come of any change, but of none when nothing changes.
+func TestSettingsAroundBuilt(t *testing.T) {
+	now := tree.Files{model.Config: "[modules.m.settings]\nsource = \"dag://n/build\"\n"}
+
+	for contents, want := range map[string]bool{"1": false, "2": true} {
+		change := tree.Diff{From: tree.Files{plain: "1"}, To: tree.Files{plain: contents}}
+
+		s, err := settingsAround(t.Context(), change, now)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if files, every := s.given(settingCheck); every != want || len(files) > 0 {
+			t.Errorf("given = %q, %t, want none, %t", files, every, want)
+		}
+	}
+}
+
+// Settings that can't be read as they are now fail, whether or not the change is to them.
+func TestSettingsAroundMalformed(t *testing.T) {
+	bad := tree.Files{model.Config: noTOML}
+	good := tree.Files{model.Config: "[modules.m]\n"}
+
+	for name, change := range map[string]tree.Diff{
+		"a change to them":      {From: good, To: bad},
+		"a change of elsewhere": {From: tree.Files{plain: "1"}, To: tree.Files{plain: "2"}},
+	} {
+		if s, err := settingsAround(t.Context(), change, bad); err == nil {
+			t.Errorf("%s: settingsAround = %+v, want an error", name, s)
 		}
 	}
 }

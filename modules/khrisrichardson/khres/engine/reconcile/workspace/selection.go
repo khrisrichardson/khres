@@ -35,12 +35,14 @@ func selected(
 		reads = append(reads, f.Inputs...)
 	}
 
+	files := filesOf(paths)
 	s := &selection{
-		change: change, files: filesOf(paths), items: map[string][2]map[string][]string{},
+		change: change, files: files, settings: settings{files: files},
+		items: map[string][2]map[string][]string{},
 	}
 
 	for i, end := range []tree.Tree{change.Before(), change.After()} {
-		if s.settings[i], err = settingsOf(ctx, end); err != nil {
+		if s.settings.ends[i], err = settingsOf(ctx, end); err != nil {
 			return nil, err
 		}
 
@@ -98,8 +100,8 @@ type selection struct {
 	// with Holds find.
 	found [2]map[string][]string
 	held  [2]map[string]map[string]string
-	// settings holds, at each end, what dagger.toml sets each module, by its name.
-	settings [2]map[string]map[string]any
+	// settings are what dagger.toml sets each module, at each end.
+	settings settings
 	// items holds, at each end, the items of each collection found so far.
 	items map[string][2]map[string][]string
 }
@@ -121,11 +123,11 @@ func (s *selection) affectsCheck(
 		return false, nil, err
 	}
 
-	given, every := s.given(name)
+	given, every := s.settings.given(name)
 	why = slices.Concat(why, given)
 	slices.Sort(why)
 	why = slices.Compact(why)
-	affected = (f.History || every) && len(s.files) > 0 || len(why) > 0 ||
+	affected = f.History && len(s.files) > 0 || every || len(why) > 0 ||
 		discovery.Refound(*f, s.found[0], s.found[1]) ||
 		discovery.Reheld(*f, s.held[0], s.held[1])
 

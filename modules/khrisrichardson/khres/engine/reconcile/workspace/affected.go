@@ -29,7 +29,8 @@ type Affected struct {
 	// them. What they write may affect more.
 	Generators []string
 	// Reasons holds, for each of Generators, the paths of the change that affected it,
-	// sorted: those among what it reads, or of its code.
+	// sorted: those among what it reads, of its code, or that a setting gives it. One that
+	// every change affects, since a setting is what another module makes, may have none.
 	Reasons map[string][]string
 	// Modules are the directories of the modules whose code the change
 	// affects, sorted: the modules whose SDK code is generated again.
@@ -69,6 +70,11 @@ func AffectedBy(ctx context.Context, ws *core.Workspace, change *core.Changeset)
 		return Affected{}, err
 	}
 
+	set, err := l.settings(ctx, change)
+	if err != nil {
+		return Affected{}, err
+	}
+
 	source := l.source()
 
 	code, err := directory.ModuleCode(ctx, source)
@@ -96,8 +102,12 @@ func AffectedBy(ctx context.Context, ws *core.Workspace, change *core.Changeset)
 			return Affected{}, fmt.Errorf("%s: %w", name, pathsErr)
 		}
 
+		given, _ := set.given(name)
+		paths = append(paths, given...)
+		slices.Sort(paths)
+
 		r.Generators = append(r.Generators, name)
-		r.Reasons[name] = paths
+		r.Reasons[name] = slices.Compact(paths)
 	}
 
 	for dir, paths := range byModule {
