@@ -47,10 +47,12 @@ type finding struct {
 	uri, rule, message string
 }
 
-// An input is something Signatures verified, by what it is.
+// An input is something Signatures verified, by what it is, or, with the policy files that skip
+// it, something it took as it is pinned.
 type input struct {
-	kind outcome.Kind
-	uri  string
+	kind      outcome.Kind
+	uri       string
+	skippedBy []string
 }
 
 // A noRuleError says that no rule governs what was verified.
@@ -98,14 +100,28 @@ func judge(run *sarif.Run, found []finding) {
 	run.Invocations[0].WithExecutionSuccessful(true)
 }
 
-// note adds a note to run for each of nodes that names images: how many of them
-// its policy holds to a signature, and one for each of unkept: how many of its rules match no
-// pin, and the comment that has them dropped.
-func note(run *sarif.Run, nodes []node, unkept []idle) {
+// note adds notes to run. When a rule skips some of pinned, one says how many are held to a
+// signature, and one for each that isn't names it and the policy file that skips it. One for each
+// of nodes that names images says how many of them its policy holds to a signature, and one for
+// each of unkept how many of its rules match no pin, and the comment that has them dropped.
+func note(run *sarif.Run, pinned []input, nodes []node, unkept []idle) {
 	add := func(id, message string) {
 		run.Invocations[0].AddToolExecutionNotification(sarif.NewNotification().WithLevel("note").
 			WithDescriptor(sarif.NewReportingDescriptorReference().WithID(id)).
 			WithMessage(sarif.NewTextMessage(message)))
+	}
+
+	skipped := slices.DeleteFunc(slices.Clone(pinned), func(p input) bool {
+		return len(p.skippedBy) == 0
+	})
+	if len(skipped) > 0 {
+		add("pins-held", fmt.Sprintf("%d of %d pins are held to a signature",
+			len(pinned)-len(skipped), len(pinned)))
+	}
+
+	for _, p := range skipped {
+		add("pin-skipped", fmt.Sprintf("%s: no signature is asked for, by a rule of %s",
+			p.uri, strings.Join(p.skippedBy, " and ")))
 	}
 
 	for _, n := range nodes {

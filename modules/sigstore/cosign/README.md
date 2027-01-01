@@ -84,8 +84,9 @@ rules:
 
 An image no rule matches, or that one skips, passes. So that a narrow policy
 does not look like a full one, the check notes how many of each node's images
-are held to a signature. A check that passes prints no notes; its report has
-them:
+are held to a signature. It notes each pin that a rule skips too, with the
+policy file, and how many pins are held to a signature. A check that passes
+prints no notes; its report has them:
 
 ```bash
 dagger call cosign-validate signatures-report contents
@@ -275,7 +276,7 @@ shares one reading of it.
 | [`dagger call cosign-transform --help`](cmd/transform)                                  | lists the functions of `cosign-transform`                            |
 | [`dagger call cosign-validate --help`](cmd/validate)                                    | lists the functions of `cosign-validate`                             |
 | [`dagger check cosign-validate/planted`](cmd/validate/planted.go#L53)                   | fails when a check of this module misses a planted problem           |
-| [`dagger check cosign-validate/signatures`](cmd/validate/main.go#L97)                   | fails when a pin or a node's image is not signed by whom it must be  |
+| [`dagger check cosign-validate/signatures`](cmd/validate/main.go#L100)                  | fails when a pin or a node's image is not signed by whom it must be  |
 | [`dagger generate --generator=cosign-transform/policy -y`](cmd/transform/policy.go#L54) | drops from the workspace's policy every rule that governs nothing    |
 | [`dagger generate --generator=cosign/bindings -y`](cmd/cosign/bindings.go#L47)          | regenerates commands.gen.go from the pinned cosign                   |
 | `dagger generate --generator=cosign/wolfi-lock -y`                                      | writes apk.lock.json, the lock of the Wolfi packages pinned.go pins, |

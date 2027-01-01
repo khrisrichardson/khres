@@ -118,7 +118,7 @@ func TestNote(t *testing.T) {
 	run := outcome.NewRun("cosign-validate signatures", "v0.0.0")
 	outcome.Reported(run, outcome.KindFile, nodeFile)
 	judge(run, nil)
-	note(run, []node{{nodeFile, 3, 2}, {"none.yaml", 0, 0}}, nil)
+	note(run, nil, []node{{nodeFile, 3, 2}, {"none.yaml", 0, 0}}, nil)
 
 	const want = nodeFile + ": 2 of 3 images are held to a signature"
 
@@ -172,7 +172,7 @@ func TestIdles(t *testing.T) {
 	run := outcome.NewRun("cosign-validate signatures", "v0.0.0")
 	outcome.Reported(run, outcome.KindFile, nodeFile)
 	judge(run, nil)
-	note(run, nil, []idle{{nodeFile, 1}})
+	note(run, nil, nil, []idle{{nodeFile, 1}})
 
 	notes := run.Invocations[0].ToolExecutionNotifications
 	if len(notes) != 1 || !strings.HasPrefix(*notes[0].Message.Text, nodeFile+": 1 of") ||
