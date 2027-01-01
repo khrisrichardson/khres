@@ -11,6 +11,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/golang/vuln/pkg/vex"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration/declarationtest"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration/model"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration/semantic"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize/pkg/krm/document"
 )
@@ -62,6 +63,12 @@ func samples() map[string]sample {
 		"Field": {
 			model.Field("a", "b:x"),
 			"a:\n  \"b:x\": # why\n    - one: 1\n    - two\n  c: 3\nd: 4\n---\na: {'b:x': 5}\n---\nb: 6\n",
+		},
+		"IntegerField": {
+			model.IntegerField("a", "b"), "a: {b: 1, c: 2}\n---\na:\n  b: 3 # three\n  c: 4\n",
+		},
+		"VersionField": {
+			semantic.VersionField("version"), "name: a\nversion: 1.2.3 # held\nafter: v4\n",
 		},
 		"FieldOfKind": {
 			document.FieldOfKind("v1", "K", "a"),

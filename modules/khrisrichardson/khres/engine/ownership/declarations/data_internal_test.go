@@ -394,3 +394,19 @@ func (a *additional) UnmarshalJSON(contents []byte) error {
 
 	return nil
 }
+
+// TestDataFloor checks that a file of data may floor a field of a kind that orders its values.
+func TestDataFloor(t *testing.T) {
+	contents := strings.NewReplacer(
+		"lint:", pyLint+":", "      part:", "      floor: true\n      part:",
+	).Replace(kindOf("IntegerField"))
+
+	declared, err := parseData(model.DataFile, contents, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if outputs := declared[pyLint].files.Outputs; len(outputs) != 1 || !outputs[0].Floor {
+		t.Errorf("parseData = %+v, want one floor", outputs)
+	}
+}
