@@ -459,6 +459,13 @@ date, runs again when a change affects it, as a controller is queued again; the
 reconcile fails only for a generator whose last run failed. A change a
 generator's declaration does not allow fails it at once.
 
+Once none is left to run, each generator whose last run changed the workspace
+runs again, on what that run wrote. One that changes it then reads its own
+output, as one that adds a line to its file does, and the reconcile fails: the
+generator's stale check would, on what this one left. So does one that only its
+second run would settle. One that reads the network is left out, since its
+sources may have changed between the two.
+
 One that reads the network runs once a reconcile, so what it wrote may be behind
 a change made after it ran. The log names each such generator: another reconcile
 runs it on that change.

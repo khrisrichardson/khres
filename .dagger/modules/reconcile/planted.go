@@ -49,6 +49,9 @@ var plantedFiles = declaration.Files{Inputs: []string{declaration.Config}}
 // could have a reconcile leave out what a change reaches, which reads as code that is up
 // to date.
 //
+// And it runs one on two planted generators: one that adds a line to its file each time it
+// runs must fail it, and one that writes its file once must not.
+//
 // Its receipt examines each of those checks, and finds each control that did not end as
 // it must.
 // +check
@@ -62,7 +65,7 @@ func (r *Reconcile) Planted(ctx context.Context, ws *dagger.Workspace) error {
 	return control.Check(ctx, "reconcile planted", version, errors.Join(err, readErr),
 		slices.Concat(
 			conflictsControls(r.Conflicts), marksControls(r.Marks), pathsControls(r.Paths),
-			skipsControls(r.Skips), reconciledControls(config),
+			skipsControls(r.Skips), reconciledControls(config), againControls(),
 		)...)
 }
 
@@ -92,6 +95,13 @@ type planted struct {
 
 // on returns a run of check on p.
 func (check workspaceCheck) on(p planted) func(context.Context) error {
+	dir := p.directory()
+
+	return func(ctx context.Context) error { return check(ctx, dir.AsWorkspace()) }
+}
+
+// directory returns the files of p.
+func (p planted) directory() *core.Directory {
 	dir := core.NewDirectory().
 		WithNewFile(plantedFile, "").
 		WithNewFile(declaration.Config, plantedConfig+p.skips).
@@ -105,7 +115,7 @@ func (check workspaceCheck) on(p planted) func(context.Context) error {
 		dir = dir.WithNewFile(name, contents)
 	}
 
-	return func(ctx context.Context) error { return check(ctx, dir.AsWorkspace()) }
+	return dir
 }
 
 // plantedCheck is the name of a planted check, and checkRead its function in Dang.

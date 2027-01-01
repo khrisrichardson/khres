@@ -225,7 +225,8 @@ func TestReconcileChain(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if f.files[outFile] != "1++" || !slices.Equal(f.ran, []string{firstGen, secondGen}) {
+	ran := f.settled(t, firstGen, secondGen)
+	if f.files[outFile] != "1++" || !slices.Equal(ran, []string{firstGen, secondGen}) {
 		t.Errorf("out = %q after %v, want 1++ after x/first, x/second", f.files[outFile], f.ran)
 	}
 }
@@ -252,7 +253,8 @@ func TestReconcileOrder(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if !slices.Equal(f.ran, []string{"z/coder", "a/b"}) || f.files["b.out"] != "11code" {
+	ran := f.settled(t, "a/b", "z/coder")
+	if !slices.Equal(ran, []string{"z/coder", "a/b"}) || f.files["b.out"] != "11code" {
 		t.Errorf("ran %v giving %q, want z/coder then a/b giving 11code", f.ran, f.files["b.out"])
 	}
 }
@@ -292,11 +294,14 @@ func TestReconcileRequeues(t *testing.T) {
 		err := Settle[delta](context.Background(), f, delta{inFile: "1"}, Options{})
 
 		want := []string{buildGen, readyGen, buildGen}
+		ran := f.ran
+
 		if fixed {
 			want = append(want, readyGen) // affected by what build wrote
+			ran = f.settled(t, buildGen)
 		}
 
-		if !slices.Equal(f.ran, want) {
+		if !slices.Equal(ran, want) {
 			t.Errorf("fixed %v: ran %v, want %v", fixed, f.ran, want)
 		}
 
@@ -341,6 +346,19 @@ func sortedBatches(ran []string, i, j int) []string {
 	}
 
 	return out
+}
+
+// settled returns what f ran until nothing was left to run, and fails the test unless it then
+// ran again, which are those whose last run had changed the workspace, in the order of names.
+func (f *fake) settled(t *testing.T, again ...string) []string {
+	t.Helper()
+
+	at := max(len(f.ran)-len(again), 0)
+	if last := sortedBatches(f.ran, at, len(f.ran))[at:]; !slices.Equal(last, again) {
+		t.Errorf("ran %v, want %v again at the end", f.ran, again)
+	}
+
+	return f.ran[:at]
 }
 
 // writeOnly makes g write contents to file, whatever it reads.
@@ -530,6 +548,88 @@ func TestReconcileNeverSettles(t *testing.T) {
 	}
 }
 
+// A generator that changes its own output when it runs again fails the reconcile, with its
+// name and the file. One that writes the same again passes, and so
+// does one that reads the network, whose sources may have changed.
+func TestReconcileAgain(t *testing.T) {
+	// adds reads the file it writes, which nothing it declares says.
+	adds := func() fakeGen {
+		g := copies(inFile, outFile, "")
+		g.do = func(files map[string]string) delta { return delta{outFile: files[outFile] + "line\n"} }
+
+		return g
+	}
+	network := adds()
+	network.Files.Network = true
+
+	failing := copies(inFile, outFile, "+")
+	failing.fail = func(files map[string]string) error {
+		if files[outFile] != "" {
+			return GeneratorError{Err: errors.New("there already")}
+		}
+
+		return nil
+	}
+
+	for title, tt := range map[string]struct {
+		gen  fakeGen
+		says []string
+	}{
+		"adds a line":       {adds(), []string{firstGen + " changes its own output", outFile}},
+		"writes the same":   {copies(inFile, outFile, "+"), nil},
+		"reads the network": {network, nil},
+		"fails on its own":  {failing, []string{firstGen + ", run again", "there already"}},
+	} {
+		t.Run(title, func(t *testing.T) {
+			f := &fake{
+				files: map[string]string{inFile: "1", outFile: ""},
+				gens: func(map[string]string) map[string]fakeGen {
+					return map[string]fakeGen{firstGen: tt.gen}
+				},
+			}
+
+			err := Settle[delta](t.Context(), f, nil, Options{All: true, Network: true})
+			if (err != nil) != (tt.says != nil) {
+				t.Fatalf("reconcile = %v, want an error that says %q", err, tt.says)
+			}
+
+			for _, want := range tt.says {
+				if !strings.Contains(err.Error(), want) {
+					t.Errorf("reconcile = %v, want it to say %q", err, want)
+				}
+			}
+
+			if got := f.files[outFile]; strings.Count(got, "line") > 1 {
+				t.Errorf("%s = %q, want nothing of the second run", outFile, got)
+			}
+		})
+	}
+}
+
+// A generator that its own change removes can't run again, and the reconcile ends well.
+func TestReconcileAgainGone(t *testing.T) {
+	const module = "x/main.go"
+
+	f := &fake{
+		files: map[string]string{inFile: "1"},
+		gens: func(files map[string]string) map[string]fakeGen {
+			if _, ok := files[module]; ok {
+				return nil
+			}
+
+			return map[string]fakeGen{firstGen: copies(inFile, module, "")}
+		},
+	}
+
+	if err := Settle[delta](t.Context(), f, nil, Options{All: true}); err != nil {
+		t.Fatal(err)
+	}
+
+	if ran := f.settled(t); !slices.Equal(ran, []string{firstGen}) {
+		t.Errorf("ran %v, want %s once", ran, firstGen)
+	}
+}
+
 // Generators that bring the workspace back to where it was never settle.
 func TestReconcileLoops(t *testing.T) {
 	flip := func(from, to string) fakeGen {
@@ -693,7 +793,8 @@ func TestReconcileSharedLoop(t *testing.T) {
 	// port runs first, then update beside a/after, which port fed; update's
 	// change affects port again, which changes nothing, so a/after runs once.
 	want := []string{portGen, "a/after", "y/update", portGen}
-	if !slices.Equal(sortedBatches(f.ran, 1, 3), want) || f.files["c.out"] != "held" {
+	if ran := f.settled(t, "a/after", "y/update"); !slices.Equal(sortedBatches(ran, 1, 3), want) ||
+		f.files["c.out"] != "held" {
 		t.Errorf("ran %v giving %q, want %v giving held", f.ran, f.files["c.out"], want)
 	}
 }
@@ -718,8 +819,8 @@ func TestReconcileSameModule(t *testing.T) {
 	}
 
 	want := []string{crdsGen, "m/update", crdsGen}
-	if !slices.Equal(f.ran, want) {
-		t.Errorf("ran %v, want %v", f.ran, want)
+	if ran := f.settled(t, "m/update"); !slices.Equal(ran, want) {
+		t.Errorf("ran %v, want %v", ran, want)
 	}
 }
 
@@ -791,7 +892,8 @@ func TestReconcileRediscovers(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if !slices.Equal(f.ran, []string{"x/module", "new/gen"}) || f.files["new.out"] != copiedOnce {
+	ran := f.settled(t, "new/gen", "x/module")
+	if !slices.Equal(ran, []string{"x/module", "new/gen"}) || f.files["new.out"] != copiedOnce {
 		t.Errorf("ran %v giving %q, want x/module then new/gen giving 1+", f.ran, f.files["new.out"])
 	}
 }
@@ -916,8 +1018,8 @@ func TestReconcileFormattersOfOneFile(t *testing.T) {
 			}
 			// All three run, and one's change is applied, so the others run
 			// again, and one's is; the third runs beside the first, and its
-			// change affects the two done, which change nothing.
-			if want := 3 + 2 + 2 + 2; len(f.ran) != want {
+			// change affects the two done, which change nothing. It alone runs again at the end.
+			if want := 3 + 2 + 2 + 2 + 1; len(f.ran) != want {
 				t.Errorf("took %d runs, want %d: %v", len(f.ran), want, f.ran)
 			}
 		})
@@ -960,7 +1062,7 @@ func TestReconcileGiven(t *testing.T) {
 		}
 	}
 
-	for changed, ran := range map[string][]string{
+	for changed, want := range map[string][]string{
 		// x/second, which writes it, puts back what it held, and x/first runs again on that:
 		// what a setting gives a generator orders nothing.
 		given:  {firstGen, secondGen, firstGen},
@@ -975,8 +1077,13 @@ func TestReconcileGiven(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		if !slices.Equal(f.ran, ran) {
-			t.Errorf("a change to %s ran %v, want %v", changed, f.ran, ran)
+		var again []string
+		if want != nil {
+			again = []string{firstGen, secondGen}
+		}
+
+		if ran := f.settled(t, again...); !slices.Equal(ran, want) {
+			t.Errorf("a change to %s ran %v, want %v", changed, ran, want)
 		}
 	}
 }

@@ -33,6 +33,12 @@
 // again; the reconcile fails only for a generator whose last run failed. A
 // change a generator's declaration does not allow fails it at once.
 //
+// Once none is left to run, each generator whose last run changed the workspace runs
+// again, on what that run wrote. One that changes it then reads its own output, as one
+// that adds a line to its file does, and the reconcile fails: the generator's stale check
+// would, on what this one left. So does one that only its second run would settle. One that
+// reads the network is left out, since its sources may have changed between the two.
+//
 // One that reads the network runs once a reconcile, so what it wrote may be behind
 // a change made after it ran. The log names each such generator: another reconcile
 // runs it on that change.
@@ -148,7 +154,8 @@ func (f GeneratorError) Unwrap() error { return f.Err }
 // generators left to run, so should both be as they were before, it would go
 // round again for ever: the generators never settle. A generator that fails
 // runs again when a change affects it; the reconcile fails, once nothing is left
-// to run, for each whose last run failed.
+// to run, for each whose last run failed, or else for each that changes what it
+// wrote last when it runs again.
 func Settle[C any](ctx context.Context, s State[C], start C, opts Options) error {
 	r, err := begin(ctx, s, start, opts)
 	if err != nil {
@@ -160,7 +167,11 @@ func Settle[C any](ctx context.Context, s State[C], start C, opts Options) error
 		if len(names) == 0 {
 			r.behind()
 
-			return failing(r.failures, r.gens)
+			if err := failing(r.failures, r.gens); err != nil {
+				return err
+			}
+
+			return r.again(ctx)
 		}
 
 		for _, name := range names {
@@ -197,6 +208,8 @@ type reconciler[C any] struct {
 	pending map[string]bool
 	// runs is, by generator, how many of its runs changed the workspace.
 	runs map[string]int
+	// wrote is the generators whose last run changed the workspace, but the Network ones.
+	wrote map[string]bool
 	// seen is, for repeats, each workspace and generators pending reached
 	// before, by how many runs had changed the workspace then.
 	seen map[string]int
@@ -228,7 +241,7 @@ func begin[C any](ctx context.Context, s State[C], start C, opts Options) (*reco
 	r := &reconciler[C]{
 		s: s, opts: opts, gens: gens, plan: p, pending: map[string]bool{},
 		runs: map[string]int{}, seen: map[string]int{}, failures: map[string]error{},
-		networked: map[string]bool{},
+		networked: map[string]bool{}, wrote: map[string]bool{},
 	}
 	if opts.All {
 		for name := range gens {
@@ -288,6 +301,7 @@ func (r *reconciler[C]) take(ctx context.Context, results []result[C]) ([]result
 		}
 
 		delete(r.failures, res.name)
+		delete(r.wrote, res.name)
 
 		changed, err := r.s.Changed(ctx, res.change)
 		if err != nil {
@@ -319,6 +333,7 @@ func (r *reconciler[C]) take(ctx context.Context, results []result[C]) ([]result
 		}
 
 		r.s.Apply(res.change)
+		r.wrote[res.name] = !r.gens[res.name].Files.Network
 
 		touched = append(touched, changed...)
 		applied = append(applied, res)
@@ -363,6 +378,50 @@ func (r *reconciler[C]) follow(ctx context.Context, applied []result[C]) error {
 	logStepf(r.opts.Log, began, "checked the workspace has not been here before")
 
 	return nil
+}
+
+// again runs each generator whose last run changed the workspace once more, and fails for
+// each that changes it again: nothing else did since, so it changes what it wrote itself. It
+// applies none of it. A Network generator is left out, since its sources may have changed.
+func (r *reconciler[C]) again(ctx context.Context) error {
+	var names []string
+
+	for _, name := range pendingNames(r.wrote) {
+		if _, ok := r.gens[name]; ok {
+			names = append(names, name)
+		}
+	}
+
+	if len(names) == 0 {
+		return nil
+	}
+
+	began := time.Now()
+
+	var errs []error
+
+	for _, res := range runAll(ctx, r.s, names, ownershipOf(r.gens)) {
+		if res.err != nil {
+			errs = append(errs, fmt.Errorf("%s, run again on what it wrote: %w", res.name, res.err))
+
+			continue
+		}
+
+		changed, err := r.s.Changed(ctx, res.change)
+		if err != nil {
+			return err
+		}
+
+		if len(changed) > 0 {
+			errs = append(errs, fmt.Errorf("%s changes its own output when it runs again: %s; write "+
+				"it from its sources alone", res.name, strings.Join(changed, ", ")))
+		}
+	}
+
+	logStepf(r.opts.Log, began, "ran each that changed the workspace again: %s",
+		strings.Join(names, ", "))
+
+	return errors.Join(errs...)
 }
 
 // behind tells the log of each Network generator that a change affects since the

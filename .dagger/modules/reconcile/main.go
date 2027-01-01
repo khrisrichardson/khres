@@ -41,7 +41,14 @@ type Reconcile struct{}
 // before it. With all, every generator runs, as after a change to everything.
 // With network, so do those whose output changes with nothing here changing,
 // such as the pins, whose sources publish new versions. With reverse, every
-// tie of the order goes the other way. It logs each generator it runs, what it
+// tie of the order goes the other way.
+//
+// At the end, each generator whose last run changed something runs once more, and the
+// reconcile fails with the name of one that changes its own output again: its stale check
+// would fail on what the reconcile left. That holds of one that settles on its second run
+// too. One that reads the network is left out, since its sources may have changed.
+//
+// It logs each generator it runs, what it
 // did and how long it took.
 func (*Reconcile) DaggerWorkspace(
 	ctx context.Context,
