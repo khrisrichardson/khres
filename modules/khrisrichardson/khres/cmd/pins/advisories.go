@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"maps"
 	"slices"
-	"strings"
 
 	packageurl "github.com/package-url/packageurl-go"
 
@@ -23,6 +22,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/registry"
 	"github.com/khrisrichardson/khres/modules/npm/cli/pkg/settings"
 
 	"dagger/pins/floors"
@@ -183,20 +183,17 @@ func osvPackage(r updates.Release) (osv.Package, bool, error) {
 		return osv.Package{}, false, nil
 	}
 
-	p := osv.Package{Name: strings.TrimPrefix(of.Namespace+"/"+of.Name, "/"), Version: r.Version}
+	// A Go module is of no one registry, and its name is the one that go.mod has.
+	if of.Type == packageurl.TypeGolang {
+		return osv.Package{Ecosystem: osv.Go, Name: r.Symbol, Version: r.Version}, true, nil
+	}
 
-	switch {
-	case of.Type == packageurl.TypeNPM:
-		p.Ecosystem = osv.Npm
-	case of.Type == packageurl.TypeCargo:
-		p.Ecosystem = osv.CratesIO
-	case of.Type == packageurl.TypeApk && of.Namespace == "wolfi":
-		p.Ecosystem, p.Name = osv.Wolfi, of.Name
-	case of.Type == packageurl.TypeGolang:
-		p.Ecosystem, p.Name = osv.Go, r.Symbol
-	default:
+	kind, ok := registry.For(of.Type, of.Namespace)
+	if !ok || kind.Ecosystem == "" {
 		return osv.Package{}, false, nil
 	}
 
-	return p, true, nil
+	return osv.Package{
+		Ecosystem: kind.Ecosystem, Name: kind.PackageName(of.Namespace, of.Name), Version: r.Version,
+	}, true, nil
 }

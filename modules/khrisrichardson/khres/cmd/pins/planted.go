@@ -355,7 +355,7 @@ func heldFixesControls() []control.Control {
 		},
 		{
 			Check: heldFixesCheck, Input: "an npm package of a registry that nothing names a mirror",
-			Want: outcome.CouldNotRun, Says: "advisories reads: 1 pkg:npm",
+			Want: outcome.CouldNotRun, Says: "advisories reads: 1 pkg:npm of another registry",
 			Run: heldFixesOf(plantedMirrored, "", plantedAdvisories),
 		},
 		{

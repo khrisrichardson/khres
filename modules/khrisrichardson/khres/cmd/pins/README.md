@@ -143,6 +143,13 @@ where its package is by `repository_url`. What this document says of npm
 packages holds for the others too, but for the token of a private registry. A
 version that its registry gives no date for is held, as a new archive is.
 
+A kind may also say what osv.dev calls its packages, such as `PyPI`. The lookup
+then asks osv.dev which of its releases fix a known vulnerability, as it does of
+npm's, so a pin takes such a fix before its age. Where a registry takes several
+names for one package, as PyPI does `jaraco.context` for `jaraco-context`, the
+kind can give the form to write. A marker with another is refused and told the
+right one, since osv.dev's records go by that.
+
 `apply` confirms a new version only where a package registers what reads it,
 with `RegisterVersions`, as the npm module does, and otherwise says that it
 can't judge it. `lookup` and `apply` have what a package registers when their
@@ -789,7 +796,8 @@ A pin's purl can name another registry than the public one, by its
 `repository_url`, and a `package-lock.json` can lock a package from one. A
 public package can have the same name, so no public registry or database is
 asked about such a package. `lookup` reports the pin as not looked up,
-`held-fixes` says that no source of advisories reads it, and
+`held-fixes` counts it as of another registry among the pins that no source of
+advisories reads, and
 [`vuln-validate/npm`](../../../../golang/vuln/README.md#npm) doesn't judge the
 locked package. When that registry is a mirror of the public one, say so in
 `update-policy.yaml`:

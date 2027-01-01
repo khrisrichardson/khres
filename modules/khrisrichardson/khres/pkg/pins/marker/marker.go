@@ -718,6 +718,13 @@ func parsePackage(written string) (packageurl.PackageURL, error) {
 		return p, fmt.Errorf("%q: purl has no type %q, and no package registers one", written, p.Type)
 	}
 
+	if of, ok := registry.For(p.Type, p.Namespace); ok && of.Form != nil {
+		if name := of.Form(p.Name); name != p.Name {
+			return p, fmt.Errorf("%q: that package is %s, as what is known of it says: write that",
+				written, name)
+		}
+	}
+
 	qualifiers := p.Qualifiers.Map()
 	for _, key := range versioned {
 		if _, ok := qualifiers[key]; ok {

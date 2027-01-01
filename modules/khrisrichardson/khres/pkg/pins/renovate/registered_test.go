@@ -39,6 +39,7 @@ func TestMain(m *testing.M) {
 	registry.Register(registry.Kind{
 		Type: python, Hosts: []string{pypi, files}, Datasource: python,
 		Versioning: "pep440", Example: mirror,
+		Form: func(name string) string { return strings.ReplaceAll(name, ".", "-") },
 	})
 	registry.Register(registry.Kind{Type: charted, Datasource: charted, Example: charts})
 	registry.Register(registry.Kind{
@@ -199,6 +200,30 @@ func TestRegistered_Name(t *testing.T) {
 		"a: 1.0.0 # pin: pkg:pypi/My_Tool\nb: 1.0.0 # pin: pkg:pypi/my-tool\n")
 	if err != nil || len(pins) != 2 || pins[0].Purl != pins[1].Purl {
 		t.Errorf("read %+v, %v; want two pins of one package", pins, err)
+	}
+}
+
+// A name in another form than the one that its registry has for it is refused, by the one to
+// write, and so is that of a package of another registry of the kind. A kind that names no
+// form takes each name as it is.
+func TestRegistered_Form(t *testing.T) {
+	const own = "?repository_url=https://own.example.com/simple"
+
+	for purl, says := range map[string]string{
+		"pkg:pypi/my.tool":       "that package is my-tool",
+		"pkg:pypi/My.Tool" + own: "that package is my-tool",
+		"pkg:pypi/my-tool" + own: "",
+		"pkg:gem/my.tool":        "",
+		"pkg:npm/my.tool":        "",
+	} {
+		pins, err := marker.Read("a.yaml", "a: 1.0.0 # pin: "+purl+"\n")
+
+		switch {
+		case says == "" && (err != nil || len(pins) != 1):
+			t.Errorf("%s: read %+v, %v; want one pin", purl, pins, err)
+		case says != "" && (err == nil || !strings.Contains(err.Error(), says)):
+			t.Errorf("%s: %v; want an error that says %q", purl, err, says)
+		}
 	}
 }
 
