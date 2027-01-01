@@ -6,6 +6,7 @@ package toml_test
 import (
 	"errors"
 	"maps"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -210,6 +211,29 @@ up.skip = ["server"]
 
 	if _, err := toml.Skips("[modules"); err == nil {
 		t.Error("Skips parsed a malformed dagger.toml")
+	}
+}
+
+// Settings reads what each module is set, whatever its type, and refuses a malformed
+// dagger.toml.
+func TestSettings(t *testing.T) {
+	const config = `
+[modules.tool.settings]
+path = "./a"
+strict = true
+[modules.mod]
+source = "cmd/mod"
+`
+
+	got, err := toml.Settings(config)
+	want := map[string]map[string]any{toolModule: {"path": "./a", "strict": true}, modModule: nil}
+
+	if err != nil || !reflect.DeepEqual(got, want) {
+		t.Errorf("Settings = %v, %v, want %v", got, err, want)
+	}
+
+	if _, err := toml.Settings("[modules"); err == nil {
+		t.Error("Settings parsed a malformed dagger.toml")
 	}
 }
 

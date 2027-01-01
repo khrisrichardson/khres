@@ -32,8 +32,8 @@ func Since(ws *core.Workspace, base string) *core.Changeset {
 // items, Keys holds the keys of the items the change affects, sorted,
 // and is nil when it affects every one. Reasons holds the paths of the change that
 // affected it, sorted: those among what it reads, or of its code, or of the
-// items it affects. It is empty for a check that reads the Git history, which
-// every change affects.
+// items it affects. It is empty for a check that every change affects, as one that
+// reads the Git history, or that a setting gives what another module makes.
 type Planned struct {
 	Name    string
 	Keys    []string
@@ -42,7 +42,9 @@ type Planned struct {
 
 // Checks returns the checks of ws that change affects, sorted, as a change
 // affects a generator: through what each declares it reads, or the files it is
-// built from, to which a check adds those of the modules it uses as clients.
+// built from, to which a check adds those of the modules it uses as clients,
+// and what the settings of its module give it: a change to one, or to a file
+// at a path that one is, affects each check of the module.
 // What a Discovery finds counts as read at both ends of change, and
 // a change to what it reads to find them affects a check only when it finds
 // something different: a YAML file that is not a cluster template affects no

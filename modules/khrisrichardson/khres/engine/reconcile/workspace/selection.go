@@ -40,6 +40,10 @@ func selected(
 	}
 
 	for i, end := range []tree.Tree{change.Before(), change.After()} {
+		if s.settings[i], err = settingsOf(ctx, end); err != nil {
+			return nil, err
+		}
+
 		if s.found[i], err = discovery.Discover(ctx, end, reads); err != nil {
 			return nil, err
 		}
@@ -54,7 +58,7 @@ func selected(
 	for _, name := range slices.Sorted(maps.Keys(checks)) {
 		f := checks[name]
 
-		affected, why, err := s.affectsCheck(&f, code[name])
+		affected, why, err := s.affectsCheck(name, &f, code[name])
 		if err != nil {
 			return nil, err
 		}
@@ -94,6 +98,8 @@ type selection struct {
 	// with Holds find.
 	found [2]map[string][]string
 	held  [2]map[string]map[string]string
+	// settings holds, at each end, what dagger.toml sets each module, by its name.
+	settings [2]map[string]map[string]any
 	// items holds, at each end, the items of each collection found so far.
 	items map[string][2]map[string][]string
 }
@@ -103,19 +109,27 @@ func (s *selection) among(patterns []string) ([]string, error) {
 	return tree.Select(s.files, patterns, nil)
 }
 
-// affectsCheck reports whether the change affects the check that declares f
+// affectsCheck reports whether the change affects the check name, which declares f
 // and is built from code: as Checks says, short of its items. When it does, it
 // returns the files of the change among what the check reads, or of its code.
 func (s *selection) affectsCheck(
-	f *model.Files, code []string,
+	name string, f *model.Files, code []string,
 ) (affected bool, why []string, err error) {
 	patterns := slices.Concat(discovery.WithFound(*f, s.found[0], s.found[1]).Read(), code)
 
-	why, err = s.among(patterns)
-	affected = f.History && len(s.files) > 0 || discovery.Refound(*f, s.found[0], s.found[1]) ||
-		discovery.Reheld(*f, s.held[0], s.held[1]) || len(why) > 0
+	if why, err = s.among(patterns); err != nil {
+		return false, nil, err
+	}
 
-	return affected, why, err
+	given, every := s.given(name)
+	why = slices.Concat(why, given)
+	slices.Sort(why)
+	why = slices.Compact(why)
+	affected = (f.History || every) && len(s.files) > 0 || len(why) > 0 ||
+		discovery.Refound(*f, s.found[0], s.found[1]) ||
+		discovery.Reheld(*f, s.held[0], s.held[1])
+
+	return affected, why, nil
 }
 
 // ofItems returns the check name, an item of each item of the collection kind
