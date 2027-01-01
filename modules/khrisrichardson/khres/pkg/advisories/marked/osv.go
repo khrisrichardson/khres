@@ -125,23 +125,24 @@ func (o *OSV) Brings(section json.RawMessage) ([]string, error) {
 
 // Unread returns the versions that the vulnerabilities of section, which Fetch returned, name
 // one by one and o's Order can't read, each as the package, the version and the vulnerability.
-// A pin is of one only when it is written the same.
+// A pin is of one only when it is written the same. It returns each package too that a
+// vulnerability names no version of, as one whose record has commits alone: no pin is of it.
 func (o *OSV) Unread(section json.RawMessage) ([]string, error) {
 	var known Section
 	if err := json.Unmarshal(section, &known); err != nil {
 		return nil, fmt.Errorf("parse the %s advisories: %w", o.Ecosystem, err)
 	}
 
-	if o.Order == nil {
-		return nil, nil
-	}
-
 	var unread []string
 
 	for _, v := range known.Vulnerabilities {
 		for _, a := range v.Affected {
+			if len(a.Ranges) == 0 && len(a.Versions) == 0 {
+				unread = append(unread, fmt.Sprintf("%s (no version named) of %s", a.Package.Name, v.ID))
+			}
+
 			for _, version := range a.Versions {
-				if o.isVersion(version) != nil {
+				if o.Order != nil && o.isVersion(version) != nil {
 					unread = append(unread, fmt.Sprintf("%s %s of %s", a.Package.Name, version, v.ID))
 				}
 			}
@@ -342,13 +343,20 @@ func (o *OSV) trimmed(
 	return section, nil
 }
 
-// released returns ranges with each fix as release returns it, each still ending where it
-// did.
-func (o *OSV) released(ranges []osv.Range, releases []Release) ([]osv.Range, error) {
-	out := make([]osv.Range, len(ranges))
+// commits is the type of a range of Git commits, which says nothing of versions.
+const commits = "GIT"
 
-	for i, r := range ranges {
-		out[i] = osv.Range{Type: r.Type}
+// released returns those of ranges that are of versions, with each fix as release returns it,
+// each still ending where it did.
+func (o *OSV) released(ranges []osv.Range, releases []Release) ([]osv.Range, error) {
+	out := make([]osv.Range, 0, len(ranges))
+
+	for _, r := range ranges {
+		if r.Type == commits {
+			continue
+		}
+
+		of := osv.Range{Type: r.Type}
 
 		for _, e := range r.Events {
 			if e.Fixed != "" {
@@ -360,8 +368,10 @@ func (o *OSV) released(ranges []osv.Range, releases []Release) ([]osv.Range, err
 				e = e.FixedBy(release)
 			}
 
-			out[i].Events = append(out[i].Events, e)
+			of.Events = append(of.Events, e)
 		}
+
+		out = append(out, of)
 	}
 
 	return out, nil

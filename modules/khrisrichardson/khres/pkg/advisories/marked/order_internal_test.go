@@ -77,15 +77,20 @@ func TestUnread_Ordered(t *testing.T) {
 	affected := osv.Affected{Versions: []string{ninth, past}}
 	affected.Package.Name = pythonTool
 
-	section, err := json.Marshal(Section{Vulnerabilities: []*osv.Vulnerability{{
-		ID: "PYSEC-1", Affected: []osv.Affected{affected},
-	}}})
+	unnamed := osv.Affected{Package: affected.Package}
+
+	section, err := json.Marshal(Section{Vulnerabilities: []*osv.Vulnerability{
+		{ID: "PYSEC-1", Affected: []osv.Affected{affected}},
+		{ID: "OSV-2", Affected: []osv.Affected{unnamed}},
+	}})
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	said, err := ordered.Unread(section)
-	if want := []string{pythonTool + " " + past + " of PYSEC-1"}; err != nil ||
+	none := pythonTool + " (no version named) of OSV-2"
+
+	if want := []string{pythonTool + " " + past + " of PYSEC-1", none}; err != nil ||
 		!slices.Equal(said, want) {
 		t.Errorf("Unread = %q, %v; want %q", said, err, want)
 	}
@@ -93,8 +98,9 @@ func TestUnread_Ordered(t *testing.T) {
 	semantic := ordered
 	semantic.Order = nil
 
-	if said, err = semantic.Unread(section); err != nil || len(said) != 0 {
-		t.Errorf("Unread of semantic versions = %q, %v; want none", said, err)
+	if said, err = semantic.Unread(section); err != nil ||
+		!slices.Equal(said, []string{none}) {
+		t.Errorf("Unread of semantic versions = %q, %v; want %q alone", said, err, none)
 	}
 
 	if said, err = ordered.Unread(json.RawMessage("[]")); err == nil {

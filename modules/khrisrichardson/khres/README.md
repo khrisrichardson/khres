@@ -1122,7 +1122,7 @@ cd modules/khrisrichardson/khres/pkg && go test ./...
 | [`dagger call pins --help`](cmd/pins)                                                   | lists the functions of `pins`                                                   |
 | [`dagger check pins/advisories-age`](cmd/pins/advisoriesage.go#L54)                     | fails when advisories.json was written more than 14 days ago                    |
 | [`dagger check pins/advisories-edited`](cmd/pins/advisoriesedited.go#L75)               | fails when advisories.json says what no source of advisories did                |
-| [`dagger check pins/held-fixes`](cmd/pins/heldfixes.go#L87)                             | fails when update-policy.yaml keeps a pin from the fix of a known vulnerability |
+| [`dagger check pins/held-fixes`](cmd/pins/heldfixes.go#L88)                             | fails when update-policy.yaml keeps a pin from the fix of a known vulnerability |
 | [`dagger check pins/markers`](cmd/pins/markers.go#L41)                                  | fails when a pin's marker cannot be read                                        |
 | [`dagger check pins/planted`](cmd/pins/planted.go#L58)                                  | fails when a check of this module misses a planted problem                      |
 | [`dagger check pins/update-policy`](cmd/pins/updatepolicy.go#L65)                       | fails when update-policy.yaml has a rule that no pin or requirement matches     |

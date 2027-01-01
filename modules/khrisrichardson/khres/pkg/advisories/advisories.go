@@ -82,7 +82,8 @@ type Source struct {
 	Brings func(section json.RawMessage) ([]string, error)
 	// Unread says which versions that section names nothing could read, so that each was only
 	// looked for among the pinned ones by its text, as a release older than the way its
-	// ecosystem writes versions. A source that reads every version has none.
+	// ecosystem writes versions, and which packages it names no version of, so that no pin was
+	// judged by it. A source that reads every version has none.
 	Unread func(section json.RawMessage) ([]string, error)
 	// Differs returns what the section of a file says otherwise than the source does now, for
 	// Differences. Without it, nothing can tell a file that was edited by hand.

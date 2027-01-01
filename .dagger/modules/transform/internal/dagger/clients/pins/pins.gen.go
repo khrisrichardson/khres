@@ -290,7 +290,7 @@ func (r *Pins) Floors(ws *Workspace) *Generator { // pins (../../floors.go:43:1)
 // advisories reads, as an image's, is judged by nothing here. A note of the receipt says
 // how many there are of each kind of package, and the check passes beside them. With no
 // other pin it judged nothing, so it could not run.
-func (r *Pins) HeldFixes(ws *Workspace) *Check { // pins (../../heldfixes.go:87:1)
+func (r *Pins) HeldFixes(ws *Workspace) *Check { // pins (../../heldfixes.go:88:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("heldFixes")
 	q = q.Arg("ws", ws)

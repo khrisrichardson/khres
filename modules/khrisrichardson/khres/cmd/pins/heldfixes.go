@@ -38,7 +38,8 @@ const unfixedID = "vulnerability-without-fix"
 // unreadID names the note of the marked pins that no source of advisories reads.
 const unreadID = "pins-without-advisories"
 
-// unorderedID names the note of the versions that vulnerabilities name and nothing can order.
+// unorderedID names the note of the versions that vulnerabilities name and nothing can order,
+// and of the vulnerabilities that name none.
 const unorderedID = "versions-without-order"
 
 // askedOnID names the note of the day the advisories were written.
@@ -123,7 +124,8 @@ func heldFixes(ctx context.Context, source tree.Tree) error {
 
 	if len(unordered) > 0 {
 		note(run, unorderedID, "versions that nothing can order, each compared with a pin by its "+
-			"text alone: "+strings.Join(unordered, ", "))
+			"text alone, and vulnerabilities that name no version, which judge no pin: "+
+			strings.Join(unordered, ", "))
 	}
 
 	if askedOn != "" {

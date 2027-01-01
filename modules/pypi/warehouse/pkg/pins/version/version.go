@@ -50,6 +50,14 @@ func Same(a, b string) bool {
 	return err == nil && order == 0
 }
 
+// IsEarly reports whether version is one that pip takes only when it is asked for it: a
+// pre-release, or a release still in development.
+func IsEarly(version string) bool {
+	v, err := parse(version)
+
+	return err == nil && v.IsPreRelease()
+}
+
 // parse reads version.
 func parse(version string) (pep440.Version, error) {
 	v, err := pep440.Parse(version)

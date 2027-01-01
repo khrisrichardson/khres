@@ -361,9 +361,12 @@ func TestRelease(t *testing.T) {
 }
 
 // The section has each vulnerability once, with its ranges of the pinned packages alone, and
-// each fix a release to move to, where the range ends all the same.
+// each fix a release to move to, where the range ends all the same. It has no range of commits,
+// which no pin is in.
 func TestTrimmed(t *testing.T) {
 	both := vulnerable("1", osv.Npm, widget, since0("1.1.0", second)...)
+	both.Affected[0].Ranges = append(both.Affected[0].Ranges,
+		osv.Range{Type: commits, Events: since0("9305c0e12d43c4df999c3301a1f0c742264a657e")})
 	both.Affected = append(both.Affected,
 		vulnerable("1", osv.Npm, "other", since0("9.0.0")...).Affected...)
 
@@ -379,6 +382,7 @@ func TestTrimmed(t *testing.T) {
 
 	if len(got.Vulnerabilities) != 1 || got.Modified != "2026-01-01" ||
 		len(got.Vulnerabilities[0].Affected) != 1 ||
+		len(got.Vulnerabilities[0].Affected[0].Ranges) != 1 ||
 		!slices.Equal(got.Vulnerabilities[0].Affected[0].Ranges[0].Events, []osv.Event{
 			{Introduced: "0"}, {Ends: "1.1.0"}, {Fixed: third, Ends: second},
 		}) {
