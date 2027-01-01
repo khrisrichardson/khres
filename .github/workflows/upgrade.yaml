@@ -122,6 +122,7 @@ jobs:
         # It runs what check.yaml's reconcile runs and more, so it starts from
         # the same cache volumes, which only main's own runs save.
         cache: "true"
+        logs: "true"
         cli: v1.0.0@sha256:c904337c5b2bb118dfbb56531a36e927bc32310211a13550c2c23bcb2de7db9d # pin: pkg:github/dagger/dagger?file_name=dagger_v*_linux_amd64.tar.gz # kpt-set: ${dagger.toml}@${dagger.toml@linux/amd64}
         engine: registry.dagger.io/engine:v1.0.0@sha256:9d95178c4495e08fa68a55cab610ff35a855cca13a19c3a77f3628c2ceb96da9 # pin: pkg:oci/engine?repository_url=registry.dagger.io/engine # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
     # transform/pins below moves the pins by what the workspace's transformers
@@ -142,11 +143,22 @@ jobs:
         # Both lookups read GitHub's API with it.
         GITHUB_TOKEN: ${{ github.token }}
         NO_COLOR: "1"
+    # In a reconcile of everything the engine alone grows to half the runner's
+    # 16 GB, and the builds it runs need the rest. What it and the Dagger CLI keep
+    # and seldom read again may lie in swap, of which the runner has 3 GB.
+    - run: |
+        sudo fallocate -l 12G /swap-more
+        sudo chmod 600 /swap-more
+        sudo mkswap /swap-more
+        sudo swapon /swap-more
+        swapon --show
     # wolfi-base's pin as it was, for the packages a moved digest moves.
     - run: cp modules/wolfi-dev/os/cmd/wolfi/pinned.go "$RUNNER_TEMP/wolfi-pinned.go"
-    # Plain progress prints the reconcile's log, which names each generator it ran,
-    # and NO_COLOR keeps Dagger's colors out of it; a named bash adds pipefail, so
-    # a failed reconcile fails the step. retry.sh runs it again after a failure on
+    # logged.sh prints the reconcile's log, which names each generator it ran. With
+    # plain progress the Dagger CLI keeps each step of its session in memory, over a
+    # million of them, and ends before it has printed the last. NO_COLOR keeps
+    # Dagger's colors out of it; a named bash adds pipefail, so a failed reconcile
+    # fails the step. retry.sh runs it again after a failure on
     # the network, as it does wolfi base-changes below; the commit lists what the
     # last attempt of each pass ran.
     #
@@ -161,16 +173,15 @@ jobs:
     # would let the upgrade open its pull request on a checkout that is still
     # moving.
     #
-    # The whole progress is about a gigabyte a run, so it stays in a file on the
-    # runner, and the job's log gets each generator's result, the errors and
-    # retry.sh's warnings.
+    # The whole log stays in a file on the runner, and the job's log gets each
+    # generator's result, the errors and retry.sh's warnings.
     - run: |
         state() { git add -A && git write-tree; }
         for pass in 1 2 3; do
           before=$(state)
-          bash .github/retry.sh dagger call --progress=plain reconcile dagger-workspace --network -y 2>&1 |
+          bash .github/retry.sh .github/logged.sh dagger call --silent reconcile dagger-workspace --network -y 2>&1 |
             tee "$RUNNER_TEMP/reconcile-$pass.log" |
-            { grep --line-buffered -E '^::|^Error:|\| [a-z0-9-]+/[a-z0-9-]+: |^[0-9]+ *: (┆ )*! ' || true; }
+            { grep --line-buffered -E '^::|^Error:|\| [a-z0-9-]+/[a-z0-9-]+: ' || true; }
           if [ "$(state)" = "$before" ]; then
             echo "Pass $pass moved nothing"
             exit 0
@@ -222,16 +233,20 @@ jobs:
         git switch -C upgrades
         git add -A
         type=fix
+        what="The week's upgrade: the pins whose sources published new releases, the Go
+        modules' direct requirements, and what a known vulnerability affects, moved
+        to its fix."
         if git diff --cached --quiet -I '^ *"askedOn": "[0-9-]*",?$'; then
           echo "Only the day of advisories.json moved"
           type=chore
+          what="The day the vulnerability databases were last asked. They say of what
+        advisories.json covers what they said before, and no pin, requirement or fix
+        moved."
         fi
         title="$type(deps): move what the network moved"
         git -c user.name="${APP}[bot]" -c user.email="$id+${APP}[bot]@users.noreply.github.com" \
           commit -q --signoff -m "$title" \
-          -m "The week's upgrade: the pins whose sources published new releases, the Go
-        modules' direct requirements, and what a known vulnerability affects, moved
-        to its fix." \
+          -m "$what" \
           -m "reconcile --network, which ran these generators:" \
           -m "$(awk 'function flush() { for (i = 0; i < n; i++) print line[i]; n = 0 }
             FNR == 1 { flush() } /^::warning::.* failed on the network, attempt [0-9]+ of 3/ { n = 0; next } { line[n++] = $0 }

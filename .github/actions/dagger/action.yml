@@ -35,6 +35,11 @@
 # job writes its spans to $RUNNER_TEMP/dagger-spans/spans.jsonl, which stays on
 # the runner. Tracing never fails the job: when the collector does not start,
 # its image unpulled even on a retry, the job runs untraced, with a warning.
+#
+# With logs set, the collector also reads logs.yaml, beside config.yaml, and
+# writes what the job's dagger commands print to the file DAGGER_LOGS names, for
+# .github/logged.sh. A job that asks for its logs reads them, so it fails when the
+# collector does not start. Dagger sends its logs only to an endpoint of theirs.
 name: dagger
 description: Install the pinned Dagger CLI, checked against its pinned SHA-256, and start its engine
 inputs:
@@ -64,6 +69,9 @@ inputs:
     default: "false"
   trace:
     description: Write the spans of the job's dagger commands to a file on the runner, when true
+    default: "false"
+  logs:
+    description: Write what the job's dagger commands print to a file on the runner, when true
     default: "false"
 runs:
   using: composite
@@ -186,9 +194,11 @@ runs:
         -v /var/lib/dagger "${mount[@]}" "$ENGINE" --oci-max-parallelism num-cpu "${flags[@]}"
       echo "DAGGER_ENGINE=container://dagger-engine" >>"$GITHUB_ENV"
       echo "DO_NOT_TRACK=1" >>"$GITHUB_ENV"
-  - if: inputs.trace == 'true'
+  - if: inputs.trace == 'true' || inputs.logs == 'true'
     shell: bash
     env:
+      TRACE: ${{ inputs.trace }}
+      LOGS: ${{ inputs.logs }}
       GHCR_IO_OPEN_TELEMETRY_OPENTELEMETRY_COLLECTOR_RELEASES_OPENTELEMETRY_COLLECTOR_NAME_TAG_DIGEST: ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector:0.167.0@sha256:5aa3a4501ec3748a48ec7bc1558ce8803d8250f3f859cd8fbc789f3f771dac83 # pin: pkg:oci/opentelemetry-collector?repository_url=ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector # kpt-set: ${ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector?name:tag@digest}
     run: |
       spans=$RUNNER_TEMP/dagger-spans
@@ -196,15 +206,28 @@ runs:
       # The collector runs as a user of its own.
       chmod 777 "$spans"
       image=$GHCR_IO_OPEN_TELEMETRY_OPENTELEMETRY_COLLECTOR_RELEASES_OPENTELEMETRY_COLLECTOR_NAME_TAG_DIGEST
+      configs=(--config /etc/otelcol/config.yaml)
+      [ "$LOGS" != true ] || configs+=(--config /etc/otelcol/logs.yaml)
       if ! bash .github/retry.sh docker pull -q "$image" >/dev/null ||
         ! docker run -d --name otel-collector -p 127.0.0.1:4318:4318 \
           -v "$GITHUB_WORKSPACE/modules/open-telemetry/opentelemetry-collector/config.yaml:/etc/otelcol/config.yaml:ro" \
-          -v "$spans:/spans" "$image" --config /etc/otelcol/config.yaml >/dev/null; then
+          -v "$GITHUB_WORKSPACE/modules/open-telemetry/opentelemetry-collector/logs.yaml:/etc/otelcol/logs.yaml:ro" \
+          -v "$spans:/spans" "$image" "${configs[@]}" >/dev/null; then
         # A container docker run made but could not start would read, to
         # dagger/traced, as a collector that ran.
         docker rm -f otel-collector >/dev/null 2>&1
+        if [ "$LOGS" = true ]; then
+          echo "::error::the OpenTelemetry collector did not start, and the job reads its logs"
+          exit 1
+        fi
         echo "::warning::the OpenTelemetry collector did not start; the job runs untraced"
         exit 0
       fi
-      echo "OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318" >>"$GITHUB_ENV"
       echo "OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf" >>"$GITHUB_ENV"
+      if [ "$TRACE" = true ]; then
+        echo "OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318" >>"$GITHUB_ENV"
+      fi
+      if [ "$LOGS" = true ]; then
+        echo "OTEL_EXPORTER_OTLP_LOGS_ENDPOINT=http://127.0.0.1:4318/v1/logs" >>"$GITHUB_ENV"
+        echo "DAGGER_LOGS=$spans/logs.jsonl" >>"$GITHUB_ENV"
+      fi
