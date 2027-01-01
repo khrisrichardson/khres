@@ -45,7 +45,7 @@ fail.
   silently passes.
 - **Each release is judged by the previous one.** The bar's checks run on their
   own repository using the last published release, so a change that breaks a
-  check can't also approve itself.
+  check can't also approve itself (not yet: #279, #521).
 
 ## Alternatives
 

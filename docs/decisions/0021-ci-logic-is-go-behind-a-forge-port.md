@@ -18,38 +18,39 @@ about commits on every forge.
 ## Decision
 
 - **Every CI decision is Go in the library**, held to the bar like any other
-  code (#176). A forge's files declare only what the forge requires: triggers,
-  permissions, runners, the job graph, and one call per step.
+  code (not yet: #176). A forge's files declare only what the forge requires:
+  triggers, permissions, runners, the job graph, and one call per step.
 - **One command drives each step**: plan, check, reconcile, and retries on
-  network errors, with no shell or `jq` around it (#178).
+  network errors, with no shell or `jq` around it (not yet: #178).
 - **The forge's files are generated** from a forge-neutral job graph, with the
-  generated-code header, and a staleness check holds them (#181). Moving forge
-  means a new template and adapters, not porting logic.
+  generated-code header, and a staleness check holds them (not yet: #181).
+  Moving forge means a new template and adapters, not porting logic.
 - **The forge is reached through two ports.** What the tracker needs from a
   forge (issues, their links, rank and claims) and what CI needs (changes,
   checks, the merge queue, releases) are two interfaces in the library's `forge`
   package, not the engine's, so a store that only tracks work, such as files in
-  the repository, implements the first alone (#236, #288, #299). Each forge's
+  the repository, implements the first alone (not yet: #236, #299). Each forge's
   adapter is a package beside them, built on that forge's API, through its
   maintained Go client or through a client generated from the schema it
   publishes, OpenAPI or GraphQL, for exactly the operations the ports use. An
   API needs no binary, so one Go adapter serves the host and Dagger alike, with
   no module of its own. An in-memory forge implements both ports, and it and
   every adapter run the same contract tests, so the neutrality can't pass
-  vacuously (#182).
+  vacuously (not yet: #182).
 - **Facts about commits live in git.** A passing run on main writes a note on
   its commit, in a dedicated notes ref, naming the tree it checked, the base it
   checked from and each job's time. Later runs read the notes. The notes are a
-  cache: losing one only makes the next run check everything (#177).
+  cache: losing one only makes the next run check everything (not yet: #177).
 - **Landing is linear, and every commit on main is signed by an identity the
   repository trusts.** The port supports fast-forwarding an author's signed
   commits and a squash merge the forge signs with its own key. The verifier pins
-  the trusted identities.
+  the trusted identities (not yet: #177).
 - **Changes land through a merge queue in each repository**, which tests a
   change on top of those ahead of it. A check in that queue holds a change whose
   `Depends-On:` trailer names a change in another repository that hasn't landed,
-  as issues are ordered by their `blocked-by:` line (#262). The queue is the
-  forge's own where it has one, such as GitLab's merge trains, or Prow's Tide.
+  as issues are ordered by their `blocked-by:` line (not yet: #262). The queue
+  is the forge's own where it has one, such as GitLab's merge trains, or Prow's
+  Tide.
 - **No tool this repository or its CI adopts needs Ansible or ZooKeeper.** A
   candidate that runs its jobs as Ansible playbooks or needs a ZooKeeper
   ensemble fails the adoption bar, however well it fits otherwise.

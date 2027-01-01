@@ -37,7 +37,7 @@ packages into a hierarchy instead, as `encoding/json` does.
   two sources use for different things is qualified, as "Dagger module" and "Go
   module" are, never replaced. A new word is coined only for a new concept.
 - **One meaning per word.** `docs/glossary.md` defines each term once, and a
-  check refuses a second definition (#190).
+  check refuses a second definition (not yet: #190).
 - **Renames go one concept at a time** (#137), across code, templates and docs
   together.
 

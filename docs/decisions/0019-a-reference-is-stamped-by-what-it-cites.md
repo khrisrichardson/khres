@@ -41,10 +41,10 @@ Every cross-reference is written in one grammar, and tooling stamps it.
     made at, as a Go pseudo-version's suffix does, and is frozen.
 - **Tooling writes every stamp.** A command writes it, a check verifies it, and
   acknowledging a stale reference re-stamps it. A stamp no command wrote is
-  refused.
-- **The check runs both ways** (#250). A reference to a target that doesn't
-  exist fails, a changed target flags each live reference to it, and a target
-  that loses its last reference is reported.
+  refused (not yet: #250).
+- **The check runs both ways** (not yet: #250). A reference to a target that
+  doesn't exist fails, a changed target flags each live reference to it, and a
+  target that loses its last reference is reported.
 
 ## Alternatives
 

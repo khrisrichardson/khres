@@ -8,7 +8,9 @@ and what follows from it. Every record here is in force. Each has the same
 sections: Context, Decision, Alternatives, Costs, Evidence, and Revisit when,
 which names what would reopen it. A changed decision is rewritten in place, its
 commit naming why and the issue that decided it, and a record is cited by its
-name, never its number.
+name, never its number. A record states the design as decided. Where nothing
+holds a part of it, it says "not yet" beside that part, with the issue that
+tracks it.
 
 <!-- BEGIN decisions -->
 
