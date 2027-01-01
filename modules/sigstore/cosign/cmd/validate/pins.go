@@ -43,9 +43,9 @@ func (v *verifier) pins(
 	}
 
 	// add records what verifying uri returned, by otherwise when its rule
-	// rejects it.
-	add := func(kind outcome.Kind, uri, otherwise string, verifyErr error) error {
-		examined = append(examined, input{kind, uri})
+	// rejects it. of is what the rules that govern it match.
+	add := func(kind outcome.Kind, uri, of, otherwise string, verifyErr error) error {
+		examined = append(examined, input{kind, uri, skippedBy(rules, of)})
 
 		more, sortErr := sorted(uri, otherwise, verifyErr)
 		found = append(found, more...)
@@ -57,26 +57,26 @@ func (v *verifier) pins(
 
 	for _, image := range slices.Sorted(maps.Keys(refs)) {
 		if len(refs[image]) == 0 {
-			errs = append(errs, add(outcome.KindContainerImage, imagePURL(image, ""), ruleNoDigest,
-				noDigest(image)))
+			errs = append(errs, add(outcome.KindContainerImage, imagePURL(image, ""), image,
+				ruleNoDigest, noDigest(image)))
 
 			continue
 		}
 
 		for _, ref := range refs[image] {
-			errs = append(errs, add(outcome.KindContainerImage, imagePURL(image, ref), ruleRejects,
-				v.pinnedRef(ctx, rules, image, ref)))
+			errs = append(errs, add(outcome.KindContainerImage, imagePURL(image, ref), ref,
+				ruleRejects, v.pinnedRef(ctx, rules, image, ref)))
 		}
 	}
 
 	for i := range assets {
-		errs = append(errs, add(outcome.KindDownload, assets[i].URL(), ruleRejects,
-			v.release(ctx, rules, &assets[i])))
+		errs = append(errs, add(outcome.KindDownload, assets[i].URL(),
+			assets[i].Repository(), ruleRejects, v.release(ctx, rules, &assets[i])))
 	}
 
 	for _, source := range archives {
-		errs = append(errs, add(outcome.KindDownload, "https://"+source, ruleArchiveSkip,
-			archive(rules, source)))
+		errs = append(errs, add(outcome.KindDownload, "https://"+source, source,
+			ruleArchiveSkip, archive(rules, source)))
 	}
 
 	if err := errors.Join(errs...); err != nil {
@@ -84,6 +84,21 @@ func (v *verifier) pins(
 	}
 
 	return examined, found, nil
+}
+
+// skippedBy returns the policy files whose rules skip of, what a pin's rules match, and none when
+// a rule of any asks for its signature, or none governs it.
+func skippedBy(rules []policy.Rule, of string) []string {
+	var files []string
+
+	// Governors leaves out a rule that skips when another doesn't.
+	for _, r := range policy.Governors(rules, of) {
+		if r.Skip {
+			files = append(files, r.File)
+		}
+	}
+
+	return files
 }
 
 // An idle is a policy file of which rules match no pin, and that doesn't ask to have such rules

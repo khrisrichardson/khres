@@ -204,12 +204,15 @@ func (r *CosignValidate) ReleaseFileRejection(ctx context.Context, source *Direc
 // saying why. An image no rule matches, or that one skips, is allowed, as on the
 // node, and a note says how many of each node's images are held to a signature.
 //
+// A note says how many of the pins are, too, when a rule skips any, and names each that one does,
+// with the policy file.
+//
 // It keeps a receipt: what it examined is each pinned image, by its package
 // URL, each release asset and archive, by its URL, and each rendered node; what
 // it found is a result each, at the pin, or at the node for an image the node
 // pins. A registry, release host or trusted root that cannot be reached is why
 // it could not run.
-func (r *CosignValidate) Signatures(ws *Workspace) *Check { // cosign-validate (../../main.go:97:1)
+func (r *CosignValidate) Signatures(ws *Workspace) *Check { // cosign-validate (../../main.go:100:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("signatures")
 	q = q.Arg("ws", ws)
@@ -224,7 +227,7 @@ type CosignValidateSignaturesReportOpts struct {
 	// report repeats it, as the nonce of its run's properties, so a report
 	// that does is not an earlier run's.
 	//
-	Nonce string // cosign-validate (../../main.go:116:2)
+	Nonce string // cosign-validate (../../main.go:119:2)
 }
 
 // SignaturesReport returns the SARIF 2.1.0 log of the run Signatures judges,
@@ -232,7 +235,7 @@ type CosignValidateSignaturesReportOpts struct {
 // invocation's executionSuccessful tells apart. A check that passes returns
 // nothing, so this is where a caller reads what a clean one examined, and how
 // many of each node's images are held to a signature.
-func (r *CosignValidate) SignaturesReport(ws *Workspace, opts ...CosignValidateSignaturesReportOpts) *File { // cosign-validate (../../main.go:109:1)
+func (r *CosignValidate) SignaturesReport(ws *Workspace, opts ...CosignValidateSignaturesReportOpts) *File { // cosign-validate (../../main.go:112:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("signaturesReport")
 	for i := len(opts) - 1; i >= 0; i-- {

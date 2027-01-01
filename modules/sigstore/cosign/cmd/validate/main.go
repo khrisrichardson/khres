@@ -88,6 +88,9 @@ var signaturesFiles = declaration.Files{
 // saying why. An image no rule matches, or that one skips, is allowed, as on the
 // node, and a note says how many of each node's images are held to a signature.
 //
+// A note says how many of the pins are, too, when a rule skips any, and names each that one does,
+// with the policy file.
+//
 // It keeps a receipt: what it examined is each pinned image, by its package
 // URL, each release asset and archive, by its URL, and each rendered node; what
 // it found is a result each, at the pin, or at the node for an image the node
@@ -209,7 +212,7 @@ func (v *CosignValidate) signaturesRun(
 		}
 
 		judge(run, slices.Concat(pinFindings, nodeFindings))
-		note(run, nodes, unkept)
+		note(run, pinned, nodes, unkept)
 
 		return nil
 	})
