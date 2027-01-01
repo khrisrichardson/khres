@@ -35,6 +35,7 @@ packages need.
 | [`engine/collection`](engine/collection)                                             | Finds the items of a collection a declaration.Files declares a check for each item of, such as the Go modules of the workspace or their tests, and resolves the sources of the root and of each item                                                                                                                                  | no       |
 | [`engine/dagger/toml`](engine/dagger/toml)                                           | Reads what a workspace's dagger.toml records                                                                                                                                                                                                                                                                                          | yes      |
 | [`engine/declaration`](engine/declaration)                                           | Declares what a check or generator of this workspace's Dagger modules reads and writes: its Files, the outputs it writes whole or shares, and the parts of a shared file it owns                                                                                                                                                      | no       |
+| [`engine/declaration/declarationtest`](engine/declaration/declarationtest)           | Holds a kind of part of a file to the rules ownership rests on                                                                                                                                                                                                                                                                        | yes      |
 | [`engine/declaration/model`](engine/declaration/model)                               | Declares, with no Dagger in it, what a check or generator of this workspace's Dagger modules reads and writes: its Files, the outputs it writes whole or shares, and the parts of a shared file it owns                                                                                                                               | yes      |
 | [`engine/discovery`](engine/discovery)                                               | Finds what each stand-in a Files reads stands for                                                                                                                                                                                                                                                                                     | yes      |
 | [`engine/discovery/directory`](engine/discovery/directory)                           | Adapts the discovery package to Dagger, so the engine's model of discovery reads Dagger's trees without importing Dagger itself: Resolved reads the workspace through a Files with what each Discovery it reads finds in place of its stand-in, each Discovery reading Dagger's Directory through tree/directory                      | no       |
@@ -199,6 +200,19 @@ is here too, so a module declares its files through this package alone.
 It imports no other package of this workspace but the model, so a module that
 declares its files builds against nothing of the engine's reading of the
 workspace.
+
+</details>
+
+<details><summary>engine/declaration/declarationtest</summary>
+
+Package declarationtest holds a kind of part of a file to the rules ownership
+rests on. declaration.RegisterPart checks only the form of its constructor. One
+that says it owns more than it writes takes a value from the generator or the
+person who writes it, and one that says less lets another write over it, and
+nothing says so.
+
+It is for the author of a kind, on a planted file, as testing/fstest.TestFS is
+for the author of a file system.
 
 </details>
 
