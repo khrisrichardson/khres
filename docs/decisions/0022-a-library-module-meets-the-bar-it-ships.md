@@ -14,33 +14,36 @@ itself.
 
 ## Decision
 
-Every library module meets these requirements, each held by its own check and
-tracked by the issue named.
+Every library module meets these requirements, each held by its own check, or
+not yet where it says so, and tracked by the issue named.
 
 - **Races and leaks.** Every `go test` runs with `-race`, and every package that
   starts a goroutine itself and has tests verifies at exit that it leaked none
   (#166).
 - **Hermetic unit tests.** A unit test reaches no network and reads nothing
-  outside its package and the module cache. It runs where a network call fails.
-  A test that needs a registry or an engine is an integration test, behind a
-  build tag (#167).
+  outside its package and the module cache. It runs where a network call fails
+  (not yet: #167). A test that needs a registry or an engine is an integration
+  test, behind a build tag.
 - **No flakes, and no retries.** A test that fails and then passes on the same
-  commit leaves the required run and gets an issue that names it. Nothing
-  retries a test automatically, and the quarantine list is a file a check reads
-  (#168).
+  commit leaves the required run and gets an issue that names it, and the
+  quarantine list is a file a check reads (not yet: #168). Nothing retries a
+  failed test: CI runs a command again only when its errors name the network and
+  no Go test failed in it.
 - **Benchmarks on the hot paths.** Planning, ownership and discovery are
   benchmarked over generated trees of increasing size, and a significant
-  regression fails the change (#169).
+  regression fails the change (not yet: #169).
 - **No panic** outside tests and test-support packages. Code returns errors, so
   a caller decides what a failure means.
-- **Licenses**, a dependency allowlist and a header on every file, as decision
-  26 sets them (#171).
+- **Licenses**, a dependency allowlist and a header on every file, as the
+  decision
+  [Apache-2.0, with a DCO sign-off on every commit](0024-apache-2-with-a-dco-sign-off.md)
+  sets them (#171).
 - **Fuzzed parsers.** Every parser of external text has a fuzz test seeded with
   real inputs. It never panics, and round trips hold where it has an inverse
   (#162).
 - **Mutation testing on a sample.** A sample of the engine's model packages is
-  mutated, and each surviving mutant is killed by a new test or explained
-  (#161).
+  mutated, and each surviving mutant is killed by a new test or explained (not
+  yet: #161).
 - **The compatibility promise**, at every version, as the decision
   [an incompatible change is a breaking release](0014-an-incompatible-change-is-a-breaking-release.md)
   sets it.

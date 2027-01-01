@@ -18,7 +18,7 @@ one `git add` away from being published.
 ## Decision
 
 Each path declares exactly one storage class, and a check holds the classes to
-each other (#249).
+each other (not yet: #249).
 
 - **The classes.**
   - _session-ephemeral_: a session's scratch, gone at its end;
@@ -61,8 +61,9 @@ each other (#249).
 - `.gitignore`: the paths excluded from the repository, without saying why each
   is.
 - [git notes](https://git-scm.com/docs/git-notes): operational state attached to
-  commits, which CI keeps as a cache (the decision
-  [CI logic is Go behind a forge port](0021-ci-logic-is-go-behind-a-forge-port.md)).
+  commits, which CI keeps as a cache (not yet: #177), as the decision
+  [CI logic is Go behind a forge port](0021-ci-logic-is-go-behind-a-forge-port.md)
+  says.
 
 ## Revisit when
 

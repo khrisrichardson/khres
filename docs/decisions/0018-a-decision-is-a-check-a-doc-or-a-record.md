@@ -41,7 +41,7 @@ merely conventional. The same order applies to the decisions themselves.
 - **A decision that leaves, moves.** A record whose decision belongs to another
   repository moves there, and the records after it are renumbered with no gap. A
   reference names a record by its name, `decision:<repo>//<name>`, never by its
-  number, so renumbering moves no reference (#250).
+  number, so renumbering moves no reference (not yet: #250).
 - **Revisit when.** Each record names what would reopen it, so a reader can tell
   when it no longer applies.
 - **Declined proposals are listed.** A proposal weighed and declined without a

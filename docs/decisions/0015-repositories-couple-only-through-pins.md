@@ -43,10 +43,11 @@ commit.
   last release (#235). A library's README names every library of this repository
   it needs, since a consumer requires each at the same commit.
 - **Only through pins.** A submodule, a subtree merge or a Git LFS pointer
-  couples repositories outside the pins, and a check refuses each one (#266).
+  couples repositories outside the pins, and a check refuses each one (not yet:
+  #266).
 - **One direction.** Pins between two repositories point one way, and a check
-  refuses a cycle. An upgrade moves only the modules whose content changed, not
-  every module pinned to the same commit.
+  refuses a cycle (not yet: #266). An upgrade moves only the modules whose
+  content changed, not every module pinned to the same commit (not yet: #266).
 
 A module's image, pinned by digest, takes the commit's place once Dagger loads
 modules from images.

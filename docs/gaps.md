@@ -4,7 +4,9 @@
 # Gaps
 
 What the [principles](../README.md#principles) do not yet hold, and what no
-check covers, each with the reason and what stands in for it.
+check covers, each with the reason and what stands in for it. What a decision
+asks for and nothing holds yet is in its [record](decisions/README.md), marked
+"not yet" with the issue that tracks it.
 
 - Dagger signs neither its engine image nor its CLI, stable or pre-release, and
   publishes no attestation or SBOM for either. CI and the dev container name the
