@@ -4,6 +4,7 @@
 package declarationtest_test
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
@@ -95,6 +96,16 @@ func TestPart(t *testing.T) {
 			}),
 			contents: planted, says: "the same of the same file",
 		},
+		"a value that isn't what its range holds": {
+			part:     part(func(m *model.Masked, _ string) { m.Values[0].Content = "fixed" }),
+			contents: planted, says: "no edit inside the ranges of owned",
+		},
+		"ranges with each other's names": {
+			part: part(swap), contents: planted, says: "no edit inside the ranges of other",
+		},
+		"another file refused": {
+			part: refusing(), contents: planted, says: "no edit inside the ranges of owned",
+		},
 	} {
 		err := declarationtest.Part(c.part, c.contents, c.fixed...)
 
@@ -112,4 +123,38 @@ func ownAll(m *model.Masked, contents string) {
 	m.Text = model.Owned
 	m.Values = []model.Value{{Name: key, Content: contents}}
 	m.Ranges = []model.Range{{Name: key, To: len(contents)}}
+}
+
+// swap makes m own the other line's value too, and gives the two ranges each other's
+// names.
+func swap(m *model.Masked, contents string) {
+	const other = "other"
+
+	at := strings.Index(contents, other+": ") + len(other+": ")
+	if at > len(contents) || at < m.Ranges[0].To {
+		return
+	}
+
+	to := len(contents)
+	m.Text = strings.Replace(m.Text, contents[at:to], model.Owned, 1)
+	m.Values = append(m.Values, model.Value{Name: other, Content: contents[at:to]})
+	m.Ranges = []model.Range{
+		{Name: other, From: m.Ranges[0].From, To: m.Ranges[0].To},
+		{Name: key, From: at, To: to},
+	}
+}
+
+// refusing returns a part that reads planted and no other file.
+func refusing() model.Part {
+	kind := &model.PartKind{Name: "Refusing", Owns: "a value", Mask: func(
+		contents string, _ []string,
+	) (model.Masked, error) {
+		if contents != planted {
+			return model.Masked{}, errors.New("another file")
+		}
+
+		return mask(contents), nil
+	}}
+
+	return kind.Part()
 }

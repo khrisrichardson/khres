@@ -13,9 +13,12 @@ package declarationtest
 import (
 	"errors"
 	"fmt"
+	"iter"
+	"maps"
 	"reflect"
 	"slices"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration/model"
 )
@@ -25,7 +28,11 @@ import (
 //   - it owns a value of the file, and says the same of it each time;
 //   - each value has a range that says where it is, but for those fixed names, which
 //     its owner may not change where they are, and each range is of a value;
-//   - no letter or digit outside the ranges may change, and any inside them may.
+//   - no letter or digit outside the ranges may change, and any inside them may;
+//   - some edit inside the ranges of each value changes what it says of that value.
+//
+// It tries letters and digits alone, so it doesn't say whether a change of a space or
+// of punctuation outside the ranges is seen.
 //
 // Its error names each rule broken. It judges no part that owns no values: one that
 // writes a file whole, or only makes or removes one.
@@ -47,7 +54,8 @@ func Part(part model.Part, contents string, fixed ...string) error {
 		return errors.New("it doesn't say the same of the same file each time")
 	}
 
-	return errors.Join(append(ranges(was, fixed), edits(part, contents, was)...)...)
+	return errors.Join(slices.Concat(
+		ranges(was, fixed), edits(part, contents, was), unseen(part, contents, was))...)
 }
 
 // ranges returns how the ranges of was are not those of its values but for fixed.
@@ -82,17 +90,8 @@ func edits(part model.Part, contents string, was model.Masked) []error {
 		outside bool
 	)
 
-	for at, c := range contents {
-		if !unicode.IsLetter(c) && !unicode.IsDigit(c) {
-			continue
-		}
-
-		to := "8"
-		if c == '8' {
-			to = "7"
-		}
-
-		after := contents[:at] + to + contents[at+len(string(c)):]
+	for at, after := range edited(contents) {
+		c, _ := utf8.DecodeRuneInString(contents[at:])
 		inside := slices.ContainsFunc(was.Ranges, func(r model.Range) bool {
 			return r.From <= at && at < r.To
 		})
@@ -120,4 +119,63 @@ func edits(part model.Part, contents string, was model.Masked) []error {
 	}
 
 	return wrong
+}
+
+// unseen returns each name that has a range with a letter or digit in it, where no edit
+// of one changes what part says of the value of that name.
+func unseen(part model.Part, contents string, was model.Masked) []error {
+	seen := map[string]bool{}
+
+	for at, after := range edited(contents) {
+		is, err := part.Mask(after)
+
+		for _, r := range was.Ranges {
+			if at < r.From || at >= r.To || seen[r.Name] {
+				continue
+			}
+
+			now := valuesOf(is, r.Name)
+			seen[r.Name] = err == nil && (len(now) == 0 ||
+				is.Text == was.Text && !slices.Equal(now, valuesOf(was, r.Name)))
+		}
+	}
+
+	var wrong []error
+
+	for _, name := range slices.Sorted(maps.Keys(seen)) {
+		if !seen[name] {
+			wrong = append(wrong, fmt.Errorf(
+				"no edit inside the ranges of %s changes what it says of that value", name))
+		}
+	}
+
+	return wrong
+}
+
+// valuesOf returns the values of m with that name.
+func valuesOf(m model.Masked, name string) []model.Value {
+	return slices.DeleteFunc(slices.Clone(m.Values), func(v model.Value) bool {
+		return v.Name != name
+	})
+}
+
+// edited returns contents with each of its letters and digits changed alone, by where
+// that one is.
+func edited(contents string) iter.Seq2[int, string] {
+	return func(yield func(int, string) bool) {
+		for at, c := range contents {
+			if !unicode.IsLetter(c) && !unicode.IsDigit(c) {
+				continue
+			}
+
+			to := "8"
+			if c == '8' {
+				to = "7"
+			}
+
+			if !yield(at, contents[:at]+to+contents[at+len(string(c)):]) {
+				return
+			}
+		}
+	}
 }
