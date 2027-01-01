@@ -129,7 +129,8 @@ jobs:
   outside:
     # Installs each module meant for others at the commit in a repository that
     # holds nothing of this one, as whoever takes the release does, and runs its
-    # checks and generators there. The nightly run does the same, but may not have
+    # checks and generators there, and sets one up by docs/first-steps.md. The
+    # nightly run does the same, but may not have
     # run since this commit. What signs or publishes waits for this job, so a
     # release with a module that works only here stops before any of it is out.
     needs: plan
@@ -151,6 +152,14 @@ jobs:
         engine: registry.dagger.io/engine:v1.0.0@sha256:9d95178c4495e08fa68a55cab610ff35a855cca13a19c3a77f3628c2ceb96da9 # pin: pkg:oci/engine?repository_url=registry.dagger.io/engine # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
     - name: outside
       run: bash .github/retry.sh dagger call validate outside --repository="$GITHUB_REPOSITORY" --commit="$GITHUB_SHA" --nonce="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >>"$GITHUB_STEP_SUMMARY"
+    - name: first-steps
+      env:
+        # The engine whose Dagger CLI follows the steps.
+        ENGINE_IMAGE: registry.dagger.io/engine:v1.0.0@sha256:9d95178c4495e08fa68a55cab610ff35a855cca13a19c3a77f3628c2ceb96da9 # pin: pkg:oci/engine?repository_url=registry.dagger.io/engine # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
+        # Not a stored secret: GitHub mints this token for the job, and it can do
+        # only what permissions: above grants. The steps read public tags with it.
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: bash .github/retry.sh dagger call validate first-steps --repository="$GITHUB_REPOSITORY" --commit="$GITHUB_SHA" --engine-image="$ENGINE_IMAGE" --github-token=env://GITHUB_TOKEN --nonce="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
   publish:
     # Publishes the release's images by publish.yaml, which says how to verify
     # them. A reusable workflow, so that it signs as itself. A caller grants
