@@ -205,6 +205,11 @@ func TestWithReplacesKeepsAnothers(t *testing.T) {
 			"\nreplace (\n\t//" + own + " => ./own\n\t" + lib + " => ./forks/lib\n)\n",
 			"\n" + generated,
 		},
+		"a block with no space before it": {
+			"\nreplace(\n\t" + own + " => ./elsewhere\n\t" + lib + " => ./forks/lib\n)\n", "",
+		},
+		"a tab after the keyword":  {reason + "replace\t" + own + " => ./elsewhere\n", ""},
+		"a word that starts alike": {"\n// x\nreplaced " + own + " => ./own\n", "\n" + generated},
 		"another block": {
 			"\nreplace (\n\t" + lib + " => ./forks/lib\n)\n\ntool (\n\t" + own + "\n)\n",
 			"\n" + generated,
