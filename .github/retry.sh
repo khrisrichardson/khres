@@ -15,7 +15,10 @@
 # GitHub's runners share their addresses, so proxy.golang.org, sum.golang.org
 # and the registries limit and drop them more than they do a laptop. A retry
 # runs on the engine the failed attempt warmed, so what passed comes from its
-# cache and only what failed runs again. Every other failure fails at once.
+# cache and only what failed runs again. Every other failure fails at once, and
+# so does one in which a Go test failed: a test of a client or a server prints
+# the same errors itself, and one that fails at times must not pass by running
+# again.
 # Standard error passes through as it comes, and is what the patterns read;
 # standard output, which a step may read, is the last attempt's alone, once it
 # ends.
@@ -24,6 +27,8 @@ status='429|502|503|504'
 transient="(status|code|error|HTTP(/[0-9.]+)?)[:=]? ?E?($status)([^0-9]|\$)"
 transient+="|(^|[^0-9])($status) (Too Many|Bad Gateway|Service (Temporarily )?Unavailable|Gateway Time)"
 transient+='|Too Many Requests|toomanyrequests|stream error|connection reset|connection refused|unexpected EOF|: EOF$|invalid response status 403|i/o timeout|TLS handshake timeout|Client.Timeout exceeded|no such host|cannot connect to git repository|ERROR: [^ ]+-r[0-9]+: Permission denied'
+# Go starts the line of a failed test with this, indented for one in another.
+failed='(^|[[:space:]])--- FAIL: '
 log=$(mktemp)
 out=$(mktemp)
 trap 'rm -f "$log" "$out"' EXIT
@@ -32,7 +37,8 @@ for attempt in 1 2 3; do
 	# a process substitution.
 	"$@" 2>&1 >"$out" | tee "$log" >&2
 	rc=${PIPESTATUS[0]}
-	if [ "$rc" -eq 0 ] || [ "$attempt" -eq 3 ] || ! grep -Eq "$transient" "$log"; then
+	if [ "$rc" -eq 0 ] || [ "$attempt" -eq 3 ] ||
+		! grep -Eq "$transient" "$log" || grep -Eq -e "$failed" "$log"; then
 		cat "$out"
 		exit "$rc"
 	fi
