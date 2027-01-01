@@ -39,10 +39,14 @@ dagger call coderabbit review --api-key=env:CODERABBIT_API_KEY \
 ```
 
 It mounts the workspace beside a copy of the repository's Git history, which the
-CLI reads the changes from. The review runs on CodeRabbit's service: the API
-key, a Dagger secret that reaches the CLI only through its environment, logs it
-in, and the Free plan allows a few reviews an hour. So it is a function, never a
-check, and no CI job runs it.
+CLI reads the changes from. The review runs on CodeRabbit's service, and the
+Free plan allows a few reviews an hour. So it is a function, never a check, and
+no CI job runs it.
+
+The API key, a Dagger secret, logs the CLI in. The CLI takes a key only as an
+argument: a trace shows the name of the variable that holds it, while another
+process in the container could read the key. What the CLI saves of it is in
+memory, and gone once the review ends.
 
 The CLI is not open source, and the npm package `coderabbit` downloads the
 binary when it is installed, so the module installs the archive the release

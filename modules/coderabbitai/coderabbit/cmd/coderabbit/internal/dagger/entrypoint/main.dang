@@ -45,42 +45,42 @@ type Entrypoint implements ModuleEntrypoint {
 
   pub types: [TypeDef!]! {
     [
-      typeDef.withObject("Coderabbit", description: "Coderabbit runs the CodeRabbit CLI in a container.", sourceMap: sourceMap("main.go", 47, 6))
+      typeDef.withObject("Coderabbit", description: "Coderabbit runs the CodeRabbit CLI in a container.", sourceMap: sourceMap("main.go", 50, 6))
         .withFunction(
           function("Binary", typeDef.withObject("File"))
             .withDescription("Binary returns the coderabbit binary, for a container whose tool runs it.")
-            .withSourceMap(sourceMap("main.go", 79, 1))
+            .withSourceMap(sourceMap("main.go", 82, 1))
         )
         .withFunction(
           function("Pinned", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Pinned returns the release of the CodeRabbit CLI pinned in pinned.go.")
-            .withSourceMap(sourceMap("main.go", 113, 1))
+            .withSourceMap(sourceMap("main.go", 116, 1))
         )
         .withFunction(
           function("Review", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Review returns CodeRabbit's review of the workspace's changes, as the\nNDJSON its CLI writes for an agent to read: the uncommitted changes, or,\nwith base, every change since that commit. The review runs on CodeRabbit's\nservice, which the key authenticates to, so it is never a check: it needs\nthat key, and the Free plan allows a few reviews an hour.")
             .withCachePolicy(FunctionCachePolicy.PER_SESSION)
-            .withSourceMap(sourceMap("main.go", 126, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 128, 2))
-            .withArg("apiKey", typeDef.withObject("Secret"), description: "A CodeRabbit API key, which the CLI logs in with.", sourceMap: sourceMap("main.go", 130, 2))
-            .withArg("base", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The commit to review the changes since, such as the merge base with\nmain. Without it, only the uncommitted changes are reviewed.", sourceMap: sourceMap("main.go", 134, 2))
+            .withSourceMap(sourceMap("main.go", 129, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("main.go", 131, 2))
+            .withArg("apiKey", typeDef.withObject("Secret"), description: "A CodeRabbit API key, which the CLI logs in with.", sourceMap: sourceMap("main.go", 133, 2))
+            .withArg("base", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The commit to review the changes since, such as the merge base with\nmain. Without it, only the uncommitted changes are reviewed.", sourceMap: sourceMap("main.go", 137, 2))
         )
         .withFunction(
           function("Terminal", typeDef.withObject("Container"))
             .withDescription("Terminal opens an interactive shell in the container.")
-            .withSourceMap(sourceMap("main.go", 169, 1))
+            .withSourceMap(sourceMap("main.go", 174, 1))
         )
         .withFunction(
           function("WithCtr", typeDef.withObject("Coderabbit"))
             .withDescription("WithCtr returns a Coderabbit running in ctr.")
-            .withSourceMap(sourceMap("main.go", 157, 1))
-            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 157, 28))
+            .withSourceMap(sourceMap("main.go", 162, 1))
+            .withArg("ctr", typeDef.withObject("Container"), sourceMap: sourceMap("main.go", 162, 28))
         )
         .withFunction(
           function("WithExec", typeDef.withObject("Coderabbit"))
             .withDescription("WithExec runs coderabbit with args and returns the Coderabbit left after it.")
-            .withSourceMap(sourceMap("main.go", 162, 1))
-            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 162, 31))
+            .withSourceMap(sourceMap("main.go", 167, 1))
+            .withArg("args", typeDef.withListOf(typeDef.withKind(TypeDefKind.STRING_KIND)), sourceMap: sourceMap("main.go", 167, 31))
         )
         .withFunction(
           function("WolfiLock", typeDef.withObject("Changeset"))
@@ -89,12 +89,12 @@ type Entrypoint implements ModuleEntrypoint {
             .withGenerator
             .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("lock.gen.go", 48, 51))
         )
-        .withField("Ctr", typeDef.withObject("Container"), description: "The container with coderabbit as its entrypoint.", sourceMap: sourceMap("main.go", 49, 2))
+        .withField("Ctr", typeDef.withObject("Container"), description: "The container with coderabbit as its entrypoint.", sourceMap: sourceMap("main.go", 52, 2))
         .withConstructor(
           function("", typeDef.withObject("Coderabbit"))
             .withDescription("New installs the CodeRabbit CLI at the release pinned in pinned.go, beside\ngit, which it reads the changes to review with, and with source mounted at\n/mnt as the working directory when given.")
-            .withSourceMap(sourceMap("main.go", 55, 1))
-            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "A directory for coderabbit to work in.", sourceMap: sourceMap("main.go", 59, 2))
+            .withSourceMap(sourceMap("main.go", 58, 1))
+            .withArg("source", typeDef.withObject("Directory").withOptional(true), description: "A directory for coderabbit to work in.", sourceMap: sourceMap("main.go", 62, 2))
         )
     ]
   }

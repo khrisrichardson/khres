@@ -34,6 +34,9 @@ const (
 	bin = "/usr/local/bin/coderabbit"
 	// mount is where a source directory is mounted.
 	mount = "/mnt"
+	// home is the home directory of a review, in memory: the CLI saves its
+	// login in it, and no layer may keep that.
+	home = "/run/coderabbit"
 )
 
 // archives are the archives pinned.go pins, by Go architecture. CodeRabbit names
@@ -141,13 +144,15 @@ func (m *Coderabbit) Review(
 	if base != "" {
 		args = append(args[:2], "--base-commit", base)
 	}
-	// The key reaches the CLI only through the environment, never its
-	// arguments, which a trace shows.
+	// The CLI takes a key only as an argument, which the shell fills in, so that
+	// a trace shows the variable and not the key. It saves the key under HOME.
 	const login = `"$0" auth login --api-key "$CODERABBIT_API_KEY" >/dev/null && exec "$0" "$@"`
 
 	return m.Ctr.
 		WithMountedDirectory(mount, tree).
 		WithWorkdir(mount).
+		WithMountedTemp(home).
+		WithEnvVariable("HOME", home).
 		WithSecretVariable("CODERABBIT_API_KEY", apiKey).
 		WithExec(append([]string{"sh", "-c", login, bin}, args...)).
 		Stdout(ctx)
