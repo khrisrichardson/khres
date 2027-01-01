@@ -216,6 +216,27 @@ A service also keeps its secrets and its state to these rules:
   writes a key to, cannot be locked, so its name is random and private to the
   module.
 
+## Functions that read more than their arguments
+
+Dagger keeps a function's result under its code and its arguments. One that
+takes a workspace runs again each time it is called from outside. One that takes
+none, and states nothing else, is kept with no end. If it reads the network or
+the clock, it gives its first answer for as long as the engine keeps it: a scan
+then never learns of a vulnerability published since.
+
+So a function states a `+cache` directive when it reads the network or the
+clock, or publishes something:
+
+| Directive          | For                                                                                    |
+| :----------------- | :------------------------------------------------------------------------------------- |
+| `+cache="24h"`     | A check whose answer changes with a public database, such as one of vulnerabilities    |
+| `+cache="session"` | A lookup, which answers the same in one run of Dagger, and asks again in the next      |
+| `+cache="never"`   | One that publishes, since a registry may have lost what the same arguments pushed once |
+
+The directive is about the function alone. A command the function runs in a
+container is kept by what the container holds, so one that asks the network is
+given the day or the time in its environment as well.
+
 ## To add a module
 
 1. Write it in `modules/<owner>/<repo>/cmd/<name>`, with a `dagger-module.toml`
