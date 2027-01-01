@@ -200,7 +200,7 @@ func (e *evaluator) declared(functions map[string]string) (ownership.Declaration
 		}
 
 		declares, _ := reflect.TypeAssert[model.Files](val)
-		if err := unbraced(declares); err != nil {
+		if err := matchable(declares); err != nil {
 			return nil, fmt.Errorf("%s %w", name, err)
 		}
 
@@ -210,15 +210,25 @@ func (e *evaluator) declared(functions map[string]string) (ownership.Declaration
 	return out, nil
 }
 
-// unbraced returns an error naming each pattern of files that holds a brace.
-func unbraced(files model.Files) error {
-	braced := files.Braced()
-	if len(braced) == 0 {
-		return nil
+// matchable returns an error naming each pattern of files that can match no file as it is
+// written, which would read as one that no change affects.
+func matchable(files model.Files) error {
+	if braced := files.Braced(); len(braced) > 0 {
+		return fmt.Errorf("reads %s, but Dagger's include patterns do not expand "+
+			"braces, so each matches nothing: list each path instead", strings.Join(braced, ", "))
 	}
 
-	return fmt.Errorf("reads %s, but Dagger's include patterns do not expand "+
-		"braces, so each matches nothing: list each path instead", strings.Join(braced, ", "))
+	if misplaced := files.Misplaced(); len(misplaced) > 0 {
+		return fmt.Errorf("names %s, which matches no file: write each path from the root of the "+
+			"workspace, with no slash before it, and ** for every file", strings.Join(misplaced, ", "))
+	}
+
+	if files.OnlyLeavesOut() {
+		return fmt.Errorf("reads %s alone, which leaves files out of none: say first which it "+
+			"reads, as **", strings.Join(files.Inputs, ", "))
+	}
+
+	return nil
 }
 
 // ownFiles returns the name of the variable of p that declares the Files of the

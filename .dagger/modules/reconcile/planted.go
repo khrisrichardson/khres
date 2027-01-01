@@ -136,7 +136,7 @@ func stated(name, path string) string { return "functions:\n" + written(name, pa
 
 // written returns what a file of data says of a generator that writes path whole.
 func written(name, path string) string {
-	return "  " + name + ":\n    outputs:\n    - paths: [" + path + "]\n"
+	return "  " + name + ":\n    inputs: []\n    outputs:\n    - paths: [" + path + "]\n"
 }
 
 // conflictsControls returns the controls of check, which reads what generators own.

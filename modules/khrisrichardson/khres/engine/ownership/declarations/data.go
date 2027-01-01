@@ -31,7 +31,8 @@ type dataFile struct {
 
 // dataFiles is a model.Files as a dataFile states it.
 type dataFiles struct {
-	Inputs        []string     `yaml:"inputs"`
+	// Inputs is nil when the file states none, which is not the same as stating that there are none.
+	Inputs        *[]string    `yaml:"inputs"`
 	Outputs       []dataOutput `yaml:"outputs"`
 	Network       bool         `yaml:"network"`
 	OnChange      bool         `yaml:"onChange"`
@@ -81,13 +82,22 @@ func data(ctx context.Context, source tree.Tree, file string) (map[string]stated
 		return nil, err
 	}
 
-	return parseData(file, contents)
+	// The workspace's own file is beside a module too, when one is at its root.
+	atRoot := false
+	if file == model.DataFile {
+		if atRoot, err = source.Exists(ctx, manifest); err != nil {
+			return nil, err
+		}
+	}
+
+	return parseData(file, contents, atRoot)
 }
 
 // parseData returns what contents, those of the DataFile at file, state. It fails on a field
 // the form does not have, a second document, a stand-in or a kind of part that nothing
-// registers, and a pattern with a brace.
-func parseData(file, contents string) (map[string]stated, error) {
+// registers, a function with no inputs stated, and a pattern that can match no file. atRoot is
+// whether a module is in the directory of the workspace's own.
+func parseData(file, contents string, atRoot bool) (map[string]stated, error) {
 	var doc dataFile
 
 	decoder := yaml.NewDecoder(strings.NewReader(contents))
@@ -116,7 +126,7 @@ func parseData(file, contents string) (map[string]stated, error) {
 		of := doc.Functions[name]
 		function := stated{file: file, line: lines[name]}
 
-		if err := nameIn(file, name); err != nil {
+		if err := nameIn(file, name, atRoot); err != nil {
 			return nil, fmt.Errorf("%s: %w", function.at(), err)
 		}
 
@@ -126,7 +136,7 @@ func parseData(file, contents string) (map[string]stated, error) {
 		}
 
 		if err == nil {
-			err = unbraced(files)
+			err = matchable(files)
 		}
 
 		if err != nil {
@@ -141,9 +151,13 @@ func parseData(file, contents string) (map[string]stated, error) {
 }
 
 // nameIn returns an error unless name is the form in which the DataFile at file names a
-// function: <module>/<function> in the workspace's own, and <function> beside a module.
-func nameIn(file, name string) error {
+// function: <module>/<function> in the workspace's own, and <function> beside a module, which
+// the workspace's own is when atRoot says that one is there.
+func nameIn(file, name string, atRoot bool) error {
 	module, fn, ok := strings.Cut(name, "/")
+	if atRoot && !ok {
+		return nil
+	}
 
 	switch {
 	case file != model.DataFile && ok:
@@ -185,10 +199,24 @@ func functionLines(contents string) (map[string]int, error) {
 	return out, nil
 }
 
+// errNoInputs is why a function that states no inputs is refused: no change but one to its own
+// code would run it, where a function that the file doesn't name runs for every change.
+var errNoInputs = errors.New("it states no inputs: list what it reads, or state inputs: [] when " +
+	"it reads no file of the workspace")
+
 // files returns d as the model has it.
 func (d *dataFiles) files() (model.Files, error) {
+	if d.Inputs == nil && d.Collection == "" {
+		return model.Files{}, errNoInputs
+	}
+
+	var inputs []string
+	if d.Inputs != nil && len(*d.Inputs) > 0 {
+		inputs = *d.Inputs
+	}
+
 	out := model.Files{
-		Inputs: d.Inputs, Network: d.Network, OnChange: d.OnChange, DaggerModules: d.DaggerModules,
+		Inputs: inputs, Network: d.Network, OnChange: d.OnChange, DaggerModules: d.DaggerModules,
 		History: d.History, Collection: d.Collection,
 	}
 
@@ -251,8 +279,9 @@ func (p *dataPart) part() (model.Part, error) {
 
 // dataOf returns what the DataFiles state of each of functions, which hold the directory of
 // each one's module in source, by its name. given is
-// what the workspace's own DataFile states, by <module>/<function>. One that both state is an
-// error.
+// what the DataFile of the workspace that installs them states, by <module>/<function>. One that
+// both state is an error. The file beside a module at the root of source is source's own, where
+// the module's functions have their names alone.
 func dataOf(
 	ctx context.Context, source tree.Tree, functions map[string]string, given map[string]stated,
 ) (map[string]stated, error) {
@@ -262,7 +291,7 @@ func dataOf(
 	for _, name := range slices.Sorted(maps.Keys(functions)) {
 		dir := functions[name]
 
-		if _, ok := beside[dir]; !ok && dir != "." {
+		if _, ok := beside[dir]; !ok {
 			found, err := data(ctx, source, path.Join(dir, model.DataFile))
 			if err != nil {
 				return nil, err

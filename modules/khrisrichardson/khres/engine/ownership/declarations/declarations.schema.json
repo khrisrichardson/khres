@@ -11,9 +11,21 @@
     "functions": {
       "type": "object",
       "minProperties": 1,
-      "description": "What each function declares, by its name as Dagger lists it. Beside a dagger.toml the name is <module>/<function>.",
+      "description": "What each function declares, by its name as Dagger lists it. Beside a dagger.toml the name is <module>/<function>, and a module at the root of the workspace may name its functions alone there.",
       "additionalProperties": {
         "type": "object",
+        "anyOf": [
+          {
+            "required": [
+              "inputs"
+            ]
+          },
+          {
+            "required": [
+              "collection"
+            ]
+          }
+        ],
         "additionalProperties": false,
         "properties": {
           "inputs": {
@@ -22,7 +34,7 @@
               "type": "string",
               "minLength": 1
             },
-            "description": "The patterns of the files it reads, besides those it writes, in order: one with a leading ! leaves out what it matches of those before it. A change to any other file does not run the function, and nothing holds the function to this list, so its author vouches for it."
+            "description": "The patterns of the files it reads, besides those it writes, from the root of the workspace and in order: one with a leading ! leaves out what it matches of those before it. A change to any other file does not run the function, and nothing holds the function to this list, so its author vouches for it. An empty list says that it reads no file of the workspace."
           },
           "outputs": {
             "type": "array",

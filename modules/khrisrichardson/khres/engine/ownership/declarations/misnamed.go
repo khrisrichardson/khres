@@ -46,13 +46,14 @@ func DataFiles(
 	}
 
 	// The names a module in each directory may be installed by.
-	beside := map[string][]string{".": nil}
+	beside := map[string][]string{}
 
 	for _, module := range slices.Sorted(maps.Keys(dirs)) {
-		if dir := dirs[module]; dir != "." {
-			beside[dir] = append(beside[dir], module)
-		}
+		beside[dirs[module]] = append(beside[dirs[module]], module)
 	}
+
+	// The workspace's own file is there whether or not a module is.
+	beside["."] = append(beside["."], "")
 
 	for _, dir := range slices.Sorted(maps.Keys(beside)) {
 		file := path.Join(dir, model.DataFile)
@@ -73,21 +74,15 @@ func DataFiles(
 }
 
 // misnamedIn returns each function of found, what one DataFile states, that is none of names.
-// modules are the names of the module that the file is beside, none for the workspace's own file,
-// whose names each have their module's.
+// modules are the names of the modules that the file is beside, and an empty one for the
+// workspace's own file, whose names have their module's.
 func misnamedIn(found map[string]stated, modules, names []string) []Misnamed {
 	var out []Misnamed
 
 	for name, of := range found {
-		full := []string{name}
-		if modules != nil {
-			full = make([]string, 0, len(modules))
-			for _, module := range modules {
-				full = append(full, module+"/"+name)
-			}
-		}
-
-		if !slices.ContainsFunc(full, func(name string) bool { return isOf(names, name) }) {
+		if !slices.ContainsFunc(modules, func(module string) bool {
+			return isOf(names, strings.TrimPrefix(module+"/"+name, "/"))
+		}) {
 			out = append(out, Misnamed{Name: name, File: of.file, Line: of.line})
 		}
 	}
