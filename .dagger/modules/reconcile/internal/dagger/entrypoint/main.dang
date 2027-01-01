@@ -80,6 +80,13 @@ type Entrypoint implements ModuleEntrypoint {
             .withArg("durations", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "The seconds each check job took, by job name, as JSON.", sourceMap: sourceMap("main.go", 340, 2))
         )
         .withFunction(
+          function("Marks", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
+            .withDescription("Marks fails when a file is marked generated and no generator writes it.\n\nThe checks of hand-written files, such as the lint of shell scripts and Markdown, and the\nformatters leave out a file that a .gitattributes marks linguist-generated or\ngitlab-generated, since the stale check of its generator judges it. A forge folds its diff\ntoo. So a mark on a file that no generator writes takes the file out of every check, and\nout of a reviewer's sight. This fails on each such file. A generator that writes only a part\nof one, such as a value of a YAML file, or its layout, leaves the rest to a hand, so it\ndoesn't count.\n\nWhat another tool writes, or a generator that declares nothing, has no such check. A comment\nright above its mark, as \"# written by buf: the API's stubs\", says so, and the receipt notes\neach such mark, for a reviewer to judge: a change can add a mark and its comment at once. It\nnotes too the files of a generator that no change is judged by, since it follows the network\nor dagger.toml skips it or its stale check.\n\nIt goes by what a generator declares: a file that one's pattern names, and that it never\nwrites, passes. Its receipt examines each file of the workspace.")
+            .withSourceMap(sourceMap("marks.go", 43, 1))
+            .withCheck
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("marks.go", 43, 46))
+        )
+        .withFunction(
           function("Paths", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Paths fails when a generator or a check names a path that is not there.\n\nEach generator and check declares what it reads in a declaration.Files. A\nliteral path among it, a file or a directory, not a glob or a stand-in,\nthat is not in the workspace reads nothing, so a move or a rename that\nleaves one behind fails the change that makes it, naming the function and\nthe path, rather than leaving a reader that examines nothing until it runs.\nA function dagger.toml skips is not held to it, since Dagger does not list\nit, nor is one of a module pinned from another repository, which holds it to\nthe paths of its own. Its receipt examines each literal path the declarations name, and finds\neach that is not there, at the path.")
             .withSourceMap(sourceMap("paths.go", 35, 1))
@@ -96,10 +103,10 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Planted", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Planted fails when a check of what modules declare misses a planted problem.\n\nIt fails too when one reports a planted input with no problem, or passes one it\ncannot judge.\n\nA release of Dagger that lists a workspace's functions another way could have a check\nfind none, which reads as modules with no problem. So this runs the checks of\nconflicts, paths and skips on planted workspaces, each with a small module: one each\nmust report, one it must pass, and one that must end could not run.\n\nIt runs a reconcile, too, on planted Go modules, whose code the SDK the workspace's\ndagger.toml records generates: after a change to one, the bindings of the module that\nhas it as a client must be found out of date, and code that no change reaches only by\na reconcile of everything. An SDK that recorded clients or directories another way\ncould have a reconcile leave out what a change reaches, which reads as code that is up\nto date.\n\nIts receipt examines each of those checks, and finds each control that did not end as\nit must.")
-            .withSourceMap(sourceMap("planted.go", 56, 1))
+            .withDescription("Planted fails when a check of what modules declare misses a planted problem.\n\nIt fails too when one reports a planted input with no problem, or passes one it\ncannot judge.\n\nA release of Dagger that lists a workspace's functions another way could have a check\nfind none, which reads as modules with no problem. So this runs the checks of\nconflicts, marks, paths and skips on planted workspaces, each with a small module: one each\nmust report, one it must pass, and one that must end could not run.\n\nIt runs a reconcile, too, on planted Go modules, whose code the SDK the workspace's\ndagger.toml records generates: after a change to one, the bindings of the module that\nhas it as a client must be found out of date, and code that no change reaches only by\na reconcile of everything. An SDK that recorded clients or directories another way\ncould have a reconcile leave out what a change reaches, which reads as code that is up\nto date.\n\nIts receipt examines each of those checks, and finds each control that did not end as\nit must.")
+            .withSourceMap(sourceMap("planted.go", 57, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("planted.go", 56, 50))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("planted.go", 57, 50))
         )
         .withFunction(
           function("Reconciled", typeDef.withKind(TypeDefKind.STRING_KIND))

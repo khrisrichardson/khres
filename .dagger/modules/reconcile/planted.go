@@ -22,6 +22,7 @@ import (
 // function CI calls.
 const (
 	conflictsCheck = "dag://#Reconcile.conflicts"
+	marksCheck     = "dag://#Reconcile.marks"
 	pathsCheck     = "dag://#Reconcile.paths"
 	skipsCheck     = "dag://#Reconcile.skips"
 	reconciledCall = "dag://#Reconcile.reconciled"
@@ -38,7 +39,7 @@ var plantedFiles = declaration.Files{Inputs: []string{declaration.Config}}
 //
 // A release of Dagger that lists a workspace's functions another way could have a check
 // find none, which reads as modules with no problem. So this runs the checks of
-// conflicts, paths and skips on planted workspaces, each with a small module: one each
+// conflicts, marks, paths and skips on planted workspaces, each with a small module: one each
 // must report, one it must pass, and one that must end could not run.
 //
 // It runs a reconcile, too, on planted Go modules, whose code the SDK the workspace's
@@ -60,8 +61,8 @@ func (r *Reconcile) Planted(ctx context.Context, ws *dagger.Workspace) error {
 
 	return control.Check(ctx, "reconcile planted", version, errors.Join(err, readErr),
 		slices.Concat(
-			conflictsControls(r.Conflicts), pathsControls(r.Paths), skipsControls(r.Skips),
-			reconciledControls(config),
+			conflictsControls(r.Conflicts), marksControls(r.Marks), pathsControls(r.Paths),
+			skipsControls(r.Skips), reconciledControls(config),
 		)...)
 }
 
@@ -158,6 +159,49 @@ func conflictsControls(check workspaceCheck) []control.Control {
 			Check: conflictsCheck, Input: "a generator that declares nothing",
 			Want: outcome.CouldNotRun, Says: "declare no Files",
 			Run: check.on(planted{functions: two, files: writes("first", plantedFile)}),
+		},
+	}
+}
+
+// marksControls returns the controls of check, which reads the files a workspace marks
+// generated.
+func marksControls(check workspaceCheck) []control.Control {
+	generator := generatorNamed("first")
+	marked := map[string]string{declaration.Attributes: plantedFile + " linguist-generated\n"}
+
+	return []control.Control{
+		{
+			Check: marksCheck, Input: "a mark on a file that no generator writes",
+			Want: outcome.Findings, At: plantedFile, Says: "marked-by-hand",
+			Run: check.on(planted{
+				functions: generator, files: writes("first", "other.txt"), more: marked,
+			}),
+		},
+		{
+			Check: marksCheck, Input: "a mark on a file that a generator writes",
+			Want: outcome.Clean, At: plantedFile,
+			Run: check.on(planted{
+				functions: generator, files: writes("first", plantedFile), more: marked,
+			}),
+		},
+		{
+			Check: marksCheck, Input: "a mark that says what else writes the file",
+			Want: outcome.Clean, At: plantedFile,
+			Run: check.on(planted{
+				functions: generator, files: writes("first", "other.txt"),
+				more: map[string]string{declaration.Attributes: "# written by hand: a control\n" +
+					plantedFile + " linguist-generated\n"},
+			}),
+		},
+		{
+			Check: marksCheck, Input: "a mark beside a generator that declares nothing",
+			Want: outcome.Findings, At: plantedFile, Says: "marked-by-hand",
+			Run: check.on(planted{functions: generator, more: marked}),
+		},
+		{
+			Check: marksCheck, Input: "a module that does not load",
+			Want: outcome.CouldNotRun, Says: "failed to load",
+			Run: check.on(planted{functions: "  pub {\n", more: marked}),
 		},
 	}
 }

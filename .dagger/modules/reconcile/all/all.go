@@ -9,11 +9,12 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/checks"
 
 	"dagger/reconcile/conflicts"
+	"dagger/reconcile/marks"
 	"dagger/reconcile/paths"
 	"dagger/reconcile/skips"
 )
 
 // Checks returns each check.
 func Checks() []*checks.Check {
-	return []*checks.Check{conflicts.Check, paths.Check, skips.Check}
+	return []*checks.Check{conflicts.Check, marks.Check, paths.Check, skips.Check}
 }

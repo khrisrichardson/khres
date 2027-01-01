@@ -27,7 +27,7 @@ func TestChecks(t *testing.T) {
 		}
 	}
 
-	want := []string{"reconcile conflicts", "reconcile paths", "reconcile skips"}
+	want := []string{"reconcile conflicts", "reconcile marks", "reconcile paths", "reconcile skips"}
 	if !slices.Equal(names, want) {
 		t.Errorf("Checks = %q, want %q", names, want)
 	}

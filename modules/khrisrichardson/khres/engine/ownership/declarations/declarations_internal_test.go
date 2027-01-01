@@ -93,12 +93,24 @@ func TestPlace(t *testing.T) {
 }
 
 // A generator of a module dagger.toml does not record, or of an SDK's module
-// other than the SDK's own, declares nothing, so place refuses it.
-func TestPlaceRefuses(t *testing.T) {
-	for _, name := range []string{"unknown/gen", "go-sdk/other"} {
-		if _, err := place([]string{name}, config, registered); err == nil {
+// other than the SDK's own, declares nothing, and nor does one of an SDK that no
+// package registers a declaration for, whose reason names the SDK.
+func TestPlaceUndeclared(t *testing.T) {
+	names := []string{"unknown/gen", "go-sdk/other", pythonSDKGen}
+
+	p, err := place(names, config, registered)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, name := range names {
+		if p.undeclared[name] == nil {
 			t.Errorf("place took %s", name)
 		}
+	}
+
+	if err := p.undeclared[pythonSDKGen]; !strings.Contains(err.Error(), "the python SDK") {
+		t.Errorf("the reason is %v, want one naming the python SDK", err)
 	}
 
 	if _, err := place(nil, "[modules", registered); err == nil {
@@ -106,35 +118,39 @@ func TestPlaceRefuses(t *testing.T) {
 	}
 }
 
-// The generator of an SDK no package registers a declaration for is refused,
-// with the SDK named.
-func TestPlaceRefusesUnregisteredSDK(t *testing.T) {
-	_, err := place([]string{pythonSDKGen}, config, registered)
-	if err == nil || !strings.Contains(err.Error(), "the python SDK") {
-		t.Errorf("place = %v, want an error naming the python SDK", err)
+// Generators fails when a generator declares nothing, naming each with why. EachGenerator returns
+// the others with it.
+func TestDeclaredBeside(t *testing.T) {
+	withBuiltins(t, registered)
+
+	source := remoteTree(t)
+	source[model.Config] = "[modules.remote]\nsource = \"" + remoteDir + "\"\n"
+	names := []string{remoteWrite, "remote/other", "remote/another", "unknown/gen"}
+
+	got, undeclared, err := EachGenerator(t.Context(), source, nil, names)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(got) != 1 || len(got[remoteWrite].Outputs) != 2 || len(undeclared) != 3 {
+		t.Errorf("EachGenerator = %v and %v, want remote/write and three others", got, undeclared)
+	}
+
+	_, err = Generators(t.Context(), source, nil, names)
+	if err == nil || !strings.Contains(err.Error(), "unknown/gen is a generator of a module") ||
+		!strings.HasSuffix(err.Error(), "declare no Files: remote/another, remote/other") {
+		t.Errorf("Generators = %v, want each of the three named", err)
 	}
 }
 
-// complete adds the builtins and fails when a generator declares nothing.
-func TestComplete(t *testing.T) {
-	builtins := ownership.Declarations{goSDKGen: goSDK}
-
-	got, err := complete(ownership.Declarations{xA: {}}, builtins, []string{xA, goSDKGen})
-	if err != nil || len(got) != 2 {
-		t.Errorf("complete = %v, %v", got, err)
-	}
-
-	_, err = complete(ownership.Declarations{}, nil, []string{"x/b", xA})
-	if err == nil || !strings.HasSuffix(err.Error(), "x/a, x/b") {
-		t.Errorf("complete = %v, want x/a and x/b undeclared", err)
-	}
-
+// An output that no declaration may hold is refused, naming its generator.
+func TestValid(t *testing.T) {
 	floor := model.Files{Outputs: []model.Output{{
 		Kind: model.Shared, Part: model.Field("a"), Floor: true,
 	}}}
 
-	_, err = complete(ownership.Declarations{xA: floor}, nil, []string{xA})
+	err := valid(ownership.Declarations{xA: floor})
 	if err == nil || !strings.HasPrefix(err.Error(), xA+": a floor") {
-		t.Errorf("complete = %v, want x/a's floor of a part with no order refused", err)
+		t.Errorf("valid = %v, want x/a's floor of a part with no order refused", err)
 	}
 }

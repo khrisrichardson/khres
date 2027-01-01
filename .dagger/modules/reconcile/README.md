@@ -88,3 +88,27 @@ lock, is that module's repository to keep. It writes nothing of it anywhere
 else, and the reconcile leaves it out. `reconcile/paths` leaves out the
 functions of a pinned module for the same reason: its own repository holds it to
 the paths it names.
+
+## Files marked generated
+
+The checks of hand-written files and the formatters leave out a file that a
+`.gitattributes` marks `linguist-generated` or `gitlab-generated`: the stale
+check of its generator judges it. `reconcile/marks` fails on a marked file that
+no generator declares it writes whole, since then no check judges it at all.
+
+Say above a mark what else writes the files, and why: a tool, or a generator
+that declares nothing, such as one written in another language than Go or pinned
+from someone else. The comment holds for the entries right below it, up to a
+blank line:
+
+```gitattributes
+# written by buf: the API's stubs, from its .proto files
+*.pb.go linguist-generated
+```
+
+The receipt notes each such mark. Read those notes in a review, since a change
+can add a mark and its comment at once. It notes too each generator that
+declares nothing, and each file whose generator follows the network or is
+skipped, since no check judges a change to those either. The check goes by what
+a generator declares, so it passes a file that a generator's pattern names and
+that the generator never writes.

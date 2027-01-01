@@ -128,29 +128,9 @@ func declaredByHand(
 		return nil
 	}
 
-	var written []string
-
-	for _, name := range slices.Sorted(maps.Keys(generators)) {
-		resolved, err := ownership.Resolve(ctx, generators[name].Outputs, source)
-		if err != nil {
-			return fmt.Errorf("%s: %w", name, err)
-		}
-
-		for i := range resolved {
-			if writesWhole(&resolved[i]) {
-				written = append(written, resolved[i].Paths...)
-			}
-		}
-	}
-	// An empty Include would keep every file.
-	var declared []string
-
-	if len(written) > 0 {
-		var err error
-
-		if declared, err = source.Matching(ctx, written); err != nil {
-			return err
-		}
+	declared, err := generators.Whole(ctx, source)
+	if err != nil {
+		return err
 	}
 
 	files, err := source.Matching(ctx, []string{"**"})
@@ -181,20 +161,4 @@ func declaredByHand(
 	}
 
 	return nil
-}
-
-// writesWhole reports whether o writes all that the files it names hold, as
-// linguist-generated means: alone, or with a normalizer's part, which owns all
-// of a file that no other output owns, such as go mod tidy's checksums. A
-// part that owns only some values, such as the keys of a TOML file or regions
-// between markers, leaves the rest to a hand. A formatter's Layout, which every
-// file may carry, writes no content, nor does an output that only creates or
-// removes a file, or a floor, which only raises what another owns.
-func writesWhole(o *declaration.Output) bool {
-	if o.Kind == declaration.Exclusive {
-		return true
-	}
-
-	return !o.Floor && !o.Part.Lifecycle() && o.Part.Normalizes() &&
-		o.Part.String() != declaration.Layout().String()
 }
