@@ -27,7 +27,9 @@
 #
 # Its commit is a fix of the dependencies, fix(deps), since what it moves is
 # what the published images are built from, so release.yaml's next weekly
-# release carries it.
+# release carries it. A week that moved only the day advisories.json was written
+# is a chore(deps), which asks for no release: the day keeps pins/advisories-age
+# passing, and changes nothing that is published.
 name: upgrade
 on:
   schedule:
@@ -64,10 +66,16 @@ jobs:
         GH_TOKEN: ${{ github.token }}
         GH_REPO: ${{ github.repository }}
       run: |
+        # Its number alone first: GitHub refuses to list the checks of as many
+        # pull requests as forks could open from a branch of the same name.
+        open=$(gh pr list --head upgrades --state open --limit 1000 --json number,isCrossRepository \
+          --jq 'map(select(.isCrossRepository | not))[0].number // empty')
+        pr='{}'
         for _ in $(seq 20); do
-          pr=$(gh pr list --head upgrades --state open \
-            --json isCrossRepository,mergeable,statusCheckRollup,commits --jq 'map(select(.isCrossRepository | not))')
-          state=$(jq -r '.[0].mergeable // "NONE"' <<<"$pr")
+          if [ -n "$open" ]; then
+            pr=$(gh pr view "$open" --json mergeable,statusCheckRollup,commits)
+          fi
+          state=$(jq -r '.mergeable // "NONE"' <<<"$pr")
           [ "$state" != UNKNOWN ] && break
           sleep 15
         done
@@ -76,8 +84,8 @@ jobs:
           echo "GitHub has not said whether the upgrade's pull request merges" >&2
           exit 1
         fi
-        failed=$(jq -r '[.[0].statusCheckRollup // [] | .[] | select(.conclusion == "FAILURE" or .conclusion == "TIMED_OUT" or .state == "FAILURE" or .state == "ERROR")] | length' <<<"$pr")
-        built=$(jq -r '.[0].commits[-1].committedDate // empty' <<<"$pr")
+        failed=$(jq -r '[.statusCheckRollup // [] | .[] | select(.conclusion == "FAILURE" or .conclusion == "TIMED_OUT" or .state == "FAILURE" or .state == "ERROR")] | length' <<<"$pr")
+        built=$(jq -r '.commits[-1].committedDate // empty' <<<"$pr")
         old=false
         if [ -n "$built" ] && [ $(( $(date +%s) - $(date -d "$built" +%s) )) -ge 21600 ]; then
           old=true
@@ -195,7 +203,7 @@ jobs:
         APP: ${{ steps.token.outputs.app-slug }}
       run: |
         # Not one from a fork's branch of the same name, which gh lists too.
-        open=$(gh pr list --head upgrades --state open --json number,isCrossRepository \
+        open=$(gh pr list --head upgrades --state open --limit 1000 --json number,isCrossRepository \
           --jq 'map(select(.isCrossRepository | not))[0].number // empty')
         if [ -z "$(git status --porcelain)" ]; then
           echo "Nothing moved"
@@ -213,8 +221,14 @@ jobs:
         id=$(gh api "users/$APP%5Bbot%5D" --jq .id)
         git switch -C upgrades
         git add -A
+        type=fix
+        if git diff --cached --quiet -I '^ *"askedOn": "[0-9-]*",?$'; then
+          echo "Only the day of advisories.json moved"
+          type=chore
+        fi
+        title="$type(deps): move what the network moved"
         git -c user.name="${APP}[bot]" -c user.email="$id+${APP}[bot]@users.noreply.github.com" \
-          commit -q --signoff -m "fix(deps): move what the network moved" \
+          commit -q --signoff -m "$title" \
           -m "The week's upgrade: the pins whose sources published new releases, the Go
         modules' direct requirements, and what a known vulnerability affects, moved
         to its fix." \
@@ -247,7 +261,7 @@ jobs:
           body=$(printf '%s\n\n%s\n' "$body" "$why")
         fi
         if [ -n "$open" ]; then
-          gh pr edit "$open" --body "$body"
+          gh pr edit "$open" --title "$title" --body "$body"
         else
-          gh pr create --head upgrades --title "fix(deps): move what the network moved" --body "$body"
+          gh pr create --head upgrades --title "$title" --body "$body"
         fi

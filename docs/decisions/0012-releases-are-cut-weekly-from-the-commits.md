@@ -77,6 +77,8 @@ release takes rests on the check, not on the mark alone.
 
 The weekly upgrade's commit is a `fix(deps)`, since what it moves is what the
 images are built from, so a week whose only change is the upgrade is released.
+One that moves only the day the advisories were asked for is a `chore(deps)`:
+nothing that is published differs.
 
 ## Alternatives
 
