@@ -714,10 +714,20 @@ func match(name, value string) bool {
 	return ok && compiled.Matches(value)
 }
 
+// plain matches what a name holds that only Git gives a meaning, or an escaped character.
+var plain = regexp.MustCompile(`\\.|[][?]`)
+
 // compile returns the pattern name is, of a whole path. Git would match one without a
-// slash with a path's last element, and Renovate does not.
+// slash with a path's last element, and Renovate does not. Only a star stands for other
+// characters, so a file such as app/[slug]/pins.yaml is named as it is.
 func compile(name string) (pattern.Pattern, bool) {
-	return pattern.Compile("/" + name)
+	return pattern.Compile("/" + plain.ReplaceAllStringFunc(name, func(of string) string {
+		if len(of) > 1 {
+			return of
+		}
+
+		return `\` + of
+	}))
 }
 
 // wholeDays matches a number of days as Renovate writes one.

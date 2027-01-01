@@ -268,7 +268,8 @@ func TestRead_Condition(t *testing.T) {
 }
 
 // A star stands for part of one path element, two for any number of them, and a name
-// without a slash is a whole path, not the last element of one.
+// without a slash is a whole path, not the last element of one. Any other character is
+// itself, escaped or not.
 func TestMatch(t *testing.T) {
 	for _, c := range []struct {
 		name, value string
@@ -285,6 +286,12 @@ func TestMatch(t *testing.T) {
 		{bareFile, bareFile, true},
 		{bareFile, stableFile, false},
 		{"**/env.yaml", stableFile, true},
+		{"app/[slug]/*.yaml", "app/[slug]/a.yaml", true},
+		{"app/[slug]/*.yaml", "app/s/a.yaml", false},
+		{`app/\[slug\]/a.yaml`, "app/[slug]/a.yaml", true},
+		{"a?.yaml", "a?.yaml", true},
+		{"b?.yaml", "bc.yaml", false},
+		{"a[.yaml", "a[.yaml", true},
 	} {
 		if got := match(c.name, c.value); got != c.want {
 			t.Errorf("match(%q, %q) = %v, want %v", c.name, c.value, got, c.want)
@@ -410,7 +417,7 @@ func TestReadRefuses(t *testing.T) {
 		why + "matchDepNames: ['/^a/']}":                             notAName,
 		why + "matchDepNames: ['!a']}":                               notAName,
 		why + "matchFileNames: ['']}":                                notAName,
-		why + "matchFileNames: ['a[']}":                              "cannot be read",
+		why + "matchFileNames: ['a\\']}":                             "cannot be read",
 	} {
 		if p, err := Read(contents); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("Read(%q) = %+v, %v; want an error saying %q", contents, p, err, want)
