@@ -32,6 +32,7 @@ var consumer = tree.Files{
 // the check of remote that reads the consumer's workflows.
 const (
 	remoteDir       = "cmd/r"
+	remoteWrite     = "remote/write"
 	remoteWorkflows = "remote/workflows"
 	remotePlanted   = "remote/planted"
 	remoteUnnamed   = "remote/unnamed"
@@ -54,7 +55,10 @@ var workflowsFiles = declaration.Files{
 var genFiles = declaration.Files{Inputs: []string{".github/workflows/*.yaml"}}
 
 var writeFiles = declaration.Files{
-	Outputs: []declaration.Output{{Kind: declaration.Exclusive, Paths: []string{"out.txt"}}},
+	Outputs: []declaration.Output{
+		{Kind: declaration.Exclusive, Paths: []string{"**/out.txt"}},
+		{Kind: declaration.Exclusive, Paths: []string{"own.gen.go"}, InModule: true},
+	},
 }
 
 type Remote struct{}
@@ -238,8 +242,9 @@ func TestChecksPinnedRefuses(t *testing.T) {
 	}
 }
 
-// A generator of a module from elsewhere declares what it reads in the
-// module's own source; one that declares an output is refused, naming it.
+// A generator of a module from elsewhere declares what it reads and writes in the module's
+// own source. What it writes in the module itself is placed only in a workspace that holds one
+// there.
 func TestGeneratorsPinned(t *testing.T) {
 	withBuiltins(t, registered)
 
@@ -255,10 +260,53 @@ func TestGeneratorsPinned(t *testing.T) {
 		t.Errorf("Generators = %v, want %v", got, want)
 	}
 
-	_, err = Generators(t.Context(), consumer, fetchRemote(t, &fetches), []string{"remote/write"})
-	if err == nil || !strings.Contains(err.Error(), "remote/write") ||
-		!strings.Contains(err.Error(), "outputs") {
-		t.Errorf("Generators = %v, want remote/write's outputs refused", err)
+	fork := maps.Clone(consumer)
+	fork[remoteDir+"/dagger-module.toml"] = "name = \"r\"\n"
+
+	for _, tt := range []struct {
+		workspace tree.Files
+		want      []string
+	}{
+		{consumer, []string{"**/out.txt"}},
+		{fork, []string{"**/out.txt", remoteDir + "/own.gen.go"}},
+	} {
+		got, err := Generators(
+			t.Context(), tt.workspace, fetchRemote(t, &fetches), []string{remoteWrite})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		var paths []string
+		for _, o := range got[remoteWrite].Outputs {
+			paths = append(paths, o.Paths...)
+
+			if o.InModule {
+				t.Errorf("%v is not placed", o.Paths)
+			}
+		}
+
+		if !slices.Equal(paths, tt.want) {
+			t.Errorf("remote/write writes %v, want %v", paths, tt.want)
+		}
+	}
+}
+
+// What a generator of the workspace's own module writes in that module is in the module's
+// directory.
+func TestGeneratorsPlaced(t *testing.T) {
+	withBuiltins(t, registered)
+
+	source := remoteTree(t)
+	source[model.Config] = "[modules.remote]\nsource = \"" + remoteDir + "\"\n"
+
+	got, err := Generators(t.Context(), source, nil, []string{remoteWrite})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	outputs := got[remoteWrite].Outputs
+	if len(outputs) != 2 || !slices.Equal(outputs[1].Paths, []string{remoteDir + "/own.gen.go"}) {
+		t.Errorf("remote/write writes %v, want its own file in %s", outputs, remoteDir)
 	}
 }
 

@@ -28,7 +28,8 @@ var pathsFiles = paths.Files
 // leaves one behind fails the change that makes it, naming the function and
 // the path, rather than leaving a reader that examines nothing until it runs.
 // A function dagger.toml skips is not held to it, since Dagger does not list
-// it. Its receipt examines each literal path the declarations name, and finds
+// it, nor is one of a module pinned from another repository, which holds it to
+// the paths of its own. Its receipt examines each literal path the declarations name, and finds
 // each that is not there, at the path.
 // +check
 func (*Reconcile) Paths(ctx context.Context, ws *dagger.Workspace) error {
@@ -48,8 +49,14 @@ func (*Reconcile) Paths(ctx context.Context, ws *dagger.Workspace) error {
 
 		maps.Copy(declared, checks)
 
-		judgment, directories, err := paths.Judge(ctx,
-			treedirectory.Tree{Directory: source}, declared)
+		workspace := treedirectory.Tree{Directory: source}
+
+		own, err := paths.Own(ctx, workspace, declared)
+		if err != nil {
+			return err
+		}
+
+		judgment, directories, err := paths.Judge(ctx, workspace, own)
 		if err != nil {
 			return err
 		}

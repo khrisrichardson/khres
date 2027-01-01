@@ -156,8 +156,8 @@ func declaringList(dir string) ([]string, error) {
 var declaringMods = []string{xMod, path.Join(path.Dir(libraryDir), "go.mod")}
 
 // declared reads each generator's Files from source: constants, variables of
-// its package and of others, joined, and its outputs in its module placed. The
-// check of a collection's items reads its collection's Files.
+// its package and of others, joined. The check of a collection's items reads its
+// collection's Files.
 func TestDeclared(t *testing.T) {
 	got, err := declared(declaringRead, declaringList, declaringMods, map[string]string{
 		xPins:                   xDir,
@@ -176,7 +176,7 @@ func TestDeclared(t *testing.T) {
 			Outputs: []model.Output{{
 				Kind: model.Shared, Paths: []string{"**/*.yaml"}, Part: model.Field("image"),
 			}, {
-				Kind: model.Exclusive, Paths: []string{"cmd/x/lock.json"},
+				Kind: model.Exclusive, Paths: []string{"lock.json"}, InModule: true,
 			}, {
 				Kind: model.Shared, Paths: []string{"modules/*/README.md"},
 				Part: model.Regions("a", "b"),

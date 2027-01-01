@@ -34,9 +34,6 @@ func DaggerModuleDir(ctx context.Context) (string, error) {
 	return dir, nil
 }
 
-// manifests are the files either of which makes a directory a Dagger module's.
-var manifests = []string{"dagger-module.toml", "dagger.json"}
-
 // HoldsDaggerModule reports whether ws holds the calling module's own directory.
 // It doesn't when the module is loaded from another repository: the module's
 // generated files, its pins and its lock are that repository's to keep, so a
@@ -47,8 +44,8 @@ func (Files) HoldsDaggerModule(ctx context.Context, ws *core.Workspace) (bool, e
 		return false, err
 	}
 
-	include := make([]string, 0, len(manifests))
-	for _, name := range manifests {
+	include := make([]string, 0, len(model.Manifests))
+	for _, name := range model.Manifests {
 		include = append(include, path.Join(dir, name))
 	}
 
