@@ -188,7 +188,9 @@ has to write a purl's `vcs_url` as `git+https`, while an exact name may also
 escape it, as `git%2Bhttps`. `pkg:generic/**/git.example.com/**` matches each
 such pin of a whole server. Capitals count only where the package's registry
 tells names apart by them, as npm does: `pkg:golang/github.com/Azure/**` and
-`pkg:golang/github.com/azure/**` match the same modules.
+`pkg:golang/github.com/azure/**` match the same modules. Otherwise a pattern is
+compared with a purl that has nothing escaped and the name as its registry has
+it: `pkg:npm/@scope/*`, not `%40scope`, and `pkg:pypi/my-*`, not `my_*`.
 
 A rule whose name no pin has does nothing, and its pins follow another rule or
 none. `update-policy` fails and names each such rule, and each name in one that

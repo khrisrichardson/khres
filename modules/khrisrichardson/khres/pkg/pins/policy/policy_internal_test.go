@@ -116,6 +116,8 @@ func TestMatchPackage_Capitals(t *testing.T) {
 		{"pkg:github/MyOrg/T*", "pkg:github/myorg/tool", true},
 		{"pkg:golang/github.com/Azure/**", "pkg:golang/github.com/Azure/azure-sdk-for-go/sdk", true},
 		{"pkg:golang/**/Masterminds/*", "pkg:golang/github.com/Masterminds/semver", true},
+		{"pkg:github/MyOrg/Tool#Cmd/*", "pkg:github/MyOrg/Tool#Cmd/x", true},
+		{"pkg:github/MyOrg/Tool#cmd/*", "pkg:github/MyOrg/Tool#Cmd/x", false},
 		{of + "Team/**", tool, true},
 		{of + "team/**", tool, false},
 		{"pkg:npm/@Scope/*", "pkg:npm/@scope/tool", false},
