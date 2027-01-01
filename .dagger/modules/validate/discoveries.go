@@ -6,6 +6,7 @@ package main
 import (
 	"context"
 	"errors"
+	"strings"
 
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
@@ -35,7 +36,8 @@ const kindDiscovery outcome.Kind = "discovery"
 // rules, on the workspace's own files, where the tests of its package use planted ones.
 //
 // Its receipt examines each discovery that finds a file, and finds each rule it breaks.
-// It notes each rule that no file of the workspace shows.
+// It notes each rule that no file of the workspace shows, and each discovery that finds
+// no file.
 // +check
 func (*Validate) Discoveries(ctx context.Context, ws *dagger.Workspace) error {
 	return judgeDiscoveries(ctx, discoveriesFiles.Source(ws), discovery.Registered())
@@ -60,11 +62,19 @@ func judgeDiscoveries(
 		outcome.Reported(run, kindDiscovery, judgment.Judged...)
 		judge(run, judgment.Found)
 
-		for _, text := range judgment.Notes {
+		note := func(id, text string) {
 			run.Invocations[0].AddToolExecutionNotification(sarif.NewNotification().
 				WithLevel("note").
-				WithDescriptor(sarif.NewReportingDescriptorReference().WithID("rule-not-shown")).
+				WithDescriptor(sarif.NewReportingDescriptorReference().WithID(id)).
 				WithMessage(sarif.NewTextMessage(text)))
+		}
+
+		for _, text := range judgment.Notes {
+			note("rule-not-shown", text)
+		}
+
+		if len(judgment.Absent) > 0 {
+			note("found-no-file", "these found no file here: "+strings.Join(judgment.Absent, ", "))
 		}
 
 		return nil

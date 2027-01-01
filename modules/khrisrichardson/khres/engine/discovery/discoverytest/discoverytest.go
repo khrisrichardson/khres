@@ -31,9 +31,11 @@ const (
 	Repeats Rule = "gives the same answer each time for the same files"
 	// NamesReads is broken by one that finds something else, or fails, in the files
 	// its From and Within name than in the whole tree: a check finds its files again
-	// in those alone, so the plan and the check then see different ones.
+	// in those alone, so the plan and the check then see different ones. It is broken
+	// too by one that reads, or asks for, a path neither names, whatever is there.
 	NamesReads Rule = "finds the same in the files its From and Within name as in the whole tree"
-	// ReportsUnreadable is broken by one that finds less when it can't read a file.
+	// ReportsUnreadable is broken by one that finds less when it can't read a file, or
+	// can't learn whether it is there.
 	ReportsUnreadable Rule = "fails when it can't read a file or list the files"
 	// SelectsWithin is broken by one that finds something else when a file changes
 	// that only its Within names, and that isn't among what it finds: no check is
@@ -54,7 +56,7 @@ const (
 var plant = map[Rule]string{
 	Repeats:           "a file it finds",
 	NamesReads:        "a file it finds, and one that neither its From nor its Within names",
-	ReportsUnreadable: "a file it finds or reads",
+	ReportsUnreadable: "a file it finds, reads or asks for",
 	SelectsWithin:     "a file that its Within names and its From doesn't",
 	MatchesExactly:    "a file it finds whose path holds a pattern's character, such as [slug]",
 	HoldsItems:        "an item",
@@ -64,6 +66,9 @@ var plant = map[Rule]string{
 // for a rule, spread over those there are. Each is another run of the Discovery, and a
 // repository may hold thousands.
 const most = 10
+
+// few is how many paths a finding names.
+const few = 3
 
 // every is the pattern of every file.
 const every = "**"
@@ -174,7 +179,8 @@ func Judge(ctx context.Context, d *discovery.Discovery, source tree.Tree) (Verdi
 	}
 
 	for _, rule := range []func(context.Context) error{
-		j.namesReads, j.selectsWithin, j.matchesExactly, j.holdsItems,
+		func(ctx context.Context) error { return j.namesReads(ctx, seen) },
+		j.selectsWithin, j.matchesExactly, j.holdsItems,
 	} {
 		if err := rule(ctx); err != nil {
 			return Verdict{}, fmt.Errorf("%s: %w", d.StandsIn, err)
@@ -284,8 +290,6 @@ func (a answer) differs(b answer) string {
 // only returns the first few of those of a that b lacks, or of a when they hold the
 // same in another order.
 func only(a, b []string) []string {
-	const few = 3
-
 	left := lacks(a, b)
 	if len(left) == 0 && len(lacks(b, a)) == 0 {
 		left = a
@@ -324,8 +328,8 @@ func (j *judge) repeats(ctx context.Context) error {
 	return nil
 }
 
-// namesReads judges NamesReads.
-func (j *judge) namesReads(ctx context.Context) error {
+// namesReads judges NamesReads, by what seen says the Discovery asked for too.
+func (j *judge) namesReads(ctx context.Context, seen *view) error {
 	patterns, err := j.resolved(ctx, slices.Concat(j.From, j.Within))
 	if err != nil {
 		return err
@@ -357,9 +361,33 @@ func (j *judge) namesReads(ctx context.Context) error {
 		j.broken[NamesReads] = "in those it fails: " + err.Error()
 	} else if !j.whole.same(cut) {
 		j.broken[NamesReads] = j.whole.differs(cut)
+	} else if beyond, err := unnamed(ctx, seen.asked, patterns); err != nil {
+		return err
+	} else if len(beyond) > 0 {
+		j.broken[NamesReads] = fmt.Sprintf("it reads, or asks for, %q, which neither names",
+			beyond[:min(few, len(beyond))])
 	}
 
 	return nil
+}
+
+// unnamed returns those of asked, paths with or without a file, that patterns don't
+// name, sorted. The root is no file, and is always there.
+func unnamed(ctx context.Context, asked map[string]bool, patterns []string) ([]string, error) {
+	files := tree.Files{}
+
+	for name := range asked {
+		if name != "" {
+			files[name] = ""
+		}
+	}
+
+	named, err := files.Matching(ctx, patterns)
+	if err != nil {
+		return nil, err
+	}
+
+	return lacks(slices.Sorted(maps.Keys(files)), named), nil
 }
 
 // named returns the files of the tree that patterns name, sorted.
@@ -497,9 +525,12 @@ func (j *judge) holdsItems(ctx context.Context) error {
 // reportsUnreadable judges ReportsUnreadable by what seen says the Discovery read.
 func (j *judge) reportsUnreadable(ctx context.Context, seen *view) {
 	// One that lists files and finds none may read those it would find, which no list shows.
-	j.shown[ReportsUnreadable] = len(seen.read) > 0 || seen.listed && j.finds
+	j.shown[ReportsUnreadable] = len(seen.read)+len(seen.asked) > 0 || seen.listed && j.finds
 
-	for _, file := range spread(slices.Sorted(maps.Keys(seen.read))) {
+	read, asked := slices.Sorted(maps.Keys(seen.read)), slices.Sorted(maps.Keys(seen.asked))
+
+	// Each list is spread by itself, so many files read don't crowd out those asked for.
+	for _, file := range slices.Concat(spread(read), spread(lacks(asked, read))) {
 		if _, err := j.answer(ctx, &view{remembered: j.source, unreadable: file}); err == nil {
 			j.broken[ReportsUnreadable] = file + " can't be read, and it says nothing"
 

@@ -125,6 +125,38 @@ func changed(
 	}
 }
 
+// asking returns a finder that finds less when a file is at name.
+func asking(name string) finder {
+	return changed(func(ctx context.Context, source tree.Tree, found map[string][]string) error {
+		ok, err := source.Exists(ctx, name)
+		if ok {
+			delete(found, "b")
+		}
+
+		return err
+	})
+}
+
+// glancing returns a finder that reads the file at name and makes nothing of it.
+func glancing(name string) finder {
+	return changed(func(ctx context.Context, source tree.Tree, _ map[string][]string) error {
+		_, _ = source.Contents(ctx, name)
+
+		return nil
+	})
+}
+
+// heedless returns a finder that takes the file at name to be gone when it can't tell.
+func heedless(name string) finder {
+	return changed(func(ctx context.Context, source tree.Tree, found map[string][]string) error {
+		if ok, _ := source.Exists(ctx, name); !ok {
+			delete(found, "b")
+		}
+
+		return nil
+	})
+}
+
 // A collection that holds to every rule passes, and so does a Discovery with parts of
 // files; one that breaks a rule fails by that rule, and by no other.
 func TestRules(t *testing.T) {
@@ -171,6 +203,15 @@ func TestRules(t *testing.T) {
 
 				return err
 			})), []Rule{NamesReads}},
+		"asks for a file it doesn't name, and none is there": {
+			collection(asking("b/skip")), []Rule{NamesReads},
+		},
+		"reads a file it doesn't name, to no effect": {
+			collection(glancing(other)), []Rule{ReportsUnreadable, NamesReads},
+		},
+		"passes over a file it can't look for": {
+			collection(heedless("b/b.txt")), []Rule{ReportsUnreadable},
+		},
 		"passes over what it can't read": {collection(
 			func(ctx context.Context, source tree.Tree) (map[string][]string, error) {
 				found, err := itemsOf(ctx, source)

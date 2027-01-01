@@ -107,15 +107,17 @@ type view struct {
 
 	// hidden are the files that are gone, and the directories that held only those.
 	hidden map[string]bool
-	// emptied is the file with nothing in it, and unreadable the one that can't be read.
+	// emptied is the file with nothing in it, and unreadable the one that can't be read,
+	// nor be asked for.
 	emptied, unreadable string
 	// unlisted is whether its files can't be listed.
 	unlisted bool
 
-	// read are the files read, and listed is whether any were listed.
-	reading sync.Mutex
-	read    map[string]bool
-	listed  bool
+	// read are the files read, asked are the paths read or asked for by name, whether or
+	// not a file is there, and listed is whether any files were listed.
+	reading     sync.Mutex
+	read, asked map[string]bool
+	listed      bool
 }
 
 // hiding returns a view of r without those of files, all of r's, that hide names.
@@ -147,8 +149,14 @@ func at(name string) string { return strings.TrimPrefix(path.Clean("/"+name), "/
 
 // Exists reports whether a file or directory is at name.
 func (v *view) Exists(ctx context.Context, name string) (bool, error) {
-	if v.hidden[at(name)] {
+	file := at(name)
+	v.asks(file)
+
+	switch {
+	case v.hidden[file]:
 		return false, nil
+	case v.unreadable != "" && v.unreadable == file:
+		return false, fmt.Errorf("look for %s: %w", name, errUnreadable)
 	}
 
 	return v.Tree.Exists(ctx, name)
@@ -158,6 +166,7 @@ func (v *view) Exists(ctx context.Context, name string) (bool, error) {
 func (v *view) Contents(ctx context.Context, name string) (string, error) {
 	file := at(name)
 	v.reads(file)
+	v.asks(file)
 
 	switch {
 	case v.hidden[file]:
@@ -242,4 +251,16 @@ func (v *view) reads(files ...string) {
 	for _, file := range files {
 		v.read[file] = true
 	}
+}
+
+// asks records that the file at name is read, or asked for, by its name.
+func (v *view) asks(name string) {
+	v.reading.Lock()
+	defer v.reading.Unlock()
+
+	if v.asked == nil {
+		v.asked = map[string]bool{}
+	}
+
+	v.asked[name] = true
 }

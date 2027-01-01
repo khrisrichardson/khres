@@ -39,12 +39,14 @@ type Judgment struct {
 	Judged []string
 	// Found are the rules they break.
 	Found []checks.Finding
+	// Absent are the stand-ins of those that find none, and so aren't judged, sorted.
+	Absent []string
 	// Notes say, for each rule that some of Judged show nothing of, which those are.
 	Notes []string
 }
 
 // Judge returns the judgment of each of registered on source. One that finds no file is
-// left out: a repository may hold nothing of its kind. It fails when one of them can't
+// Absent: a repository may hold nothing of its kind. It fails when one of them can't
 // be judged, or none finds a file.
 func Judge(
 	ctx context.Context, source tree.Tree, registered []discovery.Discovery,
@@ -76,7 +78,9 @@ func Judge(
 		name, v := registered[i].StandsIn, &verdicts[i]
 
 		if slices.Contains(v.Unexercised, discoverytest.Repeats) && len(v.Broken) == 0 {
-			continue // it finds no file
+			out.Absent = append(out.Absent, name)
+
+			continue
 		}
 
 		out.Judged = append(out.Judged, name)
