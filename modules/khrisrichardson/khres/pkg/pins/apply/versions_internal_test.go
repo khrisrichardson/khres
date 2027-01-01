@@ -12,6 +12,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 )
 
 const (
@@ -21,7 +22,10 @@ const (
 	// toolSetter is the setter of tool's pins, which orders registers an order for.
 	toolSetter = "https://packages.wolfi.dev/os?name=tool"
 
-	npm, apk = "pkg:npm/", "pkg:apk/"
+	// python is a PyPI package, whose pins no setter names, so its purl asks for the order.
+	python, pythonName = "pkg:pypi/tool", "tool"
+
+	npm, apk, pypi = "pkg:npm/", "pkg:apk/", "pkg:pypi/"
 
 	npmOld, npmNew = "1.2.3", "1.10.0"
 	apkOld, apkNew = "1.0-r9", "1.0-r10"
@@ -54,7 +58,7 @@ func versionsOf(t *testing.T, name string, down bool) *Lookups {
 	}
 
 	ask := lookups("")
-	ask.Versions = map[string]ReadVersion{npm: read, apk: read}
+	ask.Versions = map[string]ReadVersion{npm: read, apk: read, pypi: read}
 
 	return ask
 }
@@ -62,7 +66,7 @@ func versionsOf(t *testing.T, name string, down bool) *Lookups {
 // A version alone moves when its source has it in good standing and it comes
 // after the pin's by its own kind's order. It never gains a digest.
 func TestRunVersions(t *testing.T) {
-	pins.RegisterOrder(func(setter string) bool { return setter == toolSetter },
+	pins.RegisterOrder(func(setter string) bool { return setter == toolSetter || setter == python },
 		func(a, b string) (int, error) { return cmp.Compare(len(a), len(b)), nil })
 
 	for title, tt := range map[string]struct {
@@ -112,6 +116,13 @@ func TestRunVersions(t *testing.T) {
 		"a package of its source's subpath": {
 			purl: tool + "#cmd/tool", name: toolName, from: apkOld, offered: offer{apkNew, ""},
 		},
+		"the order of its purl, which no setter names": {
+			purl: python, name: pythonName, from: apkOld, offered: offer{apkNew, ""},
+		},
+		"older by the order of its purl": {
+			purl: python, name: pythonName, from: apkNew, offered: offer{apkOld, ""},
+			rule: RuleDowngrade, says: apkOld,
+		},
 		"an apk with no order": {
 			purl: "pkg:apk/wolfi/other", name: "wolfi/other", from: "1.0.0-r1",
 			offered: offer{"1.0.0-r2", ""},
@@ -154,6 +165,24 @@ func TestRunVersions(t *testing.T) {
 
 			ended(t, got, tt.says == "", tt.rule, tt.says)
 		})
+	}
+}
+
+// Neither order wins where a line's setter and its purl name packages of different owners: the
+// line is refused before either is asked.
+func TestRunVersions_Owners(t *testing.T) {
+	line := "a: " + npmOld + " # pin: " + scoped + " # kpt-set: ${" + toolSetter + "}\n"
+
+	got, err := Run(t.Context(), tree.Files{goodFile: line},
+		reportOf(dep(t, scoped, npmOld, "", offer{npmNew, ""})), versionsOf(t, scopedName, false))
+	if err == nil {
+		t.Fatalf("Run wrote %v; want an error", got.Written)
+	}
+
+	for _, want := range []string{goodFile + ": line 1", scoped, toolSetter, "another package"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("Run = %v; want it to name %q", err, want)
+		}
 	}
 }
 
@@ -237,5 +266,24 @@ func TestRunFindsNoVersion(t *testing.T) {
 
 			ended(t, got, tt.says == "", "", tt.says)
 		})
+	}
+}
+
+// A pin that no setter names has the order registered for its purl, where semantic versions
+// would order r9 and r10 as they do any two that are none.
+func TestOrderOf_Purl(t *testing.T) {
+	const gem, at = "pkg:gem/tool", "b/tools.yaml"
+
+	pins.RegisterOrder(func(setter string) bool { return setter == gem },
+		func(a, b string) (int, error) { return cmp.Compare(len(a), len(b)), nil })
+
+	compare, err := orderOf(t.Context(), tree.Files{at: "a: r9 # pin: " + gem + "\n"},
+		[]marker.Pin{{File: at, Line: 1, Purl: gem, Version: "r9"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if n, err := compare("r9", "r10"); err != nil || n != -1 {
+		t.Errorf("r9 against r10 = %d, %v; want it below", n, err)
 	}
 }

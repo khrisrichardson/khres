@@ -26,7 +26,7 @@ const pythonMirror = "https://python.example.com/simple"
 //nolint:gochecknoinits // a registration is for the whole program, whatever test is run
 func init() {
 	registry.Register(registry.Kind{
-		Type: "pypi", Hosts: []string{"pypi.org"}, Datasource: "pypi", Ecosystem: "PyPI",
+		Type: "pypi", Hosts: []string{"pypi.org"}, Datasource: "pypi", Ecosystem: pypi,
 		Example: pythonMirror,
 	})
 	registry.Register(registry.Kind{
@@ -44,7 +44,7 @@ func TestOSVPackage(t *testing.T) {
 		"pkg:cargo/widget":            {Ecosystem: osv.CratesIO, Name: "widget"},
 		"pkg:apk/wolfi/git":           {Ecosystem: osv.Wolfi, Name: "git"},
 		"pkg:golang/example.com/tool": {Ecosystem: osv.Go, Name: module},
-		"pkg:pypi/my-tool":            {Ecosystem: "PyPI", Name: "my-tool"},
+		"pkg:pypi/my-tool":            {Ecosystem: pypi, Name: "my-tool"},
 		"pkg:gem/tool":                {},
 		"pkg:apk/alpine/git":          {},
 		githubTool:                    {},

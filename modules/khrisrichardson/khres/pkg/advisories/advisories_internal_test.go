@@ -6,6 +6,7 @@ package advisories
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"net/http"
@@ -63,6 +64,13 @@ var fake = Source{
 		}
 
 		return nil, nil
+	},
+	Unread: func(section json.RawMessage) ([]string, error) {
+		if !json.Valid(section) || string(section) == "0" {
+			return nil, errors.New("no section")
+		}
+
+		return []string{beta}, nil
 	},
 	Raise: func(section json.RawMessage, _, contents string) (string, error) {
 		var s struct {
@@ -301,6 +309,24 @@ func TestUnasked(t *testing.T) {
 
 	if _, err := Unasked(t.Context(), []byte("{"), tree.Files{fakeFile: alpha}); err == nil {
 		t.Error("a file that cannot be read has nothing unasked")
+	}
+}
+
+// What a source can't read in its section is said after the source's name.
+func TestUnread(t *testing.T) {
+	if said, err := Unread([]byte(`{"fake": {}}`)); err != nil ||
+		!slices.Equal(said, []string{fakeName + " " + beta}) {
+		t.Errorf("Unread = %q, %v; want the %s of %s", said, err, beta, fakeName)
+	}
+
+	if said, err := Unread([]byte(`{"other": {}}`)); err != nil || len(said) != 0 {
+		t.Errorf("Unread of no section of its = %q, %v; want none", said, err)
+	}
+
+	for _, file := range []string{`{"fake": 0}`, "["} {
+		if said, err := Unread([]byte(file)); err == nil {
+			t.Errorf("Unread of %s = %q; want an error", file, said)
+		}
 	}
 }
 

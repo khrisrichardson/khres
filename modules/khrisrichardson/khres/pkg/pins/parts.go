@@ -115,7 +115,7 @@ var orders []order
 // RegisterOrder registers the order of the values of the setters owns reports
 // true for, so a floor may raise them. The package that knows how a source
 // versions its values registers it in init, as a part's owner registers the
-// part.
+// part. A pin whose source no setter names is asked for by its purl, which has the scheme pkg.
 func RegisterOrder(owns func(setter string) bool, compare func(a, b string) (int, error)) {
 	orders = append(orders, order{owns: owns, compare: compare})
 }
@@ -143,6 +143,12 @@ func OrderOf(setter string) (compare func(a, b string) (int, error), ok bool) {
 	}
 
 	return nil, false
+}
+
+// OrderOfPin returns what OrderOf does for p, a pin that a marker alone names: by the setter
+// its marker implies, or by its purl when it implies none.
+func OrderOfPin(p *marker.Pin) (compare func(a, b string) (int, error), ok bool) {
+	return OrderOf(valueName(p))
 }
 
 // orderValues orders two values of setter by the order registered for it. It
@@ -187,7 +193,7 @@ func maskGoPins(contents string, _ []string) (declaration.Masked, error) {
 }
 
 // valueName returns what a part names the value of p, a marked pin: the setter its marker
-// implies, or the package itself when it implies none, whose values then have no order.
+// implies, or the package itself when it implies none.
 func valueName(p *marker.Pin) string {
 	if name, err := SetterOf(p); err == nil {
 		return name

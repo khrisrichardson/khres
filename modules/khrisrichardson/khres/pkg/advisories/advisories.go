@@ -80,6 +80,10 @@ type Source struct {
 	// fix would bring them in or a pinned version locks them, by name. A source with none of
 	// either has none.
 	Brings func(section json.RawMessage) ([]string, error)
+	// Unread says which versions that section names nothing could read, so that each was only
+	// looked for among the pinned ones by its text, as a release older than the way its
+	// ecosystem writes versions. A source that reads every version has none.
+	Unread func(section json.RawMessage) ([]string, error)
 	// Differs returns what the section of a file says otherwise than the source does now, for
 	// Differences. Without it, nothing can tell a file that was edited by hand.
 	Differs func(ctx context.Context, client *http.Client, c *Comparison) ([]Difference, error)
@@ -475,6 +479,39 @@ func Unasked(ctx context.Context, file []byte, source tree.Tree) ([]string, erro
 	}
 
 	return unasked, nil
+}
+
+// Unread returns what each registered source says of the versions in its section of file, the
+// advisories Write wrote, that it could not read, each after the source's name, in order.
+func Unread(file []byte) ([]string, error) {
+	if err := Refused(); err != nil {
+		return nil, err
+	}
+
+	var sections map[string]json.RawMessage
+	if err := json.Unmarshal(file, &sections); err != nil {
+		return nil, fmt.Errorf("parse the advisories: %w", err)
+	}
+
+	var unread []string
+
+	for _, s := range registered() {
+		section, ok := sections[s.Name]
+		if !ok || s.Unread == nil {
+			continue
+		}
+
+		said, err := s.Unread(section)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", s.Name, err)
+		}
+
+		for _, one := range said {
+			unread = append(unread, s.Name+" "+one)
+		}
+	}
+
+	return unread, nil
 }
 
 // Judged returns those of purls, the packages that markers of the file name pin, that a

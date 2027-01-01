@@ -13,8 +13,6 @@ import (
 	"slices"
 	"strings"
 	"time"
-
-	"golang.org/x/mod/semver"
 )
 
 // ErrUnknown is why osv.dev has no answer: it has no such record.
@@ -44,6 +42,8 @@ type Copy struct {
 	Made time.Time
 	// Covers reports whether the copy has what is known of the package name.
 	Covers func(name string) bool
+	// Order is how the packages' versions order, or nil for semantic versions.
+	Order Order
 	// Release returns what the registry has of version of the package name.
 	Release func(ctx context.Context, name, version string) (Release, error)
 }
@@ -156,7 +156,11 @@ func (c *Copy) gone(
 	}
 
 	// The copy's record may lack the ranges that are not of versions.
-	whole := c.unranged(c.covered(record))
+	whole, err := c.unranged(c.covered(record))
+	if err != nil {
+		return nil, err
+	}
+
 	if says := compare(covered, whole); says != "" && compare(covered, versioned(whole)) != "" {
 		return &Difference{ID: had.ID, Says: says, Since: c.since(record)}, nil
 	}
@@ -252,13 +256,25 @@ func (c *Copy) covered(v *Vulnerability) []Affected {
 
 // unranged returns affected, each with only those of its versions outside its ranges, as the
 // records of c have them.
-func (*Copy) unranged(affected []Affected) []Affected {
+func (c *Copy) unranged(affected []Affected) ([]Affected, error) {
 	out := slices.Clone(affected)
+
 	for i := range out {
-		out[i].Versions = out[i].Unranged()
+		var err error
+		if out[i].Versions, err = c.Order.Unranged(&out[i]); err != nil {
+			return nil, err
+		}
 	}
 
-	return out
+	return out, nil
+}
+
+// compare orders a and b, versions of the package name, by c's Order.
+func (c *Copy) compare(name, a, b string) (int, error) {
+	r := reading{order: c.Order}
+	n := r.compare(a, b)
+
+	return n, r.failed(Package{Ecosystem: c.Ecosystem, Name: name})
 }
 
 // versioned returns affected with only its ranges of versions, so without those of commits.
@@ -383,7 +399,10 @@ func (c *Copy) wrong(ctx context.Context, m move) (string, error) {
 
 	says := fmt.Sprintf("moves %s from what %s fixes to %s, ", m.name, m.fix, m.had)
 
-	if semver.Compare(canonical(m.had), canonical(m.fix)) < 0 {
+	switch n, err := c.compare(m.name, m.had, m.fix); {
+	case err != nil:
+		return "", err
+	case n < 0:
 		return says + "which is below it", nil
 	}
 
@@ -403,7 +422,16 @@ func (c *Copy) wrong(ctx context.Context, m move) (string, error) {
 // to a lower release, or to one at all, when that came out since, and to a higher one, or to
 // none, when the one it had was withdrawn.
 func (c *Copy) moved(ctx context.Context, m move) (bool, error) {
-	up := m.had != "" && (m.now == "" || semver.Compare(canonical(m.had), canonical(m.now)) < 0)
+	up := m.had != ""
+
+	if up && m.now != "" {
+		n, err := c.compare(m.name, m.had, m.now)
+		if err != nil {
+			return false, err
+		}
+
+		up = n < 0
+	}
 
 	of := m.now
 	if up {

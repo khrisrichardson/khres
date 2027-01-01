@@ -282,11 +282,14 @@ func (r *Pins) Floors(ws *Workspace) *Generator { // pins (../../floors.go:43:1)
 // a replace directive or Dagger's own Go SDK holds back. Vuln-validate finds what the code
 // reaches of those.
 //
+// Another note names each version that a vulnerability names one by one and that the order of
+// its ecosystem can't read. A pin is judged to be of it only when it is written the same.
+//
 // Its receipt examines each file with a pin it judged. A marked pin that no source of
 // advisories reads, as an image's, is judged by nothing here. A note of the receipt says
 // how many there are of each kind of package, and the check passes beside them. With no
 // other pin it judged nothing, so it could not run.
-func (r *Pins) HeldFixes(ws *Workspace) *Check { // pins (../../heldfixes.go:80:1)
+func (r *Pins) HeldFixes(ws *Workspace) *Check { // pins (../../heldfixes.go:87:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("heldFixes")
 	q = q.Arg("ws", ws)

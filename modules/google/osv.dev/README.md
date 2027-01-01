@@ -28,7 +28,8 @@ ecosystem osv.dev knows, since osv.dev itself decides which versions a
 vulnerability affects, and FixedAt adds the versions each record says fix it,
 for the caller to order. Fixes orders versions here, as semantic versions, which
 is how osv.dev orders those of Go modules, npm packages and crates, so it takes
-only those.
+only those. An Order does the same for records of another ecosystem that its
+caller has, by the order that it is.
 
 It asks osv.dev in one batch query per 1,000 packages and reads each
 vulnerability found once, with the HTTP client its caller gives it. OfPackage

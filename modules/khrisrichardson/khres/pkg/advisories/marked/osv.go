@@ -21,13 +21,15 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 )
 
-// OSV is an ecosystem whose packages have semantic versions and whose vulnerabilities
-// osv.dev knows, such as npm's.
+// OSV is an ecosystem whose vulnerabilities osv.dev knows, such as npm's.
 type OSV struct {
 	// Ecosystem is osv.dev's name of it.
 	Ecosystem string
 	// Packages are its packages.
 	Packages Packages
+	// Order orders the versions of a package, and fails on what is not one version, as a
+	// range. An ecosystem whose versions are semantic ones has none.
+	Order osv.Order
 	// Releases returns every version that the registry has of the package name, none when
 	// it has no such package.
 	Releases func(ctx context.Context, name string) ([]Release, error)
@@ -46,6 +48,9 @@ type Release struct {
 	Version string
 	// Withdrawn is whether its publisher says not to use it.
 	Withdrawn bool
+	// Early is whether it is a pre-release, where the ecosystem has an Order of its own. No pin
+	// is raised to one. A semantic version says so itself, and the workspace's rules decide.
+	Early bool
 	// Published is when it was published, or the zero time when the registry doesn't say.
 	Published time.Time
 }
@@ -118,6 +123,34 @@ func (o *OSV) Brings(section json.RawMessage) ([]string, error) {
 		advisories.Join(slices.Collect(maps.Values(known.Locked))...))), nil
 }
 
+// Unread returns the versions that the vulnerabilities of section, which Fetch returned, name
+// one by one and o's Order can't read, each as the package, the version and the vulnerability.
+// A pin is of one only when it is written the same.
+func (o *OSV) Unread(section json.RawMessage) ([]string, error) {
+	var known Section
+	if err := json.Unmarshal(section, &known); err != nil {
+		return nil, fmt.Errorf("parse the %s advisories: %w", o.Ecosystem, err)
+	}
+
+	if o.Order == nil {
+		return nil, nil
+	}
+
+	var unread []string
+
+	for _, v := range known.Vulnerabilities {
+		for _, a := range v.Affected {
+			for _, version := range a.Versions {
+				if o.isVersion(version) != nil {
+					unread = append(unread, fmt.Sprintf("%s %s of %s", a.Package.Name, version, v.ID))
+				}
+			}
+		}
+	}
+
+	return unread, nil
+}
+
 // RaiseWithin returns what Packages.Raise does of file by section, which Fetch returned:
 // each pin that a vulnerability affects moves to the smallest version that none does, or
 // that the fewest do when none is free of them. None goes to a version that a vulnerability
@@ -136,7 +169,11 @@ func (o *OSV) RaiseWithin(
 	}
 
 	unnamed := func(pin *advisories.Pin, version string) string {
-		why := osv.Refusal(at(pin.Name, version), known.Vulnerabilities)
+		why, err := o.Order.Refusal(at(pin.Name, version), known.Vulnerabilities)
+		if err != nil {
+			return err.Error()
+		}
+
 		if why != "" || keeps == nil {
 			return why
 		}
@@ -147,28 +184,84 @@ func (o *OSV) RaiseWithin(
 	raised, held, err := o.Packages.Raise(ctx, file, unnamed, func(
 		name, version string, allowed func(version string) bool,
 	) (string, []string, error) {
-		if err := isVersion(version); err != nil {
+		if err := o.isVersion(version); err != nil {
 			return "", nil, err
 		}
 
 		p := at(name, version)
-		p.Version = osv.FixWithin(p, known.Vulnerabilities, allowed)
 
-		return p.Version, osv.Affecting(p, known.Vulnerabilities), nil
+		var err error
+		if p.Version, err = o.Order.FixWithin(p, known.Vulnerabilities, allowed); err != nil {
+			return "", nil, err
+		}
+
+		left, err := o.Order.Affecting(p, known.Vulnerabilities)
+
+		return p.Version, left, err
 	})
+	if err != nil {
+		return "", nil, err
+	}
 
 	for i := range held {
-		if held[i].Fix == "" {
-			p := at(held[i].Pin.Name, held[i].Version)
-			held[i].Named = osv.Naming(p, known.Vulnerabilities)
+		if held[i].Fix != "" {
+			continue
+		}
 
-			for _, t := range osv.Trades(p, known.Vulnerabilities) {
-				held[i].Trades = append(held[i].Trades, advisories.Trade(t))
-			}
+		if err := o.left(&held[i], known.Vulnerabilities); err != nil {
+			return "", nil, err
 		}
 	}
 
-	return raised, held, err
+	return raised, held, nil
+}
+
+// RegisterOrder registers the order of the values of the setters that name one of o's
+// packages, and of its pins that no setter names. It is the order that its advisories go by, so
+// a floor may raise each to its fix.
+func (o *OSV) RegisterOrder() {
+	khrespins.RegisterOrder(func(setter string) bool {
+		purl, err := setter, error(nil)
+		if !strings.HasPrefix(setter, "pkg:") {
+			purl, err = khrespins.Purl(setter)
+		}
+
+		if err == nil {
+			purl, err = marker.Canonical(purl)
+		}
+
+		return err == nil && o.Packages.Marks(purl)
+	}, func(a, b string) (int, error) {
+		for _, version := range []string{a, b} {
+			if err := o.isVersion(version); err != nil {
+				return 0, err
+			}
+		}
+
+		if o.Order != nil {
+			return o.Order(a, b)
+		}
+
+		return Compare(a, b), nil
+	})
+}
+
+// left says in held, a pin that no version frees of every one of vulns, which of them name its
+// version alone, and which versions are free of some.
+func (o *OSV) left(held *advisories.Held, vulns []*osv.Vulnerability) error {
+	p := osv.Package{Ecosystem: o.Ecosystem, Name: held.Pin.Name, Version: held.Version}
+
+	var err error
+	if held.Named, err = o.Order.Naming(p, vulns); err != nil {
+		return err
+	}
+
+	trades, err := o.Order.Trades(p, vulns)
+	for _, t := range trades {
+		held.Trades = append(held.Trades, advisories.Trade(t))
+	}
+
+	return err
 }
 
 // locked returns what each version of pinned locks, by <name>@<version>, as Locks says.
@@ -228,8 +321,15 @@ func (o *OSV) trimmed(
 				}
 			}
 
-			a.Versions = a.Unranged()
-			a.Ranges = o.released(a.Ranges, releases[name])
+			var err error
+			if a.Versions, err = o.Order.Unranged(&a); err != nil {
+				return nil, fmt.Errorf("%s: %w", id, err)
+			}
+
+			if a.Ranges, err = o.released(a.Ranges, releases[name]); err != nil {
+				return nil, fmt.Errorf("%s: the fix of %s: %w", id, name, err)
+			}
+
 			kept.Affected = append(kept.Affected, a)
 		}
 
@@ -244,7 +344,7 @@ func (o *OSV) trimmed(
 
 // released returns ranges with each fix as release returns it, each still ending where it
 // did.
-func (o *OSV) released(ranges []osv.Range, releases []Release) []osv.Range {
+func (o *OSV) released(ranges []osv.Range, releases []Release) ([]osv.Range, error) {
 	out := make([]osv.Range, len(ranges))
 
 	for i, r := range ranges {
@@ -252,28 +352,38 @@ func (o *OSV) released(ranges []osv.Range, releases []Release) []osv.Range {
 
 		for _, e := range r.Events {
 			if e.Fixed != "" {
-				e = e.FixedBy(o.release(e.Fixed, releases))
+				release, err := o.release(e.Fixed, releases)
+				if err != nil {
+					return nil, err
+				}
+
+				e = e.FixedBy(release)
 			}
 
 			out[i].Events = append(out[i].Events, e)
 		}
 	}
 
-	return out
+	return out, nil
 }
 
 // release returns the version of releases to move to for fix, a version that an advisory
 // names: fix itself, or when its publisher withdrew it, the next release of its major
-// version in good standing. With none, it is fix all the same where the registry still
+// version in good standing, or of any where the ecosystem has an Order, which knows no major
+// version. With none, it is fix all the same where the registry still
 // serves it, and otherwise "", as for a version that the registry never had.
-func (o *OSV) release(fix string, releases []Release) string {
+func (o *OSV) release(fix string, releases []Release) (string, error) {
+	if o.Order != nil {
+		return o.ordered(fix, releases)
+	}
+
 	i := slices.IndexFunc(releases, func(r Release) bool { return Compare(r.Version, fix) == 0 })
 	if i < 0 {
-		return ""
+		return "", nil
 	}
 
 	if !releases[i].Withdrawn {
-		return fix
+		return fix, nil
 	}
 
 	next := ""
@@ -291,40 +401,70 @@ func (o *OSV) release(fix string, releases []Release) string {
 	}
 
 	if next == "" && o.TakesWithdrawn {
-		return fix
+		return fix, nil
 	}
 
-	return next
+	return next, nil
+}
+
+// ordered is release by o's Order, past a fix that is a pre-release too: no rule of the
+// workspace could tell. A release that the Order can't read is none to move to.
+func (o *OSV) ordered(fix string, releases []Release) (string, error) {
+	if err := o.isVersion(fix); err != nil {
+		return "", err
+	}
+
+	out, serves, next := false, false, ""
+
+	for _, r := range releases {
+		n, err := o.Order(r.Version, fix)
+
+		switch {
+		case err != nil || n < 0:
+			continue
+		case n == 0:
+			out, serves = true, o.TakesWithdrawn && !r.Early
+		}
+
+		if r.Withdrawn || r.Early || next != "" && !o.below(r.Version, next) {
+			continue
+		}
+
+		next = r.Version
+	}
+
+	switch {
+	case !out:
+		return "", nil
+	case next == "" && serves:
+		return fix, nil
+	}
+
+	return next, nil
+}
+
+// below reports whether a is below b, two versions that o's Order reads.
+func (o *OSV) below(a, b string) bool {
+	n, err := o.Order(a, b)
+
+	return err == nil && n < 0
 }
 
 // RegisterOrder registers the order of the values of the setters that name one of p, whose
 // versions are semantic ones, so a floor may raise them.
-func RegisterOrder(p Packages) {
-	khrespins.RegisterOrder(func(setter string) bool {
-		purl, err := khrespins.Purl(setter)
-		if err != nil {
-			return false
+func RegisterOrder(p Packages) { (&OSV{Packages: p}).RegisterOrder() }
+
+// isVersion returns an error unless version is one that o's Order reads, or without one a
+// semantic version with all three of its numbers: npm and Cargo read 1.0 as a range.
+func (o *OSV) isVersion(version string) error {
+	if o.Order != nil {
+		if _, err := o.Order(version, version); err != nil {
+			return fmt.Errorf("%q is no version of %s: %w", version, o.Ecosystem, err)
 		}
 
-		if purl, err = marker.Canonical(purl); err != nil {
-			return false
-		}
+		return nil
+	}
 
-		return p.Marks(purl)
-	}, func(a, b string) (int, error) {
-		for _, version := range []string{a, b} {
-			if err := isVersion(version); err != nil {
-				return 0, err
-			}
-		}
-
-		return Compare(a, b), nil
-	})
-}
-
-// isVersion returns an error unless version is one semantic version with all three of its
-// numbers: npm and Cargo read 1.0 as a range.
-func isVersion(version string) error {
 	v := canonical(version)
 	if !semver.IsValid(v) || semver.Canonical(v) != strings.TrimSuffix(v, semver.Build(v)) {
 		return fmt.Errorf("%q is not one semantic version, as 1.2.3 is", version)

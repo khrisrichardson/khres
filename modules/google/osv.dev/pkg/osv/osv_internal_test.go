@@ -97,7 +97,7 @@ func TestAffects(t *testing.T) {
 		{semverRange("+0", "-"+untaggedFix), netVersion, false},
 		{Range{Type: "GIT", Events: []Event{{Introduced: "0"}}}, "v1.0.0", false},
 	} {
-		if got := c.r.affects(c.version); got != c.want {
+		if got := new(reading).within(&c.r, c.version); got != c.want {
 			t.Errorf("%+v affects %s = %v, want %v", c.r.Events, c.version, got, c.want)
 		}
 	}

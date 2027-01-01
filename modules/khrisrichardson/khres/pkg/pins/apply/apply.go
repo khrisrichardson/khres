@@ -536,11 +536,9 @@ func orderOf(ctx context.Context, source tree.Tree, of []marker.Pin) (compareVer
 		}
 	}
 
-	// A pin with a marker alone, as a Go constant, has the order of its source's setter.
-	if setter, err := pins.SetterOf(&of[0]); err == nil {
-		if compare, ok := pins.OrderOf(setter); ok {
-			return compare, nil
-		}
+	// A pin with a marker alone, as a Go constant, has the order of its source.
+	if compare, ok := pins.OrderOfPin(&of[0]); ok {
+		return compare, nil
 	}
 
 	if strings.HasPrefix(of[0].Purl, "pkg:apk/") {
