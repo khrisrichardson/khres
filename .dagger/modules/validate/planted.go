@@ -47,6 +47,7 @@ func (v *Validate) Planted(ctx context.Context) error {
 		pinsControls(v.Pins), layoutControls(v.Layout),
 		goroutineLeaksControls(v.GoroutineLeaks),
 		toolModulesGeneratedControls(v.ToolModulesGenerated), frameworksControls(v.Frameworks),
+		discoveriesControls(v.Discoveries),
 		elsewhereControls(v.Elsewhere), hostnamesControls(v.Hostnames),
 	)...)
 }
