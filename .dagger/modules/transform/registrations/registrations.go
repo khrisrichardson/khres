@@ -22,6 +22,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/ownership/declarations"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories/marked"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	pinsapply "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/apply"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/registry"
@@ -47,10 +48,11 @@ const daggerModuleManifest = "dagger-module.toml"
 
 // registryFunctions are the functions a package registers through: a stand-in
 // or collection, a kind of part, an SDK's generator, and the order of a pin's
-// values, by which the reconcile holds a floor to rises.
+// values, by which the reconcile holds a floor to rises. marked's registers the order of
+// semantic versions, with khrespins'.
 var registryFunctions = []any{
 	discovery.Register, declaration.RegisterPart,
-	declarations.RegisterBuiltin, khrespins.RegisterOrder,
+	declarations.RegisterBuiltin, khrespins.RegisterOrder, marked.RegisterOrder,
 }
 
 // readerFunctions are the functions that read every module's declarations,

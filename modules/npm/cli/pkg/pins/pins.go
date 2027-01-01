@@ -22,6 +22,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 	"github.com/khrisrichardson/khres/modules/npm/cli/pkg/lock"
+	"github.com/khrisrichardson/khres/modules/npm/cli/pkg/pins/order"
 	"github.com/khrisrichardson/khres/modules/npm/cli/pkg/registry"
 	"github.com/khrisrichardson/khres/modules/npm/cli/pkg/settings"
 )
@@ -29,7 +30,7 @@ import (
 // known are the npm packages that osv.dev knows the vulnerabilities of.
 var known = marked.OSV{
 	Ecosystem: osv.Npm,
-	Packages:  npm,
+	Packages:  order.Package,
 	Releases:  releases(&registry.Registry{}),
 	// npm installs a deprecated version, with a warning.
 	TakesWithdrawn: true,
@@ -37,7 +38,6 @@ var known = marked.OSV{
 
 //nolint:gochecknoinits // a reader registers itself in init, as a database/sql driver does
 func init() {
-	marked.RegisterOrder(known.Packages)
 	advisories.Register(&advisories.Source{
 		Name:        "npm",
 		Files:       marked.Files,
@@ -186,7 +186,3 @@ func releases(
 		return out, nil
 	}
 }
-
-// npm returns the name of the npm package pin is of, with its scope, and false for any other
-// pin.
-func npm(pin *marker.Pin) (name string, ok bool) { return pin.Npm() }

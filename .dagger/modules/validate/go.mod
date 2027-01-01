@@ -22,7 +22,9 @@ require (
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/mvdan/sh/pkg v0.0.0-00010101000000-000000000000
+	github.com/khrisrichardson/khres/modules/npm/cli/pkg/pins v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/rhysd/actionlint/pkg v0.0.0-00010101000000-000000000000
+	github.com/khrisrichardson/khres/modules/rust-lang/cargo/pkg/pins v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg v0.0.0-00010101000000-000000000000
@@ -88,6 +90,7 @@ require (
 	github.com/jsimonetti/rtnetlink/v2 v2.3.1-0.20261201114230-2a87fb8014a4 // indirect
 	github.com/kevinburke/ssh_config v1.6.0 // indirect
 	github.com/khrisrichardson/khres/modules/cli/cli v0.0.0-00010101000000-000000000000 // indirect
+	github.com/khrisrichardson/khres/modules/google/osv.dev/pkg v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg v0.0.0-00010101000000-000000000000 // indirect
 	github.com/klauspost/compress v1.20.5 // indirect
@@ -180,7 +183,11 @@ replace (
 	github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg => ../../../modules/kptdev/krm-functions-catalog/pkg
 	github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize => ../../../modules/kubernetes-sigs/kustomize
 	github.com/khrisrichardson/khres/modules/mvdan/sh/pkg => ../../../modules/mvdan/sh/pkg
+	github.com/khrisrichardson/khres/modules/npm/cli => ../../../modules/npm/cli
+	github.com/khrisrichardson/khres/modules/npm/cli/pkg/pins => ../../../modules/npm/cli/pkg/pins
 	github.com/khrisrichardson/khres/modules/rhysd/actionlint/pkg => ../../../modules/rhysd/actionlint/pkg
+	github.com/khrisrichardson/khres/modules/rust-lang/cargo => ../../../modules/rust-lang/cargo
+	github.com/khrisrichardson/khres/modules/rust-lang/cargo/pkg/pins => ../../../modules/rust-lang/cargo/pkg/pins
 	github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg => ../../../modules/siderolabs/omni/pkg
 	github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg => ../../../modules/siderolabs/talos/pkg
 	github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg => ../../../modules/wolfi-dev/os/pkg
