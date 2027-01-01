@@ -112,18 +112,15 @@ func Generator(edited Edited) *checks.Generator {
 // where it is missing. The modules are written for sdk by the Dagger module at
 // own, its directory, and tidy writes the go.mod and go.sum of one with none.
 func Edits(ctx context.Context, t tree.Tree, sdk SDK, own string, tidy Tidy) (tree.Edits, error) {
-	records, err := t.Glob(ctx, "**/"+record.File)
+	records, err := record.Find(ctx, t)
 	if err != nil {
-		return nil, fmt.Errorf("find %s files: %w", record.File, err)
+		return nil, err
 	}
 
 	var edits tree.Edits
 
-	for _, file := range records {
-		r, err := ReadRecord(ctx, t, file)
-		if err != nil {
-			return nil, err
-		}
+	for _, found := range records {
+		file, r := found.File, found.Record
 
 		module, err := FromRecord(r, RecordProject(file), sdk)
 		if err != nil {

@@ -10,7 +10,6 @@ package builds
 
 import (
 	"context"
-	"fmt"
 	"maps"
 	"path"
 	"slices"
@@ -103,22 +102,14 @@ func onHost(ctx context.Context, source tree.Tree) (map[string][]string, error) 
 
 // records returns each record of source by its directory.
 func records(ctx context.Context, source tree.Tree) (map[string]*cli.Record, error) {
-	files, err := source.Glob(ctx, "**/"+cli.File)
+	found, err := cli.Find(ctx, source)
 	if err != nil {
-		return nil, fmt.Errorf("find %s files: %w", cli.File, err)
+		return nil, err
 	}
 
-	out := make(map[string]*cli.Record, len(files))
-
-	for _, file := range files {
-		contents, err := source.Contents(ctx, file)
-		if err != nil {
-			return nil, fmt.Errorf("read %s: %w", file, err)
-		}
-
-		if out[path.Dir(file)], err = cli.Parse(contents); err != nil {
-			return nil, fmt.Errorf("%s: %w", file, err)
-		}
+	out := make(map[string]*cli.Record, len(found))
+	for _, f := range found {
+		out[path.Dir(f.File)] = f.Record
 	}
 
 	return out, nil

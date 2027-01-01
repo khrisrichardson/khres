@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
 )
 
 // pin is what each file of pins holds; the tests read only its path.
@@ -70,7 +71,7 @@ func TestItems(t *testing.T) {
 		t.Errorf("onHost = %q, want %q", got, want)
 	}
 
-	files["e/broken/tool.yaml"] = "install: [\n"
+	files["e/broken/tool.yaml"] = cli.Header + "install: [\n"
 	if _, err := fromSource(t.Context(), files); err == nil {
 		t.Error("fromSource with a record that does not parse gave no error")
 	}

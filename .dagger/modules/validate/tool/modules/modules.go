@@ -63,9 +63,14 @@ var Generated = &checks.Check{
 func NotGenerated(
 	ctx context.Context, t tree.Tree,
 ) (examined []string, found []checks.Finding, err error) {
-	records, err := t.Glob(ctx, "**/"+record.File)
+	recorded, err := record.Find(ctx, t)
 	if err != nil {
-		return nil, nil, fmt.Errorf("find %s files: %w", record.File, err)
+		return nil, nil, err
+	}
+
+	records := make([]string, len(recorded))
+	for i := range recorded {
+		records[i] = recorded[i].File
 	}
 
 	sources, err := t.Glob(ctx, "**/*.go")
@@ -89,7 +94,8 @@ func NotGenerated(
 	for _, file := range examined {
 		found = append(found, checks.Finding{
 			URI: file, Rule: RuleNoRecord, Message: "generate/tools wrote it, but its " +
-				"directory has no " + record.File + ": restore the record, or delete the module",
+				"directory has no " + record.File + " that records it: restore the record, or delete " +
+				"the module",
 		})
 	}
 

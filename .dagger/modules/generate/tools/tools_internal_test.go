@@ -93,6 +93,8 @@ func TestEdits(t *testing.T) {
 	files := started(tree.Files{
 		flagDir + "/tool.yaml":  recorded(t, "lint", record.Flag),
 		cobraDir + "/tool.yaml": recorded(t, "widget", record.Cobra),
+		// Another tool's file of a record's name is left alone.
+		"charts/a/tool.yaml": "name: a\n",
 	}, flagDir, cobraDir)
 
 	edits, err := Edits(t.Context(), files, target, ownDir, untidied(t))
@@ -196,7 +198,9 @@ func TestEditsFails(t *testing.T) {
 		files tree.Files
 		want  string
 	}{
-		"no record": {tree.Files{flagDir + "/tool.yaml": "other: 1\n"}, flagDir + "/tool.yaml"},
+		"an unknown field": {
+			tree.Files{flagDir + "/tool.yaml": record.Header + "other: 1\n"}, flagDir + "/tool.yaml",
+		},
 		"misplaced": {
 			tree.Files{flagDir + "/tool.yaml": recorded(t, "widget", record.Flag)},
 			"belongs in " + cobraDir,

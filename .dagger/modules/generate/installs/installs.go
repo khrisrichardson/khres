@@ -84,19 +84,17 @@ func Edits(
 	ctx context.Context, t tree.Tree, sdk tools.SDK, formsOf func(was *tools.Tool) *Forms,
 	log io.Writer,
 ) (tree.Edits, error) {
-	records, err := t.Glob(ctx, "**/"+record.File)
+	records, err := record.Find(ctx, t)
 	if err != nil {
-		return nil, fmt.Errorf("find %s files: %w", record.File, err)
+		return nil, err
 	}
-
-	slices.Sort(records)
 
 	var edits tree.Edits
 
-	for _, file := range records {
-		written, err := reinstall(ctx, t, sdk, file, formsOf, log)
+	for _, found := range records {
+		written, err := reinstall(ctx, t, sdk, found, formsOf, log)
 		if err != nil {
-			return nil, fmt.Errorf("%s: %w", file, err)
+			return nil, fmt.Errorf("%s: %w", found.File, err)
 		}
 
 		edits = append(edits, written...)
@@ -105,14 +103,14 @@ func Edits(
 	return edits, nil
 }
 
-// reinstall returns the edits of the tool module of t recorded at file.
+// reinstall returns the edits of the tool module of t that found records.
 func reinstall(
-	ctx context.Context, t tree.Tree, sdk tools.SDK, file string,
+	ctx context.Context, t tree.Tree, sdk tools.SDK, found record.Recorded,
 	formsOf func(was *tools.Tool) *Forms, log io.Writer,
 ) (tree.Edits, error) {
-	r, err := tools.ReadRecord(ctx, t, file)
-	if err != nil || !r.Install.Chosen() && !builds(&r.Install) {
-		return nil, err
+	file, r := found.File, found.Record
+	if !r.Install.Chosen() && !builds(&r.Install) {
+		return nil, nil
 	}
 
 	was, pinned, err := Pinned(ctx, t, sdk, r, file)
