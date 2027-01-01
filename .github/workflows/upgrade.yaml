@@ -56,7 +56,8 @@ jobs:
     # GitHub works out whether a pull request merges after the push that moves
     # its base, and says UNKNOWN until it has, so the step asks again until it
     # knows. Nothing open is no conflict. A check still running is no failure:
-    # the next push asks again.
+    # the next push asks again. gh finds a pull request by its branch's name,
+    # whoever's branch it is, so one from a fork's upgrades is left out.
     - id: mergeable
       name: Find whether the upgrade's pull request conflicts with main or fails
       env:
@@ -64,7 +65,8 @@ jobs:
         GH_REPO: ${{ github.repository }}
       run: |
         for _ in $(seq 20); do
-          pr=$(gh pr list --head upgrades --state open --json mergeable,statusCheckRollup,commits)
+          pr=$(gh pr list --head upgrades --state open \
+            --json isCrossRepository,mergeable,statusCheckRollup,commits --jq 'map(select(.isCrossRepository | not))')
           state=$(jq -r '.[0].mergeable // "NONE"' <<<"$pr")
           [ "$state" != UNKNOWN ] && break
           sleep 15
@@ -192,7 +194,9 @@ jobs:
         GH_TOKEN: ${{ steps.token.outputs.token }}
         APP: ${{ steps.token.outputs.app-slug }}
       run: |
-        open=$(gh pr list --head upgrades --state open --json number --jq '.[0].number // empty')
+        # Not one from a fork's branch of the same name, which gh lists too.
+        open=$(gh pr list --head upgrades --state open --json number,isCrossRepository \
+          --jq 'map(select(.isCrossRepository | not))[0].number // empty')
         if [ -z "$(git status --porcelain)" ]; then
           echo "Nothing moved"
           if [ -n "$open" ]; then
