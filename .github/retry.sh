@@ -16,9 +16,9 @@
 # and the registries limit and drop them more than they do a laptop. A retry
 # runs on the engine the failed attempt warmed, so what passed comes from its
 # cache and only what failed runs again. Every other failure fails at once, and
-# so does one in which a Go test failed: a test of a client or a server prints
-# the same errors itself, and one that fails at times must not pass by running
-# again.
+# so does one in which a Go test ran and failed: a test of a client or a server
+# prints the same errors itself, and one that fails at times must not pass by
+# running again.
 # Standard error passes through as it comes, and is what the patterns read;
 # standard output, which a step may read, is the last attempt's alone, once it
 # ends.
@@ -27,8 +27,12 @@ status='429|502|503|504'
 transient="(status|code|error|HTTP(/[0-9.]+)?)[:=]? ?E?($status)([^0-9]|\$)"
 transient+="|(^|[^0-9])($status) (Too Many|Bad Gateway|Service (Temporarily )?Unavailable|Gateway Time)"
 transient+='|Too Many Requests|toomanyrequests|stream error|connection reset|connection refused|unexpected EOF|: EOF$|invalid response status 403|i/o timeout|TLS handshake timeout|Client.Timeout exceeded|no such host|cannot connect to git repository|ERROR: [^ ]+-r[0-9]+: Permission denied'
-# Go starts the line of a failed test with this, indented for one in another.
-failed='(^|[[:space:]])--- FAIL: '
+# Go starts the line of a failed test with the first, indented for one in
+# another. A test binary that ends with no test to blame, as on a panic in a
+# goroutine or at its time limit, gives the second, with the seconds it ran,
+# which one that never started has none of. go-validate names such a run as the
+# third does.
+failed='(^|[[:space:]])--- FAIL: |(^|[[:space:]])FAIL[[:space:]]+[^[:space:]]+[[:space:]]+[0-9.]+s([[:space:]]|$)|: package-failure: '
 log=$(mktemp)
 out=$(mktemp)
 trap 'rm -f "$log" "$out"' EXIT
