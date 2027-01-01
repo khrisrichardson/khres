@@ -4,9 +4,19 @@
 package marker
 
 import (
+	"regexp"
 	"slices"
 	"strings"
 )
+
+// Openers are what a comment starts with in the languages that a pin's marker may be found in,
+// as the alternatives of a pattern, but the quotation mark of Visual Basic, which more often
+// starts a string.
+const Openers = `#|//|;|--|/\*|<!--|%`
+
+// opened finds a pin's marker at the start of a comment that a language of its own starts.
+var opened = regexp.MustCompile(`(^|\s)(?:` + Openers + `)([ \t]*` +
+	regexp.QuoteMeta(Key.Search()) + `[ \t]*pkg:)`)
 
 // InText returns the lines of file, whose text is contents, that hold a marker inside a
 // string, from 1, such as one of a script that writes a file or of a script in YAML. Read
@@ -32,8 +42,10 @@ func InText(file, contents string) ([]int, error) {
 	for text := range strings.Lines(contents) {
 		line++
 
-		// A string may hold a file of a language whose comments start with //.
+		// A string may hold a file of any language, such as SQL, whose comments start with --.
 		comment := another.ReplaceAllString(" "+strings.TrimSpace(text), "$1#")
+		comment = opened.ReplaceAllString(comment, "$1#$2")
+
 		if !marks.MatchString(comment) {
 			continue
 		}
