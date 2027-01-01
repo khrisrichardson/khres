@@ -1296,6 +1296,10 @@
           },
           {
             "location": ".github/workflows/check.yaml",
+            "symbol": "jobs.outside.steps[3].env.ENGINE_IMAGE"
+          },
+          {
+            "location": ".github/workflows/check.yaml",
             "symbol": "jobs.plan.steps[1].with.engine"
           },
           {
@@ -1321,6 +1325,10 @@
           {
             "location": ".github/workflows/release.yaml",
             "symbol": "jobs.outside.steps[1].with.engine"
+          },
+          {
+            "location": ".github/workflows/release.yaml",
+            "symbol": "jobs.outside.steps[3].env.ENGINE_IMAGE"
           },
           {
             "location": ".github/workflows/release.yaml",
