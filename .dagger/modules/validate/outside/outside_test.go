@@ -103,6 +103,15 @@ func TestJudge(t *testing.T) {
 		{"a generator that repairs outdated files", repairs(outside.Ended{
 			Name: format, Writes: []string{stale},
 		}), "", ""},
+		{"a generator that leaves what it wrote", repairs(outside.Ended{
+			Name: format, Writes: []string{stale}, Again: &outside.Ended{},
+		}), "", ""},
+		{"a generator that changes what it wrote", repairs(outside.Ended{
+			Name: format, Writes: []string{stale}, Again: &outside.Ended{Writes: []string{stale}},
+		}), outside.RuleUnsettled, "changes " + stale + " again"},
+		{"a generator that fails on what it wrote", repairs(outside.Ended{
+			Name: format, Writes: []string{stale}, Again: &outside.Ended{Says: misjudged},
+		}), outside.RuleUnsettled, misjudged},
 		{"a generator that fails on them", repairs(outside.Ended{
 			Name: format, Says: misjudged,
 		}), outside.RuleFails, misjudged},
@@ -179,11 +188,14 @@ func TestTable(t *testing.T) {
 		{Name: "b", Generators: []outside.Ended{
 			{Name: writes, Writes: []string{"x", "y"}},
 			{Name: "keep", Keeps: true},
+			{Name: "grow", Writes: []string{"x"}, Again: &outside.Ended{Writes: []string{"y", "z"}}},
+			{Name: "once", Writes: []string{"x"}, Again: &outside.Ended{Says: "no"}},
 			{Name: format, Says: "no\n a|b " + strings.Repeat("é", 300)},
 		}},
 	})
 	for _, want := range []string{
-		"| a | 2 | 1 | 0 |", "| b | 0 | 0 | 3 |", "| a | lint | passed |", "| b | lock | writes x, y |",
+		"| a | 2 | 1 | 0 |", "| b | 0 | 0 | 5 |", "| a | lint | passed |", "| b | lock | writes x, y |",
+		"| b | grow | writes x, then again y, z |", "| b | once | writes x, then failed on that |",
 		"| b | keep | passed: it writes files of its own module alone |",
 		`| b | format | failed: no a\|b ` + strings.Repeat("é", 232) + "… |",
 	} {

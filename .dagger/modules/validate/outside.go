@@ -41,7 +41,8 @@ var errNoModules = errors.New("its dagger.toml names no module meant for others"
 // quietly depends on it passes. So this installs each module meant for others, one that
 // commit's dagger.toml names below modules, by its address at commit, in a workspace that
 // holds one text file. It runs all the module's checks and generators there, and its
-// generators once more in one whose files are out of date. It finds:
+// generators once more in one whose files are out of date, each of them a second time on what
+// it wrote there. It finds:
 //
 //   - a module that doesn't load;
 //   - a check that plants what it judges and fails, as the module's controls do, each of
@@ -51,7 +52,8 @@ var errNoModules = errors.New("its dagger.toml names no module meant for others"
 //   - a check or generator whose error names a file of the module's own repository;
 //   - a generator that would write a file of that repository, which isn't there;
 //   - a generator that fails on the outdated files, or changes none of them, unless all
-//     that it declares it writes is in its own module.
+//     that it declares it writes is in its own module;
+//   - a generator that changes what it wrote itself, or fails on it.
 //
 // Another check that fails is as it must be, since the workspace gives it nothing to judge.
 //
@@ -249,9 +251,15 @@ func (r *elsewhereRun) runModule(ctx context.Context, m *outside.Module) {
 		return
 	}
 
-	artifacts = r.outdated.AsWorkspace().WithModule(r.reference(m.Dir)).Artifacts()
+	in := func(files *core.Directory) *core.Artifacts {
+		return files.AsWorkspace().WithModule(r.reference(m.Dir)).Artifacts()
+	}
 
-	_, repairs, err := generatedAll(ctx, artifacts)
+	after := func(changes *core.Changeset) *core.Artifacts {
+		return in(r.outdated.WithChanges(changes))
+	}
+
+	_, repairs, err := generatedAll(ctx, in(r.outdated), after)
 	if err != nil {
 		m.Unloaded = err.Error()
 	}
@@ -272,7 +280,7 @@ func outdatedFiles() *core.Directory {
 // fill runs the checks and generators of artifacts, and fills m with how each ended. Its
 // error is why one could not be found, or asked how it ended.
 func fill(ctx context.Context, artifacts *core.Artifacts, m *outside.Module) error {
-	generators, ended, err := generatedAll(ctx, artifacts)
+	generators, ended, err := generatedAll(ctx, artifacts, nil)
 	if err != nil {
 		return err
 	}
@@ -365,9 +373,10 @@ func checked(ctx context.Context, artifacts *core.Artifacts, p []string) (outsid
 }
 
 // generatedAll runs the generators of artifacts, and returns the path of each and how it
-// ended.
+// ended. One that changed something runs again in what after returns for its changes, the
+// same module in a workspace that has them, unless after is nil.
 func generatedAll(
-	ctx context.Context, artifacts *core.Artifacts,
+	ctx context.Context, artifacts *core.Artifacts, after func(*core.Changeset) *core.Artifacts,
 ) (paths [][]string, all []outside.Ended, err error) {
 	paths, err = pathsOf(ctx, artifacts.FilterDirectives([]string{"generate"}))
 	if err != nil {
@@ -377,8 +386,30 @@ func generatedAll(
 	all = make([]outside.Ended, len(paths))
 
 	for i, p := range paths {
-		if all[i], err = generated(ctx, artifacts, p); err != nil {
+		var changes *core.Changeset
+
+		if all[i], changes, err = generated(ctx, artifacts, p); err != nil {
 			return nil, nil, err
+		}
+
+		if after == nil || len(all[i].Writes) == 0 {
+			continue
+		}
+
+		again, more, err := generated(ctx, after(changes), p)
+		if err != nil {
+			return nil, nil, err
+		}
+
+		all[i].Again = &again
+
+		if again.Says == "" {
+			removed, err := more.RemovedPaths(ctx)
+			if err != nil {
+				return nil, nil, fmt.Errorf("list the files it removes: %w", err)
+			}
+
+			again.Writes = append(again.Writes, removed...)
 		}
 	}
 
@@ -386,24 +417,27 @@ func generatedAll(
 }
 
 // generated runs the generator at p and returns how it ended, with the files that it would
-// add or change.
-func generated(ctx context.Context, artifacts *core.Artifacts, p []string) (outside.Ended, error) {
-	ended := outside.Ended{Name: nameBelow(p)}
+// add or change, and its changes.
+func generated(
+	ctx context.Context, artifacts *core.Artifacts, p []string,
+) (ended outside.Ended, changes *core.Changeset, err error) {
+	ended.Name = nameBelow(p)
 
 	found, err := artifacts.FilterPath(p).AsGenerators(ctx)
 	if err != nil {
-		return ended, fmt.Errorf("find %s: %w", ended.Name, err)
+		return ended, nil, fmt.Errorf("find %s: %w", ended.Name, err)
 	}
 
 	if len(found) != 1 {
-		return ended, fmt.Errorf("found %d generators named %s", len(found), ended.Name)
+		return ended, nil, fmt.Errorf("found %d generators named %s", len(found), ended.Name)
 	}
 
 	// What a generator says when it fails is what reading its changes says.
-	ended.Writes, err = written(ctx, found[0].Changeset())
+	changes = found[0].Changeset()
+	ended.Writes, err = written(ctx, changes)
 	ended.Says = says(err)
 
-	return ended, nil
+	return ended, changes, nil
 }
 
 // written returns the files that changes add or change.
