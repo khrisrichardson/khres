@@ -133,7 +133,41 @@ const (
 	read    = "**/x"
 )
 
-// A stand-in is registered once, in the form scheme:name, by a Discovery
+// Two owners may each register a stand-in of the same name, beside one that names no
+// owner, and each is found by its own. One that an owner registers twice is refused.
+func TestAddOwned(t *testing.T) {
+	r := map[string]Discovery{}
+
+	for _, name := range []string{
+		standIn, "example.com/x:files", "example.com/x/v2:files", "git.example.org/~a/X.y:files",
+		"example.net:files",
+	} {
+		d := Discovery{
+			StandsIn: name, From: []string{read},
+			Find: func(context.Context, tree.Tree) ([]string, error) { return []string{name}, nil },
+		}
+		if err := add(r, &d); err != nil {
+			t.Errorf("add refused %s: %v", name, err)
+
+			continue
+		}
+
+		if Literal(name) {
+			t.Errorf("%s is read as a path", name)
+		}
+
+		found, err := r[name].Find(t.Context(), nil)
+		if err != nil || !slices.Equal(found, []string{name}) {
+			t.Errorf("%s found %q, %v", name, found, err)
+		}
+
+		if err := add(r, &d); err == nil || !strings.Contains(err.Error(), name+" is registered twice") {
+			t.Errorf("add of %s again = %v, want it refused", name, err)
+		}
+	}
+}
+
+// A stand-in is registered once, in the form scheme:name or owner:name, by a Discovery
 // that reads and finds something; any other registration is refused.
 func TestAdd(t *testing.T) {
 	find := func(context.Context, tree.Tree) ([]string, error) { return nil, nil }
@@ -146,6 +180,9 @@ func TestAdd(t *testing.T) {
 		"twice":    good,
 		"no name":  {StandsIn: "x:", From: good.From, Find: find},
 		"no colon": {StandsIn: "x", From: good.From, Find: find},
+		"no host":  {StandsIn: "x/y:files", From: good.From, Find: find},
+		"a glob":   {StandsIn: "example.com/*:files", From: good.From, Find: find},
+		"no owned": {StandsIn: "example.com/x:", From: good.From, Find: find},
 	} {
 		r := map[string]Discovery{}
 		if err := add(r, &good); err != nil {

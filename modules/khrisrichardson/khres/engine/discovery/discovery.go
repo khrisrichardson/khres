@@ -41,7 +41,11 @@ import (
 // files.
 type Discovery struct {
 	// StandsIn is the pattern of a Files' Inputs the files found replace,
-	// and, for a collection, the name a Files' Collection gives it.
+	// and, for a collection, the name a Files' Collection gives it. It is
+	// scheme:name, as go:embed, or owner:name, as example.com/schemas:files, where the
+	// owner is the path of the Go module or package that registers it. Two authors may
+	// choose the same scheme, and no process can then have both, so a package meant for
+	// other repositories names its owner.
 	StandsIn string
 	// From are the patterns of the files Find, or Items, reads.
 	From []string
@@ -85,10 +89,12 @@ type Discovery struct {
 	Excluding []string
 }
 
-// standInPattern is the form of a stand-in, scheme:name, which no pattern of
-// a file takes, so one no Discovery is registered for is never read as a
-// pattern of files.
-var standInPattern = regexp.MustCompile(`^[a-z]+:[a-z-]+$`)
+// standInPattern is the form of a stand-in, which no pattern of a file takes, so one no
+// Discovery is registered for is never read as a pattern of files: scheme:name, or
+// owner:name, where the owner is the path of a Go module or package, whose first element
+// is a host.
+var standInPattern = regexp.MustCompile(
+	`^([a-z]+|[a-z0-9-]+(\.[a-z0-9-]+)+(/[A-Za-z0-9._~-]+)*):[a-z-]+$`)
 
 // registry holds each registered Discovery by its stand-in, and invalid the
 // error of each registration Register refused.
@@ -101,7 +107,7 @@ var (
 // package that owns a concept registers its Discovery from its init, as a
 // database/sql driver registers itself, so a process whose Files names the
 // stand-in, by its owner's constant, imports the owner and so has it. It
-// refuses a stand-in that is not of the form scheme:name, one already
+// refuses a stand-in that is not of the form scheme:name or owner:name, one already
 // registered, a Discovery that reads nothing or finds nothing, and a
 // collection that sets Find, which Register derives from its Items; an init
 // returns no error, so Unregistered reports each it refused.
@@ -114,7 +120,8 @@ func Register(d *Discovery) {
 // add adds d to r, or returns why Register refuses it.
 func add(r map[string]Discovery, d *Discovery) error {
 	if !standInPattern.MatchString(d.StandsIn) {
-		return fmt.Errorf("discovery: stand-in %q is not of the form scheme:name", d.StandsIn)
+		return fmt.Errorf("discovery: stand-in %q is not of the form scheme:name or owner:name",
+			d.StandsIn)
 	}
 
 	if _, ok := r[d.StandsIn]; ok {
