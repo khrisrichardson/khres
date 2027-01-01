@@ -29,6 +29,7 @@ func TestFloor(t *testing.T) {
 		{"a revision", "2.56.1-r4", []string{"2.56.1-r10"}, "2.56.1-r10"},
 		{"every fix below", fixVersion, []string{pinnedVersion, "2.0-r0"}, fixVersion},
 		{"at the fix", fixVersion, []string{fixVersion}, fixVersion},
+		{"at the fix, written otherwise", fixVersion, []string{"3.1.7-r00"}, fixVersion},
 		{"no fix", fixVersion, nil, fixVersion},
 	} {
 		got, err := Floor(c.version, c.fixes)
