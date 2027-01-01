@@ -618,7 +618,7 @@ func TestRunNamesKinds(t *testing.T) {
 			now + "@sha256:" + imageOld, now, imageOld, "file without its digest",
 		},
 		"pkg:github/o/r?file_name=x": {"v1", "v1", "", "file without its digest"},
-		"pkg:pypi/x":                 {"3.10.3", "3.10.3", "", "pkg:pypi pins"},
+		"pkg:pypi/x":                 {"3.10.3", "3.10.3", "", "no package registers"},
 	} {
 		src := tree.Files{"a.yaml": "a: " + tt.value + " # pin: " + purl + "\n"}
 

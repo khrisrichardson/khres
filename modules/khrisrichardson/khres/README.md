@@ -77,6 +77,7 @@ packages need.
 | [`pkg/pins/marker`](pkg/pins/marker)                                                 | Reads the pins of a file by their marker: a string value with a comment on its line that names the value's package by its Package URL (purl, ECMA-427), without a version                                                                                                                                                             | yes      |
 | [`pkg/pins/policy`](pkg/pins/policy)                                                 | Reads which releases a workspace lets each of its pins move to, and how long one waits                                                                                                                                                                                                                                                | yes      |
 | [`pkg/pins/policy/limits`](pkg/pins/policy/limits)                                   | Writes rules into a workspace's update policy that keep pins within a range that something other than a person sets                                                                                                                                                                                                                   | yes      |
+| [`pkg/pins/registry`](pkg/pins/registry)                                             | Says what kind of registry the packages of each type of purl are of: which is the public one, and how Renovate looks a package up there or in another of the kind                                                                                                                                                                     | yes      |
 | [`pkg/pins/renovate`](pkg/pins/renovate)                                             | Has Renovate look up a workspace's marked pins                                                                                                                                                                                                                                                                                        | yes      |
 | [`pkg/pins/report`](pkg/pins/report)                                                 | Writes what a lookup found of a workspace's marked pins as Renovate's report.json, the form pkg/pins/apply reads                                                                                                                                                                                                                      | yes      |
 | [`pkg/pins/requirements`](pkg/pins/requirements)                                     | Reads what a workspace's Go modules require, each as a pin the update policy and the lookup know                                                                                                                                                                                                                                      | no       |
@@ -970,6 +971,20 @@ ones allow too, and only ever narrows it.
 No two regions of one policy may limit the same pin: each would state the range
 the other has written, and so hold it to that range after the other's own has
 moved.
+
+</details>
+
+<details><summary>pkg/pins/registry</summary>
+
+Package registry says what kind of registry the packages of each type of purl
+are of: which is the public one, and how Renovate looks a package up there or in
+another of the kind.
+
+npm's, crates.io and Wolfi's are registered here. A package that pins what
+another registry has, such as PyPI's, registers it with Register in its init, so
+a program that imports it reads and moves those pins as it does these. Images,
+Go modules and what a Git server holds have no one registry, and are looked up
+in a way of their own.
 
 </details>
 

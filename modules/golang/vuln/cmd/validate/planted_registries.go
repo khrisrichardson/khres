@@ -13,6 +13,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome/control"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/registry"
 	npmlock "github.com/khrisrichardson/khres/modules/npm/cli/pkg/lock"
 
 	gotool "dagger/vuln-validate/internal/dagger/clients/golang"
@@ -115,21 +116,21 @@ func registryControls(ctx context.Context, v *VulnValidate) ([]control.Control, 
 	crate := func(c pinnedCrate, index string) func(context.Context) error {
 		return workspaceCheck(v.Crates).on(map[string]string{
 			plantedPins: pinOf("pkg:cargo/"+c.name, c.version),
-			policy.File: registryRule(policy.DatasourceCrate, "sparse+"+index+"/"),
+			policy.File: registryRule(registry.Crate, "sparse+"+index+"/"),
 		})
 	}
 
 	apk := func(at string) func(context.Context) error {
 		return workspaceCheck(v.Packages).on(map[string]string{
 			plantedPins: pinOf("pkg:apk/wolfi/"+planted.name, planted.version),
-			policy.File: registryRule(policy.DatasourceApk, at+"/os?arch=x86_64"),
+			policy.File: registryRule(registry.Apk, at+"/os?arch=x86_64"),
 		})
 	}
 
 	npm := func(at string) func(context.Context) error {
 		return workspaceCheck(v.Npm).on(map[string]string{
 			lockFile:    plantedLock("3", npmName, "0.0.8"),
-			policy.File: registryRule(policy.DatasourceNpm, at+"/npm"),
+			policy.File: registryRule(registry.Npm, at+"/npm"),
 		})
 	}
 

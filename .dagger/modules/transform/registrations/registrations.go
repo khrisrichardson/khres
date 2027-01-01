@@ -24,6 +24,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	pinsapply "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/apply"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/registry"
 	"github.com/khrisrichardson/khres/pkg/project"
 )
 
@@ -61,7 +62,7 @@ var readerFunctions = []any{declarations.Generators, declarations.Checks}
 var (
 	lookupRegistries = []any{
 		pinsapply.RegisterReleaseFiles, pinsapply.RegisterArchives, pinsapply.RegisterVersions,
-		pinsapply.RegisterBuildDates, pinsapply.RegisterArchiveDates,
+		pinsapply.RegisterBuildDates, pinsapply.RegisterArchiveDates, registry.Register,
 	}
 	lookupReaders = []any{
 		pinsapply.ReleaseFiles, pinsapply.RegisteredArchives, pinsapply.RegisteredVersions,

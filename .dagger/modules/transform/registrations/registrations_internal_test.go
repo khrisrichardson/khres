@@ -13,6 +13,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree"
 	pinsapply "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/apply"
+	pinsregistry "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/registry"
 )
 
 // engineModule is the engine's Go module, whose registries and readers the
@@ -121,7 +122,7 @@ func TestRegistrationsRefusesALibraryReader(t *testing.T) {
 	}
 }
 
-// lookupsTree is registrationsTree with a registry of lookups, two packages that
+// lookupsTree is registrationsTree with a registry of lookups, packages that
 // register one, and a Dagger module, other, that asks them.
 func lookupsTree() tree.Files {
 	registry := reflect.TypeFor[pinsapply.ReleaseFile]().PkgPath()
@@ -136,6 +137,11 @@ func lookupsTree() tree.Files {
 		"\"\n\nfunc init() { apply.RegisterReleaseFiles(nil) }\n"
 	files["modules/example/tool/pkg/versions/versions.go"] = "package versions\n\nimport \"" +
 		registry + "\"\n\nfunc init() { apply.RegisterVersions(nil) }\n"
+	files["modules/khrisrichardson/khres/pkg/pins/registry/registry.go"] = "package registry\n\n" +
+		"func Register(any) {}\n"
+	files["modules/example/tool/pkg/kind/kind.go"] = "package kind\n\nimport \"" +
+		reflect.TypeFor[pinsregistry.Kind]().PkgPath() +
+		"\"\n\nfunc init() { registry.Register(nil) }\n"
 	files[".dagger/modules/other/main.go"] = mainPackage + "\nimport \"" + registry +
 		"\"\n\nfunc ask() { apply.ReleaseFiles() }\n"
 
@@ -161,7 +167,8 @@ func TestRegistrationsPairsLookups(t *testing.T) {
 	const thing, asked = `_ "example.com/tool/pkg/thing"`, `_ "example.com/tool/pkg/files"`
 
 	if file := got[lookups]; !strings.Contains(file, asked) ||
-		!strings.Contains(file, `_ "example.com/tool/pkg/versions"`) || strings.Contains(file, thing) {
+		!strings.Contains(file, `_ "example.com/tool/pkg/versions"`) ||
+		!strings.Contains(file, `_ "example.com/tool/pkg/kind"`) || strings.Contains(file, thing) {
 		t.Errorf("the lookups file does not import the lookups alone:\n%s", file)
 	}
 

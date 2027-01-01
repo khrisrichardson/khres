@@ -439,7 +439,7 @@ func (r *Result) lookUp(
 ) (moves, waits bool, err error) {
 	look, orders := ask.of(of, e)
 	if look == nil {
-		r.unjudged(e, fmt.Sprintf("the report offers %s, and apply does not move %s yet",
+		r.unjudged(e, fmt.Sprintf("the report offers %s, and apply does not move %s",
 			e.offered.NewValue, kind(&of[0])))
 
 		return false, false, nil
@@ -625,7 +625,8 @@ func kind(p *marker.Pin) string {
 	scheme, _, _ := strings.Cut(p.Purl, "/")
 
 	if scheme != "pkg:github" {
-		return scheme + " pins"
+		return scheme + " pins, since no package registers what confirms a version " +
+			"of theirs at its source"
 	}
 
 	return "the pins of a GitHub release's file without its digest"

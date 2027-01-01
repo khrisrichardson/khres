@@ -10,48 +10,23 @@ import (
 	"slices"
 	"strings"
 
-	packageurl "github.com/package-url/packageurl-go"
-
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/hosts"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
-)
-
-// Renovate's names for the kinds of registry whose packages a rule may have read from another
-// than the public one.
-const (
-	DatasourceNpm   = "npm"
-	DatasourceCrate = "crate"
-	DatasourceApk   = "apk"
-)
-
-var datasources = []string{DatasourceNpm, DatasourceCrate, DatasourceApk}
-
-// What an address of each kind has before or after that of the registry itself, as Renovate
-// writes it.
-const (
-	sparse        = "sparse+"
-	architectures = "?arch=x86_64"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/registry"
 )
 
 var (
-	errOneDatasource = errors.New("registryUrls wants one of " + strings.Join(datasources, ", ") +
-		" in matchDatasources, since each has a form of address of its own")
 	errOneRegistry = errors.New("registryUrls wants one address")
 	errAnyFile     = errors.New("registryUrls holds for a package wherever it is pinned: " +
 		"leave matchFileNames out")
+	errNoPublic = errors.New("registryUrls names a registry in place of a public one, and that " +
+		"kind has none: each pin names its own, by repository_url in its purl")
 	errAnyDay = errors.New("registryUrls holds on any day: leave matchJsonata out")
 	errOwn    = errors.New("registryUrls is for packages of the public registry: name them in " +
 		"matchDepNames with no ? and what follows")
-	errOneIndex = errors.New("registryUrls of apk holds for every package, since one index has " +
-		"them all: leave matchDepNames out")
+	errOneIndex = errors.New("registryUrls holds for every package of a registry whose one " +
+		"index has them all: leave matchDepNames out")
 )
-
-// forms are the addresses that each datasource wants, by example.
-var forms = map[string]string{
-	DatasourceNpm:   "https://npm.example.com/mirror",
-	DatasourceCrate: sparse + "https://crates.example.com/index/",
-	DatasourceApk:   "https://apk.example.com/os" + architectures,
-}
 
 // RegistryFor returns the address of the registry that p has the package of purl read from in
 // place of the public one, with no slash at its end, and false when it names none. A package
@@ -112,7 +87,8 @@ func (p *Policy) Registries() []string {
 // never repeats what r says, since it may hold a password.
 func (r *Rule) registry() (string, error) {
 	if len(r.MatchDatasources) != 1 {
-		return "", errOneDatasource
+		return "", fmt.Errorf("registryUrls wants one of %s in matchDatasources, since each has a "+
+			"form of address of its own", strings.Join(registry.Datasources(), ", "))
 	}
 
 	if len(r.RegistryURLs) != 1 {
@@ -124,29 +100,32 @@ func (r *Rule) registry() (string, error) {
 		return "", fmt.Errorf("registryUrls: %w", errLogin)
 	}
 
-	ok := true
-
-	switch of {
-	case DatasourceCrate:
-		address, ok = strings.CutPrefix(address, sparse)
-	case DatasourceApk:
-		address, ok = strings.CutSuffix(address, architectures)
+	kind, ok := registry.ByDatasource(of)
+	if !ok {
+		return "", errDatasource(of)
 	}
 
+	address, ok = kind.Mirror(address)
 	if !ok || !isWeb(address) || strings.ContainsAny(address, "{}$ ") {
 		return "", fmt.Errorf("registryUrls has no address of the form that %s wants, as %s",
-			of, forms[of])
+			of, kind.Example)
 	}
 
-	return strings.TrimSuffix(address, "/"), nil
+	return address, nil
+}
+
+// errDatasource returns why of is no kind of registry that a rule can name.
+func errDatasource(of string) error {
+	return fmt.Errorf("matchDatasources %q is none of %s", of,
+		strings.Join(registry.Datasources(), ", "))
 }
 
 // checkRegistry returns why r's datasources or its registry are none that a lookup can follow,
 // or nil.
 func (r *Rule) checkRegistry() error {
 	for _, of := range r.MatchDatasources {
-		if !slices.Contains(datasources, of) {
-			return fmt.Errorf("matchDatasources %q is none of %s", of, strings.Join(datasources, ", "))
+		if _, ok := registry.ByDatasource(of); !ok {
+			return errDatasource(of)
 		}
 	}
 
@@ -158,12 +137,16 @@ func (r *Rule) checkRegistry() error {
 		return err
 	}
 
+	kind, _ := registry.ByDatasource(r.MatchDatasources[0])
+
 	switch {
+	case len(kind.Hosts) == 0:
+		return errNoPublic
 	case len(r.MatchFileNames) > 0:
 		return errAnyFile
 	case r.MatchJsonata != nil:
 		return errAnyDay
-	case r.MatchDatasources[0] == DatasourceApk && len(r.MatchDepNames) > 0:
+	case kind.Whole && len(r.MatchDepNames) > 0:
 		return errOneIndex
 	case slices.ContainsFunc(r.MatchDepNames, func(n string) bool { return strings.Contains(n, "?") }):
 		return errOwn
@@ -175,15 +158,9 @@ func (r *Rule) checkRegistry() error {
 // datasourceOf returns Renovate's name for the kind of registry that purl's package is of, or
 // "" for one that no rule names.
 func datasourceOf(purl string) string {
-	of, err := packageurl.FromString(purl)
-	if err != nil {
-		return ""
-	}
+	kind, _ := registry.Of(purl)
 
-	return map[string]string{
-		packageurl.TypeNPM: DatasourceNpm, packageurl.TypeCargo: DatasourceCrate,
-		packageurl.TypeApk: DatasourceApk,
-	}[of.Type]
+	return kind.Datasource
 }
 
 // policyKey is the key of a context's policy.
