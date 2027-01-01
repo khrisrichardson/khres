@@ -18,6 +18,7 @@ import (
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome/control"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/hosts"
 
 	"dagger/pins/behind"
 	"dagger/pins/floors"
@@ -184,7 +185,7 @@ var (
 var plantedMirrored = map[string]string{plantedNodeFile: "widget: 1.0.0 # pin: " + plantedNpm +
 	"?repository_url=https://npm.example.com/remote\n"}
 
-const plantedMirror = "registryAliases:\n  npm.example.com/remote: registry.npmjs.org\n"
+const plantedMirror = "registryAliases:\n  npm.example.com/remote: " + hosts.Npm + "\n"
 
 // plantedMalicious are advisories of a release of the npm package that a record names alone.
 var plantedMalicious = `{"asked": {"npm": ["@example/widget"]}, "npm": {"vulnerabilities": [{

@@ -14,13 +14,14 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/fetch"
 	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/hosts"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 )
 
 // repository is where Wolfi's packages are, with its security database: for each package, the
 // version that fixes each advisory. The update policy may name another in its place.
 const (
-	repository       = "https://packages.wolfi.dev/os"
+	repository       = hosts.WolfiRepository
 	securityDatabase = "/security.json"
 )
 

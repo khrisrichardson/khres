@@ -17,12 +17,13 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/hosts"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 )
 
 // wolfiPackages is a Wolfi package pin's setter up to its query, which names the
 // package, as in ${https://packages.wolfi.dev/os?name=git}.
-const wolfiPackages = "https://packages.wolfi.dev/os?"
+const wolfiPackages = hosts.WolfiRepository + "?"
 
 // BaseSetter is the setter of the pinned wolfi-base image, its repository: the
 // image Wolfi packages install on. A module that pins it provides

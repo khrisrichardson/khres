@@ -423,7 +423,7 @@ func (r *Pins) Markers(ws *Workspace) *Check { // pins (../../markers.go:41:1)
 // and on none. Planted does not read the workspace.
 //
 // Its receipt examines each check, and finds each control that did not end as it must.
-func (r *Pins) Planted() *Check { // pins (../../planted.go:57:1)
+func (r *Pins) Planted() *Check { // pins (../../planted.go:58:1)
 	q := r.query.Select("planted")
 
 	return new(Check).WithGraphQLQuery(q)

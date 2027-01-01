@@ -14,6 +14,7 @@ import (
 
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/cli"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/command"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/hosts"
 )
 
 // limit is how long Go may take, with the download of every module it needs.
@@ -43,7 +44,7 @@ func Request(source fs.FS, dir string, args ...string) *command.Request {
 			// A repository may keep a vendor directory, which need not hold what its
 			// go.mod names.
 			"GOFLAGS":     "-mod=readonly",
-			"GOPROXY":     "https://proxy.golang.org",
+			"GOPROXY":     "https://" + hosts.GoProxy,
 			"GOTOOLCHAIN": "local",
 			"GOWORK":      "off",
 		},

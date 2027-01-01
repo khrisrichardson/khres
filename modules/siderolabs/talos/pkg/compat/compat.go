@@ -17,6 +17,8 @@ import (
 	"strings"
 
 	"golang.org/x/mod/semver"
+
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/hosts"
 )
 
 const (
@@ -30,7 +32,7 @@ const (
 	Image = "ghcr.io/siderolabs/talos"
 	// TalosctlPackage is the setter of talosctl's Wolfi package, whose versions
 	// are Talos's own.
-	TalosctlPackage = "https://packages.wolfi.dev/os?name=talosctl"
+	TalosctlPackage = hosts.WolfiRepository + "?name=talosctl"
 
 	// installer is the repository of the image that installs Talos, and factory starts
 	// those of the images Image Factory builds.
