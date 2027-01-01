@@ -283,7 +283,9 @@ leave a file out of a build, and the `go` command says nothing of it. The checks
 build for the engine's platform with no tags of their own, so a file for another
 platform, or behind a tag, may not compile while every check passes.
 `go-validate/build-constraints` fails when no build includes a file, and names
-its constraint.
+its constraint. That holds for a test file too: `go test` passes a package whose
+tests are all behind a tag, and `go-validate/modules/test` refuses such a run
+only when no test of the whole module ran.
 
 A repository that keeps such files declares the builds they are for, each as a
 platform, the `go` command's flag for tags, or both:

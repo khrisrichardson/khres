@@ -130,10 +130,20 @@ func testControls() []control.Control {
 			"package main\n\nimport \"testing\"\n\nfunc TestPlanted(t *testing.T) {}\n"),
 	}
 
+	benchmark := &GoModule{
+		Path: ".",
+		Source: goModule(plantedGoMod).WithNewFile(plantedTest, "package main\n\n"+
+			"import \"testing\"\n\nfunc BenchmarkPlanted(b *testing.B) {}\n"),
+	}
+
 	return []control.Control{
 		{
 			Check: testCheck, Input: "a module whose only test is behind a build tag",
 			Want: outcome.CouldNotRun, Says: "go test ran nothing", Run: tagged.Test,
+		},
+		{
+			Check: testCheck, Input: "a module whose only test file holds a benchmark",
+			Want: outcome.CouldNotRun, Says: "go test ran nothing", Run: benchmark.Test,
 		},
 		{
 			Check: testCheck, Input: "a test that fails",
