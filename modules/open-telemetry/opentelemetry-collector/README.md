@@ -14,6 +14,11 @@ a process's is at most the CPU time it used. It also lists what the checks noted
 beside their results, such as that one compared nothing, which a check that
 passes says nowhere else.
 
+[`logs.yaml`](logs.yaml), read after it, has the collector also write what the
+commands of a Dagger session printed, without the files and the calls that
+Dagger sends as logs too. Dagger sends its logs only to the address that
+`OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` gives, with the path `/v1/logs`.
+
 <!-- BEGIN library -->
 
 | Package                    | What it does                                                                                                                                                    | Plain Go |
