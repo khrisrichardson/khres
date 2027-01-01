@@ -58,6 +58,11 @@ func TestPlantedAdvisory(t *testing.T) {
 		!strings.Contains(advisory, `"symbols":["Getwd"]`) {
 		t.Errorf("advisory = %s", advisory)
 	}
+
+	unnamed, unnamedErr := plantedAdvisory(plantedUnnamed, "", "1.9999.0")
+	if unnamedErr != nil || !strings.Contains(unnamed, `"ecosystem_specific":{}`) {
+		t.Errorf("advisory = %s, %v, want one that names no package", unnamed, unnamedErr)
+	}
 }
 
 // A scan that could not run is an error, and not a reader that found nothing.

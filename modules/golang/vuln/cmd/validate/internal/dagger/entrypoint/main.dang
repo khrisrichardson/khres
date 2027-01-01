@@ -113,7 +113,7 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Planted", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
             .withDescription("Planted fails when a check of this module misses a planted vulnerability.\n\nIt fails too when a check reports a planted input with none, or passes one it cannot\njudge, and when a reader of govulncheck's output misreads a planted program.\n\nSo it runs each check on planted inputs: one it must report, one it must pass, and\none that must end could not run. Those of packages, crates and npm tools ask osv.dev\nand crates.io, as the checks do, about versions whose vulnerabilities are long fixed, and\njudge by a planted advisories.json, which alone has a vulnerability of what they pin. They\njudge too by planted registries that an update policy names in place of the public ones, and\nmust end could not run when one of those fails.\n\ngovulncheck writes SARIF, JSON and OpenVEX, and a release that renames what a\nreader looks for would have it find nothing, which reads as a program with no\nvulnerability. So this runs the pinned govulncheck, through what the other\nchecks run it with, over a program that reaches one advisory of a planted\ndatabase and not the other. It reads neither the workspace nor vuln.go.dev.\n\nIts receipt examines each check, and the Go package that reads each format. It finds\neach control that did not end as it must, and each package that does not read what it\nmust.")
-            .withSourceMap(sourceMap("planted.go", 82, 1))
+            .withSourceMap(sourceMap("planted.go", 84, 1))
             .withCheck
         )
         .withFunction(

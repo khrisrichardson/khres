@@ -519,11 +519,22 @@ func dedupe(found []finding) []finding {
 }
 
 // finding is a vulnerability a binary reaches, whether a tagged release fixes
-// it, and the pin the binary came from, as PrebuiltPackage's Pinned holds it.
+// it, and the pin the binary came from, as PrebuiltPackage's Pinned holds it. It is unknown
+// when the scan does not tell whether the binary reaches it.
 type finding struct {
 	binary, id string
 	fixed      bool
 	pin        string
+	unknown    bool
+}
+
+// says returns that f's binary reaches it, or may.
+func (f *finding) says() string {
+	if f.unknown {
+		return "may reach " + f.id + " (its advisory names no package, so the scan cannot tell)"
+	}
+
+	return "reaches " + f.id
 }
 
 // acceptedBy reports whether a accepts what f found, at the version its pin installs.
@@ -572,7 +583,8 @@ func pinnedVersions(pin string) []string {
 
 // findings returns the vulnerabilities govulncheck's JSON stream reports bin reaching:
 // those with a vulnerable function in the binary, not only an imported module or
-// package. One is fixed when some finding of it names a tagged fix.
+// package, and those it may reach, for all that govulncheck can tell. One is fixed when
+// some finding of it names a tagged fix.
 func findings(bin string, stream io.Reader) ([]finding, error) {
 	found, err := vulnjson.Findings(stream)
 	if err != nil {
@@ -582,16 +594,17 @@ func findings(bin string, stream io.Reader) ([]finding, error) {
 	byID := map[string]*finding{}
 
 	for _, f := range found {
-		if !f.Reached() {
+		if !f.Reached() && !f.Unknown() {
 			continue
 		}
 
 		v, ok := byID[f.OSV]
 		if !ok {
-			v = &finding{binary: bin, id: f.OSV}
+			v = &finding{binary: bin, id: f.OSV, unknown: true}
 			byID[f.OSV] = v
 		}
 
+		v.unknown = v.unknown && f.Unknown()
 		v.fixed = v.fixed || f.Tagged()
 	}
 
@@ -633,16 +646,16 @@ func reached(found []finding, acc []accepted) []result {
 		switch {
 		case f.fixed && ok:
 			out = append(out, result{at, ruleBinaryFixed, fmt.Sprintf(
-				"%s reaches %s, accepted in %s, but a tagged release now fixes it: update the binary "+
-					"or build it here, and drop the statement", from, f.id, in)})
+				"%s %s, accepted in %s, but a tagged release now fixes it: update the binary "+
+					"or build it here, and drop the statement", from, f.says(), in)})
 		case f.fixed:
 			out = append(out, result{at, ruleBinaryFixed, fmt.Sprintf(
-				"%s reaches %s, which a tagged release fixes: update the binary or build it here",
-				from, f.id)})
+				"%s %s, which a tagged release fixes: update the binary or build it here",
+				from, f.says())})
 		case !ok:
 			out = append(out, result{at, ruleBinaryUnaccepted, fmt.Sprintf(
-				"%s reaches %s, which no tagged release fixes: accept it with an OpenVEX statement "+
-					"that %s is not_affected, and why", from, f.id, acceptable(at, f.version()))})
+				"%s %s, which no tagged release fixes: accept it with an OpenVEX statement "+
+					"that %s is not_affected, and why", from, f.says(), acceptable(at, f.version()))})
 		}
 	}
 

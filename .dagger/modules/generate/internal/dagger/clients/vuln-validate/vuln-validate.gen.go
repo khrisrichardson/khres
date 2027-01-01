@@ -412,7 +412,7 @@ func (r *VulnValidate) Packages(ws *Workspace) *Check { // vuln-validate (../../
 // Its receipt examines each check, and the Go package that reads each format. It finds
 // each control that did not end as it must, and each package that does not read what it
 // must.
-func (r *VulnValidate) Planted() *Check { // vuln-validate (../../planted.go:82:1)
+func (r *VulnValidate) Planted() *Check { // vuln-validate (../../planted.go:84:1)
 	q := r.query.Select("planted")
 
 	return new(Check).WithGraphQLQuery(q)

@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Package vulnjson reads the output of govulncheck -format json: a stream of
-// messages, one JSON object each, of which it reads the findings.
+// messages, one JSON object each, of which it reads the findings, and from each
+// advisory whether it names the packages it is of.
 package vulnjson
 
 import (
@@ -24,6 +25,8 @@ type Finding struct {
 	FixedVersion string `json:"fixed_version"`
 	// Trace is the path to the vulnerability, the vulnerable symbol first.
 	Trace []Frame `json:"trace"`
+	// unnamed is whether f's advisory names no package of the module f is in.
+	unnamed bool
 }
 
 // Frame is one step of a finding's trace: the module it is in, and its
@@ -37,19 +40,52 @@ type Frame struct {
 // knows. govulncheck gives a new one to messages that mean something else.
 const protocolVersion = "v1.0.0"
 
-// message is one object of the stream, of which only a finding is read, and the
-// config every scan starts with, which says how the rest is written.
+// advisory is an OSV entry, of which only the packages it names in each module are read.
+type advisory struct {
+	ID       string `json:"id"`
+	Affected []struct {
+		Package struct {
+			Name string `json:"name"`
+		} `json:"package"`
+		EcosystemSpecific struct {
+			Imports []struct{} `json:"imports"`
+		} `json:"ecosystem_specific"`
+	} `json:"affected"`
+}
+
+// namesNone reports whether a names no package for some versions of the module name.
+func (a *advisory) namesNone(name string) bool {
+	for i := range a.Affected {
+		of := &a.Affected[i]
+		if of.Package.Name == name && len(of.EcosystemSpecific.Imports) == 0 {
+			return true
+		}
+	}
+
+	return false
+}
+
+// message is one object of the stream, of which only an advisory and a finding are read,
+// and the config every scan starts with, which says how the rest is written.
 type message struct {
 	Config *struct {
 		ProtocolVersion string `json:"protocol_version"`
 	} `json:"config"`
-	Finding *Finding `json:"finding"`
+	OSV     *advisory `json:"osv"`
+	Finding *Finding  `json:"finding"`
 }
 
 // Reached reports whether the code reaches f's vulnerable function, not only
 // imports its module or package.
 func (f *Finding) Reached() bool {
 	return len(f.Trace) > 0 && f.Trace[0].Function != ""
+}
+
+// Unknown reports whether f does not tell if the code reaches it: its advisory names no
+// package, so any use of the module may, and f names no function. That is all govulncheck
+// writes of such an advisory for a binary stripped of its symbols.
+func (f *Finding) Unknown() bool {
+	return !f.Reached() && f.unnamed
 }
 
 // Tagged reports whether a tagged release fixes f: a fixed version that is
@@ -64,8 +100,9 @@ func (f *Finding) Tagged() bool {
 // was scanned, which is not the same as nothing found.
 func Findings(stream io.Reader) ([]Finding, error) {
 	var (
-		found   []Finding
-		scanned bool
+		found      []Finding
+		scanned    bool
+		advisories = map[string]*advisory{}
 	)
 
 	dec := json.NewDecoder(stream)
@@ -80,6 +117,13 @@ func Findings(stream io.Reader) ([]Finding, error) {
 		}
 
 		if errors.Is(err, io.EOF) {
+			for i := range found {
+				f := &found[i]
+				if a := advisories[f.OSV]; a != nil && len(f.Trace) > 0 {
+					f.unnamed = a.namesNone(f.Trace[0].Module)
+				}
+			}
+
 			return found, nil
 		}
 
@@ -94,6 +138,10 @@ func Findings(stream io.Reader) ([]Finding, error) {
 			}
 
 			scanned = true
+		}
+
+		if m.OSV != nil {
+			advisories[m.OSV.ID] = m.OSV
 		}
 
 		if m.Finding != nil {

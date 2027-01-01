@@ -38,6 +38,14 @@ func TestFixesIn(t *testing.T) {
 	}
 }
 
+// What a binary may reach has a fix to take too.
+func TestFixesInUnknown(t *testing.T) {
+	got, err := fixesIn(strings.NewReader(unnamedStream))
+	if want := []Fix{{go1, "m", "v1.20.2"}}; err != nil || !slices.Equal(got, want) {
+		t.Errorf("fixesIn = %+v, %v, want %+v", got, err, want)
+	}
+}
+
 // TestUnfixedIn checks that unfixedIn keeps what fixesIn leaves out: each
 // reached vulnerability no finding of which a tagged release fixes, once. One
 // an untagged commit fixes is unfixed, one another finding fixes is not, and a

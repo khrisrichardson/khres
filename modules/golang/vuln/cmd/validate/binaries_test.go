@@ -26,7 +26,11 @@ func TestFindings(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	want := []finding{{tool, go1, true, ""}, {tool, go2, false, ""}, {tool, go4, true, ""}}
+	want := []finding{
+		{binary: tool, id: go1, fixed: true},
+		{binary: tool, id: go2},
+		{binary: tool, id: go4, fixed: true},
+	}
 	if len(got) != len(want) {
 		t.Fatalf("findings = %+v, want %+v", got, want)
 	}
@@ -38,11 +42,51 @@ func TestFindings(t *testing.T) {
 	}
 }
 
+// unnamedStream is what govulncheck prints for a binary with no symbols of a module m with
+// two advisories: one names no package, and the other names one.
+const unnamedStream = `{"config":{"protocol_version":"v1.0.0"}}
+{"osv":{"id":"GO-1","affected":[{"package":{"name":"m"},"ecosystem_specific":{}}]}}
+{"osv":{"id":"GO-2","affected":[{"package":{"name":"m"},` +
+	`"ecosystem_specific":{"imports":[{"path":"m/p"}]}}]}}
+{"finding":{"osv":"GO-1","fixed_version":"v1.20.2","trace":[{"module":"m"}]}}
+{"finding":{"osv":"GO-2","fixed_version":"v1.20.2","trace":[{"module":"m"}]}}
+`
+
+// What a binary may reach fails as what it reaches does, and the message tells them apart.
+func TestFindingsUnknown(t *testing.T) {
+	got, err := findings(tool, strings.NewReader(unnamedStream))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := finding{binary: tool, id: go1, fixed: true, unknown: true}
+	if len(got) != 1 || got[0] != want {
+		t.Fatalf("findings = %+v, want only %+v", got, want)
+	}
+
+	said := described(reached(got, nil))
+	if said == nil || !strings.Contains(said.Error(), "may reach "+go1) ||
+		!strings.Contains(said.Error(), ruleBinaryFixed) {
+		t.Errorf("verdict = %v, want that the binary may reach %s", said, go1)
+	}
+
+	accepting := []accepted{{Binary: tool, ID: go1, Reason: why}}
+	if stale := outlived(got, accepting); len(stale) != 0 {
+		t.Errorf("outlived = %+v, want a statement of what a binary may reach kept", stale)
+	}
+
+	known := strings.NewReader(unnamedStream +
+		`{"finding":{"osv":"GO-1","trace":[{"module":"m","function":"F"}]}}`)
+	if got, err := findings(tool, known); err != nil || len(got) != 1 || got[0].unknown {
+		t.Errorf("findings = %+v, %v, want one that the binary is known to reach", got, err)
+	}
+}
+
 // Each package's check judges what its binaries reach, and accepted-binaries the
 // statements, over what all of them reach.
 func TestVerdict(t *testing.T) {
-	fixable := finding{tool, go1, true, ""}
-	unfixed := finding{tool, go2, false, ""}
+	fixable := finding{binary: tool, id: go1, fixed: true}
+	unfixed := finding{binary: tool, id: go2}
 
 	tests := map[string]struct {
 		found []finding
@@ -169,11 +213,11 @@ func TestSections(t *testing.T) {
 		t.Errorf("sections scanned %q, want a and b", names)
 	}
 
-	if len(got) != 4 || got[0].binary != "a" || got[3] != (finding{"b", go9, false, ""}) {
+	if len(got) != 4 || got[0].binary != "a" || got[3] != (finding{binary: "b", id: go9}) {
 		t.Errorf("sections = %+v", got)
 	}
 
-	fixed := finding{"b", go9, true, ""}
+	fixed := finding{binary: "b", id: go9, fixed: true}
 	if d := dedupe(append(got, fixed)); d[len(d)-1] != fixed {
 		t.Errorf("dedupe = %+v, want GO-9 fixed once any copy is", d)
 	}
@@ -208,7 +252,9 @@ func TestReachedNamesEachPin(t *testing.T) {
 	const older, newer = "tool=1.0.0-r0", "tool=2.0.0-r0"
 
 	found := dedupe([]finding{
-		{tool, go1, true, older}, {tool, go1, true, newer}, {tool, go2, true, older},
+		{binary: tool, id: go1, fixed: true, pin: older},
+		{binary: tool, id: go1, fixed: true, pin: newer},
+		{binary: tool, id: go2, fixed: true, pin: older},
 	})
 
 	err := described(reached(found, nil))
