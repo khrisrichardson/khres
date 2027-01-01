@@ -22,6 +22,8 @@ import (
 // MarkedPatterns are what Mismarked, Marked, MarkedAlone and Markers read: the YAML, Go,
 // TOML and HCL files, the shell scripts, the Dockerfiles and the units of systemd, any of
 // which may hold a marked pin, and the .krmignore.
+// What reads declarations takes a list and calls nothing, so a test holds this one to the files
+// that marker.Read reads.
 var MarkedPatterns = slices.Concat(Patterns, []string{
 	"**/*.go", "**/*.toml", "**/*.sh", "**/*.bash",
 	"**/Dockerfile", "**/Dockerfile.*", "**/*.Dockerfile", "**/*.dockerfile",

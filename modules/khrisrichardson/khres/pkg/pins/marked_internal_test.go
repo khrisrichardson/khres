@@ -52,6 +52,22 @@ const (
 	engineSetters = " # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}\n"
 )
 
+// The patterns that are searched are those of the files that marker reads, and what Read reads
+// beside them, so no format is read and never searched.
+func TestMarkedPatterns(t *testing.T) {
+	for _, pattern := range marker.Patterns() {
+		if !slices.Contains(MarkedPatterns, pattern) {
+			t.Errorf("MarkedPatterns has not %s, which marker.Read reads", pattern)
+		}
+	}
+
+	for _, pattern := range MarkedPatterns {
+		if !slices.Contains(Patterns, pattern) && !slices.Contains(marker.Patterns(), pattern) {
+			t.Errorf("MarkedPatterns has %s, which nothing reads", pattern)
+		}
+	}
+}
+
 // A line's marker and setter name one package, an env.yaml's pin has both, and
 // a marker that cannot be read is refused in any file.
 func TestWrongMarks(t *testing.T) {

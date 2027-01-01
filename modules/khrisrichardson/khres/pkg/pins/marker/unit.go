@@ -6,36 +6,10 @@ package marker
 import (
 	"errors"
 	"fmt"
-	"path"
-	"slices"
 	"strings"
 
 	"github.com/coreos/go-systemd/v22/unit"
 )
-
-// units match the names of the files that are read as units of systemd: a service, what
-// Podman makes services of, and what is added to either.
-var units = []string{
-	"*.service", "*.container", "*.image", "*.build", "*.volume", "*.network", "*.pod", "*.kube",
-	"*.service.d/*.conf", "*.container.d/*.conf",
-}
-
-// isUnit reports whether file is a unit, by its name and that of its directory.
-func isUnit(file string) bool {
-	name := path.Base(file)
-	within := path.Join(path.Base(path.Dir(file)), name)
-
-	return slices.ContainsFunc(units, func(pattern string) bool {
-		of := name
-		if strings.Contains(pattern, "/") {
-			of = within
-		}
-
-		matched, err := path.Match(pattern, of)
-
-		return err == nil && matched
-	})
-}
 
 // errAboveSetting is why a marker of a unit that stands above no value is refused.
 var errAboveSetting = errors.New("a pin's marker stands above no value of its own: write it on a " +

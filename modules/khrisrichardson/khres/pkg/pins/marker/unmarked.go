@@ -39,28 +39,12 @@ type Value struct {
 // text, such as a script in YAML, is not found. A file that is neither YAML, Go, TOML, HCL, a
 // shell script, a Dockerfile nor a unit of systemd, by its name, has none.
 func Unmarked(file, contents string) ([]Value, error) {
-	var (
-		values []Value
-		err    error
-	)
-
-	switch {
-	case strings.HasSuffix(file, ".yaml"), strings.HasSuffix(file, ".yml"):
-		values, err = yamlValues(contents)
-	case strings.HasSuffix(file, ".go"):
-		values, err = goStrings(contents)
-	case strings.HasSuffix(file, ".toml"):
-		values, err = tomlStrings(contents)
-	case isShell(file):
-		values, err = shellStrings(contents)
-	case isDockerfile(file):
-		values, err = dockerfileStrings(contents)
-	case isHCL(file):
-		values, err = hclStrings(contents)
-	case isUnit(file):
-		values, err = unitStrings(contents)
+	of, ok := formatOf(file)
+	if !ok {
+		return nil, nil
 	}
 
+	values, err := of.values(contents)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", file, err)
 	}

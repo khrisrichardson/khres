@@ -25,12 +25,14 @@ var opened = regexp.MustCompile(`(^|\s)(?:` + Openers + `)([ \t]*` +
 // which writes markers for others. It fails when Read does.
 func InText(file, contents string) ([]int, error) {
 	pins, err := Read(file, contents)
-	if err != nil || !Reads(file) || strings.HasSuffix(file, ".go") {
+	of, ok := formatOf(file)
+
+	if err != nil || !ok || strings.HasSuffix(file, ".go") {
 		return nil, err
 	}
 
 	// A marker of these has a line of its own, and Read refuses it on any other.
-	if isDockerfile(file) || isUnit(file) {
+	if of.above {
 		return nil, nil
 	}
 

@@ -14,17 +14,6 @@ import (
 	"github.com/hashicorp/hcl/v2/hclsyntax"
 )
 
-// hclFiles are the endings of the names of the files that are read as HCL: its own, and
-// those of Terraform and OpenTofu.
-var hclFiles = []string{".hcl", ".tf", ".tofu", ".tfvars"}
-
-// isHCL reports whether file is HCL, by its name.
-func isHCL(file string) bool {
-	return slices.ContainsFunc(hclFiles, func(end string) bool {
-		return strings.HasSuffix(file, end)
-	})
-}
-
 // errBlockHCL is why a marker in a /* */ comment of HCL is refused.
 var errBlockHCL = errors.New("a pin's marker is a # or a // comment")
 
