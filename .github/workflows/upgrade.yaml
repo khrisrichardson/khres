@@ -1,98 +1,13 @@
-# Copyright 2026 Khris Richardson
-# SPDX-License-Identifier: Apache-2.0
-
-# Moves, once a week, what nothing here moves: the pins, whose sources publish
-# new releases, and the update generator's requirements. reconcile
-# --network runs the generators that read the network, and every generator what
-# they write affects, so the change it leaves is whole, as a laptop would leave
-# it. The change goes to one branch, upgrades, and one pull request from it:
-# each week's run replaces the branch, so the pull request always holds the
-# newest change, and a week in which nothing moved closes it. The pull request
-# runs check.yaml as any other does. It is opened as a GitHub App, since GitHub
-# runs no workflow for a pull request the workflow's own token opens, and its
-# commit is made as the App, through GitHub's API, which signs it; the App asks
-# only to write the repository's contents, its workflows among them, and its
-# pull requests.
-#
-# A push to main can leave the pull request in conflict with it, as when a merge
-# changes a file the week's change regenerated. Then the run replaces the branch
-# at once, from the new main, rather than waiting for the week. A push can also
-# leave it merging cleanly but failing, as when a merge changes a module whose
-# requirements the week's change moved: GitHub checks a pull request merged
-# into main, so its checks fail where neither side alone does. Then the run
-# replaces the branch too, but only once its commit is six hours old, so a
-# failure the new main does not cure costs one run in six hours, not one a
-# push. A push that leaves it mergeable and passing, or finds none open, runs
-# nothing.
-#
-# Its commit is a fix of the dependencies, fix(deps), since what it moves is
-# what the published images are built from, so release.yaml's next weekly
-# release carries it.
 name: upgrade
 on:
-  schedule:
-  - cron: "37 5 * * 1"
   workflow_dispatch:
-  push:
-    branches: [main]
 # One run at a time: two would push the same branch.
 concurrency:
-  group: ${{ github.workflow }}
+  group: memory-trial-${{ github.ref }}
 permissions:
   contents: read
 jobs:
-  conflicts:
-    if: github.event_name == 'push'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      # To read whether the pull request merges, and its checks.
-      pull-requests: read
-      checks: read
-      statuses: read
-    outputs:
-      stale: ${{ steps.mergeable.outputs.stale }}
-    steps:
-    # GitHub works out whether a pull request merges after the push that moves
-    # its base, and says UNKNOWN until it has, so the step asks again until it
-    # knows. Nothing open is no conflict. A check still running is no failure:
-    # the next push asks again. gh finds a pull request by its branch's name,
-    # whoever's branch it is, so one from a fork's upgrades is left out.
-    - id: mergeable
-      name: Find whether the upgrade's pull request conflicts with main or fails
-      env:
-        GH_TOKEN: ${{ github.token }}
-        GH_REPO: ${{ github.repository }}
-      run: |
-        for _ in $(seq 20); do
-          pr=$(gh pr list --head upgrades --state open \
-            --json isCrossRepository,mergeable,statusCheckRollup,commits --jq 'map(select(.isCrossRepository | not))')
-          state=$(jq -r '.[0].mergeable // "NONE"' <<<"$pr")
-          [ "$state" != UNKNOWN ] && break
-          sleep 15
-        done
-        echo "The upgrade's pull request: $state"
-        if [ "$state" = UNKNOWN ]; then
-          echo "GitHub has not said whether the upgrade's pull request merges" >&2
-          exit 1
-        fi
-        failed=$(jq -r '[.[0].statusCheckRollup // [] | .[] | select(.conclusion == "FAILURE" or .conclusion == "TIMED_OUT" or .state == "FAILURE" or .state == "ERROR")] | length' <<<"$pr")
-        built=$(jq -r '.[0].commits[-1].committedDate // empty' <<<"$pr")
-        old=false
-        if [ -n "$built" ] && [ $(( $(date +%s) - $(date -d "$built" +%s) )) -ge 21600 ]; then
-          old=true
-        fi
-        echo "Failed checks: $failed; built at ${built:-never}; six hours old: $old"
-        stale=false
-        if [ "$state" = CONFLICTING ] || { [ "$failed" -gt 0 ] && [ "$old" = true ]; }; then
-          stale=true
-        fi
-        echo "stale=$stale" >>"$GITHUB_OUTPUT"
   upgrade:
-    needs: conflicts
-    # conflicts runs only on a push, and a job whose need was skipped is
-    # skipped too, unless its condition says otherwise.
-    if: ${{ !cancelled() && (github.event_name != 'push' || needs.conflicts.outputs.stale == 'true') }}
     runs-on: ubuntu-24.04
     # The reconcile took 73 minutes on Dagger v1.0.0-beta.33 and outran 90 on
     # v1.0.0, whose bump regenerated every module, so the bound leaves room for
@@ -116,24 +31,6 @@ jobs:
         cache: "true"
         cli: v1.0.0@sha256:c904337c5b2bb118dfbb56531a36e927bc32310211a13550c2c23bcb2de7db9d # pin: pkg:github/dagger/dagger?file_name=dagger_v*_linux_amd64.tar.gz # kpt-set: ${dagger.toml}@${dagger.toml@linux/amd64}
         engine: registry.dagger.io/engine:v1.0.0@sha256:9d95178c4495e08fa68a55cab610ff35a855cca13a19c3a77f3628c2ceb96da9 # pin: pkg:oci/engine?repository_url=registry.dagger.io/engine # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
-    # transform/pins below moves the pins by what the workspace's transformers
-    # find. Renovate is asked the same first, of the same commit, and the run's
-    # summary names each pin the two differ on. It judges nothing: a comparison
-    # that fails is an annotation on the run, and the upgrade goes on.
-    - name: Compare Renovate's lookup with the transformers'
-      continue-on-error: true
-      timeout-minutes: 30
-      run: |
-        if ! bash .github/retry.sh dagger call transform compare-lookups \
-          2> "$RUNNER_TEMP/lookups.log" > "$RUNNER_TEMP/lookups.md"; then
-          tail -n 50 "$RUNNER_TEMP/lookups.log" >&2
-          exit 1
-        fi
-        tee -a "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/lookups.md"
-      env:
-        # Both lookups read GitHub's API with it.
-        GITHUB_TOKEN: ${{ github.token }}
-        NO_COLOR: "1"
     # wolfi-base's pin as it was, for the packages a moved digest moves.
     - run: cp modules/wolfi-dev/os/cmd/wolfi/pinned.go "$RUNNER_TEMP/wolfi-pinned.go"
     # Plain progress prints the reconcile's log, which names each generator it ran,
@@ -157,6 +54,13 @@ jobs:
     # runner, and the job's log gets each generator's result, the errors and
     # retry.sh's warnings.
     - run: |
+        (
+          while sleep 30; do
+            echo "MEM $(date +%T) $(awk '/^MemTotal|^MemAvailable|^SwapFree/ {printf "%s%d ", $1, $2/1024}' /proc/meminfo)engine:$(ps -eo rss=,comm= | awk '/dagger-engine/ && $1 > m {m = $1} END {print int(m/1024)}') $(ps -eo rss=,comm= --sort=-rss | head -n 4 | awk '{printf "%s:%d ", $2, $1/1024}')$(awk '/^full/ {print "full", $2, $3}' /proc/pressure/memory) disk $(df -BG --output=avail / | tail -n 1)"
+          done
+        ) &
+        sampler=$!
+        trap 'kill $sampler' EXIT
         state() { git add -A && git write-tree; }
         for pass in 1 2 3; do
           before=$(state)
@@ -177,77 +81,3 @@ jobs:
         # which writes.
         GITHUB_TOKEN: ${{ github.token }}
         NO_COLOR: "1"
-    # An App's token lasts an hour, and the reconcile above can take longer,
-    # so the token is made here, after it, for the steps that write.
-    - id: token
-      uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # pin: pkg:github/actions/create-github-app-token # kpt-set: actions/create-github-app-token@${https://github.com/actions/create-github-app-token.git?ref/hash/string}
-      with:
-        client-id: ${{ vars.UPGRADE_APP_CLIENT_ID }}
-        private-key: ${{ secrets.UPGRADE_APP_PRIVATE_KEY }}
-        permission-contents: write
-        permission-pull-requests: write
-        # A pin moved in a workflow, such as an action's commit, is a change
-        # to a workflow, which GitHub takes only from a token that may write
-        # them.
-        permission-workflows: write
-    - env:
-        GH_TOKEN: ${{ steps.token.outputs.token }}
-        APP: ${{ steps.token.outputs.app-slug }}
-      run: |
-        # Not one from a fork's branch of the same name, which gh lists too.
-        open=$(gh pr list --head upgrades --state open --json number,isCrossRepository \
-          --jq 'map(select(.isCrossRepository | not))[0].number // empty')
-        if [ -z "$(git status --porcelain)" ]; then
-          echo "Nothing moved"
-          if [ -n "$open" ]; then
-            gh pr close "$open" --delete-branch --comment "Nothing moves from main now."
-          fi
-          exit 0
-        fi
-        # The App commits as its bot user, and signs it off, since
-        # .commitlintrc.yaml asks every commit for a DCO. A runner has no key to
-        # sign the commit with, so push-signed.sh points the branch at a copy
-        # GitHub's API makes as the App, which GitHub signs.
-        # A generator that failed and ran again is listed without its error, which
-        # is one long line, and commitlint takes at most 100 characters of a line.
-        id=$(gh api "users/$APP%5Bbot%5D" --jq .id)
-        git switch -C upgrades
-        git add -A
-        git -c user.name="${APP}[bot]" -c user.email="$id+${APP}[bot]@users.noreply.github.com" \
-          commit -q --signoff -m "fix(deps): move what the network moved" \
-          -m "The week's upgrade: the pins whose sources published new releases, the Go
-        modules' direct requirements, and what a known vulnerability affects, moved
-        to its fix." \
-          -m "reconcile --network, which ran these generators:" \
-          -m "$(awk 'function flush() { for (i = 0; i < n; i++) print line[i]; n = 0 }
-            FNR == 1 { flush() } /^::warning::.* failed on the network, attempt [0-9]+ of 3/ { n = 0; next } { line[n++] = $0 }
-            END { flush() }' "$RUNNER_TEMP"/reconcile-*.log |
-            grep -E '\| [a-z0-9-]+/[a-z0-9-]+: (changed the workspace|failed)' | sed -E 's/(: failed), .*/\1, and ran again/; s/^.*\| //')"
-        bash .github/push-signed.sh upgrades
-        # A Markdown code fence, from octal escapes: backticks in a single-quoted
-        # string read as a command substitution that never runs.
-        fence=$(printf '\140\140\140')
-        body=$(printf '%s\n\n%s\n%s\n%s\n' \
-          "What \`reconcile --network\` moved this week, and every generated file it affects." \
-          "$fence" "$(git diff --stat HEAD~1)" "$fence")
-        # Wolfi is rolling, so a moved wolfi-base digest names no release: the
-        # packages it moved are its changelog.
-        if ! cmp -s "$RUNNER_TEMP/wolfi-pinned.go" modules/wolfi-dev/os/cmd/wolfi/pinned.go; then
-          packages=$(bash .github/retry.sh dagger call wolfi base-changes --from="$RUNNER_TEMP/wolfi-pinned.go")
-          body=$(printf '%s\n\nThe packages wolfi-base moved:\n\n%s\n%s\n%s\n' \
-            "$body" "$fence" "${packages:-none}" "$fence")
-        fi
-        # transform/pins prints a record for each pin it moves or holds, and
-        # transform upgrade-notes reads them back as tables of why: a move past
-        # the release-age floor, a held pin, a release followed, so nothing
-        # moves or holds unseen.
-        cat "$RUNNER_TEMP"/reconcile-*.log > "$RUNNER_TEMP/reconcile.log"
-        why=$(bash .github/retry.sh dagger call transform upgrade-notes --log="$RUNNER_TEMP/reconcile.log")
-        if [ -n "$why" ]; then
-          body=$(printf '%s\n\n%s\n' "$body" "$why")
-        fi
-        if [ -n "$open" ]; then
-          gh pr edit "$open" --body "$body"
-        else
-          gh pr create --head upgrades --title "fix(deps): move what the network moved" --body "$body"
-        fi
