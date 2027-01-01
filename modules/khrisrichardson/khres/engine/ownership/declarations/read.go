@@ -68,16 +68,26 @@ type spec struct {
 
 // functions returns what each of functions declares it reads and writes, by
 // its name, <module>/<function>: functions holds the directory of each
-// one's module, and source the workspace's files.
+// one's module, and source the workspace's files. given is what the DataFile of the
+// workspace that installs them states, as dataOf takes it.
 func functions(
-	ctx context.Context, source tree.Tree, functions map[string]string,
+	ctx context.Context, source tree.Tree, functions map[string]string, given map[string]stated,
 ) (ownership.Declarations, error) {
 	e, err := evaluatorOf(ctx, source)
 	if err != nil {
 		return nil, err
 	}
 
-	return e.declared(functions)
+	out, err := e.declared(functions)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := withData(ctx, source, functions, given, out); err != nil {
+		return nil, err
+	}
+
+	return out, nil
 }
 
 // evaluatorOf returns the evaluator of the declarations in source.
@@ -190,16 +200,25 @@ func (e *evaluator) declared(functions map[string]string) (ownership.Declaration
 		}
 
 		declares, _ := reflect.TypeAssert[model.Files](val)
-		if braced := declares.Braced(); len(braced) > 0 {
-			return nil, fmt.Errorf("%s reads %s, but Dagger's include patterns do not expand "+
-				"braces, so each matches nothing: list each path instead",
-				name, strings.Join(braced, ", "))
+		if err := unbraced(declares); err != nil {
+			return nil, fmt.Errorf("%s %w", name, err)
 		}
 
 		out[name] = declares
 	}
 
 	return out, nil
+}
+
+// unbraced returns an error naming each pattern of files that holds a brace.
+func unbraced(files model.Files) error {
+	braced := files.Braced()
+	if len(braced) == 0 {
+		return nil
+	}
+
+	return fmt.Errorf("reads %s, but Dagger's include patterns do not expand "+
+		"braces, so each matches nothing: list each path instead", strings.Join(braced, ", "))
 }
 
 // ownFiles returns the name of the variable of p that declares the Files of the

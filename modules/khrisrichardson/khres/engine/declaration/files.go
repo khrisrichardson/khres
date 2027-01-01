@@ -31,6 +31,9 @@ var AllFiles = model.AllFiles
 const (
 	// Config is the workspace's Dagger configuration.
 	Config = model.Config
+	// DataFile is the name of a file that states what functions read and write as data, for
+	// a module in any language, as model.DataFile says.
+	DataFile = model.DataFile
 	// DeclarationSources are the files the declarations of the workspace's
 	// modules are read from.
 	DeclarationSources = model.DeclarationSources

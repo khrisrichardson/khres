@@ -9,6 +9,26 @@
 // workspace through a tree.Tree, with no Dagger in it; its directory package
 // reads a Dagger Directory, and the functions Dagger lists, through it.
 //
+// A module in any language can state what its functions read and write as data, in a
+// declarations.yaml beside its manifest, and a workspace can state it beside its dagger.toml
+// for a module that it can't edit, with each name as <module>/<function>. The fields are those
+// of the declaration package's Files and Output, and declarations.schema.json has them all.
+// An output with a part shares its files, and one without owns them whole:
+//
+//	functions:
+//	  lint:
+//	    inputs: ["**/*.py"]
+//	  docs:
+//	    inputs: ["src/**/*.py"]
+//	    outputs:
+//	    - paths: [README.md]
+//	      part: {kind: Regions, arguments: [api]}
+//
+// Nothing holds such a function to the inputs stated for it, as a Go module's is by reading
+// through its Files: a check that reads a file they leave out is not run for a change to it. A
+// module in a language whose SDK no package registers is taken to be built from every file of
+// its directory.
+//
 // It calls a Part constructor a declaration names by the registration the
 // declaration model holds, takes an SDK from its own registry, and finds each
 // stand-in an SDK's code names through the discovery package's, so it rests
@@ -84,12 +104,17 @@ func EachGenerator(
 		return nil, nil, err
 	}
 
-	out, err := functions(ctx, source, p.inSource)
+	given, err := data(ctx, source, model.DataFile)
 	if err != nil {
 		return nil, nil, err
 	}
 
-	fetched, err := fetchedFunctions(ctx, source, fetch, p.pinned, functions)
+	out, err := functions(ctx, source, p.inSource, given)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	fetched, err := fetchedFunctions(ctx, source, fetch, p.pinned, given, functions)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -190,12 +215,17 @@ func Checks(
 		}
 	}
 
-	out, err := checkFunctions(ctx, source, inSource)
+	given, err := data(ctx, source, model.DataFile)
 	if err != nil {
 		return nil, err
 	}
 
-	fetched, err := fetchedFunctions(ctx, source, fetch, pinned, checkFunctions)
+	out, err := checkFunctions(ctx, source, inSource, given)
+	if err != nil {
+		return nil, err
+	}
+
+	fetched, err := fetchedFunctions(ctx, source, fetch, pinned, given, checkFunctions)
 	if err != nil {
 		return nil, err
 	}
@@ -216,9 +246,9 @@ func inDirs(out ownership.Declarations, functions map[string]string) ownership.D
 }
 
 // checkFunctions returns what each of functions, which are checks, declares or is taken
-// to read, as Checks says.
+// to read, as Checks says. given is as functions takes it.
 func checkFunctions(
-	ctx context.Context, source tree.Tree, functions map[string]string,
+	ctx context.Context, source tree.Tree, functions map[string]string, given map[string]stated,
 ) (ownership.Declarations, error) {
 	e, err := evaluatorOf(ctx, source)
 	if err != nil {
@@ -226,6 +256,11 @@ func checkFunctions(
 	}
 
 	out, err := e.declared(functions)
+	if err != nil {
+		return nil, err
+	}
+
+	err = withData(ctx, source, functions, given, out)
 	if err != nil {
 		return nil, err
 	}
@@ -247,12 +282,15 @@ type Fetch func(ctx context.Context, ref string) (tree.Tree, string, error)
 
 // fetchedFunctions returns what each of pinned, functions of modules from
 // elsewhere by their name, each with its module's ref, declares, as of returns it from the
-// module's source as fetch returns that. Its outputs in its module are placed in source when
-// that holds the module, as a generator of one writes its own files only there, and left out
-// when it doesn't.
+// module's source as fetch returns that and from given, what source's DataFile states. Its
+// outputs in its module are placed in source when that holds the module, as a generator of one
+// writes its own files only there, and left out when it doesn't.
 func fetchedFunctions(
 	ctx context.Context, source tree.Tree, fetch Fetch, pinned map[string]string,
-	of func(context.Context, tree.Tree, map[string]string) (ownership.Declarations, error),
+	given map[string]stated,
+	of func(
+		context.Context, tree.Tree, map[string]string, map[string]stated,
+	) (ownership.Declarations, error),
 ) (ownership.Declarations, error) {
 	byRef := map[string]map[string]string{}
 	for name, ref := range pinned {
@@ -275,7 +313,7 @@ func fetchedFunctions(
 			byRef[ref][name] = dir
 		}
 
-		found, err := of(ctx, own, byRef[ref])
+		found, err := of(ctx, own, byRef[ref], given)
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", ref, err)
 		}

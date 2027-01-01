@@ -74,6 +74,10 @@ var AllFiles = []string{"**"}
 const (
 	// Config is the workspace's Dagger configuration.
 	Config = "dagger.toml"
+	// DataFile is the name of a file that states what functions read and write as data, for a
+	// module in any language: those of the module it is beside, or, beside Config, those of
+	// any module Config records, one from elsewhere among them.
+	DataFile = "declarations.yaml"
 	// DeclarationSources are the files the declarations of the workspace's
 	// modules are read from: the source each module declares its Files in,
 	// which the engine parses without building it.
@@ -81,8 +85,8 @@ const (
 )
 
 // ModuleConfig is the modules' configuration: the workspace's and each
-// module's own.
-var ModuleConfig = []string{Config, "**/dagger-module.toml"}
+// module's own, and what either states that functions read and write.
+var ModuleConfig = []string{Config, "**/dagger-module.toml", "**/" + DataFile}
 
 // Manifests are the files either of which makes a directory a Dagger module's.
 var Manifests = []string{"dagger-module.toml", "dagger.json"}

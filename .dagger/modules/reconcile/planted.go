@@ -131,6 +131,14 @@ func writes(name, path string) string {
 		"Kind: declaration.Exclusive, Paths: []string{\"" + path + "\"}}}}\n"
 }
 
+// stated returns a file of data that states a generator that writes path whole.
+func stated(name, path string) string { return "functions:\n" + written(name, path) }
+
+// written returns what a file of data says of a generator that writes path whole.
+func written(name, path string) string {
+	return "  " + name + ":\n    outputs:\n    - paths: [" + path + "]\n"
+}
+
 // conflictsControls returns the controls of check, which reads what generators own.
 func conflictsControls(check workspaceCheck) []control.Control {
 	const other = "other.txt"
@@ -159,6 +167,23 @@ func conflictsControls(check workspaceCheck) []control.Control {
 			Check: conflictsCheck, Input: "a generator that declares nothing",
 			Want: outcome.CouldNotRun, Says: "declare no Files",
 			Run: check.on(planted{functions: two, files: writes("first", plantedFile)}),
+		},
+		{
+			Check: conflictsCheck, Input: "two generators stated as data that write one file",
+			Want: outcome.Findings, At: plantedFile, Says: "claims-conflict",
+			Run: check.on(planted{functions: two, more: map[string]string{
+				plantedModule + "/" + declaration.DataFile: stated("first", plantedFile) +
+					written("second", plantedFile),
+			}}),
+		},
+		{
+			Check: conflictsCheck, Input: "a generator stated beside its module, and one by the workspace",
+			Want: outcome.Clean, At: plantedFile,
+			Run: check.on(planted{functions: two, more: map[string]string{
+				other: "",
+				plantedModule + "/" + declaration.DataFile: stated("first", plantedFile),
+				declaration.DataFile:                       stated("planted/second", other),
+			}}),
 		},
 	}
 }

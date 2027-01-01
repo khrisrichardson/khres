@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "declarations.yaml",
+  "description": "What the checks and generators of a Dagger module read and write, for a planner to tell which of them a change affects. The file is beside the manifest of the module, or beside the dagger.toml of a workspace, for a module that it can't edit.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "functions"
+  ],
+  "properties": {
+    "functions": {
+      "type": "object",
+      "minProperties": 1,
+      "description": "What each function declares, by its name as Dagger lists it. Beside a dagger.toml the name is <module>/<function>.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "inputs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "The patterns of the files it reads, besides those it writes, in order: one with a leading ! leaves out what it matches of those before it. A change to any other file does not run the function, and nothing holds the function to this list, so its author vouches for it."
+          },
+          "outputs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "paths"
+              ],
+              "properties": {
+                "paths": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "description": "The patterns of the files it writes.",
+                  "minItems": 1
+                },
+                "inModule": {
+                  "type": "boolean",
+                  "default": false,
+                  "description": "Whether paths are in the directory of the module."
+                },
+                "beside": {
+                  "type": "string",
+                  "description": "The pattern of the files that mark the directories paths are in, such as **/tool.yaml."
+                },
+                "part": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "kind"
+                  ],
+                  "description": "The part of each file that it owns, which makes the file one that others may own other parts of. An output with no part owns its files whole.",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "minLength": 1,
+                      "description": "The constructor of the kind of part, as Go names it: the import path of its package, a dot and its name, or its name alone for one of the engine's, such as Regions, Field or TOMLKeys."
+                    },
+                    "arguments": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "description": "What the constructor is called with."
+                    }
+                  }
+                },
+                "floor": {
+                  "type": "boolean",
+                  "default": false,
+                  "description": "Whether it may only raise a value of its part, which another output owns. The kind of the part must order its values."
+                }
+              }
+            },
+            "description": "What a generator writes."
+          },
+          "network": {
+            "type": "boolean",
+            "default": false,
+            "description": "Whether what it returns follows the network, so that it runs only when asked to."
+          },
+          "onChange": {
+            "type": "boolean",
+            "default": false,
+            "description": "Whether a change to what it reads runs it too, when it follows the network."
+          },
+          "daggerModules": {
+            "type": "boolean",
+            "default": false,
+            "description": "Whether it reads the modules of the workspace, with their checks and generators."
+          },
+          "history": {
+            "type": "boolean",
+            "default": false,
+            "description": "Whether it reads the Git history, so that every change runs it."
+          },
+          "collection": {
+            "type": "string",
+            "description": "The name of the collection whose items a check runs once for each of, such as go:modules."
+          }
+        }
+      }
+    }
+  }
+}
