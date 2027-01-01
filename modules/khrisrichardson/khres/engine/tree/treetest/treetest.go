@@ -166,6 +166,11 @@ func (j *judge) search(ctx context.Context, after tree.Tree) {
 		{two, []string{"*"}, twos(slug, nestedEdit, edited, braced)},
 		{two, []string{""}, nil},
 		{two, []string{"**", "!a"}, twos(slug, edited, braced)},
+		// Within a name ** crosses a slash, ! is a character, and no path starts with a slash.
+		{two, []string{"**t.txt"}, twos(slug, nestedEdit, edited, braced)},
+		{two, []string{"a**edit.txt"}, twos(nestedEdit)},
+		{two, []string{"[!x]dit.txt"}, nil},
+		{two, []string{"/a"}, nil},
 		{two, []string{"**/*.txt", "!a", nestedEdit}, twos(slug, nestedEdit, edited, braced)},
 	} {
 		got, err := after.Search(ctx, c.pattern, c.globs)

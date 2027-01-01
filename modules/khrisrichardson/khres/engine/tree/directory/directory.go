@@ -97,8 +97,7 @@ type line struct {
 func (t Tree) Search(ctx context.Context, pattern string, globs []string) ([]tree.Match, error) {
 	directory := t.Directory
 
-	if slices.ContainsFunc(globs, excludes) {
-		// ripgrep never enters a directory left out, for a file of it that a later glob names.
+	if slices.ContainsFunc(globs, odd.MatchString) {
 		directory, globs = directory.Filter(core.DirectoryFilterOpts{Include: globs}), nil
 	}
 
@@ -134,14 +133,18 @@ func (t Tree) Search(ctx context.Context, pattern string, globs []string) ([]tre
 	return out, nil
 }
 
-// excludes reports whether glob leaves out what it matches.
-func excludes(glob string) bool { return strings.HasPrefix(strings.TrimSpace(glob), "!") }
+// odd matches a glob that ripgrep has no form for, or that it may read otherwise
+// than Matching: one that leaves files out, since ripgrep never enters a
+// directory left out for a file of it that a later glob names; one that starts
+// with a slash, which matches nothing; one whose ** is not a whole path element,
+// which ripgrep holds to one; and one with [!, which ripgrep takes for "not".
+var odd = regexp.MustCompile(`^\s*[!/]|\[!|[^/\s]\*\*|\*\*[^/\s]`)
 
 // brace matches a brace, or a character that is escaped.
 var brace = regexp.MustCompile(`\\.|[{}]`)
 
 // ripgrep returns the globs by which ripgrep searches the files that Matching
-// returns for globs, none of which excludes. ripgrep takes a glob without a
+// returns for globs, none of which is odd. ripgrep takes a glob without a
 // slash at any depth, braces for alternatives, and one that matches a directory
 // for none of its files.
 func ripgrep(globs []string) []string {
