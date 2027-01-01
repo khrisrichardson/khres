@@ -9,12 +9,31 @@ import (
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/google/osv.dev/pkg/osv"
+	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/registry"
 
 	"dagger/pins/updates"
 )
 
 // githubTool is a pin that osv.dev knows no package for.
 const githubTool = "pkg:github/example/tool"
+
+// pythonMirror is the address of a registry of Python packages.
+const pythonMirror = "https://python.example.com/simple"
+
+// init registers the registry of Python packages, as a package outside this module does, and
+// one whose packages osv.dev has no ecosystem for.
+//
+//nolint:gochecknoinits // a registration is for the whole program, whatever test is run
+func init() {
+	registry.Register(registry.Kind{
+		Type: "pypi", Hosts: []string{"pypi.org"}, Datasource: "pypi", Ecosystem: "PyPI",
+		Example: pythonMirror,
+	})
+	registry.Register(registry.Kind{
+		Type: "gem", Hosts: []string{"rubygems.org"}, Datasource: "rubygems",
+		Example: "https://gems.example.com",
+	})
+}
 
 // TestOSVPackage checks how osv.dev is asked about each kind of pin.
 func TestOSVPackage(t *testing.T) {
@@ -25,10 +44,14 @@ func TestOSVPackage(t *testing.T) {
 		"pkg:cargo/widget":            {Ecosystem: osv.CratesIO, Name: "widget"},
 		"pkg:apk/wolfi/git":           {Ecosystem: osv.Wolfi, Name: "git"},
 		"pkg:golang/example.com/tool": {Ecosystem: osv.Go, Name: module},
+		"pkg:pypi/my-tool":            {Ecosystem: "PyPI", Name: "my-tool"},
+		"pkg:gem/tool":                {},
+		"pkg:apk/alpine/git":          {},
 		githubTool:                    {},
 
 		"pkg:npm/widget?repository_url=https://npm.example": {},
 		"pkg:npm/widget?download_url=https://npm.example/x": {},
+		"pkg:pypi/my-tool?repository_url=" + pythonMirror:   {},
 	} {
 		got, ok, err := osvPackage(updates.Release{Purl: purl, Symbol: module})
 		if err != nil || got != want || ok != (want != osv.Package{}) {

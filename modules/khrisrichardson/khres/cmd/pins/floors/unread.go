@@ -93,12 +93,19 @@ func Unread(ctx context.Context, source tree.Tree) (*Left, error) {
 }
 
 // kind returns what purl names a package of: its type, with Wolfi's namespace, as
-// pkg:apk/wolfi, since an APK is another distribution's too.
+// pkg:apk/wolfi, since an APK is another distribution's too. It says when the package is of
+// another registry than the public one of its type, whose advisories are not of it.
 func kind(purl string) string {
 	parts := strings.SplitN(purl, "/", 3)
-	if parts[0] == "pkg:apk" && len(parts) == 3 {
-		return parts[0] + "/" + parts[1]
+
+	of := parts[0]
+	if of == "pkg:apk" && len(parts) == 3 {
+		of += "/" + parts[1]
 	}
 
-	return parts[0]
+	if _, elsewhere := marker.OtherRegistry(purl); elsewhere {
+		of += " of another registry"
+	}
+
+	return of
 }

@@ -228,11 +228,13 @@ func TestHeldFixesUnread(t *testing.T) {
 }
 
 // The marked pins that no source reads are counted by kind: a tool's on GitHub,
-// which none knows, and a Wolfi pin in TOML, which Wolfi's source does not read. A file with
+// which none knows, a Wolfi pin in TOML, which Wolfi's source does not read, and a package of
+// another registry than npm's, whose advisories are not of it. A file with
 // only such pins was not examined, and one with a judged pin beside them was.
 func TestUnread(t *testing.T) {
 	const (
 		both, alone, elsewhere = "d/tools.yaml", "e/env.yaml", "f/tools.toml"
+		private                = "g/node.yaml"
 
 		tool  = "b: v1.0.0 # pin: pkg:github/example/widget\n"
 		wolfi = "a: 2.50.0-r0 # pin: " + plantedGit + "\n"
@@ -240,6 +242,7 @@ func TestUnread(t *testing.T) {
 
 	source := tree.Files{
 		both: wolfi + tool, alone: tool,
+		private:     "c: 1.0.0 # pin: " + plantedNpm + "?repository_url=https://own.example\n",
 		elsewhere:   "a = \"2.50.0-r0\" # pin: " + plantedGit + "\n",
 		plantedMod:  plantedPins[plantedMod],
 		floors.File: plantedAdvisories,
@@ -250,12 +253,13 @@ func TestUnread(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	const want = "pins that no source of advisories reads: 1 pkg:apk/wolfi, 2 pkg:github"
+	const want = "pins that no source of advisories reads: 1 pkg:apk/wolfi, 2 pkg:github, " +
+		"1 pkg:npm of another registry"
 	if got := left.String(); got != want {
 		t.Errorf("Unread says %q; want %q", got, want)
 	}
 
-	if want := []string{alone, elsewhere}; !slices.Equal(left.Files, want) {
+	if want := []string{alone, elsewhere, private}; !slices.Equal(left.Files, want) {
 		t.Errorf("Unread leaves %q; want %q", left.Files, want)
 	}
 

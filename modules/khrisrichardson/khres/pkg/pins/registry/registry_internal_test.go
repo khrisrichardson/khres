@@ -57,6 +57,10 @@ func TestCheck(t *testing.T) {
 		"a login":      {func(p *Kind) { p.Address = "https://a:b@gems.example.com" }, notOwn},
 		"no example":   {func(p *Kind) { p.Example = "" }, "example"},
 		"not its form": {func(p *Kind) { p.Before = "sparse+" }, "example"},
+		"an ecosystem": {change: func(p *Kind) { p.Ecosystem = "RubyGems" }},
+		"an ecosystem with no public one": {
+			func(p *Kind) { p.Ecosystem, p.Hosts = "RubyGems", nil }, "a public registry, and it has none",
+		},
 		"npm's again":  {func(p *Kind) { p.Type = "npm" }, "registered already"},
 		"every apk":    {func(p *Kind) { p.Type = "apk" }, "pkg:apk/wolfi is registered"},
 		"npm's source": {func(p *Kind) { p.Datasource = "npm" }, "is that of pkg:npm"},

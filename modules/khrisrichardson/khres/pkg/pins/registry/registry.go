@@ -40,6 +40,16 @@ type Kind struct {
 	// Name returns what Renovate calls a package by the namespace and the name of its purl.
 	// Without it, that is the two with a slash between them.
 	Name func(namespace, name string) string
+	// Ecosystem is what osv.dev calls the packages of the public registry, as PyPI, or empty
+	// when it knows none of their vulnerabilities. It is asked by the name that Renovate has
+	// for a package, and never about one of another registry.
+	Ecosystem string
+	// Form returns the one form of a package's name, where the registry takes several for the
+	// same package, as PyPI does jaraco.context for jaraco-context. Another form in a pin is
+	// refused, since what is known of the package goes by this one. It leaves a name
+	// that it returned as it is, or no name would do. Without it, each name is a package of
+	// its own.
+	Form func(name string) string
 	// Before and After are what Renovate writes around the address of a registry of this
 	// kind, as sparse+ before one of crates, and Example is one with both, for an error.
 	Before, After, Example string
@@ -66,6 +76,14 @@ const (
 	Apk   = "apk"
 )
 
+// osv.dev's names for them, as its own package has them too. That is not imported here, since
+// each module that reads a marker would then require it.
+const (
+	osvNpm    = "npm"
+	osvCrates = "crates.io"
+	osvWolfi  = "Wolfi"
+)
+
 // cratesIO is the host that names the registry of crates.
 const cratesIO = "crates.io"
 
@@ -85,16 +103,16 @@ func known() []Kind {
 	return []Kind{
 		{
 			Type: packageurl.TypeNPM, Hosts: []string{hosts.Npm}, Datasource: Npm,
-			Example: "https://npm.example.com/mirror",
+			Ecosystem: osvNpm, Example: "https://npm.example.com/mirror",
 		},
 		{
 			Type: packageurl.TypeCargo, Hosts: []string{cratesIO, hosts.CratesIndex, "static.crates.io"},
-			Datasource: Crate, Before: "sparse+", After: "/",
+			Datasource: Crate, Ecosystem: osvCrates, Before: "sparse+", After: "/",
 			Example: "sparse+https://crates.example.com/index/",
 		},
 		{
 			Type: packageurl.TypeApk, Namespace: "wolfi", Hosts: []string{hosts.Wolfi},
-			Datasource: Apk, Address: hosts.WolfiRepository + architectures,
+			Datasource: Apk, Ecosystem: osvWolfi, Address: hosts.WolfiRepository + architectures,
 			Name:  func(_, name string) string { return name },
 			After: architectures, Example: "https://apk.example.com/os" + architectures, Whole: true,
 		},
@@ -138,6 +156,8 @@ func sound(k *Kind) error {
 		return errors.New("it wants each host of the registry in lower case, and no address")
 	case k.Datasource == "":
 		return errors.New("it names no datasource of Renovate's")
+	case k.Ecosystem != "" && len(k.Hosts) == 0:
+		return errors.New("osv.dev knows the packages of a public registry, and it has none")
 	}
 
 	// What Renovate is told to ask can't be a host that no one would know the registry by.
