@@ -25,6 +25,8 @@
       "github.com/antlr4-go/antlr/v4",
       "github.com/apparentlymart/go-textseg/v15",
       "github.com/apparentlymart/go-textseg/v17",
+      "github.com/aquasecurity/go-pep440-version",
+      "github.com/aquasecurity/go-version",
       "github.com/asaskevich/govalidator",
       "github.com/beorn7/perks",
       "github.com/blang/semver/v4",
@@ -218,6 +220,7 @@
       "golang.org/x/text",
       "golang.org/x/time",
       "golang.org/x/tools",
+      "golang.org/x/xerrors",
       "google.golang.org/api",
       "google.golang.org/genproto/googleapis/api",
       "google.golang.org/genproto/googleapis/rpc",
@@ -8812,7 +8815,7 @@
     ]
   },
   "wolfi": {
-    "modified": "Sat, 02 Jan 2027 01:17:36 GMT",
+    "modified": "Sat, 02 Jan 2027 07:17:20 GMT",
     "packages": {
       "buf": {
         "1.29.0-r0": [

@@ -88,8 +88,8 @@ never one with a login or a root here. A registry whose certificate is of an
 authority of your own needs
 [that authority's root](#a-registry-with-a-certificate-of-your-own).
 
-An npm package, a crate or a Wolfi package may be of another registry than the
-public one. Its marker says so by the purl's `repository_url`, as in
+An npm package, a crate, a Python or a Wolfi package may be of another registry
+than the public one. Its marker says so by the purl's `repository_url`, as in
 `pkg:npm/tool?repository_url=https://npm.example.com`. The public registries are
 not asked about it, since somebody else may have a package of that name there.
 So it is judged by no advisory, and is reported as one that could not be looked
@@ -138,14 +138,16 @@ for want of a release date, unless a rule says that it may move without one. A
 rule of `minimumReleaseAge: 0 days` leaves it nothing to wait for. An image
 waits for its build date instead, which `apply` reads.
 
-Each type of purl has a kind of registry. npm's, crates.io's and Wolfi's are
-registered here, and a Go package can add another's, such as PyPI's, with
-[`registry.Register`](../../pkg/pins/registry). It gives the hosts of the public
-registry, what Renovate calls the kind, and how its versions order. A kind with
-no public registry, such as Helm's, names no host, and each of its pins says
-where its package is by `repository_url`. What this document says of npm
-packages holds for the others too, but for the token of a private registry. A
-version that its registry gives no date for is held, as a new archive is.
+Each type of purl has a kind of registry. This module looks up npm's, crates.io,
+PyPI's and Wolfi's. A program of your own can add another's, such as RubyGems',
+with [`registry.Register`](../../pkg/pins/registry), in a Go package that it
+imports. This module can't be given one yet, so a pin of any other kind is
+reported as one that could not be looked up. A registration gives the hosts of
+the public registry, what Renovate calls the kind, and how its versions order. A
+kind with no public registry, such as Helm's, names no host, and each of its
+pins says where its package is by `repository_url`. What this document says of
+npm packages holds for the others too, but for the token of a private registry.
+A version that its registry gives no date for is held, as a new archive is.
 
 A kind may also say what osv.dev calls its packages, such as `PyPI`. The lookup
 then asks osv.dev which of its releases fix a known vulnerability, as it does of
@@ -182,10 +184,11 @@ packageRules:
 
 A rule matches its pins by the purls their markers write, `matchDepNames`, or
 their files, `matchFileNames`, each exact or a pattern with `*` and `**`, or by
-the kind of registry they are of, `matchDatasources`: `npm`, `crate` or `apk`.
-Every other character stands for itself, so `app/[slug]/pins.yaml` is that file.
-No other option of Renovate's that matches a name, such as `matchPackageNames`,
-is one here. Every rule needs a `description`, which says why it is there.
+the kind of registry they are of, `matchDatasources`: `npm`, `crate`, `pypi` or
+`apk`. Every other character stands for itself, so `app/[slug]/pins.yaml` is
+that file. No other option of Renovate's that matches a name, such as
+`matchPackageNames`, is one here. Every rule needs a `description`, which says
+why it is there.
 
 A rule states a SemVer range or `"*"`, `allowedVersions`; whether pre-releases
 count, `ignoreUnstable: false`; the days a release waits,
@@ -487,6 +490,13 @@ checksum file of the release says is refused. Where its name holds the version,
 as `shellcheck-v0.12.0.linux.x86_64.tar.gz` does, the value that holds that name
 moves with the pin.
 
+A Python package moves to a release that PyPI lists, has a file of that `pip`
+installs, and that its publisher yanked no file of. A package in quarantine
+moves nowhere. Releases are ordered as
+[PEP 440](https://peps.python.org/pep-0440/) says, so `1.0rc1` is before `1.0`
+and `1.9` before `1.10`. A pin at what is no such version, as `latest` or
+`2004d`, has no order, and stays.
+
 A version the report holds back, with `pendingChecks` or among the
 `pendingVersions` of another, as one released too recently, moves no pin and is
 no fault. `apply` names each such pin in `held`, with the version it waits for
@@ -587,9 +597,9 @@ and the checks take both as settings.
 
 ### Registries of your own
 
-npm packages, crates and Wolfi's packages can be read from another registry than
-the public one, such as a mirror in a network that can't reach it. A rule of
-`update-policy.yaml` names it, by Renovate's
+npm, Python and Wolfi's packages and crates can be read from another registry
+than the public one, such as a mirror in a network that can't reach it. A rule
+of `update-policy.yaml` names it, by Renovate's
 [`registryUrls`](https://docs.renovatebot.com/configuration-options/#registryurls):
 
 ```yaml
@@ -600,6 +610,9 @@ packageRules:
 - description: So is crates.io
   matchDatasources: [crate]
   registryUrls: ["sparse+https://crates.example.com/index/"]
+- description: And PyPI
+  matchDatasources: [pypi]
+  registryUrls: ["https://python.example.com/simple"]
 - description: And Wolfi
   matchDatasources: [apk]
   registryUrls: ["https://apk.example.com/os?arch=x86_64"]
@@ -618,10 +631,10 @@ could not run.
   Go package registers the second. A rule that names a registry then says whose
   packages it is for, as `matchDepNames: ["pkg:apk/wolfi/**"]`. Any other rule
   with that datasource is for both, unless `matchDepNames` narrows it.
-- `matchDepNames` narrows a rule to some npm packages or crates, as
-  `pkg:npm/@team/**`, and the last rule that matches a package counts. Wolfi's
-  packages are in one index, so a rule for them is for all. `matchFileNames` and
-  `matchJsonata` are refused beside `registryUrls`.
+- `matchDepNames` narrows a rule to some npm packages, crates or Python
+  packages, as `pkg:npm/@team/**`, and the last rule that matches a package
+  counts. Wolfi's packages are in one index, so a rule for them is for all.
+  `matchFileNames` and `matchJsonata` are refused beside `registryUrls`.
 - A pin whose purl has a `repository_url` of its own is read there, whatever a
   rule says. `registryAliases` is the other way around: it says which registries
   that a pin or a lock names are
@@ -630,9 +643,13 @@ could not run.
 - An address with a user or a password is refused, since the file is committed.
   An npm registry gets the token that the [`npmrc`](#a-private-npm-registry)
   setting has for its address, and no other. There is no setting for a login to
-  a registry of crates or Wolfi's packages.
+  a registry of crates, Python packages or Wolfi's.
 - What fixes a package's content stays. A crate has to be what the registry's
   index says, and Wolfi's keys have to verify the index that `apply` reads.
+- An index of Python packages has to answer in the JSON form of the
+  [Simple API](https://packaging.python.org/en/latest/specifications/simple-repository-api/),
+  as PyPI does. One that answers in HTML alone need not say which release was
+  withdrawn, so `apply` moves no pin by it and says why.
 - A registry of crates says in its `config.json` where they are downloaded from.
   When that is crates.io, a check that needs a crate's `Cargo.lock` ends as
   could not run. A copy of the index has to have an address of its own there.
@@ -836,6 +853,7 @@ the host of the registry mirrored, and it counts for that kind of package alone:
 | -------- | ------------------------------------------------------- |
 | npm      | `registry.npmjs.org`                                    |
 | crates   | `crates.io`, or `index.crates.io` or `static.crates.io` |
+| Python   | `pypi.org`, or `files.pythonhosted.org`                 |
 | Wolfi    | `packages.wolfi.dev`                                    |
 
 A mirror of any other registry is an error, since nothing here would read it:
