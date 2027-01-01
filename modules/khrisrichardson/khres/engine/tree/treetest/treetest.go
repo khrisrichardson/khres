@@ -39,6 +39,9 @@ const (
 	goneDeep    = "gone/a [b]/"
 	goneDeeper  = "gone/a [b]/y.txt"
 	beside      = "m/fresh.txt"
+	nestedEdit  = "a/edit.txt"
+	braced      = "{a}/edit.txt"
+	slug        = "[a]/edit.txt"
 )
 
 // goModLines, nestedGoModLines and sourceLines are what goMod, nestedGoMod
@@ -53,10 +56,12 @@ const (
 var (
 	from = map[string]string{
 		goMod: goModLines, nestedGoMod: nestedGoModLines, source: sourceLines,
+		nestedEdit: "2", braced: "2", slug: "2",
 		"keep.txt": "1", edited: "1", goneFile: "1", goneDeeper: "1", "m/x.go": "1",
 	}
 	to = map[string]string{
 		goMod: goModLines, nestedGoMod: nestedGoModLines, source: sourceLines,
+		nestedEdit: "2", braced: "2", slug: "2",
 		"keep.txt": "1", edited: "2", added: "1", "m/x.go": "1",
 		generated: "1", beside: "1",
 	}
@@ -113,14 +118,15 @@ func Judge(ctx context.Context, changes tree.Changes) []string {
 
 	for pattern, want := range map[string][]string{
 		"**/go.mod": {nestedGoMod, goMod},
-		"a/*":       {"a/b/", nestedGoMod},
+		"a/*":       {"a/b/", nestedEdit, nestedGoMod},
 		"*.md":      nil,
 		"new/**":    {newDir, added},
 	} {
 		j.equal("Glob("+pattern+")", want)(after.Glob(ctx, pattern))
 	}
 
-	j.equal("Matching(a)", []string{source, nestedGoMod})(after.Matching(ctx, []string{"a"}))
+	j.equal("Matching(a)", []string{source, nestedEdit, nestedGoMod})(
+		after.Matching(ctx, []string{"a"}))
 	j.search(ctx, after)
 	j.changed(ctx, changes)
 
@@ -136,6 +142,8 @@ type judge []string
 func (j *judge) wrongf(format string, args ...any) { *j = append(*j, fmt.Sprintf(format, args...)) }
 
 func (j *judge) search(ctx context.Context, after tree.Tree) {
+	const two = "^2"
+
 	for _, c := range []struct {
 		pattern string
 		globs   []string
@@ -145,14 +153,36 @@ func (j *judge) search(ctx context.Context, after tree.Tree) {
 			{File: nestedGoMod, Lines: nestedGoModLines}, {File: goMod, Lines: goModLines},
 		}},
 		{"b$", nil, []tree.Match{{File: source, Lines: sourceLines}}},
-		{"^2", []string{"*.txt"}, []tree.Match{{File: edited, Lines: "2\n"}}},
+		{two, []string{"*.txt"}, []tree.Match{{File: edited, Lines: "2\n"}}},
 		{"^x", nil, nil},
+		// A file's name is that file's alone, and not one's below it.
+		{two, []string{edited}, twos(edited)},
+		{two, tree.EachExactly([]string{braced, slug}), twos(slug, braced)},
+		// Braces stand for themselves, as in every other pattern of a tree.
+		{two, []string{"{a}/*.txt"}, twos(braced)},
+		{two, []string{"{edit,keep}.txt"}, nil},
+		// A directory brings what it holds, and one left out takes it away.
+		{two, []string{"a"}, twos(nestedEdit)},
+		{two, []string{"*"}, twos(slug, nestedEdit, edited, braced)},
+		{two, []string{""}, nil},
+		{two, []string{"**", "!a"}, twos(slug, edited, braced)},
+		{two, []string{"**/*.txt", "!a", nestedEdit}, twos(slug, nestedEdit, edited, braced)},
 	} {
 		got, err := after.Search(ctx, c.pattern, c.globs)
 		if err != nil || !slices.Equal(got, c.want) {
 			j.wrongf("Search(%q, %q) = %v, %v; want %v", c.pattern, c.globs, got, err, c.want)
 		}
 	}
+}
+
+// twos returns a match of the line "2" in each of files.
+func twos(files ...string) []tree.Match {
+	out := make([]tree.Match, len(files))
+	for i, file := range files {
+		out[i] = tree.Match{File: file, Lines: "2\n"}
+	}
+
+	return out
 }
 
 func (j *judge) changed(ctx context.Context, changes tree.Changes) {

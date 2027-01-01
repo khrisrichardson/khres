@@ -13,6 +13,8 @@ import (
 	"context"
 	"fmt"
 	"io/fs"
+	"path"
+	"regexp"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -93,7 +95,14 @@ type line struct {
 // client is made of: the client itself asks for the file, the number and the
 // text of each line by a request of its own.
 func (t Tree) Search(ctx context.Context, pattern string, globs []string) ([]tree.Match, error) {
-	id, err := t.Directory.ID(ctx)
+	directory := t.Directory
+
+	if slices.ContainsFunc(globs, excludes) {
+		// ripgrep never enters a directory left out, for a file of it that a later glob names.
+		directory, globs = directory.Filter(core.DirectoryFilterOpts{Include: globs}), nil
+	}
+
+	id, err := directory.ID(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("search for %s: %w", pattern, err)
 	}
@@ -101,8 +110,8 @@ func (t Tree) Search(ctx context.Context, pattern string, globs []string) ([]tre
 	var lines []line
 
 	search := querybuilder.Query().Client(dagger.DefaultGraphQLClient()).
-		Select("node").Arg("id", id).InlineFragment(t.Directory.XXX_GraphQLType()).
-		Select("search").Arg("pattern", pattern).Arg("globs", globs).Arg("limit", searchLimit).
+		Select("node").Arg("id", id).InlineFragment(directory.XXX_GraphQLType()).
+		Select("search").Arg("pattern", pattern).Arg("globs", ripgrep(globs)).Arg("limit", searchLimit).
 		SelectMultiple("filePath", "lineNumber", "matchedLines").Bind(&lines)
 	if err := search.Execute(ctx); err != nil {
 		return nil, fmt.Errorf("search for %s: %w", pattern, err)
@@ -123,6 +132,35 @@ func (t Tree) Search(ctx context.Context, pattern string, globs []string) ([]tre
 	}
 
 	return out, nil
+}
+
+// excludes reports whether glob leaves out what it matches.
+func excludes(glob string) bool { return strings.HasPrefix(strings.TrimSpace(glob), "!") }
+
+// brace matches a brace, or a character that is escaped.
+var brace = regexp.MustCompile(`\\.|[{}]`)
+
+// ripgrep returns the globs by which ripgrep searches the files that Matching
+// returns for globs, none of which excludes. ripgrep takes a glob without a
+// slash at any depth, braces for alternatives, and one that matches a directory
+// for none of its files.
+func ripgrep(globs []string) []string {
+	out := make([]string, 0, 2*len(globs))
+
+	for _, glob := range globs {
+		anchored := path.Clean("/" + strings.TrimSpace(glob))
+		literal := brace.ReplaceAllStringFunc(anchored, func(of string) string {
+			if len(of) > 1 {
+				return of
+			}
+
+			return `\` + of
+		})
+
+		out = append(out, literal, literal+"/**")
+	}
+
+	return out
 }
 
 // Changes adapts a Dagger Changeset to tree.Changes.
