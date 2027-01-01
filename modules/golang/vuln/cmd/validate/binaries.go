@@ -225,7 +225,7 @@ func (v *VulnValidate) AcceptedBinaries(ctx context.Context, ws *dagger.Workspac
 		}
 
 		giveBinaries(run, scanned)
-		judgePinned(run, outlived(found, answerable(aboutBinaries(acc), scanned)))
+		judgePinned(run, outlived(found, answerable(aboutBinaries(acc))))
 
 		return nil
 	})
@@ -529,6 +529,17 @@ func (f *finding) acceptedBy(a *accepted) bool {
 	return a.Binary == f.binary && a.ID == f.id && a.at(pinnedVersions(f.pin)...)
 }
 
+// version returns the version of its own that f's pin installs, without the number of a Wolfi
+// package's build or the directory of a release's tag, or "" when the pin says none.
+func (f *finding) version() string {
+	versions := pinnedVersions(f.pin)
+	if len(versions) == 0 {
+		return ""
+	}
+
+	return versions[len(versions)-1]
+}
+
 // pinnedVersions returns the ways to write the version pin installs, as PrebuiltPackage's
 // Pinned holds it: a Wolfi package's with and without its build's number, and the tag of the
 // release that a file is of, with and without a directory before it, as tool/v1.2.3 has.
@@ -629,7 +640,7 @@ func reached(found []finding, acc []accepted) []result {
 		case !ok:
 			out = append(out, result{at, ruleBinaryUnaccepted, fmt.Sprintf(
 				"%s reaches %s, which no tagged release fixes: accept it with an OpenVEX statement "+
-					"that %s is not_affected, and why", from, f.id, at)})
+					"that %s is not_affected, and why", from, f.id, acceptable(at, f.version()))})
 		}
 	}
 

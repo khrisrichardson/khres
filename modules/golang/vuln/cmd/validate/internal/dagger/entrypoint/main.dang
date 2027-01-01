@@ -56,8 +56,8 @@ type Entrypoint implements ModuleEntrypoint {
         .withFunction(
           function("Accepted", typeDef.withKind(TypeDefKind.STRING_KIND))
             .withDescription("Accepted returns the vulnerabilities the workspace's OpenVEX documents accept\nas a Markdown table, in the documents' order. It reads the committed\ndocuments in source, the workspace's files, never a scan, so the table\nchanges only when they do.")
-            .withSourceMap(sourceMap("accepted.go", 54, 1))
-            .withArg("source", typeDef.withObject("Directory"), sourceMap: sourceMap("accepted.go", 54, 52))
+            .withSourceMap(sourceMap("accepted.go", 55, 1))
+            .withArg("source", typeDef.withObject("Directory"), sourceMap: sourceMap("accepted.go", 55, 52))
         )
         .withFunction(
           function("AcceptedBinaries", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))

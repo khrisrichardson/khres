@@ -14,7 +14,9 @@ import (
 const (
 	wolfiPin  = tool + "=1.2.3-r4"
 	filePin   = "https://github.com/o/r/releases/download/v1.2.3/tool@sha256:00"
-	atVersion = "@1.2.3"
+	version   = "1.2.3"
+	atVersion = "@" + version
+	atLater   = "@1.2.4"
 	vexFile   = "a.json"
 )
 
@@ -31,7 +33,7 @@ func TestVersionOfBinary(t *testing.T) {
 		"a package":             {atVersion, wolfiPin, true},
 		"a package's build":     {"@1.2.3-r4", wolfiPin, true},
 		"another build":         {"@1.2.3-r5", wolfiPin, false},
-		"another version":       {"@1.2.4", wolfiPin, false},
+		"another version":       {atLater, wolfiPin, false},
 		"a tag":                 {"@v1.2.3", filePin, true},
 		"a tag, with no v":      {atVersion, filePin, true},
 		"another tag":           {"@v1.2.30", filePin, false},
@@ -120,17 +122,76 @@ func TestVersionOfLock(t *testing.T) {
 	}
 }
 
-// What another project's document says of one version of a pin isn't held to what is found,
-// since it says nothing of the version pinned.
-func TestVersionAnswerable(t *testing.T) {
-	doc := document(statement(go2, binaryProduct(tool)+"@1.0.0"), statement(go1, binaryProduct(tool)))
+// A document that isn't the workspace's own list accepts for the version it names, and for no
+// product that it gives no version, since another project's file may have the same name.
+func TestVersionOfAnother(t *testing.T) {
+	crate := lockFinding{kind: crateKind, owner: taplo, version: version, id: rsec1}
 
-	acc, err := acceptedOf([]vex.Document{{File: vexFile, Document: doc}})
-	if err != nil {
-		t.Fatal(err)
+	for name, tt := range map[string]struct {
+		version       string
+		own, accepted bool
+	}{
+		"its version":          {version: atVersion, accepted: true},
+		"another version":      {version: atLater},
+		"no version":           {},
+		"no version, own":      {own: true, accepted: true},
+		"its version, own":     {version: atVersion, own: true, accepted: true},
+		"another version, own": {version: atLater, own: true},
+	} {
+		doc := document(statement(go2, binaryProduct(tool)+tt.version),
+			statement(rsec1, crateKind.product(taplo)+tt.version))
+		if tt.own {
+			doc = kept(doc.Statements...)
+		}
+
+		acc, err := acceptedOf([]vex.Document{{File: vexFile, Document: doc}})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		binary := finding{binary: tool, id: go2, pin: filePin}
+		if got := len(reached([]finding{binary}, acc)) == 0; got != tt.accepted {
+			t.Errorf("%s: the binary's is accepted: %t, want %t", name, got, tt.accepted)
+		}
+
+		locked := lockVerdict(crateKind, []lockFinding{crate}, acc, "")
+
+		got := !slices.ContainsFunc(locked, func(r result) bool { return r.rule == ruleLockFixed })
+		if got != tt.accepted {
+			t.Errorf("%s: the crate's is accepted: %t, want %t", name, got, tt.accepted)
+		}
+
+		// Only the list's own statements have to hold.
+		said := slices.ContainsFunc(locked, func(r result) bool {
+			return r.rule == ruleAcceptanceOutlives
+		})
+		if said != (tt.own && !tt.accepted) {
+			t.Errorf("%s: the crate's is said to outlive its finding: %t", name, said)
+		}
+	}
+}
+
+// A message names a product as a statement in any document may: at each version pinned. With
+// none known, only the workspace's own list can accept it.
+func TestAcceptable(t *testing.T) {
+	const product = "pkg:npm/tool"
+
+	for want, versions := range map[string][]string{
+		product + atVersion:                                              {version},
+		product + atVersion + " and " + product + "@2":                   {version, "2", version},
+		product + ", in a document whose tooling is " + vex.KeptBy + ",": {""},
+	} {
+		if got := acceptable(product, versions...); got != want {
+			t.Errorf("acceptable(%q) = %q, want %q", versions, got, want)
+		}
 	}
 
-	if got := answerable(acc, []string{tool}); len(got) != 1 || got[0].ID != go1 {
-		t.Errorf("answerable = %+v, want the one of no version", got)
+	for pin, want := range map[string]string{
+		wolfiPin: version, filePin: "v1.2.3", "": "",
+		"https://github.com/o/r/releases/download/tool%2Fv1.2.3/tool@sha256:00": "v1.2.3",
+	} {
+		if got := (&finding{pin: pin}).version(); got != want {
+			t.Errorf("version of %q = %q, want %q", pin, got, want)
+		}
 	}
 }

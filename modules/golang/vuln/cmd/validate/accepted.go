@@ -6,6 +6,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"net/url"
 	"slices"
 	"strings"
 
@@ -81,7 +82,9 @@ func readAccepted(ctx context.Context, src *dagger.Directory) ([]accepted, error
 // version alone. A statement of another status accepts nothing. In a document
 // that is kept, a product named other than by a package URL of the types above
 // is an error, so a misspelled one fails. In any other, such as one that a
-// project publishes about its own image, it is passed over.
+// project publishes about its own image, it is passed over, and so is one of no
+// version: whoever wrote it did not see every version that the workspace may
+// pin, nor every project whose file has that name.
 func acceptedOf(docs []vex.Document) ([]accepted, error) {
 	all := acceptances{locks: map[string]int{}}
 
@@ -121,7 +124,7 @@ func (c *acceptances) add(doc *vex.Document, s *openvex.Statement) error {
 
 	for i := range s.Products {
 		a, err := productEntry(s.Products[i].ID)
-		if err != nil && !doc.Kept() {
+		if !doc.Kept() && (err != nil || a.Version == "") {
 			continue
 		}
 
@@ -159,13 +162,10 @@ func (c *acceptances) add(doc *vex.Document, s *openvex.Statement) error {
 }
 
 // answerable returns those of acc that a check holds to what it finds: each of a document that is
-// kept, and each about a product the workspace pins, as pinned says of its name, at any version.
-// The rest are what a document says of other products, such as a project's own release, and
-// nothing here can tell whether that holds; or of one version, which accepts nothing of another.
-func answerable(acc []accepted, pinned []string) []accepted {
-	return slices.DeleteFunc(slices.Clone(acc), func(a accepted) bool {
-		return !a.Kept && (a.Version != "" || !slices.Contains(pinned, a.name()))
-	})
+// kept. What any other says is of one version of a product, which nothing here may pin, or not
+// any more, and that is no fault of the document.
+func answerable(acc []accepted) []accepted {
+	return slices.DeleteFunc(slices.Clone(acc), func(a accepted) bool { return !a.Kept })
 }
 
 // name returns the name of a's product, without its version.
@@ -219,6 +219,25 @@ func productEntry(purl string) (accepted, error) {
 // binary name by.
 func binaryProduct(name string) string {
 	return packageurl.NewPackageURL(genericType, "", name, "", nil, "").ToString()
+}
+
+// acceptable says how a statement names product, a package URL without a version, to accept
+// what one of versions has, the ones pinned: at each, which any OpenVEX document may say. Where
+// none is known it takes the list that is kept, the one that accepts for every version.
+func acceptable(product string, versions ...string) string {
+	var out []string
+
+	for _, v := range versions {
+		if said := product + "@" + url.PathEscape(v); v != "" && !slices.Contains(out, said) {
+			out = append(out, said)
+		}
+	}
+
+	if len(out) == 0 {
+		return product + ", in a document whose tooling is " + vex.KeptBy + ","
+	}
+
+	return strings.Join(out, " and ")
 }
 
 // acceptedTable renders accepted vulnerabilities as a Markdown table.

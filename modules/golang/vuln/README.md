@@ -222,13 +222,24 @@ own [`go-vex`](https://github.com/openvex/go-vex). A `not_affected` statement
 accepts its vulnerability for each product it names, and its impact statement,
 or its justification, says why. A product with a version, as
 `pkg:generic/tool@1.2.3`, is accepted at that version alone, so the statement no
-longer holds once the pin moves. One without a version is accepted at each.
-Statements of other statuses accept nothing. The checks fail on one that no
-longer holds, when its document is kept as below or it is about something that
-the workspace pins; what a project publishes about its own products, or about
-one version of any, isn't judged. A workspace that accepts nothing needs no
-document: `crates`, `npm` and `binaries` run without one. `accepted-binaries`,
-which judges the statements, refuses to run then, so leave it out.
+longer holds once the pin moves. Statements of other statuses accept nothing.
+
+One document is the workspace's own list, which `vuln-transform/accepted` keeps
+and names in its `tooling` field, as below. Only there does a product without a
+version count, and is accepted at each. Any other document may be a copy of
+another project's, which means its own `tool` by `pkg:generic/tool`, so there a
+product without a version accepts nothing, and its finding shows. A list that
+you keep by hand needs that `tooling`, or a version for each product.
+
+The version of a binary is known when it comes from a Wolfi package, or from a
+GitHub release, whose tag is its version: `1.2.3`, `v1.2.3` and `tool/v1.2.3`
+are all `@1.2.3`. At any other tag or address, only a product without a version
+accepts for it.
+
+The checks fail on a statement of that list that no longer holds. What any other
+document says isn't judged. A workspace that accepts nothing needs no document:
+`crates`, `npm` and `binaries` run without one. `accepted-binaries`, which
+judges the statements, refuses to run then, so leave it out.
 
 `vuln-transform/accepted` drops what no longer holds from each document whose
 `tooling` field, the one OpenVEX has for how a document is made, is

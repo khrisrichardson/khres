@@ -50,8 +50,8 @@ func TestAcceptedOf(t *testing.T) {
 	}
 }
 
-// What a document that isn't kept says of a product that nothing pins isn't judged, as a
-// project's own release, and what it says of a pin is, as is all that a kept one says.
+// Only what a kept document says is judged, whether or not anything pins the product. What any
+// other says of a product at every version accepts nothing, so it isn't judged either.
 func TestAnswerable(t *testing.T) {
 	const own = "our-server"
 
@@ -64,7 +64,7 @@ func TestAnswerable(t *testing.T) {
 		doc  *openvex.Document
 		want []string
 	}{
-		"published": {document(statements...), []string{go2, rsec2}},
+		"published": {document(statements...), nil},
 		"kept":      {kept(statements...), []string{go1, go2, rsec1, rsec2}},
 	} {
 		acc, err := acceptedOf([]vex.Document{{File: vexFile, Document: tt.doc}})
@@ -72,13 +72,12 @@ func TestAnswerable(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		locks := judgedLocks{owners: []string{taplo}}
-		said := described(append(outlived(nil, answerable(aboutBinaries(acc), []string{tool})),
-			locks.verdict(npmKind, acc, "")...))
+		said := described(append(outlived(nil, answerable(aboutBinaries(acc))),
+			(&judgedLocks{}).verdict(npmKind, acc, "")...))
 
 		for _, id := range []string{go1, go2, rsec1, rsec2} {
-			if want := slices.Contains(tt.want, id); said == nil ||
-				strings.Contains(said.Error(), id) != want {
+			want := slices.Contains(tt.want, id)
+			if got := said != nil && strings.Contains(said.Error(), id); got != want {
 				t.Errorf("%s: judged %v; want %s in it: %t", name, said, id, want)
 			}
 		}

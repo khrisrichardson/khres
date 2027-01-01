@@ -50,9 +50,6 @@ type lockOwner struct{ name, version string }
 
 // judgedLocks is what is judged of the locks of one kind of pin.
 type judgedLocks struct {
-	// owners are the pins of the kind, by name: the crates, or the packages that npm tools'
-	// locks install at their roots.
-	owners []string
 	// examined are the files or the packages whose locks were judged.
 	examined []string
 	// found are the vulnerabilities that a later version fixes in what they lock.
@@ -69,9 +66,9 @@ type judgedLocks struct {
 
 // verdict returns what lockVerdict does of what was found. While a package was not judged, a
 // statement that accepts what nothing has may be of that one, so none is said to outlive its
-// finding. Nor is one of a document that isn't kept, about what is no pin of the kind.
+// finding. Nor is one of a document that isn't kept.
 func (j *judgedLocks) verdict(kind lockKind, acc []accepted, remedy string) []result {
-	found := lockVerdict(kind, j.found, answerable(acc, j.owners), remedy)
+	found := lockVerdict(kind, j.found, acc, remedy)
 
 	return slices.DeleteFunc(found, func(r result) bool {
 		return !j.whole() && r.rule == ruleAcceptanceOutlives
@@ -140,8 +137,8 @@ func lockFindings(
 }
 
 // lockVerdict returns a result for each owner of kind with findings its
-// accepted entry does not list, at its package URL, for each ID an entry of
-// kind lists that no finding has, and for each entry of kind with no reason.
+// accepted entry does not list, at its package URL, and, of the entries of kind
+// that are kept, for each ID one lists that no finding has and for each with no reason.
 // remedy says how an owner's findings clear, besides accepting them.
 func lockVerdict(kind lockKind, found []lockFinding, acc []accepted, remedy string) []result {
 	var (
@@ -155,7 +152,7 @@ func lockVerdict(kind lockKind, found []lockFinding, acc []accepted, remedy stri
 			continue
 		}
 
-		if strings.TrimSpace(acc[i].Reason) == "" {
+		if acc[i].Kept && strings.TrimSpace(acc[i].Reason) == "" {
 			out = append(out, result{
 				acc[i].File, ruleAcceptanceUnreasoned,
 				fmt.Sprintf("%s %s has no reason", kind, acc[i].titled()),
@@ -165,7 +162,7 @@ func lockVerdict(kind lockKind, found []lockFinding, acc []accepted, remedy stri
 		entries = append(entries, acc[i])
 	}
 
-	byOwner := map[string][]string{}
+	byOwner, versions := map[string][]string{}, map[string][]string{}
 
 	for _, f := range found {
 		if f.kind != kind ||
@@ -177,14 +174,19 @@ func lockVerdict(kind lockKind, found []lockFinding, acc []accepted, remedy stri
 		if said := f.id + " in " + f.dependency; !slices.Contains(byOwner[f.owner], said) {
 			byOwner[f.owner] = append(byOwner[f.owner], said)
 		}
+
+		versions[f.owner] = append(versions[f.owner], f.version)
 	}
 
 	for _, o := range slices.Sorted(maps.Keys(byOwner)) {
 		out = append(out, result{kind.product(o), ruleLockFixed, fmt.Sprintf(
 			"%s %s locks dependencies with vulnerabilities later versions fix (%s): %s, "+
 				"or accept each with an OpenVEX statement that %s is not_affected, and why",
-			kind, o, strings.Join(byOwner[o], ", "), remedy, kind.product(o))})
+			kind, o, strings.Join(byOwner[o], ", "), remedy, acceptable(kind.product(o), versions[o]...))})
 	}
+
+	// Any statement accepts, and only those of the list that is kept have to hold.
+	entries = answerable(entries)
 
 	slices.SortStableFunc(entries, func(a, b accepted) int {
 		return strings.Compare(a.name(), b.name())
