@@ -233,7 +233,22 @@ func marksControls(check workspaceCheck) []control.Control {
 
 // pathsControls returns the controls of check, which reads the paths modules name.
 func pathsControls(check workspaceCheck) []control.Control {
-	const gone = "gone.txt"
+	const (
+		gone = "gone.txt"
+		data = plantedModule + "/" + declaration.DataFile
+	)
+
+	// given returns the planted check with an argument that is the directory at path by default,
+	// of which it ignores all but the planted file when that is the workspace's root.
+	given := func(path string) string {
+		ignored := ""
+		if path == "/" {
+			ignored = " @ignorePatterns(patterns: [\"**\", \"!" + plantedFile + "\"])"
+		}
+
+		return "  pub " + plantedCheck + "(source: Directory! @defaultPath(path: \"" + path + "\")" +
+			ignored + "): Void @check { null }\n"
+	}
 
 	return []control.Control{
 		{
@@ -245,6 +260,27 @@ func pathsControls(check workspaceCheck) []control.Control {
 			Check: pathsCheck, Input: "a check that reads a file that is there",
 			Want: outcome.Clean, At: plantedFile,
 			Run: check.on(planted{functions: checkRead, files: reads(plantedFile)}),
+		},
+		{
+			Check: pathsCheck, Input: "a name in a file of data that is no function's",
+			Want: outcome.Findings, At: data, Says: "function-not-there",
+			Run: check.on(planted{
+				functions: checkRead, files: reads(plantedFile),
+				more: map[string]string{data: stated("reads", plantedFile)},
+			}),
+		},
+		{
+			Check: pathsCheck, Input: "a check whose declaration leaves out a file it is given",
+			Want: outcome.Findings, At: plantedModule + "/main.dang", Says: "input-left-out",
+			Run: check.on(planted{functions: given("."), more: map[string]string{
+				data: "functions:\n  " + plantedCheck + ":\n    inputs: [" + plantedModule +
+					"/*.toml, " + plantedModule + "/*.go, " + data + "]\n",
+			}}),
+		},
+		{
+			Check: pathsCheck, Input: "a check whose argument ignores what its declaration leaves out",
+			Want: outcome.Clean, At: plantedFile,
+			Run: check.on(planted{functions: given("/"), files: reads(plantedFile)}),
 		},
 		{
 			Check: pathsCheck, Input: "a module that does not load",
