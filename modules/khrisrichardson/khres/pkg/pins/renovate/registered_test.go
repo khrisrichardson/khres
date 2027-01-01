@@ -125,7 +125,8 @@ func TestRegistered_Lookup(t *testing.T) {
 		t.Errorf("asked %s about %+v (%s); want %+v of %s", host, q, why, want, pypi)
 	}
 
-	if _, _, _, why := ask(t, "", "pkg:hex/tool"); !strings.Contains(why, "no registry") {
+	host, _, _, why = ask(t, "", "pkg:hex/tool")
+	if host != "" || !strings.Contains(why, "starts with pkg:npm, pkg:cargo, pkg:apk/wolfi") {
 		t.Errorf("a type nobody registered: %q", why)
 	}
 }

@@ -460,6 +460,29 @@ func TestReadRefusesNamed(t *testing.T) {
 	}
 }
 
+// What a value is refused for says what to write in its place.
+func TestReadSaysWhatToWrite(t *testing.T) {
+	const (
+		nginx  = "pkg:oci/nginx?repository_url=docker.io/library/nginx"
+		digest = "@sha256:" + sha256Hex
+	)
+
+	for _, tt := range []struct{ value, purl, want string }{
+		{"nginx:1.27.3", nginx, "write docker.io/library/nginx:1.27.3, or"},
+		{"nginx:1.27.3" + digest, nginx, "write docker.io/library/nginx:1.27.3" + digest + ", or"},
+		{"localhost:5000/nginx", nginx, "write docker.io/library/nginx:<tag>, or"},
+		{"docker.io/library/nginx" + digest, nginx, "write docker.io/library/nginx:<tag>" + digest},
+		{"nginx:1.27.3", "pkg:oci/nginx", "give the purl repository_url"},
+		{"actions/checkout@v4", "pkg:github/actions/checkout", "write actions/checkout@ and the 40"},
+		{"actions/cache/save", "pkg:github/actions/cache", "write actions/cache/save@ and the 40"},
+	} {
+		_, err := Read(yamlFile, "a: "+tt.value+" # pin: "+tt.purl+"\n")
+		if err == nil || !strings.Contains(err.Error(), tt.want) {
+			t.Errorf("Read of %s beside %s = %v; want it to say %q", tt.value, tt.purl, err, tt.want)
+		}
+	}
+}
+
 // bareRepository is the purl of a repository, and of none of its files.
 const bareRepository = "pkg:github/o/x"
 
