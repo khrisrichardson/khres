@@ -80,3 +80,42 @@ func TestBraced(t *testing.T) {
 		t.Errorf("Braced = %q, want none", got)
 	}
 }
+
+// TestMisplaced checks that Misplaced returns each pattern that lies outside the workspace or
+// names its root, an output's among them, and leaves one that is only written the long way.
+func TestMisplaced(t *testing.T) {
+	f := model.Files{
+		Inputs:  []string{"/a", "../b/**", "!../c", "a/../../d", ".", "./e", "a/../f", "..g", "**", "!h"},
+		Outputs: []model.Output{{Kind: model.Exclusive, Paths: []string{"/i"}}},
+	}
+
+	want := []string{"/a", "../b/**", "!../c", "a/../../d", ".", "/i"}
+	if got := f.Misplaced(); !slices.Equal(got, want) {
+		t.Errorf("Misplaced = %q, want %q", got, want)
+	}
+}
+
+// TestOnlyLeavesOut checks that OnlyLeavesOut holds for inputs that take no file in, and not for
+// none, for some that do, or for a collection, whose files its items name.
+func TestOnlyLeavesOut(t *testing.T) {
+	const leftOut = "!a"
+
+	for _, tt := range []struct {
+		name  string
+		files model.Files
+		want  bool
+	}{
+		{"none", model.Files{}, false},
+		{"one left out", model.Files{Inputs: []string{leftOut}}, true},
+		{"one left out of every file", model.Files{Inputs: []string{"**", leftOut}}, false},
+		{
+			"one left out of a collection",
+			model.Files{Inputs: []string{leftOut}, Collection: "go:modules"},
+			false,
+		},
+	} {
+		if got := tt.files.OnlyLeavesOut(); got != tt.want {
+			t.Errorf("%s: OnlyLeavesOut = %v, want %v", tt.name, got, tt.want)
+		}
+	}
+}

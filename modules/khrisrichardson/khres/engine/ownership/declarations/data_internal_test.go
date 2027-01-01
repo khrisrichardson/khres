@@ -4,6 +4,7 @@
 package declarations
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -120,7 +121,8 @@ func TestDataOfTheWorkspace(t *testing.T) {
 	source[model.Config] += "\n[modules.remote]\nsource = \"" + remoteRef + "\"\n"
 	source[model.DataFile] = "functions:\n  py/lint:\n    inputs: [a]\n" +
 		"  remote/unnamed:\n    collection: " + embeds + "\n" +
-		"  remote/bind:\n    outputs:\n    - paths: [b]\n    - paths: [c]\n      inModule: true\n"
+		"  remote/bind:\n    inputs: []\n    outputs:\n" +
+		"    - paths: [b]\n    - paths: [c]\n      inModule: true\n"
 
 	var fetches []string
 
@@ -184,22 +186,33 @@ func TestDataRefuses(t *testing.T) {
 	lint := func(contents string) string { return "functions:\n  lint:\n" + contents }
 
 	for name, tc := range map[string]struct{ contents, says string }{
-		"an unknown field":    {lint("    input: [a]\n"), "line 3: field input not found"},
-		"a second name":       {lint("    inputs: [a]\n  lint:\n    inputs: [b]\n"), "line 4: "},
-		"two spellings":       {lint("    inputs: [a]\n  Lint:\n    inputs: [b]\n"), pyFile + ":4"},
-		"no functions":        {"functions: {}\n", "it declares no functions"},
-		"a second document":   {pyFiles + "---\nfunctions: {}\n", "more than one document"},
-		"a module's name":     {"functions:\n  py/lint:\n    inputs: [a]\n", pyFile + ":2: \"py/lint\""},
-		"a brace":             {lint("    inputs: [\"{a,b}\"]\n"), at + "reads {a,b}"},
-		"a stand-in":          {lint("    inputs: [\"none:such\"]\n"), at + "none:such: registered by"},
-		"a collection":        {lint("    collection: none:such\n"), at + "none:such: registered by"},
-		"no paths":            {lint("    outputs:\n    - beside: a\n"), at + "output 1 has no paths"},
+		"an unknown field":   {lint("    input: [a]\n"), "line 3: field input not found"},
+		"a second name":      {lint("    inputs: [a]\n  lint:\n    inputs: [b]\n"), "line 4: "},
+		"two spellings":      {lint("    inputs: [a]\n  Lint:\n    inputs: [b]\n"), pyFile + ":4"},
+		"no functions":       {"functions: {}\n", "it declares no functions"},
+		"a second document":  {pyFiles + "---\nfunctions: {}\n", "more than one document"},
+		"a module's name":    {"functions:\n  py/lint:\n    inputs: [a]\n", pyFile + ":2: \"py/lint\""},
+		"a brace":            {lint("    inputs: [\"{a,b}\"]\n"), at + "reads {a,b}"},
+		"nothing":            {"functions:\n  lint:\n", at + "it states no inputs"},
+		"no field":           {"functions:\n  lint: {}\n", at + "it states no inputs"},
+		"blank inputs":       {lint("    inputs:\n    network: true\n"), at + "it states no inputs"},
+		"outputs alone":      {lint("    outputs:\n    - paths: [a]\n"), at + "it states no inputs"},
+		"a leading slash":    {lint("    inputs: [b, /src/a.py]\n"), at + "names /src/a.py, which"},
+		"a path from there":  {lint("    inputs: [../../src/a.py]\n"), at + "names ../../src/a.py"},
+		"the root":           {lint("    inputs: [.]\n"), at + "names ., which"},
+		"only what it lacks": {lint("    inputs: [\"!a\", \"!b\"]\n"), at + "reads !a, !b alone"},
+		"a stand-in":         {lint("    inputs: [\"none:such\"]\n"), at + "none:such: registered by"},
+		"a collection":       {lint("    collection: none:such\n"), at + "none:such: registered by"},
+		"no paths": {
+			lint("    inputs: []\n    outputs:\n    - beside: a\n"), at + "output 1 has no paths",
+		},
 		"an unknown kind":     {kindOf("Rows"), at + "output 1: \"Rows\" is no kind of part"},
 		"another's kind":      {kindOf("example.com/x.Rows"), at + "output 1: \"example.com/x.Rows\""},
 		"too many arguments":  {kindOf("Cleanup\n        arguments: [a]"), at + "output 1: Cleanup: "},
 		"a floor of no order": {kindOf("Field\n      floor: true"), at + "output 1: a floor of"},
 		"a floor of no part": {
-			lint("    outputs:\n    - paths: [a]\n      floor: true\n"), at + "output 1: a floor of",
+			lint("    inputs: []\n    outputs:\n    - paths: [a]\n      floor: true\n"),
+			at + "output 1: a floor of",
 		},
 	} {
 		_, err := Checks(t.Context(), python(tc.contents), nil, []string{pyLint}, nil)
@@ -210,10 +223,77 @@ func TestDataRefuses(t *testing.T) {
 	}
 }
 
+// A function that reads no file of the workspace says so, and one that reads others than some says
+// first which those are of.
+func TestDataInputs(t *testing.T) {
+	for stated, want := range map[string]model.Files{
+		"inputs: []":               {},
+		"inputs: [\"**\", \"!a\"]": {Inputs: []string{"**", "!a"}},
+		"inputs: [./a, b/../c]":    {Inputs: []string{"./a", "b/../c"}},
+		"collection: " + embeds:    {Collection: embeds},
+	} {
+		source := python("functions:\n  lint:\n    " + stated + "\n")
+
+		got, err := Checks(t.Context(), source, nil, []string{pyLint}, nil)
+		if err != nil || !reflect.DeepEqual(got, ownership.Declarations{pyLint: want}) {
+			t.Errorf("%s: Checks = %+v, %v\nwant %+v", stated, got, err, want)
+		}
+	}
+}
+
+// A module at the root of its repository has its file there, which is the workspace's own too. Its
+// functions have their names alone in it, which hold where the module is pinned, and where it is
+// local as well.
+func TestDataAtTheRoot(t *testing.T) {
+	const (
+		stated = "functions:\n  one:\n    inputs: [a]\n    outputs:\n    - paths: [b]\n"
+		one    = "render/one"
+	)
+
+	module := tree.Files{
+		manifest: "name = \"render\"\n\n[runtime]\nsource = \"python\"\n", "main.py": "",
+		model.DataFile: stated,
+	}
+	fetch := func(context.Context, string) (tree.Tree, string, error) { return module, ".", nil }
+
+	local := maps.Clone(module)
+	local[model.Config] = "[modules.render]\nsource = \".\"\n"
+
+	pinned := tree.Files{model.Config: "[modules.render]\nsource = \"" + remoteRef + "\"\n"}
+	want := ownership.Declarations{one: {
+		Inputs: []string{"a"}, Outputs: []model.Output{{Paths: []string{"b"}}},
+	}}
+
+	for name, source := range map[string]tree.Files{"pinned": pinned, "local": local} {
+		got, err := Generators(t.Context(), source, fetch, []string{one})
+		if err != nil || !reflect.DeepEqual(got, want) {
+			t.Errorf("%s: Generators = %+v, %v\nwant %+v", name, got, err, want)
+		}
+	}
+
+	_, misnamed, err := DataFiles(t.Context(), local, []string{one})
+	if err != nil || misnamed != nil {
+		t.Errorf("DataFiles = %+v, %v, want no name that is no function's", misnamed, err)
+	}
+
+	local[model.DataFile] += "  gone:\n    inputs: [a]\n  render/gone:\n    inputs: [a]\n"
+
+	_, misnamed, err = DataFiles(t.Context(), local, []string{one})
+	if err != nil || len(misnamed) != 2 {
+		t.Errorf("DataFiles = %+v, %v, want the two names that are no function's", misnamed, err)
+	}
+
+	local[model.DataFile] = stated + "  render/one:\n    inputs: [a]\n"
+	if _, err := Generators(t.Context(), local, fetch, []string{one}); err == nil ||
+		!strings.Contains(err.Error(), "is declared twice") {
+		t.Errorf("of two names for one function: %v", err)
+	}
+}
+
 // kindOf returns a file of data that states one part of kind.
 func kindOf(kind string) string {
-	return "functions:\n  lint:\n    outputs:\n    - paths: [a]\n      part:\n        kind: " +
-		kind + "\n"
+	return "functions:\n  lint:\n    inputs: []\n    outputs:\n" +
+		"    - paths: [a]\n      part:\n        kind: " + kind + "\n"
 }
 
 // A function that is declared in two places is refused, and told which one to delete: what the

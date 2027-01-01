@@ -130,6 +130,24 @@ func (f Files) Braced() []string {
 	return slices.DeleteFunc(f.Read(), func(p string) bool { return !strings.ContainsAny(p, "{}") })
 }
 
+// Misplaced returns the patterns f reads, as Read lists them, that lie outside the workspace or
+// name its root, in order: one with a leading slash, one that leaves the workspace by a .., as a
+// path written from a module's directory may, and a dot alone. No file matches such a pattern.
+func (f Files) Misplaced() []string {
+	return slices.DeleteFunc(f.Read(), func(p string) bool {
+		p = path.Clean(strings.TrimPrefix(p, "!"))
+
+		return !path.IsAbs(p) && p != "." && p != ".." && !strings.HasPrefix(p, "../")
+	})
+}
+
+// OnlyLeavesOut reports whether each of f's Inputs leaves files out, and nothing before it takes
+// any in, so they name no file.
+func (f Files) OnlyLeavesOut() bool {
+	return f.Collection == "" && len(f.Inputs) > 0 &&
+		!slices.ContainsFunc(f.Inputs, func(p string) bool { return !strings.HasPrefix(p, "!") })
+}
+
 // InDir returns f with the paths of its outputs in its module joined to dir,
 // the pattern of the directory of the module that declares f, as tree.Exactly
 // returns it.

@@ -366,9 +366,13 @@ Directory, and the functions Dagger lists, through it.
 A module in any language can state what its functions read and write as data, in
 a declarations.yaml beside its manifest, and a workspace can state it beside its
 dagger.toml for a module that it can't edit, with each name as
-\<module>/\<function>. The fields are those of the declaration package's Files
-and Output, and declarations.schema.json has them all. An output with a part
-shares its files, and one without owns them whole:
+\<module>/\<function>. A module at the root of its repository shares that file,
+and may name its functions alone in it. The fields are those of the declaration
+package's Files and Output, and declarations.schema.json has them all. Inputs
+are patterns from the root of the workspace, and a function that reads no file
+of it says so with an empty list: a file that leaves them out is refused, and so
+is a pattern that can match no file. Every change runs a check that no file
+names. An output with a part shares its files, and one without owns them whole:
 
 ```text
 functions:
