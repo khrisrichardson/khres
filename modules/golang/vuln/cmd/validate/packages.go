@@ -23,6 +23,7 @@ import (
 	khrespins "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
+	wolfi "github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/vulnerability"
 	"github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
 
 	"dagger/vuln-validate/internal/dagger"
@@ -95,7 +96,7 @@ func judgePackages(ctx context.Context, run *sarif.Run, workspace tree.Tree) (st
 		return "", err
 	}
 
-	fixes, err := decoded[wolfios.Fixes](answer)
+	fixes, err := decoded[wolfi.Fixes](answer)
 	if err != nil {
 		return "", err
 	}
@@ -144,7 +145,7 @@ func wolfiPackages(pins []marker.Pin) []wolfiPackage {
 // version above its own fixes, naming the vulnerabilities and the version that fixes them
 // all, as fixes gives them, and why no pin can move there when none can. A
 // version that does not read is why it could not judge them.
-func packagesVerdict(pkgs []wolfiPackage, fixes *wolfios.Fixes) ([]result, error) {
+func packagesVerdict(pkgs []wolfiPackage, fixes *wolfi.Fixes) ([]result, error) {
 	var (
 		out  []result
 		errs []error

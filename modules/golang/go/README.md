@@ -364,7 +364,6 @@ at=github.com/khrisrichardson/khres/modules
 go get "$at/golang/go/pkg/install@$COMMIT" \
 	"$at/alpinelinux/apk-tools@$COMMIT" \
 	"$at/golang/go/pkg@$COMMIT" \
-	"$at/google/osv.dev/pkg@$COMMIT" \
 	"$at/khrisrichardson/khres/engine@$COMMIT" \
 	"$at/khrisrichardson/khres/pkg@$COMMIT" \
 	"$at/kptdev/krm-functions-catalog/pkg@$COMMIT" \

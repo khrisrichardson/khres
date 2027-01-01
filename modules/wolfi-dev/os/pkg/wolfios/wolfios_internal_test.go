@@ -14,7 +14,7 @@ import (
 
 func TestIsSetter(t *testing.T) {
 	for setter, want := range map[string]bool{
-		Setter(gitPackage): true, "https://github.com/siderolabs/talos.git": false,
+		Setter("git"): true, "https://github.com/siderolabs/talos.git": false,
 	} {
 		if got := IsSetter(setter); got != want {
 			t.Errorf("IsSetter(%q) = %t, want %t", setter, got, want)
@@ -43,7 +43,7 @@ func TestReleaseTag(t *testing.T) {
 func marks(t *testing.T, contents string) []marker.Pin {
 	t.Helper()
 
-	pins, err := marker.Read(inYAML, contents)
+	pins, err := marker.Read("a/env.yaml", contents)
 	if err != nil {
 		t.Fatal(err)
 	}

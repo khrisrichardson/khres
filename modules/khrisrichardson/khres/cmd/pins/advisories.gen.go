@@ -12,7 +12,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/npm/cli/pkg/lock"
 	_ "github.com/khrisrichardson/khres/modules/npm/cli/pkg/pins"
 	_ "github.com/khrisrichardson/khres/modules/rust-lang/cargo/pkg/pins"
-	_ "github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/wolfios"
+	_ "github.com/khrisrichardson/khres/modules/wolfi-dev/os/pkg/vulnerability"
 )
 
 // advisorySourceFiles are the patterns of the files every source of
