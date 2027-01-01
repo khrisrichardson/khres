@@ -33,6 +33,9 @@ const (
 	// withdrawn is a version its publisher withdrew, and gone one its source lacks.
 	withdrawn, gone = "3.0.0", "9.9.9"
 	whyWithdrawn    = `it says "use 4"`
+
+	// altered is a version whose package is not what its source lists.
+	altered, whyAltered = "4.0.0", "its archive is another"
 )
 
 // versionsOf returns lookups of versions, whose source is down when down says so,
@@ -52,6 +55,8 @@ func versionsOf(t *testing.T, name string, down bool) *Lookups {
 			return Standing{Withdrawn: whyWithdrawn}, nil
 		case version == gone:
 			return Standing{Missing: "it is in no index"}, nil
+		case version == altered:
+			return Standing{Altered: whyAltered}, nil
 		}
 
 		return Standing{}, nil
@@ -90,6 +95,10 @@ func TestRunVersions(t *testing.T) {
 		"gone": {
 			purl: scoped, name: scopedName, from: npmOld, offered: offer{gone, ""},
 			rule: RuleMissing, says: "it is in no index",
+		},
+		"not what its source lists": {
+			purl: scoped, name: scopedName, from: npmOld, offered: offer{altered, ""},
+			rule: RuleChecksum, says: whyAltered,
 		},
 		"older": {
 			purl: scoped, name: scopedName, from: npmNew, offered: offer{"1.9.0", ""},
