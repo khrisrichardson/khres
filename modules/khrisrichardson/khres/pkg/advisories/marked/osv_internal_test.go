@@ -352,9 +352,9 @@ func TestRelease(t *testing.T) {
 		{&serves, last, last},
 		{&gone, last, ""},
 	} {
-		if got := c.of.release(c.fix, releases); got != c.want {
-			t.Errorf("release of %s, taking withdrawn ones: %v = %q; want %q",
-				c.fix, c.of.TakesWithdrawn, got, c.want)
+		if got, err := c.of.release(c.fix, releases); err != nil || got != c.want {
+			t.Errorf("release of %s, taking withdrawn ones: %v = %q, %v; want %q",
+				c.fix, c.of.TakesWithdrawn, got, err, c.want)
 		}
 	}
 }

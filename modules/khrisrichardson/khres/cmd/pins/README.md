@@ -31,7 +31,7 @@ unit of systemd, or a direct requirement of a `go.mod`.
 | :-------------------------------------------------- | :---------------------------------------------------------------------------------------- |
 | [`pins/advisories-age`](advisoriesage.go#L54)       | AdvisoriesAge fails when advisories.json was written more than 14 days ago                |
 | [`pins/advisories-edited`](advisoriesedited.go#L75) | AdvisoriesEdited fails when advisories.json says what no source of advisories did         |
-| [`pins/held-fixes`](heldfixes.go#L80)               | HeldFixes fails when update-policy.yaml keeps a pin from the fix of a known vulnerability |
+| [`pins/held-fixes`](heldfixes.go#L87)               | HeldFixes fails when update-policy.yaml keeps a pin from the fix of a known vulnerability |
 | [`pins/markers`](markers.go#L41)                    | Markers fails when a pin's marker cannot be read                                          |
 | [`pins/planted`](planted.go#L58)                    | Planted fails when a check of this module misses a planted problem                        |
 | [`pins/update-policy`](updatepolicy.go#L65)         | UpdatePolicy fails when update-policy.yaml has a rule that no pin or requirement matches  |
@@ -936,8 +936,17 @@ such as `^1.0.0`, `1.0` or `latest`, can't be compared with an advisory. An npm
 package or a crate pinned to one ends `held-fixes` as "could not run", and
 `floors` fails, both naming the file and the line.
 
-Go modules, Wolfi packages, npm packages and crates have a source of advisories;
-all but a Go module's are read in every YAML and Go file. A marked pin of
+Go modules, Wolfi packages, npm packages and crates have a source of advisories,
+and a Go package can register another's, as the npm module does, with
+[`advisories.Register`](../../pkg/advisories). Where osv.dev knows the
+ecosystem, [`marked.OSV`](../../pkg/advisories/marked) is most of it. One whose
+versions are not semantic ones, such as PyPI's, gives their order there, and
+`held-fixes` and `floors` go by it. A version that the order can't read is an
+error, never one that nothing affects. Of those that a record lists one by one,
+some are older than the way their ecosystem writes versions: such a one is
+compared by its text alone, and a note of the receipt names it.
+
+All but a Go module's are read in every YAML and Go file. A marked pin of
 another kind, such as an image or a tool on GitHub, isn't judged, nor is one in
 TOML, HCL, a shell script, a Dockerfile or a unit of systemd. The check passes
 beside such pins, and a note of its receipt says how many there are of each

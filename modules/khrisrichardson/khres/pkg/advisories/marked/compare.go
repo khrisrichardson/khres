@@ -32,7 +32,7 @@ func (o *OSV) Differs(
 
 	records := &osv.Copy{
 		Records: had.Vulnerabilities, Ecosystem: o.Ecosystem, Made: c.Made, Covers: c.Covers,
-		Release: o.standing,
+		Order: o.Order, Release: o.standing,
 	}
 
 	found, err := records.Differences(ctx, client, now.Vulnerabilities)

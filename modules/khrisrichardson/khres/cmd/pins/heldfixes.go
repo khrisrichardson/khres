@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
@@ -36,6 +37,9 @@ const unfixedID = "vulnerability-without-fix"
 
 // unreadID names the note of the marked pins that no source of advisories reads.
 const unreadID = "pins-without-advisories"
+
+// unorderedID names the note of the versions that vulnerabilities name and nothing can order.
+const unorderedID = "versions-without-order"
 
 // askedOnID names the note of the day the advisories were written.
 const askedOnID = "advisories-asked-on"
@@ -72,6 +76,9 @@ var heldFixesFiles = declaration.Files{
 // a replace directive or Dagger's own Go SDK holds back. Vuln-validate finds what the code
 // reaches of those.
 //
+// Another note names each version that a vulnerability names one by one and that the order of
+// its ecosystem can't read. A pin is judged to be of it only when it is written the same.
+//
 // Its receipt examines each file with a pin it judged. A marked pin that no source of
 // advisories reads, as an image's, is judged by nothing here. A note of the receipt says
 // how many there are of each kind of package, and the check passes beside them. With no
@@ -92,7 +99,7 @@ func heldFixes(ctx context.Context, source tree.Tree) error {
 	run := outcome.NewRun("pins held-fixes", version)
 	askedOn := ""
 
-	var unfixed []string
+	var unfixed, unordered []string
 
 	if err == nil {
 		var floored *floors.Floored
@@ -101,6 +108,7 @@ func heldFixes(ctx context.Context, source tree.Tree) error {
 
 			err = errors.Join(floored.Unjudged(), noteUnread(ctx, run, source, floored.Judged))
 			askedOn, unfixed = asked(floored.AskedOn), floored.Unfixed
+			unordered = floored.Unread
 		}
 	}
 
@@ -111,6 +119,11 @@ func heldFixes(ctx context.Context, source tree.Tree) error {
 	// After the reason that it could not run, which the outcome says in this order.
 	for _, left := range unfixed {
 		note(run, unfixedID, left)
+	}
+
+	if len(unordered) > 0 {
+		note(run, unorderedID, "versions that nothing can order, each compared with a pin by its "+
+			"text alone: "+strings.Join(unordered, ", "))
 	}
 
 	if askedOn != "" {

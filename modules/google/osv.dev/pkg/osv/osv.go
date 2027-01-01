@@ -8,7 +8,8 @@
 // vulnerability affects, and FixedAt adds the versions each record says fix
 // it, for the caller to order. Fixes orders versions here, as semantic
 // versions, which is how osv.dev orders those of Go modules, npm packages and
-// crates, so it takes only those.
+// crates, so it takes only those. An Order does the same for records of another
+// ecosystem that its caller has, by the order that it is.
 //
 // It asks osv.dev in one batch query per 1,000 packages and reads each
 // vulnerability found once, with the HTTP client its caller gives it. OfPackage instead
@@ -29,8 +30,6 @@ import (
 	"slices"
 	"strings"
 	"sync"
-
-	"golang.org/x/mod/semver"
 )
 
 // Ecosystems osv.dev names packages in.
@@ -205,7 +204,7 @@ func Fixed(p Package, vulns []*Vulnerability) map[string][]string {
 	fixed := map[string][]string{}
 
 	for _, v := range vulns {
-		if v.affects(p) {
+		if new(reading).affects(v, p) {
 			fixed[v.ID] = v.fixedAt(p)
 		}
 	}
@@ -381,7 +380,7 @@ func Fix(p Package, vulns []*Vulnerability) (string, bool) {
 		return "", false
 	}
 
-	for _, fix := range fixesAbove(p, vulns) {
+	for _, fix := range new(reading).fixesAbove(p, vulns) {
 		if len(Affecting(p.at(fix), vulns)) == 0 {
 			return fix, true
 		}
@@ -399,29 +398,15 @@ func Fix(p Package, vulns []*Vulnerability) (string, bool) {
 // comes after any other with as few. So a caller can say what such a release would fix, and
 // must have allowed refuse it, as Refusal does: the release may be malicious.
 func FixWithin(p Package, vulns []*Vulnerability, allowed func(version string) bool) string {
-	best, left, named := p.Version, len(Affecting(p, vulns)), false
-
-	for _, fix := range fixesAbove(p, vulns) {
-		if allowed != nil && !allowed(fix) {
-			continue
-		}
-
-		names := len(Naming(p.at(fix), vulns))
-
-		n := len(Affecting(p.at(fix), vulns)) - names
-		if n < left || n == left && named && names == 0 {
-			best, left, named = fix, n, names > 0
-		}
-	}
-
-	return best
+	return new(reading).fixWithin(p, vulns, allowed)
 }
 
 // Refusal returns why nothing may move to p's version, which vulnerabilities of vulns name
 // alone, as the record of a malicious release does, or "" when none does.
-func Refusal(p Package, vulns []*Vulnerability) string {
-	named := Naming(p, vulns)
+func Refusal(p Package, vulns []*Vulnerability) string { return refused(Naming(p, vulns)) }
 
+// refused returns Refusal of a version that the vulnerabilities named name.
+func refused(named []string) string {
 	switch len(named) {
 	case 0:
 		return ""
@@ -443,83 +428,17 @@ type Trade struct {
 // Trades returns the versions above p's own that fix a vulnerability of it and have another,
 // but for one that Naming finds a vulnerability of. Each vulnerability is among the Fixes of
 // the smallest one alone.
-func Trades(p Package, vulns []*Vulnerability) []Trade {
-	var trades []Trade
-
-	left := Affecting(p, vulns)
-
-	for _, fix := range fixesAbove(p, vulns) {
-		has := Affecting(p.at(fix), vulns)
-		if len(has) == 0 || len(Naming(p.at(fix), vulns)) > 0 {
-			continue
-		}
-
-		t := Trade{Version: fix, Has: has}
-
-		for _, id := range left {
-			if !slices.Contains(has, id) {
-				t.Fixes = append(t.Fixes, id)
-			}
-		}
-
-		if len(t.Fixes) > 0 {
-			trades = append(trades, t)
-			left = slices.DeleteFunc(left, func(id string) bool { return slices.Contains(t.Fixes, id) })
-		}
-	}
-
-	return trades
-}
+func Trades(p Package, vulns []*Vulnerability) []Trade { return new(reading).trades(p, vulns) }
 
 // Affecting returns the IDs of those of vulns that affect p's version, in order.
 func Affecting(p Package, vulns []*Vulnerability) []string {
-	var ids []string
-
-	for _, v := range vulns {
-		if v.affects(p) {
-			ids = append(ids, v.ID)
-		}
-	}
-
-	return ids
+	return new(reading).affecting(p, vulns)
 }
 
 // Naming returns the IDs of those of vulns that affect p's version by its name alone, in
 // order: no range includes it, so another version of p is free of them. A record of a
 // malicious release is one.
-func Naming(p Package, vulns []*Vulnerability) []string {
-	var ids []string
-
-	for _, v := range vulns {
-		if v.affects(p) && !slices.ContainsFunc(v.Affected, func(a Affected) bool {
-			return a.names(p) && a.ranges(p.Version)
-		}) {
-			ids = append(ids, v.ID)
-		}
-	}
-
-	return ids
-}
-
-// fixesAbove returns the versions above p's own that a range of vulns fixes p at,
-// smallest first.
-func fixesAbove(p Package, vulns []*Vulnerability) []string {
-	var fixes []string
-
-	for _, v := range vulns {
-		for _, fix := range v.fixes(p, Event.release) {
-			if semver.Compare(canonical(fix), canonical(p.Version)) > 0 {
-				fixes = append(fixes, fix)
-			}
-		}
-	}
-
-	slices.SortFunc(fixes, func(a, b string) int {
-		return semver.Compare(canonical(a), canonical(b))
-	})
-
-	return fixes
-}
+func Naming(p Package, vulns []*Vulnerability) []string { return new(reading).naming(p, vulns) }
 
 // at returns p at version.
 func (p Package) at(version string) Package {
@@ -540,16 +459,6 @@ type Vulnerability struct {
 	Aliases   []string   `json:"aliases,omitempty"`
 	Upstream  []string   `json:"upstream,omitempty"`
 	Affected  []Affected `json:"affected"`
-}
-
-// affects reports whether v names p's version, or a range of v includes it.
-func (v *Vulnerability) affects(p Package) bool {
-	return slices.ContainsFunc(v.Affected, func(a Affected) bool {
-		return a.names(p) &&
-			(a.ranges(p.Version) || slices.ContainsFunc(a.Versions, func(version string) bool {
-				return canonical(version) == canonical(p.Version)
-			}))
-	})
 }
 
 // fixedAt returns the versions v's ranges say fix p's package, sorted as
@@ -595,12 +504,9 @@ type Affected struct {
 
 // Unranged returns those of a's Versions that none of its Ranges includes.
 func (a *Affected) Unranged() []string {
-	return slices.DeleteFunc(slices.Clone(a.Versions), a.ranges)
-}
-
-// ranges reports whether one of a's Ranges includes version.
-func (a *Affected) ranges(version string) bool {
-	return slices.ContainsFunc(a.Ranges, func(r Range) bool { return r.affects(version) })
+	return slices.DeleteFunc(slices.Clone(a.Versions), func(version string) bool {
+		return new(reading).ranges(a, version)
+	})
 }
 
 // names reports whether a names p's package.
@@ -637,41 +543,6 @@ func (e Event) FixedBy(release string) Event {
 	return Event{Fixed: release, Ends: e.Fixed}
 }
 
-// affects reports whether r includes version: the last event at or below it, in
-// version order, opened the range rather than closing it. A range osv.dev
-// orders by git commit, not by version, affects no version here.
-func (r *Range) affects(version string) bool {
-	if !r.versions() {
-		return false
-	}
-
-	v := canonical(version)
-	in := false
-	events := slices.Clone(r.Events)
-	slices.SortStableFunc(events, func(a, b Event) int {
-		return semver.Compare(canonical(a.version()), canonical(b.version()))
-	})
-
-	for _, e := range events {
-		switch {
-		case e.Introduced != "":
-			if e.Introduced == "0" || semver.Compare(v, canonical(e.Introduced)) >= 0 {
-				in = true
-			}
-		case e.Ends != "" || e.Fixed != "":
-			if semver.Compare(v, canonical(e.version())) >= 0 {
-				in = false
-			}
-		case e.LastAffected != "":
-			if semver.Compare(v, canonical(e.LastAffected)) > 0 {
-				in = false
-			}
-		}
-	}
-
-	return in
-}
-
 // versions reports whether r is a range of versions, not of commits.
 func (r *Range) versions() bool { return r.Type == "SEMVER" || r.Type == "ECOSYSTEM" }
 
@@ -692,11 +563,14 @@ func (e Event) version() string {
 	return e.Introduced + e.fix() + e.LastAffected
 }
 
+// start is what a record calls the start of all versions.
+const start = "0"
+
 // canonical returns version as a semantic version with its leading v, which
 // x/mod/semver compares, and "0" as v0.0.0-0, the lowest of all: a pseudo-version of a
 // module with no release, as v0.0.0-20190125091013-d26f9f9a57f3, is below v0.0.0.
 func canonical(version string) string {
-	if version == "0" {
+	if version == start {
 		return "v0.0.0-0"
 	}
 
