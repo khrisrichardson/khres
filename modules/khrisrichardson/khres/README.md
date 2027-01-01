@@ -37,6 +37,7 @@ packages need.
 | [`engine/declaration`](engine/declaration)                                           | Declares what a check or generator of this workspace's Dagger modules reads and writes: its Files, the outputs it writes whole or shares, and the parts of a shared file it owns                                                                                                                                                      | no       |
 | [`engine/declaration/declarationtest`](engine/declaration/declarationtest)           | Holds a kind of part of a file to the rules ownership rests on                                                                                                                                                                                                                                                                        | yes      |
 | [`engine/declaration/model`](engine/declaration/model)                               | Declares, with no Dagger in it, what a check or generator of this workspace's Dagger modules reads and writes: its Files, the outputs it writes whole or shares, and the parts of a shared file it owns                                                                                                                               | yes      |
+| [`engine/declaration/semantic`](engine/declaration/semantic)                         | Registers VersionField, the kind of part that owns a field of a YAML or JSON file whose value is a semantic version, so that a floor may raise it                                                                                                                                                                                     | no       |
 | [`engine/discovery`](engine/discovery)                                               | Finds what each stand-in a Files reads stands for                                                                                                                                                                                                                                                                                     | yes      |
 | [`engine/discovery/directory`](engine/discovery/directory)                           | Adapts the discovery package to Dagger, so the engine's model of discovery reads Dagger's trees without importing Dagger itself: Resolved reads the workspace through a Files with what each Discovery it reads finds in place of its stand-in, each Discovery reading Dagger's Directory through tree/directory                      | no       |
 | [`engine/discovery/discoverytest`](engine/discovery/discoverytest)                   | Holds a Discovery, a collection among them, to the rules a plan rests on                                                                                                                                                                                                                                                              | yes      |
@@ -229,6 +230,16 @@ own, with RegisterPart.
 It imports no Dagger SDK and no other package of this workspace, so what reads a
 declaration, such as the model of ownership and the planner, runs and is tested
 without Dagger.
+
+</details>
+
+<details><summary>engine/declaration/semantic</summary>
+
+Package semantic registers VersionField, the kind of part that owns a field of a
+YAML or JSON file whose value is a semantic version, so that a floor may raise
+it. It is apart from the declaration package, which every Dagger module that
+declares its files is built from, since only a module that calls it needs what
+compares versions.
 
 </details>
 

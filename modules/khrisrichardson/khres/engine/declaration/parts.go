@@ -15,7 +15,7 @@ import (
 //nolint:gochecknoinits // an owner registers its parts in init, as a database/sql driver does
 func init() {
 	for _, constructor := range []any{
-		Regions, LineCommentRegions, Field, Layout, TOMLKeys, Cleanup, Seed,
+		Regions, LineCommentRegions, Field, IntegerField, Layout, TOMLKeys, Cleanup, Seed,
 	} {
 		model.RegisterPart(constructor)
 	}
@@ -41,6 +41,18 @@ func LineCommentRegions(prefix string, names ...string) Part {
 // a block of several lines.
 func Field(keys ...string) Part {
 	return model.Field(keys...)
+}
+
+// IntegerField is Field for one whose value is an integer, which orders it, so a floor may
+// raise it. Its owner and each floor of it declare it alike.
+func IntegerField(keys ...string) Part {
+	return model.IntegerField(keys...)
+}
+
+// FieldKind returns a kind of part called name that owns a field as Field does, and whose values
+// order orders, as model.FieldKind does.
+func FieldKind(name string, order func(a, b string) (int, error)) *PartKind {
+	return model.FieldKind(name, order)
 }
 
 // Layout is everything of a file that no other output owns: what a formatter

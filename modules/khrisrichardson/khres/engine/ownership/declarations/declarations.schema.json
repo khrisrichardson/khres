@@ -89,7 +89,7 @@
                 "floor": {
                   "type": "boolean",
                   "default": false,
-                  "description": "Whether it may only raise a value of its part, which another output owns. The kind of the part must order its values."
+                  "description": "Whether it may only raise a value of its part, which another output owns. The kind of the part must order its values, as IntegerField does, and VersionField of the package engine/declaration/semantic."
                 }
               }
             },

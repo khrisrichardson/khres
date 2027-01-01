@@ -235,3 +235,28 @@ func TestFloorCheckOwn(t *testing.T) {
 		})
 	}
 }
+
+// Two floors of an ordered field leave it at the higher of their values, whichever runs first:
+// the one that would lower it is refused, so it must leave the value as it is.
+func TestFloorCheckField(t *testing.T) {
+	const file = "chart.yaml"
+
+	part := model.IntegerField("replicas")
+	output := model.Output{Kind: model.Shared, Paths: []string{file}, Part: part}
+	floor := output
+	floor.Floor = true
+
+	floors := []model.Output{floor}
+	others := map[string][]model.Output{ownerGen: {output}, otherGen: {floor}}
+	plain := map[string][]model.Output{ownerGen: {{
+		Kind: model.Shared, Paths: []string{file}, Part: model.Field("replicas"),
+	}}}
+
+	checkChanges(t, file, "name: a\nreplicas: 3\n", []change{
+		{"a floor raises it further", "name: a\nreplicas: 5\n", floors, others, true},
+		{"a floor leaves the other's", "name: a\nreplicas: 3\n", floors, others, true},
+		{"a floor lowers it to its own", "name: a\nreplicas: 2\n", floors, others, false},
+		{"a floor changes another field", "name: b\nreplicas: 5\n", floors, others, false},
+		{"its owner states no order", "name: a\nreplicas: 5\n", floors, plain, false},
+	})
+}

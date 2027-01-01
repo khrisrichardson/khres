@@ -337,10 +337,11 @@ var (
 	lineCommentRegions = &PartKind{
 		Name: "LineCommentRegions", Mask: maskLineCommentRegions, Owns: "region",
 	}
-	field    = &PartKind{Name: "Field", Mask: maskField, Owns: "field"}
-	layout   = &PartKind{Name: "Layout", Normalizes: true}
-	tomlKeys = &PartKind{Name: "TOMLKeys", Mask: maskTOMLKeys, Owns: "TOML key"}
-	cleanup  = &PartKind{
+	field        = &PartKind{Name: "Field", Mask: maskField, Owns: "field"}
+	integerField = FieldKind("IntegerField", orderIntegers)
+	layout       = &PartKind{Name: "Layout", Normalizes: true}
+	tomlKeys     = &PartKind{Name: "TOMLKeys", Mask: maskTOMLKeys, Owns: "TOML key"}
+	cleanup      = &PartKind{
 		Name:    "Cleanup",
 		Allows:  func(_, is bool) bool { return !is },
 		Allowed: "remove",
@@ -932,13 +933,14 @@ func (p Part) Order(name, a, b string) (int, error) {
 
 // Rises returns is, the values of p in a file after a floor's change, with
 // each that rose from was, in p's order, set back to its content in was, and
-// the names of those that rose. It fails for a value that changed but did not
-// rise. A floor's change raised values and did nothing else when what it
-// returns equals was.
+// the names of those that rose. Of several values by one name, such as a field
+// of each document of a file, the first of was is the first of is, and so on.
+// It fails for a value that changed but did not rise. A floor's change raised
+// values and did nothing else when what it returns equals was.
 func (p Part) Rises(was, is []Value) ([]Value, []string, error) {
-	before := map[string]string{}
+	before := map[string][]string{}
 	for _, v := range was {
-		before[v.Name] = v.Content
+		before[v.Name] = append(before[v.Name], v.Content)
 	}
 
 	kept := slices.Clone(is)
@@ -946,8 +948,15 @@ func (p Part) Rises(was, is []Value) ([]Value, []string, error) {
 	var rose []string
 
 	for i, v := range kept {
-		content, ok := before[v.Name]
-		if !ok || content == v.Content {
+		contents := before[v.Name]
+		if len(contents) == 0 {
+			continue
+		}
+
+		content := contents[0]
+		before[v.Name] = contents[1:]
+
+		if content == v.Content {
 			continue
 		}
 

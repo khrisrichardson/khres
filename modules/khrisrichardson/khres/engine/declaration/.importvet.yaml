@@ -2,9 +2,10 @@
 # what a check or generator declares it reads and writes, which every Dagger
 # module of this workspace imports, so a change to it regenerates every
 # module's code. It depends on no other code of this workspace than its model.
-# declarationtest, which tests import, is the one package beside them.
+# Beside them are declarationtest, which tests import, and semantic, which only
+# the modules that call it import: it imports this one, so this one can't.
 rules:
 - action: deny
   regexp: ^github\.com/khrisrichardson/khres/
 - action: allow
-  regexp: ^github\.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration(/(model|declarationtest))?$
+  regexp: ^github\.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration(/(model|declarationtest|semantic))?$
