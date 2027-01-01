@@ -51,8 +51,8 @@ type Control struct {
 	// reason planted and no other: the rule of what it finds, or text of why it
 	// could not run. A control that must end clean has none.
 	Says string
-	// Run runs the check on the planted input and returns its error. The check
-	// keeps a receipt with outcome.Record.
+	// Run runs the check on the planted input and returns its error, which must be nil
+	// only when the check ended clean. The check keeps a receipt with outcome.Record.
 	Run func(context.Context) error
 }
 
@@ -156,6 +156,15 @@ func (c *Control) misjudged(ctx context.Context) string {
 	}
 
 	ended := outcome.Of(run)
+
+	// Whoever runs the check sees its error, not its receipt.
+	switch {
+	case err == nil && ended != outcome.Clean:
+		return fmt.Sprintf("on %s it ended %q and returned no error, so it passes", c.Input, ended)
+	case err != nil && ended == outcome.Clean:
+		return fmt.Sprintf("on %s it ended %q and returned an error saying %q", c.Input, ended, err)
+	}
+
 	if ended == c.Want && c.said(run, err) {
 		return ""
 	}
