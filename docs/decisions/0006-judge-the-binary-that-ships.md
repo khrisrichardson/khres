@@ -30,6 +30,14 @@ that ships, read in process.
   pinned Wolfi package and GitHub release asset, are read with
   `govulncheck -mode binary`: each was built with whatever Go and dependencies
   its packager chose, and its symbol table shows what it can reach.
+- **Vulnerabilities in a release's archive are listed, and fail nothing.** A
+  Wolfi package or a release's plain binary that has one can be replaced by a
+  build of the workspace's own, so it fails. An archive comes whole from the
+  project that built it, and the one thing to do is to take its next release, so
+  a failure would ask for what nobody here can do. The form of the pin decides
+  which it is, and no list of names. An archive that could not be read, or whose
+  vulnerabilities could not be looked up, still fails the check: only what was
+  read is listed.
 - **Accepted findings expire.** A reachable vulnerability that no tagged release
   fixes yet may be accepted by an OpenVEX statement that the binary is
   `not_affected`, with why, in any OpenVEX document of the workspace, such as
@@ -55,6 +63,10 @@ that ships, read in process.
   `--include-crypto`. Their best case is coverage of call sites. The first needs
   a SonarQube server and a JVM and lists cryptography a binary cannot run; the
   second covers JavaScript, TypeScript and Java, not Go.
+- **A failure for an archive's vulnerabilities too**, each accepted by a
+  statement that names the archive's version. Its best case is that a person has
+  judged each one. Every new version would need dozens of statements with
+  nothing to decide, and those would be signed unread.
 - **An exceptions list without expiry.** Its best case is simplicity. Entries
   outlive their reasons, and the list becomes a place where findings go to be
   forgotten.
@@ -65,6 +77,9 @@ that ships, read in process.
   not call, and Go's FIPS 140-3 module links a self-test of each of its
   algorithms, so a CBOM can list more than runs, and govulncheck can report a
   vulnerability reachable through a path no input takes.
+- **A vulnerability in an archive can stay unnoticed.** The check passes with
+  it, and the list is in the check's receipt, which few people open when it
+  passes.
 - **Run-time choices have no symbol.** An AES key's size, the hash an HMAC uses
   and the cipher suites TLS negotiates are decided when it runs; the CBOM names
   the algorithm without them.
