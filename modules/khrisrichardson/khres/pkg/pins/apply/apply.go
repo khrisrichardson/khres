@@ -622,10 +622,13 @@ func versionOf(tag string) (name, version string) {
 func kind(p *marker.Pin) string {
 	scheme, _, _ := strings.Cut(p.Purl, "/")
 
-	if scheme != "pkg:github" {
-		return scheme + " pins, since no package registers what confirms a version " +
-			"of theirs at its source"
+	switch scheme {
+	case "pkg:github":
+		return "the pins of a GitHub release's file without its digest"
+	case "pkg:oci":
+		return "the pins of an image without its digest: write it after the tag, as @sha256:<digest>"
 	}
 
-	return "the pins of a GitHub release's file without its digest"
+	return scheme + " pins, since no package registers what confirms a version " +
+		"of theirs at its source"
 }

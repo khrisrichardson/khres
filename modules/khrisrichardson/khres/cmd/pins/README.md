@@ -41,6 +41,10 @@ unit of systemd, or a direct requirement of a `go.mod`.
 
 <!-- END checks -->
 
+To set it up in a repository of your own, follow
+[first steps and the weekly run](../../../../../docs/first-steps.md). This
+document has each part in full.
+
 ## Moving pins
 
 `lookup` finds the newest version each pin may move to and writes a report.
@@ -51,9 +55,9 @@ dagger call pins lookup report export --path report.json
 dagger call pins apply --report report.json changes export --path .
 ```
 
-A workspace states its settings in its `dagger.toml`. A GitHub token needs no
-permission, and saves the lookups from the 60 reads an hour that GitHub's API
-allows without one:
+A workspace states its settings in its `dagger.toml`. A lookup needs a GitHub
+token for the actions and releases it asks GitHub about. Without one it can't
+look those up, and ends as "could not run". The token needs no permission:
 
 ```toml
 [modules.pins.settings]

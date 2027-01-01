@@ -321,6 +321,9 @@ func (a *Asked) foundOf(i int, s *said) pinsreport.Found {
 	return f
 }
 
+// unasked is Renovate's reason to skip a package on GitHub when it has no token.
+const unasked = "github-token-required"
+
 // answered returns what Renovate's answer to question, one about pin i, says of it.
 func (a *Asked) answered(i int, s *said, question string) (pinsreport.Found, error) {
 	from, dep := &a.sources[i], s.deps[question]
@@ -337,6 +340,8 @@ func (a *Asked) answered(i int, s *said, question string) (pinsreport.Found, err
 		return pinsreport.Found{}, errors.New("no answer of Renovate's is about it")
 	case len(dep.Warnings) > 0:
 		return pinsreport.Found{}, unread(dep.Warnings[0].Message)
+	case dep.SkipReason == unasked:
+		return pinsreport.Found{}, errors.New("asked of GitHub only with a token, and there is none")
 	case dep.SkipReason != "":
 		return pinsreport.Found{}, unread("skipped by Renovate: " + dep.SkipReason)
 	case dep.CurrentValue != from.value || dep.CurrentDigest != from.digest:
