@@ -65,6 +65,10 @@ maintained, once a release carries both.
 - After a comment-only change to one module, a reconcile took 166s with the
   second change, against 214s without it: 67 of 69 scope generations were cache
   hits, against none, and generation's summed time fell to 79s.
+- With 88 modules, `generate --go-sdk` after an edit of a README that no module
+  reads took 17.7s and generated no scope again. Reading the files outside a
+  module from a directory below the root, where the engine adds every file of
+  that directory once `.gitignore` applies, it took 73.9s and generated 77.
 - dagger/go-sdk#122's reproduction rebuilds a module in 1.3s after an edit with
   the volumes, against 10.4s without.
 
