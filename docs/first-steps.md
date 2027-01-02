@@ -174,6 +174,10 @@ test "$outcome $required" = "clean clean"
   a version was refused. Only `clean` means that every pin was judged, which is
   what the last line asks. The pins that could be judged have moved by then, so
   the pull request is worth opening either way.
+- **Open it when the script fails, too.** The last two lines fail when a check
+  does, or when an outcome isn't `clean`, and a scheduled job usually skips what
+  follows a step that failed. Have yours open the pull request all the same, so
+  that whoever reviews it sees what moved and what failed.
 - **`held`** names each version that waits, and for what. That is no fault.
 - **Ask before writing.** A report fits the files it was made from. Once its
   changes are written, `apply` refuses it.
