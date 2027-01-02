@@ -13,7 +13,9 @@ package registry
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -33,7 +35,9 @@ type Kind struct {
 	// repository_url, and is looked up there.
 	Hosts []string
 	// Datasource is Renovate's name for the kind of registry, and Versioning for how the
-	// versions of its packages order, or empty for the one that the datasource has.
+	// versions of its packages order, or empty for the one that the datasource has. Kinds of
+	// one Type may share a datasource, as Alpine's and Wolfi's do: a rule that names it is for
+	// the packages of each, and one for those of a single kind names them too, by Every.
 	Datasource, Versioning string
 	// Address is where Renovate asks it, or empty for where the datasource does by itself.
 	Address string
@@ -74,6 +78,36 @@ const (
 	Npm   = "npm"
 	Crate = "crate"
 	Apk   = "apk"
+)
+
+// Renovate's names for where the pins of ways are looked up. Custom starts the name of each
+// datasource that Renovate has from its configuration.
+const (
+	Images         = "docker"
+	Modules        = "go"
+	GitHubTags     = "github-tags"
+	GitHubReleases = "github-releases"
+	GitTags        = "git-tags"
+	GitRefs        = "git-refs"
+	Custom         = "custom."
+)
+
+// datasources are those of ways, each with how the purl of a pin that it is for starts.
+var datasources = map[string]string{
+	Images: "pkg:oci", Modules: "pkg:golang", GitHubTags: "pkg:github", GitHubReleases: "pkg:github",
+	GitTags: "pkg:generic", GitRefs: "pkg:generic",
+}
+
+// elsewhere are the public hosts of those of ways that have one.
+var elsewhere = map[string][]string{
+	packageurl.TypeGithub: {"github.com"},
+	packageurl.TypeGolang: {hosts.GoProxy},
+}
+
+// ofPurl matches a type of purl, and ofHost a host, with a port or without, in lower case.
+var (
+	ofPurl = regexp.MustCompile(`^[a-z][a-z0-9.+-]*$`)
+	ofHost = regexp.MustCompile(`^[a-z0-9_.-]+(:\d+)?$`)
 )
 
 // osv.dev's names for them, as its own package has them too. That is not imported here, since
@@ -158,16 +192,22 @@ func check(k *Kind, others []Kind) error {
 // sound returns what is wrong with k by itself, or nil.
 func sound(k *Kind) error {
 	switch {
-	case k.Type == "" || k.Type != strings.ToLower(k.Type):
-		return errors.New("its type is no type of purl, in lower case")
+	case !ofPurl.MatchString(k.Type):
+		return fmt.Errorf("its type %q is no type of purl: write one of lower-case letters, digits, "+
+			"dots, pluses and dashes that starts with a letter, as pypi", k.Type)
 	case slices.Contains(ways, k.Type):
 		return errors.New("packages of that type are of no one kind of registry")
 	case slices.ContainsFunc(k.Hosts, isNoHost):
-		return errors.New("it wants each host of the registry in lower case, and no address")
+		return errors.New("it wants each host of the registry in lower case, and no address: " +
+			"write one as pypi.org")
 	case k.Datasource == "":
 		return errors.New("it names no datasource of Renovate's")
 	case k.Ecosystem != "" && len(k.Hosts) == 0:
 		return errors.New("osv.dev knows the packages of a public registry, and it has none")
+	}
+
+	if err := free(k); err != nil {
+		return err
 	}
 
 	// What Renovate is told to ask can't be a host that no one would know the registry by.
@@ -185,6 +225,31 @@ func sound(k *Kind) error {
 	return nil
 }
 
+// free returns why the datasource or a host of k is one that pins of ways are looked up by,
+// or nil. What names it, a rule or an alias, would be about those pins too.
+func free(k *Kind) error {
+	of, taken := datasources[k.Datasource]
+	if strings.HasPrefix(k.Datasource, Custom) {
+		of, taken = "pkg:"+packageurl.TypeGeneric, true
+	}
+
+	if taken {
+		return fmt.Errorf("its datasource %s is what pins of %s are looked up by: write the pins as "+
+			"those, or name the datasource that Renovate has for this kind alone", k.Datasource, of)
+	}
+
+	for _, way := range slices.Sorted(maps.Keys(elsewhere)) {
+		for _, host := range elsewhere[way] {
+			if slices.Contains(k.Hosts, host) {
+				return fmt.Errorf("its host %s is where pins of pkg:%s are looked up: write the pins as "+
+					"those, or name the host that only this registry has", host, way)
+			}
+		}
+	}
+
+	return nil
+}
+
 // apart returns why k can't be told from one of others, or nil.
 func apart(k *Kind, others []Kind) error {
 	for i := range others {
@@ -193,8 +258,8 @@ func apart(k *Kind, others []Kind) error {
 		switch {
 		case o.Type == k.Type && (o.Namespace == k.Namespace || o.Namespace == "" || k.Namespace == ""):
 			return fmt.Errorf("%s is registered already", o.packages())
-		case o.Datasource == k.Datasource:
-			// A rule names a kind of registry by its datasource alone.
+		case o.Datasource == k.Datasource && o.Type != k.Type:
+			// A rule for the one datasource would be about packages that have nothing in common.
 			return fmt.Errorf("its datasource %s is that of %s", k.Datasource, o.packages())
 		case slices.ContainsFunc(k.Hosts, func(h string) bool { return slices.Contains(o.Hosts, h) }):
 			return fmt.Errorf("a host of it is one of %s", o.packages())
@@ -206,7 +271,7 @@ func apart(k *Kind, others []Kind) error {
 
 // isNoHost reports whether host is not a host alone, in lower case.
 func isNoHost(host string) bool {
-	return host == "" || host != strings.ToLower(host) || strings.ContainsAny(host, "/@?# ")
+	return !ofHost.MatchString(host)
 }
 
 // Of returns the kind of registry that the package of purl is of, whatever registry purl
@@ -231,6 +296,17 @@ func For(kind, namespace string) (Kind, bool) {
 	return Kind{}, false
 }
 
+// PublicHosts returns the hosts of the public registry of the purls of a type and a
+// namespace, or none when they have no such registry. Those of GitHub and of Go modules, of
+// which no kind is registered, are among them.
+func PublicHosts(kind, namespace string) []string {
+	if k, ok := For(kind, namespace); ok {
+		return k.Hosts
+	}
+
+	return elsewhere[kind]
+}
+
 // Has reports whether the registry of a package of that type of purl is registered. It may be
 // of a type that the specification of purl only proposes, as helm.
 func Has(kind string) bool {
@@ -243,24 +319,29 @@ func Has(kind string) bool {
 	return false
 }
 
-// ByDatasource returns the kind of registry that Renovate calls datasource, and false when none
-// registered is.
-func ByDatasource(datasource string) (Kind, bool) {
+// ByDatasource returns the kinds of registry that Renovate calls datasource, in the order
+// they were registered.
+func ByDatasource(datasource string) []Kind {
+	var out []Kind
+
 	for i := range kinds {
 		if kinds[i].Datasource == datasource {
-			return kinds[i], true
+			out = append(out, kinds[i])
 		}
 	}
 
-	return Kind{}, false
+	return out
 }
 
-// Datasources returns Renovate's names for the kinds of registry, in the order they were
-// registered.
+// Datasources returns Renovate's names for the kinds of registry, each once, in the order
+// they were registered.
 func Datasources() []string {
-	out := make([]string, len(kinds))
+	var out []string
+
 	for i := range kinds {
-		out[i] = kinds[i].Datasource
+		if of := kinds[i].Datasource; !slices.Contains(out, of) {
+			out = append(out, of)
+		}
 	}
 
 	return out
@@ -303,6 +384,10 @@ func (k *Kind) Mirror(written string) (address string, ok bool) {
 // Written returns address, that of a registry of this kind with no slash at its end, as
 // Renovate reads it.
 func (k *Kind) Written(address string) string { return k.Before + address + k.After }
+
+// Every returns the pattern that the purl of each package of k matches and that of no other
+// kind does, as pkg:apk/wolfi/**.
+func (k *Kind) Every() string { return k.packages() + "/**" }
 
 // packages returns the start of the purls of k's packages, as pkg:apk/wolfi.
 func (k *Kind) packages() string {

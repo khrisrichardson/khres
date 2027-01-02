@@ -610,6 +610,10 @@ could not run.
 - A rule has one datasource and one address, in the form shown, which is
   Renovate's. For Wolfi, every architecture is read below that address, though
   it names one.
+- Two distributions may share a format of package, and so a datasource, once a
+  Go package registers the second. A rule that names a registry then says whose
+  packages it is for, as `matchDepNames: ["pkg:apk/wolfi/**"]`. Any other rule
+  with that datasource is for both, unless `matchDepNames` narrows it.
 - `matchDepNames` narrows a rule to some npm packages or crates, as
   `pkg:npm/@team/**`, and the last rule that matches a package counts. Wolfi's
   packages are in one index, so a rule for them is for all. `matchFileNames` and

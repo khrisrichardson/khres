@@ -83,6 +83,12 @@ func TestPolicy_RegistryFor(t *testing.T) {
 		}
 	}
 
+	// A program that knows a second kind of this datasource wants the name, so others take it.
+	named := read(t, from+ofApk+atApk+"  matchDepNames: ['pkg:apk/wolfi/**']\n")
+	if got, _ := named.RegistryFor("pkg:apk/wolfi/git"); got != apkMirror {
+		t.Errorf("RegistryFor by the name of every package = %q; want %q", got, apkMirror)
+	}
+
 	if got, ok := policy.RegistryFor(t.Context(), npmTool); ok {
 		t.Errorf("RegistryFor of a context with no policy = %q", got)
 	}

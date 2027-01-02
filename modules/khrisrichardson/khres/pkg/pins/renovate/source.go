@@ -39,11 +39,12 @@ type source struct {
 }
 
 // images is the datasource of the images of a registry, npm that of npm packages, and modules
-// that of Go modules.
+// that of Go modules. archives is the one that the configuration has for an archive.
 const (
-	images  = "docker"
-	npm     = "npm"
-	modules = "go"
+	images   = registry.Images
+	npm      = registry.Npm
+	modules  = registry.Modules
+	archives = registry.Custom + newestDatasource
 )
 
 // sourceOf returns where p is looked up, and why nowhere when it is. That is never at another
@@ -270,7 +271,7 @@ func archiveSource(p *Pin, address string) (source, error) {
 	}
 
 	return source{
-		registry: at.Host, datasource: "custom." + newestDatasource, name: path.Base(at.Path),
+		registry: at.Host, datasource: archives, name: path.Base(at.Path),
 		value: p.Version, url: at.ResolveReference(&url.URL{Path: newestFile}).String(),
 		undated: true,
 	}, nil
@@ -282,8 +283,8 @@ var digits = regexp.MustCompile(`\d`)
 // gitRefs is the datasource of the branches and tags of any Git repository, and gitTags
 // that of its tags alone, which orders them. Git says of neither when it was made.
 const (
-	gitRefs = "git-refs"
-	gitTags = "git-tags"
+	gitRefs = registry.GitRefs
+	gitTags = registry.GitTags
 )
 
 // gitSource returns where p, a pin of the Git repository at address on a host other than
@@ -315,13 +316,13 @@ func gitSource(p *Pin, address string) (source, error) {
 // its releases for a file of one, and its tags or its branches for any other.
 func gitHubSource(p *Pin, name string, file bool) (source, error) {
 	s := source{
-		registry: "github.com", datasource: "github-tags", name: name,
+		registry: "github.com", datasource: registry.GitHubTags, name: name,
 		value: p.Version, versioning: versioningOf(p.Version),
 	}
 
 	switch commit, tagged := p.TagCommit(); {
 	case file:
-		s.datasource = "github-releases"
+		s.datasource = registry.GitHubReleases
 	case tagged:
 		s.digest = commit
 

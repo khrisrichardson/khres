@@ -24,8 +24,6 @@ var (
 	errAnyDay = errors.New("registryUrls holds on any day: leave matchJsonata out")
 	errOwn    = errors.New("registryUrls is for packages of the public registry: name them in " +
 		"matchDepNames with no ? and what follows")
-	errOneIndex = errors.New("registryUrls holds for every package of a registry whose one " +
-		"index has them all: leave matchDepNames out")
 )
 
 // RegistryFor returns the address of the registry that p has the package of purl read from in
@@ -100,18 +98,49 @@ func (r *Rule) registry() (string, error) {
 		return "", fmt.Errorf("registryUrls: %w", errLogin)
 	}
 
-	kind, ok := registry.ByDatasource(of)
-	if !ok {
-		return "", errDatasource(of)
+	kind, err := r.kind()
+	if err != nil {
+		return "", err
 	}
 
-	address, ok = kind.Mirror(address)
+	address, ok := kind.Mirror(address)
 	if !ok || !isWeb(address) || strings.ContainsAny(address, "{}$ ") {
 		return "", fmt.Errorf("registryUrls has no address of the form that %s wants, as %s",
 			of, kind.Example)
 	}
 
 	return address, nil
+}
+
+// kind returns the one kind of registry that r, which has one datasource, is for. Where
+// several have that datasource, it is the one whose packages are all that r names.
+func (r *Rule) kind() (registry.Kind, error) {
+	of := r.MatchDatasources[0]
+
+	all := registry.ByDatasource(of)
+	if len(all) == 0 {
+		return registry.Kind{}, errDatasource(of)
+	}
+
+	if len(all) == 1 {
+		return all[0], nil
+	}
+
+	patterns := make([]string, len(all))
+
+	for i := range all {
+		patterns[i] = all[i].Every()
+		start := strings.TrimSuffix(patterns[i], "**")
+
+		other := func(name string) bool { return !strings.HasPrefix(name, start) }
+		if len(r.MatchDepNames) > 0 && !slices.ContainsFunc(r.MatchDepNames, other) {
+			return all[i], nil
+		}
+	}
+
+	return registry.Kind{}, fmt.Errorf("registryUrls is for one registry, and %s is the datasource "+
+		"of several: name the packages of one in matchDepNames, as %s", of,
+		strings.Join(patterns, " or "))
 }
 
 // errDatasource returns why of is no kind of registry that a rule can name.
@@ -124,7 +153,7 @@ func errDatasource(of string) error {
 // or nil.
 func (r *Rule) checkRegistry() error {
 	for _, of := range r.MatchDatasources {
-		if _, ok := registry.ByDatasource(of); !ok {
+		if len(registry.ByDatasource(of)) == 0 {
 			return errDatasource(of)
 		}
 	}
@@ -137,7 +166,12 @@ func (r *Rule) checkRegistry() error {
 		return err
 	}
 
-	kind, _ := registry.ByDatasource(r.MatchDatasources[0])
+	kind, err := r.kind()
+	if err != nil {
+		return err
+	}
+
+	every := []string{kind.Every()}
 
 	switch {
 	case len(kind.Hosts) == 0:
@@ -146,8 +180,9 @@ func (r *Rule) checkRegistry() error {
 		return errAnyFile
 	case r.MatchJsonata != nil:
 		return errAnyDay
-	case kind.Whole && len(r.MatchDepNames) > 0:
-		return errOneIndex
+	case kind.Whole && len(r.MatchDepNames) > 0 && !slices.Equal(r.MatchDepNames, every):
+		return fmt.Errorf("registryUrls holds for every package of a registry whose one index has "+
+			"them all: leave matchDepNames out, or have it name %s alone", every[0])
 	case slices.ContainsFunc(r.MatchDepNames, func(n string) bool { return strings.Contains(n, "?") }):
 		return errOwn
 	}
