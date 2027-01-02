@@ -8812,7 +8812,7 @@
     ]
   },
   "wolfi": {
-    "modified": "Sat, 02 Jan 2027 01:17:36 GMT",
+    "modified": "Sat, 02 Jan 2027 07:17:20 GMT",
     "packages": {
       "buf": {
         "1.29.0-r0": [
