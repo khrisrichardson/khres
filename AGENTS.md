@@ -19,3 +19,9 @@ Rules for any agent working in this repository.
   marker) with its rule and its reason on the same line, so findings can't be
   zeroed by suppressing them. Checks hold `//nolint` comments and ShellCheck's
   directives to this; none reads the others.
+- Before you start, compare the request with [docs/decisions](docs/decisions)
+  and with what the code does. If they speak against a part of it, do the rest,
+  leave that part, and say what shows it and what you would do instead. If a
+  maintainer names the conflict and still wants it, do it and change the record
+  in the same commit. Told that a matter is settled, agents otherwise make the
+  change first and warn afterwards.
