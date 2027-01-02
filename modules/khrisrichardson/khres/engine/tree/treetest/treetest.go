@@ -42,6 +42,9 @@ const (
 	nestedEdit  = "a/edit.txt"
 	braced      = "{a}/edit.txt"
 	slug        = "[a]/edit.txt"
+
+	// keptFile holds two lines that are alike.
+	keptFile = "keep.txt"
 )
 
 // goModLines, nestedGoModLines and sourceLines are what goMod, nestedGoMod
@@ -57,12 +60,12 @@ var (
 	from = map[string]string{
 		goMod: goModLines, nestedGoMod: nestedGoModLines, source: sourceLines,
 		nestedEdit: "2", braced: "2", slug: "2",
-		"keep.txt": "1", edited: "1", goneFile: "1", goneDeeper: "1", "m/x.go": "1",
+		keptFile: "1\n1", edited: "1", goneFile: "1", goneDeeper: "1", "m/x.go": "1",
 	}
 	to = map[string]string{
 		goMod: goModLines, nestedGoMod: nestedGoModLines, source: sourceLines,
 		nestedEdit: "2", braced: "2", slug: "2",
-		"keep.txt": "1", edited: "2", added: "1", "m/x.go": "1",
+		keptFile: "1\n1", edited: "2", added: "1", "m/x.go": "1",
 		generated: "1", beside: "1",
 	}
 )
@@ -152,6 +155,10 @@ func (j *judge) search(ctx context.Context, after tree.Tree) {
 		{"^module ", []string{"**/go.mod"}, []tree.Match{
 			{File: nestedGoMod, Lines: nestedGoModLines}, {File: goMod, Lines: goModLines},
 		}},
+		// Two lines of a file are two matches, in one file.
+		{"^1", []string{keptFile}, []tree.Match{
+			{File: keptFile, Lines: "1\n"}, {File: keptFile, Lines: "1\n"},
+		}},
 		{"b$", nil, []tree.Match{{File: source, Lines: sourceLines}}},
 		{two, []string{"*.txt"}, []tree.Match{{File: edited, Lines: "2\n"}}},
 		{"^x", nil, nil},
@@ -177,7 +184,20 @@ func (j *judge) search(ctx context.Context, after tree.Tree) {
 		if err != nil || !slices.Equal(got, c.want) {
 			j.wrongf("Search(%q, %q) = %v, %v; want %v", c.pattern, c.globs, got, err, c.want)
 		}
+
+		j.equal(fmt.Sprintf("Holding(%q, %q)", c.pattern, c.globs), filesOf(c.want))(
+			tree.Holding(ctx, after, c.pattern, c.globs))
 	}
+}
+
+// filesOf returns the files that matches, which are sorted, are in, each once.
+func filesOf(matches []tree.Match) []string {
+	files := make([]string, len(matches))
+	for i, m := range matches {
+		files[i] = m.File
+	}
+
+	return slices.Compact(files)
 }
 
 // twos returns a match of the line "2" in each of files.

@@ -30,21 +30,12 @@ const embedDirective = "//go:embed"
 // A pattern may name a directory, which embeds what it holds, so each is
 // given as itself and as everything below it.
 func Embedded(ctx context.Context, source tree.Tree) ([]string, error) {
-	matches, err := source.Search(
-		ctx, regexp.QuoteMeta(embedDirective), []string{GoSources},
+	files, err := tree.Holding(
+		ctx, source, regexp.QuoteMeta(embedDirective), []string{GoSources},
 	)
 	if err != nil {
 		return nil, fmt.Errorf("find %s: %w", embedDirective, err)
 	}
-
-	// A file is read once, however many of its lines match: the matches come
-	// sorted by file.
-	files := make([]string, 0, len(matches))
-	for _, m := range matches {
-		files = append(files, m.File)
-	}
-
-	files = slices.Compact(files)
 
 	var (
 		mu   sync.Mutex
