@@ -414,6 +414,9 @@ func TestAsked_Found(t *testing.T) {
 		"skipped": {
 			rules: anyVersion, within: `{"skipReason":"invalid-value"}`, why: "invalid-value",
 		},
+		"on GitHub with no token": {
+			rules: anyVersion, within: `{"skipReason":"github-token-required"}`, why: "only with a token",
+		},
 		"read at another version": {
 			rules: anyVersion, within: `{"currentValue":"5.0.3"}`, why: `"5.0.3"`,
 		},
