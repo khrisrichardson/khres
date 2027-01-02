@@ -7,7 +7,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"path"
+	"slices"
 	"strings"
 	"sync"
 
@@ -19,6 +21,7 @@ import (
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/module"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
 	attributesdirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/git/attributes/directory"
+	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 
 	"dagger/go-validate/internal/dagger"
@@ -26,10 +29,13 @@ import (
 )
 
 // directivesFiles is what Directives reads: each go.mod and go.sum, which go
-// list reads a module's graph from, and .gitattributes, which says which are
-// generated.
+// list reads a module's graph from; the Go files, whose packages say what
+// another repository can import; and .gitattributes, which says which go.mod
+// is generated.
 var directivesFiles = declaration.Files{
-	Inputs: []string{module.GoMods, module.GoSums, declaration.AttributesFiles},
+	Inputs: []string{
+		module.GoMods, module.GoSums, module.GoSources, declaration.AttributesFiles,
+	},
 }
 
 // graphFormat is what go list -m prints of each module of a graph but the main
@@ -41,13 +47,16 @@ const goCommand = "go"
 
 // Directives fails when a Go module's go directive is not the one its kind calls for.
 //
-// A library module, one another module of the workspace requires, names its
-// floor: the higher of the oldest supported Go release, while the pinned
-// toolchain is the newest, and the highest go directive of its graph, as go
-// list -m reads it. A failure names the module whose go directive sets the
-// floor. Every other module names the pinned toolchain's version.
+// A library module is one that another module of the workspace requires, or one with no
+// program that has a package another repository can import. It names its floor: the
+// higher of the oldest supported Go release, while the pinned toolchain is the newest,
+// and the highest go directive of its graph, as go list -m reads it. A failure names
+// the module whose go directive sets the floor. Every other module names the pinned
+// toolchain's version.
 // Its receipt examines each hand-written go.mod, and finds each go directive
-// its kind does not call for, at its line, or at the go.mod that has none.
+// its kind does not call for, at its line, or at the go.mod that has none. A note
+// names each module that counts as no library, since it has a program, though
+// another repository can import packages of it.
 // +check
 func (v *GoValidate) Directives(ctx context.Context, ws *dagger.Workspace) error {
 	run := v.directivesRun(ctx, ws, directivesFiles)
@@ -115,13 +124,14 @@ func directives(
 		mods[path.Dir(file)] = []byte(contents)
 	}
 
-	libraries, err := directive.Libraries(mods)
+	repository, err := directive.Read(ctx, treedirectory.Tree{Directory: src}, mods)
 	if err != nil {
 		return err
 	}
 
-	if len(libraries) == 0 {
-		return errors.New("no go.mod is required by another, so no library module was checked")
+	libraries, err := repository.Libraries()
+	if err != nil {
+		return err
 	}
 
 	toolchain, err := toolchainRelease(ctx, g)
@@ -134,15 +144,28 @@ func directives(
 		return err
 	}
 
-	violations, err := directive.Check(mods, toolchain, graphs)
+	violations, err := repository.Check(toolchain, graphs)
 	if err != nil {
 		return err
 	}
 
 	outcome.Reported(run, outcome.KindFile, files...)
 	judge(run, "go-directive-differs", misdirected(mods, violations))
+	notePrograms(run, repository.Programs)
 
 	return nil
+}
+
+// notePrograms adds a note to run of each module of programs, by its directory, of which
+// another repository can import that many packages.
+func notePrograms(run *sarif.Run, programs map[string]int) {
+	for _, dir := range slices.Sorted(maps.Keys(programs)) {
+		run.Invocations[0].AddToolExecutionNotification(sarif.NewNotification().WithLevel("note").
+			WithDescriptor(sarif.NewReportingDescriptorReference().WithID("program-with-packages")).
+			WithMessage(sarif.NewTextMessage(fmt.Sprintf("%s counts as a program, so its go "+
+				"directive is the pinned toolchain's, though another repository can import %d of "+
+				"its packages", path.Join(dir, goMod), programs[dir]))))
+	}
 }
 
 // toolchainRelease returns the release of g's Go toolchain, such as 1.27.5.

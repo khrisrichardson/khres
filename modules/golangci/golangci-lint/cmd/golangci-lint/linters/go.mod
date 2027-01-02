@@ -1,6 +1,6 @@
 module github.com/khrisrichardson/khres/modules/golangci/golangci-lint/cmd/golangci-lint/linters
 
-go 1.27.5
+go 1.26.0
 
 require (
 	github.com/golangci/plugin-module-register v0.1.2

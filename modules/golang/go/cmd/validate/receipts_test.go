@@ -5,6 +5,7 @@ package main
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/khrisrichardson/khres/modules/golang/go/pkg/directive"
@@ -74,5 +75,21 @@ func TestMisdirected(t *testing.T) {
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("misdirected() = %v, want %v", got, want)
+	}
+}
+
+// notePrograms notes each program that has packages another repository can import.
+func TestNotePrograms(t *testing.T) {
+	run := outcome.NewRun("go-validate directives", "v0.0.0")
+	notePrograms(run, map[string]int{".": 2, "a": 1})
+
+	var got []string
+	for _, n := range run.Invocations[0].ToolExecutionNotifications {
+		got = append(got, *n.Message.Text)
+	}
+
+	if len(got) != 2 || !strings.HasPrefix(got[0], "go.mod counts as a program") ||
+		!strings.Contains(got[1], "import 1 of its packages") {
+		t.Errorf("notes = %q, want one of each module", got)
 	}
 }
