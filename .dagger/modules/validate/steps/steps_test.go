@@ -136,7 +136,8 @@ func TestRepository(t *testing.T) {
 	}
 
 	pinned := steps.Pinned(files)
-	if len(pinned) != len(files)-2 || pinned["go.mod"] == "" || pinned["main.go"] != "" {
+	if len(pinned) != len(files)-4 || pinned["go.mod"] == "" || pinned["words/go.mod"] == "" ||
+		pinned["main.go"] != "" {
 		t.Errorf("%d of %d files have a pin: %v", len(pinned), len(files), pinned)
 	}
 }
