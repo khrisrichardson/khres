@@ -1,0 +1,37 @@
+SPDX-FileCopyrightText: 2026 Khris Richardson
+SPDX-License-Identifier: Apache-2.0
+
+A repository before the first step of docs/first-steps.md. Each of its pins is years old,
+so that the steps have something to move.
+-- .github/workflows/check.yaml --
+name: check
+on: [push]
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # pin: pkg:github/actions/checkout
+-- compose.yaml --
+image: docker.io/library/nginx:1.27.3@sha256:bc2f6a7c8ddbccf55bdb19659ce3b0a92ca6559e86d42677a5a02ef6bda2fcef # pin: pkg:oci/nginx?repository_url=docker.io/library/nginx
+-- go.mod --
+module example.com/first
+
+go 1.26.0
+
+require golang.org/x/text v0.3.0
+-- go.sum --
+golang.org/x/text v0.3.0 h1:g61tztE5qeGQ89tm6NTjjM9VPIm088od1l6aSorWRWg=
+golang.org/x/text v0.3.0/go.mod h1:NqM8EUOU14njkJ3fqMW+pc6Ldnwhi/IjpwHt7yyuwOQ=
+-- main.go --
+// Command first prints a language.
+package main
+
+import (
+	"fmt"
+
+	"golang.org/x/text/language"
+)
+
+func main() { fmt.Println(language.English) }
+-- tools.yaml --
+prettier: 3.3.0 # pin: pkg:npm/prettier
