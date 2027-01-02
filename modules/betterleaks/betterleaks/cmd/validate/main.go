@@ -338,11 +338,9 @@ func scan(
 }
 
 // examine runs betterleaks with args on src, which examines examined, and
-// returns its receipt, and why it could not run, if it could not: 0 is clean,
-// findingsExitCode is the findings of its report, and any other status
-// could not run, with what it printed on stderr as the reason. It passes the
-// first of configs src has as betterleaks's --config, and none when src has
-// neither.
+// returns its receipt, and why it could not run, if it could not, as judged says.
+// It passes the first of configs src has as betterleaks's --config, and none when
+// src has neither.
 func examine(
 	ctx context.Context, src source, args []string, kind outcome.Kind, examined []string,
 ) (*sarif.Run, error) {
@@ -359,7 +357,7 @@ func examine(
 
 	invocation := run.Invocations[0]
 
-	config, err := configOf(ctx, src.Directory)
+	config, err := configOf(func(name string) (bool, error) { return src.Exists(ctx, name) })
 	if err != nil {
 		return run, err
 	}
@@ -380,23 +378,18 @@ func examine(
 
 	invocation.WithExitCode(code)
 
-	if code != 0 && code != findingsExitCode {
-		stderr, _ := ran.Stderr(ctx)
-
-		return run, fmt.Errorf("betterleaks exited %d: %s", code, stderr)
-	}
-
 	stdout, err := ran.Stdout(ctx)
 	if err != nil {
 		return run, err
 	}
 
-	if run.Results, err = results(stdout); err != nil {
+	stderr, err := ran.Stderr(ctx)
+	if err != nil {
 		return run, err
 	}
 
-	if (code == findingsExitCode) != (len(run.Results) > 0) {
-		return run, fmt.Errorf("betterleaks exited %d with %d findings", code, len(run.Results))
+	if run.Results, err = judged(code, stdout, stderr); err != nil {
+		return run, err
 	}
 
 	invocation.WithExecutionSuccessful(true)
@@ -404,12 +397,12 @@ func examine(
 	return run, nil
 }
 
-// configOf returns the --config flag naming the first of configs src has, or
-// none when it has neither. betterleaks looks for neither itself, so the flag names
+// configOf returns the --config flag naming the first of configs that has reports
+// there is, or none when there is neither. betterleaks looks for neither itself, so the flag names
 // it.
-func configOf(ctx context.Context, src *core.Directory) ([]string, error) {
+func configOf(has func(name string) (bool, error)) ([]string, error) {
 	for _, c := range configs {
-		found, err := src.Exists(ctx, c)
+		found, err := has(c)
 		if err != nil {
 			return nil, err
 		}

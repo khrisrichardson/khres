@@ -87,6 +87,27 @@ func results(contents string) ([]*sarif.Result, error) {
 	return found, nil
 }
 
+// judged returns what betterleaks found when it exited with code and printed stdout and
+// stderr: nothing when code is 0, and the findings of its report when it is
+// findingsExitCode. Any other status could not run, with stderr as the reason, and so could
+// one that its report does not agree with.
+func judged(code int, stdout, stderr string) ([]*sarif.Result, error) {
+	if code != 0 && code != findingsExitCode {
+		return nil, fmt.Errorf("betterleaks exited %d: %s", code, stderr)
+	}
+
+	found, err := results(stdout)
+	if err != nil {
+		return nil, err
+	}
+
+	if (code == findingsExitCode) != (len(found) > 0) {
+		return nil, fmt.Errorf("betterleaks exited %d with %d findings", code, len(found))
+	}
+
+	return found, nil
+}
+
 // result returns f as a result of a receipt, at its file and lines, with the commit it
 // is in, if any, in its message. The file is named from the workspace's root, where
 // betterleaks puts ./ before it.
