@@ -32,13 +32,13 @@ func commitJobs(t *testing.T, plan string) []testJob {
 	return jobs
 }
 
-// The checks that read the Git history run in one job, which restores what
-// every module of theirs skips and keeps nothing; a module left with nothing
+// The checks that read the Git history run in one job, which skips what
+// every module of theirs skips, and restores and keeps caches of its own; a module left with nothing
 // has no job, and one with other checks keeps them.
 func TestCommits(t *testing.T) {
 	jobs := commitJobs(t, `[
-		{"job":"conform","checks":["conform/commits"],"collections":[],"skip":["a","b"]},
-		{"job":"grammar","checks":["grammar/commits","grammar/files"],"collections":[],"skip":["b","c"]},
+		{"job":"conform","checks":["conform/commits"],"collections":[],"skip":["a","b"],"keep":["d","c"]},
+		{"job":"grammar","checks":["grammar/commits","grammar/files"],"collections":[],"skip":["b","c"],"keep":["d"]},
 		{"job":"lint","checks":["lint/files"],"collections":[],"skip":["a"]}]`)
 
 	if len(jobs) != 3 {
@@ -57,7 +57,8 @@ func TestCommits(t *testing.T) {
 
 	j := jobs[2]
 	if j.Job != commitsJob || !slices.Equal(j.Checks, moved) ||
-		!slices.Equal(j.Skip, []string{"b"}) || j.Saver != "" || len(j.Restore) != 0 {
+		!slices.Equal(j.Skip, []string{"b"}) || !slices.Equal(j.Keep, []string{"c", "d"}) ||
+		j.Saver != commitsJob || !slices.Equal(j.Restore, []string{commitsJob}) {
 		t.Errorf("the commits job = %+v", j)
 	}
 }
