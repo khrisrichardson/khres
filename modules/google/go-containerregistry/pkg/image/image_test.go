@@ -60,6 +60,8 @@ func TestSplitSetterKeepsTheImageWhole(t *testing.T) {
 		local + "?name:tag":                   {local, "?name:tag"},
 		"docker.io/alpine?semver/major.minor": {"docker.io/alpine", "?semver/major.minor"},
 		"registry.k8s.io/pause:tag":           {"registry.k8s.io/pause", ":tag"},
+		// A suffix alone is of no image.
+		image.SuffixNameTag: {"", image.SuffixNameTag},
 	} {
 		name, suffix := image.SplitSetter(setter)
 		if name != want[0] || suffix != want[1] {

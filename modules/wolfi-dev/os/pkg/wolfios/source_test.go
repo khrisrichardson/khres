@@ -44,6 +44,8 @@ func TestSourceCommit(t *testing.T) {
 		"another's":           sbom(source("example/widgets", first)),
 		"two commits":         sbom(built, source(repo, second)),
 		"a tag, not a commit": sbom(source(repo, "refs/tags/v1.2.3")),
+		"a short commit":      sbom(source(repo, first[:12])),
+		"a tag as long":       sbom(source(repo, strings.Repeat("v1", 20))),
 	} {
 		_, err := wolfios.SourceCommit(contents, repo)
 		if !errors.Is(err, wolfios.ErrNoSource) {

@@ -46,6 +46,8 @@ Registry-1.Docker.IO/alpine = docker.io/library/alpine
 INDEX.DOCKER.IO/alpine = docker.io/library/alpine
 DOCKER.IO/alpine:3.19 = docker.io/library/alpine
 alpine = docker.io/library/alpine
+localhost = docker.io/library/localhost
+siderolabs/kubelet:v1.34.1 = docker.io/siderolabs/kubelet
 GHCR.IO/siderolabs/kubelet@DIGEST = ghcr.io/siderolabs/kubelet
 GHCR.IO/siderolabs/kubelet:v1.34.1@DIGEST = ghcr.io/siderolabs/kubelet
 LOCALHOST:5000/foo = localhost:5000/foo
@@ -124,10 +126,16 @@ func TestRepositoryAsTalos(t *testing.T) {
 	}
 }
 
-// A pattern is matched as Talos matches it. The two added here are of a port that
-// is all zeros, and of a colon with no port.
+// A pattern is matched as Talos matches it. Those added here are of a port that is all
+// zeros, of a colon with no port, of a port with a nine, and of what is no port for a letter
+// or a glob in it, whose zeros stay.
 func TestNormalizePattern(t *testing.T) {
-	const added = "registry:00/* = registry:0/*\nregistry:/* = registry:/*"
+	const added = `registry:00/* = registry:0/*
+registry:/* = registry:/*
+registry:09/* = registry:9/*
+registry:0x/* = registry:0x/*
+registry.k8s.io:04* = registry.k8s.io:04*`
+
 	for _, p := range pairs(t, patterns+added) {
 		got := normalizePattern(p[0])
 		if got != p[1] {
