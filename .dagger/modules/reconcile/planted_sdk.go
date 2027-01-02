@@ -177,8 +177,13 @@ func (p plantedReconcile) run(ctx context.Context) error {
 }
 
 // reconciledControls returns the controls of a reconcile, on Go modules in a workspace
-// with the SDK config records.
+// with the SDK config records. There are none when it records no such SDK: then it generates no
+// module's code, and a reconcile has none to leave out.
 func reconciledControls(config string) []control.Control {
+	if sdks, err := daggertoml.SDKModules(config); err == nil && sdks[goSDK] == "" {
+		return nil
+	}
+
 	// The same module is out of date in both, and the change is to another.
 	missed := plantedReconcile{
 		config:  config,
