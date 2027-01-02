@@ -113,11 +113,12 @@ change.
 
 <!-- BEGIN library -->
 
-| Package                  | What it does                                                                                                                                    | Plain Go |
-| :----------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
-| [`pkg/crate`](pkg/crate) | Names a crate of crates.io: its page, its file in the index and each version's download                                                         | yes      |
-| [`pkg/lock`](pkg/lock)   | Reads which crates the Cargo.lock published in a crate locks, each at the one version that cargo install --locked builds the crate with         | yes      |
-| [`pkg/pins`](pkg/pins)   | Registers how the version a crate is pinned at is looked up, so a program that moves pins asks the crates.io index when it imports this package | no       |
+| Package                            | What it does                                                                                                                                               | Plain Go |
+| :--------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------- | :------- |
+| [`pkg/crate`](pkg/crate)           | Names a crate of crates.io: its page, its file in the index and each version's download                                                                    | yes      |
+| [`pkg/lock`](pkg/lock)             | Reads which crates the Cargo.lock published in a crate locks, each at the one version that cargo install --locked builds the crate with                    | yes      |
+| [`pkg/pins`](pkg/pins)             | Registers how the version a crate is pinned at is looked up, so a program that moves pins asks the crates.io index when it imports this package            | no       |
+| [`pkg/pins/order`](pkg/pins/order) | Registers the order of the versions of crates, which are semantic ones, so a program that holds a floor to rises has it when it imports this package alone | no       |
 
 <details><summary>go get modules/rust-lang/cargo</summary>
 
