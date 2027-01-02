@@ -4,8 +4,8 @@
 // Package registry says what kind of registry the packages of each type of purl are of: which
 // is the public one, and how Renovate looks a package up there or in another of the kind.
 //
-// npm's, crates.io and Wolfi's are registered here. A package that pins what another
-// registry has, such as PyPI's, registers it with Register in its init, so a program that
+// npm's, crates.io, PyPI and Wolfi's are registered here. A package that pins what another
+// registry has, such as RubyGems', registers it with Register in its init, so a program that
 // imports it reads and moves those pins as it does these. Images, Go modules and what a Git
 // server holds have no one registry, and are looked up in a way of their own.
 package registry
@@ -77,6 +77,7 @@ var ways = []string{
 const (
 	Npm   = "npm"
 	Crate = "crate"
+	PyPI  = "pypi"
 	Apk   = "apk"
 )
 
@@ -115,11 +116,15 @@ var (
 const (
 	osvNpm    = "npm"
 	osvCrates = "crates.io"
+	osvPyPI   = "PyPI"
 	osvWolfi  = "Wolfi"
 )
 
 // cratesIO is the host that names the registry of crates.
 const cratesIO = "crates.io"
+
+// separators are what the name of a Python package may have between its words.
+var separators = regexp.MustCompile(`[-_.]+`)
 
 // architectures is what Renovate writes after the address of an index of apk packages. Every
 // architecture of Wolfi's has the same versions.
@@ -145,12 +150,24 @@ func known() []Kind {
 			Example: "sparse+https://crates.example.com/index/",
 		},
 		{
+			Type: packageurl.TypePyPi, Hosts: []string{hosts.PyPI, "files.pythonhosted.org"},
+			Datasource: PyPI, Ecosystem: osvPyPI, Form: normalized,
+			Example: "https://python.example.com/simple",
+		},
+		{
 			Type: packageurl.TypeApk, Namespace: "wolfi", Hosts: []string{hosts.Wolfi},
 			Datasource: Apk, Ecosystem: osvWolfi, Address: hosts.WolfiRepository + architectures,
 			Name:  func(_, name string) string { return name },
 			After: architectures, Example: "https://apk.example.com/os" + architectures, Whole: true,
 		},
 	}
+}
+
+// normalized returns the one form that PyPI lists the package name under, as its packaging
+// standard says: in lower case, with one dash between its words. What asks for another is sent
+// there, and osv.dev's records have no other.
+func normalized(name string) string {
+	return strings.ToLower(separators.ReplaceAllString(name, "-"))
 }
 
 // Register registers k. A package calls it in its init, where no error can be returned, so
@@ -199,7 +216,7 @@ func sound(k *Kind) error {
 		return errors.New("packages of that type are of no one kind of registry")
 	case slices.ContainsFunc(k.Hosts, isNoHost):
 		return errors.New("it wants each host of the registry in lower case, and no address: " +
-			"write one as pypi.org")
+			"write one as rubygems.org")
 	case k.Datasource == "":
 		return errors.New("it names no datasource of Renovate's")
 	case k.Ecosystem != "" && len(k.Hosts) == 0:

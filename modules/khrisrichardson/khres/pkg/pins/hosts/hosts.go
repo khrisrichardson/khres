@@ -20,6 +20,8 @@ const (
 	Npm = "registry.npmjs.org"
 	// CratesIndex serves the index of crates.io, which cargo reads.
 	CratesIndex = "index.crates.io"
+	// PyPI serves Python packages.
+	PyPI = "pypi.org"
 	// Wolfi serves Wolfi's packages.
 	Wolfi = "packages.wolfi.dev"
 	// OSV says which vulnerabilities each version of a package has.
@@ -30,7 +32,7 @@ const (
 const WolfiRepository = "https://" + Wolfi + "/os"
 
 // all are the hosts.
-var all = []string{GoProxy, GoChecksumDatabase, Npm, CratesIndex, Wolfi, OSV}
+var all = []string{GoProxy, GoChecksumDatabase, Npm, CratesIndex, PyPI, Wolfi, OSV}
 
 // All returns each host.
 func All() []string {
