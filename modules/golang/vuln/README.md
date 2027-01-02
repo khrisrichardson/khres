@@ -41,6 +41,24 @@ symbols, govulncheck then tells only that the module is in it, so the check says
 that the binary may reach the vulnerability, and fails as it does for one the
 binary reaches.
 
+A release's `.zip` or tar, plain or compressed with gzip, bzip2, xz or zstd, is
+unpacked, and each Go binary in it is judged by its own name. An archive inside
+another isn't opened. A file of a kind that nothing here unpacks, such as a
+`.deb` or a binary compressed alone as a `.gz`, could hold a binary that no scan
+read, so its check could not run: pin another of the release's files.
+
+What a binary in such an archive reaches doesn't fail the check, since it comes
+from the project that released it, and the one thing to do is to take that
+project's next release. The check's receipt names each archive and each binary
+in it, with a note for each binary of how many known vulnerabilities it reaches
+and which. An archive that can't be unpacked or scanned still fails, as could
+not run. Two more notes name what was not judged, and fail nothing: an archive
+with no Go binary in it, and the archives inside another, which aren't opened.
+The second goes by the file's ending, so a zip by another name, such as a
+`.jar`, isn't named. govulncheck takes a binary stripped of its symbols to reach
+each advisory of a package in it, so the list can be longer than what the binary
+calls.
+
 Each pinned package is a check of its own, named by its Package URL without a
 version, so a package keeps its name when its pin moves:
 
@@ -355,7 +373,7 @@ in it, and Restates tells whether an attested document already states the same.
 | [`dagger call govulncheck --help`](cmd/govulncheck)                                       | lists the functions of `govulncheck`                                                  |
 | [`dagger call vuln-transform --help`](cmd/transform)                                      | lists the functions of `vuln-transform`                                               |
 | [`dagger call vuln-validate --help`](cmd/validate)                                        | lists the functions of `vuln-validate`                                                |
-| [`dagger check vuln-validate/accepted-binaries`](cmd/validate/binaries.go#L207)           | fails when a statement accepts for a binary what no pinned one reaches                |
+| [`dagger check vuln-validate/accepted-binaries`](cmd/validate/binaries.go#L214)           | fails when a statement accepts for a binary what no pinned one reaches                |
 | `dagger check vuln-validate/binaries/vulnerabilities`                                     | fails when a binary of the package reaches a known, unaccepted vulnerability          |
 | [`dagger check vuln-validate/crates`](cmd/validate/crates.go#L73)                         | fails when a pinned crate locks a malicious release or one that a later version fixes |
 | `dagger check vuln-validate/modules/vulnerabilities`                                      | fails when the module's code reaches a known vulnerability                            |

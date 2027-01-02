@@ -4,6 +4,7 @@
 package main
 
 import (
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -269,5 +270,109 @@ func TestReachedNamesEachPin(t *testing.T) {
 
 	if len(found) != 3 {
 		t.Errorf("dedupe = %+v, want one finding per pin and vulnerability", found)
+	}
+}
+
+// A file is told apart by the end of its name: what Dagger unpacks, what nothing does, which
+// is no verdict, and any other file, which is read as it is.
+func TestIsArchive(t *testing.T) {
+	for name, want := range map[string]bool{
+		"tool_1.0.0_linux_amd64.tar.gz": true, "TOOL.ZIP": true, "tool.tgz": true, "tool.tar": true,
+		"tool.tar.xz": true, "tool.tar.zst": true, "tool.tar.bz2": true,
+		"tool_linux_amd64": false, "tool.exe": false, "tool.tar.gz.sigstore.json": false,
+		"checksums.txt": false, "gz": false,
+	} {
+		if got, err := isArchive(name); err != nil || got != want {
+			t.Errorf("isArchive(%s) = %t, %v; want %t", name, got, err, want)
+		}
+	}
+
+	for _, name := range []string{"tool.gz", "tool.deb", "tool.7z", "Tool.AppImage"} {
+		if got, err := isArchive(name); !errors.Is(err, errUnreadable) || got {
+			t.Errorf("isArchive(%s) = %t, %v; want it unreadable", name, got, err)
+		}
+	}
+}
+
+// What a binary in an archive reaches is a note for each binary, and no result, whether a
+// release fixes it or not. A statement that accepts one is named beside it, and a plain file
+// of a release fails as it did.
+func TestArchiveNotes(t *testing.T) {
+	const (
+		at      = "https://github.com/o/r/releases/download/v1.2.3/"
+		archive = at + "tool.tar.gz@sha256:1"
+		plain   = at + "tool_linux_amd64@sha256:1"
+	)
+
+	found := []finding{
+		{binary: tool, id: go1, fixed: true, pin: archive},
+		{binary: tool, id: go2, pin: archive},
+		{binary: tool, id: go4, fixed: true, unknown: true, pin: archive},
+		{binary: tool, id: go9, unknown: true, pin: archive},
+		{binary: taplo, id: go1, pin: archive},
+		{binary: tool, id: go1, fixed: true, pin: plain},
+		{binary: tool, id: go1, fixed: true, pin: "tool=1.0.0-r0"},
+	}
+
+	const (
+		said = at + "tool.tar.gz: known vulnerabilities that it reaches, " +
+			"which its project's next release may fix: "
+		names = "names no package, so whether the program uses it is unknown)"
+	)
+
+	want := []note{
+		{archiveID, taplo + ", from " + said + "1: GO-1"},
+		{archiveID, "tool, from " + said + "4: GO-1 (fixed), GO-2 (accepted in a.json), GO-4 (fixed; " +
+			names + ", GO-9 (" + names},
+	}
+
+	acc := []accepted{{Binary: tool, ID: go2, Reason: why, File: "a.json"}}
+	if got := archiveNotes(found, acc); !slices.Equal(got, want) {
+		t.Errorf("archiveNotes = %q, want %q", got, want)
+	}
+
+	if got := reached(found, acc); len(got) != 2 {
+		t.Errorf("reached = %+v, want only what the plain file and the Wolfi package reach", got)
+	}
+
+	if got := archiveNotes(found[5:], nil); len(got) != 0 {
+		t.Errorf("archiveNotes = %q, want none of what fails", got)
+	}
+}
+
+// What was not judged in an archive is told apart from what was found clean.
+func TestUnjudgedNotes(t *testing.T) {
+	const at = "https://github.com/o/r/releases/download/v1/"
+
+	clean := opened{pin: at + "clean.zip@sha256:1", read: 1}
+	if got := unjudgedNotes([]opened{clean}); got != nil {
+		t.Errorf("unjudgedNotes = %q, want none of an archive that was read", got)
+	}
+
+	got := unjudgedNotes([]opened{
+		clean,
+		{pin: at + "a.zip@sha256:1"},
+		{pin: at + "b.tar.gz@sha256:1", read: 2, inner: []string{"lib/c.zip", "d.deb"}},
+	})
+	want := []note{
+		{nothingReadID, at + "a.zip has no Go binary, and this check reads no other, so nothing in " +
+			"it was judged"},
+		{notOpenedID, at + "b.tar.gz has files that hold others and were not opened, so nothing in " +
+			"them was judged: lib/c.zip, d.deb"},
+	}
+
+	if !slices.Equal(got, want) {
+		t.Errorf("unjudgedNotes = %q, want %q", got, want)
+	}
+}
+
+// The files of an archive that hold others are those of a kind that is unpacked, and of one
+// that nothing unpacks.
+func TestHolders(t *testing.T) {
+	files := []string{"bin/", "bin/tool", "old.zip/", "lib/a.ZIP", "b.deb", "c.tar.gz", "d.txt"}
+
+	got := holders(files)
+	if want := []string{"lib/a.ZIP", "b.deb", "c.tar.gz"}; !slices.Equal(got, want) {
+		t.Errorf("holders = %q, want %q", got, want)
 	}
 }

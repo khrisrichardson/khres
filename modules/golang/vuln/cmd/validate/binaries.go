@@ -7,6 +7,7 @@ import (
 	"archive/tar"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"maps"
@@ -151,22 +152,28 @@ type PrebuiltPackage struct {
 //
 // Its receipt examines the package at each version pinned, and each Go binary
 // in it, as pkg:generic/<name>, and finds each vulnerability a binary reaches
-// that fails. A package with no Go binary has none to find.
+// that fails. A package with no Go binary has none to find. A release's archive is
+// unpacked, and one of a kind that nothing here unpacks could not run. An archive
+// inside another isn't opened.
+//
+// What a binary in an archive reaches does not fail: the project that released it built
+// it, and nothing but its next release can help. A note for each such binary lists it.
+// Another names an archive with no Go binary, and one an archive's own archives.
 // +check
 // +cache="24h"
 func (p *PrebuiltPackage) Vulnerabilities(ctx context.Context) error {
 	pinned, pinnedErr := govulncheck.New().Pinned(ctx)
 	run := outcome.NewRun("govulncheck", pinned)
 
-	return receipt(ctx, run, pinnedErr, func(run *sarif.Run) error {
+	return notedReceipt(ctx, run, pinnedErr, func(run *sarif.Run) ([]note, error) {
 		var acc []accepted
 		if err := json.Unmarshal([]byte(p.Statements), &acc); err != nil {
-			return fmt.Errorf("read the statements: %w", err)
+			return nil, fmt.Errorf("read the statements: %w", err)
 		}
 
-		scanned, found, err := scanPinned(ctx, p.Database, p.Pinned)
+		scanned, err := scanPinned(ctx, p.Database, p.Pinned)
 		if err != nil {
-			return err
+			return nil, err
 		}
 
 		// The scan names each binary before govulncheck reads it, which does not
@@ -175,10 +182,10 @@ func (p *PrebuiltPackage) Vulnerabilities(ctx context.Context) error {
 			outcome.Given(run, outcome.KindPackage, pinnedName(pin))
 		}
 
-		giveBinaries(run, scanned)
-		judgePinned(run, reached(found, acc))
+		giveBinaries(run, scanned.binaries)
+		judgePinned(run, reached(scanned.found, acc))
 
-		return nil
+		return slices.Concat(archiveNotes(scanned.found, acc), unjudgedNotes(scanned.archives)), nil
 	})
 }
 
@@ -219,13 +226,13 @@ func (v *VulnValidate) AcceptedBinaries(ctx context.Context, ws *dagger.Workspac
 			return err
 		}
 
-		scanned, found, err := binaryFindings(ctx, v.Database, treedirectory.Tree{Directory: src})
+		scanned, err := binaryFindings(ctx, v.Database, treedirectory.Tree{Directory: src})
 		if err != nil {
 			return err
 		}
 
-		giveBinaries(run, scanned)
-		judgePinned(run, outlived(found, answerable(aboutBinaries(acc))))
+		giveBinaries(run, scanned.binaries)
+		judgePinned(run, outlived(scanned.found, answerable(aboutBinaries(acc))))
 
 		return nil
 	})
@@ -269,15 +276,33 @@ func prebuiltPackages(ctx context.Context, src tree.Tree) (map[string][]string, 
 // process of its own, and a large binary's takes a core and a gigabyte or so.
 const scansAtOnce = 4
 
-// binaryFindings returns each Go binary govulncheck scanned among the prebuilt
-// binaries src pins, by name, and what it finds each reaching, as scanPinned
-// does with database. Where src pins none it finds nothing, and runs no scan.
+// scans is what scanPinned read.
+type scans struct {
+	// binaries are the names of the Go binaries that govulncheck scanned, sorted.
+	binaries []string
+	// found is what each reaches: one finding per pin, binary and vulnerability, so a package
+	// pinned at two versions has what each of them reaches.
+	found []finding
+	// archives are the archives of a release among the pins, in their order.
+	archives []opened
+}
+
+// opened is an archive that was unpacked: the pin that names it, how many Go binaries were
+// scanned in it, and the files in it that hold others and were not unpacked.
+type opened struct {
+	pin   string
+	read  int
+	inner []string
+}
+
+// binaryFindings returns what govulncheck scanned among the prebuilt binaries src pins, as
+// scanPinned does with database. Where src pins none it finds nothing, and runs no scan.
 func binaryFindings(
 	ctx context.Context, database *dagger.Directory, src tree.Tree,
-) ([]string, []finding, error) {
+) (*scans, error) {
 	packages, err := prebuiltPackages(ctx, src)
 	if err != nil || len(packages) == 0 {
-		return nil, nil, err
+		return &scans{}, err
 	}
 
 	var pinned []string
@@ -288,32 +313,31 @@ func binaryFindings(
 	return scanPinned(ctx, database, pinned)
 }
 
-// scanPinned returns each Go binary govulncheck scanned in what pinned names,
-// each as PrebuiltPackage's Pinned holds it, by name, sorted, and what it finds
-// each reaching, one finding per pin, binary and vulnerability, so a package
-// pinned at two versions has what each of them reaches. It scans with database,
-// or asks vuln.go.dev when that is nil.
+// scanPinned returns what govulncheck scanned in what pinned names, each as
+// PrebuiltPackage's Pinned holds it. It scans with database, or asks vuln.go.dev when that
+// is nil.
 func scanPinned(
 	ctx context.Context, database *dagger.Directory, pinned []string,
-) ([]string, []finding, error) {
+) (*scans, error) {
 	ctr, args, err := withDatabase(ctx, govulncheck.New().Ctr(), database, time.Now())
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 
 	outputs := make([]string, len(pinned))
+	targets := make([]target, len(pinned))
 
 	g, gctx := errgroup.WithContext(ctx)
 	g.SetLimit(scansAtOnce)
 
 	for i, pin := range pinned {
-		g.Go(func() error {
-			t, err := targetOf(gctx, pin)
+		g.Go(func() (err error) {
+			targets[i], err = targetOf(gctx, pin)
 			if err != nil {
 				return err
 			}
 
-			outputs[i], err = scanTarget(gctx, ctr, args, t)
+			outputs[i], err = scanTarget(gctx, ctr, args, targets[i])
 			if err != nil {
 				return fmt.Errorf("scan %s: %w", pin, err)
 			}
@@ -323,31 +347,34 @@ func scanPinned(
 	}
 
 	if err := g.Wait(); err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 
-	var (
-		scanned []string
-		found   []finding
-	)
+	all := &scans{}
 
 	for i, pin := range pinned {
 		bins, fs, err := sections(outputs[i])
 		if err != nil {
-			return nil, nil, fmt.Errorf("scan %s: %w", pin, err)
+			return nil, fmt.Errorf("scan %s: %w", pin, err)
 		}
 
 		for j := range fs {
 			fs[j].pin = pin
 		}
 
-		scanned = append(scanned, bins...)
-		found = append(found, fs...)
+		if targets[i].archived {
+			all.archives = append(all.archives, opened{pin, len(bins), targets[i].inner})
+		}
+
+		all.binaries = append(all.binaries, bins...)
+		all.found = append(all.found, fs...)
 	}
 
-	slices.Sort(scanned)
+	slices.Sort(all.binaries)
+	all.binaries = slices.Compact(all.binaries)
+	all.found = dedupe(all.found)
 
-	return slices.Compact(scanned), dedupe(found), nil
+	return all, nil
 }
 
 // scanTarget returns what scan prints of t. ctr runs govulncheck with args.
@@ -355,20 +382,30 @@ func scanTarget(
 	ctx context.Context, ctr *core.Container, args []string, t target,
 ) (string, error) {
 	return t.mounted(ctr).
-		WithExec(append([]string{"sh", "-c", scan, "scan"}, args...)).
+		WithExec(shell(scan, args...)).
 		Stdout(ctx)
+}
+
+// shell returns the command that runs script with args.
+func shell(script string, args ...string) []string {
+	return append([]string{"sh", "-c", script, "sh"}, args...)
 }
 
 // scan runs govulncheck on every Go binary among the listed paths, under a ### line
 // naming the binary, so one exec reads a whole package. go version names the Go that
 // built a Go binary, and exits zero on any other file too, so its output tells them
 // apart. It fails only when govulncheck does: a file that is no Go binary, such as a
-// signature bundle or git's own executables, is skipped. The script's arguments are
-// passed to govulncheck.
-const scan = `while read -r p; do
+// signature bundle or git's own executables, is skipped. A Go binary that says nothing of
+// its modules fails too, since govulncheck would find nothing in it. The script's arguments
+// are passed to govulncheck.
+const scan = `while IFS= read -r p; do
   f="/target/$p"
   [ -f "$f" ] && [ -x "$f" ] || continue
   case "$(go version "$f" 2>/dev/null)" in "$f: go"*) ;; *) continue ;; esac
+  go version -m "$f" | grep -q '^	path	' || {
+    echo "${f##*/} does not say which modules it was built from" >&2
+    exit 1
+  }
   echo "### ${f##*/}"
   govulncheck "$@" -mode binary -format json "$f" || exit 1
 done < /target.list
@@ -387,15 +424,29 @@ func pinnedName(pin string) string {
 }
 
 // target is what a pin installs: a root to mount, and the paths in it that are
-// its files.
+// its files, or, of an archive, whose files are not known until it is mounted, none, and
+// those of its files that hold others.
 type target struct {
-	root  *dagger.Directory
-	paths []string
+	root     *dagger.Directory
+	paths    []string
+	archived bool
+	inner    []string
 }
+
+// listArchived lists the files of an archive, but no link, which may lead out of it. It makes
+// each executable, as whoever unpacks it does where the archive doesn't say: go version reads
+// no other file.
+const listArchived = `cd /target &&
+  find . -type f -exec chmod a+x {} + &&
+  find . -type f | sed 's|^\./||' > /target.list`
 
 // mounted returns ctr with t's root at /target, and its paths in /target.list, one to a
 // line.
 func (t *target) mounted(ctr *core.Container) *core.Container {
+	if t.archived {
+		return ctr.WithDirectory("/target", t.root).WithExec(shell(listArchived))
+	}
+
 	return ctr.
 		WithMountedDirectory("/target", t.root).
 		WithNewFile("/target.list", strings.Join(t.paths, "\n")+"\n")
@@ -406,6 +457,22 @@ func targetOf(ctx context.Context, pin string) (target, error) {
 	if address, digest, ok := strings.Cut(pin, "@sha256:"); ok {
 		name := path.Base(address)
 		file := core.HTTP(address, dagger.HTTPOpts{Checksum: "sha256:" + digest, Permissions: 0o755})
+
+		archived, err := isArchive(name)
+		if err != nil {
+			return target{}, fmt.Errorf("unpack %s: %w", address, err)
+		}
+
+		if archived {
+			root := file.Extract()
+
+			files, err := root.Glob(ctx, "**")
+			if err != nil {
+				return target{}, fmt.Errorf("unpack %s: %w", address, err)
+			}
+
+			return target{root: root, archived: true, inner: holders(files)}, nil
+		}
 
 		return target{
 			root:  core.NewDirectory().WithFile(name, file),
@@ -428,6 +495,49 @@ func targetOf(ctx context.Context, pin string) (target, error) {
 	}
 
 	return target{root: ctr.Rootfs(), paths: paths}, nil
+}
+
+// The ends of the names of files that hold others: those that Dagger unpacks, and those that
+// nothing here does.
+var (
+	archives = []string{
+		".zip", ".tar", ".tar.gz", ".tgz", ".tar.bz2", ".tbz", ".tbz2", ".tar.xz", ".txz",
+		".tar.zst", ".tzst",
+	}
+	unreadable = []string{
+		".gz", ".bz2", ".xz", ".zst", ".lz4", ".lzma", ".br", ".z", ".7z", ".rar", ".deb", ".rpm",
+		".apk", ".pkg", ".dmg", ".msi", ".appimage",
+	}
+)
+
+// errUnreadable is why a file that may hold a Go binary was not scanned.
+var errUnreadable = errors.New("nothing here reads a file of that kind, which may hold a " +
+	"Go binary: pin the release's plain binary, or its .tar.gz or .zip")
+
+// isArchive reports whether the release's file called name is an archive that Dagger unpacks. A
+// file of another kind that holds others is an error: a scan would find nothing in it.
+func isArchive(name string) (bool, error) {
+	ends := func(end string) bool { return strings.HasSuffix(strings.ToLower(name), end) }
+
+	if slices.ContainsFunc(archives, ends) {
+		return true, nil
+	}
+
+	if slices.ContainsFunc(unreadable, ends) {
+		return false, errUnreadable
+	}
+
+	return false, nil
+}
+
+// holders returns those of files, paths with a slash at the end of a directory's, that hold
+// other files, by their names.
+func holders(files []string) []string {
+	return slices.DeleteFunc(slices.Clone(files), func(name string) bool {
+		archive, err := isArchive(name)
+
+		return !archive && err == nil
+	})
 }
 
 // installedDB is apk's database of the packages installed in an image.
@@ -535,6 +645,20 @@ func (f *finding) says() string {
 	return "reaches " + f.id
 }
 
+// archived reports whether f's binary came from an archive of a release, which the form of
+// its pin tells.
+func (f *finding) archived() bool {
+	address, _, ok := strings.Cut(f.pin, "@sha256:")
+	if !ok {
+		return false
+	}
+
+	// Scanning it refused an archive that nothing unpacks.
+	archive, err := isArchive(path.Base(address))
+
+	return err == nil && archive
+}
+
 // acceptedBy reports whether a accepts what f found, at the version its pin installs.
 func (f *finding) acceptedBy(a *accepted) bool {
 	return a.Binary == f.binary && a.ID == f.id && a.at(pinnedVersions(f.pin)...)
@@ -618,13 +742,95 @@ func findings(bin string, stream io.Reader) ([]finding, error) {
 // reaches.
 func acceptance(bin, id string) string { return bin + " " + id }
 
+// archiveID names the note of what a binary in a release's archive reaches.
+const archiveID = "archive-reaches"
+
+// archiveNotes returns a note for each binary of a release's archive that reaches any of
+// found: how many, and each, with the document of the one of acc that accepts it.
+func archiveNotes(found []finding, acc []accepted) []note {
+	says := map[string][]string{}
+
+	for i := range found {
+		f := &found[i]
+		if !f.archived() {
+			continue
+		}
+
+		var about []string
+		if f.fixed {
+			about = append(about, "fixed")
+		}
+
+		if f.unknown {
+			about = append(about, "names no package, so whether the program uses it is unknown")
+		}
+
+		by := slices.IndexFunc(acc, func(a accepted) bool { return f.acceptedBy(&a) })
+		if by >= 0 {
+			about = append(about, "accepted in "+acc[by].File)
+		}
+
+		of := f.id
+		if len(about) > 0 {
+			of += " (" + strings.Join(about, "; ") + ")"
+		}
+
+		from := f.binary + ", from " + pinnedName(f.pin)
+		says[from] = append(says[from], of)
+	}
+
+	notes := make([]note, 0, len(says))
+
+	for _, from := range slices.Sorted(maps.Keys(says)) {
+		notes = append(notes, note{archiveID, fmt.Sprintf("%s: known vulnerabilities that it "+
+			"reaches, which its project's next release may fix: %d: %s", from, len(says[from]),
+			strings.Join(says[from], ", "))})
+	}
+
+	return notes
+}
+
+// Notes of what in an archive was not judged.
+const (
+	// nothingReadID is of an archive with no Go binary.
+	nothingReadID = "archive-has-no-go-binary"
+	// notOpenedID is of an archive inside another.
+	notOpenedID = "archive-in-archive"
+)
+
+// unjudgedNotes returns a note for each of archives that has no Go binary, and one for each
+// that has archives in it, which were not opened. Neither reads as an archive found clean.
+func unjudgedNotes(archives []opened) []note {
+	var notes []note
+
+	for _, a := range archives {
+		name := pinnedName(a.pin)
+
+		if a.read == 0 {
+			notes = append(notes, note{nothingReadID, name + " has no Go binary, and this check reads " +
+				"no other, so nothing in it was judged"})
+		}
+
+		if len(a.inner) > 0 {
+			notes = append(notes, note{notOpenedID, name + " has files that hold others and were not " +
+				"opened, so nothing in them was judged: " + strings.Join(a.inner, ", ")})
+		}
+	}
+
+	return notes
+}
+
 // reached returns a result for every finding that no statement of acc accepts,
 // and every accepted one a tagged release now fixes, each naming the pin its
-// binary came from.
+// binary came from. What came from an archive is archiveNotes' to tell.
 func reached(found []finding, acc []accepted) []result {
 	var out []result
 
 	for _, f := range found {
+		if f.archived() {
+			continue
+		}
+
 		at := binaryProduct(f.binary)
 
 		from := f.binary
