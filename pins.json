@@ -883,12 +883,12 @@
       }
     },
     {
-      "bom-ref": "pkg:github/khrisrichardson/go-sdk@khres-v1.16.0?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fkhrisrichardson%2Fgo-sdk%4020d090587f86cedff086726e96d1caf4686da09f",
+      "bom-ref": "pkg:github/khrisrichardson/go-sdk@khres-v1.16.0?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fkhrisrichardson%2Fgo-sdk%4035b19b849c4d969edadf28bac295a23a77d888d0",
       "type": "application",
       "group": "khrisrichardson",
       "name": "go-sdk",
       "version": "khres-v1.16.0",
-      "purl": "pkg:github/khrisrichardson/go-sdk@khres-v1.16.0?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fkhrisrichardson%2Fgo-sdk%4020d090587f86cedff086726e96d1caf4686da09f",
+      "purl": "pkg:github/khrisrichardson/go-sdk@khres-v1.16.0?vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fkhrisrichardson%2Fgo-sdk%4035b19b849c4d969edadf28bac295a23a77d888d0",
       "evidence": {
         "occurrences": [
           {
