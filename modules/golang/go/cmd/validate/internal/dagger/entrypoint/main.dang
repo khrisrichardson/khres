@@ -74,17 +74,17 @@ type Entrypoint implements ModuleEntrypoint {
         )
         .withFunction(
           function("Directives", typeDef.withKind(TypeDefKind.VOID_KIND).withOptional(true))
-            .withDescription("Directives fails when a Go module's go directive is not the one its kind calls for.\n\nA library module, one another module of the workspace requires, names its\nfloor: the higher of the oldest supported Go release, while the pinned\ntoolchain is the newest, and the highest go directive of its graph, as go\nlist -m reads it. A failure names the module whose go directive sets the\nfloor. Every other module names the pinned toolchain's version.\nIts receipt examines each hand-written go.mod, and finds each go directive\nits kind does not call for, at its line, or at the go.mod that has none.")
-            .withSourceMap(sourceMap("directives.go", 52, 1))
+            .withDescription("Directives fails when a Go module's go directive is not the one its kind calls for.\n\nA library module is one that another module of the workspace requires, or one with no\nprogram that has a package another repository can import. It names its floor: the\nhigher of the oldest supported Go release, while the pinned toolchain is the newest,\nand the highest go directive of its graph, as go list -m reads it. A failure names\nthe module whose go directive sets the floor. Every other module names the pinned\ntoolchain's version.\nIts receipt examines each hand-written go.mod, and finds each go directive\nits kind does not call for, at its line, or at the go.mod that has none. A note\nnames each module that counts as no library, since it has a program, though\nanother repository can import packages of it.")
+            .withSourceMap(sourceMap("directives.go", 61, 1))
             .withCheck
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("directives.go", 52, 54))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("directives.go", 61, 54))
         )
         .withFunction(
           function("DirectivesReport", typeDef.withObject("File"))
             .withDescription("DirectivesReport returns the SARIF 2.1.0 log of the run Directives judges,\nhowever it ended: clean, with findings, or could not run, which only its\ninvocation's executionSuccessful tells apart. A check that passes returns\nnothing, so this is where a caller reads what a clean one examined: each\nhand-written go.mod.")
-            .withSourceMap(sourceMap("directives.go", 64, 1))
-            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("directives.go", 66, 2))
-            .withArg("nonce", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A value made for this one run. The check runs again for a new one, and the\nreport repeats it, as the nonce of its run's properties, so a report\nthat does is not an earlier run's.", sourceMap: sourceMap("directives.go", 71, 2))
+            .withSourceMap(sourceMap("directives.go", 73, 1))
+            .withArg("ws", typeDef.withObject("Workspace"), sourceMap: sourceMap("directives.go", 75, 2))
+            .withArg("nonce", typeDef.withKind(TypeDefKind.STRING_KIND).withOptional(true), description: "A value made for this one run. The check runs again for a new one, and the\nreport repeats it, as the nonce of its run's properties, so a report\nthat does is not an earlier run's.", sourceMap: sourceMap("directives.go", 80, 2))
         )
         .withFunction(
           function("Fuzz", typeDef.withKind(TypeDefKind.STRING_KIND))

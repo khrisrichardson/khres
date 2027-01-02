@@ -246,8 +246,8 @@ func targetVersion(ctx context.Context, source *dagger.Directory) (string, error
 	return version, err
 }
 
-// goLibraries returns the directories of source's library modules, the Go
-// modules another requires, as the directive package finds them.
+// goLibraries returns the directories of source's library modules, as the directive
+// package finds them.
 func goLibraries(ctx context.Context, source *dagger.Directory) ([]string, error) {
 	files, err := attributesdirectory.Authored(ctx, source, gomodule.GoMods)
 	if err != nil {
@@ -257,13 +257,18 @@ func goLibraries(ctx context.Context, source *dagger.Directory) ([]string, error
 	mods := make(map[string][]byte, len(files))
 
 	for _, file := range files {
-		contents, err := source.File(file).Contents(ctx)
-		if err != nil {
-			return nil, fmt.Errorf("read %s: %w", file, err)
+		contents, readErr := source.File(file).Contents(ctx)
+		if readErr != nil {
+			return nil, fmt.Errorf("read %s: %w", file, readErr)
 		}
 
 		mods[path.Dir(file)] = []byte(contents)
 	}
 
-	return directive.Libraries(mods)
+	repository, err := directive.Read(ctx, treedirectory.Tree{Directory: source}, mods)
+	if err != nil {
+		return nil, err
+	}
+
+	return repository.Libraries()
 }

@@ -79,10 +79,11 @@ var exportedAPIFiles = declaration.Files{
 // breaking, and from the version the mark moves.
 //
 // The libraries are those of the newest release, as the release module's plan
-// finds it: each module another one of the workspace required there. Each one's
-// API is compared with the release's twice, from HEAD and from its first
-// parent. A break HEAD shows and its parent does not is HEAD's own; one its
-// parent shows already was judged when it landed. A module HEAD does not reach,
+// finds it: each module that another one of the workspace required there, and each with
+// no program that had a package another repository can import. Each one's API is
+// compared with the release's twice, from HEAD and from its first parent. A break
+// HEAD shows and its parent does not is HEAD's own; one its parent shows already was
+// judged when it landed. A module HEAD does not reach,
 // whose packages read the same files at both, has none of HEAD's own, so it is
 // not loaded. A break is what apidiff reports as incompatible: a removed or
 // renamed identifier or package, a changed signature, or a method added to an
@@ -146,8 +147,8 @@ func (v *ExpValidate) receipt(
 	}
 
 	if len(libraries) == 0 {
-		return run, fmt.Errorf("%s: no go.mod is required by another, "+
-			"so no library's API was compared", previous)
+		return run, fmt.Errorf("%s has no library, so no API was compared: leave this out of "+
+			"what this workspace runs, or give it one", previous)
 	}
 
 	is, err := v.readAt(ctx, src)
