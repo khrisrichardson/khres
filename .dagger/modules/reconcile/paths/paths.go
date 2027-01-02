@@ -92,6 +92,15 @@ func Judge(
 	return judgment, directories, nil
 }
 
+// AddConfig has judgment examine the workspace's configuration when neither it nor directories
+// holds anything. The configuration says which modules are the workspace's own, so one whose
+// modules are all pinned, or name no literal path, was looked at and has nothing amiss.
+func AddConfig(judgment *checks.Judgment, directories []string) {
+	if len(judgment.Examined) == 0 && len(directories) == 0 {
+		judgment.Examined = []string{declaration.Config}
+	}
+}
+
 // AddNames adds to judgment files, the workspace's declarations.yaml files, as examined, and
 // finds each of misnamed, the names in them that are no function's, at its file.
 func AddNames(judgment *checks.Judgment, files []string, misnamed []declarations.Misnamed) {
