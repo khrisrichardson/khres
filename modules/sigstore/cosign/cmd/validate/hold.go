@@ -64,34 +64,7 @@ func (v *CosignValidate) Unverified(
 		return nil, err
 	}
 
-	verifies := newVerifier()
-	reasons := map[string]string{}
-
-	for _, c := range found {
-		var err error
-		if c.asset != nil {
-			err = verifies.release(ctx, rules, c.asset)
-		} else {
-			err = verifies.pinned(ctx, rules, c.image, []string{c.ref})
-		}
-
-		if err == nil {
-			continue
-		}
-
-		for _, s := range c.setters {
-			if _, seen := reasons[s]; !seen {
-				reasons[s] = err.Error()
-			}
-		}
-	}
-
-	out := make([]UnverifiedPin, 0, len(reasons))
-	for _, s := range slices.Sorted(maps.Keys(reasons)) {
-		out = append(out, UnverifiedPin{Setter: s, Reason: reasons[s]})
-	}
-
-	return out, nil
+	return newVerifier().unverified(ctx, rules, found), nil
 }
 
 // ImageRejection returns why a rule of source that governs image
@@ -187,6 +160,40 @@ func (*CosignValidate) ArchiveRejection(
 	}
 
 	return rejection(archive(rules, governed))
+}
+
+// unverified returns each setter that writes one of found that a rule governing it rejects, or that
+// could not be verified, in order, with why the first of those is not verified.
+func (v *verifier) unverified(
+	ctx context.Context, rules []policy.Rule, found []candidate,
+) []UnverifiedPin {
+	reasons := map[string]string{}
+
+	for _, c := range found {
+		var err error
+		if c.asset != nil {
+			err = v.release(ctx, rules, c.asset)
+		} else {
+			err = v.pinned(ctx, rules, c.image, []string{c.ref})
+		}
+
+		if err == nil {
+			continue
+		}
+
+		for _, s := range c.setters {
+			if _, seen := reasons[s]; !seen {
+				reasons[s] = err.Error()
+			}
+		}
+	}
+
+	out := make([]UnverifiedPin, 0, len(reasons))
+	for _, s := range slices.Sorted(maps.Keys(reasons)) {
+		out = append(out, UnverifiedPin{Setter: s, Reason: reasons[s]})
+	}
+
+	return out
 }
 
 // rejection returns what verifying an image or a file returned as why its rule rejects
