@@ -37,6 +37,11 @@ func repairs(e outside.Ended) outside.Module {
 	return outside.Module{Repairs: []outside.Ended{e}}
 }
 
+// passes is a module whose check ended as says where all is in order.
+func passes(module, name, says string) outside.Module {
+	return outside.Module{Name: module, Passes: []outside.Ended{{Name: name, Says: says}}}
+}
+
 // waiting is a module whose generator needs more than the outdated files, and ended as e
 // says on them.
 func waiting(e outside.Ended) outside.Module {
@@ -64,6 +69,12 @@ func TestJudge(t *testing.T) {
 		{"controls that fail", outside.Module{Checks: []outside.Ended{
 			{Name: controls, Planted: true, Says: misjudged},
 		}}, outside.RuleControls, misjudged},
+		{"a check that passes where all is in order", passes("a", lint, ""), "", ""},
+		{"a check that fails where all is in order", passes("a", lint, ended+"no file"),
+			outside.RuleRefuses, ended + "no file"},
+		{"a check that has nothing to judge there", passes("pins", "held-fixes", ended), "", ""},
+		{"a check that is said to have nothing to judge there and passes",
+			passes("pins", "held-fixes", ""), outside.RuleRefuses, "without an advisories.json"},
 		{"no controls", outside.Module{
 			Checks: []outside.Ended{{Name: lint}},
 		}, outside.RuleUncontrolled, "none that plants"},
