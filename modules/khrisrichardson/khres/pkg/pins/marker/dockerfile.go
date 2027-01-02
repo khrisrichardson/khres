@@ -45,12 +45,7 @@ func dockerfileStrings(contents string) ([]Value, error) {
 func dockerfileTexts(contents string) ([]text, error) {
 	read, err := parser.Parse(strings.NewReader(contents))
 	if err != nil {
-		var where *parser.LocationError
-		if errors.As(err, &where) && len(where.Locations) > 0 && len(where.Locations[0]) > 0 {
-			err = at(where.Locations[0][0].Start.Line, err)
-		}
-
-		return nil, fmt.Errorf("read the Dockerfile: %w", err)
+		return nil, dockerfileError(err)
 	}
 
 	var (
@@ -98,6 +93,16 @@ func dockerfileTexts(contents string) ([]text, error) {
 	}
 
 	return values, nil
+}
+
+// dockerfileError returns err, why a Dockerfile could not be read, with its line if it has one.
+func dockerfileError(err error) error {
+	var where *parser.LocationError
+	if errors.As(err, &where) && len(where.Locations) > 0 && len(where.Locations[0]) > 0 {
+		err = at(where.Locations[0][0].Start.Line, err)
+	}
+
+	return fmt.Errorf("read the Dockerfile: %w", err)
 }
 
 // given is a value of an instruction: what it is of, the text of its word before it, and its
