@@ -32,7 +32,8 @@ func (f files) Contents(_ context.Context, name string) (string, error) {
 }
 
 // TestFind checks that Find returns each record, with its header or without, passes over another
-// tool's file of the same name, and fails for a record that it can't read.
+// tool's file of the same name or one that says nothing, and fails for a record that it can't
+// read.
 func TestFind(t *testing.T) {
 	const (
 		record  = "cli:\n  repo: github.com/a/b\n  pkg: .\ninstall:\n  release: {}\n"
@@ -43,6 +44,9 @@ func TestFind(t *testing.T) {
 		"charts/a/tool.yaml":          another,
 		"charts/b/tool.yaml":          "# No YAML of a record: {{ .Values.tool }}\n{{ .Values.tool }}\n",
 		"charts/c/tool.yaml":          "",
+		"charts/d/tool.yaml":          "{}\n",
+		"charts/e/tool.yaml":          "null\n",
+		"charts/f/tool.yaml":          "---\n# Nothing is set here.\n",
 		"modules/a/b/cmd/b/tool.yaml": cli.Header + record,
 		"modules/a/c/cmd/c/tool.yaml": record,
 		// REUSE-IgnoreStart
@@ -70,9 +74,17 @@ func TestFind(t *testing.T) {
 		t.Errorf("Find = %s, want %s", got, want)
 	}
 
-	source["modules/a/e/cmd/e/tool.yaml"] = cli.Header + "nobody: knows\n" + record
-	if _, err := cli.Find(t.Context(), source); err == nil ||
-		!strings.Contains(err.Error(), "modules/a/e/cmd/e/tool.yaml") {
-		t.Errorf("Find of a record with an unknown field = %v, want an error that names it", err)
+	const unread = "modules/a/e/cmd/e/tool.yaml"
+
+	headed := cli.Header + "nobody: knows\n" + record
+	for name, contents := range map[string]string{
+		"its lines end as Linux's do":   headed,
+		"its lines end as Windows's do": strings.ReplaceAll(headed, "\n", "\r\n"),
+	} {
+		source[unread] = contents
+		if _, err := cli.Find(t.Context(), source); err == nil || !strings.Contains(err.Error(), unread) {
+			t.Errorf("Find of a record with an unknown field, when %s = %v, want an error that names it",
+				name, err)
+		}
 	}
 }

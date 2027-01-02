@@ -6,6 +6,7 @@ package cli
 import (
 	"context"
 	"fmt"
+	"reflect"
 	"slices"
 	"strings"
 )
@@ -60,13 +61,16 @@ func Find(ctx context.Context, source Files) ([]Recorded, error) {
 // IsRecord reports whether contents, those of a File, are a tool module's record and not a file
 // that something else calls by the same name, as a Helm chart or another tool may. A record says
 // in its Header what wrote it, so one with a field that nobody knows is still a record. One that
-// lost the Header is a record as long as it can be read as one, so that no module is left out.
+// lost the Header is a record as long as it can be read as one and says something, so that no
+// module is left out, and one that holds only comments or {} is not one.
 func IsRecord(contents string) bool {
-	if strings.Contains(contents, headerStart) {
-		return true
+	for line := range strings.Lines(contents) {
+		if strings.TrimRight(line, "\r\n") == headerStart {
+			return true
+		}
 	}
 
-	_, err := Parse(contents)
+	record, err := Parse(contents)
 
-	return err == nil
+	return err == nil && !reflect.ValueOf(*record).IsZero()
 }
