@@ -345,3 +345,19 @@ func TestFixOfCommits(t *testing.T) {
 		t.Errorf("Fixed = %v; want the one that affects it", got)
 	}
 }
+
+// A release whose builds alone differ went neither up nor down, so what may have changed it is
+// the one there is now.
+func TestMoved_Build(t *testing.T) {
+	made := time.Date(2026, time.March, 1, 0, 0, 0, 0, time.UTC)
+	c := &Copy{Made: made, Release: func(_ context.Context, _, version string) (Release, error) {
+		return Release{Out: true, At: made.AddDate(0, 0, len(version)-len("v1.0.0+a")-1)}, nil
+	}}
+
+	for now, want := range map[string]bool{"v1.0.0+bb": true, "v1.0.0+b": false} {
+		moved, err := c.moved(t.Context(), move{name: xnet, had: "v1.0.0+a", now: now})
+		if err != nil || moved != want {
+			t.Errorf("moved to %s = %t, %v; want %t", now, moved, err, want)
+		}
+	}
+}
