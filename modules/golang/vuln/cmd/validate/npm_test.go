@@ -171,17 +171,43 @@ func TestPassedOver(t *testing.T) {
 	}
 }
 
-// npmRoots names each package a lock installs at its root, with its version, sorted, and fails
-// on a lock that installs none.
+// npmRoots names each package that a lock installs for its own package or a member of its
+// workspaces, whatever kind of dependency it is, and fails on a lock that installs none.
 func TestNpmRoots(t *testing.T) {
-	got, err := npmRoots([]byte(`{"packages": {"": {"dependencies": {"b": "1", "a": "2"}},
-		"node_modules/a": {"version": "2.1.0"}}}`))
-	if err != nil || !slices.Equal(got, []lockOwner{{"a", "2.1.0"}, {"b", ""}}) {
-		t.Errorf("npmRoots = %v, %v; want [a b]", got, err)
-	}
-
-	if _, err = npmRoots([]byte(`{"packages": {"": {}}}`)); err == nil {
-		t.Error("npmRoots of a lock with no root package = nil, want an error")
+	for _, tt := range []struct {
+		name, packages string
+		want           []lockOwner
+	}{
+		{
+			"dependencies", `"": {"dependencies": {"b": "1", "a": "2"}},
+			"node_modules/a": {"version": "2.1.0"}, "node_modules/b": {"version": "1.0.0"}`,
+			[]lockOwner{{"a", "2.1.0"}, {"b", "1.0.0"}},
+		},
+		{
+			"development alone", `"": {"devDependencies": {"a": "2"}},
+			"node_modules/a": {"version": "2.1.0", "dev": true}`,
+			[]lockOwner{{"a", "2.1.0"}},
+		},
+		{
+			"optional, and a peer that is not installed", `"": {"optionalDependencies": {"a": "2"},
+			"peerDependencies": {"b": "1"}}, "node_modules/a": {"version": "2.1.0"}`,
+			[]lockOwner{{"a", "2.1.0"}},
+		},
+		{
+			"members of workspaces, each with its own version", `"": {"workspaces": ["x", "y"]},
+			"x": {"dependencies": {"a": "2"}}, "y": {"devDependencies": {"a": "1"}},
+			"node_modules/x": {"resolved": "x", "link": true},
+			"node_modules/a": {"version": "2.1.0", "dependencies": {"c": "1"}},
+			"node_modules/c": {"version": "1.0.0"},
+			"y/node_modules/a": {"version": "1.1.0"}`,
+			[]lockOwner{{"a", "1.1.0"}, {"a", "2.1.0"}},
+		},
+		{"none", `"": {}, "node_modules/a": {"version": "2.1.0"}`, nil},
+	} {
+		got, err := npmRoots([]byte(`{"packages": {` + tt.packages + `}}`))
+		if !slices.Equal(got, tt.want) || (err != nil) != (tt.want == nil) {
+			t.Errorf("npmRoots of %s = %v, %v; want %v", tt.name, got, err, tt.want)
+		}
 	}
 }
 

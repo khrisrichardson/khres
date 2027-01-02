@@ -83,7 +83,7 @@ func judgePackages(ctx context.Context, run *sarif.Run, workspace tree.Tree) (st
 
 	pkgs := wolfiPackages(pins)
 	if len(pkgs) == 0 {
-		return "", errors.New("no Wolfi package is pinned; the search must be wrong")
+		return "", errors.New("no Wolfi package is pinned, so this would judge nothing: " + leaveOut)
 	}
 
 	pinned := map[string][]string{}

@@ -9,6 +9,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"go/version"
 	"maps"
@@ -89,7 +90,8 @@ var unreachableFiles = declaration.Files{
 // library a Dagger module requires, such as modules/khrisrichardson/khres/engine, is
 // reached from those modules too, so its function is reported only when the
 // libraries' run and every run of a module that loads its package all find it
-// unreachable. Its receipt examines each Go module and finds each function
+// unreachable. A library with no program and no test has nothing to start from: it is not
+// analyzed, and the receipt notes it. Its receipt examines each Go module and finds each function
 // reported, at its file, line and column.
 // +check
 func (v *ToolsValidate) Unreachable(ctx context.Context, ws *dagger.Workspace) error {
@@ -168,6 +170,12 @@ func (v *ToolsValidate) analyze(
 			}
 
 			found, runErr := v.deadcodeRun(ctx, src, t, deadcodeArgs(moduleFilter(filter), patterns...))
+			if hasNoRoot(runErr) {
+				seen.addRootless(group)
+
+				return nil
+			}
+
 			if runErr != nil {
 				return runErr
 			}
@@ -203,13 +211,46 @@ func (v *ToolsValidate) analyze(
 	}
 
 	examined := make([]string, 0, len(mods))
+
 	for _, m := range mods {
-		examined = append(examined, m.Path)
+		if !slices.Contains(seen.rootless, m.Path) {
+			examined = append(examined, m.Path)
+		}
+	}
+
+	if len(examined) == 0 && len(seen.rootless) > 0 {
+		return errNoRoot
 	}
 
 	judge(run, examined, seen.findings())
+	noteRootless(run, seen.rootless)
 
 	return nil
+}
+
+// errNoRoot is why no module could be analyzed.
+var errNoRoot = errors.New("no Go module has a program or a test, which is what deadcode starts " +
+	"from: leave it out of what this workspace runs, or give one a test")
+
+// hasNoRoot reports whether err is deadcode's refusal of packages with no program and no
+// test, from which it could tell what is reached.
+func hasNoRoot(err error) bool {
+	exec, ok := errors.AsType[*core.ExecError](err)
+
+	return ok && strings.Contains(exec.Stderr, "no main packages")
+}
+
+// noteRootless adds a note to run of the modules at dirs, which were not analyzed.
+func noteRootless(run *sarif.Run, dirs []string) {
+	if len(dirs) == 0 {
+		return
+	}
+
+	slices.Sort(dirs)
+	run.Invocations[0].AddToolExecutionNotification(sarif.NewNotification().WithLevel("note").
+		WithDescriptor(sarif.NewReportingDescriptorReference().WithID("no-root")).
+		WithMessage(sarif.NewTextMessage("not analyzed, since they have no program and no test to " +
+			"start from: " + strings.Join(dirs, ", "))))
 }
 
 // judge fills run with examined, the Go modules deadcode analyzed, and found,
@@ -378,6 +419,18 @@ type verdict struct {
 	// unreachable; runs are what each Dagger module's run saw of them.
 	candidates map[string]finding
 	runs       []moduleRun
+	// rootless are the directories of the libraries that have no program and no test.
+	rootless []string
+}
+
+// addRootless records that no library of group has a program or a test.
+func (v *verdict) addRootless(group []gomodule.GoModule) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+
+	for _, l := range group {
+		v.rootless = append(v.rootless, l.Path)
+	}
 }
 
 // addLibraries records the libraries' run: a function of a shared library is
