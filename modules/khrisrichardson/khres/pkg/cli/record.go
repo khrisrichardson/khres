@@ -23,11 +23,11 @@ import (
 const File = "tool.yaml"
 
 // Header heads a record.
-const Header = headerStart +
+const Header = headerStart + "\n" +
 	"# to write it again whenever its templates change.\n"
 
 // headerStart is the line of Header that says what wrote a record.
-const headerStart = "# How generate tool wrote this module, for generate/tools\n"
+const headerStart = "# How generate tool wrote this module, for generate/tools"
 
 // Ways a tool module installs its CLI.
 const (
