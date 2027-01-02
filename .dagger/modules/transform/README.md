@@ -116,5 +116,5 @@ whose README lacks a section the project can fill.
 [`dagger-generate/docs`](../../../modules/dagger/dagger) writes a table of
 checks or generators wherever a README marks a place for one.
 
-[`reconcile`](../reconcile) runs these generators, with every other module's, to
-a fixed point.
+[`reconcile`](../../../modules/khrisrichardson/khres/cmd/reconcile) runs these
+generators, with every other module's, to a fixed point.
