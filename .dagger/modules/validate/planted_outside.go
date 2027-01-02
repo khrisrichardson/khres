@@ -35,7 +35,7 @@ const (
 	asksForLock  = judges + "{ raise \"could not run: stat " + plantedLock + ": no such file\" }\n"
 
 	// judges begins a check that is given the workspace's files, so it plants none.
-	judges = "  pub lint(source: Directory! @defaultPath(path: \".\")): Void @check "
+	judges = "  pub lint(source: Directory! @defaultPath(path: \"/\")): Void @check "
 )
 
 // PlantedOutside fails when Outside misses a planted fault.
@@ -74,11 +74,15 @@ func outsideControls() []control.Control {
 		finds("a generator that writes its module's lock", outside.RuleWrites,
 			generatorOf("lock", plantedLock)),
 		finds("a generator that fails on outdated files", outside.RuleFails,
-			"  pub format(source: Directory! @defaultPath(path: \".\")): Changeset! @generate "+
+			"  pub format(source: Directory! @defaultPath(path: \"/\")): Changeset! @generate "+
 				"{ raise \"no such module\" }\n"),
 		finds("a generator that changes no outdated file", outside.RuleIdle,
-			"  pub format(source: Directory! @defaultPath(path: \".\")): Changeset! @generate "+
+			"  pub format(source: Directory! @defaultPath(path: \"/\")): Changeset! @generate "+
 				"{ source.changes(source) }\n"),
+		finds("a generator that changes what it wrote itself", outside.RuleUnsettled,
+			"  pub format(source: Directory! @defaultPath(path: \"/\")): Changeset! @generate "+
+				"{ source.withNewFile(path: \"go.mod\", contents: source.file(\"go.mod\").contents "+
+				"+ \"// again\\n\").changes(source) }\n"),
 		{
 			Check: outsideCheck, Input: "a module that works anywhere",
 			Want: outcome.Clean, At: plantedTool,
@@ -96,7 +100,7 @@ func outsideControls() []control.Control {
 
 // generatorOf returns the function in Dang of a generator called name that writes file.
 func generatorOf(name, file string) string {
-	return "  pub " + name + "(source: Directory! @defaultPath(path: \".\")): Changeset! @generate " +
+	return "  pub " + name + "(source: Directory! @defaultPath(path: \"/\")): Changeset! @generate " +
 		"{ source.withNewFile(path: \"" + file + "\", contents: \"{}\").changes(source) }\n"
 }
 

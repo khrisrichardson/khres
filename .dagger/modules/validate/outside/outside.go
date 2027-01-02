@@ -34,6 +34,8 @@ const (
 	RuleFails = "outside-fails"
 	// RuleIdle is a generator that changes none of them.
 	RuleIdle = "outside-idle"
+	// RuleUnsettled is a generator that changes what it wrote itself, or fails on it.
+	RuleUnsettled = "outside-unsettled"
 )
 
 // Module is a module loaded from its own repository, and what it did elsewhere.
@@ -57,11 +59,14 @@ type Ended struct {
 	// Planted is whether a check takes nothing to judge, so that it plants its own: the
 	// controls of its module, or one that is its own control. It passes anywhere.
 	Planted bool
-	// Writes are the files that a generator would add or change.
-	Writes []string
 	// Keeps is whether all that a generator declares it writes is in its own module, such as
 	// the lock of what the module installs. It has nothing to change in another repository.
 	Keeps bool
+	// Writes are the files that a generator would add or change.
+	Writes []string
+	// Again is how a generator that wrote something ended when it ran once more on what it
+	// wrote, with the files that it would remove among its Writes, or nil.
+	Again *Ended
 }
 
 // repositoryPath matches what may be a path of a file in a message.
@@ -167,6 +172,8 @@ func (m *Module) judgeRepairs(holds func(string) bool) []checks.Finding {
 		case len(e.Writes) > 0 && more:
 			add(RuleIdle, "changes %s, in %s, though it is said to need %s",
 				e.Writes[0], e.Name, needs)
+		case e.unsettled() != "":
+			add(RuleUnsettled, "%s", e.unsettled())
 		}
 	}
 
@@ -269,10 +276,40 @@ func (e *Ended) how() string {
 
 		return "failed: " + string(text)
 	case len(e.Writes) > 0:
-		return "writes " + strings.Join(e.Writes, ", ")
+		return "writes " + strings.Join(e.Writes, ", ") + e.howAgain()
 	case e.Keeps:
 		return "passed: it writes files of its own module alone"
 	default:
 		return "passed"
+	}
+}
+
+// howAgain returns how a generator that wrote something ended on what it wrote, or "" when it
+// changed nothing more.
+func (e *Ended) howAgain() string {
+	switch {
+	case e.Again == nil:
+		return ""
+	case e.Again.Says != "":
+		return ", then failed on that"
+	case len(e.Again.Writes) > 0:
+		return ", then again " + strings.Join(e.Again.Writes, ", ")
+	default:
+		return ""
+	}
+}
+
+// unsettled returns what is wrong with how a generator ended on what it wrote itself, or "".
+func (e *Ended) unsettled() string {
+	switch {
+	case e.Again == nil:
+		return ""
+	case e.Again.Says != "":
+		return fmt.Sprintf("fails on what it wrote itself, in %s: %s", e.Name, e.Again.Says)
+	case len(e.Again.Writes) > 0:
+		return fmt.Sprintf("changes %s again when it runs on what it wrote itself, in %s, so its "+
+			"stale check fails on a file that is up to date", e.Again.Writes[0], e.Name)
+	default:
+		return ""
 	}
 }
