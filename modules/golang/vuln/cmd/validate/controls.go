@@ -50,6 +50,17 @@ const (
 		releasedBinary
 )
 
+// Two archives of a release, each with a Go binary: one for Linux in a .tar.gz, and one for
+// Windows in a .zip, which says of no file that it is executable. They never need to move
+// either.
+const (
+	archivedTag = "v1.7.7"
+	archivedTar = "https://github.com/rhysd/actionlint/releases/download/" + archivedTag +
+		"/actionlint_1.7.7_linux_amd64.tar.gz"
+	archivedTarDigest = "023070a287cd8cccd71515fedc843f1985bf96c436b7effaecce67290e7e0757"
+	archivedZipDigest = "7f12f1801bca3d480d67aaf7774f4c2a6359a3ca8eebe382c95c10c9704aa731"
+)
+
 // workspaceCheck is a check of a workspace.
 type workspaceCheck func(context.Context, *dagger.Workspace) error
 
@@ -118,12 +129,14 @@ func moduleControls(database, old *dagger.Directory) []control.Control {
 // binaryControls returns the controls of the check of a prebuilt package, given the
 // databases moduleControls is.
 func binaryControls(database, old *dagger.Directory) []control.Control {
-	on := func(database *dagger.Directory) func(context.Context) error {
+	of := func(database *dagger.Directory, pin string) func(context.Context) error {
 		return (&PrebuiltPackage{
-			Purl:       "pkg:github/mvdan/sh",
-			Pinned:     []string{releasedURL + "@sha256:" + releasedDigest},
-			Statements: "[]", Database: database,
+			Purl: "pkg:github/planted/planted", Pinned: []string{pin}, Statements: "[]",
+			Database: database,
 		}).Vulnerabilities
+	}
+	on := func(database *dagger.Directory) func(context.Context) error {
+		return of(database, releasedURL+"@sha256:"+releasedDigest)
 	}
 
 	at := binaryProduct(releasedBinary)
@@ -136,6 +149,17 @@ func binaryControls(database, old *dagger.Directory) []control.Control {
 		{
 			Check: binaryCheck, Input: "a binary whose Go has the fix",
 			Want: outcome.Clean, At: at, Run: on(old),
+		},
+		{
+			Check: binaryCheck, Input: "a binary in a .tar.gz that reaches a vulnerability",
+			Want: outcome.Clean, At: binaryProduct("actionlint"),
+			Run: of(database, archivedTar+"@sha256:"+archivedTarDigest),
+		},
+		{
+			Check: binaryCheck, Input: "a release's file of a kind that nothing unpacks",
+			Want: outcome.CouldNotRun, Says: errUnreadable.Error(),
+			Run: of(database, "https://github.com/planted/planted/releases/download/v1/a.deb"+
+				"@sha256:"+releasedDigest),
 		},
 		{
 			Check: binaryCheck, Input: "a database that is not one",
@@ -174,6 +198,15 @@ func acceptedBinariesControls(check workspaceCheck) []control.Control {
 
 	const other = "pkg:golang/planted"
 
+	// Only a binary read out of the archive reaches what the statement accepts.
+	archived := func(id, file, digest, name string) func(context.Context) error {
+		return check.on(map[string]string{
+			plantedDocument: accepting(id, binaryProduct(name)),
+			plantedPins: pinOf("pkg:github/rhysd/actionlint?file_name="+file,
+				archivedTag+"@sha256:"+digest),
+		})
+	}
+
 	return []control.Control{
 		{
 			Check: acceptedBinariesCheck, Input: "a statement of what no binary reaches",
@@ -183,6 +216,18 @@ func acceptedBinariesControls(check workspaceCheck) []control.Control {
 		{
 			Check: acceptedBinariesCheck, Input: "a statement of what a binary reaches",
 			Want: outcome.Clean, At: product, Run: on(plantedReached, product),
+		},
+		{
+			Check: acceptedBinariesCheck, Input: "a statement of what a binary in a .tar.gz reaches",
+			Want: outcome.Clean, At: binaryProduct("actionlint"),
+			Run: archived(plantedReached, "actionlint_1.7.7_linux_amd64.tar.gz", archivedTarDigest,
+				"actionlint"),
+		},
+		{
+			Check: acceptedBinariesCheck, Input: "a statement of what one in a .zip for Windows reaches",
+			Want: outcome.Clean, At: binaryProduct("actionlint.exe"),
+			Run: archived(plantedReached, "actionlint_1.7.7_windows_amd64.zip", archivedZipDigest,
+				"actionlint.exe"),
 		},
 		{
 			Check: acceptedBinariesCheck, Input: "a workspace that pins no binary",
