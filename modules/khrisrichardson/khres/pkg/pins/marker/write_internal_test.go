@@ -67,6 +67,13 @@ func TestWrite(t *testing.T) {
 			1, v2, newSha1, "v1@sha1:" + sha1Hex, "v2@sha1:" + newSha1,
 		},
 		{
+			"a value of another type", yamlFile, "a: 1 # pin: " + npm + "\n", 1, v2, "", "1", v2,
+		},
+		{
+			"a value of a type it names", yamlFile, "a: !!str 1 # pin: " + npm + "\n",
+			1, "2", "", "str 1", "str 2",
+		},
+		{
 			"an image's name", yamlFile,
 			"image: ghcr.io/o/x:1.2@sha256:" + sha256Hex + " # pin: " + image + "\n",
 			1, "1.3", newSha256, "1.2@sha256:" + sha256Hex, "1.3@sha256:" + newSha256,
