@@ -39,7 +39,8 @@ func (v *verifier) pins(
 	archives := policy.Archives(all)
 
 	if len(refs)+len(assets)+len(archives) == 0 {
-		return nil, nil, errors.New("no image or file is pinned; the search must be wrong")
+		return nil, nil, errors.New("no image or file is pinned, so this would verify nothing: " +
+			"leave it out of what this workspace runs, or pin one")
 	}
 
 	// add records what verifying uri returned, by otherwise when its rule

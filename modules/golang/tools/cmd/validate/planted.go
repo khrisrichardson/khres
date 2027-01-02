@@ -21,9 +21,10 @@ const (
 	// plantedModule is the planted module's go.mod. It requires nothing, so checking
 	// it downloads nothing.
 	plantedModule = "module example.com/planted\n\ngo 1.24\n"
-	// reached is a program with nothing unreachable, and unparsed is one that does not
-	// parse.
+	// reached is a program with nothing unreachable, rootless a library that no program
+	// or test uses, and unparsed a program that does not parse.
 	reached  = "package main\n\nfunc main() {}\n"
+	rootless = "package library\n\n// One is one.\nfunc One() int { return 1 }\n"
 	unparsed = "package main\n\nfunc main( {}\n"
 )
 
@@ -68,6 +69,23 @@ func (v *ToolsValidate) controls() []control.Control {
 			// It examines each Go module, by its directory.
 			Check: unreachableCheck, Input: "a program with none",
 			Want: outcome.Clean, At: ".", Run: on(reached),
+		},
+		{
+			Check: unreachableCheck, Input: "a library with no program and no test",
+			Want: outcome.CouldNotRun, Says: errNoRoot.Error(), Run: on(rootless),
+		},
+		{
+			// The library is not analyzed, and doesn't keep the program from being.
+			Check: unreachableCheck, Input: "a function that nothing calls, beside such a library",
+			Want: outcome.Findings, At: plantedFile, Says: "unreachable-func",
+			Run: func(ctx context.Context) error {
+				return v.Unreachable(ctx, core.NewDirectory().
+					WithNewFile("go.mod", plantedModule).
+					WithNewFile(plantedFile, reached+"\nfunc planted() {}\n").
+					WithNewFile("library/go.mod", "module example.com/library\n\ngo 1.26.0\n").
+					WithNewFile("library/library.go", rootless).
+					AsWorkspace())
+			},
 		},
 		{
 			Check: unreachableCheck, Input: "a program that does not parse",

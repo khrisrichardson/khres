@@ -9,7 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"maps"
+	"path"
 	"slices"
 	"strings"
 
@@ -131,6 +131,11 @@ func npmFindings(ctx context.Context, workspace tree.Tree) (*judgedLocks, error)
 
 		examined = append(examined, lock.File)
 
+		// A package that depends on none has a lock too, with nothing in it to judge.
+		if len(lock.Packages) == 0 {
+			continue
+		}
+
 		contents, readErr := workspace.Contents(ctx, lock.File)
 		if readErr != nil {
 			return nil, fmt.Errorf("read %s: %w", lock.File, readErr)
@@ -189,11 +194,14 @@ func npmFindings(ctx context.Context, workspace tree.Tree) (*judgedLocks, error)
 	}, nil
 }
 
+// leaveOut says what to do about a check that has nothing to judge in a workspace.
+const leaveOut = "leave it out of what this workspace runs, or pin one"
+
 // noneExamined returns why Npm examined no lock: elsewhere are the packages of those there
 // are, each locked from another registry.
 func noneExamined(elsewhere []string) error {
 	if len(elsewhere) == 0 {
-		return errors.New("no npm tool is locked; the search must be wrong")
+		return errors.New("no package is locked, so this would judge nothing: " + leaveOut)
 	}
 
 	return fmt.Errorf("nothing could be judged: %s", elsewhereText(elsewhere))
@@ -220,29 +228,56 @@ func elsewhereText(packages []string) string {
 		len(packages), strings.Join(packages, ", "), policy.File, hosts.Npm)
 }
 
-// npmRoots returns the packages lock, a package-lock.json, installs at its
-// root, the tool and what it names beside it, sorted, each at the version it installs.
+// npmRoots returns the packages that lock, a package-lock.json, installs because the package
+// it belongs to or a member of its workspaces asks for them, of whatever kind the dependency
+// is, sorted, each at the version it installs. One that npm did not install, as a peer may
+// be, is left out.
 func npmRoots(lock []byte) ([]lockOwner, error) {
 	var file struct {
 		Packages map[string]struct {
-			Version      string            `json:"version"`
-			Dependencies map[string]string `json:"dependencies"`
+			Version  string            `json:"version"`
+			Runs     map[string]string `json:"dependencies"`
+			Develops map[string]string `json:"devDependencies"`
+			Optional map[string]string `json:"optionalDependencies"`
+			Peers    map[string]string `json:"peerDependencies"`
 		} `json:"packages"`
 	}
 	if err := json.Unmarshal(lock, &file); err != nil {
 		return nil, fmt.Errorf("read the lock: %w", err)
 	}
 
-	roots := make([]lockOwner, 0, len(file.Packages[""].Dependencies))
-	for _, name := range slices.Sorted(maps.Keys(file.Packages[""].Dependencies)) {
-		roots = append(roots, lockOwner{name, file.Packages["node_modules/"+name].Version})
+	const installed = "node_modules/"
+
+	var roots []lockOwner
+
+	for dir, p := range file.Packages {
+		if strings.Contains(dir, installed) {
+			continue
+		}
+
+		for _, asked := range []map[string]string{p.Runs, p.Develops, p.Optional, p.Peers} {
+			for name := range asked {
+				// A member has its own copy when the workspaces need several versions.
+				version := cmp.Or(
+					file.Packages[path.Join(dir, installed, name)].Version,
+					file.Packages[installed+name].Version,
+				)
+				if version != "" {
+					roots = append(roots, lockOwner{name, version})
+				}
+			}
+		}
 	}
 
 	if len(roots) == 0 {
-		return nil, errors.New("installs no package at its root")
+		return nil, errors.New("installs no package that it or a member of its workspaces asks for")
 	}
 
-	return roots, nil
+	slices.SortFunc(roots, func(a, b lockOwner) int {
+		return cmp.Or(strings.Compare(a.name, b.name), strings.Compare(a.version, b.version))
+	})
+
+	return slices.Compact(roots), nil
 }
 
 // npmPackages returns packages as osv.dev names them.
