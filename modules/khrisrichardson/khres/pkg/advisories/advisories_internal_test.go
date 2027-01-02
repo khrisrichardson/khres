@@ -235,12 +235,26 @@ func withOutputs(name string, outputs ...declaration.Output) Source {
 	return s
 }
 
+// lacking returns fake, under another name, without what take takes out.
+func lacking(take func(*Source)) Source {
+	s := fake
+	s.Name = "lacking"
+	take(&s)
+
+	return s
+}
+
 // Register refuses a source without its steps, without what it raises or
 // raising outside its files, and a second source of a name, and Write and
 // Raise then fail, naming it.
 func TestRegisterRefuses(t *testing.T) {
 	for name, s := range map[string]Source{
 		"no steps":     {Name: "empty", Files: []string{"**/x"}},
+		"no name":      lacking(func(s *Source) { s.Name = "" }),
+		"no file":      lacking(func(s *Source) { s.Files = nil }),
+		"no Pinned":    lacking(func(s *Source) { s.Pinned = nil }),
+		"no Fetch":     lacking(func(s *Source) { s.Fetch = nil }),
+		"no raise":     lacking(func(s *Source) { s.Raise = nil }),
 		"a name twice": fake,
 		"two that raise": func() Source {
 			s := fake
@@ -267,6 +281,11 @@ func TestRegisterRefuses(t *testing.T) {
 		if err := add(map[string]Source{fakeName: fake}, &s); err == nil {
 			t.Errorf("%s: add refused nothing", name)
 		}
+	}
+
+	whole := lacking(func(*Source) {})
+	if err := add(map[string]Source{fakeName: fake}, &whole); err != nil {
+		t.Errorf("a source that lacks nothing: %v", err)
 	}
 
 	Register(&fake)
@@ -351,13 +370,27 @@ func TestAskedOn(t *testing.T) {
 }
 
 // A source that reads no marked pin judges none, and its file holds pins of another form.
-// A file that no source reads has neither.
+// A file that no source reads has neither. One that reads marked pins judges those it knows,
+// each once.
 func TestJudged(t *testing.T) {
 	for name, want := range map[string]bool{"a/" + fakeFile: true, "a/other.txt": false} {
 		judged, otherwise, err := Judged(name, []string{"pkg:npm/alpha"})
 		if err != nil || len(judged) != 0 || otherwise != want {
 			t.Errorf("Judged(%s) = %q, %v, %v; want none, %v", name, judged, otherwise, err, want)
 		}
+	}
+
+	const read, unread = "pkg:npm/alpha", "pkg:npm/beta"
+
+	marks := fake
+	marks.Marks = func(purl string) bool { return purl == read }
+	sources[fakeName] = marks
+
+	t.Cleanup(func() { sources[fakeName] = fake })
+
+	judged, otherwise, err := Judged(fakeFile, []string{unread, read, read})
+	if err != nil || otherwise || !slices.Equal(judged, []string{read}) {
+		t.Errorf("Judged by marks = %q, %v, %v; want %s once", judged, otherwise, err, read)
 	}
 }
 

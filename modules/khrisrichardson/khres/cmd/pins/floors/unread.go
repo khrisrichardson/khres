@@ -61,7 +61,7 @@ func Unread(ctx context.Context, source tree.Tree) (*Left, error) {
 		file := marked[0].File
 
 		end := slices.IndexFunc(marked, func(p marker.Pin) bool { return p.File != file })
-		if end < 0 {
+		if end == -1 {
 			end = len(marked)
 		}
 

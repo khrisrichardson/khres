@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -31,7 +32,9 @@ const (
 	affected = "v1\n"
 	fixed    = "v2\n"
 	added    = "added"
-	record   = `{"test": {"v1": "v2"}, "asked": {"test": ["tool"]}}`
+	// stays is a version that its source holds.
+	stays  = "v3"
+	record = `{"test": {"v1": "v2"}, "asked": {"test": ["tool"]}}`
 )
 
 // TestMain registers the source of advisories the tests raise pins by.
@@ -68,7 +71,19 @@ func TestMain(m *testing.M) {
 				contents = strings.ReplaceAll(contents, from, to)
 			}
 
-			return contents, nil, nil
+			// The last line first, as a source may hold its pins in any order.
+			var held []advisories.Held
+
+			for i, line := range slices.Backward(strings.Split(contents, "\n")) {
+				if line == stays {
+					pin := advisories.Pin{File: file.Name, Line: i + 1, Name: "tool", Version: line}
+					held = append(held, advisories.Held{
+						Pin: pin, Fix: "v4", Vulnerabilities: []string{"1"}, Kept: pin, Why: "a rule",
+					})
+				}
+			}
+
+			return contents, held, nil
 		},
 	})
 
@@ -131,5 +146,19 @@ func TestOfUnasked(t *testing.T) {
 	err = got.Unjudged()
 	if err == nil || !strings.Contains(err.Error(), "asked about: test added;") {
 		t.Errorf("Unjudged: %v; want it to name test added alone", err)
+	}
+}
+
+// The pins that are held are in the order of their lines, whatever the order of their source.
+func TestOfHeld(t *testing.T) {
+	got, err := floors.Of(t.Context(), tree.Files{
+		below: affected + stays + "\n" + affected + stays + "\n", floors.File: record,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(got.Held) != 2 || got.Held[0].Line != 2 || got.Held[1].Line != 4 {
+		t.Errorf("held = %+v; want those of lines 2 and 4", got.Held)
 	}
 }
