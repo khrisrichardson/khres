@@ -211,19 +211,19 @@ func constrained(
 
 	files = slices.DeleteFunc(files, modules.ignored)
 
-	matches, err := source.Search(ctx, constraintLines, []string{module.GoSources})
+	holding, err := tree.Holding(ctx, source, constraintLines, []string{module.GoSources})
 	if err != nil {
 		return nil, nil, err
 	}
 
 	contents = map[string]string{}
 
-	for _, m := range matches {
-		if _, read := contents[m.File]; read || !slices.Contains(files, m.File) {
+	for _, file := range holding {
+		if !slices.Contains(files, file) {
 			continue
 		}
 
-		if contents[m.File], err = source.Contents(ctx, m.File); err != nil {
+		if contents[file], err = source.Contents(ctx, file); err != nil {
 			return nil, nil, err
 		}
 	}

@@ -240,21 +240,18 @@ func filesHolding(
 		return nil, err
 	}
 
-	matches, err := source.Search(ctx, search, MarkedPatterns)
+	files, err := tree.Holding(ctx, source, search, MarkedPatterns)
 	if err != nil {
 		return nil, fmt.Errorf("find pins: %w", err)
 	}
 
-	var files []string
-
 	if len(whole) > 0 {
-		if files, err = source.Matching(ctx, whole); err != nil {
+		pins, err := source.Matching(ctx, whole)
+		if err != nil {
 			return nil, fmt.Errorf("find the files that hold only pins: %w", err)
 		}
-	}
 
-	for _, m := range matches {
-		files = append(files, m.File)
+		files = append(files, pins...)
 	}
 
 	files = slices.DeleteFunc(files, func(file string) bool {
