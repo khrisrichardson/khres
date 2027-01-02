@@ -844,8 +844,9 @@ func (e *evaluator) call(p *pkg, file *ast.File, x *ast.CallExpr) (reflect.Value
 
 	if e.declaresPart(key) {
 		return reflect.Value{}, e.errAt(x, "%s calls %s, a Part constructor no package this "+
-			"process imports registers: register it from its package's init, and import "+
-			"that package where declarations are read", types.ExprString(x), key)
+			"process imports registers: take a release of the module that reads declarations "+
+			"that imports one that does, or run a module of your own that does, and register "+
+			"a constructor of yours from its package's init", types.ExprString(x), key)
 	}
 
 	return reflect.Value{}, e.errAt(x, "%s calls what a declaration may not: only "+

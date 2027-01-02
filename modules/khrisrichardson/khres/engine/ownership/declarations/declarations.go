@@ -420,8 +420,9 @@ func place(names []string, config string, registered map[string]SDK) (placed, er
 			r, ok := registered[sdk]
 			if !ok {
 				p.undeclared[name] = fmt.Errorf("is the generator of the %s SDK, whose "+
-					"declaration no package this module imports registers; import the "+
-					"package that owns the %s SDK's language", sdk, sdk)
+					"declaration no package this module imports registers; take a release of it "+
+					"that imports the package that owns the %s SDK's language, or run a module "+
+					"of your own that does", sdk, sdk)
 
 				continue
 			}

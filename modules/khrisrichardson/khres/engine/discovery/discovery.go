@@ -230,7 +230,8 @@ func Unregistered(reads []string) error {
 	slices.Sort(missing)
 
 	return errors.Join(append(slices.Clone(invalid), fmt.Errorf(
-		"%s: registered by no package this module imports; import the package that owns each",
+		"%s: registered by no package this module imports; take a release of it that imports "+
+			"the package that owns each, or run a module of your own that does",
 		strings.Join(slices.Compact(missing), ", ")))...)
 }
 
