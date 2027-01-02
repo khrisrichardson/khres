@@ -309,7 +309,7 @@ func scanImage(
 	t := target{root: root, paths: paths}
 
 	others, err := t.mounted(ctr).
-		WithExec([]string{"sh", "-c", listOthers, "list", "/target", "/target.list"}).
+		WithExec(shell(listOthers, "/target", "/target.list")).
 		Stdout(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("list its executables: %w", err)
