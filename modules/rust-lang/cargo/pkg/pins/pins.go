@@ -15,10 +15,10 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/advisories/marked"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/apply"
-	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/marker"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/policy"
 	"github.com/khrisrichardson/khres/modules/rust-lang/cargo/internal/provider"
 	"github.com/khrisrichardson/khres/modules/rust-lang/cargo/pkg/lock"
+	"github.com/khrisrichardson/khres/modules/rust-lang/cargo/pkg/pins/order"
 )
 
 // purls starts the purl of a crate.
@@ -27,14 +27,13 @@ const purls = "pkg:cargo/"
 // known are the crates that osv.dev knows the vulnerabilities of.
 var known = marked.OSV{
 	Ecosystem: osv.CratesIO,
-	Packages:  crate,
+	Packages:  order.Package,
 	Releases:  releases(&provider.Index{}),
 	Locks:     locks,
 }
 
 //nolint:gochecknoinits // a reader registers itself in init, as a database/sql driver does
 func init() {
-	marked.RegisterOrder(known.Packages)
 	advisories.Register(&advisories.Source{
 		Name:        "cargo",
 		Files:       marked.Files,
@@ -141,6 +140,3 @@ func releases(
 		return out, nil
 	}
 }
-
-// crate returns the name of the crate pin is of, and false for any other pin.
-func crate(pin *marker.Pin) (name string, ok bool) { return pin.Of("cargo", "") }

@@ -19,7 +19,9 @@ require (
 	github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/mvdan/sh/pkg v0.0.0-20261218220704-529456b49904
+	github.com/khrisrichardson/khres/modules/npm/cli/pkg/pins v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/rhysd/actionlint/pkg v0.0.0-00010101000000-000000000000
+	github.com/khrisrichardson/khres/modules/rust-lang/cargo/pkg/pins v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg v0.0.0-20261218220704-529456b49904
 	github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg v0.0.0-20261218220704-529456b49904
 	github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg v0.0.0-00010101000000-000000000000
@@ -78,6 +80,7 @@ require (
 	github.com/khrisrichardson/khres/modules/cli/cli v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/modules/coderabbitai/coderabbit v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/modules/google/go-containerregistry v0.0.0-00010101000000-000000000000 // indirect
+	github.com/khrisrichardson/khres/modules/google/osv.dev/pkg v0.0.0-00010101000000-000000000000 // indirect
 	github.com/khrisrichardson/khres/modules/yaml/go-yaml/pkg v0.0.0-00010101000000-000000000000 // indirect
 	github.com/knqyf263/go-apk-version v0.0.0-20200609155635-041fdbb8563f // indirect
 	github.com/kptdev/kpt/api v1.1.1 // indirect
@@ -170,7 +173,11 @@ replace (
 	github.com/khrisrichardson/khres/modules/kptdev/krm-functions-catalog/pkg => ../../../modules/kptdev/krm-functions-catalog/pkg
 	github.com/khrisrichardson/khres/modules/kubernetes-sigs/kustomize => ../../../modules/kubernetes-sigs/kustomize
 	github.com/khrisrichardson/khres/modules/mvdan/sh/pkg => ../../../modules/mvdan/sh/pkg
+	github.com/khrisrichardson/khres/modules/npm/cli => ../../../modules/npm/cli
+	github.com/khrisrichardson/khres/modules/npm/cli/pkg/pins => ../../../modules/npm/cli/pkg/pins
 	github.com/khrisrichardson/khres/modules/rhysd/actionlint/pkg => ../../../modules/rhysd/actionlint/pkg
+	github.com/khrisrichardson/khres/modules/rust-lang/cargo => ../../../modules/rust-lang/cargo
+	github.com/khrisrichardson/khres/modules/rust-lang/cargo/pkg/pins => ../../../modules/rust-lang/cargo/pkg/pins
 	github.com/khrisrichardson/khres/modules/siderolabs/omni/pkg => ../../../modules/siderolabs/omni/pkg
 	github.com/khrisrichardson/khres/modules/siderolabs/talos/pkg => ../../../modules/siderolabs/talos/pkg
 	github.com/khrisrichardson/khres/modules/sigstore/cosign/pkg => ../../../modules/sigstore/cosign/pkg
