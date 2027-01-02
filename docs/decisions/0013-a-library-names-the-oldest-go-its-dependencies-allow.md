@@ -13,16 +13,21 @@ it, and since Go 1.21 an older toolchain refuses the module outright. A module's
 
 A Dagger module or a command is built only by the pinned toolchain: the Dagger
 SDK builds each Dagger module with the Go its `go` line names. A Go module
-another module requires is different: the requiring module's Go builds it, and a
-`go` line at the newest patch release forces every consumer onto that release
-the day this repository moves.
+another module requires, here or in another repository, is different: the
+requiring module's Go builds it, and a `go` line at the newest patch release
+forces every consumer onto that release the day this repository moves.
 
 ## Decision
 
 - **Which modules.** A library module is a Go module that another module of this
-  repository requires or replaces a requirement with. It is found from the
-  `require` and `replace` directives of the repository's `go.mod` files, never
-  from a path.
+  repository requires or replaces a requirement with, or one that has no program
+  and has a package another repository can import. It is found from the
+  repository's `go.mod` and Go files, never from a list or a setting. A program
+  that no build includes, as one under `//go:build ignore`, does not count, and
+  nor does a package that is a test or `internal`.
+- **A module with both**, a program and such packages, is a library only when
+  another module here requires it. The check names each of the others in a note,
+  since one may be published as a library.
 - **Their `go` line** is the higher of two floors: the oldest supported minor
   release at its first patch, `go 1.26.0` while Go 1.27 is the newest, and the
   highest `go` line in the module's graph. Code in it uses only what that
@@ -45,6 +50,13 @@ the day this repository moves.
 - **The pinned toolchain's version everywhere.** Its best case is one rule and
   the newest language features in every module. It makes every consumer upgrade
   Go whenever this repository does, including on a patch release.
+- **Only a module that another here requires is a library.** Its best case is
+  that `go.mod` files alone decide. A repository that publishes one library has
+  none by it, so that library names the newest Go and nothing compares its API
+  between releases.
+- **A setting that names the published libraries.** Its best case is that a
+  library with a program of its own counts as one. It is a list to keep, and the
+  note says which module would need it.
 - **The oldest supported release alone.** Its best case is that a consumer on
   either supported release can build every library. A module cannot name a `go`
   line below its dependencies', so 15 of the 20 library modules cannot meet it.

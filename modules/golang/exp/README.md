@@ -16,8 +16,9 @@
 [an incompatible change is a breaking release](../../../docs/decisions/0014-an-incompatible-change-is-a-breaking-release.md)
 for the Go libraries: it fails when a commit breaks a library's exported API and
 its message is not marked breaking, with `!` or a `BREAKING CHANGE:` footer. A
-library is a Go module another module of the workspace required at the newest
-release. A break is what [apidiff](https://pkg.go.dev/golang.org/x/exp/apidiff)
+library is a Go module that, at the newest release, another module of the
+workspace required, or that had no program and a package another repository can
+import. A break is what [apidiff](https://pkg.go.dev/golang.org/x/exp/apidiff)
 reports as incompatible, or a library that is gone. `internal` packages and
 commands are left out, since no other module can import them. The same rule for
 Dagger interfaces is
