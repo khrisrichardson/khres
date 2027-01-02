@@ -5,6 +5,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -12,6 +13,7 @@ import (
 	"dagger.io/dagger/core"
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 
+	"github.com/khrisrichardson/khres/modules/dagger/dagger/pkg/dagger/module"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/checks"
 	daggertoml "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/dagger/toml"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
@@ -20,6 +22,8 @@ import (
 	treedirectory "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/tree/directory"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome/control"
+
+	"dagger/reconcile/internal/dagger"
 )
 
 // The planted Go modules, by name and directory: user has used as a client, and apart
@@ -158,32 +162,77 @@ func (p plantedReconcile) run(ctx context.Context) error {
 			return err
 		}
 
-		changed, err := treedirectory.Changes{Changeset: found}.Changed(ctx, nil, nil)
-		if err != nil {
-			return err
-		}
-
-		judgment := checks.Judgment{Kind: outcome.KindFile, Examined: examined}
-		for _, name := range changed {
-			judgment.Found = append(judgment.Found, checks.Finding{
-				URI: name, Rule: outOfDate, Message: "it is not what its generator writes",
-			})
-		}
-
-		judgment.Record(run)
-
-		return nil
+		return record(ctx, run, examined, found)
 	})
 }
 
-// reconciledControls returns the controls of a reconcile, on Go modules in a workspace
-// with the SDK config records. There are none when it records no such SDK: then it generates no
-// module's code, and a reconcile has none to leave out.
-func reconciledControls(config string) []control.Control {
-	if sdks, err := daggertoml.SDKModules(config); err == nil && sdks[goSDK] == "" {
-		return nil
+// record records in run that examined were judged, and finds each file that written changes, as
+// one that is not what its generator writes.
+func record(
+	ctx context.Context, run *sarif.Run, examined []string, written *core.Changeset,
+) error {
+	changed, err := treedirectory.Changes{Changeset: written}.Changed(ctx, nil, nil)
+	if err != nil {
+		return err
 	}
 
+	judgment := checks.Judgment{Kind: outcome.KindFile, Examined: examined}
+	for _, name := range changed {
+		judgment.Found = append(judgment.Found, checks.Finding{
+			URI: name, Rule: outOfDate, Message: "it is not what its generator writes",
+		})
+	}
+
+	judgment.Record(run)
+
+	return nil
+}
+
+// plantedSDKFiles is what PlantedSDK reads: the workspace's configuration, for the SDK it
+// records.
+var plantedSDKFiles = declaration.Files{Inputs: []string{declaration.Config}}
+
+// PlantedSDK fails when a reconcile leaves out code that the workspace's Go SDK generates.
+//
+// It runs a reconcile on planted Go modules, whose code the SDK that the workspace's
+// dagger.toml records generates: after a change to one, the bindings of the module that
+// has it as a client must be found out of date, and code that no change reaches only by
+// a reconcile of everything. An SDK that recorded clients or directories another way
+// could have a reconcile leave out what a change reaches, which reads as code that is up
+// to date. In a workspace that records no such SDK it could not run.
+// +check
+//
+//nolint:daggercontrol // it plants its inputs, and reads the workspace for the SDK to run
+func (*Reconcile) PlantedSDK(ctx context.Context, ws *dagger.Workspace) error {
+	version, err := module.Version(ctx)
+
+	config, readErr := plantedSDKFiles.Source(ws).File(declaration.Config).Contents(ctx)
+	if readErr == nil {
+		readErr = recordsGo(config)
+	}
+
+	return control.Check(ctx, "reconcile planted-sdk", version, errors.Join(err, readErr),
+		reconciledControls(config)...)
+}
+
+// recordsGo returns an error unless config, a dagger.toml, records the Go SDK.
+func recordsGo(config string) error {
+	sdks, err := daggertoml.SDKModules(config)
+	if err != nil {
+		return err
+	}
+
+	if sdks[goSDK] == "" {
+		return errors.New(declaration.Config + " records no Go SDK, so this would judge nothing: " +
+			"leave it out of what this workspace runs, or record one")
+	}
+
+	return nil
+}
+
+// reconciledControls returns the controls of a reconcile, on Go modules in a workspace
+// with the SDK config records.
+func reconciledControls(config string) []control.Control {
 	// The same module is out of date in both, and the change is to another.
 	missed := plantedReconcile{
 		config:  config,

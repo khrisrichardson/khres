@@ -5,7 +5,6 @@ package main
 
 import (
 	"context"
-	"errors"
 	"reflect"
 	"slices"
 
@@ -29,10 +28,6 @@ const (
 	reconciledCall = "dag://#Reconcile.reconciled"
 )
 
-// plantedFiles is what Planted reads: the workspace's configuration, for the SDK it
-// records.
-var plantedFiles = declaration.Files{Inputs: []string{declaration.Config}}
-
 // Planted fails when a check of what modules declare misses a planted problem.
 //
 // It fails too when one reports a planted input with no problem, or passes one it
@@ -43,30 +38,20 @@ var plantedFiles = declaration.Files{Inputs: []string{declaration.Config}}
 // conflicts, marks, paths and skips on planted workspaces, each with a small module: one each
 // must report, one it must pass, and one that must end could not run.
 //
-// It runs a reconcile, too, on planted Go modules, whose code the SDK the workspace's
-// dagger.toml records generates: after a change to one, the bindings of the module that
-// has it as a client must be found out of date, and code that no change reaches only by
-// a reconcile of everything. An SDK that recorded clients or directories another way
-// could have a reconcile leave out what a change reaches, which reads as code that is up
-// to date. A workspace that records no such SDK has no such code, and this leaves it out.
-//
-// And it runs one on two planted generators: one that adds a line to its file each time it
-// runs must fail it, and one that writes its file once must not.
+// It runs a reconcile, too, on a planted generator: one that adds a line to its file each
+// time it runs must fail it, a file that is not what its generator writes must be found, and
+// one that is must not. PlantedSDK does so on modules whose code an SDK generates.
 //
 // Its receipt examines each of those checks, and finds each control that did not end as
 // it must.
 // +check
-//
-//nolint:daggercontrol // it plants its inputs, and reads the workspace for the SDK to run
-func (r *Reconcile) Planted(ctx context.Context, ws *dagger.Workspace) error {
+func (r *Reconcile) Planted(ctx context.Context) error {
 	version, err := module.Version(ctx)
 
-	config, readErr := plantedFiles.Source(ws).File(declaration.Config).Contents(ctx)
-
-	return control.Check(ctx, "reconcile planted", version, errors.Join(err, readErr),
+	return control.Check(ctx, "reconcile planted", version, err,
 		slices.Concat(
 			conflictsControls(r.Conflicts), marksControls(r.Marks), pathsControls(r.Paths),
-			skipsControls(r.Skips), reconciledControls(config), againControls(),
+			skipsControls(r.Skips), againControls(),
 		)...)
 }
 

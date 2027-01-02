@@ -45,6 +45,7 @@ var judgesNothing = map[string]string{
 	"pins advisories-age":                                advisoriesOfToday,
 	"pins advisories-edited":                             advisoriesOfToday,
 	"pins held-fixes":                                    advisoriesOfToday,
+	"reconcile planted-sdk":                              "a Go SDK",
 	"talos-validate clusters/boot":                       aCluster,
 	"talos-validate clusters/config":                     aCluster,
 	"talos-validate clusters/next":                       aCluster,
