@@ -438,9 +438,18 @@ func npmControls(check workspaceCheck) []control.Control {
 			}),
 		},
 		{
-			Check: npmCheck, Input: "a workspace that locks no npm tool",
-			Want: outcome.CouldNotRun, Says: "no npm tool is locked",
+			Check: npmCheck, Input: "a workspace that locks no package",
+			Want: outcome.CouldNotRun, Says: "no package is locked",
 			Run: check.on(map[string]string{plantedPins: pinOf("pkg:cargo/planted", neverFixed)}),
+		},
+		{
+			Check: npmCheck, Input: "a development package with a vulnerability since fixed",
+			Want: outcome.Findings, At: "pkg:npm/" + name, Says: ruleLockFixed,
+			Run: check.on(map[string]string{
+				lock: strings.Replace(lockOf("3", "0.0.8"), "dependencies", "devDependencies", 1),
+				// One that locks nothing keeps no other from being judged.
+				"planted/bare/" + npmlock.File: `{"lockfileVersion": 3, "packages": {"": {}}}`,
+			}),
 		},
 		{
 			Check: npmCheck, Input: "a lock of a package with a vulnerability since fixed",
