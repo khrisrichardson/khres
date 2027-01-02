@@ -1,0 +1,31 @@
+# Copyright 2026 Khris Richardson
+# SPDX-License-Identifier: Apache-2.0
+
+# Read after config.yaml, this has the collector also write what the commands of
+# a Dagger session printed, to /spans/logs.jsonl, one JSON object of resource logs
+# per line. Dagger sends each file it read and each call it made as a log too,
+# which make up all but a thousandth of the bytes: it marks the first as verbose
+# and gives the second the call's digest, and both are dropped.
+receivers:
+  otlp:
+    protocols:
+      http:
+        # A request can hold several files of megabytes, and the collector's own
+        # limit, 20 MiB, drops the rest of its records with them.
+        max_request_body_size: 268435456
+processors:
+  filter/printed:
+    error_mode: propagate
+    logs:
+      log_record:
+      - attributes["dagger.io/logs.verbose"] == true
+      - attributes["dagger.io/dag.call.digest"] != nil
+exporters:
+  file/logs:
+    path: /spans/logs.jsonl
+service:
+  pipelines:
+    logs:
+      receivers: [otlp]
+      processors: [filter/printed]
+      exporters: [file/logs]
