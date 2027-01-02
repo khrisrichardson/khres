@@ -4,6 +4,7 @@
 package main
 
 import (
+	"strings"
 	"testing"
 )
 
@@ -70,6 +71,40 @@ func TestResultsOfNone(t *testing.T) {
 	} {
 		if got, err := results(contents); err == nil {
 			t.Errorf("results of %s = %v; want an error", name, got)
+		}
+	}
+}
+
+// A scan passes only when betterleaks says that it ran and found nothing, by its exit status
+// and by its report. When the two do not agree, or it failed, it could not run.
+func TestJudged(t *testing.T) {
+	const (
+		none = `{"schema_version":"1","findings":[],"scan":{"state":"complete","num_findings":0}}`
+		one  = `{"schema_version":"1","findings":[{"rule_id":"github-pat"}]` + scanned
+	)
+
+	for name, tc := range map[string]struct {
+		code   int
+		stdout string
+		found  int
+		// says is part of why it could not run, or "" when it could.
+		says string
+	}{
+		"clean":                          {0, none, 0, ""},
+		"a finding":                      {findingsExitCode, one, 1, ""},
+		"a finding, and a clean status":  {0, one, 0, "exited 0 with 1 findings"},
+		"no finding, and a status of it": {findingsExitCode, none, 0, "exited 3 with 0 findings"},
+		"a failure":                      {1, none, 0, "exited 1: no rules"},
+		"a failure with a finding":       {1, one, 0, "exited 1: no rules"},
+		"a panic":                        {2, "", 0, "exited 2: no rules"},
+		"a status past that of findings": {findingsExitCode + 1, one, 0, "exited 4: no rules"},
+		"no report":                      {0, "", 0, "read betterleaks's report"},
+	} {
+		got, err := judged(tc.code, tc.stdout, "no rules")
+		if len(got) != tc.found || (err == nil) != (tc.says == "") ||
+			err != nil && !strings.Contains(err.Error(), tc.says) {
+			t.Errorf("%s: judged = %v, %v; want %d findings, or an error with %q",
+				name, got, err, tc.found, tc.says)
 		}
 	}
 }
