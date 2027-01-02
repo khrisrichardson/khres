@@ -25,6 +25,7 @@ func TestWorkflow(t *testing.T) {
 
 	for _, token := range []string{
 		jwt(`{"iss": "https://accounts.google.com", "sub": "1"}`),
+		jwt(`{"job_workflow_ref": "o/r/.github/workflows/publish.yaml@refs/heads/main"}`),
 		jwt(`not json`),
 		"not a token",
 	} {

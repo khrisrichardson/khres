@@ -660,20 +660,13 @@ func Signer(r Rule) string {
 // workflow file.
 var workflow = regexp.MustCompile(`^https://github\.com/([^/]+/[^/]+)/\.github/workflows/([^@]+)@`)
 
+// escaped matches a character of a regular expression that a backslash escapes.
+var escaped = regexp.MustCompile(`(?s)\\(.)`)
+
 // unescape returns a regular expression's literal text, without the
 // backslashes that escape its metacharacters.
 func unescape(expr string) string {
-	var b strings.Builder
-
-	for i := 0; i < len(expr); i++ {
-		if expr[i] == '\\' && i+1 < len(expr) {
-			i++
-		}
-
-		b.WriteByte(expr[i])
-	}
-
-	return b.String()
+	return escaped.ReplaceAllString(expr, "$1")
 }
 
 // Source returns what a rule governs for the values setter writes: the image

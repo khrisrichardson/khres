@@ -26,7 +26,7 @@ func TestIsSetter(t *testing.T) {
 // an error.
 func TestReleaseTag(t *testing.T) {
 	const want = "v2.15.0"
-	for _, version := range []string{"2.15.0-r3", "2.15.0-r12"} {
+	for _, version := range []string{"2.15.0-r0", "2.15.0-r3", "2.15.0-r12", "2.15.0-r19"} {
 		if got, err := ReleaseTag(version); err != nil || got != want {
 			t.Errorf("ReleaseTag(%q) = %q, %v; want %q", version, got, err, want)
 		}

@@ -42,8 +42,7 @@ func Prune(contents string, keep func(Rule) bool) (pruned string, dropped []Rule
 		return "", nil, fmt.Errorf("read the policy: %w", parseErr)
 	}
 
-	if doc.Kind != yaml.DocumentNode || len(doc.Content) != 1 ||
-		doc.Content[0].Kind != yaml.MappingNode {
+	if doc.Kind != yaml.DocumentNode || doc.Content[0].Kind != yaml.MappingNode {
 		return "", nil, errors.New("not one YAML mapping")
 	}
 
@@ -94,9 +93,9 @@ func Prune(contents string, keep func(Rule) bool) (pruned string, dropped []Rule
 
 // field returns the value of key in the mapping m, or nil.
 func field(m *yaml.Node, key string) *yaml.Node {
-	for i := 0; i+1 < len(m.Content); i += 2 {
-		if m.Content[i].Value == key {
-			return m.Content[i+1]
+	for pair := range slices.Chunk(m.Content, 2) {
+		if pair[0].Value == key {
+			return pair[1]
 		}
 	}
 
