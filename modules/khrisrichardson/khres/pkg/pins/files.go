@@ -66,15 +66,16 @@ func pinnedFiles(ctx context.Context, source tree.Tree) ([]string, error) {
 		return nil, err
 	}
 
-	matches, err := source.Search(ctx, setters.Default.Search(), declaration.YAMLFiles)
+	files, err := tree.Holding(ctx, source, setters.Default.Search(), declaration.YAMLFiles)
 	if err != nil {
 		return nil, err
 	}
 
 	out := []string{krmignore.File}
-	for _, m := range matches {
-		if !ignore.Ignored(m.File) {
-			out = append(out, tree.Exactly(m.File))
+
+	for _, file := range files {
+		if !ignore.Ignored(file) {
+			out = append(out, tree.Exactly(file))
 		}
 	}
 

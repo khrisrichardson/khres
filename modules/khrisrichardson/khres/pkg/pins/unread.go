@@ -56,23 +56,15 @@ func unreadFiles(ctx context.Context, source tree.Tree) ([]string, error) {
 		return nil, err
 	}
 
-	matches, err := source.Search(ctx, unread, []string{everyFile})
+	files, err := tree.Holding(ctx, source, unread, []string{everyFile})
 	if err != nil {
 		return nil, fmt.Errorf("find the markers that are not read: %w", err)
 	}
 
-	var files []string
-
-	for _, m := range matches {
-		if !ignore.Ignored(m.File) && !marker.Reads(m.File) &&
-			!slices.Contains(prose, strings.ToLower(path.Ext(m.File))) {
-			files = append(files, m.File)
-		}
-	}
-
-	slices.Sort(files)
-
-	return slices.Compact(files), nil
+	return slices.DeleteFunc(files, func(file string) bool {
+		return ignore.Ignored(file) || marker.Reads(file) ||
+			slices.Contains(prose, strings.ToLower(path.Ext(file)))
+	}), nil
 }
 
 // Misread returns the files of source that hold a pin's marker, but those .krmignore lists and

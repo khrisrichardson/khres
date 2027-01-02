@@ -52,6 +52,37 @@ type Tree interface {
 	Search(ctx context.Context, pattern string, globs []string) ([]Match, error)
 }
 
+// A Holder is a Tree that finds the files with a line that a search matches at less cost than
+// Search finds the lines.
+type Holder interface {
+	// Holding returns the files that Search returns a line of, sorted, each once.
+	Holding(ctx context.Context, pattern string, globs []string) ([]string, error)
+}
+
+// Holding returns the files of source, sorted, that have a line that pattern matches, of those
+// that globs match: each file that Search returns a line of, once. Ask for these where the
+// lines themselves aren't read: a pattern may match many lines of a file, and a Holder sends
+// none of them.
+func Holding(
+	ctx context.Context, source Tree, pattern string, globs []string,
+) ([]string, error) {
+	if holder, ok := source.(Holder); ok {
+		return holder.Holding(ctx, pattern, globs)
+	}
+
+	matches, err := source.Search(ctx, pattern, globs)
+	if err != nil {
+		return nil, err
+	}
+
+	files := make([]string, len(matches))
+	for i, m := range matches {
+		files[i] = m.File
+	}
+
+	return slices.Compact(files), nil
+}
+
 // A Match is a line of a file that a search matches.
 type Match struct {
 	// File is the file's path.
