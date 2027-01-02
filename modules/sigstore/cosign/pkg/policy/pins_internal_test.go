@@ -96,6 +96,8 @@ func TestImage(t *testing.T) {
 			"image://registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}",
 			"registry.dagger.io/engine", "registry.dagger.io/engine:v1@" + d,
 		},
+		{"https://example.com/x/v1", "https://example.com/x/${https://example.com/x}", "", ""},
+		{"example.com/v1", "example.com/${https://example.com/x}", "", ""},
 		{
 			"actions/checkout@3d3c42e5",
 			"actions/checkout@${https://github.com/actions/checkout.git?ref/hash/string}", "", "",
@@ -219,6 +221,41 @@ func TestRefsLeavesOtherPackages(t *testing.T) {
 	for _, pins := range [][]marker.Pin{inYAML, inGo} {
 		if refs, err := Refs(pins); err != nil || len(refs) != 0 {
 			t.Errorf("Refs of %s = %q, %v; want none and no error", pins[0].File, refs, err)
+		}
+	}
+}
+
+// An image is matched by each of its references by digest, and by its name when it has none.
+// A pin that no rule can be matched against is an error, and nothing is returned with it.
+func TestRefs(t *testing.T) {
+	const (
+		pause = "registry.k8s.io/pause"
+		asset = "pkg:github/o/r?file_name=r.zip"
+	)
+
+	inYAML, inGo := marked(t,
+		[2]string{"latest" + sum, "pkg:oci/wolfi-base?repository_url=" + wolfiBase},
+		[2]string{version, "pkg:oci/pause?repository_url=" + pause},
+		[2]string{version + sum, asset},
+		[2]string{version + sum, "pkg:generic/y?download_url=https://example.com/y"},
+	)
+	want := []string{wolfiBase + ":latest" + sum, pause, "github.com/o/r", "example.com/y"}
+
+	for _, pins := range [][]marker.Pin{inYAML, inGo} {
+		if refs, err := Refs(pins); err != nil || !slices.Equal(refs, want) {
+			t.Errorf("Refs of %s = %q, %v; want %q", pins[0].File, refs, err, want)
+		}
+	}
+
+	for _, refused := range [][2]string{
+		{version + sum, "pkg:oci/x?repository_url=ghcr.io/A"},
+		{version, asset},
+	} {
+		inYAML, inGo := marked(t, refused)
+		for _, pins := range [][]marker.Pin{inYAML, inGo} {
+			if refs, err := Refs(pins); err == nil || refs != nil {
+				t.Errorf("Refs of %q = %q, %v; want an error alone", refused, refs, err)
+			}
 		}
 	}
 }

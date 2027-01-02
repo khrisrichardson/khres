@@ -140,6 +140,11 @@ func TestOf(t *testing.T) {
 	if _, _, ok, err := token.Of("registry.example"); ok || err == nil {
 		t.Errorf("a token alone = %t, %v; want an error", ok, err)
 	}
+
+	half := parse(t, `{"auths":{"registry.example":{"username":"reader"}}}`)
+	if _, _, ok, err := half.Of("registry.example"); ok || err == nil {
+		t.Errorf("a user name alone = %t, %v; want an error", ok, err)
+	}
 }
 
 // A configuration that leaves its logins to a helper is refused, as is one that holds none,
@@ -148,6 +153,9 @@ func TestParseRefuses(t *testing.T) {
 	for _, contents := range []string{
 		`{"credsStore":"desktop"}`,
 		`{"credHelpers":{"registry.example":"example"}}`,
+		`{"credsStore":"desktop",` + strings.TrimPrefix(config("registry.example", opens), "{"),
+		`{"credHelpers":{"other.example":"example"},` +
+			strings.TrimPrefix(config("registry.example", opens), "{"),
 		`{"auths":`,
 		`{"auths":{}}`,
 		`{"auths":{"registry.example":{}}}`,
