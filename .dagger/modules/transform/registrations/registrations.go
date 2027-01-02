@@ -100,9 +100,9 @@ func Edits(ctx context.Context, source tree.Tree) (tree.Edits, error) {
 }
 
 // A use is one registry whose registrants a reader imports: the file each
-// reading module gets, the functions that read the registry, and the file's
-// contents. A registry with registries, the functions a package registers through, may
-// be read by a module that others load, when each registrant is a package they get with it.
+// reading module gets, the functions that read the registry, those a package registers
+// through, and the file's contents. A module that others load may read the registry while
+// each registrant is a package they get with it.
 type use struct {
 	file       string
 	readers    []any
@@ -113,10 +113,12 @@ type use struct {
 // uses are the registries Edits writes a file for: the engine's,
 // which every reader of the declarations needs, the lookups', which moving a pin
 // asks, and the advisories', which declare what applying the advisories reads and
-// writes. The last two are of packages that know a source, whatever the workspace. The
-// engine's is of this workspace's declarations, so no module that others load reads it.
+// writes.
 var uses = []use{
-	{file: File, readers: readerFunctions, contents: engineRegistrations},
+	{
+		file: File, readers: readerFunctions,
+		registries: registryFunctions, contents: engineRegistrations,
+	},
 	{
 		file: LookupsFile, readers: lookupReaders,
 		registries: lookupRegistries, contents: lookupRegistrations,
@@ -183,10 +185,6 @@ func registrations(ctx context.Context, source tree.Tree) (map[string]string, er
 // own returns what of the registry of u is source's own, which a module that others load
 // can't name, or nothing when each registrant is a package of a project.
 func (u *use) own(ctx context.Context, source tree.Tree) (string, error) {
-	if u.registries == nil {
-		return "what registers is the workspace's to choose", nil
-	}
-
 	functions, err := functionsOf(u.registries)
 	if err != nil {
 		return "", err

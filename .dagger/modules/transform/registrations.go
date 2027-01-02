@@ -41,11 +41,11 @@ var registrationsFiles = declaration.Files{
 // registrations.gen.go, which imports each for its init, in each Dagger module
 // whose package, or a package it imports, calls a function that reads the
 // declarations. A new registrant reaches every reader with no edit, and no two
-// readers' lists can differ, since each is the same file. A library or engine
-// module never reads them: one that does fails the generator, which names it,
-// since the registrants are this workspace's, not the module's. It may read the
-// two registries below, whose registrants others get with it, but fails when one
-// of those is a package of this workspace alone.
+// readers' lists can differ, since each is the same file. A module that other
+// workspaces load, as the reconcile is, gets each registrant's package with it.
+// So the generator fails, and names the module and the package, when one that
+// registers here is a package of this workspace alone. The same holds for the
+// two registries below.
 //
 // In each module that looks up pins at their sources, as Apply does, it writes
 // lookups.gen.go the same way, which imports each package that registers how. A

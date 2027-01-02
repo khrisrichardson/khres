@@ -112,14 +112,37 @@ func init() { discovery.Register(nil) }
 	}
 }
 
-func TestRegistrationsRefusesALibraryReader(t *testing.T) {
-	files := registrationsTree()
-	files["modules/example/tool/cmd/tool/main.go"] = readsDeclarations
+// A module that others load may read the declarations while each package that registers with
+// the engine is a project's, which they get with it, and not once one is the workspace's own.
+func TestRegistrationsOfALibraryReader(t *testing.T) {
+	const reader = "modules/example/tool/cmd/tool"
 
-	_, err := registrations(t.Context(), files)
-	if err == nil || !strings.Contains(err.Error(), "modules/example/tool/cmd/tool") {
-		t.Errorf("registrations = %v, want a refusal naming the library module", err)
+	files := registrationsTree()
+	files[path.Join(reader, "main.go")] = readsDeclarations
+
+	got, err := registrations(t.Context(), files)
+	if err != nil {
+		t.Fatal(err)
 	}
+
+	file := got[path.Join(reader, File)]
+	if !strings.Contains(file, "example.com/tool/pkg/thing") || file != got[planRegistrations] {
+		t.Errorf("the library module's registrations are %q; want those of every reader", file)
+	}
+
+	ownRegistrant(files)
+
+	_, err = registrations(t.Context(), files)
+	if err == nil || !strings.Contains(err.Error(), reader) ||
+		!strings.Contains(err.Error(), "example.com/own/thing") {
+		t.Errorf("registrations = %v; want a refusal naming %s and the workspace's package", err, reader)
+	}
+}
+
+// ownRegistrant adds to files a package of the workspace's own that registers with the engine.
+func ownRegistrant(files tree.Files) {
+	files[".dagger/pkg/go.mod"] = "module example.com/own\n"
+	files[".dagger/pkg/thing/thing.go"] = files["modules/example/tool/pkg/thing/thing.go"]
 }
 
 // lookupsTree is registrationsTree with a registry of lookups, packages that
@@ -261,6 +284,7 @@ func TestEdits(t *testing.T) {
 func TestEditsFails(t *testing.T) {
 	files := registrationsTree()
 	files["modules/example/tool/cmd/tool/main.go"] = readsDeclarations
+	ownRegistrant(files)
 
 	if edits, err := Edits(t.Context(), files); err == nil {
 		t.Errorf("Edits = %v, want an error", edits)
