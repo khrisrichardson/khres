@@ -186,7 +186,15 @@ runs:
         else
           echo "No cache volumes to restore: the engine starts cold"
         fi
-        mount=(-v "$volumes:/var/lib/dagger-cache-volumes")
+        # With little disk left, the engine removes the volumes used longest ago,
+        # which a job on main then can't keep or trim. A capacity of their own
+        # has it keep them all, up to four fifths of this, on a runner's disk of
+        # 145 GB, of which its own state can still fill the rest.
+        echo '{"cacheVolumes": {"capacityBytes": 100000000000}}' >"$RUNNER_TEMP/dagger-engine.json"
+        mount=(
+          -v "$volumes:/var/lib/dagger-cache-volumes"
+          -v "$RUNNER_TEMP/dagger-engine.json:/etc/dagger/engine.json:ro"
+        )
         flags=(--cache-volumes-dir /var/lib/dagger-cache-volumes)
       fi
       bash "$GITHUB_ACTION_PATH/../../retry.sh" docker pull -q "$ENGINE" >/dev/null
