@@ -47,7 +47,6 @@ func TestMain(m *testing.M) {
 		Type: elixir, Hosts: []string{hexHost, files}, Datasource: elixir,
 		Versioning: "hex", Example: mirror,
 	})
-	registry.Register(registry.Kind{Type: charted, Datasource: charted, Example: charts})
 	registry.Register(registry.Kind{
 		Type: "gem", Hosts: []string{"gems.example.com"}, Datasource: "rubygems",
 		Example: "https://gems.example.com", Undated: true,
@@ -307,7 +306,7 @@ func TestRegistered_Form(t *testing.T) {
 
 // Datasources names the datasource of each registry, those of this library first.
 func TestRegistered_Datasources(t *testing.T) {
-	want := []string{"npm", "crate", "pypi", "apk", elixir, charted, "rubygems"}
+	want := []string{"npm", "crate", "pypi", "apk", charted, elixir, "rubygems"}
 	if got := registry.Datasources(); !slices.Equal(got, want) {
 		t.Errorf("the datasources are %v; want %v", got, want)
 	}

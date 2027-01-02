@@ -4,10 +4,11 @@
 // Package registry says what kind of registry the packages of each type of purl are of: which
 // is the public one, and how Renovate looks a package up there or in another of the kind.
 //
-// npm's, crates.io, PyPI and Wolfi's are registered here. A package that pins what another
-// registry has, such as RubyGems', registers it with Register in its init, so a program that
-// imports it reads and moves those pins as it does these. Images, Go modules and what a Git
-// server holds have no one registry, and are looked up in a way of their own.
+// npm's, crates.io, PyPI, Wolfi's and servers of Helm charts are registered here. A package
+// that pins what another registry has, such as RubyGems', registers it with Register in its
+// init, so a program that imports it reads and moves those pins as it does these. Images, Go
+// modules and what a Git server holds have no one registry, and are looked up in a way of
+// their own.
 package registry
 
 import (
@@ -79,6 +80,7 @@ const (
 	Crate = "crate"
 	PyPI  = "pypi"
 	Apk   = "apk"
+	Helm  = "helm"
 )
 
 // Renovate's names for where the pins of ways are looked up. Custom starts the name of each
@@ -159,6 +161,9 @@ func known() []Kind {
 			Datasource: Apk, Ecosystem: osvWolfi, Address: hosts.WolfiRepository + architectures,
 			Name:  func(_, name string) string { return name },
 			After: architectures, Example: "https://apk.example.com/os" + architectures, Whole: true,
+		},
+		{
+			Type: packageurl.TypeHelm, Datasource: Helm, Example: "https://charts.example.com/stable",
 		},
 	}
 }
