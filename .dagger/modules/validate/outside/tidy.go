@@ -31,7 +31,6 @@ var judgesNothing = map[string]string{
 	"dagger-validate flags":                              "a tool module's record",
 	"exp-validate exported-api":                          aHistory,
 	"go-licenses-validate modules/licenses":              aSetting,
-	"go-validate directives":                             "a module that another requires",
 	"go-validate local-paths":                            aHistory,
 	"go-validate modules/test":                           "a test",
 	"grype-validate images/vulnerabilities":              aTransformer,
