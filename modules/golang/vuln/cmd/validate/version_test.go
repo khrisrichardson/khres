@@ -186,6 +186,14 @@ func TestAcceptable(t *testing.T) {
 		}
 	}
 
+	// What it says is read back as the version pinned, whatever a tag holds.
+	for _, v := range []string{version, "@scope/tool@1.2.3", "tool/v1.2.3", "v1.2.3+a%b"} {
+		got, err := productEntry(acceptable(binaryProduct(tool), v))
+		if err != nil || got.Binary != tool || got.Version != v {
+			t.Errorf("acceptable at %q is read as %+v, %v", v, got, err)
+		}
+	}
+
 	for pin, want := range map[string]string{
 		wolfiPin: version, filePin: "v1.2.3", "": "",
 		"https://github.com/o/r/releases/download/tool%2Fv1.2.3/tool@sha256:00": "v1.2.3",

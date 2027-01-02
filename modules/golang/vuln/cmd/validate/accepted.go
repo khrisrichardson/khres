@@ -228,7 +228,9 @@ func acceptable(product string, versions ...string) string {
 	var out []string
 
 	for _, v := range versions {
-		if said := product + "@" + url.PathEscape(v); v != "" && !slices.Contains(out, said) {
+		// PathEscape leaves an @, which would end the name there, as in the tag @scope/tool@1.2.3.
+		said := product + "@" + strings.ReplaceAll(url.PathEscape(v), "@", "%40")
+		if v != "" && !slices.Contains(out, said) {
 			out = append(out, said)
 		}
 	}
