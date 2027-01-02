@@ -49,6 +49,7 @@ func (v *Validate) Planted(ctx context.Context) error {
 		toolModulesGeneratedControls(v.ToolModulesGenerated), frameworksControls(v.Frameworks),
 		discoveriesControls(v.Discoveries),
 		elsewhereControls(v.Elsewhere), hostnamesControls(v.Hostnames),
+		documentedInstallsControls(v.DocumentedInstalls),
 	)...)
 }
 
