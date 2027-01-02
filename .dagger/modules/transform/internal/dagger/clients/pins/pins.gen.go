@@ -128,17 +128,18 @@ func (r *Pins) AdvisoriesEdited(ws *Workspace) *Check { // pins (../../advisorie
 // never may. A file is downloaded and hashed, and refused when its bytes are not what the
 // report, GitHub or a checksum file of the release says.
 //
-// A version alone is that of a Wolfi or npm package, a crate, or a Git tag. It
-// moves when its source has it: Wolfi's signed index for every architecture, npm's
-// registry, the crates.io index, or the repository. One its publisher withdrew, as
-// npm deprecates and crates.io yanks, is refused. Such a pin holds nothing that
+// A version alone is that of a Wolfi, npm or Python package, a crate, a Helm chart, or a
+// Git tag. It moves when its source has it: Wolfi's signed index for every architecture,
+// npm's registry, the crates.io index, PyPI, the chart's server, or the repository. One its
+// publisher withdrew, as npm and charts deprecate and crates.io and PyPI yank, is refused,
+// and so is a chart whose archive is not what its server lists. Such a pin holds nothing that
 // fixes its content, though its source may publish a checksum, so clean says of it
 // that the version is published, and not that its content was checked.
 //
 // An update of another kind could not run, and says so. Apply fails, with nothing
 // to use, when the report does not parse, has an entry no pin matches, or offers a
 // pin one version with two digests.
-func (r *Pins) Apply(ws *Workspace, report *File) *PinsApplied { // pins (../../applied.go:120:1)
+func (r *Pins) Apply(ws *Workspace, report *File) *PinsApplied { // pins (../../applied.go:121:1)
 	assertNotNil("ws", ws)
 	assertNotNil("report", report)
 	q := r.query.Select("apply")
@@ -182,7 +183,7 @@ func (r *Pins) ApplyRequirements(ws *Workspace, report *File) *PinsApplied { // 
 // ApplyTo does with source what Apply does with the workspace, for a module that has a
 // tree of its own: every file of it that may hold a marked pin, its update policy and its
 // rules for who may sign an image.
-func (r *Pins) ApplyTo(source *Directory, report *File) *PinsApplied { // pins (../../applied.go:133:1)
+func (r *Pins) ApplyTo(source *Directory, report *File) *PinsApplied { // pins (../../applied.go:134:1)
 	assertNotNil("source", source)
 	assertNotNil("report", report)
 	q := r.query.Select("applyTo")
