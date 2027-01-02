@@ -29,7 +29,8 @@ var conflictsFiles = conflicts.Files
 // on which of them ran last. It reads the declarations with every package
 // that registers a kind of part or a stand-in imported, as the registrations
 // this module imports name them. Its receipt examines each file a generator
-// claims, and finds each conflict, at its file.
+// claims, or dagger.toml where none claims any, and finds each conflict, at its
+// file.
 // +check
 func (*Reconcile) Conflicts(ctx context.Context, ws *dagger.Workspace) error {
 	source := conflictsFiles.Source(ws)
