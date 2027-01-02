@@ -213,6 +213,8 @@ require example.com/stale/lib v0.0.0-00010101000000-000000000000
 
 replace example.com/stale/lib => ../lib
 
+// The workspace's own modules, which are not published: each builds from its
+// source here.
 replace example.com/stale/untidy => ../untidy
 -- uses/uses.go --
 // Package uses imports lib.
@@ -223,6 +225,7 @@ import "example.com/stale/lib"
 // Two is two.
 const Two = lib.One + 1
 -- verification.yaml --
+# Kept by cosign-transform/policy
 apiVersion: v1alpha1
 kind: ImageVerificationConfig
 rules:
@@ -233,6 +236,7 @@ rules:
   "@context": "https://openvex.dev/ns/v0.2.0",
   "@id": "https://example.com/stale/vex/accepted",
   "author": "Stale",
+  "tooling": "vuln-transform/accepted",
   "timestamp": "2026-01-01T00:00:00Z",
   "version": 1,
   "statements": [
