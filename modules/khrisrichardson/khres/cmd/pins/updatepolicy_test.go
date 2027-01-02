@@ -74,17 +74,30 @@ func TestUnmatchedRules(t *testing.T) {
 // Without a policy, or with a pin nobody can read, the check cannot judge, which is an
 // error and not a policy with nothing wrong.
 func TestUnmatchedRules_CannotJudge(t *testing.T) {
-	for name, files := range map[string]tree.Files{
-		"no policy": {},
-		"an unreadable pin": {
-			"tools.yaml": "A: 1.0.0 # pin: widget\n", policy.File: "packageRules: []\n",
-		},
+	const least = "packageRules: []"
+
+	for name, c := range map[string]struct {
+		files tree.Files
+		says  string
+	}{
+		// What to write is in the error, since it is the first a new workspace sees.
+		"no policy": {tree.Files{}, "there is no " + policy.File + `, so every pin moves to ` +
+			`patches only: write one, which needs no more than "` + least + `"`},
+		"an unreadable pin": {tree.Files{
+			"tools.yaml": "A: 1.0.0 # pin: widget\n", policy.File: least + "\n",
+		}, "tools.yaml: line 1"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			if found, err := unmatchedRules(t.Context(), files); err == nil {
-				t.Errorf("found %v, want an error", found)
+			found, err := unmatchedRules(t.Context(), c.files)
+			if err == nil || !strings.Contains(err.Error(), c.says) {
+				t.Errorf("found %v, %v, want an error that says %q", found, err, c.says)
 			}
 		})
+	}
+
+	found, err := unmatchedRules(t.Context(), tree.Files{policy.File: least + "\n"})
+	if err != nil || len(found) > 0 {
+		t.Errorf("the least policy has %v, %v, want nothing wrong", found, err)
 	}
 }
 

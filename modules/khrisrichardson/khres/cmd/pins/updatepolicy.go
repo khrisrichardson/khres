@@ -120,6 +120,16 @@ func judgePolicy(
 // rule that cannot be read, or that names what no marked pin of source, nor a requirement
 // of a go.mod, is.
 func unmatchedRules(ctx context.Context, source tree.Tree) ([]finding, error) {
+	ok, err := source.Exists(ctx, policy.File)
+	if err != nil {
+		return nil, err
+	}
+
+	if !ok {
+		return nil, fmt.Errorf("there is no %s, so every pin moves to patches only: write one, "+
+			"which needs no more than \"packageRules: []\" to keep it so", policy.File)
+	}
+
 	contents, err := source.Contents(ctx, policy.File)
 	if err != nil {
 		return nil, err
