@@ -32,6 +32,7 @@ const (
 	controlsHold = "  pub planted: Void @check { null }\n"
 	controlsMiss = "  pub planted: Void @check { raise \"a control did not end as it must\" }\n"
 	judgesNone   = judges + "{ raise \"could not run: it examined nothing\" }\n"
+	judgesTidy   = judges + "{ source.file(\"tidy.go\").contents; null }\n"
 	asksForLock  = judges + "{ raise \"could not run: stat " + plantedLock + ": no such file\" }\n"
 
 	// judges begins a check that is given the workspace's files, so it plants none.
@@ -68,9 +69,10 @@ func outsideControls() []control.Control {
 	return []control.Control{
 		finds("a module that doesn't load", outside.RuleUnloaded, "  pub planted: Nothing! { }\n"),
 		finds("a module whose controls fail", outside.RuleControls, controlsMiss),
-		finds("a module with a check and no controls", outside.RuleUncontrolled, judgesNone),
+		finds("a module with a check and no controls", outside.RuleUncontrolled, judgesTidy),
 		finds("a check that asks for a file of its repository", outside.RuleNamesPath,
 			controlsHold+asksForLock),
+		finds("a check that fails where all is in order", outside.RuleRefuses, controlsHold+judgesNone),
 		finds("a generator that writes its module's lock", outside.RuleWrites,
 			generatorOf("lock", plantedLock)),
 		finds("a generator that fails on outdated files", outside.RuleFails,
@@ -87,7 +89,7 @@ func outsideControls() []control.Control {
 			Check: outsideCheck, Input: "a module that works anywhere",
 			Want: outcome.Clean, At: plantedTool,
 			Run: ranOutside(plantedTool,
-				controlsHold+judgesNone+generatorOf("advisories", "advisories.json")),
+				controlsHold+judgesTidy+generatorOf("advisories", "advisories.json")),
 		},
 		{
 			Check: outsideCheck, //nolint:daggercontrol // a function that is called, not a check
@@ -119,7 +121,8 @@ func ranOutside(dir, functions string) func(context.Context) error {
 				File(declaration.Config),
 			files:     core.NewDirectory().WithNewFile(plantedLock, "{}"),
 			workspace: core.NewDirectory().WithDirectory(plantedElsewhere, installed),
-			outdated:  outdatedFiles().WithDirectory(plantedElsewhere, installed),
+			outdated:  directoryOf(outside.Outdated()).WithDirectory(plantedElsewhere, installed),
+			tidy:      directoryOf(outside.Tidy()).WithDirectory(plantedElsewhere, installed),
 			reference: func(string) string { return "./" + plantedElsewhere },
 		}).run(ctx)
 

@@ -15,6 +15,7 @@ import (
 	"dagger.io/dagger/core"
 	"github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
 	"golang.org/x/sync/errgroup"
+	"golang.org/x/tools/txtar"
 
 	daggertoml "github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/dagger/toml"
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine/declaration"
@@ -42,7 +43,7 @@ var errNoModules = errors.New("its dagger.toml names no module meant for others"
 // commit's dagger.toml names below modules, by its address at commit, in a workspace that
 // holds one text file. It runs all the module's checks and generators there, and its
 // generators once more in one whose files are out of date, each of them a second time on what
-// it wrote there. It finds:
+// it wrote there, and its checks once more in one where all is in order. It finds:
 //
 //   - a module that doesn't load;
 //   - a check that plants what it judges and fails, as the module's controls do, each of
@@ -53,9 +54,11 @@ var errNoModules = errors.New("its dagger.toml names no module meant for others"
 //   - a generator that would write a file of that repository, which isn't there;
 //   - a generator that fails on the outdated files, or changes none of them, unless all
 //     that it declares it writes is in its own module;
-//   - a generator that changes what it wrote itself, or fails on it.
+//   - a generator that changes what it wrote itself, or fails on it;
+//   - a check that fails where all is in order, unless it is known to judge nothing there.
 //
-// Another check that fails is as it must be, since the workspace gives it nothing to judge.
+// Another check that fails in the workspace is as it must be, since that gives it nothing to
+// judge.
 //
 // It is not a check, since commit has to be public before a module can be installed at it.
 // +cache="session"
@@ -80,7 +83,8 @@ func (*Validate) Outside(
 			Include: []string{project.Root + "/**", ".dagger/**"},
 		}),
 		workspace: core.NewDirectory().WithNewFile("README.txt", "Another repository.\n"),
-		outdated:  outdatedFiles(),
+		outdated:  directoryOf(outside.Outdated()),
+		tidy:      directoryOf(outside.Tidy()),
 		reference: func(dir string) string {
 			return strings.TrimPrefix(github, "https://") + repository + "/" + dir + "@" + commit
 		},
@@ -95,9 +99,11 @@ type elsewhereRun struct {
 	config *core.File
 	files  *core.Directory
 	// workspace is where they are installed, by what reference returns for their directory,
-	// and outdated where their generators have something to change.
+	// outdated where their generators have something to change, and tidy where their checks
+	// have something to pass.
 	workspace *core.Directory
 	outdated  *core.Directory
+	tidy      *core.Directory
 	reference func(dir string) string
 	only      []string
 	nonce     string
@@ -259,18 +265,28 @@ func (r *elsewhereRun) runModule(ctx context.Context, m *outside.Module) {
 		return in(r.outdated.WithChanges(changes))
 	}
 
-	_, repairs, err := generatedAll(ctx, in(r.outdated), after)
+	generators, repairs, err := generatedAll(ctx, in(r.outdated), after)
 	if err != nil {
 		m.Unloaded = err.Error()
+
+		return
 	}
 
 	m.Repairs = repairs
+
+	// What a check plants is the same everywhere, and ran already.
+	m.Passes, err = checkedAll(ctx, in(r.tidy), generators, func(e outside.Ended) bool {
+		return !e.Planted
+	})
+	if err != nil {
+		m.Unloaded = err.Error()
+	}
 }
 
-// outdatedFiles returns the repository of outside.Outdated.
-func outdatedFiles() *core.Directory {
+// directoryOf returns a directory of files.
+func directoryOf(files []txtar.File) *core.Directory {
 	dir := core.NewDirectory()
-	for _, f := range outside.Outdated() {
+	for _, f := range files {
 		dir = dir.WithNewFile(f.Name, string(f.Data))
 	}
 
@@ -287,10 +303,23 @@ func fill(ctx context.Context, artifacts *core.Artifacts, m *outside.Module) err
 
 	m.Generators = ended
 
+	m.Checks, err = checkedAll(ctx, artifacts, generators, func(outside.Ended) bool { return true })
+
+	return err
+}
+
+// checkedAll runs the checks of artifacts that wanted reports, and returns how each ended,
+// but for those of whether what one of generators writes is up to date.
+func checkedAll(
+	ctx context.Context, artifacts *core.Artifacts, generators [][]string,
+	wanted func(outside.Ended) bool,
+) ([]outside.Ended, error) {
 	found, err := pathsOf(ctx, artifacts.FilterDirectives([]string{"check"}))
 	if err != nil {
-		return err
+		return nil, err
 	}
+
+	all := make([]outside.Ended, 0, len(found))
 
 	for _, p := range found {
 		// Whether a generator's files are up to date is a check of its own, which asks what
@@ -301,15 +330,23 @@ func fill(ctx context.Context, artifacts *core.Artifacts, m *outside.Module) err
 			continue
 		}
 
-		ended, err := checked(ctx, artifacts, p)
+		ended, err := checkAt(ctx, artifacts, p)
 		if err != nil {
-			return err
+			return nil, err
 		}
 
-		m.Checks = append(m.Checks, ended)
+		if !wanted(ended) {
+			continue
+		}
+
+		if ended.Says, err = checked(ctx, artifacts, p); err != nil {
+			return nil, err
+		}
+
+		all = append(all, ended)
 	}
 
-	return nil
+	return all, nil
 }
 
 // pathsOf returns the path of each of artifacts, from its module's name on.
@@ -332,44 +369,51 @@ func pathsOf(ctx context.Context, artifacts *core.Artifacts) ([][]string, error)
 // nameBelow returns the name of what is at p below its module.
 func nameBelow(p []string) string { return strings.Join(p[1:], "/") }
 
-// checked runs the check at p and returns how it ended.
-func checked(ctx context.Context, artifacts *core.Artifacts, p []string) (outside.Ended, error) {
-	ended := outside.Ended{Name: nameBelow(p)}
-
-	found, err := artifacts.FilterPath(p).AsChecks(ctx)
-	if err != nil {
-		return ended, fmt.Errorf("find %s: %w", ended.Name, err)
-	}
-
-	if len(found) != 1 {
-		return ended, fmt.Errorf("found %d checks named %s", len(found), ended.Name)
-	}
+// checkAt returns the check at p, which has not run, with whether it plants what it judges.
+func checkAt(ctx context.Context, artifacts *core.Artifacts, p []string) (outside.Ended, error) {
+	check := outside.Ended{Name: nameBelow(p)}
 
 	takes, err := artifacts.FilterPath(p).One().Arguments(ctx)
 	if err != nil {
-		return ended, fmt.Errorf("list what %s takes: %w", ended.Name, err)
+		return check, fmt.Errorf("list what %s takes: %w", check.Name, err)
 	}
 
 	// A check of a collection's item, which lies further below, judges the item.
 	const ofModule = 2
 
-	ended.Planted = len(p) == ofModule && len(takes) == 0
+	check.Planted = len(p) == ofModule && len(takes) == 0
+
+	return check, nil
+}
+
+// checked runs the check at p and returns its error, or "" when it passed.
+func checked(ctx context.Context, artifacts *core.Artifacts, p []string) (string, error) {
+	name := nameBelow(p)
+
+	found, err := artifacts.FilterPath(p).AsChecks(ctx)
+	if err != nil {
+		return "", fmt.Errorf("find %s: %w", name, err)
+	}
+
+	if len(found) != 1 {
+		return "", fmt.Errorf("found %d checks named %s", len(found), name)
+	}
 
 	failed, err := found[0].Error(ctx)
 	if err != nil {
-		return ended, fmt.Errorf("run %s: %w", ended.Name, err)
+		return "", fmt.Errorf("run %s: %w", name, err)
 	}
 
 	if failed == nil {
-		return ended, nil
+		return "", nil
 	}
 
-	ended.Says, err = failed.Message(ctx)
+	message, err := failed.Message(ctx)
 	if err != nil {
-		return ended, fmt.Errorf("read the error of %s: %w", ended.Name, err)
+		return "", fmt.Errorf("read the error of %s: %w", name, err)
 	}
 
-	return ended, nil
+	return message, nil
 }
 
 // generatedAll runs the generators of artifacts, and returns the path of each and how it
