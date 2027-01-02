@@ -18,9 +18,9 @@ const commitsJob = "commits"
 // a check reads a pull request's commits, not its files, so every change affects
 // it, and a job of each one's own would start a runner and an engine, about two
 // minutes, to read a few commit messages. The checks stay checks of their own,
-// each with its own result. The job restores only the reconcile's cache volumes,
-// but those every module whose checks it runs skips, and keeps none. A module
-// left with nothing to run has no job.
+// each with its own result. The job restores and keeps cache volumes of its own, as
+// the shared job does: those of every module whose checks it runs, but those all of
+// them skip. A module left with nothing to run has no job.
 func withCommits(plan string, history map[string]bool) (string, error) {
 	var jobs []map[string]any
 	if err := json.Unmarshal([]byte(plan), &jobs); err != nil {
@@ -28,19 +28,23 @@ func withCommits(plan string, history map[string]bool) (string, error) {
 	}
 
 	var (
-		out   []map[string]any
-		moved []string
-		skips [][]string
+		out         []map[string]any
+		moved, keep []string
+		skips       [][]string
 	)
 
 	for _, job := range jobs {
-		var checks, skip []string
+		var checks, skip, keeps []string
 		if err := remarshal(job["checks"], &checks); err != nil {
 			return "", fmt.Errorf("read the checks of %v: %w", job["job"], err)
 		}
 
 		if err := remarshal(job["skip"], &skip); err != nil {
 			return "", fmt.Errorf("read the skip of %v: %w", job["job"], err)
+		}
+
+		if err := remarshal(job["keep"], &keeps); err != nil {
+			return "", fmt.Errorf("read the keep of %v: %w", job["job"], err)
 		}
 
 		kept := slices.DeleteFunc(slices.Clone(checks), func(c string) bool { return history[c] })
@@ -57,6 +61,7 @@ func withCommits(plan string, history map[string]bool) (string, error) {
 		}
 
 		skips = append(skips, skip)
+		keep = append(keep, keeps...)
 
 		if collections, _ := job["collections"].([]any); len(kept) > 0 || len(collections) > 0 {
 			job["checks"] = kept
@@ -66,10 +71,11 @@ func withCommits(plan string, history map[string]bool) (string, error) {
 
 	if len(moved) > 0 {
 		slices.Sort(moved)
+		slices.Sort(keep)
 		out = append(out, map[string]any{
 			"job": commitsJob, "checks": moved, "collections": []any{},
-			"skip": common(skips), "keep": []string{}, "saver": "", "restore": []string{},
-			"grown": grownMegabytes,
+			"skip": common(skips), "keep": slices.Compact(keep),
+			"saver": commitsJob, "restore": []string{commitsJob}, "grown": grownMegabytes,
 		})
 	}
 

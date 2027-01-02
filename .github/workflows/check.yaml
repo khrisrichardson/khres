@@ -124,10 +124,15 @@ jobs:
         # commit a pull request is based on, only from a clone that is not
         # shallow.
         fetch-depth: 0
-    # The plan builds only the reconcile and transform modules, and starting
-    # from the cache volumes took longer than the builds they save.
+    # The plan builds the reconcile and transform modules, from the caches it
+    # kept on main, and from no other job's: those of every module take longer
+    # to restore than its builds, and only the plan says which a job uses.
     - uses: ./.github/actions/dagger
       with:
+        cache: "true"
+        saver: plan
+        own: alone
+        trim: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
         cli: v1.0.0@sha256:c904337c5b2bb118dfbb56531a36e927bc32310211a13550c2c23bcb2de7db9d # pin: pkg:github/dagger/dagger?file_name=dagger_v*_linux_amd64.tar.gz # kpt-set: ${dagger.toml}@${dagger.toml@linux/amd64}
         engine: registry.dagger.io/engine:v1.0.0@sha256:9d95178c4495e08fa68a55cab610ff35a855cca13a19c3a77f3628c2ceb96da9 # pin: pkg:oci/engine?repository_url=registry.dagger.io/engine # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
         trace: "true"
@@ -177,6 +182,17 @@ jobs:
       uses: ./.github/actions/dagger/traced
       with:
         job: plan
+    # Every check waits for this job, and main keeps its caches for the plans of
+    # later runs, of pull requests most of all. A cache only saves time, so a
+    # plan that can't keep its own still stands.
+    - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+      continue-on-error: true
+      uses: ./.github/actions/dagger/save
+      with:
+        saver: plan
+        # It restores no other job's, so its own hold all it downloads too.
+        grown: "64"
+        trim: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
   affected:
     # What the reconcile job will run, in the run's summary: the generators the
     # change affects, and the modules whose SDK code it generates again, with
@@ -200,9 +216,12 @@ jobs:
         # commit a pull request is based on, only from a clone that is not
         # shallow.
         fetch-depth: 0
-    # Without the cache volumes, as the plan.
+    # From the plan's caches: it runs the same module.
     - uses: ./.github/actions/dagger
       with:
+        cache: "true"
+        saver: plan
+        own: alone
         cli: v1.0.0@sha256:c904337c5b2bb118dfbb56531a36e927bc32310211a13550c2c23bcb2de7db9d # pin: pkg:github/dagger/dagger?file_name=dagger_v*_linux_amd64.tar.gz # kpt-set: ${dagger.toml}@${dagger.toml@linux/amd64}
         engine: registry.dagger.io/engine:v1.0.0@sha256:9d95178c4495e08fa68a55cab610ff35a855cca13a19c3a77f3628c2ceb96da9 # pin: pkg:oci/engine?repository_url=registry.dagger.io/engine # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
         trace: "true"
@@ -598,7 +617,7 @@ jobs:
     # main's checkout, only copies what it is handed, and deletes only what an
     # earlier push replaced. A cache not pushed only costs later runs time, so
     # it never fails the run.
-    needs: [check, reconcile]
+    needs: [plan, check, reconcile]
     if: always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     continue-on-error: true
     runs-on: ubuntu-24.04
