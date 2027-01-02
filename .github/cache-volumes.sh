@@ -36,9 +36,13 @@
 #     the job used, since the Unix time in the file STARTED_FILE names: the
 #     cache for main as it stands, where Go keeps five days of builds, older
 #     mains' among them. Of a Go module cache it keeps only the modules the
-#     job used, and a check job keeps its own of one anew, grown or not. A run
-#     that builds only what a change affects keeps every entry and module, so
-#     its builds add to the cache until the next full run.
+#     job used, and a check job keeps its own of one anew, grown or not. A
+#     volume that the job never mounted, as its meta.json says, it drops whole:
+#     golangci-lint's analysis of an earlier set of linters, say, which has a
+#     volume of its own. A cache of nothing else is written empty, in place of
+#     the one every later job would restore. A run that builds only what a
+#     change affects keeps every entry, module and volume, so its builds add to
+#     the cache until the next full run.
 #     With a SAVER other than the reconcile, a check job, it keeps of each Go
 #     build cache, grown or not and its own or not, only the entries the job
 #     used, its working set: the dagger action marks every entry it restores
@@ -111,7 +115,7 @@ kept() {
 	local parent=$1 whole=$2 since=$3
 	(
 		cd "$parent"
-		tr '\n' '\0' <"$whole" | find -files0-from - -print0 | xargs -0 stat -c '%W %b'
+		tr '\n' '\0' <"$whole" | find -files0-from - -print0 | xargs -0 -r stat -c '%W %b'
 	) | awk -v since="$since" '
 		{ n += $2; if ($1 == 0 || $1 >= since) new += $2 }
 		END { m = 512 / 1048576; printf "%d\t%d\n", n * m, new * m }'
@@ -136,6 +140,14 @@ trim() {
 		{ all += $2; if ($1 >= since) kept += $2; else print $3 > "/dev/stderr" }
 		END { m = 1048576; printf "%d\t%d\n", kept / m, all / m }' "$entries" 2> >(xargs -r -d '\n' rm -f)
 	rm -f "$entries"
+}
+
+# idle reports whether the engine last mounted the volume vol before since, a
+# Unix time. One whose meta.json gives no time counts as used.
+idle() {
+	local used
+	used=$(jq -er '.lastUsedAt' "$1/meta.json" 2>/dev/null) &&
+		used=$(date -d "$used" +%s 2>/dev/null) && [ "$used" -lt "$2" ]
 }
 
 # modules reports whether the volume vol holds a Go module cache.
@@ -232,10 +244,11 @@ save() {
 	lists=$(mktemp -d)
 	rows=$(mktemp)
 	namespaces=$(mktemp)
-	local trimmed whole
+	local trimmed whole mounted
 	trimmed=$(mktemp)
 	whole=$(mktemp)
-	trap 'rm -rf "$lists" "$rows" "$namespaces" "$trimmed" "$whole"' RETURN
+	mounted=$(mktemp)
+	trap 'rm -rf "$lists" "$rows" "$namespaces" "$trimmed" "$whole" "$mounted"' RETURN
 	mkdir -p "$out"
 	volumes "$dir" "$lists" >"$rows"
 	: >"$out/slugs"
@@ -261,10 +274,23 @@ save() {
 		local had
 		had=$(awk -v s="$s" '$1 == s { print $2 }' "$last")
 		# A full run keeps a job's own Go module cache anew, so that it too
-		# loses the modules the job no longer uses.
-		local anew=
-		if [ "${TRIM:-false}" = true ] && [ -n "$had" ] && grep -q '/fs/cache/download$' "$list"; then
-			anew=true
+		# loses the modules the job no longer uses, and a cache of its own with
+		# a volume it never mounted, to lose that.
+		local anew='' rel vol
+		if [ "${TRIM:-false}" = true ] && [ -n "$had" ]; then
+			if grep -q '/fs/cache/download$' "$list"; then
+				anew=true
+			fi
+			: >"$mounted"
+			while IFS= read -r rel; do
+				vol=$parent/${rel%/meta.json}
+				if idle "${vol%/fs/cache/download}" "$started"; then
+					anew=true
+				else
+					echo "$rel" >>"$mounted"
+				fi
+			done <"$list"
+			cp "$mounted" "$list"
 		fi
 		if [ -z "$working" ] && [ -z "$anew" ] && [ -n "$restored" ]; then
 			if [ $((now - was)) -lt "$grown" ]; then
@@ -272,7 +298,6 @@ save() {
 				continue
 			fi
 		fi
-		local rel vol
 		: >"$whole"
 		while IFS= read -r rel; do
 			vol=$parent/$rel
