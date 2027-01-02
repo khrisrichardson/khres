@@ -253,9 +253,9 @@ func completed(log string) (failures []string, err error) {
 		certificate := untrusted.FindStringSubmatch(l.Message)
 
 		switch {
-		case len(at) > 2:
+		case at != nil:
 			failures = append(failures, at[1]+" was answered with status "+at[2])
-		case len(certificate) > 2:
+		case certificate != nil:
 			failures = append(failures, fmt.Sprintf("%s: the certificate of the server that "+
 				"answered %s (%s)", certificate[1], wrongWith(certificate[2]), certificate[2]))
 		case l.Message == crashed:

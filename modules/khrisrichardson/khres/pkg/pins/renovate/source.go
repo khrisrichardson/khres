@@ -403,7 +403,7 @@ func allowed(p *Pin, from *source, update *policy.Update) string {
 // lists: Renovate offers the ones a module's authors withdrew too.
 func allowedModule(p *Pin, allowed string) string {
 	patches := ""
-	if at := release.FindStringSubmatch(p.Version); len(at) > 1 {
+	if at := release.FindStringSubmatch(p.Version); at != nil {
 		patches = at[1] + "."
 	}
 
@@ -466,15 +466,20 @@ func kept(versions string) string {
 
 // TagOf returns the tag of tags, a repository's by the commit each names, that says which
 // release commit is: one with a whole version, as v4.3.1, rather than v4, which moves. It
-// is empty when no tag names commit, or only one that says no whole version.
+// is empty when no tag names commit, or only one that says no whole version, and the first
+// of them by name when several do.
 func TagOf(tags map[string]string, commit string) string {
-	of := ""
+	var whole []string
 
 	for tag, names := range tags {
-		if names == commit && release.MatchString(tag) && (of == "" || tag < of) {
-			of = tag
+		if names == commit && release.MatchString(tag) {
+			whole = append(whole, tag)
 		}
 	}
 
-	return of
+	if whole == nil {
+		return ""
+	}
+
+	return slices.Min(whole)
 }

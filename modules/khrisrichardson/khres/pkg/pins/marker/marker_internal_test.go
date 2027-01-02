@@ -99,6 +99,7 @@ func TestReadSymbols(t *testing.T) {
 		"a: {\n  b: v1," + mark + "\n  c: v2\n}\n":            "a.b",
 		"t: |\n  # pin: " + npm + "\na: v1" + mark + "\n":     "a",
 		"t: 'x # pin: " + npm + "'\na: v1" + mark + "\n":      "a",
+		"t: |\n " + mark + "\n " + mark + "\na: v1" + mark:    "a",
 		"# a pin: a value to keep current\na: v1" + mark + "": "a",
 	} {
 		got, err := Read(yamlFile, contents)
@@ -112,6 +113,7 @@ func TestReadSymbols(t *testing.T) {
 	for contents, want := range map[string]string{
 		"const (\n\ta = `v1`" + goMark + ")\n":                                      "a",
 		"var a, b = \"v0\",\n\t\"v1\"" + goMark:                                     "b",
+		"var a = \"v0\",\n\t\"v1\"" + goMark:                                        "a",
 		"var a = map[string]string{\n\t\"x\": \"v1\"," + goMark + "}\n":             "a.x",
 		"var a = T{\n\tB: U{\n\t\tC: \"v1\"," + goMark + "\t},\n}\n":                "a.B.C",
 		"func f() string {\n\treturn \"v1\"" + goMark + "}\n":                       "f",
