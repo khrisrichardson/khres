@@ -109,16 +109,48 @@ func versionsOf(packages []osv.Package) map[string][]string {
 	return versions
 }
 
-// fixedIn returns, for each of packages, the IDs of section's vulnerabilities that affect it,
-// each with the versions that fix it.
-func fixedIn(section *marked.Section, packages []osv.Package) map[osv.Package]map[string][]string {
-	fixed := map[osv.Package]map[string][]string{}
+// standing is what can be done about a vulnerability of a locked version. A higher one is the
+// more pressing.
+type standing int
+
+const (
+	// unfixed has no later version that fixes it, so no move clears it.
+	unfixed standing = iota
+	// fixed has one.
+	fixed
+	// refused is of a record of a malicious release, or one that names the locked version and
+	// no range: that version is not to be used at all.
+	refused
+)
+
+// standingsIn returns, for each of packages, the IDs of section's vulnerabilities that affect
+// it, each with its standing.
+func standingsIn(
+	section *marked.Section, packages []osv.Package,
+) map[osv.Package]map[string]standing {
+	known := map[osv.Package]map[string]standing{}
 
 	for _, p := range packages {
-		if _, seen := fixed[p]; !seen {
-			fixed[p] = osv.Fixed(p, section.Vulnerabilities)
+		if _, seen := known[p]; seen {
+			continue
+		}
+
+		known[p] = map[string]standing{}
+		named := osv.Naming(p, section.Vulnerabilities)
+
+		for id, versions := range osv.Fixed(p, section.Vulnerabilities) {
+			switch {
+			case osv.IsMalicious(id):
+				known[p][id] = refused
+			case slices.ContainsFunc(versions, func(v string) bool { return semverAbove(v, p.Version) }):
+				known[p][id] = fixed
+			case slices.Contains(named, id):
+				known[p][id] = refused
+			default:
+				known[p][id] = unfixed
+			}
 		}
 	}
 
-	return fixed
+	return known
 }

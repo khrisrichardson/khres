@@ -35,6 +35,7 @@ type lockFinding struct {
 	version    string
 	id         string
 	dependency string
+	standing   standing
 }
 
 // acceptedBy reports whether a accepts what f found, at the version of its owner.
@@ -52,7 +53,7 @@ type lockOwner struct{ name, version string }
 type judgedLocks struct {
 	// examined are the files or the packages whose locks were judged.
 	examined []string
-	// found are the vulnerabilities that a later version fixes in what they lock.
+	// found are the vulnerabilities of what they lock.
 	found []lockFinding
 	// unasked are what the workspace's advisories were not asked about, of which nothing
 	// is judged.
@@ -73,6 +74,36 @@ func (j *judgedLocks) verdict(kind lockKind, acc []accepted, remedy string) []re
 	return slices.DeleteFunc(found, func(r result) bool {
 		return !j.whole() && r.rule == ruleAcceptanceOutlives
 	})
+}
+
+// unfixedID names the note of the vulnerabilities that no version fixes.
+const unfixedID = "locked-unfixed"
+
+// unfixed returns the note of what was found that no version fixes and acc does not accept,
+// or none when there is nothing: no move clears it, so it fails nothing, but a pass is not to
+// say that it isn't there.
+func (j *judgedLocks) unfixed(kind lockKind, acc []accepted) []note {
+	var open []string
+
+	for i := range j.found {
+		f := &j.found[i]
+		if f.standing != unfixed ||
+			slices.ContainsFunc(acc, func(a accepted) bool { return f.acceptedBy(&a) }) {
+			continue
+		}
+
+		said := fmt.Sprintf("%s in %s, which %s %s locks", f.id, f.dependency, kind, f.owner)
+		if !slices.Contains(open, said) {
+			open = append(open, said)
+		}
+	}
+
+	if len(open) == 0 {
+		return nil
+	}
+
+	return []note{{unfixedID, "no version fixes yet, so nothing fails on it: " +
+		strings.Join(open, "; ")}}
 }
 
 // whole reports whether every package was judged.
@@ -108,38 +139,75 @@ func (a *accepted) lockOwner() (kind lockKind, owner string) {
 }
 
 // lockFindings returns, for each owner of kind, in order, the vulnerabilities
-// of the packages it locks that a version above the locked one fixes, as fixed,
-// osv.FixedAt's answer, gives them.
+// of the packages it locks, as known, standingsIn's answer, gives them: each once, of
+// the package where it is the most pressing.
 func lockFindings(
 	kind lockKind, owners []lockOwner, locked map[lockOwner][]osv.Package,
-	fixed map[osv.Package]map[string][]string,
+	known map[osv.Package]map[string]standing,
 ) []lockFinding {
 	out := make([]lockFinding, 0, len(owners))
 	for _, owner := range owners {
-		byID := map[string]string{}
+		byID := map[string]lockFinding{}
 
 		for _, p := range locked[owner] {
-			for id, versions := range fixed[p] {
-				if slices.ContainsFunc(versions, func(v string) bool { return semverAbove(v, p.Version) }) {
-					byID[id] = p.Name + " " + p.Version
+			for id, now := range known[p] {
+				if had, seen := byID[id]; !seen || now >= had.standing {
+					byID[id] = lockFinding{
+						kind: kind, owner: owner.name, version: owner.version, id: id,
+						dependency: p.Name + " " + p.Version, standing: now,
+					}
 				}
 			}
 		}
 
 		for _, id := range slices.Sorted(maps.Keys(byID)) {
-			out = append(out, lockFinding{
-				kind: kind, owner: owner.name, version: owner.version, id: id, dependency: byID[id],
-			})
+			out = append(out, byID[id])
 		}
 	}
 
 	return out
 }
 
-// lockVerdict returns a result for each owner of kind with findings its
-// accepted entry does not list, at its package URL, and, of the entries of kind
-// that are kept, for each ID one lists that no finding has and for each with no reason.
-// remedy says how an owner's findings clear, besides accepting them.
+// addOnce adds said to what of has for owner, unless it is there: two versions of an owner may
+// lock the same dependency.
+func addOnce(of map[string][]string, owner, said string) {
+	if !slices.Contains(of[owner], said) {
+		of[owner] = append(of[owner], said)
+	}
+}
+
+// openLocks returns, of what was found of kind and none of entries accepts, what each owner
+// locks that a later version fixes and what of it is malicious, and the versions of the owner.
+// What no version fixes is in none: judgedLocks.unfixed notes it.
+func openLocks(
+	kind lockKind, found []lockFinding, entries []accepted,
+) (fixable, malicious, versions map[string][]string) {
+	fixable, malicious = map[string][]string{}, map[string][]string{}
+	versions = map[string][]string{}
+
+	for _, f := range found {
+		if f.kind != kind || f.standing == unfixed ||
+			slices.ContainsFunc(entries, func(a accepted) bool { return f.acceptedBy(&a) }) {
+			continue
+		}
+
+		if f.standing == refused {
+			addOnce(malicious, f.owner, f.id+" of "+f.dependency)
+		} else {
+			addOnce(fixable, f.owner, f.id+" in "+f.dependency)
+		}
+
+		versions[f.owner] = append(versions[f.owner], f.version)
+	}
+
+	return fixable, malicious, versions
+}
+
+// lockVerdict returns a result for each owner of kind with findings its accepted entry
+// does not list, at its package URL, one for those a later version fixes and one for
+// malicious releases, and, of the entries of kind that are kept, for each ID one lists
+// that no finding has and for each with no reason. remedy says how an owner's findings
+// clear, besides accepting them.
 func lockVerdict(kind lockKind, found []lockFinding, acc []accepted, remedy string) []result {
 	var (
 		entries []accepted
@@ -162,27 +230,21 @@ func lockVerdict(kind lockKind, found []lockFinding, acc []accepted, remedy stri
 		entries = append(entries, acc[i])
 	}
 
-	byOwner, versions := map[string][]string{}, map[string][]string{}
+	fixable, malicious, versions := openLocks(kind, found, entries)
 
-	for _, f := range found {
-		if f.kind != kind ||
-			slices.ContainsFunc(entries, func(a accepted) bool { return f.acceptedBy(&a) }) {
-			continue
-		}
-
-		// Two versions of an owner may lock the same dependency.
-		if said := f.id + " in " + f.dependency; !slices.Contains(byOwner[f.owner], said) {
-			byOwner[f.owner] = append(byOwner[f.owner], said)
-		}
-
-		versions[f.owner] = append(versions[f.owner], f.version)
+	for _, o := range slices.Sorted(maps.Keys(malicious)) {
+		out = append(out, result{kind.product(o), ruleLockRefused, fmt.Sprintf(
+			"%s %s locks releases that are named as not to be used, as malicious ones are (%s): "+
+				"lock another version, and look at what ran this one; if a record is wrong, accept "+
+				"it with an OpenVEX statement that %s is not_affected, and why",
+			kind, o, strings.Join(malicious[o], ", "), acceptable(kind.product(o), versions[o]...))})
 	}
 
-	for _, o := range slices.Sorted(maps.Keys(byOwner)) {
+	for _, o := range slices.Sorted(maps.Keys(fixable)) {
 		out = append(out, result{kind.product(o), ruleLockFixed, fmt.Sprintf(
 			"%s %s locks dependencies with vulnerabilities later versions fix (%s): %s, "+
 				"or accept each with an OpenVEX statement that %s is not_affected, and why",
-			kind, o, strings.Join(byOwner[o], ", "), remedy, acceptable(kind.product(o), versions[o]...))})
+			kind, o, strings.Join(fixable[o], ", "), remedy, acceptable(kind.product(o), versions[o]...))})
 	}
 
 	// Any statement accepts, and only those of the list that is kept have to hold.

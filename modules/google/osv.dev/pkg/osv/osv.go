@@ -417,6 +417,15 @@ func refused(named []string) string {
 	}
 }
 
+// malicious begins the ID of each record of a malicious release, as the OpenSSF's
+// malicious-packages database gives them.
+const malicious = "MAL-"
+
+// IsMalicious reports whether id is of a record of a malicious release, and not of a
+// vulnerability: what it affects is to be removed, whether or not a later version is said to
+// fix it.
+func IsMalicious(id string) bool { return strings.HasPrefix(id, malicious) }
+
 // Trade is a version that fixes some of the vulnerabilities of a package's version, and has
 // others itself.
 type Trade struct {

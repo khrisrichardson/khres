@@ -43,7 +43,7 @@ var cratesFiles = declaration.Files{
 	Network: true,
 }
 
-// Crates fails when a pinned crate locks a dependency that a later version fixes.
+// Crates fails when a pinned crate locks a malicious release or one that a later version fixes.
 //
 // A known vulnerability in such a dependency fails unless an OpenVEX statement of
 // the workspace accepts it for that crate: that the crate, as pkg:cargo/<name>,
@@ -56,7 +56,8 @@ var cratesFiles = declaration.Files{
 // as could not run. Without the file Crates reads that Cargo.lock from the .crate file
 // crates.io serves, or the registry that registryUrls of update-policy.yaml names in its
 // place, checked against the SHA-256 in the registry's index, and asks osv.dev. One no
-// version fixes yet, such as a notice that a crate is unmaintained, does not fail. One a
+// version fixes yet, such as a notice that a crate is unmaintained, does not fail, and a
+// note names it. A dependency that is a malicious release fails, fixed or not. One a
 // later version fixes can only clear when the crate's own release locks that version, so
 // the pin moves to such a release, or OpenVEX statements accept the crate's
 // vulnerabilities by ID, with why. An accepted vulnerability fails once the crate's
@@ -103,12 +104,13 @@ func (*VulnValidate) Crates(ctx context.Context, ws *dagger.Workspace) error {
 		judgePinned(run,
 			judged.verdict(crateKind, acc, "move the pin to a release that locks them"))
 
-		return dated(judged.written), unjudged(judged.unasked)
+		return slices.Concat(dated(judged.written), judged.unfixed(crateKind, acc)),
+			unjudged(judged.unasked)
 	})
 }
 
 // pinnedCrateFindings returns the pins of workspace, and what is judged of the crates among
-// them: the vulnerabilities a later version fixes in the dependencies each locks.
+// them: the vulnerabilities of the dependencies each locks.
 func pinnedCrateFindings(
 	ctx context.Context, workspace tree.Tree,
 ) ([]marker.Pin, *judgedLocks, error) {
@@ -164,7 +166,7 @@ func pinnedCrateFindings(
 
 	slices.Sort(judged.unasked)
 	judged.unasked = slices.Compact(judged.unasked)
-	judged.found = crateFindings(read, locked, fixedIn(section, all))
+	judged.found = crateFindings(read, locked, standingsIn(section, all))
 
 	return pins, judged, nil
 }
@@ -217,12 +219,11 @@ func pinnedCrates(pins []marker.Pin) []pinnedCrate {
 }
 
 // crateFindings returns, for each crate, the vulnerabilities of its locked
-// dependencies that a version above the locked one fixes, as fixed, FixedAt's
-// answer, gives them, in order.
+// dependencies, as known, standingsIn's answer, gives them, in order.
 func crateFindings(
 	crates []pinnedCrate,
 	locked map[pinnedCrate][]osv.Package,
-	fixed map[osv.Package]map[string][]string,
+	known map[osv.Package]map[string]standing,
 ) []lockFinding {
 	owners := make([]lockOwner, 0, len(crates))
 	byOwner := map[lockOwner][]osv.Package{}
@@ -232,7 +233,7 @@ func crateFindings(
 		byOwner[lockOwner(c)] = locked[c]
 	}
 
-	return lockFindings(crateKind, owners, byOwner, fixed)
+	return lockFindings(crateKind, owners, byOwner, known)
 }
 
 // semverAbove reports whether v is above base, both semantic versions, as crate

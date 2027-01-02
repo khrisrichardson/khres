@@ -172,7 +172,7 @@ func (r *VulnValidate) ChecksumDatabase(ctx context.Context) (string, error) { /
 	return response, q.Execute(ctx)
 }
 
-// Crates fails when a pinned crate locks a dependency that a later version fixes.
+// Crates fails when a pinned crate locks a malicious release or one that a later version fixes.
 //
 // A known vulnerability in such a dependency fails unless an OpenVEX statement of
 // the workspace accepts it for that crate: that the crate, as pkg:cargo/<name>,
@@ -185,7 +185,8 @@ func (r *VulnValidate) ChecksumDatabase(ctx context.Context) (string, error) { /
 // as could not run. Without the file Crates reads that Cargo.lock from the .crate file
 // crates.io serves, or the registry that registryUrls of update-policy.yaml names in its
 // place, checked against the SHA-256 in the registry's index, and asks osv.dev. One no
-// version fixes yet, such as a notice that a crate is unmaintained, does not fail. One a
+// version fixes yet, such as a notice that a crate is unmaintained, does not fail, and a
+// note names it. A dependency that is a malicious release fails, fixed or not. One a
 // later version fixes can only clear when the crate's own release locks that version, so
 // the pin moves to such a release, or OpenVEX statements accept the crate's
 // vulnerabilities by ID, with why. An accepted vulnerability fails once the crate's
@@ -196,7 +197,7 @@ func (r *VulnValidate) ChecksumDatabase(ctx context.Context) (string, error) { /
 // in a workspace that pins none, each file whose pins it read. It finds each crate with
 // vulnerabilities no statement accepts, and each statement that accepts what no crate
 // locks or gives no reason. A note says which day advisories.json was written.
-func (r *VulnValidate) Crates(ws *Workspace) *Check { // vuln-validate (../../crates.go:72:1)
+func (r *VulnValidate) Crates(ws *Workspace) *Check { // vuln-validate (../../crates.go:73:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("crates")
 	q = q.Arg("ws", ws)
@@ -334,11 +335,11 @@ func (r *VulnValidate) Modules(ws *Workspace) *VulnValidateGoModules { // vuln-v
 	}
 }
 
-// Npm fails when an npm tool locks a package version that a later version fixes.
+// Npm fails when an npm tool locks a malicious release or a version that a later one fixes.
 //
-// A known vulnerability in such a package fails unless an OpenVEX statement of
-// the workspace accepts it for that tool: that a package the tool's
-// package-lock.json installs at its root, as pkg:npm/<name>, is not_affected,
+// A known vulnerability in such a package, or the record of such a release, fails unless
+// an OpenVEX statement of the workspace accepts it for that tool: that a package the
+// tool's package-lock.json installs at its root, as pkg:npm/<name>, is not_affected,
 // with why.
 //
 // An npm tool installs exactly what its package-lock.json locks, so Npm judges each
@@ -347,8 +348,9 @@ func (r *VulnValidate) Modules(ws *Workspace) *VulnValidateGoModules { // vuln-v
 // or host may share its name with a public one, so no public database is asked about it
 // and a note names it as not judged. The workspace's advisories.json says which
 // vulnerabilities affect a package, and Npm reads no network. A package that the file was
-// not asked about ends it as could not run. Without the file it asks osv.dev. One no
-// version fixes yet does not fail. One a later version fixes clears when the tool's
+// not asked about ends it as could not run. Without the file it asks osv.dev. A
+// malicious release fails, fixed or not. A vulnerability no version fixes yet does not fail,
+// and a note names it. One a later version fixes clears when the tool's
 // module's overrides generator, which the weekly upgrade runs, overrides the version with
 // its fix, and its lock follows. A nightly run that fails here starts that upgrade early.
 // An accepted vulnerability fails once the tool's lock no longer has it, unless a package
@@ -357,7 +359,7 @@ func (r *VulnValidate) Modules(ws *Workspace) *VulnValidateGoModules { // vuln-v
 // Its receipt examines each package-lock.json, and finds each package with
 // vulnerabilities no statement accepts, and each statement that accepts what
 // no lock has or gives no reason. A note says which day advisories.json was written.
-func (r *VulnValidate) Npm(ws *Workspace) *Check { // vuln-validate (../../npm.go:70:1)
+func (r *VulnValidate) Npm(ws *Workspace) *Check { // vuln-validate (../../npm.go:71:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("npm")
 	q = q.Arg("ws", ws)

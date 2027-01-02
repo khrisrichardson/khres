@@ -196,7 +196,12 @@ fails here starts that upgrade early. One the overrides cannot clear fails
 unless an OpenVEX statement says a package the lock installs at its root, as
 `pkg:npm/<name>`, is `not_affected` by it, and why. As for a crate, a statement
 fails once the lock no longer has its vulnerability. A vulnerability no version
-fixes yet does not fail.
+fixes yet does not fail, and a note of the receipt names it.
+
+A malicious release fails whether or not a later version is there: one that a
+record whose ID begins with `MAL-` affects, or one that a record names by its
+version alone, with no range and no fix. `vuln-validate/crates` judges what a
+crate locks the same way, with the same note.
 
 Only a package from npm's own registry is judged. One from any other registry or
 host can share its name with a public package, so no public database is asked
@@ -345,21 +350,21 @@ in it, and Restates tells whether an attested document already states the same.
 
 <!-- BEGIN running -->
 
-| Command                                                                                   | What it does                                                                 |
-| :---------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------- |
-| [`dagger call govulncheck --help`](cmd/govulncheck)                                       | lists the functions of `govulncheck`                                         |
-| [`dagger call vuln-transform --help`](cmd/transform)                                      | lists the functions of `vuln-transform`                                      |
-| [`dagger call vuln-validate --help`](cmd/validate)                                        | lists the functions of `vuln-validate`                                       |
-| [`dagger check vuln-validate/accepted-binaries`](cmd/validate/binaries.go#L207)           | fails when a statement accepts for a binary what no pinned one reaches       |
-| `dagger check vuln-validate/binaries/vulnerabilities`                                     | fails when a binary of the package reaches a known, unaccepted vulnerability |
-| [`dagger check vuln-validate/crates`](cmd/validate/crates.go#L72)                         | fails when a pinned crate locks a dependency that a later version fixes      |
-| `dagger check vuln-validate/modules/vulnerabilities`                                      | fails when the module's code reaches a known vulnerability                   |
-| [`dagger check vuln-validate/npm`](cmd/validate/npm.go#L70)                               | fails when an npm tool locks a package version that a later version fixes    |
-| [`dagger check vuln-validate/packages`](cmd/validate/packages.go#L60)                     | fails when a pinned Wolfi package has a vulnerability a later version fixes  |
-| [`dagger check vuln-validate/planted`](cmd/validate/planted.go#L84)                       | fails when a check of this module misses a planted vulnerability             |
-| [`dagger generate --generator=govulncheck/version -y`](cmd/govulncheck/main.go#L443)      | writes version.json: the first of --version, -version and version            |
-| `dagger generate --generator=govulncheck/wolfi-lock -y`                                   | writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,         |
-| [`dagger generate --generator=vuln-transform/accepted -y`](cmd/transform/accepted.go#L55) | drops from the OpenVEX documents what no longer needs accepting              |
+| Command                                                                                   | What it does                                                                          |
+| :---------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------ |
+| [`dagger call govulncheck --help`](cmd/govulncheck)                                       | lists the functions of `govulncheck`                                                  |
+| [`dagger call vuln-transform --help`](cmd/transform)                                      | lists the functions of `vuln-transform`                                               |
+| [`dagger call vuln-validate --help`](cmd/validate)                                        | lists the functions of `vuln-validate`                                                |
+| [`dagger check vuln-validate/accepted-binaries`](cmd/validate/binaries.go#L207)           | fails when a statement accepts for a binary what no pinned one reaches                |
+| `dagger check vuln-validate/binaries/vulnerabilities`                                     | fails when a binary of the package reaches a known, unaccepted vulnerability          |
+| [`dagger check vuln-validate/crates`](cmd/validate/crates.go#L73)                         | fails when a pinned crate locks a malicious release or one that a later version fixes |
+| `dagger check vuln-validate/modules/vulnerabilities`                                      | fails when the module's code reaches a known vulnerability                            |
+| [`dagger check vuln-validate/npm`](cmd/validate/npm.go#L71)                               | fails when an npm tool locks a malicious release or a version that a later one fixes  |
+| [`dagger check vuln-validate/packages`](cmd/validate/packages.go#L60)                     | fails when a pinned Wolfi package has a vulnerability a later version fixes           |
+| [`dagger check vuln-validate/planted`](cmd/validate/planted.go#L84)                       | fails when a check of this module misses a planted vulnerability                      |
+| [`dagger generate --generator=govulncheck/version -y`](cmd/govulncheck/main.go#L443)      | writes version.json: the first of --version, -version and version                     |
+| `dagger generate --generator=govulncheck/wolfi-lock -y`                                   | writes apk.lock.json, the lock of the Wolfi packages pinned.go pins,                  |
+| [`dagger generate --generator=vuln-transform/accepted -y`](cmd/transform/accepted.go#L55) | drops from the OpenVEX documents what no longer needs accepting                       |
 
 | Package                     | Pinned by               | Verified by                                    | Value       |
 | :-------------------------- | :---------------------- | :--------------------------------------------- | :---------- |
