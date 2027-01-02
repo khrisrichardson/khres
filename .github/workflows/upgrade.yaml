@@ -96,6 +96,43 @@ jobs:
           stale=true
         fi
         echo "stale=$stale" >>"$GITHUB_OUTPUT"
+  # upgrade's transform/pins moves the pins by what the workspace's transformers
+  # find. Renovate is asked the same here, of the same commit, and the run's
+  # summary names each pin the two differ on. It judges nothing: a comparison
+  # that fails is an annotation on the run, and the upgrade goes on. It has a
+  # runner of its own, since an engine that has run both lookups keeps memory
+  # that the reconcile of everything needs.
+  lookups:
+    name: Compare Renovate's lookup with the transformers'
+    needs: conflicts
+    if: ${{ !cancelled() && (github.event_name != 'push' || needs.conflicts.outputs.stale == 'true') }}
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # pin: pkg:github/actions/checkout # kpt-set: actions/checkout@${https://github.com/actions/checkout.git?ref/hash/string}
+      with:
+        persist-credentials: false
+        fetch-depth: 0
+    - uses: ./.github/actions/dagger
+      with:
+        cache: "true"
+        logs: "true"
+        cli: v1.0.0@sha256:c904337c5b2bb118dfbb56531a36e927bc32310211a13550c2c23bcb2de7db9d # pin: pkg:github/dagger/dagger?file_name=dagger_v*_linux_amd64.tar.gz # kpt-set: ${dagger.toml}@${dagger.toml@linux/amd64}
+        engine: registry.dagger.io/engine:v1.0.0@sha256:9d95178c4495e08fa68a55cab610ff35a855cca13a19c3a77f3628c2ceb96da9 # pin: pkg:oci/engine?repository_url=registry.dagger.io/engine # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
+    - run: |
+        if ! bash .github/retry.sh dagger call transform compare-lookups \
+          2> "$RUNNER_TEMP/lookups.log" > "$RUNNER_TEMP/lookups.md"; then
+          tail -n 50 "$RUNNER_TEMP/lookups.log" >&2
+          exit 1
+        fi
+        tee -a "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/lookups.md"
+      env:
+        # Both lookups read GitHub's API with it.
+        GITHUB_TOKEN: ${{ github.token }}
+        NO_COLOR: "1"
   upgrade:
     needs: conflicts
     # conflicts runs only on a push, and a job whose need was skipped is
@@ -125,24 +162,6 @@ jobs:
         logs: "true"
         cli: v1.0.0@sha256:c904337c5b2bb118dfbb56531a36e927bc32310211a13550c2c23bcb2de7db9d # pin: pkg:github/dagger/dagger?file_name=dagger_v*_linux_amd64.tar.gz # kpt-set: ${dagger.toml}@${dagger.toml@linux/amd64}
         engine: registry.dagger.io/engine:v1.0.0@sha256:9d95178c4495e08fa68a55cab610ff35a855cca13a19c3a77f3628c2ceb96da9 # pin: pkg:oci/engine?repository_url=registry.dagger.io/engine # kpt-set: registry.dagger.io/engine:${dagger.toml}@${dagger.toml@digest}
-    # transform/pins below moves the pins by what the workspace's transformers
-    # find. Renovate is asked the same first, of the same commit, and the run's
-    # summary names each pin the two differ on. It judges nothing: a comparison
-    # that fails is an annotation on the run, and the upgrade goes on.
-    - name: Compare Renovate's lookup with the transformers'
-      continue-on-error: true
-      timeout-minutes: 30
-      run: |
-        if ! bash .github/retry.sh dagger call transform compare-lookups \
-          2> "$RUNNER_TEMP/lookups.log" > "$RUNNER_TEMP/lookups.md"; then
-          tail -n 50 "$RUNNER_TEMP/lookups.log" >&2
-          exit 1
-        fi
-        tee -a "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/lookups.md"
-      env:
-        # Both lookups read GitHub's API with it.
-        GITHUB_TOKEN: ${{ github.token }}
-        NO_COLOR: "1"
     # In a reconcile of everything the engine alone grew to 12.6 of the runner's
     # 16 GB, and the builds it runs need the rest. What it and the Dagger CLI keep
     # and seldom read again may lie in swap, of which the runner has 3 GB.
