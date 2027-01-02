@@ -45,16 +45,22 @@ func convertSlice[I any, O any](in []I, f func(I) O) []O {
 }
 
 func (r Release) MarshalJSON() ([]byte, error) {
-	var concrete struct{}
+	var concrete struct {
+		MaxCommits int
+	}
+	concrete.MaxCommits = r.MaxCommits
 	return json.Marshal(&concrete)
 }
 
 func (r *Release) UnmarshalJSON(bs []byte) error {
-	var concrete struct{}
+	var concrete struct {
+		MaxCommits int
+	}
 	err := json.Unmarshal(bs, &concrete)
 	if err != nil {
 		return err
 	}
+	r.MaxCommits = concrete.MaxCommits
 	return nil
 }
 
@@ -156,8 +162,6 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 			fnName = ""
 		}
 		switch fnName {
-		case "":
-			return &Release{}, nil
 		case "Checked":
 			var parent Release
 			err = json.Unmarshal(parentJSON, &parent)
@@ -277,6 +281,20 @@ func DaggerDispatch(ctx context.Context, parentJSON []byte, parentName string, f
 				}
 			}
 			return (*Release).Statements(&parent, ctx, repository, commit, token)
+		case "":
+			var parent Release
+			err = json.Unmarshal(parentJSON, &parent)
+			if err != nil {
+				panic(fmt.Errorf("%s: %w", "failed to unmarshal parent object", err))
+			}
+			var maxCommits int
+			if inputArgs["maxCommits"] != nil {
+				err = json.Unmarshal([]byte(inputArgs["maxCommits"]), &maxCommits)
+				if err != nil {
+					panic(fmt.Errorf("%s: %w", "failed to unmarshal input arg maxCommits", err))
+				}
+			}
+			return New(maxCommits)
 		default:
 			return nil, fmt.Errorf("unknown function %s", fnName)
 		}

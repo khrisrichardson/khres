@@ -9,9 +9,26 @@ import (
 	"github.com/dagger/querybuilder"
 )
 
-// Release plans the repository's releases from its history.
-func (r *Query) Release() *Release { // release (../../:0:0)
+// ReleaseOpts contains options for Query.Release
+type ReleaseOpts struct {
+	//
+	// How many commits since the last release, or in all when there is none, are too many
+	// for a plan. It fails on as many, rather than leaving some out of the notes.
+	//
+	//
+	// Default: 10000
+	MaxCommits int // release (../../main.go:34:2)
+}
+
+// New returns what plans the releases.
+func (r *Query) Release(opts ...ReleaseOpts) *Release { // release (../../main.go:29:1)
 	q := r.query.Select("release")
+	for i := len(opts) - 1; i >= 0; i-- {
+		// `maxCommits` optional argument
+		if !querybuilder.IsZeroValue(opts[i].MaxCommits) {
+			q = q.Arg("maxCommits", opts[i].MaxCommits)
+		}
+	}
 
 	return &Release{
 		query:     q,
@@ -22,9 +39,9 @@ func (r *Query) Release() *Release { // release (../../:0:0)
 // New calls Release on the default connection.
 // Use Connect(connection).Release to call it on an explicit connection.
 //
-// Release plans the repository's releases from its history.
-func New() *Release {
-	return Connect().Release()
+// New returns what plans the releases.
+func New(opts ...ReleaseOpts) *Release {
+	return Connect().Release(opts...)
 }
 
 // Release plans the repository's releases from its history.
@@ -35,8 +52,9 @@ type Release struct { // release (../../main.go:23:6)
 	// field again.
 	refetchID bool
 
-	checked *string
-	id      *ID
+	checked    *string
+	id         *ID
+	maxCommits *int
 }
 
 func (r *Release) WithGraphQLQuery(q *querybuilder.Selection) *Release {
@@ -153,12 +171,25 @@ func (r *Release) UnmarshalJSON(bs []byte) error {
 	return nil
 }
 
+// MaxCommits is how many commits since the last release are too many for Plan.
+func (r *Release) MaxCommits(ctx context.Context) (int, error) { // release (../../main.go:25:2)
+	if r.maxCommits != nil {
+		return *r.maxCommits, nil
+	}
+	q := r.query.Select("maxCommits")
+
+	var response int
+
+	q = q.Bind(&response)
+	return response, q.Execute(ctx)
+}
+
 // ReleasePlanOpts contains options for Release.Plan
 type ReleasePlanOpts struct {
 	//
 	// The repository's address, as github.com/owner/name.
 	//
-	Repository string // release (../../main.go:57:2)
+	Repository string // release (../../main.go:71:2)
 }
 
 // Plan returns the release HEAD makes after the newest release, the highest of
@@ -168,7 +199,7 @@ type ReleasePlanOpts struct {
 //
 // With a repository the notes also say how another one pins the release's Dagger modules and
 // Go modules, by the commit, and which of the previous release's moved or went.
-func (r *Release) Plan(ws *Workspace, opts ...ReleasePlanOpts) *ReleasePlan { // release (../../main.go:52:1)
+func (r *Release) Plan(ws *Workspace, opts ...ReleasePlanOpts) *ReleasePlan { // release (../../main.go:66:1)
 	assertNotNil("ws", ws)
 	q := r.query.Select("plan")
 	for i := len(opts) - 1; i >= 0; i-- {
@@ -276,7 +307,7 @@ func (r *Release) AsNode() Node {
 }
 
 // Plan is the release HEAD makes after the newest release.
-type ReleasePlan struct { // release (../../main.go:33:6)
+type ReleasePlan struct { // release (../../main.go:47:6)
 	query *querybuilder.Selection
 	// refetchID is set when this object is built through a field marked
 	// @reevaluate: it fetches its ID on every use, so each use evaluates that
@@ -300,7 +331,7 @@ func (r *ReleasePlan) WithGraphQLQuery(q *querybuilder.Selection) *ReleasePlan {
 }
 
 // Commit is HEAD's hash, the commit the release tags.
-func (r *ReleasePlan) Commit(ctx context.Context) (string, error) { // release (../../main.go:40:2)
+func (r *ReleasePlan) Commit(ctx context.Context) (string, error) { // release (../../main.go:54:2)
 	if r.commit != nil {
 		return *r.commit, nil
 	}
@@ -368,7 +399,7 @@ func (r *ReleasePlan) UnmarshalJSON(bs []byte) error {
 }
 
 // Notes are the release's notes, in Markdown, or "" when none is due.
-func (r *ReleasePlan) Notes(ctx context.Context) (string, error) { // release (../../main.go:38:2)
+func (r *ReleasePlan) Notes(ctx context.Context) (string, error) { // release (../../main.go:52:2)
 	if r.notes != nil {
 		return *r.notes, nil
 	}
@@ -381,7 +412,7 @@ func (r *ReleasePlan) Notes(ctx context.Context) (string, error) { // release (.
 }
 
 // Previous is the newest release's version, or "" when there is none.
-func (r *ReleasePlan) Previous(ctx context.Context) (string, error) { // release (../../main.go:42:2)
+func (r *ReleasePlan) Previous(ctx context.Context) (string, error) { // release (../../main.go:56:2)
 	if r.previous != nil {
 		return *r.previous, nil
 	}
@@ -395,7 +426,7 @@ func (r *ReleasePlan) Previous(ctx context.Context) (string, error) { // release
 
 // Version is the release's semantic version, or "" when no commit since
 // the newest release calls for one.
-func (r *ReleasePlan) Version(ctx context.Context) (string, error) { // release (../../main.go:36:2)
+func (r *ReleasePlan) Version(ctx context.Context) (string, error) { // release (../../main.go:50:2)
 	if r.version != nil {
 		return *r.version, nil
 	}

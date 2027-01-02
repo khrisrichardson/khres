@@ -20,14 +20,28 @@ import (
 )
 
 // Release plans the repository's releases from its history.
-type Release struct{}
+type Release struct {
+	// MaxCommits is how many commits since the last release are too many for Plan.
+	MaxCommits int
+}
+
+// New returns what plans the releases.
+func New(
+	// How many commits since the last release, or in all when there is none, are too many
+	// for a plan. It fails on as many, rather than leaving some out of the notes.
+	// +optional
+	// +default=10000
+	maxCommits int,
+) (*Release, error) {
+	if maxCommits < 1 {
+		return nil, fmt.Errorf("the setting maxCommits is %d: make it 1 or more", maxCommits)
+	}
+
+	return &Release{MaxCommits: maxCommits}, nil
+}
 
 // planFiles is what Plan reads: the Git history, its tags among it.
 var planFiles = declaration.Files{History: true}
-
-// maxCommits bounds the commits since the last release that Plan reads; a
-// history with more fails rather than leaving some out of the notes.
-const maxCommits = 10000
 
 // Plan is the release HEAD makes after the newest release.
 type Plan struct {
@@ -49,7 +63,7 @@ type Plan struct {
 //
 // With a repository the notes also say how another one pins the release's Dagger modules and
 // Go modules, by the commit, and which of the previous release's moved or went.
-func (*Release) Plan(
+func (r *Release) Plan(
 	ctx context.Context,
 	ws *dagger.Workspace,
 	// The repository's address, as github.com/owner/name.
@@ -72,7 +86,7 @@ func (*Release) Plan(
 
 	last := newest(tags)
 
-	commits, err := since(ctx, head, last)
+	commits, err := since(ctx, head, last, r.MaxCommits)
 	if err != nil {
 		return nil, err
 	}
@@ -109,9 +123,12 @@ func (*Release) Plan(
 	return p, nil
 }
 
-// since returns the commits of head's history since the release last, or all when last is "".
-func since(ctx context.Context, head *core.GitRef, last string) ([]release.Commit, error) {
-	opts := core.GitRefLogOpts{Limit: maxCommits}
+// since returns the commits of head's history since the release last, or all when last is "",
+// and fails when there are most of them or more.
+func since(
+	ctx context.Context, head *core.GitRef, last string, most int,
+) ([]release.Commit, error) {
+	opts := core.GitRefLogOpts{Limit: most}
 	if last != "" {
 		opts.Base = head.AsRepository().Tag(last)
 	}
@@ -121,8 +138,8 @@ func since(ctx context.Context, head *core.GitRef, last string) ([]release.Commi
 		return nil, fmt.Errorf("read the history: %w", err)
 	}
 
-	if len(log) >= maxCommits {
-		return nil, fmt.Errorf("more than %d commits since %q", maxCommits-1, last)
+	if excess := tooMany(len(log), most, last); excess != nil {
+		return nil, excess
 	}
 
 	commits := make([]release.Commit, len(log))
@@ -133,6 +150,22 @@ func since(ctx context.Context, head *core.GitRef, last string) ([]release.Commi
 	}
 
 	return commits, nil
+}
+
+// tooMany returns why no release is planned from read commits since the release last, or nil
+// when they are fewer than most.
+func tooMany(read, most int, last string) error {
+	if read < most {
+		return nil
+	}
+
+	from := "the first commit"
+	if last != "" {
+		from = last
+	}
+
+	return fmt.Errorf("there are more than %d commits since %s: raise the module's setting "+
+		"maxCommits, which is %d", most-1, from, most)
 }
 
 // commit returns c as package release reads it: its hash, message and author.
