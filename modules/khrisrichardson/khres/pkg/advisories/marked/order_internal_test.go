@@ -129,6 +129,12 @@ func TestRelease_Ordered(t *testing.T) {
 		t.Errorf("release of a fix that can't be read = %q; want an error", got)
 	}
 
+	// Two spellings of one version, as r015 is r15, are one release: the first one is taken.
+	twice := []Release{{Version: stable}, {Version: "r015"}}
+	if got, err := ordered.release(stable, twice); err != nil || got != stable {
+		t.Errorf("release of %s, written twice = %q, %v; want %s", stable, got, err, stable)
+	}
+
 	only := []Release{{Version: early, Early: true}}
 	if got, err := serves.release(early, only); err != nil || got != "" {
 		t.Errorf("release of a pre-release, with no other = %q, %v; want none", got, err)
@@ -250,6 +256,13 @@ func TestRegisterOrder_Ordered(t *testing.T) {
 		if n, err := floor.Order(name, ninth, "latest"); err == nil {
 			t.Errorf("%s: r9 against latest = %d; want an error", floor, n)
 		}
+	}
+
+	// What the ecosystem is asked about is a package as a pin has it, however it is written.
+	RegisterOrder(func(pin *marker.Pin) (string, bool) { return "", pin.Purl == "pkg:github/o/r" })
+
+	if _, ok := khrespins.OrderOf("pkg:github/O/R"); !ok {
+		t.Error("a package written in capitals has no order")
 	}
 
 	if _, ok := khrespins.OrderOf("pkg:gem/my-tool"); ok {

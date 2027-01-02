@@ -4,6 +4,7 @@
 package vex
 
 import (
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -114,5 +115,75 @@ func TestDocumentsNamedAsPatterns(t *testing.T) {
 
 	if docs, err := Read(t.Context(), source); err != nil || len(docs) != 1 || docs[0].File != at {
 		t.Errorf("Read = %v, %v; want %s", docs, err, at)
+	}
+}
+
+// The ranges are of the masked fields alone, each of its value as the file has it.
+func TestFieldRanges(t *testing.T) {
+	const contents = `{"author": "a", "version" : 12, "statements": [ {} ], "tooling": "b"}`
+
+	ranges, err := fieldRanges(contents)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got := map[string]string{}
+	for _, r := range ranges {
+		got[r.Name] = contents[r.From:r.To]
+	}
+
+	if want := map[string]string{"version": "12", "statements": "[ {} ]"}; !maps.Equal(got, want) {
+		t.Errorf("fieldRanges = %q; want %q", got, want)
+	}
+}
+
+// Only a document whose tooling is the whole of KeptBy is the generator's to prune.
+func TestKept(t *testing.T) {
+	for tooling, want := range map[string]bool{
+		KeptBy: true, "": false, KeptBy + " and a person": false,
+	} {
+		document := sample()
+		document.Tooling = tooling
+
+		if d := (Document{Document: document}); d.Kept() != want {
+			t.Errorf("Kept with the tooling %q = %t; want %t", tooling, d.Kept(), want)
+		}
+	}
+}
+
+// A field that the OpenVEX library doesn't know is named by its path, since Encode would
+// leave it out, and one that holds nothing isn't. A document it knows whole has none.
+func TestUnread(t *testing.T) {
+	document := sample()
+
+	contents, err := Encode(document)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for name, c := range map[string]struct {
+		old, with string
+		want      []string
+	}{
+		"as Encode writes it": {"", "", nil},
+		"a field":             {"{", `{"x-owner": {"team": 1},`, []string{"x-owner"}},
+		"empty ones":          {"{", `{"x-a": "", "x-b": [], "x-c": {}, "x-d": null,`, nil},
+		"one in a statement": {
+			`"vulnerability"`, `"x-ticket": 1, "vulnerability"`, []string{"statements[0].x-ticket"},
+		},
+	} {
+		d := Document{Document: document, Contents: strings.Replace(contents, c.old, c.with, 1)}
+		if got, err := d.Unread(); err != nil || !slices.Equal(got, c.want) {
+			t.Errorf("%s: Unread = %q, %v; want %q", name, got, err, c.want)
+		}
+	}
+
+	if got := missing("a", []any{"b", "c"}, []any{"b"}); !slices.Equal(got, []string{"a[1]"}) {
+		t.Errorf("missing of a list cut short = %q; want what was cut", got)
+	}
+
+	broken := Document{Document: document, Contents: "{"}
+	if got, err := broken.Unread(); err == nil {
+		t.Errorf("Unread of what is no JSON = %q; want an error", got)
 	}
 }
