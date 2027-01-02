@@ -34,7 +34,14 @@ const (
 // charts is a server of Helm charts, which have no public registry.
 const charts = "https://charts.example.com/stable"
 
-// TestMain registers both kinds, as a package outside this library does in its init.
+// Alpine's packages, which are in the format of Wolfi's.
+const (
+	alpine    = "dl-cdn.alpinelinux.org"
+	alpineGit = "pkg:apk/alpine/git"
+	wolfiGit  = "pkg:apk/wolfi/git"
+)
+
+// TestMain registers the kinds, as a package outside this library does in its init.
 func TestMain(m *testing.M) {
 	registry.Register(registry.Kind{
 		Type: python, Hosts: []string{pypi, files}, Datasource: python,
@@ -45,6 +52,11 @@ func TestMain(m *testing.M) {
 	registry.Register(registry.Kind{
 		Type: "gem", Hosts: []string{"gems.example.com"}, Datasource: "rubygems",
 		Example: "https://gems.example.com", Undated: true,
+	})
+	registry.Register(registry.Kind{
+		Type: "apk", Namespace: "alpine", Hosts: []string{alpine}, Datasource: registry.Apk,
+		Name: func(_, name string) string { return name }, After: "?arch=x86_64",
+		Example: "https://apk.example.com/main?arch=x86_64", Whole: true,
 	})
 
 	code := m.Run()
@@ -149,6 +161,67 @@ func TestRegistered_Mirror(t *testing.T) {
 
 	if _, err := policy.Read("registryAliases: {python.example.com: pypi.org}\n"); err != nil {
 		t.Errorf("a mirror of it, by registryAliases: %v", err)
+	}
+}
+
+// Of two kinds with one datasource, a rule that names the packages of one leaves those of the
+// other alone, and one that names the datasource alone is for both.
+func TestRegistered_Shared(t *testing.T) {
+	const of = "packageRules:\n- description: a\n  matchDatasources: [apk]\n"
+
+	for name, c := range map[string]struct{ rule, wolfi, alpine string }{
+		"Wolfi's":  {"  matchDepNames: ['pkg:apk/wolfi/**']\n", "a.example", alpine},
+		"Alpine's": {"  matchDepNames: ['pkg:apk/alpine/**']\n", "packages.wolfi.dev", "a.example"},
+	} {
+		rules := of + c.rule + "  registryUrls: ['https://a.example/os?arch=x86_64']\n"
+
+		for purl, want := range map[string]string{wolfiGit: c.wolfi, alpineGit: c.alpine} {
+			host, q, _, why := ask(t, rules, purl)
+			if host != want || q.PackageName != "git" || q.Datasource != registry.Apk {
+				t.Errorf("%s registry: %s asked %s about %+v (%s); want %s", name, purl, host, q, why, want)
+			}
+		}
+	}
+
+	const span = "9.9.9"
+
+	for rule, want := range map[string][]bool{
+		"": {true, true}, "  matchDepNames: ['pkg:apk/wolfi/**']\n": {true, false},
+		"  matchDepNames: ['pkg:apk/alpine/git']\n": {false, true},
+	} {
+		for i, purl := range []string{wolfiGit, alpineGit} {
+			_, _, config, why := ask(t, of+rule+"  allowedVersions: '< "+span+"'\n", purl)
+			if got := strings.Contains(config, span); got != want[i] || config == "" {
+				t.Errorf("%q: the range is for %s: %t (%s); want %t", rule, purl, got, why, want[i])
+			}
+		}
+	}
+}
+
+// A rule that names a registry for more than one kind is refused, by what to write, and so is
+// one for part of a registry that is read whole.
+func TestRegistered_Ambiguous(t *testing.T) {
+	const (
+		of = "packageRules:\n- description: a\n  matchDatasources: [apk]\n" +
+			"  registryUrls: ['https://a.example/os?arch=x86_64']\n"
+		both = "as pkg:apk/wolfi/** or pkg:apk/alpine/**"
+	)
+
+	for names, says := range map[string]string{
+		"":                                       both,
+		"['pkg:apk/*/git']":                      both,
+		"['pkg:apk/wolfi/**', pkg:apk/alpine/a]": both,
+		"['pkg:apk/wolfi/git']":                  "have it name pkg:apk/wolfi/** alone",
+		"['pkg:apk/alpine/**', pkg:apk/alpine/a]": "have it name pkg:apk/alpine/** alone",
+	} {
+		rule := of
+		if names != "" {
+			rule += "  matchDepNames: " + names + "\n"
+		}
+
+		if _, err := policy.Read(rule); err == nil || !strings.Contains(err.Error(), says) {
+			t.Errorf("for %s: %v; want an error that says %q", names, err, says)
+		}
 	}
 }
 

@@ -1371,7 +1371,10 @@ func TestAsk_Registries(t *testing.T) {
 		rules = `packageRules:
 - {description: a, matchDatasources: [npm], registryUrls: ['https://npm.example/m/']}
 - {description: b, matchDatasources: [crate], registryUrls: ['sparse+https://crates.example/i/']}
-- {description: c, matchDatasources: [apk], registryUrls: ['https://apk.example/os?arch=x86_64']}
+- description: c
+  matchDatasources: [apk]
+  matchDepNames: ['pkg:apk/wolfi/**']
+  registryUrls: ['https://apk.example/os?arch=x86_64']
 `
 		team = "https://team.example/npm"
 	)
