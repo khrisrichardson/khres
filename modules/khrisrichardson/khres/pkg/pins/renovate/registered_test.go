@@ -17,17 +17,17 @@ import (
 	"github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg/pins/renovate"
 )
 
-// The registry of Python packages, which no package of this library registers, and a mirror.
+// The registry of Elixir packages, which no package of this library registers, and a mirror.
 const (
-	pypi   = "pypi.org"
-	files  = "files.pythonhosted.org"
-	mirror = "https://python.example.com/simple"
-	tool   = "pkg:pypi/tool"
+	hexHost = "hex.pm"
+	files   = "repo.hex.pm"
+	mirror  = "https://hex.example.com/mirror"
+	tool    = "pkg:hex/tool"
 )
 
 // Both the types of their purls and Renovate's names for their registries.
 const (
-	python  = "pypi"
+	elixir  = "hex"
 	charted = "helm"
 )
 
@@ -44,9 +44,8 @@ const (
 // TestMain registers the kinds, as a package outside this library does in its init.
 func TestMain(m *testing.M) {
 	registry.Register(registry.Kind{
-		Type: python, Hosts: []string{pypi, files}, Datasource: python,
-		Versioning: "pep440", Example: mirror,
-		Form: func(name string) string { return strings.ReplaceAll(name, ".", "-") },
+		Type: elixir, Hosts: []string{hexHost, files}, Datasource: elixir,
+		Versioning: "hex", Example: mirror,
 	})
 	registry.Register(registry.Kind{Type: charted, Datasource: charted, Example: charts})
 	registry.Register(registry.Kind{
@@ -75,14 +74,14 @@ func TestMain(m *testing.M) {
 // lookup fail, naming it.
 func refused() error {
 	registry.Register(registry.Kind{
-		Type: python, Hosts: []string{"b.example"}, Datasource: "b", Example: mirror,
+		Type: elixir, Hosts: []string{"b.example"}, Datasource: "b", Example: mirror,
 	})
 
 	_, read := policy.Read("")
 	_, asked := renovate.Ask(nil, &policy.Policy{})
 
 	for of, err := range map[string]error{"policy": read, "lookup": asked} {
-		if err == nil || !strings.Contains(err.Error(), "pkg:pypi is registered already") {
+		if err == nil || !strings.Contains(err.Error(), "pkg:hex is registered already") {
 			return fmt.Errorf("the %s with a registry refused: %w", of, err)
 		}
 	}
@@ -131,14 +130,19 @@ func ask(t *testing.T, rules, purl string) (host string, q question, config, why
 // are.
 func TestRegistered_Lookup(t *testing.T) {
 	host, q, _, why := ask(t, "", tool)
-	want := question{PackageName: "tool", Datasource: python, Versioning: "pep440"}
+	want := question{PackageName: "tool", Datasource: elixir, Versioning: "hex"}
 
-	if host != pypi || q != want {
-		t.Errorf("asked %s about %+v (%s); want %+v of %s", host, q, why, want, pypi)
+	if host != hexHost || q != want {
+		t.Errorf("asked %s about %+v (%s); want %+v of %s", host, q, why, want, hexHost)
 	}
 
-	host, _, _, why = ask(t, "", "pkg:hex/tool")
-	if host != "" || !strings.Contains(why, "starts with pkg:npm, pkg:cargo, pkg:apk/wolfi") {
+	host, q, _, why = ask(t, "", "pkg:pypi/my-tool")
+	if host != "pypi.org" || q != (question{PackageName: "my-tool", Datasource: registry.PyPI}) {
+		t.Errorf("asked %s about %+v (%s); want the Python package of PyPI", host, q, why)
+	}
+
+	host, _, _, why = ask(t, "", "pkg:cran/tool")
+	if host != "" || !strings.Contains(why, "pkg:npm, pkg:cargo, pkg:pypi, pkg:apk/wolfi") {
 		t.Errorf("a type nobody registered: %q", why)
 	}
 }
@@ -146,20 +150,20 @@ func TestRegistered_Lookup(t *testing.T) {
 // The registry that the update policy names is asked in place of the public one, and none of
 // the public one's hosts is.
 func TestRegistered_Mirror(t *testing.T) {
-	const of = "packageRules:\n- description: a\n  matchDatasources: [pypi]\n"
+	const of = "packageRules:\n- description: a\n  matchDatasources: [hex]\n"
 
 	host, q, config, why := ask(t, of+"  registryUrls: ['"+mirror+"/']\n", tool)
-	if host != "python.example.com" || q.RegistryURL != mirror || q.PackageName != "tool" {
+	if host != "hex.example.com" || q.RegistryURL != mirror || q.PackageName != "tool" {
 		t.Errorf("asked %s about %+v (%s); want the mirror", host, q, why)
 	}
 
-	for _, public := range []string{pypi, files} {
+	for _, public := range []string{hexHost, files} {
 		if !strings.Contains(config, "https://"+public+"/") {
 			t.Errorf("%s is not barred:\n%s", public, config)
 		}
 	}
 
-	if _, err := policy.Read("registryAliases: {python.example.com: pypi.org}\n"); err != nil {
+	if _, err := policy.Read("registryAliases: {hex.example.com: hex.pm}\n"); err != nil {
 		t.Errorf("a mirror of it, by registryAliases: %v", err)
 	}
 }
@@ -303,7 +307,7 @@ func TestRegistered_Form(t *testing.T) {
 
 // Datasources names the datasource of each registry, those of this library first.
 func TestRegistered_Datasources(t *testing.T) {
-	want := []string{"npm", "crate", "apk", python, charted, "rubygems"}
+	want := []string{"npm", "crate", "pypi", "apk", elixir, charted, "rubygems"}
 	if got := registry.Datasources(); !slices.Equal(got, want) {
 		t.Errorf("the datasources are %v; want %v", got, want)
 	}

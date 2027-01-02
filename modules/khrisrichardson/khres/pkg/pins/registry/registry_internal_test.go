@@ -126,3 +126,15 @@ func TestCheck(t *testing.T) {
 		}
 	}
 }
+
+// A Python package goes by one form of its name, which is its own form.
+func TestNormalized(t *testing.T) {
+	for name, want := range map[string]string{
+		"tool": "tool", "My-Tool": "my-tool", "jaraco.context": "jaraco-context",
+		"a_b": "a-b", "A-_.b--c": "a-b-c",
+	} {
+		if got := normalized(name); got != want || normalized(got) != got {
+			t.Errorf("normalized(%s) = %s; want %s", name, got, want)
+		}
+	}
+}

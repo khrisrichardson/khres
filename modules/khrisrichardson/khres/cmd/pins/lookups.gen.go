@@ -11,5 +11,6 @@ import (
 	_ "github.com/khrisrichardson/khres/modules/coderabbitai/coderabbit/pkg/pins"
 	_ "github.com/khrisrichardson/khres/modules/google/go-containerregistry/pkg/pins"
 	_ "github.com/khrisrichardson/khres/modules/npm/cli/pkg/pins"
+	_ "github.com/khrisrichardson/khres/modules/pypi/warehouse/pkg/pins"
 	_ "github.com/khrisrichardson/khres/modules/rust-lang/cargo/pkg/pins"
 )
