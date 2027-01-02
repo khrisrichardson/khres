@@ -46,8 +46,9 @@ func (*Validate) PlantedFirstSteps(ctx context.Context) error {
 // firstStepsControls returns the controls of FirstSteps.
 func firstStepsControls() []control.Control {
 	const (
-		// moves changes each file with a pin.
-		moves = "grep -rlE '# pin: |^require' . | while read -r f; do echo >>\"$f\"; done"
+		// moves writes the advisories, and changes each file with a pin.
+		moves = "echo '{}' >advisories.json\n" +
+			"grep -rlE '# pin: |^require' . | while read -r f; do echo >>\"$f\"; done"
 	)
 
 	finds := func(input, rule, dagger, command string) control.Control {
@@ -59,6 +60,7 @@ func firstStepsControls() []control.Control {
 
 	return []control.Control{
 		finds("a step that fails", steps.RuleFails, reportsAge, moves+"\nexit 3"),
+		finds("a step that fails before its last command", steps.RuleFails, reportsAge, "false\n"+moves),
 		finds("steps that move no pin", steps.RuleIdle, reportsAge, "true"),
 		finds("advisories that grow old unseen", steps.RuleUnguarded, reportsNo, moves),
 		{

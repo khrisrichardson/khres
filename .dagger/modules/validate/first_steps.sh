@@ -25,10 +25,11 @@ git init --quiet --initial-branch=main
 git add --all
 git commit --quiet --message='chore: start'
 
+# The first command of a block that fails ends it: whoever follows it would stop there.
 run() {
 	mkdir -p "$2"
 	status=0
-	timeout 30m bash "$1" >"$2/output" 2>&1 </dev/null || status=$?
+	timeout 30m bash -e "$1" >"$2/output" 2>&1 </dev/null || status=$?
 	echo "$status" >"$2/status"
 }
 

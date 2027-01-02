@@ -2,7 +2,8 @@ SPDX-FileCopyrightText: 2026 Khris Richardson
 SPDX-License-Identifier: Apache-2.0
 
 A repository before the first step of docs/first-steps.md. Each of its pins is years old,
-so that the steps have something to move.
+so that the steps have something to move. The first run raises the requirement of go.mod, which
+has known vulnerabilities. That of words/go.mod has none, so only the weekly run moves it.
 -- .github/workflows/check.yaml --
 name: check
 on: [push]
@@ -35,3 +36,20 @@ import (
 func main() { fmt.Println(language.English) }
 -- tools.yaml --
 prettier: 3.3.0 # pin: pkg:npm/prettier
+-- words/go.mod --
+module example.com/first/words
+
+go 1.26.0
+
+require github.com/google/go-cmp v0.5.8
+-- words/go.sum --
+github.com/google/go-cmp v0.5.8 h1:e6P7q2lk1O+qJJb4BtCQXlK8vWEO8V1ZeuEdJNOqZyg=
+github.com/google/go-cmp v0.5.8/go.mod h1:17dUlkBOakJ0+DkrSSNjCkIjxS6bF9zb3elmeNGIjoY=
+-- words/words.go --
+// Package words compares lists of words.
+package words
+
+import "github.com/google/go-cmp/cmp"
+
+// Differ returns how b differs from a.
+func Differ(a, b []string) string { return cmp.Diff(a, b) }

@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -189,7 +190,7 @@ func Pinned(files []txtar.File) map[string]string {
 	pinned := map[string]string{}
 
 	for _, f := range files {
-		if text := string(f.Data); f.Name == "go.mod" || strings.Contains(text, "# pin: ") {
+		if text := string(f.Data); path.Base(f.Name) == "go.mod" || strings.Contains(text, "# pin: ") {
 			pinned[f.Name] = text
 		}
 	}
