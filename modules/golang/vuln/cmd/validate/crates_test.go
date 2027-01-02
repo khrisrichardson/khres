@@ -21,6 +21,8 @@ const (
 	openssl      = "openssl"
 	// lockedSSL is a version of it that a crate locks.
 	lockedSSL = "openssl 0.10.66"
+	// olderSSL is another that the same crate locks.
+	olderSSL = "openssl 0.9.0"
 )
 
 // crateFindings has each vulnerability of what a crate locks, with its standing: a version is
@@ -42,8 +44,16 @@ func TestCrateFindings(t *testing.T) {
 			dependency: lockedSSL, standing: fixed,
 		},
 		{
+			kind: crateKind, owner: taplo, version: taploVersion, id: rsec1,
+			dependency: olderSSL, standing: unfixed,
+		},
+		{
 			kind: crateKind, owner: taplo, version: taploVersion, id: rsec2,
-			dependency: "openssl 0.9.0", standing: refused,
+			dependency: lockedSSL, standing: unfixed,
+		},
+		{
+			kind: crateKind, owner: taplo, version: taploVersion, id: rsec2,
+			dependency: olderSSL, standing: refused,
 		},
 		{
 			kind: crateKind, owner: taplo, version: taploVersion, id: "RUSTSEC-3",
@@ -51,8 +61,8 @@ func TestCrateFindings(t *testing.T) {
 		},
 	}
 
-	// The most pressing is kept, whichever comes first.
-	for _, locks := range [][]osv.Package{{ssl, adler, older}, {older, adler, ssl}} {
+	// Each package that has one is named once, in whatever order and how often it is locked.
+	for _, locks := range [][]osv.Package{{ssl, adler, older}, {older, adler, ssl, older}} {
 		got := crateFindings([]pinnedCrate{c}, map[pinnedCrate][]osv.Package{c: locks}, known)
 		if !slices.Equal(got, want) {
 			t.Errorf("crateFindings = %+v, want %+v", got, want)

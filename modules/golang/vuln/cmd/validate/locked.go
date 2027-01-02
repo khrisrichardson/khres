@@ -4,6 +4,7 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"maps"
 	"slices"
@@ -102,7 +103,7 @@ func (j *judgedLocks) unfixed(kind lockKind, acc []accepted) []note {
 		return nil
 	}
 
-	return []note{{unfixedID, "no version fixes yet, so nothing fails on it: " +
+	return []note{{unfixedID, "no record names a version that fixes it, so nothing fails on it: " +
 		strings.Join(open, "; ")}}
 }
 
@@ -139,30 +140,29 @@ func (a *accepted) lockOwner() (kind lockKind, owner string) {
 }
 
 // lockFindings returns, for each owner of kind, in order, the vulnerabilities
-// of the packages it locks, as known, standingsIn's answer, gives them: each once, of
-// the package where it is the most pressing.
+// of the packages it locks, as known, standingsIn's answer, gives them: each once of
+// every package that has it, by its ID and then by the package.
 func lockFindings(
 	kind lockKind, owners []lockOwner, locked map[lockOwner][]osv.Package,
 	known map[osv.Package]map[string]standing,
 ) []lockFinding {
 	out := make([]lockFinding, 0, len(owners))
 	for _, owner := range owners {
-		byID := map[string]lockFinding{}
+		found := map[lockFinding]bool{}
 
 		for _, p := range locked[owner] {
 			for id, now := range known[p] {
-				if had, seen := byID[id]; !seen || now >= had.standing {
-					byID[id] = lockFinding{
-						kind: kind, owner: owner.name, version: owner.version, id: id,
-						dependency: p.Name + " " + p.Version, standing: now,
-					}
-				}
+				found[lockFinding{
+					kind: kind, owner: owner.name, version: owner.version, id: id,
+					dependency: p.Name + " " + p.Version, standing: now,
+				}] = true
 			}
 		}
 
-		for _, id := range slices.Sorted(maps.Keys(byID)) {
-			out = append(out, byID[id])
-		}
+		out = slices.AppendSeq(out, slices.Values(slices.SortedFunc(maps.Keys(found),
+			func(a, b lockFinding) int {
+				return cmp.Or(strings.Compare(a.id, b.id), strings.Compare(a.dependency, b.dependency))
+			})))
 	}
 
 	return out
