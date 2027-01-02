@@ -4,6 +4,7 @@
 package policy_test
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -60,25 +61,73 @@ func TestGoverningTwoFiles(t *testing.T) {
 	}
 }
 
-// A file that is not one mapping with a list of rules is refused, and says which it lacks.
+// A file with no document of the kind, or with one that has no list of rules, is refused, and
+// the error says which it lacks.
 func TestPruneRefuses(t *testing.T) {
 	const (
-		noMapping = "not one YAML mapping"
-		noRules   = "no rules sequence"
+		config  = "kind: ImageVerificationConfig\n"
+		noKind  = "no ImageVerificationConfig document"
+		noRules = "no rules sequence"
 	)
 
 	for contents, want := range map[string]string{
-		"":                noMapping,
-		"# a comment\n":   noMapping,
-		"- rules\n":       noMapping,
-		"rules\n":         noMapping,
-		"kind: x\n":       noRules,
-		"rules: {a: b}\n": noRules,
+		"":                         noKind,
+		"# a comment\n":            noKind,
+		"- kind\n":                 noKind,
+		"kind\n":                   noKind,
+		"kind: x\nrules: []\n":     noKind,
+		config:                     noRules,
+		config + "rules: {a: b}\n": noRules,
+		config + "rules: [a]\n":    "line 2",
+		config + "---\n{\n":        "read the policy",
 	} {
 		_, _, err := policy.Prune(contents, func(policy.Rule) bool { return false })
 		if err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("Prune(%q) = %v; want an error that says %q", contents, err, want)
 		}
+	}
+}
+
+// Every document of a file is kept, wherever that of the rules is, and a rule is taken from
+// the document it is in, at the line Parse gives it.
+func TestPruneDocuments(t *testing.T) {
+	notB := func(r policy.Rule) bool { return r.Image != "b" }
+
+	const (
+		next  = "---\n"
+		other = "# Another kind, with rules of its own.\nkind: Other\nrules:\n- image: b\n"
+		one   = "kind: ImageVerificationConfig\nrules:\n- image: a\n"
+		both  = one + "- image: b\n"
+	)
+
+	for name, c := range map[string]struct {
+		contents, want string
+		line           int
+	}{
+		"the rules first":     {both + next + other, one + next + other, 4},
+		"the rules second":    {other + next + both, other + next + one, 9},
+		"rules in both":       {one + next + both, one + next + one, 8},
+		"between two of them": {other + next + both + next + other, other + next + one + next + other, 9},
+	} {
+		got, dropped, err := policy.Prune(c.contents, notB)
+		if err != nil || got != c.want {
+			t.Errorf("%s: Prune = %v,\n%s\nwant\n%s", name, err, got, c.want)
+		}
+
+		rules, err := policy.Parse(c.contents)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if len(dropped) != 1 || dropped[0].Line != c.line || !slices.Contains(rules, dropped[0]) {
+			t.Errorf("%s: dropped = %+v, want the rule at line %d, as Parse reads it",
+				name, dropped, c.line)
+		}
+	}
+
+	_, dropped, err := policy.Prune(both+next+both, notB)
+	if err != nil || len(dropped) != 2 || dropped[0].Line != 4 || dropped[1].Line != 9 {
+		t.Errorf("one rule of each document: dropped = %+v, %v; want lines 4 and 9", dropped, err)
 	}
 }
 
@@ -105,8 +154,11 @@ func TestPrune(t *testing.T) {
 		t.Errorf("dropped = %+v, want the rule for %s at line 11", dropped, talos)
 	}
 
-	same, dropped, err := policy.Prune(pruneInput, func(policy.Rule) bool { return true })
-	if err != nil || same != pruneInput || dropped != nil {
+	// Written again, the file would lose its blank line.
+	const spaced = "\n" + pruneInput
+
+	same, dropped, err := policy.Prune(spaced, func(policy.Rule) bool { return true })
+	if err != nil || same != spaced || dropped != nil {
 		t.Errorf("Prune keeping all = %q, %v, %v", same, dropped, err)
 	}
 }
