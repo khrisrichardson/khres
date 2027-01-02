@@ -171,6 +171,11 @@ func TestVersionOfUnfixed(t *testing.T) {
 			t.Errorf("%s: unfixed = %+v, want %d notes", name, got, tt.want)
 		}
 
+		// A later version may be free of it, which a record can say with no fix.
+		if len(got) == 1 && !strings.HasPrefix(got[0].text, "no record names a version that fixes ") {
+			t.Errorf("%s: unfixed says %q, more than the records do", name, got[0].text)
+		}
+
 		if len(got) == 1 && strings.Count(got[0].text, rsec1) != 1 {
 			t.Errorf("%s: unfixed says %q, want %s once", name, got[0].text, rsec1)
 		}
