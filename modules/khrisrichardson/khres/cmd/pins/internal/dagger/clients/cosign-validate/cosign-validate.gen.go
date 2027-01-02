@@ -39,7 +39,7 @@ func (r *CosignValidate) WithGraphQLQuery(q *querybuilder.Selection) *CosignVali
 //
 // It says what ImageRejection says of an image: an archive no rule governs is
 // rejected.
-func (r *CosignValidate) ArchiveRejection(ctx context.Context, source *Directory, address string) (string, error) { // cosign-validate (../../hold.go:172:1)
+func (r *CosignValidate) ArchiveRejection(ctx context.Context, source *Directory, address string) (string, error) { // cosign-validate (../../hold.go:145:1)
 	assertNotNil("source", source)
 	if r.archiveRejection != nil {
 		return *r.archiveRejection, nil
@@ -116,7 +116,7 @@ func (r *CosignValidate) UnmarshalJSON(bs []byte) error {
 // the image cannot be verified, such as when its registry cannot be reached,
 // since what was not read is neither accepted nor rejected. A lookup that moves
 // a pin to a new image asks before it does.
-func (r *CosignValidate) ImageRejection(ctx context.Context, source *Directory, image string) (string, error) { // cosign-validate (../../hold.go:105:1)
+func (r *CosignValidate) ImageRejection(ctx context.Context, source *Directory, image string) (string, error) { // cosign-validate (../../hold.go:78:1)
 	assertNotNil("source", source)
 	if r.imageRejection != nil {
 		return *r.imageRejection, nil
@@ -161,7 +161,7 @@ func (r *CosignValidate) Planted() *Check { // cosign-validate (../../planted.go
 //
 // It says what ImageRejection says of an image, and fails when it does: a file no
 // rule governs is rejected, and one that could not be verified is neither.
-func (r *CosignValidate) ReleaseFileRejection(ctx context.Context, source *Directory, repository string, tag string, file string, digest string) (string, error) { // cosign-validate (../../hold.go:136:1)
+func (r *CosignValidate) ReleaseFileRejection(ctx context.Context, source *Directory, repository string, tag string, file string, digest string) (string, error) { // cosign-validate (../../hold.go:109:1)
 	assertNotNil("source", source)
 	if r.releaseFileRejection != nil {
 		return *r.releaseFileRejection, nil
