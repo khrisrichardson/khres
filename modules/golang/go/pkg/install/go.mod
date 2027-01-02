@@ -19,7 +19,7 @@ replace (
 )
 
 require (
-	chainguard.dev/apko v1.5.26
+	chainguard.dev/apko v1.5.28
 	github.com/go-git/go-billy/v5 v5.9.2
 	github.com/go-git/go-git/v5 v5.19.5
 	github.com/khrisrichardson/khres/modules/alpinelinux/apk-tools v0.0.0-00010101000000-000000000000
@@ -45,7 +45,7 @@ require (
 	github.com/chainguard-dev/clog v1.8.1 // indirect
 	github.com/cloudflare/circl v1.6.5 // indirect
 	github.com/containerd/typeurl/v2 v2.3.0 // indirect
-	github.com/coreos/go-systemd/v22 v22.7.0 // indirect
+	github.com/coreos/go-systemd/v22 v22.8.0 // indirect
 	github.com/cyphar/filepath-securejoin v0.7.0 // indirect
 	github.com/dagger/querybuilder v0.0.0-20260402040506-574a5e81cb59 // indirect
 	github.com/emirpasic/gods v1.18.1 // indirect

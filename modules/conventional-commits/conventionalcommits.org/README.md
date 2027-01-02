@@ -129,6 +129,6 @@ repository: its caller gives it the commits.
 
 | Package             | Pinned by               | Verified by                                    | Value       |
 | :------------------ | :---------------------- | :--------------------------------------------- | :---------- |
-| `pkg:apk/wolfi/git` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `2.98.0-r0` |
+| `pkg:apk/wolfi/git` | `alpinelinux/apk-tools` | its repository's signing key, which apk checks | `2.98.0-r1` |
 
 <!-- END running -->

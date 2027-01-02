@@ -1,11 +1,11 @@
-chainguard.dev/apko v1.5.26 h1:1OiP/Ss5maGJ5zkV4ATMi9i2nfMXYScYDwpelwfS8f0=
-chainguard.dev/apko v1.5.26/go.mod h1:rTBqfeGSDhyFqKo4aRnFP5EJK5ILsZ5AsTTFOfCvKgw=
+chainguard.dev/apko v1.5.28 h1:Tek1qN3AjEs5+avwd5qjSiU95DwHuUEeETXwt5+stCQ=
+chainguard.dev/apko v1.5.28/go.mod h1:NLur6gZ5BnU2wHC/tn/3JWWEXlTUgYy6Aj1OcBgpfVA=
 chainguard.dev/go-grpc-kit v0.20.0 h1:MDwZtTlUlMSMEPcoi9m8tnu4g+M88T1toUZ3Th/+0Gc=
 chainguard.dev/go-grpc-kit v0.20.0/go.mod h1:ocuwyRX9tqRRvJkS3/ZkDYGMnl+6FLC4bvF0cm6DGsk=
 chainguard.dev/go-oidctest v0.4.0 h1:B9YTfoa1WtsrEg0wnFeSP7i9tth0LO+GICm2j8HOgWI=
 chainguard.dev/go-oidctest v0.4.0/go.mod h1:IIic4S3je1I7Acy3bqPtaSPefGEsQDzUp7NJF35MPV4=
-chainguard.dev/sdk v0.5.127 h1:ePyvvlVBenSdp5d9/Fh0634TEookUR8c7lF2s1YjMpM=
-chainguard.dev/sdk v0.5.127/go.mod h1:MDplOfilNFo/ra9Zy6e4r7RgMQlbOOnOGf3NIFXsoxM=
+chainguard.dev/sdk v0.6.33 h1:6OPkk1+glr2WdRzyE0RIPUT37GKhR9twtNmQRioS9iQ=
+chainguard.dev/sdk v0.6.33/go.mod h1:MDplOfilNFo/ra9Zy6e4r7RgMQlbOOnOGf3NIFXsoxM=
 cloud.google.com/go/auth v0.24.1-0.20261001053825-dbc26066f70a h1:jW1ZLFy9oa5ai8LOI40z6s+DL1cO/L1KSm9hVGnibn8=
 cloud.google.com/go/auth v0.24.1-0.20261001053825-dbc26066f70a/go.mod h1:1dmBXa9xfBvBr39ZnDUDkaaA91ccq9CcqENDgJA4d7c=
 cloud.google.com/go/auth/oauth2adapt v0.3.1 h1:BKLDdbWS7pafd820dsyFDF6fPEzIGqr7ny6hbTzCCgE=
@@ -53,8 +53,8 @@ github.com/cloudflare/circl v1.6.5 h1:O64F26HEqNhznd/hrC5KZXVKYuKM2rx4deZDTc4ihQ
 github.com/cloudflare/circl v1.6.5/go.mod h1:h5LNyxAc5nTue9DS5jT+48en2PSDYt3zdGnz5OstK6c=
 github.com/containerd/typeurl/v2 v2.3.0 h1:HZHPhRWo5XMy3QGQoPrUzbW/2ckwjfweHmOwlkIrPAQ=
 github.com/containerd/typeurl/v2 v2.3.0/go.mod h1:Qk+PAdUYArVj41TnGi6rJ+48RF0PkcTc4i/taoBcK0w=
-github.com/coreos/go-systemd/v22 v22.7.0 h1:LAEzFkke61DFROc7zNLX/WA2i5J8gYqe0rSj9KI28KA=
-github.com/coreos/go-systemd/v22 v22.7.0/go.mod h1:xNUYtjHu2EDXbsxz1i41wouACIwT7Ybq9o0BQhMwD0w=
+github.com/coreos/go-systemd/v22 v22.8.0 h1:EuPbtHLmGxPxfWLDAk6XTeqaOvXaHgGCGEL1WNqqRdo=
+github.com/coreos/go-systemd/v22 v22.8.0/go.mod h1:tqA498xu2/LHDsQ08pn/Q8fKV27O/eO4dnARBmEXF44=
 github.com/cyphar/filepath-securejoin v0.7.0 h1:s0Y3ITPy6sQn5xt54DuYvTF8hu134ooYLUb58DX/HjE=
 github.com/cyphar/filepath-securejoin v0.7.0/go.mod h1:ymLGms/u3BYaviIiuKFnUx8EkQEZeK6cInNoAPJA3o4=
 github.com/dagger/otel-go v1.47.1-0.20261124213443-e79f0e10530f h1:LVykN7xcy6nPy994Qlv23kfUYHE/tG1zFyKB0TArOkA=

@@ -141,12 +141,12 @@
       }
     },
     {
-      "bom-ref": "pkg:apk/wolfi/git@2.98.0-r0",
+      "bom-ref": "pkg:apk/wolfi/git@2.98.0-r1",
       "type": "application",
       "group": "wolfi",
       "name": "git",
-      "version": "2.98.0-r0",
-      "purl": "pkg:apk/wolfi/git@2.98.0-r0",
+      "version": "2.98.0-r1",
+      "purl": "pkg:apk/wolfi/git@2.98.0-r1",
       "evidence": {
         "occurrences": [
           {
@@ -317,12 +317,12 @@
       }
     },
     {
-      "bom-ref": "pkg:apk/wolfi/npm-12@12.2.3-r6",
+      "bom-ref": "pkg:apk/wolfi/npm-12@12.2.3-r7",
       "type": "application",
       "group": "wolfi",
       "name": "npm-12",
-      "version": "12.2.3-r6",
-      "purl": "pkg:apk/wolfi/npm-12@12.2.3-r6",
+      "version": "12.2.3-r7",
+      "purl": "pkg:apk/wolfi/npm-12@12.2.3-r7",
       "evidence": {
         "occurrences": [
           {
@@ -1342,11 +1342,11 @@
       }
     },
     {
-      "bom-ref": "pkg:oci/image-factory@sha256:763e3a73a1a700fc729238c7220c78d7d31143fce53800f7345211edf8cc89d7?repository_url=ghcr.io%2Fsiderolabs%2Fimage-factory&tag=v1.9.0",
+      "bom-ref": "pkg:oci/image-factory@sha256:aa0a22f9626a3941060920711c583372393501bf7b69867a4c2d4b53cfd3fd91?repository_url=ghcr.io%2Fsiderolabs%2Fimage-factory&tag=v1.9.1",
       "type": "container",
       "name": "image-factory",
-      "version": "v1.9.0",
-      "purl": "pkg:oci/image-factory@sha256:763e3a73a1a700fc729238c7220c78d7d31143fce53800f7345211edf8cc89d7?repository_url=ghcr.io%2Fsiderolabs%2Fimage-factory&tag=v1.9.0",
+      "version": "v1.9.1",
+      "purl": "pkg:oci/image-factory@sha256:aa0a22f9626a3941060920711c583372393501bf7b69867a4c2d4b53cfd3fd91?repository_url=ghcr.io%2Fsiderolabs%2Fimage-factory&tag=v1.9.1",
       "evidence": {
         "occurrences": [
           {
@@ -1387,11 +1387,11 @@
       }
     },
     {
-      "bom-ref": "pkg:oci/renovate@sha256:cd8c4b60e1fd612ad9d571919d31b55c8c628c1535fb3bd3801a8a105cf25d51?repository_url=ghcr.io%2Frenovatebot%2Frenovate&tag=45.44.5",
+      "bom-ref": "pkg:oci/renovate@sha256:37c3d096c292b6ceae286c3de2b1403cbf759baf3e1e4915ed83fba87286405a?repository_url=ghcr.io%2Frenovatebot%2Frenovate&tag=45.59.1",
       "type": "container",
       "name": "renovate",
-      "version": "45.44.5",
-      "purl": "pkg:oci/renovate@sha256:cd8c4b60e1fd612ad9d571919d31b55c8c628c1535fb3bd3801a8a105cf25d51?repository_url=ghcr.io%2Frenovatebot%2Frenovate&tag=45.44.5",
+      "version": "45.59.1",
+      "purl": "pkg:oci/renovate@sha256:37c3d096c292b6ceae286c3de2b1403cbf759baf3e1e4915ed83fba87286405a?repository_url=ghcr.io%2Frenovatebot%2Frenovate&tag=45.59.1",
       "evidence": {
         "occurrences": [
           {
@@ -1432,11 +1432,11 @@
       }
     },
     {
-      "bom-ref": "pkg:oci/wolfi-base@sha256:0832f44406b8c9adac5783a829e2cae1daa7a7f32f56e61135f13151995385fc?repository_url=cgr.dev%2Fchainguard%2Fwolfi-base&tag=latest",
+      "bom-ref": "pkg:oci/wolfi-base@sha256:b21adfae7b9dbb0d111b082ad484b38ec007d86b3bdc5b67b2bdeafbeebb82d1?repository_url=cgr.dev%2Fchainguard%2Fwolfi-base&tag=latest",
       "type": "container",
       "name": "wolfi-base",
       "version": "latest",
-      "purl": "pkg:oci/wolfi-base@sha256:0832f44406b8c9adac5783a829e2cae1daa7a7f32f56e61135f13151995385fc?repository_url=cgr.dev%2Fchainguard%2Fwolfi-base&tag=latest",
+      "purl": "pkg:oci/wolfi-base@sha256:b21adfae7b9dbb0d111b082ad484b38ec007d86b3bdc5b67b2bdeafbeebb82d1?repository_url=cgr.dev%2Fchainguard%2Fwolfi-base&tag=latest",
       "evidence": {
         "occurrences": [
           {

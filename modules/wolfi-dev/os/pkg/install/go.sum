@@ -1,5 +1,5 @@
-chainguard.dev/apko v1.5.26 h1:1OiP/Ss5maGJ5zkV4ATMi9i2nfMXYScYDwpelwfS8f0=
-chainguard.dev/apko v1.5.26/go.mod h1:rTBqfeGSDhyFqKo4aRnFP5EJK5ILsZ5AsTTFOfCvKgw=
+chainguard.dev/apko v1.5.28 h1:Tek1qN3AjEs5+avwd5qjSiU95DwHuUEeETXwt5+stCQ=
+chainguard.dev/apko v1.5.28/go.mod h1:NLur6gZ5BnU2wHC/tn/3JWWEXlTUgYy6Aj1OcBgpfVA=
 dagger.io/dagger v1.0.0 h1:lPznJlZYt9vJpcEbfptTqDEU6sxhVm6OBVm9ViL2N6s=
 dagger.io/dagger v1.0.0/go.mod h1:Ejo6HAa58ekthWhG745QSevNGIIJ745mUpagMzvdTlM=
 dario.cat/mergo v1.0.2 h1:85+piFYR1tMbRrLcDwR18y4UKJ3aH1Tbzi24VRW1TK8=
@@ -35,8 +35,8 @@ github.com/cloudflare/circl v1.6.5 h1:O64F26HEqNhznd/hrC5KZXVKYuKM2rx4deZDTc4ihQ
 github.com/cloudflare/circl v1.6.5/go.mod h1:h5LNyxAc5nTue9DS5jT+48en2PSDYt3zdGnz5OstK6c=
 github.com/containerd/typeurl/v2 v2.3.0 h1:HZHPhRWo5XMy3QGQoPrUzbW/2ckwjfweHmOwlkIrPAQ=
 github.com/containerd/typeurl/v2 v2.3.0/go.mod h1:Qk+PAdUYArVj41TnGi6rJ+48RF0PkcTc4i/taoBcK0w=
-github.com/coreos/go-systemd/v22 v22.7.0 h1:LAEzFkke61DFROc7zNLX/WA2i5J8gYqe0rSj9KI28KA=
-github.com/coreos/go-systemd/v22 v22.7.0/go.mod h1:xNUYtjHu2EDXbsxz1i41wouACIwT7Ybq9o0BQhMwD0w=
+github.com/coreos/go-systemd/v22 v22.8.0 h1:EuPbtHLmGxPxfWLDAk6XTeqaOvXaHgGCGEL1WNqqRdo=
+github.com/coreos/go-systemd/v22 v22.8.0/go.mod h1:tqA498xu2/LHDsQ08pn/Q8fKV27O/eO4dnARBmEXF44=
 github.com/cyphar/filepath-securejoin v0.7.0 h1:s0Y3ITPy6sQn5xt54DuYvTF8hu134ooYLUb58DX/HjE=
 github.com/cyphar/filepath-securejoin v0.7.0/go.mod h1:ymLGms/u3BYaviIiuKFnUx8EkQEZeK6cInNoAPJA3o4=
 github.com/dagger/querybuilder v0.0.0-20260402040506-574a5e81cb59 h1:g6vfdGRyz6fAjfHz5FyYPZgHy8qcQ31fHrBl1iCOzxw=
