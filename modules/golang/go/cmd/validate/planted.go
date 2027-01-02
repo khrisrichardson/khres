@@ -208,7 +208,7 @@ func constraintsControls() []control.Control {
 }
 
 // directivesControls returns the controls of the check of go directives, for the
-// pinned toolchain, whose release a module no other requires must name.
+// pinned toolchain, whose release a module that is no library must name.
 func directivesControls(toolchain string) ([]control.Control, error) {
 	const libraryGoMod = "library/" + goMod
 
@@ -225,7 +225,17 @@ func directivesControls(toolchain string) ([]control.Control, error) {
 			WithNewFile(goMod, app).WithNewFile(libraryGoMod, library))
 	}
 
-	const library = "module example.com/library\n\ngo "
+	const (
+		library     = "module example.com/library\n\ngo "
+		libraryFile = "library.go"
+	)
+
+	alone := func(file, contents string) func(context.Context) error {
+		return workspace((&GoValidate{}).Directives, core.NewDirectory().
+			WithNewFile(goMod, library+floor+"\n").
+			WithNewFile(libraryFile, "package library\n").
+			WithNewFile(file, contents))
+	}
 
 	return []control.Control{
 		{
@@ -236,6 +246,17 @@ func directivesControls(toolchain string) ([]control.Control, error) {
 		{
 			Check: directivesCheck, Input: "a library that names the oldest supported Go",
 			Want: outcome.Clean, At: libraryGoMod, Run: on(library + floor + "\n"),
+		},
+		{
+			// No build includes the program, so it makes the module none.
+			Check: directivesCheck, Input: "a repository of one library that names the oldest Go",
+			Want: outcome.Clean, At: goMod,
+			Run: alone("generate.go", "//go:build ignore\n\npackage main\n"),
+		},
+		{
+			Check: directivesCheck, Input: "a repository of one program that names the oldest Go",
+			Want: outcome.Findings, At: goMod, Says: "go-directive-differs",
+			Run: alone("cmd/planted/main.go", "package main\n"),
 		},
 		{
 			Check: directivesCheck, Input: unparsedInput,

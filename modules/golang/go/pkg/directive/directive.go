@@ -3,14 +3,15 @@
 
 // Package directive checks the go directives of a repository's Go modules
 // against `decision://a-library-names-the-oldest-go-its-dependencies-allow`: a
-// library module, one another module of the repository requires, names the
-// oldest Go its dependencies allow, and no older than the oldest supported Go
-// release at its first patch, so a consumer on any Go that its dependencies
-// admit can build it. Every other module names the pinned toolchain's version.
+// library module names the oldest Go its dependencies allow, and no older than
+// the oldest supported Go release at its first patch, so a consumer on any Go
+// that its dependencies admit can build it. Every other module names the pinned
+// toolchain's version.
 //
-// Library modules are found from the require and replace directives of the
-// repository's go.mod files, never from a path: a module another requires by
-// its path, or that another replaces a requirement with by its directory.
+// Library modules are found from the repository's files, never listed: a module
+// that another requires by its path, or replaces a requirement with by its
+// directory, and one with no program that has a package another repository can
+// import.
 package directive
 
 import (
@@ -48,7 +49,7 @@ func (v Violation) Reason() string {
 	}
 
 	if !v.Library {
-		return fmt.Sprintf("%s, but a module no other requires names go %s, the pinned toolchain",
+		return fmt.Sprintf("%s, but a module that is no library names go %s, the pinned toolchain",
 			named, v.Want)
 	}
 
@@ -104,20 +105,34 @@ func Floor(toolchain string) (string, error) {
 	return fmt.Sprintf("%s.%d.0", major, n-1), nil
 }
 
-// Libraries returns the directories of the library modules among mods, the
-// contents of each go.mod by its directory, sorted.
+// Libraries returns the directories of the modules that another requires among mods, the
+// contents of each go.mod by its directory, sorted. Repository finds the other libraries too.
 func Libraries(mods map[string][]byte) ([]string, error) {
-	files, err := parse(mods)
+	return (&Repository{Mods: mods}).Libraries()
+}
+
+// Libraries returns the directories of r's library modules, sorted.
+func (r *Repository) Libraries() ([]string, error) {
+	files, err := parse(r.Mods)
 	if err != nil {
 		return nil, err
 	}
 
-	return libraryDirs(files), nil
+	return r.libraryDirs(files), nil
 }
 
-// libraryDirs returns the directories of the library modules among files,
+// libraryDirs returns the directories of r's library modules, whose parsed go.mod files are
+// files, sorted.
+func (r *Repository) libraryDirs(files map[string]*modfile.File) []string {
+	dirs := slices.Concat(requiredDirs(files), r.Published)
+	slices.Sort(dirs)
+
+	return slices.Compact(dirs)
+}
+
+// requiredDirs returns the directories of the modules among files that another requires,
 // sorted.
-func libraryDirs(files map[string]*modfile.File) []string {
+func requiredDirs(files map[string]*modfile.File) []string {
 	byPath := map[string]string{}
 	for dir, f := range files {
 		byPath[f.Module.Mod.Path] = dir
@@ -155,26 +170,34 @@ func libraryDirs(files map[string]*modfile.File) []string {
 	return dirs
 }
 
-// Check returns a Violation for each module among mods whose go directive
+// Check is Repository's Check, for the modules mods of which only those that another requires
+// are libraries.
+func Check(
+	mods map[string][]byte, toolchain string, graphs map[string][]Requirement,
+) ([]Violation, error) {
+	return (&Repository{Mods: mods}).Check(toolchain, graphs)
+}
+
+// Check returns a Violation for each module of r whose go directive
 // names another release than its kind calls for, while toolchain, as Floor
 // reads it, is the newest. A library module names its floor: the higher of the
 // oldest supported release and the highest go directive of graphs[dir], the
 // requirements of the module at dir. Every other module names toolchain. It fails
 // when a requirement's go directive is no Go release.
-func Check(
-	mods map[string][]byte, toolchain string, graphs map[string][]Requirement,
+func (r *Repository) Check(
+	toolchain string, graphs map[string][]Requirement,
 ) ([]Violation, error) {
 	supported, err := Floor(toolchain)
 	if err != nil {
 		return nil, err
 	}
 
-	files, err := parse(mods)
+	files, err := parse(r.Mods)
 	if err != nil {
 		return nil, err
 	}
 
-	libraries := libraryDirs(files)
+	libraries := r.libraryDirs(files)
 
 	var violations []Violation
 
@@ -182,14 +205,14 @@ func Check(
 		f := files[dir]
 		floor, setBy := supported, ""
 
-		for _, r := range graphs[dir] {
-			if !modfile.GoVersionRE.MatchString(r.Go) {
+		for _, q := range graphs[dir] {
+			if !modfile.GoVersionRE.MatchString(q.Go) {
 				return nil, fmt.Errorf("%s requires %s, whose go directive is %q, not a Go release",
-					dir, r.Path, r.Go)
+					dir, q.Path, q.Go)
 			}
 
-			if version.Compare("go"+r.Go, "go"+floor) > 0 {
-				floor, setBy = r.Go, r.Path
+			if version.Compare("go"+q.Go, "go"+floor) > 0 {
+				floor, setBy = q.Go, q.Path
 			}
 		}
 

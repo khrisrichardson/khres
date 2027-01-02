@@ -22,6 +22,7 @@ const (
 	toolchain = "1.27.5"
 	floor     = "1.26.0"
 	dep       = "example.com/dep"
+	published = "example.com/a"
 	old       = "example.com/old"
 	depGo     = "1.27"
 	newGo     = "1.27.0"
@@ -89,9 +90,9 @@ func TestLibraries(t *testing.T) {
 func TestGraph(t *testing.T) {
 	t.Parallel()
 
-	got := directive.Graph("example.com/a 1.27.0\n\nexample.com/b\nexample.com/c 1.16\n")
+	got := directive.Graph(published + " 1.27.0\n\nexample.com/b\nexample.com/c 1.16\n")
 	want := []directive.Requirement{
-		{Path: "example.com/a", Go: newGo}, {Path: "example.com/c", Go: oldGo},
+		{Path: published, Go: newGo}, {Path: "example.com/c", Go: oldGo},
 	}
 
 	if !reflect.DeepEqual(got, want) {
