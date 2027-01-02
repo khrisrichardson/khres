@@ -157,7 +157,7 @@ func BuildDates() ReadBuildDate {
 	}
 }
 
-// Standing is how a version of a package stands at its source. Both fields are
+// Standing is how a version of a package stands at its source. Every field is
 // empty for one that is published and in good standing.
 type Standing struct {
 	// Missing is why the source does not have the version.
@@ -165,6 +165,9 @@ type Standing struct {
 	// Withdrawn is why its publisher tells people not to use it, though the source
 	// still has it.
 	Withdrawn string
+	// Altered is why what the source serves as the version is not known to be what
+	// it lists, where a package of its kind is read to tell.
+	Altered string
 }
 
 // ReadVersion returns how version of the package name stands at its source. The

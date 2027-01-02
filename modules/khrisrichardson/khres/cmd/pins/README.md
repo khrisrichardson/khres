@@ -136,18 +136,22 @@ the package which reads its host registers, as CodeRabbit's does its
 `Last-Modified`. Where nothing dates it, the pin waits, and is reported as held
 for want of a release date, unless a rule says that it may move without one. A
 rule of `minimumReleaseAge: 0 days` leaves it nothing to wait for. An image
-waits for its build date instead, which `apply` reads.
+waits for its build date instead, which `apply` reads. The date of a chart's
+version is `created` in its server's index, which whoever publishes there
+writes: Helm sets it to when the index was made or the chart was added to it. So
+it too can say that a version is older than it is.
 
 Each type of purl has a kind of registry. This module looks up npm's, crates.io,
-PyPI's and Wolfi's. A program of your own can add another's, such as RubyGems',
-with [`registry.Register`](../../pkg/pins/registry), in a Go package that it
-imports. This module can't be given one yet, so a pin of any other kind is
-reported as one that could not be looked up. A registration gives the hosts of
-the public registry, what Renovate calls the kind, and how its versions order. A
-kind with no public registry, such as Helm's, names no host, and each of its
-pins says where its package is by `repository_url`. What this document says of
-npm packages holds for the others too, but for the token of a private registry.
-A version that its registry gives no date for is held, as a new archive is.
+PyPI's and Wolfi's, and servers of Helm charts. A program of your own can add
+another's, such as RubyGems', with
+[`registry.Register`](../../pkg/pins/registry), in a Go package that it imports.
+This module can't be given one yet, so a pin of any other kind is reported as
+one that could not be looked up. A registration gives the hosts of the public
+registry, what Renovate calls the kind, and how its versions order. A kind with
+no public registry, as charts have none, names no host, and each of its pins
+says where its package is by `repository_url`. What this document says of npm
+packages holds for the others too, but for the token of a private registry. A
+version that its registry gives no date for is held, as a new archive is.
 
 A kind may also say what osv.dev calls its packages, such as `PyPI`. The lookup
 then asks osv.dev which of its releases fix a known vulnerability, as it does of
@@ -184,11 +188,11 @@ packageRules:
 
 A rule matches its pins by the purls their markers write, `matchDepNames`, or
 their files, `matchFileNames`, each exact or a pattern with `*` and `**`, or by
-the kind of registry they are of, `matchDatasources`: `npm`, `crate`, `pypi` or
-`apk`. Every other character stands for itself, so `app/[slug]/pins.yaml` is
-that file. No other option of Renovate's that matches a name, such as
-`matchPackageNames`, is one here. Every rule needs a `description`, which says
-why it is there.
+the kind of registry they are of, `matchDatasources`: `npm`, `crate`, `pypi`,
+`apk` or `helm`. Every other character stands for itself, so
+`app/[slug]/pins.yaml` is that file. No other option of Renovate's that matches
+a name, such as `matchPackageNames`, is one here. Every rule needs a
+`description`, which says why it is there.
 
 A rule states a SemVer range or `"*"`, `allowedVersions`; whether pre-releases
 count, `ignoreUnstable: false`; the days a release waits,
@@ -496,6 +500,21 @@ moves nowhere. Releases are ordered as
 [PEP 440](https://peps.python.org/pep-0440/) says, so `1.0rc1` is before `1.0`
 and `1.9` before `1.10`. A pin at what is no such version, as `latest` or
 `2004d`, has no order, and stays.
+
+A Helm chart has no public registry, so each pin of one names its server, by the
+address that `helm repo add` takes:
+
+```yaml
+version: 1.2.3 # pin: pkg:helm/tool?repository_url=https://charts.example.com
+```
+
+It moves to a version that the server's `index.yaml` lists, once the archive
+that the index names for it has the digest that the index gives. One with no
+digest there, or with another, is refused. The archive may be at another host,
+and both are read by `https` with no login, so a chart behind one is not looked
+up. A version that the index marks as deprecated counts as withdrawn, and an
+older one that it doesn't mark so stays good. A chart in a registry of images is
+pinned as an image is, by `pkg:oci`.
 
 A version the report holds back, with `pendingChecks` or among the
 `pendingVersions` of another, as one released too recently, moves no pin and is

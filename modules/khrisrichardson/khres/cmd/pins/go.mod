@@ -17,6 +17,7 @@ require (
 	github.com/khrisrichardson/khres/modules/google/go-containerregistry v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/google/go-containerregistry/pkg/pins v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/google/osv.dev/pkg v0.0.0-00010101000000-000000000000
+	github.com/khrisrichardson/khres/modules/helm/helm/pkg/pins v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome v0.0.0-00010101000000-000000000000
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg v0.0.0-00010101000000-000000000000
@@ -133,6 +134,7 @@ replace (
 	github.com/khrisrichardson/khres/modules/google/go-containerregistry => ../../../../google/go-containerregistry
 	github.com/khrisrichardson/khres/modules/google/go-containerregistry/pkg/pins => ../../../../google/go-containerregistry/pkg/pins
 	github.com/khrisrichardson/khres/modules/google/osv.dev/pkg => ../../../../google/osv.dev/pkg
+	github.com/khrisrichardson/khres/modules/helm/helm/pkg/pins => ../../../../helm/helm/pkg/pins
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/engine => ../../engine
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/outcome => ../../outcome
 	github.com/khrisrichardson/khres/modules/khrisrichardson/khres/pkg => ../../pkg
